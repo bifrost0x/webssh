@@ -35,7 +35,7 @@ the import rules, the size limit of production files and that
 runs the same gates in CI. Its tests run in parallel shards defined in
 `scripts/go_test_shards.py`: the race detector over every package except
 `internal/migrate/legacy` and `cmd/webssh`, which are split by test, and
-their SIGKILL crash tests without the race detector. The plain and the e2e
+their SIGKILL crash tests and the memory test without the race detector. The plain and the e2e
 build both run. `python3 scripts/go_test_shards.py run <shard>` runs one
 shard locally; `python3 scripts/go_test_shards.py check` lists every test of
 the split packages with its shard and fails if one is in no shard.

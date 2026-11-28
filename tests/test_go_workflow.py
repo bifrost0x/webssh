@@ -134,8 +134,8 @@ def test_the_rest_group_skips_exactly_the_listed_tests():
     assert shards.selection(package, 'restore') == ['-run', '^(TestRestorePythonBackupsGolden)$']
 
 
-def test_only_the_crash_groups_run_without_the_race_detector():
-    assert shards.NO_RACE == {'crash'}
+def test_only_the_crash_and_memory_groups_run_without_the_race_detector():
+    assert shards.NO_RACE == {'crash', 'memory'}
     for package in shards.GROUPS:
         plain = shards.command(shards.Run('plain', package, 'crash'), {})
         assert '-race' not in plain
@@ -148,3 +148,15 @@ def test_the_shards_test_the_packages_the_other_gates_check():
     text = GO_WORKFLOW.read_text(encoding='utf-8')
     patterns = re.search(r'\n  GO_PACKAGES: (.+)\n', text).group(1).split()
     assert tuple(patterns) == shards.PATTERNS['plain']
+
+
+def test_a_test_built_only_without_race_must_be_in_a_group_without_it():
+    plan, groups, package_sets, tests = _complete()
+    a = 'example.com/a'
+    for build in package_sets:
+        tests[a, build, False] = tests[a, build, False] | {'TestMemory'}
+    problems = shards.coverage_problems(plan, groups, package_sets, tests)
+    assert problems == [f'{a} ({build}) builds TestMemory only without the race detector; '
+                        'list it in a group that runs without it' for build in package_sets]
+    groups[a]['crash'] = ('TestCrash', 'TestMemory')
+    assert shards.coverage_problems(plan, groups, package_sets, tests) == []

@@ -68,6 +68,9 @@ GROUPS = {
             'TestResealCrashHelper', 'TestResealCrash',
             'TestRotationCrashHelper', 'TestRotationCrash',
         ),
+        # Built only without the race detector, which multiplies the
+        # memory it measures.
+        'memory': ('TestK10MemoryHelper', 'TestBuildMigrationMemoryWithLargeStores'),
         'restore': (
             'TestBuildRestoresPythonBackupsThroughTheMigration',
             'TestBuildPurgesEveryGoldenDataDir', 'TestBuildWayBackToPython',
@@ -80,7 +83,7 @@ GROUPS = {
         None: None,
     },
 }
-NO_RACE = frozenset({'crash'})
+NO_RACE = frozenset({'crash', 'memory'})
 
 
 @dataclass(frozen=True)
@@ -98,7 +101,10 @@ class Run:
 # runner without slowing each other down.
 SHARDS = {
     'packages': (Run('plain'), Run('e2e')),
-    'crash': (Run('plain', LEGACY, 'crash'), Run('plain', WEBSSH, 'crash'), Run('e2e', WEBSSH, 'crash')),
+    'crash': (
+        Run('plain', LEGACY, 'crash'), Run('plain', WEBSSH, 'crash'), Run('e2e', WEBSSH, 'crash'),
+        Run('plain', WEBSSH, 'memory'), Run('e2e', WEBSSH, 'memory'),
+    ),
     'legacy-m1-failure': (Run('plain', LEGACY, 'm1-failure'),),
     'legacy-restore': (Run('plain', LEGACY, 'restore'),),
     'legacy-m1-checks': (Run('plain', LEGACY, 'm1-checks'),),
@@ -245,9 +251,14 @@ def coverage_problems(shards, groups, package_sets, tests):
                 if test in seen:
                     problems.append(f'{package} lists {test} in {seen[test]} and {group}')
                 seen[test] = group
+        no_race = {t for g, names in package_groups.items() if g in NO_RACE for t in names or ()}
         for build, build_packages in package_sets.items():
             if package not in build_packages:
                 continue
+            race_only_missing = tests[package, build, False] - tests[package, build, True] - no_race
+            for test in sorted(race_only_missing):
+                problems.append(f'{package} ({build}) builds {test} only without the race detector; '
+                                'list it in a group that runs without it')
             for group, names in package_groups.items():
                 available = tests[package, build, group not in NO_RACE]
                 for test in names or ():
@@ -271,7 +282,7 @@ def assignment(groups, package_sets, tests, shards):
                 shard = where.get(Run(build, package, group), 'NONE')
                 lines.append(f'{build} {package} {test} {shard}')
             for test in sorted(tests[package, build, False] - race_tests - set(listed)):
-                lines.append(f'{build} {package} {test} not-run-race-build-excludes-it')
+                lines.append(f'{build} {package} {test} NONE')
     return lines
 
 
