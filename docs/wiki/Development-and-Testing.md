@@ -35,10 +35,15 @@ the import rules, the size limit of production files and that
 runs the same gates in CI. Its tests run in parallel shards defined in
 `scripts/go_test_shards.py`: the race detector over every package except
 `internal/migrate/legacy` and `cmd/webssh`, which are split by test, and
-their SIGKILL crash tests and the memory test without the race detector. The plain and the e2e
+their SIGKILL crash tests and the memory test without the race detector. The
+realtime load test (`TestLoad`, 500 sessions) is built only without the race
+detector and runs alone in the shard `realtime-load`; locally,
+`go test -count=1 -run '^TestLoad$' ./internal/realtime`. The plain and the e2e
 build both run. `python3 scripts/go_test_shards.py run <shard>` runs one
 shard locally; `python3 scripts/go_test_shards.py check` lists every test of
-the split packages with its shard and fails if one is in no shard.
+the split packages with its shard and fails if one is in no shard. `go.yml`
+runs only as `go-gates` of `tests.yml`, once per pull request, push to `main`
+or version tag; `go-cache.yml` saves the Go build cache for pushes to `go`.
 
 - Lab tests (`-tags lab`) run against the containers of the test lab
   (`tests/lab/up.sh`); `go test -tags lab -run Lab ./cmd/... ./internal/...`.
