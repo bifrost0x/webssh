@@ -8,6 +8,7 @@ import (
 	"encoding/asn1"
 	"encoding/binary"
 	"fmt"
+	"io"
 	"net"
 	"testing"
 	"time"
@@ -36,6 +37,31 @@ func TestSessionChannelsSelectLiveConnections(t *testing.T) {
 	require.Equal(t, uint32(1), g.sequence.Load())
 	require.NoError(t, b.conn.close(nil))
 	_, err = g.selectChannel()
+	require.ErrorIs(t, err, net.ErrClosed)
+}
+
+// The receiver wakes request waiters before it closes the transport. A waiter
+// that has seen the failure must never find the connection still selectable.
+func TestSessionChannelsRetireFailedConnectionBeforeTransportClose(t *testing.T) {
+	t.Parallel()
+	fail := func(c *conn) {
+		c.m.Lock()
+		c.closeLocked(&TransportError{Err: io.EOF})
+		c.m.Unlock()
+	}
+	a := &session{conn: &conn{t: new(sessionCloseTransport)}}
+	b := &session{conn: &conn{t: new(sessionCloseTransport)}}
+	g := &sessionChannels{channels: []*session{a, b}}
+	fail(a.conn)
+	require.False(t, a.transportClosed.Load())
+	for range 2 {
+		got, err := g.selectChannel()
+		require.NoError(t, err)
+		require.Same(t, b, got)
+	}
+	require.Equal(t, uint32(1), g.sequence.Load())
+	fail(b.conn)
+	_, err := g.selectChannel()
 	require.ErrorIs(t, err, net.ErrClosed)
 }
 

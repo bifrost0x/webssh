@@ -32,7 +32,7 @@ type sessionChannels struct {
 func (g *sessionChannels) liveLocked() []*session {
 	live := g.channels[:0]
 	for _, s := range g.channels {
-		if s.transportClosed.Load() {
+		if s.unusable() {
 			g.sequence.Add(1)
 			g.retired = append(g.retired, s)
 		} else {
@@ -265,7 +265,7 @@ func (c *Session) BindChannel(ctx context.Context, initiator Initiator, transpor
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if g.closed || len(g.liveLocked()) == 0 || connection.transportClosed.Load() {
+	if g.closed || len(g.liveLocked()) == 0 || connection.unusable() {
 		return net.ErrClosed
 	}
 	g.channels = append(g.channels, channel)
