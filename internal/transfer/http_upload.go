@@ -46,6 +46,8 @@ func (m *Manager) UploadHTTP(w http.ResponseWriter, req *http.Request) {
 		err = ctx.Err()
 	}
 	pg.done()
+	// The upload may have outlasted the edge's write deadline.
+	c.beforeWrite()
 	if err != nil {
 		f := endedBy(ctx, err, opUpload)
 		if body.err != nil && ctx.Err() == nil {
