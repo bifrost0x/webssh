@@ -355,9 +355,9 @@
 
                 <div class="admin-setting-row">
                     <h2 id="backupUploadTitle" data-i18n="backup.upload">Upload and verify</h2>
-                    <p class="admin-muted" id="backupUploadHint" data-i18n="backup.uploadHint">Select a WebSSH ZIP backup. The archive is retained temporarily and can only be used by this administrator session.</p>
+                    <p class="admin-muted" id="backupUploadHint" data-i18n="backup.uploadHint">Select a WebSSH backup: a .tar archive, or a .zip backup of an earlier release. The archive is retained temporarily and can only be used by this administrator session.</p>
                     <div class="form-group">
-                        <input type="file" id="backupUploadFile" class="form-control" accept=".zip,application/zip" aria-labelledby="backupUploadTitle" aria-describedby="backupUploadHint">
+                        <input type="file" id="backupUploadFile" class="form-control" accept=".tar,.zip,application/x-tar,application/zip" aria-labelledby="backupUploadTitle" aria-describedby="backupUploadHint">
                     </div>
                     <button type="button" class="btn btn-primary" id="backupUploadBtn" data-i18n="backup.verify">Upload and verify</button>
                     <p id="backupUploadStatus" class="admin-backup-status" role="status" aria-live="polite" data-i18n="backup.statusIdle">No operation running.</p>

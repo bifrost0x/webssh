@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/tar"
 	"bytes"
 	json "encoding/json/v2"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -86,6 +88,13 @@ func waitStatus(t *testing.T, c *http.Client, base, id, want string) map[string]
 
 func rawPost(t *testing.T, c *http.Client, base, path string, body []byte, grant string) (int, []byte) {
 	t.Helper()
+	code, _, out := rawPostHeader(t, c, base, path, body, grant)
+	return code, out
+}
+
+// rawPostHeader is rawPost that also returns the response header.
+func rawPostHeader(t *testing.T, c *http.Client, base, path string, body []byte, grant string) (int, http.Header, []byte) {
+	t.Helper()
 	_, page := get(t, c, base+"/security")
 	m := csrfMeta.FindStringSubmatch(page)
 	if m == nil {
@@ -102,7 +111,7 @@ func rawPost(t *testing.T, c *http.Client, base, path string, body []byte, grant
 	}
 	defer resp.Body.Close()
 	out, _ := io.ReadAll(resp.Body)
-	return resp.StatusCode, out
+	return resp.StatusCode, resp.Header, out
 }
 
 func countRows(t *testing.T, db *store.DB, query string) int {
@@ -143,9 +152,20 @@ func TestOnlineBackupAndRestoreThroughTheServer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	code, archive := rawPost(t, admin, ts.URL, "/admin/api/backups/"+id+"/download", nil, adminGrant(t, admin, ts.URL, "backup.download", id, pw))
+	code, header, archive := rawPostHeader(t, admin, ts.URL, "/admin/api/backups/"+id+"/download", nil, adminGrant(t, admin, ts.URL, "backup.download", id, pw))
 	if code != http.StatusOK || len(archive) < 1024 {
 		t.Fatalf("download: %d %d bytes", code, len(archive))
+	}
+	// The archive is a plain tar file; its name says so (the Python
+	// release named its ZIP archive the same way, with .zip).
+	if ct := header.Get("Content-Type"); ct != "application/x-tar" {
+		t.Fatalf("download Content-Type %q", ct)
+	}
+	if cd := header.Get("Content-Disposition"); !regexp.MustCompile(`^attachment; filename="webssh-backup-\d{8}T\d{6}Z\.tar"$`).MatchString(cd) {
+		t.Fatalf("download Content-Disposition %q", cd)
+	}
+	if _, err := tar.NewReader(bytes.NewReader(archive)).Next(); err != nil {
+		t.Fatalf("download is not a tar archive: %v", err)
 	}
 	if code, _ := rawPost(t, admin, ts.URL, "/admin/api/backups/"+id+"/download", nil, adminGrant(t, admin, ts.URL, "backup.download", id, pw)); code != http.StatusNotFound {
 		t.Fatalf("second download: %d", code)

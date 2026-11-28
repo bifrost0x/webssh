@@ -1927,6 +1927,13 @@
         }
     }
 
+    // The server names the archive (webssh-backup-<UTC>.tar); only a plain
+    // file name is taken over.
+    function backupFilename(disposition) {
+        const match = /filename="(webssh-backup-[0-9A-Za-z]+\.(?:tar|zip))"/.exec(disposition || '');
+        return match ? match[1] : 'webssh-backup.tar';
+    }
+
     async function downloadBackup() {
         const operationId = backupState.createdOperationId;
         const button = document.getElementById('backupDownloadBtn');
@@ -1937,7 +1944,7 @@
             const response = await fetch(`${APP_ROOT}/admin/api/backups/${operationId}/download`, {
                 method: 'POST',
                 headers: {
-                    'Accept': 'application/zip',
+                    'Accept': 'application/x-tar',
                     'X-CSRFToken': CSRF,
                     'X-WebSSH-Step-Up': grant
                 }
@@ -1949,7 +1956,7 @@
             const url = URL.createObjectURL(await response.blob());
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'webssh-backup.zip';
+            link.download = backupFilename(response.headers.get('Content-Disposition'));
             link.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             backupState.createdOperationId = null;
@@ -1996,7 +2003,7 @@
         const button = document.getElementById('backupUploadBtn');
         const file = input.files?.[0];
         if (!file) {
-            notify(t('backup.selectFile', 'Select a ZIP backup first.'), 'error');
+            notify(t('backup.selectFile', 'Select a backup file first.'), 'error');
             return;
         }
         button.disabled = true;

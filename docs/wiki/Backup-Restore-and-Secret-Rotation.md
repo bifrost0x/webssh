@@ -54,8 +54,10 @@ while WebSSH runs. The archive can be downloaded once, from the same browser
 session, within `BACKUP_DOWNLOAD_TTL` seconds (600 by default). It is built
 in a private directory below `BACKUP_TEMP_DIR`, outside `DATA_DIR`.
 
-The browser saves the download as `webssh-backup.zip`; the content is a tar
-archive. Rename it to `.tar` if you open it with other tools.
+The download is a tar archive named `webssh-backup-<UTC>.tar` (for example
+`webssh-backup-20261129T101500Z.tar`). Releases before 3.4 saved a ZIP
+archive as `webssh-backup.zip`; such archives can still be uploaded for a
+restore.
 
 Do not rely on the short-lived download as retention. Move the archive
 immediately to encrypted, access-controlled backup storage.
@@ -64,7 +66,8 @@ immediately to encrypted, access-controlled backup storage.
 
 Restore is disruptive and confirmed twice:
 
-1. Upload the archive. WebSSH checks format, manifest, hashes and limits.
+1. Upload the archive (`.tar`, or `.zip` from 3.3). WebSSH checks format,
+   manifest, hashes and limits.
 2. Review the summary and the warnings.
 3. Confirm with a step-up and acknowledge the sensitive operation.
 4. Enter the exact `RESTORE` phrase and confirm with a second step-up.
@@ -75,6 +78,11 @@ Restore is disruptive and confirmed twice:
    journal that keeps the previous state for rollback.
 7. WebSSH restarts inside the running process. The container keeps
    running.
+
+The upload is checked again before each confirmation. If the browser leaves
+the page or the connection drops during that check, the step answers 503
+and nothing changes: confirm again, or upload the archive anew if the
+confirmation expired.
 
 After a restore every user signs in again; step-up confirmations,
 bootstrap codes and known-device cookies end, and schedules need a new

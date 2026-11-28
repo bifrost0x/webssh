@@ -202,8 +202,8 @@ func (h *HTTP) prepare(ctx context.Context, p principal.Principal, r *http.Reque
 	if op.Kind != KindUploaded || op.Status != StatusVerified {
 		return errorReply(http.StatusConflict, msgNeedVerified), nil
 	}
-	if rep, bad := h.incompatible(ctx, op); bad {
-		return rep, nil
+	if rep, bad, err := h.incompatible(ctx, op); bad {
+		return rep, err
 	}
 	token, err := h.Ops.PrepareRestore(id, p.UserID, p.SessionID)
 	if err != nil {
@@ -214,16 +214,24 @@ func (h *HTTP) prepare(ctx context.Context, p principal.Principal, r *http.Reque
 }
 
 // incompatible re-verifies the uploaded archive, as the Python release
-// does before every restore step.
-func (h *HTTP) incompatible(ctx context.Context, op Operation) (reply, bool) {
+// does before every restore step. A request that ends during the check
+// (the browser left the page, a proxy dropped the connection) says
+// nothing about the archive: it fails with Unavailable, the upload and
+// its confirmation stay as they are, and the step can be repeated.
+func (h *HTTP) incompatible(ctx context.Context, op Operation) (reply, bool, error) {
 	s, err := Inspect(ctx, h.Inst, op.Archive())
 	if err != nil {
-		return errorReply(http.StatusConflict, msgNoLongerValid), true
+		if ctxErr := context.Cause(ctx); ctxErr != nil {
+			return reply{}, true, fault.Wrap(fault.Unavailable, errors.Join(ctxErr, err),
+				"The request ended before the backup check finished. Start the restore again.")
+		}
+		h.logger().WarnContext(ctx, "uploaded backup no longer verifies", "err", err)
+		return errorReply(http.StatusConflict, msgNoLongerValid), true, nil
 	}
 	if !s.Compatible {
-		return reply{status: http.StatusConflict, body: map[string]any{"error": msgIncompatible, "reason": s.CompatibilityReason}}, true
+		return reply{status: http.StatusConflict, body: map[string]any{"error": msgIncompatible, "reason": s.CompatibilityReason}}, true, nil
 	}
-	return reply{}, false
+	return reply{}, false, nil
 }
 
 func (h *HTTP) restore(ctx context.Context, p principal.Principal, r *http.Request) (reply, error) {
@@ -246,8 +254,8 @@ func (h *HTTP) restore(ctx context.Context, p principal.Principal, r *http.Reque
 	if err != nil {
 		return errorReply(http.StatusNotFound, msgNotFound), nil
 	}
-	if rep, bad := h.incompatible(ctx, op); bad {
-		return rep, nil
+	if rep, bad, err := h.incompatible(ctx, op); bad {
+		return rep, err
 	}
 	token, _ := jsonString(body["confirmation_token"])
 	if op, err = h.Ops.BeginRestore(id, p.UserID, p.SessionID, token); err != nil {
