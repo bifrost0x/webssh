@@ -37,6 +37,7 @@ func (m *Manager) FolderHTTP(w http.ResponseWriter, req *http.Request) {
 	}
 	defer release()
 	src, entries, total, err := m.planArchive(ctx, b, r)
+	m.conn(w).beforeWrite() // a long walk may have outlasted the edge's write deadline
 	if err != nil {
 		f := endedBy(ctx, err, opFolder)
 		m.auditOp(r, p.Username, "folder_download", string(f.Code), 0)

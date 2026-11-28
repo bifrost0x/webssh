@@ -98,7 +98,11 @@ func pathEscape(s string) string {
 }
 
 // conn extends the deadlines of a long transfer one chunk at a time; the
-// edge sets fixed deadlines for ordinary requests.
+// edge sets fixed deadlines for ordinary requests. A handler also extends
+// the write deadline before it answers after work of unbounded length
+// (a whole upload, a slow open, a tree walk); the answer then has one
+// idle timeout, so a client that stops reading still frees the
+// connection.
 type conn struct {
 	rc   *http.ResponseController
 	idle time.Duration
