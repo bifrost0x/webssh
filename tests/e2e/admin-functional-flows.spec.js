@@ -86,7 +86,7 @@ for (const width of [1536, 390, 3440]) {
         await page.locator('#backupDownloadBtn').click();
         await reauthenticate(page);
         const download = await downloading;
-        expect(download.suggestedFilename()).toBe('webssh-backup.zip');
+        expect(download.suggestedFilename()).toMatch(/^webssh-backup-\d{8}T\d{6}Z\.tar$/);
         await expect(page.locator('#backupDownloadBtn')).toBeDisabled();
         await page.locator('#backupUploadFile').setInputFiles(await download.path());
         await page.locator('#backupUploadBtn').click();
