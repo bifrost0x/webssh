@@ -32,7 +32,13 @@ Gates run on `./cmd/... ./internal/...` rather than `./...`, because
 the [package map](https://github.com/bifrost0x/webssh/blob/main/docs/architecture/go-package-map.md),
 the import rules, the size limit of production files and that
 `THIRD-PARTY-NOTICES` covers every linked module. `.github/workflows/go.yml`
-runs the same gates in CI.
+runs the same gates in CI. Its tests run in parallel shards defined in
+`scripts/go_test_shards.py`: the race detector over every package except
+`internal/migrate/legacy` and `cmd/webssh`, which are split by test, and
+their SIGKILL crash tests without the race detector. The plain and the e2e
+build both run. `python3 scripts/go_test_shards.py run <shard>` runs one
+shard locally; `python3 scripts/go_test_shards.py check` lists every test of
+the split packages with its shard and fails if one is in no shard.
 
 - Lab tests (`-tags lab`) run against the containers of the test lab
   (`tests/lab/up.sh`); `go test -tags lab -run Lab ./cmd/... ./internal/...`.

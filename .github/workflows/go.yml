@@ -28,6 +28,11 @@ env:
   GOTOOLCHAIN: local
   GOFLAGS: -mod=readonly
   GOWORK: "off"
+  # Build and module cache of the Go jobs that restore it.
+  GO_CACHE_PATHS: |
+    ~/.cache/go-build
+    ~/go/pkg/mod
+  GO_CACHE_PREFIX: go-linux-amd64-
 
 jobs:
   build:
@@ -67,9 +72,11 @@ jobs:
           # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
           go vet $GO_PACKAGES
 
+  # Static checks of the module. The tests run in the shards of the job
+  # test; this job also proves that the shards cover every test.
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -77,10 +84,18 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
+        id: setup-go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
+
+      - name: Restore Go caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.GO_CACHE_PATHS }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          restore-keys: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-
 
       - name: Stage static assets for embedding
         run: scripts/stage-webassets.sh
@@ -105,13 +120,16 @@ jobs:
           go vet $GO_PACKAGES
 
       # The lab tests run only against the lab and the disposable Herdr and
-      # Warpgate hosts; vetting them keeps their builds from rotting.
-      - name: Vet the lab builds
+      # Warpgate hosts; vetting them keeps their builds from rotting. The
+      # end-to-end harness is built only with the tag e2e; its tests run
+      # in the shards.
+      - name: Vet the lab and e2e builds
         run: |
           for tags in lab herdr warpgate; do
             # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
             go vet -tags "$tags" $GO_PACKAGES
           done
+          go vet -tags e2e ./cmd/...
 
       - name: Check for pending go fix rewrites
         run: |
@@ -126,21 +144,10 @@ jobs:
           # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
           staticcheck $GO_PACKAGES
 
-      # Includes the architecture tests: package map, import rules, file
-      # sizes, package names and the module allowlist.
-      # internal/migrate/legacy replays the golden data directories with
-      # the race detector and needs more than the default ten minutes.
-      - name: Test with race detector
-        run: |
-          # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
-          go test -race -count=1 -timeout 30m $GO_PACKAGES
-
-      # The end-to-end harness is built only with the tag e2e; keep that
-      # build vetted and tested so it does not rot between browser runs.
-      - name: Vet and test the e2e build
-        run: |
-          go vet -tags e2e ./cmd/...
-          go test -race -count=1 -timeout 30m -tags e2e ./cmd/... ./internal/e2eseed
+      # Lists every test of the split packages with its shard and fails
+      # when a test, a group or a build is in no shard or in two.
+      - name: Check that the test shards cover every test
+        run: python3 scripts/go_test_shards.py check
 
       # Release builds set the version with the linker (ADR 0004); this
       # keeps the variable names and the output format from drifting.
@@ -148,6 +155,66 @@ jobs:
         run: |
           go build -trimpath -o "$RUNNER_TEMP/webssh" -ldflags "-X github.com/bifrost0x/webssh/internal/buildinfo.version=3.4.0 -X github.com/bifrost0x/webssh/internal/buildinfo.revision=$GITHUB_SHA" ./cmd/webssh
           test "$("$RUNNER_TEMP/webssh" version)" = "3.4.0 (${GITHUB_SHA:0:7})"
+
+      # Only pushes to the integration branch write the cache; pull
+      # requests read it. This job compiles the plain and the race builds
+      # of nearly every package, so its cache serves every shard.
+      - name: Save Go caches
+        if: github.event_name == 'push' && github.ref == 'refs/heads/go'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.GO_CACHE_PATHS }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+
+  # The Go tests, split into shards by scripts/go_test_shards.py: the race
+  # detector over every package except the two slow ones, which are split
+  # by test, and the SIGKILL crash tests of the migration without it (the
+  # script explains why). Includes the architecture tests: package map,
+  # import rules, file sizes, package names and the module allowlist.
+  test:
+    name: test (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - packages
+          - crash
+          - legacy-m1-failure
+          - legacy-restore
+          - legacy-m1-checks
+          - legacy-rest
+          - webssh-restore
+          - webssh-golden
+          - webssh-rest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        id: setup-go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Restore Go caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.GO_CACHE_PATHS }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          restore-keys: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-
+
+      - name: Stage static assets for embedding
+        run: scripts/stage-webassets.sh
+
+      - name: Test shard ${{ matrix.shard }}
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python3 scripts/go_test_shards.py run "$SHARD"
 
   security:
     runs-on: ubuntu-24.04
