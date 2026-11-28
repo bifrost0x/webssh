@@ -19,6 +19,14 @@ PINNED_ACTIONS = {
         '9000827ccba6bdab643e8b6fd33ac0654aef8333',
         'v8.0.2',
     ),
+    'actions/cache/restore': (
+        '55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
+        'v6.1.0',
+    ),
+    'actions/cache/save': (
+        '55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
+        'v6.1.0',
+    ),
     'actions/deploy-pages': (
         '368f82528645a54fb793d4d04e342629a3f51346',
         'v5',

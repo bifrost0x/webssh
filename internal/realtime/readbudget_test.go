@@ -66,15 +66,17 @@ func TestLargeMessagesNeedTheReadBudget(t *testing.T) {
 	waitFor(t, func() bool { return e.srv.reads.used(1)+e.srv.reads.used(2) == 0 })
 
 	// An oversized message to a small type is refused and its
-	// reservation returned before the next message is read.
+	// reservation returned before the next message is read. The refusal
+	// is sent before the reservation is returned, so the check follows
+	// the answer to the next message.
 	d := e.open(4, "d1")
 	if r := d.request(`{"v":1,"t":"session.keepalive","id":"k","p":{"x":"` + strings.Repeat("a", 40<<10) + `"}}`); r.OK {
 		t.Fatal("an oversized keepalive was accepted")
 	}
-	if n := e.srv.reads.used(4); n != 0 {
-		t.Fatalf("%d bytes stay reserved after the refusal", n)
-	}
 	if r := d.request(`{"v":1,"t":"session.keepalive","id":"k2"}`); !r.OK {
 		t.Fatalf("keepalive after the refusal: %+v", r)
+	}
+	if n := e.srv.reads.used(4); n != 0 {
+		t.Fatalf("%d bytes stay reserved after the refusal", n)
 	}
 }
