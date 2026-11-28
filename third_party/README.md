@@ -22,7 +22,7 @@ SMB 2/3 client for the SMB file backend (`internal/files/smb`).
 
 The first commit of the fork copies the module zip of the base commit
 unchanged, without upstream CI files, contributor tooling and bug-report
-notes. Later commits change it in three ways.
+notes. Later commits change it in four ways.
 
 **Patch intended for upstream** (`patches/go-smb2-require-encryption.patch`, a
 plain diff against the base commit; it applies with `git apply` and its
@@ -49,6 +49,13 @@ message after session setup on Samba shares with and without required
 encryption and on Windows Server, no compressed messages, refused empty
 and wrong credentials. The integration suite takes `"require_encryption":
 true` in the `conn` section of `client_conf.json`.
+
+**Fix intended for upstream:** a bound channel whose receiver has failed is
+retired as soon as the failure is recorded, not only once its transport is
+closed. Before, a request that had already failed on the lost connection
+could return while the channel was still selectable, so a following request
+or `Session.BindChannel` could still pick it. Pinned by
+`TestSessionChannelsRetireFailedConnectionBeforeTransportClose`.
 
 **Test fixes:** two fake servers in the fork's tests accept CANCEL, which
 the client sends for pipelined reads it no longer needs; upstream they fail
@@ -92,8 +99,8 @@ release and on every rebase:
    github.com/hirochachacha/go-smb2/v2@<commit>` and note version and hash.
 2. Replace the content of `go-smb2` with the module zip, leaving out the
    same upstream files as before, and commit it unchanged.
-3. Reapply the patch, the removals and the test fixes, one commit each, and
-   regenerate `patches/go-smb2-require-encryption.patch` from the patch
-   commit.
+3. Reapply the patch, the removals, the fix and the test fixes, one commit
+   each, and regenerate `patches/go-smb2-require-encryption.patch` from the
+   patch commit.
 4. Run the `smb-fork` checks, the architecture tests and the lab tests, and
    update the table above, the base in this file and the vulnerability list.

@@ -197,6 +197,10 @@ type conn struct {
 	writeTimeout    time.Duration
 	receiverDone    chan struct{}
 
+	// failed is set with err, before any request waiter learns of it, so the
+	// channel group never selects a connection a caller already saw fail.
+	failed atomic.Bool
+
 	m              sync.Mutex
 	transportClose sync.Once
 	transportErr   error
@@ -282,6 +286,7 @@ func (conn *conn) closeLocked(err error) {
 		err = &TransportError{Err: net.ErrClosed}
 	}
 	conn.err = err
+	conn.failed.Store(true)
 
 	if conn.account != nil {
 		conn.account.abort(err)
@@ -299,6 +304,12 @@ func (conn *conn) close(err error) error {
 	conn.m.Unlock()
 	conn.waitReceiver()
 	return errClose
+}
+
+// unusable reports whether the connection was closed or has failed. Unlike
+// conn.err it can be read without conn.m, which a sender may hold during I/O.
+func (conn *conn) unusable() bool {
+	return conn.transportClosed.Load() || conn.failed.Load()
 }
 
 func (conn *conn) closeTransport() error {
