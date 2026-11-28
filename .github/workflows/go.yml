@@ -3,11 +3,14 @@ name: Go
 # Gates for the Go backend (ADR 0002). Pull requests and release runs
 # reach them through the required job all-tests of tests.yml, which calls
 # this workflow as its job go-gates: a red Go job turns all-tests red.
-# Every push to the integration branch `go` runs them on its own as well.
+# Pushes to `main` and version tags reach them through docker-publish.yml,
+# which calls tests.yml. A push to `go` does not start them: the ruleset of
+# `go` requires a pull request with an up-to-date all-tests, so the pushed
+# tree has passed these gates already, and an open pull request from `go`
+# to `main` runs them again for the same commit. go-cache.yml saves the
+# build cache for pushes to `go`.
 on:
   workflow_call:
-  push:
-    branches: [go]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +18,7 @@ permissions:
 
 # No concurrency group: called from tests.yml, the run belongs to the
 # caller's group, which supersedes pull request runs and keeps the exact
-# commit of release runs; every commit pushed to `go` is checked.
+# commit of release runs.
 
 # The patterns cover the whole module. "./..." is not used because a local
 # npm install places third-party Go files under node_modules; the
@@ -156,21 +159,12 @@ jobs:
           go build -trimpath -o "$RUNNER_TEMP/webssh" -ldflags "-X github.com/bifrost0x/webssh/internal/buildinfo.version=3.4.0 -X github.com/bifrost0x/webssh/internal/buildinfo.revision=$GITHUB_SHA" ./cmd/webssh
           test "$("$RUNNER_TEMP/webssh" version)" = "3.4.0 (${GITHUB_SHA:0:7})"
 
-      # Only pushes to the integration branch write the cache; pull
-      # requests read it. This job compiles the plain and the race builds
-      # of nearly every package, so its cache serves every shard.
-      - name: Save Go caches
-        if: github.event_name == 'push' && github.ref == 'refs/heads/go'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.GO_CACHE_PATHS }}
-          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
-
   # The Go tests, split into shards by scripts/go_test_shards.py: the race
-  # detector over every package except the two slow ones, which are split
-  # by test, and the SIGKILL crash tests of the migration without it (the
-  # script explains why). Includes the architecture tests: package map,
-  # import rules, file sizes, package names and the module allowlist.
+  # detector over every package, the slow ones split by test, and the
+  # SIGKILL crash tests of the migration, the memory test and the realtime
+  # load test without it (the script explains why). Includes the
+  # architecture tests: package map, import rules, file sizes, package
+  # names and the module allowlist.
   test:
     name: test (${{ matrix.shard }})
     runs-on: ubuntu-24.04
@@ -188,6 +182,7 @@ jobs:
           - webssh-restore
           - webssh-golden
           - webssh-rest
+          - realtime-load
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

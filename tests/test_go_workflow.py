@@ -134,12 +134,12 @@ def test_the_rest_group_skips_exactly_the_listed_tests():
     assert shards.selection(package, 'restore') == ['-run', '^(TestRestorePythonBackupsGolden)$']
 
 
-def test_only_the_crash_and_memory_groups_run_without_the_race_detector():
-    assert shards.NO_RACE == {'crash', 'memory'}
-    for package in shards.GROUPS:
-        plain = shards.command(shards.Run('plain', package, 'crash'), {})
-        assert '-race' not in plain
-        assert '-race' in shards.command(shards.Run('plain', package), {})
+def test_only_the_crash_memory_and_load_groups_run_without_the_race_detector():
+    assert shards.NO_RACE == {'crash', 'memory', 'load'}
+    for package, groups in shards.GROUPS.items():
+        for group in groups:
+            command = shards.command(shards.Run('plain', package, group), {})
+            assert ('-race' in command) == (group not in shards.NO_RACE), (package, group)
     unsplit = shards.command(shards.Run('plain'), {'plain': ['example.com/x', shards.LEGACY]})
     assert '-race' in unsplit and unsplit[-1] == 'example.com/x'
 
@@ -160,3 +160,56 @@ def test_a_test_built_only_without_race_must_be_in_a_group_without_it():
                         'list it in a group that runs without it' for build in package_sets]
     groups[a]['crash'] = ('TestCrash', 'TestMemory')
     assert shards.coverage_problems(plan, groups, package_sets, tests) == []
+
+
+# The realtime load test (internal/realtime/load_test.go).
+
+
+def test_the_load_test_runs_alone_and_without_the_race_detector():
+    source = (ROOT / 'internal' / 'realtime' / 'load_test.go').read_text(encoding='utf-8')
+    assert source.startswith('//go:build !race\n')
+    assert shards.GROUPS[shards.REALTIME]['load'] == ('TestLoad',)
+    assert shards.SHARDS['realtime-load'] == (shards.Run('plain', shards.REALTIME, 'load'),)
+    # Same sessions and the same echo bound as before the move.
+    assert 'n := 500' in source
+    assert 'const echoGrace = 30 * time.Second' in source
+
+
+# Every Go job runs once per event: pull requests into main and go, pushes
+# to main and version tags reach go.yml only through tests.yml.
+
+WORKFLOWS = ROOT / '.github' / 'workflows'
+
+
+def _triggers(text):
+    block = re.search(r'\non:\n((?:  .*\n|\n)+?)(?=\S)', text).group(1)
+    return re.findall(r'^  ([a-z_]+):', block, re.MULTILINE)
+
+
+def test_go_workflow_starts_only_when_called():
+    assert _triggers(GO_WORKFLOW.read_text(encoding='utf-8')) == ['workflow_call', 'workflow_dispatch']
+    callers = [path.name for path in WORKFLOWS.glob('*.yml')
+               if 'uses: ./.github/workflows/go.yml' in path.read_text(encoding='utf-8')]
+    assert callers == ['tests.yml']
+    tests = (WORKFLOWS / 'tests.yml').read_text(encoding='utf-8')
+    assert tests.count('uses: ./.github/workflows/go.yml') == 1
+    assert _triggers(tests) == ['pull_request', 'workflow_call', 'workflow_dispatch']
+    assert 'branches: [main, go]' in tests
+    all_tests = re.search(r'\n  all-tests:\n    needs: \[([^]]+)\]', tests).group(1)
+    assert 'go-gates' in [n.strip() for n in all_tests.split(',')]
+
+
+def test_go_cache_workflow_only_builds_with_the_environment_of_go_yml():
+    cache = (WORKFLOWS / 'go-cache.yml').read_text(encoding='utf-8')
+    go = GO_WORKFLOW.read_text(encoding='utf-8')
+    assert _triggers(cache) == ['push', 'workflow_dispatch']
+    assert 'branches: [go]' in cache
+    assert 'go test' not in cache
+    for name in ('GO_PACKAGES', 'GOTOOLCHAIN', 'GOFLAGS', 'GOWORK', 'GO_CACHE_PREFIX'):
+        pattern = rf'\n  {name}: (.+)\n'
+        assert re.search(pattern, cache).group(1) == re.search(pattern, go).group(1), name
+    paths = r'\n  GO_CACHE_PATHS: \|\n((?:    .+\n)+)'
+    assert re.search(paths, cache).group(1) == re.search(paths, go).group(1)
+    key = "key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}"
+    assert key in go and key in cache
+    assert 'actions/cache/save' in cache and 'actions/cache/save' not in go

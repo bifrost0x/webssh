@@ -1,3 +1,11 @@
+//go:build !race
+
+// The race detector slows the server and the in-process clients alike;
+// on a CI runner with a few cores they then miss the write deadline the
+// server sets for slow consumers (DefaultWriteTimeout), which measures the
+// machine, not the server. The load test therefore runs only without it,
+// in its own CI shard (scripts/go_test_shards.py).
+
 package realtime
 
 import (

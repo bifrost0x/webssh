@@ -2,9 +2,10 @@
 """Run one shard of the Go test suite, and prove that the shards cover it.
 
 The suite is split so that the shards run in parallel CI jobs. Most packages
-run together in one shard. The two slow packages are split by top-level
-test: each listed group runs in its own shard, and the group without a list
-takes every other test of the package, so a new test always runs somewhere.
+run together in one shard. The two slow packages and internal/realtime are
+split by top-level test: each listed group runs in its own shard, and the
+group without a list takes every other test of the package, so a new test
+always runs somewhere.
 
 The crash groups kill a helper process with SIGKILL at every step of the
 migration, the restore and the key rotation. The helper is the test binary
@@ -12,6 +13,10 @@ itself and dies before the race detector could report anything; the checks
 after the crash (state, restart, unchanged legacy data) run code that the
 race-tested groups cover as well. The crash groups therefore run without the
 race detector, which dominated their run time.
+
+The realtime load test is built only without the race detector (see its
+file) and runs alone in its own shard, so that no other package competes
+with its 500 sessions for the runner's cores.
 
     go_test_shards.py run <shard>   run the shard (CI matrix entry)
     go_test_shards.py check         fail unless every test runs in a shard
@@ -31,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODULE = 'github.com/bifrost0x/webssh'
 LEGACY = MODULE + '/internal/migrate/legacy'
 WEBSSH = MODULE + '/cmd/webssh'
+REALTIME = MODULE + '/internal/realtime'
 
 # The package patterns of every build. "./..." would include Go files a
 # local npm install puts under node_modules (see go.yml).
@@ -82,8 +88,12 @@ GROUPS = {
         ),
         None: None,
     },
+    REALTIME: {
+        'load': ('TestLoad',),
+        None: None,
+    },
 }
-NO_RACE = frozenset({'crash', 'memory'})
+NO_RACE = frozenset({'crash', 'memory', 'load'})
 
 
 @dataclass(frozen=True)
@@ -100,7 +110,7 @@ class Run:
 # tests mostly one after another, so the plain and the e2e build share a
 # runner without slowing each other down.
 SHARDS = {
-    'packages': (Run('plain'), Run('e2e')),
+    'packages': (Run('plain'), Run('e2e'), Run('plain', REALTIME)),
     'crash': (
         Run('plain', LEGACY, 'crash'), Run('plain', WEBSSH, 'crash'), Run('e2e', WEBSSH, 'crash'),
         Run('plain', WEBSSH, 'memory'), Run('e2e', WEBSSH, 'memory'),
@@ -112,6 +122,7 @@ SHARDS = {
     'webssh-restore': (Run('plain', WEBSSH, 'restore'), Run('e2e', WEBSSH, 'restore')),
     'webssh-golden': (Run('plain', WEBSSH, 'golden'), Run('e2e', WEBSSH, 'golden')),
     'webssh-rest': (Run('plain', WEBSSH), Run('e2e', WEBSSH)),
+    'realtime-load': (Run('plain', REALTIME, 'load'),),
 }
 
 
