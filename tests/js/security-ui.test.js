@@ -10,7 +10,8 @@ const {
     featureToggleState,
     featureDisableWarning,
     featureStatusReason,
-    hostKeyConfirmation
+    hostKeyConfirmation,
+    removesLastPasskeyFactor
 } = require('../../static/js/security-ui.js');
 
 test('feature disable warning explains self-lockout and session fallback', () => {
@@ -416,4 +417,18 @@ test('other error answers keep their existing message', () => {
     assert.equal(describeAuthenticationError({ code: 'step_up_failed', retry_after: 5 }), null);
     assert.equal(describeAuthenticationError({ error: 'TOTP code is invalid' }), null);
     assert.equal(describeAuthenticationError(null), null);
+});
+
+test('deleting the last usable factor of an MFA account is recognised before the step-up', () => {
+    const state = (mfa, passkeys, totp) => ({
+        mfa_enabled: mfa, passkey_count: passkeys, totp_count: totp, total: passkeys + totp,
+    });
+    assert.equal(removesLastPasskeyFactor(state(true, 1, 0)), true);
+    assert.equal(removesLastPasskeyFactor(state(true, 2, 0)), false);
+    assert.equal(removesLastPasskeyFactor(state(true, 1, 1)), false);
+    assert.equal(removesLastPasskeyFactor(state(false, 1, 0)), false, 'without MFA any factor can go');
+    // Passkeys of an inactive feature do not count; the server decides.
+    assert.equal(removesLastPasskeyFactor(state(true, 0, 1)), false);
+    assert.equal(removesLastPasskeyFactor(null), false);
+    assert.equal(removesLastPasskeyFactor({mfa_enabled: true}), false, 'an incomplete state leaves it to the server');
 });

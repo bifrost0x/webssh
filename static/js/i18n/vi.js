@@ -1706,6 +1706,7 @@ window.i18n.registerLocales({
         'security.confirmFactorChange': 'Xác nhận thay đổi bảo mật cho tài khoản này.',
         'security.chooseConfirmationMethod': 'Chọn cách bạn muốn xác nhận thay đổi bảo mật này.',
         'security.confirmDeletePasskey': 'Xóa passkey này? Hãy đảm bảo vẫn còn một phương thức đăng nhập khác.',
+        'security.lastFactorRequired': 'Hãy thêm một yếu tố thay thế hoặc tắt MFA trước.',
         'security.confirmDeleteAuthenticator': 'Xóa ứng dụng xác thực này? Hãy đảm bảo vẫn còn một phương thức MFA khác.',
         'security.authenticatorDeleted': 'Đã xóa ứng dụng xác thực',
         'security.confirmWithDirectory': 'Xác nhận bằng mật khẩu bạn dùng để đăng nhập thư mục.',
@@ -1827,6 +1828,7 @@ window.i18n.registerLocales({
         'brand.tagline': 'Shell của bạn. Quy tắc của bạn.',
         'sshErrors.generic': 'Lỗi SSH: {message}',
         'sshErrors.hostKeyChanged': 'Máy chủ đã cung cấp một khóa máy chủ SSH khác. WebSSH đã chặn kết nối. Hãy xác minh thay đổi trước khi xóa mục tin cậy đã lưu.',
+        'sshErrors.noCommonAlgorithm': 'Máy chủ và WebSSH không có thuật toán SSH chung. Với thiết bị cũ, hãy bật “Cho phép thuật toán SSH cũ” trong cài đặt kết nối hoặc máy chủ.',
         'sshErrors.reviewTrust': 'Kiểm tra tin cậy máy chủ SSH',
         'navigation.primary': 'Điều hướng chính',
         'navigation.toggleMenu': 'Bật hoặc tắt menu',
@@ -2448,6 +2450,7 @@ window.i18n.registerLocales({
         'session.disconnected': 'Phiên đã ngắt kết nối',
         'session.persistentDescription': 'Phiên tmux đang chạy trên máy chủ từ xa. Kết nối lại để tiếp tục.',
         'session.disconnectedDescription': 'Kết nối lại để tiếp tục công việc.',
+        'session.closedTailnet': 'Máy chủ này nằm trong tailnet và yêu cầu Tailscale SSH. Hãy kết nối bằng Tailscale SSH.',
 
         'commands.workspace': 'Lệnh',
         'commands.library': 'Thư viện lệnh',

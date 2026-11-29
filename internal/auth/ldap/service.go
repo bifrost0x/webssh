@@ -51,6 +51,7 @@ type Service struct {
 
 	mu       sync.Mutex
 	checking map[int64]bool
+	refused  map[int64]string // the sweep's last refusal per account (noteRefusal)
 }
 
 var _ auth.Provider = (*Service)(nil)

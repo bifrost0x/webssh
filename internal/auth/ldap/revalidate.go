@@ -104,7 +104,7 @@ func aborted(ctx context.Context, err error) bool {
 // refuse invalidates the account's credentials and answers the request as
 // signed out.
 func (s *Service) refuse(ctx context.Context, userID int64, reason string) error {
-	if err := s.invalidate(ctx, userID); err != nil {
+	if _, err := s.invalidate(ctx, userID); err != nil {
 		s.logger().ErrorContext(ctx, "LDAP access invalidation failed", "user_id", userID, "reason", reason, "error", err)
 		return fault.Wrap(fault.Unavailable, err, "")
 	}
@@ -119,7 +119,7 @@ func (s *Service) Revalidate(ctx context.Context, userID int64) error {
 		if aborted(ctx, err) {
 			return err
 		}
-		if ierr := s.invalidate(ctx, userID); ierr != nil {
+		if _, ierr := s.invalidate(ctx, userID); ierr != nil {
 			return errors.Join(err, ierr)
 		}
 		return err
@@ -181,8 +181,8 @@ const invalidateTimeout = 10 * time.Second
 // the account's terminals. A request cancelled by its client does not
 // stop the invalidation. When the generation cannot be raised, the live
 // sessions still end, as revoke_user_access did after a failed
-// persistence.
-func (s *Service) invalidate(ctx context.Context, userID int64) error {
+// persistence. It returns how many sessions ended.
+func (s *Service) invalidate(ctx context.Context, userID int64) (int, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), invalidateTimeout)
 	defer cancel()
 	var revs []principal.Revocation
@@ -195,10 +195,16 @@ func (s *Service) invalidate(ctx context.Context, userID int64) error {
 		return err
 	})
 	if err != nil {
-		return errors.Join(err, s.revoke(ctx, userID, principal.ReasonDirectoryRefused))
+		return 0, errors.Join(err, s.revoke(ctx, userID, principal.ReasonDirectoryRefused))
 	}
 	s.Sessions.Publish(revs)
-	return nil
+	ended := 0
+	for _, r := range revs {
+		if r.SessionID != "" { // not the account-wide entry of an account without sessions
+			ended++
+		}
+	}
+	return ended, nil
 }
 
 // revoke ends every session of the account in its own transaction and
@@ -278,19 +284,50 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 		err = s.check(ctx, id.UserID)
 		s.release(id.UserID)
 		if err == nil {
+			s.forgetRefusal(id.UserID)
 			continue
 		}
 		if aborted(ctx, err) {
 			return ended, ctx.Err()
 		}
-		s.audit("LDAP_BACKGROUND_REVALIDATION_REJECTED", "user", st.account.Username, "error", errorKind(err))
-		if ierr := s.invalidate(ctx, id.UserID); ierr != nil {
-			s.audit("LDAP_BACKGROUND_AUTHENTICATION_INVALIDATION_FAILED", "user", st.account.Username, "error", "storage")
-			continue
+		// An account the directory keeps refusing is checked at every
+		// sweep; it is reported again only when the refusal changes or a
+		// session of it ended since.
+		kind := errorKind(err)
+		n, ierr := s.invalidate(ctx, id.UserID)
+		if s.noteRefusal(id.UserID, kind) || n > 0 || ierr != nil {
+			s.audit("LDAP_BACKGROUND_REVALIDATION_REJECTED", "user", st.account.Username, "error", kind)
+			if ierr == nil {
+				ended++
+			}
 		}
-		ended++
+		if ierr != nil {
+			s.audit("LDAP_BACKGROUND_AUTHENTICATION_INVALIDATION_FAILED", "user", st.account.Username, "error", "storage")
+		}
 	}
 	return ended, nil
+}
+
+// noteRefusal records that the sweep refused userID for kind and reports
+// whether that is new. The record lives in memory, so a restart reports
+// each refused account once more.
+func (s *Service) noteRefusal(userID int64, kind string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.refused[userID] == kind {
+		return false
+	}
+	if s.refused == nil {
+		s.refused = map[int64]string{}
+	}
+	s.refused[userID] = kind
+	return true
+}
+
+func (s *Service) forgetRefusal(userID int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.refused, userID)
 }
 
 // errorKind names a failure for the audit log without directory text, as

@@ -665,7 +665,15 @@ const SessionManager = {
         }
     },
 
-    updateSessionStatus(sessionId, status) {
+    // The close reason of a session the tailnet block ended
+    // (reasonTailnet in internal/terminal/tailnet.go).
+    TAILNET_CLOSE_REASON: 'This host is on the tailnet and requires Tailscale SSH',
+
+    // reason: the server's close reason of a disconnected session.
+    updateSessionStatus(sessionId, status, reason) {
+        if (status === 'disconnected' && this.sessions[sessionId]) {
+            this.sessions[sessionId].closeReason = typeof reason === 'string' ? reason : '';
+        }
         const tab = document.getElementById(`tab-${sessionId}`);
         if (tab) {
             if (status === 'connected') {
@@ -1667,12 +1675,19 @@ const SessionManager = {
             card.appendChild(heading);
 
             const desc = document.createElement('p');
-            desc.dataset.i18n = isPersistent
-                ? 'session.persistentDescription'
-                : 'session.disconnectedDescription';
-            desc.textContent = isPersistent
-                ? (window.i18n ? i18n.t('session.persistentDescription') : 'tmux session running on remote host. Reconnect to resume.')
-                : (window.i18n ? i18n.t('session.disconnectedDescription') : 'Reconnect to resume your work.');
+            if (session.closeReason === this.TAILNET_CLOSE_REASON) {
+                desc.dataset.i18n = 'session.closedTailnet';
+                desc.textContent = window.i18n
+                    ? i18n.t('session.closedTailnet')
+                    : 'This host is on the tailnet and requires Tailscale SSH. Connect with Tailscale SSH.';
+            } else {
+                desc.dataset.i18n = isPersistent
+                    ? 'session.persistentDescription'
+                    : 'session.disconnectedDescription';
+                desc.textContent = isPersistent
+                    ? (window.i18n ? i18n.t('session.persistentDescription') : 'tmux session running on remote host. Reconnect to resume.')
+                    : (window.i18n ? i18n.t('session.disconnectedDescription') : 'Reconnect to resume your work.');
+            }
             card.appendChild(desc);
 
             const tmuxName = session.tmuxSessionName || '';

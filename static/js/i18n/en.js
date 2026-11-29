@@ -1747,6 +1747,7 @@ window.i18n.registerLocales({
         'security.confirmFactorChange': 'Confirm this account security change.',
         'security.chooseConfirmationMethod': 'Choose how you want to confirm this security change.',
         'security.confirmDeletePasskey': 'Delete this passkey? Make sure another sign-in method remains available.',
+        'security.lastFactorRequired': 'Add a replacement factor or disable MFA first.',
         'security.confirmDeleteAuthenticator': 'Delete this authenticator app? Make sure another MFA method remains available.',
         'security.authenticatorDeleted': 'Authenticator app deleted',
         'security.confirmWithDirectory': 'Confirm with the password you use for directory sign-in.',
@@ -1868,6 +1869,7 @@ window.i18n.registerLocales({
         'brand.tagline': 'Your shell. Your rules.',
         'sshErrors.generic': 'SSH error: {message}',
         'sshErrors.hostKeyChanged': 'The server presented a different SSH host key. WebSSH blocked the connection. Verify the change before removing the stored trust entry.',
+        'sshErrors.noCommonAlgorithm': 'The host and WebSSH have no SSH algorithm in common. For an older device, turn on "Allow legacy SSH algorithms" in the connection or host settings.',
         'sshErrors.reviewTrust': 'Review SSH host trust',
         'navigation.primary': 'Primary navigation',
         'navigation.toggleMenu': 'Toggle menu',
@@ -2453,6 +2455,7 @@ window.i18n.registerLocales({
         'session.disconnected': 'Session disconnected',
         'session.persistentDescription': 'tmux session running on remote host. Reconnect to resume.',
         'session.disconnectedDescription': 'Reconnect to resume your work.',
+        'session.closedTailnet': 'This host is on the tailnet and requires Tailscale SSH. Connect with Tailscale SSH.',
 
         'commands.workspace': 'Commands',
         'commands.library': 'Command Library',
