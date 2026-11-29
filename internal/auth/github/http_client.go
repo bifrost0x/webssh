@@ -70,7 +70,7 @@ func (c *Client) do(req *http.Request) (*http.Response, error) {
 	if cp.Timeout == 0 || cp.Timeout > requestTimeout {
 		cp.Timeout = requestTimeout
 	}
-	return cp.Do(req) // #nosec G704 -- the URL is the configured GitHub base, never user input
+	return cp.Do(req) // the URL is the configured GitHub base, never user input
 }
 
 // AuthorizationURL is authorization_url: client id, redirect URI, state

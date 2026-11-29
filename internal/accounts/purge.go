@@ -98,7 +98,7 @@ func (t TableSweep) DeleteUserTx(ctx context.Context, tx *store.Tx, userID int64
 	}
 	out := map[string]int64{}
 	for _, name := range tables {
-		// #nosec G202 -- the name comes from sqlite_schema and matches tableName.
+		// The name comes from sqlite_schema and matches tableName.
 		res, err := tx.ExecContext(ctx, `DELETE FROM "`+name+`" WHERE `+OwnerColumn+` = ?`, userID)
 		if err != nil {
 			return nil, fmt.Errorf("accounts: sweep %s: %w", name, err)
@@ -151,7 +151,7 @@ func (t TableReset) ResetTx(ctx context.Context, tx *store.Tx, userID int64) err
 		if !tableName.MatchString(name) || !slices.Contains(owned, name) {
 			return fmt.Errorf("accounts: factor reset: table %q has no %s column", name, OwnerColumn)
 		}
-		// #nosec G202 -- the name is one of the owned tables read from sqlite_schema.
+		// The name is one of the owned tables read from sqlite_schema.
 		if _, err := tx.ExecContext(ctx, `DELETE FROM "`+name+`" WHERE `+OwnerColumn+` = ?`, userID); err != nil {
 			return fmt.Errorf("accounts: factor reset %s: %w", name, err)
 		}

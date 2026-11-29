@@ -41,7 +41,7 @@ const (
 
 // load returns the records of a user in order.
 func load(ctx context.Context, tx *store.Tx, t table, userID int64) ([]jsontext.Value, error) {
-	// #nosec G202 -- t is one of two constants.
+	// t is one of two constants.
 	rows, err := tx.QueryContext(ctx, `SELECT record FROM `+string(t)+` WHERE user_id = ? ORDER BY position`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("commands: read %s: %w", t, err)
@@ -63,13 +63,13 @@ func load(ctx context.Context, tx *store.Tx, t table, userID int64) ([]jsontext.
 
 // replace stores the records of a user in this order.
 func replace(ctx context.Context, tx *store.Tx, t table, userID int64, records []jsontext.Value) error {
-	// #nosec G202 -- t is one of two constants.
+	// t is one of two constants.
 	if _, err := tx.ExecContext(ctx, `DELETE FROM `+string(t)+` WHERE user_id = ?`, userID); err != nil {
 		return fmt.Errorf("commands: write %s: %w", t, err)
 	}
 	for i, rec := range records {
 		id, _ := recordID(rec)
-		// #nosec G202 -- t is one of two constants.
+		// t is one of two constants.
 		if _, err := tx.ExecContext(ctx, `INSERT INTO `+string(t)+` (user_id, position, id, record) VALUES (?, ?, ?, ?)`,
 			userID, i, id, string(rec)); err != nil {
 			return fmt.Errorf("commands: write %s: %w", t, err)

@@ -26,7 +26,7 @@ func countTable(ctx context.Context, src *Source, table string) (int, error) {
 		return 0, nil
 	}
 	var n int
-	if err := src.db.QueryRowContext(ctx, `SELECT count(*) FROM "`+table+`"`).Scan(&n); err != nil { // #nosec G202 -- constant table names
+	if err := src.db.QueryRowContext(ctx, `SELECT count(*) FROM "`+table+`"`).Scan(&n); err != nil { // constant table names
 		return 0, fmt.Errorf("legacy: count %s: %w", table, err)
 	}
 	return n, nil

@@ -101,7 +101,7 @@ func (d RetainDir) RetainTx(ctx context.Context, tx *store.Tx, acc Account, tabl
 		return Retained{}, fmt.Errorf("accounts: retain: %w", err)
 	}
 	defer root.Close()
-	if err := root.Chmod(".", 0o700); err != nil { // #nosec G302 -- a directory needs the search bit
+	if err := root.Chmod(".", 0o700); err != nil { // a directory needs the search bit
 		return Retained{}, fmt.Errorf("accounts: retain: %w", err)
 	}
 	at := d.now()
@@ -181,7 +181,7 @@ func (d RetainDir) RetainTx(ctx context.Context, tx *store.Tx, acc Account, tabl
 // writeTable writes the rows of one table as JSON lines and returns its
 // manifest entry. BLOB values are written as {"base64": "..."}.
 func writeTable(ctx context.Context, tx *store.Tx, dir *os.Root, table, column string, id int64) (ManifestTable, error) {
-	// #nosec G202 -- table and column are checked identifiers (tableName, OwnerColumn, "id").
+	// Table and column are checked identifiers (tableName, OwnerColumn, "id").
 	rows, err := tx.QueryContext(ctx, `SELECT * FROM "`+table+`" WHERE `+column+` = ?`, id)
 	if err != nil {
 		return ManifestTable{}, fmt.Errorf("accounts: retain %s: %w", table, err)

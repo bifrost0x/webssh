@@ -44,7 +44,7 @@ func (s *githubIdentitiesStep) Read(ctx context.Context, src *Source) error {
 		provisioned = "provisioned_by_github"
 	}
 	rows, err := src.db.QueryContext(ctx, `SELECT id, user_id, CAST(github_user_id AS TEXT), login, display_name, `+provisioned+`,
-		CAST(created_at AS TEXT), CAST(updated_at AS TEXT), `+last+` FROM github_identities ORDER BY id`) // #nosec G202 -- constant column choices
+		CAST(created_at AS TEXT), CAST(updated_at AS TEXT), `+last+` FROM github_identities ORDER BY id`) // constant column choices
 	if err != nil {
 		return fmt.Errorf("legacy: read GitHub identities: %w", err)
 	}
@@ -161,7 +161,7 @@ func githubConfigMeta(ctx context.Context, src *Source) (configMeta, error) {
 	var m configMeta
 	var at, secretAt sql.NullString
 	err := src.db.QueryRowContext(ctx, `SELECT `+col("updated_by", "updated_by")+`, `+col("updated_at", "CAST(updated_at AS TEXT)")+`, `+
-		col("secret_updated_at", "CAST(secret_updated_at AS TEXT)")+` FROM github_auth_configuration ORDER BY id LIMIT 1`). // #nosec G202 -- constant column choices
+		col("secret_updated_at", "CAST(secret_updated_at AS TEXT)")+` FROM github_auth_configuration ORDER BY id LIMIT 1`). // constant column choices
 		Scan(&m.by, &at, &secretAt)
 	if err != nil {
 		return configMeta{}, fmt.Errorf("legacy: read GitHub configuration: %w", err)

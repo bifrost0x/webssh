@@ -163,7 +163,7 @@ func moveUnreadable(l layout, dir, secret, keyID string, now time.Time) error {
 		{filepath.Join(l.goDir, keyring.MaterialName), "keyring-material-go"},
 		{filepath.Join(l.stateDir, keyring.MaterialName), "keyring-material-logs"},
 	} {
-		material, err := os.ReadFile(copy.path) // #nosec G304 -- Go-owned material file
+		material, err := os.ReadFile(copy.path) // Go-owned material file
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}

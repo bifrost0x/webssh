@@ -283,7 +283,7 @@ func (r *Recording) write(t testing.TB) {
 	// come out as recorded, the file stays as it is, so that another patch
 	// release of the interpreter or a later commit with unchanged Python
 	// sources does not show up as a change.
-	if raw, err := os.ReadFile(r.path); err == nil { // #nosec G304 -- a recording under the package's testdata
+	if raw, err := os.ReadFile(r.path); err == nil { // a recording under the package's testdata
 		var old document
 		if json.Unmarshal(raw, &old) == nil && sameCases(old.Cases, r.doc.Cases) {
 			return
