@@ -151,3 +151,33 @@ test('a BUSY prepare refusal returns to editing instead of failing', () => {
     assert.equal(dialog.state, 'editing');
     assert.equal(dialog.status.textContent, 'busy text');
 });
+
+test('a finished job leaves only a Close action', () => {
+    const element = () => ({ hidden: false, disabled: false, textContent: '', focused: false, focus() { this.focused = true; } });
+    const parts = { '.fm-job-ack': element(), '[data-close]': element() };
+    const dialog = Object.create(PermissionJobDialog.prototype);
+    Object.assign(dialog, {
+        pending: false, jobId: 'job', closed: false, isCurrent: () => true,
+        plan: { file_mode: '644', directory_mode: '755' }, counts: { files: 1, directories: 0 },
+        modeInputs: { file: { value: '644' }, directory: { value: '755' } },
+        recursive: element(), acknowledgment: { checked: false },
+        button: element(), stopButton: element(), editButton: element(),
+        manager: { t: (_, fallback) => fallback },
+        dialog: { dataset: {}, querySelector: selector => parts[selector], querySelectorAll: () => [] },
+    });
+    dialog.state = 'ready';
+    dialog.update();
+    assert.equal(dialog.button.hidden, false);
+    assert.equal(parts['[data-close]'].textContent, 'Cancel');
+    for (const state of ['completed', 'cancelled', 'failed', 'expired', 'unknown']) {
+        dialog.button.hidden = false;
+        parts['[data-close]'].focused = false;
+        dialog.state = state;
+        dialog.update();
+        assert.equal(dialog.button.hidden, true, state);
+        assert.equal(dialog.stopButton.hidden, true, state);
+        assert.equal(dialog.editButton.hidden, true, state);
+        assert.equal(parts['[data-close]'].textContent, 'Close', state);
+        assert.equal(parts['[data-close]'].focused, true, state);
+    }
+});

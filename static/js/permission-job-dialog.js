@@ -256,6 +256,13 @@
             this.stopButton.disabled = this.pending || !this.jobId;
             this.editButton.hidden = this.state !== 'ready';
             this.editButton.disabled = this.pending;
+            // A finished, expired or unknown job offers nothing but closing the dialog.
+            const finished = terminalStates.has(this.state) || this.state === 'expired' || this.state === 'unknown';
+            const closeButton = this.dialog.querySelector('[data-close]');
+            closeButton.textContent = this.t(finished ? 'common.close' : 'common.cancel', finished ? 'Close' : 'Cancel');
+            const wasOffered = !this.button.hidden;
+            this.button.hidden = finished;
+            if (finished && wasOffered) closeButton.focus?.();
             this.button.textContent = this.t(this.state === 'ready' ? 'fm.applyPermissions' : 'fm.jobPrepare', this.state === 'ready' ? 'Apply permissions' : 'Preview changes');
             this.button.disabled = this.pending || !this.isCurrent() || (editing ? !validMode(this.modeInputs.file.value) || !validMode(this.modeInputs.directory.value) : this.state !== 'ready' || (danger && !this.acknowledgment.checked));
         }
