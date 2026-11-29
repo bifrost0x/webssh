@@ -152,23 +152,49 @@ test('SOCKS save timeout keeps checkbox draft and locks duplicate submission', a
     await expect(page.locator('#saveSocksProxyBtn')).toBeDisabled();
 });
 
-test('SOCKS hosts are blocked at all Quick SFTP entry points', async ({page}) => {
+test('Quick SFTP connects SOCKS hosts through their proxy', async ({page}) => {
     await login(page);
-    const result = await page.evaluate(() => {
+    await expect.poll(() => page.evaluate(() => SocksProxyManager.loaded)).toBe(true);
+    const attempt = id => page.evaluate(id => {
         const manager = window.sftpFileManager;
-        const profile = ProfileManager.profiles.find(item => item.id === 'socks-key-host');
+        const profile = ProfileManager.profiles.find(item => item.id === id);
         manager.qcProfiles = [profile];
         const source = manager.buildSourceCatalog().flatMap(group => group.items).find(item => item.profileId === profile.id);
+        const select = document.getElementById('fmQcProfile');
+        select.replaceChildren(new Option(profile.name, profile.id));
+        select.value = profile.id;
+        document.getElementById('fmQcKeySelect').replaceChildren(new Option('key', profile.key_id));
         manager.onProfileSelect(profile.id);
         const emitted = [];
         const original = manager.socket.emit;
-        manager.socket.emit = (event,payload) => emitted.push({event,payload});
-        try { manager.submitQuickConnect(); } finally { manager.socket.emit=original; }
-        return {disabled:source.disabled,status:source.status,emitted};
-    });
-    expect(result.disabled).toBe(true);
-    expect(result.status).toContain('Connect a terminal first');
-    expect(result.emitted).toEqual([]);
+        manager.socket.emit = (event, payload) => emitted.push({event, payload});
+        try { manager.submitQuickConnect(); } finally { manager.socket.emit = original; manager.quickConnectRequestId = null; manager.gatewayQuickRequestId = null; }
+        return {disabled: source.disabled, status: source.status, host: document.getElementById('fmQcHost').value,
+            emitted: emitted.filter(item => item.event === 'quick_connect').map(item => item.payload)};
+    }, id);
+
+    const open = await attempt('socks-key-host');
+    const openProxy = await page.evaluate(() => ProfileManager.profiles.find(item => item.id === 'socks-key-host').socks_proxy_id);
+    expect(open.disabled).toBe(false);
+    expect(open.status).not.toContain('Connect a terminal first');
+    expect(open.host).toBe('socks-target.example');
+    expect(open.emitted).toHaveLength(1);
+    expect(open.emitted[0]).toMatchObject({host: 'socks-target.example', username: 'keyuser', socks_proxy_id: openProxy});
+    expect(open.emitted[0].socks_saved_password).toBeUndefined();
+
+    // A proxy that signs in needs its saved password.
+    const locked = await attempt('socks-password-host');
+    expect(locked.emitted).toEqual([]);
+    await expect(page.locator('.notification').filter({hasText: 'Save a password for this SOCKS5 proxy'})).toBeVisible();
+
+    const proxy = await page.evaluate(() => SocksProxyManager.socksProxies.find(item => item.auth_type === 'password'));
+    await page.route('**/api/credentials/state', route => route.fulfill({json: {enabled: true,
+        profiles: [{...proxy, id: `socks:${proxy.id}`, kind: 'socks', credential_status: 'ready'}], credentials: []}}));
+    await page.evaluate(() => window.sftpFileManager.loadCredentialState());
+    await expect.poll(() => page.evaluate(id => window.sftpFileManager.savedPasswordReady(`socks:${id}`), proxy.id)).toBe(true);
+    const saved = await attempt('socks-password-host');
+    expect(saved.emitted).toHaveLength(1);
+    expect(saved.emitted[0]).toMatchObject({host: 'socks-auth-target.example', socks_proxy_id: proxy.id, socks_saved_password: true});
 });
 
 test('deletion of a referenced SOCKS proxy reports its hosts', async ({page}) => {

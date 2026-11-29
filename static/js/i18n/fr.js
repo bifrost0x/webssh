@@ -44,7 +44,7 @@ window.i18n.registerLocales({
         "connection.socksProxyPasswordRequired": "Le mot de passe du proxy SOCKS5 est requis",
         "connection.socksProxyMissing": "Proxy SOCKS5 manquant",
         "connection.socksProxyVia": "via SOCKS5 {name}",
-        "connection.socksProxyQuickSftp": "Connectez d’abord un terminal pour utiliser SFTP via SOCKS5.",
+        "connection.socksProxyQuickSftp": "Enregistrez un mot de passe pour ce proxy SOCKS5 afin de l’utiliser pour une connexion rapide SFTP.",
         "connection.socksProxyProbeHint": "Seul le point de connexion du proxy SOCKS5 a été vérifié, pas la cible.",
         "connection.socksProxyAutomation": "Les routes SOCKS5 ne sont pas encore prises en charge pour l’automatisation",
         "connection.socksProxyNotExported": "Route SOCKS5 non exportée",

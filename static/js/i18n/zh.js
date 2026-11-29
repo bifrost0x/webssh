@@ -44,7 +44,7 @@ window.i18n.registerLocales({
         "connection.socksProxyPasswordRequired": "请输入 SOCKS5 代理密码",
         "connection.socksProxyMissing": "SOCKS5 代理缺失",
         "connection.socksProxyVia": "通过 SOCKS5 {name}",
-        "connection.socksProxyQuickSftp": "请先连接终端，再通过 SOCKS5 使用 SFTP。",
+        "connection.socksProxyQuickSftp": "请为此 SOCKS5 代理保存密码，才能将其用于 SFTP 快速连接。",
         "connection.socksProxyProbeHint": "仅检查了 SOCKS5 代理端点，未检查目标主机。",
         "connection.socksProxyAutomation": "自动化暂不支持 SOCKS5 路由",
         "connection.socksProxyNotExported": "未导出 SOCKS5 路由",
