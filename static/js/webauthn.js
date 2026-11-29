@@ -78,7 +78,13 @@
         }
         const item = document.createElement('div');
         item.className = `notification notification-${presentation.type || 'info'}`;
-        item.setAttribute('role', presentation.type === 'error' ? 'alert' : 'status');
+        // The containers of the sign-in and security pages are polite live
+        // regions already; a status inside them is announced twice.
+        if (presentation.type === 'error') {
+            item.setAttribute('role', 'alert');
+        } else if (!container.hasAttribute('aria-live')) {
+            item.setAttribute('role', 'status');
+        }
         const copy = document.createElement('span');
         copy.textContent = String(presentation.message || '');
         item.appendChild(copy);
