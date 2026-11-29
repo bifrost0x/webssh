@@ -1855,7 +1855,7 @@ const ProfileManager = {
                 return {name, username: payload.username, password};
             })()
             : {credential_id: credentialChoice};
-        if (!payload.id && (credentialChoice === '__new' || (bindsSaved && window.NativeCredentials?.supports?.('save_with_assignment')))) {
+        if (!payload.id && (credentialChoice === '__new' || bindsSaved)) {
             if (credentialChoice === '__new' && (!createWith.name || !createWith.password)) { window.showNotification?.(this.t('credentials.required', 'Enter a password name and password.'), 'error'); return; }
             // Host and password are stored in one step; the confirmation,
             // when the server asks for it, comes first.
@@ -1868,10 +1868,10 @@ const ProfileManager = {
             finally { releasePending(); this.setProfileSavePending(false); }
             return;
         }
-        // An edit that changes the password assignment: with the server's
-        // one-step save, the host and its assignment are stored in one
-        // request (a replacement and the step-up are confirmed first).
-        if (payload.id && needsAssignment && (credentialChoice || assigned) && window.NativeCredentials?.supports?.('save_with_assignment')) {
+        // An edit that changes the password assignment: the host and its
+        // assignment are stored in one request (a replacement and the
+        // step-up are confirmed first).
+        if (payload.id && needsAssignment && (credentialChoice || assigned)) {
             if (credentialChoice === '__new' && (!createWith.name || !createWith.password)) { window.showNotification?.(this.t('credentials.required', 'Enter a password name and password.'), 'error'); return; }
             const target = {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id};
             const change = credentialChoice === '__new' ? createWith : {credential_id: credentialChoice || null};
@@ -1884,36 +1884,14 @@ const ProfileManager = {
             finally { releasePending(); this.setProfileSavePending(false); }
             return;
         }
-        // Without it (the Python release): replacing an assigned password is
-        // confirmed before the host changes, for the same reason.
-        const replacing = Boolean(payload.id) && needsAssignment && Boolean(credentialChoice);
+        // Without a password to bind, the host is saved on its own.
         this.setProfileSavePending(true);
-        try {
-            const approved = replacing ? await window.NativeCredentials?.confirmAssignmentChange?.(payload.id,
-                credentialChoice === '__new' ? null : credentialChoice, credentialChoice === '__new' ? credentialDraft.name : null) : true;
-            if (approved === false || (replacing && !current())) throw Object.assign(new Error('Cancelled'), {name: 'AbortError'});
-            if (bindsSaved) {
-                const target = {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id};
-                if (payload.socks_proxy_id) target.socks_proxy_id = payload.socks_proxy_id;
-                await window.NativeCredentials.authorizeTarget(credentialChoice, target, current);
-            }
-        } catch (error) {
-            releasePending();
-            this.setProfileSavePending(false);
-            if (error.name !== 'AbortError') window.showNotification?.(error.message, 'error');
-            return;
-        }
         window.socket.emit('save_profile', payload, async acknowledgement => {
             try {
                 if (!current()) { releasePending(); adoptCreated(acknowledgement); return; }
                 if (!acknowledgement?.success || !needsAssignment) { completeSave(acknowledgement); return; }
                 try {
-                    if (credentialChoice === '__new') {
-                        await window.NativeCredentials.mutate('create', {...credentialDraft, username: payload.username, resource_id: acknowledgement.profile.id, confirm_target: true, target: {host:payload.host,port:payload.port,username:payload.username,auth_type:payload.auth_type,key_id:payload.key_id,jump_host_id:payload.jump_host_id,socks_proxy_id:payload.socks_proxy_id}}, null, current, replacing);
-                        if (!current()) return;
-                    } else {
-                        await window.NativeCredentials.mutate('assign', {resource_id: acknowledgement.profile.id, credential_id: credentialChoice || null, confirm_target: true, target: {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id}}, null, current, replacing);
-                    }
+                    await window.NativeCredentials.mutate('assign', {resource_id: acknowledgement.profile.id, credential_id: credentialChoice || null, confirm_target: true, target: {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id}}, null, current);
                     if (!current()) return;
                     completeSave(acknowledgement);
                 } catch (error) {
@@ -2178,11 +2156,11 @@ const ProfileManager = {
         });
     },
 
-    // Key changes that the server guards: the Go backend asks for a step-up
+    // Key changes that the server guards: it asks for a step-up
     // (step_up_required) and for the passphrase of a protected key
     // (passphrase_required in the acknowledgement). Each is answered once
-    // and the request is sent again. The Python release sends neither, so
-    // there the first acknowledgement is the answer.
+    // and the request is sent again; any other acknowledgement is the
+    // answer.
     async sendKeyChange(event, payload, {action, target} = {}) {
         const extra = {};
         let acknowledgement = null;

@@ -390,8 +390,8 @@
         }
         if (connectionErrorReported) return;
         connectionErrorReported = true;
-        // The new realtime server closes with 1013 and a readable reason when
-        // a connection limit is reached; Python never sends it.
+        // The realtime server closes with 1013 and a readable reason when a
+        // connection limit is reached.
         const limit = error?.data?.code === 'connection_limit' ? String(error.data.message || '').trim() : '';
         connectionErrorNotice = showNotification({
             message: limit
