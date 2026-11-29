@@ -56,6 +56,7 @@
     {"file": "terminal-safety.spec.js", "exclude": []},
     {"file": "terminal-parser-bounds.spec.js", "exclude": []},
     {"file": "terminal-scroll.spec.js", "exclude": []},
+    {"file": "terminal-replay.spec.js", "requires": "e2e_hooks", "exclude": []},
     {"file": "terminal-load.spec.js", "requires": "e2e_hooks", "exclude": [
       {"title": "20 active TUIs retain state without reconnecting over polling", "decision": "ADR 0005", "reason": "the Go server has no long polling; the realtime transport is the WebSocket endpoint (ADR 0005)"}
     ]},
