@@ -13,7 +13,7 @@ import (
 // with urllib.parse.urlsplit (CPython 3.15): a stored URI that Python
 // accepted must stay active after the update, and one it refused must
 // stay refused. pysplit reproduces the parts of urlsplit the check reads;
-// testdata/pyprobe.py compares it with the Python release.
+// the tests compare it with the recorded answers of the Python release.
 
 var errPyURL = errors.New("github: invalid URL")
 

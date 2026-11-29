@@ -1,26 +1,17 @@
 package github
 
 import (
-	"bufio"
 	"encoding/json"
-	"flag"
 	"math/rand/v2"
 	"os"
-	"os/exec"
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/bifrost0x/webssh/internal/oracletest"
 )
 
 // The differential tests compare the pure functions of this package with
-// the Python release, answered by testdata/pyprobe.py through its
-// interpreter (internal/oracletest, WEBSSH_PYTHON_ROOT). The answers are
-// checked in (testdata/python_vectors.json), so the comparison also runs
-// without Python; -update records them again.
-var update = flag.Bool("update", false, "record the Python answers in testdata/python_vectors.json")
-
+// the Python release; its answers are recorded in
+// testdata/python_vectors.json.
 const vectorsFile = "testdata/python_vectors.json"
 
 type probeRequest struct {
@@ -35,41 +26,6 @@ type probeRequest struct {
 type probeCase struct {
 	Request probeRequest    `json:"request"`
 	Answer  json.RawMessage `json:"answer"`
-}
-
-func askPython(t *testing.T, reqs []probeRequest) []json.RawMessage {
-	t.Helper()
-	rel := oracletest.Require(t)
-	cmd := exec.CommandContext(t.Context(), rel.Python, "testdata/pyprobe.py", rel.Root) // #nosec G204 -- test oracle
-	cmd.Env = []string{"LANG=C.UTF-8", "PATH=" + os.Getenv("PATH"), "DATA_DIR=" + t.TempDir(), "PYTHONWARNINGS=ignore",
-		"SECRET_KEY=probe-test-only-0123456789abcdef0123456789"}
-	var in strings.Builder
-	enc := json.NewEncoder(&in)
-	for _, r := range reqs {
-		if err := enc.Encode(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	cmd.Stdin = strings.NewReader(in.String())
-	cmd.Stderr = os.Stderr
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("oracle: %v", err)
-	}
-	var answers []json.RawMessage
-	sc := bufio.NewScanner(strings.NewReader(string(out)))
-	sc.Buffer(make([]byte, 1<<20), 16<<20)
-	for sc.Scan() {
-		line := sc.Text()
-		if !strings.HasPrefix(line, "{") && !strings.HasPrefix(line, "[") && !strings.HasPrefix(line, "\"") && line != "null" {
-			continue // the application's start-up notices
-		}
-		answers = append(answers, json.RawMessage(line))
-	}
-	if len(answers) != len(reqs) {
-		t.Fatalf("oracle answered %d of %d requests", len(answers), len(reqs))
-	}
-	return answers
 }
 
 // redirectInputs are hand-picked edge cases plus random strings over the
@@ -197,39 +153,15 @@ func goAnswer(t *testing.T, r probeRequest) any {
 func TestMatchesPython(t *testing.T) {
 	reqs := probeRequests()
 	var cases []probeCase
-	if *update {
-		for i, a := range askPython(t, reqs) {
-			cases = append(cases, probeCase{Request: reqs[i], Answer: a})
-		}
-		// One case per line keeps the file reviewable in a diff.
-		var b strings.Builder
-		b.WriteString("[\n")
-		for i, c := range cases {
-			raw, err := json.Marshal(c)
-			if err != nil {
-				t.Fatal(err)
-			}
-			b.Write(raw)
-			if i < len(cases)-1 {
-				b.WriteString(",")
-			}
-			b.WriteString("\n")
-		}
-		b.WriteString("]\n")
-		if err := os.WriteFile(vectorsFile, []byte(b.String()), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	} else {
-		raw, err := os.ReadFile(vectorsFile)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal(raw, &cases); err != nil {
-			t.Fatal(err)
-		}
-		if len(cases) != len(reqs) {
-			t.Fatalf("%d recorded answers for %d requests; run with -update", len(cases), len(reqs))
-		}
+	raw, err := os.ReadFile(vectorsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	if len(cases) != len(reqs) {
+		t.Fatalf("%d recorded answers for %d requests", len(cases), len(reqs))
 	}
 	for _, c := range cases {
 		var want any

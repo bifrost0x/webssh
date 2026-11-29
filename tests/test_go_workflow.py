@@ -177,7 +177,7 @@ def test_a_test_built_only_without_race_in_an_unsplit_package_is_reported():
 def test_the_exhaustive_idna_comparisons_run_without_the_race_detector():
     source = (ROOT / 'internal' / 'idna2003' / 'race_on_test.go').read_text(encoding='utf-8')
     assert 'const raceEnabled = true' in source
-    assert shards.GROUPS[shards.IDNA]['exhaustive'] == ('TestEveryCodePointMatchesPython', 'TestLivePythonOracle')
+    assert shards.GROUPS[shards.IDNA]['exhaustive'] == ('TestEveryCodePointMatchesPython',)
     where = [name for name, runs in shards.SHARDS.items() if shards.Run('plain', shards.IDNA, 'exhaustive') in runs]
     assert where == ['packages']
     assert '-race' not in shards.command(shards.Run('plain', shards.IDNA, 'exhaustive'), {})

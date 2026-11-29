@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-# Upgrade of a 3.3 installation to the image under test, and the way back.
+# Upgrade of a 3.3 installation to the image under test.
 #
 #   IMG=webssh:local tests/image/upgrade.sh
 #
-# The last Python release writes a data volume (an administrator from its
-# CLI, then a first start), the image under test starts on the same
-# volumes, migrates and keeps the account, and the Python release starts
-# again on them afterwards: the migration leaves the 3.3 data as it was.
-# PREVIOUS is the published 3.3.0 index until 3.3.1 is published; then its
-# digest replaces it. Only containers and volumes named
-# webssh-upgrade-check* are created, and removed again.
+# The data volume is a DATA_DIR that the last Python release (3.3.1)
+# wrote through its own CLI and interface (tests/golden/fixture/lab/
+# datadir-browser.tar), laid out as the 3.3 image and its entrypoint leave
+# a volume. The image under test starts on the same volumes, migrates and
+# keeps the account, and every file of 3.3 stays as it was, which is what
+# the way back to 3.3 relies on (the Go tests replay what 3.3 read on such
+# a DATA_DIR, cmd/webssh TestBuildWayBackToPython). Only containers and
+# volumes named webssh-upgrade-check* are created, and removed again.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-PREVIOUS=${PREVIOUS:-ghcr.io/bifrost0x/webssh@sha256:4979ba1bdd1f6856c9363cc54fbf63218d6a258e418db9dcb4a35655eacee20f}
+FIXTURE=tests/golden/fixture/lab/datadir-browser
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=webssh-upgrade-check
-ADMIN=upgrade_admin
+ADMIN=$(sed -n 's/^ *"username": "\(.*\)",$/\1/p' "$FIXTURE.json")
 MOUNTS=(-v "$P-data:/app/data" -v "$P-recovery:/app/recovery")
 ENVS=(-e BACKUP_TEMP_DIR=/app/recovery -e BACKUP_RECOVERY_DURABLE=true -e SESSION_COOKIE_SECURE=false)
 pass=0 fail=0
@@ -27,7 +28,7 @@ bad()   { echo "FAIL $*"; fail=$((fail + 1)); }
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 
 cleanup() {
-  docker rm -f "$P-old" "$P-new" "$P-back" >/dev/null 2>&1
+  docker rm -f "$P-new" >/dev/null 2>&1
   docker volume rm -f "$P-data" "$P-recovery" >/dev/null 2>&1
 }
 trap cleanup EXIT
@@ -56,16 +57,18 @@ listing() {
 }
 
 password="Upgrade-$RANDOM$RANDOM-$RANDOM$RANDOM"
-echo "== 1 the Python release writes its data"
-docker pull -q "$PREVIOUS" >/dev/null || exit 1
-created=$(printf '%s\n%s\n' "$password" "$password" |
-  docker run --rm -i "${ENVS[@]}" "${MOUNTS[@]}" "$PREVIOUS" flask --app start:app create-admin --username "$ADMIN" 2>&1)
-created_code=$?
-echo "$created" | tail -1
-check "the 3.3 CLI creates the administrator" bash -c "[ $created_code -eq 0 ] && grep -q -E 'Administrator (created|ready)' <<<\"\$1\"" _ "$created"
-docker run -d --name "$P-old" "${ENVS[@]}" "${MOUNTS[@]}" --health-interval 1s "$PREVIOUS" >/dev/null
-check "3.3 starts healthy on its volumes" wait_healthy "$P-old"
-check "3.3 stops with exit 0" stop "$P-old"
+echo "== 1 the data of the Python release"
+# What the 3.3 image (Dockerfile, entrypoint.sh) gives its volumes: data,
+# logs and keys 0700, recovery 0700 with its marker, all owned by the
+# service account 1000:1000.
+docker run --rm -i -v "$P-data:/v/data" -v "$P-recovery:/r" "$BUSYBOX" sh -euc '
+  tar -xf - -C /v
+  mkdir -p /v/data/logs /v/data/keys
+  chmod 700 /v/data /v/data/logs /v/data/keys /r
+  install -m 600 /dev/null /r/.webssh-volume
+  chown -R 1000:1000 /v/data /r' <"$FIXTURE.tar"
+check "the 3.3 data volume holds the account $ADMIN" bash -c \
+  "[ -n \"\$1\" ] && docker run --rm -v $P-data:/d:ro $BUSYBOX grep -q -F \"\$1\" /d/app.db" _ "$ADMIN"
 before=$(listing)
 
 echo "== 2 the image under test starts on the same volumes"
@@ -86,17 +89,6 @@ after=$(listing)
 # files the new release adds do not matter here.
 check "the files of 3.3 are unchanged after the migration" bash -c \
   "[ -n \"\$1\" ] && ! grep -v -x -F -f <(printf '%s\n' \"\$2\") <<<\"\$1\"" _ "$before" "$after"
-
-echo "== 3 the way back to 3.3"
-docker run -d --name "$P-back" "${ENVS[@]}" "${MOUNTS[@]}" --health-interval 1s "$PREVIOUS" >/dev/null
-check "3.3 starts healthy again on the migrated volumes" wait_healthy "$P-back"
-check "3.3 stops with exit 0" stop "$P-back"
-# Without a password file and stdin, create-admin only succeeds for an
-# account that exists.
-kept=$(docker run --rm "${ENVS[@]}" "${MOUNTS[@]}" "$PREVIOUS" flask --app start:app create-admin --username "$ADMIN" </dev/null 2>&1)
-kept_code=$?
-echo "$kept" | tail -1
-check "3.3 still knows its administrator" bash -c "[ $kept_code -eq 0 ] && grep -q 'Administrator ready' <<<\"\$1\"" _ "$kept"
 
 echo "== summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

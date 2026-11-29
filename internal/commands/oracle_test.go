@@ -8,9 +8,9 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 )
 
-// The differential tests replay testdata/oracle.json, which
-// testdata/oracle.py records from app/command_set_manager.py and
-// app/command_parameters.py (see there for how to refresh it).
+// The differential tests replay testdata/oracle.json, recorded from
+// app/command_set_manager.py and app/command_parameters.py of the Python
+// release.
 
 type oracleCase struct {
 	Kind       string         `json:"kind"`

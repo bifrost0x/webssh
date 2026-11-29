@@ -1,13 +1,9 @@
 package legacy
 
 import (
-	"bytes"
 	"crypto/sha256"
 	json "encoding/json/v2"
 	"fmt"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -15,36 +11,6 @@ import (
 	"github.com/bifrost0x/webssh/internal/oracletest"
 	"github.com/bifrost0x/webssh/internal/pyjson"
 )
-
-// Differential test of entity E28: every document is
-// loaded by load_json_strict with _valid_document of app/host_context.py
-// and by decodeStore and readContexts. Both must agree on whether the file
-// is valid, and for a valid file on the notes, directories, command-set
-// references and revision of every context. The Python answers are
-// recorded in testdata/python_hostcontext.json.
-const pythonHostContext = `
-import json, sys
-from pathlib import Path
-from app import host_context as h
-from app.storage_utils import load_json_strict
-spec = json.load(sys.stdin)
-out = []
-for i, c in enumerate(spec):
-    path = Path(c["dir"]) / ("host_context_%d.json" % i)
-    path.write_text(c["doc"], encoding="utf-8")
-    try:
-        doc = load_json_strict(path, lambda: None, h._valid_document)
-    except Exception:
-        out.append(None)
-        continue
-    out.append(doc["hosts"])
-sys.stdout.write("\n--result--\n" + json.dumps(out))
-`
-
-type hostContextCase struct {
-	Dir string `json:"dir"`
-	Doc string `json:"doc"`
-}
 
 type contextFields struct {
 	Notes       string   `json:"notes"`
@@ -141,44 +107,17 @@ func hostContextDocs() []string {
 	return docs
 }
 
+// Differential test of entity E28: every document is
+// loaded by load_json_strict with _valid_document of app/host_context.py
+// and by decodeStore and readContexts. Both must agree on whether the file
+// is valid, and for a valid file on the notes, directories, command-set
+// references and revision of every context. The Python answers are
+// recorded in testdata/python_hostcontext.json.
 func TestHostContextReadMatchesPython(t *testing.T) {
 	t.Parallel()
 	docs := hostContextDocs()
 	rec := oracletest.Open(t, "testdata/python_hostcontext.json")
-	want := oracletest.Ask(t, rec, "load_json_strict", docs, func(r oracletest.Release) []map[string]contextFields {
-		dir := t.TempDir()
-		cases := make([]hostContextCase, len(docs))
-		for i, d := range docs {
-			cases[i] = hostContextCase{Dir: dir, Doc: d}
-		}
-		in, _ := json.Marshal(cases)
-		cmd := exec.CommandContext(t.Context(), r.Python, "-c", pythonHostContext) // #nosec G204 -- test oracle
-		cmd.Dir = r.Root
-		cmd.Env = append(os.Environ(), "DATA_DIR="+filepath.Join(dir, "data"), "SECRET_KEY=differential-test-only-0123456789abcdef", "PYTHONDONTWRITEBYTECODE=1")
-		cmd.Stdin = bytes.NewReader(in)
-		raw, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("python: %v\n%s", err, raw)
-		}
-		_, result, ok := strings.Cut(string(raw), "\n--result--\n")
-		if !ok {
-			t.Fatalf("python output: %s", raw)
-		}
-		var answer []map[string]contextFields
-		if err := json.Unmarshal([]byte(result), &answer); err != nil {
-			t.Fatal(err)
-		}
-		if len(answer) != len(docs) {
-			t.Fatalf("%d results for %d documents", len(answer), len(docs))
-		}
-		for _, contexts := range answer {
-			for id, c := range contexts {
-				c.Notes = shortNotes(c.Notes)
-				contexts[id] = c
-			}
-		}
-		return answer
-	})
+	want := oracletest.Answer[[]map[string]contextFields](t, rec, "load_json_strict", docs)
 	valid := 0
 	for i, d := range docs {
 		got, gotValid := goHostContexts(d)

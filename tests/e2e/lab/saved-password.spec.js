@@ -8,7 +8,7 @@
 // message of the interface and without a session: a target changed after
 // the page authorized it, and the same backend reached over plain HTTP.
 const {test, expect} = require('playwright/test');
-const {kind, freshBackend, attachLogOnFailure} = require('../acceptance/backend');
+const {freshBackend, attachLogOnFailure} = require('../acceptance/backend');
 const {loadLab} = require('../acceptance/lab');
 const {startHttpsProxy} = require('./https-proxy');
 const ui = require('../acceptance/ui');
@@ -48,35 +48,28 @@ test.afterAll(async () => {
 
 test.afterEach(async ({}, testInfo) => attachLogOnFailure(testInfo, backend));
 
-// The connection targets the page sends, read from the socket frames:
-// the target of terminal.open on Go, the ssh_connect payload of Socket.IO
-// on Python. Go marks a saved password with saved_password.
+// The connection targets the page sends: the target of terminal.open,
+// read from the socket frames. A saved password is marked with
+// saved_password.
 function recordConnectTargets(page) {
     const opens = [];
     page.on('websocket', socket => socket.on('framesent', ({payload}) => {
-        if (typeof payload !== 'string') return;
+        if (typeof payload !== 'string' || !payload.startsWith('{')) return;
         try {
-            if (payload.startsWith('{')) {
-                const frame = JSON.parse(payload);
-                if (frame.t === 'terminal.open') opens.push(frame.p.target);
-                return;
-            }
-            const socketIO = /^42(?:\/[^,]*,)?(\[.*)$/s.exec(payload);
-            if (!socketIO) return;
-            const [event, data] = JSON.parse(socketIO[1]);
-            if (event === 'ssh_connect') opens.push(data);
+            const frame = JSON.parse(payload);
+            if (frame.t === 'terminal.open') opens.push(frame.p.target);
         } catch {
-            // Not a frame of either protocol.
+            // Not a JSON frame.
         }
     }));
     return opens;
 }
 
-// What every target sent with a saved password carries on both servers.
+// What every target sent with a saved password carries.
 function expectSavedPasswordTarget(target, fields) {
     expect(target).toMatchObject(fields);
     expect(target.credential_id).toEqual(expect.any(String));
-    if (kind === 'go') expect(target.saved_password).toBe(true);
+    expect(target.saved_password).toBe(true);
     expect(target).not.toHaveProperty('password');
 }
 
@@ -308,11 +301,7 @@ test('over plain HTTP saved passwords are unavailable and the server sends none'
             });
         }), authorized);
         expect(answer.event).toBe('ssh_error');
-        // Python's CredentialGuard refuses before connection_password and
-        // names the sign-in; Go names the missing HTTPS.
-        expect(answer.data).toMatchObject(kind === 'go'
-            ? {code: 'https_required', error: 'Saved passwords require HTTPS.'}
-            : {code: 'authentication_required', error: 'Sign in again to use saved passwords.'});
+        expect(answer.data).toMatchObject({code: 'https_required', error: 'Saved passwords require HTTPS.'});
         expectSavedPasswordTarget(opens.at(-1), {credential_id: authorized.credential_id, profile_id: authorized.profile_id});
         expect(await ui.sessionIds(page)).toEqual(before);
         await expect(page.locator('#sshHostKeyModal')).toBeHidden();

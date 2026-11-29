@@ -18,7 +18,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
-// The oracle is recorded from the Python stores by testdata/oracle.py.
+// The oracle is recorded from the stores of the Python release.
 
 type oracleStores struct {
 	Profiles     []string `json:"profiles"`

@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// banner_oracle.json is recorded from describe_banner by
-// internal/hosts/testdata/platform_oracle.py.
+// banner_oracle.json is recorded from describe_banner of the Python
+// release.
 func TestDescribeBannerMatchesPython(t *testing.T) {
 	raw, err := os.ReadFile("testdata/banner_oracle.json")
 	if err != nil {

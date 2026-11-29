@@ -3,7 +3,8 @@
 
 Runs inside the lab tools image. Everything is written below the runtime
 directory, which is mounted read-only into the lab services afterwards.
-All values are synthetic and regenerated on every run.
+All values are synthetic and regenerated on every run, except the pinned
+accounts of the frozen 3.3 data directories (fixture-accounts.json).
 """
 
 import argparse
@@ -161,6 +162,18 @@ def make_client_keys(rt):
         keys[name] = entry
     rt.write("ssh/authorized_keys", "\n".join(authorized) + "\n", 0o644)
     return keys
+
+
+def fixture_accounts(rt):
+    """Pinned credentials of the frozen 3.3 data directories (tests/golden/fixture/lab)."""
+    pinned = json.loads((Path(__file__).parent / "fixture-accounts.json").read_text())
+    rt.write("ssh/fixture_authorized_keys", pinned["fixturekey"]["public_key"] + "\n", 0o644)
+    return {
+        "fixturepw": {"auth": ["password"], "pinned": True,
+                      "password_file": rt.secret("ssh-fixturepw", pinned["fixturepw"]["password"])},
+        "fixturekey": {"auth": ["publickey"], "pinned": True,
+                       "public_key_file": "ssh/fixture_authorized_keys"},
+    }
 
 
 def totp_secret(rt, user):
@@ -381,6 +394,7 @@ def main():
                     "password_file": rt.secret("ssh-mfauser"),
                     "totp_base32_file": totp_secret(rt, "mfauser"),
                     "note": "partial success: publickey first, then password and TOTP"},
+        **fixture_accounts(rt),
     }
     legacy_password = rt.secret("ssh-legacyuser")
     samba_users = {"smbuser": rt.secret("samba-smbuser"), "smbreader": rt.secret("samba-smbreader")}
@@ -400,7 +414,8 @@ def main():
         "format": 1,
         "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "runtime_dir": args.host_runtime,
-        "note": "Paths are relative to runtime_dir. All secrets are synthetic and regenerated per run.",
+        "note": "Paths are relative to runtime_dir. All secrets are synthetic and regenerated per run, "
+                "except those of the pinned fixture accounts.",
         "ca_file": "ca/ca.crt",
         "services": {
             "samba": svc("samba", "samba.lab.test", 445, protocol="smb", dialect="SMB3_11",

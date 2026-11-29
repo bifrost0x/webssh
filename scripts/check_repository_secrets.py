@@ -44,6 +44,7 @@ def check_canaries(binary, config, directory):
         'internal/config/testdata/python_env.jsonl',
         'internal/ssh/client/keys_test.go', 'internal/vault/parse_test.go',
         'tests/golden/fixture/manifest.json', 'tests/golden/fixture/legacy/manifest.json',
+        'tests/golden/fixture/lab/datadir-browser.json',
     ]
     for name in paths:
         target = directory / name

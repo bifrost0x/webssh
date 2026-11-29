@@ -110,7 +110,7 @@ fails when it differs from the package map in
 | `internal/files/filestest` | capability | Test double: an in-memory file backend; imported by test files only | – |
 | `internal/vault/vaulttest` | capability | Test double of the saved-password provider; imported by test files only | – |
 | `internal/e2eseed` | edge | Applies the end-to-end seed to the Go stores and provides the test-only hooks; imported only by `cmd/webssh/e2e.go` (build tag `e2e`), never part of the release binary | – |
-| `internal/oracletest` | foundation | Recorded answers of the 3.3 release for the differential tests, replayed without it; asks the release itself with `WEBSSH_PYTHON_ORACLE=live` or `record`; imported by test files only | – |
+| `internal/oracletest` | foundation | Replays the recorded answers of the frozen 3.3 release for the differential tests; imported by test files only | – |
 
 `internal/migrate/legacy` is the only package that knows the 3.3 schema
 and file layout. It reads them and writes through the capabilities'

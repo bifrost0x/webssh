@@ -6,9 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -16,25 +14,6 @@ import (
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
 	"github.com/bifrost0x/webssh/internal/oracletest"
 )
-
-// pythonSecrets prints a digest of every secret the Python release opens
-// in a DATA_DIR (SSH keys, TOTP secrets) together with what pythonView
-// shows: the way back to Python reads the same data with the same key.
-const pythonSecrets = pythonView + `
-import hashlib
-with app.app_context():
-    from app.models import User, TOTPAuthenticator
-    from app import key_manager
-    from app.mfa_crypto import decrypt_totp_secret
-    seen = {}
-    for u in User.query.order_by(User.id).all():
-        for k in key_manager.load_keys(str(u.id)):
-            content, err = key_manager.read_key_content(str(u.id), k['id'])
-            seen['key %s %s' % (u.id, k['id'])] = err or hashlib.sha256(content.encode()).hexdigest()
-    for a in TOTPAuthenticator.query.order_by(TOTPAuthenticator.id).all():
-        seen['totp %s' % a.id] = hashlib.sha256(decrypt_totp_secret(a.user_id, a.encrypted_secret).encode()).hexdigest()
-sys.stdout.write("\n--secrets--\n" + json.dumps(seen, sort_keys=True))
-`
 
 // legacyOnly is legacyState without the Go-owned paths.
 func legacyOnly(t *testing.T, dir string) map[string]legacyFile {
@@ -99,34 +78,13 @@ func nextState(t *testing.T) legacy.State {
 	return st.State
 }
 
-func runPython(t *testing.T, r oracletest.Release, script, dir, secret string) string {
-	t.Helper()
-	cmd := exec.CommandContext(t.Context(), r.Python, "-c", script) // #nosec G204 -- test oracle
-	cmd.Dir = r.Root
-	cmd.Env = append(os.Environ(), "DATA_DIR="+dir, "SECRET_KEY="+secret, "PYTHONPATH=.", "PYTHONDONTWRITEBYTECODE=1")
-	var stderr strings.Builder
-	cmd.Stderr = &stderr
-	raw, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("python: %v\n%s%s", err, raw, stderr.String())
-	}
-	_, out, ok := strings.Cut(string(raw), "\n--result--\n")
-	if !ok {
-		t.Fatalf("python output: %s", raw)
-	}
-	// The release logs JSON lines to stdout as well.
-	return pythonLogLine.ReplaceAllString(out, "")
-}
-
-var pythonLogLine = regexp.MustCompile(`\{"timestamp": "[^\n]*(\n|$)`)
-
 // A Go archive made with another SECRET_KEY, restored on a
 // migrated installation whose legacy source still exists, never writes
 // DATA_DIR/secret_key: its secrets are
 // resealed under the active SECRET_KEY and keyring material. Every legacy
 // file stays byte for byte, the next start is S2 (not S3 legacy_changed),
 // every secret of the archive opens under the active key, and the
-// Python release still opens its own data on the way back.
+// way back to the Python release holds (assertWayBack).
 func TestRestoreBesideLegacyDataKeepsTheSecret(t *testing.T) {
 	archive, secretA, want := rotatedArchive(t)
 	if len(want) < 5 || want["github"] == "" {
@@ -164,11 +122,10 @@ func TestRestoreBesideLegacyDataKeepsTheSecret(t *testing.T) {
 	}
 	assertLegacyUnchanged(t, hostB, before)
 
-	// The way back: the Python release opens its data with secret_key
+	// The way back: the Python release opened its data with secret_key
 	// (recorded in testdata/python_restore_way_back.json).
 	rec := oracletest.Open(t, "testdata/python_restore_way_back.json")
-	pristine := extractGolden(t, "datadir-extended.tar")
-	assertWayBack(t, rec, "restore beside legacy data", "datadir-extended.tar", hostB, pristine, secretB, before)
+	assertWayBack(t, rec, "restore beside legacy data", "datadir-extended.tar", hostB, secretB, before)
 }
 
 // The online server signs in host A's administrator with password and

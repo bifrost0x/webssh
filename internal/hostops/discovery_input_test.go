@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// discovery_oracle.json is recorded from parse_network and parse_ports by
-// testdata/discovery_oracle.py.
+// discovery_oracle.json is recorded from parse_network and parse_ports of
+// the Python release.
 type discoveryOracle struct {
 	Networks []struct {
 		Value     string   `json:"value"`

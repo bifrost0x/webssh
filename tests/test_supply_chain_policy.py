@@ -739,8 +739,6 @@ def test_font_job_uses_hosted_runtime_and_locked_browser_launch_checks():
 
 def test_ci_setup_keeps_safe_dependency_fallbacks():
     workflow = (WORKFLOWS / 'tests.yml').read_text(encoding='utf-8')
-    oracles = (WORKFLOWS / 'python-oracles.yml').read_text(encoding='utf-8')
-    assert 'bash scripts/install_ci_test_system_deps.sh' in oracles
     assert 'node scripts/install-ci-chromium.js' in workflow
     browser = (ROOT / 'scripts/install-ci-chromium.js').read_text(encoding='utf-8')
     assert "runCli(['install-deps', browserName])" in browser

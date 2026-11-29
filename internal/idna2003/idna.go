@@ -8,9 +8,8 @@
 // str.lower() of Python's current Unicode version is part of the case
 // mapping, and NFKC uses the decompositions of Unicode 3.2.0 with the
 // combining classes and composition pairs of the current version. The
-// tables in tables.go are generated from CPython itself by
-// testdata/oracle.py; the tests compare the package with that
-// interpreter.
+// tables in tables.go were generated from CPython itself; the tests
+// compare the package with the recorded answers of that interpreter.
 //
 // Only the encoding direction exists: the Python release never decoded
 // names with the codec.

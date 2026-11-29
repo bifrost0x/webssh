@@ -121,8 +121,7 @@ jobs:
         run: python -m ruff check --output-format=github .
 
       # The checks of the CI scripts, workflows, policies and the frontend
-      # sources; the golden data set checks need the Python release and run
-      # in python-oracles.yml.
+      # sources.
       - name: Run repository tool and policy tests
         run: python -m pytest tests -q -p no:cacheprovider
 
@@ -371,8 +370,8 @@ jobs:
           REVISION: ${{ github.sha }}
         run: tests/image/check.sh
 
-  # A data volume of the last Python release is upgraded in place and
-  # rolled back (tests/image/upgrade.sh).
+  # A data volume of the last Python release is upgraded in place
+  # (tests/image/upgrade.sh).
   container-upgrade:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
@@ -389,7 +388,7 @@ jobs:
       - name: Build this checkout
         run: docker build --build-arg VCS_REF="${GITHUB_SHA}" --tag "webssh-upgrade:${GITHUB_SHA}" .
 
-      - name: Upgrade a 3.3 data volume and roll back
+      - name: Upgrade a 3.3 data volume
         env:
           IMG: webssh-upgrade:${{ github.sha }}
         run: tests/image/upgrade.sh

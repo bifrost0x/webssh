@@ -66,7 +66,7 @@ func recoveryService(t *testing.T, o recoveryOracle) *Service {
 }
 
 // The summaries, the selectors and every deletion outcome equal the Python
-// release's on the same stores (testdata/recovery_oracle.py).
+// release's on the same stores (testdata/recovery_oracle.json).
 func TestRecoveryMatchesPython(t *testing.T) {
 	o := readRecoveryOracle(t)
 	s := recoveryService(t, o)

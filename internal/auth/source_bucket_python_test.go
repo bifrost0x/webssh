@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// testdata/python_source_bucket.json is produced by
-// testdata/python_source_bucket.py from rate_limit_address of app/auth.py,
+// testdata/python_source_bucket.json is recorded from rate_limit_address
+// of app/auth.py of the Python release,
 // for every IPv6 prefix the sign-in protection allows and a range of
 // addresses and non-addresses.
 func TestSourceBucketMatchesPython(t *testing.T) {

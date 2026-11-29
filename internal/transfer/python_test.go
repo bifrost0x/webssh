@@ -16,8 +16,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/transfer"
 )
 
-// testdata/python_conflicts.json is produced by
-// testdata/python_conflicts.py from app/remote_transfer.py: the outcome
+// testdata/python_conflicts.json is recorded from app/remote_transfer.py
+// of the Python release: the outcome
 // of every combination of source entry, destination state, conflict
 // policy and limit, and the destination tree after.
 type pyConflicts struct {
