@@ -649,3 +649,37 @@ test('the host editor loads and saves the role override', async () => {
     await manager.saveFromEditor();
     assert.equal(sent[1][1].role_override, 'auto');
 });
+
+test('a host with SSH key authentication and no key is marked at the key field without a save', async () => {
+    const fields = {};
+    const field = (value = '') => ({value, checked: false, dataset: {}, classList: {contains: () => false}});
+    for (const id of ['profileEditorPostConnectMode', 'profileEditorName', 'profileEditorGroup', 'profileEditorHost',
+        'profileEditorPort', 'profileEditorUsername', 'profileEditorAuthType', 'profileEditorKeySelect',
+        'profileEditorJumpHostSelect', 'profileEditorPlatformIcon', 'profileEditorRole', 'profileEditorView']) fields[id] = field();
+    fields.profileEditorPostConnectMode.value = 'none';
+    fields.profileEditorAuthType.value = 'key';
+    fields.profileEditorName.value = 'Keyed';
+    const sent = [];
+    const marked = [];
+    const notified = [];
+    const manager = loadProfileManager({document: {getElementById: id => fields[id] || null, querySelectorAll: () => []}});
+    manager.__testWindow.socket = {emit: (...args) => sent.push(args)};
+    manager.__testWindow.showNotification = message => notified.push(message);
+    manager.__testWindow.ConnectionValidation = {fieldError: (input, message) => marked.push([input, message])};
+    manager.editorSnapshot = () => 'draft';
+    manager.herdrEditorPayload = () => null;
+    manager.profiles = [];
+    manager.editingProfileId = null;
+
+    await manager.saveFromEditor();
+    assert.equal(sent.length, 0);
+    assert.deepEqual(notified, []);
+    assert.equal(marked.length, 1);
+    assert.equal(marked[0][0], fields.profileEditorKeySelect);
+    assert.equal(marked[0][1], 'Choose the SSH key for this host.');
+
+    fields.profileEditorKeySelect.value = 'key-1';
+    await manager.saveFromEditor();
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0][1].key_id, 'key-1');
+});
