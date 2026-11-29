@@ -1,6 +1,6 @@
 # Administration, Audit, and Diagnostics
 
-WebSSH's administration interface combines account lifecycle controls, runtime diagnostics, security auditing, host-key visibility, and native backup operations. Administrative access is necessary but is not a substitute for recent reauthentication on sensitive actions.
+The administration interface covers accounts, runtime diagnostics, the security audit log, host keys and backups. Sensitive actions also require recent reauthentication.
 
 ## Administrative responsibilities
 
@@ -14,7 +14,7 @@ Administrators can:
 - review host-key state and security-relevant configuration;
 - link or unlink supported external identities under the applicable safeguards.
 
-Disabling or deleting a user revokes live activity, including Socket.IO, SSH, pooled connections, and transfers. Deletion first quarantines the user's data directory and rolls back that move if the database operation fails.
+Disabling or deleting a user revokes live activity, including realtime connections, SSH, pooled connections, and transfers. Deletion writes a verified copy of the account's rows to `DATA_DIR/go/deleted_users/<id>-<UTC>/`, which an operator removes when it is no longer needed; a failed deletion leaves the account locked.
 
 ## Administrator step-up
 
@@ -65,8 +65,7 @@ shutdown, a full socket registry, or waiting background work.
 
 Background counts include long-running maintenance tasks. A job with a
 cancellation request still counts as running or waiting until it finishes.
-The configured HTTP thread reserve is not a measurement of currently idle
-threads. Capacity rejection counters count reservation attempts, not unique
+Capacity rejection counters count reservation attempts, not unique
 users, and reset when the process restarts; authentication and network failures
 are not included. Snapshot sections are individually locked, not one atomic
 transaction across all managers.
@@ -109,7 +108,8 @@ transfer or SSH session.
 **View tasks** shows task categories, state and age. System tasks cannot be stopped
 from this list; use the existing backup controls for backup operations. Capacity
 settings are shown with configuration guidance and require a controlled restart.
-Keep one Gunicorn worker and at least four HTTP threads outside the socket limit.
+Run one WebSSH process per data directory. The `http_reserve` field of the
+response is always 0; the server has no HTTP thread pool.
 
 `GET /admin/api/operations/details` requires the same administrator access as the
 aggregate endpoint. Each list returns at most 200 entries and reports its total.

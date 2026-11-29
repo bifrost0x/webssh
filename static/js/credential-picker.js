@@ -168,7 +168,7 @@
         attach('jumpHostPasswordInput', () => value('jumpHostSelect') ? `jump:${value('jumpHostSelect')}` : null,
             () => { const jump = window.JumpHostManager?.getById(value('jumpHostSelect')); return {host: jump?.host, port: jump?.port, username: jump?.username}; }, 'connectionModal');
         attach('fmQcPassword', () => value('fmQcProfile') || null,
-            () => ({host: value('fmQcHost').trim(), port: Number(value('fmQcPort')) || 22, username: value('fmQcUsername').trim(), auth_type: 'password'}), 'fmQuickConnectModal');
+            () => { const socks = window.sftpFileManager?.qcProfiles?.find(item => String(item.id) === value('fmQcProfile'))?.socks_proxy_id; return {host: value('fmQcHost').trim(), port: Number(value('fmQcPort')) || 22, username: value('fmQcUsername').trim(), auth_type: 'password', ...(socks ? {socks_proxy_id: socks} : {})}; }, 'fmQuickConnectModal');
         attach('smbSourcePassword', () => value('smbSourceSaved') ? `smb:${value('smbSourceSaved')}` : null,
             () => ({host: value('smbSourceHost').trim(), username: value('smbSourceUsername').trim(), share: value('smbSourceShare').trim(), domain: value('smbSourceDomain').trim()}), 'smbSourceModal');
     }

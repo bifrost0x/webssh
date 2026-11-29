@@ -15,15 +15,17 @@ FILES = {
     "site/index.html": [r"Apache License 2\.0", r"Apache 2\.0 licensed"],
     "site/security.html": [r"Apache License 2\.0"],
     "site/impressum.html": [r"Apache License 2\.0"],
-    "Dockerfile": [r"org\.opencontainers\.image\.licenses=Apache-2\.0", r"COPY config\.py start\.py LICENSE THIRD-PARTY-NOTICES NOTICE /app/"],
+    "Dockerfile": [r"org\.opencontainers\.image\.licenses=Apache-2\.0", r"(?m)^COPY LICENSE NOTICE THIRD-PARTY-NOTICES /app/$"],
 }
 
 # SHA-256 of the complete UTF-8 text, with universal newline normalization.
 # Apache: https://www.apache.org/licenses/LICENSE-2.0.txt
-# MIT: the retained license terms with the current project attribution.
+# THIRD-PARTY-NOTICES: the retained MIT terms with the current project
+# attribution, the go-smb2 BSD-2-Clause notice (third_party/go-smb2/LICENSE),
+# then the licenses of the Go modules linked into the binary.
 LICENSE_DIGESTS = {
     "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-    "THIRD-PARTY-NOTICES": "babef6b561516ebb6e56694fe84acbaf80829dfa5995c6953edd0b139502cf22",
+    "THIRD-PARTY-NOTICES": "ad2b27d224cb7f427ec603e8e7560c53a2d2d4aff17394bd73d991e0de5096f5",
 }
 
 

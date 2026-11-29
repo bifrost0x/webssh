@@ -1,0 +1,45 @@
+{
+ "exceptions": [
+  {
+   "cases": [
+    "workspace_.*"
+   ],
+   "side": "jinja",
+   "line": "<script src=\"(/webssh)?/static/vendor/socketio/socket\\.io\\.min\\.js\\?v=VERSION\">",
+   "reason": "The Go backend has no Socket.IO endpoint; the workspace loads the realtime shim instead. Removing an opening script line also removes its closing tag."
+  },
+  {
+   "cases": [
+    "workspace_.*"
+   ],
+   "side": "go",
+   "line": "<script src=\"(/webssh)?/static/js/realtime-(emitter|acks|wire|shim-[a-z-]+|catalog|terminal|shim)\\.js\\?v=VERSION\">",
+   "reason": "The realtime client (emitter, acknowledgements, wire format, the shim name tables by area, event catalog, terminal streams, shim) replaces socket.io.min.js at the same position, in this order."
+  },
+  {
+   "cases": [
+    "error_unsafe_action"
+   ],
+   "side": "jinja",
+   "line": "<a class=\"btn btn-primary btn-block\" href=\"javascript:alert\\(1\\)\">",
+   "reason": "Go html/template replaces a javascript: URL with #ZgotmplZ. Python only ever passes url_for results here; the case checks the extra guard (fix, defence in depth)."
+  },
+  {
+   "cases": [
+    "error_unsafe_action"
+   ],
+   "side": "go",
+   "line": "<a class=\"btn btn-primary btn-block\" href=\"#ZgotmplZ\">",
+   "reason": "Counterpart of the javascript: URL guard above."
+  },
+  {
+   "cases": [
+    "settings_.*"
+   ],
+   "side": "go",
+   "block": true,
+   "line": "<div class=\"admin-settings-row hidden\" data-setting-optional=\"host_(discovery|reachability)_users\">",
+   "reason": "The administrator settings of the Go server show the discovery and reachability rights of the role user; the rows are hidden until the server sends the setting. The Python template keeps its form. A block exception removes the whole row."
+  }
+ ]
+}

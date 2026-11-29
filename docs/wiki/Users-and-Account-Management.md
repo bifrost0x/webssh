@@ -67,14 +67,14 @@ claims the first account, they control the deployment.
 Production disables browser bootstrap. Create or promote an administrator:
 
 ```bash
-flask --app start:app create-admin --username admin
+webssh create-admin --username admin
 ```
 
 Docker Compose:
 
 ```bash
 docker compose exec webssh \
-  /app/entrypoint.sh flask --app start:app create-admin --username admin
+  /app/webssh create-admin --username admin
 ```
 
 For automation, `--password-file` accepts a private regular non-symlink file.
@@ -85,7 +85,7 @@ startup. Prefer the explicit CLI for normal administration. Locked, LDAP and
 GitHub-managed accounts are not promoted. A listed name without an account is
 reported as a warning; self-registration cannot take such a name (compared
 case-insensitively, logged on the server), so create it with
-`flask create-admin` or in the admin panel. LDAP and GitHub users whose name is
+`webssh create-admin` or in the admin panel. LDAP and GitHub users whose name is
 listed sign in and are provisioned under that name, but are never promoted
 while the account is LDAP- or GitHub-managed. Converting a listed LDAP or
 GitHub-managed account to a local one (unlinking its LDAP identity, or
@@ -102,7 +102,7 @@ browser. On the host, run:
 
 ```bash
 docker compose exec webssh \
-  /app/entrypoint.sh flask --app start:app reset-password --username admin
+  /app/webssh reset-password --username admin
 ```
 
 The command prompts for the new password twice; `--password-file` reads it
@@ -138,8 +138,9 @@ Use **Administration → Users** to create a standard account. Generate a unique
 initial password, deliver it over a separate trusted channel, and require the
 user to change it.
 
-Passwords are bcrypt hashes at rest. New or changed passwords are limited to
-72 bytes after UTF-8 encoding because of bcrypt's input boundary.
+New and changed passwords are stored as Argon2id hashes and may have up to
+1024 bytes in UTF-8. Passwords migrated from 3.3 keep their bcrypt hash until
+the next successful sign-in, which replaces it with an Argon2id hash.
 
 ## Browser logins
 
@@ -153,18 +154,18 @@ authentication method.
 
 ## Locking an account
 
-Locking prevents new HTTP and Socket.IO authorization. Sign-in to a locked
+Locking prevents new HTTP and realtime authorization. Sign-in to a locked
 account fails with the same message as a wrong password, so the lock does not
 confirm a guessed password. WebSSH also revokes the account's tracked resources:
 
 - active transfers;
-- Socket.IO sessions;
+- realtime connections;
 - live SSH sessions, including the remote tmux sessions of connected
   terminals; detached tmux sessions, and those whose end the host did not
   confirm, are listed in the security audit log as `TMUX_SESSION_NOT_ENDED`
   and must be ended on the host with `tmux kill-session -t <name>`;
 - pooled temporary SSH/SFTP connections;
-- persisted socket and SSH session metadata.
+- every browser sign-in of the account.
 
 Deleting an account revokes the same resources.
 
@@ -173,24 +174,23 @@ connections.
 
 ## Deleting an account
 
-Deletion first revokes live access. The database row is deleted, while the
-active per-user directory is moved atomically to:
+Deletion first revokes live access. Before the account's rows leave the
+database, WebSSH writes a copy of them to:
 
 ```text
-DATA_DIR/deleted_users/user_<id>_<uuid>
+DATA_DIR/go/deleted_users/<id>-<UTC time>/
 ```
 
-This quarantine prevents a future numeric user ID from inheriting the deleted
-account's files. It is retention, not secure erasure. Operators must define a
-review and secure-disposal policy for `deleted_users`.
+The copy holds one JSON-lines file per table and a manifest with the row
+count and SHA-256 of each file. Values are copied as stored: sealed secrets
+stay sealed and password hashes stay hashes. WebSSH reads the copy back and
+checks it before the deletion commits; if the deletion fails, the copy is
+removed again. This is retention, not secure erasure, and there is no
+automatic cleanup. Define a review and disposal policy for `deleted_users`.
 
-The confirmation states that files are retained. Follow the
+The confirmation states that the data is retained. Follow the
 [operator cleanup guidance](https://github.com/bifrost0x/webssh/blob/main/docs/account-access-controls.md#account-deletion-and-retained-files)
-to remove a verified quarantine directory later; existing backups have their
-own retention lifecycle.
-
-If database deletion fails, WebSSH attempts to move the quarantined directory
-back into the active namespace.
+to remove a verified copy later; existing backups have their own retention.
 
 ## External identity ownership
 
@@ -218,7 +218,7 @@ identity.
 ## Password changes and logout
 
 Local users can change their password through `/change-password`. Explicit
-logout is a POST action and revokes tracked Socket.IO, SSH, and temporary SFTP
+logout is a POST action and revokes tracked realtime, SSH, and temporary SFTP
 connections instead of only deleting the browser cookie. Logout only
 disconnects: remote tmux sessions keep running and are offered for reconnect
 after the next sign-in, on every device. A password change ends them like a

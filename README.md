@@ -20,7 +20,7 @@
   <a href="https://github.com/bifrost0x/webssh/actions/workflows/tests.yml"><img src="https://github.com/bifrost0x/webssh/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="https://github.com/bifrost0x/webssh/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/bifrost0x/webssh/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
   <a href="https://github.com/bifrost0x/webssh/pkgs/container/webssh"><img src="https://img.shields.io/badge/container-GHCR-2496ED?logo=docker&logoColor=white" alt="GitHub Container Registry"></a>
-  <img src="https://img.shields.io/badge/python-3.11+-3776AB?logo=python&logoColor=white" alt="Python 3.11 or newer">
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/bifrost0x/webssh?logo=go&logoColor=white" alt="Go version from go.mod"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2ea44f" alt="Apache 2.0 License"></a>
   <a href="https://getwebssh.com/code-graph/"><img src="https://img.shields.io/badge/Interactive%20Code--Map-open-6f42c1" alt="Interactive code map"></a>
   <a href="https://github.com/bifrost0x/webssh/releases"><img src="https://img.shields.io/github/v/release/bifrost0x/webssh?display_name=tag&sort=semver" alt="Latest release"></a>
@@ -38,8 +38,8 @@
 </p>
 
 WebSSH keeps terminal work, files, commands, diagnostics, and notes in one
-responsive browser workspace. It is self-hosted, multi-user, and built without
-a hosted control plane or runtime CDN dependencies.
+responsive browser workspace. It is self-hosted and multi-user, and needs no
+hosted control plane or CDN at runtime.
 
 <details>
   <summary>Preview the animated product tour</summary>
@@ -55,8 +55,8 @@ a hosted control plane or runtime CDN dependencies.
   commands, live Linux context, and notes aligned with the active server.
 - **Self-hosted by design.** Accounts, profiles, encrypted keys, host trust,
   audit records, and application data remain on your WebSSH instance.
-- **Safe operational boundaries.** Authentication, ownership checks, network
-  policy, host-key verification, quotas, and bounded runtime work are explicit.
+- **Clear boundaries.** Authentication, ownership checks, network policy,
+  host-key verification and quotas are enforced on the server.
 - **Useful from phone to workstation.** The same interface adapts from a focused
   mobile shell to multi-pane desktop operations.
 
@@ -147,7 +147,6 @@ for authentication, access checks, limits and the trust boundary.
 - User administration, registration controls, and structured audit export and
   retention.
 - Online backup and restore with maintenance mode and explicit confirmation.
-- Optional Redis-backed rate-limit counters.
 - Vendored browser dependencies, a same-origin Content Security Policy, and no
   built-in telemetry.
 
@@ -179,7 +178,7 @@ you already saved and turns a result into a prefilled new host.
   <img src="assets/workspace-overview.png" alt="Connected WebSSH terminal with active-session controls and a notes workspace" width="1100">
 </p>
 
-The active session stays central while contextual tools remain close at hand.
+The active session stays in the middle; files, commands and notes sit beside it.
 
 ### Multiple live sessions
 
@@ -187,8 +186,7 @@ The active session stays central while contextual tools remain close at hand.
   <img src="assets/multi-session.png" alt="WebSSH desktop workspace with two live terminal panes and four session tabs" width="1100">
 </p>
 
-Split panes make side-by-side observation and coordinated work visible without
-mixing session ownership or terminal state.
+Split panes show several sessions side by side; each keeps its own state.
 
 ### Commands, favorites, and reusable sequences
 
@@ -277,6 +275,13 @@ Do not expose this homelab configuration to the Internet unchanged. Read the
 [Production Deployment](https://github.com/bifrost0x/webssh/wiki/Production-Deployment)
 guide and the [production container boundaries](docs/production-container.md).
 
+Since 3.4 the server is a single Go program. Compared with 3.3 the image is
+about five times smaller and has no operating system packages or shell, the
+server is ready in under a second, and it needs about half the memory. The
+first start of 3.4 migrates existing 3.3 data once; read
+[Upgrading to 3.4](https://github.com/bifrost0x/webssh/wiki/Upgrading-to-3.4)
+before you upgrade.
+
 ## Security Boundary
 
 <p align="center">
@@ -292,11 +297,10 @@ Keep these deployment contracts intact:
   volume, logs, backups, and administrator accounts.
 - Review SSH host-key fingerprints before trusting them and investigate
   unexpected changes.
-- Production uses exactly **one Gunicorn `gthread` worker**. Live SSH state and
-  part of the resource coordination are process-local; multiple workers or
-  replicas are not supported without an external session-state architecture.
-- Thread count, socket admission, per-user socket limits, background workers,
-  and quotas form one capacity model. Keep HTTP capacity reserved.
+- Exactly **one WebSSH process** serves a data directory. Live SSH state and
+  the resource coordination are process-local; replicas are not supported.
+- Realtime connection limits and SSH, transfer and job quotas form one
+  capacity model; raise them together for more users.
 - External OIDC or LDAP identity never bypasses the local account, ownership,
   or authorization model. Retain a tested local break-glass administrator.
 - Native backups exclude saved remote passwords and SSH keys. They still contain
@@ -317,6 +321,7 @@ its [versioned source](docs/wiki/Home.md) is reviewed with the code.
 |---|---|
 | Install with Docker | [Docker and Docker Compose](https://github.com/bifrost0x/webssh/wiki/Docker-and-Docker-Compose) |
 | Install on Unraid | [Install on Unraid](https://github.com/bifrost0x/webssh/wiki/Install-on-Unraid) |
+| Upgrade from 3.3 | [Upgrading to 3.4](https://github.com/bifrost0x/webssh/wiki/Upgrading-to-3.4) |
 | Deploy behind HTTPS | [Production Deployment](https://github.com/bifrost0x/webssh/wiki/Production-Deployment) |
 | Configure every setting | [Configuration Reference](https://github.com/bifrost0x/webssh/wiki/Configuration-Reference) |
 | Connect and verify hosts | [SSH Connections and Host Keys](https://github.com/bifrost0x/webssh/wiki/SSH-Connections-and-Host-Keys) |

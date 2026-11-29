@@ -61,11 +61,11 @@ denial explicitly.
 
 Connection failures show a sanitized reason in the SMB dialog. Failures that
 reach the server-side connection job also include a reference in the form
-`SMB-A1B2C3D4E5F6`; an operator can correlate it with `DATA_DIR/logs/app.log`
-without exposing the backend exception text to the browser. The log record
-separates target resolution, transport negotiation, security requirements,
-session authentication, share access, and lifecycle handling, and can include
-the exception class and SMB NT status when safely available.
+`SMB-A1B2C3D4E5F6`. The server log (`docker compose logs webssh`) carries
+the same reference with the failed phase (target resolution, transport
+negotiation, security requirements, session authentication, share access or
+lifecycle), the cause type and, where available, the SMB NT status; the
+browser never sees these details.
 
 Browser TLS and SMB encryption protect different links. TLS covers the browser
 to WebSSH, while SMB encryption covers WebSSH to the share. The WebSSH process
@@ -137,8 +137,8 @@ explicitly applying. Files are processed before folders, with deeper folders
 before their parents. There is no chown or ACL editor; special files and
 setuid/setgid/sticky modes cannot be edited. Symlinks are never descended into.
 
-The previous 20-selection restriction is removed. Server jobs instead have
-at most two active jobs per instance and one per user/source. A job is bounded
+A selection can hold any number of objects. At most two permission jobs run
+per instance, one per user and source. A job is bounded
 to 10,000 entries, a depth of 64 and a 4 MiB metadata/name budget. Preview
 and application have 90-second and 300-second deadlines, including queue wait;
 existing control-message byte/rate limits also apply. Oversized requests stop
@@ -158,13 +158,25 @@ The existing single-object API still uses signed metadata tokens with a
 **60-second** lifetime. Background jobs retain their own bounded, immutable
 preview rather than extending or bypassing those tokens.
 
-No-follow applies to the final path component, not to every ancestor or to an
-immutable file identity. Use trusted servers and appropriately restricted remote
-accounts. Do not enable this feature for privileged accounts working in directories
-that untrusted users can replace or modify without suitable server-side isolation.
-Metadata checks detect observed changes; they are not an atomic compare-and-set.
-Concurrent ancestor renames or same-metadata replacements cannot be completely
-excluded by SFTPv3, including while a recursive job runs.
+A file is changed through an open handle whose attributes (type, mode, size,
+modification time, owner) must still match what the preview saw, so a folder
+replaced by a link just before the change cannot redirect it. Folders, and
+files the account may not open, are changed by path with no-follow on the
+final component right after a matching check; one server round trip remains
+in which a concurrent ancestor rename is not detected. SFTPv3 has no inode
+identity, so a replacement with identical attributes cannot be told apart.
+
+Permission changes therefore run only below folders nobody else can rename:
+every folder above a planned file or folder, inside the tree as well, must
+not be writable by group or others unless it has the sticky bit (as `/tmp`),
+and must belong to root or to the account WebSSH signed in as (the owner of
+its login directory). Otherwise a background job stops at the scan, and a
+single-object change before it is sent, with `UNSAFE_PATH`; nothing changes.
+A server that reports no owner gets the same answer. Use
+trusted servers and appropriately restricted remote accounts. Do not enable
+this feature for privileged accounts working in directories that untrusted
+users can replace or modify without suitable server-side isolation. Metadata
+checks detect observed changes; they are not an atomic compare-and-set.
 Unix rwx values do not describe every ACL rule. Changing mode can affect POSIX ACL
 masks; hardlinks share the same inode and therefore the same permissions.
 
@@ -208,7 +220,6 @@ Supported operations include:
 - single and batch download;
 - folder download as ZIP;
 - server-to-server copy;
-- existence and stat checks;
 - image and syntax-highlighted text preview;
 - log tail preview;
 - inline text editing and save;
@@ -224,10 +235,10 @@ touching SFTP or SMB.
 
 The control record retains user and connection ownership while the body path
 uses a short-lived token. This separation keeps large payloads away from the
-Socket.IO terminal channel without weakening cancellation, quota, or lifecycle
+realtime channel without weakening cancellation, quota, or lifecycle
 tracking.
 
-Large file bodies do not travel as base64 Socket.IO messages. Socket.IO creates
+Large file bodies do not travel as base64 realtime messages. The realtime channel creates
 bounded control state and single-use user-bound transfer tokens. HTTP routes
 stream upload, download, and folder archives.
 
@@ -248,13 +259,11 @@ Server-to-server work runs as a bounded cancellable background job. The
 transfer queue tracks progress, errors, cancellation, and conflict choices such
 as skip or overwrite.
 
-An SMB source maintains separate control and transfer sessions. Directory
-navigation and metadata operations therefore remain available while a bulk
-upload, download, or remote copy is using the transfer lane. Cancellation is
-one idempotent request: the queue changes to **Cancelling** once and waits for
+An SMB source uses one authenticated SMB session for navigation and transfers.
+Cancellation is one idempotent request: the queue changes to **Cancelling** once and waits for
 the authoritative terminal event instead of requiring repeated clicks.
 
-HTTP responses, Socket.IO terminal events, notifications, and queue rows use
+HTTP responses, realtime events, notifications, and queue rows use
 the same allowlisted transfer failure contract. The visible reason distinguishes
 permission denial, an existing destination, a missing path, an unavailable
 share or source, a timeout, a configured limit, cancellation, and unavailable
@@ -274,7 +283,10 @@ why the replacement was refused.
 
 A new file receives the SFTP server's default permissions, as with any SFTP
 client; servers that force a create mode (for example `internal-sftp -m`) are
-supported. A replacement keeps the previous file's mode. Its staged copy is
+supported. This holds for server-to-server copies too: the mode of the source
+file is not carried over, so a private source (`0600`) can arrive
+with the target's default (often `0644`). Copy private files only into
+private folders, or give the target account a restrictive umask. A replacement keeps the previous file's mode. Its staged copy is
 never more widely readable than the file it replaces; a server that cannot
 guarantee this, a symbolic link, special permission bits or a different
 owner or group prevent the replacement.
@@ -296,7 +308,6 @@ dependent transfer reaches a terminal state.
 | `MAX_SUPPORTED_FILE_SIZE` | 1 GiB | Maximum remote file size accepted by preview service |
 | `MAX_EDITOR_FILE_SIZE` | 5 MiB | Maximum inline-edited file size |
 | `SFTP_OPERATION_TIMEOUT` | 30 seconds | Timeout per SFTP channel operation |
-| `TRANSFER_TEMP_DIR` | `DATA_DIR/tmp` | Private fallback archive directory |
 
 Uploads stream to the remote host, so raising `MAX_UPLOAD_SIZE` does not
 increase WebSSH memory use. Each file is one HTTP request; a reverse proxy in
@@ -304,25 +315,21 @@ front of WebSSH must allow the same request body size (for nginx,
 `client_max_body_size`).
 
 Default transfer quotas are 8 records globally and 2 per user. Background jobs
-default to 4 globally and 1 per user. Temporary-byte reservations default to
-1 GiB globally and 512 MiB per user.
+default to 4 globally and 1 per user. Uploads must send a `Content-Length` of at
+most `MAX_UPLOAD_SIZE`. `TRANSFER_TEMP_DIR` is no longer used; WebSSH accepts it
+and logs that it has no effect.
 
 ## Folder downloads
 
-WebSSH prefers bounded streaming and uses private temporary storage only where
-the archive path requires it. Size, member, timeout, ownership, and temporary
-byte quotas apply. Symlinks and unsafe traversal are not followed as arbitrary
-host filesystem paths.
-
-An archive that WebSSH builds itself (SMB folders, and SFTP folders when the
-remote `zip` command is unavailable) is held in `TRANSFER_TEMP_DIR` and backed
-by a temporary-byte reservation. Its size is therefore limited by the smaller
-of `MAX_ZIP_DOWNLOAD_SIZE` and `QUOTA_TEMP_BYTES_PER_USER`; startup logs a
-warning when the archive limit is larger than the quota or not positive.
-These archives are named `webssh-folder-*.zip`, and files with that name left
-behind by an interrupted process are removed when the service starts, once
-they have not been modified for six hours. The age limit keeps archives that
-another instance sharing the directory is still building or streaming.
+WebSSH builds every folder archive itself, for SFTP and SMB alike, and writes
+it to the response while it reads the files; no temporary file is created and
+no remote `zip` command is run. Before the first byte is sent it walks the
+folder: links are not followed, and the member limit (`MAX_TRANSFER_MEMBERS`,
+10,000), a depth of 50 and the declared total size refuse the download up
+front. The bytes read stay within the smaller of `MAX_ZIP_DOWNLOAD_SIZE` and
+`QUOTA_TEMP_BYTES_PER_USER`. A limit that is only exceeded while streaming, for
+example because a file grows, ends the download. Entries carry each file's
+modification time; a backslash in a name becomes `_`.
 
 ## Preview and editor safety
 
@@ -376,6 +383,15 @@ Both connections remain owned by the same WebSSH user, both count against
 capacity, and cancellation is tied to the server-owned transfer record.
 Existing targets are not overwritten without the conflict decision described
 above.
+
+Folder copies, folder downloads and recursive deletes on SFTP never follow
+links. Each folder is checked again right before it is entered, and before a
+file is read, written or deleted its folder must still resolve to the same
+canonical path below the selected root. A folder replaced by a link while the
+operation runs stops it with "The source changed during the operation" and
+leaves the link target untouched. SFTPv3 addresses objects only by path, so
+one server round trip between a check and the request it guards remains.
+Paths longer than 4096 bytes inside such a tree stop the operation.
 
 For two folders on the same source, the workspace offers **Move** instead of a
 copy. It uses the source's rename operation, refuses root, self, descendant,
@@ -439,12 +455,6 @@ for example with `convmv -f latin1 -t utf8 --notest <name>`.
 Verify both sides are connected, writable, and owned by the same WebSSH user.
 Check background-job and transfer quotas plus the target conflict policy.
 
-## Related pages
-
-- [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys)
-- [Configuration Reference](Configuration-Reference)
-- [Security Model and Hardening](Security-Model-and-Hardening)
-
 ## Sync the Workspace file browser with the terminal
 
 In **Workspaces → Files**, **Synchronize folders with terminal** is enabled by
@@ -478,7 +488,7 @@ foreground shell (bash, zsh, fish, sh, dash, or ksh). Shells without prompt-mode
 signaling can still be followed, but automatic `cd` waits for a reliably
 detected prompt. Finish any partial command or return from an application to
 the prompt, then open the folder again. Navigation that cannot be sent safely
-is **not queued for later execution**. A blocked folder action now explains
+is **not queued for later execution**. A blocked folder action explains
 why it could not proceed; turn off sync to browse Files independently.
 For managed tmux sessions the outer terminal's alternate screen is expected;
 the server separately rejects copy mode and alternate-screen applications
@@ -506,7 +516,6 @@ owned session allows one in-flight probe with bounded response size and a
 timeout; probes use a separate SSH exec channel without interrupting PTY output.
 There is no directory polling when sync is off.
 
-
 ### Creating folders and understanding directory permissions
 
 **New Folder** opens a name dialog bound to the source and directory currently
@@ -523,3 +532,9 @@ as well, explicitly enable **Include folder contents** and review the preview.
 Use the separate file and folder modes to avoid making ordinary files executable
 or removing directory traversal unintentionally. SMB Unix-permission editing
 and additional remote privilege remain unsupported.
+
+## Related pages
+
+- [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys)
+- [Configuration Reference](Configuration-Reference)
+- [Security Model and Hardening](Security-Model-and-Hardening)

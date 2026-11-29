@@ -1,20 +1,28 @@
 const path = require('node:path');
-const os = require('node:os');
+const {ensureOutputDir} = require('./tests/e2e/output-dir');
 
-const python = process.env.PYTHON
-    || (process.platform === 'win32'
-        ? path.join('.venv', 'Scripts', 'python.exe')
-        : 'python');
 const e2ePort = process.env.WEBSSH_E2E_PORT || '4173';
+// Specs and helpers build loopback URLs from the port, so the host is fixed.
 const e2eBaseUrl = `http://127.0.0.1:${e2ePort}`;
-const outputDir = process.env.WEBSSH_E2E_OUTPUT_DIR || (process.env.CI
-    ? 'test-results'
-    : path.join(os.tmpdir(), 'webssh-playwright-results'));
+// Every local run gets its own output directory (tests/e2e/output-dir.js);
+// CI keeps test-results.
+const outputDir = process.env.WEBSSH_E2E_OUTPUT_DIR || (process.env.CI ? 'test-results' : ensureOutputDir());
 const timingOutput = process.env.WEBSSH_E2E_TIMING_FILE
     || path.join(outputDir, 'e2e-timing-full.json');
 
+// Tests that go-suite.json leaves out by a decision (an ADR) check
+// behaviour the Go server dropped for good, such as long polling (ADR 0005).
+const escapeTitle = title => title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const droppedTitles = require('./tests/e2e/go-suite.json').specs
+    .flatMap(spec => spec.exclude.filter(entry => entry.decision).map(entry => entry.title));
+const grepInvert = droppedTitles.length ? new RegExp(droppedTitles.map(escapeTitle).join('|')) : undefined;
+
 module.exports = {
     testDir: './tests/e2e',
+    // The acceptance and lab specs start their own backends and need the
+    // test lab (tests/e2e/acceptance, tests/e2e/lab).
+    testIgnore: ['acceptance/**', 'lab/**'],
+    grepInvert,
     // Test-level sharding keeps independent CI servers evenly loaded.
     fullyParallel: true,
     workers: 1,
@@ -25,6 +33,8 @@ module.exports = {
         ['line'],
         ['./tests/e2e/no-skipped-reporter.js'],
         ['./tests/e2e/timing-reporter.js', { outputFile: timingOutput }],
+        // run-go-suite.js merges these reports of its shards into one summary.
+        ...(process.env.WEBSSH_E2E_JSON_REPORT ? [['json', { outputFile: process.env.WEBSSH_E2E_JSON_REPORT }]] : []),
     ],
     use: {
         baseURL: e2eBaseUrl,
@@ -34,10 +44,17 @@ module.exports = {
         screenshot: 'only-on-failure',
     },
     webServer: {
-        command: `"${python}" tests/e2e/run_app.py`,
+        // The Go server's e2e build (go-backend.js). Another backend replaces
+        // it via WEBSSH_E2E_SERVER_COMMAND; tests/e2e/README.md has the
+        // contract.
+        command: process.env.WEBSSH_E2E_SERVER_COMMAND || 'node tests/e2e/go-backend.js',
+        env: { WEBSSH_E2E_PORT: e2ePort },
         url: `${e2eBaseUrl}/login`,
         reuseExistingServer: false,
-        timeout: 120_000,
+        // Without it Playwright kills the server with SIGKILL and the
+        // backend's scratch data directory stays behind in the temp dir.
+        gracefulShutdown: { signal: 'SIGINT', timeout: 5000 },
+        timeout: Number(process.env.WEBSSH_E2E_SERVER_TIMEOUT_MS || 120_000),
         stdout: 'pipe',
         stderr: 'pipe',
     },

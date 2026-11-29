@@ -1,7 +1,19 @@
+// Automatic retries of a refused key list; the rate limit window of the
+// list is one minute, so the last retries fall into a fresh window.
+const KEY_LIST_MAX_RETRIES = 6;
+const KEY_LIST_RETRY_MAX_MS = 60000;
+// Sends of one key change: the request, a step-up, up to three passphrases.
+const KEY_CHANGE_MAX_ATTEMPTS = 5;
+
 const ProfileManager = {
     profiles: [],
     keys: [],
     keysLoaded: false,
+    // A refused key list (rate limit, storage) is shown and retried, so the
+    // views that wait for the inventory do not wait forever.
+    keysLoadFailed: false,
+    keyLoadAttempts: 0,
+    keyLoadTimer: null,
     profilesLoaded: false,
     selectedProfileId: null,
     editingProfileId: null,
@@ -262,9 +274,48 @@ const ProfileManager = {
     },
 
     loadKeys() {
-        if (window.socket) {
-            window.socket.emit('list_keys');
+        this.keyLoadAttempts = 0;
+        this.requestKeys();
+    },
+
+    requestKeys() {
+        clearTimeout(this.keyLoadTimer);
+        this.keyLoadTimer = null;
+        const socket = window.socket;
+        if (!socket) return;
+        // The page asks for the keys while the realtime connection is still
+        // being set up. Socket.IO buffered such a request; the realtime
+        // client of 3.4 refuses it, which delayed the list until the first
+        // retry. The request waits for the connection instead.
+        if (socket.connected === false && typeof socket.once === 'function') {
+            if (!this.keysAwaitConnect) {
+                this.keysAwaitConnect = true;
+                socket.once('connect', () => {
+                    this.keysAwaitConnect = false;
+                    this.requestKeys();
+                });
+            }
+            return;
         }
+        // The list itself arrives as keys_list; the acknowledgement only
+        // reports a refusal.
+        socket.emit('list_keys', acknowledgement => {
+            if (acknowledgement?.success === false) this.keyListFailed(acknowledgement);
+        });
+    },
+
+    keyListFailed(acknowledgement) {
+        this.keysLoadFailed = true;
+        this.keyLoadAttempts += 1;
+        if (this.keyLoadAttempts <= KEY_LIST_MAX_RETRIES) {
+            const hinted = Number(acknowledgement?.retry_after_ms);
+            const backoff = Math.min(KEY_LIST_RETRY_MAX_MS, 2000 * 2 ** (this.keyLoadAttempts - 1));
+            const delay = Number.isFinite(hinted) && hinted > 0 ? Math.min(hinted + 250, KEY_LIST_RETRY_MAX_MS) : backoff;
+            this.keyLoadTimer = setTimeout(() => this.requestKeys(), delay);
+        }
+        this.renderKeysList();
+        this.renderEditorSelects();
+        this.refreshEmptyPanes();
     },
 
     setProfiles(profiles) {
@@ -299,6 +350,10 @@ const ProfileManager = {
 
     setKeys(keys) {
         this.keysLoaded = true;
+        this.keysLoadFailed = false;
+        this.keyLoadAttempts = 0;
+        clearTimeout(this.keyLoadTimer);
+        this.keyLoadTimer = null;
         this.keys = Array.isArray(keys) ? keys : [];
         this.renderKeySelect();
         this.renderKeysList();
@@ -430,7 +485,7 @@ const ProfileManager = {
 
                 const readiness = ProfileLauncherUtils.getProfileReadiness(profile, {
                     keys: this.keys,
-                    keysLoaded: this.keysLoaded,
+                    keysLoaded: this.keysLoaded || this.keysLoadFailed,
                     jumpHostsLoaded: window.JumpHostManager?.loaded,
                     jumpHosts: window.JumpHostManager?.jumpHosts || [],
             socksProxies: window.SocksProxyManager?.socksProxies || [],
@@ -570,6 +625,20 @@ const ProfileManager = {
         const container = document.getElementById('keysList');
         if (!container) return;
 
+        if (this.keys.length === 0 && this.keysLoadFailed && !this.keysLoaded) {
+            const notice = document.createElement('p');
+            notice.className = 'no-items';
+            notice.setAttribute('role', 'status');
+            notice.textContent = this.t('keys.loadFailed', 'SSH keys could not be loaded. WebSSH tries again shortly.');
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'btn btn-sm btn-secondary';
+            retry.textContent = this.t('keys.loadRetry', 'Try again');
+            retry.addEventListener('click', () => this.loadKeys());
+            container.replaceChildren(notice, retry);
+            return;
+        }
+
         if (this.keys.length === 0) {
             const empty = document.createElement('p');
             empty.className = 'no-items';
@@ -594,6 +663,7 @@ const ProfileManager = {
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.className = 'form-control key-rename-input';
+                input.id = 'keyRenameInput';
                 input.dataset.keyId = key.id;
                 input.value = this.editingKeyName ?? key.name;
                 input.maxLength = 128;
@@ -1344,7 +1414,9 @@ const ProfileManager = {
             option.value = keyId;
             option.textContent = this.keysLoaded
                 ? this.t('connection.readinessKey', 'Key missing or unavailable')
-                : this.t('operations.loading', 'Loading…');
+                : this.keysLoadFailed
+                    ? this.t('keys.loadFailed', 'SSH keys could not be loaded. WebSSH tries again shortly.')
+                    : this.t('operations.loading', 'Loading…');
             select.appendChild(option);
         }
         select.value = keyId || '';
@@ -1460,6 +1532,8 @@ const ProfileManager = {
                 : useTmux.dataset.default === 'true';
         }
         this.loadHerdrEditor(profile, useTmux?.dataset.default === 'true');
+        const legacyAlgorithms = document.getElementById('profileEditorLegacyAlgorithms');
+        if (legacyAlgorithms) legacyAlgorithms.checked = profile?.legacy_algorithms === true;
 
         const hasOverride = Object.prototype.hasOwnProperty.call(
             profile || {}, 'parameters_override'
@@ -1641,8 +1715,23 @@ const ProfileManager = {
         preview.classList.toggle('error', error);
     },
 
+    // Save and "Save & connect" stay locked while a save is on its way, so
+    // repeated clicks cannot store the same host twice.
+    setProfileSavePending(pending) {
+        this.profileSavePending = pending;
+        document.querySelectorAll?.('#profileEditorForm button[type="submit"]').forEach(button => {
+            button.disabled = pending;
+            if (pending) button.setAttribute('aria-busy', 'true');
+            else button.removeAttribute('aria-busy');
+        });
+    },
+
+    showProfileNameError(message) {
+        window.ConnectionValidation?.fieldError(document.getElementById('profileEditorName'), message);
+    },
+
     async saveFromEditor({connect = false} = {}) {
-        if (!window.socket) return;
+        if (!window.socket || this.profileSavePending) return;
         const mode = document.getElementById('profileEditorPostConnectMode').value;
         const payload = {
             name: document.getElementById('profileEditorName').value.trim(),
@@ -1663,10 +1752,17 @@ const ProfileManager = {
         if ((payload.socks_proxy_id && payload.jump_host_id) || (payload.auth_type === 'tailscale' && (payload.socks_proxy_id || payload.jump_host_id))) {
             window.showNotification?.(this.t('connection.routeConflict', 'Choose one compatible route.'), 'error'); return;
         }
+        if (payload.auth_type === 'key' && !payload.key_id) {
+            window.ConnectionValidation?.fieldError(document.getElementById('profileEditorKeySelect'),
+                this.t('profiles.keyRequired', 'Choose the SSH key for this host.'));
+            return;
+        }
         const sessionOptions = this.herdrEditorPayload();
         const useTmux = document.getElementById('profileEditorUseTmux');
         if (sessionOptions) Object.assign(payload, sessionOptions);
         else if (useTmux) payload.use_tmux = useTmux.checked;
+        const legacyAlgorithms = document.getElementById('profileEditorLegacyAlgorithms');
+        if (legacyAlgorithms) payload.legacy_algorithms = legacyAlgorithms.checked;
         if (this.editingProfileId) payload.id = this.editingProfileId;
         const greeting = this.greetingPlatform;
         if (!this.editingProfileId && greeting && greeting.host === payload.host && greeting.port === payload.port) {
@@ -1705,8 +1801,22 @@ const ProfileManager = {
         const releasePending=()=>{if(generation===(this.nativeCredentialSaveGeneration||0))this.nativeCredentialSavePending=false;};
         const current = () => this.editingProfileId === editorId && (this.nativeCredentialSaveGeneration || 0) === generation && this.editorSnapshot() === snapshot && !document.getElementById('profileEditorView')?.classList.contains('hidden') && !document.getElementById('profileManagementModal')?.hidden && document.getElementById('profileManagementModal')?.classList.contains('show');
         this.nativeCredentialSavePending = Boolean(credentialChoice || assigned);
+        this.showProfileNameError('');
+        // A host the server created while the editor moved on (another
+        // render changed the form) still exists: a later save of the same
+        // draft updates it instead of creating it again.
+        const adoptCreated = acknowledgement => {
+            if (!editorId && this.editingProfileId === editorId && acknowledgement?.success && acknowledgement.profile?.id
+                && !document.getElementById('profileEditorView')?.classList.contains('hidden')) {
+                this.editingProfileId = acknowledgement.profile.id;
+            }
+        };
         const completeSave = acknowledgement => {
             releasePending();
+            if (!acknowledgement?.success && acknowledgement?.code === 'duplicate_name') {
+                this.showProfileNameError(this.t('profiles.duplicateName', 'A saved host with this name already exists. Choose another name.'));
+                return;
+            }
             if (!acknowledgement?.success) {
                 window.showNotification?.(
                     acknowledgement?.error || this.t('profiles.saveFailed', 'Failed to save connection'),
@@ -1728,34 +1838,92 @@ const ProfileManager = {
             if (connect) this.connect(saved.id);
             else back?.(saved.id);
         };
-        if (credentialChoice === '__new' && !payload.id) {
-            const {name,password} = credentialDraft;
-            if (!name || !password) { window.showNotification?.(this.t('credentials.required', 'Enter a password name and password.'), 'error'); return; }
+        const failCreate = error => {
+            if (error.name === 'AbortError') return;
+            if (error.code !== 'duplicate_name') window.showNotification?.(error.message, 'error');
+            else if (credentialChoice === '__new' && window.NativeCredentials?.passwordNameTaken?.(credentialDraft.name)) {
+                window.ConnectionValidation?.fieldError(document.getElementById('profileEditorCredentialName'), this.t('common.nameTaken', 'This name is already in use. Choose another name.'));
+            } else completeSave({success: false, code: error.code});
+        };
+        // Binding an existing saved password needs the account confirmation
+        // (step-up). It comes before anything is saved, so cancelling it
+        // leaves no host and keeps the form as it is.
+        const bindsSaved = needsAssignment && Boolean(credentialChoice) && credentialChoice !== '__new';
+        const createWith = credentialChoice === '__new'
+            ? (() => {
+                const {name, password} = credentialDraft;
+                return {name, username: payload.username, password};
+            })()
+            : {credential_id: credentialChoice};
+        if (!payload.id && (credentialChoice === '__new' || (bindsSaved && window.NativeCredentials?.supports?.('save_with_assignment')))) {
+            if (credentialChoice === '__new' && (!createWith.name || !createWith.password)) { window.showNotification?.(this.t('credentials.required', 'Enter a password name and password.'), 'error'); return; }
+            // Host and password are stored in one step; the confirmation,
+            // when the server asks for it, comes first.
+            this.setProfileSavePending(true);
             try {
-                const result = await window.NativeCredentials.mutate('create_for_resource', {resource_kind: 'ssh', resource: payload, name, username: payload.username, password, confirm_target: true}, null, current);
+                const result = await window.NativeCredentials.mutate('create_for_resource', {resource_kind: 'ssh', resource: payload, ...createWith, confirm_target: true}, null, current);
                 if (!current()) return;
                 completeSave({success: true, profile: result.resource});
-            } catch (error) { if (error.name !== 'AbortError') window.showNotification?.(error.message, 'error'); }
-            finally { releasePending(); }
+            } catch (error) { failCreate(error); }
+            finally { releasePending(); this.setProfileSavePending(false); }
+            return;
+        }
+        // An edit that changes the password assignment: with the server's
+        // one-step save, the host and its assignment are stored in one
+        // request (a replacement and the step-up are confirmed first).
+        if (payload.id && needsAssignment && (credentialChoice || assigned) && window.NativeCredentials?.supports?.('save_with_assignment')) {
+            if (credentialChoice === '__new' && (!createWith.name || !createWith.password)) { window.showNotification?.(this.t('credentials.required', 'Enter a password name and password.'), 'error'); return; }
+            const target = {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id};
+            const change = credentialChoice === '__new' ? createWith : {credential_id: credentialChoice || null};
+            this.setProfileSavePending(true);
+            try {
+                const result = await window.NativeCredentials.mutate(credentialChoice === '__new' ? 'create' : 'assign', {...change, resource_id: payload.id, resource: payload, confirm_target: true, target}, null, current);
+                if (!current()) return;
+                completeSave({success: true, profile: result.resource});
+            } catch (error) { failCreate(error); }
+            finally { releasePending(); this.setProfileSavePending(false); }
+            return;
+        }
+        // Without it (the Python release): replacing an assigned password is
+        // confirmed before the host changes, for the same reason.
+        const replacing = Boolean(payload.id) && needsAssignment && Boolean(credentialChoice);
+        this.setProfileSavePending(true);
+        try {
+            const approved = replacing ? await window.NativeCredentials?.confirmAssignmentChange?.(payload.id,
+                credentialChoice === '__new' ? null : credentialChoice, credentialChoice === '__new' ? credentialDraft.name : null) : true;
+            if (approved === false || (replacing && !current())) throw Object.assign(new Error('Cancelled'), {name: 'AbortError'});
+            if (bindsSaved) {
+                const target = {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id};
+                if (payload.socks_proxy_id) target.socks_proxy_id = payload.socks_proxy_id;
+                await window.NativeCredentials.authorizeTarget(credentialChoice, target, current);
+            }
+        } catch (error) {
+            releasePending();
+            this.setProfileSavePending(false);
+            if (error.name !== 'AbortError') window.showNotification?.(error.message, 'error');
             return;
         }
         window.socket.emit('save_profile', payload, async acknowledgement => {
-            if (!current()) { releasePending(); return; }
-            if (!acknowledgement?.success || !needsAssignment) { completeSave(acknowledgement); return; }
             try {
-                if (credentialChoice === '__new') {
-                    await window.NativeCredentials.mutate('create', {...credentialDraft, username: payload.username, resource_id: acknowledgement.profile.id, confirm_target: true, target: {host:payload.host,port:payload.port,username:payload.username,auth_type:payload.auth_type,key_id:payload.key_id,jump_host_id:payload.jump_host_id,socks_proxy_id:payload.socks_proxy_id}}, null, current);
+                if (!current()) { releasePending(); adoptCreated(acknowledgement); return; }
+                if (!acknowledgement?.success || !needsAssignment) { completeSave(acknowledgement); return; }
+                try {
+                    if (credentialChoice === '__new') {
+                        await window.NativeCredentials.mutate('create', {...credentialDraft, username: payload.username, resource_id: acknowledgement.profile.id, confirm_target: true, target: {host:payload.host,port:payload.port,username:payload.username,auth_type:payload.auth_type,key_id:payload.key_id,jump_host_id:payload.jump_host_id,socks_proxy_id:payload.socks_proxy_id}}, null, current, replacing);
+                        if (!current()) return;
+                    } else {
+                        await window.NativeCredentials.mutate('assign', {resource_id: acknowledgement.profile.id, credential_id: credentialChoice || null, confirm_target: true, target: {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id}}, null, current, replacing);
+                    }
                     if (!current()) return;
-                } else {
-                    await window.NativeCredentials.mutate('assign', {resource_id: acknowledgement.profile.id, credential_id: credentialChoice || null, confirm_target: true, target: {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id}}, null, current);
+                    completeSave(acknowledgement);
+                } catch (error) {
+                    releasePending();
+                    if (error.name === 'AbortError') return;
+                    window.showNotification?.(this.t('credentials.assignmentFailed', 'Host saved, but password assignment failed. Your password draft is preserved. Review the saved target and try again.'), 'error');
+                    this.editingProfileId = acknowledgement.profile.id;
                 }
-                if (!current()) return;
-                completeSave(acknowledgement);
-            } catch (error) {
-                releasePending();
-                if (error.name === 'AbortError') return;
-                window.showNotification?.(this.t('credentials.assignmentFailed', 'Host saved, but password assignment failed. Your password draft is preserved. Review the saved target and try again.'), 'error');
-                this.editingProfileId = acknowledgement.profile.id;
+            } finally {
+                this.setProfileSavePending(false);
             }
         });
     },
@@ -1971,6 +2139,11 @@ const ProfileManager = {
         this.uploadKey(name, keyContent, acknowledgement => {
             this.inlineKeyUploadPending = false;
             if (submitButton) submitButton.disabled = false;
+            if (acknowledgement?.code === 'duplicate_name') {
+                if (status) status.textContent = '';
+                window.ConnectionValidation?.fieldError(nameInput, this.t('common.nameTaken', 'This name is already in use. Choose another name.'));
+                return;
+            }
             if (!acknowledgement?.success || !acknowledgement.key) {
                 if (status) {
                     status.textContent = acknowledgement?.error || 'Failed to upload key';
@@ -1996,10 +2169,192 @@ const ProfileManager = {
             callback?.({success: false, error: 'Connection unavailable'});
             return;
         }
-        window.socket.emit('upload_key', {
+        this.sendKeyChange('upload_key', {
             name: name,
             key_content: keyContent
-        }, acknowledgement => callback?.(acknowledgement));
+        }, {action: 'key.upload'}).then(acknowledgement => {
+            if (callback) callback(acknowledgement);
+            else this.reportKeyChangeFailure(acknowledgement);
+        });
+    },
+
+    // Key changes that the server guards: the Go backend asks for a step-up
+    // (step_up_required) and for the passphrase of a protected key
+    // (passphrase_required in the acknowledgement). Each is answered once
+    // and the request is sent again. The Python release sends neither, so
+    // there the first acknowledgement is the answer.
+    async sendKeyChange(event, payload, {action, target} = {}) {
+        const extra = {};
+        let acknowledgement = null;
+        for (let attempt = 0; attempt < KEY_CHANGE_MAX_ATTEMPTS; attempt += 1) {
+            acknowledgement = await new Promise(resolve => {
+                window.socket.emit(event, {...payload, ...extra}, resolve);
+            });
+            if (acknowledgement?.success !== false) return acknowledgement;
+            if (acknowledgement.code === 'step_up_required' && action && !extra.step_up) {
+                const grant = await this.authorizeKeyChange(action, target);
+                if (!grant) return this.keyChangeCancelled();
+                extra.step_up = grant;
+                continue;
+            }
+            if (acknowledgement.passphrase_required === true && 'key_content' in payload) {
+                const passphrase = await this.requestKeyPassphrase(acknowledgement.error);
+                if (passphrase === null) return this.keyChangeCancelled();
+                extra.passphrase = passphrase;
+                continue;
+            }
+            return acknowledgement;
+        }
+        return acknowledgement;
+    },
+
+    keyChangeCancelled() {
+        return {success: false, cancelled: true, error: this.t('keys.changeCancelled', 'The SSH key was not changed.')};
+    },
+
+    // Failures the realtime client leaves to this page are not shown as a
+    // general error; without a caller that shows them, they are shown here.
+    reportKeyChangeFailure(acknowledgement) {
+        if (acknowledgement?.success !== false) return;
+        if (acknowledgement.cancelled || acknowledgement.code === 'step_up_required' || acknowledgement.passphrase_required === true) {
+            window.showNotification?.(acknowledgement.error, 'error');
+        }
+    },
+
+    async authorizeKeyChange(action, target) {
+        const security = window.WebSSHSecurityUI;
+        if (!security?.createAccountStepUpClient) return null;
+        const methodLabels = {
+            password: ['security.methodPassword', 'WebSSH password'],
+            ldap: ['security.methodLdap', 'Directory password'],
+            totp: ['security.methodTotp', 'Authenticator app'],
+            passkey: ['security.methodPasskey', 'Passkey'],
+            bootstrap: ['security.methodBootstrap', 'Enrollment code'],
+        };
+        const heading = this.t('credentials.confirmIdentity', 'Confirm your identity');
+        const client = security.createAccountStepUpClient({
+            api: (path, options) => this.stepUpRequest(path, options),
+            chooseMethod: methods => this.keyQuestion(heading, {
+                choices: methods.map(method => ({value: method, label: this.t(...(methodLabels[method] || [method, method]))})),
+            }),
+            requestSecret: method => this.keyQuestion(heading, {
+                label: method === 'totp' || method === 'bootstrap'
+                    ? this.t('credentials.accountCode', 'Account verification code')
+                    : this.t('credentials.accountPassword', 'WebSSH account password'),
+                secret: true,
+                autocomplete: method === 'totp' ? 'one-time-code' : 'current-password',
+            }),
+            getPasskeyAssertion: options => navigator.credentials.get({publicKey: security.decodeAssertionOptions(options)}),
+        });
+        try {
+            return await client.authorize(action, target) || null;
+        } catch (error) {
+            if (error?.name !== 'AbortError') {
+                window.showNotification?.(error?.message || this.t('credentials.identityFailed', 'Identity verification failed.'), 'error');
+            }
+            return null;
+        }
+    },
+
+    async stepUpRequest(path, options = {}) {
+        const root = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
+        const response = await fetch(root + path, {
+            method: options.method || 'GET',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '',
+            },
+            body: options.body ? JSON.stringify(options.body) : undefined,
+        });
+        let data = null;
+        try { data = await response.json(); } catch { /* Reported below. */ }
+        if (!response.ok || !data || typeof data !== 'object') {
+            const error = new Error(data?.error || this.t('credentials.identityFailed', 'Identity verification failed.'));
+            error.code = data?.code;
+            throw error;
+        }
+        return data;
+    },
+
+    requestKeyPassphrase(message) {
+        return this.keyQuestion(this.t('keys.passphraseTitle', 'Key passphrase'), {
+            description: message || '',
+            label: this.t('keys.passphrase', 'Passphrase of the private key'),
+            secret: true,
+            // Keeps password managers from offering the account login here.
+            autocomplete: 'new-password',
+            name: 'ssh-key-passphrase',
+            maxLength: 1024,
+        });
+    },
+
+    // A small modal question; resolves to the answer or null when cancelled.
+    keyQuestion(heading, {label = heading, description = '', choices = null, secret = false, autocomplete = 'off', name = '', maxLength = 4096} = {}) {
+        return new Promise(resolve => {
+            const opener = document.activeElement;
+            const dialog = document.createElement('dialog');
+            dialog.className = 'credential-picker-dialog credential-question';
+            const form = document.createElement('form');
+            form.method = 'dialog';
+            const title = document.createElement('h2');
+            title.textContent = heading;
+            title.id = `key-question-${Date.now()}`;
+            dialog.setAttribute('aria-labelledby', title.id);
+            form.append(title);
+            if (description) {
+                const detail = document.createElement('p');
+                detail.className = 'credential-hint';
+                detail.textContent = description;
+                form.append(detail);
+            }
+            const field = document.createElement('label');
+            field.textContent = label;
+            const input = document.createElement(choices ? 'select' : 'input');
+            input.className = 'form-control';
+            if (choices) {
+                for (const choice of choices) {
+                    const option = document.createElement('option');
+                    option.value = choice.value;
+                    option.textContent = choice.label;
+                    input.append(option);
+                }
+            } else {
+                input.type = secret ? 'password' : 'text';
+                input.autocomplete = autocomplete;
+                input.maxLength = maxLength;
+                if (name) input.name = name;
+            }
+            field.append(input);
+            const controls = document.createElement('div');
+            controls.className = 'credential-picker-controls';
+            const cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.className = 'btn btn-secondary';
+            cancel.textContent = this.t('common.cancel', 'Cancel');
+            const accept = document.createElement('button');
+            accept.type = 'submit';
+            accept.className = 'btn btn-primary';
+            accept.textContent = this.t('common.confirm', 'Confirm');
+            controls.append(cancel, accept);
+            form.append(field, controls);
+            dialog.append(form);
+            let answer = null;
+            cancel.addEventListener('click', () => dialog.close());
+            // An empty answer counts as cancel; it would only spend an attempt.
+            form.addEventListener('submit', () => { answer = input.value || null; });
+            dialog.addEventListener('close', () => {
+                input.value = '';
+                dialog.remove();
+                opener?.focus?.();
+                resolve(answer);
+            }, {once: true});
+            document.body.append(dialog);
+            dialog.showModal();
+            input.focus();
+        });
     },
 
     beginKeyRename(keyId) {
@@ -2030,6 +2385,11 @@ const ProfileManager = {
             name: name,
         }, acknowledgement => {
             this.keyRenamePending = false;
+            if (acknowledgement?.code === 'duplicate_name') {
+                this.renderKeysList();
+                window.ConnectionValidation?.fieldError(document.getElementById('keyRenameInput'), this.t('common.nameTaken', 'This name is already in use. Choose another name.'));
+                return;
+            }
             if (!acknowledgement?.success || !acknowledgement.key) {
                 window.showNotification?.(
                     acknowledgement?.error || this.t(
@@ -2085,10 +2445,10 @@ const ProfileManager = {
         this.keyReplacePending = true;
         this.keyReplaceError = null;
         this.renderKeysList();
-        window.socket.emit('replace_key', {
+        this.sendKeyChange('replace_key', {
             key_id: keyId,
             key_content: keyContent,
-        }, acknowledgement => {
+        }, {action: 'key.replace', target: keyId}).then(acknowledgement => {
             this.keyReplacePending = false;
             if (!acknowledgement?.success || !acknowledgement.key) {
                 this.keyReplaceError = acknowledgement?.error || this.t(
@@ -2107,7 +2467,8 @@ const ProfileManager = {
     deleteKey(keyId) {
         if (confirm((window.i18n ? window.i18n.t('toast.confirmDeleteKey') : 'Are you sure you want to delete this SSH key?'))) {
             if (window.socket) {
-                window.socket.emit('delete_key', { key_id: keyId });
+                this.sendKeyChange('delete_key', { key_id: keyId }, {action: 'key.delete', target: keyId})
+                    .then(acknowledgement => this.reportKeyChangeFailure(acknowledgement));
             }
         }
     }

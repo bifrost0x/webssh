@@ -1385,6 +1385,9 @@
         ['settingHerdr', 'herdr_enabled'],
         ['settingSupportLinks', 'support_links_enabled'],
         ['settingTailnetRestriction', 'tailscale_ssh_restrict_tailnet_routes'],
+        // Only servers that know the role permissions send these.
+        ['settingDiscoveryUsers', 'host_discovery_users'],
+        ['settingReachabilityUsers', 'host_reachability_users'],
     ];
     const SIGN_IN_PROTECTION_FIELDS = [
         ['signInUsernameLimit', 'login_username_limit'],
@@ -1577,6 +1580,9 @@
                 gateway.checked = data.ssh_gateway_enabled === true;
                 gateway.disabled = false;
             }
+            document.querySelectorAll('[data-setting-optional]').forEach(row => {
+                row.classList.toggle('hidden', typeof data[row.dataset.settingOptional] !== 'boolean');
+            });
             for (const [id, key] of SETTING_TOGGLES) {
                 const input = document.getElementById(id);
                 if (input && !settingsWrites.has(key)) {
@@ -1921,6 +1927,13 @@
         }
     }
 
+    // The server names the archive (webssh-backup-<UTC>.tar); only a plain
+    // file name is taken over.
+    function backupFilename(disposition) {
+        const match = /filename="(webssh-backup-[0-9A-Za-z]+\.(?:tar|zip))"/.exec(disposition || '');
+        return match ? match[1] : 'webssh-backup.tar';
+    }
+
     async function downloadBackup() {
         const operationId = backupState.createdOperationId;
         const button = document.getElementById('backupDownloadBtn');
@@ -1931,7 +1944,7 @@
             const response = await fetch(`${APP_ROOT}/admin/api/backups/${operationId}/download`, {
                 method: 'POST',
                 headers: {
-                    'Accept': 'application/zip',
+                    'Accept': 'application/x-tar',
                     'X-CSRFToken': CSRF,
                     'X-WebSSH-Step-Up': grant
                 }
@@ -1943,7 +1956,7 @@
             const url = URL.createObjectURL(await response.blob());
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'webssh-backup.zip';
+            link.download = backupFilename(response.headers.get('Content-Disposition'));
             link.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             backupState.createdOperationId = null;
@@ -1990,7 +2003,7 @@
         const button = document.getElementById('backupUploadBtn');
         const file = input.files?.[0];
         if (!file) {
-            notify(t('backup.selectFile', 'Select a ZIP backup first.'), 'error');
+            notify(t('backup.selectFile', 'Select a backup file first.'), 'error');
             return;
         }
         button.disabled = true;

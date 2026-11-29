@@ -1,0 +1,85 @@
+name: Go cache
+
+# Saves the Go build and module cache that the jobs of go.yml restore.
+# Caches written on `go` are readable by pull requests into `go`. This
+# workflow only builds; the gates run in go.yml through tests.yml. The
+# environment matches go.yml so that the cache key and its contents fit.
+on:
+  push:
+    branches: [go]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-cache-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_PACKAGES: ./cmd/... ./internal/...
+  GOTOOLCHAIN: local
+  GOFLAGS: -mod=readonly
+  GOWORK: "off"
+  GO_CACHE_PATHS: |
+    ~/.cache/go-build
+    ~/go/pkg/mod
+  GO_CACHE_PREFIX: go-linux-amd64-
+
+jobs:
+  save:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        id: setup-go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # A cache is never overwritten under the same key, so an exact hit
+      # leaves nothing to do.
+      - name: Look up the Go cache
+        id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.GO_CACHE_PATHS }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          lookup-only: true
+
+      - name: Restore an older Go cache
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.GO_CACHE_PATHS }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          restore-keys: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-
+
+      - name: Stage static assets for embedding
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: scripts/stage-webassets.sh
+
+      # The same builds the checks job of go.yml compiles: vet of the plain
+      # and the e2e build, and the plain and race test binaries that the
+      # shard check lists.
+      - name: Build the module
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: |
+          go mod download
+          # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
+          go vet $GO_PACKAGES
+          go vet -tags e2e ./cmd/...
+          python3 scripts/go_test_shards.py check
+
+      - name: Save Go caches
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.GO_CACHE_PATHS }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}

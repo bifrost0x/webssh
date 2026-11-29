@@ -58,9 +58,8 @@ known_hosts
 *.orig
 *.tmp
 
-# Flask
-instance/
-.webassets-cache
+# Go: frontend assets copied from static/ for embedding at build time
+internal/httpapi/webassets/
 
 # Distribution / packaging
 build/
@@ -121,7 +120,19 @@ review-*.md
 qa-*.md
 *-qa-*.md
 
-# Disposable Paramiko/OpenSSH integration-test secrets
-tests/integration/paramiko5/runtime/
-
 .impeccable/
+
+# Per-run secrets and inventory of the local test lab
+tests/lab/runtime/
+
+# Go build copy of static/ (scripts/stage-webassets.sh)
+/internal/httpapi/webassets/
+
+# Go build output: `go build ./cmd/webssh` in the repository root or in
+# cmd/webssh, test binaries of `go test -c`, profiles and coverage
+/webssh
+/cmd/webssh/webssh
+*.test
+*.prof
+/cover.out
+/coverage.out

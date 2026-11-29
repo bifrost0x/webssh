@@ -1,6 +1,6 @@
 # Configuration Reference
 
-WebSSH reads configuration from environment variables. A local `.env` file is loaded with `override=False`, so variables supplied by the operating system, container runtime, or secret manager take precedence.
+WebSSH reads configuration from environment variables. A `.env` file next to the binary (`/app/.env` in the image, the checkout when you build from source) is read with the same parsing rules as in 3.3 and never overrides a variable that is already set, so values supplied by the operating system, container runtime, or secret manager take precedence. `PYTHON_DOTENV_DISABLED=true` turns the file off; a file that is not UTF-8, holds a NUL byte or is larger than 4 MiB stops the start.
 
 Start from the repository's `.env.example`. The tables below describe the operational contract; check that file when upgrading because new options may be added.
 
@@ -8,13 +8,14 @@ Start from the repository's `.env.example`. The tables below describe the operat
 
 | Variable | Purpose | Default or requirement |
 |---|---|---|
-| `SECRET_KEY` | Encrypts and signs security-sensitive state | Required for direct production starts. The container entrypoint can generate and persist it in the data volume. |
+| `SECRET_KEY` | Encrypts and signs security-sensitive state | When not set, WebSSH generates it and persists it as `DATA_DIR/secret_key`. Stored secrets also depend on the key material in the data volume. |
 | `DATA_DIR` | Canonical SQLite, key, log, and generated-secret root | `/app/data` in the container; container overrides must be absolute and on a mounted volume, because the rest of `/app` is read-only |
 | `DEPLOYMENT_PROFILE` | Selects deployment safeguards | `homelab`; use `production` for Internet-facing deployments |
-| `DEBUG` | Flask debug mode | `False`; never enable in production |
-| `HOST` | Application bind address | `127.0.0.1` outside the container |
+| `DEBUG` | Development mode: a missing `SECRET_KEY` is replaced by a temporary one | `False`; never enable in production |
+| `HOST` | Application bind address of `webssh serve`; `--bind` overrides `HOST` and `PORT` | `127.0.0.1` outside the container |
 | `PORT` | Application listen port of source installations. The default container command always listens on `5000`; publish a different host port instead, for example `-p 8080:5000`. The container health checks accept a server on `PORT` or on `5000`, so a custom command that binds `PORT` stays healthy | `5000` |
 | `APPLICATION_ROOT` | URL prefix for subfolder deployments | Empty/root |
+| `TZ` | Time zone for schedules and log times; an IANA name such as `Europe/Berlin`. POSIX rules such as `CET-1CEST,M3.5.0,M10.5.0/3` are not supported; an unknown value logs a warning and uses UTC | UTC |
 
 Treat `SECRET_KEY` as long-lived installation state. Replacing it without the supported rotation workflow invalidates encrypted SSH keys and signed state. See [Backup, Restore, and Secret Rotation](Backup-Restore-and-Secret-Rotation).
 
@@ -22,14 +23,16 @@ Treat `SECRET_KEY` as long-lived installation state. Replacing it without the su
 
 | Variable | Purpose |
 |---|---|
-| `CORS_ORIGINS` | Comma-separated Socket.IO/browser origin allowlist |
+| `CORS_ORIGINS` | Comma-separated browser origin allowlist for the realtime connection; WebSSH's own origin is always included and the scheme counts. Entries with a path are ignored with a warning |
+| `ALLOWED_HOSTS` | Comma-separated DNS names WebSSH answers to, without scheme or port (`ssh.example.com,webssh.lan`). A request for any other name gets `421 Misdirected Request` before sign-in, the request body or the realtime upgrade, which stops DNS rebinding: a foreign page whose name was pointed at your server cannot pass as WebSSH's own origin. IP addresses, `localhost` and the hosts of `CORS_ORIGINS` are always served; `/health` and `/ready` answer every name. Behind a trusted proxy (`TRUSTED_PROXIES`) both the `Host` header and `X-Forwarded-Host` must be allowed. The proxy must set `X-Forwarded-Host` itself (nginx: `proxy_set_header X-Forwarded-Host $http_host;`) instead of passing on the client's header, and forward `Host` unchanged or proxy to an IP address; a proxy that rewrites `Host` to its upstream name needs that name in the list as well. Unset (default) serves every name, as 3.3 did, in every profile; the start then logs a hint. The browser registration of the first account (bootstrap, or open registration while no account exists) works only through an IP address, `localhost` or a name of this list, checked the same way for `Host` and `X-Forwarded-Host`; other names get 403 with that reason. The same applies when GitHub auto-provisioning would create the first account; LDAP provisioning always needs an existing local administrator and OIDC never provisions. New in 3.4 |
 | `ALLOW_CORS_WILDCARD` | Allows `*`; homelab-only and rejected as a production origin policy |
-| `HOST_DISCOVERY_ENABLED` | Offers manual SSH host discovery in a network range under Hosts → Find hosts | `true`; `false` in production |
-| `SOCKETIO_ALLOW_ANY_ORIGIN` | With `CORS_ORIGINS=*`, realtime connections accept only pages served from the address used for WebSSH. `true` accepts any origin again; rejected in production | `false` |
-| `TRUSTED_PROXIES` | Number of trusted reverse-proxy layers; `0` means none. Saved passwords and automation still work behind a TLS proxy at `0`: a page the browser loaded over `https://` from the same host counts as HTTPS. Set it to trust forwarded client addresses |
+| `HOST_DISCOVERY_ENABLED` | Offers manual SSH host discovery in a network range under Hosts → Find hosts. Default `true`; `false` in production |
+| `SOCKETIO_ALLOW_ANY_ORIGIN` | With `CORS_ORIGINS=*`, realtime connections accept only pages served from the address used for WebSSH. `true` accepts any origin again; rejected in production. Default `false`; the name is kept from earlier releases |
+| `TRUSTED_PROXIES` | Number of trusted reverse-proxy layers; `0` means none. Saved passwords and automation still work behind a TLS proxy at `0`: a page the browser loaded over `https://` from the same host counts as HTTPS. Set it to trust forwarded client addresses, together with `TRUSTED_PROXY_CIDRS` |
+| `TRUSTED_PROXY_CIDRS` | Comma-separated networks or addresses (`10.0.0.0/8`, `172.18.0.5`) of the proxies whose forwarding headers count. Every proxy in a chain must be listed. Without it, `TRUSTED_PROXIES` above 0 trusts every direct client and logs a warning at every start (with `DEPLOYMENT_PROFILE=production` the warning names it as required; the start is not refused); host bits or invalid entries stop the start |
 | `SESSION_COOKIE_SECURE` | Sends the session cookie only over HTTPS. Default `true` (`false` only with `DEBUG=true`); the homelab Compose file sets `false`. With `true`, browsers drop the cookie on plain `http://` addresses other than localhost and sign-in fails; the homelab profile warns at start while the value is not set explicitly |
 | `SESSION_TIMEOUT` | Idle SSH session timeout in seconds; positive integer, default `1800` |
-| `SESSION_COOKIE_NAME` / `REMEMBER_COOKIE_NAME` | Cookie names, default `session` and `remember_token`. Give each instance its own names when several run on one host name, so they do not overwrite each other's sign-ins; the two names must differ. The known-device cookie follows the session name as `<SESSION_COOKIE_NAME>_device` |
+| `SESSION_COOKIE_NAME` / `REMEMBER_COOKIE_NAME` | Cookie names, default `session` and `remember_token`. Give each instance its own names when several run on one host name, so they do not overwrite each other's sign-ins; the two names must differ. The known-device cookie follows the session name as `<SESSION_COOKIE_NAME>_device`, the CSRF binding cookie as `<SESSION_COOKIE_NAME>_binding`; `REMEMBER_COOKIE_NAME` must not use either |
 
 The production profile requires explicit HTTPS origins, secure cookies, and explicit trusted proxies. Wildcard origins are not a production configuration. See [Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment).
 
@@ -42,7 +45,7 @@ The production profile requires explicit HTTPS origins, secure cookies, and expl
 | `ADMIN_PANEL_ENABLED` | Can disable the administrator panel | Enabled |
 | `ADMIN_USERS` | Comma-separated existing usernames promoted at startup; listed names cannot be self-registered and these administrators cannot be demoted in the admin panel | Empty |
 
-Prefer `flask create-admin` for controlled deployments. Public registration is independent of LDAP and OIDC sign-in.
+Prefer `webssh create-admin` for controlled deployments. Public registration is independent of LDAP and OIDC sign-in.
 
 ## SSH network policy
 
@@ -59,6 +62,8 @@ While `TAILSCALE_SSH_ENABLED=true`, the Admin setting **Block ordinary SSH to ta
 `BLOCK_INTERNAL_SSH=true` is appropriate for an Internet-facing gateway but can conflict with homelab use. Resolve and validate the exact target policy before enabling it. Host-key verification remains a separate control.
 
 `SSH_ALLOWED_INTERNAL_NETWORKS` keeps `BLOCK_INTERNAL_SSH=true` in place and re-admits only the listed private networks, for example `10.20.0.0/16,fd00:20::/64`. It applies to direct targets, Jump Hosts, SOCKS5 proxy endpoints, locally validated SOCKS destinations and file-transfer connections, and it is accepted by the production profile. Entries must lie inside `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` or `fc00::/7`; host bits, broader networks or any other range stop startup. Loopback, link-local (including cloud metadata addresses), multicast, reserved and IPv4-mapped IPv6 addresses always stay blocked. Every connection admitted through the list is recorded in the audit log. While Tailscale SSH is enabled, listing `100.64.0.0/10` does not re-admit Tailscale node addresses routed through the tailnet interface for ordinary connections; see **Block ordinary SSH to tailnet nodes** above.
+
+The outbound network policy (`BLOCK_INTERNAL_SSH`, `SSH_ALLOWED_INTERNAL_NETWORKS`, the tailnet rule) covers the connections users choose: SSH, SFTP, SMB, Jump Hosts, SOCKS5 proxies and host discovery. It does not cover the identity providers the operator configures: OIDC (`OIDC_ISSUER` and the endpoints it announces), GitHub sign-in and LDAP servers are reached directly, as in earlier releases, because they are often internal. OIDC and GitHub requests follow `HTTPS_PROXY`/`HTTP_PROXY` and do not follow redirects, and every OIDC endpoint must use `https`. Users cannot change these destinations.
 
 `SOCKS_REMOTE_DNS_ALLOWLIST` is independent of the ProxyJump allowlist. Names are
 canonicalized at startup; wildcards, IP literals and names with a port are
@@ -88,21 +93,16 @@ global proxy environment setting selects a route; hosts reference saved proxies.
 
 | Variable | Default | Contract |
 |---|---:|---|
-| `GUNICORN_THREADS` | `64` | Supported range `8` to `256` |
-| `MAX_SOCKET_CONNECTIONS` | `48` | Global admitted Socket.IO connections |
-| `MAX_SOCKET_CONNECTIONS_PER_USER` | `8` | Per-user Socket.IO connections |
-| `BACKGROUND_WORKERS` | Calculated baseline | Bounded executor; minimum is cleanup jobs plus global SSH-session and background-job quotas. A lower explicit value is raised to the minimum with a startup warning |
+| `MAX_SOCKET_CONNECTIONS` | `48` | Global realtime connections (one per browser tab), `1` to `252` |
+| `MAX_SOCKET_CONNECTIONS_PER_USER` | `8` | Per-user realtime connections, `1` to `64`, at most `MAX_SOCKET_CONNECTIONS` |
 | `RUNTIME_SHUTDOWN_GRACE_SECONDS` | `5` | Graceful shutdown window; supported range `1` to `30` seconds |
 
-Production requires exactly one Gunicorn worker with `gthread`. Live SSH channels and part of the coordination state are process-local. Increasing worker count does not scale WebSSH safely.
+Exactly one WebSSH process serves a data directory. Live SSH channels and part
+of the coordination state are process-local; a second server on the same
+`DATA_DIR` refuses to start.
 
-Keep at least four HTTP threads free:
-
-```text
-GUNICORN_THREADS - MAX_SOCKET_CONNECTIONS >= 4
-```
-
-LDAP adds a bounded cleanup task to the same runtime lifecycle; size background capacity as one combined budget.
+A refused realtime connection is closed with code 1013 and a message that
+names the limit.
 
 ## User quotas
 
@@ -119,14 +119,13 @@ LDAP adds a bounded cleanup task to the same runtime lifecycle; size background 
 | `QUOTA_BACKGROUND_JOB_GLOBAL` | `4` |
 | `QUOTA_BACKGROUND_JOB_PER_USER` | `1` |
 
-Connection, transfer, background-work, and thread limits form one capacity model. Do not raise one limit in isolation without checking HTTP reserve, memory, remote-server capacity, and shutdown behavior.
+Connection, transfer and background-work limits form one capacity model. Before raising one, check memory, the capacity of the remote servers and the shutdown window.
 
 ## Rate limiting
 
 | Variable | Default |
 |---|---|
 | `RATELIMIT_ENABLED` | `true` |
-| `RATELIMIT_STORAGE_URL` | `memory://` |
 | `RATELIMIT_DEFAULT` | `200 per hour` |
 | `RATELIMIT_LOGIN_LIMIT` | `5 per minute` |
 | `RATELIMIT_REAUTH` | `10 per minute` |
@@ -142,11 +141,13 @@ Connection, transfer, background-work, and thread limits form one capacity model
 | `RATELIMIT_BACKUP_DOWNLOAD` | `10 per hour` |
 | `RATELIMIT_BACKUP_RESTORE` | `3 per hour` |
 
+Rate-limit counters live in the process and reset when it restarts.
+
 ### Sign-in protection (Admin setting)
 
 **Settings → Administration → Authentication → Sign-in protection** holds three
-values that have no environment variable. They are stored in
-`DATA_DIR/app_settings.json`, apply immediately without a restart, require
+values that have no environment variable. They are stored in the database,
+apply immediately without a restart, require
 administrator reauthentication, and each change is recorded in the security
 audit log as `APPLICATION_FEATURE_CHANGED` with the old and new value: at
 `WARNING` when it loosens protection (a higher value), otherwise at `INFO`.
@@ -208,15 +209,12 @@ keeps an acknowledgement budget blocked for the configured timeout, WebSSH
 applies SSH backpressure and then disconnects only that browser; the underlying
 SSH or persistent tmux session remains available for reconnect.
 
-All terminals in one browser connection share a delivery window of at most eight
-unacknowledged output events, further constrained by the budgets above. This
-paces SSH readers and keeps bursts of output ACKs below Engine.IO's polling
-packet limit, with room for control traffic. Waiting for a delivery slot does
-not itself mean that an ACK is overdue. The configured timeout still applies
-to each outstanding output event. Opening more terminal tabs does not create
-additional Socket.IO connections.
-
-`memory://` is process-local and counters reset when the process restarts. Use a `redis://` URL for durable, shared counters. Redis does not change the one-worker architecture.
+All terminals in one browser connection share the
+`SSH_OUTPUT_MAX_UNACKED_EVENTS_PER_SOCKET` window, further constrained by the
+budgets above; each terminal stream has its own window of 64 frames. Waiting
+for a delivery slot does not itself mean that an ACK is overdue. The configured
+timeout still applies to each outstanding output event. Each browser tab uses
+one realtime connection for all its terminals.
 
 ## File transfers and editor limits
 
@@ -235,7 +233,6 @@ additional Socket.IO connections.
 | `SFTP_MAX_HANDLE_BYTES` | `16384` (16 KiB) |
 | `MAX_EDITOR_FILE_SIZE` | `5242880` (5 MiB) |
 | `EDITOR_SAVE_BYTES_PER_MINUTE` | `20971520` (20 MiB per user) |
-| `TRANSFER_TEMP_DIR` | `DATA_DIR/tmp` |
 | `FILE_CONTROL_MAX_PATH_BYTES` | `4096` bytes |
 | `FILE_CONTROL_BYTES_PER_MINUTE` | `2097152` (2 MiB per user) |
 | `REMOTE_FILENAME_MAX_BYTES` | `4096` bytes |
@@ -247,7 +244,7 @@ additional Socket.IO connections.
 | `CONNECTION_STORE_RECOVERY_MAX_BYTES` | `16777216` (16 MiB) |
 | `CONNECTION_STORE_RECOVERY_MAX_RECORDS` | `10000` |
 
-Bulk uploads and downloads are streamed over HTTP; Socket.IO carries control events and bounded editor content rather than entire files. Align proxy request-body and timeout limits with WebSSH when increasing an application limit.
+Bulk uploads and downloads are streamed over HTTP; the realtime connection carries control events and bounded editor content rather than entire files. Align proxy request-body and timeout limits with WebSSH when increasing an application limit.
 
 Enable file permission changes under **Settings → Administration → Integrations**.
 `SFTP_CHMOD_ENABLED` is an optional authoritative environment override, not a
@@ -273,13 +270,14 @@ reflected.
 | `COMMAND_STORE_MAX_BYTES` | `2097152` (2 MiB; supported range 64 KiB–8 MiB) |
 | `SMB_MAX_SAVED_SHARES` | `100` (supported range `1`–`1000`) |
 
-The per-store byte limit applies separately to `profiles.json`, `jump_hosts.json`
-and `socks_proxies.json`. The combined limit counts all three files for one user;
+The per-store byte limit applies separately to a user's saved hosts, jump hosts
+and SOCKS5 proxies, measured as their JSON form. The combined limit counts all
+three for one user;
 it is not a separate allowance for each route type. The SOCKS record limit also
 contributes to the minimum permitted `CONNECTION_STORE_RECOVERY_MAX_RECORDS`.
 
 Legacy stores above a normal limit are quarantined from the browser UI. After
-stopping every WebSSH process, `flask --app start connection-store list` and
+stopping every WebSSH process, `webssh connection-store list` and
 `connection-store delete` provide a non-secret, bounded recovery path up to
 the separate recovery ceilings shown above. Growth is rejected, and profile
 and route/key references remain ownership checked. Recovery accepts
@@ -323,13 +321,33 @@ blocked while profiles reference the record.
 | `BACKUP_MAX_COMPRESSION_RATIO` | `200` |
 | `BACKUP_MAX_MANIFEST_SIZE` | `10485760` |
 | `BACKUP_TEMP_DIR` | System temporary directory under `webssh-backup-operations` |
-| `BACKUP_RECOVERY_DURABLE` | `false`; must be `true` with durable external storage for online restore |
 
 Audit export scans at most 50,000 records and declares truncation in response metadata. Backup safety limits also cap archive member count, individual size, total size, compression ratio, and manifest size.
 
-`BACKUP_TEMP_DIR` may remain ephemeral for backup creation. Online restore
-additionally requires it to be absolute, private, outside `DATA_DIR`, and
-durable across process/container replacement.
+`BACKUP_TEMP_DIR` must be outside `DATA_DIR`. It holds the archives of online
+backups until they are downloaded and is the fallback location of CLI backups,
+of the `legacy purge` backup and of the recovery archive of `rotate-secret-key`;
+keep it on a persistent volume, as the supplied Compose files do with
+`/app/recovery`. The rollback state of a restore lives in `DATA_DIR`. The directory
+should belong to the service user; when it belongs to another user, the start
+logs a warning and goes on.
+
+## Variables without effect in 3.4
+
+These were settings of 3.3. WebSSH accepts them, checks their values as 3.3
+did, so a way back still starts, and names them in a startup warning:
+
+| Variable | Note |
+|---|---|
+| `GUNICORN_THREADS`, `BACKGROUND_WORKERS` | the server has no thread pools; `GUNICORN_THREADS` must still lie between `8` and `256` and at least 4 above `MAX_SOCKET_CONNECTIONS` |
+| `RATELIMIT_STORAGE_URL` | rate limits are kept in the process; `memory://` is accepted without a warning |
+| `TRANSFER_TEMP_DIR` | folder archives are streamed without a temporary file |
+| `BACKUP_RECOVERY_DURABLE` | online restore no longer needs it |
+| `PYTHONUNBUFFERED`, `PYTHONDONTWRITEBYTECODE` | runtime settings of the 3.3 image |
+
+Values that 3.3 parsed in a surprising way keep their 3.3 meaning and also log
+a warning, for example `yes` or `1` for a boolean (read as false) or `" *"` in
+`CORS_ORIGINS` (not a wildcard). Read the startup log after an upgrade.
 
 ## OIDC, GitHub, LDAP, Passkeys, and Tailscale
 
@@ -367,7 +385,7 @@ For `SFTP_CHMOD_ENABLED`, `SERVER_OPERATIONS_ENABLED`, `TMUX_ENABLED` and
 `TMUX_DEFAULT`, priority is: explicitly supplied environment value, saved Admin
 setting, product default. Both explicit `true` and explicit `false` lock the UI;
 an empty value counts as not supplied.
-Compose/environment includes variables passed by Docker, systemd, a shell or the
+Compose/environment includes variables passed by Docker, a shell or the
 application's `.env`; the application cannot identify which file supplied them.
 Settings shows the key, effective value, stored value and source. Edit or remove
 the variable and recreate the container to release the lock. Existing sessions

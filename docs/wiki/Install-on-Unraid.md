@@ -18,13 +18,15 @@ registration for the first account.
   or follow [Production Deployment](Production-Deployment) for HTTPS through a
   reverse proxy with the production profile.
 - The first account created in the browser becomes the administrator. Open the
-  WebUI and create it right after installation. To close that window entirely,
+  WebUI by the server's IP address and create it right after installation; a
+  name such as `tower.local` works for this step only when it is listed in
+  `ALLOWED_HOSTS`. To close that window entirely,
   add the variable `BOOTSTRAP_REGISTRATION_ENABLED` with the value `false`
   before you apply the template, then create the administrator from the Unraid
   terminal:
 
   ```bash
-  docker exec -it WebSSH /app/entrypoint.sh flask --app start:app create-admin --username admin
+  docker exec -it WebSSH /app/webssh create-admin --username admin
   ```
 
 ## Install the template
@@ -78,7 +80,7 @@ first start can write them. WebSSH then restricts the folders to mode `0700`.
 Keep these parameters. Without `--user`, the image runs as its built-in user
 (UID 1000), which cannot write the folders Unraid created.
 
-If the log shows `must be owned and writable by the container user 99:100`,
+If the log shows `must be owned and writable by the runtime user 99:100`,
 the folders belong to another user, for example because they were created from
 the terminal as root or restored from another system. Stop the container, then
 run:
@@ -143,7 +145,39 @@ and change it deliberately. Read the release notes before upgrading across
 versions; see
 [Upgrading, Rollback, and FAQ](Upgrading-Rollback-and-FAQ).
 
-WebSSH's graceful shutdown can take up to 30 seconds. Unraid stops containers
+The update to 3.4 migrates the appdata once at the first start; the old data
+stays unchanged for a way back.
+Read [Upgrading to 3.4](Upgrading-to-3.4) first. Paths, port and the container
+user stay the same.
+
+## Commands and console
+
+The image has no shell, so the container's **Console** in the Docker tab has
+nothing to open. Run WebSSH's commands from the Unraid terminal instead:
+
+```bash
+docker exec WebSSH /app/webssh help
+docker exec -it WebSSH /app/webssh reset-password --username admin
+```
+
+Commands that need the server stopped, such as `backup create`, run in a
+one-off container with the same appdata folders while the WebSSH container is
+stopped:
+
+```bash
+docker stop WebSSH
+docker run --rm --user 99:100 \
+  -v /mnt/user/appdata/webssh/data:/app/data \
+  -v /mnt/user/appdata/webssh/recovery:/app/recovery \
+  -e BACKUP_TEMP_DIR=/app/recovery \
+  ghcr.io/bifrost0x/webssh:latest backup create --confirm-offline
+docker start WebSSH
+```
+
+Use the same image tag as the container and add the variables you changed in
+the template.
+
+WebSSH's graceful shutdown takes up to `RUNTIME_SHUTDOWN_GRACE_SECONDS` (5 by default, at most 30). Unraid stops containers
 with its own timeout, which may be shorter; an early stop ends open SSH sessions
 and transfers.
 

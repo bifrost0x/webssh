@@ -41,6 +41,17 @@
         (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), window.i18n.t(`automation.${key}`));
     // Built-in templates are translated by id; command sets and library commands carry their own text.
     const templateText = (template, field) => typeof template?.[field] === 'string' ? template[field] : tr(`template.${template.id}.${field}`);
+    // Built-in step names are stored in English and translated when a template is opened,
+    // so a saved runbook keeps the names in the language it was created in.
+    const templateStepName = name => {
+        const key = 'templateStep.' + name.replace(/[^A-Za-z0-9]+(.)?/g, (_, next) => next ? next.toUpperCase() : '').replace(/^./, first => first.toLowerCase());
+        const text = tr(key);
+        return text === `automation.${key}` ? name : text;
+    };
+    const builtInTemplate = id => {
+        const template = window.AutomationTemplates?.create(id);
+        return template && {...template, steps: template.steps.map(step => ({...step, name: templateStepName(step.name)}))};
+    };
     const node = (tag, text, className) => {
         const element = document.createElement(tag);
         if (text !== undefined) element.textContent = text;
@@ -94,7 +105,8 @@
         'invalid_passphrase', 'invalid_runbook', 'invalid_request', 'invalid_targets', 'unsupported_target',
         'key_unavailable', 'preview_changed', 'invalid_intent', 'confirmation_required', 'step_up_required',
         'invalid_schedule', 'storage_limit', 'storage_unavailable', 'not_found', 'acknowledgement_required', 'unavailable',
-        'credentials_disabled', 'credential_target_changed', 'host_key_required', 'cancelled', 'run_active']);
+        'credentials_disabled', 'credential_target_changed', 'credential_unreadable', 'credential_unavailable',
+        'host_key_required', 'cancelled', 'run_active']);
     function notify(message, error = false) {
         const target = $(error ? 'automationError' : 'automationNotice');
         target.textContent = message;
@@ -178,7 +190,7 @@
         renderTemplates();
     }
     function selectedTemplate(value = $('workflowTemplate')?.value || '') {
-        if (!value.startsWith('set:')) return window.AutomationTemplates?.create(value);
+        if (!value.startsWith('set:')) return builtInTemplate(value);
         const set = window.CommandSetManager?.commandSets.find(item => item.id === value.slice(4));
         if (!set) return null;
         return {title:set.name, requires:set.description || '', writes:true, commandSet:set,
@@ -296,9 +308,10 @@
             if (button.dataset.autoTab === name) button.setAttribute('aria-current', 'page');
             else button.removeAttribute('aria-current');
         });
-        ['library', 'runbooks', 'runs', 'schedules', 'credentials'].forEach(key => { if ($(`auto-${key}`)) $(`auto-${key}`).hidden = key !== name; });
         const panel = $(`auto-${name}`);
-        if (panel && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const entering = Boolean(panel?.hidden);
+        ['library', 'runbooks', 'runs', 'schedules', 'credentials'].forEach(key => { if ($(`auto-${key}`)) $(`auto-${key}`).hidden = key !== name; });
+        if (panel && window.AutomationTools.animatePanelEntry({entering, reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches})) {
             panel.getAnimations?.().forEach(animation => animation.cancel());
             panel.animate?.([{opacity:.5,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'cubic-bezier(.16,1,.3,1)'});
         }
@@ -593,8 +606,10 @@
             const members = model.profiles.filter(profile => profile.group === group);
             const label = node('label', undefined, 'automation-check');
             const input = node('input'); input.type = 'checkbox'; input.value = group;
-            input.disabled = members.some(profile => !profile.supported); input.checked = !input.disabled && previous.groups.includes(group);
-            label.append(input, node('span', `${group} (${members.length})${input.disabled ? ` · ${tr('unsupported')}` : ''}`));
+            const support = window.AutomationTools.groupSupport(members);
+            input.disabled = support.unsupported > 0; input.checked = !input.disabled && previous.groups.includes(group);
+            const note = {none: '', some: ` · ${tr('groupUnsupported', {count: support.unsupported})}`, all: ` · ${tr('unsupported')}`}[support.label];
+            label.append(input, node('span', `${group} (${members.length})${note}`));
             input.addEventListener('change', updateTargetCount); $('targetGroups').append(label);
         });
         model.profiles.forEach(profile => {
@@ -1203,7 +1218,7 @@
     function openTemplate(templateId, hostIds = []) {
         return action(async () => {
             window.primaryWorkspaceController?.open('automation', $('automationNativeView'));
-            const template = window.AutomationTemplates?.create(templateId);
+            const template = builtInTemplate(templateId);
             if (!template || !await discardChanges()) return;
             if (!model.profiles.length) await loadState();
             edit({name: templateText(template, 'title'), steps: template.steps, stop_on_error: true});
@@ -1221,6 +1236,8 @@
         $('automationApp').inert = true;
         action(async () => {
             try {
+                // The page already says when automation is off; skip the state request that would only answer 403.
+                if (nativeCredentials && document.querySelector('main[data-native-automation]')?.dataset.automationEnabled === 'false') { lastStateRefresh = Date.now(); availability(false); await loadSchedules(); return; }
                 try { await loadState({initial:true}); tab(location.hash.slice(1)); await loadRuns(); await loadSchedules(); }
                 catch(error) { if(error.code !== 'disabled' || !nativeCredentials)throw error; availability(false); await loadSchedules(); return; }
             }

@@ -9,9 +9,9 @@ Protect all of the following as sensitive systems:
 - the WebSSH host and container runtime;
 - `DATA_DIR`, its backups, and the persisted `SECRET_KEY`;
 - the reverse proxy and TLS private keys;
-- LDAP bind, OIDC client, Redis, and other infrastructure credentials;
+- LDAP bind, OIDC client and other infrastructure credentials;
 - administrator browsers and accounts;
-- networks from WebSSH to SSH, LDAP, OIDC, Redis, and DNS endpoints.
+- networks from WebSSH to SSH, SMB, LDAP, OIDC, and DNS endpoints.
 
 A compromise of the WebSSH process or its host can expose active terminal/file data and credentials supplied to it.
 
@@ -19,7 +19,7 @@ A compromise of the WebSSH process or its host can expose active terminal/file d
 
 WebSSH includes:
 
-- CSRF protection for HTTP forms and authenticated Socket.IO event contracts;
+- CSRF protection and an origin check for every state-changing HTTP request, and an `Origin` check on the realtime WebSocket;
 - `HttpOnly`, `SameSite=Lax` session cookies and `Secure` cookies in production;
 - Content Security Policy, HSTS in production, frame denial, MIME sniffing prevention, referrer policy, and permissions policy;
 - per-user ownership checks for sessions, transfers, files, profiles, keys, and host-key data;
@@ -31,16 +31,17 @@ WebSSH includes:
   log in and follow the SSH target policy;
 - `Cache-Control: no-store` on dynamic pages and API responses;
 - explicit SSH target policy and per-user host-key verification;
-- encrypted private-key storage derived per user;
+- sealed storage of private keys, saved passwords and second factors;
 - security audit logging and administrator reauthentication;
 - an optional Herdr integration that is off by default, runs only fixed
   commands in the user's own connected session and treats everything the
   remote host reports as untrusted text (see the
   [Herdr integration guide](https://github.com/bifrost0x/webssh/blob/main/docs/herdr.md));
 - bounded maintenance, shutdown, backup, and restore workflows;
-- a container image that runs as a non-root user and keeps its application
-  code root-owned and read-only for that user, so a compromised process cannot
-  change the code that later starts or health checks run.
+- a container image without a shell or operating system packages that runs
+  as a non-root user; the program is root-owned and read-only for that user,
+  so a compromised process cannot change what later starts or health checks
+  run.
 
 These are defense layers, not a reason to expose a default homelab configuration directly to the Internet.
 
@@ -51,17 +52,22 @@ For Internet exposure:
 1. Use `docker-compose.production.yml` in addition to the base Compose file.
 2. Terminate modern HTTPS at a maintained reverse proxy.
 3. Bind WebSSH to loopback or a private network, not a public interface.
-4. Set exact HTTPS `CORS_ORIGINS`; never use a wildcard.
+4. Set exact HTTPS `CORS_ORIGINS`; never use a wildcard. Set `ALLOWED_HOSTS` to the names you open WebSSH with, so pages that rebind their DNS name to your server are refused.
 5. Set `TRUSTED_PROXIES` to the exact number of trusted proxy layers.
 6. Keep `SESSION_COOKIE_SECURE=true`.
 7. Disable public registration and browser admin bootstrap.
 8. Confirm that production's mandatory internal-target blocking matches the intended SSH target network.
-9. Use Redis-backed rate limiting when counters must survive restarts.
+9. Set `TRUSTED_PROXY_CIDRS` together with `TRUSTED_PROXIES` so that only your proxies can set forwarded headers.
 10. Protect and test backups, recovery codes, and the local administrator path.
 
 ## SSH credentials and private keys
 
-Stored SSH private keys are encrypted with Fernet. The per-user encryption material is derived using PBKDF2-HMAC-SHA256 with 600,000 iterations from `SECRET_KEY:user_id`. This reduces exposure from a copied data directory alone, but it does not protect keys from a running, fully compromised application that also has the secret.
+Stored SSH private keys, saved passwords, TOTP secrets and provider secrets
+are sealed with AES-256-GCM. The keys are derived with HKDF-SHA256 from
+`SECRET_KEY` and the keyring material in `DATA_DIR`; each ciphertext is
+bound to the table, column and row it belongs to. A copy of the database
+alone opens nothing, but a running, fully compromised server that holds the
+secret can decrypt everything it stores.
 
 Prefer scoped remote accounts, least privilege, short-lived credentials where possible, and SSH server-side restrictions. Never write passwords, tokens, or private-key contents to logs.
 
@@ -86,9 +92,24 @@ successful verified LDAP bind and never claims an existing local username.
 
 ## Data at rest and backups
 
-The SQLite database, user JSON files, known-host data, notes, profiles, commands, and encrypted keys live in `DATA_DIR`. Native backup exports exclude saved remote passwords (`credentials.json`), legacy `automation-vault.json`, SSH key directories including metadata, and quarantined `deleted_users` data. Normal restore ignores these files even in older archives and clears existing copies. Reimport keys, recreate passwords, reassign credentials, and review and re-enable schedules after restore.
+Accounts, factors, hosts, keys, commands, notes, runbooks, schedules, saved
+passwords and settings live in the SQLite database `DATA_DIR/go/webssh.db`;
+see [Data Storage and Persistence](Data-Storage-and-Persistence). Exports
+(online backup and `webssh backup create`) leave out SSH private keys, saved
+passwords, their assignments and the legacy automation vault. After a
+restore, upload keys again, recreate and reassign saved passwords, and
+review schedules that used them.
 
-Exports retain account authentication data, including password hashes, MFA data and provider secrets needed for account recovery, and may contain the persisted `SECRET_KEY`. Commands, notes and run history can still contain manually embedded secrets. Encrypt backups separately and restrict access and retention. Historical archives are not rewritten and may still contain remote credentials. Private internal recovery snapshots for failed restores or secret rotation retain encrypted credentials for rollback; they are not downloadable exports and need separately managed access, retention and cleanup.
+Exports keep account authentication data, including password hashes, MFA
+data and provider secrets needed for account recovery, and may contain the
+persisted `SECRET_KEY` and the keyring material. Commands, notes and run
+history can still contain secrets that users typed into them. Encrypt
+backups separately and restrict access and retention. Older 3.3 archives
+are not rewritten and may still contain remote credentials. Recovery
+archives written by `legacy purge`, `migrate --replace` and
+`rotate-secret-key` keep the encrypted credentials for rollback; they are
+not downloadable from the browser and need their own access control,
+retention and cleanup.
 
 ## Vulnerability reporting
 

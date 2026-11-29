@@ -2998,7 +2998,8 @@ textarea.form-control {
 
 .notification-container {
     position: fixed; 
-    top: 24px;
+    /* Below the 60px header so its navigation and account menu stay usable. */
+    top: 72px;
     right: 24px;
     z-index: 17000;
     display: flex;
@@ -5193,6 +5194,16 @@ body.keyboard-open.notepad-focused .notepad-panel {
     grid-template-rows: minmax(0, 1fr) auto;
     width: 100%;
     min-height: 0;
+}
+
+.form-control.has-form-error {
+    border-color: var(--error-color);
+}
+
+.form-error {
+    margin: 6px 0 0;
+    color: var(--error-color);
+    font-size: 0.85rem;
 }
 
 .profile-editor-scroll-region {

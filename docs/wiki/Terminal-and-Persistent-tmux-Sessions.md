@@ -1,7 +1,7 @@
 # Terminal and Persistent tmux Sessions
 
-WebSSH uses xterm.js in the browser and Paramiko channels on the server. Socket.IO
-carries terminal control and output events.
+WebSSH uses xterm.js in the browser and SSH channels opened by the server. One
+authenticated WebSocket per browser tab carries terminal control and output.
 
 ## Session workspace
 
@@ -17,7 +17,8 @@ The terminal supports:
 - transcript download;
 - recent connections;
 - persistent session names;
-- per-session notes;
+- a global notepad and notes for each saved host (in the session's context
+  area);
 - manual reconnect.
 
 On macOS, use the platform's Command equivalents for copy and paste.
@@ -40,7 +41,7 @@ setting. Other sessions are unchanged. Existing connections receive this setting
 on their next connection or reattachment. To activate it immediately from the
 current tmux session without disconnecting, run `tmux set-option mouse on`.
 
-tmux now handles ordinary mouse selection in that session. Hold Shift while
+tmux handles ordinary mouse selection in that session. Hold Shift while
 dragging to use the browser terminal's selection instead. The remote tmux history
 is separate from WebSSH's configurable local scrollback; its scrollbar does not
 represent tmux's remote history. The remote tmux must support the session-local
@@ -192,13 +193,13 @@ monitoring or privilege-escalation agent.
 
 ![WebSSH realtime SSH session and bulk transfer paths with ownership and transport boundaries](https://github.com/bifrost0x/webssh/blob/main/docs/media/diagrams/session-and-transfer-lifecycle.png?raw=true)
 
-Terminal control and output use authenticated Socket.IO events around an owned,
-process-local SSH session. Bulk transfer bodies take the separate bounded HTTP
+Terminal control and output use authenticated WebSocket messages around an
+owned, process-local SSH session. Bulk transfer bodies take the separate bounded HTTP
 path shown below; they are not encoded into terminal events.
 
 Each live output event is charged to per-browser, per-user, and process-wide
 budgets until the browser acknowledges accepting it. At capacity, WebSSH stops
-reading the Paramiko channel so SSH/TCP backpressure applies. A browser that
+reading the SSH channel so SSH/TCP backpressure applies. A browser that
 keeps an acknowledgement budget blocked for the configured timeout is
 disconnected, while its underlying SSH or persistent tmux session stays
 available for reconnect.
@@ -213,6 +214,16 @@ Manual reconnect behavior depends on authentication:
 - password sessions reopen a pre-filled connection form at the password field.
 
 Passwords are not retained in the session object for reconnect.
+
+## Startup commands
+
+A saved host or a Quick Connect can run something once the connection is
+made: free text, a command from the library with its parameters, or a command
+set. The server checks it (at most 4096 characters, no NUL; line breaks become
+Enter) and sends it as the first input of the session. A command or set is
+read from the user's own library at that moment. A startup command never runs
+when a persistent tmux session is reattached. A parameterized command set
+asks for its values after connecting.
 
 ## Persistent tmux sessions
 
@@ -235,10 +246,10 @@ TMUX_DEFAULT=false
 TMUX_SESSION_PREFIX=webssh
 ```
 
-The base Compose file makes tmux available without preselecting it. Users opt in
-per connection or saved host. `TMUX_DEFAULT=true` explicitly preselects it for new
-connections; saved host preferences remain unchanged. Source installations
-disable tmux unless configured.
+tmux is available by default but not preselected. Users opt in per
+connection or saved host. `TMUX_DEFAULT=true` preselects it for new
+connections; saved host preferences remain unchanged. An explicit value for
+`TMUX_ENABLED` or `TMUX_DEFAULT` locks the matching Admin switch.
 
 ### Requirements
 
@@ -252,8 +263,10 @@ If tmux is unavailable, WebSSH falls back to a regular shell.
 ### Session identity
 
 WebSSH creates or reattaches a remote tmux session using its configured prefix
-and connection identity. Persistent display names can be retained across
-browsers.
+and connection identity. New names consist of `[A-Za-z0-9_]` and are at most 190
+characters, so every name WebSSH creates can be reattached. A reattach without
+a display name keeps the stored one. Gateway sessions keep the gateway digest in
+the name; Tailscale SSH starts tmux with UTF-8.
 
 Disconnecting the WebSSH transport is different from killing the remote tmux
 session. Use the deliberate kill action only when the remote workload should
@@ -281,17 +294,21 @@ session can survive and be reattached later.
 
 ## Capacity
 
-Default SSH quota is 10 sessions globally and 5 per user. Each live terminal
-reader occupies bounded runtime capacity. The defaults calculate enough
-background workers for cleanup loops, every admitted SSH reader, and permitted
-background jobs.
+Default SSH quota is 10 sessions globally and 5 per user
+(`QUOTA_SSH_SESSION_GLOBAL`, `QUOTA_SSH_SESSION_PER_USER`). Two accounts with
+five sessions each lock everyone else out; raise the limits for more users.
+A full quota answers "Maximum number of sessions reached.".
+
+A detached terminal whose remote program keeps printing counts as active and
+stays open until its owner signs out or closes it; `SESSION_TIMEOUT` only ends
+sessions without input and output.
 
 ## Troubleshooting
 
 ### Terminal opens but stays blank
 
-Check remote shell startup, banner or MFA interaction, channel logs, and browser
-Socket.IO connectivity.
+Check remote shell startup, banner or MFA interaction, channel logs, and the
+browser's WebSocket connection to `<APPLICATION_ROOT>/ws`.
 
 ### Terminal disconnects behind a proxy
 
@@ -310,16 +327,9 @@ The remote system may not be Linux, commands may be missing, or the SSH user may
 lack permission to inspect the requested data. Core terminal access remains
 independent.
 
-## Related pages
-
-- [SFTP File Workspace and Transfers](SFTP-File-Workspace-and-Transfers)
-- [Profiles, Jump Hosts and Commands](Profiles-Jump-Hosts-and-Commands)
-- [Architecture and Runtime Lifecycle](Architecture-and-Runtime-Lifecycle)
-
-
 ## Folder synchronization in an existing tmux shell
 
-The existing **Synchronize folders with terminal** checkbox controls folder synchronization. No second toggle is required. Terminal-to-Files following remains available without shell integration; sending a directory change into tmux requires explicit Bash prompt detection.
+The **Synchronize folders with terminal** checkbox controls folder synchronization. Following the terminal in Files works without shell integration; sending a directory change into tmux requires Bash prompt detection.
 
 1. Enable the checkbox and open **Set up Bash prompt detection** beneath it.
 2. Copy the activation block. Finish or cancel any pending command, then paste and execute the complete block yourself at an empty Bash prompt in the intended pane. WebSSH never sends the setup block automatically.
@@ -327,9 +337,9 @@ The existing **Synchronize folders with terminal** checkbox controls folder sync
 
 The helper supports Bash 4.4 or newer with prompt expansion enabled and compatible tmux format arithmetic (tested with Bash 5.2 and tmux 3.4). It appends invisible hooks to the current shell's PS0, PS1 and PS2, preserving the original strings and leaving PROMPT_COMMAND unchanged. It writes only private options on that pane. It does not edit startup files, enable passthrough, restart shells, or change global/window options. Protected/exported prompt variables and repeated activation are rejected without replacing the prompt hooks.
 
-Turning the checkbox off immediately stops synchronization. The helper remains in that shell until it exits, including across tmux detach/reattach. Reconnection requires a fresh empty Enter after detection; transcript output cannot unlock synchronization. Other shells remain usable, but automatic Files-to-terminal navigation is unavailable without this integration.
+Turning the checkbox off stops synchronization at once. The helper remains in that shell until it exits, including across tmux detach/reattach. Reconnection requires a fresh empty Enter after detection; transcript output cannot unlock synchronization. Other shells remain usable, but automatic Files-to-terminal navigation is unavailable without this integration.
 
-Open quotes, continuations, here-documents, running commands, copy mode and unfinished input keep navigation blocked. After input consumed by an interactive program (for example a normally completed `read`), multiline paste, or uncertain prompt counts, synchronization may remain paused. Finish or cancel the input, switch the existing checkbox off and on, wait for detection, and press Enter at the empty prompt. This conservative recovery avoids inserting commands into unfinished input. Prompt frameworks that later replace the hook-bearing prompt variables can also leave synchronization paused; WebSSH does not overwrite their configuration.
+Open quotes, continuations, here-documents, running commands, copy mode and unfinished input keep navigation blocked. After input consumed by an interactive program (for example a normally completed `read`), multiline paste, or uncertain prompt counts, synchronization may remain paused. Finish or cancel the input, switch the checkbox off and on, wait for detection, and press Enter at the empty prompt. This conservative recovery avoids inserting commands into unfinished input. Prompt frameworks that later replace the hook-bearing prompt variables can also leave synchronization paused; WebSSH does not overwrite their configuration.
 
 ### Repeating the real tmux checks
 
@@ -340,3 +350,9 @@ Run `node tests/integration/tmux_sync.cjs` after installing the project Node dep
 Open **Layout → Workspace presets** in the workspace toolbar, on desktop or mobile. Save a name, one/two/four panes and up to that many of your saved hosts. Saved presets also appear by name directly in **Layout**; select one to apply its pane layout. The menu refreshes when opened and reflects saved or removed presets immediately. Presets belong to your account and retain only layout and host references, never passwords, commands or terminal output. Use the preset manager to apply a layout and reveal an explicit Connect button for each host. Neither action logs in or executes commands by itself. Existing assigned sessions remain connected; smaller layouts compact occupied panes and retain enough panes for every assigned session. More than four open floating windows must be docked or reduced before applying a preset. Deleted hosts are shown as unavailable in the manager; remove the affected preset and save updated choices.
 
 Reconnection never proves that a previous command succeeded; inspect the remote state before repeating work.
+
+## Related pages
+
+- [SFTP File Workspace and Transfers](SFTP-File-Workspace-and-Transfers)
+- [Profiles, Jump Hosts and Commands](Profiles-Jump-Hosts-and-Commands)
+- [Architecture and Runtime Lifecycle](Architecture-and-Runtime-Lifecycle)

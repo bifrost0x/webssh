@@ -125,7 +125,11 @@
             if (selected.size > 65536) { status.textContent = t('exchange.size'); return; }
             const current = generation;
             const text = await selected.text();
-            if (current === generation && modal.isConnected) source.value = text;
+            if (current !== generation || !modal.isConnected) return;
+            source.value = text;
+            // A WebSSH export is a JSON document; an OpenSSH config never
+            // starts with a bracket.
+            if (/\.json$/i.test(selected.name || '') || /^\s*[{[]/.test(text)) format.value = 'json';
         });
         function mapping(labelText, items, optional) {
             const label = element('label', labelText);
@@ -178,6 +182,11 @@
                     userLabel.append(username);
                     const key = mapping(t('exchange.key'), result.keys || [], !row.requires_key);
                     const jump = mapping(`${t('exchange.jump')} ${row.jump_alias || ''}`, result.jump_hosts || [], !row.requires_jump);
+                    // Names are unique per kind, so an alias that names an
+                    // existing jump host is that host.
+                    const alias = String(row.jump_alias || '').trim().toLowerCase();
+                    const named = alias && (result.jump_hosts || []).find(item => String(item.name || '').trim().toLowerCase() === alias);
+                    if (named) jump.select.value = named.id;
                     if (row.auth_type === 'tailscale') {
                         key.select.disabled = true;
                         jump.select.disabled = true;

@@ -33,7 +33,7 @@ Saved workflows provide **Execute now**. Choose destinations before reviewing: a
 
 Choose **Schedule**, then select hourly, daily, weekdays, weekly or monthly. Set the time or day and the IANA timezone. The summary explains the selected cadence; **Review schedule** shows the next execution times calculated by the server. Monthly dates that do not occur in a month are skipped. Advanced schedules remain available through **Custom cron**; existing custom expressions are preserved when reopened. For example, `0 3 * * *` in `Europe/Berlin` means 03:00 daily in that timezone. Review exact commands and hosts and explicitly authorize unattended execution with account reauthentication and host-count confirmation.
 
-A schedule is a durable, scoped authorization. Assigned passwords work without an open browser or temporary unlock. Normal logout does not revoke schedules, and locking saved passwords stops only runs started from the browser; a scheduled run already in progress finishes. Newly added group members are not silently included. Changes to the workflow, target, relevant keys/passwords, account security generation or feature policy require fresh approval. Account lock/deletion and restored session epochs invalidate grants.
+A schedule is a durable, scoped authorization. Assigned passwords work without an open browser or temporary unlock. Normal logout does not revoke schedules; a scheduled run already in progress finishes. Newly added group members are not silently included. Changes to the workflow, target, relevant keys/passwords, account security generation or feature policy require fresh approval. Account lock/deletion and restored session epochs invalidate grants.
 
 - Pause stops future dispatch and further active steps. Delete removes the schedule, preserving run history.
 - Missed occurrences during downtime are not replayed. There is no backlog or automatic retry.
@@ -60,7 +60,7 @@ At most 8 KiB of UTF-8 output per step and 64 KiB per run are retained. Truncati
 
 A lost acknowledgement, missing exit status, timeout or cancellation after dispatch can mean **unknown**: the command may have taken effect. Inspect the target before retrying. Stop does not undo remote changes or guarantee remote process termination. Reaching the output capture or history limit only truncates the retained log: WebSSH continues draining stdout and stderr until the exit status, cancellation or timeout. Captured data is bounded to 128 KiB per stream before redaction and the smaller history budget is applied. A large stdout stream cannot consume stderr's capture allocation.
 
-- Existing single-worker deployment contract remains; schedule claims additionally use transactional database compare-and-swap.
+- One WebSSH process per `DATA_DIR`; schedule claims also use a transactional compare-and-swap in the database.
 - One active run per user, four globally, with existing SSH/background quotas.
 - At most 50 targets, 20 steps, 8192 UTF-8 bytes per command, 1–300 seconds per step and a 30-minute total deadline.
 - At most 50 schedules per user. Preview intents last five minutes and are single-use.

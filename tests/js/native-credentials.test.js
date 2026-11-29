@@ -15,7 +15,7 @@ test('native password state uses enabled policy and exact confirmed destination 
 test('native resource is mounted with no credential iframe',()=>{
  const source=fs.readFileSync('static/js/credential-picker.js','utf8');
  assert.doesNotMatch(source,/createElement\('iframe'\)/);
- assert.match(fs.readFileSync('templates/index.html','utf8'),/credentialManagementView/);
+ assert.match(fs.readFileSync('internal/httpapi/pages/index.gohtml','utf8'),/credentialManagementView/);
 });
 function nativeClient(fetch){
  const context={window:{},document:{addEventListener(){},querySelector(){return null;}},fetch,DOMException};
@@ -132,3 +132,4 @@ test('a failed shared load rejects every waiting caller and the next load retrie
  assert.deepEqual((await client.load()).credentials,[]);
  assert.equal(calls,2);
 });
+

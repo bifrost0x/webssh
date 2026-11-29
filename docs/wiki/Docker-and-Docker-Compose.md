@@ -1,11 +1,61 @@
 # Docker and Docker Compose
 
-The official image is published at `ghcr.io/bifrost0x/webssh`. The container
-runs as a non-root user and starts Gunicorn with one `gthread` worker.
-Application code under `/app` belongs to root and is read-only for that user;
+The official image is published at `ghcr.io/bifrost0x/webssh` for
+`linux/amd64` and `linux/arm64`. It contains one program, `/app/webssh`, CA
+certificates and time zone data; there is no shell. The container
+runs as the non-root user 1000:1000 and starts `/app/webssh serve --bind
+0.0.0.0:5000`. The program belongs to root and is read-only for that user;
 WebSSH writes only to `/app/data`, `/app/recovery` and temporary directories.
-Keep custom write paths such as `DATA_DIR` or `TRANSFER_TEMP_DIR` on a mounted
+Keep custom write paths such as `DATA_DIR` or `BACKUP_TEMP_DIR` on a mounted
 volume.
+
+Upgrading from 3.3? Read [Upgrading to 3.4](Upgrading-to-3.4) first. The 3.3
+Compose file keeps working with 3.4; the 3.4 file drops the health check
+override and the options only 3.3 used.
+
+## Commands in the container
+
+Administrative tasks are commands of the program:
+
+```bash
+docker compose exec webssh /app/webssh help
+docker compose exec -it webssh /app/webssh create-admin --username admin
+docker compose exec webssh /app/webssh version
+```
+
+| Command | Purpose | Server |
+|---|---|---|
+| `healthcheck` | exit 0 when `/ready` answers on the local port | running |
+| `create-admin --username NAME [--password-file PATH]` | create an administrator or promote an account | running or stopped |
+| `reset-password --username NAME [--password-file PATH]` | set a new password for a local account and end its sign-ins | running or stopped |
+| `issue-factor-bootstrap --username NAME --action passkey.enroll\|totp.enroll` | one-use code for a GitHub-only account's first factor | running or stopped |
+| `ldap-secret [--secret-dir DIR] set-password\|install-ca\|status\|remove` | manage the LDAP secret volume | – |
+| `connection-store list\|delete … --confirm-offline` | inspect or reduce an oversized connection store | running or stopped |
+| `migrate --dry-run` | print the migration report without changing anything | stopped |
+| `migrate --replace` | migrate the 3.3 data again, keeping the current database as a backup | stopped |
+| `legacy purge [--backup-to DIR \| --skip-backup] [--yes]` | remove the 3.3 data after the migration | stopped |
+| `backup create [--destination ARCHIVE] [--without-secret-key] --confirm-offline` | write a backup | stopped |
+| `backup verify ARCHIVE` | check an archive | – |
+| `backup restore ARCHIVE --confirm-offline [--recovery-snapshot]` | restore an archive | stopped |
+| `rotate-secret-key --confirm-offline` | rotate the generated `SECRET_KEY` and reseal stored secrets | stopped |
+
+`--password-file` must name a regular file; without it the command asks
+twice on the terminal (`docker compose exec -it …`).
+
+Commands that need the server stopped run in a one-off container with
+the same volumes:
+
+```bash
+docker compose stop webssh
+docker compose run --rm webssh backup create --confirm-offline
+docker compose up -d
+```
+
+`docker compose exec webssh sh` does not work, and a Compose `command:` or
+`entrypoint:` that starts a shell or the 3.3 server exits with an error.
+The 3.3 forms `/app/entrypoint.sh flask --app start:app <command>` and
+`python /app/deployment/ldap_secret_cli.py <command>` still work and print the
+new form; they are removed in the next major release.
 
 On Unraid, use the template described in [Install on Unraid](Install-on-Unraid).
 
@@ -27,9 +77,10 @@ volumes:
 Without this volume, users, profiles, keys, host trust, settings, backups, and
 the auto-generated application secret disappear with the container.
 
-The repository Compose file also mounts `webssh_recovery` at `/app/recovery`.
-This separate durable volume stores online-restore rollback state and must not
-be nested below or shared with `/app/data`.
+The repository Compose file also mounts `webssh_recovery` at `/app/recovery`
+(`BACKUP_TEMP_DIR`). It holds online backup archives until they are downloaded
+and the archives that offline commands write; it must not be nested below or
+shared with `/app/data`.
 
 ## Base homelab deployment
 
@@ -39,8 +90,8 @@ docker compose up -d
 ```
 
 The base file publishes `5000:5000`, sets `DEPLOYMENT_PROFILE=homelab`, allows
-wildcard CORS, uses HTTP-compatible cookies, enables tmux integration, and
-persists `/app/data`.
+wildcard CORS, uses HTTP-compatible cookies, keeps tmux available and
+persists `/app/data` and `/app/recovery`.
 
 Edit the Compose file to use a specific origin whenever possible:
 
@@ -75,8 +126,8 @@ for usage, troubleshooting and the remaining path, hardlink and ACL boundaries.
 
 ## Application secret
 
-When `SECRET_KEY` is not supplied, the container entrypoint creates a strong
-secret and persists it at `DATA_DIR/secret_key`. This makes ordinary container
+When `SECRET_KEY` is not supplied, WebSSH creates a strong secret and persists
+it at `DATA_DIR/secret_key`. This makes ordinary container
 recreation safe as long as the data volume is preserved.
 
 If the container `DATA_DIR` is overridden, it must be absolute and that exact
@@ -88,7 +139,9 @@ takes precedence and is not copied into the data directory.
 
 Provide an external secret only when the deployment has a deliberate secret
 management policy. A changed or lost `SECRET_KEY` invalidates browser sessions
-and prevents decryption of stored SSH keys.
+and prevents decryption of stored SSH keys. Stored secrets also depend on the
+key material in `DATA_DIR/go/keyring-material` (or
+`logs/.webssh-go/keyring-material` while 3.3 data exists); keep the whole volume.
 
 ## Lifecycle and stop grace
 
@@ -101,8 +154,13 @@ application can cancel readers and transfers before Docker sends a forced kill.
 
 ## Healthcheck
 
-The image and Compose file probe `/ready` from inside the container. The default
-healthcheck waits for:
+The image runs `/app/webssh healthcheck` every 30 seconds. It asks `/ready` on
+`127.0.0.1:$PORT` and then on port 5000, follows no redirects and ignores
+`HTTP_PROXY`. The Compose file needs no `healthcheck:` block of its own. The
+blocks of the 3.3 Compose files (`python -c …` and the `CMD-SHELL` loop) still
+work, because the image answers exactly these commands with the same probe; a
+health check that runs any other program reports `unhealthy`. `/ready`
+waits for:
 
 - the application runtime to accept work;
 - maintenance mode to be inactive;
@@ -142,26 +200,18 @@ root-owned `/app/recovery` and startup now reports `Permission denied`, stop the
 service before repairing it. An empty recovery volume may be removed and
 recreated by Compose. Never remove a non-empty recovery volume during or after
 an interrupted restore; preserve its contents and have an administrator change
-the volume root to the image's `appuser` UID/GID with mode `0700` instead.
+the volume root to the image's user (1000:1000 unless overridden) with mode
+`0700` instead.
 
 Use an immutable version tag or digest for controlled production rollouts.
 
-## Optional Redis rate-limit storage
+## Rate-limit storage
 
-The default `memory://` backend resets rate counters when the process restarts.
-To keep counters while Redis remains available, enable the private Redis service
-from the supplied Compose comments and set:
-
-```yaml
-environment:
-  - RATELIMIT_STORAGE_URL=redis://redis:6379/0
-```
-
-Do not publish the Redis port. If Redis becomes unavailable, WebSSH uses an
-in-memory fallback and periodically retries the external backend.
-
-Redis does not make multiple WebSSH workers safe. Live SSH transports and other
-coordination remain process-local.
+Rate-limit counters live in the WebSSH process and start empty after a restart.
+A `RATELIMIT_STORAGE_URL` from 3.3 is ignored and named in a startup warning
+(`memory://` is accepted silently). A separate storage service for rate limits
+in an old Compose file can be removed once the way back to 3.3 is no longer
+needed.
 
 ## Optional overlays
 
@@ -212,7 +262,8 @@ Review published ports, environment values, mounts, and the selected image.
 
 ## Backup boundary
 
-The `webssh_data` volume is covered by the native backup format. The separate
+The `webssh_data` volume is covered by the native backup format, including the
+key material. The separate
 LDAP bind-password and CA volume is intentionally not included. Treat both as
 secrets and document how each is restored.
 

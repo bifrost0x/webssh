@@ -71,7 +71,10 @@ host trust, and the generated application secret across container updates;
 
 A fresh homelab instance with an empty database redirects to `/register`.
 Exactly the first browser-created account becomes administrator. The one-time
-bootstrap path closes atomically once that account exists.
+bootstrap path closes atomically once that account exists. Open WebSSH by its
+IP address or `localhost` for this step: through a DNS name the first account
+is refused unless the name is listed in `ALLOWED_HOSTS`, so that a foreign
+page that points its own name at your server cannot claim the instance.
 
 Create the account immediately on a trusted network. Never expose an unclaimed
 fresh instance to untrusted clients.
@@ -82,7 +85,7 @@ remove it and run it again with the added `-e`), and run:
 
 ```bash
 docker compose exec webssh \
-  /app/entrypoint.sh flask --app start:app create-admin --username admin
+  /app/webssh create-admin --username admin
 ```
 
 The command prompts for the password without echoing it. Running it for an
@@ -126,7 +129,7 @@ The base Compose file intentionally configures:
 - wildcard CORS for trusted-network convenience;
 - non-secure browser cookies for HTTP;
 - tmux support enabled, with persistent sessions selected explicitly per connection;
-- one Gunicorn worker with a bounded thread pool;
+- one WebSSH process with bounded connection and session limits;
 - persistent state in the `webssh_data` volume.
 
 These defaults are convenient on a trusted LAN but are not a production

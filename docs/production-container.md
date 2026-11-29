@@ -43,15 +43,11 @@ locations are:
 | `/app/data` | Database, generated secret, user files and application temporary files | Persistent data volume |
 | `/app/recovery` | Backup operations, restore staging and rollback copies in a private per-instance directory | Persistent recovery volume |
 | `/tmp` | General temporary files | tmpfs, cleared on container recreation |
-| `/run/webssh` | Private Gunicorn runtime/control socket directory | 1 MiB tmpfs, mode 0700 |
 
-Both tmpfs mounts disable execution, device nodes and set-user-ID behavior.
-`XDG_RUNTIME_DIR=/run/webssh` keeps Gunicorn runtime files off the read-only root.
+The tmpfs mount disables execution, device nodes and set-user-ID behavior.
 Keep the data and recovery volumes writable by the effective container user.
-For a custom `user:` setting, set `WEBSSH_RUNTIME_UID` and `WEBSSH_RUNTIME_GID`
-to the same numeric IDs and provision matching permissions on the persistent
-mounts. These variables set runtime-mount ownership; they do not change the
-container user or recursively change existing data permissions.
+For a custom `user:` setting, provision matching permissions on the persistent
+mounts; WebSSH does not change the ownership of existing data.
 Docker seeds a new, empty named volume from the image when a container is
 created, so create the service first, then change ownership of both volumes
 recursively before the first start. Current images ship a placeholder in
@@ -59,30 +55,23 @@ recursively before the first start. Current images ship a placeholder in
 recreation. Docker never copies into a volume that already has content. A
 recovery volume provisioned with an older image that has never been started
 is still empty: change its ownership once more after updating the image.
-Without the hardened overlay, a numeric user without a writable home gets a
-private Gunicorn runtime directory under `/tmp` when `XDG_RUNTIME_DIR` is unset.
 
 | Compose variable | Hardened default | Purpose |
 | --- | --- | --- |
 | `WEBSSH_PIDS_LIMIT` | `512` | Maximum tasks, including processes and threads |
 | `WEBSSH_MEMORY_LIMIT` | `2g` | Container memory ceiling, including tmpfs usage |
 | `WEBSSH_TMPFS_SIZE` | `128m` | `/tmp` capacity shared by temporary operations |
-| `WEBSSH_RUNTIME_UID` / `WEBSSH_RUNTIME_GID` | `1000` / `1000` | Private runtime-mount owner |
 
 Set these in the Compose environment or `.env`, inspect `docker compose config`
 with the complete file list, then recreate the service. For example,
 `WEBSSH_TMPFS_SIZE=1g` expands `/tmp`; provision a suitable memory limit too.
-A custom `TRANSFER_TEMP_DIR` under `/tmp` shares that capacity. Concurrent
-archive/export operations can exhaust it even when each is below the application
-quota. For larger workloads, put transfer scratch files on a sufficiently sized
-writable mount or retain the default `DATA_DIR/tmp`. Normal HTTP uploads stream
-to their destination and do not require their full size in `/tmp`.
+Folder downloads and normal HTTP uploads stream to their destination and do
+not need space in `/tmp`; backup construction uses `BACKUP_TEMP_DIR`.
 Custom write paths outside the documented volumes need their own writable
 mount when root is read-only. Do not put durable recovery on tmpfs.
 
-Keep exactly one Gunicorn worker; the defaults of 64 Gunicorn threads and 48
-socket connections leave HTTP capacity available. SSH transport threads,
-background work, transfers and tmpfs contents also consume resources. Monitor
+Run one WebSSH process per data directory. SSH connections, background work,
+transfers and tmpfs contents consume resources. Monitor
 memory/OOM events and task counts before raising application concurrency.
 Resource ceilings are not a load-tested concurrency guarantee. The 40-second
 stop grace period allows bounded application shutdown to finish.
@@ -94,7 +83,7 @@ a restore also rejects recovery storage overlapping its actual destination.
 Provision space for the archive, extracted files and rollback copies. Restore
 writes use atomic file copies, so recovery can reside on a separate filesystem.
 
-`flask --app start:app backup create --confirm-offline` uses the parent of
+`webssh backup create --confirm-offline` uses the parent of
 `DATA_DIR` when writable. In the official image that parent is the read-only
 `/app`, so the command uses the private per-instance directory under
 `BACKUP_TEMP_DIR` and prints the archive's actual path. An explicit `--destination` is never
@@ -126,8 +115,7 @@ docker compose -f docker-compose.yml -f docker-compose.ldap.yml -f docker-compos
 ```
 
 Configure LDAP and initialize secrets using [the LDAP guide](ldap-authentication.md)
-first. `/run/webssh-auth` remains a separate read-only secret-volume mount; it is
-not covered by `/run/webssh`. Only the explicitly invoked `ldap-tools` helper
+first. `/run/webssh-auth` is a separate read-only secret-volume mount. Only the explicitly invoked `ldap-tools` helper
 writes those secrets. The optional limits apply to the WebSSH service.
 
 The overlays do not create a Tailscale interface or daemon.
@@ -139,16 +127,16 @@ sidecar. Production target policy and interface checks still apply.
 
 ## Disposable runtime verification
 
-`scripts/check_hardened_container.py --image IMAGE --revision COMMIT_SHA
---platform linux/amd64` exercises the established production setup, optional
-hardening, hardening with a custom UID/GID, transfer path and larger tmpfs, and
-the shipped Unraid template (its user, restrictions, variables and paths) on
-folders owned by `nobody:users` with mode `0777`. It checks
-revision, readiness, filesystem/process restrictions, a 160 MiB scratch write,
-online backup, offline CLI backup, restore, SQLite integrity, restart and graceful
-shutdown. Use `linux/arm64` for the other release platform. `--profile` can select
-`compatible`, `hardened`, `hardened-custom` or `unraid`; CI/release checks run all four.
-The helper uses anonymous volumes and uniquely labelled disposable containers,
-and checks ownership before removing them. It does not use deployment data.
+`tests/image/check.sh` builds the `release` and `debug` targets of the
+`Dockerfile` (`BUILD=0` checks existing `webssh:local` and
+`webssh:local-debug` images instead) and runs every container with the
+restrictions of `docker-compose.hardened.yml`. It checks the image
+configuration, the missing shell, readiness, file system and process
+restrictions, ownership and modes for the default user, a custom UID/GID and
+the shipped Unraid template, the Compose files and the 3.3 command forms, the
+production profile, offline CLI backup and restore, restart and graceful
+shutdown. `TRIVY=1` adds the Trivy scan. It creates only containers, volumes
+and Compose projects named `webssh-go-check*` and removes them again; it does
+not use deployment data.
 Image scanning and immutable release-candidate checks remain required. These
 are functional smoke tests, not proof for every custom image or workload.

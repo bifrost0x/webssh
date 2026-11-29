@@ -38,7 +38,17 @@ Collect these values from the directory administrator:
 5. A PEM CA bundle containing the issuer chain needed by WebSSH.
 6. A user filter containing exactly one literal `{username}` placeholder.
 7. A stable unique-ID attribute: usually `entryUUID` for OpenLDAP or
-   `objectGUID` for Active Directory.
+   `objectGUID` for Active Directory. A binary value such as `objectGUID` is
+   keyed by its full bytes. 3.3 read a value that starts with a digit
+   followed by a NUL byte as that digit alone, so several directory accounts
+   could share one key. A link stored that way keeps working only for the
+   directory entry it was recorded for (same DN), and moves to the full
+   value at that entry's next sign-in. Any other entry is refused with
+   `LDAP_LOGIN_REJECTED` (`ambiguous_subject`) until an administrator
+   relinks it. The migration report lists every link whose stored
+   key could be such a short form (`True`, `False` or a whole number) under
+   the warning `ldap_subject_truncated`; with a numeric attribute such as
+   `uidNumber` these entries are expected and need nothing.
 8. The directory's real disabled or locked account rule.
 
 DNS and system time must work inside the WebSSH container. Do not use an IP
@@ -115,14 +125,16 @@ attribute is not available.
 | `LDAP_OPERATION_TIMEOUT` | `5` | 1-30 seconds |
 | `LDAP_SESSION_REVALIDATION_SECONDS` | `300` | 60-3600 seconds |
 | `LDAP_LOGIN_RATE_LIMIT` | `5 per minute` | Per-IP login and diagnostic limit |
+| `LDAP_AUTO_PROVISION` | `false` | `true` creates a non-admin account at the first successful directory sign-in |
 
 When LDAP is disabled, WebSSH does not read the secret files.
 
-`LDAP_ENABLED=true` is only the deployment ceiling. After the container starts
-with a valid directory configuration, sign in with the local break-glass
-administrator and activate LDAP under **Admin → Settings → Authentication
-features**. If Compose leaves LDAP disabled, the Admin toggle is locked and
-cannot create a provider at runtime.
+`LDAP_ENABLED=true` is the deployment ceiling. Once the container starts with
+a valid directory configuration and LDAP is ready, it is active at once: the
+switch under **Admin → Settings → Authentication features** is on by default,
+and the local break-glass administrator can switch LDAP off there. If Compose
+leaves LDAP disabled, the Admin toggle is locked and cannot create a provider
+at runtime.
 
 ## Populate the secret volume
 
@@ -172,8 +184,9 @@ docker compose \
 ```
 
 The helper validates input, caps file sizes, writes atomically, and applies
-private permissions. It remains usable when incomplete LDAP configuration stops
-the Flask app from starting.
+private permissions. An unusable secret or CA file does not stop WebSSH from
+starting: LDAP is shown as not ready in the log and in Administration until the
+files are fixed.
 
 ## Activate LDAP
 
@@ -206,9 +219,11 @@ the Flask app from starting.
      logs webssh
    ```
 
-Unsafe URL, secret, CA, filter, attribute, and timeout settings stop startup.
-After readiness succeeds, activate LDAP in the Admin Panel. The login form does
-not appear until deployment allowance, readiness, and Admin activation are all
+Invalid URLs, file paths, attribute names and timeouts, and a filter without
+exactly one `{username}` placeholder stop startup. An unusable bind-password or
+CA file, or a filter the LDAP parser rejects, leaves LDAP not ready instead.
+Once readiness succeeds, the login form offers LDAP at once. It is shown while
+deployment allowance, readiness and the Admin switch (on by default) are all
 true.
 
 For production, apply the production overlay last:
@@ -243,7 +258,12 @@ LDAP-managed WebSSH account only after the first successful directory password
 bind. Automatic provisioning never claims an existing local username, never
 creates an administrator, rejects invalid or overlong names without silently
 truncating them, and does not automatically delete stored data when a directory
-account later disappears.
+account later disappears. It also rejects names that NFKC normalization changes,
+such as full-width or mathematical letters (`ａｌｉｃｅ`), which many directories
+match to the plain name and which would look like another account.
+
+The per-name sign-in ceiling also counts per directory entry, so spellings of
+a name that the directory matches to the same entry share one ceiling.
 
 Linking stores the stable provider and subject plus the current DN and directory
 username. A renamed DN can be updated after successful authentication as long as
@@ -270,7 +290,7 @@ second factor, but only after LDAP primary verification succeeds.
 ## Session revalidation
 
 Every linked account is revalidated at the configured interval. WebSSH revokes
-browser, Socket.IO, SSH, transfer, and pooled-connection access when:
+browser, realtime, SSH, transfer, and pooled-connection access when:
 
 - LDAP is disabled;
 - the directory is unavailable;
@@ -281,6 +301,15 @@ browser, Socket.IO, SSH, transfer, and pooled-connection access when:
 - the mapping is missing or no longer eligible.
 
 An LDAP outage therefore signs users out by design.
+
+Every sign-in, step-up confirmation and session renewal that proves no
+directory password also checks the directory at once, without waiting for
+the interval: a passkey sign-in, a second factor, an OIDC or GitHub sign-in of
+an LDAP-linked account, and a step-up granted because of a recent strong
+sign-in. A refused entry gets no session or grant, and its existing access ends
+as above. If the directory cannot be reached, that sign-in or confirmation is
+refused with "Directory sign-in is temporarily unavailable", as the LDAP
+password sign-in is; existing sessions are left to the next revalidation.
 
 ## Disable LDAP
 
@@ -364,16 +393,9 @@ remain stable for the lifetime of that directory integration.
 
 ## Disposable OpenLDAP laboratory
 
-The integration lab validates generic LDAP behavior without an AD domain:
-
-```bash
-docker compose \
-  -f tests/integration/ldap/docker-compose.yml \
-  up --build
-```
-
-It exposes WebSSH on `http://localhost:5050` and uses test-only passwords.
-Never deploy it as production infrastructure.
-
-The lab does not replace AD-specific acceptance testing for `objectGUID`,
-disabled-account filters, certificate enrollment, or domain-controller policy.
+The repository's test lab (`tests/lab/up.sh`, see
+[tests/lab/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/lab/README.md))
+runs OpenLDAP with StartTLS, LDAPS and a referral, using secrets generated for
+each run. It is a test fixture, not production infrastructure, and does not
+replace AD-specific testing of `objectGUID`, disabled-account filters,
+certificate enrollment or domain-controller policy.

@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
+const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 // The e2e server is shared within a lane; restore the account's overview state even after a failure.
 test.afterEach(async ({page}) => {
@@ -12,6 +12,15 @@ test.afterEach(async ({page}) => {
 
 async function csrf(page) {
     return page.locator('meta[name="csrf-token"]').getAttribute('content');
+}
+
+// The page embeds the saved layout as JSON; compare the parsed value, not
+// one serializer's spacing.
+async function storedPanels(page) {
+    const html = await (await page.request.get('/')).text();
+    const match = html.match(/<script[^>]+id="overviewPreferences"[^>]*>([^<]+)<\/script>/);
+    expect(match, 'overview preferences are embedded in the page').not.toBeNull();
+    return JSON.parse(match[1]).panels;
 }
 
 async function setReachability(page, mode) {
@@ -149,7 +158,7 @@ test('dashboard stays contained on phones and opens the full route map', async (
         expect(overflow, `no horizontal scroll at ${width}px`).toBeLessThanOrEqual(1);
         if (width < 640) await expect(page.locator('#odTopology .od-route-list')).toBeVisible();
         else await expect(page.locator('#odTopology svg')).toBeVisible();
-        await page.screenshot({path: info.outputPath(`dashboard-${width}.png`), animations: 'disabled'});
+        await reviewScreenshot(page, {path: info.outputPath(`dashboard-${width}.png`), animations: 'disabled'});
     }
     await page.setViewportSize({width: 1440, height: 900});
     await openOverview(page);
@@ -178,7 +187,9 @@ test('connecting from the expanded route map closes the map once', async ({page}
     await page.locator('#overviewOpenMap').click();
     const dialog = page.locator('dialog.ssh-map-dialog');
     await expect(dialog).toBeVisible();
-    await dialog.locator('.overview-host-connect').first().click();
+    // A saved key host behind a saved jump host connects at once; the
+    // map's first host uses Tailscale SSH, which not every build offers.
+    await dialog.locator('.overview-host-connect[aria-label="Connect Key jump host"]').click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('#connectionOverview')).toBeHidden();
     // The map must not reopen behind the workspace, and exactly one connection starts.
@@ -347,7 +358,7 @@ test(`the layout can be arranged by keyboard and mouse, survives reload and rese
     await expect(page.locator('#odEditBar')).toBeHidden();
     await expect(page.locator('#overviewCustomize')).toBeFocused();
 
-    await expect.poll(async () => (await (await page.request.get('/')).text()).includes(`"id": "hosts", "w": ${width}`)).toBe(true);
+    await expect.poll(async () => (await storedPanels(page))?.find(panel => panel.id === 'hosts')?.w).toBe(width);
     await page.reload();
     await expect(page.locator('#overviewHostList .od-host:not(.od-skeleton)').first()).toBeVisible();
     expect(await order()).not.toContain('platforms');
@@ -358,7 +369,7 @@ test(`the layout can be arranged by keyboard and mouse, survives reload and rese
     await page.locator('#odLayoutReset').click();
     await page.locator('#odLayoutDone').click();
     expect(await order()).toEqual(defaults);
-    await expect.poll(async () => (await (await page.request.get('/')).text()).includes('"panels": null')).toBe(true);
+    await expect.poll(async () => storedPanels(page)).toBeNull();
     expect(await sshAttempts(page)).toEqual([]);
     expect(errors).toEqual([]);
 });

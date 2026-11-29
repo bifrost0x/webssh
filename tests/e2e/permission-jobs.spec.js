@@ -77,6 +77,12 @@ test('recursive permission preview keeps file and folder modes separate and need
         window.__replyPermissionJob({ event: 'get_file_permissions_job', payload: { ...request.payload, request_id: id } }, { state: 'completed', changed: 24, processed: 24 });
     });
     await expect(dialog.getByRole('status')).toContainText('completed');
+    // A finished job offers only closing the dialog.
+    await expect(dialog.locator('[type="submit"]')).toBeHidden();
+    const close = dialog.getByRole('button', { name: 'Close', exact: true });
+    await expect(close).toBeFocused();
+    await close.click();
+    await expect(dialog).toBeHidden();
     await assertNoExternalRequests(page);
 });
 
@@ -120,7 +126,8 @@ test('permission response from another source cannot enable apply and disconnect
     await dialog.getByRole('button', { name: 'Apply permissions', exact: true }).click();
     await page.evaluate(() => window.socket.listeners('disconnect').forEach(listener => listener('transport close')));
     await expect(dialog.getByRole('status')).toContainText('unknown');
-    await expect(dialog.locator('[type="submit"]')).toBeDisabled();
+    await expect(dialog.locator('[type="submit"]')).toBeHidden();
+    await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
     expect(await events(page, 'apply_file_permissions_job')).toHaveLength(1);
 });
 
@@ -157,7 +164,8 @@ test('stopping a running job retains confirmed partial results and never retries
     await expect(dialog.getByRole('status')).toContainText('Cancelled');
     await expect(dialog.locator('.fm-job-counts')).toContainText('Changed: 3 / 24');
     await expect(dialog.locator('.fm-job-partial')).toContainText('Changes already completed remain');
-    await expect(dialog.locator('[type="submit"]')).toBeDisabled();
+    await expect(dialog.locator('[type="submit"]')).toBeHidden();
+    await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
     expect(await events(page, 'apply_file_permissions_job')).toHaveLength(1);
 });
 

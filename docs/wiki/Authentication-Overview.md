@@ -29,9 +29,9 @@ separate contracts. Recovery never substitutes for the primary credential, and
 an authenticated Admin session still needs a fresh one-use grant for each
 sensitive action and target.
 
-- Flask-Login manages browser authentication.
-- Forms use Flask-WTF CSRF protection.
-- Unknown-user password checks perform dummy bcrypt work.
+- Browser sessions are server-side records; the cookie holds only a random token, stored as a MAC.
+- Forms and state-changing API requests carry a CSRF token bound to the browser (`<SESSION_COOKIE_NAME>_binding`) and pass an origin check.
+- New passwords are hashed with Argon2id; bcrypt hashes from earlier releases are verified and converted at the next sign-in. Unknown-user password checks perform the same hashing work.
 - Login and reauthentication paths are rate-limited. Source-address limits
   count each address on its own by default; IPv6 clients can be grouped per
   network (for example /64) in the sign-in protection settings. Failed
@@ -79,8 +79,8 @@ sensitive action and target.
   `Secure` flag.
 - Lock, deletion, logout, and failed LDAP revalidation revoke tracked live
   resources.
-- Authenticated Socket.IO events use `socket_login_required` and resource
-  operations add ownership checks.
+- The realtime WebSocket requires an authenticated session at the upgrade,
+  and resource operations add ownership checks.
 
 ## Browser sign-in duration
 
@@ -91,10 +91,9 @@ hours under **Settings → Preferences → Sign-in session**. The selected durat
 applies to the next sign-in and remains an absolute limit from that successful
 authentication.
 
-Flask's signed session-cookie validation window covers the longest selectable
-duration, while the server-side authentication-session record remains the
-authoritative per-user expiry. A shorter selection therefore cannot be extended
-by retaining or replaying the signed browser cookie.
+The server-side authentication-session record is the authoritative per-user
+expiry. A shorter selection therefore cannot be extended
+by retaining or replaying the browser cookie.
 
 Selecting **Remember me** at sign-in continues to use the separate seven-day
 remember duration. It is not changed by the personal normal-session setting.
@@ -108,14 +107,15 @@ Passkeys, TOTP, OIDC, LDAP, and Recovery each have three states:
 
 1. Compose/environment configuration allows the feature.
 2. Startup validation reports its dependencies and provider configuration ready.
-3. An administrator activates it under **Admin → Settings → Authentication features**.
+3. Its switch under **Admin → Settings → Authentication features** is on.
 
-All three must be true. If, for example, `OIDC_ENABLED=false` in Compose, the
+All three must be true. The Admin switch is on by default: a feature that the
+deployment allows and that is ready is active at once, and an administrator
+can switch it off there. If, for example, `OIDC_ENABLED=false` in Compose, the
 Admin toggle cannot start OIDC: it is locked with a deployment-configuration
-reason. Recreate the container with valid configuration first, verify readiness,
-then activate the feature. This two-step contract keeps the default Docker
-homelab functional and prevents a browser-only setting from creating an
-incomplete or unsafe provider setup.
+reason. Recreate the container with valid configuration first and verify
+readiness. A browser setting alone therefore cannot enable an incomplete
+provider setup.
 
 Disabling a feature blocks later login or enrollment attempts. It does not
 force-close an already authenticated browser session or active SSH work. Those
@@ -132,8 +132,8 @@ only when its exact `acr` or `amr` value matches operator configuration.
 
 ## Local passwords
 
-WebSSH passwords are bcrypt hashes with generated salts. They are separate from
-SSH target passwords. Target passwords are used for connection establishment
+WebSSH account passwords are stored as Argon2id hashes (see Common controls).
+They are separate from SSH target passwords. Target passwords are used for connection establishment
 and are not written into profiles, the database, or audit logs.
 
 Keep one local administrator even when external identity is enabled. An
@@ -208,8 +208,8 @@ The login UI presents optional identity methods as deliberate modes. A user who
 chooses LDAP enters a dedicated LDAP form with a clear way back instead of
 mixing directory fields into the local login form.
 
-This separation matters operationally: local, OIDC, GitHub, Passkey, TOTP,
-Recovery, and LDAP flows have different failure and recovery semantics.
+Local, OIDC, GitHub, Passkey, TOTP, Recovery and LDAP sign-in fail and
+recover differently, so they stay separate.
 
 ## Administrator step-up
 
@@ -227,12 +227,18 @@ required assurance. A token for locking user 7 cannot promote user 7, lock user
 ## Session revocation
 
 Account revocation is broader than clearing a cookie. WebSSH attempts to cancel
-transfers, disconnect Socket.IO sessions, close SSH sessions, close pooled
+transfers, close realtime connections, close SSH sessions, close pooled
 connections, and remove persisted session metadata.
 
 LDAP adds periodic directory revalidation. A missing or changed identity,
 directory exclusion, TLS failure, or outage fails the managed user's later
-authorization. Feature-policy changes themselves do not mass-kill existing SSH
+authorization. A passkey, second-factor, provider or step-up confirmation of an
+LDAP-managed account checks the directory at once as well; see
+[LDAP and Active Directory](LDAP-and-Active-Directory#session-revalidation).
+OIDC and GitHub offer no status query WebSSH could make without the user's
+browser: an account disabled at the provider can no longer sign in through the
+provider, but keeps its passkey and TOTP sign-in until an administrator locks
+or deletes the WebSSH account. Feature-policy changes themselves do not mass-kill existing SSH
 sessions; users can finish within the normal configured lifetime.
 
 ## Recommended rollout order

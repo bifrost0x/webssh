@@ -23,8 +23,7 @@ keys are encrypted at rest and decrypted only when needed for authentication.
 SSH terminals support server `keyboard-interactive` challenges, including PAM
 verification codes after password or key authentication. Connect normally and
 answer each server prompt in the SSH authentication dialog. Jump-host prompts
-identify the jump host. Reload existing browser tabs after updating WebSSH.
-If the server offers interactive authentication, it can request your password
+identify the jump host. If the server offers interactive authentication, it can request your password
 again in that dialog before asking for a verification code. Responses always
 come from the dialog; WebSSH does not guess which prompt expects a password.
 
@@ -39,20 +38,22 @@ password/key authentication path.
 
 ## Stored SSH keys
 
-WebSSH accepts RSA, Ed25519, and ECDSA private keys supported by the installed
-Paramiko runtime. Each user's keys are isolated below their own data directory.
+WebSSH accepts RSA (1024 bits or more), Ed25519 and ECDSA private keys in
+OpenSSH, PEM and unencrypted PKCS#8 form. Passphrase-protected OpenSSH and PEM
+keys are decrypted once with the passphrase, which is never stored. DSA keys and
+encrypted PKCS#8 are refused. Uploading, replacing and deleting a key needs a
+step-up confirmation. Each user's keys belong to their account only.
 
-Private-key content is encrypted with Fernet. A per-user key is derived from
-`SECRET_KEY:user_id` through PBKDF2-HMAC-SHA256 with 600,000 iterations. Key
-directories use mode `0700` and files use `0600` on POSIX systems.
+Private keys are stored sealed in the database with AES-256-GCM, under a key
+derived from `SECRET_KEY` and the installation's key material. Keys migrated
+from 3.3 that WebSSH cannot use (DSA, RSA below 1024 bits) are kept, marked as
+unusable and named in the migration report.
 
-`SECRET_KEY` is the root of this protection. Anyone with both the application
-secret and encrypted files can decrypt the keys. Preserve the secret during
+`SECRET_KEY` is the root of this protection. Anyone with the secret, the
+database and the key material can decrypt the keys. Preserve the secret during
 updates and protect backups accordingly.
 
-The key manager supports upload/import, rename, replacement, and deletion. Key
-paths are validated against the owning user's key directory, and writes are
-atomic.
+The key manager supports upload/import, rename, replacement, and deletion.
 
 ## Host-key trust
 
@@ -129,8 +130,8 @@ for the same effective host identity.
 ## SSH authentication banners
 
 An SSH server can send `SSH_MSG_USERAUTH_BANNER` during authentication. The SSH
-protocol does not make this a true pre-authentication message; Paramiko exposes
-it after authentication completes. WebSSH therefore pauses immediately after
+protocol does not make this a true pre-authentication message; WebSSH shows it
+after authentication completes. WebSSH therefore pauses immediately after
 authentication and before it opens a target shell, jump-host forwarding
 channel, tmux probe, or post-connect command.
 
@@ -174,7 +175,7 @@ trusted bastion must resolve remotely; wildcards and IP literals are rejected.
 Save a jump host once and reference it from profiles. A jump host can have its
 own hostname, port, remote username, and authentication method.
 
-WebSSH opens the target through Paramiko's existing bounded channel helpers.
+WebSSH opens the target through a bounded forwarding channel of the jump host.
 The UI marks a connection as routed through the selected bastion. Editing a
 saved Jump Host preserves its ID and changes the configuration used by dependent
 profiles on subsequent connections; existing SSH sessions are not restarted.
@@ -236,19 +237,21 @@ the saved proxy again from the current user's store. Failed or missing proxies
 never fall back to direct SSH. Overview checks test only the proxy endpoint,
 not target reachability, SSH authentication or host trust.
 
-Standalone Quick SFTP and Automation do not support SOCKS routes. SOCKS cannot
+Automation does not support SOCKS routes. Standalone Quick SFTP opens a saved
+host through its SOCKS5 proxy; a proxy with username/password uses the password
+saved for it. SOCKS cannot
 be combined with a jump host or Tailscale SSH. Only SOCKS5 TCP CONNECT with no
 authentication or username/password is supported; `ProxyCommand`, environment
 proxy variables, SOCKS4 and HTTP CONNECT are not connection mechanisms here.
 
 ## Connection ownership
 
-Every live SSH session is owned by one WebSSH user. Socket.IO input, resize,
+Every live SSH session is owned by one WebSSH user. Realtime input, resize,
 disconnect, SFTP, diagnostics, and transfer operations authenticate the browser
 session and verify resource ownership.
 
-Terminal output is emitted to the owning user's private room. Lock, deletion,
-logout, and LDAP revalidation close tracked resources.
+Terminal output goes only to the realtime connections of the owning user.
+Lock, deletion, logout, and LDAP revalidation close that user's sessions.
 
 ## Capacity and rate limits
 
@@ -260,7 +263,8 @@ Defaults:
 - 12 temporary SSH/SFTP connections globally;
 - 3 temporary connections per user.
 
-All counters are process-local and rely on the mandatory single-worker model.
+WebSSH runs as one process per data directory; these counters live in that
+process and start over after a restart.
 
 ## Troubleshooting
 

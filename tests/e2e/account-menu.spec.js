@@ -1,8 +1,10 @@
 const { test, expect } = require('playwright/test');
 const { login, openProfileManagement } = require('./helpers');
 
+// A logout ends the realtime connections of every login of the account,
+// so it uses an account no other test signs in with.
 test('logout confirmation cancels safely and submits the existing protected logout', async ({ page }) => {
-    await login(page);
+    await login(page, 'e2e_logout');
     const logoutRequests = [];
     page.on('request', request => {
         if (new URL(request.url()).pathname === '/logout') logoutRequests.push(request);
@@ -125,7 +127,7 @@ test('account menu and settings stay inside a mobile viewport', async ({ page })
     const version = page.locator('#accountDropdownHeader [data-webssh-version]');
     await version.scrollIntoViewIfNeeded();
     await expect(version).toBeVisible();
-    await expect(version).toHaveText(/^\d+\.\d+\.\d+( \([0-9a-f]{7}\))?$/);
+    await expect(version).toHaveText(/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?( \([0-9a-f]{7}\))?$/);
     const support = page.locator('#accountSupportLink');
     await expect(support).toBeVisible();
     await expect(support).toHaveAttribute('href', 'https://github.com/bifrost0x/webssh?sponsor=1');

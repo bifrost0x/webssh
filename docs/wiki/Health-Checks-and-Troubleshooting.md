@@ -1,6 +1,6 @@
 # Health Checks and Troubleshooting
 
-WebSSH exposes separate liveness and readiness endpoints. Use both; they answer different operational questions.
+WebSSH has separate liveness and readiness endpoints.
 
 ## Liveness: `/health`
 
@@ -40,7 +40,7 @@ docker compose logs --tail=200 webssh
 
 If the service repeatedly restarts, inspect the first startup error rather than only the last health-check failure. Common causes are an invalid production configuration, missing/incorrect secret permissions, an unwritable data volume, or a port collision.
 
-An unwritable data volume stops the container with an error such as `ERROR: /app/data must be owned and writable by the container user 99:100.` followed by the matching `chown` command. Give the mounted host directory to that numeric user while the container is stopped; on Unraid see [Install on Unraid](Install-on-Unraid).
+An unwritable data volume stops the container with an error such as `data directory /app/data: …; it must be owned and writable by the runtime user 99:100, for example: chown -R 99:100 <host directory>`. Give the mounted host directory to that numeric user while the container is stopped; on Unraid see [Install on Unraid](Install-on-Unraid).
 
 ## Browser cannot connect
 
@@ -48,7 +48,7 @@ Check in this order:
 
 1. `/health` and `/ready` on the application host.
 2. Reverse-proxy upstream address and port.
-3. WebSocket/Socket.IO upgrade forwarding.
+3. WebSocket upgrade forwarding for `<APPLICATION_ROOT>/ws`, including the `Origin` header.
 4. Exact public scheme and host in `CORS_ORIGINS`.
 5. Whether `TRUSTED_PROXIES` matches the real number of forwarding layers. The
    log warns once when requests carry forwarding headers at `0`, or arrive
@@ -77,7 +77,7 @@ For a changed host key, validate the new fingerprint independently before revoki
 
 ## SFTP or transfer problems
 
-Bulk transfers use HTTP, so proxy body-size, buffering, and timeout settings can fail even when terminal Socket.IO works. Also inspect:
+Bulk transfers use HTTP, so proxy body-size, buffering, and timeout settings can fail even when the terminal connection works. Also inspect:
 
 - per-user and global transfer slots;
 - temporary-byte quotas and free disk space;
@@ -120,9 +120,9 @@ Use the workspace result to narrow the failure:
   repeated clicks are neither required nor useful.
 
 For a server-side SMB connection failure, the dialog includes a reference such
-as `SMB-A1B2C3D4E5F6`. Search `DATA_DIR/logs/app.log` or structured container
-logs for that exact reference. The matching record contains a stable result
-code plus sanitized diagnostic fields:
+as `SMB-A1B2C3D4E5F6`. Search the container log (`docker compose logs webssh`)
+for that exact reference in `diagnostic_id`. The matching record contains the
+result code (`result_code`) and the phase (`diagnostic_phase`):
 
 - `target_resolution`: allowlist, DNS, or resolved-target handling;
 - `transport_negotiate`: TCP 445 or SMB negotiation;
@@ -131,17 +131,16 @@ code plus sanitized diagnostic fields:
 - `share_access`: share name, availability, or root ACL;
 - `lifecycle`: quota reservation, publication, shutdown, or cleanup handling.
 
-`cause_type` identifies only the exception class and `nt_status`, when present,
-is the fixed-width SMB status code. WebSSH deliberately does not return or log
-the backend exception message because it can contain credentials, server names,
-or share paths. A support report should contain the reference, result code,
+`cause_type` names only the kind of failure and `nt_status`, when present, is
+the SMB status code in the form `0xC000006D`. WebSSH does not return or log the
+underlying error message because it can contain credentials. A support report should contain the reference, result code,
 phase, cause type, NT status, WebSSH version or commit, SMB server product and
 version, and reproduction steps, but never the SMB password.
 
 The transfer queue shows the stable reason returned by the server. A bare
-generic failure indicates an unclassified backend problem and should be
-correlated with the sanitized server log fields `operation`, `result_code`,
-and `exception_type`.
+generic failure is an unclassified problem; correlate it with the server log
+and the `FILE_SOURCE_OPERATION` records of the security audit log (`operation`,
+`result`).
 
 ## LDAP/AD sign-in fails
 
@@ -164,7 +163,7 @@ claims, configured assurance mappings, and provider support for requested
 
 ## Capacity symptoms
 
-Slow or refused work can result from thread, socket, SSH, transfer, temporary-byte, or background-worker admission. Compare live diagnostics with every related limit. Preserve at least four HTTP threads and do not raise sockets above available Gunicorn capacity.
+Slow or refused work can result from realtime-connection, SSH, transfer or background-job admission. Compare the operations view with every related limit (`MAX_SOCKET_CONNECTIONS`, `QUOTA_*`).
 
 ## Safe evidence collection
 
