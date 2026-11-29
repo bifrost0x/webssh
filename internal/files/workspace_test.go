@@ -226,3 +226,21 @@ func TestImagePreviewBounded(t *testing.T) {
 		t.Fatalf("audit %v", a)
 	}
 }
+
+// A failing first page keeps the code of the source: closing the snapshot
+// after the failure is no cancellation.
+func TestListingFailureKeepsItsCode(t *testing.T) {
+	t.Parallel()
+	for _, code := range []fault.Code{fault.FileNotFound, fault.SourceUnavailable, fault.FileTimeout} {
+		f := newFixture(t, files.Options{})
+		f.b.PutFile("/d/x", nil)
+		f.b.Fail = func(op, _ string) error {
+			if op == "list" {
+				return fault.New(code, "")
+			}
+			return nil
+		}
+		_, err := f.svc.List(context.Background(), caller(alice), f.id, "r1", "/d", "")
+		wantCode(t, err, code)
+	}
+}
