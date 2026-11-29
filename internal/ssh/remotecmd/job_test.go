@@ -1,0 +1,392 @@
+package remotecmd_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
+)
+
+// localExec runs a command line with sh on this machine, as sshd runs an
+// exec request for an account whose login shell is sh. Each command runs
+// in its own process group, which ends with the command: a step that is
+// still part of it dies with the "session".
+type localExec struct{ home string }
+
+func (l localExec) Exec(ctx context.Context, line string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	cmd := exec.Command("/bin/sh", "-c", line) // #nosec G204 -- test of fixed job programs
+	cmd.Env = []string{"HOME=" + l.home, "SHELL=/bin/sh", "PATH=" + os.Getenv("PATH")}
+	cmd.Dir = l.home
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := cmd.Start(); err != nil {
+		return -1, err
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	var err error
+	select {
+	case err = <-done:
+	case <-ctx.Done():
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		<-done
+		return -1, ctx.Err()
+	}
+	// The session ends: whatever is left in its process group goes.
+	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
+		return exit.ExitCode(), nil
+	}
+	return 0, err
+}
+
+func newLocal(t *testing.T) localExec {
+	t.Helper()
+	if _, err := exec.LookPath("setsid"); err != nil {
+		t.Skip("setsid not installed")
+	}
+	return localExec{home: t.TempDir()}
+}
+
+var jobSeq atomic.Int64
+
+func testJobName() string {
+	n := jobSeq.Add(1)
+	return "webssh-job-0123456789ab-t" + strconv.Itoa(int(n%100)) + "-s0-89abcdef"
+}
+
+func startJob(t *testing.T, l localExec, name, command string, timeout time.Duration) {
+	t.Helper()
+	c, err := remotecmd.JobStart(remotecmd.JobSpec{Name: name, Mechanism: remotecmd.JobSetsid, Timeout: timeout, Grace: time.Second}, command)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := remotecmd.Run(t.Context(), l, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := remotecmd.ParseJobStart(res); s.Outcome != remotecmd.JobStarted || s.Mechanism != remotecmd.JobSetsid {
+		t.Fatalf("start: %+v %q %q", s, res.Stdout, res.Stderr)
+	}
+}
+
+func collect(t *testing.T, l localExec, name string, wait time.Duration) remotecmd.JobState {
+	t.Helper()
+	c, err := remotecmd.JobCollect(name, wait)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := remotecmd.Run(t.Context(), l, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ok := remotecmd.ParseJobCollect(res)
+	if !ok {
+		t.Fatalf("collect answer: %q %q", res.Stdout, res.Stderr)
+	}
+	return s
+}
+
+func until(t *testing.T, l localExec, name string, max time.Duration) remotecmd.JobState {
+	t.Helper()
+	deadline := time.Now().Add(max)
+	for {
+		s := collect(t, l, name, 2*time.Second)
+		if s.State != remotecmd.JobRunning || time.Now().After(deadline) {
+			return s
+		}
+	}
+}
+
+func TestJobOutlivesTheSession(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	name := testJobName()
+	// The step outlives the exec request that started it and the process
+	// group of that request, which localExec kills.
+	startJob(t, l, name, "echo begin; sleep 1; echo end >&2; exit 4", 30*time.Second)
+	if s := collect(t, l, name, 0); s.State != remotecmd.JobRunning {
+		t.Fatalf("state right after the start: %+v", s)
+	}
+	s := until(t, l, name, 20*time.Second)
+	if s.State != remotecmd.JobDone || !s.HasExit || s.Exit != 4 || string(s.Stdout) != "begin\n" || string(s.Stderr) != "end\n" || s.TimedOut ||
+		s.Mechanism != remotecmd.JobSetsid {
+		t.Fatalf("outcome: %+v", s)
+	}
+	rm, _ := remotecmd.JobRemove(name)
+	if _, err := remotecmd.Run(t.Context(), l, rm); err != nil {
+		t.Fatal(err)
+	}
+	if s := collect(t, l, name, 0); s.State != remotecmd.JobMissing {
+		t.Fatalf("after removal: %+v", s)
+	}
+}
+
+func TestJobRunsTheLoginShellWithTheCommand(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	name := testJobName()
+	own := `line=$(tr '\0' '|' </proc/$$/cmdline); echo "$line"; pwd; umask`
+	startJob(t, l, name, own, 30*time.Second)
+	s := until(t, l, name, 20*time.Second)
+	lines := strings.Split(string(s.Stdout), "\n")
+	if s.State != remotecmd.JobDone || s.Exit != 0 || len(lines) < 3 || !strings.HasSuffix(lines[0], "|-c|"+own+"|") || lines[1] != l.home {
+		t.Fatalf("outcome: %+v", s)
+	}
+	if lines[2] == "0077" {
+		t.Errorf("the step runs with the job's private umask")
+	}
+	data, err := os.ReadFile(filepath.Join(l.home, ".local/state/webssh-jobs", name, "cmd"))
+	if err != nil || string(data) != own {
+		t.Fatalf("command file: %q %v", data, err)
+	}
+	info, err := os.Stat(filepath.Join(l.home, ".local/state/webssh-jobs", name))
+	if err != nil || info.Mode().Perm() != 0o700 {
+		t.Fatalf("job directory mode: %v %v", info.Mode(), err)
+	}
+}
+
+func TestJobCancelEndsTheStep(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	name := testJobName()
+	marker := filepath.Join(l.home, "after")
+	startJob(t, l, name, "trap 'exit 9' TERM; sleep 30 & wait; touch "+marker, 60*time.Second)
+	time.Sleep(300 * time.Millisecond)
+	c, err := remotecmd.JobCancel(name, remotecmd.JobSetsid, false, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	began := time.Now()
+	if _, err := remotecmd.Run(t.Context(), l, c); err != nil {
+		t.Fatal(err)
+	}
+	s := until(t, l, name, 10*time.Second)
+	if s.State != remotecmd.JobDone || s.Exit != 9 || time.Since(began) > 8*time.Second {
+		t.Fatalf("cancelled job: %+v after %v", s, time.Since(began))
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("the step went on after the cancel")
+	}
+}
+
+func TestJobTimeLimitAndOutputCap(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	slow := testJobName()
+	startJob(t, l, slow, "echo begin; trap '' TERM; sleep 30", time.Second)
+	s := until(t, l, slow, 15*time.Second)
+	if s.State != remotecmd.JobDone || !s.TimedOut || string(s.Stdout) != "begin\n" || s.Exit == 0 {
+		t.Fatalf("timed out job: %+v", s)
+	}
+	big := testJobName()
+	startJob(t, l, big, "head -c 300000 /dev/zero | tr '\\0' x; echo tail >&2", 30*time.Second)
+	s = until(t, l, big, 15*time.Second)
+	if s.State != remotecmd.JobDone || s.Exit != 0 || !s.Over[0] || s.Over[1] || len(s.Stdout) != remotecmd.JobStreamBytes || string(s.Stderr) != "tail\n" {
+		t.Fatalf("large output: state %s over %v len %d %q", s.State, s.Over, len(s.Stdout), s.Stderr)
+	}
+	out, err := os.ReadFile(filepath.Join(l.home, ".local/state/webssh-jobs", big, "out"))
+	if err != nil || len(out) != remotecmd.JobStreamBytes+1 {
+		t.Fatalf("the host keeps more than the cap: %d %v", len(out), err)
+	}
+}
+
+func TestJobLostWhenTheRunnerDies(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	name := testJobName()
+	startJob(t, l, name, "echo partial; sleep 30", 60*time.Second)
+	dir := filepath.Join(l.home, ".local/state/webssh-jobs", name)
+	var pid, cpid int
+	for range 50 {
+		pid, _ = readPID(filepath.Join(dir, "pid"))
+		cpid, _ = readPID(filepath.Join(dir, "cpid"))
+		if pid > 0 && cpid > 0 {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if pid <= 1 || cpid <= 1 {
+		t.Fatalf("runner pids %d %d", pid, cpid)
+	}
+	_ = syscall.Kill(pid, syscall.SIGKILL)
+	_ = syscall.Kill(-cpid, syscall.SIGKILL)
+	s := until(t, l, name, 10*time.Second)
+	if s.State != remotecmd.JobLost || s.HasExit {
+		t.Fatalf("lost job: %+v", s)
+	}
+}
+
+func readPID(path string) (int, error) {
+	b, err := os.ReadFile(path) // #nosec G304 -- test directory
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(string(bytes.TrimSpace(b)))
+}
+
+func TestJobProbe(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	c, err := remotecmd.JobProbe(remotecmd.SelfMatch{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := remotecmd.Run(t.Context(), l, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, ok := remotecmd.ParseJobProbe(res)
+	if !ok || p.User == remotecmd.JobNone || p.Root == remotecmd.JobNone || p.Self {
+		t.Fatalf("probe: %+v %v %q", p, ok, res.Stdout)
+	}
+	// This process, described by its pid and start time, is found.
+	boot, _ := os.ReadFile("/proc/sys/kernel/random/boot_id")
+	stat, _ := os.ReadFile("/proc/self/stat")
+	fields := strings.Fields(string(stat[bytes.LastIndexByte(stat, ')')+1:]))
+	self := remotecmd.SelfMatch{BootID: strings.TrimSpace(string(boot)), PID: os.Getpid(), StartTicks: fields[19]}
+	c, _ = remotecmd.JobProbe(self)
+	res, _ = remotecmd.Run(t.Context(), l, c)
+	if p, ok := remotecmd.ParseJobProbe(res); !ok || !p.Self {
+		t.Fatalf("own host not found: %+v %q", p, res.Stdout)
+	}
+	self.StartTicks = "1"
+	c, _ = remotecmd.JobProbe(self)
+	res, _ = remotecmd.Run(t.Context(), l, c)
+	if p, ok := remotecmd.ParseJobProbe(res); !ok || p.Self {
+		t.Fatalf("another process taken for WebSSH: %+v", p)
+	}
+	// A sweep removes ended jobs older than seven days, never others.
+	base := filepath.Join(l.home, ".local/state/webssh-jobs")
+	old, running, foreign := filepath.Join(base, "webssh-job-old"), filepath.Join(base, testJobName()), filepath.Join(base, "keep-me")
+	for _, d := range []string{old, foreign} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(old, "rc"), []byte("0\n"), 0o600)
+	past := time.Now().Add(-10 * 24 * time.Hour)
+	for _, d := range []string{old, foreign} {
+		_ = os.Chtimes(d, past, past)
+	}
+	name := filepath.Base(running)
+	startJob(t, l, name, "sleep 5", 30*time.Second)
+	time.Sleep(300 * time.Millisecond)
+	_ = os.Chtimes(running, past, past)
+	c, _ = remotecmd.JobProbe(remotecmd.SelfMatch{})
+	if _, err := remotecmd.Run(t.Context(), l, c); err != nil {
+		t.Fatal(err)
+	}
+	for d, want := range map[string]bool{old: false, running: true, foreign: true} {
+		if _, err := os.Stat(d); (err == nil) != want {
+			t.Errorf("%s present %v, want %v", filepath.Base(d), err == nil, want)
+		}
+	}
+}
+
+func TestJobCommandsRefuseBadInput(t *testing.T) {
+	t.Parallel()
+	spec := remotecmd.JobSpec{Name: "webssh-job-0123456789ab-t1-s1-89abcdef", Timeout: time.Second, Grace: time.Second}
+	for _, bad := range []string{"", "a\x00b", "\xff", strings.Repeat("x", remotecmd.MaxShellCommand+1)} {
+		if _, err := remotecmd.JobStart(spec, bad); err == nil {
+			t.Errorf("JobStart(%q) accepted", bad[:min(len(bad), 8)])
+		}
+	}
+	for _, name := range []string{"", "webssh-job-../../x", "other", "webssh-job-0123456789ab-t1-s1-89abcdef/.."} {
+		if remotecmd.ValidJobName(name) {
+			t.Errorf("name %q accepted", name)
+		}
+		if _, err := remotecmd.JobCollect(name, 0); err == nil {
+			t.Errorf("JobCollect(%q) accepted", name)
+		}
+		if _, err := remotecmd.JobRemove(name); err == nil {
+			t.Errorf("JobRemove(%q) accepted", name)
+		}
+	}
+	// The command travels as one single-quoted word, never on the line.
+	c, err := remotecmd.JobStart(spec, "echo 'it''s' $HOME; rm -rf /")
+	if err != nil || strings.Contains(c.Line, "rm") || !bytes.Contains(c.Stdin, []byte(`cmd='echo '"'"'it'"'"''"'"'s'"'"' $HOME; rm -rf /'`)) {
+		t.Fatalf("start command: %q %v", c.Line, err)
+	}
+	for _, out := range []string{"", "webssh-job started bogus\n", "ok\n", "webssh-job refused 0\n"} {
+		if s := remotecmd.ParseJobStart(remotecmd.Result{Stdout: []byte(out)}); s.Outcome != "" {
+			t.Errorf("start answer %q read as %+v", out, s)
+		}
+	}
+	for _, out := range []string{"webssh-job done - 0 0 0 -\n", "webssh-job done 0 0 5 0 -\nabc", "webssh-job what\n", "webssh-job done 0 0 0 0 cron\n"} {
+		if _, ok := remotecmd.ParseJobCollect(remotecmd.Result{Stdout: []byte(out)}); ok {
+			t.Errorf("collect answer %q accepted", out)
+		}
+	}
+}
+
+// TestJobSystemdUserUnit runs where the account lingers, as on a
+// workstation with a user manager: the step becomes a transient user unit
+// and a cancel stops it.
+func TestJobSystemdUserUnit(t *testing.T) {
+	l := newLocal(t)
+	u, _ := exec.Command("id", "-un").Output()
+	if _, err := os.Stat("/var/lib/systemd/linger/" + strings.TrimSpace(string(u))); err != nil {
+		t.Skip("no lingering user manager")
+	}
+	if _, err := exec.LookPath("systemd-run"); err != nil {
+		t.Skip("no systemd-run")
+	}
+	name := testJobName()
+	c, err := remotecmd.JobStart(remotecmd.JobSpec{Name: name, Mechanism: remotecmd.JobSystemdUser, Timeout: time.Minute, Grace: time.Second},
+		"echo unit; sleep 30")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := remotecmd.Run(t.Context(), l, c)
+	if s := remotecmd.ParseJobStart(res); err != nil || s.Mechanism != remotecmd.JobSystemdUser {
+		t.Fatalf("start: %+v %v %q", s, err, res.Stderr)
+	}
+	if s := collect(t, l, name, 0); s.State != remotecmd.JobRunning {
+		t.Fatalf("unit state: %+v", s)
+	}
+	cancel, _ := remotecmd.JobCancel(name, remotecmd.JobSystemdUser, false, 2*time.Second)
+	if _, err := remotecmd.Run(t.Context(), l, cancel); err != nil {
+		t.Fatal(err)
+	}
+	s := until(t, l, name, 10*time.Second)
+	if s.State != remotecmd.JobDone || s.Exit == 0 || string(s.Stdout) != "unit\n" {
+		t.Fatalf("cancelled unit: %+v", s)
+	}
+	if out, _ := exec.Command("systemctl", "--user", "is-active", name+".service").Output(); strings.TrimSpace(string(out)) == "active" {
+		t.Fatal("the unit is still active")
+	}
+}
+
+// A runner that never started is reported once, and the answer makes sure
+// it cannot start later.
+func TestJobUnstarted(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	name := testJobName()
+	dir := filepath.Join(l.home, ".local/state/webssh-jobs", name)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	boot, _ := os.ReadFile("/proc/sys/kernel/random/boot_id")
+	_ = os.WriteFile(filepath.Join(dir, "boot"), boot, 0o600)
+	_ = os.WriteFile(filepath.Join(dir, "t0"), []byte(strconv.FormatInt(time.Now().Unix()-120, 10)+"\n"), 0o600)
+	_ = os.WriteFile(filepath.Join(dir, "pid"), nil, 0o600)
+	if s := collect(t, l, name, 0); s.State != remotecmd.JobUnstarted || s.HasExit {
+		t.Fatalf("unstarted job: %+v", s)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "lock")); err != nil {
+		t.Fatal("the lock that keeps the runner out is missing")
+	}
+}
