@@ -595,8 +595,10 @@
             const members = model.profiles.filter(profile => profile.group === group);
             const label = node('label', undefined, 'automation-check');
             const input = node('input'); input.type = 'checkbox'; input.value = group;
-            input.disabled = members.some(profile => !profile.supported); input.checked = !input.disabled && previous.groups.includes(group);
-            label.append(input, node('span', `${group} (${members.length})${input.disabled ? ` · ${tr('unsupported')}` : ''}`));
+            const support = window.AutomationTools.groupSupport(members);
+            input.disabled = support.unsupported > 0; input.checked = !input.disabled && previous.groups.includes(group);
+            const note = {none: '', some: ` · ${tr('groupUnsupported', {count: support.unsupported})}`, all: ` · ${tr('unsupported')}`}[support.label];
+            label.append(input, node('span', `${group} (${members.length})${note}`));
             input.addEventListener('change', updateTargetCount); $('targetGroups').append(label);
         });
         model.profiles.forEach(profile => {

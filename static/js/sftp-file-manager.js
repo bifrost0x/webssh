@@ -419,15 +419,16 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     jumpHosts: window.JumpHostManager?.jumpHosts || [],
                     socksProxies: window.SocksProxyManager?.socksProxies || [],
                     socksProxiesLoaded: window.SocksProxyManager?.loaded,
+                    savedPasswordReady: id => this.savedPasswordReady(id),
                 })
                 : { labelKey: 'connection.readinessSaved', label: 'Saved', actionKey: 'connection.actionReview', action: 'Review' };
             return {
                 key: `profile:${profile.id}`,
-                disabled: readiness.pending === true || Boolean(profile.socks_proxy_id),
+                disabled: readiness.pending === true,
                 label: profile.name || `${profile.username}@${profile.host}`,
                 endpoint: `${profile.username}@${profile.host}:${profile.port || 22}`,
                 protocol: 'SFTP',
-                status: profile.socks_proxy_id ? this.t('connection.socksProxyQuickSftp', 'Connect a terminal first to use SFTP through SOCKS5.') : this.t(readiness.labelKey, readiness.label),
+                status: this.t(readiness.labelKey, readiness.label),
                 readiness: readiness.state || 'review',
                 favorite: profile.favorite === true,
                 group: profile.group || '',
@@ -506,8 +507,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             return this.openSMBSourceDialog(source.savedSmbShare, pane);
         }
         if (source.profileId) {
-            const profile = (window.ProfileManager?.profiles || this.qcProfiles || []).find(item => item.id === source.profileId);
-            if (profile?.socks_proxy_id) { this.showNotification(this.t('connection.socksProxyQuickSftp', 'Connect a terminal first to use SFTP through SOCKS5.'), 'warning'); return null; }
             this.pendingQuickConnectPane = pane;
             this.openQuickConnect(source.profileId);
             return null;
@@ -551,6 +550,38 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             this.qcProfiles = data?.profiles || [];
             if (this.sourceLauncherPane) this.renderSourceLauncher();
         });
+        this.loadCredentialState();
+    }
+
+    // The saved-password assignments of the user, for the readiness of saved
+    // hosts and the SOCKS5 route of Quick SFTP. Saved passwords need HTTPS
+    // (U98), so a plain HTTP page does not ask for them.
+    loadCredentialState() {
+        if (!window.NativeCredentials?.load || window.isSecureContext !== true) return;
+        window.NativeCredentials.load().then(state => {
+            this.credentialState = state;
+            if (this.sourceLauncherPane) this.renderSourceLauncher();
+        }).catch(() => { this.credentialState = null; });
+    }
+
+    // Whether the saved password assigned to a saved host ("<id>"), jump host
+    // ("jump:<id>") or SOCKS5 proxy ("socks:<id>") can be used as it is now.
+    savedPasswordReady(resourceId) {
+        return (this.credentialState?.profiles || []).some(item => String(item.id) === String(resourceId)
+            && item.credential_status === 'ready');
+    }
+
+    // The SOCKS5 route of the saved host picked for Quick SFTP, which connects
+    // through the proxy like the terminal. A proxy that signs in uses the
+    // password saved for it; the server checks the route either way.
+    quickSftpRoute(profile) {
+        if (!profile?.socks_proxy_id) return {route: {}};
+        const proxy = window.SocksProxyManager?.getById?.(profile.socks_proxy_id);
+        if (proxy?.auth_type !== 'password') return {route: {socks_proxy_id: profile.socks_proxy_id}};
+        if (!this.savedPasswordReady(`socks:${profile.socks_proxy_id}`)) {
+            return {error: this.t('connection.socksProxyQuickSftp', 'Save a password for this SOCKS5 proxy to use it for an SFTP quick connection.')};
+        }
+        return {route: {socks_proxy_id: profile.socks_proxy_id, socks_saved_password: true}};
     }
 
     loadWorkspaceSmbShares() {
@@ -2842,13 +2873,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
     openQuickConnect(profileId = null) {
         this.pendingQuickConnectProfileId = profileId;
+        this.loadCredentialState();
         if (this.socket) {
             this.socket.emit('list_profiles');
             this.socket.once('profiles_list', (data) => {
                 const select = document.getElementById('fmQcProfile');
                 select.innerHTML = '<option value="">-- Enter manually --</option>';
                 this.qcProfiles = data.profiles || [];
-                this.qcProfiles.filter(profile => !profile.socks_proxy_id).forEach(profile => {
+                this.qcProfiles.forEach(profile => {
                     const option = document.createElement('option');
                     option.value = profile.id;
                     option.textContent = `${profile.name} (${profile.username}@${profile.host})`;
@@ -2901,13 +2933,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
         const profile = (this.qcProfiles || []).find(p => String(p.id) === String(profileId));
         if (!profile) return;
-        if (profile.socks_proxy_id) {
-            document.getElementById('fmQcHost').value = '';
-            document.getElementById('fmQcPassword').value = '';
-            this.showNotification(this.t('connection.socksProxyQuickSftp', 'Connect a terminal first to use SFTP through SOCKS5.'), 'warning');
-            return;
-        }
-
         document.getElementById('fmQcHost').value = profile.host || '';
         document.getElementById('fmQcPort').value = profile.port || 22;
         document.getElementById('fmQcUsername').value = profile.username || '';
@@ -2966,10 +2991,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
     submitQuickConnect() {
         const selectedId = document.getElementById('fmQcProfile')?.value || this.pendingQuickConnectProfileId;
-        const profile = (window.ProfileManager?.profiles || this.qcProfiles || []).find(item => String(item.id) === String(selectedId));
-        const selectedProfile = (this.qcProfiles || []).find(item => String(item.id) === String(selectedId));
-        if (profile?.socks_proxy_id || selectedProfile?.socks_proxy_id) {
-            this.showNotification(this.t('connection.socksProxyQuickSftp', 'Connect a terminal first to use SFTP through SOCKS5.'), 'warning');
+        const profile = (this.qcProfiles || []).find(item => String(item.id) === String(selectedId))
+            || (window.ProfileManager?.profiles || []).find(item => String(item.id) === String(selectedId));
+        const {route, error: routeError} = this.quickSftpRoute(profile);
+        if (routeError) {
+            this.showNotification(routeError, 'warning');
             return;
         }
         const host = document.getElementById('fmQcHost').value.trim();
@@ -2996,7 +3022,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             return;
         }
 
-        const data = { host, port, username };
+        const data = { host, port, username, ...route };
         if (authType === 'password') {
             if (credentialId) { data.credential_id = credentialId; const token = window.CredentialPicker?.token?.('fmQcPassword'); if (token) data.credential_target_token = token; }
             else data.password = password;

@@ -1022,3 +1022,17 @@ test('unavailable file permissions explain the prerequisite with a wiki link',as
  await expect(wrapper.getByRole('link',{name:'Wiki'})).toHaveAttribute('href',/SFTP-File-Workspace-and-Transfers#unix-permissions$/);
  await page.screenshot({path:testInfo.outputPath('permissions-help.png')});
 });
+
+test('the source chooser counts an assigned saved password as ready', async ({ page }) => {
+    await login(page);
+    await page.route('**/api/credentials/state', route => route.fulfill({ json: { enabled: true,
+        profiles: [{ id: 'password-review', kind: 'ssh', credential_status: 'ready' }], credentials: [] } }));
+    const status = () => page.evaluate(() => {
+        const manager = window.sftpFileManager;
+        manager.qcProfiles = ProfileManager.profiles.filter(item => item.id === 'password-review');
+        return manager.buildSourceCatalog().flatMap(group => group.items).find(item => item.profileId === 'password-review').status;
+    });
+    expect(await status()).toBe('Password needed');
+    await page.evaluate(() => window.sftpFileManager.loadCredentialState());
+    await expect.poll(status).toBe('Saved');
+});

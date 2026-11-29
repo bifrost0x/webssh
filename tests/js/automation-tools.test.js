@@ -66,3 +66,15 @@ test('a section animates only when it becomes visible', () => {
         'tab() must read the visibility of the section before it switches sections');
     assert.match(tab, /animatePanelEntry\(\{entering,/);
 });
+
+test('a target group names how many of its hosts have an unsupported route', () => {
+    const host = supported => ({supported});
+    assert.deepEqual(Tools.groupSupport([host(true), host(true)]), {total: 2, unsupported: 0, label: 'none'});
+    assert.deepEqual(Tools.groupSupport([host(true), host(false)]), {total: 2, unsupported: 1, label: 'some'});
+    assert.deepEqual(Tools.groupSupport([host(false), host(false)]), {total: 2, unsupported: 2, label: 'all'});
+});
+
+test('the target chooser labels a partly unsupported group with its count', () => {
+    const controller = fs.readFileSync(path.join(__dirname, '../../static/js/automation.js'), 'utf8');
+    assert.match(controller, /tr\('groupUnsupported', \{count: support\.unsupported\}\)/);
+});

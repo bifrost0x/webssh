@@ -69,6 +69,22 @@
         return 'none';
     }
 
+    // Whether every hop of the profile that signs in with a password has a
+    // usable saved password: the host ("<id>"), its SOCKS5 proxy
+    // ("socks:<id>") or its jump host ("jump:<id>"). Without
+    // context.savedPasswordReady nothing counts as saved.
+    function passwordsSaved(profile, context) {
+        const ready = context.savedPasswordReady;
+        if (typeof ready !== 'function') return false;
+        const needed = [];
+        if (profile.auth_type === 'password') needed.push(profile.id);
+        const proxy = profile.socks_proxy_id && (context.socksProxies || []).find(item => item?.id === profile.socks_proxy_id);
+        if (proxy?.auth_type === 'password') needed.push(`socks:${proxy.id}`);
+        const jumpHost = profile.jump_host_id && (context.jumpHosts || []).find(item => item?.id === profile.jump_host_id);
+        if (jumpHost?.auth_type === 'password') needed.push(`jump:${jumpHost.id}`);
+        return needed.length > 0 && needed.every(id => ready(id) === true);
+    }
+
     function getProfileReadiness(profile, context = {}) {
         const jumpHost = (context.jumpHosts || []).find(item => item?.id === profile?.jump_host_id);
         const awaitingJumpHosts = profile?.jump_host_id && context.jumpHostsLoaded === false;
@@ -92,7 +108,9 @@
                 || (jumpHost?.auth_type === 'key' && !hasKey(context.keys, jumpHost.key_id));
             if (profile?.socks_proxy_id && !(context.socksProxies || []).some(item => item?.id === profile.socks_proxy_id)) state = 'socks-missing';
             else if (missingKey) state = 'key-missing';
-            else if (['password', 'jump-host-password', 'socks-proxy-password'].includes(launchMode)) state = 'password-needed';
+            else if (['password', 'jump-host-password', 'socks-proxy-password'].includes(launchMode)) {
+                state = passwordsSaved(profile, context) ? 'saved' : 'password-needed';
+            }
             else if (launchMode === 'connect' && buildDirectConnectionData(profile, context)) state = 'saved';
         }
         const labels = {
