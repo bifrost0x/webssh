@@ -593,9 +593,16 @@
 
         openForEditing(sourceId, path, filename) {
             const previousRequest = this.currentPreviewRequestId;
+            const enter = () => {
+                if (this.currentPreviewRequestId !== previousRequest
+                        && this.currentSourceId === sourceId && this.currentPath === path) this.enterEditMode();
+            };
+            // Unsaved edits are dropped only after the confirmation; the new
+            // file opens in the editor once it has replaced them.
+            if (this.hasUnsavedEdit()) return this.open(sourceId, path, filename).then(enter);
             this.open(sourceId, path, filename);
-            if (this.currentPreviewRequestId !== previousRequest
-                    && this.currentSourceId === sourceId && this.currentPath === path) this.enterEditMode();
+            enter();
+            return Promise.resolve();
         },
 
         handleEditData(data) {

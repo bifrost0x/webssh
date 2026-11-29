@@ -41,6 +41,23 @@ function save(preview) {
 }
 
 const previewPanels = ['previewLoading', 'previewError', 'previewBinary', 'previewImage', 'previewContent'];
+test('a file opened for editing over unsaved edits enters the editor once they are discarded', async () => {
+    const { preview, fields, context, events } = setupOpening();
+    preview.handleEditData({ ...events[1].data, content: 'first', revision: 'first-revision' });
+    fields.editorContent.value = 'unsaved';
+    preview.markDirty();
+    let answer;
+    context.window.WebSSHConfirm.ask = () => new Promise(resolve => { answer = resolve; });
+    const opening = preview.openForEditing('sftp-session:s', '/new/second.txt', 'second.txt');
+    // Nothing changes while the question is open.
+    assert.equal(preview.currentPath, '/new/new.txt');
+    assert.equal(fields.editorContent.value, 'unsaved');
+    answer(true);
+    await opening;
+    assert.equal(preview.currentPath, '/new/second.txt');
+    assert.equal(events.at(-1).event, 'open_file_for_edit');
+    assert.equal(events.at(-1).data.path, '/new/second.txt');
+});
 
 function setupOpening(filename = 'new.txt') {
     const fixture = setup();
