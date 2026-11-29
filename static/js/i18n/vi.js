@@ -2444,6 +2444,7 @@ window.i18n.registerLocales({
         'session.disconnected': 'Phiên đã ngắt kết nối',
         'session.persistentDescription': 'Phiên tmux đang chạy trên máy chủ từ xa. Kết nối lại để tiếp tục.',
         'session.disconnectedDescription': 'Kết nối lại để tiếp tục công việc.',
+        'session.closedTailnet': 'Máy chủ này nằm trong tailnet và yêu cầu Tailscale SSH. Hãy kết nối bằng Tailscale SSH.',
 
         'commands.workspace': 'Lệnh',
         'commands.library': 'Thư viện lệnh',

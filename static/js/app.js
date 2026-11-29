@@ -1172,7 +1172,7 @@
         if (session?.connected) {
             showNotification(`Session disconnected: ${data.reason}`, 'warning');
         }
-        SessionManager.updateSessionStatus(data.session_id, 'disconnected');
+        SessionManager.updateSessionStatus(data.session_id, 'disconnected', data.reason);
 
         if (window.sftpFileManager) {
             window.sftpFileManager.handleSessionDisconnected(data.session_id);

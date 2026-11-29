@@ -2042,6 +2042,7 @@ window.i18n.registerLocales({
         'session.disconnected': 'Sitzung getrennt',
         'session.persistentDescription': 'Die tmux-Sitzung läuft auf dem entfernten Host. Stelle die Verbindung wieder her, um fortzufahren.',
         'session.disconnectedDescription': 'Stelle die Verbindung wieder her, um weiterzuarbeiten.',
+        'session.closedTailnet': 'Dieser Host ist im Tailnet und erfordert Tailscale SSH. Verbinde dich mit Tailscale SSH.',
         'account.theme': 'Design',
         'account.language': 'Sprache',
         'account.roleAdmin': 'Administrator',

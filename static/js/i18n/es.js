@@ -2013,6 +2013,7 @@ window.i18n.registerLocales({
         'session.disconnected': 'Sesión desconectada',
         'session.persistentDescription': 'La sesión tmux se está ejecutando en el host remoto. Vuelve a conectarte para continuar.',
         'session.disconnectedDescription': 'Vuelve a conectarte para continuar trabajando.',
+        'session.closedTailnet': 'Este host está en la tailnet y requiere Tailscale SSH. Conéctate con Tailscale SSH.',
         'admin.auditLogs': 'Registros de auditoría',
         'admin.addUser': 'Añadir usuario',
         'admin.refresh': 'Actualizar',

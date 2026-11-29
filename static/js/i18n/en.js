@@ -2449,6 +2449,7 @@ window.i18n.registerLocales({
         'session.disconnected': 'Session disconnected',
         'session.persistentDescription': 'tmux session running on remote host. Reconnect to resume.',
         'session.disconnectedDescription': 'Reconnect to resume your work.',
+        'session.closedTailnet': 'This host is on the tailnet and requires Tailscale SSH. Connect with Tailscale SSH.',
 
         'commands.workspace': 'Commands',
         'commands.library': 'Command Library',

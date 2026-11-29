@@ -2001,6 +2001,7 @@ window.i18n.registerLocales({
         'session.disconnected': '会话已断开',
         'session.persistentDescription': 'tmux 会话正在远程主机上运行。重新连接以继续。',
         'session.disconnectedDescription': '重新连接以继续工作。',
+        'session.closedTailnet': '此主机位于 tailnet 中，需要使用 Tailscale SSH。请通过 Tailscale SSH 连接。',
         'admin.auditLogs': '审计日志',
         'admin.addUser': '添加用户',
         'admin.refresh': '刷新',
