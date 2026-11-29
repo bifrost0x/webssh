@@ -10,7 +10,7 @@ import (
 
 // maxDotenvExpansion bounds the sum of the interpolated values of a .env
 // file. A value may name earlier values more than once, so a file of a
-// few hundred bytes could otherwise expand to gigabytes (RS8-04).
+// few hundred bytes could otherwise expand to gigabytes.
 // python-dotenv has no bound; a file that reaches it stops the start.
 const maxDotenvExpansion = maxDotenvSize
 

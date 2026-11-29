@@ -24,7 +24,7 @@ const (
 )
 
 // legacyIndicators are legacy source paths other than app.db. DATA_DIR/
-// secret_key is not one: Go writes it on a new installation too (I-08).
+// secret_key is not one: Go writes it on a new installation too.
 var legacyIndicators = []string{
 	"users", "deleted_users", "app_settings.json", "known_hosts", "session_epoch", "recovery-check.json",
 	"profiles.json", "keys", "commands", "app.db-journal", "app.db-wal",
@@ -83,7 +83,7 @@ func holdsData(path string) (bool, error) {
 	return found, nil
 }
 
-// evaluation is the result of the state evaluation of section 5.1.
+// evaluation is the result of the start-up state evaluation.
 type evaluation struct {
 	state    State
 	legacy   presence
@@ -100,7 +100,7 @@ type evaluation struct {
 // evaluate decides the state of a DATA_DIR. The caller holds the Go lock
 // and has removed leftover staging directories (S6). Besides reading, it
 // only moves keyring material that reached go/ beside legacy data into
-// logs/.webssh-go/ (section 2.2): nothing may start before that, because a
+// logs/.webssh-go/: nothing may start before that, because a
 // Python export would then carry decryptable secrets.
 func evaluate(ctx context.Context, l layout, secret string) (evaluation, error) {
 	var ev evaluation

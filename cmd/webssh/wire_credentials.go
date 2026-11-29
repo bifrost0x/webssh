@@ -21,7 +21,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/vault"
 )
 
-// credentialsArea wires the area "credentials" (VA1): saved credentials and the legacy automation vault (internal/vault).
+// credentialsArea wires the area "credentials": saved credentials and the legacy automation vault (internal/vault).
 func credentialsArea() extension {
 	return extension{
 		name: "credentials",
@@ -141,7 +141,7 @@ func (c credentialResources) CreateResource(ctx context.Context, userID int64, k
 		}
 		return c.shares.Create(ctx, userID, req, then)
 	}
-	return nil, fault.New(fault.NotAvailableInPreview, "")
+	return nil, fault.New(fault.NotAvailable, "")
 }
 
 type credentialPolicy struct{ settings *settings.Service }

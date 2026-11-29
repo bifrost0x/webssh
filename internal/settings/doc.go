@@ -1,8 +1,7 @@
 // Package settings owns the application settings, the per-account
 // settings (theme, start page, overview layout and panels, terminal
 // appearance, session preferences, the introduction tour) and the
-// settings the upgrade derives from the behaviour of the Python release
-// (D-01).
+// settings the upgrade derives from the behaviour of the Python release.
 //
 // Application settings keep every key of the legacy app_settings.json,
 // also those this release does not act on, so that nothing an

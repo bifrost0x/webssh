@@ -21,7 +21,7 @@ type Pinger interface {
 // the Python release: maintenance, runtime, database, data_directory.
 type Readiness struct {
 	// Maintenance reports maintenance mode; the probes are skipped then.
-	// Optional: this preview has no maintenance mode.
+	// Optional: nil reports no maintenance mode.
 	Maintenance func() bool
 	// Stopping reports that shutdown has begun.
 	Stopping func() bool

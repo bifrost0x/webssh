@@ -7,7 +7,7 @@ package protocol
 // shim adds the correlation members and turns them into the push events
 // file_permissions, file_permissions_changed and file_permissions_job.
 
-// Message types of the area "permissions" (AU2).
+// Message types of the area "permissions".
 const (
 	TypePermissionsGet        = "permissions.get"
 	TypePermissionsSet        = "permissions.set"

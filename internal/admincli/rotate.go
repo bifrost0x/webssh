@@ -40,7 +40,7 @@ var errSecretFromEnvironment = fail("SECRET_KEY is set in the environment, so th
 	"rotation guide; nothing was changed.")
 
 // RotateSecretKey is `webssh rotate-secret-key --confirm-offline`
-// (C-BAK-08, app/cli.py): it writes a verified backup, rotates SECRET_KEY
+// (app/cli.py): it writes a verified backup, rotates SECRET_KEY
 // in DATA_DIR/secret_key and reseals every stored secret under it.
 func RotateSecretKey(ctx context.Context, prog string, args []string, o IO, open RotatorOpener) int {
 	c := &command{prog: prog, path: "rotate-secret-key", help: fmt.Sprintf(rotateHelp, prog),

@@ -31,7 +31,7 @@ func TestPurgeKeepsUnclaimedFilesInTheBackup(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	env, lookup := k10Env(t, dir)
+	env, lookup := migrationEnv(t, dir)
 	for k, v := range env {
 		t.Setenv(k, v)
 	}

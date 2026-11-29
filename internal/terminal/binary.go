@@ -38,7 +38,7 @@ func (m *Manager) HandleBinary(p protocol.Peer, data []byte) error {
 		return errFrameKind
 	}
 	// A frame read just before a revocation may still arrive here; the
-	// peer context has ended by then and nothing is forwarded (K6).
+	// peer context has ended by then and nothing is forwarded.
 	if p.Context().Err() != nil {
 		return nil
 	}
@@ -58,7 +58,7 @@ func (m *Manager) HandleBinary(p protocol.Peer, data []byte) error {
 }
 
 // dropped counts a dropped frame of p and fails once the connection
-// dropped maxDroppedFrames in a row (R1/R2 I-2).
+// dropped maxDroppedFrames in a row.
 func (m *Manager) dropped(p protocol.Peer) error {
 	ps := m.peer(p)
 	if ps == nil {

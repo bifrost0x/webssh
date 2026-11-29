@@ -16,7 +16,7 @@ import (
 
 // Golden legacy data set (tests/golden/fixture/legacy): DATA_DIRs written by
 // old releases (2fcd38a, v1.0.0), a 3.3.x DATA_DIR with every boundary
-// case of specification 8.2, and Python backups. Expected values come
+// case, and Python backups. Expected values come
 // from legacy/manifest.json.
 const legacyFixtureDir = fixtureDir + "/legacy"
 
@@ -101,7 +101,7 @@ type extendedValues struct {
 		ID string `json:"id"`
 	} `json:"schedules"`
 	// ScheduleAfterRotation was approved after the session epoch rotation
-	// of the base fixture; Python accepts it (AU2-4).
+	// of the base fixture; Python accepts it.
 	ScheduleAfterRotation struct {
 		ID    string `json:"id"`
 		Valid bool   `json:"valid"`
@@ -221,7 +221,7 @@ func TestLegacyReleaseDataDirs(t *testing.T) {
 
 // checkPioneerKeys: the keys of pioneer_user (id 2) as 2fcd38a stored
 // them. DSA and passphrase-protected keys are unsupported but kept; the
-// PKCS#8 key, unusable in Python, is usable in Go (specification 4.8).
+// PKCS#8 key, unusable in Python, is usable in Go.
 func checkPioneerKeys(t *testing.T, src *Source, want map[string]legacyKey) {
 	t.Helper()
 	store, err := src.SSHKeys(2)

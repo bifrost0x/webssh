@@ -17,13 +17,13 @@ import (
 const goldenTOTP = "FMXRWAVDZQ263ZYQ4K46DX32PZ6ZS4DV"
 
 // A Python backup restores on a new 3.4 installation whose own SECRET_KEY
-// is another one in DATA_DIR/secret_key, as with the Python release (U101,
-// OP1-1): the archive's data/secret_key replaces the installation's, every
+// is another one in DATA_DIR/secret_key, as with the Python release (U101):
+// the archive's data/secret_key replaces the installation's, every
 // secret of the archive opens afterwards and the accounts sign in. The
 // format 1 archive of 8c41517 has no data/secret_key and no sealed
 // records; it keeps the installation's key, as Python did.
 func TestPythonBackupOnAnotherHostBringsItsSecret(t *testing.T) {
-	passwords := k10Passwords(t)
+	passwords := migrationPasswords(t)
 	cases := []struct {
 		name, archive    string
 		recovery, sealed bool
@@ -112,7 +112,7 @@ func TestOnlinePythonRestoreOnAnotherHostKeepsSignInAndTOTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := signInTOTP(t, ts.URL, "totp_user", k10Passwords(t)["totp_user"], key)
+	c := signInTOTP(t, ts.URL, "totp_user", migrationPasswords(t)["totp_user"], key)
 	if resp, page := get(t, c, ts.URL+"/security"); resp.StatusCode != http.StatusOK || !csrfMeta.MatchString(page) {
 		t.Fatalf("the golden TOTP account is not signed in: %d", resp.StatusCode)
 	}

@@ -1,6 +1,6 @@
 package httpapi
 
-// Routes of the area "discovery" (HO2): discovery scans and the reachability check.
+// Routes of the area "discovery": discovery scans and the reachability check.
 // No other package edits this file.
 
 var discoveryBuilt = []route{

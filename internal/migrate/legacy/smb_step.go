@@ -10,7 +10,7 @@ import (
 )
 
 // AddSMB registers the step of the area "smb": the saved SMB share
-// definitions (E22), which the M1 release keeps in place.
+// definitions (E22), which a build without SMB keeps in place.
 func AddSMB(r *Registry) error {
 	r.Schemas(smb.Schema())
 	return r.Add(GroupHosts, func() Step { return &smbSharesStep{} })

@@ -15,7 +15,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// accountsArea wires the area "accounts" (ID4): account administration (internal/accounts, internal/auth, internal/session).
+// accountsArea wires the area "accounts": account administration (internal/accounts, internal/auth, internal/session).
 func accountsArea() extension {
 	return extension{name: "accounts", wire: wireAccounts}
 }
@@ -48,7 +48,7 @@ func (r roleChanges) Demoted(userID int64) {
 
 // legacyUserDir reports the Python data directory of a user id in
 // DATA_DIR, which a deletion records in the quarantine index and never
-// changes (I-01).
+// changes.
 func legacyUserDir(dataDir string) accounts.LegacyUserDir {
 	return func(id int64) (string, bool) {
 		rel := filepath.ToSlash(filepath.Join("users", "user_"+strconv.FormatInt(id, 10)))

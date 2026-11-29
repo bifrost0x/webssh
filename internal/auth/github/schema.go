@@ -8,7 +8,7 @@ import "github.com/bifrost0x/webssh/internal/store"
 //   - authgithub_config is the single configuration row (E06); the client
 //     secret is sealed with keyring.GitHubClientSecret, allowed_orgs is the
 //     JSON text as stored (allowed_orgs_json), redirect_uri is kept byte
-//     for byte (I-03).
+//     for byte.
 //   - authgithub_identities binds the numeric GitHub user id to one
 //     account (E04); provisioned is provisioned_by_github.
 //   - authgithub_flights are the OAuth redirects in progress

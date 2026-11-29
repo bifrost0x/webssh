@@ -10,7 +10,7 @@ import (
 )
 
 // packageMapDoc is the human-readable package map.
-const packageMapDoc = "docs/architecture/go-package-map.md"
+const packageMapDoc = "docs/development/architecture.md"
 
 // docRow is one row of the "Packages" table.
 type docRow struct {
@@ -19,7 +19,7 @@ type docRow struct {
 }
 
 // parseDocPackages reads the table under the "## Packages" heading. Its
-// columns are package, kind, responsibility, may also import and step.
+// columns are package, kind, responsibility and may also import.
 func parseDocPackages(data []byte) (map[string]docRow, error) {
 	rows := map[string]docRow{}
 	inSection := false
@@ -34,8 +34,8 @@ func parseDocPackages(data []byte) (map[string]docRow, error) {
 			continue
 		}
 		cells := strings.Split(strings.Trim(line, "|"), "|")
-		if len(cells) != 5 {
-			return nil, fmt.Errorf("line %d: want 5 columns, got %d", n, len(cells))
+		if len(cells) != 4 {
+			return nil, fmt.Errorf("line %d: want 4 columns, got %d", n, len(cells))
 		}
 		pkg := strings.Trim(strings.TrimSpace(cells[0]), "`")
 		if _, dup := rows[pkg]; dup {
@@ -91,7 +91,7 @@ func TestPackageMapDocumentation(t *testing.T) {
 
 func TestDocMapViolations(t *testing.T) {
 	t.Parallel()
-	const table = "# Map\n\n## Packages\n\n| Package | Kind | Responsibility | May also import | Step |\n|---|---|---|---|---|\n"
+	const table = "# Map\n\n## Packages\n\n| Package | Kind | Responsibility | May also import |\n|---|---|---|---|\n"
 	m := map[string]role{
 		"cmd/webssh":         {kind: entry},
 		"internal/files":     {kind: capability},
@@ -99,19 +99,19 @@ func TestDocMapViolations(t *testing.T) {
 		"internal/netpolicy": {kind: capability},
 	}
 	valid := table +
-		"| `cmd/webssh` | entry | Wiring | – | G0 |\n" +
-		"| `internal/files` | capability | Files | – | G4 |\n" +
-		"| `internal/files/smb` | capability | SMB | `internal/netpolicy` | G5 |\n" +
-		"| `internal/netpolicy` | capability | Targets | – | G3 |\n" +
-		"\n## Other\n\n| `internal/ignored` | x | y | z | w |\n"
+		"| `cmd/webssh` | entry | Wiring | – |\n" +
+		"| `internal/files` | capability | Files | – |\n" +
+		"| `internal/files/smb` | capability | SMB | `internal/netpolicy` |\n" +
+		"| `internal/netpolicy` | capability | Targets | – |\n" +
+		"\n## Other\n\n| `internal/ignored` | x | y | z |\n"
 	tests := []struct {
 		name, doc, want string
 	}{
 		{name: "matching", doc: valid},
 		{name: "kind differs", doc: strings.Replace(valid, "| `internal/files` | capability", "| `internal/files` | edge", 1), want: "documented as edge"},
-		{name: "uses differ", doc: strings.Replace(valid, "| `internal/netpolicy` | G5", "| – | G5", 1), want: "documented imports"},
-		{name: "missing row", doc: strings.Replace(valid, "| `internal/netpolicy` | capability | Targets | – | G3 |\n", "", 1), want: "not documented"},
-		{name: "extra row", doc: strings.Replace(valid, "\n## Other", "| `internal/extra` | capability | X | – | G9 |\n\n## Other", 1), want: "missing from the package map"},
+		{name: "uses differ", doc: strings.Replace(valid, "| `internal/netpolicy` |\n", "| – |\n", 1), want: "documented imports"},
+		{name: "missing row", doc: strings.Replace(valid, "| `internal/netpolicy` | capability | Targets | – |\n", "", 1), want: "not documented"},
+		{name: "extra row", doc: strings.Replace(valid, "\n## Other", "| `internal/extra` | capability | X | – |\n\n## Other", 1), want: "missing from the package map"},
 		{name: "command kind differs", doc: strings.Replace(valid, "| `cmd/webssh` | entry", "| `cmd/webssh` | edge", 1), want: "documented as edge, package map says entry"},
 	}
 	for _, tt := range tests {

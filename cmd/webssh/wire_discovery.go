@@ -19,7 +19,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/ssh/tailscale"
 )
 
-// discoveryArea wires the area "discovery" (HO2): discovery, platform facts and the overview (internal/hostops, internal/hosts).
+// discoveryArea wires the area "discovery": discovery, platform facts and the overview (internal/hostops, internal/hosts).
 func discoveryArea() extension {
 	w := &discoveryWiring{}
 	return extension{name: "discovery", prepare: w.prepare, wire: w.wire}

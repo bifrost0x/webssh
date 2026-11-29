@@ -40,7 +40,7 @@ func execSQL(t *testing.T, path string, statements ...string) {
 	}
 }
 
-// Specification 8.3: a symlinked user directory or key file is STOP.
+// A symlinked user directory or key file is STOP.
 func TestSymlinksStop(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -159,7 +159,7 @@ func minimalDatabase(t *testing.T, dir string, wal bool) string {
 	return path
 }
 
-// Invariant I-01: reading writes nothing into DATA_DIR, also for a
+// Reading writes nothing into DATA_DIR, also for a
 // database in WAL mode, which SQLite would otherwise give -wal and -shm.
 func TestOpenWritesNothing(t *testing.T) {
 	t.Parallel()
@@ -226,7 +226,7 @@ func TestUnfinishedJournalStops(t *testing.T) {
 	}
 }
 
-// Specification 5.2 step 3: triggers and views are reported in the live
+// Triggers and views are reported in the live
 // source (3.3.x runs with them) and rejected when restoring a backup.
 func TestTriggersAndViewsAreReported(t *testing.T) {
 	t.Parallel()

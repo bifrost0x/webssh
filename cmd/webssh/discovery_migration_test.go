@@ -12,7 +12,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// A13 under D-01, functionally: after the migration of a Python data
+// A13, functionally: after the migration of a Python data
 // directory an ordinary account may still start host discovery and the
 // reachability check, as every signed-in account could before. A new
 // installation grants both to administrators only. HOST_DISCOVERY_ENABLED

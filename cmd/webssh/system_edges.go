@@ -90,7 +90,7 @@ func realtimeConfig(s *system) realtime.Config {
 	return realtime.Config{CookieName: s.cfg.Cookies.SessionName, MaxConns: t.MaxConnections, MaxConnsPerUser: t.MaxConnectionsPerUser}
 }
 
-// originPolicy is the origin rule of realtime connections (D-20). The
+// originPolicy is the origin rule of realtime connections. The
 // setting origin.ignore_scheme, which the upgrade wrote for an
 // installation behind an untrusted TLS proxy, applies only while the
 // current configuration still matches that situation.

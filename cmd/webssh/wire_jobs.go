@@ -13,7 +13,7 @@ import (
 // The quota policy is the one mechanism of the runtime quotas.
 var _ terminal.Quotas = (*quota.Policy)(nil)
 
-// jobsArea wires the area "jobs" (RT1): quotas, background jobs and cron (internal/quota, internal/jobs, internal/cron).
+// jobsArea wires the area "jobs": quotas, background jobs and cron (internal/quota, internal/jobs, internal/cron).
 //
 // The quota policy and the job registry are core services (buildRuntime,
 // called by buildCore), so every area can reserve quotas and register

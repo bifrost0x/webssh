@@ -35,7 +35,7 @@ func TestHostsPayloadMembers(t *testing.T) {
 			"greeting_platform", "command_set_id", "command_id", "parameters_override", "startup_commands",
 			// accepted by upsert_profile beyond the form
 			"favorite", "role_override",
-			// the opt-in for the legacy SSH algorithms (D-01, M2 NW1)
+			// the opt-in for the legacy SSH algorithms
 			"legacy_algorithms",
 		}, "save_profile"},
 		{protocol.HostsProfileRef{}, []string{"profile_id"}, "delete_profile"},

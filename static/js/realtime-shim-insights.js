@@ -1,4 +1,4 @@
-/* Realtime shim, area "insights" (HO1): session insights and the runtime inventory.
+/* Realtime shim, area "insights": session insights and the runtime inventory.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.

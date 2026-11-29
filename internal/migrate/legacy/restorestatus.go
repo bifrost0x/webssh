@@ -16,7 +16,7 @@ import (
 )
 
 // RestoreStatus is BACKUP_TEMP_DIR/instance-<hash>/restore-status.json,
-// the state of a restore the Python release runs (migration specification
+// the state of a restore the Python release runs (entity
 // A10, app/maintenance_mode.py).
 type RestoreStatus struct {
 	Path  string

@@ -34,8 +34,8 @@ type SessionValidator interface {
 //
 // The provider calls fn once per ended session, after the change is
 // committed and before the call that ended the session returns, so that
-// "revoked" and "connection closing" are never observably apart (condition
-// K6). fn must not block: the endpoint marks the connections of the session
+// "revoked" and "connection closing" are never observably apart.
+// fn must not block: the endpoint marks the connections of the session
 // as revoked, cancels their contexts and closes them with
 // protocol.CloseUnauthenticated from another goroutine.
 //

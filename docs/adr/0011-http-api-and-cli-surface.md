@@ -11,13 +11,13 @@ Accepted
 ## Context
 
 The JSON routes under `/api/` and the realtime events of the Python release
-are used only by its own frontend; they are not documented as a public
-interface and no external clients are known. They contain three ways to
+were used only by its own frontend; they were not documented as a public
+interface and no external clients are known. They contained three ways to
 turn off a second factor, two step-up families with different rules, and
-routes and events without any caller. Sensitive actions on SSH keys need no
-step-up, unlike stored credentials and host keys.
+routes and events without any caller. Sensitive actions on SSH keys needed
+no step-up, unlike stored credentials and host keys.
 
-Operators rely on other parts: page and callback URLs, health endpoints,
+Operators relied on other parts: page and callback URLs, health endpoints,
 the client address behind a reverse proxy, and the documented CLI form
 `/app/entrypoint.sh flask --app start:app <command>`, which they use in
 emergencies such as a password reset or a restore.
@@ -31,7 +31,7 @@ invariants of ADR 0007.
 **Internal API.** The JSON API and the realtime messages are internal and
 designed anew for the Go release, together with the frontend. Routes and
 events without a caller are not rebuilt; there is no transition period
-with `410 Gone`. The migration notes list the removed routes.
+with `410 Gone`. The upgrade notes list the removed routes.
 
 **One step-up service.** `internal/auth/stepup` grants step-up per action
 from an action catalog. A grant is bound to the user, the browser session
@@ -79,10 +79,10 @@ period as the old CLI form.
 
 ## Consequences
 
-- The package map has `internal/auth/stepup`; capabilities that own
-  sensitive actions add them to the catalog in the pull request that adds
-  the action.
+- Capabilities that own sensitive actions add them to the step-up action
+  catalog in `internal/principal`; the
+  [contracts](../development/contracts.md#step-up-actions) list them.
 - The reverse-proxy documentation describes `TRUSTED_PROXY_CIDRS` and the
   `Origin` header requirement.
-- The migration notes list the new step-up for SSH keys, the removed routes
+- The upgrade notes list the new step-up for SSH keys, the removed routes
   and the deprecated CLI form, including the LDAP secret helper shim.

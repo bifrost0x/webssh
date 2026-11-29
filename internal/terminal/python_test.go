@@ -154,7 +154,7 @@ func TestStartupResolutionMatchesPython(t *testing.T) {
 func TestStartupWithoutLibraryIsNotAvailable(t *testing.T) {
 	m := &Manager{}
 	for _, s := range []*protocol.Startup{{CommandID: "c"}, {Mode: startupSet, CommandSetID: "s"}} {
-		if _, err := m.resolveStartup(t.Context(), 1, s); fault.CodeOf(err) != fault.NotAvailableInPreview {
+		if _, err := m.resolveStartup(t.Context(), 1, s); fault.CodeOf(err) != fault.NotAvailable {
 			t.Errorf("%+v: %v", s, err)
 		}
 	}

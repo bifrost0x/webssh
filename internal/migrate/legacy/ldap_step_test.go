@@ -23,9 +23,9 @@ const (
 	goldenLDAPSubject = "b64:Z29sZGVuLWxkYXAtZW50cnktdXVpZA"
 )
 
-func ldapM1Registry(t *testing.T, m M1) *Registry {
+func ldapRegistry(t *testing.T, m StepDeps) *Registry {
 	t.Helper()
-	r := m1Registry(t, m)
+	r := stepsRegistry(t, m)
 	if err := AddLDAP(r); err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func migrateWithLDAP(t *testing.T, dataDir, secret string) migrated {
 	t.Helper()
 	before := legacySnapshot(t, dataDir)
 	o := testOptions(t, dataDir)
-	o.Registry = ldapM1Registry(t, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+	o.Registry = ldapRegistry(t, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 	o.Secret = secret
 	st, err := startClosed(o)
 	if err != nil || !st.Migrated {
@@ -48,7 +48,7 @@ func migrateWithLDAP(t *testing.T, dataDir, secret string) migrated {
 
 func TestAddLDAPTakesOverThePendingEntities(t *testing.T) {
 	t.Parallel()
-	r := ldapM1Registry(t, M1{})
+	r := ldapRegistry(t, StepDeps{})
 	for _, c := range r.coverage() {
 		if (c.Entity == "E03" || c.Entity == "E37") && c.Kind != CoverStep {
 			t.Errorf("%s is %s", c.Entity, c.Kind)
@@ -279,7 +279,7 @@ func TestLDAPFenceDirectoryUnreadableFencesEveryLDAPAccount(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(fences, 0o700) })
 	o := testOptions(t, dir)
-	o.Registry = ldapM1Registry(t, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+	o.Registry = ldapRegistry(t, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 	st, err := startClosed(o)
 	if err != nil || !st.Migrated {
 		t.Fatalf("migration: %+v, %v", st, err)

@@ -27,7 +27,7 @@ type Profiles interface {
 func (l *Library) Convert(ctx context.Context, userID int64, req protocol.CommandSetConvert) (jsontext.Value, jsontext.Value, error) {
 	hosts := l.Hosts
 	if hosts == nil {
-		return nil, nil, fault.New(fault.NotAvailableInPreview, "")
+		return nil, nil, fault.New(fault.NotAvailable, "")
 	}
 	idValue, _ := decode(req.ProfileID)
 	profileID, _ := idValue.(string)

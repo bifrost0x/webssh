@@ -41,7 +41,7 @@ func TestParseGoldenStoredKeys(t *testing.T) {
 	}
 }
 
-// Keys the Python release refused: plain PKCS#8 loads now (K2), protected
+// Keys the Python release refused: plain PKCS#8 loads now, protected
 // OpenSSH and PEM keys load with their passphrase and are stored without
 // it, encrypted PKCS#8 is refused with its own reason.
 func TestParseGoldenRejectedKeys(t *testing.T) {

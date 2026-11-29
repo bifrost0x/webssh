@@ -34,7 +34,7 @@ func (connector) NeedsVariant(t client.Target) bool {
 }
 
 func (connector) PrepareFiles(context.Context, protocol.Peer, string, client.Target) (client.Target, context.Context, func(), error) {
-	return client.Target{}, nil, nil, fault.New(fault.NotAvailableInPreview, "")
+	return client.Target{}, nil, nil, fault.New(fault.NotAvailable, "")
 }
 
 type noSessions struct{}
@@ -75,7 +75,7 @@ func TestAreaRefusalsAndReasons(t *testing.T) {
 		t.Fatalf("target refusal: %+v", perr)
 	}
 	// Tailscale SSH and a gateway selector without a page that answers its
-	// prompts are refused before anything is prepared (C-GW-02).
+	// prompts are refused before anything is prepared.
 	selector := client.Hop{Host: "gw.example", Port: 22, User: "admin:db.internal"}
 	for name, c := range map[string]struct {
 		target  client.Target

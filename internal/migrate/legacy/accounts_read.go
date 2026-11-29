@@ -72,7 +72,7 @@ func dbText(v any) sql.NullString {
 }
 
 // dbTime converts a stored naive UTC timestamp to a time without loss of
-// precision (migration specification, section 3: timestamps). A stored
+// precision. A stored
 // offset is applied. NULL is the zero time.
 func dbTime(text sql.NullString) (time.Time, error) {
 	if !text.Valid {

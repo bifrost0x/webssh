@@ -11,7 +11,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Every table of the build is classified for the portable export (OP1-5):
+// Every table of the build is classified for the portable export:
 // remote authentication material (SSH private keys, saved passwords, the
 // legacy automation vault) is scrubbed, as the Python export leaves out
 // keys/, credentials.json and automation-vault.json; everything else is
@@ -30,7 +30,7 @@ func TestExportScrubsEveryRemoteCredential(t *testing.T) {
 		"settings_app", "settings_notices", "settings_user", "smb_shares", "stepup_grants", "stepup_intents", "store_migrations",
 		"terminal_persistent_sessions", "totp_authenticators", "totp_enrollments", "webauthn_challenges",
 		"webauthn_credentials",
-		// W3: runbooks and run history (the Python export carried
+		// Runbooks and run history (the Python export carried
 		// automation.json and automation-runs.json; step output is
 		// redacted before it is stored), schedules (their approval binds
 		// generations and digests, no secret) and the command library.

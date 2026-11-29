@@ -14,9 +14,9 @@ const (
 	ServerEvent Direction = "server"
 )
 
-// Message types of schema v1 (M1). Payload shapes are the types in
+// Message types of schema v1. Payload shapes are the types in
 // payload_*.go; "as today" means the payload of the Socket.IO event the
-// compatibility shim maps to, unchanged (docs/architecture/m1-contracts.md).
+// compatibility shim maps to, unchanged.
 const (
 	TypeHello = "hello"
 
@@ -117,7 +117,7 @@ var v1 = []MessageType{
 	{TypeSettingsConfirmClose, ClientRequest, "internal/settings"},
 	{TypeSettingsDisconnect, ClientRequest, "internal/settings"},
 
-	// Area "gateway" (NW2, payload_gateway.go).
+	// Area "gateway" (payload_gateway.go).
 	{TypePromptInteractive, ServerEvent, "internal/ssh/gateway"},
 	{TypePromptRespond, ClientRequest, "internal/ssh/gateway"},
 	{TypeGatewaySetup, ServerEvent, "internal/ssh/gateway"},
@@ -125,16 +125,16 @@ var v1 = []MessageType{
 	{TypeGatewayInput, ClientRequest, "internal/ssh/gateway"},
 	{TypeGatewayAck, ClientRequest, "internal/ssh/gateway"},
 
-	// Areas "insights", "inventory" and "herdr" (HO1, payload_insights.go).
+	// Areas "insights", "inventory" and "herdr" (payload_insights.go).
 	{TypeInsightsSample, ClientRequest, "internal/hostops"},
 	{TypeInventorySample, ClientRequest, "internal/hostops"},
 	{TypeHerdrSnapshot, ClientRequest, "internal/hostops"},
 
-	// Area "hostops.discovery" (HO2, payload_discovery.go).
+	// Area "hostops.discovery" (payload_discovery.go).
 	{TypeDiscoveryPlatform, ServerEvent, "internal/hosts"},
 	{TypeDiscoveryMaintenance, ServerEvent, "internal/hosts"},
 
-	// Area "files" (FS1, payload_files.go).
+	// Area "files" (payload_files.go).
 	{TypeFilesList, ClientRequest, "internal/files"},
 	{TypeFilesListCancel, ClientRequest, "internal/files"},
 	{TypeFilesHome, ClientRequest, "internal/files"},
@@ -148,21 +148,21 @@ var v1 = []MessageType{
 	{TypeFilesDelete, ClientRequest, "internal/files"},
 	{TypeFilesSourceClose, ClientRequest, "internal/files"},
 
-	// The SFTP sources (FS2, payload_sftp.go).
+	// The SFTP sources (payload_sftp.go).
 	{TypeFilesQuickOpen, ClientRequest, "internal/files/sftp"},
 	{TypeFilesQuickClose, ClientRequest, "internal/files/sftp"},
 	{TypeFilesQuickCancel, ClientRequest, "internal/files/sftp"},
 	{TypeFilesSessionProbe, ClientRequest, "internal/files/sftp"},
 	{TypeFilesSessionDirectory, ClientRequest, "internal/files/sftp"},
 
-	// Area "smb" (FS3, payload_smb.go).
+	// Area "smb" (payload_smb.go).
 	{TypeSMBShareList, ClientRequest, "internal/files/smb"},
 	{TypeSMBShareSave, ClientRequest, "internal/files/smb"},
 	{TypeSMBShareDelete, ClientRequest, "internal/files/smb"},
 	{TypeSMBConnect, ClientRequest, "internal/files/smb"},
 	{TypeSMBConnectCancel, ClientRequest, "internal/files/smb"},
 
-	// Area "commands" (CM1, payload_commands.go).
+	// Area "commands" (payload_commands.go).
 	{TypeCommandsList, ClientRequest, "internal/commands"},
 	{TypeCommandsAdd, ClientRequest, "internal/commands"},
 	{TypeCommandsUpdate, ClientRequest, "internal/commands"},
@@ -173,13 +173,13 @@ var v1 = []MessageType{
 	{TypeCommandSetDuplicate, ClientRequest, "internal/commands"},
 	{TypeCommandSetDelete, ClientRequest, "internal/commands"},
 	{TypeCommandSetConvert, ClientRequest, "internal/commands"},
-	// Area "transfer" (TR1, payload_transfer.go).
+	// Area "transfer" (payload_transfer.go).
 	{TypeTransferPrepare, ClientRequest, "internal/transfer"},
 	{TypeTransferCancel, ClientRequest, "internal/transfer"},
 	{TypeTransferCopy, ClientRequest, "internal/transfer"},
 	{TypeTransferProgress, ServerEvent, "internal/transfer"},
 	{TypeTransferFinished, ServerEvent, "internal/transfer"},
-	// Area "permissions" (AU2, payload_permissions.go).
+	// Area "permissions" (payload_permissions.go).
 	{TypePermissionsGet, ClientRequest, "internal/automation"},
 	{TypePermissionsSet, ClientRequest, "internal/automation"},
 	{TypePermissionsJobPrepare, ClientRequest, "internal/automation"},

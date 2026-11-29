@@ -13,10 +13,10 @@ import (
 	"github.com/bifrost0x/webssh/internal/terminal"
 )
 
-// sftpArea wires the area "sftp" (FS2): the SFTP file backend
+// sftpArea wires the area "sftp": the SFTP file backend
 // (internal/files/sftp). The terminal session's own source opens on first
 // use over the session's connection; Quick SFTP dials like the terminal
-// and asks about host keys with its prompts (D-22). The file source
+// and asks about host keys with its prompts. The file source
 // registry of the files area owns both sources and their quota.
 func sftpArea() extension {
 	return extension{name: "sftp", wire: wireSFTP}

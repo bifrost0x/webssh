@@ -66,12 +66,12 @@ func TestOpenValidation(t *testing.T) {
 	}{
 		"no user":        {mod(func(o *protocol.OpenTarget) { o.Username = " " }), fault.InvalidValue},
 		"bad user":       {mod(func(o *protocol.OpenTarget) { o.Username = "a b" }), fault.InvalidValue},
-		"gateway":        {mod(func(o *protocol.OpenTarget) { o.Username = "a:b" }), fault.NotAvailableInPreview},
+		"gateway":        {mod(func(o *protocol.OpenTarget) { o.Username = "a:b" }), fault.NotAvailable},
 		"no password":    {mod(func(o *protocol.OpenTarget) { o.Password = "" }), fault.InvalidValue},
 		"no key":         {mod(func(o *protocol.OpenTarget) { o.AuthType = "key" }), fault.InvalidValue},
-		"saved jump":     {mod(func(o *protocol.OpenTarget) { o.JumpHostID = "j1" }), fault.NotAvailableInPreview},
+		"saved jump":     {mod(func(o *protocol.OpenTarget) { o.JumpHostID = "j1" }), fault.NotAvailable},
 		"jump and socks": {mod(func(o *protocol.OpenTarget) { o.JumpHostID = "j1"; o.SOCKSProxyID = "s1" }), fault.InvalidValue},
-		"profile":        {mod(func(o *protocol.OpenTarget) { o.ProfileID = "p1" }), fault.NotAvailableInPreview},
+		"profile":        {mod(func(o *protocol.OpenTarget) { o.ProfileID = "p1" }), fault.NotAvailable},
 		"bad channel":    {protocol.TerminalOpen{Ch: 0, RequestID: "r", Target: protocol.OpenTarget{Host: "h", AuthType: "password"}}, fault.InvalidRequest},
 	} {
 		if werr := call(t, m, peer, protocol.TypeTerminalOpen, tc.req, nil); werr == nil || werr.Code != tc.code {
@@ -335,7 +335,7 @@ func TestRevocation(t *testing.T) {
 }
 
 // A connection whose context ended (revoked or closed) forwards no input,
-// even before OnClose ran (condition K6).
+// even before OnClose ran.
 func TestInputAfterPeerContextEnds(t *testing.T) {
 	shells := &fakeShells{}
 	m := newManager(t, Config{}, shells)

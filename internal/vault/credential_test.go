@@ -96,7 +96,7 @@ func (r resources) Resource(_ context.Context, _ int64, id string) (Target, bool
 
 var _ Resources = resources(nil)
 
-// statusOf is the assignment status as VA1 computes it on the contract.
+// statusOf is the assignment status as the vault computes it on the contract.
 func statusOf(ctx context.Context, r Resources, userID int64, a *Assignment, resourceID string) (Status, error) {
 	if a == nil {
 		return StatusMissing, nil

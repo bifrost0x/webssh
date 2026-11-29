@@ -6,8 +6,8 @@
 #
 #   tests/integration/herdr/run-go-browser.sh [playwright flags]
 #
-# The server is built from this checkout unless WEBSSH_E2E_M1_SERVER_COMMAND
-# and WEBSSH_E2E_M1_ADMIN_COMMAND name another build (tests/e2e/m1/backend.js).
+# The server is built from this checkout unless WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND
+# and WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND name another build (tests/e2e/acceptance/backend.js).
 # The probe of the spec (herdr_lab_probe.py) needs paramiko: set PYTHON to
 # the interpreter of the repository's virtual environment
 # (requirements-test.txt).

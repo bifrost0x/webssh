@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// RS4-07: a change of the legacy source while Go serves reaches the
+// A change of the legacy source while Go serves reaches the
 // whole chain: the source watch notices it, the server enters permanent
 // maintenance and /ready and the sign-in page answer 503, /health stays
 // 200.

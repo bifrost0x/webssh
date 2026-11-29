@@ -22,7 +22,7 @@ import (
 // one-time migration of the build runs them.
 func restoreRegistry(t *testing.T) *Registry {
 	t.Helper()
-	r := m1Registry(t, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+	r := stepsRegistry(t, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 	if err := errors.Join(AddCredentials(r), AddSMB(r), AddLDAP(r), AddOIDCIdentities(r), AddBackupState(r, ""),
 		AddCommands(r), AddAutomation(r), AddSchedules(r)); err != nil {
 		t.Fatal(err)
@@ -222,7 +222,7 @@ func checkRestoredCredentials(t *testing.T, m migrated) {
 	}
 }
 
-// The 16 malicious or damaged archives of K3 are refused by the restore
+// The 16 malicious or damaged archives are refused by the restore
 // before anything is extracted.
 func TestRestoreRefusesK3Archives(t *testing.T) {
 	t.Parallel()
@@ -232,7 +232,7 @@ func TestRestoreRefusesK3Archives(t *testing.T) {
 	}
 	cases := backupRejectionCases()
 	if len(cases) != 16 {
-		t.Fatalf("%d K3 cases", len(cases))
+		t.Fatalf("%d rejection cases", len(cases))
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -259,7 +259,7 @@ func TestRestoreRefusesK3Archives(t *testing.T) {
 	}
 }
 
-// K3 rest: members below data/GO/, data/Go./ and data/LOGS./ are never
+// Members below data/GO/, data/Go./ and data/LOGS./ are never
 // written, whatever their case (case-insensitive file systems).
 func TestExtractIgnoresGoAndLogsInAnyCase(t *testing.T) {
 	t.Parallel()
@@ -305,7 +305,7 @@ func compareStrings(a, b string) int {
 }
 
 // A SECRET_KEY from the environment that does not decrypt the archive's
-// records stops the restore before anything is activated (D-08).
+// records stops the restore before anything is activated.
 func TestRestoreWithForeignEnvironmentSecretStops(t *testing.T) {
 	t.Parallel()
 	ring, err := keyring.Open([]byte("x"), bytes.Repeat([]byte{3}, keyring.MaterialSize))
@@ -362,7 +362,7 @@ func TestRestoreRefusesPendingRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := m1Registry(t, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+	r := stepsRegistry(t, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 	rs := &Restorer{Options: Options{Registry: r, Release: "test", Now: func() time.Time { return restoredAt }}, Work: t.TempDir()}
 	staging := t.TempDir()
 	_, err = rs.RestoreLegacy(t.Context(), backup.LegacyRestore{Archive: f, Size: info.Size(), Staging: staging,

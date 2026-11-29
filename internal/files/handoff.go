@@ -139,5 +139,5 @@ func offload[T any](s *Service, c Caller, v *T, withToken func(token string) *T)
 	return withToken(token), nil
 }
 
-// Revoke drops the parked answers of a revoked session (K6).
+// Revoke drops the parked answers of a revoked session.
 func (s *Service) Revoke(rev principal.Revocation) { s.handoff.revoke(rev) }

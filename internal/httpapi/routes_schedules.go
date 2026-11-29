@@ -1,6 +1,6 @@
 package httpapi
 
-// Routes of the area "schedules" (AU2): automation schedules.
+// Routes of the area "schedules": automation schedules.
 // No other package edits this file.
 
 var schedulesBuilt = []route{

@@ -87,7 +87,7 @@ func Verify(ctx context.Context, path string, probes ...Probe) (Verified, error)
 	return VerifyWith(ctx, path, VerifyOptions{RequireSecret: true, Probes: probes})
 }
 
-// VerifyWith reads an archive back strictly (D-30): the manifest, the
+// VerifyWith reads an archive back strictly: the manifest, the
 // name, type, size and SHA-256 of every member in the order the manifest
 // lists them, the limits, the integrity of the database, the key
 // identifier of SECRET_KEY and the material, and one sealed record per

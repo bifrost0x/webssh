@@ -10,7 +10,7 @@ import (
 )
 
 // Schema is the terminal schema: the persistent tmux sessions
-// (terminal_persistent_sessions, migration specification A01, D-09). A row
+// (terminal_persistent_sessions, entity A01). A row
 // names a tmux session on a host that outlives its SSH connection, so the
 // user can reattach to it. The columns are those of the Python release's
 // ssh_sessions for persistent rows. tmux_session_name is kept byte for

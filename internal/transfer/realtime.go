@@ -13,8 +13,7 @@ import (
 // escaped, and the ids.
 const maxControlPayload = 32 << 10
 
-// Routes returns the realtime routes of transfer.* (docs/architecture/
-// m2-contracts.md, "Message types (transfer)").
+// Routes returns the realtime routes of transfer.*.
 func (m *Manager) Routes() []protocol.Route {
 	spec := protocol.Spec{Async: true, Mutates: true, Timeout: 30 * time.Second, MaxPayload: maxControlPayload}
 	return []protocol.Route{

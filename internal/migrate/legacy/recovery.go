@@ -11,7 +11,7 @@ import (
 )
 
 // RecoveryCheck is DATA_DIR/recovery-check.json, the notice Python shows
-// after an export was restored (migration specification A07,
+// after an export was restored (entity A07,
 // app/customer_workflows.py).
 type RecoveryCheck struct {
 	// Present reports that the file exists.

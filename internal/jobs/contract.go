@@ -42,7 +42,7 @@ const (
 	Stopped   State = "stopped" // after shutdown
 )
 
-// Info is one job as the admin operations page lists it (C-AOPS-09).
+// Info is one job as the admin operations page lists it.
 type Info struct {
 	Name     string
 	State    State

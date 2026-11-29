@@ -8,8 +8,7 @@ import (
 	"path/filepath"
 )
 
-// Layout of the Go-owned paths below DATA_DIR (migration specification,
-// sections 2 and 2.2). The material lives under logs/.webssh-go/ while
+// Layout of the Go-owned paths below DATA_DIR. The material lives under logs/.webssh-go/ while
 // legacy data exists, because Python 3.3.x never exports logs/, and in go/
 // otherwise. These names are the one source for every package that needs
 // them (the migration and the composition root); no package spells them a
@@ -84,7 +83,7 @@ func (mp materialPaths) check() error {
 
 // databaseExists reports whether a Go database, or a side file of one,
 // is in the Go directory. Staging databases and replaced databases do not
-// count (migration spec, 5.2 step 7 and 5.4).
+// count.
 func (mp materialPaths) databaseExists() (bool, error) {
 	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
 		ok, err := exists(filepath.Join(mp.goDir, databaseName+suffix))
@@ -98,7 +97,7 @@ func (mp materialPaths) databaseExists() (bool, error) {
 // LoadOrCreateMaterial returns the keyring material of the installation in
 // dataDir. It looks in go/ first, then in logs/.webssh-go/. Two copies
 // that differ are ErrMaterialConflict. The only change it makes to
-// existing files is removing a leftover temporary copy (section 5.9), which
+// existing files is removing a leftover temporary copy, which
 // is never the only copy: it removes no material, so that a stop in state
 // S9 changes nothing. Of two identical copies, the one under logs/ is
 // removed by MoveMaterialToGo once the ring is verified.
@@ -171,7 +170,7 @@ func (mp materialPaths) create(dataDir string, legacyPresent bool) ([]byte, erro
 }
 
 // MoveMaterialToGo moves the material of r from logs/.webssh-go/ to go/
-// after `webssh legacy purge` (migration specification, section 5.9, I-25):
+// after `webssh legacy purge`:
 // it writes and fsyncs go/.keyring-material.tmp, checks that it reads back
 // as r's material, renames it to go/keyring-material and fsyncs go/, calls
 // record to note "material in go/" in the database, and only then removes

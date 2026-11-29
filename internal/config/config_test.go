@@ -162,7 +162,7 @@ func TestTrustedProxyCIDRs(t *testing.T) {
 	}
 	_, warns = mustLoad(t, map[string]string{"TRUSTED_PROXIES": "2"})
 	if !hasWarning(warns, WarnProxy, "TRUSTED_PROXIES", "TRUSTED_PROXY_CIDRS") {
-		t.Errorf("no D-19 warning: %v", warns)
+		t.Errorf("no proxy warning: %v", warns)
 	}
 	_, warns = mustLoad(t, map[string]string{"TRUSTED_PROXY_CIDRS": "10.0.0.0/8"})
 	if !hasWarning(warns, WarnProxy, "TRUSTED_PROXY_CIDRS", "no effect") {

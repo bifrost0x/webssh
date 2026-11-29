@@ -58,7 +58,7 @@ func TestLabDiscoveryFindsOnlySSHServers(t *testing.T) {
 }
 
 // The reachability check under the real network policy: an SSH server is
-// reachable, the directory's port is not (D-27).
+// reachable, the directory's port is not.
 func TestLabReachabilityNeedsAnSSHGreeting(t *testing.T) {
 	policy, err := netpolicy.New(netpolicy.Config{Logger: slog.New(slog.DiscardHandler)})
 	if err != nil {

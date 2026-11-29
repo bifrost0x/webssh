@@ -39,7 +39,7 @@ func TestScheduleRoutesShareTheLoopbackException(t *testing.T) {
 	}
 }
 
-// The recovery checklist lists the account's schedules (OP1-6,
+// The recovery checklist lists the account's schedules (
 // customer_workflows.py): id, name, enabled and the last status.
 func TestRecoveryCheckListsSchedules(t *testing.T) {
 	sys, ts := openTestSystem(t, nil)

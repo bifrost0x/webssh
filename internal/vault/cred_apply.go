@@ -32,7 +32,7 @@ const (
 // Prepare is POST /api/credentials/intents: it checks a mutation the page
 // is about to send and returns the intent token that binds it to the user,
 // the session and its digest. Only the "native" operations exist; the
-// passphrase vault operations are dropped (D-06).
+// passphrase vault operations are dropped.
 func (s *Service) Prepare(ctx context.Context, data jsontext.Value) (jsontext.Value, error) {
 	p, err := requireUser(ctx)
 	if err != nil {

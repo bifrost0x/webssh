@@ -8,7 +8,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// RS8-R01: a demotion drops the account's grants and intents of
+// A demotion drops the account's grants and intents of
 // administrator actions, from both channels; a grant for the account's
 // own action and the grants of other accounts stay.
 func TestRevokeAdminDropsAdministratorGrants(t *testing.T) {

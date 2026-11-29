@@ -12,7 +12,7 @@ import (
 
 // fork is an external module kept as a patched copy under third_party/. It
 // stays its own module, bound to its upstream path by a replace directive
-// in go.mod (M2 contracts, section Modules), so the import paths do not
+// in go.mod (ADR 0004), so the import paths do not
 // change and the patch can go upstream as it is. Its packages are outside
 // this module's patterns; the fork's CI job runs its own test suite.
 type fork struct {
@@ -32,7 +32,7 @@ var forks = map[string]fork{
 		module: "github.com/hirochachacha/go-smb2/v2",
 		deps:   []string{"github.com/geoffgarside/ber", "golang.org/x/crypto"},
 		// client and dfs follow DFS referrals to other servers, which the
-		// SMB backend refuses (K1); user is LSA identity lookup over RPC.
+		// SMB backend refuses; user is LSA identity lookup over RPC.
 		forbidden: []string{"client", "dfs", "user"},
 	},
 }

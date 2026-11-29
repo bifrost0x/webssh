@@ -1,4 +1,4 @@
-/* Realtime shim, area "keys" (M1): SSH keys.
+/* Realtime shim, area "keys": SSH keys.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.

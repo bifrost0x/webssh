@@ -1,5 +1,5 @@
-// Package vault keeps the user's secrets: SSH keys in M1, saved credentials
-// and the import of the legacy automation vault later. Key material is
+// Package vault keeps the user's secrets: SSH keys, saved credentials
+// and the import of the legacy automation vault. Key material is
 // sealed with internal/keyring; the package provides client.KeySource.
 package vault
 

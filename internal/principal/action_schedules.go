@@ -1,6 +1,6 @@
 package principal
 
-// Step-up action of the automation schedules (AU2).
+// Step-up action of the automation schedules.
 const (
 	// ActionAutomationSchedule approves a reviewed schedule: the target is
 	// the token of the schedule intent, which holds the frozen runbook and

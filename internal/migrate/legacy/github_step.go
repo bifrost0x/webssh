@@ -114,7 +114,7 @@ func (s *githubIdentitiesStep) Report() StepReport {
 
 // githubConfigStep migrates entity E06: the single configuration row, the
 // client secret decrypted with the legacy derivation and sealed with the
-// keyring; redirect_uri unchanged (invariant I-03). A secret that does not
+// keyring; redirect_uri unchanged. A secret that does not
 // decrypt stops the migration.
 type githubConfigStep struct {
 	cfg   github.ImportedConfig

@@ -16,7 +16,7 @@ import (
 )
 
 // Restorer restores Python backups (format 1 and 2) through the steps of
-// the one-time migration (migration specification, section 5.6) and
+// the one-time migration and
 // inspects them for the upload check. It implements
 // backup.LegacyRestorer and backup.LegacyInspector.
 type Restorer struct {
@@ -126,8 +126,8 @@ func (rs *Restorer) RestoreLegacy(ctx context.Context, req backup.LegacyRestore)
 		KeyID: ring.KeyID(), Secret: adopted}, nil
 }
 
-// restoreRing is the ring the restored secrets are sealed with (OP1-1,
-// RS4-01). An archive read with the active key is sealed with the active
+// restoreRing is the ring the restored secrets are sealed with. An
+// archive read with the active key is sealed with the active
 // ring. One that brings another key either hands that key over
 // (AdoptSecret: no legacy data beside Go, SECRET_KEY from
 // DATA_DIR/secret_key), sealed with a ring of that key and the
@@ -144,8 +144,7 @@ func restoreRing(secret string, req backup.LegacyRestore) (*keyring.Ring, []byte
 	return ring, []byte(secret), nil
 }
 
-// restoreSecret is the key that decrypts the archive's legacy records
-// (specification 5.6 step 4): SECRET_KEY from the environment wins, as
+// restoreSecret is the key that decrypts the archive's legacy records: SECRET_KEY from the environment wins, as
 // it wins at Python's next start; otherwise the archive's
 // data/secret_key, read as the entrypoint reads it; otherwise the active
 // key.

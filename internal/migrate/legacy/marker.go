@@ -11,7 +11,7 @@ import (
 )
 
 // Marker is logs/.webssh-go/migrated: the identity of the Go database a
-// migration activated (section 2.2). It is a hint, not a validity
+// migration activated. It is a hint, not a validity
 // criterion: a missing Go directory with the marker present is S1a.
 type Marker struct {
 	DatabaseID string `json:"database_id"`

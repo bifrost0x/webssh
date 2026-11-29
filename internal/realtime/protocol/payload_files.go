@@ -6,7 +6,7 @@ package protocol
 // members of the Python push events. The shim adds the correlation
 // members (operation, cursor) and turns the results into those events.
 
-// Message types of the area "files" (FS1).
+// Message types of the area "files".
 const (
 	TypeFilesList        = "files.list"
 	TypeFilesListCancel  = "files.list.cancel"

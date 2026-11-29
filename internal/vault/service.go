@@ -168,7 +168,7 @@ func (s *Service) Upload(ctx context.Context, u Upload) (Summary, error) {
 	return Summary{ID: r.ID, Name: r.Name, KeyType: r.KeyType, UploadedAt: r.UploadedAt, Usable: true}, nil
 }
 
-// Rename changes a key's name; it needs no step-up (D-21 covers only the
+// Rename changes a key's name; it needs no step-up (step-up covers only the
 // key material).
 func (s *Service) Rename(ctx context.Context, id, name string) (Summary, error) {
 	p, err := principal.Require(ctx)

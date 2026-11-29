@@ -10,10 +10,9 @@ import (
 
 // Installation is the migration state of a live installation: the
 // migration record, the purge entry and where the keyring material lives.
-// A restored database takes it over (migration specification, 5.6 step
-// 6): the live legacy source is not touched, so the recorded digest stays
-// valid, and the restore never moves the installation into another state
-// of section 5.1. The restore itself is recorded in the restore journal.
+// A restored database takes it over: the live legacy source is not touched, so the recorded digest stays
+// valid, and the restore never moves the installation into another start-up
+// state. The restore itself is recorded in the restore journal.
 type Installation struct {
 	record, purge [][]any
 	materialInGo  bool

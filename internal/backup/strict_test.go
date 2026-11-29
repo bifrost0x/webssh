@@ -57,11 +57,11 @@ func fileOf(name string, data []byte) File {
 	return File{Name: name, Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
 }
 
-// The Go-specific malicious archives of the restore DoD (D-30: Go
+// The Go-specific malicious archives the restore must refuse (Go
 // archives are read strictly): links, devices, directories, absolute and
 // traversing paths, non-canonical names, members outside the manifest,
-// a legacy member under go/ (go/deleted_users/ is never part of a backup,
-// ID4), and a foreign SECRET_KEY.
+// a legacy member under go/ (go/deleted_users/ is never part of a backup),
+// and a foreign SECRET_KEY.
 func TestStrictGoArchivesRejected(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)

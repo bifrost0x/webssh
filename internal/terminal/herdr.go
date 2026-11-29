@@ -9,7 +9,7 @@ import (
 )
 
 // HerdrGrants decides the Herdr integration for a saved host (provided by
-// the owner of the Herdr overview, HO1). Overview reports whether the
+// the owner of the Herdr overview). Overview reports whether the
 // integration is on and owner's saved host profileID opts in
 // (herdr.overview_allowed); SessionMode whether that host also runs Herdr
 // as its session (herdr.session_mode_allowed). A failure to decide is

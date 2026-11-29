@@ -17,8 +17,7 @@ import (
 // epoch in UTC; created_us is NULL for legacy accounts without a creation
 // time. managed_by and the id floor have no Python column: the migration
 // derives managed_by from the LDAP and GitHub identities and sets the
-// floor above every legacy and quarantined id, so ids are never reused
-// (migration specification 4.1).
+// floor above every legacy and quarantined id, so ids are never reused.
 func Schema() store.Schema {
 	return store.Schema{Owner: "accounts", Migrations: []store.Migration{{Version: 1, SQL: `
 CREATE TABLE accounts_users (

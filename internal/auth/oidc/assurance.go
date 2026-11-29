@@ -27,7 +27,7 @@ type evidence struct {
 
 // AssurancePolicy is OIDC_MFA_ACR_VALUES, OIDC_MFA_AMR_VALUES,
 // OIDC_PHISHING_RESISTANT_ACR_VALUES and OIDC_PHISHING_RESISTANT_AMR_VALUES.
-// Only values listed here raise a sign-in above BASIC (C-IDP-04).
+// Only values listed here raise a sign-in above BASIC.
 type AssurancePolicy struct {
 	MFAACR, MFAAMR, PhishingACR, PhishingAMR []string
 }

@@ -16,7 +16,7 @@ import (
 // credential id and the COSE key byte for byte, the counter, transports
 // and name. The passkey capability parses each COSE key (ES256, RS256,
 // EdDSA and their curves) on read and again at import. The user handle
-// stays the ASCII decimal user id (I-02), which the capability derives
+// stays the ASCII decimal user id, which the capability derives
 // from the owner.
 type passkeysStep struct {
 	keys []webauthn.Imported

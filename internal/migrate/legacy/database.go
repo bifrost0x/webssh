@@ -14,8 +14,7 @@ import (
 
 // ErrJournal reports a hot rollback journal or a non-empty WAL beside
 // app.db: a Python transaction was interrupted. Go never recovers a
-// legacy journal; the Python release must start and stop once
-// (migration specification, section 5.2 step 4).
+// legacy journal; the Python release must start and stop once.
 var ErrJournal = errors.New("legacy: app.db has an unfinished transaction journal")
 
 // sqliteHeaderSize is the size of the SQLite database header.
@@ -197,8 +196,7 @@ func (s *Source) Tables(ctx context.Context) (map[string]int64, error) {
 
 // CheckIntegrity runs SQLite's quick_check and requires the users table
 // with the columns every Python release has. Triggers, views and other
-// objects are tolerated in the live source and reported through Schema
-// (migration specification, section 5.2 step 3); they never run, because
+// objects are tolerated in the live source and reported through Schema; they never run, because
 // the database is read with trusted_schema = OFF.
 func (s *Source) CheckIntegrity(ctx context.Context) error {
 	var result string

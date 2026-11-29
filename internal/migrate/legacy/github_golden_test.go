@@ -17,7 +17,7 @@ import (
 func TestGoldenGitHubMigration(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{AdminUsers: []string{"cfg_admin"}})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{AdminUsers: []string{"cfg_admin"}})
 	if e := m.entity(t, "E04"); e.Read != 2 || e.Written != 2 {
 		t.Fatalf("E04 report %+v", e)
 	}
@@ -73,7 +73,7 @@ func TestGitHubMigrationNegative(t *testing.T) {
 		dir := copyGolden(t)
 		execLegacySQL(t, dir, `UPDATE github_auth_configuration SET encrypted_client_secret = CAST('gAAAAABtampered' AS BLOB)`)
 		before := legacySnapshot(t, dir)
-		_, err := startClosed(m1Options(t, dir, M1{}))
+		_, err := startClosed(stepsOptions(t, dir, StepDeps{}))
 		assertStop(t, err, "E06")
 		assertUntouched(t, dir, before)
 		assertNoGoDatabase(t, dir)
@@ -83,7 +83,7 @@ func TestGitHubMigrationNegative(t *testing.T) {
 		dir := copyGolden(t)
 		execLegacySQL(t, dir, `PRAGMA foreign_keys = OFF`, `INSERT INTO github_identities (user_id, github_user_id, login, provisioned_by_github, created_at, updated_at)
 			VALUES (9999, '90000077', 'ghost', 0, '2026-11-02 09:00:00.000000', '2026-11-02 09:00:00.000000')`)
-		m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+		m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 		e := m.entity(t, "E04")
 		if e.Read != 3 || e.Written != 2 || len(e.Flagged) != 1 || e.Flagged[0].Reason != "github_identity_without_account" {
 			t.Fatalf("E04 report %+v", e)
@@ -96,7 +96,7 @@ func TestGitHubMigrationNegative(t *testing.T) {
 func TestGitHubSecretBinding(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	var sealed []byte
 	if err := m.db.Read(t.Context(), func(tx *store.Tx) error {
 		return tx.QueryRowContext(t.Context(), `SELECT client_secret FROM authgithub_config`).Scan(&sealed)

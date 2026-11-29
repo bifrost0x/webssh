@@ -3,8 +3,8 @@
 ## Image
 
 The `Dockerfile` at the repository root builds the image; `.dockerignore`
-limits the build context to the Go module and the frontend assets. The image
-of 3.4 replaced the 3.3 image without changes to existing installations:
+limits the build context to the Go module and the frontend assets. The 3.4
+image replaces the 3.3 image; existing installations need no changes:
 
 | | |
 |---|---|
@@ -12,15 +12,15 @@ of 3.4 replaced the 3.3 image without changes to existing installations:
 | Volumes | `/app/data`, `/app/recovery`; LDAP secrets under `/run/webssh-auth` |
 | User | 1000:1000; Unraid runs it as 99:100 (`unraid/webssh.xml`) |
 | Health check | `/app/webssh healthcheck` (exec form, 30 s / 5 s / 10 s / 3 retries) |
-| 3.3 command forms | `/app/entrypoint.sh flask --app start:app <command>`, `python /app/deployment/ldap_secret_cli.py <command>` and the `python`/`CMD-SHELL` health checks of the 3.3 and earlier `docker-compose.yml` files keep working through links to the binary; anything else is refused |
+| 3.3 command forms | `/app/entrypoint.sh flask --app start:app <command>` (deprecated, prints a notice), `python /app/deployment/ldap_secret_cli.py <command>` and the `python`/`CMD-SHELL` health checks of the 3.3 Compose files still work through links to the binary; anything else is refused |
 
 The image is `scratch` with the binary, the CA bundle, the license files and
 the empty data directories; there is no shell. Two targets:
 
 | Target | Tags | Content |
 |---|---|---|
-| `release` (default) | `<version>`, `<major>.<minor>`, `latest` | as above |
-| `debug` | `debug`, `<version>-debug`, `<major>.<minor>-debug` | the same image plus a static BusyBox, for inspecting volumes and the file system |
+| `release` (default) | `<version>`, `<major>.<minor>`, `latest`; `main` from the default branch | as above |
+| `debug` | `<version>-debug`, `<major>.<minor>-debug`; `debug` from the default branch | the same image plus a static BusyBox, for inspecting volumes and the file system |
 
 ```sh
 docker build --build-arg VERSION=3.4.0 --build-arg VCS_REF="$(git rev-parse HEAD)" \
@@ -65,10 +65,6 @@ bundle is missing.
 
 Republishing an existing version tag with a different digest is not done;
 every rebuild is a new patch version.
-
-`deploy/docker/compose.m1.yml`, `compose.m1.tls.yml` and `Caddyfile.m1`
-run a 3.4 trial on a copy of an existing data volume next to a running 3.3
-instance; their comments describe the steps.
 
 ## Release binaries
 

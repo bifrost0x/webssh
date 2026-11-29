@@ -8,11 +8,10 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// AddBackupState registers the steps of the area "backup" (OP1): the
+// AddBackupState registers the steps of the area "backup": the
 // Python backup operations below BACKUP_TEMP_DIR (E39) and the restore
-// status beside them (A10), which the M1 release lists as pending. Both
-// stay where they are and are not taken over (migration specification,
-// entity table): Go keeps its own operations and restore journal, a
+// status beside them (A10). Both
+// stay where they are and are not taken over: Go keeps its own operations and restore journal, a
 // restore of `rollback.zip` or `*-pre-rotation-*.zip` goes through the
 // restore of Python backups (5.6), and an unfinished Python restore has
 // already stopped the migration (A10, restorestatus.go).

@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Report is the migration report (migration specification, section 5.5):
+// Report is the migration report:
 // JSON, UTF-8, mode 0600, also stored in the migration record. It holds
 // no secret value, plaintext, password, token or code hash.
 type Report struct {
@@ -51,7 +51,7 @@ type ReportSource struct {
 	SecretChecked   bool             `json:"secret_key_checked"`
 }
 
-// SchemaShape is the detected shape of app.db (section 5.2 step 3).
+// SchemaShape is the detected shape of app.db.
 type SchemaShape struct {
 	Tables             []string `json:"tables"`
 	MissingUserColumns []string `json:"missing_user_columns,omitzero"`
@@ -79,7 +79,7 @@ type Untouched struct {
 }
 
 // Coverage is one entity the migration accounts for, with the version of
-// its step (section 2.2 of the M1 contracts).
+// its step.
 type Coverage struct {
 	Entity  string `json:"entity"`
 	Version int    `json:"version,omitzero"`

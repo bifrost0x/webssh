@@ -17,7 +17,7 @@ import (
 const maxGlobalEntryBytes = 16384
 
 // GlobalEntry is one line of the global trust store, which applies to
-// every user (C-TRUST-04).
+// every user.
 type GlobalEntry struct {
 	Listed
 	Modified time.Time

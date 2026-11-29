@@ -15,7 +15,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/realtime/protocol/protocoltest"
 )
 
-// RS8-H20: another user, even one that claims the owner's session id,
+// Another user, even one that claims the owner's session id,
 // does not get a parked editor answer and does not use it up.
 func TestHandoffOfAnotherUserIsNotFound(t *testing.T) {
 	t.Parallel()

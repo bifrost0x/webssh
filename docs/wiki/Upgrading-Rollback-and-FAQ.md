@@ -49,10 +49,10 @@ Use all Compose files from the same release or commit. The production overlay
 preserves established resource limits, temporary mounts and custom runtime paths.
 Additional restrictions are explicit in `docker-compose.hardened.yml`; append it
 to every command only when that deployment has been configured and tested for it.
-If already using the restrictions introduced with PR #223, include the new
-hardened overlay to retain them when updating Compose files. Otherwise updating
-the production file removes those previously implicit limits on recreation.
-Existing image-only upgrades do not change container settings. Review the merged
+Deployments that relied on the restrictions the production file carried
+before 2.4 must add the hardened overlay when they update the Compose files;
+otherwise recreating the container drops those limits. Image-only upgrades do
+not change container settings. Review the merged
 configuration before recreating containers; keep data and recovery volumes intact.
 
 ## v3.4.0 compatibility
@@ -281,14 +281,14 @@ different commit. Sign-in pages do not show the version.
 
 ### Can I use a CDN for frontend libraries?
 
-The supported frontend is offline-capable and serves pinned vendored assets
-from `static/vendor/`. Runtime CDN dependencies conflict with that security and
-integrity model.
+No. The frontend and its pinned third-party libraries are built into the
+program and served by WebSSH itself, so it works offline. Loading libraries
+from a CDN at runtime would bypass that integrity model.
 
 ### Where is persistent data stored?
 
-Under `DATA_DIR`: `/app/data` in the container and `./data` by default for a
-source checkout. See [Data Storage and Persistence](Data-Storage-and-Persistence).
+Under `DATA_DIR`, which defaults to `/app/data`; a source build sets its own
+absolute path. See [Data Storage and Persistence](Data-Storage-and-Persistence).
 
 ### Why does a custom path under `/app` report `Permission denied`?
 

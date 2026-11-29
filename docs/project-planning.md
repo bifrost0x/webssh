@@ -108,105 +108,11 @@ Do not close a release gate before publication or infer a final-head test from a
 PR revision. An accepted operational limitation needs a maintainer decision; required
 CI/security gates cannot be silently waived. No automation or automatic merge is added.
 
-## Maintaining the history
+## Release history
 
-The initial [release-history manifest](release-history.json) is a dated, reviewable
-snapshot of ten published releases and the proposed next scope. It includes prepared
-native milestone descriptions, 161 merged PR mappings and 24 verified issue links.
-The original backfill result is retained in the manifest. Later releases extend the
-history; `candidate` is null when no next version has been selected.
-
-Applied on **2026-10-04**: ten historical milestones are closed and the proposed
-[v2.5.0 milestone](https://github.com/bifrost0x/webssh/milestone/11) was open at that time.
-The backfill assigned and verified 160 PRs, 24 implementation-linked issues and the
-open release gate #248 (185 items). PR #98 returned HTTP 404 through the API and
-signed-in browser and could not be assigned. The original 161-PR reconstruction
-is preserved; the manifest records the exception and native milestone numbers.
-
-Published on **2026-10-05**: v2.5.0 adds PRs #249-#252 to the original scope.
-The release milestone and #248 are closed after tag/image verification. The current
-manifest at that time contained eleven releases and 165 merged PR mappings; deferred
-deployment acceptance was recorded in #254 (now closed). The original backfill counts above are not rewritten.
-
-Published on **2026-10-23**: [v2.6.0](https://github.com/bifrost0x/webssh/releases/tag/v2.6.0) adds 24 first-included PRs and three
-implementation-linked issues. The manifest now contains twelve releases, 189 merged
-PR mappings and 27 implementation-linked issues. Release record #289 and milestone 12
-close after tag/image verification; the separate deployment acceptance follow-up #288
-was later closed with unrun environment checks explicitly retained. PR #255 first appears in this release because membership follows Git ancestry.
-The original dated backfill snapshot remains unchanged.
-
-Published on **2026-11-04**: [v2.7.0](https://github.com/bifrost0x/webssh/releases/tag/v2.7.0) adds 16 first-included PRs and
-one implementation-linked issue (#303 through #304). The manifest now contains
-thirteen releases, 205 merged PR mappings and 28 implementation-linked issues.
-[Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/41798705520) passed; the release notes record
-immutable image identity, SBOM/provenance verification and the resolved browser
-CI timeout. Historical backfill snapshots remain unchanged.
-
-Published on **2026-11-08**: [v3.0.0](https://github.com/bifrost0x/webssh/releases/tag/v3.0.0) adds 5 first-included PRs and
-one implementation-linked issue (#312 through #313). The manifest now contains
-fourteen releases, 210 merged PR mappings and 29 implementation-linked issues.
-[Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/42480130060) passed; the release notes record
-immutable image identity and SBOM/provenance verification. Historical backfill
-snapshots remain unchanged.
-
-Applied on **2026-11-14**: v2.7.0 and v3.0.0 had been published without a native
-milestone. [Milestone 13](https://github.com/bifrost0x/webssh/milestone/13) (v2.7.0,
-16 PRs and #303) and [milestone 14](https://github.com/bifrost0x/webssh/milestone/14)
-(v3.0.0, 5 PRs and #312) were created from the manifest mapping, verified and
-closed. The proposed [v3.1.0 milestone](https://github.com/bifrost0x/webssh/milestone/15)
-holds the 17 PRs merged since v3.0.0, issues #327 and #334 and release record
-[#338](https://github.com/bifrost0x/webssh/issues/338). The manifest records this in
-`native_milestone_followups`; earlier snapshots remain unchanged.
-
-Published on **2026-11-14**: [v3.1.0](https://github.com/bifrost0x/webssh/releases/tag/v3.1.0) adds 18 first-included PRs and
-two implementation-linked issues (#327, #334). The manifest now contains
-fifteen releases, 228 merged PR mappings and 31 implementation-linked issues.
-[Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/43615783301) passed; the release notes record
-immutable image identity and SBOM/provenance verification. Release record #338
-and milestone 15 are closed.
-
-Published on **2026-11-15**: [v3.2.0](https://github.com/bifrost0x/webssh/releases/tag/v3.2.0) adds 8 first-included PRs and no
-implementation-linked issues. The manifest now contains sixteen releases, 236
-merged PR mappings and 31 implementation-linked issues. It was the first release
-tagged with a lightweight tag on the merged candidate commit.
-[Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/43699318358) passed; the release notes record
-immutable image identity and SBOM/provenance verification. Release record #347
-and milestone 16 are closed.
-
-Published on **2026-11-23**: [v3.3.0](https://github.com/bifrost0x/webssh/releases/tag/v3.3.0) adds 11 first-included PRs and
-two implementation-linked issues (#358, #364). The manifest now contains
-seventeen releases, 247 merged PR mappings and 33 implementation-linked issues.
-[Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/45263874128) passed; the release notes record
-immutable image identity and SBOM/provenance verification. Release record #367
-and milestone 17 are closed.
-
-For historical backfill:
-
-1. Read all existing native milestones before creating anything; reuse matching versions
-   and preserve their descriptions/dates unless the maintainer explicitly approves edits.
-2. Use each release's first-tagged-inclusion mapping, not a merge date or a closed issue
-   timestamp. Do not attach unmerged/superseded PRs as delivered implementation.
-3. Assign historical work and close only milestones for actually published releases.
-   Put the true publication date in the description. Do not invent historical due dates
-   or rewrite commit, issue, PR or release metadata to make the plan look older.
-4. Keep the proposed next milestone open and include the release-readiness issue.
-   Verify every write, then update `native_milestone_backfill` in the snapshot with the
-   actual result/date and milestone numbers. Preserve unrelated existing assignments.
-
-For future releases, append evidence and a released entry when publication is verified;
-retain historical tag membership. Update the roadmap's baseline/current section through
-a normal documentation PR. Check links and keep reasons concise rather than copying
-a commit-by-commit changelog.
-
-## Weekly review
-
-Read the latest release/tag comparison, recent merged/open PRs, open issues, the active
-milestone and its readiness issue. Report:
-
-- Meaningful user/security/operational changes, not every commit.
-- Implemented versus published outcomes.
-- Actual blockers, owner/action and evidence gaps.
-- At most three decisions or next actions; mark recommendations as recommendations.
-
-This allows a weekly status report to describe roadmap progress from public evidence
-instead of guessing from the number of commits or closed tickets.
+[release-history.json](release-history.json) maps every published release to
+the pull requests and issues it first included, by Git ancestry rather than
+by merge date. When a release is published, add its entry with the tag, the
+first-included pull requests and the linked issues; do not rewrite earlier
+entries. Update the roadmap's current section in a normal documentation pull
+request.

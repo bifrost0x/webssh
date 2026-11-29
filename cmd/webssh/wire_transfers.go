@@ -12,13 +12,13 @@ import (
 	"github.com/bifrost0x/webssh/internal/transfer"
 )
 
-// transfersArea wires the area "transfers" (TR1): transfers (internal/transfer).
+// transfersArea wires the area "transfers": transfers (internal/transfer).
 //
 // The manager is built after the file area, whose source registry holds
 // the sources while a transfer runs. Its HTTP routes are the token-bound
 // transfer routes; its realtime types prepare, cancel and copy. A
 // revocation cancels the session's transfers, running ones included, and
-// a closed realtime connection cancels what it prepared (K6).
+// a closed realtime connection cancels what it prepared.
 func transfersArea() extension {
 	return extension{name: "transfers", wire: wireTransfers}
 }

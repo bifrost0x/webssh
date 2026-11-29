@@ -13,7 +13,7 @@ import (
 // ErrMaterialFile reports a material path that is not a regular file of
 // the right size, or a Go directory that is not a plain directory. The Go
 // directory holds only regular files and directories, because Python 3.3.x
-// aborts a backup or restore on anything else (migration spec, 2.1).
+// aborts a backup or restore on anything else.
 var ErrMaterialFile = errors.New("keyring: keyring material file is not usable")
 
 // readMaterial reads a material file without following a symlink. A

@@ -10,7 +10,7 @@ import (
 )
 
 // scheduleApproval is what a user approved for a schedule, with the
-// bindings that end the approval (migration specification 4.3): the
+// bindings that end the approval: the
 // frozen run, the account tuple (incarnation, sign-in generation,
 // sign-out generation), the automation policy revision and the binding to
 // the saved passwords of its password hops (null without any). Stale

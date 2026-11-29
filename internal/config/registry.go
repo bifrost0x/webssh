@@ -11,7 +11,7 @@ type usage int
 const (
 	// used: the Go release reads the variable into Config and acts on it.
 	used usage = iota
-	// obsolete: the variable has no meaning in the Go release (D-16).
+	// obsolete: the variable has no meaning in the Go release.
 	obsolete
 	// internal: set by the runtime, the image or the test harness, or read
 	// only by Compose; never reported.

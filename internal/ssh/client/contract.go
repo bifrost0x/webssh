@@ -57,8 +57,8 @@ type Hop struct {
 	User string
 	Auth Auth
 	// Legacy enables ssh-rsa and SHA-1 key exchange for this hop only
-	// (opt-in per host, or the setting written for existing installations
-	// under D-01).
+	// (opt-in per host, or the setting written for existing
+	// installations).
 	Legacy bool
 }
 

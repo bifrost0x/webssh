@@ -20,7 +20,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// oidcArea wires the area "oidc" (ID2): OpenID Connect sign-in (internal/auth/oidc).
+// oidcArea wires the area "oidc": OpenID Connect sign-in (internal/auth/oidc).
 //
 // The identity table exists and E05 is migrated whether or not OIDC is
 // enabled; routes and the step-up method exist only with OIDC_ENABLED.

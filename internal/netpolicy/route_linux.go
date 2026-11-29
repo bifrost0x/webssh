@@ -116,8 +116,8 @@ func routeFromReply(reply routeReply) (Route, error) {
 // connection to another interface.
 //
 // The Python release sets IP_UNICAST_IF, which the kernel honours only for
-// UDP and raw sockets; for its TCP connections it has no effect (K8 report,
-// TestLabInterfacePinning).
+// UDP and raw sockets; for its TCP connections it has no effect
+// (TestLabInterfacePinning).
 func interfaceDialer(name string, timeout time.Duration) (*net.Dialer, error) {
 	if _, err := net.InterfaceByName(name); err != nil {
 		return nil, fmt.Errorf("netpolicy: interface %q: %w", name, err)

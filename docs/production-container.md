@@ -43,14 +43,11 @@ locations are:
 | `/app/data` | Database, generated secret, user files and application temporary files | Persistent data volume |
 | `/app/recovery` | Backup operations, restore staging and rollback copies in a private per-instance directory | Persistent recovery volume |
 | `/tmp` | General temporary files | tmpfs, cleared on container recreation |
-| `/run/webssh` | Private runtime directory; the Go server writes nothing there | 1 MiB tmpfs, mode 0700 |
 
-Both tmpfs mounts disable execution, device nodes and set-user-ID behavior.
+The tmpfs mount disables execution, device nodes and set-user-ID behavior.
 Keep the data and recovery volumes writable by the effective container user.
-For a custom `user:` setting, set `WEBSSH_RUNTIME_UID` and `WEBSSH_RUNTIME_GID`
-to the same numeric IDs and provision matching permissions on the persistent
-mounts. These variables set runtime-mount ownership; they do not change the
-container user or recursively change existing data permissions.
+For a custom `user:` setting, provision matching permissions on the persistent
+mounts; WebSSH does not change the ownership of existing data.
 Docker seeds a new, empty named volume from the image when a container is
 created, so create the service first, then change ownership of both volumes
 recursively before the first start. Current images ship a placeholder in
@@ -64,7 +61,6 @@ is still empty: change its ownership once more after updating the image.
 | `WEBSSH_PIDS_LIMIT` | `512` | Maximum tasks, including processes and threads |
 | `WEBSSH_MEMORY_LIMIT` | `2g` | Container memory ceiling, including tmpfs usage |
 | `WEBSSH_TMPFS_SIZE` | `128m` | `/tmp` capacity shared by temporary operations |
-| `WEBSSH_RUNTIME_UID` / `WEBSSH_RUNTIME_GID` | `1000` / `1000` | Private runtime-mount owner |
 
 Set these in the Compose environment or `.env`, inspect `docker compose config`
 with the complete file list, then recreate the service. For example,
@@ -119,8 +115,7 @@ docker compose -f docker-compose.yml -f docker-compose.ldap.yml -f docker-compos
 ```
 
 Configure LDAP and initialize secrets using [the LDAP guide](ldap-authentication.md)
-first. `/run/webssh-auth` remains a separate read-only secret-volume mount; it is
-not covered by `/run/webssh`. Only the explicitly invoked `ldap-tools` helper
+first. `/run/webssh-auth` is a separate read-only secret-volume mount. Only the explicitly invoked `ldap-tools` helper
 writes those secrets. The optional limits apply to the WebSSH service.
 
 The overlays do not create a Tailscale interface or daemon.

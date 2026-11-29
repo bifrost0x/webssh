@@ -41,7 +41,7 @@ type Revocation struct {
 // because the account lost the administrator rights the principal
 // records. The session stays valid: a realtime connection closes with
 // protocol.CloseRightsChanged and the page reconnects with a principal
-// that has the account's current rights (RS8-R01). It unwraps to
+// that has the account's current rights. It unwraps to
 // authentication_required; errors.Is matches only this value.
 var ErrRightsReduced error = rightsReduced{}
 

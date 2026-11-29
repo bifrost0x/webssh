@@ -1,6 +1,6 @@
 package httpapi
 
-// Routes of the area "accounts" (ID4): account administration and the
+// Routes of the area "accounts": account administration and the
 // recovery sign-in. The step-up status is built with OIDC (routes_oidc.go).
 // No other package edits this file.
 

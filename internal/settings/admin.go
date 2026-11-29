@@ -36,7 +36,7 @@ var signInDefaults = map[string]int64{
 	"ratelimit_ipv6_prefix":       DefaultRateLimitIPv6Prefix,
 }
 
-// Role permissions of the administration (D-18, D-29): the boolean the
+// Role permissions of the administration: the boolean the
 // page shows is whether the role "user" holds the permission; an
 // administrator always does. They have no Python counterpart.
 const (

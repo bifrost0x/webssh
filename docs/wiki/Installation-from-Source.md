@@ -65,7 +65,6 @@ the listen address:
 ```bash
 export DATA_DIR=/var/lib/webssh
 export DEPLOYMENT_PROFILE=production
-export WEBSSH_ORIGIN=https://ssh.example.com
 export CORS_ORIGINS=https://ssh.example.com
 export SESSION_COOKIE_SECURE=true
 export REGISTRATION_ENABLED=False
@@ -92,8 +91,8 @@ The first administrator comes from the command line:
 ./webssh create-admin --username admin
 ```
 
-All other commands are listed by `./webssh help` and in the
-[operations guide](https://github.com/bifrost0x/webssh/blob/main/docs/operations-guide.md).
+All other commands are listed by `./webssh help` and in
+[Docker and Docker Compose](Docker-and-Docker-Compose#commands-in-the-container).
 
 ## Persistent data
 
@@ -107,11 +106,10 @@ as a whole directory while the server is stopped. See
 
 ## Upgrading a 3.3 source installation
 
-A 3.3 source installation ran `start.py` or Gunicorn on a Python
-environment. Point the Go binary at the same `DATA_DIR` and the same
-`SECRET_KEY`; the first start migrates the data as described in
-[Upgrading to 3.4](Upgrading-to-3.4). The Python virtual environment is
-not needed afterwards.
+Point the binary at the `DATA_DIR` and the `SECRET_KEY` of the 3.3
+installation; the first start migrates the data as described in
+[Upgrading to 3.4](Upgrading-to-3.4). The runtime environment of 3.3 is not
+needed afterwards.
 
 ## Frontend assets
 

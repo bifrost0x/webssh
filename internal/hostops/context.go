@@ -19,7 +19,7 @@ type Profiles interface {
 }
 
 // CommandSets tells whether a user owns a command set (provided by
-// internal/commands, M2 contracts: Library.SetExists).
+// internal/commands: Library.SetExists).
 type CommandSets interface {
 	SetExists(ctx context.Context, userID int64, setID string) (bool, error)
 }
@@ -35,7 +35,7 @@ func contextError(code string) error { return &ContextError{Code: code} }
 
 // Contexts keeps the host contexts of every user: notes, favourite
 // directories and command-set references of one saved host, with one
-// revision for the whole context (C-CONN-13, D-11).
+// revision for the whole context.
 type Contexts struct {
 	DB       *store.DB
 	Profiles Profiles

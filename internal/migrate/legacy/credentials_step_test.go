@@ -48,7 +48,7 @@ func (m migratedIncarnations) Incarnation(ctx context.Context, id int64) (string
 
 func credentialsRegistry(t *testing.T) *Registry {
 	t.Helper()
-	r := m1Registry(t, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+	r := stepsRegistry(t, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 	if err := AddCredentials(r); err != nil {
 		t.Fatal(err)
 	}

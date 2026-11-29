@@ -19,7 +19,7 @@ var ErrLegacyDocument = errors.New("settings: invalid legacy settings document")
 type UserImport struct {
 	// Keys are the settings stored for the account, sorted.
 	Keys []string
-	// Materialised are the keys written from the legacy behaviour (D-01)
+	// Materialised are the keys written from the legacy behaviour
 	// rather than copied, sorted.
 	Materialised []string
 	// Notepad is the legacy notepad text for the note without a host
@@ -37,7 +37,7 @@ type UserImport struct {
 // users/user_N/settings.json after the legacy reader has applied the
 // Python storage migrations (schema 2), or nil when the account has no
 // file. Every key is copied verbatim, unknown keys included. Defaults that
-// depend on settings_default_generation are written explicitly (D-01):
+// depend on settings_default_generation are written explicitly:
 // accounts below generation 1 keep confirm_session_close = true.
 // The notepad and the workspace presets are returned, not stored.
 func ImportUser(ctx context.Context, tx *store.Tx, userID int64, doc jsontext.Value, settingsDefaultGeneration int64) (UserImport, error) {

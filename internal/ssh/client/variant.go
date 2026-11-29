@@ -8,7 +8,7 @@ import (
 )
 
 // Variant changes how a connection is authenticated, reached or confirmed,
-// for the SSH gateway and Tailscale SSH (D-22: one dialer, variants by
+// for the SSH gateway and Tailscale SSH (one dialer, variants by
 // options). The packages internal/ssh/gateway and internal/ssh/tailscale
 // build it; nil is an ordinary connection. Host keys and, except for Dial,
 // the network policy apply to every variant unchanged.

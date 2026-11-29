@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// RS8-03: the listener holds at most n connections; a closed one frees
+// The listener holds at most n connections; a closed one frees
 // its slot, and Close ends a waiting Accept.
 func TestLimitListener(t *testing.T) {
 	inner, err := net.Listen("tcp", "127.0.0.1:0")

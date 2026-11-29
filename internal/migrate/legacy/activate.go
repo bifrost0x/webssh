@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 )
 
-// activate is section 5.2 steps 10.2 to 11. Step 10.1, the record, was
+// activate makes a finished migration the live database. The record was
 // written with the last migration step. A crash before the rename leaves
 // the previous state with a staging directory (S6, then S1 or S3); after
 // the rename the database is complete and valid (S2). Failures after the

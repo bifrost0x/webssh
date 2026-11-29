@@ -18,7 +18,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/terminal"
 )
 
-// gatewayArea wires the area "gateway" (NW2): the SSH gateway and Tailscale SSH (internal/ssh/gateway, internal/ssh/tailscale).
+// gatewayArea wires the area "gateway": the SSH gateway and Tailscale SSH (internal/ssh/gateway, internal/ssh/tailscale).
 func gatewayArea() extension {
 	return extension{
 		name: "gateway",
@@ -189,8 +189,7 @@ func (v *variantProvider) tailscaleAllowed(p principal.Principal) bool {
 }
 
 // warnTailnetGap tells the administrator at every start that an upgraded
-// installation still lets ordinary SSH reach tailnet nodes (D-28 under
-// D-01), as the Python release warned.
+// installation still lets ordinary SSH reach tailnet nodes, as the Python release warned.
 func warnTailnetGap(sys *system) {
 	if sys.policy == nil || !sys.policy.TailnetLegacyGap() {
 		return

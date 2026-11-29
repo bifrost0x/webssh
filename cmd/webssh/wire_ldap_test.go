@@ -40,7 +40,7 @@ func ldapEnv(t *testing.T, filter string) map[string]string {
 	}
 }
 
-// TestLDAPFilterThatDoesNotCompileDoesNotBlockStart is condition K7/A2:
+// TestLDAPFilterThatDoesNotCompileDoesNotBlockStart:
 // the server starts, LDAP is not ready, and its routes stay closed.
 func TestLDAPFilterThatDoesNotCompileDoesNotBlockStart(t *testing.T) {
 	sys, ts := openTestSystem(t, ldapEnv(t, "(&(uid={username})"))

@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 )
 
-// Files of the LDAP secret volume (invariant I-21). The server reads them
+// Files of the LDAP secret volume. The server reads them
 // from LDAP_BIND_PASSWORD_FILE and LDAP_CA_CERT_FILE.
 const (
 	ldapPasswordFile = "ldap_bind_password" // #nosec G101 -- a file name, not a credential

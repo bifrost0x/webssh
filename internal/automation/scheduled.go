@@ -2,7 +2,7 @@ package automation
 
 import "context"
 
-// The run interface of the schedules (AU2). A schedule reviews its run
+// The run interface of the schedules. A schedule reviews its run
 // with Freeze when the user approves it, keeps the Reviewed part with its
 // grant, and starts it with StartScheduled when it is due. The run
 // engine, the history and the export are the same as for a manual run.

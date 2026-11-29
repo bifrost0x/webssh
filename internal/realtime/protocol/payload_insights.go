@@ -2,10 +2,9 @@ package protocol
 
 import "encoding/json/jsontext"
 
-// Message types of the areas "insights", "inventory" and "herdr" (HO1):
+// Message types of the areas "insights", "inventory" and "herdr":
 // one bounded sample of a connected session, read on a separate channel of
-// its connection (docs/architecture/m2-contracts.md, "Message types
-// (insights, inventory, herdr)"). Failures are answers with success false
+// its connection. Failures are answers with success false
 // and a reason, as the Socket.IO events of the Python release carried
 // them; the request never fails for a missing or foreign session.
 const (

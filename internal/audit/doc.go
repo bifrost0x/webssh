@@ -1,7 +1,7 @@
 // Package audit writes the security audit log.
 //
 // The log is DATA_DIR/logs/security_audit.log with the line format of the
-// Python release (invariant I-10): one JSON object per line with the
+// Python release: one JSON object per line with the
 // members timestamp, level, logger and message, encoded like Python's
 // json.dumps (", " and ": " separators, non-ASCII as \u escapes). The
 // message is "EVENT | key=value | …" with the same sanitising, redaction

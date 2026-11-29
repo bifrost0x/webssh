@@ -14,8 +14,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/ssh/hostkey"
 )
 
-// recoveryCheck serves /api/account/recovery-check (C-BAK-06,
-// customer_workflows.py): the checklist after a portable restore with the
+// recoveryCheck serves /api/account/recovery-check
+// (customer_workflows.py): the checklist after a portable restore with the
 // account's saved hosts, whether each has its credential, route and
 // trusted host key, and the review of the restore notice. It reads only
 // the account's own data and never connects.

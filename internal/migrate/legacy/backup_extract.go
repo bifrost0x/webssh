@@ -14,7 +14,7 @@ import (
 type ExtractResult struct {
 	// GoMembers are files under data/go/: a Python backup taken after a
 	// way back carries the Go directory along. They are never restored or
-	// opened (migration specification, section 5.6 step 7).
+	// opened.
 	GoMembers int
 	// LogMembers are files under data/logs/, which Python's restore
 	// ignores as well.

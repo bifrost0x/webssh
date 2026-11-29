@@ -11,8 +11,8 @@ import (
 )
 
 // ProbeSealed opens the first stored TOTP secret with ring and reports
-// whether there was one (none without the table); a backup is verified with it (migration
-// specification, section 5.9).
+// whether there was one (none without the table); a backup is verified
+// with it.
 func ProbeSealed(ctx context.Context, tx *store.Tx, ring *keyring.Ring) (bool, error) {
 	var id, userID int64
 	var sealed []byte

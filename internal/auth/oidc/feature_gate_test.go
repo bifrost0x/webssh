@@ -15,7 +15,7 @@ func (g *toggleGate) Active(context.Context, string) (bool, error) { return g.on
 // The administrator switches the security feature "oidc" off while a
 // redirect is in flight. Python's before_request gate (request_feature_name
 // covers every /oidc/ path) answers the callback with 404; the sign-in
-// must not finish (RS2-02).
+// must not finish.
 func TestCallbackHonoursFeatureGate(t *testing.T) {
 	x := newHarness(t, nil)
 	gate := &toggleGate{on: true}

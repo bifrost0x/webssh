@@ -2,16 +2,16 @@
 
 The official image is published at `ghcr.io/bifrost0x/webssh` for
 `linux/amd64` and `linux/arm64`. It contains one program, `/app/webssh`, CA
-certificates and time zone data; there is no shell and no Python. The container
+certificates and time zone data; there is no shell. The container
 runs as the non-root user 1000:1000 and starts `/app/webssh serve --bind
 0.0.0.0:5000`. The program belongs to root and is read-only for that user;
 WebSSH writes only to `/app/data`, `/app/recovery` and temporary directories.
 Keep custom write paths such as `DATA_DIR` or `BACKUP_TEMP_DIR` on a mounted
 volume.
 
-Upgrading from 3.3 (the Python image)? Read [Upgrading to 3.4](Upgrading-to-3.4)
-first. The 3.3 Compose file keeps working with 3.4; the 3.4 file drops its
-health check override and the Gunicorn and Redis options.
+Upgrading from 3.3? Read [Upgrading to 3.4](Upgrading-to-3.4) first. The 3.3
+Compose file keeps working with 3.4; the 3.4 file drops the health check
+override and the options only 3.3 used.
 
 ## Commands in the container
 
@@ -23,8 +23,26 @@ docker compose exec -it webssh /app/webssh create-admin --username admin
 docker compose exec webssh /app/webssh version
 ```
 
-Commands that need the server stopped (`backup create|restore`,
-`rotate-secret-key`, `migrate`, `legacy purge`) run in a one-off container with
+| Command | Purpose | Server |
+|---|---|---|
+| `healthcheck` | exit 0 when `/ready` answers on the local port | running |
+| `create-admin --username NAME [--password-file PATH]` | create an administrator or promote an account | running or stopped |
+| `reset-password --username NAME [--password-file PATH]` | set a new password for a local account and end its sign-ins | running or stopped |
+| `issue-factor-bootstrap --username NAME --action passkey.enroll\|totp.enroll` | one-use code for a GitHub-only account's first factor | running or stopped |
+| `ldap-secret [--secret-dir DIR] set-password\|install-ca\|status\|remove` | manage the LDAP secret volume | – |
+| `connection-store list\|delete … --confirm-offline` | inspect or reduce an oversized connection store | running or stopped |
+| `migrate --dry-run` | print the migration report without changing anything | stopped |
+| `migrate --replace` | migrate the 3.3 data again, keeping the current database as a backup | stopped |
+| `legacy purge [--backup-to DIR \| --skip-backup] [--yes]` | remove the 3.3 data after the migration | stopped |
+| `backup create [--destination ARCHIVE] [--without-secret-key] --confirm-offline` | write a backup | stopped |
+| `backup verify ARCHIVE` | check an archive | – |
+| `backup restore ARCHIVE --confirm-offline [--recovery-snapshot]` | restore an archive | stopped |
+| `rotate-secret-key --confirm-offline` | rotate the generated `SECRET_KEY` and reseal stored secrets | stopped |
+
+`--password-file` must name a regular file; without it the command asks
+twice on the terminal (`docker compose exec -it …`).
+
+Commands that need the server stopped run in a one-off container with
 the same volumes:
 
 ```bash
@@ -34,7 +52,7 @@ docker compose up -d
 ```
 
 `docker compose exec webssh sh` does not work, and a Compose `command:` or
-`entrypoint:` that starts a shell, `gunicorn` or `python` exits with an error.
+`entrypoint:` that starts a shell or the 3.3 server exits with an error.
 The 3.3 forms `/app/entrypoint.sh flask --app start:app <command>` and
 `python /app/deployment/ldap_secret_cli.py <command>` still work and print the
 new form; they are removed in the next major release.
@@ -59,9 +77,10 @@ volumes:
 Without this volume, users, profiles, keys, host trust, settings, backups, and
 the auto-generated application secret disappear with the container.
 
-The repository Compose file also mounts `webssh_recovery` at `/app/recovery`.
-This separate durable volume stores online-restore rollback state and must not
-be nested below or shared with `/app/data`.
+The repository Compose file also mounts `webssh_recovery` at `/app/recovery`
+(`BACKUP_TEMP_DIR`). It holds online backup archives until they are downloaded
+and the archives that offline commands write; it must not be nested below or
+shared with `/app/data`.
 
 ## Base homelab deployment
 
@@ -71,8 +90,8 @@ docker compose up -d
 ```
 
 The base file publishes `5000:5000`, sets `DEPLOYMENT_PROFILE=homelab`, allows
-wildcard CORS, uses HTTP-compatible cookies, enables tmux integration, and
-persists `/app/data`.
+wildcard CORS, uses HTTP-compatible cookies, keeps tmux available and
+persists `/app/data` and `/app/recovery`.
 
 Edit the Compose file to use a specific origin whenever possible:
 
@@ -189,9 +208,10 @@ Use an immutable version tag or digest for controlled production rollouts.
 ## Rate-limit storage
 
 Rate-limit counters live in the WebSSH process and start empty after a restart.
-Redis is no longer supported: `RATELIMIT_STORAGE_URL` is accepted, ignored and
-named in a startup warning (`memory://` is accepted silently). Remove the Redis
-service once the way back to 3.3 is no longer needed.
+A `RATELIMIT_STORAGE_URL` from 3.3 is ignored and named in a startup warning
+(`memory://` is accepted silently). A separate storage service for rate limits
+in an old Compose file can be removed once the way back to 3.3 is no longer
+needed.
 
 ## Optional overlays
 

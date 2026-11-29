@@ -32,7 +32,7 @@
     }
 
     // The id of a saved route passed as an object; the server reads the route
-    // by id. null: an inline route (not in M1) or a contradicting id field.
+    // by id. null: an inline route or a contradicting id field.
     function savedRoute(route, idField, explicit) {
         if (route === undefined || route === null) return undefined;
         const id = wire.isPlainObject(route) ? route[idField] : null;

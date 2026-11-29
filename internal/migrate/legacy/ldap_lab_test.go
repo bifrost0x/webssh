@@ -15,7 +15,7 @@ import (
 )
 
 // TestLabMigratedLDAPBindingSignsIn is the functional verification of E03
-// against the lab directory (K7): a Python identity bound to alice's
+// against the lab directory: a Python identity bound to alice's
 // entryUUID, migrated, signs in through OpenLDAP to the same account.
 func TestLabMigratedLDAPBindingSignsIn(t *testing.T) {
 	inv := os.Getenv("WEBSSH_LAB_JSON")

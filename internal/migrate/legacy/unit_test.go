@@ -15,7 +15,7 @@ import (
 	"unicode/utf8"
 )
 
-// Vectors of the migration specification, section 2 (Incarnation), and
+// Vectors of the incarnation rule, and
 // further forms CPython accepts or rejects (checked against Python 3.15).
 func TestPythonISOFormat(t *testing.T) {
 	t.Parallel()

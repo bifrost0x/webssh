@@ -15,7 +15,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
-// fakeWorkflows stands in for the run side of automation (AU1): one
+// fakeWorkflows stands in for the run side of automation: one
 // runbook and a fixed set of targets per user; Current compares the
 // snapshot with what is stored now.
 type fakeWorkflows struct {

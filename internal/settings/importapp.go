@@ -34,7 +34,7 @@ var legacyAppBounds = map[string][2]int64{
 // memory. Every key except schema_version is copied verbatim, the opaque
 // policy revisions included: schedules and credentials are bound to them.
 // Absent keys stay absent, so this release's default applies only where
-// D-01 allows it.
+// the upgrade rules allow it.
 func ImportApp(ctx context.Context, tx *store.Tx, doc jsontext.Value, nowUS int64) (AppImport, error) {
 	parsed, err := parseLegacyApp(doc)
 	if err != nil {

@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Banner is what an SSH identification line (RFC 4253, section 4.2) says
+// Banner is what an SSH identification line (RFC 4253) says
 // about its server: the software token with its first underscore turned
 // into a space, the comment and a platform hint from the host catalog.
 // Only printable ASCII ever gets here; nothing else of the line is kept.

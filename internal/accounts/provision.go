@@ -25,7 +25,7 @@ var (
 
 // ProvisionTx creates an account managed by an external provider inside
 // the provider's write transaction, so the account and its identity link
-// commit together (M2 contracts, "Managed accounts"). manager is "ldap" or
+// commit together. manager is "ldap" or
 // "github". The account has no local password, is never an administrator
 // and is not locked. A name that equals an existing one under case
 // folding is ErrProvisionTaken. A name listed in ADMIN_USERS may be

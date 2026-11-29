@@ -4,7 +4,7 @@
 // client library of the Python release, accepts. It speaks only over TLS;
 // a plaintext connection is never handed to callers.
 //
-// This is own BER and protocol code (tier C, plan K7): every decoder bounds
+// This is own BER and protocol code (tier C): every decoder bounds
 // sizes, accepts only definite lengths and is fuzzed.
 package ldapproto
 

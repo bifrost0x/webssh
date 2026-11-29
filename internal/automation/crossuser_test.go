@@ -12,7 +12,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
 )
 
-// RS8-H20: another user reaches none of the owner's runbooks and runs:
+// Another user reaches none of the owner's runbooks and runs:
 // every route with an object id answers 404 and the objects stay.
 func TestOtherUserReachesNoRunbookOrRun(t *testing.T) {
 	t.Parallel()
@@ -57,7 +57,7 @@ func TestOtherUserReachesNoRunbookOrRun(t *testing.T) {
 	}
 }
 
-// RS8-H20: another user cannot pause, preview, run or delete the owner's
+// Another user cannot pause, preview, run or delete the owner's
 // schedule; the schedule stays enabled.
 func TestOtherUserReachesNoSchedule(t *testing.T) {
 	t.Parallel()

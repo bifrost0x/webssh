@@ -120,9 +120,9 @@ func runPython(t *testing.T, r oracletest.Release, script, dir, secret string) s
 
 var pythonLogLine = regexp.MustCompile(`\{"timestamp": "[^\n]*(\n|$)`)
 
-// RS4-01: a Go archive made with another SECRET_KEY, restored on a
+// A Go archive made with another SECRET_KEY, restored on a
 // migrated installation whose legacy source still exists, never writes
-// DATA_DIR/secret_key (migration specification 4.9): its secrets are
+// DATA_DIR/secret_key: its secrets are
 // resealed under the active SECRET_KEY and keyring material. Every legacy
 // file stays byte for byte, the next start is S2 (not S3 legacy_changed),
 // every secret of the archive opens under the active key, and the

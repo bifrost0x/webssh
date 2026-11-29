@@ -49,7 +49,7 @@ func ageAll(t *testing.T, dir string) {
 	})
 }
 
-// M1: app.db is always hashed: SQLite writes it in place with the same
+// App.db is always hashed: SQLite writes it in place with the same
 // size, and a commit within one timestamp tick keeps the stat values.
 func TestDigestAlwaysHashesAppDB(t *testing.T) {
 	t.Parallel()
@@ -65,7 +65,7 @@ func TestDigestAlwaysHashesAppDB(t *testing.T) {
 	}
 }
 
-// M1: the racy-clean rule: a file modified shortly before the recorded
+// The racy-clean rule: a file modified shortly before the recorded
 // scan is hashed again even with unchanged stat values; an older one
 // keeps its recorded hash (the fast path).
 func TestDigestRacyClean(t *testing.T) {

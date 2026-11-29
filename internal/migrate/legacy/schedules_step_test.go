@@ -227,7 +227,7 @@ func TestSchedulesMigrateGolden(t *testing.T) {
 	if err := run.Check(t.Context()); err == nil {
 		t.Fatal("the approval holds after the saved password changed")
 	}
-	// RS4-09: a password changed after the run's last check is not handed
+	// A password changed after the run's last check is not handed
 	// out either; the vault compares with the approved binding itself.
 	if pw, err := vaultSvc.SchedulePassword(t.Context(), run.UserID, hop, approved); fault.CodeOf(err) != fault.PreviewChanged || pw != nil {
 		t.Fatalf("password after it changed since the check: %v", err)
@@ -372,7 +372,7 @@ func TestSchedulesMigrateClaimAndDeletedAccount(t *testing.T) {
 	}
 }
 
-// AU2-4: the extended fixture holds a schedule approved after the epoch
+// The extended fixture holds a schedule approved after the epoch
 // rotation, which Python accepts. It migrates with its approval and runs
 // at its next slot without a new review, while the schedules approved
 // before the rotation stay the negative case (stale, account_changed).

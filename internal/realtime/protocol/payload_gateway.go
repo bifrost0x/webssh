@@ -5,10 +5,10 @@ import (
 	"unicode/utf8"
 )
 
-// Message types of the area "gateway" (NW2): the keyboard-interactive
+// Message types of the area "gateway": the keyboard-interactive
 // prompts of a connection attempt and the temporary terminal in which an
 // SSH gateway such as Warpgate asks its own questions before the target is
-// reached (docs/architecture/m2-contracts.md, "Message types (gateway)").
+// reached.
 const (
 	TypePromptInteractive = "prompt.interactive"
 	TypePromptRespond     = "prompt.respond"

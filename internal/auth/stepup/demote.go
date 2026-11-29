@@ -12,8 +12,7 @@ import (
 // confirm an administrator action, inside the caller's write transaction.
 // Administrator routes check the flag on every request, so a grant is
 // useless while the account is not an administrator; removing it keeps a
-// grant from before a demotion from serving after a later promotion
-// (RS8-R01). The grants of the account's own actions stay.
+// grant from before a demotion from serving after a later promotion. The grants of the account's own actions stay.
 func (s *Service) RevokeAdminTx(ctx context.Context, tx *store.Tx, userID int64) error {
 	actions := make([]any, 0, len(adminActions)+2)
 	actions = append(actions, userID)

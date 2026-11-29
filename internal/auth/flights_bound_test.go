@@ -8,8 +8,7 @@ import (
 
 // Unauthenticated starts from many browser bindings (a binding is any
 // valid cookie value the client chooses) must not push a victim's
-// flight out of the process-wide store before its callback arrives
-// (RS2-06), and must not refuse a start of another source either.
+// flight out of the process-wide store before its callback arrives, and must not refuse a start of another source either.
 func TestFlightsFullStoreKeepsOtherBrowsers(t *testing.T) {
 	now := time.Now().UTC()
 	s := &Flights{Now: func() time.Time { return now }}

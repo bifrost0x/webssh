@@ -66,7 +66,7 @@ func (r *run) write(ctx context.Context) error {
 }
 
 // recordSettings writes the settings derived from the previous behaviour
-// (D-01) through their owner, internal/settings, after every step has
+// through their owner, internal/settings, after every step has
 // written, and lists them in the report.
 func (r *run) recordSettings(ctx context.Context, tx *store.Tx) error {
 	mat, err := settings.MaterialisePolicies(ctx, tx, settings.Legacy{KeepLegacyScheme: r.o.Origin.KeepLegacyScheme}, r.o.now().UnixMicro())

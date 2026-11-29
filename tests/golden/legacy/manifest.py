@@ -8,7 +8,7 @@ from .. import runtime
 FORMAT = 'webssh-golden-legacy-data-set'
 VERSION = 1
 
-# Where each case of migration-spec 8.2 and of the legacy request lives.
+# Where each boundary case of the extended data set lives.
 CASES = [
     ('vault passphrase in the manifest', 'main manifest values.vault_passphrase; values.extended.vault_v1.passphrase'),
     ('backup format version 1', 'backups/backup-v1-8c41517.zip (written by 8c41517)'),

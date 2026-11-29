@@ -16,6 +16,6 @@
 //
 // A session is bound to the account's auth_generation and to the
 // installation's revoke-all epoch; raising either ends every session
-// issued before (decision D-02: Go starts with its own sessions, the
+// issued before (Go starts with its own sessions, the
 // Python cookies are not taken over).
 package session

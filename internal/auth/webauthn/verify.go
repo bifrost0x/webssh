@@ -13,7 +13,7 @@ import (
 // RelyingParty is the WebAuthn configuration: WEBAUTHN_RP_ID,
 // WEBAUTHN_RP_NAME and WEBAUTHN_ORIGIN, used exactly as configured. The
 // RP ID hash and the origin comparison of every migrated passkey depend
-// on these values (invariant I-02).
+// on these values.
 type RelyingParty struct {
 	ID     string
 	Name   string
@@ -78,7 +78,7 @@ type Registration struct {
 }
 
 // VerifyRegistration checks a navigator.credentials.create() response
-// against the expected challenge (Level 3, section 7.1). User presence and
+// against the expected challenge (Level 3). User presence and
 // user verification are required.
 func (rp RelyingParty) VerifyRegistration(credential jsontext.Value, challenge []byte) (Registration, error) {
 	return rp.verifyRegistration(credential, challenge, true)
@@ -199,7 +199,7 @@ type Stored struct {
 type Expect struct {
 	Challenge []byte
 	// HandleRequired is set for a sign-in without a user name: the user
-	// handle is the only link to the account (section 7.2 step 6).
+	// handle is the only link to the account.
 	HandleRequired bool
 }
 

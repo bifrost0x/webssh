@@ -179,7 +179,7 @@ func TestWriteNewReplaceAndExclusive(t *testing.T) {
 	}
 	_, err = b.Write(ctx(t), p, strings.NewReader("x"), files.WriteOptions{Exclusive: true, Size: -1})
 	wantCode(t, err, fault.FileConflict)
-	// Replacing a directory with a file (TR1-3): ATOMIC_REPLACE_UNAVAILABLE
+	// Replacing a directory with a file: ATOMIC_REPLACE_UNAVAILABLE
 	// for a transfer, a conflict for the editor.
 	if err := os.Mkdir(root+"/d", 0o750); err != nil {
 		t.Fatal(err)

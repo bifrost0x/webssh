@@ -15,7 +15,7 @@ import (
 
 // GitHub endpoints, defaults of Client. The web and API base URLs can be
 // changed for a test double of GitHub; production uses github.com
-// (GitHub Enterprise is not supported, decision of the M2 plan).
+// (GitHub Enterprise is not supported).
 const (
 	DefaultWebURL = "https://github.com"
 	DefaultAPIURL = "https://api.github.com"
@@ -189,7 +189,7 @@ type Profile struct {
 }
 
 // FetchProfile is fetch_profile: GET /user with the Python checks. Lengths
-// are counted in characters, as Python's len() does (condition K7).
+// are counted in characters, as Python's len() does.
 func (c *Client) FetchProfile(ctx context.Context, token string) (Profile, error) {
 	status, body, err := c.get(ctx, token, "/user")
 	if err != nil {

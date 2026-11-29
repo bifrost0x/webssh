@@ -13,7 +13,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/files/filestest"
 )
 
-// openForEdit is the editor's read path as FS1 builds it on the contract:
+// openForEdit is the editor's read path as the workspace builds it on the contract:
 // open, decode with the one rule, remember the revision.
 func openForEdit(ctx context.Context, b files.Backend, p string, max int64) (string, string, error) {
 	r, err := b.Open(ctx, p, files.Range{Length: -1})

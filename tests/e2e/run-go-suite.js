@@ -33,14 +33,10 @@ const report = require('./go-suite-report');
 
 const ROOT = path.resolve(__dirname, '../..');
 
-// The packages of the M2 plan (section 3) that can unlock an excluded test.
-const PACKAGES = new Set(['ID1', 'ID2', 'ID3', 'ID4', 'NW1', 'NW2', 'RT1', 'SM0', 'TM1', 'HO1', 'HO2', 'HO3',
-    'FS1', 'FS2', 'FS3', 'VA1', 'TR1', 'CM1', 'AU1', 'AU2', 'OP1', 'OP2', 'OP3', 'PF1', 'PF2', 'PF3', 'FE1', 'MG1',
-    'DOC1']);
 const SERIAL_ACCOUNTS = new Set(['e2e_admin']);
-// A decision that drops what a test checks (an ADR under docs/adr or a
-// product decision D-xx); such a test stays out of the Go suite for good.
-const DECISION = /^(ADR \d{4}|D-\d{2})$/;
+// A decision that drops what a test checks (an ADR under docs/adr); such a
+// test stays out of the Go suite for good.
+const DECISION = /^ADR \d{4}$/;
 
 // Checks the file and returns the Playwright file lists and the titles to
 // leave out. Exported for tests/js.
@@ -61,8 +57,8 @@ function plan(suite, enabled, specExists) {
         if (spec.go_only !== undefined && (typeof spec.go_only !== 'string' || !spec.go_only.trim())) throw new Error(`${spec.file}: go_only needs a reason`);
         for (const entry of spec.exclude) {
             if (!entry.title || !entry.reason) throw new Error(`${spec.file}: an excluded test needs a title and a reason`);
-            const unlocked = entry.requires ? entry.requires in suite.requires : PACKAGES.has(entry.package);
-            const decided = entry.decision !== undefined && DECISION.test(entry.decision) && !entry.requires && !entry.package;
+            const unlocked = entry.requires !== undefined && entry.requires in suite.requires;
+            const decided = entry.decision !== undefined && DECISION.test(entry.decision) && !entry.requires;
             if (!(entry.decision === undefined ? unlocked : decided)) {
                 throw new Error(`${spec.file}: "${entry.title}" names neither a decision nor what unlocks it`);
             }
@@ -288,4 +284,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = {plan, select, choose, shardOptions, runPlaywright, PACKAGES};
+module.exports = {plan, select, choose, shardOptions, runPlaywright};

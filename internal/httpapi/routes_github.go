@@ -1,6 +1,6 @@
 package httpapi
 
-// Routes of the area "github" (ID3): GitHub sign-in, its configuration and the factor bootstrap.
+// Routes of the area "github": GitHub sign-in, its configuration and the factor bootstrap.
 // No other package edits this file.
 
 var githubBuilt = []route{

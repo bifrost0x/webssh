@@ -1,6 +1,6 @@
 name: Go
 
-# Gates for the Go backend (ADR 0002). Pull requests and release runs
+# Gates for the Go backend. Pull requests and release runs
 # reach them through the required job all-tests of tests.yml, which calls
 # this workflow as its job go-gates: a red Go job turns all-tests red.
 # Pushes to `main` and version tags reach them through docker-publish.yml,
@@ -175,9 +175,9 @@ jobs:
         shard:
           - packages
           - crash
-          - legacy-m1-failure
+          - legacy-step-failure
           - legacy-restore
-          - legacy-m1-checks
+          - legacy-verification
           - legacy-rest
           - webssh-restore
           - webssh-golden

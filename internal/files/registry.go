@@ -289,7 +289,7 @@ func (r *Registry) Close(p principal.Principal, sourceID string) error {
 }
 
 // Revoke closes every source of the revoked browser session, held or not,
-// before it returns (K6). Operations still running on them fail with
+// before it returns. Operations still running on them fail with
 // fault.SourceUnavailable.
 func (r *Registry) Revoke(rev principal.Revocation) {
 	r.closeWhere(true, func(s *source) bool {

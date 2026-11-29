@@ -17,7 +17,7 @@ import (
 // its own; the composition root lists them.
 type Scrubber func(ctx context.Context, tx *store.Tx) error
 
-// ExportRequest describes an online or CLI export (C-BAK-01, C-BAK-07).
+// ExportRequest describes an online or CLI export.
 type ExportRequest struct {
 	// Source is the live database; the export works on a snapshot.
 	Source Snapshotter
@@ -28,7 +28,7 @@ type ExportRequest struct {
 	// Scrub lists the scrubbers of the portable export.
 	Scrub []Scrubber
 	// SecretKey is SECRET_KEY; WithoutSecretKey leaves it out of the
-	// archive (D-08, --without-secret-key). The material is included
+	// archive (--without-secret-key). The material is included
 	// unless WithoutMaterial is set: without SECRET_KEY it opens nothing,
 	// and with the same SECRET_KEY it lets another host restore the
 	// archive. The caller sets WithoutMaterial where the key can be found

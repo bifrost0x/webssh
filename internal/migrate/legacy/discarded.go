@@ -9,8 +9,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// discardDef is an entity the migration does not import (DISCARD,
-// decided in D-02): runtime and sign-in state that every user recreates
+// discardDef is an entity the migration does not import (DISCARD):
+// runtime and sign-in state that every user recreates
 // by signing in once. The step only counts it for the report.
 type discardDef struct {
 	entity string

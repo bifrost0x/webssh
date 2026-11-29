@@ -13,7 +13,7 @@ import (
 )
 
 // FileStat is one regular file of the legacy source as the migration
-// record stores it (migration specification, section 5.3).
+// record stores it.
 type FileStat struct {
 	Path    string `json:"path"`
 	Size    int64  `json:"size"`
@@ -161,7 +161,7 @@ func hashFile(root *os.Root, name string, info fs.FileInfo) (string, error) {
 }
 
 // strictListing fails with ErrUnsafePath for a listing with links or
-// special files (STOP during a migration, section 5.3).
+// special files (STOP during a migration).
 func strictListing(l Listing) error {
 	if len(l.Unsafe) == 0 {
 		return nil

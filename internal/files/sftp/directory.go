@@ -15,7 +15,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
 )
 
-// The terminal directory probe (C-SFTP-10, app/session_directory.py):
+// The terminal directory probe (app/session_directory.py):
 // the file browser follows the directory of the interactive shell. An exec
 // channel on the same SSH connection reads /proc/<pid>/cwd of the shell
 // without writing to its PTY. Linux with OpenSSH only; ambiguous answers

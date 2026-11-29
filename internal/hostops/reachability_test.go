@@ -119,7 +119,7 @@ func TestReachabilityOutcomes(t *testing.T) {
 		t.Errorf("last: %v %v", last, err)
 	}
 	// A change of the tailnet route restriction drops every answer
-	// (clear_reachability_cache, OP3-2): the next check contacts the hosts.
+	// (clear_reachability_cache): the next check contacts the hosts.
 	h.Check.Clear()
 	if last, err := h.Check.Last(t.Context(), principaltest.User(1)); err != nil || last["results"] != nil {
 		t.Errorf("last after Clear: %v %v", last, err)
@@ -218,7 +218,7 @@ func (f *fakeTailnet) DialTailnet(ctx context.Context, p principal.Principal, ho
 	return conn, true, err
 }
 
-// HO2-2: a direct Tailscale SSH host the caller may launch is reached
+// A direct Tailscale SSH host the caller may launch is reached
 // over its authorized tailnet route, not refused by the tailnet route
 // restriction of the network policy; without the authorization or the
 // route it is probed as any other host.
@@ -277,7 +277,7 @@ func TestReachabilityUsesTheTailnetAuthorization(t *testing.T) {
 	}
 }
 
-// D-27: once permission.hosts.reachability is withdrawn, the cached answer
+// Once permission.hosts.reachability is withdrawn, the cached answer
 // of the last check is no longer shown and is dropped.
 func TestReachabilityLastNeedsPermission(t *testing.T) {
 	h, _, _ := reachFixture([]ReachHost{{ID: "a", Host: "a", Port: 22}}, map[string]string{"a:22": "ssh:SSH-2.0-OpenSSH_9.6\r\n"})

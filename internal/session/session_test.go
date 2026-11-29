@@ -248,7 +248,7 @@ func TestIssueValidatesMethods(t *testing.T) {
 }
 
 // Revocations are published once per session, after the commit and
-// before the call returns (condition K6).
+// before the call returns.
 func TestRevocationPublishing(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nil)

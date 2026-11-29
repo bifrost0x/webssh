@@ -12,7 +12,7 @@ func runConnectionStore(ctx context.Context, args []string, s streams) int {
 	return connectionStore(ctx, "webssh", args, s)
 }
 
-// connectionStore is `connection-store list|delete` (C-BAK-09). It works
+// connectionStore is `connection-store list|delete`. It works
 // on the Go database; a running server only sees the change at its next
 // read, which it does for every request.
 func connectionStore(ctx context.Context, prog string, args []string, s streams) int {

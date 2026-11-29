@@ -61,11 +61,11 @@ denial explicitly.
 
 Connection failures show a sanitized reason in the SMB dialog. Failures that
 reach the server-side connection job also include a reference in the form
-`SMB-A1B2C3D4E5F6`; an operator can correlate it with `DATA_DIR/logs/app.log`
-without exposing the backend exception text to the browser. The log record
-separates target resolution, transport negotiation, security requirements,
-session authentication, share access, and lifecycle handling, and can include
-the exception class and SMB NT status when safely available.
+`SMB-A1B2C3D4E5F6`. The server log (`docker compose logs webssh`) carries
+the same reference with the failed phase (target resolution, transport
+negotiation, security requirements, session authentication, share access or
+lifecycle), the cause type and, where available, the SMB NT status; the
+browser never sees these details.
 
 Browser TLS and SMB encryption protect different links. TLS covers the browser
 to WebSSH, while SMB encryption covers WebSSH to the share. The WebSSH process
@@ -137,8 +137,8 @@ explicitly applying. Files are processed before folders, with deeper folders
 before their parents. There is no chown or ACL editor; special files and
 setuid/setgid/sticky modes cannot be edited. Symlinks are never descended into.
 
-The previous 20-selection restriction is removed. Server jobs instead have
-at most two active jobs per instance and one per user/source. A job is bounded
+A selection can hold any number of objects. At most two permission jobs run
+per instance, one per user and source. A job is bounded
 to 10,000 entries, a depth of 64 and a 4 MiB metadata/name budget. Preview
 and application have 90-second and 300-second deadlines, including queue wait;
 existing control-message byte/rate limits also apply. Oversized requests stop
@@ -259,9 +259,8 @@ Server-to-server work runs as a bounded cancellable background job. The
 transfer queue tracks progress, errors, cancellation, and conflict choices such
 as skip or overwrite.
 
-An SMB source uses one authenticated SMB session for navigation and transfers;
-3.3 opened two. Cancellation is
-one idempotent request: the queue changes to **Cancelling** once and waits for
+An SMB source uses one authenticated SMB session for navigation and transfers.
+Cancellation is one idempotent request: the queue changes to **Cancelling** once and waits for
 the authoritative terminal event instead of requiring repeated clicks.
 
 HTTP responses, realtime events, notifications, and queue rows use
@@ -285,7 +284,7 @@ why the replacement was refused.
 A new file receives the SFTP server's default permissions, as with any SFTP
 client; servers that force a create mode (for example `internal-sftp -m`) are
 supported. This holds for server-to-server copies too: the mode of the source
-file is not carried over, as in 3.3, so a private source (`0600`) can arrive
+file is not carried over, so a private source (`0600`) can arrive
 with the target's default (often `0644`). Copy private files only into
 private folders, or give the target account a restrictive umask. A replacement keeps the previous file's mode. Its staged copy is
 never more widely readable than the file it replaces; a server that cannot
@@ -456,12 +455,6 @@ for example with `convmv -f latin1 -t utf8 --notest <name>`.
 Verify both sides are connected, writable, and owned by the same WebSSH user.
 Check background-job and transfer quotas plus the target conflict policy.
 
-## Related pages
-
-- [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys)
-- [Configuration Reference](Configuration-Reference)
-- [Security Model and Hardening](Security-Model-and-Hardening)
-
 ## Sync the Workspace file browser with the terminal
 
 In **Workspaces → Files**, **Synchronize folders with terminal** is enabled by
@@ -495,7 +488,7 @@ foreground shell (bash, zsh, fish, sh, dash, or ksh). Shells without prompt-mode
 signaling can still be followed, but automatic `cd` waits for a reliably
 detected prompt. Finish any partial command or return from an application to
 the prompt, then open the folder again. Navigation that cannot be sent safely
-is **not queued for later execution**. A blocked folder action now explains
+is **not queued for later execution**. A blocked folder action explains
 why it could not proceed; turn off sync to browse Files independently.
 For managed tmux sessions the outer terminal's alternate screen is expected;
 the server separately rejects copy mode and alternate-screen applications
@@ -523,7 +516,6 @@ owned session allows one in-flight probe with bounded response size and a
 timeout; probes use a separate SSH exec channel without interrupting PTY output.
 There is no directory polling when sync is off.
 
-
 ### Creating folders and understanding directory permissions
 
 **New Folder** opens a name dialog bound to the source and directory currently
@@ -540,3 +532,9 @@ as well, explicitly enable **Include folder contents** and review the preview.
 Use the separate file and folder modes to avoid making ordinary files executable
 or removing directory traversal unintentionally. SMB Unix-permission editing
 and additional remote privilege remain unsupported.
+
+## Related pages
+
+- [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys)
+- [Configuration Reference](Configuration-Reference)
+- [Security Model and Hardening](Security-Model-and-Hardening)

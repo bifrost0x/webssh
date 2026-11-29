@@ -9,8 +9,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Accounts of the external providers (docs/architecture/m2-contracts.md,
-// "Managed accounts"). The provider packages call these inside their own
+// Accounts of the external providers. The provider packages call these inside their own
 // transaction, after the caller consumed the step-up grant; ProvisionTx
 // lives in provision.go.
 

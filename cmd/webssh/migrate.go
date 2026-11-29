@@ -21,8 +21,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/vault"
 )
 
-// runMigrate is `webssh migrate --dry-run` and `webssh migrate --replace`
-// (migration specification, section 5.4). Both need the service stopped.
+// runMigrate is `webssh migrate --dry-run` and `webssh migrate --replace`. Both need the service stopped.
 func runMigrate(ctx context.Context, args []string, s streams) int {
 	fs := flag.NewFlagSet("migrate", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -87,7 +86,7 @@ func loadConfigReadOnly() (config.Config, error) {
 }
 
 // runLegacy is `webssh legacy purge [--backup-to DIR] [--skip-backup]
-// [--yes]` (section 5.9).
+// [--yes]`.
 func runLegacy(ctx context.Context, args []string, s streams) int {
 	if len(args) == 0 || args[0] != "purge" {
 		return usageError(s.stderr, "legacy needs the subcommand purge")

@@ -11,7 +11,7 @@ import (
 
 var updateAccess = flag.Bool("update-access", false, "rewrite testdata/route-access.txt from the route catalog")
 
-// RS8-H01: the access level of every catalog route is pinned. A change
+// The access level of every catalog route is pinned. A change
 // of a level, above all a downgrade from admin or user to public, fails
 // here and has to be made in the table on purpose. Most handlers check
 // rights themselves as well, so a downgrade would otherwise stay green.

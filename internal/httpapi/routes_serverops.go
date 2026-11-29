@@ -1,6 +1,6 @@
 package httpapi
 
-// Routes of the area "serverops" (HO1): server operations.
+// Routes of the area "serverops": server operations.
 // No other package edits this file.
 
 var serveropsBuilt = []route{

@@ -22,7 +22,7 @@ const (
 
 // keepReplacedKeys runs before a restore that installs other material or
 // another SECRET_KEY on an installation without legacy data. The archives
-// and databases `migrate --replace` kept hold neither (I-22) and open only
+// and databases `migrate --replace` kept hold neither and open only
 // with the installation's current keys; without a copy beside them they
 // would be lost with the previous keys, which the activation removes. A
 // directory that already holds key material of its own is left alone.

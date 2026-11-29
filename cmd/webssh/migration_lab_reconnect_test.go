@@ -17,7 +17,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/realtime/protocol/protocoltest"
 )
 
-// MG1-3 (W4-1): after the migration a saved host of the Python release
+// After the migration a saved host of the Python release
 // connects again through terminal.open as the page opens it, with the
 // migrated saved password and with the migrated key, and its shell runs a
 // command.

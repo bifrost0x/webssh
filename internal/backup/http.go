@@ -44,8 +44,7 @@ type Auditor interface {
 	Security(event string, kv ...any)
 }
 
-// HTTP serves the online backup and restore of the administration
-// (C-BAK-01 to -04). The edge mounts the routes behind an administrator
+// HTTP serves the online backup and restore of the administration. The edge mounts the routes behind an administrator
 // session, CSRF and origin checks; the upload's body is streamed
 // (httpapi.Handler.StreamBody).
 type HTTP struct {

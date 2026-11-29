@@ -10,7 +10,7 @@ import (
 )
 
 // A lock that commits between the account check of the callback and the
-// link must refuse the link (RS2-09).
+// link must refuse the link.
 func TestSelfLinkRefusesAccountLockedDuringLink(t *testing.T) {
 	t.Parallel()
 	x := newHarness(t, nil)

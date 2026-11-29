@@ -10,7 +10,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/terminal"
 )
 
-// serveropsArea wires the area "serverops" (HO1): server operations, insights and Herdr (internal/hostops, internal/ssh/remotecmd).
+// serveropsArea wires the area "serverops": server operations, insights and Herdr (internal/hostops, internal/ssh/remotecmd).
 func serveropsArea() extension {
 	return extension{
 		name: "serverops",

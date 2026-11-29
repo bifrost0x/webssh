@@ -5,7 +5,7 @@
 // list of purposes and the associated data that binds a ciphertext to its
 // record. ring.go derives the keys (HKDF-SHA256) and seals (AES-256-GCM)
 // and MACs (HMAC-SHA256) with them; material.go keeps the material file in
-// the place the migration specification assigns (sections 2.2 and 5.9);
+// the place the migration assigns;
 // rotate.go reseals for a new SECRET_KEY; scope.go is the browser-local
 // namespace derivation of the Python release.
 package keyring
@@ -21,7 +21,7 @@ import (
 // renamed. The list is closed; a new purpose is a reviewed contract change.
 type Purpose string
 
-// Purposes of M1.
+// Purposes of accounts, factors, keys and hosts.
 const (
 	SSHKey            Purpose = "ssh_key"            // private SSH keys at rest (Seal)
 	TOTP              Purpose = "totp"               // TOTP shared secrets (Seal)
@@ -33,7 +33,7 @@ const (
 	FeatureApproval   Purpose = "feature_approval"   // impact approvals of security feature changes (MAC)
 )
 
-// Purposes of the M2 contracts.
+// Purposes of the other capabilities.
 const (
 	Credential         Purpose = "credential"           // saved passwords at rest (Seal)
 	GitHubClientSecret Purpose = "github_client_secret" // #nosec G101 -- a key purpose name; seals the GitHub client secret (Seal)

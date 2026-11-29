@@ -117,7 +117,7 @@ func (s oneSource) Resolve(_ context.Context, p principal.Principal, id string, 
 	return s.b, func() {}, nil
 }
 
-// OP3-1: the instance view lists the live transfers and cancels them with
+// The instance view lists the live transfers and cancels them with
 // the answers of cancel_for_admin.
 func TestTransferOpsListAndCancel(t *testing.T) {
 	owner := principaltest.User(7)

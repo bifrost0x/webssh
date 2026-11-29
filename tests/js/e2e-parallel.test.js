@@ -128,7 +128,7 @@ test('the main suite leaves the acceptance specs with their own backends and the
     fs.rmSync(output, { recursive: true, force: true });
     const files = new Set(listed.split('\n').map(line => /([\w/.-]+\.spec\.js):\d+/.exec(line)?.[1]).filter(Boolean));
     assert.ok(files.size > 50, `listed ${files.size} spec files`);
-    for (const file of files) assert.doesNotMatch(file, /^(m1|m2)\//, file);
+    for (const file of files) assert.doesNotMatch(file, /^(acceptance|lab)\//, file);
 });
 
 test('interrupt kills every owned process tree and waits for their closure', async () => {

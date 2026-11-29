@@ -13,7 +13,7 @@ import (
 // ImportTx stores an account taken over from the Python release (entity
 // E01) with its legacy id, inside the migration's transaction. The
 // username is stored byte for byte; incarnation and history generation
-// are the frozen values of migration specification 4.2 (an account
+// are the frozen values the migration assigns (an account
 // without creation time has an empty incarnation and the legacy password
 // hash as its history generation). The id floor is raised past the id.
 func ImportTx(ctx context.Context, tx *store.Tx, a Account) error {

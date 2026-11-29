@@ -12,7 +12,7 @@ import (
 )
 
 // SupportHTTP serves POST /api/account/support-report for every
-// signed-in account (C-SUP-01). The report is an allowlisted snapshot;
+// signed-in account. The report is an allowlisted snapshot;
 // the page shows exactly the answer before it is copied or downloaded.
 type SupportHTTP struct {
 	Facts SupportFacts

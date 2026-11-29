@@ -52,7 +52,7 @@ func stalledConn(t *testing.T, cfg Config) (*Conn, *client) {
 }
 
 // The outbound queue is bounded by bytes, not only by messages (condition
-// K6: the byte limit must be tested, so that removing it fails here). A
+// The byte limit must be tested, so that removing it fails here). A
 // connection over the limit is closed with 4008 instead of buffering.
 func TestQueueByteLimit(t *testing.T) {
 	const limit = 10_000

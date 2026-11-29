@@ -98,7 +98,7 @@ func testSettings(t *testing.T) Settings {
 		UserFilter: "(uid={username})", UniqueIDAttribute: "entryUUID", ConnectTimeout: time.Second, OperationTimeout: time.Second}
 }
 
-// TestFilterThatDoesNotCompileDoesNotBlockStart is condition K7/A2: the
+// TestFilterThatDoesNotCompileDoesNotBlockStart: the
 // client is built, only Ready reports the filter, and a lookup answers
 // "unavailable" like the Python release (Bonsai's FilterError).
 func TestFilterThatDoesNotCompileDoesNotBlockStart(t *testing.T) {

@@ -1,6 +1,6 @@
 //go:build container && linux && !race
 
-// W4-2: the first migration in the real image under the memory limit of
+// The first migration in the real image under the memory limit of
 // the container. The image must be the debug target (it has cat for the
 // cgroup files):
 //
@@ -59,7 +59,7 @@ func TestContainerMigrationMemory(t *testing.T) {
 		// grow to five times the live heap: only the soft limit from the
 		// cgroup keeps the goal below 192 MiB.
 		{"256MiB-GOGC400", 256 << 20, 20, 12 << 20, "400"},
-		// The stores of the K10 memory test, just below the 64 MiB limit.
+		// The stores of the migration memory test, just below the 64 MiB limit.
 		{"2GiB", 2 << 30, 10, 63 << 20, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {

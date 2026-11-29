@@ -15,10 +15,9 @@ import (
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
-// contractsGlob matches the human-readable contracts (m1-contracts.md,
-// m2-contracts.md and later parts). Their catalog tables are checked
-// against the code, so the documents cannot drift.
-const contractsGlob = "docs/architecture/m[0-9]*-contracts*.md"
+// contractsGlob matches the human-readable contracts. Their catalog tables
+// are checked against the code, so the documents cannot drift.
+const contractsGlob = "docs/development/contracts.md"
 
 // contractRows merges the table rows under heading over every contract
 // document. A document without the heading adds nothing; a name in two

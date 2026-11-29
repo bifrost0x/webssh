@@ -581,7 +581,7 @@ test('e2e.output_stream binds a server channel to a session name', async () => {
 
 // credential_error of the Python release: a refused saved password of the
 // target or a route shows one text, the guard of the SOCKS5 login
-// included (credential_target_changed, RS35-F1).
+// included (credential_target_changed).
 test('a refused saved password reads like the Python release', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);

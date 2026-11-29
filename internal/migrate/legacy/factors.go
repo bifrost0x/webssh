@@ -41,7 +41,7 @@ func (s *Source) TOTPSecrets(ctx context.Context) ([]TOTPSecret, error) {
 }
 
 // TOTPAuthenticators decrypts the secrets of totp_authenticators only.
-// Unfinished enrolments are discarded by the migration (E09, D-02), so a
+// Unfinished enrolments are discarded by the migration (E09), so a
 // damaged one must not stop it.
 func (s *Source) TOTPAuthenticators(ctx context.Context) ([]TOTPSecret, error) {
 	if !s.schema.HasTable("totp_authenticators") {

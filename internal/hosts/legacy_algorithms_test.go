@@ -9,7 +9,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
-// The per-host opt-in for the legacy SSH algorithms (D-01): saved with a
+// The per-host opt-in for the legacy SSH algorithms: saved with a
 // host or jump host, kept by a save without the field, carried to the hop.
 func TestLegacyAlgorithmsOptIn(t *testing.T) {
 	s := seeded(t, Legacy{})

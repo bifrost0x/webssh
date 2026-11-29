@@ -52,7 +52,7 @@ func TestCrashChild(t *testing.T) {
 // TestCrashRecovery kills a writer in the middle of a transaction, then
 // checks that the next start sees exactly the committed state, passes
 // quick_check, and that the activation close leaves a single, complete
-// file (migration specification, 5.2 step 10).
+// file.
 func TestCrashRecovery(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "webssh.db")

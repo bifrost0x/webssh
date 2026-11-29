@@ -12,7 +12,7 @@ import (
 // historyScopeStep verifies entity A04: the browser-storage namespace Go
 // derives for each migrated account equals the one the Python release
 // derives (app/browser_identity.py), bit for bit, so the browser keeps
-// the recent connections, favourites and topology layout (D-10). The
+// the recent connections, favourites and topology layout. The
 // input, accounts_users.history_generation, is written by E01.
 //
 // A restore resealed under the installation's SECRET_KEY

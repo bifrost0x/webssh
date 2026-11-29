@@ -9,7 +9,7 @@ import (
 
 // A flood of anonymous sign-in options must not push out the challenge
 // of an account's ceremony, and one account cannot hold more than
-// maxPerAccount challenges (RS2-07).
+// maxPerAccount challenges.
 func TestAnonymousChallengesKeepAccountChallenges(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)

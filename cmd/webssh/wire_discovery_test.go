@@ -83,8 +83,8 @@ func TestDiscoveryOverHTTP(t *testing.T) {
 }
 
 // The administrator switches host_discovery_users and
-// host_reachability_users (OP3) are what the discovery and reachability
-// routes (HO2) check: turning them on lets a plain account in, turning
+// host_reachability_users are what the discovery and reachability
+// routes check: turning them on lets a plain account in, turning
 // them off shuts it out again.
 func TestDiscoveryPermissionFollowsTheAdminSwitches(t *testing.T) {
 	sys, ts := openTestSystem(t, nil)

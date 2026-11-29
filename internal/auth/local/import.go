@@ -16,7 +16,7 @@ var ErrLegacyHash = errors.New("local: legacy password hash is not bcrypt")
 
 // ImportTx stores the bcrypt hash of a Python account unchanged, inside
 // the migration's transaction (entity E02). The first successful sign-in
-// replaces it with Argon2id (D-12). Directory- and GitHub-managed
+// replaces it with Argon2id. Directory- and GitHub-managed
 // accounts keep their random hash; they never sign in with it.
 func ImportTx(ctx context.Context, tx *store.Tx, userID int64, hash string, at time.Time) error {
 	if userID <= 0 || !validBcrypt(hash) {

@@ -14,7 +14,7 @@ import (
 
 // moveMaterialAfterPurge moves the material into go/, removes the marker,
 // moves the directories --replace set aside under logs/.webssh-go/ into
-// go/ and removes logs/.webssh-go/ once it is empty (section 5.9, I-25).
+// go/ and removes logs/.webssh-go/ once it is empty.
 func moveMaterialAfterPurge(ctx context.Context, l layout, secret string, db *store.DB, keyID string) error {
 	if _, err := os.Lstat(l.stateDir); errors.Is(err, os.ErrNotExist) {
 		return nil

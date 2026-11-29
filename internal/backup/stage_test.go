@@ -328,7 +328,7 @@ func TestInspectGoArchive(t *testing.T) {
 	}
 }
 
-// RS4-04: the check of an archive works in Installation.Work, so an
+// The check of an archive works in Installation.Work, so an
 // archive in a read-only directory restores and nothing is left beside
 // it.
 func TestRestoreFromAReadOnlyDirectory(t *testing.T) {

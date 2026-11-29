@@ -9,7 +9,7 @@ import (
 
 // The helpers in this file reproduce the Python string operations that the
 // Python release applies to environment values. They exist so that every
-// value keeps the meaning it has today (decision D-14); the tests compare
+// value keeps the meaning it has today; the tests compare
 // them with CPython.
 
 // pyIsSpace reports whether Python's str.isspace() is true for r. Python

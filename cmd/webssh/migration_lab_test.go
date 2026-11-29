@@ -1,6 +1,6 @@
 //go:build lab
 
-// The lab test of the migration (MG1-3): the Python release writes a data
+// The lab test of the migration: the Python release writes a data
 // directory whose connections point at the shared test lab
 // (tests/golden/lab_variant.py), Go migrates it at the first start and
 // then connects over the migrated records with the server's own wiring:

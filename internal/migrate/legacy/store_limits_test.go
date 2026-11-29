@@ -68,7 +68,7 @@ func TestStoreNumbersAreLossless(t *testing.T) {
 	}
 }
 
-// K3 R1: one lone surrogate in a key name does not stop the migration;
+// One lone surrogate in a key name does not stop the migration;
 // the store is flagged.
 func TestKeyNameWithLoneSurrogate(t *testing.T) {
 	t.Parallel()

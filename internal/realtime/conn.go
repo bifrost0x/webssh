@@ -29,7 +29,7 @@ const helloTimeout = 5 * time.Second
 // handlers: it is cancelled the moment the connection starts to close, so
 // that a revocation stops work at once. WebSocket I/O uses io, which is
 // never cancelled, because the library tears a connection down without a
-// close frame when the context of a Read ends (K6, sharp edge 3); Close
+// close frame when the context of a Read ends (sharp edge 3); Close
 // unblocks it instead.
 type Conn struct {
 	srv *Server

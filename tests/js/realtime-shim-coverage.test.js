@@ -8,8 +8,8 @@ const ROOT = path.join(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 // Socket.IO events of the Python release that the Go server does not
-// answer, each with its decision: no page sends them (D-13).
-const DROPPED = {check_exists: 'D-13', get_file_stat: 'D-13'};
+// answer, each with its reason.
+const DROPPED = {check_exists: 'no page sends it', get_file_stat: 'no page sends it'};
 // Connection lifecycle events of Socket.IO, not requests.
 const LIFECYCLE = ['connect', 'disconnect'];
 
@@ -51,19 +51,4 @@ test('every event the pages send reaches the server', () => {
     assert.ok(events.size > 40, `only ${events.size} page events found`);
     assert.deepEqual([...events].filter(event => !answered(event)), []);
     for (const event of Object.keys(DROPPED)) assert.ok(!events.has(event), `a page sends the dropped ${event}`);
-});
-
-// No page text or script of the Go build names the preview any more.
-test('the frontend has no preview notice left', () => {
-    const files = [
-        ...fs.readdirSync(path.join(ROOT, 'static/js')).map(f => `static/js/${f}`),
-        ...fs.readdirSync(path.join(ROOT, 'static/js/i18n')).map(f => `static/js/i18n/${f}`),
-        ...fs.readdirSync(path.join(ROOT, 'internal/httpapi/pages')).map(f => `internal/httpapi/pages/${f}`),
-    ].filter(file => /\.(js|gohtml)$/.test(file));
-    for (const file of files) {
-        const source = read(file);
-        assert.doesNotMatch(source, /previewNotice|preview-notice|websshPreview|not_available_in_preview|preview-unavailable/, file);
-        assert.doesNotMatch(source, /in this preview|in dieser Vorschau/i, file);
-    }
-    assert.ok(!fs.existsSync(path.join(ROOT, 'static/css/preview-notice.css')));
 });

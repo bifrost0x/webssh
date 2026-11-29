@@ -34,7 +34,7 @@ const PointRestoreResealed = "restore-resealed"
 
 // stagedReportName is the migration report of a Python archive in the
 // staging directory; the activation keeps it in the Go directory as
-// restoreReportPrefix<UTC>.json (migration-spec 5.6).
+// restoreReportPrefix<UTC>.json.
 const (
 	stagedReportName    = "migration-report.json"
 	restoreReportPrefix = "restore-report-"
@@ -43,7 +43,7 @@ const (
 // Installation is the live installation a restore goes into.
 type Installation struct {
 	DataDir string
-	// SecretKey is the active SECRET_KEY (I-08); EnvironmentSecret says
+	// SecretKey is the active SECRET_KEY; EnvironmentSecret says
 	// it came from the environment.
 	SecretKey         []byte
 	EnvironmentSecret bool
@@ -54,7 +54,7 @@ type Installation struct {
 	// the environment would still win at the next start.
 	AdoptSecret bool
 	// KeepSecret is true while a legacy source exists: Go never writes
-	// DATA_DIR/secret_key then (migration specification 4.9), so a Go
+	// DATA_DIR/secret_key then, so a Go
 	// archive made with another SECRET_KEY is resealed under the active
 	// ring with Reseal, the steps of rotate-secret-key, instead of
 	// bringing its own key. The keyring material stays as well.
@@ -71,8 +71,7 @@ type Installation struct {
 	// brought to them before it is activated.
 	Schemas []store.Schema
 	// Prepare adapts a staged database to the installation in one
-	// transaction (the restore semantics of the Python release and
-	// specification 5.6): remote credentials dropped and the recovery
+	// transaction (the restore semantics of the Python release): remote credentials dropped and the recovery
 	// check notice set for an export, every account's generation raised,
 	// sessions and persistent terminal sessions dropped, and the
 	// installation's own migration state and key id carried over.
@@ -141,7 +140,7 @@ type Staged struct {
 
 // Stage verifies an archive and prepares the database it restores in a
 // staging directory of the Go directory; the live database and material
-// are not touched. A Go archive is read strictly (D-30) and must open
+// are not touched. A Go archive is read strictly and must open
 // with the active SECRET_KEY, or with its own under AdoptSecret, where it
 // either brings that key or, under KeepSecret, is resealed under the
 // active one; a Python archive goes through the migration

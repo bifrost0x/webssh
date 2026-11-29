@@ -1,6 +1,6 @@
 # Configuration Reference
 
-WebSSH reads configuration from environment variables. A `.env` file next to the binary (`/app/.env` in the image, the checkout when you build from source) is loaded with the rules of python-dotenv and `override=False`, so variables supplied by the operating system, container runtime, or secret manager take precedence. `PYTHON_DOTENV_DISABLED=true` turns the file off; a file that is not UTF-8, holds a NUL byte or is larger than 4 MiB stops the start.
+WebSSH reads configuration from environment variables. A `.env` file next to the binary (`/app/.env` in the image, the checkout when you build from source) is read with the same parsing rules as in 3.3 and never overrides a variable that is already set, so values supplied by the operating system, container runtime, or secret manager take precedence. `PYTHON_DOTENV_DISABLED=true` turns the file off; a file that is not UTF-8, holds a NUL byte or is larger than 4 MiB stops the start.
 
 Start from the repository's `.env.example`. The tables below describe the operational contract; check that file when upgrading because new options may be added.
 
@@ -26,8 +26,8 @@ Treat `SECRET_KEY` as long-lived installation state. Replacing it without the su
 | `CORS_ORIGINS` | Comma-separated browser origin allowlist for the realtime connection; WebSSH's own origin is always included and the scheme counts. Entries with a path are ignored with a warning |
 | `ALLOWED_HOSTS` | Comma-separated DNS names WebSSH answers to, without scheme or port (`ssh.example.com,webssh.lan`). A request for any other name gets `421 Misdirected Request` before sign-in, the request body or the realtime upgrade, which stops DNS rebinding: a foreign page whose name was pointed at your server cannot pass as WebSSH's own origin. IP addresses, `localhost` and the hosts of `CORS_ORIGINS` are always served; `/health` and `/ready` answer every name. Behind a trusted proxy (`TRUSTED_PROXIES`) both the `Host` header and `X-Forwarded-Host` must be allowed. The proxy must set `X-Forwarded-Host` itself (nginx: `proxy_set_header X-Forwarded-Host $http_host;`) instead of passing on the client's header, and forward `Host` unchanged or proxy to an IP address; a proxy that rewrites `Host` to its upstream name needs that name in the list as well. Unset (default) serves every name, as 3.3 did, in every profile; the start then logs a hint. The browser registration of the first account (bootstrap, or open registration while no account exists) works only through an IP address, `localhost` or a name of this list, checked the same way for `Host` and `X-Forwarded-Host`; other names get 403 with that reason. The same applies when GitHub auto-provisioning would create the first account; LDAP provisioning always needs an existing local administrator and OIDC never provisions. New in 3.4 |
 | `ALLOW_CORS_WILDCARD` | Allows `*`; homelab-only and rejected as a production origin policy |
-| `HOST_DISCOVERY_ENABLED` | Offers manual SSH host discovery in a network range under Hosts → Find hosts | `true`; `false` in production |
-| `SOCKETIO_ALLOW_ANY_ORIGIN` | With `CORS_ORIGINS=*`, realtime connections accept only pages served from the address used for WebSSH. `true` accepts any origin again; rejected in production | `false` |
+| `HOST_DISCOVERY_ENABLED` | Offers manual SSH host discovery in a network range under Hosts → Find hosts. Default `true`; `false` in production |
+| `SOCKETIO_ALLOW_ANY_ORIGIN` | With `CORS_ORIGINS=*`, realtime connections accept only pages served from the address used for WebSSH. `true` accepts any origin again; rejected in production. Default `false`; the name is kept from earlier releases |
 | `TRUSTED_PROXIES` | Number of trusted reverse-proxy layers; `0` means none. Saved passwords and automation still work behind a TLS proxy at `0`: a page the browser loaded over `https://` from the same host counts as HTTPS. Set it to trust forwarded client addresses, together with `TRUSTED_PROXY_CIDRS` |
 | `TRUSTED_PROXY_CIDRS` | Comma-separated networks or addresses (`10.0.0.0/8`, `172.18.0.5`) of the proxies whose forwarding headers count. Every proxy in a chain must be listed. Without it, `TRUSTED_PROXIES` above 0 trusts every direct client and logs a warning at every start (with `DEPLOYMENT_PROFILE=production` the warning names it as required; the start is not refused); host bits or invalid entries stop the start |
 | `SESSION_COOKIE_SECURE` | Sends the session cookie only over HTTPS. Default `true` (`false` only with `DEBUG=true`); the homelab Compose file sets `false`. With `true`, browsers drop the cookie on plain `http://` addresses other than localhost and sign-in fails; the homelab profile warns at start while the value is not set explicitly |
@@ -104,11 +104,6 @@ of the coordination state are process-local; a second server on the same
 A refused realtime connection is closed with code 1013 and a message that
 names the limit.
 
-`GUNICORN_THREADS` and `BACKGROUND_WORKERS` belong to the 3.3 Python server and
-have no effect in 3.4. They are still checked as before (`GUNICORN_THREADS` from
-`8` to `256` and at least 4 above `MAX_SOCKET_CONNECTIONS`), so a way back to
-3.3 still starts, and a startup warning names them.
-
 ## User quotas
 
 | Variable | Default |
@@ -124,7 +119,7 @@ have no effect in 3.4. They are still checked as before (`GUNICORN_THREADS` from
 | `QUOTA_BACKGROUND_JOB_GLOBAL` | `4` |
 | `QUOTA_BACKGROUND_JOB_PER_USER` | `1` |
 
-Connection, transfer, background-work, and thread limits form one capacity model. Do not raise one limit in isolation without checking HTTP reserve, memory, remote-server capacity, and shutdown behavior.
+Connection, transfer and background-work limits form one capacity model. Before raising one, check memory, the capacity of the remote servers and the shutdown window.
 
 ## Rate limiting
 
@@ -146,11 +141,13 @@ Connection, transfer, background-work, and thread limits form one capacity model
 | `RATELIMIT_BACKUP_DOWNLOAD` | `10 per hour` |
 | `RATELIMIT_BACKUP_RESTORE` | `3 per hour` |
 
+Rate-limit counters live in the process and reset when it restarts.
+
 ### Sign-in protection (Admin setting)
 
 **Settings → Administration → Authentication → Sign-in protection** holds three
-values that have no environment variable. They are stored in
-`DATA_DIR/app_settings.json`, apply immediately without a restart, require
+values that have no environment variable. They are stored in the database,
+apply immediately without a restart, require
 administrator reauthentication, and each change is recorded in the security
 audit log as `APPLICATION_FEATURE_CHANGED` with the old and new value: at
 `WARNING` when it loosens protection (a higher value), otherwise at `INFO`.
@@ -219,8 +216,6 @@ for a delivery slot does not itself mean that an ACK is overdue. The configured
 timeout still applies to each outstanding output event. Each browser tab uses
 one realtime connection for all its terminals.
 
-Rate-limit counters live in the process and reset when it restarts. `RATELIMIT_STORAGE_URL` (Redis) is no longer supported: it is accepted, ignored and named in a startup warning.
-
 ## File transfers and editor limits
 
 | Variable | Default |
@@ -275,8 +270,9 @@ reflected.
 | `COMMAND_STORE_MAX_BYTES` | `2097152` (2 MiB; supported range 64 KiB–8 MiB) |
 | `SMB_MAX_SAVED_SHARES` | `100` (supported range `1`–`1000`) |
 
-The per-store byte limit applies separately to `profiles.json`, `jump_hosts.json`
-and `socks_proxies.json`. The combined limit counts all three files for one user;
+The per-store byte limit applies separately to a user's saved hosts, jump hosts
+and SOCKS5 proxies, measured as their JSON form. The combined limit counts all
+three for one user;
 it is not a separate allowance for each route type. The SOCKS record limit also
 contributes to the minimum permitted `CONNECTION_STORE_RECOVERY_MAX_RECORDS`.
 
@@ -325,7 +321,6 @@ blocked while profiles reference the record.
 | `BACKUP_MAX_COMPRESSION_RATIO` | `200` |
 | `BACKUP_MAX_MANIFEST_SIZE` | `10485760` |
 | `BACKUP_TEMP_DIR` | System temporary directory under `webssh-backup-operations` |
-| `BACKUP_RECOVERY_DURABLE` | Accepted for compatibility; online restore no longer requires it |
 
 Audit export scans at most 50,000 records and declares truncation in response metadata. Backup safety limits also cap archive member count, individual size, total size, compression ratio, and manifest size.
 
@@ -339,15 +334,16 @@ logs a warning and goes on.
 
 ## Variables without effect in 3.4
 
-These belong to the 3.3 Python server. WebSSH accepts them, checks their values
-as 3.3 did, so a way back still starts, and names them in a startup warning:
+These were settings of 3.3. WebSSH accepts them, checks their values as 3.3
+did, so a way back still starts, and names them in a startup warning:
 
 | Variable | Note |
 |---|---|
-| `GUNICORN_THREADS`, `BACKGROUND_WORKERS` | no thread pools in the Go server |
-| `RATELIMIT_STORAGE_URL` | Redis is not supported; `memory://` is accepted without a warning |
+| `GUNICORN_THREADS`, `BACKGROUND_WORKERS` | the server has no thread pools; `GUNICORN_THREADS` must still lie between `8` and `256` and at least 4 above `MAX_SOCKET_CONNECTIONS` |
+| `RATELIMIT_STORAGE_URL` | rate limits are kept in the process; `memory://` is accepted without a warning |
 | `TRANSFER_TEMP_DIR` | folder archives are streamed without a temporary file |
-| `PYTHONUNBUFFERED`, `PYTHONDONTWRITEBYTECODE` | Python runtime settings |
+| `BACKUP_RECOVERY_DURABLE` | online restore no longer needs it |
+| `PYTHONUNBUFFERED`, `PYTHONDONTWRITEBYTECODE` | runtime settings of the 3.3 image |
 
 Values that 3.3 parsed in a surprising way keep their 3.3 meaning and also log
 a warning, for example `yes` or `1` for a boolean (read as false) or `" *"` in

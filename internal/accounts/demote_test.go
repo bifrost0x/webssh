@@ -22,7 +22,7 @@ func (f *fakeRoles) DemotedTx(_ context.Context, _ *store.Tx, userID int64) erro
 
 func (f *fakeRoles) Demoted(userID int64) { f.demoted = append(f.demoted, userID) }
 
-// RS8-R01: a demotion withdraws the administrator grants inside its
+// A demotion withdraws the administrator grants inside its
 // transaction and reconnects the realtime connections after the commit.
 // It ends no session: the account keeps its ordinary rights and its
 // terminals.

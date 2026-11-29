@@ -206,7 +206,7 @@ func checkEntry(t *testing.T, root string, want entryResult, got entryResult, er
 }
 
 // TestEntrypointRules pins the DATA_DIR and SECRET_KEY rules of
-// entrypoint.sh (invariant I-08, migration spec A02).
+// entrypoint.sh (entity A02).
 func TestEntrypointRules(t *testing.T) {
 	for _, tc := range entryCases() {
 		t.Run(tc.name, func(t *testing.T) {

@@ -2,7 +2,7 @@ package hosts
 
 import "github.com/bifrost0x/webssh/internal/store"
 
-// Schema is the hosts schema (migration spec E19, E20, E21, A06, A11).
+// Schema is the hosts schema (entity E19, E20, E21, A06, A11).
 //
 // A saved host, jump host or SOCKS5 proxy is one row per record, in the
 // order of the user's list (position). Every field the Python release
@@ -62,7 +62,7 @@ CREATE TABLE hosts_workspace_presets (
 	presets TEXT NOT NULL
 ) STRICT`,
 	}, {
-		// The per-host opt-in for the legacy SSH algorithms (D-01). The
+		// The per-host opt-in for the legacy SSH algorithms. The
 		// Python release has no such field: it offered them to every host.
 		Version: 2,
 		SQL: `ALTER TABLE hosts_profiles ADD COLUMN "legacy_algorithms" TEXT;

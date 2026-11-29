@@ -235,13 +235,15 @@ remain in the separate secret volume and are intentionally not included.
 ## Local test laboratory
 
 An Active Directory domain is not required for basic functional testing. The
-opt-in lab under `tests/integration/ldap/` starts a TLS-enabled OpenLDAP server,
-initializes the preconfigured secret volume, builds WebSSH, and exposes it on
-`http://localhost:5050`. It uses test-only passwords and must never be deployed
-as production infrastructure.
+test lab under `tests/lab/` starts OpenLDAP with StartTLS and LDAPS against a
+generated lab CA, a referral target and slow and unresponsive endpoints, next
+to the other test counterparts. It uses generated test-only secrets and must
+never be deployed as production infrastructure.
 
 ```bash
-docker compose -f tests/integration/ldap/docker-compose.yml up --build
+tests/lab/up.sh
+WEBSSH_LAB_JSON=$PWD/tests/lab/runtime/lab.json go test -tags lab -run Lab ./internal/auth/ldap
+tests/lab/down.sh
 ```
 
 The lab validates generic LDAP behavior. `objectGUID`, AD disabled-account

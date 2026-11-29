@@ -1,4 +1,4 @@
-/* Realtime shim, area "hosts" (M1, NW1, HO2): saved hosts, jump hosts, SOCKS5 proxies and detected host facts.
+/* Realtime shim, area "hosts": saved hosts, jump hosts, SOCKS5 proxies and detected host facts.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.
@@ -55,7 +55,7 @@
                 errorEvent: true,
             },
         }),
-        // HO2: facts a connection found out about a saved host.
+        // Facts a connection found out about a saved host.
         events: Object.freeze({
             'hostops.discovery.platform': p => ['host_platform', p],
             'hostops.discovery.maintenance': p => ['host_maintenance', {profile_id: p.profile_id}],

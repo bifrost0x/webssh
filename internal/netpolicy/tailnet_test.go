@@ -90,7 +90,7 @@ func TestTargetRestricted(t *testing.T) {
 	}
 }
 
-// D-28: the rule applies whenever this host is a tailnet node (the
+// The rule applies whenever this host is a tailnet node (the
 // interface exists), whether or not the Tailscale SSH feature is on. A
 // host without the interface and without the feature is no node.
 func TestTailnetRuleIndependentOfFeatureSwitch(t *testing.T) {
@@ -118,7 +118,7 @@ func TestTailnetRuleIndependentOfFeatureSwitch(t *testing.T) {
 	}
 }
 
-// TestUpgradedInstallationFollowsTheSwitch is D-28 under D-01: an
+// TestUpgradedInstallationFollowsTheSwitch: an
 // installation upgraded from the Python release keeps its behaviour (the
 // rule only with Tailscale SSH on) and is warned while the tailnet
 // interface exists; without the derived setting the rule applies.

@@ -19,15 +19,15 @@ import (
 )
 
 // AddSchedules registers the step of the area "schedules": the automation
-// schedules (E15). It takes over the entity the M1 release keeps in place.
+// schedules (E15). It takes over the entity a build without
+// schedules keeps in place.
 func AddSchedules(r *Registry) error {
 	// The approvals bind to the sign-out generation of the new database.
 	r.Schemas(session.Schema(), automation.Schema())
 	return r.Add(GroupAutomation, func() Step { return &schedulesStep{} })
 }
 
-// schedulesStep migrates entity E15 (migration specification 3.2 and
-// 4.3). Each grant is first validated with the rules of the Python release
+// schedulesStep migrates entity E15. Each grant is first validated with the rules of the Python release
 // against the legacy state (_validate_snapshot): the account tuple with the
 // legacy session epoch, the automation policy revision, the runbook, the
 // fingerprints of the targets, the key digests and the saved-password

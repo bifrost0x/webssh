@@ -112,7 +112,7 @@ func (m *Manager) resolveStartup(ctx context.Context, owner int64, s *protocol.S
 		return normalizeStartup(s.Commands)
 	}
 	if m.commands == nil {
-		return "", fault.New(fault.NotAvailableInPreview, "")
+		return "", fault.New(fault.NotAvailable, "")
 	}
 	if mode == startupSet {
 		if s.CommandSetID == "" {

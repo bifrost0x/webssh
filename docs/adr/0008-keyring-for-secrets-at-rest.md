@@ -10,16 +10,17 @@ Accepted
 
 ## Context
 
-The Python release protects stored secrets with several schemes derived
-from `SECRET_KEY`: Fernet with PBKDF2 (600,000 rounds, static salt),
-AES-GCM with HKDF, scrypt for the automation vault and itsdangerous for
-cookies. PBKDF2 adds nothing for a high-entropy key, but costs hundreds of
-milliseconds per decryption and serialises connection setup. Each scheme
-has its own code, tests and failure modes.
+The Python release (3.3 and earlier) protected stored secrets with several
+schemes derived from `SECRET_KEY`: Fernet with PBKDF2 (600,000 rounds,
+static salt), AES-GCM with HKDF, scrypt for the automation vault and
+itsdangerous for cookies. PBKDF2 adds nothing for a high-entropy key, but costs hundreds of
+milliseconds per decryption and serialised connection setup. Each scheme
+had its own code, tests and failure modes.
 
-The Go release has its own data model (ADR 0002) and migrates every secret
-once (ADR 0007), so it is free to choose one scheme. Python finds its own
-data unchanged on the way back, so the choice does not affect rollback.
+The Go release has its own data model and migrates every secret once
+([ADR 0007](0007-legacy-data-migration.md)), so it is free to choose one
+scheme. Python finds its own data unchanged on the way back, so the choice
+does not affect rollback.
 
 ## Decision
 
@@ -34,14 +35,13 @@ The reason is the way back to the unchanged Python release: Python 3.3.x
 exports include `DATA_DIR/go/` and `secret_key`, but never anything under
 `logs/`, and a Python restore never deletes or replaces `logs/`. A Python
 export made after a way back therefore holds the Go database without the
-means to decrypt its secrets, and no Python path removes the material. The
-evidence and the rejected alternatives are in the migration specification,
-section 2.2. Volume backups of `DATA_DIR` include the file; Go backups,
+means to decrypt its secrets, and no Python path removes the material
+([How the 3.3 data is migrated](../development/data-migration.md)). Volume backups of `DATA_DIR` include the file; Go backups,
 including the one `legacy purge` writes, include it whenever they include
 `SECRET_KEY`.
 
 The place under `logs/` is needed only while legacy data exists, because
-only then can a Python export happen; the operations documentation marks
+only then can a Python export happen; the documentation marks
 `logs/.webssh-go/` as "do not delete" for that time. After a successful
 `webssh legacy purge` Go moves the material into `DATA_DIR/go/`: it writes
 and fsyncs a copy, verifies it against the stored key identifier, renames it

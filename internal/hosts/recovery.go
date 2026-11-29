@@ -14,7 +14,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Offline recovery of oversized connection stores (C-BAK-09, the
+// Offline recovery of oversized connection stores (the
 // `connection-store` command of app/cli.py). An administrator lists the
 // records of one store as non-secret summaries with an opaque selector and
 // deletes one record by its selector. The selector binds the record's

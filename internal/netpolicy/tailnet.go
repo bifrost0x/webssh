@@ -47,10 +47,10 @@ func NodeAddress(addr netip.Addr) (netip.Addr, bool) {
 // identity outside every Tailscale SSH allowlist.
 //
 // Unlike the Python release the rule does not depend on the Tailscale SSH
-// switch (D-28): it applies whenever this host is a tailnet node, which is
+// switch: it applies whenever this host is a tailnet node, which is
 // the case when the tailnet interface exists, and always while the
 // Tailscale SSH feature is on (as before). An installation upgraded from
-// the Python release keeps the old behaviour through FollowsSwitch (D-01)
+// the Python release keeps the old behaviour through FollowsSwitch
 // until the administrator turns it off.
 type Tailnet struct {
 	// Restricted reports the admin setting

@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// The instance view of the administration (C-AOPS-05 to -09): what runs,
+// The instance view of the administration: what runs,
 // and the narrowly scoped actions on it. Each source is a consumer
 // interface; the composition root passes the realtime server, the
 // terminal manager, the transfer manager and the job registry. A nil

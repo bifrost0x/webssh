@@ -108,7 +108,7 @@ func checkMode(t *testing.T, path string, want fs.FileMode) {
 	}
 }
 
-// TestNeverRecreatedWhileADatabaseExists is condition I-23: missing
+// TestNeverRecreatedWhileADatabaseExists: missing
 // material with a Go database is a stop, never new material.
 func TestNeverRecreatedWhileADatabaseExists(t *testing.T) {
 	t.Parallel()
@@ -290,7 +290,7 @@ func TestMoveMaterialToGo(t *testing.T) {
 	}
 }
 
-// TestMoveCrashPoints is I-25: from the state after every step of the move
+// TestMoveCrashPoints: from the state after every step of the move
 // the next start finds exactly one consistent material, and calling the
 // move again ends with the material only in go/.
 func TestMoveCrashPoints(t *testing.T) {

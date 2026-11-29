@@ -13,7 +13,7 @@ import (
 )
 
 // KeyState says whether Go can use a migrated key (migration
-// specification E23 and section 4.8).
+// entity E23).
 type KeyState string
 
 const (
@@ -32,7 +32,7 @@ type SSHKey struct {
 	KeyType    string // "RSA", "ECDSA" or "Ed25519" as shown in the UI
 	UploadedAt string
 	// PlaintextAtRest is true for a legacy key file that was never
-	// encrypted. The migration encrypts it and reports it (D-05).
+	// encrypted. The migration encrypts it and reports it.
 	PlaintextAtRest bool
 	// RecoveredFrom names the pending-deletion file the key was read from
 	// when its own file was missing (an interrupted deletion that Python
@@ -89,7 +89,7 @@ type keyDocument struct {
 var ErrKeyNeedsPassphrase = errors.New("legacy: private key needs a passphrase")
 
 // SSHKeys reads keys.json of a user and every key it lists. It fails only
-// where the specification says STOP: an invalid keys.json, a listed key
+// where the migration stops: an invalid keys.json, a listed key
 // whose file is missing (and not recoverable from a pending deletion), a
 // key that does not decrypt, or an unsafe path. Keys that decrypt but do
 // not load are returned with State KeyUnsupported.

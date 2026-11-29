@@ -1,4 +1,4 @@
-/* Realtime shim, area "commands" (CM1): commands and command sets.
+/* Realtime shim, area "commands": commands and command sets.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.

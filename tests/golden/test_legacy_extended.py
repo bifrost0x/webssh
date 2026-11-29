@@ -1,7 +1,7 @@
 """3.3.x reads every boundary case of the extended DATA_DIR correctly.
 
-datadir-extended.tar is the golden DATA_DIR plus the cases of
-migration-spec 8.2 (see legacy manifest ``cases``).
+datadir-extended.tar is the golden DATA_DIR plus the boundary cases listed
+in the legacy manifest (``cases``).
 """
 
 import datetime as dt

@@ -265,7 +265,7 @@ func (h *HTTP) adminPasskeyOptions(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, adminFailure(ErrInvalid))
 		return
 	}
-	// Bounded like every other step-up proof (RS8-H03). Each ceremony
+	// Bounded like every other step-up proof. Each ceremony
 	// starts here and a refused assertion ends it, so this also bounds
 	// the verifications, as for the account family.
 	if h.Limits.ReauthLimited(r, p.UserID, "admin_step_up_passkey") {

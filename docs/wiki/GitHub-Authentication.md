@@ -137,10 +137,10 @@ status beside the buttons must report **GitHub sign-in is active** before users
 will see the GitHub login option.
 
 The client secret field is write-only. Leaving it blank preserves the existing
-secret; entering a value replaces it. WebSSH encrypts it at rest with a
-domain-separated key derived from the existing persistent `SECRET_KEY`.
-Backups therefore remain sensitive, and the supported secret-rotation command
-also re-encrypts the stored GitHub secret.
+secret; entering a value replaces it. WebSSH seals it at rest with its own key
+derived from `SECRET_KEY` and the key material of the data volume. Backups
+therefore remain sensitive; `webssh rotate-secret-key` also reseals the stored
+GitHub secret.
 
 Saving configuration requires administrator Step-up. Provider changes
 invalidate outstanding GitHub OAuth states. Incomplete or undecryptable

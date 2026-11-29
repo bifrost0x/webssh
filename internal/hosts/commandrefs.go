@@ -66,7 +66,7 @@ func (s *Service) AssignCommandSet(ctx context.Context, owner int64, profileID, 
 	var saved record
 	err := s.DB.Write(ctx, func(tx *store.Tx) error {
 		if s.Commands == nil {
-			return fault.New(fault.NotAvailableInPreview, "")
+			return fault.New(fault.NotAvailable, "")
 		}
 		if err := s.Commands.CheckSetTx(ctx, tx, owner, jsonString(setID)); err != nil {
 			return err

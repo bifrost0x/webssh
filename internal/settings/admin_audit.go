@@ -10,7 +10,7 @@ func itoa(n int) string { return strconv.Itoa(n) }
 
 // weakening are the values that open the instance further: they are
 // audited at level WARNING (self-registration, the SSH gateway, lifting
-// the tailnet block and the role permissions of D-18/D-29).
+// the tailnet block and the discovery and reachability role permissions).
 var weakening = map[string]bool{
 	"registration_enabled": true, "ssh_gateway_enabled": true, "tailscale_ssh_restrict_tailnet_routes": false,
 	SettingDiscoveryUsers: true, SettingReachabilityUsers: true,

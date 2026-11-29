@@ -85,7 +85,7 @@ func (c *Conn) Close() error {
 func (c *Conn) Done() <-chan struct{} { return c.done }
 
 // ServerVersion is the identification line the target's SSH server sent
-// (RFC 4253, section 4.2), without CR LF. It came over the transport whose
+// (RFC 4253), without CR LF. It came over the transport whose
 // host key was verified and on which the user authenticated.
 func (c *Conn) ServerVersion() string { return string(c.client.ServerVersion()) }
 

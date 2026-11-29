@@ -53,7 +53,7 @@ type Snapshot struct {
 
 // ScheduleWorkflows is the run side of automation (runbooks, inventory,
 // host keys, key digests and the run engine), provided by the runbook
-// part of this package (AU1). Schedules freeze its review and hand the
+// part of this package. Schedules freeze its review and hand the
 // frozen run back to it without a signed-in session.
 type ScheduleWorkflows interface {
 	// Review freezes the run the page asks for (the members runbook_id,

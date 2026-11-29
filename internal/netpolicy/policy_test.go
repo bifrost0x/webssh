@@ -157,7 +157,7 @@ func TestTailnetRuleInDialer(t *testing.T) {
 }
 
 // The tailnet rule is about SSH: SMB servers on tailnet nodes stay
-// reachable while it is on, as in the Python release (W3-3a).
+// reachable while it is on, as in the Python release.
 func TestTailnetRuleLeavesSMB(t *testing.T) {
 	p, rec, _ := newTestPolicy(t, Config{Tailnet: Tailnet{InterfacePresent: func(string) bool { return true }}})
 	for _, addr := range []string{"100.100.100.10:445", "node.example:445"} {

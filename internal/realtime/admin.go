@@ -9,7 +9,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
-// The administration's view of the open connections (C-AOPS-06): the
+// The administration's view of the open connections: the
 // instance status lists them and ends a single one. The ids are those the
 // page learns in hello; the administration shows only their reference.
 

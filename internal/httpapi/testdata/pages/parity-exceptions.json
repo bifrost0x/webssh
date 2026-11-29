@@ -6,7 +6,7 @@
    ],
    "side": "jinja",
    "line": "<script src=\"(/webssh)?/static/vendor/socketio/socket\\.io\\.min\\.js\\?v=VERSION\">",
-   "reason": "The Go backend has no Socket.IO endpoint; the workspace loads the realtime shim instead (M1 plan 1.4, K6 way a). Removing an opening script line also removes its closing tag."
+   "reason": "The Go backend has no Socket.IO endpoint; the workspace loads the realtime shim instead. Removing an opening script line also removes its closing tag."
   },
   {
    "cases": [
@@ -39,7 +39,7 @@
    "side": "go",
    "block": true,
    "line": "<div class=\"admin-settings-row hidden\" data-setting-optional=\"host_(discovery|reachability)_users\">",
-   "reason": "The administrator settings of the Go server show the discovery and reachability rights of the role user (D-29, OP3); the rows are hidden until the server sends the setting. The Python template keeps its form. A block exception removes the whole row."
+   "reason": "The administrator settings of the Go server show the discovery and reachability rights of the role user; the rows are hidden until the server sends the setting. The Python template keeps its form. A block exception removes the whole row."
   }
  ]
 }

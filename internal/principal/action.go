@@ -8,7 +8,7 @@ import "slices"
 // new action is added here in a contract change, never as a free string.
 type Action string
 
-// Step-up actions of M1.
+// Step-up actions of accounts, factors, keys and hosts.
 const (
 	ActionKeyUpload             Action = "key.upload"
 	ActionKeyReplace            Action = "key.replace"
@@ -25,7 +25,7 @@ const (
 	ActionUserCreate            Action = "user.create"
 )
 
-// Step-up actions of the data part of the M2 contracts.
+// Step-up actions of files, transfers, credentials and commands.
 const (
 	// ActionCredentialsVault binds a saved-password change to its intent:
 	// the target is the intent token, and the intent holds the operation
@@ -36,16 +36,16 @@ const (
 
 var dataActions = []Action{ActionCredentialsVault}
 
-// m1Actions are the actions of M1; the catalog is m1Actions followed by
-// the lists of the M2 contracts.
-var m1Actions = []Action{
+// coreActions are the actions of accounts, factors, keys and hosts; the
+// catalog is coreActions followed by the lists of the other capabilities.
+var coreActions = []Action{
 	ActionKeyUpload, ActionKeyReplace, ActionKeyDelete, ActionHostKeyDelete,
 	ActionTOTPEnroll, ActionTOTPDelete, ActionPasskeyEnroll, ActionPasskeyDelete,
 	ActionMFAEnable, ActionMFADisable, ActionRecoveryRotate,
 	ActionSecurityFeatureUpdate, ActionUserCreate,
 }
 
-var actions = slices.Concat(m1Actions, dataActions, identityActions, operationActions, automationActions, scheduleActions)
+var actions = slices.Concat(coreActions, dataActions, identityActions, operationActions, automationActions, scheduleActions)
 
 // Actions returns the catalog.
 func Actions() []Action {

@@ -139,7 +139,7 @@ func TestOracleCases(t *testing.T) {
 				}
 				for name, want := range l.Outcomes {
 					got := trust.Verify(l.Hostname, presented[name]).String()
-					// Deliberate differences, listed in the K2 report:
+					// Deliberate differences:
 					// Python asked the user first and then failed with
 					// "changed"; Go reports "changed" without asking.
 					if want == "changed_after_prompt" {

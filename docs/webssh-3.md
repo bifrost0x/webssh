@@ -169,26 +169,26 @@ the product site shows version 3 with the same kind of prepared example data.
 ([3.0.0](releases/v3.0.0.md), [3.1.0](releases/v3.1.0.md),
 [3.2.0](releases/v3.2.0.md), [3.3.0](releases/v3.3.0.md)) record the image
 identity. The release workflow derives container tags such as `3.3.0` and `3.3`
-from the Git tag `v3.3.0`.
+from the Git tag `v3.3.0`. [3.3.1](releases/v3.3.1.md) is the last release of
+the Python server; 3.4 replaces it with a server written in Go.
 
 Before publication:
 
 - Run CI and native AMD64/ARM64 image acceptance against the final revision.
   Emulated ARM64 checks do not replace native acceptance.
-- Rebuild and scan the final image after Debian security updates. Outstanding
-  SQLite findings are not resolved by restore hardening alone. Imported backup
-  databases are parsed during verification, including upload verification;
-  administrator authorization does not make an external archive trustworthy.
+- Rebuild and scan the final image. Since 3.4 it holds no OS packages, but
+  the Go standard library, the Go modules and the CA bundle age without a
+  code change. Imported backup databases are parsed during verification,
+  including upload verification; administrator authorization does not make an
+  external archive trustworthy.
 - Recheck backup, restore and rollback against that image. Exported credentials
   remain excluded; internal rollback snapshots must preserve recovery state.
-- Assess all remaining image findings. A SQLite-specific assessment is not a
-  security clearance for other packages. Any release with unresolved findings
-  requires an explicit, documented maintainer risk decision.
+- Assess every remaining scanner finding. A release with unresolved findings
+  needs an explicit, documented maintainer decision.
 
 Checksums establish archive integrity, not the provenance of an imported backup.
 Use backups from controlled, trusted sources. Do not interpret successful
 validation as proof that an arbitrary SQLite database is safe to parse.
-
 
 ## First-login tour
 

@@ -4,8 +4,7 @@ import "context"
 
 // Variants checks the SSH gateway and Tailscale SSH fields of a saved host
 // (provided by cmd/webssh over internal/ssh/gateway and
-// internal/ssh/tailscale). Without it both are refused as not available,
-// as in M1.
+// internal/ssh/tailscale). Without it both are refused as not available.
 type Variants interface {
 	// GatewayEnabled fails while the administrator switch of the SSH
 	// gateway is off. The error text is shown.

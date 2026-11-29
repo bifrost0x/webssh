@@ -17,7 +17,7 @@ import (
 
 // A factor bootstrap code lets an account that GitHub created and that
 // has no durable factor yet confirm the enrollment of its first passkey or
-// authenticator (C-MFA-11, factor_bootstrap.py). Only an operator with
+// authenticator (factor_bootstrap.py). Only an operator with
 // shell access issues it (`webssh issue-factor-bootstrap`); it is valid
 // ten minutes, once, for one account, its authentication generation and
 // one action. Only its MAC is stored.

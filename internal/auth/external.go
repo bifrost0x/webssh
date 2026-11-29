@@ -13,7 +13,7 @@ import (
 // GitHub identities make an account managed).
 type ProviderName string
 
-// External providers (docs/architecture/m2-contracts.md).
+// External providers.
 const (
 	ProviderLDAP   ProviderName = "ldap"
 	ProviderOIDC   ProviderName = "oidc"
@@ -22,8 +22,8 @@ const (
 
 // Paths of the external sign-in routes, relative to the application
 // root. The callback paths are registered at the identity providers and
-// stored in the GitHub configuration (redirect_uri), so they never change
-// (invariant I-03); the route catalog of internal/httpapi is tested
+// stored in the GitHub configuration (redirect_uri), so they never change;
+// the route catalog of internal/httpapi is tested
 // against them.
 const (
 	PathLDAPLogin      = "/login/ldap"
@@ -72,7 +72,7 @@ type Identity struct {
 	DistinguishedName string
 	// Assurance is what the provider's authentication is worth here: BASIC,
 	// or more for OIDC when acr or amr meet OIDC_MFA_* or
-	// OIDC_PHISHING_RESISTANT_* (C-IDP-04). Methods are the amr values.
+	// OIDC_PHISHING_RESISTANT_*. Methods are the amr values.
 	Assurance Assurance
 	Methods   []string
 }
@@ -115,7 +115,7 @@ type LinkedIdentity struct {
 // authoidc_identities, authgithub_identities) and implements this; the
 // flow and the administration consume it.
 //
-// The rules (migration specification E03 to E05, C-IDP-*):
+// The rules (entities E03 to E05):
 //   - (Issuer, Subject) is unique, and an account has at most one identity
 //     per LDAP provider and one GitHub identity; a second link is
 //     fault.Conflict, never a silent move to another account.

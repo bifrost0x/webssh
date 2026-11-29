@@ -33,8 +33,7 @@ type ImportReport struct {
 }
 
 // ErrInvalidLegacy marks a record Python's own validator refuses; the
-// migration stops for the whole installation (migration spec, common
-// rules).
+// migration stops for the whole installation.
 var ErrInvalidLegacy = errors.New("hosts: legacy record is invalid")
 
 // Import stores the saved connection data of owner, replacing what Go

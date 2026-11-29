@@ -63,7 +63,7 @@ func jumpTitle(host, title, instructions string) (string, string) {
 // client.Challenger. An ordinary connection whose page answers prompts
 // uses it, with an attempt begun with gateway false (GatewayAttempt with
 // require_gateway=False): the dialer's own plan chooses the methods and
-// puts the rounds it cannot answer to the user here (C-CONN-09). The
+// puts the rounds it cannot answer to the user here. The
 // dialer pauses its watchdog while the user answers.
 func (a *Attempt) Challenger() client.Challenger { return attemptChallenger{a} }
 

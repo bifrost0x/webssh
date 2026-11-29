@@ -21,7 +21,7 @@ import (
 // first, links, the member and depth limits and the declared size refuse
 // the download before any byte is sent; the bytes read and the archive
 // written stay within min(MAX_ZIP_DOWNLOAD_SIZE, QUOTA_TEMP_BYTES_PER_USER).
-// No disk space is used, so the temp_bytes quota is not charged (TR1-2);
+// No disk space is used, so the temp_bytes quota is not charged;
 // the transfer quota of the user bounds how many archives run at once.
 func (m *Manager) FolderHTTP(w http.ResponseWriter, req *http.Request) {
 	r, p, req := m.started(w, req, Download, true)

@@ -12,8 +12,7 @@ import (
 
 // ProbeSealed opens the first stored SSH key with ring and reports
 // whether there was one (none without the table). A backup is verified with it: the key must
-// decrypt with the SECRET_KEY and keyring material the backup carries
-// (migration specification, section 5.9).
+// decrypt with the SECRET_KEY and keyring material the backup carries.
 func ProbeSealed(ctx context.Context, tx *store.Tx, ring *keyring.Ring) (bool, error) {
 	var userID int64
 	var id string

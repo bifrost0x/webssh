@@ -8,7 +8,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Group places a step in the dependency order of section 5.2 step 7.
+// Group places a step in the dependency order of the migration.
 // Steps run group by group, and in registration order within a group.
 type Group int
 
@@ -29,7 +29,7 @@ const (
 	GroupInventory
 )
 
-// Entities are the entity IDs of the migration specification, section 3:
+// Entities are the entity IDs of the migration:
 // E01 to E41 and A01 to A13.
 var Entities = func() []string {
 	ids := make([]string, 0, 54)
@@ -71,8 +71,8 @@ func NewRegistry() *Registry { return &Registry{} }
 
 // Add registers a step. newStep is called once per run. An entity can be
 // registered only once as a step. A step for an entity the release keeps
-// in place (KeepInPlace) takes it over: the area of a later phase that
-// migrates the entity registers after the release.
+// in place (KeepInPlace) takes it over: the area that migrates the entity
+// registers after the core steps.
 func (r *Registry) Add(g Group, newStep func() Step) error {
 	return r.add(g, newStep, nil)
 }
@@ -96,7 +96,7 @@ func (r *Registry) add(g Group, newStep func() Step, wrap func(Step) Step) error
 }
 
 // KeepInPlace registers an entity that this build leaves in the legacy
-// data (KEEP-IN-PLACE) and that phase will migrate. count reports how
+// data (KEEP-IN-PLACE) and that the area named by phase will migrate. count reports how
 // many records the legacy source holds; the report names the entity with
 // that number.
 func (r *Registry) KeepInPlace(entity, phase string, count func(ctx context.Context, src *Source) (int, error)) error {
@@ -130,7 +130,7 @@ func (r *Registry) PartlyPending(entity, phase string, count func(ctx context.Co
 
 func (r *Registry) claim(entity string) error {
 	if !slices.Contains(Entities, entity) {
-		return fmt.Errorf("legacy: %q is not an entity of the migration specification", entity)
+		return fmt.Errorf("legacy: %q is not an entity of the migration", entity)
 	}
 	if slices.Contains(r.Covered(), entity) {
 		return fmt.Errorf("legacy: entity %s is registered twice", entity)
@@ -184,7 +184,7 @@ func (r *Registry) PendingEntities() []string {
 
 // WrapSteps replaces every step of later runs with wrap(step). The
 // wrapper must keep the step's entity and version. It serves fault
-// injection over a build's complete registry (crash tests of section 8.3).
+// injection over a build's complete registry (crash tests).
 func (r *Registry) WrapSteps(wrap func(Step) Step) {
 	for i := range r.steps {
 		next := r.steps[i].newStep
@@ -192,7 +192,7 @@ func (r *Registry) WrapSteps(wrap func(Step) Step) {
 	}
 }
 
-// Uncovered lists the entities of the specification that are neither a
+// Uncovered lists the entities of the migration that are neither a
 // step nor pending, for completeness tests of a build's registry.
 func (r *Registry) Uncovered() []string {
 	covered := r.Covered()

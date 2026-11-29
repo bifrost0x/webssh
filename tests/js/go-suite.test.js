@@ -21,31 +21,31 @@ test('the runner refuses malformed entries', () => {
     const base = {requires: {passkeys: 'x'}, specs: []};
     const bad = [
         {file: 'mfa.spec.js', exclude: [{title: 't', reason: 'r'}]},
-        {file: 'mfa.spec.js', exclude: [{title: 't', reason: 'r', package: 'XX9'}]},
-        {file: 'mfa.spec.js', exclude: [{title: 't', package: 'ID1'}]},
+        {file: 'mfa.spec.js', exclude: [{title: 't', reason: 'r', requires: 'nothing'}]},
+        {file: 'mfa.spec.js', exclude: [{title: 't', requires: 'passkeys'}]},
         {file: 'mfa.spec.js', serial: 'e2e_user', exclude: []},
         {file: 'mfa.spec.js', requires: 'nothing', exclude: []},
         {file: 'missing.spec.js', exclude: []},
         {file: 'mfa.spec.js', exclude: [{title: 't', reason: 'r', decision: 'later'}]},
-        {file: 'mfa.spec.js', exclude: [{title: 't', reason: 'r', decision: 'ADR 0005', package: 'FE1'}]},
+        {file: 'mfa.spec.js', exclude: [{title: 't', reason: 'r', decision: 'ADR 0005', requires: 'passkeys'}]},
+        {file: 'mfa.spec.js', exclude: [{title: 't', reason: 'r', decision: 'see issue 42'}]},
     ];
     for (const spec of bad) {
         assert.throws(() => plan({...base, specs: [spec]}, new Set(), exists), undefined, JSON.stringify(spec));
     }
     assert.throws(() => plan({...base, specs: [{file: 'mfa.spec.js', exclude: []}, {file: 'mfa.spec.js', exclude: []}]}, new Set(), exists));
     assert.throws(() => plan(base, new Set(['unknown']), exists));
-    const ok = plan({...base, specs: [{file: 'mfa.spec.js', exclude: [{title: 't', reason: 'r', package: 'ID1'}]}]}, new Set(), exists);
+    const ok = plan({...base, specs: [{file: 'mfa.spec.js', exclude: [{title: 't', reason: 'r', requires: 'passkeys'}]}]}, new Set(), exists);
     assert.deepEqual(ok.excluded, ['t']);
     const decided = plan({...base, specs: [{file: 'mfa.spec.js', exclude: [
-        {title: 'a', reason: 'r', decision: 'ADR 0005'}, {title: 'b', reason: 'r', decision: 'D-13'}]}]}, new Set(), exists);
+        {title: 'a', reason: 'r', decision: 'ADR 0005'}, {title: 'b', reason: 'r', decision: 'ADR 0011'}]}]}, new Set(), exists);
     assert.deepEqual(decided.excluded, ['a', 'b']);
 });
 
-// After the last M2 package nothing waits for a package any more: what is
-// left out is either a capability of the build or a decision.
-test('no excluded test waits for FE1', () => {
+// What is left out is either a capability of the build or a decision.
+test('every excluded test names a capability or a decision', () => {
     for (const spec of suite.specs) {
-        for (const entry of spec.exclude) assert.notEqual(entry.package, 'FE1', `${spec.file}: ${entry.title}`);
+        for (const entry of spec.exclude) assert.ok(entry.requires || entry.decision, `${spec.file}: ${entry.title}`);
     }
 });
 
@@ -72,7 +72,7 @@ test('the default run starts the Go server and leaves out only the tests dropped
         if (saved !== undefined) process.env.WEBSSH_E2E_SERVER_COMMAND = saved;
     }
     assert.equal(config.webServer.command, 'node tests/e2e/go-backend.js');
-    assert.deepEqual(config.testIgnore, ['m1/**', 'm2/**']);
+    assert.deepEqual(config.testIgnore, ['acceptance/**', 'lab/**']);
     const dropped = suite.specs.flatMap(spec => spec.exclude.filter(entry => entry.decision).map(entry => entry.title));
     assert.ok(dropped.length > 0);
     for (const title of dropped) assert.ok(config.grepInvert.test(title), title);

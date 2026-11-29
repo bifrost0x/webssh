@@ -16,7 +16,7 @@ import (
 
 // AddCredentials registers the steps of the area "credentials": the saved
 // passwords (E32) and the legacy automation vault (E30). They take over
-// the entities the M1 release keeps in place.
+// the entities a build without the area keeps in place.
 func AddCredentials(r *Registry) error {
 	return errors.Join(
 		r.Add(GroupAutomation, func() Step { return &credentialsStep{} }),
@@ -238,7 +238,7 @@ func (s *credentialsStep) Report() StepReport {
 	return r
 }
 
-// legacyVaultStep migrates entity E30 (D-06): automation-vault.json of
+// legacyVaultStep migrates entity E30: automation-vault.json of
 // every account is kept byte for byte in the vault, where the user
 // imports it with the passphrase. The migration cannot open it; it checks
 // the structure as the import will.

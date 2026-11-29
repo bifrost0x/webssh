@@ -34,7 +34,7 @@ type CredentialsHTTP struct {
 
 // Register adds the routes to mux, relative to APPLICATION_ROOT. The
 // passphrase vault routes (/api/credentials/apply, /api/credentials/lock,
-// /api/automation/vault/*) are not built (D-06).
+// /api/automation/vault/*) are not built.
 func (h *CredentialsHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /credentials", h.page)
 	mux.HandleFunc("GET /api/credentials/state", h.state)

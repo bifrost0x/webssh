@@ -8,8 +8,8 @@ import (
 )
 
 // ErrCorrupt reports a database that failed an integrity check. A damaged
-// Go database is never replaced automatically (state S7 of the migration
-// specification).
+// Go database is never replaced automatically (start-up state S7 of the
+// migration).
 var ErrCorrupt = errors.New("store: database integrity check failed")
 
 // maxProblems bounds the problems a check reports.
@@ -22,8 +22,7 @@ func (db *DB) QuickCheck(ctx context.Context) error {
 }
 
 // IntegrityCheck runs PRAGMA integrity_check and PRAGMA foreign_key_check,
-// the full check of a migrated database before activation (migration
-// specification, 5.2 step 8).
+// the full check of a migrated database before activation.
 func (db *DB) IntegrityCheck(ctx context.Context) error {
 	if err := db.check(ctx, fmt.Sprintf("PRAGMA integrity_check(%d)", maxProblems)); err != nil {
 		return err

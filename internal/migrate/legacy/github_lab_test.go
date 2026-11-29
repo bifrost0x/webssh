@@ -140,7 +140,7 @@ func TestLabGitHubSignInAfterMigration(t *testing.T) {
 		`UPDATE github_identities SET github_user_id = '1003' WHERE github_user_id = '90000001'`)
 	execSQLArgs(t, filepath.Join(dir, "app.db"), `UPDATE github_auth_configuration SET enabled = 1, allowed_orgs_json = '[]', client_id = ?, encrypted_client_secret = ?`,
 		stub.Client.ID, fernetPurposeEncrypt(t, githubPurpose, key, []byte(strings.TrimRight(secret, "\r"))))
-	m := migrateM1(t, dir, key, M1{})
+	m := migrateSteps(t, dir, key, StepDeps{})
 
 	signIn := &labSignIn{}
 	svc := &github.Service{DB: m.db, Ring: m.ring, Accounts: labAccounts{&accounts.Service{DB: m.db}}, SignIn: signIn,

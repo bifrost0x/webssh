@@ -18,7 +18,7 @@ var (
 	_ smb.Sources = (*files.Registry)(nil)
 )
 
-// smbArea wires the area "smb" (FS3): the SMB file backend
+// smbArea wires the area "smb": the SMB file backend
 // (internal/files/smb), the saved share definitions and their migration
 // (E22). Opened shares are sources of the file source registry, which
 // owns their quota and idle expiry; saved passwords come from the vault.

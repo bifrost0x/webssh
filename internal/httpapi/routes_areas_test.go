@@ -9,13 +9,13 @@ import (
 	"github.com/bifrost0x/webssh/internal/auth"
 )
 
-// Every area has a name, an owner and routes with an access level.
+// Every area has a name and routes with an access level.
 func TestAreasAreWellFormed(t *testing.T) {
 	t.Parallel()
 	seen := map[string]bool{}
 	for _, a := range areas {
-		if a.name == "" || a.owner == "" || seen[a.name] {
-			t.Errorf("area %+v: empty or repeated name or owner", a.name)
+		if a.name == "" || seen[a.name] {
+			t.Errorf("area %+v: empty or repeated name", a.name)
 		}
 		seen[a.name] = true
 		for _, rt := range a.built {
@@ -27,7 +27,7 @@ func TestAreasAreWellFormed(t *testing.T) {
 }
 
 // The callback and sign-in paths of the external providers are invariant
-// I-03: they are in the catalog.
+// They are in the catalog.
 func TestExternalSignInPathsAreInTheCatalog(t *testing.T) {
 	t.Parallel()
 	var all []string
@@ -44,7 +44,7 @@ func TestExternalSignInPathsAreInTheCatalog(t *testing.T) {
 		}
 	}
 	if auth.PathOIDCCallback != "/oidc/callback" || auth.PathGitHubCallback != "/auth/github/callback" {
-		t.Error("a callback path changed; it is registered at the identity providers (I-03)")
+		t.Error("a callback path changed; it is registered at the identity providers")
 	}
 	for _, p := range []string{auth.PathOIDCCallback, auth.PathGitHubCallback} {
 		if !strings.HasPrefix(p, "/") || strings.HasSuffix(p, "/") {

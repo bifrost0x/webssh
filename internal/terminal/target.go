@@ -36,7 +36,7 @@ func invalid(msg string) error { return fault.New(fault.InvalidValue, msg) }
 func (m *Manager) resolve(ctx context.Context, owner int64, req protocol.OpenTarget) (client.Target, error) {
 	if req.ProfileID != "" {
 		if m.profiles == nil {
-			return client.Target{}, fault.New(fault.NotAvailableInPreview, "")
+			return client.Target{}, fault.New(fault.NotAvailable, "")
 		}
 		t, err := m.profiles.Resolve(ctx, owner, req.ProfileID)
 		if err != nil {
@@ -117,7 +117,7 @@ func (m *Manager) resolve(ctx context.Context, owner int64, req protocol.OpenTar
 		return t, nil
 	}
 	if m.routes == nil {
-		return client.Target{}, fault.New(fault.NotAvailableInPreview, "")
+		return client.Target{}, fault.New(fault.NotAvailable, "")
 	}
 	if req.JumpHostID != "" {
 		j, err := m.routes.JumpHost(ctx, owner, req.JumpHostID)

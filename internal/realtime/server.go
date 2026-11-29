@@ -134,7 +134,7 @@ type Restorer interface {
 // connection with protocol.CloseProtocolViolation. The read loop drops
 // frames once the connection began to close; a frame read just before a
 // revocation can still arrive, so a handler that forwards input checks
-// peer.Context() where it hands the bytes on (condition K6).
+// peer.Context() where it hands the bytes on.
 type BinaryHandler func(peer protocol.Peer, frame []byte) error
 
 // Server is the http.Handler of GET /ws.
@@ -308,7 +308,7 @@ func (s *Server) authenticate(r *http.Request) (principal.Principal, bool) {
 // acceptOptions is the one configuration of the WebSocket library.
 //
 // InsecureSkipVerify turns off the library's own origin check, which
-// accepts a missing Origin and ignores the scheme (K6). OriginPolicy has
+// accepts a missing Origin and ignores the scheme. OriginPolicy has
 // already decided before this point. No other file may set the field
 // (architecture test). Compression stays off: secrets and attacker
 // influenced bytes share frames (CRIME/BREACH class), and it costs memory

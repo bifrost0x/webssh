@@ -56,7 +56,7 @@ type requestOptions struct {
 }
 
 // UserHandle is the user.id of a registration: the account id in ASCII
-// decimal, as the Python release registered it (invariant I-02).
+// decimal, as the Python release registered it.
 func UserHandle(userID int64) string { return strconv.FormatInt(userID, 10) }
 
 func descriptors(ids [][]byte) []descriptorJSON {

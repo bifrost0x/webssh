@@ -10,11 +10,11 @@ Accepted
 
 ## Context
 
-Terminal traffic, file control and live status use Socket.IO today
+Up to 3.3, terminal traffic, file control and live status used Socket.IO
 (Flask-SocketIO with simple-websocket, plus `socket.io-client` in the
-browser). Socket.IO adds its own framing, polling fallback and a server
+browser). Socket.IO adds its own framing, a polling fallback and a server
 library with no maintained Go equivalent. The connection limit of the
-threaded Python runtime caps concurrent sessions.
+threaded Python runtime capped concurrent sessions.
 
 The protocol between our frontend and our backend is internal: only our own
 frontend speaks it (ADR 0006).
@@ -40,14 +40,12 @@ frontend speaks it (ADR 0006).
   An upgrade without an `Origin` header is refused. Reverse proxies must
   pass the header through; the reverse-proxy documentation says so.
 - Bulk file content stays on HTTP.
-- The frontend gets a thin transport layer; each area gets a small adapter
-  from its current calls to the new message types. The Go release ships
-  without Socket.IO on either side.
-
-The WebSocket implementation (tier B library such as `coder/websocket`, or
-an own tier C implementation) is chosen when the terminal is built in Go
-(phase B3), based on the latency and throughput measurements of the
-preparation phase.
+- The frontend has a thin transport layer (`static/js/realtime-*.js`);
+  each area has a small adapter from the page's calls to the message
+  types. There is no Socket.IO on either side.
+- The WebSocket implementation is `github.com/coder/websocket` (tier B,
+  [ADR 0004](0004-dependency-policy.md)). Its own origin check is turned
+  off; `internal/realtime` applies the rule above.
 
 ## Alternatives considered
 
@@ -61,11 +59,10 @@ preparation phase.
 
 ## Consequences
 
-- The path `/socket.io/` disappears; reverse-proxy rules written for it
-  must be adapted. This is listed in the migration notes.
+- The path `/socket.io/` is gone (it answers 410); reverse-proxy rules
+  written for it must be adapted to `/ws`. The upgrade notes say so.
 - There is no long-polling fallback. Installations whose reverse proxy
   blocks WebSocket upgrades, and so ran Socket.IO on polling only, must
   enable them. This is a documented break.
-- The frontend changes are part of the Go release and are tested with the
-  same end-to-end suite as today.
+- The frontend adapters are covered by the browser end-to-end suite.
 - The schema version makes later changes explicit and testable.

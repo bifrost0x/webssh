@@ -10,7 +10,7 @@ import (
 )
 
 // Scoper derives the namespace of an account's browser-local data;
-// *keyring.Ring provides it (A04, D-10).
+// *keyring.Ring provides it.
 type Scoper interface {
 	BrowserScope(userID int64, username, generation string) string
 }
@@ -65,7 +65,7 @@ type Page struct {
 	SFTPChmodEnabled    bool
 	// LegacySSHOptIn shows the per-host opt-in for the legacy SSH
 	// algorithms: only while the installation does not offer them to every
-	// host (ssh.legacy_algorithms, D-01).
+	// host (ssh.legacy_algorithms).
 	LegacySSHOptIn bool
 }
 

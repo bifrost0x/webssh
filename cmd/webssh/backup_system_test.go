@@ -123,8 +123,8 @@ func countRows(t *testing.T, db *store.DB, query string) int {
 	return n
 }
 
-// The online backup and restore through the whole server (C-BAK-01 to
-// -04, -06): the export leaves out SSH keys, downloads once, verifies on
+// The online backup and restore through the whole server: the export
+// leaves out SSH keys, downloads once, verifies on
 // upload, restores after two confirmations through maintenance and a
 // restart, and the restored installation shows the recovery notice.
 func TestOnlineBackupAndRestoreThroughTheServer(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 // OriginPolicy decides which pages may open a realtime connection.
 // Browsers cannot add custom headers to a WebSocket upgrade, so the Origin
 // check together with the SameSite session cookie is the CSRF defence of
-// the endpoint (ADR 0005, D-20).
+// the endpoint (ADR 0005).
 //
 // The zero value accepts only the application's own origin, compared by
 // scheme, host and port. Call Compile before the first Check.
@@ -31,7 +31,7 @@ type OriginPolicy struct {
 	// installations that run behind a TLS-terminating proxy that is not
 	// trusted (TRUSTED_PROXIES=0): this server sees "http" while the
 	// browser sends "https". The one-time migration pins it as an explicit
-	// setting for such installations (D-01, option B; see
+	// setting for such installations (option B; see
 	// KeepLegacySchemeRule); new installations compare the scheme. It does
 	// not apply to Allowed, whose entries always match exactly.
 	IgnoreScheme bool
@@ -64,8 +64,8 @@ var (
 const maxOriginLen = 2048
 
 // KeepLegacySchemeRule reports whether an installation upgraded from the
-// Python release keeps the scheme-blind same-origin rule (D-01 option B,
-// K6 deviation A1). It holds exactly when the Python release compared
+// Python release keeps the scheme-blind same-origin rule.
+// It holds exactly when the Python release compared
 // host and port only (CORS_ORIGINS=* without SOCKETIO_ALLOW_ANY_ORIGIN)
 // and no proxy was trusted to report the browser's scheme. The migration
 // evaluates it once for the legacy configuration and records the result

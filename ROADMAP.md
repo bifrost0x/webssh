@@ -18,7 +18,16 @@ Check linked GitHub items for newer status.
 These themes summarize the existing product and published release history; they do not
 add new feature commitments.
 
-## Now: WebSSH 3.3 published
+## Now: WebSSH 3.4
+
+The [3.4.0 release notes](docs/releases/v3.4.0.md) cover the new server
+written in Go. The web interface, the data and the deployment stay the same;
+the first start migrates the 3.3 data, verifies it and leaves the 3.3 data in
+place, so the way back stays open. The image has no shell and no OS packages.
+[Upgrading to 3.4](docs/wiki/Upgrading-to-3.4.md) lists every change users and
+operators can notice.
+
+## Published: WebSSH 3.3
 
 The [3.3.0 release notes](docs/releases/v3.3.0.md) cover an optional Herdr
 integration for agent overviews and a Herdr session mode, a password reset from
@@ -32,6 +41,9 @@ Linux AMD64 and ARM64 images retain SPDX SBOM and SLSA provenance; the immutable
 digest is in the release notes and [#367](https://github.com/bifrost0x/webssh/issues/367).
 There is no database schema change, so 3.2.0 can run on the same volumes.
 Automated gates do not certify every deployment.
+
+[3.3.1](docs/releases/v3.3.1.md) is the last release of the Python server and
+the way back from 3.4.
 
 ## Published: WebSSH 3.2
 

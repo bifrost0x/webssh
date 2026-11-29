@@ -85,7 +85,7 @@ func TestBeginAsksForReauthentication(t *testing.T) {
 	}
 }
 
-// TestIDTokenNegativeVectors are the refusals of the M2 plan's DoD: wrong
+// TestIDTokenNegativeVectors are the required refusals: wrong
 // alg, none, foreign kid, expired, wrong aud and azp, a nonce of another
 // flight, plus the claim checks around them.
 func TestIDTokenNegativeVectors(t *testing.T) {
@@ -252,7 +252,7 @@ func TestAssuranceAndStepUpFreshness(t *testing.T) {
 	}
 }
 
-// TestJWKSRotationAndExpiry is the K7 condition on the key cache: keys
+// TestJWKSRotationAndExpiry checks the key cache: keys
 // expire after their lifetime and are fetched again, a rotated key is
 // fetched once on an unknown kid, and a stream of unknown kids does not
 // make WebSSH fetch more than every minJWKSRefresh.
@@ -311,7 +311,7 @@ func TestJWKSRotationAndExpiry(t *testing.T) {
 	}
 }
 
-// TestRedirectWithResolvableTarget is the K7 condition: a provider answer
+// TestRedirectWithResolvableTarget: a provider answer
 // that redirects to a host that resolves and answers is not followed.
 func TestRedirectWithResolvableTarget(t *testing.T) {
 	t.Parallel()

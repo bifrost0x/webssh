@@ -8,7 +8,7 @@ import (
 )
 
 // The activation close refuses any side file still beside the database
-// after SQLite closed it (migration specification, 5.2 step 10.2). SQLite
+// after SQLite closed it. SQLite
 // itself removes its own, so the check is tested directly.
 func TestOnlyDatabaseFile(t *testing.T) {
 	t.Parallel()

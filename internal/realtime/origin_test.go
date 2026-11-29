@@ -21,7 +21,7 @@ func TestOriginPolicy(t *testing.T) {
 		origins []string // nil: no header
 		want    error
 	}{
-		// The 22 cases of the K6 spike.
+		// The base cases.
 		{"same origin", OriginPolicy{}, "webssh.lab:5000", false, []string{"http://webssh.lab:5000"}, nil},
 		{"same origin, case and trailing dot", OriginPolicy{}, "WebSSH.lab:5000", false, []string{"http://webssh.LAB.:5000"}, nil},
 		{"default port written out", OriginPolicy{}, "webssh.lab", true, []string{"https://webssh.lab:443"}, nil},
@@ -45,7 +45,7 @@ func TestOriginPolicy(t *testing.T) {
 		{"allow any", OriginPolicy{AllowAny: true}, "x", false, []string{"http://evil"}, nil},
 		{"trusted proxy scheme", OriginPolicy{Self: proxied("https", "webssh.lab")}, "webssh.lab", false, []string{"https://webssh.lab"}, nil},
 
-		// Review gaps of the spike (K6-Z4) and production additions.
+		// Further cases found in review.
 		{"real suffix host", OriginPolicy{}, "webssh.lab:5000", false, []string{"http://evilwebssh.lab:5000"}, ErrOriginDenied},
 		{"parent domain", OriginPolicy{}, "a.webssh.lab:5000", false, []string{"http://webssh.lab:5000"}, ErrOriginDenied},
 		{"trailing slash", OriginPolicy{}, "webssh.lab:5000", false, []string{"http://webssh.lab:5000/"}, ErrOriginInvalid},
@@ -60,8 +60,8 @@ func TestOriginPolicy(t *testing.T) {
 		{"trusted proxy says http", OriginPolicy{Self: proxied("http", "webssh.lab")}, "webssh.lab", true, []string{"https://webssh.lab"}, ErrOriginDenied},
 		{"allowlist does not replace own origin", OriginPolicy{Allowed: []string{"https://ssh.example.com"}}, "webssh.lab:5000", false, []string{"http://webssh.lab:5000"}, nil},
 
-		// "Do not check the scheme", kept for upgraded installations (D-01 B,
-		// K6 A1): the Python rule of same_origin_socket_check.
+		// "Do not check the scheme", kept for upgraded installations:
+		// the Python rule of same_origin_socket_check.
 		{"legacy: https page behind untrusted TLS proxy", legacy, "webssh.lab", false, []string{"https://webssh.lab"}, nil},
 		{"legacy: http page", legacy, "webssh.lab:5000", false, []string{"http://webssh.lab:5000"}, nil},
 		{"legacy: Host port read with the page's default", legacy, "webssh.lab:443", false, []string{"https://webssh.lab"}, nil},

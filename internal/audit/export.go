@@ -7,9 +7,8 @@ import (
 	"time"
 )
 
-// The audit view and export (C-AOPS-01 to -04, docs/architecture/
-// m2-contracts.md). The export reads security_audit.log and its rotated
-// files, newest last, Python and Go lines alike (E34, invariant I-10); it
+// The audit view and export. The export reads security_audit.log and its rotated
+// files, newest last, Python and Go lines alike (E34); it
 // is streamed as NDJSON with a first metadata line, as audit_export.py
 // writes it.
 

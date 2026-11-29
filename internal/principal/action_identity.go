@@ -1,7 +1,7 @@
 package principal
 
-// Step-up actions of external identity and account administration (M2
-// contracts). The names are those the Python release checks and the
+// Step-up actions of external identity and account administration.
+// The names are those the Python release checks and the
 // frontend sends (admin.js, webauthn.js), so they stay as they are.
 const (
 	// ActionUserManage changes an account: lock, unlock, promote, demote,

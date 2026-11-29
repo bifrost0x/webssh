@@ -25,7 +25,7 @@ type Variants interface {
 	// Interact is called once per attempt of an ordinary connection whose
 	// page answers prompt.interactive (Interactive). It returns the
 	// client.Challenger that puts the keyboard-interactive rounds the
-	// dialer cannot answer to that page (C-CONN-09), with the attempt's
+	// dialer cannot answer to that page, with the attempt's
 	// context and end as for Prepare.
 	Interact(ctx context.Context, a VariantAttempt) (client.Challenger, context.Context, func(), error)
 }
@@ -69,7 +69,7 @@ func (m *Manager) prepareVariant(ctx context.Context, peer protocol.Peer, p prin
 		return t, ictx, end, ch, nil
 	}
 	if m.variants == nil {
-		return client.Target{}, nil, nil, nil, fault.New(fault.NotAvailableInPreview, "")
+		return client.Target{}, nil, nil, nil, fault.New(fault.NotAvailable, "")
 	}
 	t, vctx, end, err := m.variants.Prepare(ctx, a)
 	return t, vctx, end, nil, err
@@ -85,7 +85,7 @@ func NeedsVariant(t client.Target) bool { return needsVariant(t) }
 // context and end are those of Variants.Prepare.
 func (m *Manager) PrepareFiles(ctx context.Context, peer protocol.Peer, requestID string, t client.Target) (client.Target, context.Context, func(), error) {
 	if m.variants == nil {
-		return client.Target{}, nil, nil, fault.New(fault.NotAvailableInPreview, "")
+		return client.Target{}, nil, nil, fault.New(fault.NotAvailable, "")
 	}
 	return m.variants.Prepare(ctx, VariantAttempt{Peer: peer, User: peer.Principal(), RequestID: requestID,
 		Interactive: true, Files: true, Target: t})
@@ -108,7 +108,7 @@ func (m *Manager) typedVariant(req protocol.OpenTarget, host, user string, port 
 		return client.Target{}, false, nil
 	}
 	if m.variants == nil {
-		return client.Target{}, true, fault.New(fault.NotAvailableInPreview, "")
+		return client.Target{}, true, fault.New(fault.NotAvailable, "")
 	}
 	switch {
 	case tailscale && gateway:

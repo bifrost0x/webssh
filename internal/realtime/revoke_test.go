@@ -13,7 +13,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
-// revocationDeadline is the bound of condition K6: "immediately", tested
+// revocationDeadline is the bound of a revocation: "immediately", tested
 // as well under one second.
 const revocationDeadline = time.Second
 

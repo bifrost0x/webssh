@@ -16,7 +16,7 @@ func (m *Manager) Target(ctx context.Context, owner int64, req protocol.OpenTarg
 
 // Interaction asks the user of peer about host keys and banners of a
 // connection attempt with the terminal's prompts; requestID correlates
-// them (Quick SFTP asks like the terminal, D-22).
+// them (Quick SFTP asks like the terminal).
 func (m *Manager) Interaction(peer protocol.Peer, requestID string) client.Interaction {
 	return &interaction{m: m, peer: peer, owner: peer.Principal().UserID, requestID: requestID}
 }

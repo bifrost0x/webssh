@@ -14,15 +14,14 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// spaceMargin is added to the space the migration needs (section 5.2
-// step 5).
+// spaceMargin is added to the space the migration needs.
 const spaceMargin = 64 << 20
 
 // dryRunPrefix names the scratch directory of a dry run in TMPDIR.
 const dryRunPrefix = "webssh-migrate-dry-run-"
 
-// run is one migration of the legacy source into a staging database:
-// section 5.2 steps 2 to 9. Activation is a separate step (activate.go).
+// run is one migration of the legacy source into a staging database.
+// Activation is a separate step (activate.go).
 type run struct {
 	o        Options
 	l        layout
@@ -347,7 +346,7 @@ func stepStop(entity, message string, err error) *StopError {
 		s.Code = CodeUnsafeSource
 	case errors.Is(err, ErrRecordDamaged):
 		// SECRET_KEY decrypted other records (CheckSecret): this one was
-		// changed (migration specification 8.3).
+		// changed.
 		s.Code, s.Message = CodeRecordDamaged, "a stored secret does not decrypt with the SECRET_KEY that decrypts the other records; "+
 			"it is damaged or was changed outside WebSSH. Restore the legacy data from a backup or remove the record in the Python release"
 	}

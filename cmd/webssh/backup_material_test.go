@@ -12,7 +12,7 @@ import (
 // While the 3.3 data exists, DATA_DIR/secret_key is in every Python
 // export of the way back. An archive made with --without-secret-key then
 // leaves out the keyring material as well: together with such a Python
-// export it would open every sealed secret (migration specification 2.2).
+// export it would open every sealed secret.
 // The archive restores on the same host, which keeps its material.
 func TestWithoutSecretKeyBesideLegacyDataLeavesOutTheMaterial(t *testing.T) {
 	dir := migratedBesideLegacy(t)

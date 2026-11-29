@@ -11,8 +11,8 @@ import (
 )
 
 // AddCommands registers the steps of the area "commands": the user
-// commands (E26) and the command sets (E27), which the M1 release keeps
-// in place.
+// commands (E26) and the command sets (E27), which a build without commands
+// keeps in place.
 func AddCommands(r *Registry) error {
 	r.Schemas(commands.Schema())
 	return errors.Join(

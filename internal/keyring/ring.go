@@ -52,8 +52,8 @@ var (
 	// changed, or it belongs to another record or purpose.
 	ErrDecrypt = errors.New("keyring: the sealed value is damaged or belongs to another record")
 	// ErrKeyMismatch reports that the ring does not match the key
-	// identifier stored in the database (state S9 of the migration
-	// specification).
+	// identifier stored in the database (start-up state S9 of the
+	// migration).
 	ErrKeyMismatch = errors.New("keyring: SECRET_KEY or the keyring material does not match the database; " +
 		"sealed SSH keys, saved passwords and second factors cannot be read")
 	// ErrPurpose reports a purpose that is unknown or not valid for the

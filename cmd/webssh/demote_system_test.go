@@ -9,7 +9,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// RS8-R01 through the server: a demoted administrator loses the
+// Through the server: a demoted administrator loses the
 // administration at the next request and the administrator grants it
 // already held, keeps its session and its ordinary rights.
 func TestDemotionEndsAdministratorRightsAtOnce(t *testing.T) {

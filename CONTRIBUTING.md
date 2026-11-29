@@ -1,15 +1,15 @@
 # Contributing to WebSSH
 
-Thanks for your interest in contributing! This project is open to contributions of all kinds - bug reports, feature requests, documentation improvements, and code.
+Bug reports, feature ideas, documentation fixes and code are welcome.
 
-## Quick Links
+## Links
 
-- [Report a Bug](https://github.com/bifrost0x/webssh/issues/new?template=bug_report.md)
-- [Propose a Feature](https://github.com/bifrost0x/webssh/discussions)
-- [Security Issues](SECURITY.md) - Please don't open public issues for vulnerabilities
+- [Report a bug](https://github.com/bifrost0x/webssh/issues/new?template=bug_report.md)
+- [Propose a feature](https://github.com/bifrost0x/webssh/discussions)
+- [Security issues](SECURITY.md): report vulnerabilities privately, not as public issues
 - [Roadmap](ROADMAP.md) and [planning workflow](docs/project-planning.md)
 
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
@@ -18,14 +18,14 @@ Thanks for your interest in contributing! This project is open to contributions 
 - Python 3 for the repository tool tests in `tests/` and `scripts/` (not needed to build or run WebSSH)
 - Docker (optional, for the image and the test lab)
 
-### Local Development Setup
+### Local setup
 
 Follow [Development and Testing](docs/wiki/Development-and-Testing.md) for the
 build, an isolated test data directory, Node tooling and the required checks.
 Browser assets are already vendored; `scripts/stage-webassets.sh` copies them
 into the binary before `go build ./cmd/webssh`.
 
-### Project Structure
+### Project structure
 
 | Path | Purpose |
 |---|---|
@@ -38,35 +38,23 @@ into the binary before `go build ./cmd/webssh`.
 | `docs/wiki/` | Versioned user and operator documentation |
 | `site/` | Public project website |
 
-## How to Contribute
+## Bug reports
 
-### Reporting Bugs
+Search the existing issues and try the latest release first. A report needs
+the expected and the actual behaviour, the steps to reproduce, the WebSSH
+version, the browser and how WebSSH runs (image tag, Compose or Unraid), plus
+relevant log lines with secrets removed.
 
-Before opening an issue:
-1. Check if the issue already exists
-2. Try the latest version
-3. Collect relevant info (browser, OS, error messages, logs)
+## Feature ideas
 
-Include in your bug report:
-- What you expected to happen
-- What actually happened
-- Steps to reproduce
-- Environment details (browser, OS, Docker version if applicable)
+Start a [discussion](https://github.com/bifrost0x/webssh/discussions) with the
+use case. An implementation idea is optional.
 
-### Suggesting Features
+## Pull requests
 
-Start a [Discussion](https://github.com/bifrost0x/webssh/discussions) for feature ideas. Please include:
-- Clear description of the feature
-- Use case - why is this useful?
-- Possible implementation approach (optional)
-
-### Pull Requests
-
-#### Before You Start
-
-1. **Check existing issues/PRs** - Someone might already be working on it
-2. **Open an issue first** for larger changes - Let's discuss the approach
-3. **Small PRs are better** - Easier to review and merge
+Check open issues and pull requests first, and open an issue before larger
+changes so the approach can be agreed on. Small pull requests are reviewed
+faster.
 
 For substantial work, state the user problem, expected outcome and acceptance criteria
 in the linked issue/proposal. Include the reason for the chosen approach, validation,
@@ -76,49 +64,33 @@ setting, port or volume in `docker-compose.yml` also updates the Unraid template
 accepted work to a release milestone; merging does not itself publish a release.
 See the [planning and release workflow](docs/project-planning.md) for the lightweight cycle.
 
-#### Development Workflow
+Fork the repository, branch from `main`, and open the pull request from
+your fork.
 
-1. Fork the repository
-2. Create a feature branch from `main`
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-3. Make your changes
-4. Test your changes locally
-5. Commit with clear messages
-6. Push to your fork
-7. Open a Pull Request
-
-#### Code Style
+### Code style
 
 **Go:**
 - `gofmt`, `go vet`, `staticcheck` and `gosec` must be clean on `./cmd/... ./internal/...`
-- One package per capability, at most 400 lines per production file; `go test ./internal/architecture` checks the [package map](docs/architecture/go-package-map.md) and the import rules
-- Use meaningful names and keep functions focused and small
-- Lean code: no unnecessary comments, doc comments where the logic is non-obvious
+- One package per capability, at most 400 lines per production file; `go test ./internal/architecture` checks the [package map](docs/development/architecture.md) and the import rules
+- Comments explain non-obvious reasoning; doc comments on exported names
 
 **Python (repository tools only):**
 - `scripts/*.py` and the tool tests in `tests/` use the standard library and pytest
 - Lint with `python -m ruff check .`; ruff is part of `requirements-test.txt` and configured in `ruff.toml`
 
 **JavaScript:**
-- Vanilla JS only (no frameworks - intentional architecture decision)
-- Use consistent indentation (4 spaces)
-- Prefer `const` over `let`, avoid `var`
+- Plain JavaScript without a framework, by design
+- Four spaces of indentation; `const` before `let`, no `var`
 - Lint with `npm run lint:js` (rules in `eslint.config.js`)
 
 **Translations:**
 - Each language has its own dictionary in `static/js/i18n/<lang>.js`. Add every new key to all of them; the tests reject missing, empty or unused keys.
 - The sign-in pages use `static/js/i18n-auth.js`, generated from those dictionaries. Run `npm run i18n:auth` after changing a key they show.
 
-**General:**
-- No trailing whitespace
-- Files end with a newline
-- Keep lines under 100 characters when reasonable
+**General:** no trailing whitespace, a newline at the end of every file,
+lines under about 100 characters.
 
-#### Commit Messages
-
-Write clear commit messages:
+### Commit messages
 
 ```
 Add SFTP directory creation support
@@ -130,26 +102,23 @@ Add SFTP directory creation support
 Fixes #42
 ```
 
-Format:
-- First line: Brief summary (imperative mood, max 50 chars)
-- Blank line
-- Body: Explain what and why (wrap at 72 chars)
-- Reference issues if applicable
+A summary line in the imperative mood of at most 50 characters, a blank
+line, then what changed and why, wrapped at 72 characters. Reference issues
+where they exist.
 
-#### Security Considerations
+### Security
 
-This project handles SSH credentials. When contributing, please:
+WebSSH handles SSH credentials:
 
-- Never log passwords or private keys
-- Validate and sanitize all user input
-- Check session ownership before operations
-- Use parameterized SQL queries; never build SQL from input
-- Clear sensitive data from memory when done
-- Consider path traversal in file operations
+- never log passwords, keys or tokens;
+- validate input at the boundary and check ownership before every operation;
+- use parameterized SQL only;
+- treat every remote and uploaded path as hostile (path traversal, links).
 
-If your change touches authentication, encryption, or session handling, please note this in your PR for extra review attention.
+Say in the pull request when a change touches authentication, encryption or
+session handling, so it gets a closer review.
 
-#### Public Repository Hygiene
+### Repository hygiene
 
 Everything committed here is published. Do not commit local development
 instructions, tool configuration, private notes, development captures,
@@ -179,51 +148,26 @@ python scripts/check_repository_hygiene.py --commits origin/main..HEAD
 The description is checked when the PR is opened or updated with new commits;
 editing it alone does not rerun the check.
 
-#### Testing Your Changes
+### Testing
 
-Before submitting:
+Run the checks listed in [Development and Testing](docs/wiki/Development-and-Testing.md)
+and try the change in a browser, including empty input, unusual characters and
+large files where they apply. Changes to the image or the Compose files need a
+container run:
 
-1. **Manual testing** - Verify your changes work as expected
-2. **Test edge cases** - Empty inputs, special characters, large files
-3. **Check different browsers** - Chrome, Firefox, Safari at minimum
-4. **Test with Docker** - Ensure containerized deployment works
-   ```bash
-   docker build -t webssh:test .
-   docker build --target debug -t webssh:test-debug .   # variant with BusyBox for debugging
-   docker run -p 5000:5000 -e SECRET_KEY=$(openssl rand -hex 32) -e CORS_ORIGINS=http://localhost:5000 webssh:test
-   ```
+```bash
+docker build -t webssh:test .
+docker build --target debug -t webssh:test-debug .   # adds BusyBox for debugging
+docker run -p 5000:5000 -e SECRET_KEY=$(openssl rand -hex 32) -e CORS_ORIGINS=http://localhost:5000 webssh:test
+```
 
-### Documentation
+## Code of conduct
 
-Documentation improvements are always welcome:
-- Fix typos or unclear explanations
-- Add examples
-- Improve README
-- Add inline code comments
+See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-## What's Needed
+## Questions
 
-Areas where contributions are especially welcome:
-
-- [ ] Automated tests (Go, Playwright)
-- [ ] Internationalization (new language translations)
-- [ ] Accessibility improvements
-- [ ] Performance optimizations
-- [ ] Additional themes
-- [ ] Documentation
-
-## Code of Conduct
-
-Be respectful and constructive. We're all here to build something useful.
-
-- Be welcoming to newcomers
-- Accept constructive criticism gracefully
-- Focus on what's best for the project
-- Show empathy towards others
-
-## Questions?
-
-Reach out via issues or directly at dwight@scranton.de
+Ask in an issue or a discussion, or write to dwight@scranton.de.
 
 ## License
 

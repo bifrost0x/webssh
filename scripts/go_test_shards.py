@@ -54,29 +54,29 @@ GROUPS = {
             'TestCrashHelper', 'TestCrashDuringMigration', 'TestCrashDuringReplace',
             'TestCrashDuringPurge', 'TestWALHelper', 'TestReplaceKeepsWALContent',
             'TestTempHelper', 'TestKilledHelperLeavesNothingBehind',
-            'TestM1CrashHelper', 'TestM1CrashInEveryStep',
+            'TestMigrationCrashHelper', 'TestMigrationCrashInEveryStep',
             'TestAutomationCrashHelper', 'TestAutomationCrashInStep',
             'TestCommandsCrashHelper', 'TestCommandsCrashInStep',
             'TestOIDCCrashHelper', 'TestOIDCCrashInStep',
             'TestSchedulesCrashHelper', 'TestSchedulesCrashInStep',
         ),
-        'm1-failure': ('TestM1FailureInEveryStepLeavesNothing',),
+        'step-failure': ('TestMigrationFailureInEveryStepLeavesNothing',),
         'restore': ('TestRestorePythonBackupsGolden',),
-        'm1-checks': (
-            'TestM1VerificationDetectsTampering', 'TestM1GoldenAccounts', 'TestGoldenUsers',
-            'TestM1NegativeCases',
+        'verification': (
+            'TestMigrationVerificationDetectsTampering', 'TestMigrationGoldenAccounts', 'TestGoldenUsers',
+            'TestMigrationNegativeCases',
         ),
         None: None,
     },
     WEBSSH: {
         'crash': (
-            'TestK10CrashHelper', 'TestBuildCrashInEveryStep',
+            'TestFullMigrationCrashHelper', 'TestBuildCrashInEveryStep',
             'TestResealCrashHelper', 'TestResealCrash',
             'TestRotationCrashHelper', 'TestRotationCrash',
         ),
         # Built only without the race detector, which multiplies the
         # memory it measures.
-        'memory': ('TestK10MemoryHelper', 'TestBuildMigrationMemoryWithLargeStores'),
+        'memory': ('TestFullMigrationMemoryHelper', 'TestBuildMigrationMemoryWithLargeStores'),
         'restore': (
             'TestBuildRestoresPythonBackupsThroughTheMigration',
             'TestBuildPurgesEveryGoldenDataDir', 'TestBuildWayBackToPython',
@@ -115,9 +115,9 @@ SHARDS = {
         Run('plain', LEGACY, 'crash'), Run('plain', WEBSSH, 'crash'), Run('e2e', WEBSSH, 'crash'),
         Run('plain', WEBSSH, 'memory'), Run('e2e', WEBSSH, 'memory'),
     ),
-    'legacy-m1-failure': (Run('plain', LEGACY, 'm1-failure'),),
+    'legacy-step-failure': (Run('plain', LEGACY, 'step-failure'),),
     'legacy-restore': (Run('plain', LEGACY, 'restore'),),
-    'legacy-m1-checks': (Run('plain', LEGACY, 'm1-checks'),),
+    'legacy-verification': (Run('plain', LEGACY, 'verification'),),
     'legacy-rest': (Run('plain', LEGACY),),
     'webssh-restore': (Run('plain', WEBSSH, 'restore'), Run('e2e', WEBSSH, 'restore')),
     'webssh-golden': (Run('plain', WEBSSH, 'golden'), Run('e2e', WEBSSH, 'golden')),

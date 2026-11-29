@@ -30,7 +30,7 @@ type Usernames interface {
 	Usernames(ctx context.Context, ids []int64) (map[int64]string, error)
 }
 
-// Instance is the instance view of the administration (C-AOPS-05 to -09)
+// Instance is the instance view of the administration
 // and its three actions. A nil source shows an empty part.
 type Instance struct {
 	Connections Connections

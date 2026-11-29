@@ -23,7 +23,7 @@ const (
 )
 
 // Dialer opens SSH connections: direct, through a jump-host chain or
-// through a SOCKS5 proxy (D-22). Net and HostKeys are required, so every
+// through a SOCKS5 proxy. Net and HostKeys are required, so every
 // connection passes the network policy and the host-key check; Keys is
 // required for hops with a stored key.
 type Dialer struct {

@@ -1,4 +1,4 @@
-"""Record how app/editor_text.py encodes editor text (FS1 oracle).
+"""Record how app/editor_text.py encodes editor text (oracle of the file workspace).
 
 Run from the repository root with the venv in $WEBSSH_PYTHON_ROOT:
     $WEBSSH_PYTHON_ROOT/.venv/bin/python internal/files/testdata/oracle_editor.py > internal/files/testdata/encode-vectors.json

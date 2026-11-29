@@ -62,7 +62,7 @@ func TestLabRecoverableSwap(t *testing.T) {
 	}
 }
 
-// TestLabOneSessionServesTwoLanes decides K1 point 32: Python opened two
+// TestLabOneSessionServesTwoLanes: Python opened two
 // sessions per source so that a transfer could not hold up the page. One
 // session of the Go library multiplexes requests within its credits: a
 // large upload and download run while stats and listings keep answering.
@@ -256,7 +256,7 @@ func TestLabMutationDeadline(t *testing.T) {
 // mutation deadline and arrives later; the handle shows the rename done,
 // so the result is success. Python compared against the name in
 // FileAllInformation, which Windows leaves empty, and reported the
-// outcome as uncertain there every time (K1 point 23, fix).
+// outcome as uncertain there every time.
 func TestLabLostReplyReconciled(t *testing.T) {
 	for _, tg := range labTargets(t) {
 		t.Run(tg.name, func(t *testing.T) {
@@ -402,7 +402,7 @@ func TestLabReparsePointsRejected(t *testing.T) {
 var _ = bytes.Equal
 
 // TestLabAncestorsPinned: while an operation holds a path, no other
-// session can rename a directory above it (K1 point 17).
+// session can rename a directory above it.
 func TestLabAncestorsPinned(t *testing.T) {
 	for _, tg := range labTargets(t) {
 		t.Run(tg.name, func(t *testing.T) {
@@ -434,7 +434,7 @@ func TestLabAncestorsPinned(t *testing.T) {
 
 // TestLabTransferCancel: a cancelled upload leaves the target and no
 // temporary file; a cancelled download ends promptly; the source stays
-// usable (K1 point 26).
+// usable.
 func TestLabTransferCancel(t *testing.T) {
 	for _, tg := range labTargets(t) {
 		t.Run(tg.name, func(t *testing.T) {

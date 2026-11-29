@@ -138,8 +138,6 @@ func (s Stores) complete() error {
 type Applied struct {
 	// Users maps account refs to user IDs.
 	Users map[string]int64
-	// Skipped names the parts of the seed this build does not apply.
-	Skipped []string
 	// Peer is the automation peer Apply started because the caller had
 	// not (Run starts it before the backend); the caller closes it.
 	Peer *AutomationPeer
@@ -147,8 +145,7 @@ type Applied struct {
 
 // Apply writes the seed into the stores, in the order of run_app.py:
 // admin settings, accounts, account settings, factors and feature gates,
-// keys, jump hosts, SOCKS proxies, commands and command sets, profiles. Parts that belong to
-// capabilities outside this build are logged and skipped (Skipped). The
+// keys, jump hosts, SOCKS proxies, commands and command sets, profiles. The
 // first error stops the run; the caller discards the data directory.
 func Apply(ctx context.Context, s *Seed, st Stores, log *slog.Logger) (Applied, error) {
 	if err := s.Validate(); err != nil {
@@ -157,17 +154,13 @@ func Apply(ctx context.Context, s *Seed, st Stores, log *slog.Logger) (Applied, 
 	if err := st.complete(); err != nil {
 		return Applied{}, err
 	}
-	a := Applied{Users: map[string]int64{}, Skipped: s.skipped()}
+	a := Applied{Users: map[string]int64{}}
 	if s.peer == nil {
 		p, err := s.StartAutomationPeer()
 		if err != nil {
 			return Applied{}, err
 		}
 		s.peer, a.Peer = p, p
-	}
-	for _, part := range a.Skipped {
-		owner, _ := SkippedOwner(part)
-		log.Info("e2e seed: skipped, not part of this build", "part", part, "package", owner)
 	}
 	steps := []func() error{
 		func() error { return applyAdminSettings(ctx, s.AdminSettings, st.AppSettings) },
@@ -182,13 +175,6 @@ func Apply(ctx context.Context, s *Seed, st Stores, log *slog.Logger) (Applied, 
 		}
 	}
 	return a, nil
-}
-
-// skipped lists the non-empty parts of the seed outside this build.
-func (s *Seed) skipped() []string {
-	// Since the third wave of M2 this build applies every part of the
-	// seed; a part added later without its applier is listed here.
-	return nil
 }
 
 func applyAdminSettings(ctx context.Context, as AdminSettings, st AppSettings) error {

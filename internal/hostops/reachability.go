@@ -136,7 +136,7 @@ type cached struct {
 // policy as a real connection, and the SSH identification line the server
 // sends on its own. Nothing is sent and no credential is used. Unlike the
 // Python release only an endpoint that identifies as an SSH server counts
-// as reachable (D-27), so the check cannot serve as a port scanner; a
+// as reachable, so the check cannot serve as a port scanner; a
 // saved SOCKS5 proxy, which sends no greeting, counts once it accepts the
 // connection.
 type Reachability struct {
@@ -152,7 +152,7 @@ type Reachability struct {
 	// any other host, so a tailnet node reads as blocked while the route
 	// restriction holds.
 	Tailnet TailnetProber
-	// Permitted is permission.hosts.reachability (D-27). Last shows a
+	// Permitted is permission.hosts.reachability. Last shows a
 	// cached answer only while it holds and drops it once it is withdrawn;
 	// nil leaves the check to the caller.
 	Permitted Permission
@@ -306,7 +306,7 @@ func (r *Reachability) dial(ctx context.Context, p principal.Principal, t ProbeT
 }
 
 // identificationLine is the first complete line starting with "SSH-";
-// other lines may precede it (RFC 4253, section 4.2).
+// other lines may precede it (RFC 4253).
 func identificationLine(data []byte) []byte {
 	lines := bytes.Split(data, []byte{'\n'})
 	for _, l := range lines[:len(lines)-1] {

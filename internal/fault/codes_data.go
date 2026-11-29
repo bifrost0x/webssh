@@ -45,8 +45,8 @@ const (
 	SMBQuotaExceeded          Code = "QUOTA_EXCEEDED"
 	SMBRuntimeShuttingDown    Code = "RUNTIME_SHUTTING_DOWN"
 	SMBTargetNotAllowed       Code = "TARGET_NOT_ALLOWED"
-	SMBEncryptionRequired     Code = "ENCRYPTION_REQUIRED" // new (K1): the server refused encryption
-	SMBDialectRequired        Code = "DIALECT_REQUIRED"    // new (K1): no SMB 3.1.1
+	SMBEncryptionRequired     Code = "ENCRYPTION_REQUIRED" // new: the server refused encryption
+	SMBDialectRequired        Code = "DIALECT_REQUIRED"    // new: no SMB 3.1.1
 )
 
 // HTTP status codes used only by these codes.
@@ -81,8 +81,7 @@ const (
 )
 
 // dataCatalog holds the codes of the file, transfer, credential and
-// schedule capabilities (M2 contracts). It is kept apart from catalog so
-// that the parallel packages add their codes without touching the M1 list.
+// schedule capabilities, kept apart from catalog.
 var dataCatalog = map[Code]entry{
 	FilePermissionDenied:     {statusForbidden, "Permission denied for this file operation."},
 	FileConflict:             {statusConflict, "A file or folder already exists at the destination."},

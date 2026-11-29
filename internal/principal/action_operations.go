@@ -1,6 +1,6 @@
 package principal
 
-// Step-up actions of operation and administration (M2 contracts), named
+// Step-up actions of operation and administration, named
 // as in the Python release.
 const (
 	ActionSettingsUpdate Action = "settings.update" // target "global"

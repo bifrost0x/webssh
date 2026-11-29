@@ -66,7 +66,7 @@ func storedUsernames(t *testing.T) []string {
 	return names
 }
 
-// backup create, verify and restore offline (C-BAK-07), in both the
+// backup create, verify and restore offline, in both the
 // webssh and the deprecated Python command form.
 func TestBackupCommandsRoundTrip(t *testing.T) {
 	dir := adminEnv(t)
@@ -187,7 +187,7 @@ func TestServerStartActivatesACommittedRestore(t *testing.T) {
 
 // A restore whose rollback failed keeps the server in maintenance over a
 // restart; `webssh backup restore` resolves it and keeps the files of the
-// failed restore aside instead of removing them (RS4-05).
+// failed restore aside instead of removing them.
 func TestFailedRollbackKeepsMaintenanceUntilACLIRestore(t *testing.T) {
 	env := backupEnv(t)
 	sys, _, stop := openEnv(t, env)
