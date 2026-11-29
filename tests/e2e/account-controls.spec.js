@@ -4,7 +4,7 @@ const {login} = require('./helpers');
 // The login inventory runs share e2e_sessions; they run one after the other.
 test.describe.configure({mode: 'default'});
 
-for (const width of [1536, 390]) {
+for (const width of [1536, 768, 390]) {
     // Revoking the other logins of e2e_admin would sign out every parallel
     // worker; the account e2e_sessions exists for this test alone.
     test(`login inventory revokes another browser and preserves this login at ${width}px`, async ({page, browser}) => {
@@ -20,6 +20,8 @@ for (const width of [1536, 390]) {
             await expect(list.getByText('This login', {exact:false})).toHaveCount(1);
             await expect(page.locator('#accountRevokeOthers')).toBeEnabled();
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+            // The revoke button keeps its whole label.
+            for (const size of await list.locator('button').evaluateAll(buttons => buttons.map(button => [button.scrollWidth, button.clientWidth]))) expect(size[0]).toBeLessThanOrEqual(size[1]);
             if (width < 600) await list.scrollIntoViewIfNeeded();
             await page.screenshot({path:test.info().outputPath(`logins-${width}.png`)});
             page.once('dialog', dialog => dialog.accept());
