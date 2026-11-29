@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, answerConfirm} = require('./helpers');
 
 // The login inventory runs share e2e_sessions; they run one after the other.
 test.describe.configure({mode: 'default'});
@@ -24,8 +24,8 @@ for (const width of [1536, 768, 390]) {
             for (const size of await list.locator('button').evaluateAll(buttons => buttons.map(button => [button.scrollWidth, button.clientWidth]))) expect(size[0]).toBeLessThanOrEqual(size[1]);
             if (width < 600) await list.scrollIntoViewIfNeeded();
             await page.screenshot({path:test.info().outputPath(`logins-${width}.png`)});
-            page.once('dialog', dialog => dialog.accept());
             await page.locator('#accountRevokeOthers').click();
+            expect(await answerConfirm(page)).toContain('All other logins');
             await expect(page.locator('#accountLoginStatus')).toHaveText('Selected login access revoked.');
             await expect(list.locator('li')).toHaveCount(1);
             // The revoked browser loses access. The Python server answers
@@ -85,15 +85,11 @@ test('account deletion names the account and explains quarantined files before a
     await page.goto('/settings#users');
     const row = page.locator('#adminUsersBody tr[data-username="e2e_user"]');
     await row.locator('summary').click();
-    await Promise.all([
-        page.waitForEvent('dialog').then(async dialog => {
-            expect(dialog.message()).toContain('e2e_user');
-            expect(dialog.message()).toContain('access will be revoked');
-            expect(dialog.message()).toContain('files are retained in quarantine');
-            await dialog.dismiss();
-        }),
-        row.locator('[data-act="delete"]').click(),
-    ]);
+    await row.locator('[data-act="delete"]').click();
+    const message = await answerConfirm(page, false);
+    expect(message).toContain('e2e_user');
+    expect(message).toContain('access will be revoked');
+    expect(message).toContain('files are retained in quarantine');
     await expect(row).toHaveCount(1);
     await expect(page.locator('#stepUpModal')).not.toBeVisible();
 });

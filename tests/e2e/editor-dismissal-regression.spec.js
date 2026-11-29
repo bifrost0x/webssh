@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login, assertNoExternalRequests, answerConfirm } = require('./helpers');
 
 test('command editor backdrop keeps the draft when discard is declined', async ({page}) => {
     await page.evaluate(() => {
@@ -9,7 +9,7 @@ test('command editor backdrop keeps the draft when discard is declined', async (
     await page.locator('#addCommandBtn').click();
     await page.locator('#commandFormName').fill('Preserve backdrop draft');
     await page.locator('#commandFormModal').click({position: {x: 2, y: 2}});
-    const confirmation = page.locator('.command-set-confirm-dialog');
+    const confirmation = page.locator('.confirm-dialog');
     await expect(confirmation).toBeVisible();
     await confirmation.getByRole('button', {name: 'Keep editing', exact: true}).click();
     await expect(page.locator('#commandFormModal')).toBeVisible();
@@ -62,9 +62,9 @@ test('late ordinary quick connection preserves a newer dialog', async ({page}) =
 for (const trigger of ['Escape', 'backdrop']) {
     test(`keep-editing decision survives ${trigger}`, async ({page}) => {
         await page.locator('#editorContent').fill('keep this unsaved draft');
-        page.once('dialog', dialog => dialog.dismiss());
         if (trigger === 'Escape') await page.keyboard.press('Escape');
         else await page.locator('#filePreviewModal').click({position: {x: 2, y: 2}});
+        await answerConfirm(page, false);
         await expect(page.locator('#filePreviewModal')).toBeVisible();
         await expect(page.locator('#editorContent')).toHaveValue('keep this unsaved draft');
     });

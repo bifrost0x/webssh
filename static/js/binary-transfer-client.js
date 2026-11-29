@@ -230,18 +230,19 @@ class BinaryTransferClient {
         if (typeof fileManager?.resolveUploadConflict === 'function') {
             return fileManager.resolveUploadConflict(details);
         }
-        if (typeof browserWindow?.confirm !== 'function') {
+        const confirmation = browserWindow?.WebSSHConfirm;
+        if (typeof confirmation?.ask !== 'function') {
             return 'cancel';
         }
         const filename = typeof details.filename === 'string'
             && details.filename.trim()
             ? details.filename
             : 'destination';
-        const replace = browserWindow.confirm(
-            `A file or folder named "${filename}" already exists. `
-            + 'Select OK to overwrite it, or Cancel to skip this upload.',
-        );
-        return replace ? 'replace' : 'skip';
+        return confirmation.ask({
+            title: `A file or folder named "${filename}" already exists.`,
+            message: 'Overwrite it, or cancel to skip this upload.',
+            confirmLabel: 'Overwrite',
+        }).then(replace => (replace ? 'replace' : 'skip'));
     }
 
     uploadFile(file, remotePath, sourceId, options = {}) {

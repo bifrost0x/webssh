@@ -91,7 +91,7 @@ test('host inspector protects a dirty selection and persists explicit saves with
         expect(await page.locator('#profileManagementList').evaluate(list => list.scrollWidth <= list.clientWidth + 1)).toBe(true);
         await page.locator('#profileEditorUsername').fill('edited');
         await page.locator('.profile-inspect-button').filter({hasNotText: name}).first().click();
-        const confirmation = page.locator('.command-set-confirm-dialog');
+        const confirmation = page.locator('.confirm-dialog');
         await expect(confirmation).toBeVisible();
         await confirmation.getByRole('button', {name: 'Keep editing', exact: true}).click();
         await expect(page.locator('#profileEditorUsername')).toHaveValue('edited');

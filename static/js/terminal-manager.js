@@ -57,7 +57,7 @@ const TerminalManager = {
         return url.href;
     },
 
-    activateTerminalLink(event, uri) {
+    async activateTerminalLink(event, uri) {
         const target = this.terminalLinkTarget(uri);
         if (!target) return false;
         // The host comes first: a dialog may cut a long address before the
@@ -68,7 +68,11 @@ const TerminalManager = {
         const message = template && template !== 'terminal.openLinkConfirm'
             ? template.replace(/\{(host|url)\}/g, (_match, name) => (name === 'host' ? host : target))
             : `Do you want to open this link?\n\nHost: ${host}\n${target}\n\nWARNING: This link could potentially be dangerous`;
-        if (!window.confirm(message)) return false;
+        // The question is the title; host, address and warning follow it.
+        const [question, ...details] = message.split('\n\n');
+        const openLabel = window.i18n?.t('terminal.openLink');
+        if (!await window.WebSSHConfirm.ask({title: question, message: details.join('\n\n'), danger: false,
+            confirmLabel: openLabel && openLabel !== 'terminal.openLink' ? openLabel : 'Open link'})) return false;
         window.open(target, '_blank', 'noopener,noreferrer');
         return true;
     },

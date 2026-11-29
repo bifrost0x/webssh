@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, installSshConnectTrap, assertNoExternalRequests, setPageTransport} = require('./helpers');
+const {login, openProfileManagement, installSshConnectTrap, assertNoExternalRequests, setPageTransport, answerConfirm} = require('./helpers');
 // The specs answer the password endpoints themselves, as over HTTPS.
 test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 
@@ -31,8 +31,8 @@ for (const width of [390, 1536]) {
         await row.getByRole('button', {name:'Edit', exact:true}).click();
         await page.locator('#spRemoteDns').uncheck();
         expect(await page.evaluate(() => SocksProxyManager.isDirty())).toBe(true);
-        page.once('dialog', dialog => dialog.dismiss());
         await page.locator('#cancelSocksProxyEdit').click();
+        await answerConfirm(page, false);
         await expect(page.locator('#spRemoteDns')).not.toBeChecked();
         await page.locator('[name="spAuthType"][value="password"]').check();
         await expect(page.locator('#spUsernameInput')).toBeVisible();
@@ -47,8 +47,8 @@ for (const width of [390, 1536]) {
         await expect(row).toContainText('edited.example:1080');
         expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
         await page.screenshot({path:test.info().outputPath(`proxies-${width}.png`),fullPage:true});
-        page.once('dialog', dialog => dialog.accept());
         await row.getByRole('button', {name:'Delete',exact:true}).click();
+        await answerConfirm(page);
         await expect(row).toHaveCount(0);
         await assertNoExternalRequests(page);
     });
@@ -203,8 +203,8 @@ test('deletion of a referenced SOCKS proxy reports its hosts', async ({page}) =>
     await login(page);
     await openProxies(page);
     const row = page.locator('#socksProxiesList .key-item').filter({hasText:'E2E none SOCKS proxy'});
-    page.once('dialog', dialog => dialog.accept());
     await row.getByRole('button',{name:'Delete',exact:true}).click();
+    await answerConfirm(page);
     await expect(page.locator('.notification').filter({hasText:'This SOCKS5 proxy is used by'})).toContainText('SOCKS key host');
     await expect(row).toBeVisible();
     await expect(page.locator('.notification').filter({hasText:/SOCKS.*used by/})).toHaveCount(1);

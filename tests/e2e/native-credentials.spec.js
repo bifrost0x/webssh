@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login, setPageTransport}=require('./helpers');
+const {login, setPageTransport, answerConfirm}=require('./helpers');
 // The specs answer the password endpoints themselves, as over HTTPS.
 test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 const fs=require('node:fs');
@@ -67,7 +67,7 @@ test('jump editor refresh preserves a new draft and never carries another resour
  let hold=false,pending=[];await page.route('**/api/credentials/state',route=>{if(hold){pending.push(route);return;}return route.fulfill({json:state});});await login(page,'e2e_admin',{workspace:false});
  await page.evaluate(()=>{window.JumpHostManager.load=()=>{};for(const id of ['x','y'])window.JumpHostManager.upsertJumpHost({id,name:'Jump '+id,host:id+'.invalid',port:22,username:'operator',auth_type:'password'});window.openConnectionAssetManager('jump-hosts');window.JumpHostManager.edit('x');});
  await expect(page.locator('#jhCredentialExisting')).toHaveValue('a');await page.locator('#jhCredentialSavePassword').check();await page.locator('#jhCredentialName').fill('old draft');await page.locator('#jhCredentialPassword').fill('old-secret');
- page.once('dialog',dialog=>dialog.accept());hold=true;await page.evaluate(()=>window.JumpHostManager.edit('y'));await expect.poll(()=>pending.length).toBeGreaterThan(0);await expect(page.locator('#jhCredentialPassword')).toHaveValue('');await expect(page.locator('#jhCredentialExisting')).toHaveValue('');
+ hold=true;await page.evaluate(()=>{window.JumpHostManager.edit('y');});await answerConfirm(page);await expect.poll(()=>pending.length).toBeGreaterThan(0);await expect(page.locator('#jhCredentialPassword')).toHaveValue('');await expect(page.locator('#jhCredentialExisting')).toHaveValue('');
  await page.locator('#jhCredentialSavePassword').check();await page.locator('#jhCredentialName').fill('new draft');await page.locator('#jhCredentialPassword').fill('new-secret');hold=false;await Promise.all(pending.map(route=>route.fulfill({json:state})));await expect(page.locator('#jhCredentialPassword')).toHaveValue('new-secret');await expect(page.locator('#jhCredentialExisting')).toHaveValue('');await expect(page.locator('#jhCredentialSavePassword')).toBeChecked();
 });
 test('cancelled resource editor cannot resume a late intent into a replacement draft',async({page})=>{

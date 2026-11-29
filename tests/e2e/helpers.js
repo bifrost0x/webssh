@@ -227,6 +227,17 @@ async function setPageTransport(page, transport = {}) {
     }, attributes);
 }
 
+// Answers the in-app confirmation (js/confirm-dialog.js) and returns its
+// text: the title, then the details.
+async function answerConfirm(page, accept = true) {
+    const dialog = page.locator('dialog.confirm-dialog[open]');
+    await expect(dialog).toBeVisible();
+    const text = (await dialog.locator('h3, p').allInnerTexts()).join('\n\n');
+    await dialog.locator('.modal-footer button').nth(accept ? 1 : 0).click();
+    await expect(dialog).toHaveCount(0);
+    return text;
+}
+
 async function assertNoExternalRequests(page) {
     expect(page.__externalRequests || []).toEqual([]);
 }
@@ -269,5 +280,6 @@ module.exports = {
     restoreSshConnect,
     reviewScreenshot,
     setPageTransport,
+    answerConfirm,
     sshAttempts,
 };

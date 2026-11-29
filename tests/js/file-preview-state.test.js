@@ -26,7 +26,7 @@ function setup() {
     fields.editorReviewDiff.replaceChildren = fragment => { fields.editorReviewDiff.children = fragment.children; };
     fields.editorContent = { value: 'one', classList: classes() };
     const events = [];
-    const context = { setTimeout: fn => { context.timeout = fn; return 1; }, clearTimeout() {}, window: { confirm: () => true, removeEventListener() {}, addEventListener() {}, ModalManager: { open() {} } }, document: { getElementById: id => fields[id] || null }, socket: { connected: true, emit: (event, data) => events.push({event, data}) }, showNotification() {}, console };
+    const context = { setTimeout: fn => { context.timeout = fn; return 1; }, clearTimeout() {}, window: { WebSSHConfirm: { ask: async () => true }, removeEventListener() {}, addEventListener() {}, ModalManager: { open() {} } }, document: { getElementById: id => fields[id] || null }, socket: { connected: true, emit: (event, data) => events.push({event, data}) }, showNotification() {}, console };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/file-edit-diff.js'), 'utf8'), context);
     vm.runInNewContext(part + '\nglobalThis.preview = FilePreview;', context);
     const preview = context.preview;
@@ -63,7 +63,7 @@ function setupOpening(filename = 'new.txt') {
 
 for (const order of ['preview-first', 'edit-first']) {
     for (const kind of ['text', 'truncated', 'binary', 'error', 'image', 'image-error']) {
-        test(`direct editor keeps preview hidden and restores it on cancel (${order}, ${kind})`, () => {
+        test(`direct editor keeps preview hidden and restores it on cancel (${order}, ${kind})`, async () => {
             const image = kind.startsWith('image');
             const { preview, fields, events } = setupOpening(image ? 'new.svg' : 'new.txt');
             assert.deepEqual(events.map(item => item.event), [image ? 'download_file_binary' : 'preview_file', 'open_file_for_edit']);
@@ -100,7 +100,7 @@ for (const order of ['preview-first', 'edit-first']) {
             assert.equal(preview.editOriginalBytes, 'ZnVsbA==');
             assert.equal(preview.dirty, true);
 
-            preview.cancelEdit();
+            await preview.cancelEdit();
             const expected = { text: 'previewContent', truncated: 'previewContent', binary: 'previewBinary',
                 error: 'previewError', image: 'previewImage', 'image-error': 'previewError' }[kind];
             for (const id of previewPanels) {
@@ -118,11 +118,11 @@ for (const order of ['preview-first', 'edit-first']) {
     }
 }
 
-test('cancelling direct editing before its preview arrives restores loading until the matching response', () => {
+test('cancelling direct editing before its preview arrives restores loading until the matching response', async () => {
     const { preview, fields, events } = setupOpening();
     preview.handleEditData({ ...events[1].data, content: '', revision: 'empty' });
     assert.equal(fields.previewLoading.classList.contains('hidden'), true);
-    preview.cancelEdit();
+    await preview.cancelEdit();
     assert.equal(fields.previewLoading.classList.contains('hidden'), false);
     assert.equal(fields.previewEditBtn.classList.contains('hidden'), true);
     preview.handlePreviewData({ ...events[0].data, filename: 'new.txt', content: '', size: 0 });
@@ -211,7 +211,7 @@ test('opening another file clears old copy content until fresh response', async 
     preview._previewFullContent = 'old file';
     let copied = false;
     context.TerminalManager = { writeTextToClipboard: async () => { copied = true; } };
-    preview.open('sftp-session:s', '/b', 'b.txt');
+    await preview.open('sftp-session:s', '/b', 'b.txt');
     await preview.copyToClipboard();
     assert.equal(copied, false);
     assert.equal(preview._previewFullContent, null);
@@ -294,12 +294,12 @@ test('older acknowledgement cannot roll revision back after newer success', () =
     assert.equal(fields.editorContent.value, 'three');
 });
 
-test('reopening the same file ignores acknowledgement from abandoned editor', () => {
+test('reopening the same file ignores acknowledgement from abandoned editor', async () => {
     const {preview, events, context} = setup();
     save(preview);
     context.timeout();
     preview.showLoading = () => {};
-    preview.open('sftp-session:s', '/a', 'a.txt');
+    await preview.open('sftp-session:s', '/a', 'a.txt');
     preview.editMode = true;
     preview.editRevision = 'reopened';
     preview.handleFileSaved({...events[0].data, revision: 'old'});
@@ -355,22 +355,23 @@ test('dirty state clears when content returns to the loaded baseline', () => {
     assert.equal(preview.dirty, false);
 });
 
-test('opening another source cannot discard a draft without confirmation', () => {
+test('opening another source cannot discard a draft without confirmation', async () => {
     const { preview, fields, context, events } = setup();
-    context.window.confirm = () => false;
-    preview.open('smb-quick:other', '/other', 'other.txt');
+    context.window.WebSSHConfirm.ask = async () => false;
+    await preview.open('smb-quick:other', '/other', 'other.txt');
     assert.equal(preview.currentSourceId, 'sftp-session:s');
     assert.equal(preview.currentPath, '/a');
     assert.equal(fields.editorContent.value, 'one');
     assert.equal(events.length, 0);
 });
 
-test('non-atomic SMB consent cannot save content changed since the review', () => {
+test('non-atomic SMB consent cannot save content changed since the review', async () => {
     const { preview, fields, context, events } = setup();
     save(preview);
     fields.editorContent.value = 'unreviewed';
-    context.window.confirm = () => true;
+    context.window.WebSSHConfirm.ask = async () => true;
     preview.handleSocketError({ ...events[0].data, operation: 'save_file', code: 'SMB_RECOVERABLE_REPLACE_REQUIRED', save_challenge: 'challenge' });
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(events.length, 1);
     assert.equal(fields.editorContent.value, 'unreviewed');
 });
@@ -390,14 +391,14 @@ test('duplicate edit response cannot overwrite a draft or its captured revision'
     assert.equal(preview.editRevision, 'loaded-revision');
 });
 
-test('pending save still requires confirmation after a draft is reverted', () => {
+test('pending save still requires confirmation after a draft is reverted', async () => {
     const { preview, fields, context, events } = setup();
     save(preview);
     fields.editorContent.value = '';
     preview.markDirty();
     assert.equal(preview.dirty, false);
-    context.window.confirm = () => false;
-    preview.open('smb-quick:other', '/other', 'other.txt');
+    context.window.WebSSHConfirm.ask = async () => false;
+    await preview.open('smb-quick:other', '/other', 'other.txt');
     assert.equal(preview.currentSourceId, 'sftp-session:s');
     assert.equal(events.length, 1);
 });

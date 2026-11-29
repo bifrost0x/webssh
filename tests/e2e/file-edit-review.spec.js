@@ -1,6 +1,6 @@
 const { test, expect } = require('playwright/test');
 const fs = require('node:fs/promises');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login, assertNoExternalRequests, answerConfirm } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
     await login(page);
@@ -79,8 +79,8 @@ test('failed save keeps draft and review, then SMB consent retries only the revi
     await page.locator('#editorContent').fill('reviewed again');
     await page.locator('#editorSaveBtn').click();
     await page.locator('#editorCommitBtn').click();
-    page.once('dialog', dialog => dialog.accept());
     await page.evaluate(() => window.FilePreview.handleSocketError({ ...window.__reviewSaves[1], operation: 'save_file', code: 'SMB_RECOVERABLE_REPLACE_REQUIRED', save_challenge: 'review-challenge' }));
+    await answerConfirm(page);
     expect(await page.evaluate(() => window.__reviewSaves.at(-1))).toMatchObject({ content: 'reviewed again', replace_strategy: 'recoverable_swap', save_challenge: 'review-challenge', expected_revision: 'original-revision' });
     expect(await page.evaluate(() => window.__reviewSaves.length)).toBe(3);
 });
@@ -150,12 +150,12 @@ test('switching file source requires draft confirmation and invalidates a prior 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('#editorContent').fill('keep this draft');
     await page.locator('#editorSaveBtn').click();
-    page.once('dialog', dialog => dialog.dismiss());
-    await page.evaluate(() => window.FilePreview.open('smb-quick:other', '/other', 'other.txt'));
+    await page.evaluate(() => { window.FilePreview.open('smb-quick:other', '/other', 'other.txt'); });
+    await answerConfirm(page, false);
     await expect(page.locator('#editorReviewEdited')).toHaveValue('keep this draft');
     await expect(page.locator('#editorReviewTarget')).toContainText('review@example.test:22');
-    page.once('dialog', dialog => dialog.accept());
-    await page.evaluate(() => window.FilePreview.open('smb-quick:other', '/other', 'other.txt'));
+    await page.evaluate(() => { window.FilePreview.open('smb-quick:other', '/other', 'other.txt'); });
+    await answerConfirm(page);
     await expect(page.locator('#editorReview')).toBeHidden();
     await page.evaluate(() => window.FilePreview.commitReviewedEdit());
     expect(await page.evaluate(() => window.__reviewSaves.length)).toBe(0);

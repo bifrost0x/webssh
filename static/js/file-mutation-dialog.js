@@ -243,7 +243,18 @@
             this.manager.socket.emit(operation, { source_id: this.target.sourceId, request_id: id, ...fields });
         }
 
-        submit() {
+        // Permissions that remove the owner's own access need a confirmation;
+        // the dialog may have closed or changed while it was open.
+        async confirmLockout(mode) {
+            if (!await window.WebSSHConfirm.ask({
+                title: this.manager.t('fm.permissionLockout', 'This removes owner access. Apply these permissions?'),
+                confirmLabel: this.manager.t('fm.applyPermissions', 'Apply permissions'),
+            })) return false;
+            this.update();
+            return this.dialog?.open !== false && !this.button.disabled && this.mode.value === mode;
+        }
+
+        async submit() {
             this.update();
             if (this.button.disabled) return;
             if (this.batch) {
@@ -251,7 +262,7 @@
                 if (this.targets.some(item => {
                     const required = item.objectType === 'directory' ? 0o700 : 0o600;
                     return (mode & required) !== required;
-                }) && !window.confirm(this.manager.t('fm.permissionLockout', 'This removes owner access. Apply these permissions?'))) return;
+                }) && !await this.confirmLockout(this.mode.value)) return;
                 this.applyMode = this.mode.value;
                 this.batchPhase = 'applying';
                 this.batchIndex = 0;
@@ -261,7 +272,7 @@
             if (this.permissions) {
                 const mode = parseInt(this.mode.value, 8);
                 const required = this.objectType === 'directory' ? 0o700 : 0o600;
-                if ((mode & required) !== required && !window.confirm(this.manager.t('fm.permissionLockout', 'This removes owner access. Apply these permissions?'))) return;
+                if ((mode & required) !== required && !await this.confirmLockout(this.mode.value)) return;
                 this.send('set_file_permissions', { path: this.target.path, mode: this.mode.value, expected_metadata: this.metadataToken });
             } else if (this.rename) {
                 this.setServerError(null);

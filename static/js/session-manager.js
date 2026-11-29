@@ -508,7 +508,7 @@ const SessionManager = {
         }
     },
 
-    requestCloseSession(sessionId) {
+    async requestCloseSession(sessionId) {
         const session = this.sessions[sessionId];
         if (!session) {
             return;
@@ -523,12 +523,13 @@ const SessionManager = {
         const message = window.i18n
             ? i18n.t('session.closeConfirm').replace('{label}', label)
             : `Close session "${label}"?`;
-        if (confirm(message)) {
+        if (await window.WebSSHConfirm.ask({title: message,
+            confirmLabel: window.i18n ? i18n.t('session.close') : 'Close session'})) {
             this.closeSession(sessionId);
         }
     },
 
-    requestReconnect(sessionId) {
+    async requestReconnect(sessionId) {
         const session = this.sessions[sessionId];
         if (!session) {
             return;
@@ -560,7 +561,12 @@ const SessionManager = {
             const message = window.i18n
                 ? i18n.t('session.reconnectConfirm').replace('{label}', label)
                 : `Reconnect session "${label}"?`;
-            if (!confirm(message)) {
+            if (!await window.WebSSHConfirm.ask({title: message, danger: false,
+                confirmLabel: window.i18n ? i18n.t('session.reconnect') : 'Reconnect'})) {
+                return;
+            }
+            // The session may have ended or reconnected while the question was open.
+            if (this.sessions[sessionId] !== session || !session.connected) {
                 return;
             }
 

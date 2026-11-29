@@ -37,7 +37,7 @@ test('an unsaved role choice asks before it is discarded and a saved one shows o
   'Automatic checks platform facts after connecting over SSH. Choose an icon to override detection.');
  await role.selectOption('backup');
  await page.locator('#cancelProfileEditorBtn').click();
- const dialog=page.locator('.command-set-confirm-dialog');
+ const dialog=page.locator('.confirm-dialog');
  await expect(dialog).toBeVisible();
  await dialog.getByRole('button',{name:'Keep editing',exact:true}).click();
  await expect(role).toHaveValue('backup');

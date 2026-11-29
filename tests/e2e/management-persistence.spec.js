@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, assertNoExternalRequests} = require('./helpers');
+const {login, openProfileManagement, assertNoExternalRequests, answerConfirm} = require('./helpers');
 
 async function openCommands(page) {
     const button = page.locator('#commandLibraryBtn');
@@ -68,13 +68,13 @@ for (const width of [1536, 390]) {
         await page.locator('#cancelCommandSetBtn').click();
         await copy.locator('summary').click();
         await copy.locator('[data-command-set-action="delete"]').click();
-        await expect(page.locator('.command-set-confirm-dialog')).toBeVisible();
-        await page.locator('.command-set-confirm-dialog .btn-danger').click();
+        await expect(page.locator('.confirm-dialog')).toBeVisible();
+        await page.locator('.confirm-dialog .btn-danger').click();
         await expect(copy).toHaveCount(0);
         await set.locator('summary').click();
         await set.locator('[data-command-set-action="delete"]').click();
-        await expect(page.locator('.command-set-confirm-dialog')).toBeVisible();
-        await page.locator('.command-set-confirm-dialog .btn-danger').click();
+        await expect(page.locator('.confirm-dialog')).toBeVisible();
+        await page.locator('.confirm-dialog .btn-danger').click();
         await expect(set).toHaveCount(0);
         await page.locator('#commandLibraryTab').click();
         await page.locator('#commandSearchInput').fill(name);
@@ -83,8 +83,8 @@ for (const width of [1536, 390]) {
         await page.locator('#cancelCommandFormBtn').click();
         await command.locator('.command-row-menu > summary').click();
         await command.locator('.cmd-delete').click();
-        await expect(page.locator('.command-set-confirm-dialog')).toBeVisible();
-        await page.locator('.command-set-confirm-dialog .btn-danger').click();
+        await expect(page.locator('.confirm-dialog')).toBeVisible();
+        await page.locator('.confirm-dialog .btn-danger').click();
         await expect(command).toHaveCount(0);
         await page.reload();
         await openCommands(page);
@@ -114,8 +114,8 @@ for (const width of [1536, 390]) {
         await openProfileManagement(page);
         await page.locator('#profileManagementModal .connection-asset-nav [data-connection-asset="jump-hosts"]').click();
         await expect(item).toContainText('tester@bastion.example:2222');
-        page.once('dialog', dialog => dialog.accept());
         await item.getByRole('button', {name: 'Delete', exact: true}).click();
+        await answerConfirm(page);
         await expect(item).toHaveCount(0);
         await page.reload();
         await openProfileManagement(page);

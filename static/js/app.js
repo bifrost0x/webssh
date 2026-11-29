@@ -2852,9 +2852,9 @@
             });
         }
 
-        document.getElementById('logoutBtn').addEventListener('click', () => {
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
             const message = window.i18n ? i18n.t('auth.logoutConfirm') : 'Are you sure you want to logout? Remote tmux sessions keep running; other SSH sessions end.';
-            if (confirm(message)) {
+            if (await window.WebSSHConfirm.ask({title: message, confirmLabel: window.i18n ? i18n.t('auth.logout') : 'Logout'})) {
                 SessionManager.clearScopedBrowserStorage();
                 const form = document.createElement('form');
                 form.method = 'POST';

@@ -19,7 +19,7 @@ const editor = overrides => ({
     ...overrides,
 });
 
-test('saved session mode maps to exactly one choice', () => {
+test('saved session mode maps to exactly one choice', async () => {
     assert.equal(sessionModeOf(null, true), 'tmux');
     assert.equal(sessionModeOf(null, false), 'shell');
     assert.equal(sessionModeOf({use_tmux: true}, false), 'tmux');
@@ -29,7 +29,7 @@ test('saved session mode maps to exactly one choice', () => {
     assert.equal(sessionModeOf({use_herdr: 'true'}, false), 'shell');
 });
 
-test('Herdr session mode needs the host option and no startup commands', () => {
+test('Herdr session mode needs the host option and no startup commands', async () => {
     assert.deepEqual(herdrEditorState(editor()), {
         visible: true, optionLocked: false, herdrLocked: true, reason: 'needsOption', mode: 'tmux',
     });
@@ -45,13 +45,13 @@ test('Herdr session mode needs the host option and no startup commands', () => {
     assert.equal(herdrEditorState(editor({tmuxAvailable: false, mode: 'tmux'})).mode, 'shell');
 });
 
-test('host editor stays as it is while the integration is off and the host has no Herdr values', () => {
+test('host editor stays as it is while the integration is off and the host has no Herdr values', async () => {
     assert.equal(herdrEditorState(editor({enabled: false})).visible, false);
     assert.equal(herdrEditorState(editor({enabled: false, saved: {use_tmux: true}})).visible, false);
     assert.equal(herdrEditorPayload(editor({enabled: false, herdr: true, mode: 'herdr'})), null);
 });
 
-test('saved Herdr values stay visible and locked while the integration is off', () => {
+test('saved Herdr values stay visible and locked while the integration is off', async () => {
     const saved = {herdr: true, use_herdr: true};
     assert.deepEqual(herdrEditorState(editor({enabled: false, saved, herdr: true, mode: 'herdr'})), {
         visible: true, optionLocked: true, herdrLocked: true, reason: '', mode: 'herdr',
@@ -65,7 +65,7 @@ test('saved Herdr values stay visible and locked while the integration is off', 
         {use_herdr: false, use_tmux: false});
 });
 
-test('host editor never writes Herdr together with tmux or without the option', () => {
+test('host editor never writes Herdr together with tmux or without the option', async () => {
     assert.deepEqual(herdrEditorPayload(editor()), {herdr: false, use_herdr: false, use_tmux: true});
     assert.deepEqual(herdrEditorPayload(editor({herdr: true, mode: 'herdr'})),
         {herdr: true, use_herdr: true, use_tmux: false});
@@ -82,7 +82,7 @@ test('host editor never writes Herdr together with tmux or without the option', 
         {herdr: true, use_herdr: true, use_tmux: false});
 });
 
-test('a saved host asks for Herdr only with both options and never with tmux', () => {
+test('a saved host asks for Herdr only with both options and never with tmux', async () => {
     const base = {host: 'server.example', port: 22, username: 'alice', auth_type: 'key', key_id: 'key'};
     const context = {keys: [{id: 'key', usable: true}]};
     assert.equal(buildDirectConnectionData({...base, herdr: true, use_herdr: true}, context).use_herdr, true);
@@ -96,7 +96,7 @@ test('a saved host asks for Herdr only with both options and never with tmux', (
     }
 });
 
-test('the connection form asks for Herdr for a Herdr host or a Herdr reconnect', () => {
+test('the connection form asks for Herdr for a Herdr host or a Herdr reconnect', async () => {
     const profile = {herdr: true, use_herdr: true};
     assert.equal(requestsHerdrSession({profile, connectionData: {startup_mode: 'none'}}), true);
     assert.equal(requestsHerdrSession({profile, connectionData: {}}), true);
@@ -108,7 +108,7 @@ test('the connection form asks for Herdr for a Herdr host or a Herdr reconnect',
     assert.equal(requestsHerdrSession({connectionData: {}}), false);
 });
 
-test('a missing Herdr is reported only when the server allowed the mode and started a plain shell', () => {
+test('a missing Herdr is reported only when the server allowed the mode and started a plain shell', async () => {
     const profile = {herdr: true, use_herdr: true};
     assert.equal(herdrFellBack(profile, {herdr: true, use_herdr: false}), true);
     assert.equal(herdrFellBack(profile, {herdr: true}), true);
@@ -154,7 +154,7 @@ function loadEditor({enabled, profile}) {
     return {manager, field, hidden, mode};
 }
 
-test('host editor loads saved Herdr values and locks the mode until its conditions hold', () => {
+test('host editor loads saved Herdr values and locks the mode until its conditions hold', async () => {
     const {manager, field, hidden, mode} = loadEditor({enabled: true,
         profile: {id: 'saved', herdr: true, use_herdr: true, use_tmux: false, startup_mode: 'none'}});
     assert.equal(hidden('profileEditorHerdrBlock'), false);
@@ -182,7 +182,7 @@ test('host editor loads saved Herdr values and locks the mode until its conditio
     assert.equal(field('profileEditorHerdrModeReason').textContent, '[herdr.sessionModeNeedsOption]');
 });
 
-test('host editor offers the choice for a new host with the deployment default', () => {
+test('host editor offers the choice for a new host with the deployment default', async () => {
     const {field, hidden, mode} = loadEditor({enabled: true});
     assert.equal(hidden('profileEditorHerdrBlock'), false);
     assert.equal(field('profileEditorHerdr').checked, false);
@@ -190,7 +190,7 @@ test('host editor offers the choice for a new host with the deployment default',
     assert.equal(field('profileEditorModeHerdr').disabled, true);
 });
 
-test('host editor keeps the tmux checkbox alone while the integration is off', () => {
+test('host editor keeps the tmux checkbox alone while the integration is off', async () => {
     const {manager, field, hidden} = loadEditor({enabled: false, profile: {id: 'saved', use_tmux: true}});
     assert.equal(hidden('profileEditorHerdrBlock'), true);
     assert.equal(hidden('profileEditorTmuxGroup'), false);
@@ -198,7 +198,7 @@ test('host editor keeps the tmux checkbox alone while the integration is off', (
     assert.equal(manager.herdrEditorPayload(), null);
 });
 
-test('host editor shows locked Herdr values with the reason while the integration is off', () => {
+test('host editor shows locked Herdr values with the reason while the integration is off', async () => {
     const {manager, field, hidden, mode} = loadEditor({enabled: false,
         profile: {id: 'saved', herdr: true, use_herdr: true}});
     assert.equal(hidden('profileEditorHerdrBlock'), false);
@@ -218,10 +218,10 @@ function sessionManager(session) {
         if (!fields.has(id)) fields.set(id, {value: '', checked: false, dispatchEvent() {}, focus() {},
             classList: {add() {}, remove() {}, toggle() {}}});
         return fields.get(id);
-    }}, Event: function Event() {}, window: {
+    }}, Event: function Event() {}, window: { WebSSHConfirm: {ask: async () => true},
         socket: {emit: (event, payload) => sent.push({event, payload})},
         showNotification() {}, prepareSessionReconnectJump: () => ({}), clearConnectionProfileState() {},
-    }, confirm: () => true, setTimeout: fn => fn()};
+    }, setTimeout: fn => fn()};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/session-manager.js'), 'utf8')
         + '\n globalThis.manager = SessionManager;', context);
     const manager = context.manager;
@@ -233,30 +233,30 @@ function sessionManager(session) {
     return {manager, sent};
 }
 
-test('key reconnect of a Herdr session asks for the Herdr mode again', () => {
+test('key reconnect of a Herdr session asks for the Herdr mode again', async () => {
     const {manager, sent} = sessionManager({keyId: 'key', authType: 'key', herdr: true, useHerdr: true});
-    manager.requestReconnect('test');
+    await manager.requestReconnect('test');
     assert.equal(sent.length, 1);
     assert.equal(sent[0].payload.use_herdr, true);
     assert.notEqual(sent[0].payload.use_tmux, true);
     assert.equal(sent[0].payload.profile_id, 'saved');
 });
 
-test('reconnect of other sessions never asks for Herdr', () => {
+test('reconnect of other sessions never asks for Herdr', async () => {
     for (const session of [{}, {herdr: true}, {useTmux: true, tmuxSessionName: 'main', useHerdr: true}]) {
         const {manager, sent} = sessionManager({keyId: 'key', authType: 'key', ...session});
-        manager.requestReconnect('test');
+        await manager.requestReconnect('test');
         assert.equal(Object.hasOwn(sent[0].payload, 'use_herdr'), false, JSON.stringify(session));
     }
 });
 
-test('password reconnect of a Herdr session carries the mode into the connection form', () => {
+test('password reconnect of a Herdr session carries the mode into the connection form', async () => {
     const {manager, sent} = sessionManager({authType: 'password', herdr: true, useHerdr: true});
-    manager.requestReconnect('test');
+    await manager.requestReconnect('test');
     assert.equal(sent.length, 0);
     assert.equal(manager.pendingReconnectHerdr, true);
     assert.equal(manager.pendingReconnectProfileId, 'saved');
     const plain = sessionManager({authType: 'password'});
-    plain.manager.requestReconnect('test');
+    await plain.manager.requestReconnect('test');
     assert.equal(plain.manager.pendingReconnectHerdr, false);
 });
