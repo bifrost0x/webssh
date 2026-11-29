@@ -35,7 +35,7 @@ function New-LockFile {
     $compileArguments = @(
         "pip", "compile", $InputFile,
         "--universal",
-        "--python-version", "3.11",
+        "--python-version", "3.15",
         "--generate-hashes",
         "--no-header",
         "--output-file", $temporaryLock

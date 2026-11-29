@@ -564,7 +564,7 @@ def test_dependabot_python_lock_refresh_runs_only_trusted_generators():
     assert 'version-file: uv.toml' in job
     assert 'enable-cache: false' in job
     assert "UV_NO_BUILD: '1'" in job
-    assert "python-version: '3.11'" in job
+    assert "python-version: '3.15'" in job
     assert '-Upgrade' not in job
     assert 'pip install' not in job
     assert '[dependabot skip]' in job

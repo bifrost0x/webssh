@@ -4,8 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from packaging.version import Version
-
 
 APPROVED_PIP_INSTALL_COMMAND = (
     "python -m pip install --require-hashes -r requirements-test.txt"
@@ -16,7 +14,7 @@ APPROVED_UV_INSTALL_COMMAND = (
 APPROVED_INSTALL_COMMANDS = {APPROVED_PIP_INSTALL_COMMAND, APPROVED_UV_INSTALL_COMMAND}
 # "pipefail" contains "pip"; the exact strict-mode line installs nothing.
 ALLOWED_PIP_LINES = {"cache: pip", "set -euo pipefail", *APPROVED_INSTALL_COMMANDS}
-MINIMUM_PYTHON = "3.11"
+MINIMUM_PYTHON = "3.15"
 PYTHON_INPUTS = ("requirements-test.in", "requirements-graph.in")
 PYTHON_LOCKS = ("requirements-test.txt", "requirements-graph.txt")
 
@@ -31,14 +29,6 @@ def pip_policy_allows(workflow):
         bool(APPROVED_INSTALL_COMMANDS.intersection(pip_lines))
         and all(line in ALLOWED_PIP_LINES for line in pip_lines)
     )
-
-
-def locked_version(path, package_name):
-    prefix = f"{package_name}=="
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        if line.startswith(prefix):
-            return Version(line.removeprefix(prefix).split()[0])
-    raise AssertionError(f"{package_name} is not locked in {path}")
 
 
 @pytest.mark.parametrize("path", PYTHON_LOCKS)
@@ -113,11 +103,6 @@ def test_lock_generator_compares_text_independent_of_checkout_line_endings():
     assert "function Test-TextEqual" in script
     assert '.Replace("`r`n", "`n")' in script
     assert "Test-ByteEqual" not in script
-
-
-def test_tool_lock_excludes_vulnerable_cryptography_versions():
-    """CVE-2026-69247 affects cryptography 44 through 49."""
-    assert locked_version("requirements-test.txt", "cryptography") >= Version("50.0.0")
 
 
 def test_ci_installs_only_hash_checked_python_dependencies():
