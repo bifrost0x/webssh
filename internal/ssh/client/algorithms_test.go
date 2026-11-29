@@ -36,7 +36,7 @@ func TestAlgorithmsExcludeLegacyByDefault(t *testing.T) {
 			t.Errorf("%s offered with the legacy setting", bad)
 		}
 	}
-	// D-01: legacy algorithms come last, after every modern one.
+	// Legacy algorithms come last, after every modern one.
 	for _, pair := range [][2][]string{
 		{plain.KeyExchanges, legacy.KeyExchanges}, {plain.Ciphers, legacy.Ciphers}, {plain.HostKeys, legacy.HostKeys},
 	} {

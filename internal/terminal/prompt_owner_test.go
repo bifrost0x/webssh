@@ -6,7 +6,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 )
 
-func TestRS8PromptAnswerOnlyByOwnerAndPeer(t *testing.T) {
+func TestPromptAnswerOnlyByOwnerAndPeer(t *testing.T) {
 	r := newPrompts(4)
 	q := &prompt{id: "p1", kind: "host_key", peer: 1, owner: 1, answer: make(chan bool, 1)}
 	r.add(q)

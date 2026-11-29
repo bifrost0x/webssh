@@ -1,10 +1,9 @@
-// Package backup writes and verifies Go backups (decisions D-03, D-08).
+// Package backup writes and verifies Go backups.
 //
 // An archive is a single tar file with a versioned manifest, the cleanly
 // closed Go database and, depending on its reason, SECRET_KEY and the
-// keyring material; it is verified by reading it back. The purge backup
-// (migration specification, section 5.9), the online and CLI exports, the
-// database `migrate --replace` sets aside and the restore (strict, D-30)
+// keyring material; it is verified by reading it back. The purge backup, the online and CLI exports, the
+// database `migrate --replace` sets aside and the restore (strict)
 // use this format; Python backups are restored through LegacyRestorer.
 //
 // Archive layout (format "webssh-go-backup", version 1):
@@ -84,14 +83,14 @@ const (
 	ReasonExport = "export"
 	// ReasonReplaced is the database `webssh migrate --replace` sets
 	// aside: complete, without SECRET_KEY and material (go/ is part of
-	// every Python export, I-22).
+	// every Python export).
 	ReasonReplaced = "replaced"
 )
 
 // Contents is what Write puts into an archive. Database must be closed
 // cleanly (no -wal or -shm file belongs to it) and must not change while
 // Write runs; the caller holds the Go lock or wrote a private snapshot.
-// SecretKey and Material are optional (D-08: --without-secret-key leaves
+// SecretKey and Material are optional (--without-secret-key leaves
 // out SECRET_KEY); SECRET_KEY without the material is refused, because it
 // would let nobody open the records and still expose the secret.
 type Contents struct {

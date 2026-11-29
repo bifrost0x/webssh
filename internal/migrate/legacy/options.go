@@ -10,7 +10,7 @@ import (
 type Options struct {
 	// DataDir is the resolved DATA_DIR.
 	DataDir string
-	// Secret is SECRET_KEY, resolved as entrypoint.sh does (I-08), and
+	// Secret is SECRET_KEY, resolved as entrypoint.sh does, and
 	// SecretSource where it came from ("file" or "environment").
 	Secret       string
 	SecretSource string
@@ -22,7 +22,7 @@ type Options struct {
 	Release string
 	// Registry holds the migration steps of this build.
 	Registry *Registry
-	// Origin is the evaluated legacy origin rule (K6 A1, D-01): whether the
+	// Origin is the evaluated legacy origin rule: whether the
 	// Python configuration compared only host and port for realtime
 	// connections. The composition root evaluates it with
 	// realtime.KeepLegacySchemeRule for the configuration at hand; the
@@ -33,7 +33,7 @@ type Options struct {
 	// Now returns the current time; nil means time.Now.
 	Now func() time.Time
 	// RequireCoverage refuses to migrate (state S1) while Registry leaves
-	// entities of the specification neither migrated nor kept in place:
+	// entities of the migration neither migrated nor kept in place:
 	// such a build would activate a Go database without that data and
 	// never migrate it again. The server sets it; tests of single steps
 	// leave it off.
@@ -54,7 +54,7 @@ type Options struct {
 	wholeSource bool
 }
 
-// OriginRule is the evaluated K6 A1 rule with the configuration it was
+// OriginRule is the evaluated legacy origin rule with the configuration it was
 // evaluated on, for the report.
 type OriginRule struct {
 	KeepLegacyScheme bool
@@ -87,8 +87,7 @@ func (o Options) validate() error {
 }
 
 // Checkpoints of a run, in order. Each names the state reached; a crash
-// right after it must leave a state the next start resolves (section 5.2
-// step 10 and section 8.3).
+// right after it must leave a state the next start resolves.
 const (
 	PointLocked        = "locked"
 	PointStagingClean  = "staging-cleaned"

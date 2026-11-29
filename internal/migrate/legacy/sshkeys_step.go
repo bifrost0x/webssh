@@ -21,8 +21,7 @@ import (
 // key (or read as plaintext from old releases) and sealed through
 // vault.ImportKey. Interrupted deletions are reconciled as Python does.
 // Keys this release cannot use (passphrase-protected, DSA, RSA below 1024
-// bits) are kept sealed as unsupported and named in the report
-// (specification 4.8).
+// bits) are kept sealed as unsupported and named in the report.
 type sshKeysStep struct {
 	users []userKeys
 }

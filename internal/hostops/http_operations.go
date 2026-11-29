@@ -19,8 +19,7 @@ import (
 // maxOperationBody bounds a request body of the server operation routes.
 const maxOperationBody = 64 << 10
 
-// Operations serves the server operations of a connected session
-// (C-OPS-04, C-OPS-05): reads for the session's owner, writes behind the
+// Operations serves the server operations of a connected session: reads for the session's owner, writes behind the
 // server_operations_enabled switch with a one-use intent, the typed host
 // for a reboot, a step-up bound to the intent and an audit record. The
 // edge mounts it behind session, CSRF and origin checks.

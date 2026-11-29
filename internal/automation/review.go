@@ -60,7 +60,7 @@ func (s *Service) inventory(ctx context.Context, userID int64) (inventory, error
 
 // Freeze is the review of a run without the intent: the runbook, the
 // selected targets with their jump hosts, a trusted host key for every
-// hop, the saved passwords bound and the keys readable. Schedules (AU2)
+// hop, the saved passwords bound and the keys readable. Schedules
 // review the same way.
 func (s *Service) Freeze(ctx context.Context, userID int64, runbookID string, profileIDs, groups []string) (Reviewed, error) {
 	book, err := s.runbook(ctx, userID, runbookID)

@@ -60,10 +60,10 @@ func treeState(t *testing.T, dir string) map[string]entryState {
 // directory, and it narrows no mode. Its scratch database lives in
 // TMPDIR and is gone afterwards.
 func TestDryRunLeavesDataDirUntouched(t *testing.T) {
-	for _, fx := range k10Fixtures {
+	for _, fx := range migrationFixtures {
 		t.Run(fx.name, func(t *testing.T) {
 			dir := extractGolden(t, fx.archive)
-			env, _ := k10Env(t, dir)
+			env, _ := migrationEnv(t, dir)
 			for k, v := range env {
 				t.Setenv(k, v)
 			}
@@ -106,8 +106,8 @@ func TestDryRunLeavesDataDirUntouched(t *testing.T) {
 // A pending secret rotation would have to be completed first, which
 // writes to DATA_DIR; the dry run refuses and leaves it to the start.
 func TestDryRunRefusesPendingRotation(t *testing.T) {
-	dir := extractGolden(t, k10Fixtures[1].archive)
-	env, _ := k10Env(t, dir)
+	dir := extractGolden(t, migrationFixtures[1].archive)
+	env, _ := migrationEnv(t, dir)
 	for k, v := range env {
 		t.Setenv(k, v)
 	}

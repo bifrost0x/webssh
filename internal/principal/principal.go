@@ -31,7 +31,7 @@ type Principal struct {
 	// validated, including accounts listed in ADMIN_USERS.
 	IsAdmin bool
 	// Recovery marks a session opened with a recovery code. It may only
-	// repair second factors (C-MFA-09); Require rejects it everywhere else.
+	// repair second factors; Require rejects it everywhere else.
 	Recovery bool
 	// Secure says the request or realtime connection reached the server
 	// over HTTPS (request_reached_over_https); saved passwords need it.

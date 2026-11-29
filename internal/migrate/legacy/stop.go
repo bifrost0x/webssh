@@ -5,11 +5,10 @@ import (
 	"fmt"
 )
 
-// State is a state of the start-up state machine (migration
-// specification, section 5.1).
+// State is a state of the start-up state machine.
 type State string
 
-// States of section 5.1. S4 and S10 follow `webssh legacy purge`
+// States of the start-up. S4 and S10 follow `webssh legacy purge`
 // (purge.go).
 const (
 	S0  State = "S0"  // fresh: no legacy source, no Go database
@@ -58,7 +57,7 @@ const (
 // ErrLocked reports that another Go process holds the Go lock.
 var ErrLocked = errors.New("legacy: another WebSSH process holds the Go lock")
 
-// StopError is a STOP of the migration specification: Go does not start,
+// StopError is a STOP of the migration: Go does not start,
 // nothing was changed, and the message says what to do. It names the
 // entity, user and record where one is involved, never a secret value.
 type StopError struct {

@@ -14,7 +14,7 @@ func slicesDelete(books []Runbook, id string) []Runbook {
 }
 
 // emptyVault is the state of the passphrase vault, which runs no longer
-// use (D-06): saved passwords replace it.
+// use: saved passwords replace it.
 var emptyVault = pyjson.Object([]pyjson.Member{
 	{Name: "exists", Value: jsonBool(false)}, {Name: "unlocked", Value: jsonBool(false)},
 	{Name: "expires_in", Value: jsontext.Value("0")}, {Name: "credentials", Value: jsontext.Value("[]")},

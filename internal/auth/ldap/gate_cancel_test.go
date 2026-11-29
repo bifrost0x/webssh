@@ -54,7 +54,7 @@ func (d refusingDirectory) Lookup(ctx context.Context, name string) (Entry, erro
 	return e, err
 }
 
-// A refusal found before the client aborted still persists (RS2-11).
+// A refusal found before the client aborted still persists.
 func TestGateRefusalPersistsAfterClientAbort(t *testing.T) {
 	f := newFixture(t)
 	f.linkUser(t, 7, "alice", "uuid-a", "pw-a")

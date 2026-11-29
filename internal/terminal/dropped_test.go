@@ -2,7 +2,7 @@ package terminal
 
 import "testing"
 
-// R1/R2 I-2: a connection that keeps sending frames that are dropped
+// A connection that keeps sending frames that are dropped
 // unread is closed with 4002 (an error of HandleBinary); a run of
 // dropped frames ends with every frame that is read.
 func TestDroppedFramesCloseTheConnection(t *testing.T) {

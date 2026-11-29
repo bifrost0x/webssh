@@ -13,7 +13,7 @@ import (
 var signInStateTables = []string{"pending_authentications", "step_up_grants", "step_up_intents",
 	"factor_bootstrap_tokens", "github_oauth_states", "oidc_login_states", "webauthn_challenges"}
 
-// transientStep accounts for entity E13 (DISCARD, D-02): pending
+// transientStep accounts for entity E13 (DISCARD): pending
 // sign-ins, step-up grants and intents, factor bootstrap codes, OAuth and
 // OIDC states and WebAuthn challenges are not taken over. Unexpired
 // bootstrap codes are listed per account, by action and without the

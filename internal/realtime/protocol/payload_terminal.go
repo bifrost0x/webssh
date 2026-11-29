@@ -67,8 +67,7 @@ type SessionInfo struct {
 const (
 	AuthPassword = "password"
 	AuthKey      = "key"
-	// AuthTailscale signs in with the WebSSH node's Tailscale identity
-	// (NW2); no password or key is sent.
+	// AuthTailscale signs in with the WebSSH node's Tailscale identity; no password or key is sent.
 	AuthTailscale = "tailscale"
 )
 

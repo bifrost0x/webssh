@@ -301,7 +301,7 @@ func TestContentDisposition(t *testing.T) {
 	}
 }
 
-// TR1-2: a streamed ZIP uses no disk and charges no temp_bytes quota; the
+// A streamed ZIP uses no disk and charges no temp_bytes quota; the
 // quota only caps one archive.
 func TestArchiveChargesNoTempQuota(t *testing.T) {
 	t.Parallel()

@@ -23,7 +23,7 @@ import (
 
 // pythonView prints what the Python release shows each account of a
 // DATA_DIR: the effective settings (get_user_settings, including the
-// D-01 default of confirm_session_close for old accounts) and the saved
+// upgrade default of confirm_session_close for old accounts) and the saved
 // hosts as loaded (load_profiles, which drops identity facts and roles
 // that do not fit, #377).
 const pythonView = `
@@ -85,15 +85,15 @@ func canonical(t *testing.T, v jsontext.Value) string {
 	return string(out)
 }
 
-// Differential check of spec 8.4 over every golden DATA_DIR: after the Go
-// migration each account sees the same effective settings (D-01:
+// Differential check over every golden DATA_DIR: after the Go
+// migration each account sees the same effective settings (
 // confirm_session_close of old accounts) and the same saved hosts,
 // identity facts and manual roles of #377/#378 included, as the Python
 // release shows on the same data (recorded in
-// testdata/python_k10_view.json).
+// testdata/python_migration_view.json).
 func TestBuildMigrationShowsWhatPythonShows(t *testing.T) {
-	rec := oracletest.Open(t, "testdata/python_k10_view.json")
-	cases := append([]k10Fixture{{"golden with host identity", "../datadir.tar"}}, k10Fixtures...)
+	rec := oracletest.Open(t, "testdata/python_migration_view.json")
+	cases := append([]migrationFixture{{"golden with host identity", "../datadir.tar"}}, migrationFixtures...)
 	for i, fx := range cases {
 		t.Run(fx.name, func(t *testing.T) {
 			goDir := extractGolden(t, fx.archive)
@@ -124,7 +124,7 @@ func TestBuildMigrationShowsWhatPythonShows(t *testing.T) {
 				return answer
 			})
 
-			_, lookup := k10Env(t, goDir)
+			_, lookup := migrationEnv(t, goDir)
 			log := slog.New(slog.DiscardHandler)
 			cfg, err := bootstrapConfig(lookup, log)
 			if err != nil {
@@ -287,19 +287,19 @@ func assertWayBack(t *testing.T, rec *oracletest.Recording, key, archive, dir, p
 	t.Logf("%d secrets compared", answer.Secrets)
 }
 
-// RS4-08, the way back of spec 8.3 with the Python release itself: after
+// The way back with the Python release itself: after
 // the Go migration of each golden DATA_DIR and a second Go start, the
 // Python release on the same DATA_DIR shows the same settings and saved
 // hosts and opens the same SSH keys and TOTP secrets as on an untouched
-// copy (recorded in testdata/python_k10_way_back.json).
+// copy (recorded in testdata/python_migration_way_back.json).
 func TestBuildWayBackToPython(t *testing.T) {
-	rec := oracletest.Open(t, "testdata/python_k10_way_back.json")
-	for _, fx := range k10Fixtures {
+	rec := oracletest.Open(t, "testdata/python_migration_way_back.json")
+	for _, fx := range migrationFixtures {
 		t.Run(fx.name, func(t *testing.T) {
 			dir := extractGolden(t, fx.archive)
 			pristine := extractGolden(t, fx.archive)
 			before := legacyState(t, dir)
-			_, lookup := k10Env(t, dir)
+			_, lookup := migrationEnv(t, dir)
 			log := slog.New(slog.DiscardHandler)
 			cfg, err := bootstrapConfig(lookup, log)
 			if err != nil {

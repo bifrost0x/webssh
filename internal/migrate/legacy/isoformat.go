@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-// Incarnation rule of the migration specification (section 2):
+// Incarnation rule of the migration:
 // datetime.fromisoformat(text).isoformat() of the stored users.created_at
 // text. This is a port of CPython's C implementation
 // (Modules/_datetimemodule.c, v3.15.1: datetime_fromisoformat,

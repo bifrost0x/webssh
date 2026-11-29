@@ -31,13 +31,13 @@ const (
 	WarnSecurity WarningKind = "security"
 	// WarnQuirk marks a value that keeps its Python meaning although it is
 	// written in an unusual way, for example " true", which counts as
-	// false (decision D-14).
+	// false.
 	WarnQuirk WarningKind = "quirk"
 	// WarnObsolete marks a variable that has no meaning in the Go release,
-	// for example the Gunicorn settings (decision D-16).
+	// for example the Gunicorn settings.
 	WarnObsolete WarningKind = "obsolete"
 	// WarnProxy and WarnOrigin explain the effect of the proxy and origin
-	// settings in the Go release (decisions D-19 and D-20).
+	// settings in the Go release.
 	WarnProxy  WarningKind = "proxy"
 	WarnOrigin WarningKind = "origin"
 	// WarnTimeZone reports a TZ value the Go runtime cannot load.

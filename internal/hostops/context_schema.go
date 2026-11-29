@@ -1,9 +1,9 @@
 package hostops
 
-// contextTableSQL holds the rest of a host context (C-CONN-13, E28): the
+// contextTableSQL holds the rest of a host context (E28): the
 // favourite directories and the command-set references of one saved host,
 // with the revision the host context had in the Python release. The notes
-// of the same context live in hostops_notes with the same revision (D-11).
+// of the same context live in hostops_notes with the same revision.
 // A row exists once a context was saved or migrated, even when it is
 // empty, so the revision continues.
 const contextTableSQL = `CREATE TABLE hostops_host_context (

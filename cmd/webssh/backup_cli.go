@@ -30,7 +30,7 @@ func refuseOnline(s streams) int {
 	return 1
 }
 
-// runBackup is `webssh backup create|verify|restore` (C-BAK-07, the
+// runBackup is `webssh backup create|verify|restore` (the
 // commands of app/cli.py with the same options).
 func runBackup(ctx context.Context, args []string, s streams) int {
 	if len(args) == 0 {
@@ -156,7 +156,7 @@ func envSecret(cfg config.Config) bool {
 // leaves out the keyring material too. That is the case only while the
 // 3.3 data exists and the key is DATA_DIR/secret_key: every Python export
 // of the way back holds that file, and with the material of this archive
-// it would open every sealed secret (migration specification 2.2).
+// it would open every sealed secret.
 // Otherwise the material stays in, so a lost volume can be restored with
 // the same SECRET_KEY.
 func leaveOutMaterial(source config.SecretSource, omitSecret, legacy bool) bool {

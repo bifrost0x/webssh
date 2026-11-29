@@ -2,7 +2,7 @@ package protocol
 
 import "encoding/json/jsontext"
 
-// Message types of the area "smb" (FS3): saved SMB share definitions and
+// Message types of the area "smb": saved SMB share definitions and
 // opening an SMB share as a file source. The Socket.IO events of today
 // are mapped in static/js/realtime-shim-smb.js.
 const (

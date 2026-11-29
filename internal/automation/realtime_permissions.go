@@ -13,8 +13,7 @@ import (
 // editor body is bounded.
 const maxPrepareBody = 6*PermMaxNameBytes + 64<<10
 
-// Routes returns the realtime routes of permissions.* (docs/architecture/
-// m2-contracts.md, "Message types (permissions)").
+// Routes returns the realtime routes of permissions.*.
 func (j *PermissionJobs) Routes() []protocol.Route {
 	spec := func(timeout time.Duration, mutates bool, payload int) protocol.Spec {
 		return protocol.Spec{Async: true, Timeout: timeout, Mutates: mutates, MaxPayload: payload}

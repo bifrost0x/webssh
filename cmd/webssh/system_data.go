@@ -65,7 +65,7 @@ func bootstrapConfig(lookup config.LookupFunc, log *slog.Logger) (config.Config,
 }
 
 // legacyOrigin evaluates the realtime origin rule of the Python
-// configuration (K6 A1, D-01) for the migration record.
+// configuration for the migration record.
 func legacyOrigin(cfg config.Config) legacy.OriginRule {
 	cidrs := prefixStrings(cfg.Proxies.CIDRs)
 	keep := keepLegacyScheme(cfg)
@@ -94,8 +94,8 @@ func prefixStrings(ps []netip.Prefix) []string {
 	return out
 }
 
-// startMigration runs the start-up state machine of the migration
-// specification (section 5.1). It holds the Go lock until the returned
+// startMigration runs the start-up state machine of the migration.
+// It holds the Go lock until the returned
 // Startup is closed. A state that must not start is a *legacy.StopError.
 func startMigration(ctx context.Context, cfg config.Config, lookup config.LookupFunc, log *slog.Logger) (*legacy.Startup, error) {
 	o, err := migrationOptions(cfg, lookup)

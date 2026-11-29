@@ -28,7 +28,7 @@ type Account struct {
 	ID       int64
 	Username string
 	// Incarnation identifies this account among accounts that held the
-	// same id (migration specification 4.2); it never changes.
+	// same id; it never changes.
 	Incarnation string
 	// HistoryGeneration is the input of the browser history namespace.
 	HistoryGeneration string

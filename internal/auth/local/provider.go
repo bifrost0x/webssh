@@ -89,7 +89,7 @@ func (p *Provider) read(ctx context.Context, userID int64) (stored, bool, error)
 // including unknown, locked and directory-managed accounts, fails with the
 // same fault.AuthFailed and costs the same time (failed).
 // After a successful sign-in with a bcrypt hash or weaker Argon2id
-// parameters the hash is replaced (D-12); a failed rehash is logged and
+// parameters the hash is replaced; a failed rehash is logged and
 // does not fail the sign-in.
 func (p *Provider) Authenticate(ctx context.Context, username, secret string) (int64, error) {
 	if len(secret) > MaxPasswordBytes || !utf8.ValidString(secret) {
@@ -216,7 +216,7 @@ func (p *Provider) StoreTx(ctx context.Context, tx *store.Tx, userID int64, hash
 }
 
 // ValidateNew returns the reason a new password is refused, or "". The
-// texts are those of the Python release; the byte limit is D-12's.
+// texts are those of the Python release; the byte limit is MaxPasswordBytes.
 func ValidateNew(password string) string {
 	if utf8.RuneCountInString(password) < MinPasswordRunes {
 		return "Password must be at least 8 characters"

@@ -27,7 +27,7 @@ type Sessions interface {
 // and intents of administrator actions; Demoted runs after the commit and
 // reconnects the account's realtime connections, so that none keeps the
 // administrator flag of its upgrade. The sessions, the ordinary rights
-// and the terminals of the account stay (RS8-R01).
+// and the terminals of the account stay.
 type RoleChanges interface {
 	DemotedTx(ctx context.Context, tx *store.Tx, userID int64) error
 	Demoted(userID int64)

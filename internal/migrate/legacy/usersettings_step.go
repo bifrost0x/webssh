@@ -14,7 +14,7 @@ import (
 // userSettingsStep migrates entity E25, users/user_N/settings.json, into
 // settings_user (settings.ImportUser) for every account, also those
 // without a file. Defaults that depend on settings_default_generation are
-// written explicitly (D-01). The notepad (A05) and the workspace presets
+// written explicitly. The notepad (A05) and the workspace presets
 // (A06) have their own steps.
 //
 // Version 2 also grants every account the one-time upgrade notice

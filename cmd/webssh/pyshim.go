@@ -7,7 +7,7 @@ import (
 )
 
 // ldapHelperPath is the script the ldap-tools service of
-// docker-compose.ldap.yml runs with "python" (invariant I-21).
+// docker-compose.ldap.yml runs with "python".
 const ldapHelperPath = "/app/deployment/ldap_secret_cli.py"
 
 // pythonNames are the names under which the image links the binary as

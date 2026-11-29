@@ -22,7 +22,7 @@ type Channel interface {
 
 // Dialer is the shared SSH dialer (*client.Dialer): Quick SFTP connects
 // like the terminal, through jump hosts or SOCKS5, with the same host-key
-// prompt (D-22).
+// prompt.
 type Dialer interface {
 	Dial(ctx context.Context, t client.Target, ix client.Interaction) (*client.Conn, error)
 }
@@ -82,7 +82,7 @@ type Quick struct {
 
 // Open connects to t for p and starts SFTP. ix answers the host-key and
 // banner prompts like in the terminal; an unknown key is asked for, a
-// changed key is refused (D-22; the Python release refused unknown keys).
+// changed key is refused (the Python release refused unknown keys).
 // The returned backend owns the connection.
 func (q *Quick) Open(ctx context.Context, p principal.Principal, t client.Target, ix client.Interaction) (files.Descriptor, *Backend, error) {
 	if q.Dialer == nil || p.UserID <= 0 {

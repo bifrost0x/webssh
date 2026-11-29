@@ -11,11 +11,11 @@ import (
 	"github.com/bifrost0x/webssh/internal/terminal"
 )
 
-// The migration steps of M1: every entity of the specification is a step
-// or pending with the phase that migrates it.
+// The migration steps: every entity of the migration is a step or
+// pending with the area that migrates it.
 func init() {
 	migrationRegistrar = func(r *legacy.Registry, cfg config.Config, lookup config.LookupFunc) error {
-		return legacy.RegisterM1(r, legacy.M1{
+		return legacy.RegisterSteps(r, legacy.StepDeps{
 			AdminUsers:    cfg.Accounts.AdminUsers,
 			Environment:   settingsEnvironment(cfg, lookup),
 			HostLimits:    hostLimits(cfg),

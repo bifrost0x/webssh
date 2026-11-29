@@ -46,7 +46,7 @@ func TestBodyBudget(t *testing.T) {
 	}
 }
 
-// RS8-01: a refused request makes the edge read nothing of its body: no
+// A refused request makes the edge read nothing of its body: no
 // session, a session without the access level, a foreign origin.
 func TestRefusedRequestReadsNoBody(t *testing.T) {
 	e := newEdge(t)
@@ -219,7 +219,7 @@ func TestReadBodyAllocatesTheDeclaredLength(t *testing.T) {
 	}
 }
 
-// RS8-01 under load: many connections without a session announce a body
+// Many connections without a session announce a body
 // of the largest route limit and send all but its last byte. The edge
 // answers each with 401 at once and holds no body; before the fix it
 // buffered 1 MiB per connection until the read deadline.

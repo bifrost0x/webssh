@@ -18,7 +18,7 @@ const commandsCrashEnv = "WEBSSH_COMMANDS_CRASH_IN"
 func commandsOptions(t *testing.T, dir, crash string) Options {
 	t.Helper()
 	o := testOptions(t, dir)
-	r := m1Registry(t, M1{})
+	r := stepsRegistry(t, StepDeps{})
 	if crash != "" {
 		r.Schemas(commands.Schema())
 		kill := func() { _ = syscall.Kill(os.Getpid(), syscall.SIGKILL) }
@@ -47,7 +47,7 @@ func TestCommandsCrashHelper(t *testing.T) {
 }
 
 // A SIGKILL inside E26 or E27 leaves no partial state; the next start
-// migrates every command and set (CM1-2).
+// migrates every command and set.
 func TestCommandsCrashInStep(t *testing.T) {
 	t.Parallel()
 	for _, entity := range []string{"E26", "E27"} {

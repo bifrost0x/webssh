@@ -17,13 +17,12 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// ldapArea wires the area "ldap" (ID1): LDAP and Active Directory sign-in (internal/auth/ldap, internal/ldapproto).
+// ldapArea wires the area "ldap": LDAP and Active Directory sign-in (internal/auth/ldap, internal/ldapproto).
 //
 // The service exists in every build: with LDAP_ENABLED false it keeps
 // LDAP-managed accounts signed out, as the Python release did. A
 // directory configuration that cannot be used (unreadable files, a filter
-// that does not compile) leaves LDAP not ready; the server still starts
-// (condition K7/A2).
+// that does not compile) leaves LDAP not ready; the server still starts.
 func ldapArea() extension {
 	var svc *ldap.Service
 	return extension{

@@ -12,7 +12,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Notes keeps the notes of every user (D-11). This release serves the
+// Notes keeps the notes of every user. This release serves the
 // note without a host, the notepad of the workspace.
 type Notes struct {
 	DB *store.DB

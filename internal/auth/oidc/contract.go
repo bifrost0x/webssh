@@ -1,4 +1,4 @@
-// Package oidc signs in with OpenID Connect (C-IDP-01 to -05): discovery
+// Package oidc signs in with OpenID Connect: discovery
 // and JWKS with time limits, its own JWS check, PKCE, nonce, audience and
 // authorized party, subject and domain allowlists, assurance from acr and
 // amr, self-linking, administrator linking by subject, and the step-up at

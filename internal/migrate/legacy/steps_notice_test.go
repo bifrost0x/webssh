@@ -17,7 +17,7 @@ import (
 func TestMigratedAccountsGetTheUpgradeNotice(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	ctx := t.Context()
 	svc := settings.New(m.db, settings.Environment{})
 	if len(golden.manifest.Values.Users) == 0 {
@@ -50,7 +50,7 @@ func TestMigratedAccountsGetTheUpgradeNotice(t *testing.T) {
 
 // The verification of E25 notices a missing or an already acknowledged
 // upgrade notice.
-func TestM2VerificationDetectsTamperedNotice(t *testing.T) {
+func TestMigrationVerificationDetectsTamperedNotice(t *testing.T) {
 	t.Parallel()
 	for name, tamper := range map[string]func(context.Context, *store.Tx, Sealer) error{
 		"missing":      execTx(`DELETE FROM settings_notices WHERE user_id = 3`),
@@ -60,9 +60,9 @@ func TestM2VerificationDetectsTamperedNotice(t *testing.T) {
 			t.Parallel()
 			dir := copyGolden(t)
 			before := legacySnapshot(t, dir)
-			m := M1{}
+			m := StepDeps{}
 			m.wrap = func(s Step) Step { return &tamperStep{Step: s, target: "E25", tamper: tamper} }
-			_, err := startClosed(m1Options(t, dir, m))
+			_, err := startClosed(stepsOptions(t, dir, m))
 			if se := assertStop(t, err, "E25"); se.Code != CodeVerifyFailed {
 				t.Fatalf("code %s: %v", se.Code, se)
 			}

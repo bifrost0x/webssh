@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// RS8-H20: the handle of another user's session is unknown to the
+// The handle of another user's session is unknown to the
 // session list: revoking it answers 404 and the session stays valid; a
 // revocation of the other sessions leaves other users alone.
 func TestRevokeOtherUsersSessionIsNotFound(t *testing.T) {

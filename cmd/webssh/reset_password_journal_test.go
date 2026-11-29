@@ -11,7 +11,7 @@ import (
 // reset-password of an account whose browser session already ended
 // (expired, or revoked by the user; both keep terminals running) must
 // still journal an account-wide revocation, so the running server ends
-// the account's SSH terminals as the command says (RS2-01).
+// the account's SSH terminals as the command says.
 func TestResetPasswordWithoutSessionJournalsAccountRevocation(t *testing.T) {
 	adminEnv(t)
 	if code, _, e := runIn(t, "password1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {

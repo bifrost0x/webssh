@@ -64,7 +64,7 @@ func TestDeleteRemovesEveryRowOfTheAccount(t *testing.T) {
 }
 
 // An unlock and a new sign-in between the two steps of a deletion end in
-// the transaction that removes the account (RS2-12).
+// the transaction that removes the account.
 func TestDeleteEndsSessionGainedBetweenSteps(t *testing.T) {
 	t.Parallel()
 	l := newLifecycle(t)

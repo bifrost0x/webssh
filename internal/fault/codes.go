@@ -3,34 +3,34 @@ package fault
 // Code is a stable, machine-readable failure class. Codes are part of the
 // external contract: the browser, the realtime shim and the end-to-end
 // specs match on them, so a code is never renamed or reused for another
-// meaning. New codes are added to the catalog below and to
-// docs/architecture/m1-contracts.md; the architecture tests keep both in
-// step.
+// meaning. New codes are added to the catalog below and to the
+// error code table of the developer documentation; the architecture tests
+// keep both in step.
 type Code string
 
 // Request and access failures.
 const (
-	InvalidRequest        Code = "invalid_request"         // malformed or incomplete request
-	InvalidValue          Code = "invalid_value"           // a field is out of its allowed set or range
-	TooLarge              Code = "too_large"               // body, payload or field exceeds its limit
-	AuthenticationNeeded  Code = "authentication_required" // no valid browser session
-	Forbidden             Code = "forbidden"               // authenticated, but not allowed
-	RecoveryRequired      Code = "recovery_required"       // a recovery session may only repair second factors
-	CSRFExpired           Code = "csrf_expired"            // CSRF token missing, wrong or from another session
-	StepUpRequired        Code = "step_up_required"        // the action needs a fresh step-up grant
-	StepUpFailed          Code = "step_up_failed"          // the step-up proof was wrong
-	MFARestart            Code = "mfa_restart"             // the pending sign-in expired; start again
-	LastFactorRequired    Code = "last_factor_required"    // removing this factor would leave none
-	NotFound              Code = "not_found"               // the resource does not exist for this principal
-	Conflict              Code = "conflict"                // the change conflicts with current state
-	PreconditionFailed    Code = "precondition_failed"     // If-Match or a confirmed impact no longer holds
-	RateLimited           Code = "rate_limited"            // too many attempts; see RetryAfter
-	Busy                  Code = "busy"                    // a concurrent operation holds the resource
-	NotAvailableInPreview Code = "not_available_in_preview"
-	Maintenance           Code = "maintenance" // the server is in maintenance mode
-	Unavailable           Code = "unavailable" // a dependency is down or the server is stopping
-	StorageError          Code = "storage_error"
-	Internal              Code = "internal"
+	InvalidRequest       Code = "invalid_request"         // malformed or incomplete request
+	InvalidValue         Code = "invalid_value"           // a field is out of its allowed set or range
+	TooLarge             Code = "too_large"               // body, payload or field exceeds its limit
+	AuthenticationNeeded Code = "authentication_required" // no valid browser session
+	Forbidden            Code = "forbidden"               // authenticated, but not allowed
+	RecoveryRequired     Code = "recovery_required"       // a recovery session may only repair second factors
+	CSRFExpired          Code = "csrf_expired"            // CSRF token missing, wrong or from another session
+	StepUpRequired       Code = "step_up_required"        // the action needs a fresh step-up grant
+	StepUpFailed         Code = "step_up_failed"          // the step-up proof was wrong
+	MFARestart           Code = "mfa_restart"             // the pending sign-in expired; start again
+	LastFactorRequired   Code = "last_factor_required"    // removing this factor would leave none
+	NotFound             Code = "not_found"               // the resource does not exist for this principal
+	Conflict             Code = "conflict"                // the change conflicts with current state
+	PreconditionFailed   Code = "precondition_failed"     // If-Match or a confirmed impact no longer holds
+	RateLimited          Code = "rate_limited"            // too many attempts; see RetryAfter
+	Busy                 Code = "busy"                    // a concurrent operation holds the resource
+	NotAvailable         Code = "not_available"
+	Maintenance          Code = "maintenance" // the server is in maintenance mode
+	Unavailable          Code = "unavailable" // a dependency is down or the server is stopping
+	StorageError         Code = "storage_error"
+	Internal             Code = "internal"
 )
 
 // Codes the saved-connection handlers of the Python release send
@@ -124,43 +124,42 @@ const (
 	statusGatewayTimeout      = 504
 )
 
-// entry is the fixed presentation of one code. not_available_in_preview
-// keeps the spelling of the preview builds (codes are never renamed); only
-// a capability built without an optional collaborator sends it.
+// entry is the fixed presentation of one code. Only a capability built
+// without an optional collaborator sends not_available.
 type entry struct {
 	status  int
 	message string // default text, safe to show
 }
 
 var catalog = map[Code]entry{
-	InvalidRequest:        {statusBadRequest, "The request is invalid."},
-	InvalidValue:          {statusBadRequest, "A value is not allowed."},
-	TooLarge:              {statusContentTooLarge, "The request is too large."},
-	AuthenticationNeeded:  {statusUnauthorized, "Sign in to continue."},
-	Forbidden:             {statusForbidden, "You are not allowed to do this."},
-	RecoveryRequired:      {statusForbidden, "Add a replacement factor or turn off MFA to continue."},
-	CSRFExpired:           {statusBadRequest, "The page has expired. Reload it and try again."},
-	StepUpRequired:        {statusForbidden, "Confirm your identity to continue."},
-	StepUpFailed:          {statusForbidden, "The confirmation failed."},
-	MFARestart:            {statusBadRequest, "The sign-in has expired. Start again."},
-	LastFactorRequired:    {statusConflict, "At least one second factor must remain."},
-	NotFound:              {statusNotFound, "Not found."},
-	Conflict:              {statusConflict, "The change conflicts with the current state."},
-	PreconditionFailed:    {statusPreconditionFailed, "The data has changed. Reload and try again."},
-	RateLimited:           {statusTooManyRequests, "Too many attempts. Try again later."},
-	Busy:                  {statusConflict, "Another operation is in progress."},
-	NotAvailableInPreview: {statusNotImplemented, "This function is not available on this server."},
-	Maintenance:           {statusServiceUnavailable, "The server is in maintenance mode."},
-	Unavailable:           {statusServiceUnavailable, "The service is unavailable."},
-	StorageError:          {statusInternalServerError, "The data could not be stored."},
-	Internal:              {statusInternalServerError, "An internal error occurred."},
-	InUse:                 {statusConflict, "The item is still in use."},
-	ValidationError:       {statusBadRequest, "The data is invalid."},
-	QuotaExceeded:         {statusContentTooLarge, "Connection storage quota exceeded."},
-	DuplicateName:         {statusConflict, "This name is already in use."},
-	InvalidLayout:         {statusBadRequest, "The overview layout is invalid."},
-	InvalidDismissed:      {statusBadRequest, "The acknowledgement list is invalid."},
-	StorageFailed:         {statusInternalServerError, "The overview settings could not be saved."},
+	InvalidRequest:       {statusBadRequest, "The request is invalid."},
+	InvalidValue:         {statusBadRequest, "A value is not allowed."},
+	TooLarge:             {statusContentTooLarge, "The request is too large."},
+	AuthenticationNeeded: {statusUnauthorized, "Sign in to continue."},
+	Forbidden:            {statusForbidden, "You are not allowed to do this."},
+	RecoveryRequired:     {statusForbidden, "Add a replacement factor or turn off MFA to continue."},
+	CSRFExpired:          {statusBadRequest, "The page has expired. Reload it and try again."},
+	StepUpRequired:       {statusForbidden, "Confirm your identity to continue."},
+	StepUpFailed:         {statusForbidden, "The confirmation failed."},
+	MFARestart:           {statusBadRequest, "The sign-in has expired. Start again."},
+	LastFactorRequired:   {statusConflict, "At least one second factor must remain."},
+	NotFound:             {statusNotFound, "Not found."},
+	Conflict:             {statusConflict, "The change conflicts with the current state."},
+	PreconditionFailed:   {statusPreconditionFailed, "The data has changed. Reload and try again."},
+	RateLimited:          {statusTooManyRequests, "Too many attempts. Try again later."},
+	Busy:                 {statusConflict, "Another operation is in progress."},
+	NotAvailable:         {statusNotImplemented, "This function is not available on this server."},
+	Maintenance:          {statusServiceUnavailable, "The server is in maintenance mode."},
+	Unavailable:          {statusServiceUnavailable, "The service is unavailable."},
+	StorageError:         {statusInternalServerError, "The data could not be stored."},
+	Internal:             {statusInternalServerError, "An internal error occurred."},
+	InUse:                {statusConflict, "The item is still in use."},
+	ValidationError:      {statusBadRequest, "The data is invalid."},
+	QuotaExceeded:        {statusContentTooLarge, "Connection storage quota exceeded."},
+	DuplicateName:        {statusConflict, "This name is already in use."},
+	InvalidLayout:        {statusBadRequest, "The overview layout is invalid."},
+	InvalidDismissed:     {statusBadRequest, "The acknowledgement list is invalid."},
+	StorageFailed:        {statusInternalServerError, "The overview settings could not be saved."},
 
 	UnknownType:        {statusBadRequest, "Unknown message type."},
 	VersionUnsupported: {statusBadRequest, "Reload the page to use the current version."},

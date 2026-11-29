@@ -331,7 +331,7 @@ func TestLabSOCKS(t *testing.T) {
 	if he, _ := errors.AsType[*client.HopError](err); he == nil || he.Role != client.RoleSOCKS || he.Detail != "socks_auth_required" {
 		t.Fatalf("proxy with login: %v", err)
 	}
-	// RFC 1929 login (C-CONN-08).
+	// RFC 1929 login.
 	tgt.Proxy.Username, tgt.Proxy.Password = "labproxy", secret(t, "secrets/socks-labproxy")
 	if got := whoami(t, r, tgt); got != "pwuser" {
 		t.Fatalf("through socks-auth with login: %q", got)
@@ -553,7 +553,7 @@ func (p *totpPrompts) Challenge(_ context.Context, q client.Challenge) ([]string
 	return answers, nil
 }
 
-// C-CONN-09 and K2: the saved password answers the PAM password prompt,
+// The saved password answers the PAM password prompt,
 // the user the one-time code, for keyboard-interactive only (kiuser) and
 // after a public key (mfauser). The lab's google-authenticator files
 // allow ten attempts per 30 s and account (RATE_LIMIT 10 30); runs in

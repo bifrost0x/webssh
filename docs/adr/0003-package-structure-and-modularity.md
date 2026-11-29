@@ -10,9 +10,10 @@ Accepted
 
 ## Context
 
-The Python backend grew into modules of up to several thousand lines with
-cross-cutting imports. A change to one capability often touched many files.
-The Go backend should keep every later change local: a new file backend,
+The Python backend of 3.3 and earlier had grown into modules of up to
+several thousand lines with cross-cutting imports. A change to one
+capability often touched many files. The Go backend keeps every later
+change local: a new file backend,
 sign-in provider or realtime event is a new package or file, not a change
 across the tool.
 
@@ -28,7 +29,7 @@ across the tool.
   to the code.
 - No `pkg/`: nothing is meant for external import.
 - The packages, their kinds and allowed imports are listed in the
-  [package map](../architecture/go-package-map.md).
+  [package map](../development/architecture.md#packages).
 
 **Kinds and import direction.**
 
@@ -57,11 +58,12 @@ across the tool.
   runs commands on remote hosts over SSH only (`internal/ssh/remotecmd`).
   An exception needs a listed reason in the architecture tests; the list is
   empty.
-- `syscall` is imported only by files listed in the architecture tests. The
-  only planned one is the netlink route lookup for Tailscale SSH
-  (`internal/netpolicy/route_linux.go`); it is listed together with the
-  file. Even there, process system calls (`SYS_EXECVE`, `SYS_EXECVEAT`,
-  `SYS_FORK`, `SYS_VFORK`, `SYS_CLONE`, `SYS_CLONE3`) are rejected.
+- `syscall` is imported only by files listed with a reason in the
+  architecture tests (`internal/architecture/imports_test.go`), for example
+  the netlink route lookup for Tailscale SSH
+  (`internal/netpolicy/route_linux.go`). Even there, process system calls
+  (`SYS_EXECVE`, `SYS_EXECVEAT`, `SYS_FORK`, `SYS_VFORK`, `SYS_CLONE`,
+  `SYS_CLONE3`) are rejected.
 - Exception entries for files or packages that do not exist fail, so an
   exception is always reviewed together with its code.
 - No cgo (`import "C"`) and no `unsafe` in our code (ADR 0001).
@@ -90,7 +92,7 @@ directories named `data`, `instance`, `secrets`, `build`, `dist`, `plans` or
   the map matches the documented table;
 - the direct imports of every non-test file, including files excluded by
   build tags, and the packages they pull in transitively (`go list -deps`
-  for all five release platforms) follow the rules above;
+  for linux/amd64 and linux/arm64) follow the rules above;
 - references to process-starting functions;
 - file sizes against the limit and the exception list; stale exceptions fail;
 - forbidden names;

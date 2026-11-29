@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// websocketModule is the WebSocket library of internal/realtime (K6).
+// websocketModule is the WebSocket library of internal/realtime.
 const websocketModule = "github.com/coder/websocket"
 
 // websocketAcceptFile is the one file that configures the library: it
@@ -21,7 +21,7 @@ const websocketAcceptFile = "internal/realtime/server.go"
 
 // guardedWebsocketFields may be set only in websocketAcceptFile.
 // InsecureSkipVerify turns off the library's origin check, CompressionMode
-// could turn on compression (K6 conditions).
+// could turn on compression.
 var guardedWebsocketFields = []string{"InsecureSkipVerify", "CompressionMode", "OriginPatterns"}
 
 // websocketViolations reports uses of the guarded fields outside the

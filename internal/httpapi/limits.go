@@ -31,7 +31,7 @@ const (
 const publicRequestLimit = 16 << 10
 
 // bodyLimit returns the body limit of an unsafe request, as
-// request_limits.py chooses it for the routes of this preview: the
+// request_limits.py chooses it for these routes: the
 // recovery and TOTP routes MAX_RECOVERY_JSON_SIZE, the passkey routes
 // MAX_WEBAUTHN_JSON_SIZE, the host context 1 MiB, the host import
 // 512 KiB, everything else 64 KiB. Routes without a session take at most

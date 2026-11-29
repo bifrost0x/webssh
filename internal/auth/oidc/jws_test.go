@@ -18,7 +18,7 @@ type rfcVector struct {
 	JWS string         `json:"jws"`
 }
 
-// TestRFCVectors verifies the examples of RFC 7515 A.2 (RS256), A.3
+// TestRFCVectors verifies the examples of RFC 7515 A.2, A.3
 // (ES256) and RFC 8037 A.4 (EdDSA) and refuses every single-bit change.
 func TestRFCVectors(t *testing.T) {
 	t.Parallel()
@@ -70,7 +70,7 @@ func TestEveryAlgorithmVerifies(t *testing.T) {
 	}
 }
 
-// TestKeyAlgorithmCurveBinding is the K7 condition: a token verifies only
+// TestKeyAlgorithmCurveBinding: a token verifies only
 // with the key its kid names, of the type and curve its alg requires, and
 // within the JWK's own alg restriction.
 func TestKeyAlgorithmCurveBinding(t *testing.T) {

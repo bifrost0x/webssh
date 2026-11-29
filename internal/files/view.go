@@ -105,7 +105,7 @@ func (s *Service) previewOptions(q PreviewRequest) (maxBytes, offset, tail int64
 }
 
 // Preview reads the start of a file, a part from Offset or its last lines
-// (preview_file), decoded with the rule of the editor (D-23).
+// (preview_file), decoded with the rule of the editor.
 func (s *Service) Preview(ctx context.Context, c Caller, q PreviewRequest) (Preview, error) {
 	maxBytes, offset, tail, err := s.previewOptions(q)
 	if err != nil {

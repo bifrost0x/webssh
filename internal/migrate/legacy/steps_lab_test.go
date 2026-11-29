@@ -1,7 +1,7 @@
 //go:build lab
 
 // The lab test signs in to the shared test lab (tests/lab) with keys and
-// a host key that went through the M1 migration. Run it with
+// a host key that went through the migration. Run it with
 //
 //	WEBSSH_LAB_JSON=<runtime>/lab.json go test -tags lab -run Lab ./internal/migrate/legacy
 //
@@ -32,7 +32,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/ssh/hostkey"
 )
 
-type m1Lab struct {
+type stepsLab struct {
 	RuntimeDir string `json:"runtime_dir"`
 	Services   map[string]struct {
 		Host         string            `json:"host"`
@@ -76,7 +76,7 @@ func TestLabSignInWithMigratedKeysAndHostKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("lab not available (set WEBSSH_LAB_JSON): %v", err)
 	}
-	var lab m1Lab
+	var lab stepsLab
 	if err := json.Unmarshal(data, &lab); err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestLabSignInWithMigratedKeysAndHostKey(t *testing.T) {
 			strconv.FormatBool(encrypt)+`, "uploaded_at": "2026-11-26T00:00:00"}`)
 	}
 	replaceIn(t, filepath.Join(dir, "users", "user_3", "keys", "keys.json"), `"keys": [`, `"keys": [`+strings.Join(entries, ",")+",")
-	m := migrateM1(t, dir, secret, M1{})
+	m := migrateSteps(t, dir, secret, StepDeps{})
 	v := testVault(t, m)
 	trust := hostkey.New(m.db, nil)
 	for i := range entries {

@@ -133,8 +133,7 @@ func hardenReader(busy time.Duration) func(*sqlite3.Conn) error {
 // created with mode 0600, and the WAL and shared-memory files are narrowed
 // to 0600. path must be a regular file, or missing, in a
 // directory reached without a symlink in its last component: the Go
-// directory holds only regular files and directories (migration
-// specification, 2.1). The caller closes the DB.
+// directory holds only regular files and directories. The caller closes the DB.
 func Open(ctx context.Context, path string, o Options) (*DB, error) {
 	if o.BusyTimeout <= 0 {
 		o.BusyTimeout = 5 * time.Second
@@ -244,7 +243,7 @@ func run(ctx context.Context, pool *sql.DB, opts *sql.TxOptions, fn func(*Tx) er
 // Close switches the database to journal_mode=DELETE and closes all
 // connections, so that a stopped Go leaves only the database file: a copy
 // that Python 3.3.x or an operator takes of the Go directory then is a
-// complete database (migration specification, 2.1). It waits for a
+// complete database. It waits for a
 // running write and for running reads. If the switch fails the connections are still closed and
 // the error is returned; SQLite recovers the WAL at the next Open.
 func (db *DB) Close() error {
@@ -309,8 +308,7 @@ func (db *DB) closeLocked(ctx context.Context) error {
 
 // CloseForActivation closes the database like Close and then checks that
 // no -wal, -shm or -journal file is left beside it and fsyncs the file.
-// The migration calls it before it moves a staged database into place
-// (migration specification, 5.2 step 10).
+// The migration calls it before it moves a staged database into place.
 func (db *DB) CloseForActivation(ctx context.Context) error {
 	db.writeMu.Lock()
 	defer db.writeMu.Unlock()

@@ -154,7 +154,7 @@ func TestWriteRequiresContents(t *testing.T) {
 	}
 }
 
-// D-08: an archive without SECRET_KEY opens only with the active secret;
+// An archive without SECRET_KEY opens only with the active secret;
 // one without material only with the installation's material. The purge
 // verification requires both in the archive.
 func TestOptionalSecretAndMaterial(t *testing.T) {

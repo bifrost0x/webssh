@@ -15,7 +15,7 @@ type Source string
 const (
 	SourceAdmin        Source = "admin"        // changed through this release
 	SourceMigrated     Source = "migrated"     // copied from app_settings.json
-	SourceMaterialised Source = "materialised" // derived from the legacy behaviour (D-01)
+	SourceMaterialised Source = "materialised" // derived from the legacy behaviour
 )
 
 // Environment is what the application settings fall back to or are

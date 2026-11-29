@@ -1,6 +1,6 @@
 package hostops
 
-// notesTableSQL creates the one notes model (D-11, migration spec 4.5,
+// notesTableSQL creates the one notes model (
 // E28 and A05): a note belongs to one saved host of the user, or to no
 // host (profile_id NULL, the notepad of the workspace). An empty note has
 // no row. The revision counts saves; a host note continues the revision

@@ -164,7 +164,7 @@ func TestPurgeRefusesPending(t *testing.T) {
 }
 
 // Without a verified backup nothing is removed: a failing writer, an
-// unwritable target and a target in go/ all abort (section 8.3).
+// unwritable target and a target in go/ all abort.
 func TestPurgeBackupFailures(t *testing.T) {
 	t.Parallel()
 	failing := func(context.Context, BackupRequest) (string, error) { return "", errors.New("disk full") }
@@ -277,7 +277,7 @@ func migratedWithKept(t *testing.T) (Options, string) {
 	r.Schemas(accounts.Schema())
 	for _, err := range []error{
 		r.Add(GroupAccounts, func() Step { return &quarantineStep{} }),
-		r.KeepInPlace("E29", "B6", func(context.Context, *Source) (int, error) { return 0, nil }),
+		r.KeepInPlace("E29", "automation", func(context.Context, *Source) (int, error) { return 0, nil }),
 	} {
 		if err != nil {
 			t.Fatal(err)
@@ -346,10 +346,10 @@ func TestPurgeKeptInPlaceNeedsBackup(t *testing.T) {
 
 func TestRefusePendingIgnoresEmptyEntities(t *testing.T) {
 	t.Parallel()
-	if err := refusePending([]Pending{{Entity: "E29", Phase: "B6"}, {Entity: "E30", Phase: "B6", Count: 0}}); err != nil {
+	if err := refusePending([]Pending{{Entity: "E29", Phase: "automation"}, {Entity: "E30", Phase: "automation", Count: 0}}); err != nil {
 		t.Fatalf("empty pending refused: %v", err)
 	}
-	if err := refusePending([]Pending{{Entity: "E29", Phase: "B6"}, {Entity: "E30", Phase: "B6", Count: 1}}); stopCode(err) != CodePurgeRefused {
+	if err := refusePending([]Pending{{Entity: "E29", Phase: "automation"}, {Entity: "E30", Phase: "automation", Count: 1}}); stopCode(err) != CodePurgeRefused {
 		t.Fatalf("pending data purged: %v", err)
 	}
 }

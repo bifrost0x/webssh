@@ -9,7 +9,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/accounts"
 )
 
-// RS8-H41: the backup routes refuse an account that is not an
+// The backup routes refuse an account that is not an
 // administrator, an administrator without a grant, another administrator
 // and another session of the same administrator; the operation stays
 // usable for the session that started it.

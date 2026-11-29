@@ -9,12 +9,12 @@ import (
 	"github.com/bifrost0x/webssh/internal/auth/oidc"
 )
 
-// oidcOptions is the M1 registry with the E05 step of the OIDC build;
+// oidcOptions is the full registry with the E05 step of the OIDC build;
 // wrap decorates the E05 step (failure and crash injection).
 func oidcOptions(t *testing.T, dir string, wrap func(Step) Step) Options {
 	t.Helper()
 	o := testOptions(t, dir)
-	r := m1Registry(t, M1{})
+	r := stepsRegistry(t, StepDeps{})
 	if wrap == nil {
 		if err := AddOIDCIdentities(r); err != nil {
 			t.Fatal(err)
@@ -68,8 +68,8 @@ func TestOIDCIdentitiesMigrate(t *testing.T) {
 }
 
 // Rows of deleted accounts stay in the legacy database and are named in
-// the report; a duplicate issuer and subject stops the migration (the
-// specification's STOP on a uniqueness violation).
+// the report; a duplicate issuer and subject stops the migration (STOP on a
+// uniqueness violation).
 func TestOIDCIdentitiesEdgeCases(t *testing.T) {
 	t.Parallel()
 	t.Run("deleted account", func(t *testing.T) {

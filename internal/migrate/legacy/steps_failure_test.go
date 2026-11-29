@@ -8,7 +8,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// failingStep wraps a step of the M1 registry. When armed for its entity
+// failingStep wraps a step of the full registry. When armed for its entity
 // it runs the real Write and then fails or calls crash, so the failure
 // lands after the step has written into the staging transaction.
 type failingStep struct {
@@ -32,9 +32,9 @@ func (s *failingStep) Write(ctx context.Context, tx *store.Tx, seal Sealer) erro
 	return errInjected
 }
 
-func m1Entities(t *testing.T) []string {
+func stepEntities(t *testing.T) []string {
 	t.Helper()
-	r := m1Registry(t, M1{Persistent: &testPersistent{}})
+	r := stepsRegistry(t, StepDeps{Persistent: &testPersistent{}})
 	var out []string
 	for _, s := range r.ordered() {
 		out = append(out, s.entity)
@@ -45,23 +45,23 @@ func m1Entities(t *testing.T) []string {
 // A failure in any step, after it wrote, stops the migration: no Go
 // database, no staging directory, the legacy data unchanged, and the next
 // start migrates completely.
-func TestM1FailureInEveryStepLeavesNothing(t *testing.T) {
+func TestMigrationFailureInEveryStepLeavesNothing(t *testing.T) {
 	t.Parallel()
-	for _, entity := range m1Entities(t) {
+	for _, entity := range stepEntities(t) {
 		t.Run(entity, func(t *testing.T) {
 			t.Parallel()
 			dir := copyGolden(t)
 			before := legacySnapshot(t, dir)
-			m := M1{Persistent: &testPersistent{}}
+			m := StepDeps{Persistent: &testPersistent{}}
 			m.wrap = func(s Step) Step { return &failingStep{Step: s, target: entity} }
-			_, err := startClosed(m1Options(t, dir, m))
+			_, err := startClosed(stepsOptions(t, dir, m))
 			se := assertStop(t, err, entity)
 			if !errors.Is(se, errInjected) {
 				t.Fatalf("cause: %v", se)
 			}
 			assertUntouched(t, dir, before)
 			assertNoGoDatabase(t, dir)
-			st, err := startClosed(m1Options(t, dir, M1{Persistent: &testPersistent{}}))
+			st, err := startClosed(stepsOptions(t, dir, StepDeps{Persistent: &testPersistent{}}))
 			if err != nil || !st.Migrated {
 				t.Fatalf("next start: %+v, %v", st, err)
 			}

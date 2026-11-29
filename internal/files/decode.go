@@ -28,7 +28,7 @@ const (
 // BinarySniffBytes is the prefix in which a NUL byte marks a file as binary.
 const BinarySniffBytes = 1024
 
-// Decode is the one decoding rule of preview and editor (D-23, the rule of
+// Decode is the one decoding rule of preview and editor (the rule of
 // app/editor_text.py): bytes with a NUL in the first BinarySniffBytes are
 // binary; everything else is strict UTF-8 or, failing that, Latin-1, which
 // accepts every byte. A byte order mark is kept as U+FEFF. The text is
@@ -36,7 +36,7 @@ const BinarySniffBytes = 1024
 //
 // A preview cut inside a UTF-8 sequence decodes as Latin-1, as it did for
 // SMB in the Python release; for SFTP the Python preview called such text
-// binary (visible change of D-23).
+// binary (a visible change).
 func Decode(raw []byte) (text string, enc Encoding, binary bool) {
 	if bytes.IndexByte(raw[:min(len(raw), BinarySniffBytes)], 0) >= 0 {
 		return "", "", true

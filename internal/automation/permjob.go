@@ -40,7 +40,7 @@ const (
 )
 
 // PermissionJobs own the reviewed, expiring plans of explicit permission
-// changes (app/permission_jobs.py, C-SFTP-07). A job belongs to the user,
+// changes (app/permission_jobs.py). A job belongs to the user,
 // the realtime connection and the source that prepared it. The scan
 // freezes every object with its permission state and the state of every
 // parent directory; applying changes exactly that plan and stops at the

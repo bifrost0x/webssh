@@ -14,7 +14,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
 )
 
-// RS8-H20: another user can neither rename, replace nor delete the
+// Another user can neither rename, replace nor delete the
 // owner's saved password through the HTTP routes: the review of the
 // change answers 404, and so does the change with a review of its own.
 func TestOtherUserCannotChangeACredential(t *testing.T) {

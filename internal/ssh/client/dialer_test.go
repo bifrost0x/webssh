@@ -114,7 +114,7 @@ func TestNoKeyboardInteractiveAfterFailedPassword(t *testing.T) {
 	}
 }
 
-// K8: after an answered prompt the password is never sent, even when the
+// After an answered prompt the password is never sent, even when the
 // server then lists the password method (Warpgate drops
 // keyboard-interactive after a rejected answer). Same for a rejected
 // answer followed by keyboard-interactive again (M7).

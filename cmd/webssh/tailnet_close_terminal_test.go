@@ -348,7 +348,7 @@ func (r *terminalRig) waitConns(t *testing.T, want int) {
 	}
 }
 
-// W3-3/OP3-2 end to end: real SSH terminal sessions opened through the
+// End to end: real SSH terminal sessions opened through the
 // realtime routes of the whole server. Turning the tailnet block on in
 // /admin/api/settings closes the tmux session that reaches a tailnet node
 // through a loopback jump host, detached like an administrator disconnect:

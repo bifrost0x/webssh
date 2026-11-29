@@ -12,7 +12,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
-// filesArea wires the area "files" (FS1): the file workspace and the editor (internal/files).
+// filesArea wires the area "files": the file workspace and the editor (internal/files).
 //
 // The registry and the service exist after prepare, so the backend areas
 // that follow (sftp, smb) register their source kinds on sys.fileSources.
@@ -54,7 +54,7 @@ func wireFiles(sys *system) error {
 		sys.files.PeerClosed(files.Caller{P: p.Principal(), Peer: p.ID()})
 	})
 	// A revocation closes the file sources of the session at once, held
-	// ones too, and drops its parked answers (K6).
+	// ones too, and drops its parked answers.
 	unsubscribe := sys.sessions.Subscribe(func(rev principal.Revocation) {
 		sys.fileSources.Revoke(rev)
 		sys.files.Revoke(rev)

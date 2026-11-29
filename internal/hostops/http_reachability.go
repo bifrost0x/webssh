@@ -71,7 +71,7 @@ func (h *ReachabilityHTTP) run(r *http.Request, p principal.Principal) (int, any
 	if err != nil {
 		return 0, nil, err
 	}
-	// D-27: the check is a permission of its own.
+	// The check is a permission of its own.
 	if ok, err := h.Permitted(ctx, p); err != nil {
 		return 0, nil, err
 	} else if !ok {

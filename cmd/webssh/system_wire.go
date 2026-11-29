@@ -167,7 +167,7 @@ func (s *system) tailnetRestricted() bool {
 }
 
 // tailnetFollowsSwitch is the derived setting netpolicy.tailnet_follows_switch
-// of an upgraded installation (D-28 under D-01); a failure to read it
+// of an upgraded installation; a failure to read it
 // keeps the rule independent of the switch (fail closed).
 func (s *system) tailnetFollowsSwitch() bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

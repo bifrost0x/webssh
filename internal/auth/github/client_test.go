@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Condition K7: the login and the name are limited in characters, as
+// The login and the name are limited in characters, as
 // Python's len() counts them, not in bytes.
 func TestParseProfileCountsCharacters(t *testing.T) {
 	t.Parallel()

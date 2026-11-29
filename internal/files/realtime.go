@@ -15,8 +15,7 @@ import (
 // bytes, escaped; a save carries the editor text, escaped.
 const maxControlPayload = 32 << 10
 
-// Routes returns the realtime routes of files.* (docs/architecture/
-// m2-contracts.md, "Message types (files)").
+// Routes returns the realtime routes of files.*.
 func (s *Service) Routes() []protocol.Route {
 	spec := func(timeout time.Duration, mutates bool) protocol.Spec {
 		return protocol.Spec{Async: true, Timeout: timeout, Mutates: mutates, MaxPayload: maxControlPayload}

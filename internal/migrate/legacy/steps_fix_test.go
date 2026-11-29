@@ -19,10 +19,10 @@ import (
 // revision, so the next edit with the last revision the page saw succeeds
 // and a stale one conflicts (specification: "the revision counter
 // continues"). Nothing of E28 is pending any more.
-func TestM1HostContextComplete(t *testing.T) {
+func TestMigrationHostContextComplete(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	for _, p := range m.report.Pending {
 		if p.Entity == "E28" {
 			t.Fatalf("E28 still pending: %+v", p)
@@ -94,7 +94,7 @@ func TestRegistryPartlyPending(t *testing.T) {
 	t.Parallel()
 	count := func(context.Context, *Source) (int, error) { return 0, nil }
 	r := NewRegistry()
-	if err := r.PartlyPending("E28", "B5", count); err == nil {
+	if err := r.PartlyPending("E28", "hostcontext", count); err == nil {
 		t.Fatal("partly pending without a step")
 	}
 	if err := r.Add(GroupHostContext, func() Step { return &hostNotesStep{} }); err != nil {
@@ -103,10 +103,10 @@ func TestRegistryPartlyPending(t *testing.T) {
 	if err := r.PartlyPending("E28", "", count); err == nil {
 		t.Fatal("no phase accepted")
 	}
-	if err := r.PartlyPending("E28", "B5", count); err != nil {
+	if err := r.PartlyPending("E28", "hostcontext", count); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.PartlyPending("E28", "B5", count); err == nil {
+	if err := r.PartlyPending("E28", "hostcontext", count); err == nil {
 		t.Fatal("pending twice")
 	}
 }
@@ -114,7 +114,7 @@ func TestRegistryPartlyPending(t *testing.T) {
 // N1, N7: the id floor lies above every id of a deleted account and of a
 // user directory without an account, so Go never hands out an id for
 // which legacy data exists.
-func TestM1IDFloorCoversLegacyIDs(t *testing.T) {
+func TestMigrationIDFloorCoversLegacyIDs(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
 		path  string
@@ -127,7 +127,7 @@ func TestM1IDFloorCoversLegacyIDs(t *testing.T) {
 			t.Parallel()
 			dir := copyGolden(t)
 			writeLegacyFile(t, dir, tc.path, `{"schema_version": 2}`)
-			m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+			m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 			err := m.db.Read(t.Context(), func(tx *store.Tx) error {
 				floor, err := accounts.IDFloorTx(t.Context(), tx)
 				if err == nil && floor < tc.floor {
@@ -143,7 +143,7 @@ func TestM1IDFloorCoversLegacyIDs(t *testing.T) {
 }
 
 // N2: a host context of a deleted profile is not imported.
-func TestM1OrphanHostContextNotImported(t *testing.T) {
+func TestMigrationOrphanHostContextNotImported(t *testing.T) {
 	t.Parallel()
 	fx := legacyFixture(t)
 	orphan := fx.Values.Extended.OrphanHostContext
@@ -151,7 +151,7 @@ func TestM1OrphanHostContextNotImported(t *testing.T) {
 		t.Fatal("fixture has no orphan host context with notes")
 	}
 	dir := extractLegacy(t, "datadir-extended.tar")
-	m := migrateM1(t, dir, fx.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, fx.SecretKey.Value, StepDeps{})
 	err := m.db.Read(t.Context(), func(tx *store.Tx) error {
 		n := 0
 		err := tx.QueryRowContext(t.Context(), `SELECT count(*) FROM hostops_notes WHERE profile_id = ?`, orphan.ProfileID).Scan(&n)
@@ -166,12 +166,12 @@ func TestM1OrphanHostContextNotImported(t *testing.T) {
 }
 
 // N3: a damaged unfinished TOTP enrolment is discarded and counted like
-// every enrolment (D-02); it does not stop the migration.
-func TestM1DamagedEnrolmentIsDiscarded(t *testing.T) {
+// every enrolment; it does not stop the migration.
+func TestMigrationDamagedEnrolmentIsDiscarded(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	execLegacySQL(t, dir, `UPDATE totp_enrollments SET encrypted_secret = 'gAAAAAdamaged'`)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	if e := m.entity(t, "E09"); e.Discarded != 1 {
 		t.Fatalf("%+v", e)
 	}
@@ -182,19 +182,19 @@ func TestM1DamagedEnrolmentIsDiscarded(t *testing.T) {
 
 // N4: for an account whose stored host facts Python drops, the
 // verification still compares every other field of every profile.
-func TestM1HostsVerifiedDespiteDroppedFacts(t *testing.T) {
+func TestMigrationHostsVerifiedDespiteDroppedFacts(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	replaceIn(t, filepath.Join(dir, "users", "user_3", "profiles.json"), `"port": 22`, `"port": 22, "detected_family": 12345`)
-	m := M1{}
+	m := StepDeps{}
 	m.wrap = func(s Step) Step {
 		return &tamperStep{Step: s, target: "E19", tamper: execTx(`UPDATE hosts_profiles SET "host" = '"tampered.test"' WHERE user_id = 3 AND position = 0`)}
 	}
-	_, err := startClosed(m1Options(t, dir, m))
+	_, err := startClosed(stepsOptions(t, dir, m))
 	if se := assertStop(t, err, "E19"); se.Code != CodeVerifyFailed {
 		t.Fatalf("%v", se)
 	}
-	ok := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	ok := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	if !strings.Contains(strings.Join(ok.entity(t, "E19").Notes, " "), "dropped") {
 		t.Fatalf("the dropped fact is not reported: %+v", ok.entity(t, "E19"))
 	}
@@ -215,12 +215,12 @@ func TestHostContextVersionLikePython(t *testing.T) {
 
 // N6: a STOP for an unusable password hash names the account, never a
 // part of the hash.
-func TestM1PasswordStopHidesHash(t *testing.T) {
+func TestMigrationPasswordStopHidesHash(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	const hash = "$9z$12$SECRETPARTabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS"
 	execLegacySQL(t, dir, `UPDATE users SET password_hash = '`+hash+`' WHERE id = 4`)
-	_, err := startClosed(m1Options(t, dir, M1{}))
+	_, err := startClosed(stepsOptions(t, dir, StepDeps{}))
 	se := assertStop(t, err, "E02")
 	text := se.Error() + " " + se.Message
 	for _, part := range []string{"9z", "SECRETPART", "'9'", "'z'"} {
@@ -237,14 +237,14 @@ func TestM1PasswordStopHidesHash(t *testing.T) {
 // out; it neither raises the id floor (which would leave no ids, or
 // overflow) nor stops the migration. The directory stays in place and the
 // report names it.
-func TestM1IDFloorIgnoresImplausibleIDs(t *testing.T) {
+func TestMigrationIDFloorIgnoresImplausibleIDs(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	deleted := "deleted_users/user_9223372036854775807_0123456789abcdef0123456789abcdef"
 	orphan := "users/user_2147483648"
 	writeLegacyFile(t, dir, deleted+"/profiles.json", `{"schema_version": 2}`)
 	writeLegacyFile(t, dir, orphan+"/settings.json", `{"schema_version": 2}`)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	err := m.db.Read(t.Context(), func(tx *store.Tx) error {
 		floor, err := accounts.IDFloorTx(t.Context(), tx)
 		if err == nil && floor > maxDirectoryID {

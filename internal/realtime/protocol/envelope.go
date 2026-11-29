@@ -7,7 +7,7 @@
 // so capability packages declare their handlers against it without
 // importing the WebSocket edge (internal/realtime).
 //
-// Decoding is strict on purpose (condition K6): an envelope or payload with
+// Decoding is strict on purpose: an envelope or payload with
 // unknown, duplicate or differently cased member names, trailing data or
 // invalid UTF-8 is rejected, so that the browser and the server can never
 // disagree about what a message says.
@@ -48,7 +48,7 @@ func ParseSubprotocol(token string) (int, bool) {
 	return v, true
 }
 
-// Close codes in the private range 4000-4999 (RFC 6455, section 7.4.2).
+// Close codes in the private range 4000-4999 (RFC 6455).
 // Browsers expose code and reason to the page, so every refusal after the
 // upgrade carries one of these instead of a bare disconnect.
 const (

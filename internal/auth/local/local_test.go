@@ -301,7 +301,7 @@ func TestValidateNew(t *testing.T) {
 		strings.Repeat("a", 1024): "",
 		strings.Repeat("a", 1025): "Password must not exceed 1024 bytes when encoded as UTF-8",
 		"12345678\xff":            "Password must not exceed 1024 bytes when encoded as UTF-8",
-		strings.Repeat("ä", 40):   "", // 80 bytes: above bcrypt's 72, allowed now (D-12)
+		strings.Repeat("ä", 40):   "", // 80 bytes: above bcrypt's 72, allowed now
 	} {
 		if got := ValidateNew(pw); got != want {
 			t.Errorf("%q: %q, want %q", pw, got, want)

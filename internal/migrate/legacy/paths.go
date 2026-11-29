@@ -17,13 +17,13 @@ import (
 const maxFileBytes = 64 << 20
 
 // ErrUnsafePath reports a symbolic link or a special file in the legacy
-// source. The migration specification treats it as STOP (section 5.3):
+// source. The migration treats it as STOP:
 // Python rejects such entries, and following them could read another
 // user's data or a file outside DATA_DIR.
 var ErrUnsafePath = errors.New("legacy: symbolic link or special file in the legacy source")
 
 // runtimePaths are the top-level entries of DATA_DIR that are not part of
-// the legacy source (migration specification, section 2) or belong to Go.
+// the legacy source or belong to Go.
 var runtimePaths = []string{"logs", "tmp", ".access-revocations", ".ldap-revocation-fences", "go"}
 
 func isRuntimePath(top string) bool {
@@ -143,7 +143,7 @@ func (s *Source) listDir(name string) ([]fs.DirEntry, error) {
 }
 
 // SingleUserPath is a store of the single-user layout of very old
-// releases (migration specification E35). Python 3.3.x does not read
+// releases (entity E35). Python 3.3.x does not read
 // these as user data; the migration leaves them in place and reports
 // them.
 type SingleUserPath struct {

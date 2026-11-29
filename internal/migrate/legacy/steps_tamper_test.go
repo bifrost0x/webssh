@@ -99,7 +99,7 @@ func otherKey(ctx context.Context, tx *store.Tx, open Opener, _ []byte) ([]byte,
 // The production verification notices a falsified record of every
 // entity that writes: STOP with verify_failed naming the entity (or the
 // entity whose verification covers the same rows first), nothing left.
-func TestM1VerificationDetectsTampering(t *testing.T) {
+func TestMigrationVerificationDetectsTampering(t *testing.T) {
 	t.Parallel()
 	usable := `user_id = 3 AND state = 'usable' AND seq = (SELECT min(seq) FROM vault_ssh_keys WHERE user_id = 3 AND state = 'usable')`
 	tests := []struct {
@@ -153,9 +153,9 @@ func TestM1VerificationDetectsTampering(t *testing.T) {
 				`"notepad": "migrated notepad", "workspace_presets": [{"id": "p1", "name": "Main", "layout": 2, "profile_ids": []}]`)
 			writeLegacyFile(t, dir, "recovery-check.json", `{"restored_at": "2026-11-02T10:00:40+00:00"}`)
 			before := legacySnapshot(t, dir)
-			m := M1{}
+			m := StepDeps{}
 			m.wrap = func(s Step) Step { return &tamperStep{Step: s, target: tc.target, tamper: tc.tamper} }
-			_, err := startClosed(m1Options(t, dir, m))
+			_, err := startClosed(stepsOptions(t, dir, m))
 			se := assertStop(t, err, tc.want)
 			if se.Code != CodeVerifyFailed {
 				t.Fatalf("code %s: %v", se.Code, se)
@@ -167,14 +167,14 @@ func TestM1VerificationDetectsTampering(t *testing.T) {
 }
 
 // A01 through the terminal store of the composition root.
-func TestM1VerificationDetectsTamperedSession(t *testing.T) {
+func TestMigrationVerificationDetectsTamperedSession(t *testing.T) {
 	t.Parallel()
 	dir := extractLegacy(t, "datadir-extended.tar")
-	m := M1{Persistent: &testPersistent{}}
+	m := StepDeps{Persistent: &testPersistent{}}
 	m.wrap = func(s Step) Step {
 		return &tamperStep{Step: s, target: "A01", tamper: execTx(`UPDATE terminal_test_persistent SET tmux_session_name = tmux_session_name || 'x' WHERE row_id = (SELECT min(row_id) FROM terminal_test_persistent)`)}
 	}
-	o := m1Options(t, dir, m)
+	o := stepsOptions(t, dir, m)
 	o.Secret = legacyFixture(t).SecretKey.Value
 	_, err := startClosed(o)
 	if se := assertStop(t, err, "A01"); se.Code != CodeVerifyFailed {

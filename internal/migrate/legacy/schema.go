@@ -9,7 +9,7 @@ import (
 // knownColumns are the columns of the tables the migration reads, as the
 // Python release 3.3.x defines them (app/models.py,
 // app/automation_schedule.py). A column outside this set may be user data
-// of a newer release: STOP (migration specification, section 5.2 step 3).
+// of a newer release: STOP.
 //
 // Older releases lack whole tables (v1.0.0 has only users, socket_sessions
 // and ssh_sessions; TOTP, LDAP and security features arrive in v2.0.0,

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// RestoreRunner runs a confirmed online restore (C-BAK-03): the server
+// RestoreRunner runs a confirmed online restore: the server
 // enters maintenance, the journal records the preparation, long-lived
 // connections end, the archive is staged and committed, and the server
 // restarts; the next start activates the staged database (Activate)

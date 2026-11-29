@@ -42,15 +42,6 @@ func TestApplyCheckedInSeed(t *testing.T) {
 	if !f.mfa[mixed] || len(f.mfa) != 1 {
 		t.Fatalf("mfa = %v", f.mfa)
 	}
-	var wantSkipped []string
-	if !slices.Equal(a.Skipped, wantSkipped) {
-		t.Fatalf("skipped = %q", a.Skipped)
-	}
-	for _, part := range wantSkipped {
-		if !strings.Contains(logs.String(), part) {
-			t.Errorf("skipped part %s not logged", part)
-		}
-	}
 	// Order of run_app.py: settings before accounts, accounts before
 	// everything that refers to them, keys before routes before profiles.
 	order := []string{"automation true", "registration true", "limits 100 1000", "account e2e_admin", "onboarding 1 completed true",

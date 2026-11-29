@@ -29,7 +29,7 @@ type User struct {
 // ErrNoIncarnation reports an account whose created_at is NULL. Python
 // 3.3.x signs such an account in, but its saved passwords, automation
 // vault and schedules cannot be used (incarnation() fails); the
-// migration keeps the records and reports them (specification 4.2).
+// migration keeps the records and reports them.
 var ErrNoIncarnation = errors.New("legacy: account has no incarnation (created_at is NULL)")
 
 // Incarnation is the account incarnation that named credentials and the
@@ -121,7 +121,7 @@ func BcryptCost(hash string) (int, error) {
 
 // ConnectionHistoryScope returns the browser-storage namespace of
 // app/browser_identity.py, which the browser keeps the connection history
-// under. A different value hides the history after the upgrade (D-10).
+// under. A different value hides the history after the upgrade.
 func (s *Source) ConnectionHistoryScope(u User) (string, error) {
 	generation := u.PasswordHash // Python's fallback for a null created_at
 	if u.CreatedAt.Valid {

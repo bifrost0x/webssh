@@ -31,11 +31,11 @@ func (s *Startup) Close() error {
 	return err
 }
 
-// Start runs the start-up sequence of section 5.1 for the data directory:
+// Start runs the start-up sequence for the data directory:
 // it takes the Go lock, removes leftover staging directories (S6),
-// evaluates the state and migrates in S1 (section 5.2). States that must
+// evaluates the state and migrates in S1. States that must
 // not start (S1a, S3, S7, S9) return a *StopError naming the way out;
-// nothing was changed then except Go-owned files the specification lets
+// nothing was changed then except Go-owned files the migration lets
 // Go repair.
 func Start(ctx context.Context, o Options) (*Startup, error) {
 	if err := o.validate(); err != nil {
@@ -77,7 +77,7 @@ func start(ctx context.Context, o Options, l layout, warnings []Warning) (*Start
 			strings.Join(o.Registry.Uncovered(), ", ")+"); nothing was changed. Start a release that migrates them", nil)
 	case ev.state == S10 || ev.state == S4:
 		// Finish an interrupted purge from its stored list, and the move
-		// of the keyring material into go/ (section 5.9).
+		// of the keyring material into go/.
 		if err := completePurge(ctx, l, o, ev); err != nil {
 			return nil, err
 		}
@@ -101,7 +101,7 @@ func start(ctx context.Context, o Options, l layout, warnings []Warning) (*Start
 		st.Warnings = append(st.Warnings, more...)
 	case ev.state == S2 && ev.record != nil && ev.legacy != legacyNone &&
 		(ev.marker == nil || ev.marker.DatabaseID != ev.record.DatabaseID):
-		// A crash between the rename and the marker (section 5.2 step 10).
+		// A crash between the rename and the marker.
 		if err := writeMarker(l, Marker{DatabaseID: ev.record.DatabaseID, MigratedAt: ev.record.CompletedAt}); err != nil {
 			st.Warnings = append(st.Warnings, Warning{Code: "marker_not_written", Message: err.Error()})
 		}
@@ -127,7 +127,7 @@ func legacySecretStop(ctx context.Context, dataDir, secret string) *StopError {
 			"release used", Err: err}
 }
 
-// lockAndClean is section 5.2 step 1 and state S6: the Go lock, then the
+// lockAndClean is the first step and state S6: the Go lock, then the
 // removal of staging directories an interrupted run left behind.
 func lockAndClean(o Options) (layout, *goLock, []Warning, error) {
 	l, err := layoutOf(o.DataDir)
@@ -185,8 +185,8 @@ func Exclusive(ctx context.Context, o Options, fn func(ctx context.Context) erro
 	return errors.Join(err, lock.release())
 }
 
-// DryRun runs section 5.2 steps 2 to 9 into a staging directory and
-// returns the report without activating anything (section 5.4). It uses
+// DryRun runs the migration into a staging directory and
+// returns the report without activating anything. It uses
 // throw-away keyring material and removes the staging directory; it never
 // changes the legacy data or an active Go database. Go must not serve the
 // data directory at the same time.

@@ -25,7 +25,7 @@ type SettingsDisconnectAction struct {
 const MaxNoteRunes = 100_000
 
 // NotesSave stores the user's note without a host (as today:
-// save_notepad). Notes of saved hosts use the same model (D-11) but are not
+// save_notepad). Notes of saved hosts use the same model but are not
 // part of schema v1.
 type NotesSave struct {
 	Text string `json:"text"`

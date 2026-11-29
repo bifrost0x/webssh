@@ -18,12 +18,12 @@ import (
 )
 
 // Python backups v1 and v2 restore on a new installation through the
-// same migration as a DATA_DIR (spec 5.6, I-12): `webssh backup restore`
+// same migration as a DATA_DIR: `webssh backup restore`
 // with the build's complete registry leaves nothing pending, covers every
 // entity as a step and the accounts sign in. data/go/ and data/logs/
-// members of a Python archive never reach Go (I-18).
+// members of a Python archive never reach Go.
 func TestBuildRestoresPythonBackupsThroughTheMigration(t *testing.T) {
-	passwords := k10Passwords(t)
+	passwords := migrationPasswords(t)
 	cases := []struct {
 		name, archive string
 		recovery      bool
@@ -65,7 +65,7 @@ func TestBuildRestoresPythonBackupsThroughTheMigration(t *testing.T) {
 }
 
 // keptRestoreReport checks that the restore kept the migration report of
-// the archive in the Go directory (MG1-2, migration-spec 5.6): one file,
+// the archive in the Go directory: one file,
 // owner-only, every entity a step.
 func keptRestoreReport(t *testing.T, dir string) {
 	t.Helper()
@@ -95,7 +95,7 @@ func keptRestoreReport(t *testing.T, dir string) {
 // entity ran as a step and nothing is pending.
 func restoreReport(t *testing.T, archive string, recovery bool) {
 	t.Helper()
-	_, lookup := k10Env(t, t.TempDir())
+	_, lookup := migrationEnv(t, t.TempDir())
 	cfg, err := bootstrapConfig(lookup, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
@@ -143,7 +143,7 @@ func restoreReport(t *testing.T, archive string, recovery bool) {
 
 // Without SECRET_KEY in the environment the archive's outdated
 // data/secret_key is the legacy key; it does not decrypt the records, so
-// the restore stops before anything is activated (D-08) and the
+// the restore stops before anything is activated and the
 // installation keeps its database.
 func TestBuildRefusesAPythonBackupWithAnOutdatedSecret(t *testing.T) {
 	dir := adminEnv(t)

@@ -89,7 +89,7 @@ func (s *Service) applyWithResource(ctx context.Context, c *credentials, p princ
 		return nil, fault.New(fault.InvalidRequest, "")
 	}
 	if c.Writer == nil {
-		return nil, fault.New(fault.NotAvailableInPreview, "")
+		return nil, fault.New(fault.NotAvailable, "")
 	}
 	if _, err := c.intents.lookup(p, revision, token, true); err != nil {
 		return nil, err

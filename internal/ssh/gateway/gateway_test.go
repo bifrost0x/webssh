@@ -118,8 +118,8 @@ func TestGatewayLargeOutputKeepsUTF8(t *testing.T) {
 	}
 }
 
-// TestAuthOrderAndFallbacks is the regression table of the method choice
-// (K8 section 4.3); the Python differential in python_test.go runs the same
+// TestAuthOrderAndFallbacks is the regression table of the method choice;
+// the Python differential in python_test.go runs the same
 // scenarios through GatewayAuthStrategy.
 func TestAuthOrderAndFallbacks(t *testing.T) {
 	tests := []struct {

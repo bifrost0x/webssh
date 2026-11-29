@@ -10,7 +10,7 @@ import (
 
 // An old discovery document whose refresh failed is served without a
 // network attempt for metadataRetry, so sign-ins do not each wait for an
-// unreachable provider (RS2-10).
+// unreachable provider.
 func TestDiscoveryRetryAfterFailedRefresh(t *testing.T) {
 	t.Parallel()
 	f := newFakeIdP(t)

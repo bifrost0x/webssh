@@ -26,20 +26,20 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// k10Fixture is a legacy DATA_DIR of the golden data set: the generated
+// migrationFixture is a legacy DATA_DIR of the golden data set: the generated
 // fixture, the two real old releases and the extended boundary cases.
-type k10Fixture struct{ name, archive string }
+type migrationFixture struct{ name, archive string }
 
-var k10Fixtures = []k10Fixture{
+var migrationFixtures = []migrationFixture{
 	{"golden", "../datadir.tar"}, // relative to goldenLegacyDir
 	{"2fcd38a", "datadir-2fcd38a.tar"},
 	{"v1.0.0", "datadir-v1.0.0.tar"},
 	{"extended", "datadir-extended.tar"},
 }
 
-// k10Passwords maps every manifest account to its password: the golden
+// migrationPasswords maps every manifest account to its password: the golden
 // manifest's users and the legacy manifest's passwords.
-func k10Passwords(t *testing.T) map[string]string {
+func migrationPasswords(t *testing.T) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	var golden struct {
@@ -72,7 +72,7 @@ func k10Passwords(t *testing.T) map[string]string {
 	return out
 }
 
-// legacyFile is the I-01 state of one legacy file.
+// legacyFile is the recorded state of one legacy file.
 type legacyFile struct {
 	sum   [32]byte
 	size  int64
@@ -115,7 +115,7 @@ func legacyState(t *testing.T, dir string) map[string]legacyFile {
 	return out
 }
 
-// assertLegacyUnchanged checks I-01 and I-19: every legacy file is
+// assertLegacyUnchanged checks that every legacy file is
 // unchanged, and everything new lies in the Go-owned paths (go/ and
 // logs/.webssh-go/). Directory modes are not compared: the start narrows
 // DATA_DIR, logs/ and keys/ to 0700 like the entrypoint.
@@ -125,17 +125,17 @@ func assertLegacyUnchanged(t *testing.T, dir string, before map[string]legacyFil
 	for rel, b := range before {
 		a, ok := after[rel]
 		if !ok {
-			t.Errorf("I-01: %s removed", rel)
+			t.Errorf("legacy file %s removed", rel)
 			continue
 		}
 		if b.mode.IsDir() {
 			if !a.mode.IsDir() {
-				t.Errorf("I-01: directory %s replaced", rel)
+				t.Errorf("legacy directory %s replaced", rel)
 			}
 			continue
 		}
 		if a != b {
-			t.Errorf("I-01: %s changed", rel)
+			t.Errorf("legacy file %s changed", rel)
 		}
 	}
 	goOwned := []string{keyring.GoDirName, filepath.Join(keyring.LogsDirName, keyring.StateDirName)}
@@ -149,13 +149,13 @@ func assertLegacyUnchanged(t *testing.T, dir string, before map[string]legacyFil
 			continue
 		}
 		if !slices.ContainsFunc(goOwned, func(p string) bool { return rel == p || strings.HasPrefix(rel, p+string(filepath.Separator)) }) {
-			t.Errorf("I-19: %s written outside the Go-owned paths", rel)
+			t.Errorf("%s written outside the Go-owned paths", rel)
 		}
 	}
 }
 
-// k10Env is the environment of a build-level migration of dir.
-func k10Env(t *testing.T, dir string) (map[string]string, func(string) (string, bool)) {
+// migrationEnv is the environment of a build-level migration of dir.
+func migrationEnv(t *testing.T, dir string) (map[string]string, func(string) (string, bool)) {
 	t.Helper()
 	env := map[string]string{"DATA_DIR": dir, "SECRET_KEY": goldenSecret(t), "BACKUP_TEMP_DIR": t.TempDir()}
 	return env, func(name string) (string, bool) { v, ok := env[name]; return v, ok }
@@ -177,11 +177,11 @@ func storedRecord(t *testing.T, db *store.DB) (coverage []legacy.Coverage, pendi
 	return coverage, pending, completed
 }
 
-// The build's registry migrates every entity of the specification as a
+// The build's registry migrates every entity of the migration as a
 // step: nothing is left pending (KEEP-IN-PLACE), so the legacy purge is
 // possible for every installation.
 func TestBuildRegistryLeavesNothingPending(t *testing.T) {
-	_, lookup := k10Env(t, t.TempDir())
+	_, lookup := migrationEnv(t, t.TempDir())
 	cfg, err := bootstrapConfig(lookup, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
@@ -205,19 +205,19 @@ func TestBuildRegistryLeavesNothingPending(t *testing.T) {
 	}
 }
 
-// K10 over every legacy DATA_DIR of the golden data set with the build's
+// The full migration of every legacy DATA_DIR of the golden data set with the build's
 // complete registry: the dry run and the migration pass with every
 // production verification, no entity is pending, the record covers all
-// 54 entities as steps, the legacy files are unchanged (I-01, I-19),
+// 54 entities as steps, the legacy files are unchanged,
 // every account with a known password signs in, and a second start is S2
-// and changes nothing (spec 8.1, idempotence).
+// and changes nothing (idempotence).
 func TestBuildMigratesEveryGoldenDataDir(t *testing.T) {
-	passwords := k10Passwords(t)
-	for _, fx := range k10Fixtures {
+	passwords := migrationPasswords(t)
+	for _, fx := range migrationFixtures {
 		t.Run(fx.name, func(t *testing.T) {
 			dir := extractGolden(t, fx.archive)
 			before := legacyState(t, dir)
-			_, lookup := k10Env(t, dir)
+			_, lookup := migrationEnv(t, dir)
 			log := slog.New(slog.DiscardHandler)
 			cfg, err := bootstrapConfig(lookup, log)
 			if err != nil {
@@ -263,19 +263,19 @@ func TestBuildMigratesEveryGoldenDataDir(t *testing.T) {
 				}
 			}
 			if fx.name == "extended" {
-				// Spec 8.3: sqlite_stat1, an extra index and an unknown table
+				// sqlite_stat1, an extra index and an unknown table
 				// are reported, not STOP.
 				shape := st.Report.Source.SchemaShape
 				if !slices.Contains(shape.Tables, "sqlite_stat1") || !slices.Contains(shape.Tables, "operator_notes") {
 					t.Errorf("schema shape %+v", shape)
 				}
 			}
-			// D-01: the previous behaviour is written as explicit settings
-			// for every existing installation (spec section 6).
+			// The previous behaviour is written as explicit settings
+			// for every existing installation.
 			for _, key := range []string{settings.PolicyDiscovery, settings.PolicyReachability,
 				settings.PolicyLegacySSHAlgorithms, settings.PolicyTailnetFollowsSwitch} {
 				if !slices.ContainsFunc(st.Report.MaterialisedSettings, func(m legacy.MaterialisedSetting) bool { return m.Setting == key }) {
-					t.Errorf("D-01 setting %s not materialised", key)
+					t.Errorf("setting %s not materialised", key)
 				}
 			}
 			for _, e := range dry.Entities {
@@ -400,11 +400,11 @@ func signInMigrated(t *testing.T, db *store.DB, passwords map[string]string) {
 // removes the legacy data except secret_key, and the next start is S4
 // with every account still signing in.
 func TestBuildPurgesEveryGoldenDataDir(t *testing.T) {
-	passwords := k10Passwords(t)
-	for _, fx := range k10Fixtures {
+	passwords := migrationPasswords(t)
+	for _, fx := range migrationFixtures {
 		t.Run(fx.name, func(t *testing.T) {
 			dir := extractGolden(t, fx.archive)
-			env, lookup := k10Env(t, dir)
+			env, lookup := migrationEnv(t, dir)
 			for k, v := range env {
 				t.Setenv(k, v)
 			}
@@ -440,7 +440,7 @@ func TestBuildPurgesEveryGoldenDataDir(t *testing.T) {
 				return nil
 			})
 			if _, err := os.Lstat(filepath.Join(dir, "secret_key")); hadSecret == nil && err != nil {
-				t.Errorf("secret_key removed (I-08): %v", err)
+				t.Errorf("secret_key removed: %v", err)
 			}
 			st, err = startMigration(t.Context(), cfg, lookup, log)
 			if err != nil {

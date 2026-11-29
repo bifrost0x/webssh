@@ -12,7 +12,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Secret rotation (C-BAK-08, ADR 0008, migration specification 4.9).
+// Secret rotation (ADR 0008).
 //
 // rotate-secret-key replaces SECRET_KEY in DATA_DIR/secret_key and
 // reseals every keyring record under the new key, keeping the keyring

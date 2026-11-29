@@ -23,8 +23,7 @@ func TestStripDAMatchesPython(t *testing.T) {
 	}
 }
 
-// A sequence split across reads is removed as if it came in one piece
-// (K6 A8); the Python filter missed it.
+// A sequence split across reads is removed as if it came in one piece; the Python filter missed it.
 func TestDAFilterAcrossReads(t *testing.T) {
 	stream := "prompt$ \x1b[?1;2c and \x1b[>0;276;0c done"
 	for cut := range len(stream) + 1 {
@@ -151,7 +150,7 @@ func TestDAFilterLongSequenceAcrossReads(t *testing.T) {
 }
 
 // OSC 52 (clipboard) reaches the page unchanged, also split across
-// reads; the page asks before it writes the clipboard (C-TERM-21).
+// reads; the page asks before it writes the clipboard.
 func TestOSC52PassesUnchanged(t *testing.T) {
 	seq := "\x1b]52;c;aGVsbG8=\x07"
 	for cut := range len(seq) + 1 {

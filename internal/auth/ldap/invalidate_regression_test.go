@@ -16,7 +16,7 @@ func (failingRaise) RaiseGenerationTx(context.Context, *store.Tx, int64) error {
 }
 
 // The sweep ends the live sessions even when persisting the
-// invalidation fails, as revoke_user_access did (RS2-04).
+// invalidation fails, as revoke_user_access did.
 func TestSweepEndsSessionsWhenGenerationRaiseFails(t *testing.T) {
 	f := newFixture(t)
 	f.linkUser(t, 7, "alice", "uuid-a", "pw-a")

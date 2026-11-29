@@ -75,7 +75,7 @@ func pythonISOFormat(t time.Time) string {
 }
 
 // incarnationOf returns the account incarnation of app/automation_store.py
-// by the normative rule of the migration specification:
+// by this rule:
 // datetime.fromisoformat(created_at).isoformat().
 func incarnationOf(createdAt string) (string, error) {
 	iso, err := pythonFromISOFormatToISO(createdAt)

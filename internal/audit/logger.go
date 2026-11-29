@@ -17,7 +17,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/principal"
 )
 
-// FileName is the audit log in DATA_DIR/logs (invariant I-10).
+// FileName is the audit log in DATA_DIR/logs.
 const FileName = "security_audit.log"
 
 // loggerName is the "logger" member of every line.

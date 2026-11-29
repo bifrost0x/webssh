@@ -1,6 +1,5 @@
 // Package operations holds diagnostics, the support report and the
-// security feature gates. M1 builds the feature gates and their impact
-// preview only.
+// security feature gates.
 package operations
 
 import (

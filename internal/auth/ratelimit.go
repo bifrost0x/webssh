@@ -48,7 +48,7 @@ var (
 	DefaultGlobalRule   = Rule{Limit: 100, Window: time.Minute}
 )
 
-// Limiter is the in-process sliding-window limiter (decision D-16: no
+// Limiter is the in-process sliding-window limiter (no
 // Redis; counters live in the one process). Only allowed events are
 // recorded, so refused requests cannot grow a bucket. It is safe for
 // concurrent use; every call does constant work apart from the events of

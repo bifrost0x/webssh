@@ -9,7 +9,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
-// RS8-R01: a demotion closes the administrator connections of the account
+// A demotion closes the administrator connections of the account
 // at once with the reconnect code; its other connections and other
 // accounts stay.
 func TestRightsChangedReconnectsAdministratorConnections(t *testing.T) {

@@ -31,7 +31,7 @@ func TestLateAccountFailureLeavesNothing(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	before := legacySnapshot(t, dir)
-	o := m1Options(t, dir, M1{})
+	o := stepsOptions(t, dir, StepDeps{})
 	o.Registry = restoreRegistry(t)
 	var n atomic.Int32
 	o.Registry.WrapSteps(func(s Step) Step { return failLaterStep{Step: s, n: &n, after: 5} })

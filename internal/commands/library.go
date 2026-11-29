@@ -42,8 +42,7 @@ func (l Limits) withDefaults() Limits {
 	return l
 }
 
-// Library is the command library and the command sets of every user
-// (C-CMD-01…05, -07, -08). All writes of the area run in one store
+// Library is the command library and the command sets of every user. All writes of the area run in one store
 // transaction, so a set and the commands it refers to are always read
 // from one snapshot, as the coordinator lock of the Python release
 // ensured.

@@ -38,11 +38,11 @@ func testVault(t *testing.T, m migrated) *vault.Service {
 	return v
 }
 
-// Every DATA_DIR an older real release wrote migrates with the M1
+// Every DATA_DIR an older real release wrote migrates with the full
 // registry, its accounts sign in with their passwords, keys either sign
 // with the public key of their plaintext or are kept as unsupported with
 // a reason, and notepads arrive as notes.
-func TestM1RealLegacyReleases(t *testing.T) {
+func TestMigrationRealLegacyReleases(t *testing.T) {
 	t.Parallel()
 	fx := legacyFixture(t)
 	for _, archive := range []string{"datadir-v1.0.0.tar", "datadir-2fcd38a.tar"} {
@@ -50,7 +50,7 @@ func TestM1RealLegacyReleases(t *testing.T) {
 			t.Parallel()
 			values := fx.Datadirs[archive].Values
 			dir := extractLegacy(t, archive)
-			m := migrateM1(t, dir, fx.SecretKey.Value, M1{Persistent: &testPersistent{}})
+			m := migrateSteps(t, dir, fx.SecretKey.Value, StepDeps{Persistent: &testPersistent{}})
 			provider := testProvider(t, m.db)
 			var owner int64
 			for name, u := range values.Users {
@@ -118,13 +118,13 @@ func keyOwnerOf(t *testing.T, dir, filename string) int64 {
 	return id
 }
 
-// The 3.3.x data set with every boundary case of specification 8.2.
-func TestM1ExtendedBoundaryCases(t *testing.T) {
+// The 3.3.x data set with every boundary case.
+func TestMigrationExtendedBoundaryCases(t *testing.T) {
 	t.Parallel()
 	fx := legacyFixture(t)
 	ext := fx.Values.Extended
 	dir := extractLegacy(t, "datadir-extended.tar")
-	m := migrateM1(t, dir, fx.SecretKey.Value, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+	m := migrateSteps(t, dir, fx.SecretKey.Value, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 	provider := testProvider(t, m.db)
 	acc := &accounts.Service{DB: m.db}
 	for name, c := range ext.CreatedAt {
@@ -194,14 +194,14 @@ func hasFlag(flags []Flag, user int64, reason string) bool {
 	return false
 }
 
-// Variants of specification 8.2 on top of the golden data set.
-func TestM1Variants(t *testing.T) {
+// Variants on top of the golden data set.
+func TestMigrationVariants(t *testing.T) {
 	t.Parallel()
 	fx := legacyFixture(t)
 	t.Run("admin_users_missing_account", func(t *testing.T) {
 		t.Parallel()
 		dir := copyGolden(t)
-		m := migrateM1(t, dir, fx.SecretKey.Value, M1{AdminUsers: []string{"cfg_admin", "ghost_admin"}})
+		m := migrateSteps(t, dir, fx.SecretKey.Value, StepDeps{AdminUsers: []string{"cfg_admin", "ghost_admin"}})
 		w := m.entity(t, "E01").Warnings
 		if len(w) != 1 || w[0].Code != "admin_user_missing" || !strings.Contains(w[0].Message, "ghost_admin") {
 			t.Fatalf("%+v", w)
@@ -210,7 +210,7 @@ func TestM1Variants(t *testing.T) {
 	t.Run("admin_users_promotes", func(t *testing.T) {
 		t.Parallel()
 		dir := copyGolden(t)
-		m := migrateM1(t, dir, fx.SecretKey.Value, M1{AdminUsers: []string{"local_user", "locked_user", "ldap_user"}})
+		m := migrateSteps(t, dir, fx.SecretKey.Value, StepDeps{AdminUsers: []string{"local_user", "locked_user", "ldap_user"}})
 		a, _ := (&accounts.Service{DB: m.db}).Get(t.Context(), goldenUserByName(t, "local_user").ID)
 		locked, _ := (&accounts.Service{DB: m.db}).Get(t.Context(), goldenUserByName(t, "locked_user").ID)
 		ldap, _ := (&accounts.Service{DB: m.db}).Get(t.Context(), goldenUserByName(t, "ldap_user").ID)
@@ -229,7 +229,7 @@ func TestM1Variants(t *testing.T) {
 				content, _ := base64.StdEncoding.DecodeString(b64)
 				writeLegacyFile(t, dir, strings.TrimPrefix(rel, "data/"), string(content))
 			}
-			m := migrateM1(t, dir, fx.SecretKey.Value, M1{})
+			m := migrateSteps(t, dir, fx.SecretKey.Value, StepDeps{})
 			if strings.HasPrefix(name, "recovery_check") {
 				if e := m.entity(t, "A07"); len(e.Flagged) != 1 || e.Written != 0 {
 					t.Fatalf("%+v", e)
@@ -241,6 +241,6 @@ func TestM1Variants(t *testing.T) {
 		t.Parallel()
 		dir := copyGolden(t)
 		execLegacySQL(t, dir, fx.Variants["database_trigger_and_view"].SQL...)
-		migrateM1(t, dir, fx.SecretKey.Value, M1{})
+		migrateSteps(t, dir, fx.SecretKey.Value, StepDeps{})
 	})
 }

@@ -386,7 +386,7 @@ func TestAdminStepUp(t *testing.T) {
 	if w := x.do(t, "GET", start(), "b", admin, ""); w.Code != http.StatusFound || w.Header().Get("Location") != "/admin" {
 		t.Fatalf("step-up: %d %s", w.Code, w.Body)
 	}
-	// RS8-H02: a navigation from another site does not use the result up.
+	// A navigation from another site does not use the result up.
 	for _, site := range []string{"cross-site", "same-site", "none"} {
 		if w := x.do(t, "GET", "/api/step-up/oidc/result", "b", admin, "", "Sec-Fetch-Site", site); w.Code != http.StatusForbidden {
 			t.Fatalf("result fetched from %s: %d", site, w.Code)

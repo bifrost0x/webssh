@@ -32,7 +32,7 @@ func capabilitySchemas() []store.Schema {
 }
 
 // extension is a capability that joins the composition root from its own
-// file through register, so that packages built in parallel (passkeys,
+// file through register, so that capabilities (passkeys,
 // tmux) plug in without changes here. Each hook is optional.
 //
 //   - schemas are applied with the capability schemas.
@@ -75,7 +75,7 @@ func register(e extension) {
 // migrationRegistrar registers the migration steps of this build. The
 // migration steps of a release replace it from their own file (init), so
 // that they plug in without changes here. Until every entity of the
-// specification is covered, the server refuses to migrate legacy data
+// migration is covered, the server refuses to migrate legacy data
 // (legacy.Options.RequireCoverage) instead of activating a database
 // without it.
 var migrationRegistrar = func(r *legacy.Registry, _ config.Config, _ config.LookupFunc) error {

@@ -83,7 +83,7 @@ func TestReplaceChecksBeforeSettingAside(t *testing.T) {
 	}
 }
 
-// M2: outside S9 the space for the copy of the old database counts.
+// Outside S9 the space for the copy of the old database counts.
 func TestReplaceCountsTheCopyOfTheOldDatabase(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
@@ -108,7 +108,7 @@ func TestReplaceCountsTheCopyOfTheOldDatabase(t *testing.T) {
 	}
 }
 
-// I-22 and the decision on 5.4: in S9 material that does not match the
+// In S9 material that does not match the
 // moved database goes below logs/.webssh-go/replaced-<UTC>/, never into go/.
 // Of two differing copies, the one matching the database stays in place.
 func TestReplaceInS9KeepsMaterialOutOfGo(t *testing.T) {

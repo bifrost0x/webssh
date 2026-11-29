@@ -17,7 +17,7 @@ var hostKeyOrder = []string{
 
 // legacyAlgorithms are offered only for a hop with the legacy setting: an
 // opt-in per host on new installations, the setting the migration writes
-// for existing ones (D-01). They are appended, so they have the lowest
+// for existing ones. They are appended, so they have the lowest
 // priority and a server that supports anything better gets that.
 // diffie-hellman-group1-sha1, DSA, aes192-cbc, aes256-cbc and hmac-md5 are
 // never offered (x/crypto has no CBC beyond aes128 and no MD5).

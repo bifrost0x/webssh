@@ -7,7 +7,7 @@ import "bytes"
 // release removes them from output and input with the expression
 // \x1b\[[?>]?[0-9;]*c, so xterm.js never answers a query and a reply typed
 // back by the browser never reaches the shell. The output filter works on
-// bytes across reads (K6 A8); ESC never occurs inside a UTF-8 sequence, so
+// bytes across reads; ESC never occurs inside a UTF-8 sequence, so
 // the raw stream can be filtered without decoding it.
 
 // maxHeld bounds the possible DA prefix kept at the end of a read. It is

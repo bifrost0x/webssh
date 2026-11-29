@@ -110,7 +110,7 @@ func TestLabTailscaleNamespace(t *testing.T) {
 		{addr: "fd7a:115c:a1e0::1", iface: "", restrict: true, relayDeny: true}, // ENETUNREACH: fail closed
 		{addr: "fd7a:115c:a1e0:b1a::a00:1", iface: "", relayDeny: true},         // 4via6 is no node; relay unknown
 	})
-	// D-28 with the real kernel and the real interface probe: the
+	// With the real kernel and the real interface probe: the
 	// Tailscale SSH feature is off, the host is a node, the rule applies.
 	p, err := New(Config{Tailnet: Tailnet{Interface: "tailscale0"}})
 	if err != nil {
@@ -122,7 +122,7 @@ func TestLabTailscaleNamespace(t *testing.T) {
 	if _, err := p.Admit(t.Context(), RoleSSH, "8.8.8.8", 22); err != nil {
 		t.Errorf("public address: %v", err)
 	}
-	// D-28 under D-01 with the real kernel: an upgraded installation keeps
+	// With the real kernel: an upgraded installation keeps
 	// ordinary SSH to the node while Tailscale SSH is off, and the gap is
 	// reported; with the switch on the rule applies again.
 	legacy, err := New(Config{Tailnet: Tailnet{Interface: "tailscale0", FollowsSwitch: func() bool { return true }}})

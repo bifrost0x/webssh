@@ -20,10 +20,10 @@ import (
 	"github.com/bifrost0x/webssh/internal/vault"
 )
 
-// M1 is what the steps of the M1 build need from the composition root.
-type M1 struct {
+// StepDeps is what the migration steps need from the composition root.
+type StepDeps struct {
 	// AdminUsers is ADMIN_USERS; the migration applies Python's start-up
-	// rules with it (specification 4.6).
+	// rules with it.
 	AdminUsers []string
 	// Environment holds the boolean environment variables Python's
 	// start-up migrations of app_settings.json read (E16).
@@ -41,11 +41,11 @@ type M1 struct {
 	wrap func(Step) Step
 }
 
-// RegisterM1 registers every entity of the migration specification for
-// the M1 build: a step for each entity M1 migrates, discards or only
-// accounts for, and the others as pending with the phase that migrates
+// RegisterSteps registers every entity of the migration: a step for
+// each entity the core build migrates, discards or only
+// accounts for, and the others as pending with the area that migrates
 // them. The registry then covers every entity.
-func RegisterM1(r *Registry, m M1) error {
+func RegisterSteps(r *Registry, m StepDeps) error {
 	if m.HostLimits == (hosts.Limits{}) {
 		m.HostLimits = hosts.DefaultLimits
 	}
@@ -105,7 +105,7 @@ func RegisterM1(r *Registry, m M1) error {
 		r.Schemas(m.Persistent.Schema())
 		errs = append(errs, add(GroupTerminal, func() Step { return &persistentSessionsStep{store: m.Persistent} }))
 	} else {
-		errs = append(errs, r.KeepInPlace("A01", "D6", countPersistentSessions))
+		errs = append(errs, r.KeepInPlace("A01", "terminal", countPersistentSessions))
 	}
 	for _, p := range pendingEntities(m.BackupTempDir) {
 		errs = append(errs, r.KeepInPlace(p.entity, p.phase, p.count))

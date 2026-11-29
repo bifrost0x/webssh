@@ -23,7 +23,7 @@ type FlowLimits struct {
 }
 
 // defaultStreamFrames replaces the polling-era delivery window of 8 events
-// per socket by a window per stream (K6).
+// per socket by a window per stream.
 const defaultStreamFrames = 64
 
 func (l *FlowLimits) defaults() {

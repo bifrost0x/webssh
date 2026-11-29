@@ -140,7 +140,7 @@ func testRegistry(t *testing.T) *Registry {
 		AddSingleUserStores(r),
 		r.Add(GroupKeys, func() Step { return &testKeysStep{} }),
 		r.Add(GroupTerminal, func() Step { return &testSessionsStep{} }),
-		r.KeepInPlace("E29", "B6", func(_ context.Context, src *Source) (int, error) {
+		r.KeepInPlace("E29", "automation", func(_ context.Context, src *Source) (int, error) {
 			dirs, err := src.UserDirectories()
 			return len(dirs), err
 		}),
@@ -160,7 +160,7 @@ func testOptions(t *testing.T, dataDir string) Options {
 	}
 }
 
-// entryState is what I-01 checks for one legacy path.
+// entryState is what the unchanged-legacy-data check compares for one path.
 type entryState struct {
 	dir     bool
 	mode    fs.FileMode
@@ -169,7 +169,7 @@ type entryState struct {
 	sha     string
 }
 
-// goOwned reports the Go-owned paths of section 2: go/ and
+// goOwned reports the Go-owned paths: go/ and
 // logs/.webssh-go/ with everything below them. logs/ itself may be
 // created, as the entrypoint does.
 func goOwned(rel string) bool {
@@ -179,7 +179,7 @@ func goOwned(rel string) bool {
 
 // legacySnapshot records every path of dataDir outside the Go-owned paths:
 // content hash, size, mode and mtime of files, existence and mode of
-// directories (I-01, I-19).
+// directories.
 func legacySnapshot(t *testing.T, dataDir string) map[string]entryState {
 	t.Helper()
 	out := map[string]entryState{}
@@ -214,7 +214,8 @@ func legacySnapshot(t *testing.T, dataDir string) map[string]entryState {
 	return out
 }
 
-// assertUntouched checks I-01 and I-19 against an earlier snapshot.
+// assertUntouched checks against an earlier snapshot that no legacy path
+// changed and that nothing was created outside the Go-owned paths.
 func assertUntouched(t *testing.T, dataDir string, before map[string]entryState) {
 	t.Helper()
 	after := legacySnapshot(t, dataDir)
@@ -222,25 +223,25 @@ func assertUntouched(t *testing.T, dataDir string, before map[string]entryState)
 		a, ok := after[p]
 		switch {
 		case !ok:
-			t.Errorf("I-01: %s was removed", p)
+			t.Errorf("legacy path %s was removed", p)
 		case a != b:
-			t.Errorf("I-01: %s changed: %+v, was %+v", p, a, b)
+			t.Errorf("legacy path %s changed: %+v, was %+v", p, a, b)
 		}
 	}
 	for p := range after {
 		if _, ok := before[p]; !ok {
-			t.Errorf("I-19: %s was created outside the Go-owned paths", p)
+			t.Errorf("%s was created outside the Go-owned paths", p)
 		}
 	}
 }
 
 // assertRegularOnly checks that go/ holds only regular files and
-// directories (I-18).
+// directories.
 func assertRegularOnly(t *testing.T, dataDir string) {
 	t.Helper()
 	_ = filepath.WalkDir(filepath.Join(dataDir, "go"), func(p string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && !d.Type().IsRegular() {
-			t.Errorf("I-18: %s is not a regular file", p)
+			t.Errorf("%s is not a regular file", p)
 		}
 		return nil
 	})

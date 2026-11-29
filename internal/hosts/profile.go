@@ -42,9 +42,9 @@ func invalid(message string) error { return fault.New(fault.ValidationError, mes
 var (
 	// Answers of a service built without the optional collaborators
 	// (Variants, Commands); the composition root always wires them.
-	errTailscalePreview = fault.New(fault.NotAvailableInPreview, "Tailscale SSH hosts cannot be saved on this server.")
-	errGatewayPreview   = fault.New(fault.NotAvailableInPreview, "SSH gateway selectors are not available on this server.")
-	errCommandsPreview  = fault.New(fault.NotAvailableInPreview, "Commands and command sets cannot be assigned on this server.")
+	errTailscaleUnavailable = fault.New(fault.NotAvailable, "Tailscale SSH hosts cannot be saved on this server.")
+	errGatewayUnavailable   = fault.New(fault.NotAvailable, "SSH gateway selectors are not available on this server.")
+	errCommandsUnavailable  = fault.New(fault.NotAvailable, "Commands and command sets cannot be assigned on this server.")
 )
 
 // draft is a validated profile before it meets the stored list: the
@@ -61,7 +61,7 @@ type draft struct {
 // Tailscale SSH and gateway selectors are refused as not available.
 func validateProfile(p payload, rules *variantRules) (draft, error) {
 	if s, ok := asString(p.get("auth_type")); ok && s == "tailscale" && rules == nil {
-		return draft{}, errTailscalePreview
+		return draft{}, errTailscaleUnavailable
 	}
 	if p.has("platform_icon") {
 		if s, ok := asString(p.get("platform_icon")); !ok || (s != "auto" && !platforms[s]) {
@@ -103,7 +103,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 	if ok && strings.Contains(username, ":") {
 		// A gateway selector is kept exactly as typed.
 		if rules == nil {
-			return draft{}, errGatewayPreview
+			return draft{}, errGatewayUnavailable
 		}
 		if err := rules.v.GatewayEnabled(rules.ctx); err != nil {
 			return draft{}, err
@@ -289,7 +289,7 @@ func postConnect(r *record, p payload, existing *record, refsChecked bool) error
 	case "command":
 		if !refsChecked && (!sameReference(existing, mode, "command_id", p) ||
 			!sameField(existing, "parameters_override", p)) {
-			return errCommandsPreview
+			return errCommandsUnavailable
 		}
 		r.set("command_id", p.get("command_id"))
 		if v := p.get("parameters_override"); p.has("parameters_override") && !isNull(v) {
@@ -297,7 +297,7 @@ func postConnect(r *record, p payload, existing *record, refsChecked bool) error
 		}
 	case "command_set":
 		if !refsChecked && !sameReference(existing, mode, "command_set_id", p) {
-			return errCommandsPreview
+			return errCommandsUnavailable
 		}
 		r.set("command_set_id", p.get("command_set_id"))
 	}

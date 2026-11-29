@@ -95,8 +95,7 @@ var (
 )
 
 // CheckDemote applies the demote rules of the admin panel. admins is the
-// number of administrators. M1 answers the demote route with 501; the
-// rule is built here so B2 only wires it.
+// number of administrators.
 func (s *Service) CheckDemote(actorID int64, target Account, admins int) error {
 	switch {
 	case target.ID == actorID:

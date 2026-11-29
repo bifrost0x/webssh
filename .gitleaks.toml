@@ -49,7 +49,7 @@ regexes = ['''^0123456789abc[0-9a-f]{0,19}(-test-only)?$''']
 # File names of synthetic SSH keys of the golden data set (UUIDs).
 [[rules.allowlists]]
 condition = "AND"
-paths = ['''(^|/)internal/migrate/legacy/m1_negative_test\.go$''']
+paths = ['''(^|/)internal/migrate/legacy/steps_negative_test\.go$''']
 regexes = ['''^(9971eb1e-92db-4b73-93dd-b5c5d5d8387c|168716ca-55b4-4155-8827-f5d378fe0ad0)\.pem$''']
 
 [[rules.allowlists]]

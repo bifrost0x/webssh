@@ -26,7 +26,7 @@ const (
 // Connector is the terminal side of Quick SFTP (internal/terminal through
 // cmd/webssh): it checks and resolves the typed or saved target like
 // terminal.open, saved passwords included, and asks the user about host
-// keys and banners with the prompts of the terminal (D-22).
+// keys and banners with the prompts of the terminal.
 type Connector interface {
 	Target(ctx context.Context, owner int64, req protocol.OpenTarget) (client.Target, error)
 	Interaction(peer protocol.Peer, requestID string) client.Interaction

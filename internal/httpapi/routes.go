@@ -19,7 +19,7 @@ const (
 	// AccessUser routes need a session that is not a recovery session.
 	AccessUser
 	// AccessRepair routes need a session and also admit a recovery session:
-	// factor repair, the settings page and sign-out (C-MFA-09).
+	// factor repair, the settings page and sign-out.
 	AccessRepair
 	// AccessAdmin routes need an administrator session that is not a recovery
 	// session and answer 404 while ADMIN_PANEL_ENABLED is false.
@@ -75,13 +75,13 @@ const (
 	pathLogin         = "/login"
 )
 
-// m1Routes are the routes of M1 (M1 plan, section 1.3). The capabilities
+// coreRoutes are the routes every build serves. The capabilities
 // register their handlers on the edge's mux with exactly these patterns
 // (wildcard names may differ); a catalog route without a handler answers
 // 404 and stops the server from starting (Handler.Finish), so a missing
 // package never leaves a route open. Paths are relative to the application root: the reverse
 // proxy strips APPLICATION_ROOT, as for the Python release.
-var m1Routes = []route{
+var coreRoutes = []route{
 	// Probes and the edge's own routes.
 	{"GET " + pathHealth, AccessProbe},
 	{"GET " + pathReady, AccessProbe},

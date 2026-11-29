@@ -43,7 +43,7 @@ func TestTmuxNotEndedIsAudited(t *testing.T) {
 }
 
 // An account deletion removes every row of the account right after it
-// published the lock (ID4). The warning for a detached tmux session must
+// published the lock. The warning for a detached tmux session must
 // be written before Revoked returns, or the sweep would remove the row
 // first and the warning would be lost.
 func TestTmuxNotEndedIsAuditedBeforeAnAccountSweep(t *testing.T) {

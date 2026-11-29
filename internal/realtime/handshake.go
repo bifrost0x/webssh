@@ -67,7 +67,7 @@ func pickVersion(r *http.Request) int {
 }
 
 // splitTokens splits a comma-separated header value and trims spaces and
-// tabs (RFC 9110, section 5.6.1).
+// tabs (RFC 9110).
 func splitTokens(v string) []string {
 	var out []string
 	for tok := range strings.SplitSeq(v, ",") {

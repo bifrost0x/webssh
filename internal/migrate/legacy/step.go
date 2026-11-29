@@ -7,13 +7,13 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Step migrates one entity of the legacy data (E01 ... of the migration
-// specification). The framework calls Read for every registered step, then
+// Step migrates one entity of the legacy data (an entity ID such as
+// E01). The framework calls Read for every registered step, then
 // Write for each step inside the staging transaction, then Verify against
 // the staged database. Any error stops the whole migration without a
 // change to the legacy data or to an active Go database.
 type Step interface {
-	// Entity is the specification's entity ID, for example "E19".
+	// Entity is the entity ID, for example "E19".
 	Entity() string
 	// Version is the step's format version, recorded in the coverage list
 	// of the migration record.
@@ -31,7 +31,7 @@ type Step interface {
 }
 
 // StepReport is one entry of the migration report. It never holds a
-// secret value, a plaintext, a hash or a token (section 5.5).
+// secret value, a plaintext, a hash or a token.
 type StepReport struct {
 	Entity  string `json:"entity"`
 	Version int    `json:"version"`
@@ -46,7 +46,7 @@ type StepReport struct {
 	KeptInPlace []KeptPath `json:"kept_in_place,omitzero"`
 	// Discarded counts runtime records not imported (DISCARD).
 	Discarded int `json:"discarded,omitzero"`
-	// Settings are settings written from the previous behaviour (D-01).
+	// Settings are settings written from the previous behaviour.
 	Settings []MaterialisedSetting `json:"materialised_settings,omitzero"`
 	// Warnings are shown to administrators after the upgrade.
 	Warnings []Warning `json:"warnings,omitzero"`
@@ -77,8 +77,7 @@ type KeptPath struct {
 	Bytes  int64  `json:"bytes,omitzero"`
 }
 
-// MaterialisedSetting is a setting written from the previous behaviour
-// (section 6).
+// MaterialisedSetting is a setting written from the previous behaviour.
 type MaterialisedSetting struct {
 	Setting  string `json:"setting"`
 	Value    string `json:"value"`
@@ -100,8 +99,8 @@ type UserAction struct {
 	Action string `json:"action"`
 }
 
-// Pending is an entity M1 leaves in place (KEEP-IN-PLACE), with the build
-// phase that migrates it and the number of records found.
+// Pending is an entity a build leaves in place (KEEP-IN-PLACE), with the
+// area that migrates it and the number of records found.
 type Pending struct {
 	Entity string `json:"entity"`
 	Phase  string `json:"phase"`

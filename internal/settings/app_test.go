@@ -152,7 +152,7 @@ func TestMaterialisePolicies(t *testing.T) {
 		t.Errorf("policy %+v", a.Policy)
 	}
 	// A new installation has no row: the tailnet rule does not follow the
-	// switch (D-28).
+	// switch.
 	s3, _ := newService(t, Environment{})
 	if a, _ := s3.App(t.Context()); a.Policy.TailnetFollowsSwitch {
 		t.Error("new installation follows the Tailscale SSH switch")

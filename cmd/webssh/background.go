@@ -19,7 +19,7 @@ const (
 )
 
 // sourceWatchInterval is the re-check of the legacy source while Go
-// serves (migration specification, section 5.7). It is a variable only so
+// serves. It is a variable only so
 // that the test of the whole chain does not wait a minute.
 var sourceWatchInterval = 60 * time.Second
 

@@ -67,8 +67,8 @@ func TestPreviewRefusals(t *testing.T) {
 	for name, req := range map[string]protocol.HostsProfileSave{
 		"tailscale": tailscale, "gateway": gateway, "command": command, "new command set": newSet,
 	} {
-		if _, err := s.SaveProfile(t.Context(), oracleUser, req); code(err) != fault.NotAvailableInPreview {
-			t.Errorf("%s: %v, want not_available_in_preview", name, err)
+		if _, err := s.SaveProfile(t.Context(), oracleUser, req); code(err) != fault.NotAvailable {
+			t.Errorf("%s: %v, want not_available", name, err)
 		}
 	}
 	// A saved host keeps the command set it already has.
@@ -80,8 +80,8 @@ func TestPreviewRefusals(t *testing.T) {
 	}
 	other := keep
 	other.CommandSetID = v(`"another-set"`)
-	if _, err := s.SaveProfile(t.Context(), oracleUser, other); code(err) != fault.NotAvailableInPreview {
-		t.Errorf("changed command set: %v, want not_available_in_preview", err)
+	if _, err := s.SaveProfile(t.Context(), oracleUser, other); code(err) != fault.NotAvailable {
+		t.Errorf("changed command set: %v, want not_available", err)
 	}
 }
 
@@ -235,7 +235,7 @@ func TestResolve(t *testing.T) {
 		t.Fatalf("herdr flags: %+v %v", hd.Display, err)
 	}
 	for id, want := range map[string]fault.Code{
-		"umlaut": fault.ValidationError, "ts": fault.NotAvailableInPreview, "gw": fault.NotAvailableInPreview,
+		"umlaut": fault.ValidationError, "ts": fault.NotAvailable, "gw": fault.NotAvailable,
 		"missing": fault.NotFound,
 	} {
 		if _, err := s.Resolve(ctx, oracleUser, id); code(err) != want {

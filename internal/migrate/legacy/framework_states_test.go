@@ -15,7 +15,7 @@ import (
 )
 
 // The golden data set migrates (S1 to S2) with every legacy file unchanged,
-// and a second start is S2 and changes nothing (section 8.1).
+// and a second start is S2 and changes nothing.
 func TestStartMigratesGoldenDataSet(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
@@ -41,7 +41,7 @@ func TestStartMigratesGoldenDataSet(t *testing.T) {
 	if rep.Result != ResultCompleted || !rep.LegacyUntouched.Equal || !rep.Source.SecretChecked {
 		t.Errorf("report: result %s, untouched %+v, secret checked %v", rep.Result, rep.LegacyUntouched, rep.Source.SecretChecked)
 	}
-	if len(rep.Pending) != 1 || rep.Pending[0] != (Pending{Entity: "E29", Phase: "B6", Count: 12}) {
+	if len(rep.Pending) != 1 || rep.Pending[0] != (Pending{Entity: "E29", Phase: "automation", Count: 12}) {
 		t.Errorf("pending %+v", rep.Pending)
 	}
 	wantCoverage := []Coverage{{"E23", 1, CoverStep}, {"A01", 1, CoverStep}, {"E35", 1, CoverStep}, {"E29", 0, CoverPending}}
@@ -90,7 +90,7 @@ func TestStartFreshInstallation(t *testing.T) {
 		t.Fatalf("%+v, %v", st, err)
 	}
 	if _, err := os.Lstat(filepath.Join(dir, "logs", ".webssh-go")); err == nil {
-		t.Error("a fresh installation got logs/.webssh-go/ (I-25)")
+		t.Error("a fresh installation got logs/.webssh-go/")
 	}
 }
 
@@ -126,7 +126,7 @@ func TestLegacyChangedNeedsReplace(t *testing.T) {
 }
 
 // S1a: the Go database is gone but the marker says it existed (a Python
-// restore without go/). With the marker removed too it is S1 (I-24).
+// restore without go/). With the marker removed too it is S1.
 func TestGoDataMissing(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
@@ -248,7 +248,7 @@ func TestUnknownStates(t *testing.T) {
 
 // S9: the keyring material is missing; nothing is written. Restoring the
 // file starts normally; --replace moves the old database aside before it
-// creates new material (I-23, I-27).
+// creates new material.
 func TestKeyMaterialMissing(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)

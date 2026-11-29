@@ -28,7 +28,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/vault"
 )
 
-// backupArea wires the area "backup" (OP1): backup and restore (internal/backup, restore of Python backups through internal/migrate/legacy).
+// backupArea wires the area "backup": backup and restore (internal/backup, restore of Python backups through internal/migrate/legacy).
 func backupArea() extension {
 	return extension{name: "backup", migrate: migrateBackup, prepare: prepareBackup, wire: wireBackup}
 }
@@ -110,7 +110,7 @@ func backupLimits(cfg config.Config) backup.Limits {
 // active SECRET_KEY and keyring material, every schema, and the restore
 // semantics a staged database gets (restorePrepare). While the legacy
 // source exists, a Go archive with another SECRET_KEY is resealed under
-// the active one with the rotation steps (migration specification 4.9).
+// the active one with the rotation steps.
 func backupInstallation(cfg config.Config, lookup config.LookupFunc, live *store.DB, work string) (*backup.Installation, error) {
 	_, legacyErr := os.Lstat(filepath.Join(cfg.DataDir, "app.db"))
 	path, material, err := keyring.MaterialLocation(cfg.DataDir, legacyErr == nil)
@@ -130,8 +130,7 @@ func backupInstallation(cfg config.Config, lookup config.LookupFunc, live *store
 }
 
 // restorePrepare is the restore semantics of a staged database (the
-// Python release's restore_sanitizer and mark_restore_recovery, and
-// specification 5.6): an export loses its remote credentials and sets the
+// Python release's restore_sanitizer and mark_restore_recovery): an export loses its remote credentials and sets the
 // recovery check notice; every generation is raised, every session and
 // persistent terminal session ends; and the installation keeps its own
 // migration state and records the key id of the restored records.

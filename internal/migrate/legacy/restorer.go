@@ -15,7 +15,7 @@ import (
 )
 
 // Restorer restores Python backups (format 1 and 2) through the steps of
-// the one-time migration (migration specification, section 5.6) and
+// the one-time migration and
 // inspects them for the upload check. It implements
 // backup.LegacyRestorer and backup.LegacyInspector.
 type Restorer struct {
@@ -116,8 +116,7 @@ func (rs *Restorer) RestoreLegacy(ctx context.Context, req backup.LegacyRestore)
 	return backup.LegacyOutcome{Database: db, Report: string(report), Kind: archiveKind(b.Manifest)}, nil
 }
 
-// restoreSecret is the key that decrypts the archive's legacy records
-// (specification 5.6 step 4): SECRET_KEY from the environment wins, as
+// restoreSecret is the key that decrypts the archive's legacy records: SECRET_KEY from the environment wins, as
 // it wins at Python's next start; otherwise the archive's
 // data/secret_key, read as the entrypoint reads it; otherwise the active
 // key.

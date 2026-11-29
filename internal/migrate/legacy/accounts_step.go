@@ -84,8 +84,7 @@ func (s *accountsStep) Read(ctx context.Context, src *Source) error {
 		case id > maxDirectoryID:
 			s.implausible = append(s.implausible, "users/"+d)
 		default:
-			// Legacy data exists for this id; it is never handed out again
-			// (specification 4.1).
+			// Legacy data exists for this id; it is never handed out again.
 			s.orphanFloor = max(s.orphanFloor, id)
 		}
 	}

@@ -47,13 +47,13 @@ func (*testPersistent) PersistentTx(ctx context.Context, tx *store.Tx) ([]Persis
 }
 
 // A01: the persistent tmux sessions of the extended data set come back
-// with their tmux and display names byte for byte (I-11); without a
-// store they stay pending for D6 with their number.
-func TestM1PersistentSessions(t *testing.T) {
+// with their tmux and display names byte for byte; without a
+// store they stay pending with their number.
+func TestMigrationPersistentSessions(t *testing.T) {
 	t.Parallel()
 	fx := legacyFixture(t)
 	dir := extractLegacy(t, "datadir-extended.tar")
-	m := migrateM1(t, dir, fx.SecretKey.Value, M1{Persistent: &testPersistent{}})
+	m := migrateSteps(t, dir, fx.SecretKey.Value, StepDeps{Persistent: &testPersistent{}})
 	var got []PersistentSession
 	err := m.db.Read(t.Context(), func(tx *store.Tx) error {
 		var err error
@@ -79,9 +79,9 @@ func TestM1PersistentSessions(t *testing.T) {
 		}
 	}
 	dir2 := extractLegacy(t, "datadir-extended.tar")
-	m2 := migrateM1(t, dir2, fx.SecretKey.Value, M1{})
-	for _, p := range m2.report.Pending {
-		if p.Entity == "A01" && (p.Phase != "D6" || p.Count != len(want)) {
+	without := migrateSteps(t, dir2, fx.SecretKey.Value, StepDeps{})
+	for _, p := range without.report.Pending {
+		if p.Entity == "A01" && (p.Phase != "terminal" || p.Count != len(want)) {
 			t.Errorf("pending A01 %+v", p)
 		}
 	}

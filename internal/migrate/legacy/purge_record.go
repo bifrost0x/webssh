@@ -45,7 +45,7 @@ func readPurge(ctx context.Context, q queryer) (*purgeEntry, error) {
 	return &e, nil
 }
 
-// writePurgeStart records "purge in progress" (section 5.9 step 1).
+// writePurgeStart records "purge in progress".
 func writePurgeStart(ctx context.Context, tx *store.Tx, e purgeEntry) error {
 	files, err := json.Marshal(e.Files)
 	if err != nil {
@@ -60,7 +60,7 @@ VALUES (1, 1, ?, ?, ?, '')`, string(files), e.Backup, e.StartedAt)
 }
 
 // writePurgeDone turns the entry into the purge entry with its backup
-// path (section 5.9 step 3); the in-progress state ends in the same
+// path; the in-progress state ends in the same
 // transaction.
 func writePurgeDone(ctx context.Context, tx *store.Tx, completedAt string) error {
 	res, err := tx.ExecContext(ctx, `UPDATE migrate_purge SET in_progress = 0, files = '[]', completed_at = ? WHERE id = 1`, completedAt)

@@ -13,9 +13,9 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-func smbM1Registry(t *testing.T, m M1) *Registry {
+func smbRegistry(t *testing.T, m StepDeps) *Registry {
 	t.Helper()
-	r := m1Registry(t, m)
+	r := stepsRegistry(t, m)
 	if err := AddSMB(r); err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +24,7 @@ func smbM1Registry(t *testing.T, m M1) *Registry {
 
 func TestAddSMBTakesOverThePendingEntity(t *testing.T) {
 	t.Parallel()
-	r := smbM1Registry(t, M1{})
+	r := smbRegistry(t, StepDeps{})
 	for _, c := range r.coverage() {
 		if c.Entity == "E22" && c.Kind != CoverStep {
 			t.Errorf("E22 is %s", c.Kind)
@@ -42,7 +42,7 @@ func migrateWithSMB(t *testing.T, dataDir, secret string) migrated {
 	t.Helper()
 	before := legacySnapshot(t, dataDir)
 	o := testOptions(t, dataDir)
-	o.Registry = smbM1Registry(t, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+	o.Registry = smbRegistry(t, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 	o.Secret = secret
 	st, err := startClosed(o)
 	if err != nil || !st.Migrated {
@@ -137,7 +137,7 @@ func TestSMBInvalidDocumentStops(t *testing.T) {
 			}
 			writeLegacyFile(t, dir, "users/user_3/smb_shares.json", changed)
 			o := testOptions(t, dir)
-			o.Registry = smbM1Registry(t, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+			o.Registry = smbRegistry(t, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 			o.Secret = golden.manifest.SecretKey.Value
 			_, err = startClosed(o)
 			stop := assertStop(t, err, "E22")

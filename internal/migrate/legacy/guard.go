@@ -2,7 +2,7 @@ package legacy
 
 import "path/filepath"
 
-// pythonIdle runs the checks of section 5.2 step 4 that refuse to migrate
+// pythonIdle runs the checks that refuse to migrate
 // beside a running Python release: a SQLite lock on app.db, a held backup
 // operation lock and an unfinished restore (A10). They catch Python in the
 // middle of a transaction or a backup operation; an idle Python holds no

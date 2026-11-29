@@ -16,7 +16,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/pyjson"
 )
 
-// Differential test of entity E28 (CONDITIONS D2): every document is
+// Differential test of entity E28: every document is
 // loaded by load_json_strict with _valid_document of app/host_context.py
 // and by decodeStore and readContexts. Both must agree on whether the file
 // is valid, and for a valid file on the notes, directories, command-set

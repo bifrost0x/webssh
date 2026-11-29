@@ -10,7 +10,7 @@ import (
 // While one bcrypt hash remains, an unknown name, a bcrypt account and an
 // account already rehashed to Argon2id must answer a wrong password in
 // about the same time, so the answer time does not tell which names
-// exist (RS2-08).
+// exist.
 func TestFailedSignInTimingIndependentOfHash(t *testing.T) {
 	v := vectors(t)[0]
 	h, err := NewHasher(DefaultParams, 2)

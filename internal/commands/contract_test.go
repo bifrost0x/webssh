@@ -20,7 +20,7 @@ func (r refs) CommandUsages(_ context.Context, _ int64, id string) ([]commands.U
 
 var _ commands.References = refs(nil)
 
-// guardDelete is the reference protection of a set delete as CM1 builds
+// guardDelete is the reference protection of a set delete as the library builds
 // it on the contract: in use answers in_use with at most 20 usages.
 func guardDelete(ctx context.Context, r commands.References, userID int64, setID string) error {
 	usages, err := r.SetUsages(ctx, userID, setID)

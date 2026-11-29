@@ -17,7 +17,7 @@ import (
 // hostNotesStep migrates entity E28, users/user_N/host_context.json: the
 // notes into hostops_notes and the directories and command-set references
 // into hostops_host_context, both with the context's revision, so an edit
-// with the last revision the page saw still succeeds (D-11, specification
+// with the last revision the page saw still succeeds (specification
 // 4.5). The references are kept as stored; the command sets they name are
 // entity E27. Contexts of profiles that no longer exist stay in place:
 // Python never shows them.

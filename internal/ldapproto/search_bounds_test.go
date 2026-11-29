@@ -7,7 +7,7 @@ import (
 )
 
 // A directory (or anyone holding its certificate) must not make one
-// search retain any number of continuation references (RS2-05).
+// search retain any number of continuation references.
 func TestSearchReferencesBounded(t *testing.T) {
 	big := "ldap://x/" + strings.Repeat("a", 900<<10)
 	s := searchServer(false, func(id int64) [][]byte {

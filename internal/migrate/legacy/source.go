@@ -1,5 +1,5 @@
 // Package legacy reads the data directory of the Python release of WebSSH
-// for the one-time migration (ADR 0007, docs/architecture/migration-spec.md).
+// for the one-time migration (ADR 0007).
 // It is the only package that knows the Python schema and file layout.
 //
 // Everything here reads; nothing writes to the legacy data. Files are opened
@@ -66,9 +66,9 @@ func PrivateCopy() Option { return func(o *options) { o.private = true } }
 // Python release ran with, resolved as entrypoint.sh does (see
 // SecretFromFile).
 //
-// Open fails (STOP in the migration specification) when the legacy source
-// contains a symbolic link or a special file (section 5.3), when app.db
-// has a hot journal or a non-empty WAL (section 5.2 step 4), or when a
+// Open fails (STOP) when the legacy source
+// contains a symbolic link or a special file, when app.db
+// has a hot journal or a non-empty WAL, or when a
 // table the migration reads has a column the Python release does not know.
 func Open(ctx context.Context, dir, secret string, opts ...Option) (*Source, error) {
 	if secret == "" {

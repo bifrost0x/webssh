@@ -36,8 +36,7 @@ type role struct {
 
 // packageMap is the machine-readable package map. Every package of the
 // module, commands included, must be listed. It must match the
-// "Packages" table in docs/architecture/go-package-map.md. Packages that do
-// not exist yet are listed so that the map is reviewed once, up front.
+// "Packages" table in docs/development/architecture.md.
 var packageMap = map[string]role{
 	"cmd/webssh":                 {kind: entry},
 	"internal/architecture":      {kind: foundation},
@@ -92,7 +91,7 @@ var packageMap = map[string]role{
 	"internal/auth/totp":                      {kind: capability},
 	"internal/auth/webauthn":                  {kind: capability},
 	"internal/backup":                         {kind: capability},
-	// Test doubles of the M2 contracts (identity, operation).
+	// Test doubles of the identity and operation contracts.
 	"internal/auth/authtest":     {kind: capability},
 	"internal/backup/backuptest": {kind: capability},
 	"internal/migrate/legacy":    {kind: edge},
@@ -101,10 +100,9 @@ var packageMap = map[string]role{
 	"internal/jobs":              {kind: edge},
 	"internal/admincli":          {kind: edge},
 	"internal/e2eseed":           {kind: edge},
-	// M2 (docs/architecture/m2-contracts.md).
-	"internal/idna2003":        {kind: foundation},
-	"internal/files/filestest": {kind: capability},
-	"internal/vault/vaulttest": {kind: capability},
+	"internal/idna2003":          {kind: foundation},
+	"internal/files/filestest":   {kind: capability},
+	"internal/vault/vaulttest":   {kind: capability},
 	// Recorded answers of the Python release for the differential tests.
 	"internal/oracletest": {kind: foundation},
 }

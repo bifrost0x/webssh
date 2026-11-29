@@ -232,7 +232,7 @@ func TestLabCertificatePolicy(t *testing.T) {
 	}
 }
 
-// TestLabReferralWithResolvableTarget is condition K7: the directory
+// TestLabReferralWithResolvableTarget: the directory
 // names a referral target that resolves and presents a valid
 // certificate (ldap2), and the client still sends nothing there, neither
 // the service password nor the user's.
@@ -260,7 +260,7 @@ func TestLabReferralWithResolvableTarget(t *testing.T) {
 		t.Fatal("the client followed the referral")
 	}
 	// A base below the referral is answered with a referral result: no
-	// verdict, so the directory counts as unavailable (D-K7-01).
+	// verdict, so the directory counts as unavailable.
 	s.BaseDN = "ou=partners,dc=lab,dc=test"
 	if _, err := mustClient(t, s).Lookup(ctx, "carol"); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("base below a referral: want ErrUnavailable, got %v", err)

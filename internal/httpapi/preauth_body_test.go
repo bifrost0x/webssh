@@ -25,10 +25,10 @@ func (c *countingBody) Read(p []byte) (int, error) {
 
 func (c *countingBody) Close() error { return nil }
 
-// RS8-01: the edge buffers the body of an unsafe request before it looks at
+// The edge buffers the body of an unsafe request before it looks at
 // the session, so a client without a session makes the server hold up to
 // the route's limit (1 MiB for the host context) per request.
-func TestRS8PocBodyReadBeforeAuthentication(t *testing.T) {
+func TestBodyNotReadBeforeAuthentication(t *testing.T) {
 	e := newEdge(t)
 	e.h.Mux().HandleFunc("PUT /api/profiles/{id}/context", echo)
 	body := &countingBody{size: hostContextRequestLimit}

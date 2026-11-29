@@ -13,11 +13,11 @@ import (
 // A SIGKILL at every step of a purge leaves a state the next start
 // completes: S10 resumes the removal from the stored list without
 // evaluating the partly removed legacy source, and --replace and
-// --dry-run are refused meanwhile (I-26); the material ends in go/ with
-// one copy (I-25).
+// --dry-run are refused meanwhile; the material ends in go/ with
+// one copy.
 func TestCrashDuringPurge(t *testing.T) {
 	t.Parallel()
-	// RS4-07: besides the first, the crash also hits the second and the
+	// Besides the first, the crash also hits the second and the
 	// last removed file.
 	removed := 0
 	o := migratedForPurge(t)

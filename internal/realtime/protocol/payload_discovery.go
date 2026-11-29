@@ -1,8 +1,7 @@
 package protocol
 
-// Message types of the area "hostops.discovery" (HO2): what a connection
-// to a saved host found out about it (docs/architecture/m2-contracts.md,
-// "Message types (hostops.discovery)"). They are pushed to every open
+// Message types of the area "hostops.discovery": what a connection
+// to a saved host found out about it. They are pushed to every open
 // connection of the account, because the facts belong to the saved host
 // and not to the browser tab that connected.
 const (

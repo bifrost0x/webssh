@@ -10,10 +10,10 @@ import (
 	"time"
 )
 
-// RS8-04: a .env of a few hundred bytes expanded to a value of 2^n bytes,
+// A .env of a few hundred bytes expanded to a value of 2^n bytes,
 // although maxDotenvSize bounds only the file. The interpolated values
 // are bounded as a whole now, and the file stops the start.
-func TestRS8PocDotenvExpansion(t *testing.T) {
+func TestDotenvExpansionIsBounded(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("V0=xxxxxxxx\n")
 	const n = 22

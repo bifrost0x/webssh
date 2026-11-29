@@ -134,7 +134,7 @@ func (m *Manager) PeerClosed(userID int64, peer uint64) {
 }
 
 // Revoke cancels every transfer of a revoked session, or of the user for
-// an account-wide revocation, running HTTP transfers included (K6).
+// an account-wide revocation, running HTTP transfers included.
 func (m *Manager) Revoke(rev principal.Revocation) {
 	m.cancelWhere(errRevoked, func(r *record) bool {
 		return r.owner.userID == rev.UserID && (rev.SessionID == "" || r.owner.session == rev.SessionID)

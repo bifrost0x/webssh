@@ -82,7 +82,7 @@ func TestRouteSecrets(t *testing.T) {
 			check: func(t client.Target) bool { return t.Jumps[0].Auth == client.Auth{KeyID: "k1"} }},
 		{name: "saved jump password", saved: true, req: typed(func(r *protocol.OpenTarget) { r.JumpHostID, r.JumpSavedPassword = "pw", true }),
 			check: func(t client.Target) bool { return t.Jumps[0].Auth.Password == "saved-jump" }},
-		{name: "saved passwords not wired", req: typed(func(r *protocol.OpenTarget) { r.JumpHostID, r.JumpSavedPassword = "pw", true }), err: string(fault.NotAvailableInPreview)},
+		{name: "saved passwords not wired", req: typed(func(r *protocol.OpenTarget) { r.JumpHostID, r.JumpSavedPassword = "pw", true }), err: string(fault.NotAvailable)},
 		{name: "typed socks login", req: typed(func(r *protocol.OpenTarget) { r.SOCKSProxyID, r.SOCKSPassword = "login", "sp" }),
 			check: func(t client.Target) bool {
 				return *t.Proxy == client.SOCKS{Host: "proxy.test", Port: 1080, Username: "pu", Password: "sp"} && t.Proxy.Guard == nil

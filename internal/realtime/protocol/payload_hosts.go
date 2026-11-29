@@ -37,7 +37,7 @@ type HostsProfileSave struct {
 	Favorite           jsontext.Value `json:"favorite"`
 	RoleOverride       jsontext.Value `json:"role_override"`
 	// LegacyAlgorithms opts the host in to ssh-rsa, SHA-1 key exchange and
-	// CBC ciphers (D-01); a boolean.
+	// CBC ciphers; a boolean.
 	LegacyAlgorithms jsontext.Value `json:"legacy_algorithms"`
 }
 

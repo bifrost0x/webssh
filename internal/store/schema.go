@@ -30,20 +30,20 @@ type Schema struct {
 // views and triggers are named "<owner>_…"; Apply rejects a migration that
 // creates, changes or drops any other object. No owner is a prefix of
 // another, and none contains "_", so the prefixes cannot overlap. A new
-// owner is a contract change (docs/architecture/m1-contracts.md).
+// owner is a contract change.
 var Owners = []string{
 	"accounts", "audit", "auth", "authlocal", "hostkey", "hostops", "hosts",
 	"migrate", "operations", "session", "settings", "stepup", "terminal",
 	"totp", "vault", "webauthn",
-	// M2 contracts: identity and operation.
+	// Identity and operation.
 	"authgithub", "authldap", "authoidc", "backup",
-	// M2 runtime: the durable state of the background jobs.
+	// Runtime: the durable state of the background jobs.
 	"jobs",
-	// M2: saved SMB share definitions (FS3).
+	// Saved SMB share definitions.
 	"smb",
-	// M2: the command library and command sets (CM1).
+	// The command library and command sets.
 	"commands",
-	// M2: automation runbooks and run history (AU1) and its schedules (AU2).
+	// Automation runbooks and run history and its schedules.
 	"automation",
 }
 

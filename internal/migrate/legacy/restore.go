@@ -34,7 +34,7 @@ type restoreState struct {
 
 // Restored opens a directory that ExtractBackup wrote from a Python
 // archive and applies, in memory, what Python does to the restored data
-// before its next start (migration specification, section 5.6 step 3):
+// before its next start:
 //
 //   - every account's auth_generation is incremented, which invalidates
 //     schedule approvals (app/restore_sanitizer.py); a database without the

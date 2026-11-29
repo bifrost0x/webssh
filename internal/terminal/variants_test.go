@@ -170,7 +170,7 @@ func TestSavedTailscaleHostUsesTheVariant(t *testing.T) {
 
 // An ordinary connection whose page answers prompts gets the provider's
 // challenger on its interaction, so the dialer can put keyboard-interactive
-// rounds to the user (C-CONN-09); without the flag it gets none.
+// rounds to the user; without the flag it gets none.
 func TestInteractiveTargetGetsTheChallenger(t *testing.T) {
 	var challenger client.Challenger
 	var seenCtx any

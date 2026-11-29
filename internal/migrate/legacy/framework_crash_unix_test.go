@@ -99,7 +99,7 @@ func evaluateOnly(t *testing.T, o Options) evaluation {
 
 // A SIGKILL at every transition of the first migration ends in S1 (with
 // staging, removed as S6) or S2, never in a mixed state, and the next start
-// completes the migration. The legacy data never changes (section 8.3).
+// completes the migration. The legacy data never changes.
 func TestCrashDuringMigration(t *testing.T) {
 	t.Parallel()
 	for _, point := range startPoints {

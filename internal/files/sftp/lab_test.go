@@ -106,7 +106,7 @@ func fingerprints(t testing.TB) map[string][]string {
 }
 
 // prompts accepts a first-contact host key only when the lab published
-// its fingerprint, and counts the prompts (D-22: Quick SFTP asks).
+// its fingerprint, and counts the prompts (Quick SFTP asks).
 type prompts struct {
 	t    testing.TB
 	fps  map[string][]string
@@ -207,7 +207,7 @@ func TestLabQuickSFTP(t *testing.T) {
 	r := newRig(t, sftp.Options{ChmodEnabled: true})
 	b := r.open(t, r.modern(t))
 	if len(r.ix.seen) != 1 || r.ix.seen[0].Role != client.RoleTarget {
-		t.Fatalf("host key prompts %+v, want one for the unknown key (D-22)", r.ix.seen)
+		t.Fatalf("host key prompts %+v, want one for the unknown key", r.ix.seen)
 	}
 	caps := b.Capabilities()
 	if !caps.Ops.Has(files.CapChmod) || !slices.Contains(caps.Replace, files.StrategyAtomic) {

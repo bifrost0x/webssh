@@ -16,7 +16,7 @@ import (
 )
 
 // Differential test of the start-up migrations of app_settings.json
-// (CONDITIONS D2): migrate_runtime_features, then migrate_feature_policies,
+// against Python: migrate_runtime_features, then migrate_feature_policies,
 // as app/__init__.py runs them, against migrateRuntimeFeatures and
 // migrateFeaturePolicies for the same document and environment. Revisions
 // are random on both sides, so a generated one compares as "generated".

@@ -336,8 +336,7 @@ func leftovers(dataDir string) []string {
 	return out
 }
 
-// removeStale removes the staging leftovers of finished restores: every
-// .restore-* entry of the Go directory and of the state directory. Only
+// removeStale removes the staging leftovers of finished restores: every. restore-* entry of the Go directory and of the state directory. Only
 // a restore in progress (or one whose rollback failed) keeps its files.
 func removeStale(dataDir, goDir string, j *Journal) error {
 	if j.State.Blocking() {

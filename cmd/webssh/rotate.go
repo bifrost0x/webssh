@@ -25,7 +25,7 @@ func runRotateSecretKey(ctx context.Context, args []string, s streams) int {
 	return rotateSecretKey(ctx, "webssh", args, s)
 }
 
-// rotateSecretKey is `rotate-secret-key --confirm-offline` (C-BAK-08).
+// rotateSecretKey is `rotate-secret-key --confirm-offline`.
 func rotateSecretKey(ctx context.Context, prog string, args []string, s streams) int {
 	return admincli.RotateSecretKey(ctx, prog, args, cliIO(s), openRotator)
 }
@@ -55,7 +55,7 @@ var errRotationServing = errors.New("WebSSH is running on this data directory; s
 	"the rotation. Nothing was changed")
 
 // Rotate takes the Go lock (no server may run), refuses while legacy data
-// exists (migration specification 4.9), writes and verifies a backup
+// exists, writes and verifies a backup
 // with the current secret and then rotates.
 func (r *secretRotator) Rotate(ctx context.Context) (admincli.RotationReport, error) {
 	o, err := migrationOptions(r.cfg, os.LookupEnv)

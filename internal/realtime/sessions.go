@@ -11,8 +11,7 @@ import (
 )
 
 // sessionIndex maps browser sessions to their open connections, so that a
-// revocation reaches every connection of the session at once (condition
-// K6, mandatory).
+// revocation reaches every connection of the session at once.
 type sessionIndex struct {
 	mu    sync.Mutex
 	bySID map[string]map[*Conn]struct{}

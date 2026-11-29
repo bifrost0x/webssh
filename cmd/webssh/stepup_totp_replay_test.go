@@ -13,7 +13,7 @@ import (
 
 // A TOTP code confirms one step-up only, through the whole server: the
 // code of the current step gives a grant once, its replay and the code of
-// an earlier, already used step are refused (CONDITIONS R1/Final).
+// an earlier, already used step are refused.
 func TestStepUpRefusesTOTPReplayThroughTheServer(t *testing.T) {
 	sys, ts := openTestSystem(t, map[string]string{"ADMIN_PANEL_ENABLED": "true", "TOTP_ENABLED": "true"})
 	admin := signUp(t, ts.URL, "admin1", "first-password-1")

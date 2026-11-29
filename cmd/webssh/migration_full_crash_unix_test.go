@@ -16,7 +16,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-const k10CrashEnv = "WEBSSH_K10_CRASH_IN"
+const fullCrashEnv = "WEBSSH_MIGRATION_CRASH_IN"
 
 // crashingStep kills the process with SIGKILL right after its step wrote
 // into the staging transaction.
@@ -33,14 +33,14 @@ func (s crashingStep) Write(ctx context.Context, tx *store.Tx, seal legacy.Seale
 	return err
 }
 
-// TestK10CrashHelper is the helper process of TestBuildCrashInEveryStep.
-func TestK10CrashHelper(t *testing.T) {
-	spec := os.Getenv(k10CrashEnv)
+// TestFullMigrationCrashHelper is the helper process of TestBuildCrashInEveryStep.
+func TestFullMigrationCrashHelper(t *testing.T) {
+	spec := os.Getenv(fullCrashEnv)
 	if spec == "" {
-		t.Skip("helper process for the K10 crash test")
+		t.Skip("helper process for the migration crash test")
 	}
 	entity, dir, _ := strings.Cut(spec, "|")
-	_, lookup := k10Env(t, dir)
+	_, lookup := migrationEnv(t, dir)
 	cfg, err := bootstrapConfig(lookup, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
@@ -58,13 +58,13 @@ func TestK10CrashHelper(t *testing.T) {
 }
 
 // A SIGKILL inside any step of the build's complete registry leaves no
-// partial state (spec 8.3): the legacy data is unchanged, the next start
+// partial state: the legacy data is unchanged, the next start
 // finds no Go database and migrates completely.
 func TestBuildCrashInEveryStep(t *testing.T) {
 	if testing.Short() {
 		t.Skip("crash injection over every step")
 	}
-	_, lookup := k10Env(t, t.TempDir())
+	_, lookup := migrationEnv(t, t.TempDir())
 	cfg, err := bootstrapConfig(lookup, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
@@ -82,8 +82,8 @@ func TestBuildCrashInEveryStep(t *testing.T) {
 				t.Fatal(err)
 			}
 			before := legacyState(t, dir)
-			cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestK10CrashHelper$", "-test.count=1")
-			cmd.Env = append(os.Environ(), k10CrashEnv+"="+entity+"|"+dir)
+			cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestFullMigrationCrashHelper$", "-test.count=1")
+			cmd.Env = append(os.Environ(), fullCrashEnv+"="+entity+"|"+dir)
 			cmd.Env = append(cmd.Env, helperTempDir(t)...)
 			out, err := cmd.CombinedOutput()
 			var exit *exec.ExitError
@@ -97,7 +97,7 @@ func TestBuildCrashInEveryStep(t *testing.T) {
 			if _, err := os.Lstat(filepath.Join(dir, keyring.GoDirName, keyring.DatabaseName)); err == nil {
 				t.Fatal("a Go database exists after the crash")
 			}
-			_, lookup := k10Env(t, dir)
+			_, lookup := migrationEnv(t, dir)
 			log := slog.New(slog.DiscardHandler)
 			cfg, err := bootstrapConfig(lookup, log)
 			if err != nil {

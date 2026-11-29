@@ -18,7 +18,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// MaxPasswordBytes is the fixed upper bound for passwords (decision D-12).
+// MaxPasswordBytes is the fixed upper bound for passwords.
 // Longer input is refused before any hashing, as a guard against DoS.
 const MaxPasswordBytes = 1024
 
@@ -45,7 +45,7 @@ type Params struct {
 // passes, one lane). With DefaultConcurrency computations at a time the
 // sign-in needs at most about 76 MiB, which the smallest supported
 // hardware (a 1 GiB single-board computer or NAS) carries beside the
-// terminals. The measurement is in the M1 report of package C2.
+// terminals.
 var DefaultParams = Params{Memory: 19 * 1024, Time: 2, Threads: 1, KeyLen: 32, SaltLen: 16}
 
 // DefaultConcurrency bounds simultaneous hash computations.

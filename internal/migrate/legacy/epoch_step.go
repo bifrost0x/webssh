@@ -10,7 +10,7 @@ import (
 
 // epochStep reads entity E18, DATA_DIR/session_epoch, the generation
 // Python uses to sign out every browser. Go's revoke-all generation
-// starts fresh (D-02); the file stays as it is. A malformed file is STOP:
+// starts fresh; the file stays as it is. A malformed file is STOP:
 // Python refuses to start with it too (app/session_epoch.py).
 type epochStep struct {
 	present bool

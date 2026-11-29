@@ -85,7 +85,7 @@ func TestPurgeBackupLeavesOutTheEnvironmentSecret(t *testing.T) {
 	if err := os.Remove(filepath.Join(dir, "secret_key")); err != nil && !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
-	env, lookup := k10Env(t, dir)
+	env, lookup := migrationEnv(t, dir)
 	for k, v := range env {
 		t.Setenv(k, v)
 	}

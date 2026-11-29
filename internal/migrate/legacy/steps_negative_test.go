@@ -13,10 +13,10 @@ import (
 	"testing"
 )
 
-// Specification 8.3, for the entities of M1: manipulated legacy data is
+// For the core entities: manipulated legacy data is
 // STOP naming the entity (and the user where there is one), nothing is
 // written, and the legacy data stays unchanged.
-func TestM1NegativeCases(t *testing.T) {
+func TestMigrationNegativeCases(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name   string
@@ -80,7 +80,7 @@ func TestM1NegativeCases(t *testing.T) {
 			dir := copyGolden(t)
 			tc.change(t, dir)
 			before := legacySnapshot(t, dir)
-			_, err := startClosed(m1Options(t, dir, M1{}))
+			_, err := startClosed(stepsOptions(t, dir, StepDeps{}))
 			se, ok := stopOf(err)
 			if !ok {
 				t.Fatalf("no STOP: %v", err)
@@ -141,9 +141,9 @@ func appendTo(t *testing.T, path, text string) {
 }
 
 // Keys this release cannot sign with are migrated sealed as unsupported
-// and named with the reason (condition W2-Int, specification 4.8): an
+// and named with the reason: an
 // RSA key below 1024 bits; the other keys stay usable.
-func TestM1WeakRSAKeyIsUnsupported(t *testing.T) {
+func TestMigrationWeakRSAKeyIsUnsupported(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	weak := weakRSAKey(t)
@@ -151,7 +151,7 @@ func TestM1WeakRSAKeyIsUnsupported(t *testing.T) {
 	writeLegacyFile(t, dir, "users/user_3/keys/"+id+".pem", string(weak))
 	replaceIn(t, filepath.Join(dir, "users", "user_3", "keys", "keys.json"), `"keys": [`,
 		`"keys": [{"id": "`+id+`", "name": "weak-512", "filename": "`+id+`.pem", "key_type": "RSA", "encrypted": false, "uploaded_at": "2020-01-01T00:00:00"},`)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	if !hasFlag(m.entity(t, "E23").Flagged, 3, "unsupported: RSA key with 512 bits") {
 		t.Fatalf("%+v", m.entity(t, "E23").Flagged)
 	}
@@ -166,12 +166,12 @@ func TestM1WeakRSAKeyIsUnsupported(t *testing.T) {
 
 // A user directory without an account and an unrecognised entry below
 // deleted_users/ stay in place and are reported; neither stops.
-func TestM1OrphansStayInPlace(t *testing.T) {
+func TestMigrationOrphansStayInPlace(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	writeLegacyFile(t, dir, "users/user_99/settings.json", `{"schema_version": 2}`)
 	writeLegacyFile(t, dir, "deleted_users/notes/readme.txt", "operator note")
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	kept := map[string]string{}
 	for _, e := range []string{"E01", "E33"} {
 		for _, k := range m.entity(t, e).KeptInPlace {

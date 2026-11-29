@@ -15,8 +15,8 @@ import (
 )
 
 // AddLDAP registers the steps of the area "ldap": the LDAP identities
-// (E03) and the revocation fences (E37). They take over the entities the
-// M1 release keeps in place.
+// (E03) and the revocation fences (E37). They take over the entities a
+// build without LDAP keeps in place.
 func AddLDAP(r *Registry) error {
 	r.Schemas(ldap.Schema())
 	return errors.Join(

@@ -1,7 +1,6 @@
 // Package cron parses the five-field cron expressions of automation
 // schedules and computes the next run in an IANA time zone (tier C). The
-// grammar and the time rules are those of app/automation_cron.py; the
-// contract is described in docs/architecture/m2-contracts.md.
+// grammar and the time rules are those of app/automation_cron.py.
 package cron
 
 import "time"

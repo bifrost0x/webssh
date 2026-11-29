@@ -17,7 +17,7 @@ func RetainedPath(name string) string { return "go/deleted_users/" + name }
 
 // LegacyUserDir reports the data directory of the Python release that
 // belonged to a user id ("users/user_<id>" relative to DATA_DIR) when it
-// exists. The directory is never changed (invariant I-01); a deletion only
+// exists. The directory is never changed; a deletion only
 // records it in the quarantine index so that no Go path ever maps it to
 // another account. Nil means there is no legacy data directory.
 type LegacyUserDir func(userID int64) (relPath string, exists bool)

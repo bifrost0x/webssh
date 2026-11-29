@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-// Authenticator data flags (WebAuthn Level 3, section 6.1).
+// Authenticator data flags (WebAuthn Level 3).
 const (
 	FlagUP = 0x01 // user present
 	FlagUV = 0x04 // user verified

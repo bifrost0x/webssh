@@ -35,7 +35,7 @@ const (
 	// DefaultConfirmSessionClose holds for accounts created by this
 	// release. Accounts of the Python release with
 	// settings_default_generation below 1 had true; the upgrade writes
-	// that value explicitly (D-01), see ImportUser.
+	// that value explicitly, see ImportUser.
 	DefaultConfirmSessionClose = false
 )
 

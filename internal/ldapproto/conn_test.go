@@ -224,7 +224,7 @@ func TestDialRefusedStartTLSSendsNoBind(t *testing.T) {
 	}
 }
 
-// TestDialRefusesDataAfterStartTLS is condition K7: bytes the server
+// TestDialRefusesDataAfterStartTLS: bytes the server
 // (or an attacker on the path) sends after the StartTLS response and
 // before the handshake must not reach the TLS layer as protected data.
 func TestDialRefusesDataAfterStartTLS(t *testing.T) {

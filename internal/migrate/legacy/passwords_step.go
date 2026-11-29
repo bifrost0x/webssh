@@ -10,8 +10,8 @@ import (
 )
 
 // passwordsStep migrates entity E02: the bcrypt hash of every account,
-// copied unchanged. The first Go sign-in replaces it with Argon2id
-// (D-12); the 72-byte rule of bcrypt hashes stays (I-06).
+// copied unchanged. The first Go sign-in replaces it with Argon2id; the
+// 72-byte rule of bcrypt hashes stays.
 type passwordsStep struct {
 	hashes []accountHash
 	at     time.Time

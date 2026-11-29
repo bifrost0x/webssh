@@ -14,7 +14,7 @@ import (
 
 // Profiles resolves saved hosts for terminal.open (provided by
 // internal/hosts). It fails with fault.NotFound for a profile that does not
-// exist or belongs to another user, and with fault.NotAvailableInPreview
+// exist or belongs to another user, and with fault.NotAvailable
 // for a profile that needs something this build does not have (Tailscale,
 // gateway). Hops that sign in with a password carry none; the terminal adds
 // the password of the attempt or the saved one.

@@ -2,7 +2,7 @@ package protocol
 
 import "encoding/json/jsontext"
 
-// Message types of the area "commands" (CM1): the command library (own
+// Message types of the area "commands": the command library (own
 // commands and the built-in templates) and command sets. The Socket.IO
 // events of today are mapped in static/js/realtime-shim-commands.js.
 const (

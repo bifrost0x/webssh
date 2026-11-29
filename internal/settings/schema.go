@@ -8,7 +8,7 @@ import "github.com/bifrost0x/webssh/internal/store"
 // text of the setting. source says where the value came from: "admin"
 // (changed through this release), "migrated" (copied from the legacy
 // app_settings.json) or "materialised" (derived by the upgrade from the
-// legacy behaviour, D-01); rule names the decision behind a materialised
+// legacy behaviour); rule names the decision behind a materialised
 // value and is empty otherwise.
 //
 // settings_user holds one row per account and key. Keys without a row

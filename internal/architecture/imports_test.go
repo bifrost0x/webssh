@@ -26,7 +26,7 @@ var syscallAllowed = map[string]bool{
 	"internal/netpolicy/route_linux.go": true,
 	// The Go lock (flock), the read-only probes of Python's SQLite and
 	// backup operation locks (F_GETLK, flock), free space (statfs) and the
-	// inode for the legacy digest (migration specification 5.2, 5.3).
+	// inode for the legacy digest (docs/development/data-migration.md).
 	"internal/migrate/legacy/host_linux.go": true,
 	// O_NOFOLLOW and O_NONBLOCK for the audit log; os has no name for them.
 	"internal/audit/nofollow.go": true,

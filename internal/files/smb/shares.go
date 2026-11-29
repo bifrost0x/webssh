@@ -23,7 +23,7 @@ const DefaultMaxShares = 100
 // more records is unreadable for the Python release.
 const maxStoredShares = 1000
 
-// Schema is the store of the saved share definitions (migration spec
+// Schema is the store of the saved share definitions (entity
 // E22). A definition is one row per record in the order of the user's
 // list, kept as the JSON object Python stored: unknown non-secret members
 // and the member order survive every change. No password is ever stored.

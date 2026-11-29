@@ -23,7 +23,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/vault"
 )
 
-// schedulesArea wires the area "schedules" (AU2): automation schedules and permission jobs (internal/automation).
+// schedulesArea wires the area "schedules": automation schedules and permission jobs (internal/automation).
 //
 // The schedules review and run through the run side of automation
 // (scheduleWorkflows); without it they can be listed, paused and deleted,

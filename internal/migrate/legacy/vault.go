@@ -13,7 +13,7 @@ import (
 )
 
 // Automation vault of app/automation_vault.py: a file encrypted with the
-// user's own passphrase, so the migration cannot decrypt it. Per D-06 the
+// user's own passphrase, so the migration cannot decrypt it. The
 // migration keeps the file and verifies its structure (Vault); the user's
 // import decrypts it with the passphrase (VaultRecords).
 const (

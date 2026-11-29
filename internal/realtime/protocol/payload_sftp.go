@@ -6,7 +6,7 @@ package protocol
 // session-directory-sync.js); the shim turns the results into the events
 // of today.
 
-// Message types of the SFTP sources (FS2).
+// Message types of the SFTP sources.
 const (
 	TypeFilesQuickOpen        = "files.quick.open"
 	TypeFilesQuickClose       = "files.quick.close"

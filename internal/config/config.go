@@ -126,7 +126,7 @@ type Cookies struct {
 	Secure bool
 }
 
-// Origins holds the realtime origin settings (decision D-20).
+// Origins holds the realtime origin settings.
 type Origins struct {
 	// AllowAny is true for CORS_ORIGINS=*; List is then empty.
 	AllowAny bool
@@ -144,7 +144,7 @@ type Origins struct {
 	AllowedHosts []string
 }
 
-// Proxies describes the reverse proxies in front of WebSSH (D-19).
+// Proxies describes the reverse proxies in front of WebSSH.
 type Proxies struct {
 	// Hops is TRUSTED_PROXIES: the number of proxies whose forwarding
 	// headers are applied.

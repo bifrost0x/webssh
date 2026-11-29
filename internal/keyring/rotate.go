@@ -8,8 +8,7 @@ import (
 // Errors of NewRotation.
 var (
 	// ErrRotationLegacy refuses a rotation while legacy data may still be
-	// needed: the legacy data is encrypted with the current SECRET_KEY
-	// (migration specification, section 4.9).
+	// needed: the legacy data is encrypted with the current SECRET_KEY.
 	ErrRotationLegacy = errors.New("keyring: SECRET_KEY cannot be rotated while legacy data exists; " +
 		"confirm that the way back is no longer needed, run `webssh legacy purge`, then rotate")
 	// ErrRotationMaterial refuses rings with different material: rotation
@@ -48,8 +47,7 @@ func NewRotation(from, to *Ring, legacyPurged bool) (*Rotation, error) {
 // ring of its archive to the installation's ring. Unlike NewRotation it
 // touches neither SECRET_KEY nor the keyring material of the
 // installation, and the legacy data stays readable under them, so it is
-// allowed while legacy data exists and the material may differ (migration
-// specification, sections 4.9 and 5.6).
+// allowed while legacy data exists and the material may differ.
 func NewRestoreRotation(archive, installation *Ring) (*Rotation, error) {
 	if archive.id == installation.id {
 		return nil, ErrRotationSameKey

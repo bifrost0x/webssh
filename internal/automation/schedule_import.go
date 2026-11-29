@@ -11,7 +11,7 @@ import (
 // ImportedSchedule is a schedule taken over from the Python release
 // (entity E15). The frozen run and the password binding stay as the
 // legacy grant holds them; the account binding is re-expressed with the
-// sign-out generation of the new database (migration specification 4.3).
+// sign-out generation of the new database.
 // Stale marks a grant that was no longer valid in the Python release.
 type ImportedSchedule struct {
 	ID         string

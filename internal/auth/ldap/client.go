@@ -83,7 +83,7 @@ type Client struct {
 
 // NewClient parses the server URLs. A filter that does not compile is not
 // an error here: Ready reports it, so that the server starts and only LDAP
-// is not ready (condition K7/A2).
+// is not ready.
 func NewClient(s Settings) (*Client, error) {
 	primary, err := ldapproto.ParseServerURL(s.URL)
 	if err != nil {

@@ -15,16 +15,16 @@ import (
 //
 //   - migrate_record, the record of the completed migration, written in
 //     the same transaction as the last migration step, so that the Go
-//     database and its record appear together (section 5.2 step 10.1);
+//     database and its record appear together;
 //   - migrate_keyring, the key identifier of the keyring the database's
 //     sealed records belong to (state S9), and whether the material lives
 //     in go/; an installation that never had legacy data gets its row
 //     from the composition root;
 //   - migrate_purge (version 2), the entry of `webssh legacy purge`:
 //     "in progress" with the list of legacy files to remove (state S10),
-//     then "done" with the backup path (state S4), section 5.9.
+//     then "done" with the backup path (state S4).
 //
-// Settings derived from the previous behaviour (D-01) belong to
+// Settings derived from the previous behaviour belong to
 // internal/settings (settings.MaterialisePolicies), not to this owner.
 func RecordSchema() store.Schema {
 	return store.Schema{Owner: "migrate", Migrations: []store.Migration{{

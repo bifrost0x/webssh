@@ -14,8 +14,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Checkpoints of a purge (section 5.9); a crash after each must be
-// resolved by the next start or a repeated purge (I-25, I-26).
+// Checkpoints of a purge; a crash after each must be
+// resolved by the next start or a repeated purge.
 const (
 	PointPurgeBackup   = "purge-backup-verified"
 	PointPurgeStarted  = "purge-entry-written"
@@ -41,7 +41,7 @@ type PurgeOptions struct {
 	Confirm func(PurgePlan) bool
 }
 
-// BackupRequest is what the purge backup holds (section 5.9).
+// BackupRequest is what the purge backup holds.
 type BackupRequest struct {
 	Dir string
 	// Database is the cleanly closed Go database; it does not change
@@ -70,7 +70,7 @@ type Purged struct {
 	Warnings []Warning
 }
 
-// Purge is `webssh legacy purge` (section 5.9). It is allowed in S2 after
+// Purge is `webssh legacy purge`. It is allowed in S2 after
 // a migration, in S5 and to finish S10; in S4 it only completes the move
 // of the keyring material. Before it removes anything it writes and
 // verifies a Go backup with SECRET_KEY and the keyring material, unless
@@ -178,7 +178,7 @@ func pendingWithRecords(pending []Pending) []string {
 
 // purgeList is the list of legacy files to remove: the files of the
 // migration record, except secret_key, which holds SECRET_KEY for Go as
-// well (I-08). logs/ and go/ are never part of the record.
+// well. logs/ and go/ are never part of the record.
 func purgeList(listing []FileStat) []string {
 	var files []string
 	for _, f := range listing {
@@ -272,7 +272,7 @@ func startPurge(ctx context.Context, l layout, e purgeEntry) error {
 	return errors.Join(err, db.CloseForActivation(ctx))
 }
 
-// completePurge is section 5.9 steps 2 and 3 and the move of the keyring
+// completePurge removes the legacy files, records the end and moves the keyring
 // material. It continues a purge from its stored entry, so a start in S10
 // and a repeated purge finish an interrupted one; every step is
 // idempotent. Only files of the migration record's purge list are

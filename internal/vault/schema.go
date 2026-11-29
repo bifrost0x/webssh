@@ -17,8 +17,8 @@ import "github.com/bifrost0x/webssh/internal/store"
 // and the service enforces the rules for new ones.
 //
 // There is no foreign key to the accounts table: it belongs to another
-// owner. Deleting accounts is not part of M1; the phase that adds it
-// removes the account's keys with it.
+// owner. Deleting an account removes its keys through the accounts
+// capability.
 func Schema() store.Schema {
 	return store.Schema{Owner: "vault", Migrations: []store.Migration{{
 		Version: 1,
@@ -54,8 +54,8 @@ func Schema() store.Schema {
 // referenced by a foreign key because they belong to other owners.
 // vault_credential_imports lists the legacy vault documents already
 // imported (digest of the document, as Python recorded it).
-// vault_legacy_automation keeps automation-vault.json byte for byte
-// (decision D-06): only the user's passphrase opens it.
+// vault_legacy_automation keeps automation-vault.json byte for byte:
+// only the user's passphrase opens it.
 const credentialsSQL = `CREATE TABLE vault_credentials (
 	user_id INTEGER NOT NULL CHECK (user_id > 0),
 	id TEXT NOT NULL,

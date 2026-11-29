@@ -7,7 +7,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/transfer"
 )
 
-func TestRS8ForeignCancelIsUnavailable(t *testing.T) {
+func TestForeignCancelIsUnavailable(t *testing.T) {
 	e := newEnv(t)
 	e.a.PutFile("/f", []byte("x"))
 	pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Download, Path: "/f"})

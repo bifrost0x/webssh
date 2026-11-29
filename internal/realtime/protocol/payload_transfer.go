@@ -7,7 +7,7 @@ package protocol
 // cancel_transfer, transfer_server_to_server, transfer_progress,
 // transfer_finished, s2s_transfer_*). The shim builds those from them.
 
-// Message types of the area "transfer" (TR1).
+// Message types of the area "transfer".
 const (
 	TypeTransferPrepare  = "transfer.prepare"
 	TypeTransferCancel   = "transfer.cancel"

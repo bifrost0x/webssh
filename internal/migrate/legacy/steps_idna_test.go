@@ -14,12 +14,12 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// A saved host with an internationalized name was flagged in M1 because
+// A saved host with an internationalized name was once flagged because
 // Go had no IDNA 2003 conversion. Now it is migrated unflagged, and the
 // host key Python stored under the converted name
 // ('Bücher.Golden.Test'.encode('idna').lower(), computed with the Python
 // release) is found under the name Go derives from the saved host.
-func TestM2InternationalizedHostKeepsItsHostKey(t *testing.T) {
+func TestMigrationInternationalizedHostKeepsItsHostKey(t *testing.T) {
 	t.Parallel()
 	const host, pythonName = "Bücher.Golden.Test", "xn--bcher-kva.golden.test"
 	dir := copyGolden(t)
@@ -33,7 +33,7 @@ func TestM2InternationalizedHostKeepsItsHostKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	appendTo(t, filepath.Join(dir, "users", "user_3", "known_hosts"), hostkey.FormatLine(pythonName, key))
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	for _, f := range m.entity(t, "E19").Flagged {
 		if strings.Contains(f.Reason, "idna") {
 			t.Fatalf("internationalized host still flagged: %+v", f)

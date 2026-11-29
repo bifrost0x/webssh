@@ -6,7 +6,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/terminal"
 )
 
-// terminalArea wires the area "terminal" (TM1): the rest of the terminal (internal/terminal).
+// terminalArea wires the area "terminal": the rest of the terminal (internal/terminal).
 func terminalArea() extension {
 	return extension{
 		name: "terminal",

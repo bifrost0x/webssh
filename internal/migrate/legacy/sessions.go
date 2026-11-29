@@ -8,7 +8,7 @@ import (
 )
 
 // PersistentSession is a row of ssh_sessions that names a persistent tmux
-// session (migration specification A01, D-09). The tmux name is copied
+// session (entity A01). The tmux name is copied
 // byte for byte: it holds a random part and cannot be derived again.
 type PersistentSession struct {
 	RowID               int64

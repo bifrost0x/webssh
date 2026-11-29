@@ -49,7 +49,7 @@ const (
 	envE2ESeed        = "WEBSSH_E2E_SEED"
 	envE2EFastHashing = "WEBSSH_E2E_FAST_HASHING"
 	// envE2ESMBPort points SMB connections at the port of the lab's Samba
-	// (tests/e2e/m2/smb.spec.js); production connections use 445.
+	// (the SMB browser spec of the lab); production connections use 445.
 	envE2ESMBPort  = "WEBSSH_E2E_SMB_PORT"
 	defaultE2ESeed = "tests/e2e/seed.json"
 )

@@ -13,10 +13,10 @@ import (
 // capability's verifier against the migrated record (key, counter rule,
 // user handle); a replayed counter and a foreign user handle fail, and
 // the deleted passkey is absent.
-func TestM1GoldenPasskeys(t *testing.T) {
+func TestMigrationGoldenPasskeys(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	owner := goldenUserByName(t, "passkey_user").ID
 	var stored []webauthn.Imported
 	err := m.db.Read(t.Context(), func(tx *store.Tx) error {
@@ -69,12 +69,12 @@ func TestM1GoldenPasskeys(t *testing.T) {
 }
 
 // A passkey whose COSE key does not parse is STOP naming E10.
-func TestM1PasskeyInvalidCOSE(t *testing.T) {
+func TestMigrationPasskeyInvalidCOSE(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	execLegacySQL(t, dir, `UPDATE webauthn_credentials SET public_key = X'A10102' WHERE id = (SELECT min(id) FROM webauthn_credentials)`)
 	before := legacySnapshot(t, dir)
-	_, err := startClosed(m1Options(t, dir, M1{}))
+	_, err := startClosed(stepsOptions(t, dir, StepDeps{}))
 	assertStop(t, err, "E10")
 	assertUntouched(t, dir, before)
 	assertNoGoDatabase(t, dir)

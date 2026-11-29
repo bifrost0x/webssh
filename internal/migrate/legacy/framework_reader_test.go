@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// K3/K10: the reader takes ssh_sessions over from the extended fixture
+// The reader takes ssh_sessions over from the extended fixture
 // (A01): persistent rows with their tmux names byte for byte, the other
 // row counted as discarded.
 func TestPersistentSessions(t *testing.T) {
@@ -197,7 +197,7 @@ func TestRestoreSemantics(t *testing.T) {
 	}
 }
 
-// K3 R3: the filter for go/, logs/ and Python's runtime directories in
+// The filter for go/, logs/ and Python's runtime directories in
 // ExtractBackup ignores case and trailing dots and spaces, as Python does.
 func TestRestoreSkipFoldsNames(t *testing.T) {
 	t.Parallel()

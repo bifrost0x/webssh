@@ -22,9 +22,9 @@ type PersistentSessionStore interface {
 	PersistentTx(ctx context.Context, tx *store.Tx) ([]PersistentSession, error)
 }
 
-// persistentSessionsStep migrates entity A01 (D-09): every ssh_sessions
+// persistentSessionsStep migrates entity A01: every ssh_sessions
 // row of a persistent tmux session with its tmux name copied byte for
-// byte (it holds a random part and cannot be derived again, I-11) and its
+// byte (it holds a random part and cannot be derived again) and its
 // display name. Other rows are E14.
 type persistentSessionsStep struct {
 	store    PersistentSessionStore

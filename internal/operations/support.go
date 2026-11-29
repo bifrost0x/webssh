@@ -10,7 +10,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 )
 
-// Support report (C-SUP-01): an allowlisted snapshot the signed-in user
+// Support report: an allowlisted snapshot the signed-in user
 // copies into a support request. It never connects to a target, reads
 // logs or lists account data; the shape is that of support_report.py.
 

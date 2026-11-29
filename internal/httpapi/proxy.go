@@ -63,7 +63,7 @@ func Origin(r *http.Request) (scheme, host string) {
 // redirects and asset URLs start with it.
 func BasePath(r *http.Request) string { return infoFrom(r).BasePath }
 
-// proxyTrust applies TRUSTED_PROXIES and TRUSTED_PROXY_CIDRS (D-19).
+// proxyTrust applies TRUSTED_PROXIES and TRUSTED_PROXY_CIDRS.
 //
 // The hop count works like Werkzeug's ProxyFix in the Python release: of
 // each forwarding header the hops-th value from the right counts, and a

@@ -11,8 +11,8 @@ import (
 )
 
 // The contracts of the online backup, the restore and the secret rotation
-// (C-BAK-01 to -09, docs/architecture/m2-contracts.md). The archive format
-// above stays version 1; restore reads it strictly (D-30) and Python
+// The archive format
+// above stays version 1; restore reads it strictly and Python
 // backups through LegacyRestorer.
 
 // Owner is the schema owner of the backup tables (operations, restore
@@ -112,13 +112,13 @@ type LegacyRestore struct {
 	Kind    ArchiveKind
 	Staging string
 	Limits  Limits
-	// SecretKey is SECRET_KEY as resolved by I-08; a backup that carries
-	// another data/secret_key is restored with the rules of the migration
-	// specification (5.6), never by overwriting the environment value.
+	// SecretKey is SECRET_KEY as resolved at start; a backup that carries
+	// another data/secret_key is restored with the restore rules of the
+	// migration, never by overwriting the environment value.
 	SecretKey []byte
 	// EnvironmentSecret says SECRET_KEY came from the environment. Only
 	// then does it decrypt the legacy records of an archive that carries
-	// its own data/secret_key (specification 5.6 step 4).
+	// its own data/secret_key.
 	EnvironmentSecret bool
 	// Ring is the active keyring; the restored secrets are sealed with it.
 	Ring *keyring.Ring

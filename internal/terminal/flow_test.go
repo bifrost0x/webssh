@@ -27,7 +27,7 @@ func tryAcquire(t *testing.T, l *ledger, c *credit, seq uint64, n int) bool {
 	return err == nil
 }
 
-// Every level enforces its byte limit on its own (condition K6: removing
+// Every level enforces its byte limit on its own (removing
 // the byte check of any level must fail this test). The other levels and
 // all frame limits are out of reach, and a second credit fills the shared
 // levels so that the "empty level admits one frame" rule does not apply.

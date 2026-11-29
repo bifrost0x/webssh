@@ -161,7 +161,7 @@ func TestBackupFormatOne(t *testing.T) {
 	}
 }
 
-// backupRejectionCases are the 16 malicious or damaged archives of K3,
+// backupRejectionCases are the 16 malicious or damaged archives,
 // derived from the golden export.
 func backupRejectionCases() []backupRejection {
 	addFile := func(m map[string]any, members map[string][]byte, path string, data []byte) {

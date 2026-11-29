@@ -15,7 +15,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/vault"
 )
 
-// rotationArea wires the area "rotation" (OP2): secret rotation, maintenance and store repair (internal/backup, internal/admincli).
+// rotationArea wires the area "rotation": secret rotation, maintenance and store repair (internal/backup, internal/admincli).
 func rotationArea() extension {
 	return extension{name: "rotation"}
 }

@@ -38,8 +38,8 @@ const (
 	maxSampleID      = 128
 )
 
-// Diagnostics serves session insights (C-OPS-01), the runtime inventory
-// (C-OPS-02) and the Herdr snapshot (C-OPS-09) of the caller's connected
+// Diagnostics serves session insights, the runtime inventory
+// and the Herdr snapshot of the caller's connected
 // sessions on the realtime endpoint. Every sample runs a fixed program on
 // a separate channel of the session's connection; nothing the browser
 // sends reaches a command line.

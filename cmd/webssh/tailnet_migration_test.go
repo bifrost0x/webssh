@@ -13,7 +13,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// D-28 under D-01, functionally: after the migration of a Python data
+// Functionally: after the migration of a Python data
 // directory the tailnet rule follows the Tailscale SSH switch as before,
 // so an ordinary connection to a tailnet node still opens while the switch
 // is off and the interface exists, and the start reports the gap. A new

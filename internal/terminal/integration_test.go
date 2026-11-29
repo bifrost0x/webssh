@@ -382,7 +382,7 @@ func TestWebSocketTerminal(t *testing.T) {
 }
 
 // One hundred sessions on ten connections echo in parallel; afterwards no
-// goroutine is left (DoD: load test without leak).
+// goroutine is left.
 func TestWebSocketHundredSessions(t *testing.T) {
 	base := runtime.NumGoroutine()
 	// Registered first, so it runs after the rig's cleanup.

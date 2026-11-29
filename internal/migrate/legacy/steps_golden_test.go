@@ -25,19 +25,19 @@ import (
 	"github.com/bifrost0x/webssh/internal/vault"
 )
 
-func m1Registry(t *testing.T, m M1) *Registry {
+func stepsRegistry(t *testing.T, m StepDeps) *Registry {
 	t.Helper()
 	r := NewRegistry()
-	if err := RegisterM1(r, m); err != nil {
+	if err := RegisterSteps(r, m); err != nil {
 		t.Fatal(err)
 	}
 	return r
 }
 
-func m1Options(t *testing.T, dataDir string, m M1) Options {
+func stepsOptions(t *testing.T, dataDir string, m StepDeps) Options {
 	t.Helper()
 	o := testOptions(t, dataDir)
-	o.Registry = m1Registry(t, m)
+	o.Registry = stepsRegistry(t, m)
 	return o
 }
 
@@ -49,10 +49,10 @@ type migrated struct {
 	report *Report
 }
 
-func migrateM1(t *testing.T, dataDir, secret string, m M1) migrated {
+func migrateSteps(t *testing.T, dataDir, secret string, m StepDeps) migrated {
 	t.Helper()
 	before := legacySnapshot(t, dataDir)
-	o := m1Options(t, dataDir, m)
+	o := stepsOptions(t, dataDir, m)
 	o.Secret = secret
 	st, err := startClosed(o)
 	if err != nil || !st.Migrated {
@@ -92,13 +92,13 @@ func (m migrated) entity(t *testing.T, id string) StepReport {
 	return StepReport{}
 }
 
-// The whole M1 registry migrates the golden data set; every entity is a
-// step or pending, the legacy data stays unchanged (I-01), and a second
+// The whole registry migrates the golden data set; every entity is a
+// step or pending, the legacy data stays unchanged, and a second
 // start changes nothing.
-func TestM1MigratesGolden(t *testing.T) {
+func TestMigrationMigratesGolden(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{AdminUsers: []string{"cfg_admin"}})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{AdminUsers: []string{"cfg_admin"}})
 	covered := map[string]bool{}
 	for _, e := range m.report.Entities {
 		covered[e.Entity] = true
@@ -124,10 +124,10 @@ func TestM1MigratesGolden(t *testing.T) {
 	}
 	for _, want := range []string{"permission.hosts.discovery", "permission.hosts.reachability", "ssh.legacy_algorithms", "netpolicy.tailnet_follows_switch"} {
 		if !settingsSeen[want] {
-			t.Errorf("D-01 setting %s not materialised: %+v", want, m.report.MaterialisedSettings)
+			t.Errorf("setting %s not materialised: %+v", want, m.report.MaterialisedSettings)
 		}
 	}
-	o := m1Options(t, dir, M1{})
+	o := stepsOptions(t, dir, StepDeps{})
 	if again, err := startClosed(o); err != nil || again.State != S2 {
 		t.Fatalf("second start: %+v, %v", again, err)
 	}
@@ -137,10 +137,10 @@ func TestM1MigratesGolden(t *testing.T) {
 // through the Go provider, the locked account is refused, the 72-byte
 // password works and 73 bytes do not; fields and namespaces equal the
 // manifest.
-func TestM1GoldenAccounts(t *testing.T) {
+func TestMigrationGoldenAccounts(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{AdminUsers: []string{"cfg_admin"}})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{AdminUsers: []string{"cfg_admin"}})
 	checkGoldenAccounts(t, m, 0)
 }
 
@@ -184,7 +184,7 @@ func checkGoldenAccounts(t *testing.T, m migrated, generationRaise int64) {
 			if _, err := provider.Authenticate(t.Context(), name, *want.Password+"wrong"); err == nil {
 				t.Fatal("a wrong password signed in")
 			}
-			// D-12: the first sign-in replaced the bcrypt hash with Argon2id,
+			// The first sign-in replaced the bcrypt hash with Argon2id,
 			// and the password still works.
 			var algorithm string
 			_ = m.db.Read(t.Context(), func(tx *store.Tx) error {
@@ -219,10 +219,10 @@ func checkGoldenAccounts(t *testing.T, m migrated, generationRaise int64) {
 // E08, E11: the TOTP code of the manifest's activation step is a replay
 // and refused, the next step's code is accepted once; each remaining
 // recovery code works once and the consumed code never.
-func TestM1GoldenFactors(t *testing.T) {
+func TestMigrationGoldenFactors(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	checkGoldenFactors(t, migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{}))
+	checkGoldenFactors(t, migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{}))
 }
 
 // checkGoldenFactors is the functional check of E08 and E11.
@@ -291,10 +291,10 @@ func recoveryOwner(t *testing.T, m migrated, code string) int64 {
 // the vault's signer, the plaintext legacy key is sealed and usable; the
 // global key is trusted for everyone, the revoked key refused, user keys
 // trusted for their owner only.
-func TestM1GoldenKeysAndHostTrust(t *testing.T) {
+func TestMigrationGoldenKeysAndHostTrust(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	m := migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{})
+	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{})
 	checkGoldenKeys(t, m)
 	checkGoldenHostTrust(t, m, dir)
 }
@@ -324,7 +324,7 @@ func checkGoldenKeys(t *testing.T, m migrated) {
 			t.Errorf("%s: cannot sign: %v", k.Label, err)
 		}
 	}
-	// One warning per sealed key; the audit event reports its count (R2 I-3).
+	// One warning per sealed key; the audit event reports its count.
 	if w := m.entity(t, "E23").Warnings; len(w) != 1 || w[0].Code != "plaintext_key_sealed" || w[0].Count != 1 {
 		t.Errorf("E23 warnings %+v", w)
 	}
@@ -408,10 +408,10 @@ func keyByFingerprint(t *testing.T, keys []HostKey, fp string) ssh.PublicKey {
 // E19 to E21, A06, A11, E25, A05, E28: saved hosts come back byte for
 // byte, the Unicode and long names unchanged; settings, notes and the
 // host context notes are stored.
-func TestM1GoldenHostsAndSettings(t *testing.T) {
+func TestMigrationGoldenHostsAndSettings(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
-	checkGoldenHosts(t, migrateM1(t, dir, golden.manifest.SecretKey.Value, M1{}), dir)
+	checkGoldenHosts(t, migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{}), dir)
 }
 
 // checkGoldenHosts is the functional check of E19 to E21, A06, A11, E25,
@@ -468,11 +468,11 @@ func joinValues[T ~[]byte](vs []T) []byte {
 }
 
 // A dry run on the golden data set completes and writes nothing.
-func TestM1DryRunGolden(t *testing.T) {
+func TestMigrationDryRunGolden(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	before := legacySnapshot(t, dir)
-	rep, err := DryRun(context.Background(), m1Options(t, dir, M1{}))
+	rep, err := DryRun(context.Background(), stepsOptions(t, dir, StepDeps{}))
 	if err != nil || rep.Result != ResultDryRun {
 		t.Fatalf("%+v, %v", rep, err)
 	}

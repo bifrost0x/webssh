@@ -9,32 +9,30 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Settings the upgrade derives from the behaviour of the Python release
-// (migration spec, section 6, decision D-01). An installation without a
+// Settings the upgrade derives from the behaviour of the Python release. An installation without a
 // row gets the secure default of this release; the upgrade writes the
 // previous behaviour as an explicit, visible setting and lists it in the
 // migration report. The keys contain a dot, which no key the Python
 // release writes does; ImportApp skips a legacy key of the same name.
 const (
-	// PolicyDiscovery grants host discovery per role (D-18, D-29). The
+	// PolicyDiscovery grants host discovery per role. The
 	// value is an object of role names to booleans. HOST_DISCOVERY_ENABLED
 	// stays the ceiling. Default: no role but administrators.
 	PolicyDiscovery = "permission.hosts.discovery"
-	// PolicyReachability grants the overview reachability check per role
-	// (D-27), same form and default.
+	// PolicyReachability grants the overview reachability check per role, same form and default.
 	PolicyReachability = "permission.hosts.reachability"
 	// PolicyOriginIgnoreScheme compares only host and port of a realtime
 	// origin with the application's own, for installations behind a
-	// TLS-terminating proxy that is not trusted (K6/A1). Default false.
+	// TLS-terminating proxy that is not trusted. Default false.
 	PolicyOriginIgnoreScheme = "origin.ignore_scheme"
 	// PolicyLegacySSHAlgorithms offers ssh-rsa with SHA-1, SHA-1 key
 	// exchange, aes128-cbc and 3des-cbc to every host at the lowest
-	// priority, as paramiko did (K2, D-01). Default false: new
+	// priority, as paramiko did. Default false: new
 	// installations enable them per host.
 	PolicyLegacySSHAlgorithms = "ssh.legacy_algorithms"
 	// PolicyTailnetFollowsSwitch applies the tailnet rule of the network
 	// policy only while TAILSCALE_SSH_ENABLED is on, as the Python release
-	// did (D-28 under D-01). Default false: a host on the tailnet refuses
+	// did. Default false: a host on the tailnet refuses
 	// ordinary SSH to tailnet nodes whether or not the switch is on.
 	PolicyTailnetFollowsSwitch = "netpolicy.tailnet_follows_switch"
 )
@@ -129,15 +127,15 @@ func MaterialisePolicies(ctx context.Context, tx *store.Tx, l Legacy, nowUS int6
 		display             string
 		when                bool
 	}{
-		{PolicyDiscovery, "D-01/D-18/D-29", "every signed-in account could start host discovery",
+		{PolicyDiscovery, "3.3 discovery access", "every signed-in account could start host discovery",
 			jsontext.Value(`{"user":true}`), "granted to role user", true},
-		{PolicyReachability, "D-01/D-27", "every signed-in account could run the reachability check",
+		{PolicyReachability, "3.3 reachability access", "every signed-in account could run the reachability check",
 			jsontext.Value(`{"user":true}`), "granted to role user", true},
-		{PolicyLegacySSHAlgorithms, "D-01/K2", "the Python release offered ssh-rsa, SHA-1 key exchange and CBC ciphers to every host",
+		{PolicyLegacySSHAlgorithms, "3.3 SSH algorithms", "the Python release offered ssh-rsa, SHA-1 key exchange and CBC ciphers to every host",
 			jsontext.Value("true"), "enabled for every host", true},
-		{PolicyOriginIgnoreScheme, "D-01/K6-A1", "CORS_ORIGINS=* without trusted proxies compared only host and port",
+		{PolicyOriginIgnoreScheme, "3.3 origin rule", "CORS_ORIGINS=* without trusted proxies compared only host and port",
 			jsontext.Value("true"), "scheme not compared", l.KeepLegacyScheme},
-		{PolicyTailnetFollowsSwitch, "D-01/D-28", "the Python release blocked ordinary SSH to tailnet nodes only while TAILSCALE_SSH_ENABLED was true",
+		{PolicyTailnetFollowsSwitch, "3.3 tailnet rule", "the Python release blocked ordinary SSH to tailnet nodes only while TAILSCALE_SSH_ENABLED was true",
 			jsontext.Value("true"), "tailnet rule only with Tailscale SSH enabled", true},
 	}
 	var out []Materialised

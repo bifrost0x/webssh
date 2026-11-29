@@ -180,12 +180,12 @@ func TestDBTime(t *testing.T) {
 	}
 }
 
-// The M1 registry covers every entity of the specification, with or
+// The full registry covers every entity of the migration, with or
 // without the optional stores.
-func TestRegisterM1CoversEverything(t *testing.T) {
+func TestRegisterStepsCoversEverything(t *testing.T) {
 	t.Parallel()
-	for _, m := range []M1{{}, {Persistent: &testPersistent{}}} {
-		r := m1Registry(t, m)
+	for _, m := range []StepDeps{{}, {Persistent: &testPersistent{}}} {
+		r := stepsRegistry(t, m)
 		if u := r.Uncovered(); len(u) != 0 {
 			t.Fatalf("uncovered %v", u)
 		}

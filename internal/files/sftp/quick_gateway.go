@@ -9,8 +9,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 )
 
-// Quick SFTP through an SSH gateway selector (C-GW-02,
-// _start_gateway_quick_connect): the page that answers the gateway's
+// Quick SFTP through an SSH gateway selector
+// (_start_gateway_quick_connect): the page that answers the gateway's
 // prompts (gateway_interaction) asks with a request id; the attempt asks
 // on that page under the id and can be cancelled until it produced its
 // source. Tailscale SSH, jump hosts and SOCKS5 proxies are refused, as in

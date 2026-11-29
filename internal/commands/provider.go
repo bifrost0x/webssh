@@ -7,8 +7,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// The provider API of the library (M2 contracts, "Commands and command
-// sets"): the terminal resolves startup modes, the host context checks
+// The provider API of the library: the terminal resolves startup modes, the host context checks
 // its references and the automation runs a set as a step. Every method
 // reads one snapshot and works for the owner only; another user's set or
 // command is not found.

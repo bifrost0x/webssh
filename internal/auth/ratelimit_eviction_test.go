@@ -8,7 +8,7 @@ import (
 
 // Filling the limiter with fresh source keys must not evict the
 // per-name ceiling of a user, so its attempts do not start over within
-// the same window (RS2-03).
+// the same window.
 func TestLimiterSourceFloodKeepsNameCeiling(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
@@ -101,7 +101,7 @@ func TestLimiterReleaseAccount(t *testing.T) {
 	}
 }
 
-// Every call at capacity does constant work (RS2-03: it scanned all
+// Every call at capacity does constant work (it scanned all
 // buckets twice under the one mutex).
 func BenchmarkLimiterAtCapacity(b *testing.B) {
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)

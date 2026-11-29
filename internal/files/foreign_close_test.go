@@ -8,7 +8,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/files"
 )
 
-func TestRS8ForeignCloseAndDescribe(t *testing.T) {
+func TestForeignCloseAndDescribe(t *testing.T) {
 	f := newFixture(t, files.Options{})
 	wantCode(t, f.reg.Close(bob, f.id), fault.SourceUnavailable)
 	wantCode(t, f.reg.Close(alice2, f.id), fault.SourceUnavailable)

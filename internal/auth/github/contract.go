@@ -1,4 +1,4 @@
-// Package github signs in with a GitHub App (C-IDP-06 to -09): the
+// Package github signs in with a GitHub App: the
 // configuration in the administration with a write-only client secret,
 // sign-in by the numeric user id, the organisation allowlist,
 // provisioning (in production only with an allowlist), connecting and
@@ -8,8 +8,7 @@
 // auth.PathGitHubCallback) and auth.IdentityLinks. Its tables are
 // authgithub_identities (E04), authgithub_config (E06, the client secret
 // sealed with keyring.GitHubClientSecret) and authgithub_flights, the
-// redirects in progress. The stored redirect_uri is kept byte for byte
-// (invariant I-03).
+// redirects in progress. The stored redirect_uri is kept byte for byte.
 //
 // GitHub is no step-up method: its authorization response carries no
 // signed time of authentication, so an ambient GitHub session cannot
@@ -67,8 +66,7 @@ type StepUp interface {
 }
 
 // Passkeys counts an account's passkeys (internal/auth/webauthn); a
-// provisioned account is disconnected from GitHub only once it has one
-// (C-IDP-08). Nil counts none.
+// provisioned account is disconnected from GitHub only once it has one. Nil counts none.
 type Passkeys interface {
 	Count(ctx context.Context, tx *store.Tx, userID int64) (int, error)
 }

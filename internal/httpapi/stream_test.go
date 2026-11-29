@@ -46,7 +46,7 @@ func TestStreamRouteKeepsChecksWithoutBuffering(t *testing.T) {
 	}
 }
 
-// TR1-1: the token of a transfer route never reaches the request log,
+// The token of a transfer route never reaches the request log,
 // whether the request succeeds or is refused.
 func TestTransferTokenStaysOutOfTheLog(t *testing.T) {
 	e := newEdge(t)

@@ -2,7 +2,7 @@ package fault
 
 import "fmt"
 
-// Codes of external identity and operation (M2 contracts). The Python
+// Codes of external identity and operation. The Python
 // release sends them with these spellings and the pages match on them.
 const (
 	// ActionUnconfirmed: an administrator action on a live connection
@@ -27,7 +27,7 @@ var operationCodes = map[Code]entry{
 	LDAPValidationInProgress: {statusServiceUnavailable, "Directory session validation is in progress."},
 }
 
-// The M2 code lists join the catalog once, before any lookup.
+// These code lists join the catalog once, before any lookup.
 func init() {
 	for _, part := range []map[Code]entry{operationCodes, automationCodes} {
 		for c, e := range part {

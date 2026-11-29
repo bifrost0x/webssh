@@ -18,7 +18,7 @@ import (
 	"testing"
 )
 
-const k10MemoryEnv = "WEBSSH_K10_MEMORY_IN"
+const fullMemoryEnv = "WEBSSH_MIGRATION_MEMORY_IN"
 
 // memLimit is the default mem_limit of docker-compose.hardened.yml
 // (WEBSSH_MEMORY_LIMIT, 2g).
@@ -31,14 +31,14 @@ const memLimit = 2 << 30
 // writing took more than 2 GiB from seven accounts on.
 const peakBound = 1280 << 20
 
-// TestK10MemoryHelper migrates the DATA_DIR named by the environment with
+// TestFullMigrationMemoryHelper migrates the DATA_DIR named by the environment with
 // the build's registry and prints the peak resident set size.
-func TestK10MemoryHelper(t *testing.T) {
-	dir := os.Getenv(k10MemoryEnv)
+func TestFullMigrationMemoryHelper(t *testing.T) {
+	dir := os.Getenv(fullMemoryEnv)
 	if dir == "" {
-		t.Skip("helper process for the K10 memory test")
+		t.Skip("helper process for the migration memory test")
 	}
-	_, lookup := k10Env(t, dir)
+	_, lookup := migrationEnv(t, dir)
 	log := slog.New(slog.DiscardHandler)
 	cfg, err := bootstrapConfig(lookup, log)
 	if err != nil {
@@ -50,7 +50,7 @@ func TestK10MemoryHelper(t *testing.T) {
 		result = fmt.Sprintf("state %s migrated %v", st.State, st.Migrated)
 		_ = st.Close()
 	}
-	fmt.Printf("K10MEM %d %s\n", peakRSS(t), result)
+	fmt.Printf("MIGRATIONMEM %d %s\n", peakRSS(t), result)
 }
 
 // peakRSS is VmHWM of this process in bytes.
@@ -104,7 +104,7 @@ func bigStore(t *testing.T, path, listKey string, version, records, size int) {
 
 // The peak memory of a migration of ten accounts whose per-user stores
 // sit just below the 64 MiB read limit stays well below the container's
-// mem_limit (M2 MG1 DoD, MG1-1). The migration may stop on such stores (Python refuses stores
+// mem_limit. The migration may stop on such stores (Python refuses stores
 // above its connection limit); what counts is that the reading never
 // takes the process near the limit.
 func TestBuildMigrationMemoryWithLargeStores(t *testing.T) {
@@ -113,7 +113,7 @@ func TestBuildMigrationMemoryWithLargeStores(t *testing.T) {
 	}
 	dir := extractGolden(t, "datadir-extended.tar")
 	const size = 63 << 20
-	for _, user := range k10MemoryUsers() {
+	for _, user := range fullMemoryUsers() {
 		d := filepath.Join(dir, "users", user)
 		if err := os.MkdirAll(d, 0o700); err != nil {
 			t.Fatal(err)
@@ -121,8 +121,8 @@ func TestBuildMigrationMemoryWithLargeStores(t *testing.T) {
 		bigStore(t, filepath.Join(d, "profiles.json"), "profiles", 3, 400, size)
 		bigStore(t, filepath.Join(d, "jump_hosts.json"), "jump_hosts", 2, 100, size)
 	}
-	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestK10MemoryHelper$", "-test.count=1", "-test.v")
-	cmd.Env = append(os.Environ(), k10MemoryEnv+"="+dir)
+	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestFullMigrationMemoryHelper$", "-test.count=1", "-test.v")
+	cmd.Env = append(os.Environ(), fullMemoryEnv+"="+dir)
 	cmd.Env = append(cmd.Env, helperTempDir(t)...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -131,7 +131,7 @@ func TestBuildMigrationMemoryWithLargeStores(t *testing.T) {
 	var peak int64
 	var result string
 	for line := range strings.Lines(string(out)) {
-		if rest, ok := strings.CutPrefix(line, "K10MEM "); ok {
+		if rest, ok := strings.CutPrefix(line, "MIGRATIONMEM "); ok {
 			n, r, _ := strings.Cut(strings.TrimSpace(rest), " ")
 			peak, _ = strconv.ParseInt(n, 10, 64)
 			result = r
@@ -142,13 +142,13 @@ func TestBuildMigrationMemoryWithLargeStores(t *testing.T) {
 	}
 	t.Logf("peak RSS %d MiB, %s", peak>>20, result)
 	if peak >= peakBound {
-		t.Fatalf("peak RSS %d MiB with %d accounts above %d MiB (mem_limit %d MiB)", peak>>20, len(k10MemoryUsers()), peakBound>>20, memLimit>>20)
+		t.Fatalf("peak RSS %d MiB with %d accounts above %d MiB (mem_limit %d MiB)", peak>>20, len(fullMemoryUsers()), peakBound>>20, memLimit>>20)
 	}
 }
 
-// k10MemoryUsers are the accounts that get the large stores.
-func k10MemoryUsers() []string {
-	n, _ := strconv.Atoi(os.Getenv("WEBSSH_K10_MEMORY_USERS"))
+// fullMemoryUsers are the accounts that get the large stores.
+func fullMemoryUsers() []string {
+	n, _ := strconv.Atoi(os.Getenv("WEBSSH_MIGRATION_MEMORY_USERS"))
 	if n == 0 {
 		n = 10
 	}

@@ -69,10 +69,10 @@ func TestRouteCatalogCoversPython(t *testing.T) {
 		built[patternKey(rt.pattern)] = rt.access
 	}
 	dropped := map[string]bool{}
-	for p, decision := range droppedRoutes {
+	for p, reason := range droppedRoutes {
 		k := patternKey(p)
-		if !strings.HasPrefix(decision, "D-") {
-			t.Errorf("dropped route %q names no decision", p)
+		if reason == "" {
+			t.Errorf("dropped route %q names no reason", p)
 		}
 		if _, both := built[k]; both {
 			t.Errorf("%q is both dropped and in the catalog", p)
@@ -101,7 +101,7 @@ func TestRouteCatalogCoversPython(t *testing.T) {
 
 // A catalog route nobody registered answers 404 like an unknown route,
 // and Finish names it, so that the composition root can refuse to start.
-// No route answers not_available_in_preview.
+// No route answers not_available.
 func TestEveryCatalogRouteIsAnsweredWithoutHandlers(t *testing.T) {
 	e := newEdge(t)
 	filled, err := e.h.Finish()

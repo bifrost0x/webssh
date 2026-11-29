@@ -20,7 +20,7 @@ func (attended) Banner(context.Context, client.BannerPrompt) (bool, error)   { r
 
 // An ordinary connection (no gateway switch) answers the second factor
 // through prompt.interactive: the dialer's own plan sends the password,
-// and the one-time code comes from the page (C-CONN-09).
+// and the one-time code comes from the page.
 func TestChallengerAnswersAnOrdinaryConnection(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()

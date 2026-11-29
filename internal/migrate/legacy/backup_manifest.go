@@ -52,8 +52,7 @@ func backupError(format string, args ...any) error {
 }
 
 // normalizeBackupPath applies app/backup_manager.py _safe_relative_path
-// with PurePosixPath semantics, tolerant as Python is for Python archives
-// (D-30): empty and "." components are dropped, so "a//b" and "./a" are
+// with PurePosixPath semantics, tolerant as Python is for Python archives: empty and "." components are dropped, so "a//b" and "./a" are
 // accepted as "a/b" and "a". Rejected: empty, absolute, a backslash, a
 // ".." component, ":" in a component, or nothing left.
 func normalizeBackupPath(p string) (string, bool) {

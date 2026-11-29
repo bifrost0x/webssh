@@ -67,7 +67,7 @@ func (s *Service) createForResource(ctx context.Context, c *credentials, p princ
 		saved = false
 	}
 	if c.Writer == nil {
-		return nil, fault.New(fault.NotAvailableInPreview, "")
+		return nil, fault.New(fault.NotAvailable, "")
 	}
 	var credential jsontext.Value
 	var assignErr error

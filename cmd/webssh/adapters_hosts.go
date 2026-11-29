@@ -160,7 +160,7 @@ func deref(s *string) string {
 // legacyAlgorithmShells opens terminal shells with the legacy SSH
 // algorithms (ssh-rsa, SHA-1 key exchange) on every hop while the
 // setting ssh.legacy_algorithms holds. The upgrade writes it for an
-// existing installation (D-01), because paramiko offered them to every
+// existing installation, because paramiko offered them to every
 // host; a profile may also opt in per host.
 //
 // observe, when set, sees every connection once it is authenticated (the

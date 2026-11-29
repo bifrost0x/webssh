@@ -45,7 +45,7 @@ func (c *challenger) Challenge(ctx context.Context, q Challenge) ([]string, erro
 }
 
 // The stored password answers the first hidden prompt, the user the one-
-// time code; texts reach the user cleaned (C-CONN-09).
+// time code; texts reach the user cleaned.
 func TestChallengerAnswersFurtherRounds(t *testing.T) {
 	cfg := kiServer([]string{"Password: ", "Verification code: \x1b[1m"}, []string{"pw", "123456"}, nil)
 	cfg.PasswordCallback = nil
@@ -100,7 +100,7 @@ func TestChallengerPerHop(t *testing.T) {
 	}
 }
 
-// K8 and M7 with a user in the loop: after a rejected answer nothing else
+// With a user in the loop: after a rejected answer nothing else
 // is tried, the password is never sent, and the user's decline or a
 // wrong answer ends the attempt with auth_failed.
 func TestChallengerRejectedAnswerEndsTheAttempt(t *testing.T) {

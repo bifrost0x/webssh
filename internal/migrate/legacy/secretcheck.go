@@ -15,12 +15,12 @@ type SecretCheck struct {
 }
 
 // CheckSecret decrypts existing secrets with SECRET_KEY before the
-// migration writes anything (migration specification A02): the TOTP
+// migration writes anything (entity A02): the TOTP
 // authenticators, the GitHub client secret, then the SSH keys and saved
 // passwords of each account. SECRET_KEY is proven by the first record
 // that decrypts; a record that does not is then a damaged record, which
 // the read of its step reports with entity, user and record
-// (ErrRecordDamaged, specification 8.3). Only when no record decrypts is
+// (ErrRecordDamaged). Only when no record decrypts is
 // the result ErrSecretMismatch, naming the first record that failed. With
 // no encrypted data the check cannot run; Checked is false and the report
 // says so.

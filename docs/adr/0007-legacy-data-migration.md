@@ -10,14 +10,23 @@ Accepted
 
 ## Context
 
-The Go release has its own data model (ADR 0002). Existing installations
+The Go release replaces the Python release in one step and has its own
+data model ([ADR 0001](0001-go-for-the-backend.md),
+[ADR 0006](0006-capability-driven-redesign.md)). Existing installations
 keep their state in `DATA_DIR`: the SQLite database, per-user JSON files,
 SSH keys, encrypted credentials, MFA secrets and passkeys, host keys,
 automation vault, settings and backups, protected with `SECRET_KEY` and the
 formats of the Python libraries (Fernet, PBKDF2, bcrypt). All of it must be
-present and working after the upgrade.
+present and working after the upgrade, and the way back to the last Python
+release must stay open until the operator gives it up.
 
 ## Decision
+
+**One-time migration, no coexistence.** The first start of the Go release
+on an existing `DATA_DIR` migrates all user data automatically and
+verifies it. There is no proxy to Python, no shared cookie and no shared
+database. The legacy data is never modified, so the last Python release
+still starts on it.
 
 **One package.** `internal/migrate/legacy` is the only code that knows the
 Python schema and file layout. It reads legacy data and writes it through
@@ -45,9 +54,10 @@ it again. bcrypt hashes are copied unchanged and stay verifiable
 file per entity (users, password hashes, MFA secrets, passkeys, recovery
 codes, external identities, hosts and profiles, SSH keys, host keys,
 credentials, vault entries, command sets, automations and schedules,
-settings, notes, tmux session names, audit data). Each step implements three operations: read the
-legacy entity, write it to the new model, verify it. A build phase is done
-only when the steps for its entities pass against the golden data set.
+settings, notes, tmux session names, audit data). Each step implements
+three operations: read the legacy entity, write it to the new model, verify
+it. Every step is tested against a golden data set produced by the Python
+release.
 
 **Sequence on first start.** If `DATA_DIR` holds a Python installation and
 no completed Go migration:
@@ -69,13 +79,11 @@ no completed Go migration:
    this step, Go stops.
 3. Check free space: the new database must fit, with a margin. Otherwise
    stop before writing anything.
-4. No copy of the legacy data is written; this replaces the earlier plan of
-   a full backup before the migration (decided by the maintainer). The
-   legacy data is the backup because Go never writes it: the database is
-   opened read-only, every file with read-only flags, the legacy digest is
-   compared before and after the migration with a stop on any difference,
-   and a test proves the files unchanged for every scenario. An optional
-   backup in the Go format can be added again at this step if needed.
+4. No copy of the legacy data is written. The legacy data is the backup
+   because Go never writes it: the database is opened read-only, every
+   file with read-only flags, the legacy digest is compared before and
+   after the migration with a stop on any difference, and a test proves the
+   files unchanged for every scenario.
 5. Read the legacy data; it is never modified. Write the new database to a
    temporary file in the Go directory.
 6. Run every step's verification: count per entity, decrypt every secret
@@ -103,7 +111,7 @@ Python release, a new installation gets the safer default. For an existing
 installation the migration records the old behaviour as an explicit setting,
 lists it in the report and shows administrators a notice; nothing changes
 silently. Example: host discovery and the reachability check stay allowed
-for the roles that have them today
+for the roles that had them in 3.3
 ([ADR 0010](0010-outbound-network-policy.md)). The target restriction of
 the network policy needs no such setting: its default is unrestricted for
 every installation, and `BLOCK_INTERNAL_SSH` keeps its meaning. Where an
@@ -150,7 +158,7 @@ and never deletes on restore ([ADR 0008](0008-keyring-for-secrets-at-rest.md)).
 Next to it Go keeps a marker of the completed migration. If `go/` is missing
 while the marker exists, for example after a Python restore of an archive
 without it, Go stops and names `webssh migrate --replace` instead of
-migrating again on its own (D-07); only without the marker is a missing
+migrating again on its own; only without the marker is a missing
 `go/` a first migration.
 
 A Go database is valid when it passes an integrity check and the legacy
@@ -181,11 +189,9 @@ partly removed legacy data as changed, and refuses `--replace` and any new
 migration until the purge is complete. After the purge it moves the keyring material from
 `logs/.webssh-go/` into `go/` with a verified copy before it removes the
 old one ([ADR 0008](0008-keyring-for-secrets-at-rest.md)); from then on a
-Go-only installation keeps all its data in `go/`. The operations
-documentation marks `logs/.webssh-go/` as "do not delete" while legacy data
-exists. The migration notes recommend the purge once the way
-back is no longer needed, and give the reason when unencrypted keys were
-found.
+Go-only installation keeps all its data in `go/`. The documentation marks
+`logs/.webssh-go/` as "do not delete" while legacy data exists, and
+recommends the purge once the way back is no longer needed.
 
 **Backups.** Go writes its own backup format: an archive with a versioned
 manifest, the SQLite database and a flag that says whether `SECRET_KEY` and
@@ -207,8 +213,8 @@ existing backups remain restorable.
 
 **Sessions.** Browser sessions and known-device cookies are not migrated.
 Users sign in once after the upgrade with their existing passwords,
-second factors and passkeys. This was decided by the maintainer; it removes
-the need to implement the Flask session cookie format. The known-device
+second factors and passkeys. This removes the need to implement the Flask
+session cookie format. The known-device
 cookie only relaxes the sign-in rate limit, so losing it costs no access.
 
 **Configuration.** Go reads every documented environment variable with the
@@ -235,7 +241,7 @@ not repeated here; the sources named are authoritative.
 | Port, volume paths, UID/GID | `Dockerfile`, `docker-compose*.yml` | deployment files and file ownership |
 | Unraid template: user 99:100, appdata paths | `unraid/webssh.xml` | Unraid installations |
 | Documented environment variables and their meaning | `docs/wiki/Configuration-Reference.md` | existing configuration |
-| `SECRET_KEY` resolution, including the secret generated on first start and kept in the data directory | `entrypoint.sh` | decrypts all stored secrets |
+| `SECRET_KEY` resolution, including the secret generated on first start and kept in the data directory | `entrypoint.sh` of 3.3, now `internal/config` | decrypts all stored secrets |
 | Restore of Python backups | backup format of the Python release | recovery after upgrade |
 | Namespace of browser-local data (HMAC over `SECRET_KEY`, user id, user name and `created_at`) | Python derivation, compared bit for bit by the golden data test | history, favourites and layout in `localStorage` stay visible |
 | bcrypt hashes of existing passwords | stored hashes | existing passwords keep working |
@@ -243,11 +249,17 @@ not repeated here; the sources named are authoritative.
 | LDAP secret helper (`python /app/deployment/ldap_secret_cli.py …`, files under `/run/webssh-auth`), kept by an argv shim ([ADR 0011](0011-http-api-and-cli-surface.md)) | `docker-compose.ldap.yml` | documented LDAP secret maintenance |
 | Python 3.3.x keeps working on `DATA_DIR` after a Go run, with `go/` present | backup and restore code of the Python release | the way back |
 
-Every pull request that touches one of these names it and shows the test
-that keeps it stable.
+A change that touches one of these names it and shows the test that keeps
+it stable.
 
 ## Alternatives considered
 
+- **Strangler with Go in front and a proxy to Python.** Gradual delivery,
+  but Go would have had to validate Flask cookies, share the Python schema
+  and coexist with Socket.IO until the end.
+- **Rewrite without migration.** Users would have to re-create their setup.
+- **Go reading the Python schema permanently.** Couples the data model to
+  Python forever.
 - **Migrating lazily on first access.** Leaves mixed state for an unbounded
   time and makes rollback unclear.
 - **Converting in place.** Saves disk space but removes the way back.
@@ -256,16 +268,14 @@ that keeps it stable.
 
 ## Consequences
 
-- Each capability adds its migration steps to `internal/migrate/legacy` in
-  the same pull request that adds the capability.
 - A data set produced by the real Python application with synthetic secrets
-  is the fixture for migration tests.
+  is the fixture for migration tests (`tests/golden`).
 - `DATA_DIR` needs room for the new database during the upgrade; Go checks
   this before writing and the release notes state it.
 - The release notes tell operators to stop and remove the Python container
   before the first Go start, and how to handle `go/` after a way back.
-- The migration notes list every setting the migration recorded, the
+- The upgrade notes list every setting the migration recorded, the
   one-time sign-in, the discarded short-lived state, ignored variables and
   the Go backup format.
-- The full entity table (old to new, conversion, verification, phase) is
-  the migration specification, maintained with the project plan.
+- How the migration runs, its states and its report are described in
+  [How the 3.3 data is migrated](../development/data-migration.md).

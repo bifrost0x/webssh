@@ -101,7 +101,7 @@ func ExportCredentialsTx(ctx context.Context, tx *store.Tx, open Opener, userID 
 }
 
 // ImportLegacyVaultTx keeps a user's automation-vault.json byte for byte
-// (E30, D-06); the user imports it with its passphrase.
+// (E30); the user imports it with its passphrase.
 func ImportLegacyVaultTx(ctx context.Context, tx *store.Tx, userID int64, document []byte, version int) error {
 	if userID <= 0 || (version != 1 && version != 2) || len(document) == 0 {
 		return errors.New("vault: invalid legacy vault")

@@ -14,8 +14,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/keyring"
 )
 
-// Names of the Go-owned paths the migration manages (migration
-// specification, section 2). The Go directory, the database, the state
+// Names of the Go-owned paths the migration manages. The Go directory, the database, the state
 // directory and the material come from internal/keyring, the one source
 // of those names.
 const (
@@ -57,7 +56,7 @@ var sideFiles = []string{"-wal", "-shm", "-journal"}
 // databasePresent reports whether the Go database exists. Side files
 // without a database are stale; activation moves them aside. Anything but
 // a regular file at either name is ErrUnsafePath: the Go directory holds
-// only regular files and directories (section 2.1).
+// only regular files and directories.
 func (l layout) databasePresent() (bool, error) {
 	found := false
 	for _, suffix := range append([]string{""}, sideFiles...) {
@@ -78,7 +77,7 @@ func (l layout) databasePresent() (bool, error) {
 
 // ensureGoDir creates the Go directory, checks that it is a plain
 // directory and restricts it to mode 0700, also when a Python restore or
-// an operator created it with other modes (section 2).
+// an operator created it with other modes.
 func (l layout) ensureGoDir() error { return ensurePrivateDir(l.goDir) }
 
 // ensureStateDir creates logs/ and logs/.webssh-go/ with mode 0700 and

@@ -6,32 +6,32 @@ import (
 	"path/filepath"
 )
 
-// m1Pending is an entity M1 leaves in the legacy data
-// (KEEP-IN-PLACE) for the phase that migrates it.
-type m1Pending struct {
+// keptEntity is an entity a build without its area leaves in the legacy
+// data (KEEP-IN-PLACE), with the area that migrates it.
+type keptEntity struct {
 	entity, phase string
 	count         func(ctx context.Context, src *Source) (int, error)
 }
 
-func pendingEntities(backupTempDir string) []m1Pending {
-	return []m1Pending{
-		{"E03", "B2", identityCount("ldap")},
-		{"E05", "B2", identityCount("oidc")},
-		{"E15", "B6", func(ctx context.Context, src *Source) (int, error) {
+func pendingEntities(backupTempDir string) []keptEntity {
+	return []keptEntity{
+		{"E03", "ldap", identityCount("ldap")},
+		{"E05", "oidc", identityCount("oidc")},
+		{"E15", "schedules", func(ctx context.Context, src *Source) (int, error) {
 			return countTable(ctx, src, "automation_schedules")
 		}},
-		{"E22", "B4", storeItems("smb_shares")},
-		{"E26", "B6", storeItems("commands")},
-		{"E27", "B6", storeItems("command_sets")},
-		{"E29", "B6", storeItems("automation")},
-		{"E30", "B5", storeFiles("automation_vault")},
-		{"E31", "B6", storeItems("automation_runs")},
-		{"E32", "B5", storeItems("credentials")},
-		{"E37", "B2", func(_ context.Context, src *Source) (int, error) {
+		{"E22", "smb", storeItems("smb_shares")},
+		{"E26", "commands", storeItems("commands")},
+		{"E27", "commands", storeItems("command_sets")},
+		{"E29", "automation", storeItems("automation")},
+		{"E30", "credentials", storeFiles("automation_vault")},
+		{"E31", "automation", storeItems("automation_runs")},
+		{"E32", "credentials", storeItems("credentials")},
+		{"E37", "ldap", func(_ context.Context, src *Source) (int, error) {
 			return countRuntimeFiles(src, ".ldap-revocation-fences"), nil
 		}},
-		{"E39", "B7", func(_ context.Context, src *Source) (int, error) { return backupOperations(backupTempDir, src) }},
-		{"A10", "B7", func(_ context.Context, src *Source) (int, error) { return restoreStatusFiles(backupTempDir, src) }},
+		{"E39", "backup", func(_ context.Context, src *Source) (int, error) { return backupOperations(backupTempDir, src) }},
+		{"A10", "backup", func(_ context.Context, src *Source) (int, error) { return restoreStatusFiles(backupTempDir, src) }},
 	}
 }
 

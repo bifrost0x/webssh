@@ -214,7 +214,7 @@ func (h *HTTP) adminStepUpResult(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The page fetches the result from its own origin. A navigation from
-	// another site must not use it up (RS8-H02): a GET carries no CSRF
+	// another site must not use it up: a GET carries no CSRF
 	// token, so the browser's Sec-Fetch-Site decides; a browser that does
 	// not send it is let through as before.
 	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" {

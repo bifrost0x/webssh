@@ -1,6 +1,6 @@
 package httpapi
 
-// Routes of the area "hostcontext" (HO3): global host trust, host context and profile exchange.
+// Routes of the area "hostcontext": global host trust, host context and profile exchange.
 // No other package edits this file.
 
 var hostcontextBuilt = []route{

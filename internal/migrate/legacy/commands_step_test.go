@@ -17,9 +17,9 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-func commandsM1Registry(t *testing.T, m M1) *Registry {
+func commandsRegistry(t *testing.T, m StepDeps) *Registry {
 	t.Helper()
-	r := m1Registry(t, m)
+	r := stepsRegistry(t, m)
 	if err := AddCommands(r); err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func commandsM1Registry(t *testing.T, m M1) *Registry {
 
 func TestAddCommandsTakesOverThePendingEntities(t *testing.T) {
 	t.Parallel()
-	r := commandsM1Registry(t, M1{})
+	r := commandsRegistry(t, StepDeps{})
 	for _, c := range r.coverage() {
 		if (c.Entity == "E26" || c.Entity == "E27") && c.Kind != CoverStep {
 			t.Errorf("%s is %s", c.Entity, c.Kind)
@@ -46,7 +46,7 @@ func migrateWithCommands(t *testing.T, dataDir string) migrated {
 	t.Helper()
 	before := legacySnapshot(t, dataDir)
 	o := testOptions(t, dataDir)
-	o.Registry = commandsM1Registry(t, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+	o.Registry = commandsRegistry(t, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 	o.Secret = golden.manifest.SecretKey.Value
 	st, err := startClosed(o)
 	if err != nil || !st.Migrated {
@@ -225,7 +225,7 @@ func TestCommandsInvalidDocumentStops(t *testing.T) {
 			}
 			writeLegacyFile(t, dir, "users/user_3/"+c.file, changed)
 			o := testOptions(t, dir)
-			o.Registry = commandsM1Registry(t, M1{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
+			o.Registry = commandsRegistry(t, StepDeps{AdminUsers: []string{"cfg_admin"}, Persistent: &testPersistent{}})
 			o.Secret = golden.manifest.SecretKey.Value
 			_, err = startClosed(o)
 			entity := "E26"

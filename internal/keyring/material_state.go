@@ -11,9 +11,9 @@ import (
 // beside legacy data, for example by copying a data directory by hand or
 // by restoring a Python backup onto a new installation: in go/ it would be
 // part of every Python export, next to SECRET_KEY, and make the sealed
-// secrets in that export readable (migration specification, section 2.2).
+// secrets in that export readable.
 //
-// The order is the one of MoveMaterialToGo in reverse (I-25): write and
+// The order is the one of MoveMaterialToGo in reverse: write and
 // fsync logs/.webssh-go/.keyring-material.tmp, read it back, rename it to
 // logs/.webssh-go/keyring-material and fsync the directory, and only then
 // remove go/keyring-material and fsync go/. At every moment one complete

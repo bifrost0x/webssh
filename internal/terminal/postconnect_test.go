@@ -72,7 +72,7 @@ func TestStartupErrorsRefuseTheConnection(t *testing.T) {
 		{protocol.Startup{Mode: "shell"}, fault.InvalidValue, "Invalid post-connect command mode"},
 		{protocol.Startup{Mode: startupFreeText, CommandID: "c"}, fault.InvalidValue, "Conflicting post-connect command configuration"},
 		{protocol.Startup{Commands: "a\x00"}, fault.InvalidValue, "Startup commands must not contain NUL bytes"},
-		{protocol.Startup{CommandID: "c"}, fault.NotAvailableInPreview, ""},
+		{protocol.Startup{CommandID: "c"}, fault.NotAvailable, ""},
 	} {
 		werr := call(t, r.m, user(t, 1), protocol.TypeTerminalOpen, startupReq(1, "r", c.s), nil)
 		if werr == nil || werr.Code != c.code || c.msg != "" && werr.Message != c.msg {

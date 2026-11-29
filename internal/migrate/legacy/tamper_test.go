@@ -11,7 +11,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
 )
 
-// Spec 8.3 (RS4-02): one flipped bit per Fernet token and per GCM
+// One flipped bit per Fernet token and per GCM
 // ciphertext and tag is a STOP for a damaged record naming entity, user
 // and record; it must not read as a wrong SECRET_KEY when other records
 // decrypt with the same key.
@@ -24,7 +24,7 @@ func TestFlippedTOTPOfSecondUserNamesUser(t *testing.T) {
 		SELECT 2, 3, substr(encrypted_secret, 1, 40) || CASE substr(encrypted_secret, 41, 1) WHEN 'A' THEN 'B' ELSE 'A' END || substr(encrypted_secret, 42),
 		'x', 1, created_at FROM totp_authenticators WHERE id = 1`)
 	before := legacySnapshot(t, dir)
-	_, err := startClosed(m1Options(t, dir, M1{}))
+	_, err := startClosed(stepsOptions(t, dir, StepDeps{}))
 	se := assertStop(t, err, "E08")
 	assertUntouched(t, dir, before)
 	assertNoGoDatabase(t, dir)
@@ -67,7 +67,7 @@ func TestFlippedGCMTagNamesCredential(t *testing.T) {
 				t.Fatal(err)
 			}
 			before := legacySnapshot(t, dir)
-			o := m1Options(t, dir, M1{})
+			o := stepsOptions(t, dir, StepDeps{})
 			o.Registry = restoreRegistry(t)
 			_, err = startClosed(o)
 			se := assertStop(t, err, "E32")
@@ -81,7 +81,7 @@ func TestFlippedGCMTagNamesCredential(t *testing.T) {
 	}
 }
 
-// Spec 8.3: duplicate credential ids are STOP naming user and file.
+// Duplicate credential ids are STOP naming user and file.
 func TestDuplicateCredentialIDsStop(t *testing.T) {
 	t.Parallel()
 	for name, change := range map[string]func(string) string{
@@ -107,7 +107,7 @@ func TestDuplicateCredentialIDsStop(t *testing.T) {
 			if err := os.WriteFile(p, []byte(changed), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			o := m1Options(t, dir, M1{})
+			o := stepsOptions(t, dir, StepDeps{})
 			o.Registry = restoreRegistry(t)
 			_, err = startClosed(o)
 			se := assertStop(t, err, "E32")
@@ -118,7 +118,7 @@ func TestDuplicateCredentialIDsStop(t *testing.T) {
 }
 
 // A writer that changes a per-user store between the read of all
-// accounts and the account-by-account write (MG1-1) is caught by the
+// accounts and the account-by-account write is caught by the
 // digest re-check, also when the new content is valid.
 func TestChangeBetweenAccountReadAndWrite(t *testing.T) {
 	t.Parallel()
@@ -126,7 +126,7 @@ func TestChangeBetweenAccountReadAndWrite(t *testing.T) {
 		t.Run(point, func(t *testing.T) {
 			t.Parallel()
 			dir := copyGolden(t)
-			o := m1Options(t, dir, M1{})
+			o := stepsOptions(t, dir, StepDeps{})
 			o.Registry = restoreRegistry(t)
 			o.checkpoint = func(p string) {
 				if p == point {
@@ -144,7 +144,7 @@ func TestChangeBetweenAccountReadAndWrite(t *testing.T) {
 	}
 }
 
-// Spec 8.3: a tampered vault ciphertext passes the structural check and
+// A tampered vault ciphertext passes the structural check and
 // fails at import, leaving the passwords unchanged.
 func TestTamperedVaultFailsAtImport(t *testing.T) {
 	t.Parallel()

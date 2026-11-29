@@ -14,7 +14,7 @@ import (
 
 // Every DATA_DIR the real Python releases wrote migrates with the
 // framework, the example step and the test steps, and the legacy files
-// stay unchanged (I-01). The extended set also carries a recovery check,
+// stay unchanged. The extended set also carries a recovery check,
 // persistent tmux sessions, an LDAP fence and single-user stores.
 func TestMigrateRealLegacyDataDirs(t *testing.T) {
 	t.Parallel()
@@ -58,7 +58,7 @@ func TestMigrateRealLegacyDataDirs(t *testing.T) {
 	}
 }
 
-// Determinism (section 8.1): two migrations of the same source give the
+// Determinism: two migrations of the same source give the
 // same keys, the same coverage and the same digest.
 func TestMigrationIsDeterministic(t *testing.T) {
 	t.Parallel()
@@ -119,7 +119,7 @@ func withDB(t *testing.T, dir string, fn func(*store.Tx) error) {
 	}
 }
 
-// The DoD of the plan: the report names every pending entity with its
+// The report names every pending entity with its
 // count, and a failed migration leaves a report with the cause.
 func TestReportNamesPendingAndFailures(t *testing.T) {
 	t.Parallel()
@@ -183,10 +183,10 @@ func TestRegistryRules(t *testing.T) {
 	if err := AddSingleUserStores(r); err == nil {
 		t.Error("an entity registered twice")
 	}
-	if err := r.KeepInPlace("E35", "B1", func(context.Context, *Source) (int, error) { return 0, nil }); err == nil {
+	if err := r.KeepInPlace("E35", "accounts", func(context.Context, *Source) (int, error) { return 0, nil }); err == nil {
 		t.Error("a step entity registered as pending")
 	}
-	if err := r.KeepInPlace("E99", "B1", func(context.Context, *Source) (int, error) { return 0, nil }); err == nil {
+	if err := r.KeepInPlace("E99", "accounts", func(context.Context, *Source) (int, error) { return 0, nil }); err == nil {
 		t.Error("an unknown entity registered")
 	}
 	if err := r.KeepInPlace("E22", "", nil); err == nil {
@@ -216,7 +216,7 @@ func TestRegistryListsAndWrapsSteps(t *testing.T) {
 	if err := AddSingleUserStores(r); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.KeepInPlace("E22", "B4", func(context.Context, *Source) (int, error) { return 0, nil }); err != nil {
+	if err := r.KeepInPlace("E22", "smb", func(context.Context, *Source) (int, error) { return 0, nil }); err != nil {
 		t.Fatal(err)
 	}
 	if got := r.StepEntities(); len(got) != 1 || got[0] != "E35" {

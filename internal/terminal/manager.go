@@ -19,14 +19,14 @@ import (
 type Deps struct {
 	Shells Shells
 	// Profiles resolves saved hosts; without it terminal.open with a
-	// profile_id answers not_available_in_preview.
+	// profile_id answers not_available.
 	Profiles Profiles
 	// Routes resolves saved jump hosts and SOCKS5 proxies of a connection
 	// typed by hand; without it such a connection answers
-	// not_available_in_preview.
+	// not_available.
 	Routes SavedRoutes
 	// Passwords provides saved passwords; without it a request for one
-	// answers not_available_in_preview.
+	// answers not_available.
 	Passwords SavedPasswords
 	Log       *slog.Logger
 	// Connections, DB and TmuxEnabled run persistent tmux sessions; while
@@ -42,7 +42,7 @@ type Deps struct {
 	// Quotas bounds the SSH sessions (QUOTA_SSH_SESSION_*); required.
 	Quotas Quotas
 	// Variants connects SSH gateway selectors and Tailscale SSH hosts;
-	// without it they answer not_available_in_preview.
+	// without it they answer not_available.
 	Variants Variants
 	// GatewayTmuxName names the tmux session of an SSH gateway terminal
 	// (gateway.TmuxName); without it such a session gets the ordinary
@@ -50,7 +50,7 @@ type Deps struct {
 	GatewayTmuxName func(prefix, host string, port int, selector string, userID int64) (string, error)
 	// Commands resolves the command and command-set modes of the
 	// post-connect behaviour; without it they answer
-	// not_available_in_preview. Free text needs nothing.
+	// not_available. Free text needs nothing.
 	Commands Commands
 	// Herdr grants the Herdr overview and session mode; without it no
 	// session gets either and use_herdr opens the login shell.
@@ -224,7 +224,7 @@ func (m *Manager) Keepalive(peer protocol.Peer) {
 // terminals keep running: ending another login from the session list, the
 // expiry of a login and the end of a factor-repair session (which never
 // has terminals) and a removed administrator right, which ends no
-// session either (RS8-R01; a demotion publishes no revocation, the reason
+// session either (a demotion publishes no revocation, the reason
 // is listed so that it never ends terminals). Every other reason,
 // including any added later, closes every SSH session of the user (fail
 // closed). The Python release closed them for sign-out, password change,

@@ -17,10 +17,10 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// githubArea wires the area "github" (ID3): GitHub sign-in and the factor bootstrap (internal/auth/github).
+// githubArea wires the area "github": GitHub sign-in and the factor bootstrap (internal/auth/github).
 //
 // The migration steps of E04 and E06 are part of the release's registry
-// (legacy.RegisterM1), which must cover every entity on its own.
+// (legacy.RegisterSteps), which must cover every entity on its own.
 func githubArea() extension {
 	var svc *github.Service
 	return extension{

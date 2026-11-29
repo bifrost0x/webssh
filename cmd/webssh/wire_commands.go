@@ -15,7 +15,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/terminal"
 )
 
-// commandsArea wires the area "commands" (CM1): commands and command sets (internal/commands).
+// commandsArea wires the area "commands": commands and command sets (internal/commands).
 func commandsArea() extension {
 	return extension{
 		name:    "commands",

@@ -58,7 +58,7 @@ type routedSource struct {
 
 func (b routedSource) Route() (netip.Addr, []string, bool) { return b.peer, nil, true }
 
-// W3-3/OP3-2: an administrator who turns the tailnet block on closes the
+// An administrator who turns the tailnet block on closes the
 // open connections the block now refuses at once and the audit log
 // records it (TAILNET_RESTRICTED_CONNECTIONS_CLOSED); a connection on an
 // allowed route stays open. Saving the setting unchanged or lifting the

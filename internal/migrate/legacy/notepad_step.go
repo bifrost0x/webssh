@@ -10,7 +10,7 @@ import (
 )
 
 // notepadStep migrates entity A05: the notepad of settings.json becomes
-// the note without a host in hostops_notes (D-11, specification 4.5). An
+// the note without a host in hostops_notes. An
 // empty notepad creates no row. E25 has checked the document.
 type notepadStep struct {
 	notes []note

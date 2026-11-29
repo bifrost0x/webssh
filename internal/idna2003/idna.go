@@ -28,7 +28,7 @@ import (
 // or input that is not valid UTF-8.
 var ErrInvalid = errors.New("idna2003: invalid host name")
 
-// acePrefix is the prefix of an encoded label (RFC 3490, section 5).
+// acePrefix is the prefix of an encoded label (RFC 3490).
 const acePrefix = "xn--"
 
 // maxLabel is the exclusive upper bound of a label in bytes.

@@ -10,8 +10,8 @@ Accepted
 
 ## Context
 
-The Python release stores local passwords as bcrypt hashes. bcrypt only
-uses the first 72 bytes of a password, so the Python release limits
+The Python release stored local passwords as bcrypt hashes. bcrypt only
+uses the first 72 bytes of a password, so the Python release limited
 passwords to 72 bytes. Existing hashes must stay verifiable after the
 upgrade (ADR 0007).
 
@@ -19,9 +19,8 @@ upgrade (ADR 0007).
 
 **New hashes use Argon2id** (`golang.org/x/crypto/argon2`, tier A). Each
 hash is stored in the PHC string format with algorithm, version and
-parameters, so every hash names how it was made. The parameters are set
-during phase B2 from a measurement on the smallest supported hardware and
-recorded with the measurement.
+parameters, so every hash names how it was made. The parameters follow the
+OWASP baseline (19 MiB, two passes, one lane; `internal/auth/local`).
 
 **Existing bcrypt hashes are migrated unchanged** and verified with
 `golang.org/x/crypto/bcrypt`. After a successful sign-in with a bcrypt hash,
@@ -35,7 +34,7 @@ refused before any hashing. A bcrypt hash can only match passwords of up to
 72 bytes, as before.
 
 **Resource limits.** The number of concurrent Argon2id computations is
-bounded, so sign-in attempts cannot exhaust memory. Comparisons run in
+bounded (four at a time), so sign-in attempts cannot exhaust memory. Comparisons run in
 constant time.
 
 **Placement.** The hashing lives in `internal/auth/local`. Password reset

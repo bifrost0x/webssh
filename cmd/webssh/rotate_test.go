@@ -60,8 +60,8 @@ func migratedPurged(t *testing.T) string {
 }
 
 // purgeLegacy runs `webssh legacy purge` with a backup: the state in
-// which a rotation is allowed (OP2-1, every entity of the golden data set
-// is migrated since the third wave).
+// which a rotation is allowed (every entity of the golden data set
+// is migrated).
 func purgeLegacy(t *testing.T, dir string) {
 	t.Helper()
 	out := runCLI(t, "legacy", "purge", "--yes", "--backup-to", t.TempDir())
@@ -318,7 +318,7 @@ func TestRotateSecretKeyRefusals(t *testing.T) {
 }
 
 // A rotation is refused while the last restore is unfinished or its
-// rollback failed (RS4-05): its files would stay under the old key.
+// rollback failed: its files would stay under the old key.
 func TestRotateSecretKeyRefusesAfterAFailedRollback(t *testing.T) {
 	dir := migratedPurged(t)
 	before := readSecret(t, dir)
@@ -358,7 +358,7 @@ func TestRotationCoversEveryTable(t *testing.T) {
 		"vault_credential_assignments", "vault_credential_imports",
 		"vault_legacy_automation", // sealed with the user's passphrase, not the keyring
 		"webauthn_credentials",
-		// W3: runbooks, runs (output redacted before it is stored),
+		// Runbooks, runs (output redacted before it is stored),
 		// schedules (bindings are generations and unkeyed digests, the
 		// metadata tokens of the permission jobs use a key in memory),
 		// the command library. Transfer tokens and backup operations

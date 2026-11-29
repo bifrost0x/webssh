@@ -23,20 +23,20 @@ type Replaced struct {
 	Warnings []Warning
 }
 
-// Replace is `webssh migrate --replace` (section 5.4): it migrates the
+// Replace is `webssh migrate --replace`: it migrates the
 // current legacy data again and replaces the Go database. It is the way
 // out of S3, S1a and S9, and it also runs in S1 and S2. The service must be
 // stopped: the Go lock refuses it while Go serves. It refuses a damaged Go
 // database (S7) and a data directory without a complete legacy source.
 //
 // The replaced database is kept in go/replaced-<UTC>/ and named in the new
-// record and the report, as a verified Go backup (internal/backup, D-03,
+// record and the report, as a verified Go backup (internal/backup,
 // reason "replaced") without SECRET_KEY and material: go/ is part of
 // every Python export, so it opens only with this installation's
-// SECRET_KEY and material (I-22). In S9 the database cannot be
+// SECRET_KEY and material. In S9 the database cannot be
 // read, so it is moved there byte for byte together with every material
 // file that does not match it, and new material is created afterwards, so
-// that Go never creates material while a Go database exists (I-27).
+// that Go never creates material while a Go database exists.
 func Replace(ctx context.Context, o Options) (*Replaced, error) {
 	if err := o.validate(); err != nil {
 		return nil, err
@@ -119,7 +119,7 @@ func setAside(ctx context.Context, l layout, o Options, ev evaluation) (string, 
 		return filepath.Join(dir, keyring.DatabaseName), moveUnreadable(l, dir, o.Secret, ev.keyID, o.now())
 	}
 	// Close the database cleanly, so that no -wal or -shm file belongs
-	// to it (section 5.4 step 2), then keep a verified backup; the rename
+	// to it, then keep a verified backup; the rename
 	// of the activation replaces the original atomically.
 	if err := closeCleanly(ctx, l.database); err != nil {
 		return "", err
@@ -150,7 +150,7 @@ func keepReplaced(ctx context.Context, l layout, dir string, o Options, keyID st
 // moveUnreadable moves the database and its side files into dir, byte
 // for byte (state S9), and every material file that does not match the
 // database into logs/.webssh-go/replaced-<UTC>/. Material never goes into
-// go/: go/ is part of every Python export, next to SECRET_KEY (I-22). A
+// go/: go/ is part of every Python export, next to SECRET_KEY. A
 // copy that matches the database stays where it is.
 func moveUnreadable(l layout, dir, secret, keyID string, now time.Time) error {
 	for _, suffix := range append([]string{""}, sideFiles...) {

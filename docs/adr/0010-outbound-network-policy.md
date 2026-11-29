@@ -38,7 +38,7 @@ like SSH does.
 remote hosts, the local network and its own host. For every installation,
 new or upgraded, loopback, private, tailnet, link-local and all other
 address classes are reachable by default, as with
-`BLOCK_INTERNAL_SSH=false` today. Nothing has to be recorded during the
+`BLOCK_INTERNAL_SSH=false` in 3.3. Nothing has to be recorded during the
 migration.
 
 **Optional restriction.** Administrators can turn on the restriction with
@@ -60,7 +60,7 @@ enabled. The route lookup is `internal/netpolicy/route_linux.go`.
 **Discovery and reachability.** Host discovery and the reachability check
 are one permission that is granted per role or user. New installations
 grant it to administrators only; on existing installations the migration
-grants it to the roles that can use it today. The reachability check reports
+grants it to the roles that could use it in 3.3. The reachability check reports
 a host as reachable only when it answers with an SSH identification string,
 and it is subject to the same permission, the network policy and rate
 limits.
@@ -70,23 +70,22 @@ connections: terminal, Quick SFTP, automation, the reachability probe and
 the SSH gateway. Quick SFTP becomes an SSH connection without a PTY, with
 jump hosts, SOCKS5, `SSH_CONNECT_TIMEOUT` and the same host key handling as
 the terminal: an unknown key is offered for confirmation, a changed key is
-refused. The gateway is a variant of interactive authentication with the
-same UI flow; if phase G0 check K8 shows that this does not fit, it stays a
-separate path inside `internal/ssh/gateway`, still built on the dialer.
+refused. SSH gateways such as Warpgate are handled in
+`internal/ssh/gateway`, built on the same dialer.
 
 ## Alternatives considered
 
 - **Keep the Python behaviour.** Keeps two inconsistent policies for SSH
   and SMB and the tailnet gap.
-- **Stricter defaults (link-local or loopback only by opt-in).** Rejected by
-  the maintainer: WebSSH must work for the local network and its own host
+- **Stricter defaults (link-local or loopback only by opt-in).** Rejected:
+  WebSSH must work for the local network and its own host
   without extra settings.
 - **Discovery for administrators only, without a permission.** Removes a
   feature multi-user installations use.
 
 ## Consequences
 
-- The migration notes list the tailnet rule, SMB reaching tailnet
+- The upgrade notes list the tailnet rule, SMB reaching tailnet
   addresses, the Quick SFTP host key prompt and the new discovery
   permission. The target default does not change.
 - `internal/netpolicy` gets table tests per address class and role, and

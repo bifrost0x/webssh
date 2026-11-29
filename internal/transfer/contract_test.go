@@ -66,8 +66,8 @@ func (s *sources) Resolve(_ context.Context, p principal.Principal, id string, n
 
 var _ transfer.Sources = (*sources)(nil)
 
-// copyFile is a host-to-host copy of one file as TR1 builds it on the
-// contract.
+// copyFile is a host-to-host copy of one file as the transfer manager builds it
+// on the contract.
 func copyFile(ctx context.Context, src transfer.Sources, p principal.Principal, from, fromPath, to, toPath string, policy transfer.ConflictPolicy) error {
 	a, releaseA, err := src.Resolve(ctx, p, from, files.CapRead|files.CapRemoteTransfer)
 	if err != nil {

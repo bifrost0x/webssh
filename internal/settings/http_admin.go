@@ -29,7 +29,7 @@ type Auditor interface {
 }
 
 // AdminHTTP serves GET and POST /admin/api/settings, the administrator's
-// application settings and integration switches (C-ASET-01, -04, -05).
+// application settings and integration switches.
 // The edge mounts it behind session, CSRF, origin and admin checks; the
 // handlers check the administrator again.
 type AdminHTTP struct {

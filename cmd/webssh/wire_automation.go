@@ -20,7 +20,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/vault"
 )
 
-// automationArea wires the area "automation" (AU1): automation runbooks and runs (internal/automation).
+// automationArea wires the area "automation": automation runbooks and runs (internal/automation).
 func automationArea() extension {
 	return extension{
 		name:    "automation",

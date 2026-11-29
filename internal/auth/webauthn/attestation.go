@@ -20,7 +20,7 @@ const (
 
 var (
 	errAttestation = errors.New("webauthn: invalid attestation")
-	// oidAAGUID is id-fido-gen-ce-aaguid (WebAuthn Level 3, section 8.2.1).
+	// oidAAGUID is id-fido-gen-ce-aaguid (WebAuthn Level 3).
 	oidAAGUID = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 45724, 1, 1, 4}
 )
 

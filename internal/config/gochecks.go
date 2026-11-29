@@ -145,7 +145,7 @@ func loadZone(name string) error {
 	return err
 }
 
-// timeZoneWarning reports a TZ the Go runtime cannot load (condition K9).
+// timeZoneWarning reports a TZ the Go runtime cannot load.
 // Go then uses UTC; glibc also accepts POSIX rules such as
 // "CET-1CEST,M3.5.0,M10.5.0/3", which Go does not.
 func timeZoneWarning(lookup LookupFunc, load func(string) error) (Warning, bool) {

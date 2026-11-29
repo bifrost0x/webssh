@@ -6,8 +6,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// SourceWatch re-checks the legacy source while Go runs (migration
-// specification, section 5.7): a Python process that still writes to the
+// SourceWatch re-checks the legacy source while Go runs: a Python process that still writes to the
 // same DATA_DIR changes the source after activation. The composition root
 // calls Changed on its own clock (every 60 seconds) and switches to
 // maintenance on a change. A SourceWatch is not safe for concurrent use.
@@ -33,7 +32,7 @@ func NewSourceWatch(ctx context.Context, db *store.DB, dataDir string) (*SourceW
 	return &SourceWatch{dataDir: dataDir, digest: rec.SourceDigest, files: rec.Listing, scannedAt: rec.ScannedAt}, nil
 }
 
-// Changed scans the legacy source with the stat fast path of section 5.3
+// Changed scans the legacy source with the stat fast path of the digest
 // and reports whether its digest differs from the recorded one. A link or
 // special file counts as a change. An error means the source could not be
 // read; callers treat it as a change (fail closed).

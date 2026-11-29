@@ -1,6 +1,6 @@
 package httpapi
 
-// Routes of the area "backup" (OP1): online backup, upload, restore and the recovery check after a restore.
+// Routes of the area "backup": online backup, upload, restore and the recovery check after a restore.
 // No other package edits this file.
 
 var backupBuilt = []route{

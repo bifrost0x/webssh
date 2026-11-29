@@ -65,8 +65,8 @@ type Target struct {
 	Password                      []byte
 }
 
-// ciphers are offered in this order: AES-256-GCM first (stronger and
-// measured at no cost in K1), then the 128-bit and CCM variants that
+// ciphers are offered in this order: AES-256-GCM first (stronger, and
+// measured at no extra cost), then the 128-bit and CCM variants that
 // older servers choose.
 var ciphers = []smb2.Cipher{smb2.AES256GCM, smb2.AES128GCM, smb2.AES256CCM, smb2.AES128CCM}
 

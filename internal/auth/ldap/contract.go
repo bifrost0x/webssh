@@ -1,4 +1,4 @@
-// Package ldap signs in with LDAP and Active Directory (C-IDP-10 to -14):
+// Package ldap signs in with LDAP and Active Directory:
 // search with the service account, bind as the user, map the unique
 // attribute to an account, provision when LDAP_AUTO_PROVISION allows it,
 // re-check signed-in accounts against the directory and offer the LDAP
