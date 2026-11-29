@@ -49,16 +49,88 @@ The overlay binds WebSSH to `127.0.0.1:5000` by default. A reverse proxy on the
 same host can use that address. For a containerized proxy, remove public port
 publishing and connect both services to a private Docker network.
 
+Updating the production overlay does not impose new filesystem, task or
+memory limits, replace a custom runtime directory or add temporary mounts.
+Existing custom limits and mounts remain operator-controlled, and updating the
+image alone does not change Compose settings. Use all Compose files from the
+same release or commit.
+
 ## Optional container restrictions
 
-The production overlay preserves existing resource and filesystem settings.
-For the current image, append `-f docker-compose.hardened.yml` to explicitly
-select a read-only root, dropped capabilities, private runtime tmpfs and resource
-limits. Obtain this file from the same release as the other Compose files.
-Review custom write paths, numeric UID/GID and capacity first. See
-[production container boundaries](https://github.com/bifrost0x/webssh/blob/main/docs/production-container.md)
-for configuration and backup behavior. The extra overlay does not replace the
-production HTTPS and authentication settings.
+Append `-f docker-compose.hardened.yml` after the production overlay to
+explicitly select a read-only root filesystem, dropped Linux capabilities,
+`no-new-privileges`, a bounded `/tmp` tmpfs and memory and task ceilings:
+
+```bash
+docker compose \
+  -f docker-compose.yml \
+  -f docker-compose.production.yml \
+  -f docker-compose.hardened.yml \
+  config
+
+docker compose \
+  -f docker-compose.yml \
+  -f docker-compose.production.yml \
+  -f docker-compose.hardened.yml \
+  up -d
+```
+
+This is an explicit deployment choice. Check custom entrypoints and write
+paths, custom mounts, the runtime UID/GID and workload capacity first, and
+test older or derived images before applying the restrictions. The overlay does
+not replace the production HTTPS and authentication settings.
+
+The image runs as UID/GID 1000. The program under `/app` belongs to root and is
+read-only for that user in every profile. With the restrictions enabled, the
+writable locations are:
+
+| Path | Purpose | Lifetime |
+| --- | --- | --- |
+| `/app/data` | Database, generated secret, user files and application temporary files | Persistent data volume |
+| `/app/recovery` | `BACKUP_TEMP_DIR`: online backup archives until they are downloaded and archives written by offline commands | Persistent recovery volume |
+| `/tmp` | General temporary files | tmpfs, cleared on container recreation |
+
+The tmpfs mount disables execution, device nodes and set-user-ID behavior.
+Keep the data and recovery volumes writable by the effective container user.
+For a custom `user:` setting, provision matching ownership on both volumes;
+WebSSH does not change the ownership of existing data. Docker seeds a new,
+empty named volume from the image when the container is created, so create the
+service first, then change the ownership of both volumes recursively before the
+first start. The image ships a placeholder in `/app/recovery`, so the
+provisioned ownership survives container recreation. Docker never copies into
+a volume that already has content: a recovery volume created by an older image
+and never started is still empty, so change its ownership once more after
+updating the image.
+
+| Compose variable | Default | Purpose |
+| --- | --- | --- |
+| `WEBSSH_PIDS_LIMIT` | `512` | Maximum tasks, including processes and threads |
+| `WEBSSH_MEMORY_LIMIT` | `2g` | Container memory ceiling, including tmpfs usage |
+| `WEBSSH_TMPFS_SIZE` | `128m` | `/tmp` capacity shared by temporary operations |
+
+Set these in the Compose environment or `.env`, inspect `docker compose config`
+with the complete file list, then recreate the service. For example,
+`WEBSSH_TMPFS_SIZE=1g` expands `/tmp`; raise the memory limit with it. Folder
+downloads and normal HTTP uploads stream to their destination and need no
+space in `/tmp`; backup construction uses `BACKUP_TEMP_DIR`. Custom write paths
+outside the documented volumes need their own writable mount. Do not put the
+recovery volume on tmpfs.
+
+SSH connections, background work, transfers and tmpfs contents consume
+resources. Monitor memory, OOM events and task counts before raising
+application concurrency; the ceilings are not a load-tested concurrency
+guarantee. The 40-second stop grace period lets the bounded application
+shutdown finish.
+
+With LDAP, keep the order base, LDAP, production and then hardened. The LDAP
+secrets are a separate read-only mount at `/run/webssh-auth`; only the
+explicitly invoked `ldap-tools` helper writes them, and the limits apply to the
+WebSSH service only. A Tailscale sidecar keeps its TUN device and networking
+capabilities in its own service; see [Tailscale SSH](Tailscale-SSH).
+
+`tests/image/check.sh` runs the image under these restrictions; see
+[Development and Testing](Development-and-Testing). These are functional smoke
+tests, not proof for every custom image or workload.
 
 ## Create the administrator
 

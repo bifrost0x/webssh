@@ -68,6 +68,13 @@ afterwards. Update the Compose file together with the image. The 3.3 file
 still starts 3.4 and its health check still works, but overrides that start
 a shell, `gunicorn` or `python` do not.
 
+The maintenance releases
+[3.4.1](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.4.1.md)
+and [3.4.2](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.4.2.md)
+need no migration step. 3.4.1 ends terminals without a browser after
+`SESSION_DETACHED_TIMEOUT_SECONDS` (default one day; `0` keeps the 3.4.0
+behaviour).
+
 ## v3.3.0 compatibility
 
 The [3.3 release notes](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.3.0.md)

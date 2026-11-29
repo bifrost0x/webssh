@@ -4,8 +4,8 @@ WebSSH is a self-hosted SSH and file workspace. This roadmap explains the direct
 the current release focus, and the evidence behind completed work. It is not a release-date
 promise or a replacement for issues, pull requests, and release notes.
 
-Release status updated: **2026-11-29**, [v3.4.0](https://github.com/bifrost0x/webssh/releases/tag/v3.4.0) at
-[`c86a00d`](https://github.com/bifrost0x/webssh/commit/c86a00d477e4e7a086d6084a3c415700208148c5).
+Release status updated: **2026-11-29**, [v3.4.2](https://github.com/bifrost0x/webssh/releases/tag/v3.4.2) at
+[`f8f5daf`](https://github.com/bifrost0x/webssh/commit/f8f5dafebaa1a40822eb19f9619e379f1d2158d6).
 Check linked GitHub items for newer status.
 
 ## Product direction
@@ -30,6 +30,17 @@ operators can notice.
 [Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/46264358923) passed on `c86a00d477e4e7a086d6084a3c415700208148c5`.
 Linux AMD64 and ARM64 images retain SPDX SBOM and SLSA provenance. The known
 risks of the release notes name what was accepted only in a lab.
+
+[3.4.1](docs/releases/v3.4.1.md) is a maintenance release: Quick SFTP uses the
+jump host of a saved host, terminals without a browser end after
+`SESSION_DETACHED_TIMEOUT_SECONDS` (default one day), and it fixes terminal,
+file, sign-in and interface issues collected in
+[#404](https://github.com/bifrost0x/webssh/issues/404).
+[Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/46282528269) passed on `622c039737640b4e9176a4ba99dec996e6c68e64`.
+[3.4.2](docs/releases/v3.4.2.md) warns that backups hold the key material,
+adds a build provenance attestation to the published images and tightens CI
+and dependency checks; behaviour, data and deployment stay as in 3.4.1.
+[Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/46286122185) passed on `f8f5dafebaa1a40822eb19f9619e379f1d2158d6`.
 
 ## Published: WebSSH 3.3
 
@@ -138,6 +149,8 @@ deployment supported. Do not promote an idea into a promised release by listing 
 | [v3.3.0](https://github.com/bifrost0x/webssh/releases/tag/v3.3.0) | Optional Herdr integration, password reset from the host, sign-in and session hardening, SFTP and editor fixes and Python 3.15 |
 | [v3.3.1](https://github.com/bifrost0x/webssh/releases/tag/v3.3.1) | Host roles and detected services, sign-in protection settings, authentication and Tailscale SSH hardening; last Python release |
 | [v3.4.0](https://github.com/bifrost0x/webssh/releases/tag/v3.4.0) | Server written in Go with a verified migration of the 3.3 data, `FROM scratch` image and one WebSocket per page |
+| [v3.4.1](https://github.com/bifrost0x/webssh/releases/tag/v3.4.1) | Quick SFTP through the jump host of a saved host, detached terminals end after one day, terminal, file, sign-in and interface fixes |
+| [v3.4.2](https://github.com/bifrost0x/webssh/releases/tag/v3.4.2) | Backup key-material warning, build provenance attestation for published images, CI and dependency checks |
 
 ## How this is maintained
 

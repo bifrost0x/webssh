@@ -176,11 +176,10 @@ def test_diagram_sources_and_wiki_exports_exist_at_readable_size():
     directory = ROOT / "docs" / "media" / "diagrams"
     for name in DIAGRAM_NAMES:
         html = directory / f"{name}.html"
-        svg = directory / f"{name}.svg"
         png = directory / f"{name}.png"
         assert html.is_file() and "<svg" in html.read_text(encoding="utf-8")
-        assert svg.is_file() and "<svg" in svg.read_text(encoding="utf-8")
         assert png_size(png) == (2880, 1800)
+    assert not list(directory.glob("*.svg"))
 
 
 def test_transfer_diagram_distinguishes_browser_and_background_paths():
@@ -446,24 +445,24 @@ def test_go_toolchain_is_documented_through_go_mod():
 
 
 def test_ldap_documentation_selects_overlay_for_every_helper_command():
-    documentation = (ROOT / 'docs' / 'ldap-authentication.md').read_text(
+    documentation = (WIKI / 'LDAP-and-Active-Directory.md').read_text(
         encoding='utf-8',
     )
-    helper_commands = [
-        line
-        for line in documentation.splitlines()
-        if 'ldap-tools run' in line
-    ]
+    normalized = ' '.join(
+        documentation.replace('\\\n', ' ').replace('`\n', ' ').split()
+    )
+    helper = '--profile ldap-tools run'
+    commands = normalized.split(helper)[:-1]
 
-    assert helper_commands
+    assert commands
     assert all(
-        '-f docker-compose.yml -f docker-compose.ldap.yml' in command
-        for command in helper_commands
+        command.endswith('-f docker-compose.yml -f docker-compose.ldap.yml ')
+        for command in commands
     )
     assert (
         '-f docker-compose.yml -f docker-compose.ldap.yml '
         '-f docker-compose.production.yml up -d'
-    ) in documentation
+    ) in normalized
 
 
 def test_wiki_documents_complete_ldap_compose_quickstart():

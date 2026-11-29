@@ -53,12 +53,43 @@ These belong to the first official release baseline, not invented pre-1.0 releas
 | [v3.3.0](https://github.com/bifrost0x/webssh/releases/tag/v3.3.0) / 2026-11-23 | Optional Herdr integration, password reset from the host, sign-in and session hardening, SFTP and editor fixes and Python 3.15 | #354: Herdr integration; #361: password reset, sign-in hardening and upload conflicts; #360: SFTP paths, editor encoding and transfers; #353: Python 3.15 |
 | [v3.3.1](https://github.com/bifrost0x/webssh/releases/tag/v3.3.1) / 2026-11-28 | Host roles and detected services, sign-in protection settings, authentication and Tailscale SSH hardening; last Python release | #377/#378: host identity probe and roles; #375: authentication and Tailscale SSH hardening; #371/#373: v3.3.0 review findings; #376: unused code removed | 10 |
 | [v3.4.0](https://github.com/bifrost0x/webssh/releases/tag/v3.4.0) / 2026-11-29 | Server written in Go with a verified migration of the 3.3 data, `FROM scratch` image and one WebSocket per page | #382: the Python server had grown into a Flask, Socket.IO and Gunicorn monolith with a large dependency tree and a 386 MB image | 1 |
+| [v3.4.1](https://github.com/bifrost0x/webssh/releases/tag/v3.4.1) / 2026-11-29 | Quick SFTP through the jump host of a saved host, detached terminals end after one day, terminal, file, sign-in and interface fixes | #422: issues collected after 3.4.0 in #404, #389, #401 and #403 | 1 |
+| [v3.4.2](https://github.com/bifrost0x/webssh/releases/tag/v3.4.2) / 2026-11-29 | Backup key-material warning, build provenance attestation for published images, CI and dependency checks | #423: make the content of backups clearer and let operators verify where an image was built | 1 |
 
-The 258 PRs in these release stages are assigned by their **first tagged inclusion**,
+The 260 PRs in these release stages are assigned by their **first tagged inclusion**,
 not by the week in which they merged. The machine-readable
 [release history](release-history.json) lists every PR number, tag SHA, release URL,
 comparison and verified issue-to-implementation link. Direct commits are covered by the
 Git comparisons even though they have no PR to attach to a native milestone.
+
+## v3.4.2 delivery
+
+Published on **2026-11-29** at `f8f5dafebaa1a40822eb19f9619e379f1d2158d6`. The tag first includes
+one merged PR after v3.4.1: #423 combines the release. The administration and
+`webssh backup create` warn that a backup holds the key material of the stored
+secrets; release images, the `-debug` variants and the images of `main` carry a
+build provenance attestation; gosec and govulncheck also cover the SMB client
+fork, and Dependabot version updates wait seven days. Behaviour, data and
+deployment stay as in 3.4.1.
+[Tag CI](https://github.com/bifrost0x/webssh/actions/runs/46286122185) and native image publication passed.
+The immutable AMD64/ARM64 index is `ghcr.io/bifrost0x/webssh@sha256:e8074b1b5516d3de53f0d246b868093472569219b535f4daf07e3c06f317529f`.
+Both platforms retain SPDX SBOM and SLSA provenance, verified directly in GHCR.
+See [release notes](releases/v3.4.2.md) for the changes.
+
+## v3.4.1 delivery
+
+Published on **2026-11-29** at `622c039737640b4e9176a4ba99dec996e6c68e64`. The tag first includes
+one merged PR after v3.4.0: #422 combines the 3.4.1 fixes, so the six PRs it
+supersedes (#416 to #421) are not counted. Quick SFTP opens a saved host
+through its jump host, terminals without an attached browser end after
+`SESSION_DETACHED_TIMEOUT_SECONDS` (default one day, `0` keeps the 3.4.0
+behaviour), and terminal, file, sign-in and interface issues from #404, #389,
+#401 and #403 are fixed. There is no migration step.
+[Tag CI](https://github.com/bifrost0x/webssh/actions/runs/46282528269) and native image publication passed.
+The immutable AMD64/ARM64 index is `ghcr.io/bifrost0x/webssh@sha256:6b59baaca566be29366fee4500ff0c8d51b443c7f86728b8ff9303dca70d8667`.
+Both platforms retain SPDX SBOM and SLSA provenance, verified directly in GHCR.
+See [release notes](releases/v3.4.1.md) for the changed behaviour and the
+upgrade notes.
 
 ## v3.4.0 delivery
 
