@@ -7,7 +7,7 @@ have() { command -v "$1" >/dev/null 2>&1; }
 user=none root=none
 if [ -n "${HOME:-}" ] && [ -r /proc/self/cmdline ] && [ -r /proc/sys/kernel/random/boot_id ] &&
 	have setsid && have mkfifo && head -c 1 </dev/null >/dev/null 2>&1 &&
-	mkdir -p "$base" 2>/dev/null && chmod 700 "$base" 2>/dev/null && [ -w "$base" ]; then
+	mkdir -p "$base" 2>/dev/null && chmod 700 "$base" 2>/dev/null && [ -w "$base" ] && private; then
 	user=setsid root=setsid
 	if [ -d /run/systemd/system ] && have systemd-run && have systemctl; then
 		root=systemd
@@ -25,7 +25,11 @@ self=no
 b=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
 if [ "$1" != - ] && [ "$b" = "$1" ]; then
 	if [ "$2" != - ]; then
-		grep -qsF -- "$2" /proc/[0-9]*/cgroup 2>/dev/null && self=yes
+		# The id goes to grep on stdin, not in its arguments, which other
+		# accounts can read.
+		grep -qsF -f /dev/stdin /proc/[0-9]*/cgroup 2>/dev/null <<WEBSSH_SELF && self=yes
+$2
+WEBSSH_SELF
 	elif [ "$3" != - ]; then
 		st=$(sed 's/.*) //' "/proc/$3/stat" 2>/dev/null | cut -d' ' -f20)
 		[ -n "$st" ] && [ "$st" = "$4" ] && self=yes

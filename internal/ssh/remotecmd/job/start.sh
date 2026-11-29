@@ -3,14 +3,16 @@
 # the account; sudo: sudo -n -- sh -c), mechanism, timeout and grace in
 # seconds. The answer is one line: "started <mechanism>", "unavailable"
 # (nothing was started) or "refused <status>" (sudo refused; its message
-# is on stderr). $root is the program sudo runs for a system unit. The
+# is on stderr). $root is the program sudo runs for a system unit. Jobs
+# are kept only where no other account can replace the directories
+# (private). The
 # answer waits until the runner has written its pid (at most ten seconds),
 # so the runner is in its own session before the exec request ends.
 name=$1 mode=$2 mech=$3 t=$4 g=$5
 um=$(umask)
 umask 077
 d="$base/$name"
-mkdir -p "$base" 2>/dev/null && chmod 700 "$base" 2>/dev/null || {
+mkdir -p "$base" 2>/dev/null && chmod 700 "$base" 2>/dev/null && private || {
 	say unavailable
 	exit 0
 }
@@ -57,6 +59,11 @@ systemd)
 		started systemd
 		;;
 	97) ;;
+	96)
+		rm -rf -- "$d"
+		say unavailable
+		exit 0
+		;;
 	*)
 		say refused "$rc"
 		exit 0

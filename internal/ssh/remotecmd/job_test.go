@@ -22,11 +22,19 @@ import (
 // exec request for an account whose login shell is sh. Each command runs
 // in its own process group, which ends with the command: a step that is
 // still part of it dies with the "session".
-type localExec struct{ home string }
+type localExec struct {
+	home string
+	path string   // PATH of the account; the PATH of this process when empty
+	env  []string // more variables
+}
 
 func (l localExec) Exec(ctx context.Context, line string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	cmd := exec.Command("/bin/sh", "-c", line) // #nosec G204 -- test of fixed job programs
-	cmd.Env = []string{"HOME=" + l.home, "SHELL=/bin/sh", "PATH=" + os.Getenv("PATH")}
+	path := l.path
+	if path == "" {
+		path = os.Getenv("PATH")
+	}
+	cmd.Env = append([]string{"HOME=" + l.home, "SHELL=/bin/sh", "PATH=" + path}, l.env...)
 	cmd.Dir = l.home
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -147,9 +155,10 @@ func TestJobRunsTheLoginShellWithTheCommand(t *testing.T) {
 	if lines[2] == "0077" {
 		t.Errorf("the step runs with the job's private umask")
 	}
-	data, err := os.ReadFile(filepath.Join(l.home, ".local/state/webssh-jobs", name, "cmd"))
-	if err != nil || string(data) != own {
-		t.Fatalf("command file: %q %v", data, err)
+	// The command, which may hold secrets, is not kept once the runner
+	// read it.
+	if _, err := os.Stat(filepath.Join(l.home, ".local/state/webssh-jobs", name, "cmd")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("command file still on the host: %v", err)
 	}
 	info, err := os.Stat(filepath.Join(l.home, ".local/state/webssh-jobs", name))
 	if err != nil || info.Mode().Perm() != 0o700 {

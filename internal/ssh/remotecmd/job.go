@@ -326,6 +326,6 @@ func JobCancel(name, mechanism string, sudo bool, grace time.Duration) (Command,
 	if sudo {
 		flag = "1"
 	}
-	return jobCommand(jobCancel, []string{name, mechanism, seconds(grace), flag}, [][2]string{{"kill", jobKill}},
+	return jobCommand(jobCancel, []string{name, mechanism, seconds(grace), flag}, [][2]string{{"kill", jobCommon + jobKill}},
 		grace+30*time.Second, 4<<10, maxStderr)
 }

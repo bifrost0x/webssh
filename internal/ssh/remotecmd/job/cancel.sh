@@ -4,12 +4,10 @@
 # root for a sudo step.
 d="$base/$1"
 [ -d "$d" ] || exit 0
-c=$(cat "$d/cpid" 2>/dev/null)
-case $c in '' | *[!0-9]*) c=- ;; esac
 if [ "$4" = 1 ]; then
-	sudo -n -- sh -c "$kill" webssh-job "$d" "$c" "$3" "$1" "$2"
+	sudo -n -- sh -c "$kill" webssh-job "$d" "$3" "$1" "$2"
 else
 	XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 	export XDG_RUNTIME_DIR
-	sh -c "$kill" webssh-job "$d" "$c" "$3" "$1" "$2"
+	sh -c "$kill" webssh-job "$d" "$3" "$1" "$2"
 fi
