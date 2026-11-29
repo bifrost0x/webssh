@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement} = require('./helpers');
+const {login, openProfileManagement, answerConfirm} = require('./helpers');
 async function openJumps(page) {
     await openProfileManagement(page);
     await page.locator('#profileManagementModal .connection-asset-nav [data-connection-asset="jump-hosts"]').click();
@@ -25,8 +25,8 @@ for (const width of [390, 1536]) {
         await row.getByRole('button', {name:'Edit', exact:true}).click();
         await expect(page.locator('#jhHostInput')).toHaveValue('old.example');
         await page.locator('#jhHostInput').fill('draft.example');
-        page.once('dialog', d => d.dismiss());
         await page.locator('#cancelJumpHostEdit').click();
+        await answerConfirm(page, false);
         await expect(page.locator('#jhHostInput')).toHaveValue('draft.example');
         // Navigating away and returning preserves the draft rather than resetting it.
         await page.locator('#jumpHostManagementModal [data-connection-asset="keys"]').click();
@@ -52,8 +52,8 @@ for (const width of [390, 1536]) {
         await page.screenshot({path:test.info().outputPath(`jumps-${width}.png`),fullPage:true});
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
         expect(overflow).toBe(false);
-        page.once('dialog', d => d.accept());
         await row.getByRole('button', {name:'Delete', exact:true}).click();
+        await answerConfirm(page);
         await expect(row).toHaveCount(0);
     });
 }
@@ -87,8 +87,8 @@ test('jump host save timeout retains the draft and prevents duplicate submission
     await expect(page.locator('#jhNameInput')).toBeEnabled();
     await expect(page.locator('#jhSaveStatus')).toContainText('Check the saved list');
     await expect(page.locator('#saveJumpHostBtn')).toBeDisabled();
-    page.once('dialog', d => d.accept());
     await page.locator('#cancelJumpHostEdit').click();
+    await answerConfirm(page);
     await expect(page.locator('#saveJumpHostBtn')).toBeEnabled();
 });
 test('editing a key-authenticated jump retains its key after refresh', async ({page}) => {

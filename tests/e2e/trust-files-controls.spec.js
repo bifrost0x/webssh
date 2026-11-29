@@ -1,5 +1,7 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, setPageTransport} = require('./helpers');
+// The specs answer the password endpoints themselves, as over HTTPS.
+test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 
 for (const width of [390, 1440]) {
     test(`transfer history preserves old errors and cancellation at ${width}`, async ({page}) => {

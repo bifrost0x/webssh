@@ -155,9 +155,29 @@
             );
         },
 
+        // Asks before unsaved edits are dropped; resolves true when they may go.
+        confirmDiscard() {
+            return window.WebSSHConfirm.ask({
+                title: window.i18n ? i18n.t('editor.unsavedConfirm') : 'Discard unsaved changes?',
+                confirmLabel: window.i18n ? i18n.t('commandSets.discard') : 'Discard',
+            });
+        },
+
+        hasUnsavedEdit() {
+            return this.editMode && (this.dirty || this.pendingSaveContent != null);
+        },
+
         open(sourceId, path, filename) {
-            if (this.editMode && (this.dirty || this.pendingSaveContent != null) && !window.confirm(window.i18n
-                ? i18n.t('editor.unsavedConfirm') : 'Discard unsaved changes?')) return;
+            if (this.hasUnsavedEdit()) {
+                return this.confirmDiscard().then(accepted => {
+                    if (accepted) this.openFile(sourceId, path, filename);
+                });
+            }
+            this.openFile(sourceId, path, filename);
+            return Promise.resolve();
+        },
+
+        openFile(sourceId, path, filename) {
             this.setSaveOutcomeUnknown(false);
             this.resetEditReview();
             this.editBaseline = null;
@@ -333,14 +353,21 @@
                     const prompt = window.i18n
                         ? i18n.t('editor.recoverableConfirm')
                         : 'This server cannot replace the file in one safe step. WebSSH can save it with a temporary recovery backup and restore the original if replacement fails. Use this method for this SMB connection until the page is reloaded?';
-                    if (window.confirm(prompt)) {
-                        this.recoverableReplaceSources.add(this.currentSourceId);
-                        this.saveReviewedEdit('recoverable_swap', data.save_challenge);
-                    } else if (status) {
-                        status.textContent = window.i18n
-                            ? i18n.t('editor.recoverableDeclined')
-                            : 'Save cancelled. Unsaved changes were kept.';
-                    }
+                    const sourceId = this.currentSourceId;
+                    const path = this.currentPath;
+                    window.WebSSHConfirm.ask({title: prompt, danger: false,
+                        confirmLabel: window.i18n ? i18n.t('common.continue') : 'Continue'}).then(accepted => {
+                        // Only the edit the question was about is saved.
+                        const current = this.editMode && this.currentSourceId === sourceId && this.currentPath === path;
+                        if (accepted && current) {
+                            this.recoverableReplaceSources.add(sourceId);
+                            this.saveReviewedEdit('recoverable_swap', data.save_challenge);
+                        } else if (current && status) {
+                            status.textContent = window.i18n
+                                ? i18n.t('editor.recoverableDeclined')
+                                : 'Save cancelled. Unsaved changes were kept.';
+                        }
+                    });
                     return true;
                 }
 
@@ -566,9 +593,16 @@
 
         openForEditing(sourceId, path, filename) {
             const previousRequest = this.currentPreviewRequestId;
+            const enter = () => {
+                if (this.currentPreviewRequestId !== previousRequest
+                        && this.currentSourceId === sourceId && this.currentPath === path) this.enterEditMode();
+            };
+            // Unsaved edits are dropped only after the confirmation; the new
+            // file opens in the editor once it has replaced them.
+            if (this.hasUnsavedEdit()) return this.open(sourceId, path, filename).then(enter);
             this.open(sourceId, path, filename);
-            if (this.currentPreviewRequestId !== previousRequest
-                    && this.currentSourceId === sourceId && this.currentPath === path) this.enterEditMode();
+            enter();
+            return Promise.resolve();
         },
 
         handleEditData(data) {
@@ -822,11 +856,8 @@
             this.refresh();
         },
 
-        cancelEdit() {
-            if (this.dirty || this.pendingSaveContent != null) {
-                const msg = window.i18n ? i18n.t('editor.unsavedConfirm') : 'Discard unsaved changes?';
-                if (!window.confirm(msg)) return;
-            }
+        async cancelEdit() {
+            if ((this.dirty || this.pendingSaveContent != null) && !await this.confirmDiscard()) return;
             this.exitEditMode();
         },
 
@@ -858,10 +889,16 @@
         },
 
         close() {
-            if (this.editMode && (this.dirty || this.pendingSaveContent != null)) {
-                const msg = window.i18n ? i18n.t('editor.unsavedConfirm') : 'Discard unsaved changes?';
-                if (!window.confirm(msg)) return;
+            if (this.hasUnsavedEdit()) {
+                return this.confirmDiscard().then(accepted => {
+                    if (accepted) this.closeNow();
+                });
             }
+            this.closeNow();
+            return Promise.resolve();
+        },
+
+        closeNow() {
             this.detachBeforeUnload();
             this.resetEditReview();
             this.editBaseline = null;

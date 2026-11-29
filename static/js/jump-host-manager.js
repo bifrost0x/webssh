@@ -21,9 +21,12 @@ window.JumpHostManager = {
 
     isDirty() { return this.baseline !== null && this.draft() !== this.baseline; },
 
-    canDiscard() {
-        return !this.pending && (!this.isDirty()
-            || window.confirm(this.t('editor.unsavedConfirm', 'Discard unsaved changes?')));
+    async canDiscard() {
+        if (this.pending) return false;
+        if (!this.isDirty()) return true;
+        const accepted = await window.WebSSHConfirm.ask({title: this.t('editor.unsavedConfirm', 'Discard unsaved changes?'),
+            confirmLabel: this.t('commandSets.discard', 'Discard')});
+        return accepted && !this.pending;
     },
 
     renderEditorState() {
@@ -55,8 +58,8 @@ window.JumpHostManager = {
         this.renderEditorState();
     },
 
-    edit(id) {
-        if (!this.canDiscard()) return;
+    async edit(id) {
+        if (!await this.canDiscard()) return;
         const host = this.getById(id);
         if (!host) return;
         this.editingId = id;
@@ -279,15 +282,16 @@ window.JumpHostManager = {
         });
     },
 
-    delete(id) {
+    async delete(id) {
         const msg = window.i18n ? i18n.t('jumphosts.confirmDelete') : 'Delete this jump host?';
         if (this.pending) return;
         if (!window.socket?.connected) {
             window.showNotification?.(this.t('notes.offline', 'Offline — not saved'), 'error');
             return;
         }
-        if (id === this.editingId && !this.canDiscard()) return;
-        if (window.confirm(msg) && window.socket?.connected) {
+        if (id === this.editingId && !await this.canDiscard()) return;
+        if (await window.WebSSHConfirm.ask({title: msg, confirmLabel: this.t('common.delete', 'Delete')})
+                && !this.pending && window.socket?.connected) {
             window.socket.emit('delete_jump_host', { jump_host_id: id });
         }
     }
@@ -303,8 +307,8 @@ window.addEventListener('languageChanged', () => {
 window.addEventListener('DOMContentLoaded', () => {
     const manager = window.JumpHostManager;
     manager.baseline = manager.draft();
-    document.getElementById('cancelJumpHostEdit')?.addEventListener('click', () => {
-        if (manager.canDiscard()) { manager.resetEditor(); document.getElementById('jhNameInput').focus(); }
+    document.getElementById('cancelJumpHostEdit')?.addEventListener('click', async () => {
+        if (await manager.canDiscard()) { manager.resetEditor(); document.getElementById('jhNameInput').focus(); }
     });
     document.getElementById('jumpHostForm')?.addEventListener('input', () => manager.renderEditorState());
 });

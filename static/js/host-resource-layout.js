@@ -33,26 +33,27 @@
         const show = () => { root.classList.add('has-resource-editor'); form.querySelector('input')?.focus(); };
         root.showResourceEditor = show;
         const hide = () => { root.classList.remove('has-resource-editor'); add.focus(); };
-        add.addEventListener('click', () => {
+        add.addEventListener('click', async () => {
             if (kind === 'socks') {
-                if (!window.SocksProxyManager.canDiscard()) return;
+                if (!await window.SocksProxyManager.canDiscard()) return;
                 window.SocksProxyManager.resetEditor();
             } else if (kind === 'jump') {
-                if (!window.JumpHostManager.canDiscard()) return;
+                if (!await window.JumpHostManager.canDiscard()) return;
                 window.JumpHostManager.resetEditor();
             }
             show();
         });
-        close.addEventListener('click', () => {
+        close.addEventListener('click', async () => {
             if (kind === 'socks') {
-                if (!window.SocksProxyManager.canDiscard()) return;
+                if (!await window.SocksProxyManager.canDiscard()) return;
                 window.SocksProxyManager.resetEditor();
             } else if (kind === 'jump') {
-                if (!window.JumpHostManager.canDiscard()) return;
+                if (!await window.JumpHostManager.canDiscard()) return;
                 window.JumpHostManager.resetEditor();
             } else {
                 const dirty = [...form.querySelectorAll('input,textarea')].some(input => input.value);
-                if (dirty && !window.confirm(t('editor.unsavedConfirm', 'Discard unsaved changes?'))) return;
+                if (dirty && !await window.WebSSHConfirm.ask({title: t('editor.unsavedConfirm', 'Discard unsaved changes?'),
+                    confirmLabel: t('commandSets.discard', 'Discard')})) return;
                 form.reset();
             }
             hide();

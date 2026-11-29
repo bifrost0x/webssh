@@ -427,10 +427,10 @@
                 credential.name,
                 async () => {
                     try {
-                        if (!window.confirm(t(
+                        if (!await window.WebSSHConfirm.ask({title: t(
                             'security.confirmDeletePasskey',
                             'Delete this passkey? Make sure another sign-in method remains available.'
-                        ))) { return; }
+                        ), confirmLabel: t('common.delete', 'Delete')})) { return; }
                         const headers = await stepUpHeaders(
                             'passkey.delete',
                             credential.id
@@ -450,10 +450,10 @@
     }
 
     async function enablePasskeyMfa() {
-        if (!window.confirm(t(
+        if (!await window.WebSSHConfirm.ask({title: t(
             'security.confirmEnablePasskeyMfa',
             'Require a Passkey, authenticator app, or recovery code after every password or directory sign-in?'
-        ))) { return; }
+        ), confirmLabel: t('common.confirm', 'Confirm'), danger: false})) { return; }
         const headers = await stepUpHeaders('mfa.enable');
         if (headers === null) { return; }
         const data = await api('/api/webauthn/mfa', {
@@ -484,12 +484,14 @@
                     'This browser does not support passkeys'
                 ));
             }
-            if (legacyUpgrade && !window.confirm(
-                t(
+            if (legacyUpgrade && !await window.WebSSHConfirm.ask({
+                title: t(
                     'security.legacyPasskeyConfirm',
                     'Create a discoverable replacement without excluding older credentials?'
-                )
-            )) {
+                ),
+                confirmLabel: t('common.continue', 'Continue'),
+                danger: false,
+            })) {
                 return;
             }
             const defaultName = legacyUpgrade
@@ -547,10 +549,10 @@
                 authenticator.label,
                 async () => {
                     try {
-                        if (!window.confirm(t(
+                        if (!await window.WebSSHConfirm.ask({title: t(
                             'security.confirmDeleteAuthenticator',
                             'Delete this authenticator app?'
-                        ))) { return; }
+                        ), confirmLabel: t('common.delete', 'Delete')})) { return; }
                         const headers = await stepUpHeaders(
                             'totp.delete',
                             authenticator.id
@@ -644,10 +646,10 @@
     }
 
     async function disableAccountMfa() {
-        if (!window.confirm(t(
+        if (!await window.WebSSHConfirm.ask({title: t(
             'security.confirmDisableMfaAndRemoveTotp',
             'Disable MFA and remove all authenticator apps? This cannot be undone.'
-        ))) { return; }
+        ), confirmLabel: t('common.confirm', 'Confirm')})) { return; }
         const headers = await stepUpHeaders('mfa.disable');
         if (headers === null) { return; }
         await api('/api/account/mfa/disable', {
@@ -704,10 +706,10 @@
             ));
         }
         if (button.dataset.connected === 'true') {
-            if (!window.confirm(t(
+            if (!await window.WebSSHConfirm.ask({title: t(
                 'security.disconnectGithubConfirm',
                 'Disconnect this GitHub identity from your WebSSH account?'
-            ))) { return; }
+            ), confirmLabel: t('common.confirm', 'Confirm')})) { return; }
             const headers = await stepUpHeaders('github.unlink', userId);
             if (headers === null) { return; }
             await api('/api/account/github', { method: 'DELETE', headers });

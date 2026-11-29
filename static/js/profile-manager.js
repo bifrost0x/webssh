@@ -2070,8 +2070,11 @@ const ProfileManager = {
         return this.requestProfileMove(pending.move, pending.emit, true);
     },
 
-    deleteProfile(profileId) {
-        if (confirm((window.i18n ? window.i18n.t('toast.confirmDeleteHost') : 'Are you sure you want to delete this saved connection?'))) {
+    async deleteProfile(profileId) {
+        if (await window.WebSSHConfirm.ask({
+            title: window.i18n ? window.i18n.t('toast.confirmDeleteHost') : 'Are you sure you want to delete this saved connection?',
+            confirmLabel: this.t('common.delete', 'Delete'),
+        })) {
             if (window.socket) {
                 window.socket.emit('delete_profile', { profile_id: profileId });
             }
@@ -2442,8 +2445,11 @@ const ProfileManager = {
         });
     },
 
-    deleteKey(keyId) {
-        if (confirm((window.i18n ? window.i18n.t('toast.confirmDeleteKey') : 'Are you sure you want to delete this SSH key?'))) {
+    async deleteKey(keyId) {
+        if (await window.WebSSHConfirm.ask({
+            title: window.i18n ? window.i18n.t('toast.confirmDeleteKey') : 'Are you sure you want to delete this SSH key?',
+            confirmLabel: this.t('common.delete', 'Delete'),
+        })) {
             if (window.socket) {
                 this.sendKeyChange('delete_key', { key_id: keyId }, {action: 'key.delete', target: keyId})
                     .then(acknowledgement => this.reportKeyChangeFailure(acknowledgement));

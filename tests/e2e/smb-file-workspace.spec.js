@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login, assertNoExternalRequests, answerConfirm } = require('./helpers');
 
 test.use({ viewport: { width: 1440, height: 1024 }, trace: 'off' });
 
@@ -321,8 +321,8 @@ test('saved SMB shares persist without passwords and reopen from the source laun
     await expect(page.locator('#smbSourcePassword')).toHaveValue('');
     await expect(page.locator('#smbSourcePassword')).toBeFocused();
 
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('#smbSourceDeleteSaved').click();
+    await answerConfirm(page);
     await expect(page.locator('#smbSourceSaved')).not.toContainText('Team files');
     await assertNoExternalRequests(page);
 });
@@ -330,12 +330,12 @@ test('saved SMB shares persist without passwords and reopen from the source laun
 test('SMB editor remembers recoverable-swap consent for the current connection', async ({ page }) => {
     await login(page);
 
-    const state = await page.evaluate(() => {
+    const state = await page.evaluate(async () => {
         const preview = window.FilePreview;
         const originalEmit = window.socket.emit.bind(window.socket);
         const emitted = [];
         let confirmations = 0;
-        window.confirm = () => {
+        window.WebSSHConfirm.ask = async () => {
             confirmations += 1;
             return true;
         };
@@ -369,6 +369,7 @@ test('SMB editor remembers recoverable-swap consent for the current connection',
             revision: 'a'.repeat(64),
             save_challenge: 'c'.repeat(43),
         });
+        await new Promise(resolve => setTimeout(resolve, 0));
         preview.saveEdit();
         const pendingEmissionCount = emitted.length;
 

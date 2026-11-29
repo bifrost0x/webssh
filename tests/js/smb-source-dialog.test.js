@@ -310,7 +310,7 @@ test('saving a share emits only the non-secret definition', () => {
     assert.equal(JSON.stringify(emitted.at(-1)).includes('Secret-Sentinel'), false);
 });
 
-test('updating and deleting a saved share stay correlated by request and server ID', () => {
+test('updating and deleting a saved share stay correlated by request and server ID', async () => {
     const { dialog, elements, emitted, handlers } = harness();
     dialog.setSavedShares([{
         id: 'share-1',
@@ -337,7 +337,7 @@ test('updating and deleting a saved share stay correlated by request and server 
             username: 'alice',
         },
     });
-    assert.equal(dialog.deleteSelectedDefinition(), true);
+    assert.equal(await dialog.deleteSelectedDefinition(), true);
     assert.deepEqual(emitted.at(-1), [
         'delete_smb_share',
         { request_id: 'smb-ui-2', share_id: 'share-1' },

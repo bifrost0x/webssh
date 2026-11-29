@@ -424,18 +424,20 @@ function prepareSession(manager) {
     manager.getDisplayLabel = () => 'alice@example.test';
 }
 
-test('enabled close confirmation asks and respects cancellation', () => {
+test('enabled close confirmation asks and respects cancellation', async () => {
     const { manager, context } = loadSessionManager(true);
     prepareSession(manager);
     let confirmCalls = 0;
     let closeCalls = 0;
-    context.confirm = () => {
-        confirmCalls += 1;
-        return false;
+    context.window.WebSSHConfirm = {
+        ask: async () => {
+            confirmCalls += 1;
+            return false;
+        },
     };
     manager.closeSession = () => { closeCalls += 1; };
 
-    manager.requestCloseSession('sessionA');
+    await manager.requestCloseSession('sessionA');
 
     assert.equal(confirmCalls, 1);
     assert.equal(closeCalls, 0);
@@ -458,9 +460,11 @@ test('disabled close confirmation closes directly without calling confirm', () =
     prepareSession(manager);
     let confirmCalls = 0;
     let closeCalls = 0;
-    context.confirm = () => {
-        confirmCalls += 1;
-        return true;
+    context.window.WebSSHConfirm = {
+        ask: async () => {
+            confirmCalls += 1;
+            return true;
+        },
     };
     manager.closeSession = () => { closeCalls += 1; };
 

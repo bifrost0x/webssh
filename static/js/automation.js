@@ -36,6 +36,15 @@
     const $ = id => document.getElementById(id);
     if (!document.getElementById('automationApp')) return;
     const nativeCredentials = !!document.querySelector('main[data-native-automation]');
+    // The page says when its request failed the HTTPS check of automation.
+    // While automation is on, every automation route then refuses with
+    // https_required (a page that reports it off still asks, because the
+    // routes answer "disabled" first). A page loaded over https:// still asks:
+    // behind a proxy the server does not trust, its requests pass the check
+    // through Origin or Referer.
+    const httpsRefused = () => document.body.dataset.automationSecure === 'false'
+        && window.location.protocol !== 'https:'
+        && document.querySelector('main[data-native-automation]')?.dataset.automationEnabled === 'true';
     const stepDetails = new WeakMap();
     const tr = (key, values = {}) => Object.entries(values).reduce(
         (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), window.i18n.t(`automation.${key}`));
@@ -124,6 +133,11 @@
         }
     }
     async function api(path, options = {}) {
+        if (path.startsWith('/api/automation/') && httpsRefused()) {
+            const error = new Error(tr('error.https_required', {hosts: tr('hostsSelected')}));
+            error.code = 'https_required';
+            throw error;
+        }
         const root = document.querySelector('meta[name="app-root"]')?.content || '';
         const response = await fetch(root + path, {credentials: 'same-origin', cache: 'no-store', ...options,
             headers: {'Content-Type': 'application/json',

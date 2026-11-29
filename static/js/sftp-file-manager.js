@@ -3988,9 +3988,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.mutationDialog = new window.PermissionJobDialog(this, pane, files);
     }
 
-    deleteSelected() {
+    async deleteSelected() {
         if (this.fileOperationBlocked()) return;
-        const state = this.panes[this.activePane];
+        const pane = this.activePane;
+        const state = this.panes[pane];
 
         if (state.selected.size === 0) {
             this.showNotification(this.t('fm.noItemsSelected', 'No items selected'), 'warning');
@@ -3999,10 +4000,18 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
         const items = Array.from(state.selected).map(i => state.files[i]).filter(f => f);
         const names = items.map(f => f.name).join(', ');
-
-        if (!confirm(`${this.t('fm.confirmDelete', 'Delete')} ${items.length} ${this.t('fm.items', 'item(s)')}?\n\n${names}\n\n${this.t('fm.cannotBeUndone', 'This cannot be undone!')}`)) {
+        const undone = this.t('fm.cannotBeUndone', 'This cannot be undone!');
+        const single = items.length === 1;
+        const title = single
+            ? this.t('fm.deleteConfirmOne', 'Delete "{name}"?').replace('{name}', () => items[0].name)
+            : this.t('fm.deleteConfirmMany', 'Delete {count} items?').replace('{count}', String(items.length));
+        const path = state.path;
+        if (!await window.WebSSHConfirm.ask({title, message: single ? undone : `${names}\n\n${undone}`,
+            confirmLabel: this.t('common.delete', 'Delete')})) {
             return;
         }
+        // The pane may have moved on or lost its connection meanwhile.
+        if (this.panes[pane] !== state || state.path !== path || this.fileOperationBlocked()) return;
 
         if (this.sourceCan(state, 'delete')) {
             items.forEach(item => {

@@ -871,10 +871,8 @@ const CommandLibrary = {
 
         const prompt = window.i18n?.t('commands.deleteConfirm') || 'Delete command "{name}"?';
         const message = prompt.replace('{name}', () => cmd.name);
-        const accepted = window.CommandSetManager?.confirmDialog
-            ? await window.CommandSetManager.confirmDialog({title: window.i18n?.t('commands.delete') || 'Delete', message,
-                confirmLabel: window.i18n?.t('common.delete') || 'Delete'})
-            : confirm(message);
+        const accepted = await window.WebSSHConfirm.ask({title: window.i18n?.t('commands.delete') || 'Delete', message,
+            confirmLabel: window.i18n?.t('common.delete') || 'Delete'});
         if (accepted && this.commands.some(item => item.id === commandId && !item.isSystem)) {
             window.socket.emit('delete_command', { command_id: commandId });
         }

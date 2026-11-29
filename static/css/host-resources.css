@@ -69,6 +69,8 @@
  .webssh-ui #primaryWorkspaceSurface .host-resource-view .host-resource-editor { padding: 24px 32px; margin-left: 24px; background: var(--ws2-surface); border: 0; border-radius: 6px; }
  .webssh-ui .host-resource-view.has-resource-editor .key-item { flex-wrap: wrap; }
  .webssh-ui .host-resource-view.has-resource-editor .key-info:not(:has(.key-rename-editor,.key-replace-editor)) { display: flex; flex-direction: column; align-items: flex-start; }
+ /* The narrow list column puts the actions below the name instead of squeezing it. */
+ .webssh-ui .host-resource-view.has-resource-editor .key-info { flex-basis: 100%; }
  .webssh-ui .host-resource-view.has-resource-editor .key-item-actions { margin-left: auto; }
  .webssh-ui .host-resource-editor form { max-width: 860px; }
  .webssh-ui #credentialManagementView.has-credential-detail .native-credential-workspace { grid-template-columns: minmax(280px,24%) minmax(0,1fr); }

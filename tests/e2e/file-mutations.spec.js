@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login, assertNoExternalRequests, answerConfirm } = require('./helpers');
 
 async function workspace(page, kind = 'sftp', chmod = true, enabled = false) {
     await page.addInitScript(value => {
@@ -279,8 +279,8 @@ for (const kind of ['sftp', 'smb']) {
                 }
                 expect(await page.evaluate(() => ({ revision: window.FilePreview.editRevision, dirty: window.FilePreview.dirty })))
                     .toEqual({ revision: 'new-file-revision', dirty: true });
-                page.once('dialog', confirmation => confirmation.accept());
                 await page.locator('#editorCancelBtn').click();
+                await answerConfirm(page);
                 await expect(page.locator('#fileEditor')).toBeHidden();
                 await expect(page.locator('#previewContent')).toBeVisible();
                 await expect(page.locator('#previewCode')).toHaveText('');
@@ -436,11 +436,11 @@ test('bulk chmod rejects a symlink during inspection without writing', async ({ 
 test('bulk chmod warns before removing directory traversal in a mixed selection', async ({ page }) => {
     const dialog = await multiSelection(page);
     await dialog.locator('[name="mode"]').fill('640');
-    page.once('dialog', confirmation => confirmation.dismiss());
     await dialog.getByRole('button', { name: 'Apply permissions' }).click();
+    await answerConfirm(page, false);
     expect(await page.evaluate(() => window.__mutationEvents.filter(item => item.event === 'set_file_permissions').length)).toBe(0);
-    page.once('dialog', confirmation => confirmation.accept());
     await dialog.getByRole('button', { name: 'Apply permissions' }).click();
+    await answerConfirm(page);
     expect(await page.evaluate(() => window.__mutationEvents.filter(item => item.event === 'set_file_permissions').length)).toBe(1);
 });
 

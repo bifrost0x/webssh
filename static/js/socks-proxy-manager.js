@@ -16,9 +16,12 @@ window.SocksProxyManager = {
 
     isDirty() { return this.baseline !== null && this.draft() !== this.baseline; },
 
-    canDiscard() {
-        return !this.pending && (!this.isDirty()
-            || window.confirm(this.t('editor.unsavedConfirm', 'Discard unsaved changes?')));
+    async canDiscard() {
+        if (this.pending) return false;
+        if (!this.isDirty()) return true;
+        const accepted = await window.WebSSHConfirm.ask({title: this.t('editor.unsavedConfirm', 'Discard unsaved changes?'),
+            confirmLabel: this.t('commandSets.discard', 'Discard')});
+        return accepted && !this.pending;
     },
 
     renderEditorState() {
@@ -50,8 +53,8 @@ window.SocksProxyManager = {
         this.renderEditorState();
     },
 
-    edit(id) {
-        if (!this.canDiscard()) return;
+    async edit(id) {
+        if (!await this.canDiscard()) return;
         const host = this.getById(id);
         if (!host) return;
         this.editingId = id;
@@ -320,15 +323,16 @@ window.SocksProxyManager = {
         return true;
     },
 
-    delete(id) {
+    async delete(id) {
         const msg = window.i18n ? i18n.t('socksproxies.confirmDelete') : 'Delete this SOCKS5 proxy?';
         if (this.pending) return;
         if (!window.socket?.connected) {
             window.showNotification?.(this.t('notes.offline', 'Offline — not saved'), 'error');
             return;
         }
-        if (id === this.editingId && !this.canDiscard()) return;
-        if (window.confirm(msg) && window.socket?.connected) {
+        if (id === this.editingId && !await this.canDiscard()) return;
+        if (await window.WebSSHConfirm.ask({title: msg, confirmLabel: this.t('common.delete', 'Delete')})
+                && !this.pending && window.socket?.connected) {
             window.socket.emit('delete_socks_proxy', { socks_proxy_id: id }, result => {
                 if (result?.success) this.removeSocksProxy(id);
 
@@ -356,15 +360,15 @@ window.addEventListener('DOMContentLoaded', () => {
     ['jumpHostSelect', 'socksProxySelect', 'profileEditorJumpHostSelect', 'profileEditorSocksProxySelect', 'authTypeSelect', 'profileEditorAuthType'].forEach(id => {
         document.getElementById(id)?.addEventListener('change', () => manager.updateRouteControls());
     });
-    document.getElementById('closeSocksProxyModal')?.addEventListener('click', () => {
-        if (!manager.canDiscard()) return;
+    document.getElementById('closeSocksProxyModal')?.addEventListener('click', async () => {
+        if (!await manager.canDiscard()) return;
         const modal = document.getElementById('socksProxyManagementModal');
         if (!window.primaryWorkspaceController?.close(modal)) window.ModalManager?.close(modal);
     });
     manager.updateAuthVisibility();
     manager.baseline = manager.draft();
-    document.getElementById('cancelSocksProxyEdit')?.addEventListener('click', () => {
-        if (manager.canDiscard()) { manager.resetEditor(); document.getElementById('spNameInput').focus(); }
+    document.getElementById('cancelSocksProxyEdit')?.addEventListener('click', async () => {
+        if (await manager.canDiscard()) { manager.resetEditor(); document.getElementById('spNameInput').focus(); }
     });
     document.getElementById('socksProxyForm')?.addEventListener('input', () => manager.renderEditorState());
 });

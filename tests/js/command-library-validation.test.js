@@ -16,6 +16,7 @@ function setup(overrides = {}, systems = ['linux']) {
         showNotification: message => notifications.push(message),
         socket: {emit: (...args) => emitted.push(args), on: (event, handler) => { handlers[event] = handler; }},
         ModalManager: {open() {}},
+        WebSSHConfirm: {ask: async request => { confirmations.push(request.message); return false; }},
     };
     const document = {
         getElementById: id => elements[id] ||= {value: values[id], appendChild(child) { this.textContent = child.textContent; }},
@@ -23,7 +24,7 @@ function setup(overrides = {}, systems = ['linux']) {
         querySelectorAll: () => systems.map(value => ({value})),
     };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/command-library.js'), 'utf8'), {
-        window, document, confirm: message => { confirmations.push(message); return false; },
+        window, document,
     });
     return {library: window.CommandLibrary, window, notifications, emitted, elements, handlers, confirmations};
 }
@@ -72,11 +73,11 @@ test('add copy and edit form titles are translated', () => {
     assert.equal(state.elements.commandFormTitle.textContent, 'localized:commands.editCommand');
 });
 
-test('delete confirmation translates the prompt and preserves the literal command name', () => {
+test('delete confirmation translates the prompt and preserves the literal command name', async () => {
     const state = setup();
     state.window.i18n.t = key => key === 'commands.deleteConfirm' ? 'Löschen: {name}?' : key;
     state.library.commands = [{id: 'one', name: '$& command'}];
-    state.library.deleteCommand('one');
+    await state.library.deleteCommand('one');
     assert.deepEqual(state.confirmations, ['Löschen: $& command?']);
     assert.equal(state.emitted.length, 0);
 });

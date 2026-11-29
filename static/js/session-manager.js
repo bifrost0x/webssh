@@ -46,6 +46,7 @@ const SessionManager = {
         this.setSplitLayout(1);
         this.initWindowMode();
         this.initTabScrollAffordances();
+        window.SessionTabKeys?.install(this.getSessionTabsElement());
         window.addEventListener('languageChanged', () => {
             this.refreshEmptyPanes();
             this.refreshSessionIdentity();
@@ -375,6 +376,7 @@ const SessionManager = {
         tab.appendChild(tabEdit);
         tab.appendChild(tabReconnect);
         tab.appendChild(tabClose);
+        tab.setAttribute('aria-label', this.tabAccessibleName(this.sessions[sessionId]));
 
         tab.addEventListener('click', () => {
             this.switchSession(sessionId);
@@ -506,7 +508,7 @@ const SessionManager = {
         }
     },
 
-    requestCloseSession(sessionId) {
+    async requestCloseSession(sessionId) {
         const session = this.sessions[sessionId];
         if (!session) {
             return;
@@ -521,12 +523,13 @@ const SessionManager = {
         const message = window.i18n
             ? i18n.t('session.closeConfirm').replace('{label}', label)
             : `Close session "${label}"?`;
-        if (confirm(message)) {
+        if (await window.WebSSHConfirm.ask({title: message,
+            confirmLabel: window.i18n ? i18n.t('session.close') : 'Close session'})) {
             this.closeSession(sessionId);
         }
     },
 
-    requestReconnect(sessionId) {
+    async requestReconnect(sessionId) {
         const session = this.sessions[sessionId];
         if (!session) {
             return;
@@ -558,7 +561,12 @@ const SessionManager = {
             const message = window.i18n
                 ? i18n.t('session.reconnectConfirm').replace('{label}', label)
                 : `Reconnect session "${label}"?`;
-            if (!confirm(message)) {
+            if (!await window.WebSSHConfirm.ask({title: message, danger: false,
+                confirmLabel: window.i18n ? i18n.t('session.reconnect') : 'Reconnect'})) {
+                return;
+            }
+            // The session may have ended or reconnected while the question was open.
+            if (this.sessions[sessionId] !== session || !session.connected) {
                 return;
             }
 
@@ -808,6 +816,14 @@ const SessionManager = {
             labelEl.appendChild(userSpan);
         }
         labelEl.title = `${session.username}@${session.host}`;
+        labelEl.closest?.('.session-tab')?.setAttribute('aria-label', this.tabAccessibleName(session));
+    },
+
+    // The tab's name for assistive technology; its actions run by key.
+    tabAccessibleName(session) {
+        const address = `${session.username}@${session.host}`;
+        const name = session.displayName || this.profileNameFor(session);
+        return name ? `${name} (${address})` : address;
     },
 
     refreshSessionLabels() {
@@ -857,6 +873,8 @@ const SessionManager = {
             if (renameFinished) return;
             renameFinished = true;
             const newName = input.value.trim();
+            // Enter or Escape leaves the focus on the tab instead of the page.
+            const tab = document.activeElement === input ? labelElement.closest?.('.session-tab') : null;
             input.remove();
 
             if (save && newName && newName !== `${session.username}@${session.host}`) {
@@ -869,6 +887,7 @@ const SessionManager = {
             this.renderTabLabelContent(labelElement, sessionId);
             this.updateSessionMeta(sessionId);
             this.refreshWindowChrome(sessionId);
+            tab?.focus({preventScroll: true});
         };
 
         input.addEventListener('keydown', (e) => {

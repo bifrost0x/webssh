@@ -409,3 +409,27 @@ func overviewBlock(page string) string {
 	block, _, _ := strings.Cut(after, "</script>")
 	return block
 }
+
+// The workspace publishes the transport state its scripts read before
+// they ask the HTTPS-only endpoints.
+func TestRenderWorkspaceTransport(t *testing.T) {
+	r := testRenderer(t)
+	for _, c := range []struct {
+		https, auto bool
+		want        string
+	}{
+		{false, false, `data-reached-over-https="false" data-automation-secure="false"`},
+		{true, true, `data-reached-over-https="true" data-automation-secure="true"`},
+		{false, true, `data-reached-over-https="false" data-automation-secure="true"`},
+	} {
+		var buf bytes.Buffer
+		data := PageData{ReachedOverHTTPS: c.https, AutomationSecure: c.auto,
+			OverviewPreferences: &OverviewPreferences{Panels: json.RawMessage(`null`), Dismissed: []string{}}}
+		if err := r.Render(&buf, PageWorkspace, data); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(buf.String(), c.want) {
+			t.Errorf("body lacks %s", c.want)
+		}
+	}
+}

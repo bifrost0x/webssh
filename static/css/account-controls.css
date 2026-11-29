@@ -1,6 +1,8 @@
 .account-login-list { list-style: none; margin: 0; padding: 0; }
 .account-login-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border-color, #ffffff20); }
 .account-login-row p { margin: 5px 0 0; overflow-wrap: anywhere; }
+.account-login-row > div { flex: 1 1 auto; min-width: 0; }
+.account-login-row > .btn { flex-shrink: 0; }
 .account-controls-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
 .account-impact-dialog { margin: auto; color: var(--text-primary, #e7eaf3); background: var(--bg-secondary, #182030); border: 1px solid var(--border-color, #ffffff30); border-radius: 12px; padding: 24px; width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: hidden; box-sizing: border-box; }
 .account-impact-dialog[open] { display: flex; flex-direction: column; }
