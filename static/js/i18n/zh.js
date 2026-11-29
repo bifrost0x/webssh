@@ -1984,6 +1984,7 @@ window.i18n.registerLocales({
         'transfer.error.CANCELLED': '传输已取消。',
         'transfer.error.ATOMIC_REPLACE_UNAVAILABLE': '此目标位置不支持安全覆盖。',
         'transfer.error.TRANSFER_UNAVAILABLE': '无法完成传输。',
+        'transfer.error.link': '文件夹下载不包含符号链接。请删除或移动“{path}”后重试。',
         'transfer.error.OUTCOME_UNKNOWN': '无法确认传输结果。请重新连接并检查目标，然后再开始复制。排队中的复制已停止。',
         'transfer.unconfirmed': '未确认',
         'session.closeWarning': '你有活动的 SSH 会话。它们将被关闭。',

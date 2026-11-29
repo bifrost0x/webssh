@@ -1985,6 +1985,7 @@ window.i18n.registerLocales({
         'transfer.error.CANCELLED': 'Se canceló la transferencia.',
         'transfer.error.ATOMIC_REPLACE_UNAVAILABLE': 'El reemplazo seguro no está disponible para este destino.',
         'transfer.error.TRANSFER_UNAVAILABLE': 'No se pudo completar la transferencia.',
+        'transfer.error.link': 'Las descargas de carpetas no incluyen enlaces simbólicos. Elimina o mueve «{path}» e inténtalo de nuevo.',
         'transfer.error.OUTCOME_UNKNOWN': 'No se pudo confirmar el resultado de la transferencia. Vuelve a conectarte y comprueba el destino antes de copiar de nuevo. Se detuvieron las copias en espera.',
         'transfer.unconfirmed': 'Sin confirmar',
         'panes.pane': 'Panel',

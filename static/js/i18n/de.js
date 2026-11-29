@@ -2025,6 +2025,7 @@ window.i18n.registerLocales({
         'transfer.error.CANCELLED': 'Der Transfer wurde abgebrochen.',
         'transfer.error.ATOMIC_REPLACE_UNAVAILABLE': 'Sicheres Überschreiben ist an diesem Ziel nicht verfügbar.',
         'transfer.error.TRANSFER_UNAVAILABLE': 'Der Transfer konnte nicht abgeschlossen werden.',
+        'transfer.error.link': 'Ordner-Downloads enthalten keine symbolischen Links. Entferne oder verschiebe „{path}“ und versuche es erneut.',
         'transfer.error.OUTCOME_UNKNOWN': 'Das Übertragungsergebnis ist unbestätigt. Verbinde dich erneut und prüfe das Ziel, bevor du erneut kopierst. Vorgemerkte Kopien wurden gestoppt.',
         'transfer.unconfirmed': 'Unbestätigt',
         'session.closeWarning': 'Du hast aktive SSH-Sitzungen. Sie werden geschlossen.',

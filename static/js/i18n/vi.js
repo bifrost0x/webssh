@@ -1980,6 +1980,7 @@ window.i18n.registerLocales({
         'transfer.error.CANCELLED': 'Quá trình truyền đã bị hủy.',
         'transfer.error.ATOMIC_REPLACE_UNAVAILABLE': 'Không thể ghi đè an toàn tại đích này.',
         'transfer.error.TRANSFER_UNAVAILABLE': 'Không thể hoàn tất quá trình truyền.',
+        'transfer.error.link': 'Tải xuống thư mục không bao gồm liên kết tượng trưng. Hãy xóa hoặc di chuyển "{path}" rồi thử lại.',
         'transfer.error.OUTCOME_UNKNOWN': 'Không thể xác nhận kết quả truyền. Hãy kết nối lại và kiểm tra đích trước khi sao chép lại. Các bản sao trong hàng đợi đã dừng.',
         'transfer.unconfirmed': 'Chưa xác nhận',
         'admin.auditLogs': 'Nhật ký kiểm tra',

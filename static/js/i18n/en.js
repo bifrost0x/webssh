@@ -2021,6 +2021,7 @@ window.i18n.registerLocales({
         'transfer.error.CANCELLED': 'The transfer was cancelled.',
         'transfer.error.ATOMIC_REPLACE_UNAVAILABLE': 'Safe overwrite is unavailable for this destination.',
         'transfer.error.TRANSFER_UNAVAILABLE': 'The transfer could not be completed.',
+        'transfer.error.link': 'Folder downloads do not include symbolic links. Remove or move "{path}" and try again.',
         'transfer.error.OUTCOME_UNKNOWN': 'The transfer result could not be confirmed. Reconnect and inspect the destination before starting another copy. Queued copies were stopped.',
         'transfer.unconfirmed': 'Unconfirmed',
         'account.theme': 'Theme',

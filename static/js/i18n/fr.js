@@ -1985,6 +1985,7 @@ window.i18n.registerLocales({
         'transfer.error.CANCELLED': 'Le transfert a été annulé.',
         'transfer.error.ATOMIC_REPLACE_UNAVAILABLE': 'Le remplacement sécurisé n’est pas disponible pour cette destination.',
         'transfer.error.TRANSFER_UNAVAILABLE': 'Le transfert n’a pas pu être effectué.',
+        'transfer.error.link': 'Les téléchargements de dossiers n’incluent pas les liens symboliques. Supprimez ou déplacez « {path} » puis réessayez.',
         'transfer.error.OUTCOME_UNKNOWN': 'Le résultat du transfert n’a pas pu être confirmé. Reconnectez-vous et vérifiez la destination avant de relancer une copie. Les copies en attente ont été arrêtées.',
         'transfer.unconfirmed': 'Non confirmé',
         'panes.pane': 'Volet',
