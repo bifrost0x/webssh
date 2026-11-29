@@ -1,5 +1,5 @@
 # Every quoted upper-case name in config.py of the last Python release
-# (7d883135), one per line. scripts/record-python-oracles.sh writes it.
+# (b3ffce84), one per line. scripts/record-python-oracles.sh writes it.
 ADMIN_PANEL_ENABLED
 ADMIN_USERS
 ALLOW_CORS_WILDCARD

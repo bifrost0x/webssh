@@ -97,11 +97,11 @@ recorded under `testdata/` (`internal/oracletest`). They need no Python and
 run in every `go test`.
 
 Re-recording the answers, `WEBSSH_PYTHON_ORACLE=live` and the lab migration
-tests need the 3.3 release itself: a worktree of the tag `v3.3.1` (until the
-tag exists, commit `7d883135`) with its own virtual environment:
+tests need the 3.3 release itself: a worktree of the tag `v3.3.1` with its
+own virtual environment:
 
 ```bash
-git worktree add ../webssh-3.3 v3.3.1        # until the tag exists: 7d883135
+git worktree add ../webssh-3.3 v3.3.1
 python3 -m venv ../webssh-3.3/.venv
 ../webssh-3.3/.venv/bin/python -m pip install --require-hashes \
   -r ../webssh-3.3/requirements-test.txt
