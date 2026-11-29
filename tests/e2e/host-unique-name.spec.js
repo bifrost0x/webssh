@@ -41,7 +41,7 @@ async function fillHost(page,name){
 
 test('rapid clicks on Save and Save & connect store the host once',async({page})=>{
  await openNewHost(page);
- const name=`T2 rapid save ${Date.now()}`;
+ const name=`Rapid save ${Date.now()}`;
  await fillHost(page,name);
  // Clicks in one task: the second and later ones arrive before any answer.
  await page.evaluate(()=>{
@@ -77,7 +77,7 @@ test('a name another saved host has is refused at the name field',async({page})=
   await expect(page.locator('#profileEditorForm button[type="submit"]').first()).toBeEnabled();
   expect(await page.evaluate(()=>window.ProfileManager.profiles.length)).toBe(before);
   // Typing clears the hint; a free name saves.
-  const free=`T2 free name ${Date.now()}`;
+  const free=`Free name ${Date.now()}`;
   await page.locator('#profileEditorName').fill(free);
   await expect(hint).toBeHidden();
   await page.locator('#profileEditorForm button[type="submit"]').first().click();

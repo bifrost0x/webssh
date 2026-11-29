@@ -1,4 +1,4 @@
-/* Realtime shim, area "notes" (M1, HO3): the notepad.
+/* Realtime shim, area "notes": the notepad.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.

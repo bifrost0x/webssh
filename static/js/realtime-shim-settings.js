@@ -1,4 +1,4 @@
-/* Realtime shim, area "settings" (M1): account settings sent over the realtime connection.
+/* Realtime shim, area "settings": account settings sent over the realtime connection.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.

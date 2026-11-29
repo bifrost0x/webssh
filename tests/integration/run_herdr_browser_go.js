@@ -1,9 +1,9 @@
 // Loopback Go server for the Herdr browser spec. It starts the server
-// under test (the Go build of tests/e2e/m1/backend.js) on a new data directory with
+// under test (the Go build of tests/e2e/acceptance/backend.js) on a new data directory with
 // the administrator the spec signs in as, on WEBSSH_E2E_PORT, and removes
 // the directory when Playwright stops it. Started by
 // playwright.herdr.config.js; herdr/run-go-browser.sh sets the variables.
-const {freshBackend} = require('../e2e/m1/backend');
+const {freshBackend} = require('../e2e/acceptance/backend');
 
 async function main() {
     if (!process.env.WEBSSH_HERDR_PORT) {

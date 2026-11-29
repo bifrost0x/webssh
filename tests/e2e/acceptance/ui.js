@@ -1,4 +1,4 @@
-// User journeys through the real interface, shared by the M1 specs. They
+// User journeys through the real interface, shared by the acceptance and lab specs. They
 // only use what a person sees and does; checks on socket events read the
 // browser's own connection object, which both servers provide.
 const {expect} = require('playwright/test');
@@ -118,7 +118,7 @@ async function enrolTotp(page, password, usedSteps) {
     await page.reload();
     await page.locator('#totpAddBtn').click();
     await expect(page.locator('#securityConfirmationModal')).toHaveClass(/show/);
-    await page.locator('#securityConfirmationLabel').fill('M1 authenticator');
+    await page.locator('#securityConfirmationLabel').fill('Acceptance authenticator');
     await page.locator('#securityConfirmationSubmit').click();
     await expect(page.locator('#securityConfirmationPasswordGroup')).not.toHaveClass(/hidden/);
     await page.locator('#securityConfirmationPassword').fill(password);
@@ -129,23 +129,23 @@ async function enrolTotp(page, password, usedSteps) {
     await page.locator('#totpActivationCode').fill(await freshTotp(secret, usedSteps));
     await page.locator('#totpActivateBtn').click();
     await expect(page.locator('#totpRecoveryCodes')).toContainText('will not be shown again');
-    await expect(page.locator('#totpList')).toContainText('M1 authenticator');
+    await expect(page.locator('#totpList')).toContainText('Acceptance authenticator');
     return secret;
 }
 
 // Counts host-key prompts the browser receives from now on.
 async function watchHostKeyPrompts(page) {
     await page.evaluate(() => {
-        if (window.__m1HostKeyPrompts) return;
-        window.__m1HostKeyPrompts = [];
-        window.socket.on('ssh_host_key', data => window.__m1HostKeyPrompts.push({
+        if (window.__hostKeyPrompts) return;
+        window.__hostKeyPrompts = [];
+        window.socket.on('ssh_host_key', data => window.__hostKeyPrompts.push({
             host: data?.host, port: data?.port, context: data?.context, fingerprint: data?.fingerprint,
         }));
     });
 }
 
 async function hostKeyPrompts(page) {
-    return page.evaluate(() => window.__m1HostKeyPrompts || []);
+    return page.evaluate(() => window.__hostKeyPrompts || []);
 }
 
 async function openHosts(page) {

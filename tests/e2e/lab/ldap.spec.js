@@ -1,16 +1,14 @@
-// ID1 acceptance: LDAP sign-in against the OpenLDAP server of the test lab,
+// Acceptance: LDAP sign-in against the OpenLDAP server of the test lab,
 // with auto-provisioning, the administrator's identity view, unlink with a
-// new local password and a new link. Runs against Python by default and
-// against the Go server through WEBSSH_E2E_M1_SERVER_COMMAND
-// (tests/e2e/README.md).
+// new local password and a new link.
 const fs = require('node:fs');
 const path = require('node:path');
 const {test, expect} = require('playwright/test');
-const {freshBackend, attachLogOnFailure} = require('../m1/backend');
-const {loadLab} = require('../m1/lab');
-const ui = require('../m1/ui');
+const {freshBackend, attachLogOnFailure} = require('../acceptance/backend');
+const {loadLab} = require('../acceptance/lab');
+const ui = require('../acceptance/ui');
 
-const admin = {username: 'm2admin', password: 'M2-ldap-admin-password-7'};
+const admin = {username: 'ldapadmin', password: 'Ldap-admin-password-7'};
 const localPassword = 'Alice-local-password-9';
 
 let backend;

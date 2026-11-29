@@ -1,4 +1,4 @@
-// M1 acceptance: a DATA_DIR written by the Python release through its own
+// Acceptance: a DATA_DIR written by the Python release through its own
 // interface (python-data-dir.js) is taken over. Against the Go server this
 // is the first-start migration; against Python it is the same release
 // starting again on its data, which keeps the journey checked on main.
@@ -13,8 +13,8 @@ const ui = require('./ui');
 
 test.describe.configure({mode: 'serial'});
 
-// Paths of DATA_DIR that are not legacy data (migration spec, section 2):
-// the Go directory and runtime state.
+// Paths of DATA_DIR that are not legacy data: the Go directory and runtime
+// state.
 const notLegacy = name => ['go', 'logs', 'tmp', '.access-revocations', '.ldap-revocation-fences'].includes(name)
     || name.startsWith('.webssh-ready-');
 
@@ -76,7 +76,7 @@ test('the previous password and TOTP sign in, and hosts, key and host key are th
     await ui.watchHostKeyPrompts(page);
     const session = await ui.connectSavedHost(page, fixture.hosts.key);
     expect(await ui.hostKeyPrompts(page)).toEqual([]);
-    await ui.shellRoundTrip(page, session, 'm1-migrated');
+    await ui.shellRoundTrip(page, session, 'migrated');
     await expect.poll(() => ui.terminalText(page, session)).toMatch(/ssh-modern/);
     await ui.closeSessionTab(page, session);
     expect(lab.fingerprints('ssh-modern').length).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
-// Acceptance specs of the M1 preview. Each spec file starts its own backend
+// Acceptance specs. Each spec file starts its own backend
 // (backend.js); there is no shared web server. Run from the repository root:
-//   npx playwright test -c tests/e2e/m1/playwright.config.js
+//   npx playwright test -c tests/e2e/acceptance/playwright.config.js
 const path = require('node:path');
 const {ensureOutputDir} = require('../output-dir');
 
@@ -17,7 +17,7 @@ module.exports = {
     retries: 0,
     timeout: 180_000,
     expect: {timeout: 10_000},
-    outputDir: path.join(process.env.WEBSSH_E2E_OUTPUT_DIR, 'm1'),
+    outputDir: path.join(process.env.WEBSSH_E2E_OUTPUT_DIR, 'acceptance'),
     reporter: [['list']],
     use: {
         actionTimeout: 20_000,

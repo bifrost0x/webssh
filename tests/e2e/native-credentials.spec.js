@@ -44,7 +44,7 @@ test('saving a changed SSH destination uses the submitted target and cancelled e
  const profile={id:'password-review',name:'Password review',host:'password.local',port:22,username:'passworduser',auth_type:'password',key_id:null,jump_host_id:null,credential_id:'named',credential_status:'ready'};
  await page.route('**/api/credentials/state',route=>route.fulfill({json:{enabled:true,profiles:[profile],credentials:[{id:'named',name:'Assigned password',uses:[{resource_id:profile.id,valid:true}]}],legacy_vault:false}}));
  // Rebinding the assigned password to the changed destination is
- // confirmed for the submitted target before the host is saved (T4).
+ // confirmed for the submitted target before the host is saved.
  const mutations=[];await page.route('**/api/credentials/intents',route=>{mutations.push(route.request().postDataJSON().mutation);return route.fulfill({json:{intent:'binding-'+mutations.length}});});
  await page.route('**/api/credentials/authorize-target',route=>route.fulfill({json:{credential_target_token:'confirmed'}}));
  await page.evaluate(()=>{window.openConnectionAssetManager('hosts');window.ProfileManager.openEditor('password-review');const original=window.socket.emit.bind(window.socket);window.socket.emit=(event,payload,ack)=>{if(event==='save_profile'){window.__capturedSave={payload};window.__saveAck=ack;return;}return original(event,payload,ack);};});

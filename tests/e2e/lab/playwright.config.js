@@ -1,7 +1,6 @@
-// Acceptance specs of the M2 packages that need their own backend and the
-// test lab. Each spec file starts its own server (../m1/backend.js). Run
+// Acceptance specs that need their own backend and the test lab. Each spec file starts its own server (../acceptance/backend.js). Run
 // from the repository root:
-//   npx playwright test -c tests/e2e/m2/playwright.config.js
+//   npx playwright test -c tests/e2e/lab/playwright.config.js
 const path = require('node:path');
 const {ensureOutputDir} = require('../output-dir');
 
@@ -18,7 +17,7 @@ module.exports = {
     retries: 0,
     timeout: 180_000,
     expect: {timeout: 10_000},
-    outputDir: path.join(process.env.WEBSSH_E2E_OUTPUT_DIR, 'm2'),
+    outputDir: path.join(process.env.WEBSSH_E2E_OUTPUT_DIR, 'lab'),
     reporter: [['list']],
     use: {
         actionTimeout: 20_000,

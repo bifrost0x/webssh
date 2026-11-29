@@ -1,4 +1,4 @@
-/* Realtime shim, area "smb" (FS3): saved SMB shares and opening a share.
+/* Realtime shim, area "smb": saved SMB shares and opening a share.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.

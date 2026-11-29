@@ -1,4 +1,4 @@
-# Local test lab for the Go migration (G0, kill risks K1-K9).
+# Local test lab for the integration, migration and browser tests.
 # Start and stop only through up.sh / down.sh: they generate the per-run
 # secrets in ./runtime and pass lab.env. Every port binds to LAB_BIND
 # (loopback). Lab only; never deploy any of this.

@@ -8,15 +8,15 @@ const catalog = require('../../static/js/realtime-catalog.js');
 const ROOT = path.join(__dirname, '../..');
 const areaFile = name => path.join(ROOT, 'static/js', `realtime-shim-${name}.js`);
 
-// The table as it was in one file before the split (M1), so the split
-// changes nothing the frontend sees.
-const M1_REQUESTS = ['list_profiles', 'save_profile', 'delete_profile', 'update_profile_organization',
+// The table as it was in one file before the split into areas, so the
+// split changes nothing the frontend sees.
+const SPLIT_REQUESTS = ['list_profiles', 'save_profile', 'delete_profile', 'update_profile_organization',
     'move_profile', 'list_jump_hosts', 'save_jump_host', 'delete_jump_host', 'list_socks_proxies',
     'save_socks_proxy', 'delete_socks_proxy', 'list_keys', 'upload_key', 'rename_key', 'replace_key',
     'delete_key', 'set_theme', 'set_confirm_session_close', 'set_disconnect_session_action', 'get_notepad',
     'save_notepad'];
-// Built by M2 packages since the split.
-const M2_REQUESTS = ['ssh_gateway_answer', 'ssh_gateway_input', 'ssh_gateway_ack',
+// Added since the split.
+const ADDED_REQUESTS = ['ssh_gateway_answer', 'ssh_gateway_input', 'ssh_gateway_ack',
     'list_directory', 'cancel_directory_listing', 'get_home_directory', 'preview_file',
     'download_file_binary', 'open_file_for_edit', 'save_file', 'create_directory', 'create_file', 'rename_file',
     'delete_item', 'file_source_disconnect', 'quick_connect', 'ssh_gateway_quick_cancel', 'quick_disconnect', 'probe_session_sftp',
@@ -30,15 +30,15 @@ const M2_REQUESTS = ['ssh_gateway_answer', 'ssh_gateway_input', 'ssh_gateway_ack
 
     'get_file_permissions', 'set_file_permissions', 'prepare_file_permissions', 'get_file_permissions_job',
     'apply_file_permissions_job', 'cancel_file_permissions_job'];
-const M2_REFRESH = ['smb.share.list', 'commands.list', 'commands.set.list'];
+const ADDED_REFRESH = ['smb.share.list', 'commands.list', 'commands.set.list'];
 
-test('the split table equals the table of M1 plus the areas built since', () => {
-    assert.deepEqual(Object.keys(catalog.REQUESTS).sort(), [...M1_REQUESTS, ...M2_REQUESTS].sort());
-    assert.deepEqual(Object.keys(catalog.REFRESH_PUSH), ['keys.list', ...M2_REFRESH]);
+test('the split table equals the table before the split plus the areas added since', () => {
+    assert.deepEqual(Object.keys(catalog.REQUESTS).sort(), [...SPLIT_REQUESTS, ...ADDED_REQUESTS].sort());
+    assert.deepEqual(Object.keys(catalog.REFRESH_PUSH), ['keys.list', ...ADDED_REFRESH]);
 });
 
-// No area answers events locally any more (M2 plan, guideline 3).
-test('no area has local replies or preview features', () => {
+// No area answers events locally: every request goes to the server.
+test('no area has local replies', () => {
     for (const name of catalog.AREAS) {
         const area = require(areaFile(name));
         assert.deepEqual(Object.keys(area).filter(key => !['requests', 'refresh', 'events'].includes(key)), [], name);

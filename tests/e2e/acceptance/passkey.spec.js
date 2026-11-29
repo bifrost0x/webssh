@@ -1,11 +1,11 @@
-// M1 acceptance: a passkey is registered with a virtual authenticator and
+// Acceptance: a passkey is registered with a virtual authenticator and
 // signs in without a password. WebAuthn needs a secure context, so the
 // spec uses http://localhost (the configured relying party).
 const {test, expect} = require('playwright/test');
 const {freshBackend, attachLogOnFailure} = require('./backend');
 const ui = require('./ui');
 
-const admin = {username: 'm1passkey', password: 'M1-passkey-admin-password-9'};
+const admin = {username: 'passkeyadmin', password: 'Passkey-admin-password-9'};
 
 let backend;
 
@@ -40,12 +40,12 @@ test('a registered passkey signs in without the password', async ({browser}) => 
         await page.goto('/settings#factors');
         await page.locator('#passkeyAddBtn').click();
         await expect(page.locator('#securityConfirmationModal')).toHaveClass(/show/);
-        await page.locator('#securityConfirmationLabel').fill('M1 passkey');
+        await page.locator('#securityConfirmationLabel').fill('Acceptance passkey');
         await page.locator('#securityConfirmationSubmit').click();
         await expect(page.locator('#securityConfirmationPasswordGroup')).not.toHaveClass(/hidden/);
         await page.locator('#securityConfirmationPassword').fill(admin.password);
         await page.locator('#securityConfirmationSubmit').click();
-        await expect(page.locator('#passkeyList')).toContainText('M1 passkey');
+        await expect(page.locator('#passkeyList')).toContainText('Acceptance passkey');
         const {credentials} = await cdp.send('WebAuthn.getCredentials', {authenticatorId});
         expect(credentials).toHaveLength(1);
 

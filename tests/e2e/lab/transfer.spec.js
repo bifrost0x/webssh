@@ -1,21 +1,21 @@
-// TR1 acceptance: transfers of the Go server against the test lab's
+// Acceptance: transfers of the Go server against the test lab's
 // Samba, through the transfer client of the page: an upload streamed
 // over HTTP, its conflict and replacement, the download of the file and
 // of a folder as ZIP, a host-to-host copy and a cancelled copy.
 //
 // Like smb.spec.js it needs the end-to-end build, which points SMB
 // connections at the lab's published port:
-//   WEBSSH_E2E_M1_SERVER_COMMAND='.test-run.tmp/webssh-e2e serve' \
-//   WEBSSH_E2E_M1_ADMIN_COMMAND='.test-run.tmp/webssh-e2e' \
-//   npx playwright test -c tests/e2e/m2/playwright.config.js transfer.spec.js
+//   WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND='.test-run.tmp/webssh-e2e serve' \
+//   WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND='.test-run.tmp/webssh-e2e' \
+//   npx playwright test -c tests/e2e/lab/playwright.config.js transfer.spec.js
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const {test, expect} = require('playwright/test');
-const {kind, freshBackend, attachLogOnFailure} = require('../m1/backend');
-const {loadLab} = require('../m1/lab');
-const ui = require('../m1/ui');
+const {kind, freshBackend, attachLogOnFailure} = require('../acceptance/backend');
+const {loadLab} = require('../acceptance/lab');
+const ui = require('../acceptance/ui');
 
-const admin = {username: 'm2transfer', password: 'M2-transfer-admin-password-3'};
+const admin = {username: 'transferadmin', password: 'Transfer-admin-password-3'};
 
 let backend;
 let lab;

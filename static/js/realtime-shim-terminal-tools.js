@@ -1,4 +1,4 @@
-/* Realtime shim, area "terminal-tools" (HO1, TM1, NW2): Herdr, the session directory and the SSH gateway.
+/* Realtime shim, area "terminal-tools": Herdr, the session directory and the SSH gateway.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.
@@ -18,14 +18,14 @@
 
     return Object.freeze({
         requests: Object.freeze({
-            // HO1: the Herdr agents of a connected session, acknowledged as
+            // The Herdr agents of a connected session, acknowledged as
             // the Python release answered request_herdr_snapshot.
             request_herdr_snapshot: {
                 type: 'herdr.snapshot',
                 payload: data => ({session_id: text(data?.session_id)}),
                 ack: result => result,
             },
-            // NW2: answers and the temporary terminal of a gateway attempt.
+            // Answers and the temporary terminal of a gateway attempt.
             ssh_gateway_answer: {
                 type: 'prompt.respond',
                 payload: data => ({

@@ -1,4 +1,4 @@
-/* Realtime shim, area "files" (FS1, FS2): the file workspace and the SFTP sources.
+/* Realtime shim, area "files": the file workspace and the SFTP sources.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.
@@ -149,7 +149,7 @@
         },
     };
 
-    // Quick SFTP (FS2): the target fields of terminal.open. A saved password
+    // Quick SFTP: the target fields of terminal.open. A saved password
     // is the credential the page picked, with the target token it
     // confirmed for a typed target.
     const QUICK_FIELDS = ['host', 'username', 'password', 'key_id', 'profile_id', 'jump_host_id', 'socks_proxy_id',
@@ -221,7 +221,7 @@
     });
 
 
-    // Permission changes and permission jobs (AU2, permissions.*). The
+    // Permission changes and permission jobs (permissions.*). The
     // answers are pushed as the Python events with the correlation members;
     // failures are the generic error with the upper-case file codes.
     const permissionFailure = operation => (failed, data) => {

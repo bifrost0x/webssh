@@ -1,10 +1,10 @@
-// M1 acceptance: saved hosts are created, edited and deleted through the
+// Acceptance: saved hosts are created, edited and deleted through the
 // host manager, and every change survives a reload.
 const {test, expect} = require('playwright/test');
 const {freshBackend, attachLogOnFailure} = require('./backend');
 const ui = require('./ui');
 
-const admin = {username: 'm1hosts', password: 'M1-hosts-admin-password-3'};
+const admin = {username: 'hostsadmin', password: 'Hosts-admin-password-3'};
 
 let backend;
 

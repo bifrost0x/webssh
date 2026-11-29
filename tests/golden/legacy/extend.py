@@ -250,7 +250,7 @@ def schedules(owner_id, deleted_former_id, deleted_incarnation, clock):
 
 
 def approved_after_rotation(application, owner_id, runbook_id, profile_id, clock):
-    """A schedule approved after the session epoch rotation (AU2-4).
+    """A schedule approved after the session epoch rotation.
 
     The schedules of the base fixture were approved before the generator
     rotated the session epoch, so Python itself no longer accepts them

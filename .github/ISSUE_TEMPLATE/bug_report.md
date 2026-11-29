@@ -1,38 +1,29 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Report something that does not work as documented
 title: ''
 labels: ''
 assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+Vulnerabilities are not reported here; see [SECURITY.md](https://github.com/bifrost0x/webssh/blob/main/SECURITY.md).
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+**What happened**
+What you saw, and what you expected instead.
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+**Steps to reproduce**
+1. ...
+2. ...
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+**Environment**
+- WebSSH version (`/app/webssh version` or the account menu):
+- Deployment: Docker Compose, Unraid, source build; behind a reverse proxy?
+- Browser and operating system:
+- Target, if relevant (SSH server, SFTP, SMB, LDAP or OIDC provider):
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
-
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone6]
- - OS: [e.g. iOS8.1]
- - Browser [e.g. stock browser, safari]
- - Version [e.g. 22]
+**Logs and screenshots**
+Relevant lines from the container log (`docker compose logs webssh`) or
+the browser console. Remove host names, user names and secrets first.
 
 **Additional context**
-Add any other context about the problem here.

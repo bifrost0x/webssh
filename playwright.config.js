@@ -10,9 +10,8 @@ const outputDir = process.env.WEBSSH_E2E_OUTPUT_DIR || (process.env.CI ? 'test-r
 const timingOutput = process.env.WEBSSH_E2E_TIMING_FILE
     || path.join(outputDir, 'e2e-timing-full.json');
 
-// Tests that go-suite.json leaves out by a decision (an ADR or a product
-// decision) check behaviour the Go server dropped for good, such as long
-// polling (ADR 0005).
+// Tests that go-suite.json leaves out by a decision (an ADR) check
+// behaviour the Go server dropped for good, such as long polling (ADR 0005).
 const escapeTitle = title => title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const droppedTitles = require('./tests/e2e/go-suite.json').specs
     .flatMap(spec => spec.exclude.filter(entry => entry.decision).map(entry => entry.title));
@@ -20,9 +19,9 @@ const grepInvert = droppedTitles.length ? new RegExp(droppedTitles.map(escapeTit
 
 module.exports = {
     testDir: './tests/e2e',
-    // The M1 and M2 acceptance specs start their own backends and need the
-    // lab (tests/e2e/m1, tests/e2e/m2).
-    testIgnore: ['m1/**', 'm2/**'],
+    // The acceptance and lab specs start their own backends and need the
+    // test lab (tests/e2e/acceptance, tests/e2e/lab).
+    testIgnore: ['acceptance/**', 'lab/**'],
     grepInvert,
     // Test-level sharding keeps independent CI servers evenly loaded.
     fullyParallel: true,

@@ -1,4 +1,4 @@
-/* Realtime shim, area "transfer" (TR1): HTTP transfers and host-to-host copies.
+/* Realtime shim, area "transfer": HTTP transfers and host-to-host copies.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.

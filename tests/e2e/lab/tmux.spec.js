@@ -1,15 +1,14 @@
-// TM1 acceptance (D6): a persistent tmux session on ssh-modern of the test
+// Acceptance: a persistent tmux session on ssh-modern of the test
 // lab survives a restart of the server. After the restart the page lists
 // it, the user reattaches with the password and finds the shell state of
 // before. Startup commands run once, in the new session, and not on the
-// reattach. Runs against Python by default and against the Go server
-// through WEBSSH_E2E_M1_SERVER_COMMAND (tests/e2e/README.md).
+// reattach.
 const {test, expect} = require('playwright/test');
-const {freshBackend, attachLogOnFailure} = require('../m1/backend');
-const {loadLab} = require('../m1/lab');
-const ui = require('../m1/ui');
+const {freshBackend, attachLogOnFailure} = require('../acceptance/backend');
+const {loadLab} = require('../acceptance/lab');
+const ui = require('../acceptance/ui');
 
-const admin = {username: 'm2tmux', password: 'M2-tmux-admin-password-7'};
+const admin = {username: 'tmuxadmin', password: 'Tmux-admin-password-7'};
 
 let backend;
 let lab;
@@ -35,7 +34,7 @@ async function linesEqual(page, sessionId, text) {
 test('a persistent tmux session is listed and reattached after a restart', async ({browser}) => {
     const modern = lab.service('ssh-modern');
     const password = lab.password('ssh-modern', 'pwuser');
-    const marker = `tm1-${Date.now().toString(36)}`;
+    const marker = `tmux-${Date.now().toString(36)}`;
 
     await test.step('the server starts', async () => {
         const result = await backend.createAdmin(admin.username, admin.password);
@@ -65,7 +64,7 @@ test('a persistent tmux session is listed and reattached after a restart', async
         const session = await page.evaluate(id => SessionManager.sessions[id], first);
         expect(session.useTmux).toBe(true);
         expect(session.tmuxSessionName).toMatch(/^[A-Za-z0-9_]{1,190}$/);
-        await ui.shellRoundTrip(page, first, 'tm1-before');
+        await ui.shellRoundTrip(page, first, 'tmux-before');
     });
 
     const tmuxName = await page.evaluate(id => SessionManager.sessions[id].tmuxSessionName, first);
@@ -100,7 +99,7 @@ test('a persistent tmux session is listed and reattached after a restart', async
     });
 
     await test.step('the shell state is that of before and the startup command did not run again', async () => {
-        await ui.shellRoundTrip(page, second, 'tm1-after');
+        await ui.shellRoundTrip(page, second, 'tmux-after');
         const term = page.locator(`#terminal-${second} .xterm-helper-textarea`);
         await term.focus();
         // Every run of the startup command appends a line to the file.

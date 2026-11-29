@@ -1,4 +1,4 @@
-// FS3 acceptance: SMB shares of the test lab's Samba through the file
+// Acceptance: SMB shares of the test lab's Samba through the file
 // workspace of the Go server: a wrong password, an encrypted share with
 // write access, a folder created and removed on the server, the read-only
 // share and a saved definition without its password.
@@ -6,16 +6,16 @@
 // The lab's Samba listens on a published port instead of 445, so the spec
 // needs the end-to-end build, which points SMB connections at that port
 // (WEBSSH_E2E_SMB_PORT, cmd/webssh/e2e.go):
-//   WEBSSH_E2E_M1_SERVER_COMMAND='.test-run.tmp/webssh-e2e serve' \
-//   WEBSSH_E2E_M1_ADMIN_COMMAND='.test-run.tmp/webssh-e2e' \
-//   npx playwright test -c tests/e2e/m2/playwright.config.js smb.spec.js
+//   WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND='.test-run.tmp/webssh-e2e serve' \
+//   WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND='.test-run.tmp/webssh-e2e' \
+//   npx playwright test -c tests/e2e/lab/playwright.config.js smb.spec.js
 const crypto = require('node:crypto');
 const {test, expect} = require('playwright/test');
-const {kind, freshBackend, attachLogOnFailure} = require('../m1/backend');
-const {loadLab} = require('../m1/lab');
-const ui = require('../m1/ui');
+const {kind, freshBackend, attachLogOnFailure} = require('../acceptance/backend');
+const {loadLab} = require('../acceptance/lab');
+const ui = require('../acceptance/ui');
 
-const admin = {username: 'm2smb', password: 'M2-smb-admin-password-7'};
+const admin = {username: 'smbadmin', password: 'Smb-admin-password-7'};
 
 let backend;
 let lab;

@@ -1,6 +1,6 @@
 # Local test lab
 
-Counterparts for the kill-risk checks of the Go migration (K1-K9): SMB,
+Local counterparts for the integration, migration and browser tests: SMB,
 OpenSSH (current and legacy), SOCKS5, LDAP, OIDC, GitHub OAuth, a Tailscale
 SSH stand-in and an optional Windows Server VM. Everything runs locally in
 rootless Docker. No external accounts are used.
@@ -90,8 +90,8 @@ Limits of the stand-in:
 - Dex and the GitHub stub use `localhost` URLs from the host's point of view.
   Containers reach them as `dex.lab.test` / `github.lab.test` on the same
   ports, where the OIDC issuer string does not match the URL.
-- WebSSH hardcodes the GitHub URLs; tests point requests at the stub
-  (e.g. a rewriting HTTP session) until the base URL is injectable.
+- The server always talks to github.com; only the Go tests point the
+  client of `internal/auth/github` at the stub.
 - Samba offers NTLM only; there is no Kerberos/AD domain.
 - The Windows VM needs KVM, about 8 GB download and roughly 35 minutes for
   the first install (download included); later starts take under a minute.

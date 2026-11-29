@@ -1,7 +1,7 @@
-"""Start the Python application on an existing DATA_DIR for the M1 specs.
+"""Start the Python application on an existing DATA_DIR for the acceptance specs.
 
 The application comes from WEBSSH_PYTHON_ROOT, a worktree of the last
-Python release (tests/e2e/m1/python-release.js); this repository has none.
+Python release (tests/e2e/acceptance/python-release.js); this repository has none.
 
 ``serve`` runs the server on 127.0.0.1:$PORT, ``cli <args>`` runs the Flask
 maintenance commands (``create-admin`` and others). Both resolve SECRET_KEY

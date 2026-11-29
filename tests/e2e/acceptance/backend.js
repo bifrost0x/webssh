@@ -1,4 +1,4 @@
-// Disposable backends for the M1 acceptance specs. Unlike the main suite,
+// Disposable backends for the acceptance and lab specs. Unlike the main suite,
 // every spec file starts its own server on a data directory it prepared
 // (fresh, or written by the Python release), so first start, the admin CLI
 // and the migration run exactly as on a real installation.
@@ -13,20 +13,20 @@ const {pythonRelease} = require('./python-release');
 const repoRoot = path.resolve(__dirname, '../../..');
 
 // The specs run against the Go server built from this checkout
-// (../go-binary.js). WEBSSH_E2E_M1_SERVER_COMMAND and
-// WEBSSH_E2E_M1_ADMIN_COMMAND start another Go build (own names, so
+// (../go-binary.js). WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND and
+// WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND start another Go build (own names, so
 // WEBSSH_E2E_SERVER_COMMAND keeps meaning the seeded e2e backend of the
-// main suite). WEBSSH_E2E_M1_BACKEND=python runs them against the Python
+// main suite). WEBSSH_E2E_ACCEPTANCE_BACKEND=python runs them against the Python
 // release in WEBSSH_PYTHON_ROOT instead (python-release.js).
-const kind = process.env.WEBSSH_E2E_M1_BACKEND === 'python' ? 'python' : 'go';
-if (!['', 'go', 'python'].includes(process.env.WEBSSH_E2E_M1_BACKEND || '')) {
-    throw new Error('WEBSSH_E2E_M1_BACKEND must be go or python');
+const kind = process.env.WEBSSH_E2E_ACCEPTANCE_BACKEND === 'python' ? 'python' : 'go';
+if (!['', 'go', 'python'].includes(process.env.WEBSSH_E2E_ACCEPTANCE_BACKEND || '')) {
+    throw new Error('WEBSSH_E2E_ACCEPTANCE_BACKEND must be go or python');
 }
 
 function defaultCommands() {
     if (kind === 'python') return pythonRelease().commands();
-    if (process.env.WEBSSH_E2E_M1_SERVER_COMMAND) {
-        return {serverCommand: process.env.WEBSSH_E2E_M1_SERVER_COMMAND, adminCommand: process.env.WEBSSH_E2E_M1_ADMIN_COMMAND || null};
+    if (process.env.WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND) {
+        return {serverCommand: process.env.WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND, adminCommand: process.env.WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND || null};
     }
     const binary = webssh('release');
     return {serverCommand: `"${binary}" serve`, adminCommand: `"${binary}"`};
@@ -46,7 +46,7 @@ function baseEnvironment(port, root) {
         CORS_ORIGINS: `http://127.0.0.1:${port},http://localhost:${port}`,
         WEBAUTHN_ENABLED: 'true',
         WEBAUTHN_RP_ID: 'localhost',
-        WEBAUTHN_RP_NAME: 'WebSSH M1',
+        WEBAUTHN_RP_NAME: 'WebSSH acceptance',
         WEBAUTHN_ORIGIN: `http://localhost:${port}`,
         TOTP_ENABLED: 'true',
         BACKUP_TEMP_DIR: path.join(root, 'backups'),
@@ -75,14 +75,14 @@ function freePort() {
 
 // A private scratch tree: <root>/data is DATA_DIR, the rest stays beside it.
 function scratchRoot(label) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), `webssh-m1-${label}-`));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), `webssh-acceptance-${label}-`));
     fs.chmodSync(root, 0o700);
     for (const name of ['backups', 'transfers']) fs.mkdirSync(path.join(root, name), {mode: 0o700});
     return root;
 }
 
 function removeScratch(root) {
-    if (root && path.basename(root).startsWith('webssh-m1-') && path.dirname(root) === os.tmpdir()) {
+    if (root && path.basename(root).startsWith('webssh-acceptance-') && path.dirname(root) === os.tmpdir()) {
         fs.rmSync(root, {recursive: true, force: true});
     }
 }
@@ -178,7 +178,7 @@ class Backend {
     // Runs "<admin command> <args>" against this data directory.
     async admin(args) {
         if (!this.adminCommand) {
-            throw new Error('WEBSSH_E2E_M1_ADMIN_COMMAND is required when WEBSSH_E2E_M1_SERVER_COMMAND is set');
+            throw new Error('WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND is required when WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND is set');
         }
         this.port ??= await freePort();
         return run(this.adminCommand, args, this.environment());

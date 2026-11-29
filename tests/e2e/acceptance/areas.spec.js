@@ -1,13 +1,13 @@
 // Acceptance: a walk through every navigation area and dialog. Nothing may
 // break: no page error, no unhandled rejection, no server error and no
-// loading indicator that stays longer than 5 s. Neither release shows a
-// preview notice, and no answer says that a function is missing.
+// loading indicator that stays longer than 5 s, and no answer says that a
+// function is missing.
 const {test, expect} = require('playwright/test');
 const {freshBackend, attachLogOnFailure} = require('./backend');
 const {openProfileManagement} = require('../helpers');
 const ui = require('./ui');
 
-const admin = {username: 'm1areas', password: 'M1-areas-admin-password-4'};
+const admin = {username: 'areasadmin', password: 'Areas-admin-password-4'};
 const busy = '.spinner, .btn-spinner, .loading, .fm-loading, .fm-loading-spinner, .preview-loading, '
     + '.od-skeleton, .od-agents-skeleton, [aria-busy="true"]';
 
@@ -37,15 +37,15 @@ function watch(page) {
 
 async function installRecorders(context) {
     await context.addInitScript(() => {
-        window.__m1Rejections = [];
-        window.__m1Unknown = [];
+        window.__rejections = [];
+        window.__unknownEvents = [];
         window.addEventListener('unhandledrejection', event => {
-            window.__m1Rejections.push(String(event.reason?.message || event.reason));
+            window.__rejections.push(String(event.reason?.message || event.reason));
         });
         // The realtime client logs every event the server has no type for.
         const error = console.error.bind(console);
         console.error = (...args) => {
-            if (String(args[0]).includes('Realtime event without a v1 type')) window.__m1Unknown.push(String(args[0]));
+            if (String(args[0]).includes('Realtime event without a v1 type')) window.__unknownEvents.push(String(args[0]));
             error(...args);
         };
     });
@@ -86,7 +86,6 @@ test('every area and dialog opens without errors or endless loading', async ({br
     await test.step('sign-in page', async () => {
         await page.goto('/login');
         await settled(page, '/login');
-        await expect(page.locator('#previewNotice')).toHaveCount(0);
     });
 
     await ui.signIn(page, admin.username, admin.password);
@@ -147,15 +146,14 @@ test('every area and dialog opens without errors or endless loading', async ({br
         }
     });
 
-    await test.step('no preview notice', async () => {
+    await test.step('no realtime event without a type', async () => {
         await page.goto('/');
         await ui.dismissTour(page);
-        await expect(page.locator('#previewNotice')).toHaveCount(0);
-        expect(await page.evaluate(() => window.__m1Unknown)).toEqual([]);
+        expect(await page.evaluate(() => window.__unknownEvents)).toEqual([]);
     });
 
     test.info().annotations.push({type: 'visited', description: visited.join(', ')});
-    expect(await page.evaluate(() => window.__m1Rejections)).toEqual([]);
+    expect(await page.evaluate(() => window.__rejections)).toEqual([]);
     expect(problems).toEqual([]);
     await context.close();
 });

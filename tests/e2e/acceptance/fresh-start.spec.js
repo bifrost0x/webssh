@@ -1,12 +1,12 @@
-// M1 acceptance: a new installation from the first administrator to SSH
-// sessions on the test lab. Runs against Python by default and against the
-// Go server through WEBSSH_E2E_M1_SERVER_COMMAND (tests/e2e/README.md).
+// Acceptance: a new installation from the first administrator to SSH
+// sessions on the test lab (backend.js and tests/e2e/README.md say which
+// server runs).
 const {test, expect} = require('playwright/test');
 const {freshBackend, attachLogOnFailure} = require('./backend');
 const {loadLab} = require('./lab');
 const ui = require('./ui');
 
-const admin = {username: 'm1admin', password: 'M1-fresh-admin-password-7'};
+const admin = {username: 'freshadmin', password: 'Fresh-admin-password-7'};
 
 let backend;
 let lab;
@@ -62,14 +62,14 @@ test('a new installation goes from create-admin to key-based SSH through a basti
         const prompts = await ui.hostKeyPrompts(page);
         expect(prompts).toHaveLength(1);
         expect(prompts[0]).toMatchObject({host: modern.host, port: modern.port});
-        await ui.shellRoundTrip(page, firstSession, 'm1-first');
+        await ui.shellRoundTrip(page, firstSession, 'first');
     });
 
     await test.step('a reload resumes the running session', async () => {
         await page.reload();
         await expect.poll(() => ui.sessionIds(page), {timeout: 20_000}).toContain(firstSession);
-        await expect.poll(() => ui.terminalText(page, firstSession), {timeout: 20_000}).toContain('m1-first-42');
-        await ui.shellRoundTrip(page, firstSession, 'm1-resumed');
+        await expect.poll(() => ui.terminalText(page, firstSession), {timeout: 20_000}).toContain('first-42');
+        await ui.shellRoundTrip(page, firstSession, 'resumed');
     });
 
     await test.step('closing the session ends it', async () => {
@@ -83,7 +83,7 @@ test('a new installation goes from create-admin to key-based SSH through a basti
         await ui.watchHostKeyPrompts(page);
         const session = await ui.connectSavedHost(page, 'Lab modern', {password: pwPassword});
         expect(await ui.hostKeyPrompts(page)).toEqual([]);
-        await ui.shellRoundTrip(page, session, 'm1-second');
+        await ui.shellRoundTrip(page, session, 'second');
         await ui.closeSessionTab(page, session);
     });
 
@@ -111,7 +111,7 @@ test('a new installation goes from create-admin to key-based SSH through a basti
         });
         const prompts = await ui.hostKeyPrompts(page);
         expect(prompts.map(prompt => prompt.context).sort()).toEqual(['jump_host', 'target']);
-        await ui.shellRoundTrip(page, session, 'm1-inner');
+        await ui.shellRoundTrip(page, session, 'inner');
         await expect.poll(() => ui.terminalText(page, session)).toMatch(/ssh-inner/);
         await ui.closeSessionTab(page, session);
     });

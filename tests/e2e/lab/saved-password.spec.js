@@ -1,4 +1,4 @@
-// VA1 acceptance (W2F-3): saved passwords against the test lab's
+// Acceptance: saved passwords against the test lab's
 // ssh-modern. The server hands a saved password to a connection only when
 // the browser reached it over HTTPS (connection_password, CredentialGuard),
 // so the spec puts a TLS-terminating proxy in front of the backend
@@ -7,15 +7,13 @@
 // password open a shell without a typed password. Refused, with the
 // message of the interface and without a session: a target changed after
 // the page authorized it, and the same backend reached over plain HTTP.
-// Runs against Python by default and against the Go server through
-// WEBSSH_E2E_M1_SERVER_COMMAND (tests/e2e/README.md).
 const {test, expect} = require('playwright/test');
-const {kind, freshBackend, attachLogOnFailure} = require('../m1/backend');
-const {loadLab} = require('../m1/lab');
+const {kind, freshBackend, attachLogOnFailure} = require('../acceptance/backend');
+const {loadLab} = require('../acceptance/lab');
 const {startHttpsProxy} = require('./https-proxy');
-const ui = require('../m1/ui');
+const ui = require('../acceptance/ui');
 
-const admin = {username: 'm2vault', password: 'M2-vault-admin-password-7'};
+const admin = {username: 'vaultadmin', password: 'Vault-admin-password-7'};
 const hostName = 'Lab saved password';
 
 let backend;

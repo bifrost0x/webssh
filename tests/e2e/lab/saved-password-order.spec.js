@@ -1,18 +1,17 @@
-// T4: a saved host, jump host or SOCKS5 proxy that uses an existing saved
+// A saved host, jump host or SOCKS5 proxy that uses an existing saved
 // password binds that secret to a new destination, so the server asks for
 // the account confirmation (step-up for credentials.vault). The
 // confirmation comes before anything is saved: cancelling it stores
 // nothing and keeps the form with its input; confirming it stores the
 // record with its assignment. Saved passwords need HTTPS, so the spec puts
 // the TLS proxy of saved-password.spec.js in front of a fresh backend. It
-// needs no lab host: nothing connects. Runs against Python by default and
-// against the Go server through WEBSSH_E2E_M1_SERVER_COMMAND.
+// needs no lab host: nothing connects.
 const {test, expect} = require('playwright/test');
-const {kind, freshBackend, attachLogOnFailure} = require('../m1/backend');
+const {kind, freshBackend, attachLogOnFailure} = require('../acceptance/backend');
 const {startHttpsProxy} = require('./https-proxy');
-const ui = require('../m1/ui');
+const ui = require('../acceptance/ui');
 
-const admin = {username: 'm2order', password: 'M2-order-admin-password-7'};
+const admin = {username: 'orderadmin', password: 'Order-admin-password-7'};
 const shared = 'Shared lab password';
 const second = 'Second lab password';
 

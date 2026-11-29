@@ -66,17 +66,15 @@ Setting `WEBSSH_E2E_SERVER_COMMAND` this way reuses one build across runs.
 Without the version in `-ldflags` the binary reports `dev`, and the
 account menu spec, which expects a release version, fails.
 `run-go-suite.js` runs the specs the Go server has to pass
-(`go-suite.json`). Every left-out test names its reason and the package
-that unlocks it, the capability of the build it needs (`--with`), or the
-decision that drops what it checks (`"decision": "ADR 0005"`, such as long
-polling).
+(`go-suite.json`). Every left-out test names its reason and either the
+capability of the build it needs (`--with`) or the decision that drops
+what it checks (`"decision": "ADR 0005"`, such as long polling).
 `--spec a.spec.js,b.spec.js` runs only those files of the plan (a file the
 plan leaves out is an error). A run stopped by SIGINT or SIGTERM, for
 example by `timeout`, stops Playwright and its backend, so the port is free
 afterwards. `--workers N` runs the specs in parallel; specs marked `serial` change the
 stored settings of a seed account (`e2e_admin`) that other specs read and
-run afterwards on one worker. A package that builds an area adds its
-specs to `go-suite.json` and removes the exclusions it unlocks.
+run afterwards on one worker. A new spec is added to `go-suite.json`.
 A spec marked `"go_only": "<reason>"` checks behaviour that 3.3 did not
 have (`overview-host-order`, `record-unique-names`).
 
@@ -148,9 +146,7 @@ every failure.
 `go run -tags e2e ./cmd/webssh e2e` works as well but compiles on every
 start. The Go applier is strict: unknown members, a hook listed twice,
 references to another account's key or route and seed variables that move the data directory (`DATA_DIR`, `BACKUP_TEMP_DIR`,
-`TRANSFER_TEMP_DIR`) or set `WEBSSH_E2E_*` stop the start. Parts of the
-seed that belong to capabilities the Go build does not contain yet are
-logged and skipped.
+`TRANSFER_TEMP_DIR`) or set `WEBSSH_E2E_*` stop the start.
 
 ## Seed file
 
@@ -208,29 +204,31 @@ fixed test values that are only valid for this harness.
 All hooks reject unauthenticated callers and only touch the caller's own
 fixture state.
 
-## M1 acceptance specs
+## Acceptance and lab specs
 
-`tests/e2e/m1/` holds the acceptance journeys of the first Go milestone (M1). They
-do not use the shared server or the seed: every spec file starts its own
-backend on a data directory it prepared, so first start, `create-admin`
-and the takeover of an existing `DATA_DIR` run as on a real installation.
-The main configuration ignores the directory. The suite has its own
+`tests/e2e/acceptance/` holds acceptance journeys that do not use the
+shared server or the seed: every spec file starts its own backend on a
+data directory it prepared, so first start, `create-admin` and the
+takeover of an existing `DATA_DIR` run as on a real installation. The
+main configuration ignores the directory. The suite has its own
 variables; `WEBSSH_E2E_SERVER_COMMAND` always means the seeded backend of
-the main suite and is ignored here.
+the main suite and is ignored here. Without them the specs build and run
+the release binary of this checkout.
 
 ```sh
 tests/lab/up.sh                                            # the journeys connect to the lab
 go build -o .test-run.tmp/webssh ./cmd/webssh
-WEBSSH_E2E_M1_SERVER_COMMAND='.test-run.tmp/webssh serve' \
-WEBSSH_E2E_M1_ADMIN_COMMAND='.test-run.tmp/webssh' \
-npx playwright test -c tests/e2e/m1/playwright.config.js
+WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND='.test-run.tmp/webssh serve' \
+WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND='.test-run.tmp/webssh' \
+npx playwright test -c tests/e2e/acceptance/playwright.config.js
 ```
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `WEBSSH_E2E_M1_SERVER_COMMAND` | – | Starts the server under test on an existing `DATA_DIR`, for example `.test-run.tmp/webssh serve`. |
-| `WEBSSH_E2E_M1_ADMIN_COMMAND` | – | Prefix for `create-admin --username <name> --password-file <file>`, for example `.test-run.tmp/webssh`. Required with the server command. |
-| `PYTHON`, `WEBSSH_PYTHON_ROOT` | – | Only for the `migration` journey: an interpreter with the 3.3 dependencies and a worktree of the 3.3 release, as in [Difference tests against 3.3](../../docs/wiki/Development-and-Testing.md#difference-tests-against-33). |
+| `WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND` | the release build of this checkout | Starts the server under test on an existing `DATA_DIR`, for example `.test-run.tmp/webssh serve`. |
+| `WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND` | the same build | Prefix for `create-admin --username <name> --password-file <file>`, for example `.test-run.tmp/webssh`. Required with the server command. |
+| `WEBSSH_E2E_ACCEPTANCE_BACKEND` | `go` | `python` runs the specs against the 3.3.1 Python release instead (`python-release.js`). |
+| `PYTHON`, `WEBSSH_PYTHON_ROOT` | – | For the `migration` journey and `WEBSSH_E2E_ACCEPTANCE_BACKEND=python`: a worktree of the 3.3.1 release and an interpreter with its dependencies, as in [Difference tests against 3.3](../../docs/wiki/Development-and-Testing.md#difference-tests-against-33). |
 | `WEBSSH_LAB_INVENTORY` | `tests/lab/runtime/lab.json` | Inventory of the running lab. Without it the journeys fail instead of passing without a connection. |
 
 Both commands run in the repository root with `DATA_DIR`, `HOST=127.0.0.1`,
@@ -245,18 +243,26 @@ as in the image, the server reads or creates `DATA_DIR/secret_key`.
 | `fresh-start` | `create-admin`, sign-in, TOTP activated and enrolled, sign-in with TOTP, saved host on `ssh-modern` with host-key prompt and shell round trip, reload resumes the session, close, second connection without prompt, key upload (step-up), key connection through `ssh-bastion` to `ssh-inner` |
 | `hosts` | saved host created, edited and deleted, each surviving a reload, without any connection |
 | `passkey` | passkey registered with a virtual authenticator, then sign-in with it |
-| `areas` | every navigation area, asset manager, workspace tool and Settings section opens without page errors, unhandled rejections, 5xx, a realtime event the server has no type for or a loading indicator older than 5 s; no preview notice |
+| `areas` | every navigation area, asset manager, workspace tool and Settings section opens without page errors, unhandled rejections, 5xx, a realtime event the server has no type for or a loading indicator older than 5 s |
+| `migration` | the 3.3 release writes a `DATA_DIR` through its interface (`python-data-dir.js`: TOTP, key, two hosts, accepted host key); the server under test starts on a copy; old password and TOTP sign in, hosts and key are there, the host key is trusted, the one-time upgrade notice appears at the first sign-in, the migration report and the legacy listing are unchanged |
 
-`tests/e2e/m2/` holds acceptance journeys of M2 packages that need the
-same disposable backend and the lab. It uses the M1 helpers and variables
-and its own configuration, `-c tests/e2e/m2/playwright.config.js`.
+`tests/e2e/lab/` holds journeys that need the same disposable backend and
+more of the lab (LDAP, Samba, tmux, a TLS proxy). They use the helpers
+and variables of `tests/e2e/acceptance/` and their own configuration,
+`-c tests/e2e/lab/playwright.config.js`.
 
 | Spec | Journey |
 |---|---|
 | `ldap` | LDAP from a secret volume against `ldap1`: wrong directory password refused, sign-in with auto-provisioning, the administrator unlinks the identity with a new local password (step-up), local sign-in, a new link, local password refused and directory sign-in again |
 | `tmux` | a saved host on `ssh-modern` with tmux and a startup command opens a tmux session; the server restarts; the page lists the persistent session, the user reattaches with the password, the shell state is that of before and the startup command ran once; closing the tab ends it |
 | `saved-password` | saved passwords over HTTPS: a TLS proxy with a certificate made per run by `openssl` (`https-proxy.js`, trusted through `TRUSTED_PROXIES=1`) in front of the backend; "Save passwords" switched on, a saved host on `ssh-modern` with a new saved password connects without a typed password, as does Quick Connect with that saved password; a target changed after the page authorized it is refused with the interface's message; over plain HTTP the form says that saved passwords need HTTPS and a `ssh_connect` carrying the saved password and its token is refused without a session |
-| `migration` | the 3.3 release writes a `DATA_DIR` through its interface (`python-data-dir.js`: TOTP, key, two hosts, accepted host key); the server under test starts on a copy; old password and TOTP sign in, hosts and key are there, the host key is trusted, the one-time upgrade notice appears at the first sign-in, the migration report and the legacy listing are unchanged |
+| `saved-password-order` | reusing an existing saved password for a new destination asks for the account confirmation before anything is saved; cancelling keeps the form and stores nothing, confirming stores the record with its assignment |
+| `smb` | SMB shares of the lab's Samba in the file workspace: wrong password, an encrypted share with write access, a folder created and removed, the read-only share and a saved definition without its password |
+| `transfer` | against the lab's Samba: an upload streamed over HTTP, its conflict and replacement, download of a file and of a folder as ZIP, a host-to-host copy and a cancelled copy |
 
-`node tests/e2e/m1/python-data-dir.js <empty dir>` writes the same fixture
-for other checks and prints the synthetic account details as JSON.
+`smb` and `transfer` need the e2e build (`go build -tags e2e`), which
+points SMB connections at the lab's published port (`WEBSSH_E2E_SMB_PORT`,
+`cmd/webssh/e2e.go`); the spec headers show the command.
+
+`node tests/e2e/acceptance/python-data-dir.js <empty dir>` writes the same
+fixture for other checks and prints the synthetic account details as JSON.

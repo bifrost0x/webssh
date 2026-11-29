@@ -516,10 +516,8 @@ def test_wiki_documents_command_set_lifecycle_and_upgrade_behavior():
         'Save as library command',
         'maximum 4096 characters',
         'persistent tmux session does not run them again',
-        'former free-text startup commands keep',
-        'working after an update',
+        'free-text startup commands from earlier releases keep working',
         'cannot be deleted while a profile references it',
-        'No additional environment variable, Compose setting',
         'Run commands with sudo',
         'opt-in for new command sets',
         'Existing command sets',
@@ -528,7 +526,7 @@ def test_wiki_documents_command_set_lifecycle_and_upgrade_behavior():
         'created, inspected, updated, or deleted without opening an SSH',
         'joined with `&&`',
         'inside a free-text step remain unchanged',
-        'legacy startup commands',
+        'original startup commands stay stored as a fallback',
     ):
         assert phrase in documentation
 

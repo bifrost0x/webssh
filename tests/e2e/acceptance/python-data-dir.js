@@ -2,10 +2,10 @@
 // python-release.js) writes a DATA_DIR the way a user would,
 // through its interface: an administrator with a password and TOTP, an
 // uploaded SSH key, two saved hosts and a host key accepted on the test lab.
-// The migration spec starts the server under test on a copy of it.
+// migration.spec.js starts the server under test on a copy of it.
 //
 // Also usable on its own, e.g. for the smoke test of the image:
-//   node tests/e2e/m1/python-data-dir.js <empty target directory>
+//   node tests/e2e/acceptance/python-data-dir.js <empty target directory>
 // It prints the account details (synthetic, valid for this lab run only)
 // as JSON on stdout.
 const fs = require('node:fs');
@@ -74,7 +74,7 @@ module.exports = {createPythonDataDir, legacy};
 if (require.main === module) {
     (async () => {
         const target = process.argv[2];
-        if (!target) throw new Error('usage: node tests/e2e/m1/python-data-dir.js <empty target directory>');
+        if (!target) throw new Error('usage: node tests/e2e/acceptance/python-data-dir.js <empty target directory>');
         if (fs.existsSync(target) && fs.readdirSync(target).length) throw new Error(`${target} is not empty`);
         const {chromium} = require('playwright');
         const browser = await chromium.launch();

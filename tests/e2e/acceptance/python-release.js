@@ -1,6 +1,6 @@
 // The Python release for the specs that need it (python-data-dir.js, and
-// all M1 specs with WEBSSH_E2E_M1_BACKEND=python). It is not part of this
-// repository: WEBSSH_PYTHON_ROOT names a worktree of the last Python
+// every acceptance and lab spec with WEBSSH_E2E_ACCEPTANCE_BACKEND=python).
+// It is not part of this repository: WEBSSH_PYTHON_ROOT names a worktree of the last Python
 // release (PYTHON_RELEASE in scripts/record-python-oracles.sh) with its
 // virtual environment. PYTHON overrides the interpreter.
 const fs = require('node:fs');
@@ -17,7 +17,7 @@ function pythonRelease() {
         throw new Error(`no Python release in ${absolute} (WEBSSH_PYTHON_ROOT)`);
     }
     const python = process.env.PYTHON || path.join(absolute, '.venv', 'bin', 'python');
-    const launcher = path.join('tests', 'e2e', 'm1', 'python_backend.py');
+    const launcher = path.join('tests', 'e2e', 'acceptance', 'python_backend.py');
     return {
         root: absolute,
         python,

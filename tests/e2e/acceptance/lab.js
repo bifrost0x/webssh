@@ -1,5 +1,5 @@
-// Reads the inventory of the local test lab (tests/lab/README.md). The M1
-// journeys connect to its OpenSSH containers; without a running lab they
+// Reads the inventory of the local test lab (tests/lab/README.md). The
+// acceptance journeys connect to its OpenSSH containers; without a running lab they
 // fail with a pointer instead of passing without a connection.
 const fs = require('node:fs');
 const path = require('node:path');
