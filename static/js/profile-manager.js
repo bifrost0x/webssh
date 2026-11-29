@@ -2053,12 +2053,6 @@ const ProfileManager = {
                 this.renderManagementList();
                 return;
             }
-            // The favorite is not part of the form: an editor that showed
-            // the current version still does.
-            if (profileId === this.editingProfileId && this.editingProfileStamp === profile.updated_at
-                && typeof acknowledgement.profile.updated_at === 'string') {
-                this.editingProfileStamp = acknowledgement.profile.updated_at;
-            }
             const transientAuthorization = profile.tailscale_authorized;
             const acknowledgedAuthorization = (
                 typeof acknowledgement.profile.tailscale_authorized === 'boolean'

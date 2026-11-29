@@ -119,3 +119,12 @@ test('the realtime shim leaves a stale save to the editor', () => {
     assert.equal(answered({code: 'precondition_failed'}), true);
     assert.equal(answered({code: 'validation_error'}), false);
 });
+
+test('a favorite toggled while editing does not advance the version the editor names', () => {
+    const {manager} = editorRig();
+    manager.toggleFavorite('web', acknowledge => acknowledge({success: true,
+        profile: {...manager.profiles[0], favorite: true, updated_at: '2026-11-29T10:09:00+00:00'}}));
+    assert.equal(manager.profiles[0].favorite, true);
+    assert.equal(manager.editingProfileStamp, '2026-11-29T10:00:00+00:00',
+        'another window may have changed the host; only a reload or an explicit overwrite moves the version');
+});
