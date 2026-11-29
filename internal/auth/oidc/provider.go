@@ -11,15 +11,13 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 )
 
-// Provider is the OIDC sign-in provider (auth.ExternalProvider). It holds
-// no per-request state: state, nonce and PKCE verifier travel in the
-// auth.Flight that the flow stores server-side.
+// Provider is the OIDC sign-in provider. It holds no per-request state:
+// state, nonce and PKCE verifier travel in the auth.Flight that the flow
+// stores server-side.
 type Provider struct {
 	s      Settings
 	remote *remote
 }
-
-var _ auth.ExternalProvider = (*Provider)(nil)
 
 // New checks the settings and returns the provider. It does not contact
 // the provider: discovery runs on the first sign-in, so an unreachable
@@ -30,9 +28,6 @@ func New(s Settings) (*Provider, error) {
 	}
 	return &Provider{s: s, remote: newRemote(s)}, nil
 }
-
-// Name implements auth.ExternalProvider.
-func (*Provider) Name() auth.ProviderName { return auth.ProviderOIDC }
 
 // Issuer is the configured issuer, under which identities are stored.
 func (p *Provider) Issuer() string { return p.s.Issuer }
@@ -49,9 +44,10 @@ func (p *Provider) stepUpACR() string {
 	return strings.Join(slices.Compact(v), " ")
 }
 
-// Begin implements auth.ExternalProvider. Link and step-up ask the
+// Begin returns the authorization URL for f. Link and step-up ask the
 // provider to authenticate again; a step-up also asks for a fresh
-// authentication (max_age=0) and for OIDC_STEP_UP_ACR_VALUES.
+// authentication (max_age=0) and for OIDC_STEP_UP_ACR_VALUES. The routes
+// use begin, which decides about acr_values per intent.
 func (p *Provider) Begin(ctx context.Context, f auth.Flight) (string, error) {
 	return p.begin(ctx, f, f.Purpose == auth.PurposeStepUp)
 }
@@ -81,7 +77,9 @@ func (p *Provider) begin(ctx context.Context, f auth.Flight, requestACR bool) (s
 	return u, nil
 }
 
-// Complete implements auth.ExternalProvider.
+// Complete checks the callback against f and returns the identity; the
+// callback route uses complete, which also returns the assurance
+// evidence.
 func (p *Provider) Complete(ctx context.Context, f auth.Flight, cb auth.Callback) (auth.Identity, error) {
 	res, err := p.complete(ctx, f, cb)
 	return res.identity, err

@@ -30,14 +30,12 @@ CREATE INDEX authoidc_identities_user ON authoidc_identities (user_id, created_a
 `}}}
 }
 
-// Links is the identity table of the issuer (auth.IdentityLinks). OIDC
-// never creates or manages an account: Provision is always refused.
+// Links is the identity table of the issuer. OIDC never creates or
+// manages an account, so there is no provisioning.
 type Links struct {
 	DB  *store.DB
 	Now func() time.Time
 }
-
-var _ auth.IdentityLinks = (*Links)(nil)
 
 func (l *Links) now() time.Time {
 	if l.Now != nil {
@@ -61,11 +59,6 @@ func (l *Links) Account(ctx context.Context, id auth.Identity) (int64, error) {
 		return 0, fmt.Errorf("oidc: read identity: %w", err)
 	}
 	return userID, nil
-}
-
-// Provision implements auth.IdentityLinks: OIDC never provisions.
-func (*Links) Provision(context.Context, auth.Identity) (int64, error) {
-	return 0, fault.New(fault.Forbidden, "")
 }
 
 // LinkTx links the identity to userID. An identity linked anywhere,

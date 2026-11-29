@@ -30,7 +30,7 @@ upgrade from 3.3 in [data-migration.md](data-migration.md).
 | Platform (Linux: Docker, Unraid): data directory permissions, time zone check | `internal/platform` |
 | Upgrade from 3.3: one-time migration of `DATA_DIR`, restore of 3.3 backups, removal of the 3.3 data | `internal/migrate/legacy`, `internal/fernet` |
 | Runtime: process, HTTP, realtime | `cmd/webssh`, `internal/httpapi`, `internal/realtime`, `internal/realtime/protocol`, `internal/config`, `internal/store`, `internal/fault`, `internal/principal`, `internal/buildinfo` |
-| Testing: test doubles, the end-to-end seed and the recorded answers of the 3.3 release | `internal/principal/principaltest`, `internal/realtime/protocol/protocoltest`, `internal/store/storetest`, `internal/auth/authtest`, `internal/backup/backuptest`, `internal/e2eseed`, `internal/oracletest` |
+| Testing: test doubles, the end-to-end seed and the recorded answers of the 3.3 release | `internal/principal/principaltest`, `internal/realtime/protocol/protocoltest`, `internal/store/storetest`, `internal/backup/backuptest`, `internal/e2eseed`, `internal/oracletest` |
 
 ## Packages
 
@@ -97,7 +97,6 @@ fails when it differs from the package map in
 | `internal/commands` | capability | Commands and command sets | `internal/ssh/remotecmd` |
 | `internal/automation` | capability | Automations and permission jobs | `internal/ssh/client`, `internal/ssh/remotecmd`, `internal/vault` |
 | `internal/settings` | capability | Application and user settings, terminal appearance, onboarding | – |
-| `internal/auth/authtest` | capability | Test doubles of the external identity contracts (redirect provider, identity links, revalidator); imported by test files only | – |
 | `internal/backup/backuptest` | capability | Test doubles of the maintenance switch and the restorer of 3.3 backups; imported by test files only | – |
 | `internal/backup` | capability | Go backup format (versioned manifest, SQLite, optional `SECRET_KEY`), strict restore, online backup, secret rotation, maintenance mode | – |
 | `internal/operations` | capability | Diagnostics, support report, security feature gates, instance status | – |

@@ -4,8 +4,7 @@
 // provisioning (in production only with an allowlist), connecting and
 // disconnecting the own account.
 //
-// The package satisfies auth.ExternalProvider (name "github", callback
-// auth.PathGitHubCallback) and auth.IdentityLinks. Its tables are
+// The callback is auth.PathGitHubCallback. The tables are
 // authgithub_identities (E04), authgithub_config (E06, the client secret
 // sealed with keyring.GitHubClientSecret) and authgithub_flights, the
 // redirects in progress. The stored redirect_uri is kept byte for byte.

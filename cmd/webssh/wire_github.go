@@ -143,9 +143,8 @@ func githubCredential(svc *github.Service) func(ctx context.Context, userID int6
 // The providers that exist already satisfy the consumer interfaces of
 // the area.
 var (
-	_ github.StepUp         = (*stepup.Service)(nil)
-	_ github.SignIn         = (*auth.Flow)(nil)
-	_ github.AdminNames     = accounts.Admins(nil)
-	_ stepup.Bootstrap      = (*auth.Bootstrap)(nil)
-	_ auth.ExternalProvider = (*github.Service)(nil)
+	_ github.StepUp     = (*stepup.Service)(nil)
+	_ github.SignIn     = (*auth.Flow)(nil)
+	_ github.AdminNames = accounts.Admins(nil)
+	_ stepup.Bootstrap  = (*auth.Bootstrap)(nil)
 )
