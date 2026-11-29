@@ -9,7 +9,7 @@
 
 # Language statistics on GitHub: count the application code only.
 # Translations are text in JavaScript files; bundled libraries are upstream code.
-static/js/i18n/** linguist-generated
+static/js/i18n/** linguist-documentation
 static/vendor/** linguist-vendored
 site/vendor/** linguist-vendored
 third_party/** linguist-vendored
