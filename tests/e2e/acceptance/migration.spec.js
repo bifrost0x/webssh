@@ -43,8 +43,17 @@ const hostKeyKinds = {'ssh-ed25519': 'ed25519', 'ecdsa-sha2-nistp256': 'ecdsa', 
 // The lab makes new host keys on every start; the fixture holds the key of
 // the run it was written in. The accepted key of ssh-modern becomes the
 // running lab's, with the host pattern and key type 3.3 wrote.
+// The fixture stays as 3.3.1 wrote it, so its saved hosts and known_hosts
+// name ssh-modern at the default binding of tests/lab/lab.env.
+const recordedModern = '127.0.0.1:12201';
+
 function trustRunningLab(dataDir, lab) {
     const modern = lab.service('ssh-modern');
+    const published = `${modern.host}:${modern.port}`;
+    if (published !== recordedModern) {
+        throw new Error(`lab service ssh-modern is at ${published}, the fixture was written against ${recordedModern}: `
+            + 'restore LAB_BIND and LAB_PORT_SSH_MODERN in tests/lab/lab.env');
+    }
     const pattern = `[${modern.host}]:${modern.port}`;
     const file = path.join(dataDir, 'users', 'user_1', 'known_hosts');
     const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\n').map(line => {

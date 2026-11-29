@@ -58,6 +58,33 @@ type labInventory struct {
 	} `json:"services"`
 }
 
+// recordedEndpoints are the published lab endpoints that 3.3.1 stored in
+// the fixture: the saved hosts, the jump host, the SOCKS5 proxy and the
+// host patterns of known_hosts. The archive stays as 3.3.1 wrote it, so the
+// lab must publish these services at the default bindings of
+// tests/lab/lab.env.
+var recordedEndpoints = map[string]string{
+	"ssh-modern":  "127.0.0.1:12201",
+	"ssh-bastion": "127.0.0.1:12202",
+	"socks-open":  "127.0.0.1:11080",
+}
+
+// requireRecordedEndpoints fails the test with the reason when the running
+// lab publishes a service of the fixture elsewhere.
+func requireRecordedEndpoints(t *testing.T, lab labInventory) {
+	t.Helper()
+	for name, want := range recordedEndpoints {
+		svc := lab.Services[name]
+		got := "unpublished"
+		if svc.Host != nil && svc.Port != nil {
+			got = fmt.Sprintf("%s:%d", *svc.Host, *svc.Port)
+		}
+		if got != want {
+			t.Fatalf("lab service %s is at %s, the fixture was written against %s: restore LAB_BIND and the LAB_PORT_* defaults in tests/lab/lab.env", name, got, want)
+		}
+	}
+}
+
 // hostKeyKinds names the host key file of the lab for a key type.
 var hostKeyKinds = map[string]string{"ssh-ed25519": "ed25519", "ecdsa-sha2-nistp256": "ecdsa", "ssh-rsa": "rsa"}
 
@@ -76,6 +103,7 @@ func trustRunningLab(t *testing.T, dataDir string, userID int64, labJSON string)
 	if err := json.Unmarshal(raw, &lab, json.RejectUnknownMembers(false)); err != nil {
 		t.Fatal(err)
 	}
+	requireRecordedEndpoints(t, lab)
 	patterns := map[string]string{}
 	for _, name := range []string{"ssh-modern", "ssh-bastion", "ssh-inner"} {
 		svc := lab.Services[name]
