@@ -6,3 +6,10 @@
 # makes the container fail with "no such file or directory".
 *.sh text eol=lf
 *.bash text eol=lf
+
+# Language statistics on GitHub: count the application code only.
+# Translations are text in JavaScript files; bundled libraries are upstream code.
+static/js/i18n/** linguist-generated
+static/vendor/** linguist-vendored
+site/vendor/** linguist-vendored
+third_party/** linguist-vendored
