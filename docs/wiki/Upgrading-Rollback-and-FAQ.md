@@ -75,6 +75,12 @@ need no migration step. 3.4.1 ends terminals without a browser after
 `SESSION_DETACHED_TIMEOUT_SECONDS` (default one day; `0` keeps the 3.4.0
 behaviour).
 
+[3.4.3](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.4.3.md)
+migrates the database on its first start: automation steps keep running on
+the host when WebSSH restarts, and the hosts of a run work in parallel
+(`AUTOMATION_MAX_PARALLEL_HOSTS`, default 4). 3.4.2 does not start on a
+database that 3.4.3 has migrated; take a backup before the upgrade.
+
 ## v3.3.0 compatibility
 
 The [3.3 release notes](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.3.0.md)

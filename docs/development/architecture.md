@@ -65,7 +65,7 @@ fails when it differs from the package map in
 | `internal/realtime/protocol/protocoltest` | foundation | Test double of a realtime connection for capability handlers; imported by test files only | – |
 | `internal/store/storetest` | foundation | Throw-away databases for store tests; imported by test files only | – |
 | `internal/cron` | foundation | Cron expressions and schedules (tier C) | – |
-| `internal/platform` | foundation | Data directory owner and mode, time zone check (Linux only) | – |
+| `internal/platform` | foundation | Data directory owner and mode, time zone check, the identity of the running process for the own-host probe of automation (Linux only) | – |
 | `internal/pyjson` | foundation | JSON text as the 3.3 release read and wrote it: duplicate member names (last wins), escaped lone surrogates, exact number texts, `ensure_ascii` strings; shared by the legacy migration and the settings import | – |
 | `internal/naming` | foundation | Comparison form of the names users give saved hosts, jump hosts, SOCKS5 proxies, SSH keys and saved passwords (trimmed, case-folded); unique per user | – |
 | `internal/session` | capability | Browser sessions: issue, validate, expire, revoke | – |
@@ -83,7 +83,7 @@ fails when it differs from the package map in
 | `internal/quota` | capability | Connection and storage quotas behind one policy mechanism | – |
 | `internal/ssh/client` | capability | The only SSH dialer (terminal, Quick SFTP, automation, gateway, reachability probe): authentication, keys, jump hosts, SOCKS5, host key check | `internal/netpolicy` |
 | `internal/ssh/hostkey` | capability | Known host keys and fingerprints | – |
-| `internal/ssh/remotecmd` | capability | Run one command on a connected host with time, output and input limits | `internal/ssh/client` |
+| `internal/ssh/remotecmd` | capability | Run one command on a connected host with time, output and input limits; automation steps as jobs detached from the SSH session ([ADR 0012](../adr/0012-detached-automation-steps.md)) | `internal/ssh/client` |
 | `internal/terminal` | capability | Interactive shells: output flow, input budget, startup and post-connect commands, persistent tmux session names | `internal/ssh/client`, `internal/ssh/hostkey`, `internal/ssh/remotecmd` |
 | `internal/hosts` | capability | Saved hosts and profiles, host catalog and identity, platform facts, profile exchange, workspace presets | `internal/ssh/client`, `internal/ssh/remotecmd` |
 | `internal/hostops` | capability | Server operations, discovery and reachability check behind their permission, runtime inventory, host context, notes (one model: saved host or none), session insights, overview status | `internal/ssh/client`, `internal/ssh/remotecmd` |

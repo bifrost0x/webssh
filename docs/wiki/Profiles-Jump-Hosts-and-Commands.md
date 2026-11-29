@@ -37,7 +37,10 @@ A profile can store:
 - Tailscale authorization mode when allowed;
 - post-connect startup behavior;
 - flat group and sort position;
-- favorite state.
+- favorite state;
+- the mark **This host runs WebSSH**: automation runs such a host last and
+  alone and warns before the start (see the
+  [automation guide](../automation.md#the-host-that-runs-webssh)).
 
 Profiles without a usable saved credential open the connection form at the required field.
 Profiles that need no password, such as a usable stored key or authorized

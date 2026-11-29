@@ -23,7 +23,39 @@ available through the proxy.
 4. **Save & review run** freezes exact commands, destinations and credential state for five minutes. Confirm the count and complete account reauthentication, including configured MFA.
 5. **Runs** shows actual states, exit codes and durations. Stop remains available. Changing tabs preserves the terminal workspace.
 
-Sudo uses `sudo -n -- sh -c ...` and requires remote noninteractive permission. No separate sudo password is stored. Stop-on-error and timeout controls remain enforced.
+Sudo uses `sudo -n` and requires remote noninteractive permission: the command runs under `sh` as root, as with `sudo -n -- sh -c ...`. No separate sudo password is stored. Stop-on-error and timeout controls remain enforced.
+
+## Several hosts
+
+The hosts of a run work in parallel, at most `AUTOMATION_MAX_PARALLEL_HOSTS` at a time (default 4; see the [configuration reference](wiki/Configuration-Reference.md#runtime-capacity)). The steps on one host still run one after the other, in their order. `1` runs the hosts one after the other, as before 3.4.3.
+
+- **Stop on error**: after the first host with an error, no further host starts. Hosts that are already working finish their current host; the rest are marked skipped.
+- Each host needs one SSH session of the user's `QUOTA_SSH_SESSION_PER_USER`. When the quota is used up, for example by open terminals, further hosts wait for a session instead of failing.
+- The output a run keeps (64 KiB) is split into equal shares for the hosts when several work at the same time, so what a host keeps does not depend on which host finishes first. One host at a time keeps the order of the hosts, as before.
+- **Runs** shows the state of every host as it changes; several hosts can be running at once.
+
+### The host that runs WebSSH
+
+A host that runs WebSSH itself, for example in Docker, runs last and alone, after all other hosts of the run. The review and the schedule review warn about it: an upgrade of Docker or a reboot of that host interrupts WebSSH. The steps keep running on the host (see below), and WebSSH collects the result after it is back.
+
+WebSSH recognises such a host in two ways:
+
+- **This host runs WebSSH** in the saved host's editor marks it.
+- Before its first step on a host, a run checks without privileges whether the host runs this WebSSH: the host must have the same boot id as the kernel WebSSH runs on, and either a process in WebSSH's container (by the container id in `/proc/<pid>/cgroup`) or, without a container, WebSSH's own process (pid and start time). A host found this way is remembered for later reviews and runs. The check does not see the container when the host mounts `/proc` with `hidepid` and the SSH account is not root, or when WebSSH runs in a container whose id it cannot read; mark such a host by hand. If the check finds the host only while other hosts are already working, the host waits and runs after them.
+
+## Detached steps
+
+Since 3.4.3 a step does not depend on the SSH connection that started it. WebSSH hands the step to a runner on the host and collects its exit status and output when the step ends. When the connection breaks or WebSSH restarts, for example because the step restarted Docker on the host that runs WebSSH, the step continues on the host; WebSSH reconnects, or after its restart signs in again, and fetches the result instead of reporting an unknown outcome. Steps collected after a restart say so in **Runs**.
+
+- A sudo step runs as a transient systemd unit (`systemd-run`) on hosts with systemd; a step without sudo runs as a unit of the account's user manager where the account lingers (`loginctl enable-linger`). Otherwise the runner starts in its own session with `setsid`. Hosts that offer neither (no Linux `/proc`, no `setsid`, no writable home directory) run the step in the SSH session as before, and the step's details say so.
+- The runner keeps its files in `~/.local/state/webssh-jobs/` of the account (mode 0700, one directory per run, host and step) and its unit is named after that directory. File names and unit names hold no part of the command; the command is in the account's private directory and, as before, in the process list of the host while it runs. No password is written anywhere: sudo steps still use `sudo -n`.
+- The step's time limit is enforced on the host: SIGTERM at the limit, SIGKILL ten seconds later. Such a step is **failed** with reason timeout, with the exit status the host reported.
+- The step runs with the account's login shell, home directory and `PATH` as in the SSH session. Variables that only the SSH session sets (`SSH_CONNECTION` and similar) are not available, and a sudo step in a systemd unit starts in the home directory with the unit's environment.
+- At most 128 KiB per stream stay on the host while the step runs; more output is read and discarded.
+- After the result is collected, WebSSH removes the directory. Directories of steps that ended or were lost more than seven days ago are removed the next time a run starts on that host; only directories named `webssh-job-*` are touched.
+- After a restart, WebSSH collects open steps right away and then every two minutes, for up to 24 hours. It signs in only while the saved host still has the address, port and user of the run and its saved password is still assigned, and only while automation is enabled. When a step is still running, WebSSH waits for it within the step's time limit.
+
+**Stop** and a shutdown of WebSSH differ on purpose. **Stop** ends the work on the host: SIGTERM to the step's processes, SIGKILL after ten seconds, and the unit is stopped; the step is then **cancelled** with its exit status. The same happens when the run's grant no longer holds, when the sign-in that started it is revoked, and at the 30-minute run deadline. A shutdown or restart of WebSSH, including one caused by the step itself, does **not** end the work on the host.
 
 Commands run without interactive input. Package upgrades that ask for confirmation can therefore abort even when SSH and authentication succeeded. Review the package manager's unattended options explicitly; WebSSH does not add confirmation flags or answer prompts. The editor warns about common apt upgrade confirmation requirements, short package-upgrade timeouts and a duplicate `sudo` prefix when the sudo option is already enabled. Recognized apt confirmation-abort output is explained in the run details while preserving the original output and exit status. These hints are not a complete command validator. Automation executes SSH commands; it does not provide Ansible modules or idempotency guarantees.
 
@@ -58,7 +90,7 @@ Expand a step in **Runs** to see its exit code, duration, execution reason and c
 
 At most 8 KiB of UTF-8 output per step and 64 KiB per run are retained. Truncation is marked; the history keeps at most 50 runs within its existing storage limit, so older entries may expire earlier. **Runs** lets the owner delete a single finished run or all finished runs; queued and running work cannot be deleted. Deleting removes only the stored result and output, never anything on the hosts, and is recorded in the security audit log. Known SSH authentication passwords and terminal control sequences are removed before storage. This is not a general secret detector: commands can print unrelated tokens, private data or other sensitive content. Run output is private to the owning account and is included in its stored history and backups. Avoid commands that print secrets.
 
-A lost acknowledgement, missing exit status, timeout or cancellation after dispatch can mean **unknown**: the command may have taken effect. Inspect the target before retrying. Stop does not undo remote changes or guarantee remote process termination. Reaching the output capture or history limit only truncates the retained log: WebSSH continues draining stdout and stderr until the exit status, cancellation or timeout. Captured data is bounded to 128 KiB per stream before redaction and the smaller history budget is applied. A large stdout stream cannot consume stderr's capture allocation.
+A detached step reports a known outcome after a lost connection, a restart or a stop. **Unknown** remains for steps that ran in the SSH session (hosts without a runner), for a runner that vanished (the host rebooted during the step) and for a step whose result WebSSH could not collect in time; the command may have taken effect. Inspect the target before retrying. Stop does not undo remote changes. Reaching the output capture or history limit only truncates the retained log: WebSSH continues draining stdout and stderr until the exit status, cancellation or timeout. Captured data is bounded to 128 KiB per stream before redaction and the smaller history budget is applied. A large stdout stream cannot consume stderr's capture allocation.
 
 - One WebSSH process per `DATA_DIR`; schedule claims also use a transactional compare-and-swap in the database.
 - One active run per user, four globally, with existing SSH/background quotas.
