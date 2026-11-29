@@ -14,7 +14,7 @@ import (
 func ForgetChallengesTx(ctx context.Context, tx *store.Tx) (int, error) {
 	n := 0
 	for _, table := range []string{"webauthn_challenges"} {
-		res, err := tx.ExecContext(ctx, `DELETE FROM `+table) // #nosec G202 -- constant names
+		res, err := tx.ExecContext(ctx, `DELETE FROM `+table) // constant names
 		if err != nil {
 			return 0, fmt.Errorf("webauthn: clear %s: %w", table, err)
 		}

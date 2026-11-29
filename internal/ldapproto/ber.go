@@ -151,7 +151,7 @@ func lengthValue(octets []byte) (int, error) {
 	if v > maxElement {
 		return 0, fmt.Errorf("%w: length field", ErrMalformed)
 	}
-	return int(v), nil // #nosec G115 -- bounded by maxElement above
+	return int(v), nil // bounded by maxElement above
 }
 
 // children parses the content of a constructed element into its members.

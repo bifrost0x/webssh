@@ -204,7 +204,7 @@ func (s source) open() (io.ReadCloser, int64, error) {
 	if s.root != nil {
 		f, err = s.root.Open(s.rel)
 	} else {
-		f, err = os.Open(s.path) // #nosec G304 -- the Go database
+		f, err = os.Open(s.path) // the Go database
 	}
 	if err != nil {
 		return nil, 0, err

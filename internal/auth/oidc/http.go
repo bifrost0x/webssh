@@ -177,9 +177,12 @@ func (h *HTTP) login(w http.ResponseWriter, r *http.Request) {
 		writeStartError(w, err, msgUnavailable)
 		return
 	}
-	// u is the authorization endpoint of the configured issuer's discovery
-	// document (https, checked in discover); "next" only reaches the flight.
-	http.Redirect(w, r, u, http.StatusFound) // #nosec G710 -- the target is the provider's checked endpoint, not request input
+	// u is the authorization endpoint from the configured issuer's discovery
+	// document. discover only checks that it is an absolute https URL, not
+	// that it is on the issuer's host; that is accepted because the
+	// administrator configures the issuer and trusts the provider. "next"
+	// only reaches the flight, never the redirect target.
+	http.Redirect(w, r, u, http.StatusFound)
 }
 
 // principalOf returns the signed-in principal of the request, if any.

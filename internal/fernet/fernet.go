@@ -136,7 +136,7 @@ func (k *Key) open(token []byte) ([]byte, time.Time, error) {
 	// Python ignores the timestamp without a TTL, so an absurd value does
 	// not invalidate the token; it is clamped and fails any TTL check.
 	seconds := min(binary.BigEndian.Uint64(body[1:9]), 1<<62)
-	return plaintext, time.Unix(int64(seconds), 0), nil // #nosec G115 -- clamped to 2^62 above
+	return plaintext, time.Unix(int64(seconds), 0), nil // clamped to 2^62 above
 }
 
 // unpad removes PKCS#7 padding. The HMAC has already authenticated the

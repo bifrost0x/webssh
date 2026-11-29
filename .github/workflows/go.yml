@@ -292,12 +292,24 @@ jobs:
         run: |
           go install "honnef.co/go/tools/cmd/staticcheck@$STATICCHECK_VERSION"
           go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"
+          go install "github.com/securego/gosec/v2/cmd/gosec@$GOSEC_VERSION"
 
       - name: Staticcheck
         run: staticcheck ./...
 
       - name: Govulncheck
-        run: govulncheck ./...
+        run: |
+          for target in linux/amd64 linux/arm64; do
+            echo "govulncheck for $target"
+            GOOS="${target%/*}" GOARCH="${target#*/}" govulncheck ./...
+          done
+
+      # G115 (integer conversion) is left out: its findings are the fixed
+      # field widths of the SMB2, NTLM and DCE/RPC wire formats, and the
+      # decoders check offsets and lengths against the buffer before they
+      # convert them. The other findings are annotated where they occur.
+      - name: Gosec
+        run: gosec -quiet -exclude=G115 ./...
 
       - name: Test with race detector
         run: go test -race -count=1 ./...

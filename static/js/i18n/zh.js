@@ -1640,6 +1640,7 @@ window.i18n.registerLocales({
         'backup.sensitiveWarning': '原生备份不包含已保存的远程密码和 SSH 密钥，但仍包含应用密钥及账户认证数据。请加密保存下载的归档，并存放在主机之外。',
         'backup.create': '创建备份',
         'backup.createHint': '在 WebSSH 保持可用时创建在线一致性快照。',
+        'backup.secretKeyWarning': '此归档未加密。它包含保护已保存机密的密钥材料；除非在环境变量中设置了 SECRET_KEY，还包含密钥本身。任何持有该文件的人都能解密这些机密。请像保管 SECRET_KEY 一样保管它：加密存放、置于主机之外并限制访问。',
         'backup.download': '下载备份',
         'backup.statusIdle': '当前没有运行中的操作。',
         'backup.upload': '上传并验证',

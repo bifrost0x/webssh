@@ -85,7 +85,7 @@ var (
 )
 
 func identityWhere(ctx context.Context, tx *store.Tx, where string, args ...any) (Identity, error) {
-	id, err := scanIdentity(tx.QueryRowContext(ctx, `SELECT `+identityColumns+` FROM authldap_identities WHERE `+where, args...)) // #nosec G202 -- where is a constant of this package
+	id, err := scanIdentity(tx.QueryRowContext(ctx, `SELECT `+identityColumns+` FROM authldap_identities WHERE `+where, args...)) // where is a constant of this package
 	if errors.Is(err, sql.ErrNoRows) {
 		return Identity{}, errNoIdentity
 	}

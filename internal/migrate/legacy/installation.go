@@ -53,7 +53,7 @@ func ReadInstallation(ctx context.Context, db *store.DB) (Installation, error) {
 // this build's schemas.
 func (in Installation) CarryTx(ctx context.Context, tx *store.Tx, keyID string) error {
 	for i, table := range migrationTables {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table); err != nil { // #nosec G202 -- fixed table names
+		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table); err != nil { // fixed table names
 			return fmt.Errorf("legacy: clear %s: %w", table, err)
 		}
 		rows := in.record
@@ -62,7 +62,7 @@ func (in Installation) CarryTx(ctx context.Context, tx *store.Tx, keyID string) 
 		}
 		for _, row := range rows {
 			marks := strings.Repeat(", ?", len(row))[2:]
-			if _, err := tx.ExecContext(ctx, `INSERT INTO `+table+` VALUES (`+marks+`)`, row...); err != nil { // #nosec G202 -- fixed table names
+			if _, err := tx.ExecContext(ctx, `INSERT INTO `+table+` VALUES (`+marks+`)`, row...); err != nil { // fixed table names
 				return fmt.Errorf("legacy: carry %s: %w", table, err)
 			}
 		}
@@ -79,7 +79,7 @@ ON CONFLICT (id) DO UPDATE SET key_id = excluded.key_id, material_in_go = exclud
 }
 
 func tableRows(ctx context.Context, tx *store.Tx, table string) ([][]any, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT * FROM `+table) // #nosec G202 -- fixed table names
+	rows, err := tx.QueryContext(ctx, `SELECT * FROM `+table) // fixed table names
 	if err != nil {
 		return nil, fmt.Errorf("legacy: read %s: %w", table, err)
 	}

@@ -35,7 +35,7 @@ func readMarker(l layout) (*Marker, error) {
 	if !info.Mode().IsRegular() {
 		return unknown, nil
 	}
-	f, err := os.Open(l.marker) // #nosec G304 -- the Go-owned marker
+	f, err := os.Open(l.marker) // the Go-owned marker
 	if err != nil {
 		return unknown, nil
 	}

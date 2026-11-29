@@ -36,9 +36,9 @@ func backupLimits(l backup.Limits) BackupLimits {
 	if l == (backup.Limits{}) {
 		l = backup.DefaultLimits
 	}
-	return BackupLimits{Members: l.MaxMembers, FileSize: uint64(max(l.MaxFileSize, 0)), // #nosec G115 -- not negative
-		TotalSize: uint64(max(l.MaxTotalSize, 0)), Compression: uint64(max(l.MaxCompressionRatio, 0)), // #nosec G115 -- not negative
-		ManifestBytes: uint64(max(l.MaxManifestSize, 0))} // #nosec G115 -- not negative
+	return BackupLimits{Members: l.MaxMembers, FileSize: uint64(max(l.MaxFileSize, 0)), // not negative
+		TotalSize: uint64(max(l.MaxTotalSize, 0)), Compression: uint64(max(l.MaxCompressionRatio, 0)), // not negative
+		ManifestBytes: uint64(max(l.MaxManifestSize, 0))} // not negative
 }
 
 func invalid(err error) error { return fmt.Errorf("%w: %w", backup.ErrInvalid, err) }
@@ -226,7 +226,7 @@ func (rs *Restorer) InspectLegacy(ctx context.Context, archive io.ReaderAt, size
 		CurrentDataSchemaVersion: currentSchemaFormat, CreatedAt: m.CreatedAt, Legacy: m.FormatVersion == 1,
 		FileCount: len(m.Files), Compatible: true, CompatibilityReason: backup.ReasonCurrent}
 	for _, f := range m.Files {
-		s.TotalUncompressedSize += int64(min(f.Size, 1<<62)) // #nosec G115 -- bounded above
+		s.TotalUncompressedSize += int64(min(f.Size, 1<<62)) // bounded above
 		s.IncludesRemoteCredentials = s.IncludesRemoteCredentials || remoteCredentialPath(f.Path)
 		s.IncludesSecretKey = s.IncludesSecretKey || f.Path == "secret_key"
 	}

@@ -73,7 +73,7 @@ func scanSchedule(s rowScanner) (scheduleRow, error) {
 }
 
 func querySchedules(ctx context.Context, tx *store.Tx, where string, args ...any) ([]scheduleRow, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT `+scheduleColumns+` FROM automation_schedules `+where, args...) // #nosec G202 -- constant clauses
+	rows, err := tx.QueryContext(ctx, `SELECT `+scheduleColumns+` FROM automation_schedules `+where, args...) // constant clauses
 	if err != nil {
 		return nil, fmt.Errorf("automation: read schedules: %w", err)
 	}

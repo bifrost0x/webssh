@@ -13,7 +13,7 @@ import (
 func ForgetTx(ctx context.Context, tx *store.Tx) (int, error) {
 	n := 0
 	for _, table := range []string{"stepup_grants", "stepup_intents"} {
-		res, err := tx.ExecContext(ctx, `DELETE FROM `+table) // #nosec G202 -- constant names
+		res, err := tx.ExecContext(ctx, `DELETE FROM `+table) // constant names
 		if err != nil {
 			return 0, fmt.Errorf("stepup: clear %s: %w", table, err)
 		}

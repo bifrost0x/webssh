@@ -33,7 +33,7 @@ func OpenPipe(ctx context.Context, share pipeShare, name string, syntax [16]byte
 	if share == nil {
 		return nil, errInvalidArgument
 	}
-	callID := rand.Uint32()
+	callID := rand.Uint32() // #nosec G404 -- DCE/RPC call identifier, not a secret
 	bind := &Bind{CallId: callID, AbstractSyntax: syntax, Version: version}
 	res, err := share.Request().WithFollowSymlinks(true).
 		Create(name, wire.GENERIC_READ|wire.GENERIC_WRITE, wire.FILE_OPEN, 0, wire.FILE_ATTRIBUTE_NORMAL).

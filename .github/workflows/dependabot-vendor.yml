@@ -68,7 +68,7 @@ jobs:
           HEAD_SHA: ${{ steps.context.outputs.head_sha }}
         run: |
           set -euo pipefail
-          sha256sum scripts/vendor.js scripts/dependabot_vendor.py \
+          sha256sum scripts/vendor.js scripts/dependabot_vendor.py scripts/xterm-link-hardening.js \
             > "$RUNNER_TEMP/trusted-script-checksums"
           git fetch --no-tags origin "refs/heads/${HEAD_REF}"
           test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"

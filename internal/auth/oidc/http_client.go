@@ -48,7 +48,12 @@ func getJSON(ctx context.Context, client *http.Client, url string) ([]byte, time
 		return nil, 0, fmt.Errorf("%w: %w", errProvider, err)
 	}
 	req.Header.Set("Accept", "application/json")
-	resp, err := client.Do(req) // #nosec G704 -- the issuer is operator configuration; endpoints are checked against it
+	// The URL is the configured issuer's discovery URL or an endpoint of its
+	// discovery document. discover only checks that endpoints are absolute
+	// https URLs; it does not tie them to the issuer's host, and these
+	// requests do not pass the internal-network policy. That is accepted:
+	// the administrator configures the issuer and trusts the provider.
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%w: %w", errProvider, err)
 	}

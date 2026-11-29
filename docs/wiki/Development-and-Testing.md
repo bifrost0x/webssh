@@ -347,6 +347,12 @@ descriptors, including attestations, under a run-specific `candidate-*` tag.
 Only the validated combined index is copied to the existing branch/version tags
 (`main`, `latest`, or the version and major.minor series). Every destination tag
 must resolve to that original index digest. Promotion never rebuilds the image.
+Before the first tag is written, the job attests the build provenance of the
+release and the debug index digest with `actions/attest-build-provenance`; only
+this job holds `id-token: write` and `attestations: write`. The attestations are
+stored with GitHub, not pushed to the registry, and
+`gh attestation verify oci://ghcr.io/bifrost0x/webssh:<tag> -R bifrost0x/webssh`
+checks them.
 
 Successful platform handoffs are retained for 14 days. Per-platform scan evidence
 and the successful `image-release.json` are retained for 90 days; the release
