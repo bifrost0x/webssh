@@ -1236,6 +1236,8 @@
         $('automationApp').inert = true;
         action(async () => {
             try {
+                // The page already says when automation is off; skip the state request that would only answer 403.
+                if (nativeCredentials && document.querySelector('main[data-native-automation]')?.dataset.automationEnabled === 'false') { lastStateRefresh = Date.now(); availability(false); await loadSchedules(); return; }
                 try { await loadState({initial:true}); tab(location.hash.slice(1)); await loadRuns(); await loadSchedules(); }
                 catch(error) { if(error.code !== 'disabled' || !nativeCredentials)throw error; availability(false); await loadSchedules(); return; }
             }
