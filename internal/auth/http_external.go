@@ -93,6 +93,9 @@ func (f *Flow) RenewAfter(w http.ResponseWriter, r *http.Request, reason princip
 	if err != nil {
 		return err
 	}
+	if err := f.confirm(ctx, p.UserID); err != nil {
+		return err
+	}
 	device := f.Devices.Presented(r, p.UserID)
 	var revs []principal.Revocation
 	var fresh session.Session

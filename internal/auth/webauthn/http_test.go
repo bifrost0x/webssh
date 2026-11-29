@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/auth"
+	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -243,6 +244,15 @@ func TestUsernamelessSignIn(t *testing.T) {
 	if !e.audit.has("WEBAUTHN_AUTHENTICATION_REJECTED") {
 		t.Fatal("rejection not audited")
 	}
+	// A directory without a verdict for an LDAP-managed account is
+	// answered as the directory sign-in, not as a wrong passkey.
+	e.direct.refuse[7] = false
+	e.direct.fail = fault.New(fault.Unavailable, "Directory sign-in is temporarily unavailable")
+	ch, _ = e.signInOptions(t, br)
+	if status, out := verify(br, a.assert(t, ch, assertOpts{})); status != 503 || str(t, out["error"]) != "Directory sign-in is temporarily unavailable" {
+		t.Fatalf("directory unavailable: %d %v", status, out)
+	}
+	e.direct.fail = nil
 	// Unknown credential.
 	ch, _ = e.signInOptions(t, br)
 	stranger := newAuthenticator(t, testRP, AlgES256, "7")

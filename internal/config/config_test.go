@@ -129,7 +129,7 @@ func TestProductionProfile(t *testing.T) {
 	}
 }
 
-// Condition H1: in production TRUSTED_PROXIES without TRUSTED_PROXY_CIDRS
+// In production TRUSTED_PROXIES without TRUSTED_PROXY_CIDRS
 // is reported as a missing required setting.
 func TestProductionProxyCIDRs(t *testing.T) {
 	env := map[string]string{

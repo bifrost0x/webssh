@@ -55,7 +55,7 @@ func (s *Source) emptiedByRestore(table string) bool {
 
 // UnderInstallationKey marks a restore whose records were sealed with the
 // archive's SECRET_KEY and are resealed under the installation's, which
-// stays because legacy data exists beside Go (RS4-01). The browser-local
+// stays because legacy data exists beside Go. The browser-local
 // namespace (A04) then follows the installation's key: it is verified
 // from its inputs, not against the archive's derivation.
 func UnderInstallationKey() Option { return func(o *options) { o.rekeyed = true } }

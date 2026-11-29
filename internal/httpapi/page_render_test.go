@@ -362,7 +362,7 @@ func TestHelpers(t *testing.T) {
 }
 
 // A JSON block that cannot be encoded stops the page instead of rendering
-// html/template's "/* error */ null" in its place (condition F7).
+// html/template's "/* error */ null" in its place.
 func TestRenderFailsClosedOnUnencodableJSONBlocks(t *testing.T) {
 	r := testRenderer(t)
 	cases := map[string]PageData{

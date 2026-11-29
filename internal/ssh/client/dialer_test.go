@@ -117,7 +117,7 @@ func TestNoKeyboardInteractiveAfterFailedPassword(t *testing.T) {
 // After an answered prompt the password is never sent, even when the
 // server then lists the password method (Warpgate drops
 // keyboard-interactive after a rejected answer). Same for a rejected
-// answer followed by keyboard-interactive again (M7).
+// answer followed by keyboard-interactive again.
 func TestNoMethodAfterAnsweredPrompt(t *testing.T) {
 	plan := &authPlan{ctx: t.Context(), password: "pw", attended: true, answered: true}
 	for _, c := range []*ssh.ClientAuthContext{
@@ -204,7 +204,7 @@ func TestPublicKeyThenPassword(t *testing.T) {
 	}
 }
 
-// M4: without an Interaction an unknown host key is refused and nothing
+// Without an Interaction an unknown host key is refused and nothing
 // is recorded (no silent trust on first use).
 func TestUnknownHostKeyUnattended(t *testing.T) {
 	calls := 0

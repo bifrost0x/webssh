@@ -52,6 +52,9 @@ func (s *Service) mac(kind, token string) []byte {
 // issue stores a new grant for action and target at level and returns it.
 // The session keeps at most MaxGrantsPerSess grants; older ones are dropped.
 func (s *Service) issue(ctx context.Context, p principal.Principal, action principal.Action, target string, level auth.Assurance, channel string) (string, error) {
+	if err := s.confirm(ctx, p.UserID); err != nil {
+		return "", err
+	}
 	grant := newToken()
 	err := s.DB.Write(ctx, func(tx *store.Tx) error { return s.issueTx(ctx, tx, p, action, TargetHash(target), level, grant) })
 	if err != nil {
@@ -249,6 +252,12 @@ func (s *Service) Prove(ctx context.Context, p principal.Principal, token string
 	level := assurance(proof.Method)
 	if level.Rank() < in.required.Rank() {
 		return "", ErrFailed
+	}
+	// The directory step-up has just checked the directory.
+	if proof.Method != MethodLDAP {
+		if err := s.confirm(ctx, p.UserID); err != nil {
+			return "", err
+		}
 	}
 	grant := newToken()
 	err = s.DB.Write(ctx, func(tx *store.Tx) error {

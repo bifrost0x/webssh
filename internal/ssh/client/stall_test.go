@@ -177,7 +177,7 @@ func dialStalling(t *testing.T, mode stallMode, budget time.Duration) (*stalling
 }
 
 // A server that holds the channel setup must not hold the caller: the
-// handshake budget ends it and closes the connection (R2 M-1).
+// handshake budget ends it and closes the connection.
 func TestChannelSetupIsBounded(t *testing.T) {
 	const budget = 300 * time.Millisecond
 	calls := map[string]func(context.Context, *Conn) error{
@@ -213,7 +213,7 @@ func TestChannelSetupIsBounded(t *testing.T) {
 				}
 				if name == "exec" {
 					// A command ends on its own; the terminal on the
-					// connection stays (RC0-1).
+					// connection stays.
 					select {
 					case <-c.Done():
 						t.Fatal("a stalled command closed the connection")
@@ -286,7 +286,7 @@ func TestChannelGuardEndsAfterSetup(t *testing.T) {
 // started must not hold Exec: it returns at its deadline and leaves the
 // connection open. The unconfirmed channels are counted, and with
 // maxAbandoned of them Exec refuses new commands instead of piling up
-// sessions on the host (RC0-1).
+// sessions on the host.
 func TestExecEndsWhenTheServerIgnoresTheClose(t *testing.T) {
 	s, c := dialStalling(t, stallClose, 300*time.Millisecond)
 	for i := range maxAbandoned {

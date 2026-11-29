@@ -51,7 +51,7 @@ func withResource(body jsontext.Value) bool {
 }
 
 // applyWithResource saves an edited resource and its password assignment
-// in one transaction (T4): the change of the record and of the assignment
+// in one transaction: the change of the record and of the assignment
 // both happen, or neither does. The intent was prepared against the
 // resource as it was; the assignment is checked against the record as
 // the transaction stores it. Binding a saved password needed the step-up

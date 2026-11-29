@@ -239,7 +239,7 @@ async function stored(page, name) {
         .map(resource => ({host: resource.host, password: byId[resource.credential_id] || null}));
 }
 
-// T4 for edits: changing the destination and the assigned password of a
+// The same for edits: changing the destination and the assigned password of a
 // record is one change. Cancelling the confirmation changes nothing;
 // confirming it stores both.
 const edits = [

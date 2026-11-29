@@ -125,6 +125,8 @@ type fakeDirect struct {
 	mu      sync.Mutex
 	signins []string
 	refuse  map[int64]bool
+	// fail is returned for every account when set.
+	fail error
 	// before runs ahead of the issue-time confirmation, where a
 	// concurrent factor reset would commit.
 	before func()
@@ -135,6 +137,9 @@ func (f *fakeDirect) SignInDirect(_ http.ResponseWriter, r *http.Request, userID
 	defer f.mu.Unlock()
 	if f.refuse[userID] {
 		return fault.New(fault.AuthenticationNeeded, "")
+	}
+	if f.fail != nil {
+		return f.fail
 	}
 	if f.before != nil {
 		f.before()

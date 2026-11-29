@@ -82,7 +82,9 @@ func (h *HTTP) signIn(w http.ResponseWriter, r *http.Request) {
 		fields = append(fields, "user_id", pending)
 	}
 	h.audit().Security(ctx, slog.LevelWarn, "WEBAUTHN_AUTHENTICATION_REJECTED", fields...)
-	if fe, ok := fault.From(err); ok && (fe.Code == fault.StorageError || fe.Code == fault.Internal) {
+	// A directory without a verdict for an LDAP-managed account is no
+	// refusal of the passkey; it is answered like the LDAP sign-in.
+	if fe, ok := fault.From(err); ok && (fe.Code == fault.StorageError || fe.Code == fault.Internal || fe.Code == fault.Unavailable) {
 		h.fail(w, r, err)
 		return
 	}

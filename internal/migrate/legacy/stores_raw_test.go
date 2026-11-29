@@ -5,7 +5,7 @@ import (
 )
 
 // A repeated member name keeps its last value, as in a Python dict, and
-// the store is flagged (condition C6: duplicate names like Python).
+// the store is flagged (duplicate names, like Python).
 func TestDecodeStoreDuplicateNames(t *testing.T) {
 	t.Parallel()
 	doc, err := decodeStoreValues([]byte(`{"schema_version":2,"theme":"dark","theme":"light","x":1}`), userStores[5])
@@ -63,7 +63,7 @@ func decodeStoreValues(data []byte, spec storeSpec) (Document, error) {
 }
 
 // The steps read Raw only: decodeStore leaves the generic values out,
-// which cost several times the file size for a large store (R2 L-2),
+// which cost several times the file size for a large store,
 // and the record count comes from Raw.
 func TestDecodeStoreKeepsRawOnly(t *testing.T) {
 	t.Parallel()
@@ -95,7 +95,7 @@ func TestDecodeStoreKeepsRawOnly(t *testing.T) {
 
 // E19 and the entities written with it read the host stores once per
 // source and share the records; each step keeping a copy held the
-// profile store five times (R2 L-2). Each step still gets its own slice.
+// profile store five times. Each step still gets its own slice.
 func TestUserHostsAreReadOnce(t *testing.T) {
 	dir := copyGolden(t)
 	src, err := Open(t.Context(), dir, golden.manifest.SecretKey.Value)

@@ -46,7 +46,7 @@ func TestReadLimitedRefusesFIFO(t *testing.T) {
 	}
 }
 
-// L3: hashFile checks the opened handle: a FIFO in place of a regular file
+// hashFile checks the opened handle: a FIFO in place of a regular file
 // neither blocks nor is read.
 func TestHashFileRefusesFIFOOnTheHandle(t *testing.T) {
 	t.Parallel()

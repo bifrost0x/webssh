@@ -309,7 +309,7 @@ func TestKeyMaterialMissing(t *testing.T) {
 	}
 }
 
-// Condition F2: material only in go/ beside legacy data moves to
+// Material only in go/ beside legacy data moves to
 // logs/.webssh-go/ before anything starts, also when a crash left both
 // copies.
 func TestMaterialInGoMovesToState(t *testing.T) {

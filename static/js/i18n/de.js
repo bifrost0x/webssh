@@ -45,6 +45,7 @@ window.i18n.registerLocales({
         "connection.socksProxyMissing": "SOCKS5-Proxy fehlt",
         "connection.socksProxyVia": "über SOCKS5 {name}",
         "connection.socksProxyQuickSftp": "Speichere ein Passwort für diesen SOCKS5-Proxy, um ihn für eine SFTP-Schnellverbindung zu nutzen.",
+        "connection.socksProxyQuickSftpHttps": "Dieser SOCKS5-Proxy meldet sich mit einem gespeicherten Passwort an, und gespeicherte Passwörter erfordern HTTPS.",
         "connection.socksProxyProbeHint": "Geprüft wurde nur der SOCKS5-Proxy-Endpunkt, nicht das Ziel.",
         "connection.socksProxyAutomation": "SOCKS5-Routen werden für Automatisierung noch nicht unterstützt",
         "connection.socksProxyNotExported": "SOCKS5-Route nicht exportiert",

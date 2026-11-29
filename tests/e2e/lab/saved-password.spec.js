@@ -82,7 +82,7 @@ function expectSavedPasswordTarget(target, fields) {
 
 // Records every "Disconnected from server" notice with the close codes the
 // page's realtime connections ended with, so that a lost connection fails
-// the test with its reason (RC0-4: seen once after a step-up, not
+// the test with its reason (seen once after a step-up, not
 // reproduced since). A close because the page navigates away is not one.
 async function watchDisconnects(page) {
     const lost = [];
@@ -188,7 +188,7 @@ test('over HTTPS a saved host signs in with its saved password and nothing is ty
 
     // The launcher card does not look at saved passwords: Python shows
     // "Password needed · Connect" for this host as well, and the connection
-    // then uses the saved password without a prompt (RC0-3, parity).
+    // then uses the saved password without a prompt, as 3.3 does.
     await test.step('the launcher card reads as on the Python release', async () => {
         await page.goto('/');
         await ui.dismissTour(page);

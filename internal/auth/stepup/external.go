@@ -107,6 +107,9 @@ func (s *Service) ProveExternal(ctx context.Context, p principal.Principal, toke
 		s.audit().Security(ctx, slog.LevelWarn, event(in.channel, "REJECTED"), "user", p.Username, "action", string(in.action), "method", method)
 		return "", ErrFailed
 	}
+	if err := s.confirm(ctx, p.UserID); err != nil {
+		return "", err
+	}
 	grant := newToken()
 	err = s.DB.Write(ctx, func(tx *store.Tx) error {
 		res, err := tx.ExecContext(ctx, `DELETE FROM stepup_intents WHERE id = ?`, in.id)

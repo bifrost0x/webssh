@@ -200,7 +200,7 @@ func TestWALHelper(t *testing.T) {
 	_ = syscall.Kill(os.Getpid(), syscall.SIGKILL)
 }
 
-// M3: --replace on a database a crash left in WAL state keeps a copy that
+// --replace on a database a crash left in WAL state keeps a copy that
 // holds the committed rows of the WAL.
 func TestReplaceKeepsWALContent(t *testing.T) {
 	t.Parallel()
@@ -226,7 +226,7 @@ func TestReplaceKeepsWALContent(t *testing.T) {
 		t.Errorf("side files beside the kept copy: %v", side)
 	}
 	// The kept database is a Go backup that opens with this installation's
-	// SECRET_KEY and material (C7).
+	// SECRET_KEY and material.
 	_, material, err := keyring.MaterialLocation(dir, true)
 	if err != nil {
 		t.Fatal(err)

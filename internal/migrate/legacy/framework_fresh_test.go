@@ -11,7 +11,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// H1: the data directory as the entrypoint and platform.PrepareDataDir
+// The data directory as the entrypoint and platform.PrepareDataDir
 // leave it (empty logs/ and keys/) is no legacy source: a new installation
 // is S0, a Go-native database beside it S2, and legacy data removed after
 // a migration S5.
@@ -94,7 +94,7 @@ func TestPreparedDataDirIsNoLegacySource(t *testing.T) {
 	})
 }
 
-// L1: an existing go/ with wider modes is restricted to 0700.
+// An existing go/ with wider modes is restricted to 0700.
 func TestGoDirIsRestricted(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
@@ -114,7 +114,7 @@ func TestGoDirIsRestricted(t *testing.T) {
 	}
 }
 
-// L2: a legacy file the process cannot read is reported as a permission
+// A legacy file the process cannot read is reported as a permission
 // problem with the user Go runs as, not as an unsafe path.
 func TestUnreadableLegacyFile(t *testing.T) {
 	t.Parallel()

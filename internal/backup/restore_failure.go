@@ -11,7 +11,9 @@ const failedPrefix = "Restore failed before persistent state changed"
 
 // RestoreCause is implemented by errors that name their cause for the
 // administrator with a stable code (the migration's STOP of a Python
-// archive). The message holds no secret and no path.
+// archive). The message holds no secret, but it may name a file or a
+// directory, for example of the data directory; the restore status that
+// shows it is for administrators only.
 type RestoreCause interface {
 	RestoreCause() (code, message string)
 }

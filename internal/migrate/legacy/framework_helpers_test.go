@@ -21,7 +21,7 @@ import (
 
 // testKeysStep migrates the SSH keys of every account into a test table,
 // sealed with the keyring, and verifies them by opening each one again.
-// It stands in for the real step of E23 (D2) and exercises the whole path:
+// It stands in for the real step of E23 and exercises the whole path:
 // legacy decryption, sealing, verification.
 type testKeysStep struct {
 	keys []testKey

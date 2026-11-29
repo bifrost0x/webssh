@@ -12,8 +12,7 @@ import (
 
 // The start warns about BOOTSTRAP_REGISTRATION_ENABLED only while no
 // account exists, when it lets the first browser registration become the
-// administrator; with accounts (a migrated installation, the upgrade
-// test's B3) the variable has no effect and the start says nothing.
+// administrator; with accounts (a migrated installation) the variable has no effect and the start says nothing.
 func TestBootstrapRegistrationWarningOnlyWithoutAccounts(t *testing.T) {
 	env := backupEnv(t)
 	start := func() (*system, string) {

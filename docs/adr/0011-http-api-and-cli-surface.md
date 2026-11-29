@@ -81,7 +81,7 @@ period as the old CLI form.
 
 - Capabilities that own sensitive actions add them to the step-up action
   catalog in `internal/principal`; the
-  [contracts](../development/contracts.md#step-up-actions) list them.
+  [contracts](../development/contracts.md#step-up) list them.
 - The reverse-proxy documentation describes `TRUSTED_PROXY_CIDRS` and the
   `Origin` header requirement.
 - The upgrade notes list the new step-up for SSH keys, the removed routes
