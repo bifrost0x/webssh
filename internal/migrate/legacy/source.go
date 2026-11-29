@@ -47,6 +47,7 @@ type Source struct {
 	scope  []AccountRow
 
 	restored *restoreState // set by Restored
+	rekeyed  bool          // set by UnderInstallationKey
 }
 
 // Option configures Open.
@@ -55,6 +56,7 @@ type Option func(*options)
 type options struct {
 	private  bool
 	restored *restoreState
+	rekeyed  bool
 }
 
 // PrivateCopy marks dir as a private copy owned by the caller, such as a
@@ -82,7 +84,7 @@ func Open(ctx context.Context, dir, secret string, opts ...Option) (*Source, err
 	if err != nil {
 		return nil, fmt.Errorf("legacy: open data directory: %w", err)
 	}
-	s := &Source{root: root, secret: secret, keys: map[string][]byte{}, restored: o.restored}
+	s := &Source{root: root, secret: secret, keys: map[string][]byte{}, restored: o.restored, rekeyed: o.rekeyed}
 	if err := s.open(ctx, o); err != nil {
 		return nil, errors.Join(err, root.Close())
 	}

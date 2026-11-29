@@ -119,12 +119,25 @@ no longer needed. `rotate-secret-key` is refused until then.
   first writes the previous ones beside that data as `keyring-material`
   and `secret_key` (mode 0600). Keep them with the directory; remove the
   directory when the replaced data is no longer needed.
-- A 3.3 archive is restored through the migration: the environment value
-  wins, otherwise the archive's `data/secret_key`, and the restored secrets
-  are sealed again with the installation's key material.
+- A 3.3 archive is restored through the migration and follows the same
+  rule. A `SECRET_KEY` set in the environment decrypts its records, as at
+  the next start of 3.3; otherwise the archive's `data/secret_key` does, or
+  the active key when the archive has none. Without 3.3 data and with the key
+  in `DATA_DIR/secret_key`, the archive's key then replaces the
+  installation's, as with 3.3, and the restored secrets are sealed with it
+  and the installation's key material. Beside 3.3 data the secrets are
+  sealed again under the active key and `DATA_DIR/secret_key` stays; the
+  recent connections and favourites a browser kept for the archive's key
+  are then not shown (they are stored in the browser under a name derived
+  from the key).
   Its migration report is kept as `DATA_DIR/go/restore-report-<UTC>.json`
   (mode 0600) once the restore is active, next to the report of the first
   migration.
+
+A restore that fails before anything changed shows the cause in the
+administration, for example a `SECRET_KEY` that does not open the archive's
+secrets (`secret_key_mismatch`) or a migration check that failed, with its
+code. The server log has the details.
 
 3.4 archives are checked strictly. Links, devices, absolute or
 non-canonical paths, `..`, backslashes, members below `go/` or `logs/`
