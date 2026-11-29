@@ -180,7 +180,6 @@ func newEnv(t *testing.T, cfg Config, mount func(*Server)) *testEnv {
 	e.srv = srv
 	mux := http.NewServeMux()
 	mux.Handle("/ws", srv)
-	mux.Handle("/socket.io/", LegacySocketIO())
 	e.ts = httptest.NewServer(mux)
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
