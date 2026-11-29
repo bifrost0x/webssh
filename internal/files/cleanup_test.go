@@ -89,8 +89,8 @@ func TestLeftoversRemovedOnNextSource(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, files.Options{})
 	desc := files.Descriptor{Kind: files.KindSFTP, Label: "a@h", Endpoint: "h:22", Target: "a@h:22", Protocol: "SFTP", Ephemeral: true}
-	left := "/home/a/.webssh-write-" + token + ".tmp"
-	notTemp := "/home/a/data.txt"
+	left := "/data/a/.webssh-write-" + token + ".tmp"
+	notTemp := "/data/a/data.txt"
 	dead := leftoverBackend{filestest.New(), []string{left, notTemp}}
 	id, err := f.reg.Add(alice, files.SourceSFTPQuick, desc, dead)
 	if err != nil {
