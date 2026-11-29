@@ -27,8 +27,9 @@
                 },
                 push: [['profile_saved', a => a]],
                 errorEvent: true,
-                // The editor shows a taken name at the name field.
-                answeredByPage: failed => failed.code === 'duplicate_name',
+                // The editor shows a taken name at the name field and asks
+                // what to do with a host changed in another window.
+                answeredByPage: failed => failed.code === 'duplicate_name' || failed.code === 'precondition_failed',
             },
             delete_profile: {
                 type: 'hosts.profile.delete',

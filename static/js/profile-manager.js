@@ -1466,6 +1466,9 @@ const ProfileManager = {
         if (profileId && !profile) return;
         const duplicating = options?.duplicate === true;
         this.editingProfileId = duplicating ? null : (profile?.id || null);
+        // The version the form shows; a save names it so that a change made
+        // in another window meanwhile is reported instead of undone.
+        this.editingProfileStamp = !duplicating && typeof profile?.updated_at === 'string' ? profile.updated_at : null;
         const inspectorTitle = document.getElementById('profileConnectionDetailsTitle');
         if (inspectorTitle) {
             inspectorTitle.textContent = profile?.name || this.t('profiles.create', 'New host');
@@ -1764,6 +1767,7 @@ const ProfileManager = {
         const legacyAlgorithms = document.getElementById('profileEditorLegacyAlgorithms');
         if (legacyAlgorithms) payload.legacy_algorithms = legacyAlgorithms.checked;
         if (this.editingProfileId) payload.id = this.editingProfileId;
+        if (payload.id && typeof this.editingProfileStamp === 'string') payload.expected_updated_at = this.editingProfileStamp;
         const greeting = this.greetingPlatform;
         if (!this.editingProfileId && greeting && greeting.host === payload.host && greeting.port === payload.port) {
             payload.greeting_platform = greeting.platform;
@@ -1809,12 +1813,17 @@ const ProfileManager = {
             if (!editorId && this.editingProfileId === editorId && acknowledgement?.success && acknowledgement.profile?.id
                 && !document.getElementById('profileEditorView')?.classList.contains('hidden')) {
                 this.editingProfileId = acknowledgement.profile.id;
+                this.editingProfileStamp = acknowledgement.profile.updated_at ?? null;
             }
         };
         const completeSave = acknowledgement => {
             releasePending();
             if (!acknowledgement?.success && acknowledgement?.code === 'duplicate_name') {
                 this.showProfileNameError(this.t('profiles.duplicateName', 'A saved host with this name already exists. Choose another name.'));
+                return;
+            }
+            if (!acknowledgement?.success && acknowledgement?.code === 'precondition_failed' && editorId) {
+                this.resolveSaveConflict(editorId, connect, current);
                 return;
             }
             if (!acknowledgement?.success) {
@@ -1840,7 +1849,8 @@ const ProfileManager = {
         };
         const failCreate = error => {
             if (error.name === 'AbortError') return;
-            if (error.code !== 'duplicate_name') window.showNotification?.(error.message, 'error');
+            if (error.code === 'precondition_failed' && editorId) completeSave({success: false, code: error.code});
+            else if (error.code !== 'duplicate_name') window.showNotification?.(error.message, 'error');
             else if (credentialChoice === '__new' && window.NativeCredentials?.passwordNameTaken?.(credentialDraft.name)) {
                 window.ConnectionValidation?.fieldError(document.getElementById('profileEditorCredentialName'), this.t('common.nameTaken', 'This name is already in use. Choose another name.'));
             } else completeSave({success: false, code: error.code});
@@ -1921,10 +1931,97 @@ const ProfileManager = {
                     if (error.name === 'AbortError') return;
                     window.showNotification?.(this.t('credentials.assignmentFailed', 'Host saved, but password assignment failed. Your password draft is preserved. Review the saved target and try again.'), 'error');
                     this.editingProfileId = acknowledgement.profile.id;
+                    this.editingProfileStamp = acknowledgement.profile.updated_at ?? null;
                 }
             } finally {
                 this.setProfileSavePending(false);
             }
+        });
+    },
+
+    // The host changed in another window after the editor loaded it. The
+    // stored version is fetched first; Reload shows it in the editor,
+    // Overwrite saves this form over it, and closing the dialog keeps the
+    // draft untouched.
+    async resolveSaveConflict(profileId, connect, current) {
+        const stored = await this.fetchStoredProfile(profileId);
+        if (!current()) return;
+        if (stored === undefined) {
+            window.showNotification?.(this.t('profiles.saveFailed', 'Failed to save connection'), 'error');
+            return;
+        }
+        if (stored === null) {
+            window.showNotification?.(this.t('profiles.changedDeleted', 'This host was deleted in another window. Your draft is still in the form.'), 'error');
+            return;
+        }
+        const choice = await this.askSaveConflict();
+        if (!current()) return;
+        if (choice === 'reload') {
+            this.upsertProfile(stored);
+            this.editingProfileId = null;
+            this.openEditor(profileId, {confirmed: true});
+        } else if (choice === 'overwrite') {
+            this.editingProfileStamp = typeof stored.updated_at === 'string' ? stored.updated_at : null;
+            await this.saveFromEditor({connect});
+        }
+    },
+
+    // The stored host: null when it no longer exists, undefined when the
+    // list could not be loaded.
+    fetchStoredProfile(profileId) {
+        return new Promise(resolve => {
+            if (!window.socket) { resolve(undefined); return; }
+            window.socket.emit('list_profiles', acknowledgement => {
+                if (!acknowledgement?.success || !Array.isArray(acknowledgement.profiles)) { resolve(undefined); return; }
+                resolve(acknowledgement.profiles.find(item => item?.id === profileId) || null);
+            });
+        });
+    },
+
+    // Resolves 'reload', 'overwrite' or null (Escape or Keep editing).
+    askSaveConflict() {
+        const previousFocus = document.activeElement;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'command-set-confirm-dialog profile-save-conflict-dialog';
+        const content = document.createElement('div');
+        content.className = 'modal-content';
+        const heading = document.createElement('h3');
+        heading.id = 'profileSaveConflictTitle';
+        heading.textContent = this.t('profiles.changedTitle', 'Host changed in another window');
+        const body = document.createElement('p');
+        body.textContent = this.t('profiles.changedHint', 'This host was saved in another window or tab after you opened it. Reload it to see that version, or overwrite it with your changes.');
+        const footer = document.createElement('div');
+        footer.className = 'modal-footer';
+        const button = (choice, label, className) => {
+            const element = document.createElement('button');
+            element.type = 'button';
+            element.className = className;
+            element.textContent = label;
+            element.dataset.choice = choice;
+            return element;
+        };
+        const keep = button('', this.t('commandSets.keepEditing', 'Keep editing'), 'btn btn-secondary');
+        const reload = button('reload', this.t('profiles.changedReload', 'Reload'), 'btn btn-secondary');
+        const overwrite = button('overwrite', this.t('profiles.changedOverwrite', 'Overwrite'), 'btn btn-danger');
+        dialog.setAttribute('aria-labelledby', heading.id);
+        footer.append(keep, reload, overwrite);
+        content.append(heading, body, footer);
+        dialog.append(content);
+        document.body.append(dialog);
+        return new Promise(resolve => {
+            const finish = choice => {
+                dialog.close();
+                dialog.remove();
+                previousFocus?.focus?.({preventScroll: true});
+                resolve(choice || null);
+            };
+            for (const element of [keep, reload, overwrite]) {
+                element.addEventListener('click', () => finish(element.dataset.choice));
+            }
+            dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
+            dialog.addEventListener('keydown', event => event.stopPropagation());
+            dialog.showModal();
+            keep.focus();
         });
     },
 
@@ -1955,6 +2052,12 @@ const ProfileManager = {
                 );
                 this.renderManagementList();
                 return;
+            }
+            // The favorite is not part of the form: an editor that showed
+            // the current version still does.
+            if (profileId === this.editingProfileId && this.editingProfileStamp === profile.updated_at
+                && typeof acknowledgement.profile.updated_at === 'string') {
+                this.editingProfileStamp = acknowledgement.profile.updated_at;
             }
             const transientAuthorization = profile.tailscale_authorized;
             const acknowledgedAuthorization = (

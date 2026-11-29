@@ -103,7 +103,8 @@ func (s *Service) applyWithResource(ctx context.Context, c *credentials, p princ
 	switch {
 	case assignErr != nil:
 		return nil, assignErr
-	case fault.Is(err, fault.DuplicateName), fault.Is(err, fault.ValidationError), fault.Is(err, fault.NotFound):
+	case fault.Is(err, fault.DuplicateName), fault.Is(err, fault.ValidationError), fault.Is(err, fault.NotFound),
+		fault.Is(err, fault.PreconditionFailed):
 		return nil, err
 	case err != nil:
 		return nil, fault.New(fault.InvalidTargets, "")
