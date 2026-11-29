@@ -1681,6 +1681,7 @@ window.i18n.registerLocales({
         'backup.sensitiveWarning': 'Native backups exclude saved remote passwords and SSH keys, but retain application secrets and account authentication data. Store every downloaded archive encrypted and off-host.',
         'backup.create': 'Create backup',
         'backup.createHint': 'Create an online-consistent snapshot while WebSSH remains available.',
+        'backup.secretKeyWarning': 'This archive is not encrypted. It contains the key material that protects the stored secrets and, unless SECRET_KEY is set in the environment, the secret key itself. Whoever has the file can then decrypt those secrets. Keep it as safe as SECRET_KEY: encrypted, off the host and with restricted access.',
         'backup.download': 'Download backup',
         'backup.statusIdle': 'No operation running.',
         'backup.upload': 'Upload and verify',

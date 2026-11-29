@@ -1640,6 +1640,7 @@ window.i18n.registerLocales({
         'backup.sensitiveWarning': 'Bản sao lưu gốc không chứa mật khẩu kết nối từ xa đã lưu và khóa SSH, nhưng vẫn chứa bí mật ứng dụng và dữ liệu xác thực tài khoản. Hãy mã hóa bản tải xuống và lưu ngoài máy chủ.',
         'backup.create': 'Tạo bản sao lưu',
         'backup.createHint': 'Tạo ảnh chụp nhất quán trực tuyến trong khi WebSSH vẫn hoạt động.',
+        'backup.secretKeyWarning': 'Tệp lưu trữ này không được mã hóa. Nó chứa vật liệu khóa bảo vệ các bí mật đã lưu và, trừ khi SECRET_KEY được đặt trong biến môi trường, cả khóa bí mật. Ai có tệp này đều có thể giải mã các bí mật đó. Hãy bảo quản nó cẩn thận như SECRET_KEY: được mã hóa, nằm ngoài máy chủ và giới hạn quyền truy cập.',
         'backup.download': 'Tải bản sao lưu',
         'backup.statusIdle': 'Không có thao tác nào đang chạy.',
         'backup.upload': 'Tải lên và xác minh',

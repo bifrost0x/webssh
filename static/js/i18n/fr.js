@@ -1641,6 +1641,7 @@ window.i18n.registerLocales({
         'backup.sensitiveWarning': 'Les sauvegardes natives excluent les mots de passe distants enregistrés et les clés SSH, mais conservent les secrets applicatifs et les données d’authentification des comptes. Conservez chaque archive téléchargée chiffrée et hors de l’hôte.',
         'backup.create': 'Créer une sauvegarde',
         'backup.createHint': 'Crée un instantané cohérent en ligne pendant que WebSSH reste disponible.',
+        'backup.secretKeyWarning': 'Cette archive n\'est pas chiffrée. Elle contient le matériel de clés qui protège les secrets enregistrés et, sauf si SECRET_KEY est définie dans l\'environnement, la clé secrète elle-même. Quiconque possède le fichier peut alors déchiffrer ces secrets. Conservez-la avec le même soin que SECRET_KEY : chiffrée, hors de l\'hôte et avec un accès restreint.',
         'backup.download': 'Télécharger la sauvegarde',
         'backup.statusIdle': 'Aucune opération en cours.',
         'backup.upload': 'Téléverser et vérifier',

@@ -1681,6 +1681,7 @@ window.i18n.registerLocales({
         'backup.sensitiveWarning': 'Native Backups schließen gespeicherte Remote-Passwörter und SSH-Schlüssel aus, enthalten aber weiterhin Anwendungsgeheimnisse und Konto-Anmeldedaten. Speichere jedes heruntergeladene Archiv verschlüsselt und außerhalb des Hosts.',
         'backup.create': 'Backup erstellen',
         'backup.createHint': 'Erstellt einen online-konsistenten Snapshot, während WebSSH verfügbar bleibt.',
+        'backup.secretKeyWarning': 'Dieses Archiv ist nicht verschlüsselt. Es enthält das Schlüsselmaterial, das die gespeicherten Geheimnisse schützt, und, sofern SECRET_KEY nicht in der Umgebung gesetzt ist, den Secret Key selbst. Wer die Datei hat, kann diese Geheimnisse dann entschlüsseln. Bewahre sie so sicher auf wie SECRET_KEY: verschlüsselt, außerhalb des Hosts und mit eingeschränktem Zugriff.',
         'backup.download': 'Backup herunterladen',
         'backup.statusIdle': 'Kein Vorgang aktiv.',
         'backup.upload': 'Hochladen und prüfen',

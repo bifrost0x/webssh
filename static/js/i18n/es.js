@@ -1641,6 +1641,7 @@ window.i18n.registerLocales({
         'backup.sensitiveWarning': 'Las copias nativas excluyen contraseñas remotas guardadas y claves SSH, pero conservan secretos de la aplicación y datos de autenticación de cuentas. Guarda cada archivo descargado cifrado y fuera del host.',
         'backup.create': 'Crear copia de seguridad',
         'backup.createHint': 'Crea una instantánea coherente en línea mientras WebSSH sigue disponible.',
+        'backup.secretKeyWarning': 'Este archivo no está cifrado. Contiene el material de claves que protege los secretos guardados y, salvo que SECRET_KEY esté definida en el entorno, la propia clave secreta. Quien tenga el archivo puede entonces descifrar esos secretos. Guárdalo con el mismo cuidado que SECRET_KEY: cifrado, fuera del host y con acceso restringido.',
         'backup.download': 'Descargar copia',
         'backup.statusIdle': 'No hay ninguna operación en curso.',
         'backup.upload': 'Subir y verificar',
