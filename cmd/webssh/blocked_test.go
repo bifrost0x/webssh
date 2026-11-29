@@ -17,8 +17,8 @@ import (
 // application (S3, legacy_changed) but stays reachable: /health 200,
 // /ready 503 not_ready, so the image health check fails, and every other
 // request 503 with the explanation and the commands. Nothing in DATA_DIR
-// changes, so the next start still refuses (the upgrade test's B2: the
-// process used to end and the container restarted in a loop).
+// changes, so the next start still refuses. The process used to end there,
+// and the container restarted in a loop.
 func TestChangedLegacyDataServesTheExplanation(t *testing.T) {
 	dir := migratedBesideLegacy(t)
 	settings := filepath.Join(dir, "app_settings.json")

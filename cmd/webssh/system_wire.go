@@ -123,7 +123,7 @@ func (s *system) buildCapabilities(in bootInput) error {
 		return fmt.Errorf("terminal: %w", err)
 	}
 	// A SOCKS5 proxy that a persistent session still needs cannot be
-	// deleted (D6); an extension may provide another source.
+	// deleted; an extension may provide another source.
 	if s.hosts.Persistent == nil {
 		s.hosts.Persistent = s.terminal
 	}

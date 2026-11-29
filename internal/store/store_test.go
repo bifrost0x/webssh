@@ -212,7 +212,7 @@ func TestCloseForActivation(t *testing.T) {
 }
 
 // The WAL and the shared-memory file hold the same pages as the database,
-// so they get its mode 0600 whatever the umask allowed (R1 L1, R2 L-1).
+// so they get its mode 0600 whatever the umask allowed.
 // A side file left wider by an older run is narrowed at the next Open.
 func TestSideFilesArePrivate(t *testing.T) {
 	ctx := t.Context()

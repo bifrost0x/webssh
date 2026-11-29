@@ -106,7 +106,7 @@ func scanRows(rows *sql.Rows) ([]PersistentRow, error) {
 // ImportPersistent writes the persistent tmux sessions read from the
 // Python database in the given order (ssh_sessions by row id) as
 // detached sessions. Names and every other value are kept as read. The
-// migration (D2) calls it inside its write transaction.
+// migration calls it inside its write transaction.
 func ImportPersistent(ctx context.Context, tx *store.Tx, rows []PersistentRow) error {
 	for i, r := range rows {
 		r.Connected = false

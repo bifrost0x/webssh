@@ -111,7 +111,7 @@ func TestRegistryPartlyPending(t *testing.T) {
 	}
 }
 
-// N1, N7: the id floor lies above every id of a deleted account and of a
+// The id floor lies above every id of a deleted account and of a
 // user directory without an account, so Go never hands out an id for
 // which legacy data exists.
 func TestMigrationIDFloorCoversLegacyIDs(t *testing.T) {
@@ -142,7 +142,7 @@ func TestMigrationIDFloorCoversLegacyIDs(t *testing.T) {
 	}
 }
 
-// N2: a host context of a deleted profile is not imported.
+// A host context of a deleted profile is not imported.
 func TestMigrationOrphanHostContextNotImported(t *testing.T) {
 	t.Parallel()
 	fx := legacyFixture(t)
@@ -165,7 +165,7 @@ func TestMigrationOrphanHostContextNotImported(t *testing.T) {
 	}
 }
 
-// N3: a damaged unfinished TOTP enrolment is discarded and counted like
+// A damaged unfinished TOTP enrolment is discarded and counted like
 // every enrolment; it does not stop the migration.
 func TestMigrationDamagedEnrolmentIsDiscarded(t *testing.T) {
 	t.Parallel()
@@ -180,7 +180,7 @@ func TestMigrationDamagedEnrolmentIsDiscarded(t *testing.T) {
 	}
 }
 
-// N4: for an account whose stored host facts Python drops, the
+// For an account whose stored host facts Python drops, the
 // verification still compares every other field of every profile.
 func TestMigrationHostsVerifiedDespiteDroppedFacts(t *testing.T) {
 	t.Parallel()
@@ -200,7 +200,7 @@ func TestMigrationHostsVerifiedDespiteDroppedFacts(t *testing.T) {
 	}
 }
 
-// N5: host_context.json "version" is compared like Python's != 1, so
+// host_context.json "version" is compared like Python's != 1, so
 // 1.0 and true are accepted.
 func TestHostContextVersionLikePython(t *testing.T) {
 	t.Parallel()
@@ -213,7 +213,7 @@ func TestHostContextVersionLikePython(t *testing.T) {
 	}
 }
 
-// N6: a STOP for an unusable password hash names the account, never a
+// A STOP for an unusable password hash names the account, never a
 // part of the hash.
 func TestMigrationPasswordStopHidesHash(t *testing.T) {
 	t.Parallel()

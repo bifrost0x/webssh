@@ -40,7 +40,7 @@ const activeSecret = "the active secret of the new installation"
 // new database, as the restore of a running installation does. With adopt
 // (no legacy data beside Go) the archive's SECRET_KEY is handed over and
 // seals the database with the installation's material; otherwise the
-// records are resealed under the active ring (RS4-01). The returned ring
+// records are resealed under the active ring. The returned ring
 // is the one the next start opens.
 func restoreGolden(t *testing.T, archive string, recovery, adopt bool) migrated {
 	t.Helper()
@@ -131,7 +131,7 @@ func formatOne(t *testing.T, name string) string {
 // them. The secret of the archive (data/secret_key) decrypts the legacy
 // records. On a new installation the archive's key is handed over and the
 // browser namespaces stay those of the Python release (A04); beside legacy
-// data the secrets are resealed under the active keyring (RS4-01).
+// data the secrets are resealed under the active keyring.
 func TestRestorePythonBackupsGolden(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

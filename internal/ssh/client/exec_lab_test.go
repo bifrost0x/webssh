@@ -20,7 +20,7 @@ import (
 // A command that never ends on the host (a stuck Herdr snapshot, a hung
 // collector) ends at its own deadline. Only its channel closes: the
 // terminal on the same connection keeps working, and the next command
-// runs (RC0-1).
+// runs.
 func TestLabStuckCommandEndsOnlyItsChannel(t *testing.T) {
 	r := newRig(t, netpolicy.Config{})
 	tgt := client.Target{Owner: 1, Hop: hop(t, "ssh-modern", "pwuser", client.Auth{Password: secret(t, "secrets/ssh-pwuser")})}

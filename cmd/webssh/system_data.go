@@ -181,7 +181,7 @@ func schemas() []store.Schema {
 }
 
 // plaintextKeySealed is the migration warning of an SSH key that Python
-// kept in plain text and that the migration sealed (D2).
+// kept in plain text and that the migration sealed.
 const plaintextKeySealed = "plaintext_key_sealed"
 
 // securityAuditor is the part of the audit log the migration events use.

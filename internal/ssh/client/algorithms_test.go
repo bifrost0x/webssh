@@ -64,7 +64,7 @@ func rsaSigner(t *testing.T) ssh.Signer {
 	return s
 }
 
-// M8: an RSA key never signs with SHA-1 without the legacy setting, even
+// An RSA key never signs with SHA-1 without the legacy setting, even
 // when the server accepts nothing else; with the setting it does.
 func TestRSAKeyNeverSignsSHA1WithoutLegacy(t *testing.T) {
 	key := rsaSigner(t)

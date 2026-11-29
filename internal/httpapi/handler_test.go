@@ -22,7 +22,7 @@ func TestSecurityHeadersOnEveryResponse(t *testing.T) {
 		if !strings.Contains(csp, "connect-src 'self';") || strings.Contains(csp, "ws:") {
 			t.Errorf("%s: CSP %q", target, csp)
 		}
-		// No feature loads images from other hosts (H3): uploads, previews
+		// No feature loads images from other hosts: uploads, previews
 		// and the QR code are data: URLs, everything else is same-origin.
 		if !strings.Contains(csp, "img-src 'self' data:;") || strings.Contains(csp, "https:") {
 			t.Errorf("%s: img-src of CSP %q", target, csp)

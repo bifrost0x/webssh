@@ -17,7 +17,7 @@ type ImportedPersistent struct {
 // ImportPersistentAt writes one persistent tmux session read from the
 // Python database under its row id there (ssh_sessions.id), detached.
 // Keeping the id keeps the order of the sessions and lets the migration
-// verify every row against its source. The migration (D2) calls it inside
+// verify every row against its source. The migration calls it inside
 // its write transaction, before the server has written any row.
 func ImportPersistentAt(ctx context.Context, tx *store.Tx, id int64, r PersistentRow) error {
 	if id <= 0 {

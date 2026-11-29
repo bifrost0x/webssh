@@ -44,8 +44,8 @@ func (s *hostsStep) Read(ctx context.Context, src *Source) error {
 
 // readUserHosts returns the host stores of every account. E19 and the
 // four entities written with it share one reading per source: each step
-// keeping its own copy held the profile store five times at once (R2
-// L-2). The records are read-only; every step gets its own slice, so the
+// keeping its own copy held the profile store five times at once.
+// The records are read-only; every step gets its own slice, so the
 // import result of E19 stays its own.
 func readUserHosts(ctx context.Context, src *Source) ([]userHosts, error) {
 	src.hostsMu.Lock()

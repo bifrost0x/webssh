@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// N10: a store above Python's size limit is one Python refuses to read:
+// A store above Python's size limit is one Python refuses to read:
 // STOP.
 func TestStoreSizeLimits(t *testing.T) {
 	t.Parallel()
@@ -42,7 +42,7 @@ func TestStoreSizeLimits(t *testing.T) {
 	}
 }
 
-// N10: numbers survive as written, also above 2^53.
+// Numbers survive as written, also above 2^53.
 func TestStoreNumbersAreLossless(t *testing.T) {
 	t.Parallel()
 	doc, err := decodeStoreValues([]byte(`{"schema_version": 2, "big": 9007199254740993, "neg": -12345678901234567890, "f": 1.50e3, "z": -0.0}`), userStores[5])

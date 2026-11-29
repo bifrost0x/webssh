@@ -9,7 +9,7 @@ import (
 )
 
 // Quoting for a remote shell lives here only, so the rule cannot drift
-// between capabilities (RC0-2): no other production file of the module
+// between capabilities: no other production file of the module
 // spells the '"'"' escape of shlex.quote itself.
 func TestQuotingHasOneHome(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
