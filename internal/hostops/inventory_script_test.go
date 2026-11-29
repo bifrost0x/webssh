@@ -139,7 +139,9 @@ func TestInventoryAwkKeepsTheFirstRow(t *testing.T) {
 
 // The whole script, unchanged, with every awk here: bwrap puts the fakes
 // into /usr/local/bin, which leads the PATH the script sets, and makes
-// /run/systemd/system exist.
+// /run/systemd/system exist. TMPDIR points at the sandbox's tmpfs: a
+// caller's TMPDIR elsewhere is read-only inside, and the script then
+// exits without output.
 func TestInventoryScriptKeepsTheFirstRow(t *testing.T) {
 	bwrap, err := exec.LookPath("bwrap")
 	if err != nil {
@@ -149,7 +151,7 @@ func TestInventoryScriptKeepsTheFirstRow(t *testing.T) {
 		bin := fakeHostBin(t, awk)
 		cmd := exec.CommandContext(t.Context(), bwrap, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
 			"--tmpfs", "/tmp", "--tmpfs", "/run", "--dir", "/run/systemd/system",
-			"--ro-bind", bin, "/usr/local/bin", "--", "/bin/sh", "-s")
+			"--ro-bind", bin, "/usr/local/bin", "--setenv", "TMPDIR", "/tmp", "--", "/bin/sh", "-s")
 		cmd.Stdin = strings.NewReader(inventoryProgram)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
