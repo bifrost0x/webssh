@@ -52,24 +52,24 @@ PINNED_ACTIONS = {
         'v5',
     ),
     'anchore/sbom-action': (
-        '66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c',
-        'v0.24.3',
+        'dfcb83b97731532d72be422cbc51ee64adb6fd56',
+        'v0.24.4',
     ),
     'aquasecurity/trivy-action': (
         'ed142fd0673e97e23eac54620cfb913e5ce36c25',
         'v0.36.0',
     ),
     'astral-sh/setup-uv': (
-        '68559e99cc807c1eb7e9238fd43a15bba460eec2',
-        'v10.3.3',
+        '1db35dd8eee11c5894872e0b383ae6c406cf738d',
+        'v10.4.0',
     ),
     'docker/build-push-action': (
         'c3c9e263c25d99ce0380d002d59b67737d91b0dc',
         'v7',
     ),
     'docker/login-action': (
-        '81c6f93d4bc991e510b342a00b419b3bb4efc5c6',
-        'v4.7.0',
+        '8aa5831fb8d48d8f76594c7ddde61ae58019f550',
+        'v4.8.0',
     ),
     'docker/metadata-action': (
         'dc802804100637a589fabce1cb79ff13a1411302',

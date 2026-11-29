@@ -240,7 +240,7 @@ def test_uv_installer_policy_is_exact_and_keeps_all_hash_requirements(lines, all
 
 def test_every_host_test_environment_sets_up_the_reviewed_uv_before_installing():
     workflow = Path('.github/workflows/tests.yml').read_text(encoding='utf-8')
-    setup = 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2'
+    setup = 'astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d'
     install = APPROVED_UV_INSTALL_COMMAND
     jobs = re.split(r'\n  (?=[a-z][a-z0-9-]*:\n)', workflow.split('\njobs:\n', 1)[1])
     installing = [job for job in jobs if install in job]
