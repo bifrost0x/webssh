@@ -5,7 +5,7 @@
   "baseline_commit": "dc3d9bf26f57cbeb440227afe13f9635c4d9f258",
   "native_milestone_backfill": "applied_with_exceptions",
   "method": "First tagged release containing each merged PR's merge_commit_sha, with every compare page retrieved. The first release includes all prior verified PR merges. Issues require an explicit implementation link.",
-  "expected_merged_pr_count": 258,
+  "expected_merged_pr_count": 260,
   "expected_implementation_linked_issue_count": 33,
   "historical": [
     {
@@ -752,6 +752,42 @@
       "release_notes": "docs/releases/v3.4.0.md",
       "image_digest": "sha256:75d6a0279a3277a04bb673291cf1c1ce2877b242933fb9a2a9fff54f2f228ce3",
       "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46264358923"
+    },
+    {
+      "title": "v3.4.1",
+      "state": "closed",
+      "goal": "Maintenance release for 3.4: Quick SFTP through the jump host of a saved host, detached terminals end after one day, and the fixes collected after 3.4.0",
+      "previous_release": "v3.4.0",
+      "compare_url": "https://github.com/bifrost0x/webssh/compare/v3.4.0...v3.4.1",
+      "description": "Published v3.4.1 on 2026-11-29. Quick SFTP opens a saved host through its jump host, terminals without an attached browser end after SESSION_DETACHED_TIMEOUT_SECONDS (default one day, 0 keeps the 3.4.0 behaviour), and terminal, file, sign-in and interface issues referenced in #404, #389, #401 and #403 are fixed. Data and deployment stay as in 3.4.0; there is no migration step. Tag CI and native image checks passed; deployment-specific acceptance is not inferred from CI.",
+      "pull_requests": [
+        422
+      ],
+      "issues": [],
+      "published_at": "2026-11-29T16:22:43Z",
+      "tag_commit": "622c039737640b4e9176a4ba99dec996e6c68e64",
+      "release_url": "https://github.com/bifrost0x/webssh/releases/tag/v3.4.1",
+      "release_notes": "docs/releases/v3.4.1.md",
+      "image_digest": "sha256:6b59baaca566be29366fee4500ff0c8d51b443c7f86728b8ff9303dca70d8667",
+      "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46282528269"
+    },
+    {
+      "title": "v3.4.2",
+      "state": "closed",
+      "goal": "Maintenance release for 3.4: clearer backup content, build provenance attestation for published images and stricter CI and dependency checks",
+      "previous_release": "v3.4.1",
+      "compare_url": "https://github.com/bifrost0x/webssh/compare/v3.4.1...v3.4.2",
+      "description": "Published v3.4.2 on 2026-11-29. The administration and webssh backup create warn that a backup holds the key material of the stored secrets, release images, the -debug variants and the images of main carry a build provenance attestation, gosec and govulncheck also cover the SMB client fork, and Dependabot version updates wait seven days. Behaviour, data and deployment stay as in 3.4.1. Tag CI and native image checks passed; deployment-specific acceptance is not inferred from CI.",
+      "pull_requests": [
+        423
+      ],
+      "issues": [],
+      "published_at": "2026-11-29T17:07:04Z",
+      "tag_commit": "f8f5dafebaa1a40822eb19f9619e379f1d2158d6",
+      "release_url": "https://github.com/bifrost0x/webssh/releases/tag/v3.4.2",
+      "release_notes": "docs/releases/v3.4.2.md",
+      "image_digest": "sha256:e8074b1b5516d3de53f0d246b868093472569219b535f4daf07e3c06f317529f",
+      "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46286122185"
     }
   ],
   "excluded_issues": [
@@ -1111,6 +1147,30 @@
       "image_digest": "sha256:75d6a0279a3277a04bb673291cf1c1ce2877b242933fb9a2a9fff54f2f228ce3",
       "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46264358923",
       "note": "First tagged inclusion determines release membership; #382 merged the Go integration branch as one commit and is the tag commit. The PRs merged into that branch (#381, #383 to #388, #402, #405, #406 and #408 to #413) are not ancestors of the tag and are not assigned. No native milestone was created for this release. Dated historical snapshots remain unchanged."
+    },
+    {
+      "version": "v3.4.1",
+      "published_at": "2026-11-29T16:22:43Z",
+      "tag_commit": "622c039737640b4e9176a4ba99dec996e6c68e64",
+      "assigned_additional_pull_requests": [
+        422
+      ],
+      "assigned_implementation_linked_issues": [],
+      "image_digest": "sha256:6b59baaca566be29366fee4500ff0c8d51b443c7f86728b8ff9303dca70d8667",
+      "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46282528269",
+      "note": "First tagged inclusion determines release membership; #422 combined the 3.4.1 fixes and is the tag commit. The PRs it supersedes (#416 to #421) are not ancestors of the tag and are not assigned. No native milestone was created for this release. Dated historical snapshots remain unchanged."
+    },
+    {
+      "version": "v3.4.2",
+      "published_at": "2026-11-29T17:07:04Z",
+      "tag_commit": "f8f5dafebaa1a40822eb19f9619e379f1d2158d6",
+      "assigned_additional_pull_requests": [
+        423
+      ],
+      "assigned_implementation_linked_issues": [],
+      "image_digest": "sha256:e8074b1b5516d3de53f0d246b868093472569219b535f4daf07e3c06f317529f",
+      "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46286122185",
+      "note": "First tagged inclusion determines release membership; #423 prepared the release and is the tag commit. No native milestone was created for this release. Dated historical snapshots remain unchanged."
     }
   ]
 }
