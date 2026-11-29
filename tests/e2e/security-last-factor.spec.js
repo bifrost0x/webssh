@@ -37,7 +37,7 @@ test('the last passkey of an MFA account is refused before the step-up', async (
     await page.reload();
     await page.locator('[data-account-section="factors"]').click();
     await page.locator('#passkeyList').getByRole('button', {name: 'Delete Only passkey'}).click();
-    await expect.poll(async () => dialogs.length + await page.locator('[role="dialog"]:visible, [role="alertdialog"]:visible').count())
+    await expect.poll(async () => dialogs.length + await page.getByRole('dialog').count() + await page.getByRole('alertdialog').count())
         .toBeGreaterThan(0);
     await expect(page.locator('.notification-error')).toHaveCount(0);
 });

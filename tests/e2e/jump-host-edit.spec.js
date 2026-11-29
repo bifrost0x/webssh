@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, answerConfirm} = require('./helpers');
+const {login, openProfileManagement, answerConfirm, setPageTransport} = require('./helpers');
 async function openJumps(page) {
     await openProfileManagement(page);
     await page.locator('#profileManagementModal .connection-asset-nav [data-connection-asset="jump-hosts"]').click();
@@ -135,6 +135,8 @@ test('managing jump hosts from the connection dialog leaves the dialog', async (
 });
 
 test('Quick SFTP connects saved hosts through their jump host', async ({page}) => {
+    // The spec answers the saved-password state itself, as over HTTPS.
+    await setPageTransport(page, {reachedOverHttps: true});
     await login(page);
     await expect.poll(() => page.evaluate(() => JumpHostManager.loaded && ProfileManager.keysLoaded === true)).toBe(true);
     const attempt = profile => page.evaluate(profile => {
