@@ -27,6 +27,8 @@ type regSources struct {
 	backends map[string]files.Backend
 	owners   map[string]principal.Principal
 	held     map[string]int
+	// slow delays every resolution, like a dial over a jump host.
+	slow time.Duration
 }
 
 func newSources() *regSources {
@@ -40,6 +42,10 @@ func (s *regSources) add(id string, owner principal.Principal, b files.Backend) 
 }
 
 func (s *regSources) Resolve(_ context.Context, p principal.Principal, id string, need files.Capability) (files.Backend, func(), error) {
+	s.mu.Lock()
+	slow := s.slow
+	s.mu.Unlock()
+	time.Sleep(slow)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	b, ok := s.backends[id]
