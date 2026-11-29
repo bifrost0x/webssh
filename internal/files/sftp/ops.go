@@ -3,6 +3,8 @@ package sftp
 import (
 	"context"
 	"encoding/binary"
+
+	"github.com/bifrost0x/webssh/internal/files"
 )
 
 // Extensions of OpenSSH the backend uses.
@@ -88,7 +90,7 @@ func (w wire) statusOnly(ctx context.Context, build func(id uint32) *encoder) er
 }
 
 func (w wire) pathAttrs(ctx context.Context, typ byte, p string) (attrs, error) {
-	d, err := w.do(ctx, fxpAttrs, func(id uint32) *encoder { return newPacket(typ, id).str(p) })
+	d, err := w.do(ctx, fxpAttrs, func(id uint32) *encoder { return newPacket(typ, id).path(p) })
 	if err != nil {
 		return attrs{}, err
 	}
@@ -107,7 +109,7 @@ func (w wire) stat(ctx context.Context, p string) (attrs, error) {
 // resolve asks the server for the canonical form of p (REALPATH),
 // links included.
 func (w wire) resolve(ctx context.Context, p string) (string, error) {
-	d, err := w.do(ctx, fxpName, func(id uint32) *encoder { return newPacket(fxpRealpath, id).str(p) })
+	d, err := w.do(ctx, fxpName, func(id uint32) *encoder { return newPacket(fxpRealpath, id).path(p) })
 	if err != nil {
 		return "", err
 	}
@@ -121,11 +123,11 @@ func (w wire) resolve(ctx context.Context, p string) (string, error) {
 	if err := w.finish(d); err != nil {
 		return "", err
 	}
-	return string(name), nil
+	return files.EscapeRaw(string(name)), nil
 }
 
 func (w wire) opendir(ctx context.Context, p string) (string, error) {
-	d, err := w.do(ctx, fxpHandle, func(id uint32) *encoder { return newPacket(fxpOpendir, id).str(p) })
+	d, err := w.do(ctx, fxpHandle, func(id uint32) *encoder { return newPacket(fxpOpendir, id).path(p) })
 	if err != nil {
 		return "", err
 	}
@@ -151,32 +153,32 @@ func (w wire) closeHandle(ctx context.Context, h string) error {
 }
 
 func (w wire) mkdir(ctx context.Context, p string) error {
-	return w.statusOnly(ctx, func(id uint32) *encoder { return newPacket(fxpMkdir, id).str(p).noAttrs() })
+	return w.statusOnly(ctx, func(id uint32) *encoder { return newPacket(fxpMkdir, id).path(p).noAttrs() })
 }
 
 func (w wire) rmdir(ctx context.Context, p string) error {
-	return w.statusOnly(ctx, func(id uint32) *encoder { return newPacket(fxpRmdir, id).str(p) })
+	return w.statusOnly(ctx, func(id uint32) *encoder { return newPacket(fxpRmdir, id).path(p) })
 }
 
 func (w wire) remove(ctx context.Context, p string) error {
-	return w.statusOnly(ctx, func(id uint32) *encoder { return newPacket(fxpRemove, id).str(p) })
+	return w.statusOnly(ctx, func(id uint32) *encoder { return newPacket(fxpRemove, id).path(p) })
 }
 
 // rename is the v3 rename, which OpenSSH never lets replace a target.
 func (w wire) rename(ctx context.Context, from, to string) error {
-	return w.statusOnly(ctx, func(id uint32) *encoder { return newPacket(fxpRename, id).str(from).str(to) })
+	return w.statusOnly(ctx, func(id uint32) *encoder { return newPacket(fxpRename, id).path(from).path(to) })
 }
 
 func (w wire) posixRename(ctx context.Context, from, to string) error {
 	return w.statusOnly(ctx, func(id uint32) *encoder {
-		return newPacket(fxpExtended, id).str(extPosixRename).str(from).str(to)
+		return newPacket(fxpExtended, id).str(extPosixRename).path(from).path(to)
 	})
 }
 
 // lsetstat sets the permission bits of p itself, never of a link target.
 func (w wire) lsetstat(ctx context.Context, p string, perm uint32) error {
 	return w.statusOnly(ctx, func(id uint32) *encoder {
-		return newPacket(fxpExtended, id).str(extLsetstat).str(p).mode(perm)
+		return newPacket(fxpExtended, id).str(extLsetstat).path(p).mode(perm)
 	})
 }
 

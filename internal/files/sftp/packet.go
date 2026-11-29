@@ -4,6 +4,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/files"
 )
 
 // SFTP version 3 (draft-ietf-secsh-filexfer-02) packet types.
@@ -114,6 +116,10 @@ func (e *encoder) str(s string) *encoder {
 	e.b = append(e.b, s...)
 	return e
 }
+
+// path writes a path or name of the file layer as the bytes it stands
+// for on the server (files.UnescapeRaw).
+func (e *encoder) path(p string) *encoder { return e.str(files.UnescapeRaw(p)) }
 
 // mode writes an attribute block with only the permission bits.
 func (e *encoder) mode(perm uint32) *encoder { return e.u32(attrPermissions).u32(perm) }
@@ -240,7 +246,7 @@ func (d *decoder) names(l limits) []nameEntry {
 		if d.err != nil {
 			return nil
 		}
-		out = append(out, nameEntry{name: string(name), longname: len(long), attrs: a})
+		out = append(out, nameEntry{name: files.EscapeRaw(string(name)), longname: len(long), attrs: a})
 	}
 	return out
 }

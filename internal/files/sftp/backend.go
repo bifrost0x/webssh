@@ -277,7 +277,8 @@ func entryOf(p, name string, a attrs) files.Entry {
 
 // strictName is the rule for names a tree operation descends into: one
 // valid UTF-8 component without slash, backslash or NUL (Python
-// _is_safe_transfer_entry_name).
+// _is_safe_transfer_entry_name). Names of the server are escaped to valid
+// UTF-8 when they are read (files.EscapeRaw).
 func strictName(n string) bool {
 	if n == "" || n == "." || n == ".." || !utf8.ValidString(n) {
 		return false
