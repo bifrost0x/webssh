@@ -21,10 +21,10 @@ func TestIsTempName(t *testing.T) {
 		"webssh-write-" + suffix + ".tmp":             false,
 		".webssh-write-" + suffix[:23] + ".tmp":       false,
 		".webssh-write-" + suffix + "0.tmp":           false,
-		".webssh-write-0123456789ABCDEF01234567.tmp": false,
+		".webssh-write-0123456789ABCDEF01234567.tmp":  false,
 		".a.webssh-recovery-" + suffix + ".bak":       false,
 		".webssh-other-" + suffix + ".tmp":            false,
-		"notes.tmp":                                  false,
+		"notes.tmp":                                   false,
 	} {
 		if got := files.IsTempName(name); got != want {
 			t.Errorf("IsTempName(%q) = %v", name, got)
