@@ -45,6 +45,7 @@ window.i18n.registerLocales({
         "connection.socksProxyMissing": "Thiếu proxy SOCKS5",
         "connection.socksProxyVia": "qua SOCKS5 {name}",
         "connection.socksProxyQuickSftp": "Hãy lưu mật khẩu cho proxy SOCKS5 này để dùng nó cho kết nối nhanh SFTP.",
+        "connection.socksProxyQuickSftpHttps": "Proxy SOCKS5 này đăng nhập bằng mật khẩu đã lưu, và mật khẩu đã lưu yêu cầu HTTPS.",
         "connection.socksProxyProbeHint": "Chỉ kiểm tra điểm kết nối của proxy SOCKS5, không kiểm tra máy đích.",
         "connection.socksProxyAutomation": "Tự động hóa chưa hỗ trợ tuyến SOCKS5",
         "connection.socksProxyNotExported": "Tuyến SOCKS5 không được xuất",

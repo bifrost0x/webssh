@@ -411,17 +411,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             })
             .filter(Boolean);
         const saved = (this.qcProfiles || []).map(profile => {
-            const readiness = typeof ProfileLauncherUtils !== 'undefined'
-                ? ProfileLauncherUtils.getProfileReadiness(profile, {
-                    keys: window.ProfileManager?.keys || this.qcKeys || [],
-                    keysLoaded: window.ProfileManager?.keysLoaded,
-                    jumpHostsLoaded: window.JumpHostManager?.loaded,
-                    jumpHosts: window.JumpHostManager?.jumpHosts || [],
-                    socksProxies: window.SocksProxyManager?.socksProxies || [],
-                    socksProxiesLoaded: window.SocksProxyManager?.loaded,
-                    savedPasswordReady: id => this.savedPasswordReady(id),
-                })
-                : { labelKey: 'connection.readinessSaved', label: 'Saved', actionKey: 'connection.actionReview', action: 'Review' };
+            const readiness = this.quickSftpReadiness(profile);
             return {
                 key: `profile:${profile.id}`,
                 disabled: readiness.pending === true,
@@ -564,6 +554,22 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }).catch(() => { this.credentialState = null; });
     }
 
+    // The readiness of a saved host in the chooser. Quick SFTP connects to
+    // the host directly and never uses its jump host (U71), so neither the
+    // jump host nor its saved password count.
+    quickSftpReadiness(profile) {
+        if (typeof ProfileLauncherUtils === 'undefined') {
+            return { labelKey: 'connection.readinessSaved', label: 'Saved', actionKey: 'connection.actionReview', action: 'Review' };
+        }
+        return ProfileLauncherUtils.getProfileReadiness({...profile, jump_host_id: null}, {
+            keys: window.ProfileManager?.keys || this.qcKeys || [],
+            keysLoaded: window.ProfileManager?.keysLoaded,
+            socksProxies: window.SocksProxyManager?.socksProxies || [],
+            socksProxiesLoaded: window.SocksProxyManager?.loaded,
+            savedPasswordReady: id => this.savedPasswordReady(id),
+        });
+    }
+
     // Whether the saved password assigned to a saved host ("<id>"), jump host
     // ("jump:<id>") or SOCKS5 proxy ("socks:<id>") can be used as it is now.
     savedPasswordReady(resourceId) {
@@ -578,6 +584,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (!profile?.socks_proxy_id) return {route: {}};
         const proxy = window.SocksProxyManager?.getById?.(profile.socks_proxy_id);
         if (proxy?.auth_type !== 'password') return {route: {socks_proxy_id: profile.socks_proxy_id}};
+        // Over plain HTTP no saved password is loaded or used (U98); saving
+        // one would not help.
+        if (window.isSecureContext !== true) {
+            return {error: this.t('connection.socksProxyQuickSftpHttps', 'This SOCKS5 proxy signs in with a saved password, and saved passwords require HTTPS.')};
+        }
         if (!this.savedPasswordReady(`socks:${profile.socks_proxy_id}`)) {
             return {error: this.t('connection.socksProxyQuickSftp', 'Save a password for this SOCKS5 proxy to use it for an SFTP quick connection.')};
         }
