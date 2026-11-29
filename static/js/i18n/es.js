@@ -1392,6 +1392,7 @@ window.i18n.registerLocales({
         'profiles.moveAndRemoveGroup': 'Mover conexión',
         'profiles.saveFailed': 'No se pudo guardar la conexión.',
         'profiles.duplicateName': 'Ya existe un host guardado con este nombre. Elige otro nombre.',
+        'profiles.keyRequired': 'Elige la clave SSH para este host.',
         'common.nameTaken': 'Este nombre ya está en uso. Elige otro nombre.',
         'commandSets.none': 'Ninguno',
         'commandSets.create': 'Crear conjunto',
