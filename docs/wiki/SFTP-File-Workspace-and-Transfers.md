@@ -25,6 +25,11 @@ The source launcher offers:
 - a new SFTP quick connection;
 - an ephemeral SMB share when the administrator enables SMB.
 
+A saved SSH profile opened as a quick connection (Quick SFTP) uses its SOCKS5
+proxy but not its jump host: it connects to the host directly. For a host that
+is only reachable through its jump host, open a terminal session and use that
+session as the source.
+
 Each side has independent source tabs and directory state. The workspace starts
 with one file area and can switch to a side-by-side layout for remote-to-remote
 work. A source already open on the opposite side is not silently duplicated.
@@ -324,9 +329,11 @@ and logs that it has no effect.
 WebSSH builds every folder archive itself, for SFTP and SMB alike, and writes
 it to the response while it reads the files; no temporary file is created and
 no remote `zip` command is run. Before the first byte is sent it walks the
-folder: links are not followed, and the member limit (`MAX_TRANSFER_MEMBERS`,
+folder: links are not followed, and a folder that contains a symbolic link
+(on SMB a reparse point) is refused; the message names the first such entry
+by its path inside the folder. The member limit (`MAX_TRANSFER_MEMBERS`,
 10,000), a depth of 50 and the declared total size refuse the download up
-front. The bytes read stay within the smaller of `MAX_ZIP_DOWNLOAD_SIZE` and
+front as well. The bytes read stay within the smaller of `MAX_ZIP_DOWNLOAD_SIZE` and
 `QUOTA_TEMP_BYTES_PER_USER`. A limit that is only exceeded while streaming, for
 example because a file grows, ends the download. Entries carry each file's
 modification time; a backslash in a name becomes `_`.
