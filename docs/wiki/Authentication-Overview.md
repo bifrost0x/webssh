@@ -93,7 +93,7 @@ authentication.
 
 The server-side authentication-session record is the authoritative per-user
 expiry. A shorter selection therefore cannot be extended
-by retaining or replaying the signed browser cookie.
+by retaining or replaying the browser cookie.
 
 Selecting **Remember me** at sign-in continues to use the separate seven-day
 remember duration. It is not changed by the personal normal-session setting.
@@ -112,9 +112,8 @@ Passkeys, TOTP, OIDC, LDAP, and Recovery each have three states:
 All three must be true. If, for example, `OIDC_ENABLED=false` in Compose, the
 Admin toggle cannot start OIDC: it is locked with a deployment-configuration
 reason. Recreate the container with valid configuration first, verify readiness,
-then activate the feature. This two-step contract keeps the default Docker
-homelab functional and prevents a browser-only setting from creating an
-incomplete or unsafe provider setup.
+then activate the feature. A browser setting alone therefore cannot enable an
+incomplete provider setup.
 
 Disabling a feature blocks later login or enrollment attempts. It does not
 force-close an already authenticated browser session or active SSH work. Those
@@ -131,8 +130,8 @@ only when its exact `acr` or `amr` value matches operator configuration.
 
 ## Local passwords
 
-WebSSH passwords are bcrypt hashes with generated salts. They are separate from
-SSH target passwords. Target passwords are used for connection establishment
+WebSSH account passwords are stored as Argon2id hashes (see Common controls).
+They are separate from SSH target passwords. Target passwords are used for connection establishment
 and are not written into profiles, the database, or audit logs.
 
 Keep one local administrator even when external identity is enabled. An
@@ -207,8 +206,8 @@ The login UI presents optional identity methods as deliberate modes. A user who
 chooses LDAP enters a dedicated LDAP form with a clear way back instead of
 mixing directory fields into the local login form.
 
-This separation matters operationally: local, OIDC, GitHub, Passkey, TOTP,
-Recovery, and LDAP flows have different failure and recovery semantics.
+Local, OIDC, GitHub, Passkey, TOTP, Recovery and LDAP sign-in fail and
+recover differently, so they stay separate.
 
 ## Administrator step-up
 

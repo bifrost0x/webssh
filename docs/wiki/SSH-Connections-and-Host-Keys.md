@@ -23,8 +23,7 @@ keys are encrypted at rest and decrypted only when needed for authentication.
 SSH terminals support server `keyboard-interactive` challenges, including PAM
 verification codes after password or key authentication. Connect normally and
 answer each server prompt in the SSH authentication dialog. Jump-host prompts
-identify the jump host. Reload existing browser tabs after updating WebSSH.
-If the server offers interactive authentication, it can request your password
+identify the jump host. If the server offers interactive authentication, it can request your password
 again in that dialog before asking for a verification code. Responses always
 come from the dialog; WebSSH does not guess which prompt expects a password.
 
@@ -50,13 +49,11 @@ derived from `SECRET_KEY` and the installation's key material. Keys migrated
 from 3.3 that WebSSH cannot use (DSA, RSA below 1024 bits) are kept, marked as
 unusable and named in the migration report.
 
-`SECRET_KEY` is the root of this protection. Anyone with both the application
-secret and encrypted files can decrypt the keys. Preserve the secret during
+`SECRET_KEY` is the root of this protection. Anyone with the secret, the
+database and the key material can decrypt the keys. Preserve the secret during
 updates and protect backups accordingly.
 
-The key manager supports upload/import, rename, replacement, and deletion. Key
-paths are validated against the owning user's key directory, and writes are
-atomic.
+The key manager supports upload/import, rename, replacement, and deletion.
 
 ## Host-key trust
 
@@ -251,8 +248,8 @@ Every live SSH session is owned by one WebSSH user. Realtime input, resize,
 disconnect, SFTP, diagnostics, and transfer operations authenticate the browser
 session and verify resource ownership.
 
-Terminal output is emitted to the owning user's private room. Lock, deletion,
-logout, and LDAP revalidation close tracked resources.
+Terminal output goes only to the realtime connections of the owning user.
+Lock, deletion, logout, and LDAP revalidation close that user's sessions.
 
 ## Capacity and rate limits
 
@@ -264,7 +261,8 @@ Defaults:
 - 12 temporary SSH/SFTP connections globally;
 - 3 temporary connections per user.
 
-All counters are process-local and rely on the mandatory single-worker model.
+WebSSH runs as one process per data directory; these counters live in that
+process and start over after a restart.
 
 ## Troubleshooting
 

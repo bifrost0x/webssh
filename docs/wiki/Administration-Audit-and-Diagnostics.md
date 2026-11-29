@@ -1,6 +1,6 @@
 # Administration, Audit, and Diagnostics
 
-WebSSH's administration interface combines account lifecycle controls, runtime diagnostics, security auditing, host-key visibility, and native backup operations. Administrative access is necessary but is not a substitute for recent reauthentication on sensitive actions.
+The administration interface covers accounts, runtime diagnostics, the security audit log, host keys and backups. Sensitive actions also require recent reauthentication.
 
 ## Administrative responsibilities
 
@@ -65,8 +65,7 @@ shutdown, a full socket registry, or waiting background work.
 
 Background counts include long-running maintenance tasks. A job with a
 cancellation request still counts as running or waiting until it finishes.
-The configured HTTP thread reserve is not a measurement of currently idle
-threads. Capacity rejection counters count reservation attempts, not unique
+Capacity rejection counters count reservation attempts, not unique
 users, and reset when the process restarts; authentication and network failures
 are not included. Snapshot sections are individually locked, not one atomic
 transaction across all managers.
@@ -109,7 +108,8 @@ transfer or SSH session.
 **View tasks** shows task categories, state and age. System tasks cannot be stopped
 from this list; use the existing backup controls for backup operations. Capacity
 settings are shown with configuration guidance and require a controlled restart.
-Run one WebSSH process per data directory. The background jobs listed here are those of the server; `http_reserve` is always 0 because the server has no HTTP thread pool.
+Run one WebSSH process per data directory. The `http_reserve` field of the
+response is always 0; the server has no HTTP thread pool.
 
 `GET /admin/api/operations/details` requires the same administrator access as the
 aggregate endpoint. Each list returns at most 200 entries and reports its total.

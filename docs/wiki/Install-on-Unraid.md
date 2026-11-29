@@ -80,7 +80,7 @@ first start can write them. WebSSH then restricts the folders to mode `0700`.
 Keep these parameters. Without `--user`, the image runs as its built-in user
 (UID 1000), which cannot write the folders Unraid created.
 
-If the log shows `must be owned and writable by the container user 99:100`,
+If the log shows `must be owned and writable by the runtime user 99:100`,
 the folders belong to another user, for example because they were created from
 the terminal as root or restored from another system. Stop the container, then
 run:
@@ -145,8 +145,8 @@ and change it deliberately. Read the release notes before upgrading across
 versions; see
 [Upgrading, Rollback, and FAQ](Upgrading-Rollback-and-FAQ).
 
-The update to 3.4 replaces the Python server with a Go server and migrates the
-appdata once at the first start; the old data stays unchanged for a way back.
+The update to 3.4 migrates the appdata once at the first start; the old data
+stays unchanged for a way back.
 Read [Upgrading to 3.4](Upgrading-to-3.4) first. Paths, port and the container
 user stay the same.
 

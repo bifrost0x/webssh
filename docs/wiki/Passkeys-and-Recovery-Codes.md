@@ -106,8 +106,9 @@ Then activate TOTP in the Admin Panel. On **Security**, the user chooses **Add
 authenticator**, confirms the recent primary credential when required, scans
 the locally rendered QR code (or enters the setup key), and verifies one
 six-digit code. The enrollment expires after five minutes. The secret is
-encrypted per user with key material derived from `SECRET_KEY`, is never stored
-in browser local/session storage, and accepted time steps cannot be replayed.
+stored encrypted with a key derived from `SECRET_KEY` and the keyring
+material, never in browser storage, and an accepted time step cannot be
+used again.
 
 First activation enables MFA and generates a one-time Recovery set. Store it
 before leaving the page. Enabling TOTP remains voluntary; the Admin feature

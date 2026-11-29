@@ -375,8 +375,6 @@ available from then on.
 
 ## See also
 
-- [Operations guide](https://github.com/bifrost0x/webssh/blob/main/docs/operations-guide.md):
-  running, checking and recovering the Go server.
 - [Backup, Restore, and Secret Rotation](Backup-Restore-and-Secret-Rotation)
 - [Upgrading, Rollback, and FAQ](Upgrading-Rollback-and-FAQ)
 - [Data Storage and Persistence](Data-Storage-and-Persistence)

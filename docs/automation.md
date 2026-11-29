@@ -60,7 +60,7 @@ At most 8 KiB of UTF-8 output per step and 64 KiB per run are retained. Truncati
 
 A lost acknowledgement, missing exit status, timeout or cancellation after dispatch can mean **unknown**: the command may have taken effect. Inspect the target before retrying. Stop does not undo remote changes or guarantee remote process termination. Reaching the output capture or history limit only truncates the retained log: WebSSH continues draining stdout and stderr until the exit status, cancellation or timeout. Captured data is bounded to 128 KiB per stream before redaction and the smaller history budget is applied. A large stdout stream cannot consume stderr's capture allocation.
 
-- Existing single-worker deployment contract remains; schedule claims additionally use transactional database compare-and-swap.
+- One WebSSH process per `DATA_DIR`; schedule claims also use a transactional compare-and-swap in the database.
 - One active run per user, four globally, with existing SSH/background quotas.
 - At most 50 targets, 20 steps, 8192 UTF-8 bytes per command, 1–300 seconds per step and a 30-minute total deadline.
 - At most 50 schedules per user. Preview intents last five minutes and are single-use.

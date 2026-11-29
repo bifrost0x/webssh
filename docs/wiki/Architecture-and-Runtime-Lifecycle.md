@@ -3,8 +3,7 @@
 WebSSH is one Go program. It serves the web interface and a JSON API over
 HTTP, carries terminal and control traffic over one WebSocket per browser
 tab, opens SSH, SFTP and SMB connections on the server side and keeps its
-state in one SQLite database in `DATA_DIR/go/`. The 3.3 Python server
-(Flask, Socket.IO, Paramiko, Gunicorn) was replaced in 3.4; its data is
+state in one SQLite database in `DATA_DIR/go/`. An installation of 3.3 is
 migrated once at the first start ([Upgrading to 3.4](Upgrading-to-3.4)).
 
 ## Request and connection flow
@@ -42,7 +41,7 @@ handed over through a one-use HTTP route.
 The packages are organised by capability: sign-in and identity, sessions,
 hosts, terminal, files, transfers, secrets, commands, automation,
 operations, backup and the migration. The
-[package map](https://github.com/bifrost0x/webssh/blob/main/docs/architecture/go-package-map.md)
+[package map](https://github.com/bifrost0x/webssh/blob/main/docs/development/architecture.md)
 lists them with their allowed imports; architecture tests enforce the map.
 The decisions behind the design are recorded in the
 [ADRs](https://github.com/bifrost0x/webssh/tree/main/docs/adr).
@@ -65,8 +64,7 @@ terminal streams, rate-limit counters and quotas are held in the process;
 a lock file (`go/webssh.lock`) refuses a second server on the same data.
 Several replicas behind a load balancer are not supported.
 
-Rate limits live in memory and start empty after a restart. Redis is not
-used.
+Rate limits live in memory and start empty after a restart.
 
 ## Live connections and capacity
 
@@ -76,11 +74,7 @@ A refused connection is closed with code 1013 and a message that names the
 limit. Each connection has a bounded output queue; a terminal that falls
 behind is detached and resumes with a replay instead of blocking others.
 
-HTTP requests are served concurrently by the Go runtime; there is no
-thread pool to divide between HTTP and WebSocket traffic. The 3.3 variables
-`GUNICORN_THREADS` and `BACKGROUND_WORKERS` have no effect of their own; they
-are still checked as in 3.3 (`GUNICORN_THREADS` must exceed
-`MAX_SOCKET_CONNECTIONS` by at least 4), so a way back to 3.3 still starts.
+HTTP requests and WebSocket connections share no fixed thread pool.
 
 SSH sessions are limited by `QUOTA_SSH_SESSION_GLOBAL` (10) and
 `QUOTA_SSH_SESSION_PER_USER` (5); see the

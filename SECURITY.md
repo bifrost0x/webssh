@@ -2,28 +2,17 @@
 
 ## Supported Versions
 
-| Version | Supported          |
-| ------- | ------------------ |
-| latest  | :white_check_mark: |
+| Version | Supported |
+| ------- | --------- |
+| latest  | yes       |
 
 ## Reporting a Vulnerability
 
-I take security seriously. If you discover a security vulnerability in WebSSH, please report it responsibly.
-
-### How to Report
-
-**Please do NOT open a public GitHub issue for security vulnerabilities.**
-
-Instead, report vulnerabilities via:
-- **Email:** dwight@scranton.de
-- **GitHub Security Advisories:** [Report a vulnerability](https://github.com/bifrost0x/webssh/security/advisories/new)
-
-### What to Include
-
-- Description of the vulnerability
-- Steps to reproduce
-- Potential impact
-- Suggested fix (if any)
+Do not open a public GitHub issue for a vulnerability. Report it by email to
+dwight@scranton.de or through a
+[GitHub security advisory](https://github.com/bifrost0x/webssh/security/advisories/new).
+Include a description, the steps to reproduce, the impact and, if you have
+one, a suggested fix.
 
 ### Response Timeline
 
@@ -33,8 +22,8 @@ Instead, report vulnerabilities via:
 
 ### Disclosure Policy
 
-- Please give me reasonable time to fix the issue before public disclosure
-- I will credit reporters in the release notes (unless you prefer to stay anonymous)
+- Allow reasonable time for a fix before public disclosure.
+- Reporters are credited in the release notes unless they prefer to stay anonymous.
 
 ## Security Model
 
@@ -46,7 +35,7 @@ Instead, report vulnerabilities via:
 | Session Management | Server-side sessions; the cookie holds a random token, the database only its MAC |
 | WebSocket Auth | Session-based with ownership verification |
 | CSRF Protection | Token bound to the browser and the session, required on every state-changing request |
-| Rate Limiting | 5 login attempts per minute per IP |
+| Rate Limiting | Sign-in attempts per client, by default 5 per minute (`RATELIMIT_LOGIN_LIMIT`) |
 | Passkeys | Optional WebAuthn with exact RP ID/origin checks, user verification, and one-use server-side challenges |
 | TOTP | Optional authenticator-app MFA with per-user encrypted secrets, bounded enrollment, and replay-safe time-step consumption |
 | Recovery | Single-use codes hashed at rest; usable only after valid primary authentication and restricted until factor replacement or explicit MFA disable |
@@ -70,7 +59,7 @@ Instead, report vulnerabilities via:
 |---------|----------------|
 | Security Headers | CSP, X-Frame-Options (DENY), X-Content-Type-Options, HSTS |
 | CORS | Configurable, safe localhost-only default if unset |
-| WebSocket | Authenticated, room-based isolation per user |
+| WebSocket | One authenticated connection at `/ws` with an `Origin` check; every message is checked against the owner of the session or source it names |
 | Reverse Proxy | Forwarded headers trusted only with `TRUSTED_PROXIES` and from `TRUSTED_PROXY_CIDRS` |
 | Request Bodies | Unsafe control requests are capped at 64 KiB before CSRF parsing; Recovery uses 4 KiB, WebAuthn uses 64 KiB, and SFTP uploads retain their separate streaming limit |
 
@@ -79,9 +68,8 @@ Instead, report vulnerabilities via:
 | Feature | Implementation |
 |---------|----------------|
 | Host Key Verification | Trust-on-First-Use (TOFU) with persistent storage |
-| Host Key Logging | New keys logged with fingerprint for audit |
 | Connection Isolation | Session ownership verified on every operation |
-| Credential Handling | Cleared from memory after use |
+| Credential Handling | Decrypted private keys are cleared from memory after use |
 | Stored-key work | Connection attempt rate limiting precedes stored-key decryption; encrypted key stores have atomic count and byte growth limits |
 | Remote clipboard | Persistent-tmux OSC 52 requests require a fresh, visible browser action; replayed and plain-SSH output cannot write the clipboard |
 | Live output | Per-browser ACK accounting with per-socket, per-user, and global bounds applies SSH backpressure; a stalled browser is disconnected without closing its SSH/tmux session |
@@ -250,8 +238,10 @@ from 3.4 to 3.3 is described in
 
 ## Security Audit
 
-This project has not undergone a formal third-party security audit. The code has been reviewed with security best practices in mind, but use in high-security environments should include additional review.
+WebSSH has not had a formal third-party security audit. Deployments with high
+security requirements need their own review.
 
 ## Changelog
 
-Security-relevant changes will be documented in release notes with the `[SECURITY]` tag.
+Security-relevant changes are listed in the Security section of the
+[release notes](docs/releases/).

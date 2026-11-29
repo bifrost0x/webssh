@@ -29,7 +29,7 @@ go test -race -count=1 -timeout 30m $GO_PACKAGES
 
 Gates run on `./cmd/... ./internal/...` rather than `./...`, because
 `node_modules` can contain Go files. `go test ./internal/architecture` checks
-the [package map](https://github.com/bifrost0x/webssh/blob/main/docs/architecture/go-package-map.md),
+the [package map](https://github.com/bifrost0x/webssh/blob/main/docs/development/architecture.md),
 the import rules, the size limit of production files and that
 `THIRD-PARTY-NOTICES` covers every linked module. `.github/workflows/go.yml`
 runs the same gates in CI. Its tests run in parallel shards defined in
@@ -53,7 +53,7 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `go`.
   [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)),
   with `WEBSSH_E2E_SERVER_COMMAND` pointing at the e2e build:
   - while developing, `node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --tier smoke`
-    (about 5 minutes), optionally with `--changed origin/go...HEAD` for the
+    (about 5 minutes), optionally with `--changed origin/main...HEAD` for the
     specs of the changed areas;
   - before a merge, the full suite on isolated shards,
     `node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --shards 4`
@@ -146,8 +146,8 @@ the run, and removes it afterwards:
 go build -o .test-run.tmp/webssh ./cmd/webssh
 tests/integration/herdr/run-go-lab.sh                 # Go lab tests, build tag herdr
 PYTHON="$WEBSSH_PYTHON" \
-WEBSSH_E2E_M1_SERVER_COMMAND='.test-run.tmp/webssh serve' \
-WEBSSH_E2E_M1_ADMIN_COMMAND='.test-run.tmp/webssh' \
+WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND='.test-run.tmp/webssh serve' \
+WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND='.test-run.tmp/webssh' \
 tests/integration/herdr/run-go-browser.sh             # browser spec
 ```
 
@@ -214,11 +214,8 @@ remaining cases still run even when one fails.
 Font tests use Ubuntu hosted runners with the locked Playwright browsers. Both
 browser runtimes must pass their installation and launch checks.
 
-The `browser-e2e` and `all-tests` aggregate checks retain all required
-partitions and font browsers. The runtime target is two to three minutes for the entire required gate, including
-`all-tests` and `security-scan / image-security`;
-queueing, cold dependency installation and runner capacity still require measured
-GitHub validation at the published revision. No test is dropped to meet that target.
+The `browser-e2e` and `all-tests` aggregate checks require every partition and
+both font browsers.
 Chromium installs the headless shell used by these tests and must pass a real launch probe; missing
 system libraries trigger dependency installation and a second mandatory probe.
 Firefox and WebKit also probe their installed runtime before requesting system
@@ -267,7 +264,11 @@ python -m pip install Pillow
 python scripts/build-product-gifs.py
 ```
 
-The encoder uses those captures for the three looping product GIFs. Review every
+The encoder builds the four looping product GIFs (`webssh-demo.gif`,
+`file-editing.gif`, `command-sets.gif`, `webssh-themes.gif`) from those captures.
+`--video` also encodes the silent site tour `assets/webssh-3-tour.webm` and needs
+`ffmpeg` with VP9 support. The narrated YouTube tour and its thumbnail
+`site/assets/webssh-youtube-tour.jpg` are recorded separately. Review every
 still and animation before publishing: use synthetic `.example` hosts, keep
 credentials and personal data out of frame, and retain the capture assertions.
 
@@ -389,10 +390,9 @@ test that reads README or allowed documentation paths in this module,
 including contracts that compare documentation with runtime or workflow files.
 
 The same initial job runs `python scripts/check_repository_hygiene.py` against
-the complete tracked tree. This blocks local agent instructions, internal review
-artifacts, transient development output, workstation-specific AI-tool paths and
-unreferenced files below `assets/`, including files force-added despite ignore
-rules. Run it locally before opening or updating a pull request.
+the complete tracked tree. It rejects local editor and tool configuration,
+internal review notes, transient development output and unreferenced files below
+`assets/`, including files force-added despite ignore rules. Run it locally before opening or updating a pull request.
 
 Only a successful `docs` classification permits the named expensive jobs to
 be skipped. An unexpected result, a missing job or a missing scope fails the
@@ -438,4 +438,4 @@ When changing SSH/SFTP or transfers:
 
 Keep changes focused and match the surrounding module's style and error contracts. Feature proposals belong in GitHub Discussions. Security vulnerabilities must follow the private process in `SECURITY.md`, not a public issue.
 
-Before submitting a change, run the checks relevant to its actual blast radius and document any gate that could not be executed.
+Before submitting a change, run the checks that cover what it touches and say in the pull request which gate you could not run.

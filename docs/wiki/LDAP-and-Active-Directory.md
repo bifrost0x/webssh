@@ -125,6 +125,7 @@ attribute is not available.
 | `LDAP_OPERATION_TIMEOUT` | `5` | 1-30 seconds |
 | `LDAP_SESSION_REVALIDATION_SECONDS` | `300` | 60-3600 seconds |
 | `LDAP_LOGIN_RATE_LIMIT` | `5 per minute` | Per-IP login and diagnostic limit |
+| `LDAP_AUTO_PROVISION` | `false` | `true` creates a non-admin account at the first successful directory sign-in |
 
 When LDAP is disabled, WebSSH does not read the secret files.
 
@@ -182,9 +183,9 @@ docker compose \
 ```
 
 The helper validates input, caps file sizes, writes atomically, and applies
-private permissions. An unusable secret file, CA file or filter does not stop
-WebSSH from starting: LDAP is shown as not ready in the log and in
-Administration until the files are fixed.
+private permissions. An unusable secret or CA file does not stop WebSSH from
+starting: LDAP is shown as not ready in the log and in Administration until the
+files are fixed.
 
 ## Activate LDAP
 
@@ -217,7 +218,9 @@ Administration until the files are fixed.
      logs webssh
    ```
 
-Unsafe URL, secret, CA, filter, attribute, and timeout settings stop startup.
+Invalid URLs, file paths, attribute names and timeouts, and a filter without
+exactly one `{username}` placeholder stop startup. An unusable bind-password or
+CA file, or a filter the LDAP parser rejects, leaves LDAP not ready instead.
 After readiness succeeds, activate LDAP in the Admin Panel. The login form does
 not appear until deployment allowance, readiness, and Admin activation are all
 true.
@@ -380,16 +383,9 @@ remain stable for the lifetime of that directory integration.
 
 ## Disposable OpenLDAP laboratory
 
-The integration lab validates generic LDAP behavior without an AD domain:
-
-```bash
-docker compose \
-  -f tests/integration/ldap/docker-compose.yml \
-  up --build
-```
-
-It exposes WebSSH on `http://localhost:5050` and uses test-only passwords.
-Never deploy it as production infrastructure.
-
-The lab does not replace AD-specific acceptance testing for `objectGUID`,
-disabled-account filters, certificate enrollment, or domain-controller policy.
+The repository's test lab (`tests/lab/up.sh`, see
+[tests/lab/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/lab/README.md))
+runs OpenLDAP with StartTLS, LDAPS and a referral, using secrets generated for
+each run. It is a test fixture, not production infrastructure, and does not
+replace AD-specific testing of `objectGUID`, disabled-account filters,
+certificate enrollment or domain-controller policy.

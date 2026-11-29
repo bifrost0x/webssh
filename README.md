@@ -38,8 +38,8 @@
 </p>
 
 WebSSH keeps terminal work, files, commands, diagnostics, and notes in one
-responsive browser workspace. It is self-hosted, multi-user, and built without
-a hosted control plane or runtime CDN dependencies.
+responsive browser workspace. It is self-hosted and multi-user, and needs no
+hosted control plane or CDN at runtime.
 
 <details>
   <summary>Preview the animated product tour</summary>
@@ -55,8 +55,8 @@ a hosted control plane or runtime CDN dependencies.
   commands, live Linux context, and notes aligned with the active server.
 - **Self-hosted by design.** Accounts, profiles, encrypted keys, host trust,
   audit records, and application data remain on your WebSSH instance.
-- **Safe operational boundaries.** Authentication, ownership checks, network
-  policy, host-key verification, quotas, and bounded runtime work are explicit.
+- **Clear boundaries.** Authentication, ownership checks, network policy,
+  host-key verification and quotas are enforced on the server.
 - **Useful from phone to workstation.** The same interface adapts from a focused
   mobile shell to multi-pane desktop operations.
 
@@ -178,7 +178,7 @@ you already saved and turns a result into a prefilled new host.
   <img src="assets/workspace-overview.png" alt="Connected WebSSH terminal with active-session controls and a notes workspace" width="1100">
 </p>
 
-The active session stays central while contextual tools remain close at hand.
+The active session stays in the middle; files, commands and notes sit beside it.
 
 ### Multiple live sessions
 
@@ -186,8 +186,7 @@ The active session stays central while contextual tools remain close at hand.
   <img src="assets/multi-session.png" alt="WebSSH desktop workspace with two live terminal panes and four session tabs" width="1100">
 </p>
 
-Split panes make side-by-side observation and coordinated work visible without
-mixing session ownership or terminal state.
+Split panes show several sessions side by side; each keeps its own state.
 
 ### Commands, favorites, and reusable sequences
 
@@ -270,15 +269,18 @@ controlled upgrades, pin a published version or verified image digest, keep
 Compose files from the same release, and back up the data with matching
 secrets. See
 [upgrade and rollback guidance](https://github.com/bifrost0x/webssh/wiki/Upgrading-Rollback-and-FAQ).
-Upgrading from 3.3: 3.4 replaces the Python server with a Go server and
-migrates the data once; read
-[Upgrading to 3.4](https://github.com/bifrost0x/webssh/wiki/Upgrading-to-3.4)
-first.
 
 Do not expose this homelab configuration to the Internet unchanged. Read the
 [Quick Start](https://github.com/bifrost0x/webssh/wiki/Quick-Start), the
 [Production Deployment](https://github.com/bifrost0x/webssh/wiki/Production-Deployment)
 guide and the [production container boundaries](docs/production-container.md).
+
+Since 3.4 the server is a single Go program. Compared with 3.3 the image is
+about five times smaller and has no operating system packages or shell, the
+server is ready in under a second, and it needs about half the memory. The
+first start of 3.4 migrates existing 3.3 data once; read
+[Upgrading to 3.4](https://github.com/bifrost0x/webssh/wiki/Upgrading-to-3.4)
+before you upgrade.
 
 ## Security Boundary
 

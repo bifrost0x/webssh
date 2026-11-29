@@ -1,23 +1,23 @@
 # WebSSH Wiki
 
-WebSSH is a secure, self-hosted workspace for browser-based SSH terminals and
-SFTP file operations. It is designed for homelabs, server administration, and
-teams that want multi-user browser access without sending connection data to a
-hosted control plane.
+WebSSH is a self-hosted workspace for SSH terminals and SFTP and SMB file
+operations in the browser. It is built for homelabs, server administration and
+teams that want multi-user browser access without a hosted control plane.
 
 This Wiki is the long-form operator and user guide. For the compact project
 overview, screenshots, release badges, and source code, visit the
 [WebSSH repository](https://github.com/bifrost0x/webssh).
 
-> **Upgrading from 3.3?** WebSSH 3.4 replaces the Python server with a Go
-> server and migrates the data once at the first start. Read
+> **Upgrading from 3.3?** WebSSH 3.4 is a new server written in Go. It
+> migrates the data once at the first start. Read
 > [Upgrading to 3.4](Upgrading-to-3.4) before the update.
 
 ## What WebSSH provides
 
 - Multiple simultaneous SSH sessions with tabs and split-pane layouts.
-- A source-first SFTP workspace with independent tabs, one or two file areas,
-  previews, inline editing, uploads, downloads, and server-to-server transfers.
+- A source-first file workspace for SFTP and optional SMB shares with
+  independent tabs, one or two file areas, previews, inline editing, uploads,
+  downloads, and server-to-server transfers.
 - Per-user saved profiles, SSH keys, jump hosts, commands, command sets,
   notepad data, settings, and SSH host-key trust.
 - Persistent remote shells through tmux.
@@ -35,8 +35,7 @@ overview, screenshots, release badges, and source code, visit the
   hide or restore it. Existing saved layouts keep their arrangement.
 - Native automation with immediate and scheduled runs, optional encrypted saved
   passwords, and manual discovery of SSH hosts in a network range you choose.
-- A fully local browser runtime: vendored frontend dependencies and no built-in
-  telemetry.
+- A local browser runtime: vendored frontend dependencies and no telemetry.
 
 The WebSSH 3 interface uses a responsive, focused session workspace: terminal,
 Files, Commands, Notes, and supported Linux insights stay aligned with the

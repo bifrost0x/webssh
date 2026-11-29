@@ -157,9 +157,9 @@ and confirmation behavior. Actions stop when the active session changes. Missing
 or deleted command sets appear unavailable and can be removed from assignments.
 Opening context never establishes or restores an SSH connection.
 
-Context is stored in the account's `host_context.json`, with a 4 MiB account
-quota, and included in normal application backups. Deleted profiles cannot
-access their context; orphaned entries are pruned on the next context write.
+Context is stored in the database with a limit of 4 MiB and 2000 contexts
+per account, and is part of every backup. Contexts of deleted profiles are
+removed on the next context write.
 
 ## Host roles and where they are shown
 
@@ -443,7 +443,7 @@ Profiles use an explicit startup mode:
 - one command set
 - free-text startup commands
 
-Existing legacy profile data is migrated additively into this model.
+Startup commands saved by 3.3 are migrated into this model.
 
 The connection form exposes these modes under **Run after connecting** and
 shows an exact preview before the SSH connection starts. Free text can remain
@@ -471,10 +471,9 @@ steps. Line breaks and shell control flow inside a free-text step remain
 unchanged. Reattaching to an existing persistent tmux session does not run them
 again.
 
-Profiles containing former free-text startup commands keep working after an
-update. They can be converted into a named set while the legacy startup
-commands remain stored as a fallback. No additional environment variable,
-Compose setting, frontend build, or external service is required.
+Profiles with free-text startup commands from earlier releases keep working.
+They can be converted into a named set; the original startup commands stay
+stored as a fallback.
 
 ## Managing the command library, favorites and sets
 
@@ -525,13 +524,10 @@ behavior.
 
 ## Data integrity
 
-Profiles, jump hosts, SOCKS5 proxies, commands, command sets, and settings are
-JSON stores below the owning user's data directory. Updates perform a complete load-modify-save
-cycle under a logical storage lock and replace files atomically.
-
-Corrupt JSON is reported as storage corruption instead of silently becoming an
-empty store. Versioned migrations preserve existing installations and create
-private backups before a migration write.
+Profiles, jump hosts, SOCKS5 proxies, commands, command sets and settings
+are stored in the SQLite database, and every change is one transaction.
+WebSSH checks the database at every start and stops on damage instead of
+starting with empty data.
 
 ## Practical organization pattern
 

@@ -62,8 +62,7 @@ closes open terminal sessions and file-transfer connections it would now
 refuse, judged by the address each was pinned to when it opened; tmux sessions
 are detached, not ended. Tailscale SSH sessions stay open, and an automation
 run already in progress finishes. A connection still being opened at that
-moment, or a settings file changed by hand, is not swept; restart WebSSH after
-such a change to be sure. A change requires admin
+moment is not swept; restart WebSSH to be sure. A change requires admin
 reauthentication, and is recorded in the security audit log as
 `APPLICATION_FEATURE_CHANGED` with
 `feature=tailscale_ssh_restrict_tailnet_routes`. It
@@ -131,8 +130,8 @@ identity can be used for.
 
 When upgrading an installation that already has Tailscale SSH enabled, check
 whether users reach tailnet node addresses with passwords, keys, Jump Hosts or
-SOCKS5 proxies. Those connections now fail until the hosts are added to the Tailscale
-SSH allowlists or the operator opts out.
+SOCKS5 proxies. Those connections fail until the hosts are added to the
+Tailscale SSH allowlists or the operator turns the block off.
 
 ## Tailnet policy concept
 
@@ -208,7 +207,6 @@ services:
       - ALLOW_CORS_WILDCARD=true
       - SESSION_COOKIE_SECURE=false
       - BACKUP_TEMP_DIR=/app/recovery
-      - BACKUP_RECOVERY_DURABLE=true
       - TAILSCALE_SSH_ENABLED=false
       - TAILSCALE_SSH_ALLOWED_WEBSSH_USERS=
       - TAILSCALE_SSH_ALLOWED_TARGETS=tiny-server
