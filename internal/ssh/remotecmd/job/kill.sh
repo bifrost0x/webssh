@@ -36,6 +36,8 @@ if ours; then
 		;;
 	*)
 		if step; then
+			# The runner waits for what the step left once it sees this.
+			printf '1\n' >"$d/stop" 2>/dev/null
 			sig TERM "$c"
 			end=$(($(date +%s) + g))
 			while ! ended && [ "$(date +%s)" -lt "$end" ]; do nap; done

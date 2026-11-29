@@ -39,7 +39,12 @@ The runner writes the step's output (at most 128 KiB per stream, the rest
 drained), its exit status and the mechanism into
 `~/.local/state/webssh-jobs/webssh-job-<run>-t<host>-s<step>-<random>`
 (mode 0700). It enforces the step's time limit itself, SIGTERM then
-SIGKILL after ten seconds, so a step ends even when WebSSH is gone. The
+SIGKILL after ten seconds, so a step ends even when WebSSH is gone. After
+the time limit or a stop, the runner writes the exit status only once the
+step's process group is gone, killing what is left after the grace. The
+result is stored in the run record before the job's directory and row are
+removed. A duration in the record is capped at the history's limit of
+1801 seconds, also for a step collected long after its start. The
 engine collects with long polls (ten seconds each), reconnects after a lost
 connection with growing pauses, and removes the directory after the outcome
 is in the run record. Before the start reaches the host, the engine writes

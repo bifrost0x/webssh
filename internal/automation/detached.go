@@ -269,9 +269,7 @@ func (rs *runState) await(h *hostSession, row jobRow, spec remotecmd.JobSpec, be
 			}
 			return StepResult{Status: StatusFailed, Reason: new("dispatch_failed"), Duration: "0", Detailed: true}
 		default:
-			out := jobResult(js, false, row.Mechanism, secrets, rs.budget.remaining(h.i), time.Since(began))
-			h.remove(row)
-			return out
+			return rs.settle(h, row, jobResult(js, false, row.Mechanism, secrets, rs.budget.remaining(h.i), time.Since(began)))
 		}
 	}
 }
@@ -303,7 +301,24 @@ func (rs *runState) endJob(h *hostSession, row jobRow, spec remotecmd.JobSpec, b
 		rs.dropJob(row)
 		return openOutcome(row, "cancelled", began)
 	}
-	out := jobResult(js, true, row.Mechanism, secrets, rs.budget.remaining(h.i), time.Since(began))
+	return rs.settle(h, row, jobResult(js, true, row.Mechanism, secrets, rs.budget.remaining(h.i), time.Since(began)))
+}
+
+// settle stores a collected outcome in the run record and only then
+// removes the job: until the record holds it, the job's directory and row
+// are its only copies. When the record cannot be stored, both stay and
+// Reconcile collects the job once the run has ended.
+func (rs *runState) settle(h *hostSession, row jobRow, out StepResult) StepResult {
+	rs.a.update(func(r *Run) {
+		st := &r.Targets[row.Target].Steps[row.Step]
+		res := out
+		res.order, res.Name = st.order, st.Name
+		*st = res
+	})
+	if err := rs.store(); err != nil {
+		rs.s.o.Logger.Warn("automation: collected step not stored, the job stays for the next collection", "user_id", row.UserID, "error", err)
+		return out
+	}
 	h.remove(row)
 	return out
 }

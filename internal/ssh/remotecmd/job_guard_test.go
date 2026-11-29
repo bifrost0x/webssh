@@ -76,7 +76,9 @@ func TestJobCancelSparesOtherProcesses(t *testing.T) {
 			setup(dir, other.Process.Pid)
 			if name == "pid reused by another session" {
 				// A stand-in runner whose command line holds the directory.
-				r := exec.Command("/bin/sh", "-c", "sleep 30", "runner", dir)
+				// A loop, so the shell does not exec into sleep and lose
+				// its command line.
+				r := exec.Command("/bin/sh", "-c", "while :; do sleep 1; done", "runner", dir)
 				if err := r.Start(); err != nil {
 					t.Fatal(err)
 				}

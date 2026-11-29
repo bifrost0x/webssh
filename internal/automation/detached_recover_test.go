@@ -13,6 +13,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
+	"github.com/bifrost0x/webssh/internal/store"
 )
 
 // oneSession is a quota of one SSH session. A refused attempt runs
@@ -50,7 +51,7 @@ func (q *oneSession) Reserve(context.Context, string, int64, int64) (func(), err
 func TestReserveSessionRetriesAfterARelease(t *testing.T) {
 	t.Parallel()
 	q := &oneSession{}
-	rs := &runState{s: &Service{o: Options{Quotas: q}}, j: job{userID: owner}, freed: make(chan struct{})}
+	rs := &runState{s: &Service{o: Options{Quotas: q}}, j: job{userID: owner}, changed: make(chan struct{})}
 	first, err := rs.reserveSession(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -251,5 +252,128 @@ func TestReconcileSkipsLockedAccounts(t *testing.T) {
 			t.Fatal("signed in for a locked account")
 		}
 		hw.mu.Unlock()
+	}
+}
+
+// slowSession is a quota of one SSH session whose first reservation
+// takes its time after it got the session: another host's attempt in
+// that moment is refused.
+type slowSession struct {
+	mu       sync.Mutex
+	held     bool
+	acquired chan struct{}
+	gate     chan struct{}
+}
+
+func (q *slowSession) Reserve(context.Context, string, int64, int64) (func(), error) {
+	q.mu.Lock()
+	if q.held {
+		q.mu.Unlock()
+		return nil, fault.New(fault.Busy, "ssh_session quota exceeded")
+	}
+	q.held = true
+	acquired := q.acquired
+	q.acquired = nil
+	q.mu.Unlock()
+	if acquired != nil {
+		close(acquired)
+		<-q.gate
+	}
+	return func() {
+		q.mu.Lock()
+		q.held = false
+		q.mu.Unlock()
+	}, nil
+}
+
+// A host whose reservation is refused while another host of the run is
+// still taking its session waits for that session instead of failing.
+func TestReserveSessionWaitsForAnAttemptInFlight(t *testing.T) {
+	t.Parallel()
+	q := &slowSession{acquired: make(chan struct{}), gate: make(chan struct{})}
+	acquired := q.acquired
+	rs := &runState{s: &Service{o: Options{Quotas: q}}, j: job{userID: owner}, changed: make(chan struct{})}
+	first := make(chan func(), 1)
+	go func() {
+		release, err := rs.reserveSession(t.Context())
+		if err != nil {
+			t.Error(err)
+		}
+		first <- release
+	}()
+	<-acquired
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	second := make(chan error, 1)
+	go func() {
+		release, err := rs.reserveSession(ctx)
+		if err == nil {
+			release()
+		}
+		second <- err
+	}()
+	select {
+	case err := <-second:
+		t.Fatalf("second host gave up while the first took its session: %v", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+	close(q.gate)
+	(<-first)()
+	if err := <-second; err != nil {
+		t.Fatalf("second host failed on the quota: %v", err)
+	}
+}
+
+// The outcome is in the stored run record before the job, its only other
+// copy, is removed from the host.
+func TestCollectedStepIsStoredBeforeTheJobIsRemoved(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	s := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	var (
+		mu     sync.Mutex
+		stored []string
+	)
+	hw.onExec = func(program []byte) {
+		if !bytes.Contains(program, []byte("# remove: delete the directory")) {
+			return
+		}
+		var status string
+		_ = s.o.DB.Read(context.Background(), func(tx *store.Tx) error {
+			runs, err := readRuns(context.Background(), tx, owner)
+			if err == nil && len(runs) == 1 {
+				status = runs[0].run.Targets[0].Steps[0].Status
+			}
+			return err
+		})
+		mu.Lock()
+		stored = append(stored, status)
+		mu.Unlock()
+	}
+	finished(t, s, startRun(t, s, runbookJSON("Store", true, "echo done"), "h1").ID, 30*time.Second)
+	mu.Lock()
+	defer mu.Unlock()
+	if len(stored) != 1 || stored[0] != StatusSucceeded {
+		t.Fatalf("stored step status when the job was removed: %v", stored)
+	}
+}
+
+// A step collected long after its start, because WebSSH was down, keeps a
+// duration the run history can read.
+func TestRecoveredDurationFitsTheRecord(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	earlier := func(o *Options) { o.Now = func() time.Time { return time.Now().Add(-2 * time.Hour) } }
+	s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{}, earlier)
+	r := stopWithJob(t, hw, s1, "sleep 1; echo late")
+	s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{})
+	time.Sleep(1500 * time.Millisecond)
+	reconcileAll(t, s2)
+	got, err := s2.Run(t.Context(), owner, r.ID)
+	if err != nil {
+		t.Fatalf("history after a late collection: %v", err)
+	}
+	if st := got.Targets[0].Steps[0]; st.Status != StatusSucceeded || st.Duration != "1801.0" || !st.Recovered {
+		t.Fatalf("late step: %+v", st)
 	}
 }

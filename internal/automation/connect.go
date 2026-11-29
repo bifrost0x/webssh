@@ -61,18 +61,19 @@ func dialTarget(ctx context.Context, s *Service, userID int64, f Frozen, auth cl
 }
 
 // reserveSession takes an SSH session of the user's quota. While another
-// host of this run holds a session, a refusal waits for it to end, so
-// parallel hosts never fail on a quota a sequential run would not hit.
+// host of this run holds a session or is taking one, a refusal waits for
+// a change, so parallel hosts never fail on a quota a sequential run
+// would not hit.
 func (rs *runState) reserveSession(ctx context.Context) (func(), error) {
 	for {
-		// freed is taken before the attempt: a session another host gives
-		// back while the attempt fails shows as a closed freed below.
 		rs.sessMu.Lock()
-		freed := rs.freed
+		rs.trying++
+		gen := rs.gen
 		rs.sessMu.Unlock()
 		release, err := rs.s.o.Quotas.Reserve(ctx, "ssh_session", rs.j.userID, 1)
+		rs.sessMu.Lock()
+		rs.trying--
 		if err == nil {
-			rs.sessMu.Lock()
 			rs.held++
 			rs.sessMu.Unlock()
 			var once sync.Once
@@ -81,32 +82,39 @@ func (rs *runState) reserveSession(ctx context.Context) (func(), error) {
 					release()
 					rs.sessMu.Lock()
 					rs.held--
-					close(rs.freed)
-					rs.freed = make(chan struct{})
+					rs.sessionsChanged()
 					rs.sessMu.Unlock()
 				})
 			}, nil
 		}
+		rs.sessionsChanged()
+		// gen moved by one for this failure; more means another host gave
+		// a session back or failed meanwhile.
+		others, moved, changed := rs.held+rs.trying, rs.gen > gen+1, rs.changed
+		rs.sessMu.Unlock()
 		if !fault.Is(err, fault.Busy) {
 			return nil, err
 		}
-		rs.sessMu.Lock()
-		held := rs.held
-		rs.sessMu.Unlock()
-		select {
-		case <-freed:
+		if moved {
 			continue
-		default:
 		}
-		if held == 0 {
+		if others == 0 {
 			return nil, err
 		}
 		select {
-		case <-freed:
+		case <-changed:
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
 	}
+}
+
+// sessionsChanged wakes the hosts that wait for a session; rs.sessMu is
+// held.
+func (rs *runState) sessionsChanged() {
+	rs.gen++
+	close(rs.changed)
+	rs.changed = make(chan struct{})
 }
 
 // releasing gives the session quota back when the connection closes.

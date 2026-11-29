@@ -231,5 +231,7 @@ func (r *Run) outputBytes() int {
 
 // durationText is round(seconds, 2) as Python prints it.
 func durationText(seconds float64) string {
-	return pyFloat(math.Round(seconds*100) / 100)
+	// A record holds at most maxDuration: a step collected long after its
+	// start (WebSSH was down) must not make the history unreadable.
+	return pyFloat(math.Round(min(seconds, maxDuration)*100) / 100)
 }

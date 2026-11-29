@@ -32,9 +32,14 @@ type runState struct {
 
 	persistMu sync.Mutex
 
-	sessMu sync.Mutex
-	held   int
-	freed  chan struct{}
+	// The sessions of this run: held, attempts in flight, and changed,
+	// closed and replaced when a session is given back or an attempt
+	// fails (gen counts those changes).
+	sessMu  sync.Mutex
+	held    int
+	trying  int
+	gen     uint64
+	changed chan struct{}
 }
 
 // check is the throttled part of cancelled(): the switch, the server,
@@ -111,16 +116,20 @@ func (rs *runState) watch(ctx context.Context) (context.Context, func()) {
 // persist one at a time, each with the newest snapshot, so an older
 // snapshot never overwrites a newer one.
 func (rs *runState) persist() {
-	rs.persistMu.Lock()
-	defer rs.persistMu.Unlock()
-	if err := rs.s.persist(rs.a.ctx, rs.j.userID, rs.a.snapshot()); err != nil {
+	if err := rs.store(); err != nil {
 		rs.s.o.Logger.Warn("automation: run record not stored", "user_id", rs.j.userID, "error", err)
 	}
 }
 
+func (rs *runState) store() error {
+	rs.persistMu.Lock()
+	defer rs.persistMu.Unlock()
+	return rs.s.persist(rs.a.ctx, rs.j.userID, rs.a.snapshot())
+}
+
 // run is _work.
 func (s *Service) run(j job, a *active, budget int) {
-	rs := &runState{s: s, j: j, a: a, valid: true, freed: make(chan struct{}),
+	rs := &runState{s: s, j: j, a: a, valid: true, changed: make(chan struct{}),
 		budget: newBudget(budget, len(j.frozen.Targets), s.o.MaxParallelHosts)}
 	defer func() {
 		s.finish(rs)
