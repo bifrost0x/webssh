@@ -2,7 +2,7 @@ package ntlm
 
 import (
 	"bytes"
-	"crypto/rc4"
+	"crypto/rc4" // #nosec G503 -- RC4 for NTLM key exchange and sealing, required by NTLM ([MS-NLMP])
 	"errors"
 	"slices"
 )

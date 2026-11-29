@@ -130,7 +130,7 @@ func canonicalKey(parts ...string) string {
 	case 1:
 		return foldKey(parts[0])
 	case 2:
-		return foldKey(parts[0]) + "\\" + foldKey(parts[1])
+		return foldKey(parts[0]) + "\\" + foldKey(parts[1]) // #nosec G602 -- this case has exactly two parts
 	default:
 		keys := make([]string, len(parts))
 		for i, p := range parts {

@@ -84,7 +84,7 @@ func (ccm *ccm) Seal(dst, nonce, plaintext, data []byte) []byte {
 
 	Ctr[15] = 1 // Ctr1
 
-	ctr := cipher.NewCTR(ccm.c, Ctr)
+	ctr := cipher.NewCTR(ccm.c, Ctr) // #nosec G407 -- Ctr is the RFC 3610 counter block built from the per-message nonce, not a fixed IV
 
 	// Authenticate before in-place encryption overwrites the plaintext.
 	T := ccm.getTag(Ctr, data, plaintext)
@@ -121,7 +121,7 @@ func (ccm *ccm) Open(dst, nonce, ciphertext, data []byte) ([]byte, error) {
 
 	Ctr[15] = 1 // Ctr1
 
-	ctr := cipher.NewCTR(ccm.c, Ctr)
+	ctr := cipher.NewCTR(ccm.c, Ctr) // #nosec G407 -- Ctr is the RFC 3610 counter block built from the per-message nonce, not a fixed IV
 
 	ctr.XORKeyStream(plaintext, ciphertext[:len(plaintext)])
 
@@ -150,7 +150,7 @@ func (ccm *ccm) getTag(Ctr, data, plaintext []byte) []byte {
 	if len(data) > 0 {
 		B[0] |= 1 << 6 // Adata
 
-		m.Write(B)
+		m.Write(B) // #nosec G104 -- the CBC-MAC Write never fails
 
 		// The associated data length encoding is defined in RFC 3610 2.2
 		// (also NIST SP 800-38C A.2.2): 0 < a < 2^16-2^8 uses two octets,
@@ -159,27 +159,27 @@ func (ccm *ccm) getTag(Ctr, data, plaintext []byte) []byte {
 		if len(data) < (1<<16 - 1<<8) {
 			putUvarint(B[:2], uint64(len(data)))
 
-			m.Write(B[:2])
+			m.Write(B[:2]) // #nosec G104 -- the CBC-MAC Write never fails
 		} else if uint64(len(data)) < (uint64(1) << 32) {
 			B[0] = 0xff
 			B[1] = 0xfe
 			putUvarint(B[2:6], uint64(len(data)))
 
-			m.Write(B[:6])
+			m.Write(B[:6]) // #nosec G104 -- the CBC-MAC Write never fails
 		} else {
 			B[0] = 0xff
 			B[1] = 0xff
 			putUvarint(B[2:10], uint64(len(data)))
 
-			m.Write(B[:10])
+			m.Write(B[:10]) // #nosec G104 -- the CBC-MAC Write never fails
 		}
-		m.Write(data)
+		m.Write(data) // #nosec G104 -- the CBC-MAC Write never fails
 		m.PadZero()
 	} else {
-		m.Write(B)
+		m.Write(B) // #nosec G104 -- the CBC-MAC Write never fails
 	}
 
-	m.Write(plaintext)
+	m.Write(plaintext) // #nosec G104 -- the CBC-MAC Write never fails
 	m.PadZero()
 
 	return m.Sum(nil)

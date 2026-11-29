@@ -2,14 +2,14 @@ package ntlm
 
 import (
 	"crypto/hmac"
-	"crypto/md5"
-	"crypto/rc4"
+	"crypto/md5" // #nosec G501 -- MD5 for NTLMv2, required by NTLM ([MS-NLMP])
+	"crypto/rc4" // #nosec G503 -- RC4 for NTLM key exchange and sealing, required by NTLM ([MS-NLMP])
 	"encoding/binary"
 	"hash"
 	"hash/crc32"
 
 	//lint:ignore SA1019 NTLM specification requires MD4 for NT-hash calculation
-	"golang.org/x/crypto/md4"
+	"golang.org/x/crypto/md4" // #nosec G506 -- MD4 for the NTOWFv2 password hash, required by NTLM ([MS-NLMP])
 )
 
 var version = []byte{
@@ -104,7 +104,7 @@ const (
 )
 
 func ntowfv2(USER, password, domain []byte) []byte {
-	h := md4.New()
+	h := md4.New() // #nosec G406 -- MD4 for the NTOWFv2 password hash, required by NTLM ([MS-NLMP])
 	h.Write(password)
 	hash := h.Sum(nil)
 	return ntowfv2Hash(USER, hash, domain)
@@ -275,7 +275,7 @@ func mac(dst []byte, negotiateFlags uint32, handle *rc4.Cipher, signingKey []byt
 
 func signKey(negotiateFlags uint32, randomSessionKey []byte, fromClient bool) []byte {
 	if negotiateFlags&NTLMSSP_NEGOTIATE_EXTENDED_SESSIONSECURITY != 0 {
-		h := md5.New()
+		h := md5.New() // #nosec G401 -- MD5 for NTLMv2 HMAC-MD5 and the session keys, required by NTLM ([MS-NLMP])
 		h.Write(randomSessionKey)
 		if fromClient {
 			h.Write([]byte("session key to client-to-server signing key magic constant\x00"))
@@ -289,7 +289,7 @@ func signKey(negotiateFlags uint32, randomSessionKey []byte, fromClient bool) []
 
 func sealKey(negotiateFlags uint32, randomSessionKey []byte, fromClient bool) []byte {
 	if negotiateFlags&NTLMSSP_NEGOTIATE_EXTENDED_SESSIONSECURITY != 0 {
-		h := md5.New()
+		h := md5.New() // #nosec G401 -- MD5 for NTLMv2 HMAC-MD5 and the session keys, required by NTLM ([MS-NLMP])
 		switch {
 		case negotiateFlags&NTLMSSP_NEGOTIATE_128 != 0:
 			h.Write(randomSessionKey)

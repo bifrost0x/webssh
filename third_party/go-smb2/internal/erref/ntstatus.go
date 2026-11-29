@@ -1810,7 +1810,7 @@ const (
 	STATUS_VHD_DIFFERENCING_CHAIN_ERROR_IN_PARENT                      NtStatus = 0xC03A0019
 )
 
-var ntStatusStrings = map[NtStatus]string{
+var ntStatusStrings = map[NtStatus]string{ // #nosec G101 -- NTSTATUS message texts, no credentials
 	STATUS_SUCCESS:                              "The operation completed successfully. ",
 	STATUS_WAIT_1:                               "The caller specified WaitAny for WaitType and one of the dispatcher objects in the Object array has been set to the signaled state.",
 	STATUS_WAIT_2:                               "The caller specified WaitAny for WaitType and one of the dispatcher objects in the Object array has been set to the signaled state.",

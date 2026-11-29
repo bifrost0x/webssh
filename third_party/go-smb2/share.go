@@ -672,7 +672,7 @@ func (fs *Share) newFile(r wire.CreateResponseDecoder, name string) *File {
 		if f.closed.CompareAndSwap(false, true) {
 			ctx, cancel := context.WithTimeout(context.Background(), clientCleanupTimeout)
 			defer cancel()
-			f.fs.closeFile(ctx, f.fd)
+			f.fs.closeFile(ctx, f.fd) // #nosec G104 -- best-effort close of an abandoned handle; nobody waits for the result
 		}
 	})
 
