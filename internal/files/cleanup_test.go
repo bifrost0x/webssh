@@ -9,21 +9,21 @@ import (
 	"github.com/bifrost0x/webssh/internal/files/filestest"
 )
 
-const token = "0123456789abcdef01234567"
+const suffix = "0123456789abcdef01234567"
 
 func TestIsTempName(t *testing.T) {
 	t.Parallel()
 	for name, want := range map[string]bool{
-		".webssh-write-" + token + ".tmp":            true,
-		".webssh-tmp-" + token + ".tmp":              true,
-		".report.pdf.webssh-write-" + token + ".tmp": true,
-		".webssh-write-" + token + ".tmp.keep":       false,
-		"webssh-write-" + token + ".tmp":             false,
-		".webssh-write-" + token[:23] + ".tmp":       false,
-		".webssh-write-" + token + "0.tmp":           false,
+		".webssh-write-" + suffix + ".tmp":            true,
+		".webssh-tmp-" + suffix + ".tmp":              true,
+		".report.pdf.webssh-write-" + suffix + ".tmp": true,
+		".webssh-write-" + suffix + ".tmp.keep":       false,
+		"webssh-write-" + suffix + ".tmp":             false,
+		".webssh-write-" + suffix[:23] + ".tmp":       false,
+		".webssh-write-" + suffix + "0.tmp":           false,
 		".webssh-write-0123456789ABCDEF01234567.tmp": false,
-		".a.webssh-recovery-" + token + ".bak":       false,
-		".webssh-other-" + token + ".tmp":            false,
+		".a.webssh-recovery-" + suffix + ".bak":       false,
+		".webssh-other-" + suffix + ".tmp":            false,
 		"notes.tmp":                                  false,
 	} {
 		if got := files.IsTempName(name); got != want {
@@ -51,12 +51,12 @@ func TestListingRemovesStaleTemporaryFiles(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, files.Options{})
 	now := *f.now
-	stale, fresh := ".webssh-write-"+token+".tmp", ".webssh-tmp-"+"fedcba9876543210fedcba98"+".tmp"
+	stale, fresh := ".webssh-write-"+suffix+".tmp", ".webssh-tmp-"+"fedcba9876543210fedcba98"+".tmp"
 	smbStale := ".big.iso.webssh-write-" + "aaaaaaaaaaaaaaaaaaaaaaaa" + ".tmp"
 	f.b.SetClock(func() time.Time { return now.Add(-files.StaleTempAge - time.Minute) })
 	f.b.PutFile("/d/"+stale, []byte("part"))
 	f.b.PutFile("/d/"+smbStale, []byte("part"))
-	f.b.PutFile("/d/.a.webssh-recovery-"+token+".bak", []byte("old"))
+	f.b.PutFile("/d/.a.webssh-recovery-"+suffix+".bak", []byte("old"))
 	f.b.PutFile("/d/report.tmp", []byte("x"))
 	f.b.PutFile("/d/.webssh-write-"+"bbbbbbbbbbbbbbbbbbbbbbbb"+".tmp/inner", []byte("x"))
 	f.b.PutLink("/d/.webssh-write-"+"cccccccccccccccccccccccc"+".tmp", "/d/report.tmp")
@@ -68,7 +68,7 @@ func TestListingRemovesStaleTemporaryFiles(t *testing.T) {
 	}
 	eventually(t, func() bool { return !exists(f.b, "/d/"+stale) && !exists(f.b, "/d/"+smbStale) })
 	f.reg.Shutdown()
-	for _, keep := range []string{fresh, ".a.webssh-recovery-" + token + ".bak", "report.tmp",
+	for _, keep := range []string{fresh, ".a.webssh-recovery-" + suffix + ".bak", "report.tmp",
 		".webssh-write-bbbbbbbbbbbbbbbbbbbbbbbb.tmp/inner", ".webssh-write-cccccccccccccccccccccccc.tmp"} {
 		if !exists(f.b, "/d/"+keep) {
 			t.Errorf("%s was deleted", keep)
@@ -89,7 +89,7 @@ func TestLeftoversRemovedOnNextSource(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, files.Options{})
 	desc := files.Descriptor{Kind: files.KindSFTP, Label: "a@h", Endpoint: "h:22", Target: "a@h:22", Protocol: "SFTP", Ephemeral: true}
-	left := "/data/a/.webssh-write-" + token + ".tmp"
+	left := "/data/a/.webssh-write-" + suffix + ".tmp"
 	notTemp := "/data/a/data.txt"
 	dead := leftoverBackend{filestest.New(), []string{left, notTemp}}
 	id, err := f.reg.Add(alice, files.SourceSFTPQuick, desc, dead)
