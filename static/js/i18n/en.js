@@ -2732,6 +2732,7 @@ window.i18n.registerLocales({
         "automation.saved": "Saved",
         "automation.noRunbooks": "Create your first workflow, or start with a small inventory check.",
         "automation.unsupported": "Unsupported route",
+        "automation.groupUnsupported": "{count} with unsupported route",
         "automation.sshKey": "SSH key",
         "automation.password": "Password",
         "automation.chooseHost": "Choose a saved password host",

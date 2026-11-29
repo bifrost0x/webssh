@@ -2731,6 +2731,7 @@ window.i18n.registerLocales({
         "automation.saved": "Gespeichert",
         "automation.noRunbooks": "Erstelle deinen ersten Workflow oder beginne mit einer kleinen Systemprüfung.",
         "automation.unsupported": "Route nicht unterstützt",
+        "automation.groupUnsupported": "{count} mit nicht unterstützter Route",
         "automation.sshKey": "SSH-Key",
         "automation.password": "Kennwort",
         "automation.chooseHost": "Gespeicherten Kennwort-Host wählen",

@@ -2727,6 +2727,7 @@ window.i18n.registerLocales({
         "automation.saved": "Đã lưu",
         "automation.noRunbooks": "Tạo quy trình đầu tiên của bạn, hoặc bắt đầu với một kiểm tra kiểm kê nhỏ.",
         "automation.unsupported": "Tuyến không được hỗ trợ",
+        "automation.groupUnsupported": "{count} máy chủ có tuyến không được hỗ trợ",
         "automation.sshKey": "Khóa SSH",
         "automation.password": "Mật khẩu",
         "automation.chooseHost": "Chọn một máy chủ dùng mật khẩu đã lưu",

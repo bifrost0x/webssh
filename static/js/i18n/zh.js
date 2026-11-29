@@ -2726,6 +2726,7 @@ window.i18n.registerLocales({
         "automation.saved": "已保存",
         "automation.noRunbooks": "创建您的第一个工作流，或从一个简单的清单检查开始。",
         "automation.unsupported": "不支持的路由",
+        "automation.groupUnsupported": "{count} 台使用不支持的路由",
         "automation.sshKey": "SSH 密钥",
         "automation.password": "密码",
         "automation.chooseHost": "选择一台使用已保存密码的主机",

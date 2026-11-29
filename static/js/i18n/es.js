@@ -2727,6 +2727,7 @@ window.i18n.registerLocales({
         "automation.saved": "Guardado",
         "automation.noRunbooks": "Crea tu primer flujo de trabajo o empieza con una pequeña comprobación de inventario.",
         "automation.unsupported": "Ruta no compatible",
+        "automation.groupUnsupported": "{count} con ruta no compatible",
         "automation.sshKey": "Clave SSH",
         "automation.password": "Contraseña",
         "automation.chooseHost": "Elige un host guardado con contraseña",

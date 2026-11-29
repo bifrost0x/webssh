@@ -2727,6 +2727,7 @@ window.i18n.registerLocales({
         "automation.saved": "Enregistré",
         "automation.noRunbooks": "Créez votre premier workflow ou commencez par un petit inventaire du système.",
         "automation.unsupported": "Route non prise en charge",
+        "automation.groupUnsupported": "{count} avec route non prise en charge",
         "automation.sshKey": "Clé SSH",
         "automation.password": "Mot de passe",
         "automation.chooseHost": "Choisir un hôte enregistré avec mot de passe",

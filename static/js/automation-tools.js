@@ -69,8 +69,15 @@
      * so the library search lost the focus that deleteBook gives it.
      */
     const animatePanelEntry = ({entering, reducedMotion}) => entering === true && !reducedMotion;
+    // How many hosts of a target group a run cannot reach; a group is only
+    // selectable as a whole when every member is supported.
+    function groupSupport(members) {
+        const unsupported = members.filter(profile => profile.supported !== true).length;
+        const label = unsupported === 0 ? 'none' : unsupported === members.length ? 'all' : 'some';
+        return {total: members.length, unsupported, label};
+    }
 
-    const api = Object.freeze({compareRun, pollPlan, isRunActive, animatePanelEntry, POLL});
+    const api = Object.freeze({compareRun, pollPlan, isRunActive, animatePanelEntry, groupSupport, POLL});
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.AutomationTools = api;
 })(typeof window !== 'undefined' ? window : globalThis);
