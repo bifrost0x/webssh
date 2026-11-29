@@ -104,7 +104,7 @@ func TestCancelAfterARestartEndsTheRemoteWork(t *testing.T) {
 	marker := filepath.Join(hw.home("h1.test"), "after")
 	s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
 	began := time.Now()
-	r := stopWithJob(t, hw, s1, "sleep 3; touch "+marker, "echo never")
+	r := stopWithJob(t, hw, s1, "sleep 8; touch "+marker, "echo never")
 	s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{})
 	if err := s2.Cancel(t.Context(), owner, r.ID, true); err != nil {
 		t.Fatal(err)
@@ -119,7 +119,7 @@ func TestCancelAfterARestartEndsTheRemoteWork(t *testing.T) {
 		st[1].Status != StatusSkipped || got.Status != StatusCancelled {
 		t.Fatalf("run stopped after the restart: %+v", got)
 	}
-	time.Sleep(time.Until(began.Add(4 * time.Second)))
+	time.Sleep(time.Until(began.Add(10 * time.Second)))
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("the step went on after the cancel")
 	}

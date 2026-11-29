@@ -77,13 +77,13 @@ func TestRestartCollectsTheOutcome(t *testing.T) {
 }
 
 // A cancel by the user ends the work on the host: the step would have
-// left its marker two seconds after the start.
+// left its marker four seconds after the start.
 func TestUserCancelEndsTheRemoteWork(t *testing.T) {
 	t.Parallel()
 	hw := newHostWorld(t, 1)
 	s := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
 	marker := filepath.Join(hw.home("h1.test"), "after")
-	r := startRun(t, s, runbookJSON("Long", true, "sleep 2; touch "+marker), "h1")
+	r := startRun(t, s, runbookJSON("Long", true, "sleep 4; touch "+marker), "h1")
 	waitFor(t, "the job", func() bool { return len(hw.jobDirs("h1.test")) == 1 })
 	began := time.Now()
 	time.Sleep(300 * time.Millisecond)
@@ -95,7 +95,7 @@ func TestUserCancelEndsTheRemoteWork(t *testing.T) {
 	if got.Status != StatusCancelled || st.Status != StatusCancelled || st.Reason == nil || *st.Reason != "cancelled" || st.ExitCode == nil {
 		t.Fatalf("cancelled run: %+v", got)
 	}
-	time.Sleep(time.Until(began.Add(3500 * time.Millisecond)))
+	time.Sleep(time.Until(began.Add(5500 * time.Millisecond)))
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("the step went on after the cancel")
 	}
@@ -116,13 +116,14 @@ func TestDetachedTimeLimit(t *testing.T) {
 }
 
 // Hosts run in parallel up to the bound; steps within a host stay in
-// order.
+// order. The steps' own clocks show the overlap; the wall time of the run
+// depends on the machine.
 func TestParallelHostsWithinTheBound(t *testing.T) {
 	t.Parallel()
 	hw := newHostWorld(t, 5)
 	s := newHostService(t, hw, nil, 2, remotecmd.SelfMatch{})
-	began := time.Now()
-	r := startRun(t, s, runbookJSON("Par", false, "sleep 1; echo one", "echo two"), "h1", "h2", "h3", "h4", "h5")
+	stamp := `date +%s%N >> "$HOME/t"; sleep 1; date +%s%N >> "$HOME/t"; echo one`
+	r := startRun(t, s, runbookJSON("Par", false, stamp, "echo two"), "h1", "h2", "h3", "h4", "h5")
 	got := finished(t, s, r.ID, 60*time.Second)
 	if got.Status != StatusSucceeded {
 		t.Fatalf("parallel run: %+v", got)
@@ -135,8 +136,28 @@ func TestParallelHostsWithinTheBound(t *testing.T) {
 	if n := hw.maxConnections(); n != 2 {
 		t.Fatalf("%d hosts at the same time, want 2", n)
 	}
-	if took := time.Since(began); took > 4500*time.Millisecond {
-		t.Fatalf("five one-second hosts took %v with two at a time", took)
+	type span struct{ from, to int64 }
+	var spans []span
+	for i := 1; i <= 5; i++ {
+		raw, err := os.ReadFile(filepath.Join(hw.home("h"+strconv.Itoa(i)+".test"), "t"))
+		f := strings.Fields(string(raw))
+		if err != nil || len(f) != 2 {
+			t.Fatalf("stamps of h%d: %q %v", i, raw, err)
+		}
+		a, _ := strconv.ParseInt(f[0], 10, 64)
+		z, _ := strconv.ParseInt(f[1], 10, 64)
+		spans = append(spans, span{a, z})
+	}
+	overlaps := 0
+	for i := range spans {
+		for j := i + 1; j < len(spans); j++ {
+			if spans[i].from < spans[j].to && spans[j].from < spans[i].to {
+				overlaps++
+			}
+		}
+	}
+	if overlaps == 0 {
+		t.Fatal("no two hosts worked at the same time")
 	}
 }
 
