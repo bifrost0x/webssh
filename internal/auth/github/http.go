@@ -36,6 +36,8 @@ type SignIn interface {
 	// RenewAfter runs change, raises the account's generation, ends every
 	// session of the account and continues this browser in a new session.
 	RenewAfter(w http.ResponseWriter, r *http.Request, reason principal.Reason, change func(ctx context.Context, tx *store.Tx) error) error
+	// SignInFailed shows msg on the sign-in page.
+	SignInFailed(w http.ResponseWriter, r *http.Request, msg string)
 }
 
 // HostFunc reports whether the host of a request may create the first

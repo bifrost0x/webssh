@@ -20,8 +20,8 @@ type Bootstrap interface {
 // code needs a GitHub sign-in of this session and a live code for the
 // action (_bootstrap_available): the GitHub login and the local code
 // together stand in for the factor the account does not have yet.
-func (s *Service) offered(ctx context.Context, p principal.Principal, sa SessionAssurance, required auth.Assurance, action principal.Action) ([]string, error) {
-	methods, err := s.methods(ctx, p, sa, required)
+func (s *Service) offered(ctx context.Context, p principal.Principal, sa SessionAssurance, required auth.Assurance, action principal.Action, admin bool) ([]string, error) {
+	methods, err := s.methods(ctx, p, sa, required, admin)
 	if err != nil || len(methods) > 0 || s.Bootstrap == nil || p.Recovery || !slices.Contains(sa.Methods, "github") {
 		return methods, err
 	}

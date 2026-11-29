@@ -226,6 +226,10 @@ func (h *HTTP) adminStepUpResult(w http.ResponseWriter, r *http.Request) {
 		stepUpRefused(w, http.StatusNotFound)
 		return
 	}
+	if res.failed {
+		stepUpRefused(w, http.StatusForbidden)
+		return
+	}
 	auth.WriteJSON(w, http.StatusOK, map[string]any{"grant": res.grant, "action": res.action,
 		"expires_in": max(0, int(res.expires.Sub(h.now())/time.Second))})
 }
@@ -238,7 +242,9 @@ const maxStepUpResults = 1024
 
 type stepUpResult struct {
 	grant, action string
-	expires       time.Time
+	// failed marks a refused step-up; the poll answers 403.
+	failed  bool
+	expires time.Time
 }
 
 // stepUpResults keeps one result per browser session until the page

@@ -198,7 +198,7 @@ func (s *Service) allowed(ctx context.Context, p principal.Principal, in intent,
 	if err != nil {
 		return ErrFailed
 	}
-	methods, err := s.offered(ctx, p, sa, in.required, in.action)
+	methods, err := s.offered(ctx, p, sa, in.required, in.action, in.channel == ChannelAdmin)
 	if err != nil {
 		return err
 	}
