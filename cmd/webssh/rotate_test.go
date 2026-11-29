@@ -364,6 +364,9 @@ func TestRotationCoversEveryTable(t *testing.T) {
 		// the command library. Transfer tokens and backup operations
 		// live in memory only.
 		"automation_runbook_steps", "automation_runbooks", "automation_runs", "automation_schedules",
+		// Open detached steps and hosts found to run WebSSH: names, endpoints
+		// and times, no secret.
+		"automation_jobs", "automation_self_hosts",
 		"commands_sets", "commands_user",
 	}
 	steps := map[string]bool{}

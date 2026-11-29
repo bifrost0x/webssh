@@ -12,10 +12,12 @@ import (
 	"github.com/bifrost0x/webssh/internal/hosts"
 	"github.com/bifrost0x/webssh/internal/httpapi"
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
+	"github.com/bifrost0x/webssh/internal/platform"
 	"github.com/bifrost0x/webssh/internal/quota"
 	"github.com/bifrost0x/webssh/internal/settings"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/ssh/hostkey"
+	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
 	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/vault"
 )
@@ -41,6 +43,10 @@ func automationArea() extension {
 				Facts:     automationFacts{sys.hosts},
 				Accepting: func() bool { return !sys.maintenance.Load() },
 				Logger:    sys.log,
+				Detach:    true,
+				// The hosts of one run work in parallel up to this bound.
+				MaxParallelHosts: sys.cfg.Features.AutomationMaxParallelHosts,
+				Self:             selfMatch(platform.ReadSelf()),
 			})
 			if err != nil {
 				return err
@@ -69,11 +75,25 @@ func automationArea() extension {
 					return true
 				})
 			})
+			// Steps that outlived a restart or a lost connection are
+			// collected after the start and then every two minutes.
+			sys.background.Go(func() {
+				sys.automation.Reconcile(ctx)
+				sys.every(ctx, 2*time.Minute, func(ctx context.Context) bool {
+					sys.automation.Reconcile(ctx)
+					return true
+				})
+			})
 		},
 		migrate: func(r *legacy.Registry, _ config.Config, _ config.LookupFunc) error {
 			return legacy.AddAutomation(r)
 		},
 	}
+}
+
+// selfMatch passes the identity of this process to the probe of a host.
+func selfMatch(s platform.Self) remotecmd.SelfMatch {
+	return remotecmd.SelfMatch{BootID: s.BootID, ContainerID: s.ContainerID, PID: s.PID, StartTicks: s.StartTicks}
 }
 
 // The providers satisfy the consumer interfaces of the area.

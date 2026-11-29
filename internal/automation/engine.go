@@ -3,6 +3,7 @@ package automation
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/store"
@@ -25,6 +26,9 @@ type active struct {
 	cancel     context.CancelFunc
 	stopped    chan struct{}
 	once       sync.Once
+	// abandon marks a stop by the shutdown of WebSSH: the jobs on the
+	// hosts go on, only a stop by the user or the run's grant ends them.
+	abandon atomic.Bool
 
 	mu     sync.Mutex
 	record Run

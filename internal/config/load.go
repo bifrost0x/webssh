@@ -55,6 +55,9 @@ func load(lookup LookupFunc) (Config, []Warning, map[string]any, error) {
 	return c, p.warns, p.view, nil
 }
 
+// maxParallelHosts is the upper bound of AUTOMATION_MAX_PARALLEL_HOSTS.
+const maxParallelHosts = 16
+
 func seconds(v int64) time.Duration { return time.Duration(v) * time.Second }
 
 // loadCore follows config.py from DEPLOYMENT_PROFILE to the feature
@@ -80,6 +83,7 @@ func loadCore(p *parser, c *Config, in *pending) {
 	c.Features.HostKeyManagement = p.flag("HOST_KEY_MANAGEMENT_ENABLED", "HOST_KEY_MANAGEMENT_ENABLED", "true")
 	p.adminSwitch("AUTOMATION_ENABLED", false)
 	c.Features.AutomationInsecureLoopback = p.flag("AUTOMATION_ALLOW_INSECURE_LOOPBACK", "AUTOMATION_ALLOW_INSECURE_LOOPBACK", "false")
+	c.Features.AutomationMaxParallelHosts = int(p.goBounded("AUTOMATION_MAX_PARALLEL_HOSTS", 4, 1, maxParallelHosts))
 	p.adminSwitch("SERVER_OPERATIONS_ENABLED", false)
 	c.Features.RecoveryCodes = p.flag("RECOVERY_CODES_ENABLED", "RECOVERY_CODES_ENABLED", "true")
 	c.Audit.ExportEnabled = p.flag("AUDIT_EXPORT_ENABLED", "AUDIT_EXPORT_ENABLED", "true")

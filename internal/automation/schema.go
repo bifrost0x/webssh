@@ -13,7 +13,8 @@ import "github.com/bifrost0x/webssh/internal/store"
 // same text. seq orders the history, the highest first. py_size is the
 // size the record takes in the Python file (indented), which the size
 // limit of the history counts. Version 2 adds the schedules
-// (ScheduleSQL).
+// (ScheduleSQL), version 3 the detached steps and the hosts found to run
+// WebSSH (JobsSQL).
 func Schema() store.Schema {
 	return store.Schema{Owner: "automation", Migrations: []store.Migration{{
 		Version: 1,
@@ -46,5 +47,5 @@ CREATE TABLE automation_runs (
 	PRIMARY KEY (user_id, id),
 	UNIQUE (user_id, seq)
 ) STRICT`,
-	}, {Version: ScheduleSchemaVersion, SQL: ScheduleSQL}}}
+	}, {Version: ScheduleSchemaVersion, SQL: ScheduleSQL}, {Version: 3, SQL: JobsSQL}}}
 }

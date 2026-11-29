@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
 )
 
 // Limits of the run history (automation_service.py, automation_transport.py).
@@ -55,7 +56,17 @@ var (
 	runOrder    = []string{"id", "runbook_id", "name", "created_at", "status", "targets", "schedule_id", "claim_id", "finished_at"}
 	targetOrder = []string{"id", "name", "host", "port", "username", "group", "status", "reason", "steps"}
 	stepOrder   = []string{"name", "status", "exit_code", "duration", "reason", "stdout", "stderr", "output_truncated"}
+	// stepExtras are the optional members of 3.4.3: how a step ran on
+	// the host and that its outcome was collected after a restart.
+	stepExtras = []string{"execution", "recovered"}
 )
+
+// Executions of a step (member "execution"): a job of a mechanism of
+// remotecmd, or "attached" when the host offers none and the step ran in
+// the SSH session as before 3.4.3.
+const executionAttached = "attached"
+
+var executions = []string{remotecmd.JobSystemd, remotecmd.JobSystemdUser, remotecmd.JobSetsid, executionAttached}
 
 // Run is one record of the run history.
 type Run struct {
@@ -102,6 +113,11 @@ type StepResult struct {
 	Stdout    string
 	Stderr    string
 	Truncated bool
+	// Execution is the member "execution", empty when absent (records
+	// before 3.4.3, steps that never reached a host).
+	Execution string
+	// Recovered marks an outcome collected after a restart of WebSSH.
+	Recovered bool
 }
 
 //go:fix inline
@@ -181,8 +197,14 @@ func (s *StepResult) value() jsontext.Value {
 		v["stdout"] = pyjson.String(s.Stdout)
 		v["stderr"] = pyjson.String(s.Stderr)
 		v["output_truncated"] = jsonBool(s.Truncated)
+		if s.Execution != "" {
+			v["execution"] = pyjson.String(s.Execution)
+		}
+		if s.Recovered {
+			v["recovered"] = jsonBool(true)
+		}
 	}
-	return ordered(s.order, stepOrder, v)
+	return ordered(s.order, slices.Concat(stepOrder, stepExtras), v)
 }
 
 // clone returns a deep copy, so a snapshot never shares a slice with

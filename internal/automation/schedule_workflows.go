@@ -57,7 +57,7 @@ func (w workflows) PrepareManual(ctx context.Context, p principal.Principal, sna
 	if err != nil {
 		return nil, err
 	}
-	out, err := w.s.remember(&review{userID: p.UserID, sessionID: p.SessionID, book: f.Runbook, targets: f.Targets,
+	out, err := w.s.remember(ctx, &review{userID: p.UserID, sessionID: p.SessionID, book: f.Runbook, targets: f.Targets,
 		keyDigests: f.KeyDigests, bindings: f.Bindings, check: check})
 	return out, scheduleFault(err)
 }
@@ -188,4 +188,29 @@ func scheduleFault(err error) error {
 		return hostKeyFault{f, e.Hosts}
 	}
 	return f
+}
+
+// selfMarker is implemented by run sides that know which targets run
+// this WebSSH; the schedule review warns about them.
+type selfMarker interface {
+	RunsWebSSH(ctx context.Context, userID int64, targets []jsontext.Value) []bool
+}
+
+// RunsWebSSH reports, per snapshot target, whether the saved host runs
+// this WebSSH (marked on the host or found by a probe).
+func (w workflows) RunsWebSSH(ctx context.Context, userID int64, targets []jsontext.Value) []bool {
+	found, _ := w.s.selfHosts(ctx, userID)
+	inv, err := w.s.inventory(ctx, userID)
+	out := make([]bool, len(targets))
+	for i, t := range targets {
+		v, _ := pyjson.Get(t, "id")
+		id, _ := pyString(v)
+		if found[id] {
+			out[i] = true
+		} else if err == nil {
+			h, ok := inv.byID(id)
+			out[i] = ok && runsWebSSH(h)
+		}
+	}
+	return out
 }

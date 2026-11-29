@@ -240,9 +240,18 @@ func (s *Schedules) Prepare(ctx context.Context, p principal.Principal, body jso
 		}
 		runs = append(runs, pyjson.String(pythonISO(due)))
 	}
+	var self []bool
+	if m, ok := s.o.Workflows.(selfMarker); ok {
+		self = m.RunsWebSSH(ctx, p.UserID, snap.Targets)
+	}
 	targets := make([]jsontext.Value, 0, len(snap.Targets))
-	for _, t := range snap.Targets {
-		targets = append(targets, displayTarget(t))
+	for i, t := range snap.Targets {
+		d := displayTarget(t)
+		if i < len(self) && self[i] {
+			m, _ := pyjson.Members(d)
+			d = pyjson.Object(withSelf(m, true))
+		}
+		targets = append(targets, d)
 	}
 	return pyjson.Object([]pyjson.Member{
 		{Name: "intent", Value: pyjson.String(token)}, {Name: "runbook", Value: snap.Book},
