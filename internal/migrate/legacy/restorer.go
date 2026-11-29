@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/backup"
+	"github.com/bifrost0x/webssh/internal/keyring"
 )
 
 // Restorer restores Python backups (format 1 and 2) through the steps of
@@ -89,7 +90,15 @@ func (rs *Restorer) RestoreLegacy(ctx context.Context, req backup.LegacyRestore)
 	if err != nil {
 		return out, err
 	}
-	r := &run{o: o, l: l, openOpts: []Option{PrivateCopy(), Restored(mode, req.RestoredAt)}, presetRing: req.Ring}
+	ring, adopted, err := restoreRing(secret, req)
+	if err != nil {
+		return out, err
+	}
+	opts := []Option{PrivateCopy(), Restored(mode, req.RestoredAt)}
+	if adopted == nil && secret != string(req.SecretKey) {
+		opts = append(opts, UnderInstallationKey())
+	}
+	r := &run{o: o, l: l, openOpts: opts, presetRing: ring}
 	if err := r.migrate(ctx); err != nil {
 		return out, err
 	}
@@ -113,7 +122,26 @@ func (rs *Restorer) RestoreLegacy(ctx context.Context, req backup.LegacyRestore)
 	if err != nil {
 		return out, err
 	}
-	return backup.LegacyOutcome{Database: db, Report: string(report), Kind: archiveKind(b.Manifest)}, nil
+	return backup.LegacyOutcome{Database: db, Report: string(report), Kind: archiveKind(b.Manifest),
+		KeyID: ring.KeyID(), Secret: adopted}, nil
+}
+
+// restoreRing is the ring the restored secrets are sealed with (OP1-1,
+// RS4-01). An archive read with the active key is sealed with the active
+// ring. One that brings another key either hands that key over
+// (AdoptSecret: no legacy data beside Go, SECRET_KEY from
+// DATA_DIR/secret_key), sealed with a ring of that key and the
+// installation's material, or its secrets are resealed under the active
+// ring, which leaves DATA_DIR/secret_key alone.
+func restoreRing(secret string, req backup.LegacyRestore) (*keyring.Ring, []byte, error) {
+	if secret == string(req.SecretKey) || !req.AdoptSecret {
+		return req.Ring, nil, nil
+	}
+	ring, err := keyring.Open([]byte(secret), req.Material)
+	if err != nil {
+		return nil, nil, fmt.Errorf("legacy: open the keyring with the archive's SECRET_KEY: %w", err)
+	}
+	return ring, []byte(secret), nil
 }
 
 // restoreSecret is the key that decrypts the archive's legacy records: SECRET_KEY from the environment wins, as

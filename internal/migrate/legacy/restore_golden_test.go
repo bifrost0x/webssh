@@ -32,13 +32,20 @@ func restoreRegistry(t *testing.T) *Registry {
 
 var restoredAt = time.Date(2026, 11, 27, 10, 0, 0, 0, time.UTC)
 
+// activeSecret is the SECRET_KEY of the installation the golden archives
+// are restored into; it is not the archive's.
+const activeSecret = "the active secret of the new installation"
+
 // restoreGolden restores a Python archive through RestoreLegacy into a
-// new database sealed with a fresh keyring, as the restore of a running
-// installation does.
-func restoreGolden(t *testing.T, archive string, recovery bool) migrated {
+// new database, as the restore of a running installation does. With adopt
+// (no legacy data beside Go) the archive's SECRET_KEY is handed over and
+// seals the database with the installation's material; otherwise the
+// records are resealed under the active ring (RS4-01). The returned ring
+// is the one the next start opens.
+func restoreGolden(t *testing.T, archive string, recovery, adopt bool) migrated {
 	t.Helper()
 	material := bytes.Repeat([]byte{0x42}, keyring.MaterialSize)
-	ring, err := keyring.Open([]byte(golden.manifest.SecretKey.Value), material)
+	active, err := keyring.Open([]byte(activeSecret), material)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,9 +61,24 @@ func restoreGolden(t *testing.T, archive string, recovery bool) migrated {
 	rs := &Restorer{Options: Options{Registry: restoreRegistry(t), Release: "test", RequireCoverage: true,
 		Now: func() time.Time { return restoredAt }}, Work: t.TempDir()}
 	out, err := rs.RestoreLegacy(t.Context(), backup.LegacyRestore{Archive: f, Size: info.Size(), Staging: t.TempDir(),
-		SecretKey: []byte("the active secret of the new installation"), Ring: ring, RecoverySnapshot: recovery, RestoredAt: restoredAt})
+		SecretKey: []byte(activeSecret), Ring: active, AdoptSecret: adopt, Material: material,
+		RecoverySnapshot: recovery, RestoredAt: restoredAt})
 	if err != nil {
 		t.Fatal(err)
+	}
+	ring := active
+	if adopt {
+		if string(out.Secret) != golden.manifest.SecretKey.Value {
+			t.Fatal("the restore did not hand over the archive's SECRET_KEY")
+		}
+		if ring, err = keyring.Open(out.Secret, material); err != nil {
+			t.Fatal(err)
+		}
+	} else if out.Secret != nil {
+		t.Fatal("a restore beside legacy data handed over the archive's SECRET_KEY")
+	}
+	if out.KeyID != ring.KeyID() {
+		t.Fatalf("key id %s, want %s", out.KeyID, ring.KeyID())
 	}
 	var rep Report
 	if err := json.Unmarshal([]byte(out.Report), &rep); err != nil {
@@ -67,7 +89,15 @@ func restoreGolden(t *testing.T, archive string, recovery bool) migrated {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	return migrated{db: db, ring: ring, report: &rep}
+	m := migrated{db: db, ring: ring, report: &rep}
+	if !adopt {
+		// The namespaces follow the active key; their inputs still give
+		// the Python release's values under the archive's key.
+		if m.archiveScope, err = keyring.Open([]byte(golden.manifest.SecretKey.Value), material); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return m
 }
 
 func countIn(t *testing.T, db *store.DB, table string) int {
@@ -99,7 +129,9 @@ func formatOne(t *testing.T, name string) string {
 // equal the legacy records, and an export restores without remote
 // credentials (with the recovery check notice), a recovery snapshot with
 // them. The secret of the archive (data/secret_key) decrypts the legacy
-// records; the restored secrets are sealed with the active keyring.
+// records. On a new installation the archive's key is handed over and the
+// browser namespaces stay those of the Python release (A04); beside legacy
+// data the secrets are resealed under the active keyring (RS4-01).
 func TestRestorePythonBackupsGolden(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -115,47 +147,58 @@ func TestRestorePythonBackupsGolden(t *testing.T) {
 		{"recovery snapshot v1", func(t *testing.T) string { return formatOne(t, "recovery_snapshot") }, true, backup.KindPythonV1},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			m := restoreGolden(t, tc.archive(t), tc.recovery)
-			covered := map[string]bool{}
-			for _, e := range m.report.Entities {
-				covered[e.Entity] = true
+		for _, adopt := range []bool{true, false} {
+			name := tc.name + " beside legacy data"
+			if adopt {
+				name = tc.name + " on a new installation"
 			}
-			for _, p := range m.report.Pending {
-				covered[p.Entity] = true
-			}
-			if len(covered) != len(Entities) {
-				t.Fatalf("the restore covers %d of %d entities", len(covered), len(Entities))
-			}
-			// Python's restore raises every account's generation once
-			// (restore_sanitizer.py), which invalidates schedule approvals.
-			checkGoldenAccounts(t, m, 1)
-			checkGoldenFactors(t, m)
-			checkGoldenHosts(t, m, golden.dataDir)
-			checkGoldenHostTrust(t, m, golden.dataDir)
-			// A01: persistent tmux sessions are not restored.
-			if e := m.entity(t, "A01"); e.Written != 0 {
-				t.Errorf("persistent sessions restored: %+v", e)
-			}
-			notice := countIn(t, m.db, `settings_app WHERE key = 'recovery_check'`)
-			if tc.recovery {
-				checkGoldenKeys(t, m)
-				checkRestoredCredentials(t, m)
-				if notice != 0 {
-					t.Error("a recovery snapshot set the recovery check notice")
-				}
-				return
-			}
-			for _, table := range []string{"vault_ssh_keys", "vault_credentials", "vault_legacy_automation"} {
-				if n := countIn(t, m.db, table); n != 0 {
-					t.Errorf("an export restored %d rows of %s", n, table)
-				}
-			}
-			if notice != 1 {
-				t.Error("the export restore did not set the recovery check notice")
-			}
-		})
+			t.Run(name, func(t *testing.T) { checkGoldenRestore(t, tc.archive(t), tc.recovery, adopt) })
+		}
+	}
+}
+
+func checkGoldenRestore(t *testing.T, archive string, recovery, adopt bool) {
+	t.Parallel()
+	m := restoreGolden(t, archive, recovery, adopt)
+	if notes := strings.Join(m.entity(t, "A04").Notes, " "); adopt == strings.Contains(notes, "installation's SECRET_KEY") {
+		t.Errorf("A04 notes %q (adopt %v)", notes, adopt)
+	}
+	covered := map[string]bool{}
+	for _, e := range m.report.Entities {
+		covered[e.Entity] = true
+	}
+	for _, p := range m.report.Pending {
+		covered[p.Entity] = true
+	}
+	if len(covered) != len(Entities) {
+		t.Fatalf("the restore covers %d of %d entities", len(covered), len(Entities))
+	}
+	// Python's restore raises every account's generation once
+	// (restore_sanitizer.py), which invalidates schedule approvals.
+	checkGoldenAccounts(t, m, 1)
+	checkGoldenFactors(t, m)
+	checkGoldenHosts(t, m, golden.dataDir)
+	checkGoldenHostTrust(t, m, golden.dataDir)
+	// A01: persistent tmux sessions are not restored.
+	if e := m.entity(t, "A01"); e.Written != 0 {
+		t.Errorf("persistent sessions restored: %+v", e)
+	}
+	notice := countIn(t, m.db, `settings_app WHERE key = 'recovery_check'`)
+	if recovery {
+		checkGoldenKeys(t, m)
+		checkRestoredCredentials(t, m)
+		if notice != 0 {
+			t.Error("a recovery snapshot set the recovery check notice")
+		}
+		return
+	}
+	for _, table := range []string{"vault_ssh_keys", "vault_credentials", "vault_legacy_automation"} {
+		if n := countIn(t, m.db, table); n != 0 {
+			t.Errorf("an export restored %d rows of %s", n, table)
+		}
+	}
+	if notice != 1 {
+		t.Error("the export restore did not set the recovery check notice")
 	}
 }
 

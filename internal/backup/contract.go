@@ -120,8 +120,18 @@ type LegacyRestore struct {
 	// then does it decrypt the legacy records of an archive that carries
 	// its own data/secret_key.
 	EnvironmentSecret bool
-	// Ring is the active keyring; the restored secrets are sealed with it.
+	// Ring is the active keyring; the restored secrets are sealed with it
+	// unless the archive's key is adopted.
 	Ring *keyring.Ring
+	// AdoptSecret lets an archive whose data/secret_key differs from
+	// SecretKey bring that key, as the Python release restored the
+	// archive's file: the restored secrets are then sealed with a ring of
+	// the archive's key and Material, and LegacyOutcome.Secret carries the
+	// key for DATA_DIR/secret_key. Without it (legacy data beside Go) the
+	// secrets are resealed under Ring and the browser-local namespace
+	// follows the active key.
+	AdoptSecret bool
+	Material    []byte
 	// RecoverySnapshot keeps the remote credentials of the archive
 	// (`backup restore --recovery-snapshot`); otherwise they are dropped
 	// and the recovery check notice is set, as for an export.
@@ -161,6 +171,10 @@ type LegacyOutcome struct {
 	Report   string
 	// Kind is the archive's format (python-v1 or python-v2).
 	Kind ArchiveKind
+	// KeyID identifies the ring the database is sealed with; Secret is
+	// the archive's SECRET_KEY when it was adopted (AdoptSecret), else nil.
+	KeyID  string
+	Secret []byte
 }
 
 // LegacyRestorer restores a Python backup through the same steps as the

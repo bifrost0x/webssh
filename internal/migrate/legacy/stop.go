@@ -94,6 +94,10 @@ func (e *StopError) Error() string {
 
 func (e *StopError) Unwrap() error { return e.Err }
 
+// RestoreCause is the code and the message of the STOP for the restore
+// status (backup.RestoreCause); the wrapped error stays in the log.
+func (e *StopError) RestoreCause() (code, message string) { return e.Code, e.Message }
+
 func stop(state State, code, message string, err error) *StopError {
 	return &StopError{State: state, Code: code, Message: message, Err: err}
 }

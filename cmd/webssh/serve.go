@@ -153,6 +153,11 @@ type buildFunc func(ctx context.Context, state *runtimeState) (application, erro
 func buildSystem(console io.Writer) buildFunc {
 	return func(ctx context.Context, state *runtimeState) (application, error) {
 		sys, err := openSystem(ctx, bootInput{lookup: os.LookupEnv, log: state.logger, console: console, stopping: state.Stopping})
+		if stop, ok := blockedStop(err); ok {
+			state.logger.Error("WebSSH is not started; every request gets 503 with the explanation until the data is migrated again "+
+				"or the way back is taken", "code", stop.Code, "command", "webssh migrate --replace")
+			return application{handler: blockedHandler(stop, state.logger)}, nil
+		}
 		if err != nil {
 			return application{}, err
 		}

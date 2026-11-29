@@ -47,6 +47,10 @@ type migrated struct {
 	db     *store.DB
 	ring   *keyring.Ring
 	report *Report
+	// archiveScope derives the namespaces of the Python release when a
+	// restore resealed the records under another SECRET_KEY; nil means
+	// ring derives them.
+	archiveScope *keyring.Ring
 }
 
 func migrateSteps(t *testing.T, dataDir, secret string, m StepDeps) migrated {
@@ -165,7 +169,11 @@ func checkGoldenAccounts(t *testing.T, m migrated, generationRaise int64) {
 				got.MFARequired != want.MFAEnabled || got.AuthGeneration != want.AuthGeneration+generationRaise {
 				t.Fatalf("account %+v, manifest %+v", got, want)
 			}
-			if scope := m.ring.BrowserScope(got.ID, got.Username, got.HistoryGeneration); scope != want.ConnectionHistoryScope {
+			scoper := m.ring
+			if m.archiveScope != nil {
+				scoper = m.archiveScope
+			}
+			if scope := scoper.BrowserScope(got.ID, got.Username, got.HistoryGeneration); scope != want.ConnectionHistoryScope {
 				t.Fatalf("A04 scope %s, want %s", scope, want.ConnectionHistoryScope)
 			}
 			if want.Password == nil || got.Managed != accounts.ManagedLocal {

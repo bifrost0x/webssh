@@ -232,7 +232,7 @@ The `Kind` column says whether a change fixes a 3.3 problem (`fix`), is new
 | # | Change | Kind | What to do |
 |---|---|---|---|
 | U100 | Backups are tar archives in the format `webssh-go-backup`, named `webssh-backup-<UTC>.tar`. The browser download is saved under that name, with the content type `application/x-tar`; 3.3 saved a ZIP archive as `webssh-backup.zip`. | decided | Keep the archives; 3.3 ZIP backups can still be restored. |
-| U101 | 3.4 backups cannot be restored with 3.3. 3.3 backups (format v1 and v2, exports, online backups and recovery snapshots) restore on 3.4 through the same migration as the first start. | decided | Keep a 3.3 backup until the way back is no longer needed. |
+| U101 | 3.4 backups cannot be restored with 3.3. 3.3 backups (format v1 and v2, exports, online backups and recovery snapshots) restore on 3.4 through the same migration as the first start, also on a new installation with another `SECRET_KEY`: the key rule of `U102` applies to them as well. | decided | Keep a 3.3 backup until the way back is no longer needed. |
 | U102 | Restoring a 3.4 archive takes over the archive's `SECRET_KEY` when the active key comes from `DATA_DIR/secret_key` and no 3.3 data is left (after `webssh legacy purge`, or on an installation that never ran 3.3). While the 3.3 data still exists, `DATA_DIR/secret_key` and the keyring material are never changed: the archive's secrets are sealed again under the active key, so the way back to 3.3 keeps working. When `SECRET_KEY` is set in the environment and differs from the archive's key, the restore is refused before anything changes. 3.3 restored such an archive and could then not read its secrets. | fix | Restore with the `SECRET_KEY` the archive was made with, or let WebSSH manage the key file. |
 | U103 | After a web restore WebSSH restarts inside the running process instead of exiting. | fix | Nothing; the container keeps running. |
 | U104 | A restore ends every sign-in, step-up confirmation, bootstrap code and known-device cookie, and every schedule needs a new approval. | decided | Sign in again; approve schedules. |
@@ -322,7 +322,12 @@ While 3.3 runs again:
 ### Starting 3.4 again after the way back
 
 3.4 compares the 3.3 data with the state it migrated. If 3.3 changed
-anything, 3.4 does not start and names the command that migrates again:
+anything, 3.4 does not start the application and names the command that
+migrates again. The process keeps running so the container does not restart
+in a loop: every request gets 503 with this explanation (a page in the
+browser), `/ready` answers 503 `not_ready` with `legacy_changed`, so the
+health check reports the container unhealthy, and `/health` answers 200.
+Nothing is migrated or changed until you choose:
 
 ```bash
 docker compose stop webssh
