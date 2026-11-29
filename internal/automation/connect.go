@@ -123,7 +123,9 @@ func (r *releasing) Close() error {
 }
 
 func sameHop(h client.Hop, f *hop) bool {
-	return h.Port == int(f.Port) && h.User == f.Username && h.Host == f.Host
+	// Widened, not narrowed: a stored port outside int's range never
+	// matches.
+	return int64(h.Port) == f.Port && h.User == f.Username && h.Host == f.Host
 }
 
 func (rs *runState) auth(h *hop, password string, guard client.PasswordGuard) client.Auth {

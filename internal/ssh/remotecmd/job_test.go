@@ -145,7 +145,9 @@ func TestJobRunsTheLoginShellWithTheCommand(t *testing.T) {
 	t.Parallel()
 	l := newLocal(t)
 	name := testJobName()
-	own := `line=$(tr '\0' '|' </proc/$$/cmdline); echo "$line"; pwd; umask`
+	// printf, not echo: dash's echo would turn the \0 of the command
+	// line into a NUL byte.
+	own := `line=$(tr '\0' '|' </proc/$$/cmdline); printf '%s\n' "$line"; pwd; umask`
 	startJob(t, l, name, own, 30*time.Second)
 	s := until(t, l, name, 20*time.Second)
 	lines := strings.Split(string(s.Stdout), "\n")
