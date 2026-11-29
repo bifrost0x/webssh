@@ -62,9 +62,9 @@ type Deps struct {
 	RouteRestricted func(context.Context, client.Route) bool
 }
 
-// Auditor writes warning-level security events (provided by
-// internal/audit).
+// Auditor writes security events (provided by internal/audit).
 type Auditor interface {
+	Security(event string, kv ...any)
 	SecurityWarning(event string, kv ...any)
 }
 
@@ -130,6 +130,9 @@ func New(cfg Config, deps Deps) (*Manager, error) {
 		store: persistent{db: deps.DB}, tmuxEnabled: deps.TmuxEnabled, audit: deps.Audit,
 		commands: deps.Commands, herdr: deps.Herdr, gatewayTmuxName: deps.GatewayTmuxName,
 		routeRestricted: deps.RouteRestricted,
+	}
+	if cfg.clock != nil {
+		m.now = cfg.clock
 	}
 	if deps.Connections != nil {
 		m.dialHost = func(ctx context.Context, t client.Target, ix client.Interaction) (remoteHost, error) {
@@ -277,7 +280,7 @@ func (m *Manager) Revoked(rev principal.Revocation) {
 }
 
 // sweep detaches streams whose oldest frame is overdue and enforces the
-// idle timeout.
+// idle timeout and the limit of detached sessions.
 func (m *Manager) sweep() {
 	t := time.NewTicker(m.cfg.SweepEvery)
 	defer t.Stop()
@@ -293,6 +296,7 @@ func (m *Manager) sweep() {
 				}
 			}
 			m.checkIdle(now)
+			m.checkDetached(now)
 		}
 	}
 }

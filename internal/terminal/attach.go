@@ -216,6 +216,9 @@ func (m *Manager) detach(a *attachment, reason string) {
 		s.mu.Lock()
 		_, was = s.attached[a]
 		delete(s.attached, a)
+		if was && len(s.attached) == 0 {
+			s.detachedAt = m.now()
+		}
 		s.mu.Unlock()
 	}
 	m.dropAttachment(a)
