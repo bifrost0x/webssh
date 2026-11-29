@@ -132,6 +132,7 @@
     {"file": "file-mutations.spec.js", "exclude": []},
     {"file": "permission-jobs.spec.js", "exclude": []},
     {"file": "automation-polling.spec.js", "exclude": []},
+    {"file": "https-required-endpoints.spec.js", "exclude": []},
     {"file": "automation-state-races.spec.js", "exclude": []},
     {"file": "automation-overview-stale.spec.js", "exclude": []},
     {"file": "file-edit-review.spec.js", "exclude": []},

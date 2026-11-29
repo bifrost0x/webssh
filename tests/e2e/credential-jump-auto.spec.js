@@ -1,5 +1,7 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, assertNoExternalRequests} = require('./helpers');
+const {login, installSshConnectTrap, assertNoExternalRequests, setPageTransport} = require('./helpers');
+// The specs answer the password endpoints themselves, as over HTTPS.
+test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 
 // A saved host behind a password jump host, both with assigned saved passwords.
 async function setup(page, {assignTarget = true, assignJump = true} = {}) {

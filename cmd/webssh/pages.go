@@ -42,8 +42,11 @@ type pages struct {
 	// discoveryAvailable is host_discovery_available; nil offers no
 	// discovery.
 	discoveryAvailable func(context.Context, principal.Principal) bool
-	log                *slog.Logger
-	now                func() time.Time
+	// automationSecure is the HTTPS check of the automation routes; nil
+	// uses httpapi.ReachedOverHTTPS.
+	automationSecure func(*http.Request) bool
+	log              *slog.Logger
+	now              func() time.Time
 }
 
 // signedIn is the account behind a request's principal.

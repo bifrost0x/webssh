@@ -13,7 +13,18 @@
     };
     let state = null,
         loadGeneration = 0;
+    // The page says when its request failed the HTTPS check of saved
+    // passwords; the endpoints would only refuse with https_required. A page
+    // loaded over https:// still asks: behind a proxy the server does not
+    // trust, its requests pass the check through Origin or Referer.
+    const httpsRefused = () =>
+        document.body?.dataset.reachedOverHttps === 'false' && window.location.protocol !== 'https:';
     async function api(path, options = {}) {
+        if (path.startsWith('/api/credentials') && httpsRefused()) {
+            const error = new Error(t('credentials.httpsRequired', 'Password management requires HTTPS.'));
+            error.code = 'https_required';
+            throw error;
+        }
         const response = await fetch(root() + path, {
             credentials: 'same-origin',
             cache: 'no-store',

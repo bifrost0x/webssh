@@ -1,5 +1,7 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, installSshConnectTrap, assertNoExternalRequests} = require('./helpers');
+const {login, openProfileManagement, installSshConnectTrap, assertNoExternalRequests, setPageTransport} = require('./helpers');
+// The specs answer the password endpoints themselves, as over HTTPS.
+test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 
 async function openProxies(page) {
     await openProfileManagement(page);

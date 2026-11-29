@@ -1,5 +1,7 @@
 const {test,expect}=require('playwright/test');
-const {login}=require('./helpers');
+const {login, setPageTransport}=require('./helpers');
+// The specs answer the password endpoints themselves, as over HTTPS.
+test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 const fs=require('node:fs');
 const themes=[...new Set([...fs.readFileSync('static/css/style.css','utf8').matchAll(/body\[data-theme="([^"]+)"\]/g)].map(match=>match[1]).concat('werkbank'))];
 for (const code of ['https_required', 'unavailable']) {
