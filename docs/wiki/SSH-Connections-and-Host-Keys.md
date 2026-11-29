@@ -238,8 +238,8 @@ never fall back to direct SSH. Overview checks test only the proxy endpoint,
 not target reachability, SSH authentication or host trust.
 
 Automation does not support SOCKS routes. Standalone Quick SFTP opens a saved
-host through its SOCKS5 proxy; a proxy with username/password uses the password
-saved for it. SOCKS cannot
+host through its SOCKS5 proxy or its jump host, like the terminal; a proxy or
+jump host that signs in with a password uses the password saved for it. SOCKS cannot
 be combined with a jump host or Tailscale SSH. Only SOCKS5 TCP CONNECT with no
 authentication or username/password is supported; `ProxyCommand`, environment
 proxy variables, SOCKS4 and HTTP CONNECT are not connection mechanisms here.

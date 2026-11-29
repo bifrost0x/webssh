@@ -186,7 +186,7 @@ func (s *Source) Tables(ctx context.Context) (map[string]int64, error) {
 		// controls; it is quoted as an identifier, so it cannot change the
 		// statement.
 		quoted := `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
-		if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM "+quoted).Scan(&n); err != nil { // #nosec G202 -- identifier quoted with "" escaping
+		if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM "+quoted).Scan(&n); err != nil { // identifier quoted with "" escaping
 			return nil, fmt.Errorf("legacy: count %q: %w", name, err)
 		}
 		counts[name] = n

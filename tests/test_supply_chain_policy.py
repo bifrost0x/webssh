@@ -19,6 +19,10 @@ PINNED_ACTIONS = {
         '9000827ccba6bdab643e8b6fd33ac0654aef8333',
         'v8.0.2',
     ),
+    'actions/attest-build-provenance': (
+        '4d101475d8b20a2381f78447822ac1eab6504dd8',
+        'v4.2.2',
+    ),
     'actions/cache/restore': (
         '55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
         'v6.1.0',
@@ -135,6 +139,20 @@ def test_remote_actions_are_immutable_and_keep_version_comments():
             )
             remote_actions.append(reference)
     assert remote_actions
+
+
+def test_checkouts_do_not_keep_the_token_in_the_git_config():
+    # No workflow uses git with the checkout's credentials; jobs that write
+    # get their token explicitly.
+    checkouts = 0
+    for workflow, text in _workflow_texts().items():
+        for step in re.split(r'\n\s+- ', text):
+            if re.match(r'(?:name: [^\n]*\n\s+)?uses: actions/checkout@', step):
+                checkouts += 1
+                assert re.search(r'\n\s+persist-credentials: false(?:\n|$)', step), (
+                    f'{workflow}: {step.splitlines()[0]}'
+                )
+    assert checkouts >= 20
 
 
 def test_node_workflows_use_current_lts():
@@ -479,6 +497,13 @@ def test_dependabot_vendor_refresh_executes_only_trusted_automation_scripts():
     generation = workflow.index('node scripts/vendor.js')
 
     assert snapshot < checkout < verification < generation
+    # Every local module that scripts/vendor.js loads is checked as well.
+    vendor = (ROOT / 'scripts' / 'vendor.js').read_text(encoding='utf-8')
+    snapshot_line = workflow[snapshot:].split('\n', 1)[0]
+    local_modules = re.findall(r"require\('\./([a-z0-9-]+)'\)", vendor)
+    assert local_modules
+    for module in local_modules:
+        assert f'scripts/{module}.js' in snapshot_line.split(), module
 
 
 def _dependabot_job(name):
@@ -578,6 +603,14 @@ def test_dependabot_tracks_pinned_docker_bases():
     # default branch.
     assert '/' in directories
     assert 'target-branch:' not in directories['/']
+
+
+def test_dependabot_version_updates_wait_a_week():
+    config = (ROOT / '.github' / 'dependabot.yml').read_text(encoding='utf-8')
+    blocks = re.split(r'\n  - package-ecosystem:', config.split('\nupdates:', 1)[1])[1:]
+    assert len(blocks) == 5
+    for block in blocks:
+        assert re.search(r'\n    cooldown:\n      default-days: 7\n', block), block.split('\n', 1)[0]
 
 
 def test_graph_pages_toolchain_versions_are_explicit():
@@ -828,6 +861,25 @@ def test_publish_queues_releases_and_guards_only_main_promotion():
     assert step.count('\"${promotion_args[@]}\"') == 2
     assert '--digest "$IMAGE_DIGEST"' in step and '--tags-file release-tags.txt' in step
     assert '--digest "$DEBUG_DIGEST"' in step and '--tags-file debug-tags.txt' in step
+
+
+def test_publish_attests_both_indexes_before_promotion_with_scoped_rights():
+    publish = (WORKFLOWS / 'docker-publish.yml').read_text(encoding='utf-8')
+    publisher = _job(publish, 'build-and-push')
+    rights = publisher.split('    permissions:\n', 1)[1].split('\n\n', 1)[0].split()
+    assert rights == [
+        'contents:', 'read', 'packages:', 'write', 'id-token:', 'write', 'attestations:', 'write',
+    ]
+    assert publish.count('id-token:') == publish.count('attestations:') == 1
+    promote = publisher.index('- name: Promote the verified index without rebuilding')
+    for digest in ('IMAGE_DIGEST', 'DEBUG_DIGEST'):
+        step = publisher.split(f'subject-digest: ${{{{ env.{digest} }}}}', 1)
+        assert len(step) == 2, digest
+        assert 'actions/attest-build-provenance@' in step[0].rsplit('- name:', 1)[1], digest
+        assert 'subject-name: ${{ env.IMAGE_REF }}' in step[0].rsplit('- name:', 1)[1], digest
+        assert len(step[0]) < promote, digest
+    assert publisher.count('push-to-registry: false') == 2
+    assert publisher.count('create-storage-record: false') == 2
 
 
 def test_debug_image_follows_release_tags_without_latest():

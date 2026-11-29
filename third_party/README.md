@@ -65,15 +65,18 @@ intermittently.
 
 CI job `smb-fork` in `.github/workflows/go.yml` runs in `go-smb2`:
 `go mod tidy -diff`, `go mod verify`, gofmt, `go vet`, staticcheck,
-govulncheck and `go test -race ./...`. The fork's integration tests need a
+govulncheck for linux/amd64 and linux/arm64, gosec and `go test -race ./...`. The fork's integration tests need a
 `client_conf.json` (path in `SMB2_CLIENT_CONFIG`) with real servers and
 skip without one; they run against the test lab by hand, with
 `SMB2_SKIP_DIRECTORY_SYMLINK_SUFFIX=1` for Samba, which does not resolve a
 stored symlink in the middle of a path.
 
-gosec is not run on the fork. Its findings there are dominated by integer
-conversions in wire decoding and by MD5, RC4 and MD4, which NTLMv2
-([MS-NLMP]) requires; changes to the fork are reviewed by hand instead.
+gosec runs without G115 (integer conversion): its findings in the fork are
+the fixed field widths of the SMB2, NTLM and DCE/RPC wire formats, and the
+decoders check offsets and lengths against the buffer before converting
+them. Every other finding carries a `#nosec` annotation with its reason, for
+example MD5, RC4 and MD4, which NTLM ([MS-NLMP]) requires. The annotations
+are comments only; the code is unchanged.
 
 ### Vulnerability tracking
 

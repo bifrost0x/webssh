@@ -205,6 +205,17 @@ the volume root to the image's user (1000:1000 unless overridden) with mode
 
 Use an immutable version tag or digest for controlled production rollouts.
 
+Images published since 3.4.2, including the `-debug` variants, carry a build
+provenance attestation signed by the publishing workflow of this repository.
+Verify a tag or digest with the GitHub CLI before you deploy it:
+
+```bash
+gh attestation verify oci://ghcr.io/bifrost0x/webssh:<tag> -R bifrost0x/webssh
+```
+
+The command fails when the image was not built and published by this
+repository's workflow. Images up to 3.4.1 have no such attestation.
+
 ## Rate-limit storage
 
 Rate-limit counters live in the WebSSH process and start empty after a restart.

@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="{{$.Asset "css/theme-scenes.css"}}">
     <script src="{{$.Asset "js/branding.js"}}" defer></script>
     <link rel="stylesheet" href="{{$.Asset "css/design-system.css"}}">
+    <link rel="stylesheet" href="{{$.Asset "css/confirm-dialog.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/account-ui.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/support-report.css"}}">
     {{if and (and $.AdminPanelEnabled $.User.IsAdmin) (not $.RecoveryMode)}}
@@ -479,6 +480,7 @@
     <div id="notificationContainer" class="notification-container" role="status" aria-live="polite" aria-atomic="true"></div>
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
     <script src="{{$.Asset "js/i18n.js"}}" data-locales='{{json $.TranslationAssets}}'></script>
+    <script src="{{$.Asset "js/confirm-dialog.js"}}"></script>
     <script src="{{$.Asset "js/i18n/en.js"}}"></script>
     <script src="{{$.Asset "js/account-controls-i18n.js"}}"></script>
     <script src="{{$.Asset "js/trust-files-i18n.js"}}"></script>

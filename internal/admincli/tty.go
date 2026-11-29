@@ -14,7 +14,7 @@ func OpenTerminal() (Terminal, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !term.IsTerminal(int(f.Fd())) { // #nosec G115 -- a file descriptor fits into int
+	if !term.IsTerminal(int(f.Fd())) { // a file descriptor fits into int
 		_ = f.Close()
 		return nil, os.ErrInvalid
 	}
@@ -26,7 +26,7 @@ type tty struct{ f *os.File }
 func (t *tty) Write(p []byte) (int, error) { return t.f.Write(p) }
 
 func (t *tty) ReadPassword() ([]byte, error) {
-	return term.ReadPassword(int(t.f.Fd())) // #nosec G115 -- a file descriptor fits into int
+	return term.ReadPassword(int(t.f.Fd())) // a file descriptor fits into int
 }
 
 func (t *tty) Close() error { return t.f.Close() }

@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login } = require('./helpers');
+const { login, answerConfirm } = require('./helpers');
 
 async function completePasswordStepUp(page) {
     const modal = page.locator('#stepUpModal');
@@ -27,8 +27,8 @@ test('admin can inspect, unlink, and add an OIDC identity', async ({ page }) => 
     await expect(modal.getByText('existing-e2e-subject')).toBeVisible();
 
     await page.locator('#securityActionConfirmation').fill('e2e_user');
-    page.once('dialog', dialog => dialog.accept());
     await modal.locator('button[data-oidc-identity-id]').click();
+    await answerConfirm(page);
     await completePasswordStepUp(page);
     await expect(modal.getByText('existing-e2e-subject')).toHaveCount(0);
     await expect(page.locator('#securityActionConfirmation')).toHaveValue('');

@@ -21,7 +21,7 @@ for (const kind of ['command', 'set']) {
         await expect(input).toHaveValue('Unsaved command draft');
         if (kind === 'command') await page.locator('#cancelCommandFormBtn').click();
         else await page.locator('#commandLibraryTab').click();
-        await page.locator('.command-set-confirm-dialog').getByRole('button', {name: 'Discard', exact: true}).click();
+        await page.locator('.confirm-dialog').getByRole('button', {name: 'Discard', exact: true}).click();
         await expect(input).not.toBeVisible();
         await page.reload();
         expect(dialogs).toEqual(['beforeunload']);

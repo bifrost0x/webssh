@@ -39,12 +39,11 @@ function loadManager({disconnectSessionAction = 'retry'} = {}) {
             createTerminal: (id, theme, options) => terminals.push({id, options}),
             attachTerminal() {}, setupInputHandler() {},
         },
-        window: {
+        window: { WebSSHConfirm: {ask: async () => true},
             socket: {emit: (event, payload) => sent.push({event, payload})},
             showNotification() {}, clearConnectionProfileState() {},
             prepareSessionReconnectJump: () => ({}),
         },
-        confirm: () => true,
         setTimeout: fn => fn(),
     };
     vm.createContext(context);
@@ -56,7 +55,7 @@ function loadManager({disconnectSessionAction = 'retry'} = {}) {
 const herdrSession = {session_id: 'h', host: 'agents.example', port: 22, username: 'dev',
     profile_id: 'saved', herdr: true, use_herdr: true, use_tmux: false, key_id: 'key', auth_type: 'key'};
 
-test('Herdr sessions keep OSC 52 clipboard writes off like a standard shell', () => {
+test('Herdr sessions keep OSC 52 clipboard writes off like a standard shell', async () => {
     const {manager, terminals} = loadManager();
     manager.createSessionTab = () => {};
     manager.updateSessionStatus = () => {};
@@ -69,7 +68,7 @@ test('Herdr sessions keep OSC 52 clipboard writes off like a standard shell', ()
         [['h', false], ['h2', false], ['t', true]]);
 });
 
-test('a Herdr session tab carries its own Herdr badge instead of the tmux badge', () => {
+test('a Herdr session tab carries its own Herdr badge instead of the tmux badge', async () => {
     const {manager, field} = loadManager();
     manager.renderTabLabelContent = () => {};
     manager.scrollTabIntoView = () => {};
@@ -89,7 +88,7 @@ test('a Herdr session tab carries its own Herdr badge instead of the tmux badge'
     ]);
 });
 
-test('window chrome and the session summary name Herdr for a Herdr session', () => {
+test('window chrome and the session summary name Herdr for a Herdr session', async () => {
     const {manager} = loadManager();
     const chrome = [];
     manager.windowMode = true;
@@ -107,7 +106,7 @@ test('window chrome and the session summary name Herdr for a Herdr session', () 
     assert.equal(buildSessionContext({host: 'agents.example', useHerdr: true, connected: true}).persistence, 'Herdr');
 });
 
-test('a disconnected Herdr session is removed like a standard session when the preference says close', () => {
+test('a disconnected Herdr session is removed like a standard session when the preference says close', async () => {
     for (const [session, removed] of [
         [{useHerdr: true, herdr: true}, true],
         [{}, true],
@@ -126,14 +125,14 @@ test('a disconnected Herdr session is removed like a standard session when the p
     }
 });
 
-test('key reconnect of a Herdr session sends the Herdr mode with its profile and no tmux fields', () => {
+test('key reconnect of a Herdr session sends the Herdr mode with its profile and no tmux fields', async () => {
     const {manager, sent} = loadManager();
     manager.getDisplayLabel = () => 'label';
     manager.closeSession = () => {};
     manager.reconnectRoute = () => ({});
     manager.sessions.h = {host: 'agents.example', port: 22, username: 'dev', connected: true,
         profileId: 'saved', herdr: true, useHerdr: true, keyId: 'key', authType: 'key'};
-    manager.requestReconnect('h');
+    await manager.requestReconnect('h');
     const payload = sent[0].payload;
     assert.equal(payload.use_herdr, true);
     assert.equal(payload.profile_id, 'saved');
@@ -142,7 +141,7 @@ test('key reconnect of a Herdr session sends the Herdr mode with its profile and
     }
 });
 
-test('form reconnect of a Herdr session clears a default tmux choice so Herdr is requested', () => {
+test('form reconnect of a Herdr session clears a default tmux choice so Herdr is requested', async () => {
     for (const viaPrefill of [false, true]) {
         const {manager, field} = loadManager();
         manager.getDisplayLabel = () => 'label';
@@ -153,7 +152,7 @@ test('form reconnect of a Herdr session clears a default tmux choice so Herdr is
         manager.sessions.h = {host: 'agents.example', port: 22, username: 'dev', connected: true,
             profileId: 'saved', herdr: true, useHerdr: true, authType: 'password'};
         if (viaPrefill) manager.prefillConnectionForm('h');
-        else manager.requestReconnect('h');
+        else await manager.requestReconnect('h');
         assert.equal(field('useTmuxCheck').checked, false);
         assert.equal(manager.pendingReconnectHerdr, true);
         assert.equal(manager.pendingReconnectTmux, null);

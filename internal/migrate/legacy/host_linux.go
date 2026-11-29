@@ -65,7 +65,7 @@ func openLock(path string, create int) (*goLock, error) {
 	// covers that window.
 	deadline := time.Now().Add(lockWait)
 	for {
-		err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) // #nosec G115 -- a file descriptor fits into int
+		err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) // a file descriptor fits into int
 		switch {
 		case err == nil:
 			return &goLock{f: f}, nil
@@ -125,14 +125,14 @@ func probeFlock(path string) (bool, error) {
 	if info, err := f.Stat(); err != nil || !info.Mode().IsRegular() {
 		return false, fmt.Errorf("%w: %s", ErrUnsafePath, path)
 	}
-	err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) // #nosec G115 -- a file descriptor fits into int
+	err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) // a file descriptor fits into int
 	if errors.Is(err, syscall.EWOULDBLOCK) {
 		return true, nil
 	}
 	if err != nil {
 		return false, fmt.Errorf("legacy: probe %s: %w", path, err)
 	}
-	return false, syscall.Flock(int(f.Fd()), syscall.LOCK_UN) // #nosec G115 -- a file descriptor fits into int
+	return false, syscall.Flock(int(f.Fd()), syscall.LOCK_UN) // a file descriptor fits into int
 }
 
 // freeBytes returns the space available to this process on the file

@@ -170,10 +170,33 @@ func (a *fakeAccounts) BreakGlassAdminTx(context.Context, *store.Tx) (bool, erro
 type fakeSessions struct {
 	mu      sync.Mutex
 	revoked map[int64][]principal.Reason
+	live    map[int64][]string // open sessions per account; nil for none
 }
 
+// RevokeAccountTx ends the account's live sessions, or records the
+// account-wide revocation of an account without one, as session.Service
+// does.
 func (s *fakeSessions) RevokeAccountTx(_ context.Context, _ *store.Tx, id int64, reason principal.Reason) ([]principal.Revocation, error) {
-	return []principal.Revocation{{UserID: id, Reason: reason}}, nil
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.live[id]) == 0 {
+		return []principal.Revocation{{UserID: id, Reason: reason}}, nil
+	}
+	var revs []principal.Revocation
+	for _, sid := range s.live[id] {
+		revs = append(revs, principal.Revocation{SessionID: sid, UserID: id, Reason: reason})
+	}
+	delete(s.live, id)
+	return revs, nil
+}
+
+func (s *fakeSessions) signIn(id int64, sid string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.live == nil {
+		s.live = map[int64][]string{}
+	}
+	s.live[id] = append(s.live[id], sid)
 }
 
 // Publish records what a committed transaction ended, so a revocation of

@@ -7,8 +7,8 @@ import (
 )
 
 // Rate-limit buckets (SSH_KEY_LIST_RATELIMIT, SSH_KEY_WRITE_RATELIMIT).
-// Unlike the Python release, changes do not spend the list budget
-// (design weakness W-010): managing keys no longer locks the list.
+// Unlike the Python release, changes do not spend the list budget, so
+// managing keys cannot lock the user out of listing them.
 const (
 	RateKeyList  = "ssh_key_list"
 	RateKeyWrite = "ssh_key_write"

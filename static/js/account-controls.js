@@ -181,7 +181,8 @@
         async function revoke(body, details) {
             if (busy) return;
             const warning = translate('accountControls.confirmRevoke', 'Revoke this access? The selected browser connections, their transfers and login-bound jobs will stop. Shared SSH/tmux sessions remain available to valid logins.');
-            if (!window.confirm(`${details || translate('accountControls.others', 'All other logins')}\n\n${warning}`)) return;
+            if (!await window.WebSSHConfirm.ask({title: details || translate('accountControls.others', 'All other logins'),
+                message: warning, confirmLabel: translate('accountControls.revoke', 'Revoke login')}) || busy) return;
             busy = true; refresh.disabled = true; others.disabled = true;
             list.querySelectorAll('button').forEach(button => { button.disabled = true; });
             let message = '';

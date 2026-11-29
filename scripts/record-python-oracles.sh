@@ -25,9 +25,8 @@
 # sources in its header. scripts/check-python-oracles.sh records, checks
 # that nothing changed and compares Go with the live release.
 set -eu
-# The last Python release: the commit of 3.3.1 on main until the tag
-# v3.3.1 exists, then the tag.
-PYTHON_RELEASE=7d8831353ec44d7e5ed7b3e7644fa09c608bfc01
+# The last Python release, the commit of the tag v3.3.1.
+PYTHON_RELEASE=b3ffce8417d870ede505688823b5f61fec0df72e
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 if [ -z "${WEBSSH_PYTHON_ROOT:-}" ]; then

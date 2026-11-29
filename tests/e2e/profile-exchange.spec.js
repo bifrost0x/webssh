@@ -101,3 +101,32 @@ test('import availability follows the selected hosts and stays locked after subm
     await selected.uncheck(); await selected.check();
     await expect(submit).toBeDisabled();
 });
+
+test('preview rows are laid out as separate records with their fields side by side', async ({page}) => {
+    await page.setViewportSize({width: 1280, height: 900});
+    await login(page);
+    await openProfileManagement(page);
+    await page.locator('#importProfilesBtn').locator('xpath=ancestor::details').locator('summary').click();
+    await page.locator('#importProfilesBtn').click();
+    const dialog = page.getByRole('dialog', {name: 'Import hosts', exact: true});
+    await dialog.getByLabel('Configuration text').fill('Host layout-one\n HostName one.example\n User deploy\nHost layout-two\n HostName two.example\n User ops');
+    await dialog.getByRole('button', {name: 'Preview', exact: true}).click();
+    const records = dialog.locator('fieldset');
+    await expect(records).toHaveCount(2);
+    const layout = await records.evaluateAll(items => items.map(item => {
+        const style = getComputedStyle(item);
+        const fields = [...item.querySelectorAll('input.form-control, select')].map(field => Math.round(field.getBoundingClientRect().top));
+        const box = item.getBoundingClientRect();
+        return {padding: parseFloat(style.paddingLeft), border: parseFloat(style.borderTopWidth), top: box.top, bottom: box.bottom, fields};
+    }));
+    for (const record of layout) {
+        expect(record.padding).toBeGreaterThanOrEqual(12);
+        expect(record.border).toBeGreaterThan(0);
+        // Username, key and jump host share one row at this width.
+        expect(record.fields).toHaveLength(3);
+        expect(Math.max(...record.fields) - Math.min(...record.fields)).toBeLessThanOrEqual(2);
+    }
+    expect(layout[1].top - layout[0].bottom).toBeGreaterThanOrEqual(8);
+    // Rows without warnings show no empty paragraph.
+    await expect(records.first().locator('p:not([hidden])')).toHaveCount(0);
+});

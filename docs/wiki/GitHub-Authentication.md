@@ -172,6 +172,13 @@ Disconnecting also requires Step-up. A GitHub-provisioned account must first
 add and test a Passkey so removing GitHub does not remove its only usable
 primary authentication method.
 
+After a disconnect WebSSH no longer knows the GitHub identity. With
+auto-provisioning on, the next GitHub sign-in therefore creates a new account
+instead of signing in to the earlier one; because the earlier account keeps
+its name, the new one is named `<login>_gh<digits of the GitHub user ID>`.
+To use GitHub with the earlier account again, sign in to it another way and
+connect GitHub in its Security settings.
+
 ## Auto-provisioning
 
 Auto-provisioning is disabled by default. When disabled, an unknown GitHub

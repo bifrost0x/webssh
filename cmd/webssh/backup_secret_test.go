@@ -50,7 +50,8 @@ func TestBackupCreateLeavesOutTheEnvironmentSecret(t *testing.T) {
 	}
 	plain := filepath.Join(t.TempDir(), "plain.tar")
 	code, out, e := runIn(t, "", "webssh", "backup", "create", "--destination", plain, "--confirm-offline")
-	if code != 0 || strings.Contains(out, "It contains SECRET_KEY") || !strings.Contains(out, "environment") {
+	if code != 0 || strings.Contains(out, "It contains SECRET_KEY") || !strings.Contains(out, "environment") ||
+		!strings.HasSuffix(out, unencryptedArchiveNote) {
 		t.Fatalf("create: %d %q %q", code, out, e)
 	}
 	m := archiveMembers(t, plain)
@@ -59,7 +60,8 @@ func TestBackupCreateLeavesOutTheEnvironmentSecret(t *testing.T) {
 	}
 	with := filepath.Join(t.TempDir(), "with.tar")
 	code, out, e = runIn(t, "", "webssh", "backup", "create", "--destination", with, "--include-secret-key", "--confirm-offline")
-	if code != 0 || !strings.Contains(out, "It contains SECRET_KEY") || !archiveMembers(t, with)["data/secret_key"] {
+	if code != 0 || !strings.Contains(out, "It contains SECRET_KEY") || !strings.HasSuffix(out, unencryptedArchiveNote) ||
+		!archiveMembers(t, with)["data/secret_key"] {
 		t.Fatalf("create --include-secret-key: %d %q %q", code, out, e)
 	}
 	if code, _, e := runIn(t, "", "webssh", "backup", "create", "--destination", filepath.Join(t.TempDir(), "x.tar"),

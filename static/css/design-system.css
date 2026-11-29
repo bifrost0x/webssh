@@ -52,6 +52,8 @@ body.webssh-ui[data-theme="paper"] { --ui-action-fg: #ffffff; }
 .webssh-ui .material-icons { font-family: 'WebSSH Outline'; font-weight: normal; font-style: normal; letter-spacing: normal; font-feature-settings: 'liga'; }
 .webssh-ui :is(.btn,.form-control) { font-size: 15px; border-radius: 5px; }
 .webssh-ui .btn { min-height: 36px; font-weight: 500; box-shadow: none; }
+/* An icon in a text button lines up with the text instead of its baseline. */
+.btn > .material-icons { vertical-align: text-bottom; }
 .webssh-ui[data-theme="werkbank"] .btn-primary { color: var(--ui-action-fg); background: var(--ui-action-bg); border-color: var(--ui-action-bg); }
 .webssh-ui[data-theme="werkbank"] .btn-primary:hover { background: var(--ui-action-hover); border-color: var(--ui-action-hover); }
 .webssh-ui :is(.btn-secondary,.btn-icon) { color: var(--ws2-text); background: transparent; border-color: var(--ws2-border); }

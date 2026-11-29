@@ -23,6 +23,12 @@ import (
 
 const offlineMessage = "Stop every WebSSH application process first, then repeat with --confirm-offline."
 
+// unencryptedArchiveNote follows every archive that holds the keyring
+// material; it matches the warning of the online backup in the
+// administration.
+const unencryptedArchiveNote = "The archive is not encrypted and contains the key material of the stored secrets. " +
+	"Keep it as safe as SECRET_KEY: encrypted, off the host and with restricted access.\n"
+
 // refuseOnline is the refusal of the offline commands, worded as in the
 // Python release.
 func refuseOnline(s streams) int {
@@ -133,6 +139,9 @@ func backupCreate(ctx context.Context, args []string, s streams) int {
 		msg += "SECRET_KEY and the keyring material are not in the archive while the 3.3 data exists; it restores only on a host that has both.\n"
 	case !*without:
 		msg += "SECRET_KEY comes from the environment and is not in the archive; restore it with the same SECRET_KEY, or add it with --include-secret-key.\n"
+	}
+	if !leaveOutMaterial(cfg.SecretSource, omit, legacy) {
+		msg += unencryptedArchiveNote
 	}
 	return write(s.stdout, msg)
 }

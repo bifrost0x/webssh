@@ -59,7 +59,7 @@ func init() {
 	fixtureLive = herdrFixtureLive
 	if v := os.Getenv(envE2ESMBPort); v != "" {
 		if port, err := e2eseed.ParsePort(v); err == nil {
-			smbPort = uint16(port) // #nosec G115 -- ParsePort bounds the port to 1..65535
+			smbPort = uint16(port) // ParsePort bounds the port to 1..65535
 		}
 	}
 }

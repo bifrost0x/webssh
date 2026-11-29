@@ -100,3 +100,17 @@ test('the administrator hint comes from the page and defaults to a regular user'
         if (previous === undefined) { delete globalThis.document; } else { globalThis.document = previous; }
     }
 });
+
+test('no common SSH algorithm points to the legacy algorithm option', () => {
+    const english = describeSSHError({ code: 'no_common_algorithm', error: 'No common SSH algorithm.' }, key => key);
+    assert.match(english.message, /no SSH algorithm in common/);
+    assert.match(english.message, /"Allow legacy SSH algorithms"/);
+    assert.equal(english.type, 'error');
+    assert.equal(english.action, undefined);
+
+    const german = describeSSHError(
+        { code: 'no_common_algorithm', error: 'No common SSH algorithm.' },
+        key => ({ 'sshErrors.noCommonAlgorithm': 'Kein gemeinsames Verfahren.' }[key] || key),
+    );
+    assert.equal(german.message, 'Kein gemeinsames Verfahren.');
+});

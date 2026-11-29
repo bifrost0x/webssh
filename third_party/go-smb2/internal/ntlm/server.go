@@ -3,9 +3,9 @@ package ntlm
 import (
 	"bytes"
 	"crypto/hmac"
-	"crypto/md5"
+	"crypto/md5" // #nosec G501 -- MD5 for NTLMv2, required by NTLM ([MS-NLMP])
 	"crypto/rand"
-	"crypto/rc4"
+	"crypto/rc4" // #nosec G503 -- RC4 for NTLM key exchange and sealing, required by NTLM ([MS-NLMP])
 	"errors"
 	"strings"
 
@@ -278,7 +278,7 @@ func (s *Server) Authenticate(amsg []byte) (err error) {
 			return errors.New("invalid encrypted session key format")
 		}
 		session.exportedSessionKey = make([]byte, 16)
-		cipher, err := rc4.NewCipher(keyExchangeKey)
+		cipher, err := rc4.NewCipher(keyExchangeKey) // #nosec G405 -- RC4 for NTLM key exchange and sealing, required by NTLM ([MS-NLMP])
 		if err != nil {
 			return err
 		}
@@ -302,12 +302,12 @@ func (s *Server) Authenticate(amsg []byte) (err error) {
 		session.clientSigningKey = signKey(flags, session.exportedSessionKey, true)
 		session.serverSigningKey = signKey(flags, session.exportedSessionKey, false)
 
-		session.clientHandle, err = rc4.NewCipher(sealKey(flags, session.exportedSessionKey, true))
+		session.clientHandle, err = rc4.NewCipher(sealKey(flags, session.exportedSessionKey, true)) // #nosec G405 -- RC4 for NTLM key exchange and sealing, required by NTLM ([MS-NLMP])
 		if err != nil {
 			return err
 		}
 
-		session.serverHandle, err = rc4.NewCipher(sealKey(flags, session.exportedSessionKey, false))
+		session.serverHandle, err = rc4.NewCipher(sealKey(flags, session.exportedSessionKey, false)) // #nosec G405 -- RC4 for NTLM key exchange and sealing, required by NTLM ([MS-NLMP])
 		if err != nil {
 			return err
 		}

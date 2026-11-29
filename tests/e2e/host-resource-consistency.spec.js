@@ -1,5 +1,7 @@
 const {test,expect}=require('playwright/test');
-const {login}=require('./helpers');
+const {login, setPageTransport}=require('./helpers');
+// The specs answer the password endpoints themselves, as over HTTPS.
+test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 for(const width of [390,1440,3440]) test(`connection resources share list-first layout at ${width}`,async({page},info)=>{
  await page.setViewportSize({width,height:900});await login(page);
  await page.route('**/api/credentials/state',route=>route.fulfill({json:{enabled:true,credentials:[{id:'layout-password',name:'Server password',username:'operator',version:1,uses:[]}],profiles:[],legacy_vault:false}}));

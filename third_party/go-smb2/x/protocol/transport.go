@@ -295,7 +295,7 @@ func (t *transport) readPacket(findSink ...directSinkFinder) (*recvPacket, error
 		}
 		defer func() {
 			t.readArmed = false
-			t.conn.SetReadDeadline(time.Time{})
+			t.conn.SetReadDeadline(time.Time{}) // #nosec G104 -- clearing the read deadline is best effort; a broken connection fails the next read
 		}()
 	}
 

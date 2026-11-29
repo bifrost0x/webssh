@@ -42,11 +42,11 @@ func (b *budget) tree(ctx context.Context, src files.Backend, dir string) ([]fil
 		if e.Path == dir {
 			return nil
 		}
-		if e.IsSymlink {
-			return errLink
-		}
 		if !strings.HasPrefix(e.Path, strings.TrimSuffix(dir, "/")+"/") {
 			return errUnsafe
+		}
+		if e.IsSymlink {
+			return &linkError{rel: strings.TrimPrefix(e.Path, strings.TrimSuffix(dir, "/")+"/")}
 		}
 		if !e.IsDir {
 			declared += e.Size
@@ -59,6 +59,13 @@ func (b *budget) tree(ctx context.Context, src files.Backend, dir string) ([]fil
 	})
 	return out, err
 }
+
+// linkError is errLink for a link found below the walked folder; rel is
+// its path relative to that folder, never a path of the server.
+type linkError struct{ rel string }
+
+func (e *linkError) Error() string { return errLink.Error() + ": " + e.rel }
+func (e *linkError) Unwrap() error { return errLink }
 
 var (
 	errLink   = fault.New(fault.TransferUnavailable, "Reparse points are not supported")

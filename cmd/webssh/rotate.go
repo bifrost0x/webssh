@@ -85,7 +85,7 @@ func (r *secretRotator) Rotate(ctx context.Context) (admincli.RotationReport, er
 	if !legacyGone(r.cfg.DataDir, st.State) {
 		return admincli.RotationReport{}, keyring.ErrRotationLegacy
 	}
-	secret, err := os.ReadFile(filepath.Join(r.cfg.DataDir, "secret_key")) // #nosec G304 -- DATA_DIR/secret_key
+	secret, err := os.ReadFile(filepath.Join(r.cfg.DataDir, "secret_key")) // DATA_DIR/secret_key
 	if err != nil {
 		return admincli.RotationReport{}, errors.New("persisted secret_key is required for rotation")
 	}

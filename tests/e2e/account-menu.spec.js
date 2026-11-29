@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, openProfileManagement } = require('./helpers');
+const { login, openProfileManagement, answerConfirm } = require('./helpers');
 
 // A logout ends the realtime connections of every login of the account,
 // so it uses an account no other test signs in with.
@@ -10,16 +10,16 @@ test('logout confirmation cancels safely and submits the existing protected logo
         if (new URL(request.url()).pathname === '/logout') logoutRequests.push(request);
     });
     await page.locator('#accountBtnHeader').click();
-    page.once('dialog', dialog => dialog.dismiss());
     await page.locator('#logoutBtn').click();
+    await answerConfirm(page, false);
     await expect(page).toHaveURL(/\/$/);
     expect(logoutRequests).toHaveLength(0);
 
     if (!(await page.locator('#logoutBtn').isVisible())) {
         await page.locator('#accountBtnHeader').click();
     }
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('#logoutBtn').click();
+    await answerConfirm(page);
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.locator('#username')).toBeVisible();
     expect(logoutRequests).toHaveLength(1);

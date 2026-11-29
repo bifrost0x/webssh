@@ -23,10 +23,13 @@ var randomSecret = func() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
+// maxDetachedTimeout bounds SESSION_DETACHED_TIMEOUT_SECONDS (30 days).
+const maxDetachedTimeout = 30 * 24 * 3600
+
 var cookieName = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
 
 // loadSessions follows config.py from ADMIN_USERS to the output flow
-// limits.
+// limits, then reads the limit of detached terminals the Go release adds.
 func loadSessions(p *parser, c *Config, in *pending) {
 	c.Accounts.AdminUsers = p.csvList("ADMIN_USERS", "ADMIN_USERS")
 	c.Accounts.AdminPanelEnabled = p.flag("ADMIN_PANEL_ENABLED", "ADMIN_PANEL_ENABLED", "true")
@@ -92,6 +95,8 @@ func loadSessions(p *parser, c *Config, in *pending) {
 	o.BytesPerUser = int(p.bounded("SSH_OUTPUT_MAX_UNACKED_BYTES_PER_USER", 4*mib, int64(o.BytesPerSocket), 64*mib))
 	o.BytesGlobal = int(p.bounded("SSH_OUTPUT_MAX_UNACKED_BYTES_GLOBAL", 32*mib, int64(o.BytesPerUser), 256*mib))
 	o.AckTimeout = seconds(p.bounded("SSH_OUTPUT_ACK_TIMEOUT_SECONDS", 10, 1, 120))
+
+	c.Terminal.DetachedTimeout = seconds(p.goBounded("SESSION_DETACHED_TIMEOUT_SECONDS", 86400, 0, maxDetachedTimeout))
 }
 
 // loadSecret applies config.py's checks to the secret the process sees,

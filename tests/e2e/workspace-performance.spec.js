@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login, assertNoExternalRequests, answerConfirm } = require('./helpers');
 
 for (const finishWhileEditing of [true, false]) {
     test(`delayed highlighting survives editor cancellation (finish while editing: ${finishWhileEditing})`, async ({ page }) => {
@@ -34,8 +34,8 @@ for (const finishWhileEditing of [true, false]) {
                 await expect(page.locator('#editorContent')).toHaveValue('const draft = 99;\n');
                 expect(await page.evaluate(() => window.FilePreview.dirty)).toBe(true);
             }
-            page.once('dialog', dialog => dialog.accept());
-            await page.evaluate(() => window.FilePreview.cancelEdit());
+            await page.evaluate(() => { window.FilePreview.cancelEdit(); });
+            await answerConfirm(page);
             release();
             await expect(page.locator('#previewCode')).toHaveClass(/hljs/);
             await expect(page.locator('#previewCode')).toHaveText('const original = 42;');

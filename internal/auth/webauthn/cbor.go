@@ -155,7 +155,7 @@ func (d *cborDecoder) bytes(n uint64) ([]byte, error) {
 	if n > cborMaxString {
 		return nil, fmt.Errorf("%w: string too long", errCBOR)
 	}
-	size := int(n) // #nosec G115 -- bounded by cborMaxString above
+	size := int(n) // bounded by cborMaxString above
 	if size > len(d.data)-d.pos {
 		return nil, fmt.Errorf("%w: truncated string", errCBOR)
 	}

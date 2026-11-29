@@ -70,7 +70,7 @@ func probeReady(ctx context.Context, client *http.Client, port string) error {
 	if err != nil {
 		return err
 	}
-	resp, err := client.Do(req) // #nosec G704 -- fixed loopback address, port validated by healthcheckPorts
+	resp, err := client.Do(req) // fixed loopback address, port validated by healthcheckPorts
 	if err != nil {
 		return fmt.Errorf("port %s: %w", port, err)
 	}

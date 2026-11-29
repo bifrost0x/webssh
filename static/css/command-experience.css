@@ -107,11 +107,6 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
 #commandFormModal .command-editor-details summary { cursor: pointer; min-height: 44px; }
 #commandFormModal .command-editor-preview { padding-block: 18px; }
 #commandFormModal .form-actions { position: sticky; bottom: -24px; padding: 16px 0; background: var(--ws2-surface); }
-.command-set-confirm-dialog { margin: auto; width: min(520px, calc(100vw - 28px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--ws2-border-strong); border-radius: 14px; background: var(--ws2-surface); color: var(--ws2-text); box-shadow: var(--ws2-shadow); overflow: auto; }
-.command-set-confirm-dialog::backdrop { background: rgb(0 0 0 / 65%); backdrop-filter: blur(5px); }
-.command-set-confirm-dialog .modal-content { width: auto; max-height: none; margin: 0; overflow: visible; box-shadow: none; }
-.command-set-confirm-dialog :is(h3,p) { overflow-wrap: anywhere; }
-.command-set-confirm-dialog .modal-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 .session-command-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--ws2-border); padding-bottom: 10px; }
 .session-command-tabs button { min-height: 44px; flex: 1; padding: 8px 5px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--ws2-text-secondary); font-size: 12px; cursor: pointer; }
 .session-command-tabs button[aria-selected="true"] { color: var(--command-kind-accent); border-color: currentColor; background: var(--ws2-panel); }
@@ -138,12 +133,11 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
     #commandSetForm .command-set-step { padding: 12px; }
     #commandSetForm .command-set-step-header { align-items: flex-start; }
     #commandSetForm .command-set-editor-actions { bottom: -20px; padding: 12px 8px calc(12px + env(safe-area-inset-bottom)); }
-    #commandWorkspaceModal .btn, #commandFormModal .btn, .command-set-confirm-dialog .btn { min-height: 44px; }
+    #commandWorkspaceModal .btn, #commandFormModal .btn { min-height: 44px; }
     #commandWorkspaceModal .command-set-action-menu-items { position: absolute; }
-    .command-set-confirm-dialog .modal-footer > .btn { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-    #commandWorkspaceModal *, #commandFormModal *, .session-command-popover *, .command-set-confirm-dialog * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    #commandWorkspaceModal *, #commandFormModal *, .session-command-popover * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
 #commandSetForm .command-set-step-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -152,7 +146,6 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
 #commandSetForm .command-set-argument-field input { min-width:0; flex:1; }
 #commandSetForm .command-set-preview-step { white-space:pre-wrap; overflow-wrap:anywhere; }
 #commandSetForm .command-set-argument-error { color:var(--ws2-danger); }
-.command-set-confirm-dialog .modal-content { padding:24px; }
 #commandSetEditorView, #commandSetForm { height: auto; min-height: auto; }
 #commandSetForm { display: block; }
 #commandWorkspaceModal .command-set-modal-body { overflow: visible; }

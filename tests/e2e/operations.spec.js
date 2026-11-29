@@ -1,6 +1,6 @@
 const { createHash } = require('node:crypto');
 const { test, expect } = require('playwright/test');
-const { login } = require('./helpers');
+const { login, answerConfirm } = require('./helpers');
 
 test('administrator disconnects one browser after confirmation and reauthentication', async ({ page, browser }) => {
     const otherContext = await browser.newContext({ baseURL: 'http://127.0.0.1:' + (process.env.WEBSSH_E2E_PORT || '4173') });
@@ -14,11 +14,11 @@ test('administrator disconnects one browser after confirmation and reauthenticat
         await page.locator('[data-operation-view="connections"]').click();
         const row = page.locator('#operationsDetailRows tr').filter({ hasText: 'e2e_user' });
         await expect(row).toHaveCount(1);
-        page.once('dialog', dialog => dialog.dismiss());
         await row.getByRole('button', { name: 'Disconnect browser' }).click();
+        await answerConfirm(page, false);
         expect(await other.evaluate(() => window.socket.connected)).toBe(true);
-        page.once('dialog', dialog => dialog.accept());
         await row.getByRole('button', { name: 'Disconnect browser' }).click();
+        await answerConfirm(page);
         await page.locator('#stepUpPassword').fill('browser-password');
         await page.locator('#stepUpSubmit').click();
         await expect(page.locator('#operationsActionStatus')).toContainText('Browser disconnected');
@@ -47,8 +47,8 @@ test('transfer cancellation retains cancelling state and renders user text safel
     await page.locator('[data-operation-view="transfers"]').click();
     await expect(page.locator('#operationsDetailRows')).toContainText('<img src=x onerror=alert(1)>');
     await expect(page.locator('#operationsDetailRows img')).toHaveCount(0);
-    page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', { name: 'Cancel transfer', exact: true }).click();
+    await answerConfirm(page);
     await page.locator('#stepUpPassword').fill('browser-password');
     await page.locator('#stepUpSubmit').click();
     await expect(page.locator('#operationsActionStatus')).toContainText('Cancellation requested');
@@ -255,16 +255,14 @@ test('SSH administration exposes target and safe actions with one shared refresh
     await expect.poll(() => detailsRequests).toBeGreaterThan(before);
     await expect(page.locator('#operationsRefresh')).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toHaveCount(1);
-    page.once('dialog', dialog => {
-        expect(dialog.message()).toContain('ops@edge.example:22');
-        expect(dialog.message()).toContain('e2e_user');
-        expect(dialog.message()).toContain('tmux');
-        return dialog.dismiss();
-    });
     await row.getByRole('button', { name: 'Disconnect SSH', exact: true }).click();
+    const message = await answerConfirm(page, false);
+    expect(message).toContain('ops@edge.example:22');
+    expect(message).toContain('e2e_user');
+    expect(message).toContain('tmux');
     expect(disconnected).toBe(false);
-    page.once('dialog', dialog => dialog.accept());
     await row.getByRole('button', { name: 'Disconnect SSH', exact: true }).click();
+    await answerConfirm(page);
     await page.locator('#stepUpPassword').fill('browser-password');
     await page.locator('#stepUpSubmit').click();
     await expect(page.locator('#operationsActionStatus')).toContainText('SSH connection disconnected');
@@ -289,8 +287,8 @@ test('admin SSH disconnect updates the real registry and only the selected sessi
         await expect(rows).toHaveCount(2);
         await rows.first().getByRole('button', { name: 'Details', exact: true }).click();
         await expect(page.locator('#operationsDetailRows')).toContainText(ref);
-        page.once('dialog', dialog => dialog.accept());
         await rows.first().getByRole('button', { name: 'Disconnect SSH', exact: true }).click();
+        await answerConfirm(page);
         await page.locator('#stepUpPassword').fill('browser-password');
         await page.locator('#stepUpSubmit').click();
         await expect(page.locator('#operationsActionStatus')).toContainText('SSH connection disconnected');

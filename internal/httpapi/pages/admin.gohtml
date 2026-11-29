@@ -346,9 +346,10 @@
                 <div class="admin-setting-row">
                     <h2 data-i18n="backup.create">Create backup</h2>
                     <p class="admin-muted" data-i18n="backup.createHint">Create an online-consistent snapshot while WebSSH remains available.</p>
+                    <p class="admin-backup-destructive" id="backupSecretKeyWarning" data-i18n="backup.secretKeyWarning">This archive is not encrypted. It contains the key material that protects the stored secrets and, unless SECRET_KEY is set in the environment, the secret key itself. Whoever has the file can then decrypt those secrets. Keep it as safe as SECRET_KEY: encrypted, off the host and with restricted access.</p>
                     <div class="admin-toolbar admin-backup-actions">
-                        <button type="button" class="btn btn-primary" id="backupCreateBtn" data-i18n="backup.create">Create backup</button>
-                        <button type="button" class="btn btn-secondary" id="backupDownloadBtn" disabled data-i18n="backup.download">Download backup</button>
+                        <button type="button" class="btn btn-primary" id="backupCreateBtn" aria-describedby="backupSecretKeyWarning" data-i18n="backup.create">Create backup</button>
+                        <button type="button" class="btn btn-secondary" id="backupDownloadBtn" aria-describedby="backupSecretKeyWarning" disabled data-i18n="backup.download">Download backup</button>
                     </div>
                     <p id="backupCreateStatus" class="admin-backup-status" role="status" aria-live="polite" data-i18n="backup.statusIdle">No operation running.</p>
                 </div>

@@ -33,7 +33,7 @@ func DropRemoteCredentialsTx(ctx context.Context, tx *store.Tx) (int64, error) {
 		if present == 0 {
 			continue
 		}
-		res, err := tx.ExecContext(ctx, `DELETE FROM `+table) // #nosec G202 -- table names from the fixed list above
+		res, err := tx.ExecContext(ctx, `DELETE FROM `+table) // table names from the fixed list above
 		if err != nil {
 			return n, fmt.Errorf("vault: clear %s: %w", table, err)
 		}

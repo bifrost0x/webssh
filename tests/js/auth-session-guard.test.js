@@ -517,3 +517,24 @@ test('signing out in one tab sends the other tabs to the sign-in page', () => {
     listeners.storage({key: 'webssh:signed-out', newValue: '2'});
     assert.equal(left, 1);
 });
+
+test('a login ended by the server leaves through the running guard once', () => {
+    const assigned = [];
+    const context = vm.createContext({
+        document: {body: {dataset: {connectionHistoryScope: 'ended-account'}}, getElementById: () => null},
+        location: {pathname: '/', search: '?view=files', hash: '', assign: url => assigned.push(url)},
+        sessionStorage: storage(),
+        addEventListener() {},
+        setTimeout: () => 0,
+    });
+    vm.runInContext(fs.readFileSync(require.resolve('../../static/js/auth-session-guard.js'), 'utf8'), context);
+    assert.equal(vm.runInContext('AuthSessionGuard.sessionEnded()', context), false, 'no guard runs yet');
+    assert.deepEqual(assigned, []);
+    vm.runInContext('AuthSessionGuard.start()', context);
+    assert.equal(vm.runInContext('AuthSessionGuard.sessionEnded()', context), true);
+    assert.deepEqual(assigned, ['/login?next=%2F%3Fview%3Dfiles']);
+    assert.equal(context.authSessionRedirectPending, true, 'the leave prompt is skipped');
+    assert.ok(context.sessionStorage.getItem('webssh:auth-session-return:ended-account'), 'the workspace context is kept');
+    assert.equal(vm.runInContext('AuthSessionGuard.sessionEnded()', context), true);
+    assert.equal(assigned.length, 1, 'a redirect under way is not repeated');
+});

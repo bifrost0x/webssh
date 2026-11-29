@@ -97,6 +97,17 @@
                 },
             };
         }
+        if (data?.code === 'no_common_algorithm') {
+            return {
+                message: translated(
+                    translate,
+                    'sshErrors.noCommonAlgorithm',
+                    'The host and WebSSH have no SSH algorithm in common. For an older device, turn on "Allow legacy SSH algorithms" in the connection or host settings.',
+                ),
+                type: 'error',
+                duration: 12000,
+            };
+        }
         const safeMessage = String(data?.error || 'Connection failed');
         return {
             message: translated(

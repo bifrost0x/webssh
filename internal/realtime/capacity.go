@@ -11,8 +11,8 @@ import (
 )
 
 // capacity bounds open connections in total and per user. It is a plain
-// resource and abuse limit; the Python release coupled it to its thread
-// budget (W-035).
+// resource and abuse limit, independent of any worker thread budget as
+// the Python release had it.
 type capacity struct {
 	mu      sync.Mutex
 	max     int

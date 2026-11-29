@@ -534,8 +534,10 @@ async function seedDemoWorkspace(page) {
         const sessionIds = Object.keys(window.__captureWorkspaceOutput);
         return sessionIds.length === 2 && sessionIds.every(sessionId => {
             const terminalKeys = TerminalManager.sessionTerminals[sessionId] || [];
+            // A terminal in a hidden pane replays once the pane is shown.
             return terminalKeys.length > 0 && terminalKeys.every(
-                terminalKey => TerminalManager.terminalReady[terminalKey] === true,
+                terminalKey => TerminalManager.terminalReady[terminalKey] === true
+                    || Boolean(TerminalManager.deferredReplayDisposers[terminalKey]),
             );
         });
     })).toBe(true);
