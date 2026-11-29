@@ -111,9 +111,16 @@ type tmuxRig struct {
 
 func newTmuxRig(t *testing.T) *tmuxRig {
 	t.Helper()
+	return newTmuxRigWith(t, Config{})
+}
+
+// newTmuxRigWith is newTmuxRig with cfg; the prefix is always webssh.
+func newTmuxRigWith(t *testing.T, cfg Config) *tmuxRig {
+	t.Helper()
 	r := &tmuxRig{shells: &fakeShells{}, next: func() *fakeHost { return &fakeHost{} }}
 	r.enabled.Store(true)
-	m, err := New(Config{TmuxPrefix: "webssh"}, Deps{
+	cfg.TmuxPrefix = "webssh"
+	m, err := New(cfg, Deps{
 		Quotas: testQuotas(t, 10, 5),
 		Shells: r.shells, Log: slog.New(slog.DiscardHandler),
 		DB: storetest.Open(t, Schema()), TmuxEnabled: func(context.Context) bool { return r.enabled.Load() },

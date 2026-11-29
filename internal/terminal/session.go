@@ -51,10 +51,13 @@ type Session struct {
 	attached map[*attachment]struct{}
 	closed   bool
 	activity time.Time
-	warned   bool
-	queued   int // bytes in stdin
-	prompt   promptState
-	size     [2]int
+	// detachedAt is when the last attachment went, or the creation while
+	// none came; it only counts while attached is empty.
+	detachedAt time.Time
+	warned     bool
+	queued     int // bytes in stdin
+	prompt     promptState
+	size       [2]int
 
 	stdin   chan []byte
 	resized chan struct{}
@@ -81,7 +84,7 @@ func (m *Manager) newSession(owner int64, shell client.Shell, info protocol.Sess
 	return &Session{
 		id: id, owner: owner, m: m, shell: shell, created: now, release: release,
 		info: info, replay: ring{max: m.cfg.ReplayBytes}, attached: map[*attachment]struct{}{},
-		activity: now, stdin: make(chan []byte, stdinFrames), resized: make(chan struct{}, 1), done: make(chan struct{}),
+		activity: now, detachedAt: now, stdin: make(chan []byte, stdinFrames), resized: make(chan struct{}, 1), done: make(chan struct{}),
 	}
 }
 
@@ -294,8 +297,14 @@ func (s *Session) terminate(reason string, requester protocol.Peer) bool {
 
 // terminateAs is terminate with what happens to the tmux session.
 func (s *Session) terminateAs(reason string, requester protocol.Peer, end endMode) bool {
+	return s.terminateIf(nil, reason, requester, end)
+}
+
+// terminateIf is terminateAs that first asks cond, under the session lock,
+// whether the session is still to end.
+func (s *Session) terminateIf(cond func() bool, reason string, requester protocol.Peer, end endMode) bool {
 	s.mu.Lock()
-	if s.closed {
+	if s.closed || cond != nil && !cond() {
 		s.mu.Unlock()
 		return false
 	}
