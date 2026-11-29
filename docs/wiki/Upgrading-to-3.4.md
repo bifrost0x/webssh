@@ -306,8 +306,10 @@ These limits apply to 3.3 and 3.4 alike or are open for a later release:
   (`QUOTA_SSH_SESSION_GLOBAL`, `QUOTA_SSH_SESSION_PER_USER`). Two accounts
   with five sessions each lock everyone else out. Raise the limits for more
   users.
-- A detached terminal whose program keeps printing stays open until its
-  owner signs out, because output counts as activity.
+- In 3.4.0 a detached terminal whose program keeps printing stays open
+  until its owner signs out, because output counts as activity. Since 3.4.1
+  it ends after `SESSION_DETACHED_TIMEOUT_SECONDS` (default one day); see
+  [Capacity](Terminal-and-Persistent-tmux-Sessions#capacity).
 - Audit entries for Tailscale SSH do not include the client address yet,
   and attempts through the SSH gateway count against the SSH session quota.
 - Tailscale SSH has been tested against a stand-in for tailscaled, not

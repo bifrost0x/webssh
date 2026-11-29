@@ -25,6 +25,11 @@ The source launcher offers:
 - a new SFTP quick connection;
 - an ephemeral SMB share when the administrator enables SMB.
 
+A saved SSH profile opened as a quick connection (Quick SFTP) uses its saved
+route, as the terminal does: its jump host or its SOCKS5 proxy. A jump host or
+proxy that signs in with a password needs a password saved for it; see
+[Jump hosts](Profiles-Jump-Hosts-and-Commands).
+
 Each side has independent source tabs and directory state. The workspace starts
 with one file area and can switch to a side-by-side layout for remote-to-remote
 work. A source already open on the opposite side is not silently duplicated.
