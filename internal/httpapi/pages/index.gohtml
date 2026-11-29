@@ -159,7 +159,7 @@
         </div>
 
         <div class="session-tabs-row" hidden>
-            <div class="session-tabs" id="sessionTabs"></div>
+            <div class="session-tabs" id="sessionTabs" role="tablist" aria-label="Sessions" data-i18n-aria-label="palette.sessions"></div>
             <button class="btn-new-tab material-icons" id="newTabBtn" title="Select a session or use Quick Connect" data-i18n-title="panes.selectSession" aria-label="Select a session or use Quick Connect" data-i18n-aria-label="panes.selectSession">add</button>
             <button class="context-workspace-launcher" id="contextWorkspaceLauncher" type="button" aria-expanded="false" aria-controls="contextWorkspace" aria-label="Open session tools" title="Open session tools" data-i18n-aria-label="workspace.openTools" data-i18n-title="workspace.openTools"><span class="material-icons" aria-hidden="true">tune</span><span data-i18n="workspace.tools">Tools</span></button>
             <div class="tab-row-actions">
@@ -1947,6 +1947,7 @@
     <script src="{{$.Asset "js/terminal-manager.js"}}"></script>
     <script src="{{$.Asset "js/ssh-input.js"}}"></script>
     <script src="{{$.Asset "js/terminal-windows.js"}}"></script>
+    <script src="{{$.Asset "js/session-tab-keys.js"}}"></script>
     <script src="{{$.Asset "js/session-manager.js"}}"></script>
     <script src="{{$.Asset "js/workspace-layout-controller.js"}}"></script>
     <script src="{{$.Asset "js/mobile-app-shell.js"}}"></script>
