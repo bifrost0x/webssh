@@ -747,8 +747,9 @@
         const content = $('automationPreviewContent'); content.replaceChildren(node('h3', preview.runbook.name));
         content.append(node('h3', tr('hostCount', {count: preview.targets.length})));
         const targets = node('ul');
-        preview.targets.forEach(target => { targets.append(node('li', `${target.name} · ${target.username}@${target.host}:${target.port || 22}`)); });
+        preview.targets.forEach(target => { targets.append(node('li', `${target.name} · ${target.username}@${target.host}:${target.port || 22}` + (target.runs_webssh === true ? ` · ${tr('selfHostBadge')}` : ''))); });
         content.append(targets);
+        appendSelfHostWarning(content, preview.targets);
         preview.runbook.steps.forEach((step, index) => {
             content.append(node('h3', `${index+1}. ${step.name} · ${step.timeout}s${step.sudo ? ' · sudo -n' : ''}`), node('pre', step.command));
         });
@@ -770,6 +771,14 @@
         return child;
     }
     const diagnosticReasons = new Set(['nonzero_exit','timeout','cancelled','output_limit','channel_lost','acknowledgement_lost','dispatch_failed','run_interrupted']);
+    // A target that runs WebSSH itself runs last and alone; the review says why.
+    function appendSelfHostWarning(content, targets) {
+        const own = targets.filter(target => target.runs_webssh === true);
+        if (!own.length) return;
+        const warning = node('p', tr('selfHostWarning'), 'automation-warning automation-self-host-warning');
+        warning.setAttribute('role', 'note');
+        content.append(warning);
+    }
     const runIcons = {succeeded:'check_circle', failed:'error', unknown:'help', running:'sync', queued:'schedule', cancelled:'cancel', skipped:'remove_circle_outline'};
     function runDuration(run) {
         if (!run.finished_at) return '';
@@ -935,11 +944,15 @@
                     const chevron = runText(row, 'chevron', 'span', 'expand_more', 'material-icons automation-run-chevron'); chevron.setAttribute('aria-hidden','true');
                     const body = runPart(item, 'body', 'div', 'automation-run-output');
                     const specificReason = window.AutomationGuidance?.resultHint(step);
-                    const reason = specificReason ? tr(specificReason) : diagnosticReasons.has(step.reason) ? tr(`diagnostic.${step.reason}`) : state === 'succeeded' ? tr('diagnostic.confirmed') : tr('diagnostic.unconfirmed');
+                    // A detached step that the host ended has a known end, unlike one that lost its session.
+                    const hostEnded = ['systemd','systemd-user','setsid'].includes(step.execution) && ['failed','cancelled'].includes(step.status) && ['timeout','cancelled'].includes(step.reason);
+                    const reason = specificReason ? tr(specificReason) : hostEnded ? tr(`diagnostic.${step.reason}Ended`) : diagnosticReasons.has(step.reason) ? tr(`diagnostic.${step.reason}`) : state === 'succeeded' ? tr('diagnostic.confirmed') : tr('diagnostic.unconfirmed');
                     runText(body, 'reason', 'p', reason, 'automation-hint');
                     const captured = typeof step.stdout === 'string' && typeof step.stderr === 'string';
                     runText(body, 'legacy', 'p', tr('diagnostic.legacy'), 'automation-hint').hidden = captured;
                     runText(body, 'truncated', 'p', tr('diagnostic.truncated'), 'automation-warning').hidden = !step.output_truncated;
+                    runText(body, 'recovered', 'p', tr('diagnostic.recovered'), 'automation-hint automation-run-recovered').hidden = step.recovered !== true;
+                    runText(body, 'attached', 'p', tr('diagnostic.attached'), 'automation-hint').hidden = step.execution !== 'attached';
                     ['stdout','stderr'].forEach(stream => {
                         const output = runPart(body, stream, 'section', 'automation-output-stream'); output.hidden = !captured;
                         runText(output, 'label', 'h5', stream);
@@ -1094,7 +1107,8 @@
         const pattern = scheduleBuilder.parse(cron);
         const summary = pattern.frequency === 'custom' ? cron : tr(`summary.${pattern.frequency}`, {...pattern,day:tr(`weekday.${pattern.weekday}`)});
         content.append(node('p',summary+' · '+timezone));
-        const hosts=node('ul');schedulePreview.targets.forEach(target=>hosts.append(node('li',target.name+' · '+target.username+'@'+target.host+':'+(target.port||22))));content.append(hosts);
+        const hosts=node('ul');schedulePreview.targets.forEach(target=>hosts.append(node('li',target.name+' · '+target.username+'@'+target.host+':'+(target.port||22)+(target.runs_webssh===true?' · '+tr('selfHostBadge'):''))));content.append(hosts);
+        appendSelfHostWarning(content, schedulePreview.targets);
         schedulePreview.runbook.steps.forEach(step=>{content.append(node('h3',step.name),node('pre',(step.sudo?'sudo -n ':'')+step.command),node('p',tr('timeout')+': '+step.timeout));});
         content.append(node('p',tr('stopOnError')+': '+tr(schedulePreview.runbook.stop_on_error!==false ? 'yes' : 'no')));
         content.append(node('p',tr('resultsHint'),'automation-hint'));

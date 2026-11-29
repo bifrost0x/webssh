@@ -67,14 +67,19 @@ CREATE TABLE hosts_workspace_presets (
 		Version: 2,
 		SQL: `ALTER TABLE hosts_profiles ADD COLUMN "legacy_algorithms" TEXT;
 ALTER TABLE hosts_jump_hosts ADD COLUMN "legacy_algorithms" TEXT`,
+	}, {
+		// The mark "runs WebSSH" of a saved host: automation runs such a
+		// host last and alone and warns in the review (3.4.3).
+		Version: 3,
+		SQL:     `ALTER TABLE hosts_profiles ADD COLUMN "runs_webssh" TEXT`,
 	}}}
 }
 
 // Column sets of the record tables, in table order. The profile fields are
 // _PROFILE_FIELDS of app/profile_manager.py, the SOCKS fields
 // _SOCKS_PROXY_FIELDS of app/socks_proxy_manager.py, the jump-host fields
-// those add_jump_host writes. legacy_algorithms is the only field of
-// this release that Python does not know.
+// those add_jump_host writes. legacy_algorithms and runs_webssh are the
+// fields of the Go release that Python does not know.
 var (
 	profileFields = []string{
 		"id", "name", "host", "port", "username", "auth_type", "key_id",
@@ -86,7 +91,7 @@ var (
 		"detected_family", "detected_os_id", "detected_os_version",
 		"detected_virt", "detected_container_access", "detected_guests",
 		"detected_graphical", "detection_state", "platform_checked_at",
-		"role_override", "authenticated_greeting", "legacy_algorithms",
+		"role_override", "authenticated_greeting", "legacy_algorithms", "runs_webssh",
 	}
 	jumpFields  = []string{"id", "name", "host", "port", "username", "auth_type", "key_id", "created_at", "legacy_algorithms"}
 	socksFields = []string{"id", "name", "host", "port", "username", "auth_type", "remote_dns", "created_at"}

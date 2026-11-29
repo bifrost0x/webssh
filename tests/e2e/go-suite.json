@@ -166,6 +166,7 @@
     {"file": "automation.spec.js", "exclude": []},
     {"file": "automation-real-journey.spec.js", "exclude": []},
     {"file": "automation-review-context.spec.js", "exclude": []},
+    {"file": "automation-detached-parallel.spec.js", "exclude": []},
     {"file": "automation-native.spec.js", "exclude": []},
     {"file": "automation-editor-layout.spec.js", "exclude": []},
     {"file": "automation-editor-roundtrip.spec.js", "exclude": []},

@@ -39,6 +39,9 @@ type HostsProfileSave struct {
 	// LegacyAlgorithms opts the host in to ssh-rsa, SHA-1 key exchange and
 	// CBC ciphers; a boolean.
 	LegacyAlgorithms jsontext.Value `json:"legacy_algorithms"`
+	// RunsWebSSH marks the host that runs this WebSSH; automation runs it
+	// last and alone. A boolean.
+	RunsWebSSH jsontext.Value `json:"runs_webssh"`
 	// ExpectedUpdatedAt is the updated_at of the host as the editor loaded
 	// it; a string. An update whose stored host has another one is refused
 	// with precondition_failed, so an edit in another window is not lost

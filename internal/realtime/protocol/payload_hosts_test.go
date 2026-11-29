@@ -37,6 +37,8 @@ func TestHostsPayloadMembers(t *testing.T) {
 			"favorite", "role_override",
 			// the opt-in for the legacy SSH algorithms
 			"legacy_algorithms",
+			// the mark of the host that runs WebSSH (automation)
+			"runs_webssh",
 			// the version the editor loaded (stale edit check)
 			"expected_updated_at",
 		}, "save_profile"},

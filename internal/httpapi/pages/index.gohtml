@@ -1126,6 +1126,13 @@
                             <div id="profileEditorLegacyAlgorithmsHint" class="field-hint" data-i18n="connection.legacyAlgorithmsHint">For old servers only: also offers ssh-rsa with SHA-1, SHA-1 key exchange and CBC ciphers, with the lowest priority.</div>
                         </div>
                         {{end}}
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="profileEditorRunsWebSSH" aria-describedby="profileEditorRunsWebSSHHint">
+                                <span data-i18n="connection.runsWebSSH">This host runs WebSSH</span>
+                            </label>
+                            <div id="profileEditorRunsWebSSHHint" class="field-hint" data-i18n="connection.runsWebSSHHint">Automation runs this host last and on its own and warns before the start. Set it when WebSSH runs on this host, for example in Docker.</div>
+                        </div>
                         <div id="profileEditorHerdrBlock" class="hidden">
                             <p id="profileEditorHerdrDisabled" class="profile-herdr-notice hidden" role="note"><span class="material-icons" aria-hidden="true">block</span><span data-i18n="herdr.profileDisabled">Herdr is turned off for this WebSSH instance. The Herdr settings of this host are kept and apply again once an administrator turns the integration on. Until then no agents are read and the host connects with a standard shell.</span></p>
                             <div class="form-group">
