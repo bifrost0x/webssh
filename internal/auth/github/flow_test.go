@@ -56,7 +56,7 @@ func TestLoginLinkedAccount(t *testing.T) {
 		t.Fatalf("identity not refreshed: %+v", i)
 	}
 	// The state is spent: a replay finds nothing.
-	if again := e.do("GET", cb, "b1", none, nil, ""); again.Code != http.StatusBadRequest {
+	if again := e.do("GET", cb, "b1", none, nil, ""); again.Code != http.StatusFound {
 		t.Fatalf("replay: %d", again.Code)
 	}
 }
@@ -72,16 +72,16 @@ func TestCallbackRefusals(t *testing.T) {
 		mutate func(cb string) (string, string) // callback, binding
 		status int
 	}{
-		{"other browser", func(cb string) (string, string) { return cb, "b2" }, http.StatusBadRequest},
-		{"no binding", func(cb string) (string, string) { return cb, "" }, http.StatusBadRequest},
+		{"other browser", func(cb string) (string, string) { return cb, "b2" }, http.StatusFound},
+		{"no binding", func(cb string) (string, string) { return cb, "" }, http.StatusFound},
 		{"foreign state", func(cb string) (string, string) {
 			return strings.Replace(cb, "state=", "state=x", 1), "b1"
-		}, http.StatusBadRequest},
-		{"repeated state", func(cb string) (string, string) { return cb + "&state=zzz", "b1" }, http.StatusBadRequest},
-		{"provider error", func(cb string) (string, string) { return cb + "&error=access_denied", "b1" }, http.StatusBadRequest},
+		}, http.StatusFound},
+		{"repeated state", func(cb string) (string, string) { return cb + "&state=zzz", "b1" }, http.StatusFound},
+		{"provider error", func(cb string) (string, string) { return cb + "&error=access_denied", "b1" }, http.StatusFound},
 		{"wrong code", func(cb string) (string, string) {
 			return strings.Replace(cb, "code=", "code=bad", 1), "b1"
-		}, http.StatusServiceUnavailable},
+		}, http.StatusFound},
 	}
 	for _, tc := range cases {
 		start := e.do("GET", "/auth/github/login", "b1", none, nil, "")
@@ -103,12 +103,12 @@ func TestCallbackExpiredAndReconfigured(t *testing.T) {
 	e.link(uid, "1001", false)
 	cb := e.authorize(e.do("GET", "/auth/github/login", "b1", none, nil, ""), "octo-alice")
 	e.now = e.now.Add(5*time.Minute + time.Second)
-	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusBadRequest {
+	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusFound {
 		t.Fatalf("expired: %d", rec.Code)
 	}
 	cb = e.authorize(e.do("GET", "/auth/github/login", "b1", none, nil, ""), "octo-alice")
 	e.configure(map[string]any{"allowed_orgs": []string{}})
-	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusBadRequest {
+	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusFound {
 		t.Fatalf("after a configuration change: %d", rec.Code)
 	}
 }
@@ -122,7 +122,7 @@ func TestUnlinkedIdentityAndProvisioning(t *testing.T) {
 		rec := e.do("GET", cb, "b1", none, nil, "")
 		return rec.Code, rec.Body.String()
 	}
-	if code, body := login("octo-carol"); code != http.StatusForbidden || !strings.Contains(body, msgNotLinked) {
+	if code, body := login("octo-carol"); code != http.StatusFound || !strings.Contains(body, msgNotLinked) {
 		t.Fatalf("unlinked: %d %s", code, body)
 	}
 	e.configure(map[string]any{"auto_provision": true})
@@ -161,7 +161,7 @@ func TestFirstProvisionedAccountNeedsATrustedHost(t *testing.T) {
 		rec := e.do("GET", cb, "b1", none, nil, "")
 		return rec.Code, rec.Body.String()
 	}
-	if code, body := login("octo-carol"); code != http.StatusForbidden || !strings.Contains(body, auth.MsgFirstAccountHost) {
+	if code, body := login("octo-carol"); code != http.StatusFound || !strings.Contains(body, auth.MsgFirstAccountHost) {
 		t.Fatalf("untrusted host: %d %s", code, body)
 	}
 	if n := len(e.accounts.accounts); n != 0 {
@@ -191,7 +191,7 @@ func TestProductionNeedsOrganizationsForProvisioning(t *testing.T) {
 		t.Fatalf("member: %d %s", rec.Code, rec.Body)
 	}
 	cb = e.authorize(e.do("GET", "/auth/github/login", "b1", none, nil, ""), "octo-bob")
-	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), msgOrgRequired) {
+	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusFound || !strings.Contains(rec.Body.String(), msgOrgRequired) {
 		t.Fatalf("pending member: %d %s", rec.Code, rec.Body)
 	}
 	// Settings stored before the rule existed fail closed.
@@ -202,7 +202,7 @@ func TestProductionNeedsOrganizationsForProvisioning(t *testing.T) {
 		t.Fatal(err)
 	}
 	cb = e.authorize(e.do("GET", "/auth/github/login", "b1", none, nil, ""), "octo-carol")
-	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), msgNotLinked) {
+	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusFound || !strings.Contains(rec.Body.String(), msgNotLinked) {
 		t.Fatalf("legacy unrestricted: %d %s", rec.Code, rec.Body)
 	}
 }
@@ -218,7 +218,7 @@ func TestInactiveAccountsAreRefused(t *testing.T) {
 	e.link(dir, "1003", false)
 	for _, user := range []string{"octo-alice", "octo-carol"} {
 		cb := e.authorize(e.do("GET", "/auth/github/login", "b1", none, nil, ""), user)
-		if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), msgInactive) {
+		if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusFound || !strings.Contains(rec.Body.String(), msgInactive) {
 			t.Errorf("%s: %d %s", user, rec.Code, rec.Body)
 		}
 	}
@@ -226,7 +226,7 @@ func TestInactiveAccountsAreRefused(t *testing.T) {
 	free := e.accounts.add("bob", "")
 	e.link(free, "1002", false)
 	cb := e.authorize(e.do("GET", "/auth/github/login", "b1", none, nil, ""), "octo-bob")
-	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), msgNoLocalMFA) {
+	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusFound || !strings.Contains(rec.Body.String(), msgNoLocalMFA) {
 		t.Fatalf("MFA without local factor: %d %s", rec.Code, rec.Body)
 	}
 }

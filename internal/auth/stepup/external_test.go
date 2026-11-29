@@ -205,3 +205,48 @@ func TestStatusRoute(t *testing.T) {
 		t.Fatalf("completed: %v %v", got, err)
 	}
 }
+
+// basicProvider is a provider without MFA claim mapping: its answer is
+// never more than BASIC.
+type basicProvider struct{ fakeProvider }
+
+func (basicProvider) ReachesMFA() bool { return false }
+
+// An administrator who signed in at a provider that cannot answer with
+// MFA is offered the account's own factors for administrator actions: the
+// provider's callback refuses a basic answer for them.
+func TestAdminStepUpAfterBasicProviderSignIn(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.svc.External = []ExternalMethod{basicProvider{fakeProvider{linked: true}}}
+	p := principaltest.Admin(5)
+	e.sessions.byID[p.SessionID] = SessionAssurance{Level: auth.AssuranceBasic, Methods: []string{"oidc"}}
+	ctx := t.Context()
+	plan, _, err := e.svc.Plan(ctx, p, principal.ActionUserCreate, "bob", ChannelAdmin)
+	if err != nil || !slices.Equal(plan.Methods, []string{MethodPassword}) {
+		t.Fatalf("password only: %+v %v", plan, err)
+	}
+	e.totp.enrolled[5], e.passkeys.enrolled[5] = true, true
+	plan, _, err = e.svc.Plan(ctx, p, principal.ActionUserCreate, "bob", ChannelAdmin)
+	if err != nil || !slices.Equal(plan.Methods, []string{MethodPasskey, MethodTOTP, MethodPassword}) {
+		t.Fatalf("all factors: %+v %v", plan, err)
+	}
+	c, err := e.svc.BeginCeremony(ctx, p, principal.ActionUserCreate, "bob", ChannelAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g, err := e.svc.Prove(ctx, p, c.Intent, Proof{Method: MethodPassword, Secret: "secret"}); err != nil || g == "" {
+		t.Fatalf("password proof: %q %v", g, err)
+	}
+	// Account actions keep the provider.
+	plan, _, err = e.svc.Plan(ctx, p, principal.ActionKeyReplace, "k", ChannelAccount)
+	if err != nil || !slices.Equal(plan.Methods, []string{"oidc"}) {
+		t.Fatalf("account action: %+v %v", plan, err)
+	}
+	// A provider that can answer with MFA stays the administrator's method.
+	e.svc.External = []ExternalMethod{fakeProvider{linked: true}}
+	plan, _, err = e.svc.Plan(ctx, p, principal.ActionUserCreate, "bob", ChannelAdmin)
+	if err != nil || !slices.Equal(plan.Methods, []string{"oidc"}) {
+		t.Fatalf("MFA provider: %+v %v", plan, err)
+	}
+}

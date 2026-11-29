@@ -217,6 +217,7 @@ type fakeSignIn struct {
 	signed  []int64
 	renewed int
 	noMFA   bool
+	failed  []string
 }
 
 func (f *fakeSignIn) SignInExternal(w http.ResponseWriter, r *http.Request, in auth.ExternalSignIn) error {
@@ -358,4 +359,13 @@ func decode(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
 		t.Fatalf("body %q: %v", rec.Body, err)
 	}
 	return m
+}
+
+func (f *fakeSignIn) SignInFailed(w http.ResponseWriter, r *http.Request, msg string) {
+	f.mu.Lock()
+	f.failed = append(f.failed, msg)
+	f.mu.Unlock()
+	w.Header().Set("Location", "/login")
+	w.WriteHeader(http.StatusFound)
+	_, _ = w.Write([]byte(msg))
 }

@@ -108,3 +108,21 @@ func FuzzAssessEvidence(f *testing.F) {
 		}
 	})
 }
+
+func TestPolicyReachesMFA(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		pol  AssurancePolicy
+		want bool
+	}{
+		"none":               {AssurancePolicy{}, false},
+		"void list":          {AssurancePolicy{MFAAMR: []string{"otp", ""}}, false},
+		"mfa amr":            {AssurancePolicy{MFAAMR: []string{"otp"}}, true},
+		"mfa acr":            {AssurancePolicy{MFAACR: []string{"urn:mfa"}}, true},
+		"phishing-resistant": {AssurancePolicy{PhishingAMR: []string{"hwk"}}, true},
+	} {
+		if got := c.pol.ReachesMFA(); got != c.want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}

@@ -20,7 +20,7 @@ const methodOIDC = "oidc"
 func (h *HTTP) callback(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if h.Limits.SourceLimited(r, "oidc_callback") {
-		errorJSON(w, http.StatusTooManyRequests, msgTooMany)
+		h.refuse(w, r, http.StatusTooManyRequests, msgTooMany)
 		return
 	}
 	cb, err := auth.ParseCallback(r.URL.Query())
@@ -50,8 +50,12 @@ func (h *HTTP) callback(w http.ResponseWriter, r *http.Request) {
 	res, err := h.Provider.complete(ctx, f, cb)
 	if err != nil {
 		h.logger().WarnContext(ctx, "OIDC callback rejected", "error", err)
+		if f.Purpose == auth.PurposeStepUp {
+			h.stepUpFailed(w, p, f)
+			return
+		}
 		if fault.Is(err, fault.Unavailable) {
-			errorJSON(w, http.StatusServiceUnavailable, msgUnavailable)
+			h.refuse(w, r, http.StatusServiceUnavailable, msgUnavailable)
 			return
 		}
 		h.rejectState(w, r, "token_rejected")
@@ -77,11 +81,11 @@ func (h *HTTP) callback(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if fe, ok := fault.From(err); ok && fe.Code == fault.Forbidden && fe.Message != "" {
 			h.audit("OIDC_LOCAL_MFA_UNAVAILABLE", "user", acc.Username)
-			errorJSON(w, http.StatusForbidden, fe.Message)
+			h.refuse(w, r, http.StatusForbidden, fe.Message)
 			return
 		}
 		h.logger().WarnContext(ctx, "OIDC sign-in not finished", "error", err)
-		errorJSON(w, http.StatusForbidden, msgNotLinked)
+		h.refuse(w, r, http.StatusForbidden, msgNotLinked)
 		return
 	}
 	h.audit("OIDC_LOGIN_SUCCESS", "user", acc.Username, "issuer", id.Issuer, "assurance", string(res.assessment.Level))
@@ -90,7 +94,17 @@ func (h *HTTP) callback(w http.ResponseWriter, r *http.Request) {
 func (h *HTTP) rejectState(w http.ResponseWriter, r *http.Request, reason string) {
 	h.audit("OIDC_STATE_REJECTED", "reason", reason)
 	h.logger().InfoContext(r.Context(), "OIDC callback refused", "reason", reason)
-	errorJSON(w, http.StatusBadRequest, msgInvalidLogin)
+	h.refuse(w, r, http.StatusBadRequest, msgInvalidLogin)
+}
+
+// refuse answers a refused callback. A sign-in ends on the sign-in page
+// with msg; a signed-in browser (link, step-up) keeps the JSON answer.
+func (h *HTTP) refuse(w http.ResponseWriter, r *http.Request, status int, msg string) {
+	if _, signedIn := principalOf(r); !signedIn && h.SignIn != nil {
+		h.SignIn.SignInFailed(w, r, msg)
+		return
+	}
+	errorJSON(w, status, msg)
 }
 
 // resolve finds the account of a sign-in or step-up identity: linked,
@@ -105,7 +119,7 @@ func (h *HTTP) resolve(w http.ResponseWriter, r *http.Request, id auth.Identity)
 		reason = "unlinked"
 	case err != nil:
 		h.logger().ErrorContext(ctx, "OIDC identity lookup failed", "error", err)
-		errorJSON(w, http.StatusServiceUnavailable, msgUnavailable)
+		h.refuse(w, r, http.StatusServiceUnavailable, msgUnavailable)
 		return Account{}, false
 	default:
 		acc, err = h.Accounts.OIDCAccount(ctx, userID)
@@ -120,7 +134,7 @@ func (h *HTTP) resolve(w http.ResponseWriter, r *http.Request, id auth.Identity)
 	}
 	if reason != "" {
 		h.audit("OIDC_IDENTITY_REJECTED", "issuer", id.Issuer, "reason", reason)
-		errorJSON(w, http.StatusForbidden, msgNotLinked)
+		h.refuse(w, r, http.StatusForbidden, msgNotLinked)
 		return Account{}, false
 	}
 	return acc, true
@@ -216,16 +230,26 @@ func (h *HTTP) completeStepUp(w http.ResponseWriter, r *http.Request, p principa
 	}
 	if acc.ID != p.UserID || !h.Provider.fresh(a, requestACR) || (admin && a.Level == auth.AssuranceBasic) {
 		h.audit("OIDC_STEP_UP_REJECTED", "user", p.Username, "reason", "insufficient_or_mismatched_assurance")
-		errorJSON(w, http.StatusForbidden, msgStepUpFailed)
+		h.stepUpFailed(w, p, f)
 		return
 	}
 	grant, err := h.Proofs.ProveExternal(ctx, p, f.Intent, methodOIDC, a.Level)
 	if err != nil {
-		errorJSON(w, http.StatusForbidden, msgStepUpFailed)
+		h.stepUpFailed(w, p, f)
 		return
 	}
 	if admin {
 		h.results.put(p.SessionID, stepUpResult{grant: grant, action: string(f.Action), expires: h.now().Add(stepUpResultTTL)})
 	}
 	http.Redirect(w, r, auth.PublicContinuation(h.Root, f.Continuation), http.StatusFound)
+}
+
+// stepUpFailed answers a refused step-up. The page of an administrator
+// step-up polls for the result while the provider's window is open, so
+// the refusal is kept for it and the poll ends at once with the message.
+func (h *HTTP) stepUpFailed(w http.ResponseWriter, p principal.Principal, f auth.Flight) {
+	if f.Action != "" {
+		h.results.put(p.SessionID, stepUpResult{failed: true, action: string(f.Action), expires: h.now().Add(stepUpResultTTL)})
+	}
+	errorJSON(w, http.StatusForbidden, msgStepUpFailed)
 }

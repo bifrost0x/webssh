@@ -129,11 +129,12 @@ attribute is not available.
 
 When LDAP is disabled, WebSSH does not read the secret files.
 
-`LDAP_ENABLED=true` is only the deployment ceiling. After the container starts
-with a valid directory configuration, sign in with the local break-glass
-administrator and activate LDAP under **Admin → Settings → Authentication
-features**. If Compose leaves LDAP disabled, the Admin toggle is locked and
-cannot create a provider at runtime.
+`LDAP_ENABLED=true` is the deployment ceiling. Once the container starts with
+a valid directory configuration and LDAP is ready, it is active at once: the
+switch under **Admin → Settings → Authentication features** is on by default,
+and the local break-glass administrator can switch LDAP off there. If Compose
+leaves LDAP disabled, the Admin toggle is locked and cannot create a provider
+at runtime.
 
 ## Populate the secret volume
 
@@ -221,8 +222,8 @@ files are fixed.
 Invalid URLs, file paths, attribute names and timeouts, and a filter without
 exactly one `{username}` placeholder stop startup. An unusable bind-password or
 CA file, or a filter the LDAP parser rejects, leaves LDAP not ready instead.
-After readiness succeeds, activate LDAP in the Admin Panel. The login form does
-not appear until deployment allowance, readiness, and Admin activation are all
+Once readiness succeeds, the login form offers LDAP at once. It is shown while
+deployment allowance, readiness and the Admin switch (on by default) are all
 true.
 
 For production, apply the production overlay last:

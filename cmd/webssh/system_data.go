@@ -55,12 +55,7 @@ func bootstrapConfig(lookup config.LookupFunc, log *slog.Logger) (config.Config,
 			return config.Config{}, err
 		}
 	}
-	for _, w := range warnings {
-		if w.Variable == bootstrapRegistrationVariable {
-			continue // logged by warnBootstrapRegistration once the accounts are known
-		}
-		log.Warn("configuration", "kind", string(w.Kind), "variable", w.Variable, "message", w.Message)
-	}
+	logStartupWarnings(log, warnings)
 	if desc, err := platform.DescribeDataDir(cfg.DataDir); err == nil {
 		log.Info("data directory", "path", cfg.DataDir, "access", desc)
 	}

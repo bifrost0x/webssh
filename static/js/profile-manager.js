@@ -1752,6 +1752,11 @@ const ProfileManager = {
         if ((payload.socks_proxy_id && payload.jump_host_id) || (payload.auth_type === 'tailscale' && (payload.socks_proxy_id || payload.jump_host_id))) {
             window.showNotification?.(this.t('connection.routeConflict', 'Choose one compatible route.'), 'error'); return;
         }
+        if (payload.auth_type === 'key' && !payload.key_id) {
+            window.ConnectionValidation?.fieldError(document.getElementById('profileEditorKeySelect'),
+                this.t('profiles.keyRequired', 'Choose the SSH key for this host.'));
+            return;
+        }
         const sessionOptions = this.herdrEditorPayload();
         const useTmux = document.getElementById('profileEditorUseTmux');
         if (sessionOptions) Object.assign(payload, sessionOptions);

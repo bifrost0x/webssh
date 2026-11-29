@@ -407,6 +407,8 @@
         if (!container || !document.getElementById('passkeyAddBtn')) { return; }
         const data = await api('/api/webauthn/credentials');
         const credentials = data.credentials || [];
+        // Only an existing passkey can be a legacy one to replace.
+        document.getElementById('passkeyUpgradeBtn')?.classList.toggle('hidden', credentials.length === 0);
         container.replaceChildren();
         if (credentials.length === 0) {
             const empty = document.createElement('p');

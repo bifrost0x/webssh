@@ -185,3 +185,7 @@ func execSQLArgs(t *testing.T, path, query string, args ...any) {
 		t.Fatalf("%s: %v", query, err)
 	}
 }
+
+func (*labSignIn) SignInFailed(w http.ResponseWriter, r *http.Request, msg string) {
+	http.Redirect(w, r, "/login", http.StatusFound)
+}

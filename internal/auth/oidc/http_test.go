@@ -58,6 +58,7 @@ type fakeSignIn struct {
 	mu      sync.Mutex
 	last    *auth.ExternalSignIn
 	renewed []principal.Reason
+	failed  []string
 	db      *store.DB
 }
 
@@ -221,7 +222,7 @@ func TestSignInRoute(t *testing.T) {
 	w := x.do(t, "GET", "/oidc/login?next=/files", "b1", principal.Principal{}, "")
 	cb := x.redirect(t, authURLOf(t, w))
 	// The state belongs to browser b1 only.
-	if w := x.do(t, "GET", cb, "b2", principal.Principal{}, ""); w.Code != http.StatusBadRequest {
+	if w := x.do(t, "GET", cb, "b2", principal.Principal{}, ""); w.Code != http.StatusFound || w.Header().Get("Location") != "/login" {
 		t.Fatalf("callback in another browser: %d %s", w.Code, w.Body)
 	}
 	if w := x.do(t, "GET", cb, "b1", principal.Principal{}, ""); w.Code != http.StatusFound || w.Header().Get("Location") != "/files" {
@@ -231,10 +232,10 @@ func TestSignInRoute(t *testing.T) {
 		t.Fatalf("sign-in %+v", in)
 	}
 	// A replayed callback finds no flight.
-	if w := x.do(t, "GET", cb, "b1", principal.Principal{}, ""); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), msgInvalidLogin) {
+	if w := x.do(t, "GET", cb, "b1", principal.Principal{}, ""); w.Code != http.StatusFound || !strings.Contains(w.Body.String(), msgInvalidLogin) {
 		t.Fatalf("replay: %d %s", w.Code, w.Body)
 	}
-	if w := x.do(t, "GET", "/oidc/callback?state=a&state=b&code=c", "b1", principal.Principal{}, ""); w.Code != http.StatusBadRequest {
+	if w := x.do(t, "GET", "/oidc/callback?state=a&state=b&code=c", "b1", principal.Principal{}, ""); w.Code != http.StatusFound {
 		t.Fatalf("repeated state: %d", w.Code)
 	}
 }
@@ -259,7 +260,7 @@ func TestSignInRefusals(t *testing.T) {
 				x.accounts.set(*c.acc)
 			}
 			cb := x.redirect(t, authURLOf(t, x.do(t, "GET", "/oidc/login", "b", principal.Principal{}, "")))
-			if w := x.do(t, "GET", cb, "b", principal.Principal{}, ""); w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), msgNotLinked) {
+			if w := x.do(t, "GET", cb, "b", principal.Principal{}, ""); w.Code != http.StatusFound || !strings.Contains(w.Body.String(), msgNotLinked) {
 				t.Fatalf("%d %s", w.Code, w.Body)
 			}
 			if x.signIn.last != nil {
@@ -272,7 +273,7 @@ func TestSignInRefusals(t *testing.T) {
 		x := newHarness(t, nil)
 		x.link(t, 1, "subject-1")
 		_, q := x.f.authorize(t, authURLOf(t, x.do(t, "GET", "/oidc/login", "b", principal.Principal{}, "")))
-		if w := x.do(t, "GET", "/oidc/callback?error=access_denied&state="+q.Get("state"), "b", principal.Principal{}, ""); w.Code != http.StatusBadRequest {
+		if w := x.do(t, "GET", "/oidc/callback?error=access_denied&state="+q.Get("state"), "b", principal.Principal{}, ""); w.Code != http.StatusFound || !strings.Contains(w.Body.String(), msgInvalidLogin) {
 			t.Fatalf("%d", w.Code)
 		}
 	})
@@ -376,6 +377,13 @@ func TestAdminStepUp(t *testing.T) {
 	x.f.set(map[string]any{"auth_time": now, "acr": "urn:mfa"})
 	if w := x.do(t, "GET", start(), "b", admin, ""); w.Code != http.StatusForbidden {
 		t.Fatalf("BASIC answer: %d", w.Code)
+	}
+	// The page's poll learns about the refusal at once, only once.
+	if w := x.do(t, "GET", "/api/step-up/oidc/result", "b", admin, ""); w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), msgStepUpFailed) {
+		t.Fatalf("refused result: %d %s", w.Code, w.Body)
+	}
+	if w := x.do(t, "GET", "/api/step-up/oidc/result", "b", admin, ""); w.Code != http.StatusNotFound {
+		t.Fatalf("refused result twice: %d", w.Code)
 	}
 	// The wrong acr does not either.
 	x.f.set(map[string]any{"amr": []string{"otp"}, "acr": "urn:other"})
@@ -533,4 +541,13 @@ func TestAdminUnlinksOwnIdentity(t *testing.T) {
 	if len(x.signIn.renewed) != 1 || x.signIn.renewed[0] != principal.ReasonLogout || len(x.sessions.revoked) != 0 {
 		t.Fatalf("renewed %v, revoked %v", x.signIn.renewed, x.sessions.revoked)
 	}
+}
+
+func (s *fakeSignIn) SignInFailed(w http.ResponseWriter, r *http.Request, msg string) {
+	s.mu.Lock()
+	s.failed = append(s.failed, msg)
+	s.mu.Unlock()
+	w.Header().Set("Location", "/login")
+	w.WriteHeader(http.StatusFound)
+	_, _ = w.Write([]byte(msg))
 }
