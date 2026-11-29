@@ -34,6 +34,8 @@ test('registers a passkey and signs in with a virtual authenticator', async ({
                 .then(async () => page.locator('.notification-error').textContent()),
             page.waitForEvent('pageerror').then(error => error.message),
         ]);
+        await expect(page.locator('#passkeyList')).toContainText('No passkey is registered.');
+        await expect(page.locator('#passkeyUpgradeBtn')).toBeHidden();
         await page.locator('#passkeyAddBtn').click();
         await expect(page.locator('#securityConfirmationModal')).toHaveClass(/show/);
         await expect(page.locator('#securityConfirmationLabelGroup')).not.toHaveClass(/hidden/);
@@ -44,6 +46,10 @@ test('registers a passkey and signs in with a virtual authenticator', async ({
         await page.locator('#securityConfirmationPassword').fill('browser-password');
         await page.locator('#securityConfirmationSubmit').click();
         expect(await ceremony).toBe('registered');
+        await expect(page.locator('#passkeyUpgradeBtn')).toBeVisible();
+        await expect(page.locator('.notification-success', { hasText: 'Passkey added' })).toHaveCount(1);
+        await page.waitForTimeout(1000);
+        await expect(page.locator('.notification-success', { hasText: 'Passkey added' })).toHaveCount(1);
 
         const logoutStatus = await page.evaluate(async () => {
             const csrf = document.querySelector('meta[name="csrf-token"]').content;
