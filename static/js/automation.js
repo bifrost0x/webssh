@@ -41,6 +41,17 @@
         (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), window.i18n.t(`automation.${key}`));
     // Built-in templates are translated by id; command sets and library commands carry their own text.
     const templateText = (template, field) => typeof template?.[field] === 'string' ? template[field] : tr(`template.${template.id}.${field}`);
+    // Built-in step names are stored in English and translated when a template is opened,
+    // so a saved runbook keeps the names in the language it was created in.
+    const templateStepName = name => {
+        const key = 'templateStep.' + name.replace(/[^A-Za-z0-9]+(.)?/g, (_, next) => next ? next.toUpperCase() : '').replace(/^./, first => first.toLowerCase());
+        const text = tr(key);
+        return text === `automation.${key}` ? name : text;
+    };
+    const builtInTemplate = id => {
+        const template = window.AutomationTemplates?.create(id);
+        return template && {...template, steps: template.steps.map(step => ({...step, name: templateStepName(step.name)}))};
+    };
     const node = (tag, text, className) => {
         const element = document.createElement(tag);
         if (text !== undefined) element.textContent = text;
@@ -179,7 +190,7 @@
         renderTemplates();
     }
     function selectedTemplate(value = $('workflowTemplate')?.value || '') {
-        if (!value.startsWith('set:')) return window.AutomationTemplates?.create(value);
+        if (!value.startsWith('set:')) return builtInTemplate(value);
         const set = window.CommandSetManager?.commandSets.find(item => item.id === value.slice(4));
         if (!set) return null;
         return {title:set.name, requires:set.description || '', writes:true, commandSet:set,
@@ -1207,7 +1218,7 @@
     function openTemplate(templateId, hostIds = []) {
         return action(async () => {
             window.primaryWorkspaceController?.open('automation', $('automationNativeView'));
-            const template = window.AutomationTemplates?.create(templateId);
+            const template = builtInTemplate(templateId);
             if (!template || !await discardChanges()) return;
             if (!model.profiles.length) await loadState();
             edit({name: templateText(template, 'title'), steps: template.steps, stop_on_error: true});

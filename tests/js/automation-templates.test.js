@@ -16,3 +16,15 @@ test('workflow examples provide translated metadata in every language and indepe
  }
  assert.equal(catalog.create('missing'),null);
 });
+test('built-in template step names are translated in every language when a template is opened',()=>{
+ const controller=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../static/js/automation.js'),'utf8');
+ assert.match(controller,/templateStep\./);
+ assert.doesNotMatch(controller,/AutomationTemplates\?\.create\((?!id\))/);
+ const slug=name=>name.replace(/[^A-Za-z0-9]+(.)?/g,(_,next)=>next?next.toUpperCase():'').replace(/^./,first=>first.toLowerCase());
+ for(const item of catalog.list())for(const step of catalog.create(item.id).steps){
+  const key=`automation.templateStep.${slug(step.name)}`;
+  assert.equal(table.en[key],step.name,key);
+  for(const [language,values] of Object.entries(table))assert.ok(values[key]?.trim(),`${language}: ${key}`);
+ }
+ assert.equal(table.de['automation.templateStep.checkPrerequisites'],'Voraussetzungen prüfen');
+});
