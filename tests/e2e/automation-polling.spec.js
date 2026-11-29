@@ -106,3 +106,23 @@ test('the overview notices when an administrator enables automation', async ({pa
     await expect.poll(() => stateCalls).toBeGreaterThan(before);
     await expect(page.locator('#automationApp')).not.toHaveAttribute('hidden', '');
 });
+
+test('a page that knows automation is off does not request its state on load', async ({page}) => {
+    const stateCalls = [];
+    await page.route('**/api/automation/state', route => { stateCalls.push(Date.now()); return route.fulfill({status: 403, json: {code: 'disabled'}}); });
+    await page.route('**/api/automation/schedules', route => route.fulfill({json: {schedules: []}}));
+    await login(page, 'e2e_admin', {workspace: false});
+    await page.route(url => new URL(url).pathname === '/', async route => {
+        const response = await route.fetch();
+        const body = (await response.text()).replaceAll('data-automation-enabled="true"', 'data-automation-enabled="false"');
+        await route.fulfill({response, body});
+    });
+    await page.reload();
+    await expect(page.locator('main[data-native-automation]')).toHaveAttribute('data-automation-enabled', 'false');
+    stateCalls.length = 0;
+    await page.reload();
+    await page.waitForTimeout(4000);
+    expect(stateCalls).toHaveLength(0);
+    await page.locator('#automationNavBtn').click();
+    await expect(page.locator('#automationDisabled')).toBeVisible();
+});
