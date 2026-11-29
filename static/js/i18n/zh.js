@@ -1826,6 +1826,7 @@ window.i18n.registerLocales({
         'brand.tagline': '你的 Shell。你的规则。',
         'sshErrors.generic': 'SSH 错误：{message}',
         'sshErrors.hostKeyChanged': '服务器提供了不同的 SSH 主机密钥。WebSSH 已阻止连接。请先验证更改，再删除已保存的信任条目。',
+        'sshErrors.noCommonAlgorithm': '主机与 WebSSH 没有共同的 SSH 算法。对于较旧的设备，请在连接或主机设置中开启“允许旧版 SSH 算法”。',
         'sshErrors.reviewTrust': '检查 SSH 主机信任',
         'navigation.primary': '主导航',
         'navigation.toggleMenu': '显示或隐藏菜单',

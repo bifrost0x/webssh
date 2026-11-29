@@ -1827,6 +1827,7 @@ window.i18n.registerLocales({
         'brand.tagline': 'Tu shell. Tus reglas.',
         'sshErrors.generic': 'Error de SSH: {message}',
         'sshErrors.hostKeyChanged': 'El servidor presentó una clave de host SSH distinta. WebSSH bloqueó la conexión. Verifica el cambio antes de eliminar la entrada de confianza guardada.',
+        'sshErrors.noCommonAlgorithm': 'El host y WebSSH no tienen ningún algoritmo SSH en común. Para un dispositivo antiguo, activa «Permitir algoritmos SSH antiguos» en los ajustes de la conexión o del host.',
         'sshErrors.reviewTrust': 'Revisar la confianza del host SSH',
         'navigation.primary': 'Navegación principal',
         'navigation.toggleMenu': 'Mostrar u ocultar menú',

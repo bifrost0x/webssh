@@ -1867,6 +1867,7 @@ window.i18n.registerLocales({
         'brand.tagline': 'Your shell. Your rules.',
         'sshErrors.generic': 'SSH error: {message}',
         'sshErrors.hostKeyChanged': 'The server presented a different SSH host key. WebSSH blocked the connection. Verify the change before removing the stored trust entry.',
+        'sshErrors.noCommonAlgorithm': 'The host and WebSSH have no SSH algorithm in common. For an older device, turn on "Allow legacy SSH algorithms" in the connection or host settings.',
         'sshErrors.reviewTrust': 'Review SSH host trust',
         'navigation.primary': 'Primary navigation',
         'navigation.toggleMenu': 'Toggle menu',

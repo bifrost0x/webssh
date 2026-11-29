@@ -1826,6 +1826,7 @@ window.i18n.registerLocales({
         'brand.tagline': 'Shell của bạn. Quy tắc của bạn.',
         'sshErrors.generic': 'Lỗi SSH: {message}',
         'sshErrors.hostKeyChanged': 'Máy chủ đã cung cấp một khóa máy chủ SSH khác. WebSSH đã chặn kết nối. Hãy xác minh thay đổi trước khi xóa mục tin cậy đã lưu.',
+        'sshErrors.noCommonAlgorithm': 'Máy chủ và WebSSH không có thuật toán SSH chung. Với thiết bị cũ, hãy bật “Cho phép thuật toán SSH cũ” trong cài đặt kết nối hoặc máy chủ.',
         'sshErrors.reviewTrust': 'Kiểm tra tin cậy máy chủ SSH',
         'navigation.primary': 'Điều hướng chính',
         'navigation.toggleMenu': 'Bật hoặc tắt menu',

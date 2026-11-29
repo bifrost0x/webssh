@@ -1867,6 +1867,7 @@ window.i18n.registerLocales({
         'brand.tagline': 'Deine Shell. Deine Regeln.',
         'sshErrors.generic': 'SSH-Fehler: {message}',
         'sshErrors.hostKeyChanged': 'Der Server hat einen anderen SSH-Host-Schlüssel präsentiert. WebSSH hat die Verbindung blockiert. Prüfe die Änderung, bevor du den gespeicherten Vertrauenseintrag entfernst.',
+        'sshErrors.noCommonAlgorithm': 'Host und WebSSH haben kein gemeinsames SSH-Verfahren. Bei einem älteren Gerät schalte „Alte SSH-Verfahren erlauben“ in den Verbindungs- oder Host-Einstellungen ein.',
         'sshErrors.reviewTrust': 'SSH-Host-Vertrauen prüfen',
         'navigation.primary': 'Hauptnavigation',
         'navigation.toggleMenu': 'Menü ein- oder ausblenden',
