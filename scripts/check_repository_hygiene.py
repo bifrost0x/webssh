@@ -291,13 +291,6 @@ def asset_violations(root: Path, paths: list[str]) -> list[Violation]:
         if not (value.startswith(('assets/', 'site/assets/', 'static/images/'))
                 and path.suffix.casefold() in MEDIA_SUFFIXES):
             continue
-        # PNG originals are deliberate authoring inputs, not orphaned UI assets.
-        # Only allow an original with a tracked, actually used WebP derivative.
-        if (path.parent == PurePosixPath('static/images/theme-backgrounds')
-                and path.suffix == '.png'
-                and str(path.with_suffix('.webp')) in paths
-                and path.with_suffix('.webp').name in runtime_text):
-            continue
         references = runtime_text + '\n' + public_text if value.startswith('static/') else public_text
         # A license/caption mentioning its own asset is not a consumer. Sources
         # above include pages, docs and runtime code, never media or test fixtures.

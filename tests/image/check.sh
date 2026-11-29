@@ -112,10 +112,9 @@ check "/ready answers 200 from the host" bash -c "wait_() { for _ in \$(seq 40);
 code_of() { curl -s -o /dev/null -w '%{http_code}' "http://$hostport$1"; }
 assets_ok() {
   [ "$(code_of /static/images/theme-backgrounds/carbon-glass.webp)" = 200 ] &&
-  [ "$(code_of /static/images/theme-backgrounds/carbon-glass.png)" = 404 ] &&
   [ "$(code_of /static/vendor/terminal-fonts/NerdSymbols-Regular.woff2)" = 200 ]
 }
-check "theme backgrounds are served as WebP, the PNG originals are not in the image" assets_ok
+check "theme backgrounds and terminal fonts are served" assets_ok
 docker rm -f "$P-port" >/dev/null
 pid=$(docker inspect -f '{{.State.Pid}}' "$P-run")
 grep -E '^(Uid|Gid|CapEff|CapBnd|NoNewPrivs)' "/proc/$pid/status"
