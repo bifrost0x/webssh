@@ -301,7 +301,7 @@ func TestAdminRules(t *testing.T) {
 		t.Fatal("demote rules")
 	}
 	if code(ErrDemoteManaged) != fault.Conflict || code(ErrConversion) != fault.Conflict {
-		t.Fatal("variant B refusals must be 409")
+		t.Fatal("ADMIN_USERS refusals must be 409")
 	}
 	// A locked listed admin is still managed (cannot be demoted).
 	lockedCfg := cfg

@@ -181,7 +181,7 @@ func TestLabTmuxStartupAndSessionConn(t *testing.T) {
 	peer := user(t, 1)
 	res, _, werr := labOpenTarget(t, m, peer, protocol.TerminalOpen{Ch: 1, RequestID: "s1", Rows: 30, Cols: 100,
 		Target: protocol.OpenTarget{ProfileID: "tmux", AuthType: "password", UseTmux: true, DisplayName: "Lab startup",
-			Startup: &protocol.Startup{Mode: "free_text", Commands: "export TM1MARK=startup\necho S=$((6*7))"}}})
+			Startup: &protocol.Startup{Mode: "free_text", Commands: "export STARTMARK=startup\necho S=$((6*7))"}}})
 	if werr != nil {
 		t.Fatalf("open: %+v", werr)
 	}
@@ -233,14 +233,14 @@ func TestLabTmuxStartupAndSessionConn(t *testing.T) {
 	peer = user(t, 1)
 	res2, _, werr := labOpenTarget(t, m, peer, protocol.TerminalOpen{Ch: 2, RequestID: "s2", Rows: 30, Cols: 100,
 		Target: protocol.OpenTarget{ProfileID: "tmux", AuthType: "password", UseTmux: true, TmuxSessionName: name,
-			Startup: &protocol.Startup{Mode: "free_text", Commands: "export TM1MARK=again"}}})
+			Startup: &protocol.Startup{Mode: "free_text", Commands: "export STARTMARK=again"}}})
 	if werr != nil {
 		t.Fatalf("reattach: %+v", werr)
 	}
 	if res2.Info.DisplayName != "Lab startup" {
 		t.Fatalf("display name after reattach %q", res2.Info.DisplayName)
 	}
-	labRun(t, m, peer, 2, 1, "echo M=$TM1MARK\r", "M=startup")
+	labRun(t, m, peer, 2, 1, "echo M=$STARTMARK\r", "M=startup")
 	if werr := call(t, m, peer, protocol.TypeTerminalClose, protocol.SessionRef{SessionID: res2.SessionID}, nil); werr != nil {
 		t.Fatal(werr)
 	}

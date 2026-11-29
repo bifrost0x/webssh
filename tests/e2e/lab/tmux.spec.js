@@ -54,7 +54,7 @@ test('a persistent tmux session is listed and reattached after a restart', async
         await page.locator('#profileAdvancedSettingsCard > summary').click();
         await page.locator('#profileEditorUseTmux').check();
         await page.locator('#profileEditorPostConnectMode').selectOption('free_text');
-        await page.locator('#profileEditorStartupCommands').fill(`export TM1MARK=${marker}; echo run >> /tmp/${marker}; echo START-$((40+2))`);
+        await page.locator('#profileEditorStartupCommands').fill(`export STARTMARK=${marker}; echo run >> /tmp/${marker}; echo START-$((40+2))`);
         await page.locator('#profileEditorForm').getByRole('button', {name: 'Save', exact: true}).click();
         await expect(ui.hostRow(page, 'Lab tmux')).toBeVisible();
         first = await ui.connectSavedHost(page, 'Lab tmux', {
@@ -103,7 +103,7 @@ test('a persistent tmux session is listed and reattached after a restart', async
         const term = page.locator(`#terminal-${second} .xterm-helper-textarea`);
         await term.focus();
         // Every run of the startup command appends a line to the file.
-        await page.keyboard.type(`echo "M=$TM1MARK RUNS=$(wc -l < /tmp/${marker})"; rm -f /tmp/${marker}\n`);
+        await page.keyboard.type(`echo "M=$STARTMARK RUNS=$(wc -l < /tmp/${marker})"; rm -f /tmp/${marker}\n`);
         await expect.poll(() => linesEqual(page, second, `M=${marker} RUNS=1`), {timeout: 15_000}).toBeGreaterThan(0);
     });
 

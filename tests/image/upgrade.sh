@@ -48,8 +48,7 @@ stop() {
 }
 
 # A file listing of the 3.3 data with mode, owner, size and content digest.
-# logs/ is left out: both releases append to the same security audit log
-# (invariant I-10).
+# logs/ is left out: both releases append to the same security audit log.
 listing() {
   docker run --rm -v "$P-data:/v:ro" "$BUSYBOX" sh -c \
     'cd /v && find . -path ./logs -prune -o -type f -print | sort | while read -r f; do

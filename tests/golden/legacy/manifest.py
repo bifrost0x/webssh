@@ -32,7 +32,7 @@ CASES = [
     ('restore-status.json per state', 'values.extended.restore_status (path-bound, materialised by the test)'),
     ('Python backup with data/go/', 'backups/with-go-dir.zip'),
     ('Python backup with data/logs/', 'backups/with-logs-members.zip (edited archive)'),
-    ('SECRET_KEY variants of I-08', 'variants secret_key_*'),
+    ('SECRET_KEY variants', 'variants secret_key_*'),
     ('backup with an outdated data/secret_key', 'backups/outdated-secret-key.zip'),
     ('LDAP revocation fence', 'datadir-extended.tar .ldap-revocation-fences/<ldap_user id>'),
     ('sqlite_stat1, extra index, unknown table', 'datadir-extended.tar app.db'),
