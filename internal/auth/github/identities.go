@@ -136,8 +136,8 @@ func linked(i Identity) auth.LinkedIdentity {
 		Username: i.Login, Provisioned: i.Provisioned, CreatedAt: i.CreatedAt, LastVerifiedAt: i.LastVerifiedAt}
 }
 
-// Account implements auth.IdentityLinks: the account linked to the
-// numeric GitHub id, or fault.NotFound.
+// Account returns the account linked to the numeric GitHub id, or
+// fault.NotFound.
 func (s *Service) Account(ctx context.Context, id auth.Identity) (int64, error) {
 	var i Identity
 	var found bool
@@ -155,57 +155,16 @@ func (s *Service) Account(ctx context.Context, id auth.Identity) (int64, error) 
 	return i.UserID, nil
 }
 
-// Provision implements auth.IdentityLinks with the configured policy.
-func (s *Service) Provision(ctx context.Context, id auth.Identity) (int64, error) {
-	cfg, err := s.Configuration(ctx)
-	if err != nil {
-		return 0, err
-	}
-	if !cfg.AutoProvision || s.unrestricted(cfg.AutoProvision, cfg.AllowedOrgs) {
-		return 0, fault.New(fault.Forbidden, "")
-	}
-	acc, err := s.provision(ctx, profileOf(id), false)
-	return acc.UserID, err
-}
-
-// LinkTx implements auth.IdentityLinks.
+// LinkTx links the identity to userID in the caller's transaction, not
+// provisioned; the end-to-end seed (build tag e2e) uses it. An account
+// with an identity or a GitHub id that is linked already is
+// fault.Conflict.
 func (s *Service) LinkTx(ctx context.Context, tx *store.Tx, userID int64, id auth.Identity) (auth.LinkedIdentity, error) {
 	i, err := insertTx(ctx, tx, s.newIdentity(userID, profileOf(id), false))
 	if err != nil {
 		return auth.LinkedIdentity{}, err
 	}
 	return linked(i), nil
-}
-
-// Unlink implements auth.IdentityLinks for the account's own identity; the
-// browser flow uses the HTTP route, which also renews the sessions.
-func (s *Service) Unlink(ctx context.Context, userID, identityID int64) error {
-	return s.DB.Write(ctx, func(tx *store.Tx) error {
-		res, err := tx.ExecContext(ctx, `DELETE FROM authgithub_identities WHERE id = ? AND user_id = ?`, identityID, userID)
-		if err != nil {
-			return fmt.Errorf("github: delete identity: %w", err)
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			return fault.New(fault.NotFound, "No GitHub identity is linked")
-		}
-		return nil
-	})
-}
-
-// List implements auth.IdentityLinks.
-func (s *Service) List(ctx context.Context, userID int64) ([]auth.LinkedIdentity, error) {
-	var out []auth.LinkedIdentity
-	err := s.DB.Read(ctx, func(tx *store.Tx) error {
-		i, found, err := IdentityOfTx(ctx, tx, userID)
-		if found {
-			out = append(out, linked(i))
-		}
-		return err
-	})
-	if err != nil {
-		return nil, fault.Wrap(fault.StorageError, err, "")
-	}
-	return out, nil
 }
 
 // Identity returns the account's GitHub identity, if any.

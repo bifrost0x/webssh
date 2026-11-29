@@ -92,7 +92,6 @@ var packageMap = map[string]role{
 	"internal/auth/webauthn":                  {kind: capability},
 	"internal/backup":                         {kind: capability},
 	// Test doubles of the identity and operation contracts.
-	"internal/auth/authtest":     {kind: capability},
 	"internal/backup/backuptest": {kind: capability},
 	"internal/migrate/legacy":    {kind: edge},
 	"internal/httpapi":           {kind: edge},

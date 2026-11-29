@@ -4,8 +4,8 @@
 // re-check signed-in accounts against the directory and offer the LDAP
 // step-up proof. The wire protocol is internal/ldapproto.
 //
-// The package satisfies auth.Provider (name "ldap"), auth.IdentityLinks
-// and auth.Revalidator. Its tables are authldap_identities (E03) and
+// The package satisfies auth.Provider (name "ldap") and
+// auth.Revalidator. Its tables are authldap_identities (E03) and
 // authldap_revalidation (E37: accounts that must pass a directory check
 // before any access). The interfaces below are what it consumes; the
 // composition root (cmd/webssh/wire_ldap.go) checks the providers at

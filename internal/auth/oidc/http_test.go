@@ -287,6 +287,50 @@ func TestSignInRefusals(t *testing.T) {
 	})
 }
 
+// The continuation of a sign-in stays on this host: next is reduced to a
+// local path before the flight is stored.
+func TestSignInContinuationStaysLocal(t *testing.T) {
+	t.Parallel()
+	x := newHarness(t, nil)
+	x.link(t, 1, "subject-1")
+	for _, next := range []string{"//evil.example/x", "https://evil.example/", "/\\evil.example", "/files#x"} {
+		cb := x.redirect(t, authURLOf(t, x.do(t, "GET", "/oidc/login?next="+url.QueryEscape(next), "b", principal.Principal{}, "")))
+		if w := x.do(t, "GET", cb, "b", principal.Principal{}, ""); w.Code != http.StatusFound || w.Header().Get("Location") != "/" {
+			t.Errorf("next=%q: %d %q", next, w.Code, w.Header().Get("Location"))
+		}
+	}
+}
+
+// A provider that cannot be reached at the code exchange fails closed
+// with its own message; nobody is signed in.
+func TestCallbackProviderUnavailable(t *testing.T) {
+	t.Parallel()
+	x := newHarness(t, nil)
+	x.link(t, 1, "subject-1")
+	cb := x.redirect(t, authURLOf(t, x.do(t, "GET", "/oidc/login", "b", principal.Principal{}, "")))
+	x.f.srv.Close()
+	if w := x.do(t, "GET", cb, "b", principal.Principal{}, ""); w.Code != http.StatusFound || !strings.Contains(w.Body.String(), msgUnavailable) {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if x.signIn.last != nil {
+		t.Fatal("signed in")
+	}
+}
+
+func TestCallbackRateLimit(t *testing.T) {
+	t.Parallel()
+	x := newHarness(t, nil)
+	x.h.Limits = auth.FactorLimits{Limiter: auth.NewLimiter(), Enabled: true, Login: auth.Rule{Limit: 5, Window: time.Minute},
+		ClientAddr: func(*http.Request) string { return "192.0.2.1" }}
+	for i := range 6 {
+		w := x.do(t, "GET", "/oidc/callback?code=c&state=s", "b", principal.Principal{}, "")
+		limited := strings.Contains(w.Body.String(), msgTooMany)
+		if w.Code != http.StatusFound || limited != (i == 5) {
+			t.Fatalf("attempt %d: %d %s", i, w.Code, w.Body)
+		}
+	}
+}
+
 func TestSelfLink(t *testing.T) {
 	t.Parallel()
 	x := newHarness(t, nil)

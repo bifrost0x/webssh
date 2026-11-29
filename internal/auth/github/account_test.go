@@ -51,6 +51,34 @@ func TestLinkFlow(t *testing.T) {
 	if rec := e.do("GET", cb, "b3", pb, nil, ""); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), msgAlreadyLinked) {
 		t.Fatalf("collision: %d %s", rec.Code, rec.Body)
 	}
+	// The identity stays where it was.
+	if i, found, _ := e.svc.Identity(t.Context(), uid); !found || i.GitHubUserID != "1001" {
+		t.Fatalf("alice's identity: %+v %v", i, found)
+	}
+	if _, found, _ := e.svc.Identity(t.Context(), bob); found {
+		t.Fatal("identity moved to bob")
+	}
+}
+
+// An account that got a GitHub identity between the start and the
+// callback of a link keeps it; the callback does not add a second one.
+func TestLinkCallbackRefusesSecondIdentity(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.configure(nil)
+	uid := e.accounts.add("alice", "")
+	p := principal.Principal{UserID: uid, SessionID: "s1", Username: "alice"}
+	cb := e.authorize(e.do("POST", "/api/account/github/link/start", "b1", p, grant(principal.ActionGitHubLink, "1"), "{}"), "octo-alice")
+	e.link(uid, "1009", false)
+	if rec := e.do("GET", cb, "b1", p, nil, ""); rec.Code != http.StatusConflict {
+		t.Fatalf("second identity: %d %s", rec.Code, rec.Body)
+	}
+	if i, _, _ := e.svc.Identity(t.Context(), uid); i.GitHubUserID != "1009" {
+		t.Fatalf("identity replaced: %+v", i)
+	}
+	if id, err := e.svc.Account(t.Context(), identityFor("1001")); err == nil {
+		t.Fatalf("1001 linked to %d", id)
+	}
 }
 
 func TestLinkRefusals(t *testing.T) {

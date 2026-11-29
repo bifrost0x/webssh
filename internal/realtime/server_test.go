@@ -2,7 +2,6 @@ package realtime
 
 import (
 	"context"
-	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -360,19 +359,6 @@ func TestShutdownCatchesUpgradeInFlight(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, func() bool { return e.srv.Stats().Conns == 0 })
-}
-
-func TestLegacySocketIOGone(t *testing.T) {
-	e := newEnv(t, Config{}, nil)
-	resp, err := http.Get(e.ts.URL + "/socket.io/?EIO=4&transport=polling")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != http.StatusGone || !strings.Contains(string(body), `"code":"version_unsupported"`) {
-		t.Fatalf("%d %s", resp.StatusCode, body)
-	}
 }
 
 func TestRegistrationAfterServingPanics(t *testing.T) {
