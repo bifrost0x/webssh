@@ -242,3 +242,17 @@ test('German sign-in methods remain readable on a short desktop', async ({page})
     );
     for (const label of labels) expect(label.scroll).toBeLessThanOrEqual(label.width + 1);
 });
+
+test('notifications leave the header controls usable', async ({ page }) => {
+    await login(page, 'e2e_admin', { workspace: false });
+    for (const width of [1440, 900]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(() => window.showNotification({ message: 'Saved', type: 'success', persistent: true }));
+        const notification = page.locator('.notification-container .notification').last();
+        await expect(notification).toBeVisible();
+        const header = await page.locator('header.header').boundingBox();
+        const box = await notification.boundingBox();
+        expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
+        await page.evaluate(() => document.querySelectorAll('.notification-container .notification').forEach(item => item.remove()));
+    }
+});
