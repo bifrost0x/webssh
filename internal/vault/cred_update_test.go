@@ -90,6 +90,13 @@ func TestEditStoresNothingWhenTheAssignmentFails(t *testing.T) {
 		"confirm_target": true, "resource": edited("other.example")}); codeOf(err) != fault.DuplicateName {
 		t.Fatalf("taken host name: %v", err)
 	}
+	// A host changed in another window is reported as such, so the page
+	// can offer to reload it.
+	r.stores.refuse = fault.New(fault.PreconditionFailed, "changed")
+	if _, err := r.do(t, p, MethodCreate, "", map[string]any{"resource_id": "p1", "name": "Fresh", "password": "x",
+		"confirm_target": true, "resource": edited("other.example")}); codeOf(err) != fault.PreconditionFailed {
+		t.Fatalf("stale host: %v", err)
+	}
 }
 
 // A new password and removing the assignment need no step-up and are

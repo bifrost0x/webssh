@@ -120,6 +120,10 @@ type Failure struct {
 	LimitKind   LimitKind
 	LimitBytes  int64
 	ActualBytes int64
+	// LinkPath names the link that refused a folder download, relative to
+	// the folder (link_path); empty when there is none or it cannot be
+	// shown safely.
+	LinkPath string
 }
 
 // Retryable reports whether trying again may succeed (app/transfer_errors.py).

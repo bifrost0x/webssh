@@ -37,6 +37,8 @@
     {"file": "jump-host-edit.spec.js", "exclude": []},
     {"file": "host-draft-navigation.spec.js", "exclude": []},
     {"file": "host-unique-name.spec.js", "exclude": []},
+    {"file": "host-save-conflict.spec.js", "exclude": []},
+    {"file": "folder-download-link.spec.js", "exclude": []},
     {"file": "record-unique-names.spec.js", "go_only": "3.4 keeps the names of jump hosts, SOCKS5 proxies, keys and saved passwords unique (U74); the Python release allows repeated names", "exclude": []},
     {"file": "quick-connect-redesign.spec.js", "exclude": []},
     {"file": "host-terminal-journey.spec.js", "exclude": []},

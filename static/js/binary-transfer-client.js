@@ -21,6 +21,7 @@ class PublicTransferError extends Error {
         this.limitKind = failure.limitKind;
         this.limitBytes = failure.limitBytes;
         this.actualBytes = failure.actualBytes;
+        this.linkPath = failure.linkPath;
     }
 }
 
@@ -144,6 +145,17 @@ class BinaryTransferClient {
             if (actualBytes !== undefined && actualBytes !== null) {
                 failure.actualBytes = actualBytes;
             }
+        }
+        // The link that refused a folder download, relative to the folder.
+        const linkPath = payload?.link_path ?? payload?.linkPath;
+        if (
+            errorCode === 'TRANSFER_UNAVAILABLE'
+            && typeof linkPath === 'string'
+            && linkPath.length > 0
+            && linkPath.length <= 512
+            && !/[\x00-\x1f\x7f]/.test(linkPath)
+        ) {
+            failure.linkPath = linkPath;
         }
         return failure;
     }
@@ -492,6 +504,7 @@ class BinaryTransferClient {
                 limitKind: error.limitKind,
                 limitBytes: error.limitBytes,
                 actualBytes: error.actualBytes,
+                linkPath: error.linkPath,
             }
             : this.normalizeFailure();
         const deferRelease = Boolean(
@@ -595,6 +608,7 @@ class BinaryTransferClient {
                     event.actualBytes = options.actualBytes;
                 }
             }
+            if (typeof options.linkPath === 'string') event.linkPath = options.linkPath;
             this.emit('error', event);
         }
 

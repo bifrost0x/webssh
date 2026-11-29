@@ -18,6 +18,10 @@ var (
 	// errDuplicateProfile and errImportUpdate are refusals of the import.
 	errDuplicateProfile = fault.New(fault.Conflict, "Duplicate profile")
 	errImportUpdate     = fault.New(fault.ValidationError, "Import cannot update profiles")
+	// errProfileChanged refuses an update made from a stale copy of the
+	// host (expected_updated_at).
+	errProfileChanged = fault.New(fault.PreconditionFailed, "This host was changed in another window. Reload it, or save again to overwrite the change.")
+	errExpectedStamp  = invalid("expected_updated_at must be a string")
 )
 
 // SaveProfile creates or updates a saved host of owner (upsert_profile).
@@ -36,6 +40,10 @@ func (s *Service) SaveProfile(ctx context.Context, owner int64, req protocol.Hos
 // transaction after the host is written.
 func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.HostsProfileSave, importing bool, then Stored) (jsontext.Value, error) {
 	p := profilePayload(req)
+	expected, checkStamp, err := expectedStamp(req.ExpectedUpdatedAt)
+	if err != nil {
+		return nil, err
+	}
 	if s.Variants != nil && !importing {
 		// handle_save_profile checks Tailscale SSH access before the
 		// payload rules.
@@ -79,6 +87,9 @@ func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.Hos
 		var existing *record
 		if index >= 0 {
 			existing = &profiles[index]
+			if checkStamp && !importing && existing.text("updated_at") != expected {
+				return errProfileChanged
+			}
 		}
 		refsChecked := s.Commands != nil
 		if err := postConnect(&d.rec, p, existing, refsChecked); err != nil {
@@ -146,6 +157,19 @@ func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.Hos
 		return nil, classify(err, "Failed to save profile")
 	}
 	return publicProfile(saved, s.tailscaleAuthorized(ctx)), nil
+}
+
+// expectedStamp reads expected_updated_at: whether the save checks the
+// stored updated_at, and against which value.
+func expectedStamp(v jsontext.Value) (string, bool, error) {
+	if len(v) == 0 || isNull(v) {
+		return "", false, nil
+	}
+	stamp, ok := asString(v)
+	if !ok {
+		return "", false, errExpectedStamp
+	}
+	return stamp, true, nil
 }
 
 func (s *Service) checkKey(ctx context.Context, owner int64, keyID string) error {

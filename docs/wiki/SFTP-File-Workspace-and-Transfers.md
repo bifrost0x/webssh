@@ -324,9 +324,11 @@ and logs that it has no effect.
 WebSSH builds every folder archive itself, for SFTP and SMB alike, and writes
 it to the response while it reads the files; no temporary file is created and
 no remote `zip` command is run. Before the first byte is sent it walks the
-folder: links are not followed, and the member limit (`MAX_TRANSFER_MEMBERS`,
+folder: links are not followed, and a folder that contains a symbolic link
+(on SMB a reparse point) is refused; the message names the first such entry
+by its path inside the folder. The member limit (`MAX_TRANSFER_MEMBERS`,
 10,000), a depth of 50 and the declared total size refuse the download up
-front. The bytes read stay within the smaller of `MAX_ZIP_DOWNLOAD_SIZE` and
+front as well. The bytes read stay within the smaller of `MAX_ZIP_DOWNLOAD_SIZE` and
 `QUOTA_TEMP_BYTES_PER_USER`. A limit that is only exceeded while streaming, for
 example because a file grows, ends the download. Entries carry each file's
 modification time; a backslash in a name becomes `_`.

@@ -5732,6 +5732,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 .replace('{limit}', this.formatTransferMiB(limitBytes))
                 .replace('{kind}', kind);
         }
+        const linkPath = details?.link_path ?? details?.linkPath;
+        if (code === 'TRANSFER_UNAVAILABLE' && typeof linkPath === 'string' && linkPath) {
+            return this.t(
+                'transfer.error.link',
+                'Folder downloads do not include symbolic links. Remove or move "{path}" and try again.',
+            ).replace('{path}', () => linkPath);
+        }
         return this.t(`transfer.error.${code}`, fallback || messages[code]);
     }
 
@@ -5776,10 +5783,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         limitKind = null,
         limitBytes = null,
         actualBytes = null,
+        linkPath = null,
     ) {
         const displayError = errorCode
             ? this.transferFailureMessage(errorCode, error, {
-                limitKind, limitBytes, actualBytes,
+                limitKind, limitBytes, actualBytes, linkPath,
             })
             : error === 'Transfer unavailable'
                 ? this.t('fm.transferUnavailable', 'Transfer unavailable')
@@ -5966,6 +5974,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 data.limitKind,
                 data.limitBytes,
                 data.actualBytes,
+                data.linkPath,
             ));
             this.transferClient.on('cancelling', data => {
                 const transfer = this.transferQueue.find(t => t.id === data.transferId);

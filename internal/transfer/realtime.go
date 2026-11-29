@@ -108,7 +108,7 @@ func (n notifier) Finished(userID int64, ev Finished) {
 	}
 	if f := ev.Failure; f != nil {
 		retry := f.Retryable()
-		out.ErrorCode, out.Error, out.Retryable = string(f.Code), f.text(), &retry
+		out.ErrorCode, out.Error, out.Retryable, out.LinkPath = string(f.Code), f.text(), &retry, f.LinkPath
 		if f.LimitKind != "" {
 			out.LimitKind, out.LimitBytes = string(f.LimitKind), &f.LimitBytes
 			if f.ActualBytes >= 0 {

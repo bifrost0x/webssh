@@ -28,7 +28,7 @@
         'TRANSFER_UNAVAILABLE']);
     const publicFailure = source => {
         const out = {};
-        for (const name of ['error_code', 'error', 'retryable', 'limit_kind', 'limit_bytes', 'actual_bytes']) {
+        for (const name of ['error_code', 'error', 'retryable', 'limit_kind', 'limit_bytes', 'actual_bytes', 'link_path']) {
             if (source[name] !== undefined && source[name] !== null) out[name] = source[name];
         }
         return out;

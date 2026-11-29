@@ -39,6 +39,11 @@ type HostsProfileSave struct {
 	// LegacyAlgorithms opts the host in to ssh-rsa, SHA-1 key exchange and
 	// CBC ciphers; a boolean.
 	LegacyAlgorithms jsontext.Value `json:"legacy_algorithms"`
+	// ExpectedUpdatedAt is the updated_at of the host as the editor loaded
+	// it; a string. An update whose stored host has another one is refused
+	// with precondition_failed, so an edit in another window is not lost
+	// silently. Absent or null saves without the check. It is not stored.
+	ExpectedUpdatedAt jsontext.Value `json:"expected_updated_at"`
 }
 
 // HostsProfileRef names one saved host (delete_profile).

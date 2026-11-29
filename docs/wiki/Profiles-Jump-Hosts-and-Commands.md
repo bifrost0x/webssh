@@ -602,6 +602,15 @@ empty group after confirmation.
 The server verifies the expected source group before an atomic move. Reload and
 retry when another browser changed the profile concurrently.
 
+### A host changed in another window
+
+The host editor remembers the version of the host it opened. If the host was
+saved in another window or tab in the meantime, **Save** asks instead of
+replacing that change: **Reload** shows the stored version in the editor,
+**Overwrite** saves your form over it, and **Keep editing** leaves the form as
+it is. A host deleted in another window is reported and your draft stays in
+the form.
+
 ## Related pages
 
 - [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys)

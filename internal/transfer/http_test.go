@@ -271,6 +271,34 @@ func TestFolderDownloadRefusesBeforeSending(t *testing.T) {
 	e.idle()
 }
 
+// A folder download refused for a link names the link relative to the
+// folder, in the answer and in the finished event; a name that cannot be
+// shown safely is left out.
+func TestFolderDownloadNamesTheLink(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.a.PutFile("/srv/site/index.html", nil)
+	e.a.PutLink("/srv/site/docs/latest", "/etc")
+	e.a.PutLink("/srv/odd/bad\x1bname", "/etc")
+	for _, c := range []struct{ path, link string }{{"/srv/site", "docs/latest"}, {"/srv/odd", ""}} {
+		pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Download, Path: c.path, Archive: true})
+		r := e.do(e.owner, http.MethodGet, pr.URL, nil, 0)
+		got := failureBody(t, r)
+		link, _ := got["link_path"].(string)
+		if got["error_code"] != "TRANSFER_UNAVAILABLE" || link != c.link {
+			t.Errorf("%s: %v, want link_path %q", c.path, got, c.link)
+		}
+		if msg, _ := got["error"].(string); c.link != "" && (!strings.Contains(msg, c.link) || strings.Contains(msg, "/srv")) {
+			t.Errorf("%s: message %q", c.path, msg)
+		}
+		ev := e.ev.wait(t, pr.TransferID)
+		if ev.Failure == nil || ev.Failure.LinkPath != c.link {
+			t.Errorf("%s: finished %+v", c.path, ev.Failure)
+		}
+	}
+	e.idle()
+}
+
 func TestArchiveLimitFollowsTheTempQuota(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, func(o *transfer.Options) { o.Limits = transfer.DefaultLimits; o.Limits.TempBytesPerUse = 3 })
