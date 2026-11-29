@@ -95,6 +95,7 @@ the way out:
 | U12 | for example `legacy_unsafe_path`, `legacy_unreadable`, `legacy_record_damaged` | A symbolic link, an unreadable or damaged file or an invalid record in the 3.3 data, for example a corrupt `app.db` or an SMB share record that contains a password, or a single stored secret that does not decrypt while `SECRET_KEY` decrypts the others (`legacy_record_damaged`). The message names the file, or the entity, account and record. | Fix or remove the named file in 3.3, then start 3.4 again. |
 | U13 | `migration_incomplete_build` | The 3.4 build cannot migrate every kind of data it found. | Use a released 3.4 image. |
 | U14 | "exceeds 67108864 bytes" | A single store file is larger than 64 MiB. The migration handles one account at a time, so its memory depends on the largest account's stores, not on the number of accounts: accounts with stores close to that limit need about 0.9 GB for a moment. 3.4 sets the Go memory limit to three quarters of the container's `mem_limit` unless `GOMEMLIMIT` is set. If `DATA_DIR` lies on a tmpfs, everything the migration writes there (the new database and its staging copy) also counts against the container's memory limit, and the first start can be killed for lack of memory. | Reduce the store in 3.3 (`connection-store`), or raise the container's memory limit for the first start. Keep `DATA_DIR` on a disk volume, not on a tmpfs. |
+| U132 | `legacy_unreadable` after the way back | 3.4 cannot read the 3.3 data to compare it with the migrated state, usually because the data directory or a file in it belongs to another user than the one 3.4 runs as. 3.4 keeps running as for `legacy_changed` and answers every request with 503 and an explanation; the log names the file and the error. Earlier builds reported this as `legacy_changed` and suggested `migrate --replace`. | Make the data directory readable by the container's `PUID`/`PGID` (for example 99:100 on Unraid), then start 3.4 again. |
 
 ## Changes you can notice
 
@@ -343,6 +344,13 @@ docker compose up -d
 `DATA_DIR/go/` and migrates the 3.3 data again. Changes made in 3.4 before
 the way back are replaced. If a 3.3 restore removed `go/`, 3.4 reports that
 its data is missing and names the same command.
+
+If 3.4 cannot read the 3.3 data for this comparison, for example because
+the data directory belongs to another user than the container's `PUID` and
+`PGID`, it reports `legacy_unreadable` instead (`U132`). The page and `/ready`
+name that code, and the log names the file and the error. Correct the owner or
+the permissions and start 3.4 again; `migrate --replace` is not the remedy
+there.
 
 ## Removing the 3.3 data
 

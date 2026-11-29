@@ -18,6 +18,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/buildinfo"
 	"github.com/bifrost0x/webssh/internal/httpapi"
+	"github.com/bifrost0x/webssh/internal/migrate/legacy"
 	"github.com/bifrost0x/webssh/internal/platform"
 )
 
@@ -154,8 +155,13 @@ func buildSystem(console io.Writer) buildFunc {
 	return func(ctx context.Context, state *runtimeState) (application, error) {
 		sys, err := openSystem(ctx, bootInput{lookup: os.LookupEnv, log: state.logger, console: console, stopping: state.Stopping})
 		if stop, ok := blockedStop(err); ok {
-			state.logger.Error("WebSSH is not started; every request gets 503 with the explanation until the data is migrated again "+
-				"or the way back is taken", "code", stop.Code, "command", "webssh migrate --replace")
+			if stop.Code == legacy.CodeUnreadable {
+				state.logger.Error("WebSSH is not started; every request gets 503 with the explanation until the data directory "+
+					"is readable", "code", stop.Code, "message", stop.Message, "error", stop.Err)
+			} else {
+				state.logger.Error("WebSSH is not started; every request gets 503 with the explanation until the data is migrated again "+
+					"or the way back is taken", "code", stop.Code, "command", "webssh migrate --replace", "error", stop.Err)
+			}
 			return application{handler: blockedHandler(stop, state.logger)}, nil
 		}
 		if err != nil {

@@ -110,7 +110,7 @@ func startMigration(ctx context.Context, cfg config.Config, lookup config.Lookup
 	if err != nil {
 		if stop, ok := errors.AsType[*legacy.StopError](err); ok {
 			log.Error("migration stop", "state", string(stop.State), "code", stop.Code, "entity", stop.Entity,
-				"user_id", stop.UserID, "record", stop.Record, "message", stop.Message)
+				"user_id", stop.UserID, "record", stop.Record, "message", stop.Message, "error", stop.Err)
 		}
 		return nil, fmt.Errorf("start-up check: %w", err)
 	}

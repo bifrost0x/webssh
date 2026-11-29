@@ -96,6 +96,53 @@ func TestChangedLegacyDataServesTheExplanation(t *testing.T) {
 	}
 }
 
+// When the 3.3 data cannot be read for the comparison (here a folder
+// without read permission), nothing is known about a change: the start
+// reports legacy_unreadable with the owner as the remedy, never
+// migrate --replace, and the log names the cause.
+func TestUnreadableLegacyDataServesItsOwnExplanation(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads every file")
+	}
+	dir := migratedBesideLegacy(t)
+	locked := filepath.Join(dir, "commands")
+	if err := os.Chmod(locked, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o700) })
+
+	r := startServe(t, serveOptions{dataDir: dir}, buildSystem(io.Discard))
+	base := "http://" + r.addr
+	code, body := getJSON(t, base+"/ready")
+	if failed, _ := body["failed"].([]any); code != http.StatusServiceUnavailable || len(failed) != 1 || failed[0] != "legacy_unreadable" {
+		t.Fatalf("/ready: %d %v", code, body)
+	}
+	resp, page := blockedGet(t, base+"/", "text/html")
+	if resp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("page: %d", resp.StatusCode)
+	}
+	for _, want := range []string{"cannot read the 3.3 data", "PUID", "legacy_unreadable"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page does not name %q", want)
+		}
+	}
+	for _, unwanted := range []string{"migrate --replace", "changed after it was migrated", "commands"} {
+		if strings.Contains(page, unwanted) {
+			t.Errorf("the page names %q", unwanted)
+		}
+	}
+	resp, api := blockedGet(t, base+"/api/hosts", "application/json")
+	if resp.StatusCode != http.StatusServiceUnavailable || !strings.Contains(api, `"code":"legacy_unreadable"`) || strings.Contains(api, "migrate --replace") {
+		t.Fatalf("API: %d %s", resp.StatusCode, api)
+	}
+	if err := r.stop(t); err != nil {
+		t.Fatalf("serve: %v", err)
+	}
+	if logs := r.logs.String(); !strings.Contains(logs, "permission denied") || !strings.Contains(logs, "commands") {
+		t.Errorf("the log does not name the cause:\n%s", logs)
+	}
+}
+
 func blockedGet(t *testing.T, url, accept string) (*http.Response, string) {
 	t.Helper()
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)

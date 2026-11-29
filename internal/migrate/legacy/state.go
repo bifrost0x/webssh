@@ -177,7 +177,7 @@ func evaluate(ctx context.Context, l layout, secret string) (evaluation, error) 
 func (ev *evaluation) compareSource(l layout) (State, error) {
 	listing, err := scanSource(l.dataDir, ev.record.Listing, ev.record.ScannedAt)
 	if err != nil {
-		return "", stop(S3, CodeLegacyChanged, "the legacy source could not be read", err)
+		return "", compareStop(err)
 	}
 	if listing.Digest() == ev.record.SourceDigest {
 		return S2, nil
@@ -187,6 +187,20 @@ func (ev *evaluation) compareSource(l layout) (State, error) {
 		"since the migration are then replaced (the replaced database is kept in the Go directory). To remove legacy "+
 		"data on purpose, `webssh legacy purge` is the supported way", nil)
 	return S3, nil
+}
+
+// compareStop reports a legacy source that cannot be read for the
+// comparison. Nothing is known about a change, so this is no S3: the
+// usual cause is a data directory owned by another user than the one Go
+// runs as, and the remedy is the owner or the permissions, never
+// `migrate --replace`.
+func compareStop(err error) *StopError {
+	msg := "the legacy data could not be read to compare it with the migrated state"
+	if errors.Is(err, fs.ErrPermission) {
+		msg += fmt.Sprintf(": a file or directory cannot be read by the user Go runs as (uid %d)", os.Getuid())
+	}
+	return stop(S7, CodeUnreadable, msg+"; nothing was changed. The data directory and its files must belong to that "+
+		"user, for example 99:100 on Unraid; correct the owner or the permissions and start again", err)
 }
 
 // checkMaterial is state S9, and the move of material out of go/ while
