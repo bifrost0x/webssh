@@ -11,16 +11,20 @@ import (
 )
 
 // metaBudget charges the server-controlled bytes of a listing or a tree
-// operation, as _TransferMemberBudget of the Python release: every entry
-// counts, also "." and "..", with its name, long name, attribute
-// extensions and 128 bytes.
+// operation: every entry counts with its name, long name, attribute
+// extensions and 128 bytes. "." and ".." are charged for their bytes but
+// are not members, so a directory with exactly the member limit of
+// entries can be listed (the Python release counted them and stopped two
+// entries short).
 type metaBudget struct {
 	members, maxMembers int
 	bytes, maxBytes     int
 }
 
 func (m *metaBudget) charge(e nameEntry) error {
-	m.members++
+	if e.name != "." && e.name != ".." {
+		m.members++
+	}
 	if m.members > m.maxMembers {
 		return fault.New(fault.LimitExceeded, msgMemberLimit)
 	}
