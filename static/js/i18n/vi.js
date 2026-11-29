@@ -1704,6 +1704,7 @@ window.i18n.registerLocales({
         'security.confirmFactorChange': 'Xác nhận thay đổi bảo mật cho tài khoản này.',
         'security.chooseConfirmationMethod': 'Chọn cách bạn muốn xác nhận thay đổi bảo mật này.',
         'security.confirmDeletePasskey': 'Xóa passkey này? Hãy đảm bảo vẫn còn một phương thức đăng nhập khác.',
+        'security.lastFactorRequired': 'Hãy thêm một yếu tố thay thế hoặc tắt MFA trước.',
         'security.confirmDeleteAuthenticator': 'Xóa ứng dụng xác thực này? Hãy đảm bảo vẫn còn một phương thức MFA khác.',
         'security.authenticatorDeleted': 'Đã xóa ứng dụng xác thực',
         'security.confirmWithDirectory': 'Xác nhận bằng mật khẩu bạn dùng để đăng nhập thư mục.',

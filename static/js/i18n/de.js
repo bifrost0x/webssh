@@ -1745,6 +1745,7 @@ window.i18n.registerLocales({
         'security.confirmFactorChange': 'Bestätige diese Sicherheitsänderung für das Konto.',
         'security.chooseConfirmationMethod': 'Wähle aus, wie du diese Sicherheitsänderung bestätigen möchtest.',
         'security.confirmDeletePasskey': 'Diesen Passkey löschen? Stelle sicher, dass eine weitere Anmeldemethode verfügbar bleibt.',
+        'security.lastFactorRequired': 'Füge zuerst einen Ersatzfaktor hinzu oder deaktiviere MFA.',
         'security.confirmDeleteAuthenticator': 'Diese Authenticator-App löschen? Stelle sicher, dass eine weitere MFA-Methode verfügbar bleibt.',
         'security.authenticatorDeleted': 'Authenticator-App gelöscht',
         'security.confirmWithDirectory': 'Bestätige mit dem Passwort, das du für die Verzeichnisanmeldung verwendest.',

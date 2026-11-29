@@ -5,6 +5,7 @@
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const recoveryMode = document.body?.dataset.recoveryMode === 'true';
     let accountMfaEnabled = document.body?.dataset.accountMfaEnabled === 'true';
+    let accountSecurityState = null;
     const t = (key, fallback) => {
         const translated = window.i18n && i18n.t ? i18n.t(key) : null;
         return translated && translated !== key ? translated : (fallback || key);
@@ -362,6 +363,7 @@
         const badge = document.getElementById('securityMfaStatus');
         if (!badge) { return null; }
         const state = await api('/api/account/security-state');
+        accountSecurityState = state;
         accountMfaEnabled = Boolean(state.mfa_enabled);
         document.body.dataset.accountMfaEnabled = String(accountMfaEnabled);
         badge.classList.toggle('active', accountMfaEnabled);
@@ -433,6 +435,13 @@
                 credential.name,
                 async () => {
                     try {
+                        if (window.WebSSHSecurityUI.removesLastPasskeyFactor(accountSecurityState)) {
+                            notify(t(
+                                'security.lastFactorRequired',
+                                'Add a replacement factor or disable MFA first.'
+                            ), 'error');
+                            return;
+                        }
                         if (!window.confirm(t(
                             'security.confirmDeletePasskey',
                             'Delete this passkey? Make sure another sign-in method remains available.'

@@ -1705,6 +1705,7 @@ window.i18n.registerLocales({
         'security.confirmFactorChange': 'Confirmez cette modification de sécurité du compte.',
         'security.chooseConfirmationMethod': 'Choisissez comment confirmer cette modification de sécurité.',
         'security.confirmDeletePasskey': "Supprimer cette clé d’accès ? Vérifiez qu’une autre méthode de connexion reste disponible.",
+        'security.lastFactorRequired': 'Ajoutez d’abord un facteur de remplacement ou désactivez la MFA.',
         'security.confirmDeleteAuthenticator': "Supprimer cette application d’authentification ? Vérifiez qu’une autre méthode MFA reste disponible.",
         'security.authenticatorDeleted': "Application d’authentification supprimée",
         'security.confirmWithDirectory': 'Confirmez avec le mot de passe utilisé pour la connexion à l’annuaire.',

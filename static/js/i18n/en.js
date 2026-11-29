@@ -1745,6 +1745,7 @@ window.i18n.registerLocales({
         'security.confirmFactorChange': 'Confirm this account security change.',
         'security.chooseConfirmationMethod': 'Choose how you want to confirm this security change.',
         'security.confirmDeletePasskey': 'Delete this passkey? Make sure another sign-in method remains available.',
+        'security.lastFactorRequired': 'Add a replacement factor or disable MFA first.',
         'security.confirmDeleteAuthenticator': 'Delete this authenticator app? Make sure another MFA method remains available.',
         'security.authenticatorDeleted': 'Authenticator app deleted',
         'security.confirmWithDirectory': 'Confirm with the password you use for directory sign-in.',

@@ -1704,6 +1704,7 @@ window.i18n.registerLocales({
         'security.confirmFactorChange': '确认此账户安全更改。',
         'security.chooseConfirmationMethod': '选择用于确认此安全更改的方式。',
         'security.confirmDeletePasskey': '删除此通行密钥？请确保仍有其他可用的登录方式。',
+        'security.lastFactorRequired': '请先添加替代验证因素或关闭 MFA。',
         'security.confirmDeleteAuthenticator': '删除此身份验证器应用？请确保仍有其他可用的 MFA 方法。',
         'security.authenticatorDeleted': '身份验证器应用已删除',
         'security.confirmWithDirectory': '使用目录登录密码进行确认。',
