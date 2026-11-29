@@ -56,7 +56,7 @@ func oidcArea() extension {
 					Reauth: auth.ParseRule(cfg.RateLimits.Reauth, ruleReauth), ClientAddr: clientAddrString, Settings: sys.flow.Settings},
 				Root: cfg.ApplicationRoot, Audit: sys.audit, Logger: sys.log,
 			}).Register(sys.edge.Mux())
-			sys.stepup.External = append(sys.stepup.External, oidcStepUp{links: links, gates: sys.gates})
+			sys.stepup.External = append(sys.stepup.External, oidcStepUp{links: links, gates: sys.gates, mfa: provider.ReachesMFA()})
 			return nil
 		},
 		migrate: func(r *legacy.Registry, _ config.Config, _ config.LookupFunc) error {
@@ -137,11 +137,15 @@ func oidcAccountOf(acc accounts.Account, err error) (oidc.Account, error) {
 type oidcStepUp struct {
 	links *oidc.Links
 	gates *operations.Gates
+	// mfa is set when the assurance mapping can raise an answer above
+	// BASIC; without it the provider cannot confirm an intent that needs
+	// MFA or an administrator action.
+	mfa bool
 }
 
 func (oidcStepUp) Method() string { return "oidc" }
 
-func (oidcStepUp) ReachesMFA() bool { return true }
+func (o oidcStepUp) ReachesMFA() bool { return o.mfa }
 
 func (o oidcStepUp) Offered(ctx context.Context, p principal.Principal, sa stepup.SessionAssurance) (bool, error) {
 	if !slices.Contains(sa.Methods, "oidc") {

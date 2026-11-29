@@ -186,3 +186,18 @@ func sessionOf(t *testing.T, e *env, w *httptest.ResponseRecorder) session.Sessi
 	t.Fatal("no session cookie")
 	return session.Session{}
 }
+
+func TestSignInFailedShowsTheSignInPage(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, false)
+	b := e.browser()
+	b.do("GET", "/login", nil)
+	w, r := externalRequest(b)
+	e.flow.SignInFailed(w, r, "External identity is not linked to an active account")
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "/login" {
+		t.Fatalf("answer: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	if got := e.flow.TakeFlashes(r); len(got) != 1 || got[0] != (Flash{"error", "External identity is not linked to an active account"}) {
+		t.Fatalf("flashes: %+v", got)
+	}
+}

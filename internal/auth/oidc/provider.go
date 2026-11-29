@@ -37,6 +37,10 @@ func (*Provider) Name() auth.ProviderName { return auth.ProviderOIDC }
 // Issuer is the configured issuer, under which identities are stored.
 func (p *Provider) Issuer() string { return p.s.Issuer }
 
+// ReachesMFA reports whether the provider's answers can carry MFA
+// assurance (OIDC_MFA_* or OIDC_PHISHING_RESISTANT_* values configured).
+func (p *Provider) ReachesMFA() bool { return p.s.Assurance.ReachesMFA() }
+
 // stepUpACR is the acr_values of a step-up: the configured values,
 // sorted and joined as begin_oidc_step_up does.
 func (p *Provider) stepUpACR() string {

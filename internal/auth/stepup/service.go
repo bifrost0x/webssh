@@ -285,7 +285,7 @@ func (s *Service) passkeysEnrolled(ctx context.Context, userID int64) (bool, err
 // the password, or a passkey for accounts without one (_allowed_methods).
 // A recovery session has none; it may
 // only repair its factors, which needs no grant.
-func (s *Service) methods(ctx context.Context, p principal.Principal, sa SessionAssurance, required auth.Assurance) ([]string, error) {
+func (s *Service) methods(ctx context.Context, p principal.Principal, sa SessionAssurance, required auth.Assurance, admin bool) ([]string, error) {
 	if p.Recovery || slices.Contains(sa.Methods, "recovery_code") {
 		return nil, nil
 	}
@@ -313,8 +313,8 @@ func (s *Service) methods(ctx context.Context, p principal.Principal, sa Session
 		return out, nil
 	}
 	// A provider sign-in is proven at the provider, before a password.
-	if ext, err := s.externalMethods(ctx, p, sa, false); err != nil || len(ext) > 0 {
-		return ext[:min(len(ext), 1)], err
+	if ext, err := s.providerMethods(ctx, p, sa, admin, passkey); err != nil || len(ext) > 0 {
+		return ext, err
 	}
 	if slices.Contains(sa.Methods, MethodLDAP) && s.LDAP != nil {
 		if ok, err := s.LDAP.StepUpLinked(ctx, p.UserID); err != nil {
@@ -386,7 +386,7 @@ func (s *Service) plan(ctx context.Context, p principal.Principal, action princi
 		plan.Grant, err = s.issue(ctx, p, action, target, level, channel)
 		return plan, target, err
 	}
-	if plan.Methods, err = s.offered(ctx, p, sa, required, action); err != nil {
+	if plan.Methods, err = s.offered(ctx, p, sa, required, action, channel == ChannelAdmin); err != nil {
 		return Plan{}, "", err
 	}
 	if len(plan.Methods) == 0 {

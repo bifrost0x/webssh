@@ -48,6 +48,42 @@ func (s *Service) externalMethods(ctx context.Context, p principal.Principal, sa
 	return out, nil
 }
 
+// providerMethods returns the proof of a session that signed in at a
+// provider: the provider itself, before a password. An administrator
+// step-up at the provider needs MFA assurance from it (the OIDC callback
+// refuses a basic answer), so for an administrator action a provider
+// that cannot send it gives way to the account's own factors.
+func (s *Service) providerMethods(ctx context.Context, p principal.Principal, sa SessionAssurance, admin, passkey bool) ([]string, error) {
+	ext, err := s.externalMethods(ctx, p, sa, false)
+	if err != nil || len(ext) == 0 || !admin {
+		return ext[:min(len(ext), 1)], err
+	}
+	if strong, err := s.externalMethods(ctx, p, sa, true); err != nil || len(strong) > 0 {
+		return strong[:min(len(strong), 1)], err
+	}
+	var out []string
+	if passkey {
+		out = append(out, MethodPasskey)
+	}
+	if on, err := s.active(ctx, auth.FeatureTOTP); err != nil {
+		return nil, err
+	} else if on && s.TOTP != nil {
+		if ok, err := s.TOTP.Enrolled(ctx, p.UserID); err != nil {
+			return nil, err
+		} else if ok {
+			out = append(out, MethodTOTP)
+		}
+	}
+	if s.Passwords != nil {
+		if ok, err := s.Passwords.HasPassword(ctx, p.UserID); err != nil {
+			return nil, err
+		} else if ok {
+			out = append(out, MethodPassword)
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) isExternal(method string) bool {
 	return slices.ContainsFunc(s.External, func(m ExternalMethod) bool { return m.Method() == method })
 }

@@ -22,7 +22,7 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.limited(r, "github_callback") {
-		writeError(w, http.StatusTooManyRequests, msgTooMany)
+		s.refuse(w, r, http.StatusTooManyRequests, msgTooMany)
 		return
 	}
 	ip := clientIP(s, r)
@@ -32,7 +32,7 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 	case err == nil:
 	case errors.Is(err, errOrganization):
 		s.audit().Security(ctx, slog.LevelWarn, "GITHUB_ORGANIZATION_REJECTED", "ip", ip)
-		writeError(w, http.StatusForbidden, msgOrgRequired)
+		s.refuse(w, r, http.StatusForbidden, msgOrgRequired)
 		return
 	case errors.Is(err, errState), errors.As(err, &ce):
 		name := "GitHubStateError"
@@ -40,11 +40,11 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 			name = "GitHubConfigurationError"
 		}
 		s.audit().Security(ctx, slog.LevelWarn, "GITHUB_STATE_REJECTED", "ip", ip, "error", name)
-		writeError(w, http.StatusBadRequest, msgInvalidLogin)
+		s.refuse(w, r, http.StatusBadRequest, msgInvalidLogin)
 		return
 	case errors.Is(err, errProvider):
 		s.audit().Security(ctx, slog.LevelWarn, "GITHUB_PROVIDER_UNAVAILABLE", "ip", ip, "error", "GitHubProviderError")
-		writeError(w, http.StatusServiceUnavailable, msgUnavailable)
+		s.refuse(w, r, http.StatusServiceUnavailable, msgUnavailable)
 		return
 	default:
 		s.fail(w, r, err)
@@ -102,18 +102,18 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 		if !cfg.AutoProvision || s.unrestricted(cfg.AutoProvision, cfg.AllowedOrgs) {
 			s.audit().Security(ctx, slog.LevelWarn, "GITHUB_IDENTITY_REJECTED", "github_user_id", p.UserID, "reason", "unlinked")
 			s.audit().Security(ctx, slog.LevelWarn, "GITHUB_LOGIN_FAILED", "github_user_id", p.UserID, "reason", "unlinked")
-			writeError(w, http.StatusForbidden, msgNotLinked)
+			s.refuse(w, r, http.StatusForbidden, msgNotLinked)
 			return
 		}
 		// The first account follows the rule of the bootstrap registration.
 		i, err := s.provision(ctx, p, s.FirstAccountHost != nil && !s.FirstAccountHost(r))
 		if errors.Is(err, errFirstAccount) {
 			s.audit().Security(ctx, slog.LevelWarn, "GITHUB_LOGIN_FAILED", "github_user_id", p.UserID, "reason", "first_account_host")
-			writeError(w, http.StatusForbidden, auth.MsgFirstAccountHost)
+			s.refuse(w, r, http.StatusForbidden, auth.MsgFirstAccountHost)
 			return
 		}
 		if fault.Is(err, fault.Conflict) {
-			writeError(w, http.StatusConflict, msgProvision)
+			s.refuse(w, r, http.StatusConflict, msgProvision)
 			return
 		}
 		if err != nil {
@@ -130,13 +130,13 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 	}
 	if err != nil || acc.Locked || acc.Managed == "ldap" {
 		s.audit().Security(ctx, slog.LevelWarn, "GITHUB_LOGIN_FAILED", "github_user_id", p.UserID, "reason", "inactive_account")
-		writeError(w, http.StatusForbidden, msgInactive)
+		s.refuse(w, r, http.StatusForbidden, msgInactive)
 		return
 	}
 	err = s.SignIn.SignInExternal(w, r, auth.ExternalSignIn{UserID: userID, Method: "github", Assurance: auth.AssuranceBasic,
 		Continuation: f.Continuation})
 	if fault.Is(err, fault.Forbidden) {
-		writeError(w, http.StatusForbidden, msgNoLocalMFA)
+		s.refuse(w, r, http.StatusForbidden, msgNoLocalMFA)
 		return
 	}
 	if err != nil {
@@ -165,6 +165,17 @@ func (s *Service) username(ctx context.Context, userID int64) string {
 		return ""
 	}
 	return acc.Username
+}
+
+// refuse answers a refused sign-in on the sign-in page with msg; the
+// provider's redirect back is a page navigation. A signed-in browser keeps
+// the JSON answer.
+func (s *Service) refuse(w http.ResponseWriter, r *http.Request, status int, msg string) {
+	if p, ok := principal.From(r.Context()); (!ok || !p.Valid()) && s.SignIn != nil {
+		s.SignIn.SignInFailed(w, r, msg)
+		return
+	}
+	writeError(w, status, msg)
 }
 
 // completeLink binds the identity to the signed-in account that started

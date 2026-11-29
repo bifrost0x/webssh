@@ -135,3 +135,11 @@ func (f *Flow) RenewAfter(w http.ResponseWriter, r *http.Request, reason princip
 	f.Devices.Reissue(w, accounts.Account{ID: p.UserID, AuthGeneration: gen}, device)
 	return nil
 }
+
+// SignInFailed ends a provider sign-in that was refused on the sign-in
+// page with msg. The provider's redirect back is a page navigation, so a
+// JSON answer would be shown to the user as it is.
+func (f *Flow) SignInFailed(w http.ResponseWriter, r *http.Request, msg string) {
+	f.AddFlash(r, Flash{Category: "error", Message: msg})
+	f.redirect(w, r, f.url("/login"))
+}
