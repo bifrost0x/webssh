@@ -1,0 +1,1 @@
+sudouser ALL=(root) NOPASSWD: ALL

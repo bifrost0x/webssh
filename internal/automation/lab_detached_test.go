@@ -97,7 +97,16 @@ func TestLabDetachedSteps(t *testing.T) {
 	}
 }
 
-func labDetached(t *testing.T, host string, port int, user, pw string, legacy bool) {
+// labEnv runs services against one lab account; a new service shares the
+// database, as WebSSH after a restart.
+type labEnv struct {
+	t      *testing.T
+	db     *store.DB
+	dialer *droppingDialer
+	newSvc func() *Service
+}
+
+func newLabEnv(t *testing.T, host string, port int, user, pw string, legacy bool) *labEnv {
 	log := slog.New(slog.DiscardHandler)
 	policy, err := netpolicy.New(netpolicy.Config{Logger: log})
 	if err != nil {
@@ -118,7 +127,8 @@ func labDetached(t *testing.T, host string, port int, user, pw string, legacy bo
 	_ = conn.Close()
 	ps := platform.ReadSelf()
 	self := remotecmd.SelfMatch{BootID: ps.BootID, ContainerID: ps.ContainerID, PID: ps.PID, StartTicks: ps.StartTicks}
-	newSvc := func() *Service {
+	e := &labEnv{t: t, db: db, dialer: dialer}
+	e.newSvc = func() *Service {
 		s, err := New(Options{DB: db, Records: w, Passwords: w, Keys: w, HostTrust: labTrust{keys}, Resolver: legacyResolver{w, legacy},
 			Dialer: dialer, Switches: w, Quotas: w, StepUp: &principaltest.StepUp{}, Logger: log, Detach: true, MaxParallelHosts: 4, Self: self})
 		if err != nil {
@@ -127,32 +137,42 @@ func labDetached(t *testing.T, host string, port int, user, pw string, legacy bo
 		t.Cleanup(func() { _ = s.Shutdown(context.Background()) })
 		return s
 	}
+	return e
+}
+
+func (e *labEnv) start(s *Service, body string) Run {
+	e.t.Helper()
+	ctx := e.t.Context()
+	b, err := s.SaveRunbook(ctx, owner, jsontext.Value(body))
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	f, err := s.Freeze(ctx, owner, b.ID, []string{"lab"}, nil)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	r, err := s.dispatch(ctx, job{userID: owner, sessionID: "s", frozen: f})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return r
+}
+
+// running waits until the first step of run id was started as a job.
+func (e *labEnv) running(s *Service, id string) {
+	e.t.Helper()
+	waitFor(e.t, "the started job", func() bool {
+		r, err := s.Run(e.t.Context(), owner, id)
+		return err == nil && r.Targets[0].Steps[0].Execution != "" && r.Targets[0].Steps[0].Status == StatusRunning
+	})
+	time.Sleep(time.Second)
+}
+
+func labDetached(t *testing.T, host string, port int, user, pw string, legacy bool) {
+	e := newLabEnv(t, host, port, user, pw, legacy)
+	db, dialer, newSvc, start, running := e.db, e.dialer, e.newSvc, e.start, e.running
 	s := newSvc()
 	ctx := t.Context()
-	start := func(s *Service, body string) Run {
-		t.Helper()
-		b, err := s.SaveRunbook(ctx, owner, jsontext.Value(body))
-		if err != nil {
-			t.Fatal(err)
-		}
-		f, err := s.Freeze(ctx, owner, b.ID, []string{"lab"}, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		r, err := s.dispatch(ctx, job{userID: owner, sessionID: "s", frozen: f})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return r
-	}
-	running := func(s *Service, id string) {
-		t.Helper()
-		waitFor(t, "the started job", func() bool {
-			r, err := s.Run(ctx, owner, id)
-			return err == nil && r.Targets[0].Steps[0].Execution != "" && r.Targets[0].Steps[0].Status == StatusRunning
-		})
-		time.Sleep(time.Second)
-	}
 
 	// A plain step: the login shell runs it detached, with its output.
 	r := finished(t, s, start(s, `{"name":"Plain","steps":[{"name":"who","command":"id -un; echo err >&2; exit 3"}]}`).ID, 60*time.Second)
@@ -181,7 +201,7 @@ func labDetached(t *testing.T, host string, port int, user, pw string, legacy bo
 	deadline := time.Now().Add(60 * time.Second)
 	for s.Reconcile(ctx) > 0 && time.Now().Before(deadline) {
 	}
-	r, err = s.Run(ctx, owner, id)
+	r, err := s.Run(ctx, owner, id)
 	if st := r.Targets[0].Steps; err != nil || st[0].Status != StatusSucceeded || st[0].Stdout != "after\n" || !st[0].Recovered || st[1].Status != StatusSkipped {
 		t.Fatalf("collected after the restart: %+v %v", r, err)
 	}
@@ -222,4 +242,88 @@ func labDetached(t *testing.T, host string, port int, user, pw string, legacy bo
 		t.Fatalf("jobs left on the host: %q", out)
 	}
 	_ = db.Read(ctx, func(tx *store.Tx) error { return nil })
+}
+
+// TestLabDetachedSudo runs sudo steps against ssh-sudo (Debian, sudo
+// without a password, no systemd): the step runs as root under the setsid
+// runner, and its time limit, a cancel and a restart reach it although
+// the account cannot signal a root process itself.
+func TestLabDetachedSudo(t *testing.T) {
+	path := os.Getenv("WEBSSH_LAB_JSON")
+	if path == "" {
+		path = filepath.Join("..", "..", "tests", "lab", "runtime", "lab.json")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("lab not available (set WEBSSH_LAB_JSON): %v", err)
+	}
+	var l labFile
+	if err := json.Unmarshal(raw, &l); err != nil {
+		t.Fatal(err)
+	}
+	svc, ok := l.Services["ssh-sudo"]
+	if !ok {
+		t.Skip("the lab has no ssh-sudo; restart it with tests/lab/up.sh")
+	}
+	pw, err := os.ReadFile(filepath.Join(l.RuntimeDir, "secrets/ssh-sudouser"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := newLabEnv(t, svc.Host, svc.Port, "sudouser", strings.TrimSpace(string(pw)), false)
+	s := e.newSvc()
+	ctx := t.Context()
+	rootSleeps := func(s *Service, marker string) string {
+		t.Helper()
+		r := finished(t, s, e.start(s, `{"name":"PS","steps":[{"name":"ps","command":"ps -eo user,args | grep -v grep | grep -F `+marker+` || true"}]}`).ID, 60*time.Second)
+		return r.Targets[0].Steps[0].Stdout
+	}
+
+	r := finished(t, s, e.start(s, `{"name":"Root","steps":[{"name":"id","command":"id -u","sudo":true}]}`).ID, 60*time.Second)
+	if st := r.Targets[0].Steps[0]; st.Status != StatusSucceeded || st.Stdout != "0\n" || st.Execution != remotecmd.JobSetsid {
+		t.Fatalf("sudo step: %+v", st)
+	}
+
+	// The time limit ends a root step that ignores SIGTERM.
+	r = finished(t, s, e.start(s, `{"name":"Slow","steps":[{"name":"slow","command":"echo begin; trap '' TERM; sleep 41","timeout":1,"sudo":true}]}`).ID, 90*time.Second)
+	if st := r.Targets[0].Steps[0]; st.Status != StatusFailed || st.Reason == nil || *st.Reason != "timeout" || st.Stdout != "begin\n" {
+		t.Fatalf("time limit of a sudo step: %+v", st)
+	}
+	if out := rootSleeps(s, "sleep 41"); out != "" {
+		t.Fatalf("the timed out sudo step still runs:\n%s", out)
+	}
+
+	// A cancel ends a root step.
+	id := e.start(s, `{"name":"Cancel","steps":[{"name":"long","command":"sleep 42","sudo":true}]}`).ID
+	e.running(s, id)
+	if err := s.Cancel(ctx, owner, id, true); err != nil {
+		t.Fatal(err)
+	}
+	if r = finished(t, s, id, 60*time.Second); r.Targets[0].Steps[0].Status != StatusCancelled {
+		t.Fatalf("cancelled sudo step: %+v", r.Targets[0].Steps[0])
+	}
+	if out := rootSleeps(s, "sleep 42"); out != "" {
+		t.Fatalf("the cancelled sudo step still runs:\n%s", out)
+	}
+
+	// WebSSH restarts during a root step; the stop after the restart ends
+	// it at the collection.
+	id = e.start(s, `{"name":"Restart","steps":[{"name":"long","command":"sleep 43","sudo":true}]}`).ID
+	e.running(s, id)
+	if err := s.Shutdown(ctx); err != nil {
+		t.Fatal(err)
+	}
+	s = e.newSvc()
+	if err := s.Cancel(ctx, owner, id, true); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(60 * time.Second)
+	for s.Reconcile(ctx) > 0 && time.Now().Before(deadline) {
+	}
+	r, err = s.Run(ctx, owner, id)
+	if st := r.Targets[0].Steps[0]; err != nil || st.Status != StatusCancelled || !st.Recovered {
+		t.Fatalf("sudo step stopped after the restart: %+v %v", st, err)
+	}
+	if out := rootSleeps(s, "sleep 43"); out != "" {
+		t.Fatalf("the sudo step stopped after the restart still runs:\n%s", out)
+	}
 }
