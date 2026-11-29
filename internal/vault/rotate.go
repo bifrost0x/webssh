@@ -30,7 +30,7 @@ func resealTx(ctx context.Context, tx *store.Tx, rt *keyring.Rotation, table, co
 		sealed []byte
 	}
 	all, err := func() ([]row, error) {
-		rows, err := tx.QueryContext(ctx, `SELECT user_id, id, `+column+` FROM `+table+` ORDER BY user_id, id`) // #nosec G202 -- constant names
+		rows, err := tx.QueryContext(ctx, `SELECT user_id, id, `+column+` FROM `+table+` ORDER BY user_id, id`) // constant names
 		if err != nil {
 			return nil, err
 		}
@@ -53,7 +53,7 @@ func resealTx(ctx context.Context, tx *store.Tx, rt *keyring.Rotation, table, co
 		if err != nil {
 			return 0, fmt.Errorf("vault: reseal %s of user %d (%s): %w", table, r.user, r.id, err)
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE `+table+` SET `+column+` = ? WHERE user_id = ? AND id = ?`, out, r.user, r.id); err != nil { // #nosec G202 -- constant names
+		if _, err := tx.ExecContext(ctx, `UPDATE `+table+` SET `+column+` = ? WHERE user_id = ? AND id = ?`, out, r.user, r.id); err != nil { // constant names
 			return 0, fmt.Errorf("vault: write %s: %w", table, err)
 		}
 	}

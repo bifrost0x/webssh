@@ -183,7 +183,7 @@ func connectRequest(host string, port int) ([]byte, error) {
 		req = append(req, 3, byte(len(host))) // #nosec G115 -- at most 255, checked above
 		req = append(req, host...)
 	}
-	return binary.BigEndian.AppendUint16(req, uint16(port)), nil // #nosec G115 -- port range checked above
+	return binary.BigEndian.AppendUint16(req, uint16(port)), nil // port range checked above
 }
 
 // readConnectReply reads the CONNECT reply including the bound address,

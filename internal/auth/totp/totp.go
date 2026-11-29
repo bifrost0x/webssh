@@ -132,9 +132,9 @@ func acceptedStep(key []byte, code string, now time.Time) (uint64, bool) {
 		if step < 0 {
 			continue
 		}
-		want, err := otp.TOTP(key, uint64(step)) // #nosec G115 -- step is not negative
+		want, err := otp.TOTP(key, uint64(step)) // step is not negative
 		if err == nil && subtle.ConstantTimeCompare([]byte(want), []byte(code)) == 1 {
-			return uint64(step), true // #nosec G115 -- step is not negative
+			return uint64(step), true // step is not negative
 		}
 	}
 	return 0, false

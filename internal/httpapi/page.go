@@ -54,6 +54,14 @@ type PageData struct {
 	SFTPChmodEnabled         bool   `json:"sftp_chmod_enabled"`
 	HostDiscoveryAvailable   bool   `json:"host_discovery_available"`
 
+	// Transport: whether this page request passed the HTTPS check of the
+	// saved passwords (ReachedOverHTTPS) and of the automation routes
+	// (which add the loopback exception). The workspace skips those
+	// endpoints over plain HTTP instead of asking them for a refusal; the
+	// endpoints keep their own checks.
+	ReachedOverHTTPS bool `json:"reached_over_https"`
+	AutomationSecure bool `json:"automation_secure"`
+
 	// User settings.
 	StartPage                            string               `json:"start_page"`
 	OverviewLayout                       string               `json:"overview_layout"`

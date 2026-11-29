@@ -102,7 +102,7 @@ func blockedHandler(stop *legacy.StopError, log *slog.Logger) http.Handler {
 					Style      template.CSS
 					Code       string
 					Unreadable bool
-				}{template.CSS(blockedStyle), stop.Code, stop.Code == legacy.CodeUnreadable}) // #nosec G203 -- a constant of this file
+				}{template.CSS(blockedStyle), stop.Code, stop.Code == legacy.CodeUnreadable}) // a constant of this file
 			}
 		case stop.Code == legacy.CodeUnreadable:
 			writeBlockedJSON(w, http.StatusServiceUnavailable, `{"success":false,"code":"`+stop.Code+`",`+

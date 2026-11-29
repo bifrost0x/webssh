@@ -5,6 +5,7 @@
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const recoveryMode = document.body?.dataset.recoveryMode === 'true';
     let accountMfaEnabled = document.body?.dataset.accountMfaEnabled === 'true';
+    let accountSecurityState = null;
     const t = (key, fallback) => {
         const translated = window.i18n && i18n.t ? i18n.t(key) : null;
         return translated && translated !== key ? translated : (fallback || key);
@@ -78,7 +79,13 @@
         }
         const item = document.createElement('div');
         item.className = `notification notification-${presentation.type || 'info'}`;
-        item.setAttribute('role', presentation.type === 'error' ? 'alert' : 'status');
+        // The containers of the sign-in and security pages are polite live
+        // regions already; a status inside them is announced twice.
+        if (presentation.type === 'error') {
+            item.setAttribute('role', 'alert');
+        } else if (!container.hasAttribute('aria-live')) {
+            item.setAttribute('role', 'status');
+        }
         const copy = document.createElement('span');
         copy.textContent = String(presentation.message || '');
         item.appendChild(copy);
@@ -356,6 +363,7 @@
         const badge = document.getElementById('securityMfaStatus');
         if (!badge) { return null; }
         const state = await api('/api/account/security-state');
+        accountSecurityState = state;
         accountMfaEnabled = Boolean(state.mfa_enabled);
         document.body.dataset.accountMfaEnabled = String(accountMfaEnabled);
         badge.classList.toggle('active', accountMfaEnabled);
@@ -427,10 +435,17 @@
                 credential.name,
                 async () => {
                     try {
-                        if (!window.confirm(t(
+                        if (window.WebSSHSecurityUI.removesLastPasskeyFactor(accountSecurityState)) {
+                            notify(t(
+                                'security.lastFactorRequired',
+                                'Add a replacement factor or disable MFA first.'
+                            ), 'error');
+                            return;
+                        }
+                        if (!await window.WebSSHConfirm.ask({title: t(
                             'security.confirmDeletePasskey',
                             'Delete this passkey? Make sure another sign-in method remains available.'
-                        ))) { return; }
+                        ), confirmLabel: t('common.delete', 'Delete')})) { return; }
                         const headers = await stepUpHeaders(
                             'passkey.delete',
                             credential.id
@@ -450,10 +465,10 @@
     }
 
     async function enablePasskeyMfa() {
-        if (!window.confirm(t(
+        if (!await window.WebSSHConfirm.ask({title: t(
             'security.confirmEnablePasskeyMfa',
             'Require a Passkey, authenticator app, or recovery code after every password or directory sign-in?'
-        ))) { return; }
+        ), confirmLabel: t('common.confirm', 'Confirm'), danger: false})) { return; }
         const headers = await stepUpHeaders('mfa.enable');
         if (headers === null) { return; }
         const data = await api('/api/webauthn/mfa', {
@@ -484,12 +499,14 @@
                     'This browser does not support passkeys'
                 ));
             }
-            if (legacyUpgrade && !window.confirm(
-                t(
+            if (legacyUpgrade && !await window.WebSSHConfirm.ask({
+                title: t(
                     'security.legacyPasskeyConfirm',
                     'Create a discoverable replacement without excluding older credentials?'
-                )
-            )) {
+                ),
+                confirmLabel: t('common.continue', 'Continue'),
+                danger: false,
+            })) {
                 return;
             }
             const defaultName = legacyUpgrade
@@ -547,10 +564,10 @@
                 authenticator.label,
                 async () => {
                     try {
-                        if (!window.confirm(t(
+                        if (!await window.WebSSHConfirm.ask({title: t(
                             'security.confirmDeleteAuthenticator',
                             'Delete this authenticator app?'
-                        ))) { return; }
+                        ), confirmLabel: t('common.delete', 'Delete')})) { return; }
                         const headers = await stepUpHeaders(
                             'totp.delete',
                             authenticator.id
@@ -644,10 +661,10 @@
     }
 
     async function disableAccountMfa() {
-        if (!window.confirm(t(
+        if (!await window.WebSSHConfirm.ask({title: t(
             'security.confirmDisableMfaAndRemoveTotp',
             'Disable MFA and remove all authenticator apps? This cannot be undone.'
-        ))) { return; }
+        ), confirmLabel: t('common.confirm', 'Confirm')})) { return; }
         const headers = await stepUpHeaders('mfa.disable');
         if (headers === null) { return; }
         await api('/api/account/mfa/disable', {
@@ -704,10 +721,10 @@
             ));
         }
         if (button.dataset.connected === 'true') {
-            if (!window.confirm(t(
+            if (!await window.WebSSHConfirm.ask({title: t(
                 'security.disconnectGithubConfirm',
                 'Disconnect this GitHub identity from your WebSSH account?'
-            ))) { return; }
+            ), confirmLabel: t('common.confirm', 'Confirm')})) { return; }
             const headers = await stepUpHeaders('github.unlink', userId);
             if (headers === null) { return; }
             await api('/api/account/github', { method: 'DELETE', headers });

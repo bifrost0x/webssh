@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, answerConfirm} = require('./helpers');
 
 async function reauthenticate(page) {
     await expect(page.locator('#stepUpModal')).toBeVisible();
@@ -36,14 +36,17 @@ for (const width of [1536, 390]) {
         await page.reload();
         await expect(row).toHaveAttribute('data-role', 'user');
         await expect(row).toHaveAttribute('data-locked', 'false');
+        // Filter again so the row does not sit below the fold: scrolling it
+        // into view would close the fixed action menu right after it opens.
+        await page.locator('#adminUserSearch').fill(username);
         await row.locator('summary').click();
-        page.once('dialog', dialog => dialog.dismiss());
         await row.locator('[data-act="delete"]').click();
+        await answerConfirm(page, false);
         await expect(row).toHaveCount(1);
         await expect(page.locator('#stepUpModal')).not.toBeVisible();
-        page.once('dialog', dialog => dialog.accept());
         await row.locator('summary').click();
         await row.locator('[data-act="delete"]').click();
+        await answerConfirm(page);
         await reauthenticate(page);
         await expect(row).toHaveCount(0);
         await page.reload();

@@ -263,9 +263,11 @@ test('uploads without a caller resolver still offer conflict replacement', async
     const previousWindow = global.window;
     const prompts = [];
     global.window = {
-        confirm(message) {
-            prompts.push(message);
-            return true;
+        WebSSHConfirm: {
+            async ask(request) {
+                prompts.push(request.title);
+                return true;
+            },
         },
     };
     const responses = [

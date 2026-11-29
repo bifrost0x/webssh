@@ -196,8 +196,8 @@ def test_the_load_test_runs_alone_and_without_the_race_detector():
     assert 'const echoGrace = 30 * time.Second' in source
 
 
-# Every Go job runs once per event: pull requests into main and go, pushes
-# to main and version tags reach go.yml only through tests.yml.
+# Every Go job runs once per event: pull requests into main, pushes to main
+# and version tags reach go.yml only through tests.yml.
 
 WORKFLOWS = ROOT / '.github' / 'workflows'
 
@@ -215,7 +215,7 @@ def test_go_workflow_starts_only_when_called():
     tests = (WORKFLOWS / 'tests.yml').read_text(encoding='utf-8')
     assert tests.count('uses: ./.github/workflows/go.yml') == 1
     assert _triggers(tests) == ['pull_request', 'workflow_call', 'workflow_dispatch']
-    assert 'branches: [main, go]' in tests
+    assert '  pull_request:\n    branches: [main]\n' in tests
     all_tests = re.search(r'\n  all-tests:\n    needs: \[([^]]+)\]', tests).group(1)
     assert 'go-gates' in [n.strip() for n in all_tests.split(',')]
 
@@ -224,7 +224,7 @@ def test_go_cache_workflow_only_builds_with_the_environment_of_go_yml():
     cache = (WORKFLOWS / 'go-cache.yml').read_text(encoding='utf-8')
     go = GO_WORKFLOW.read_text(encoding='utf-8')
     assert _triggers(cache) == ['push', 'workflow_dispatch']
-    assert 'branches: [go]' in cache
+    assert '  push:\n    branches: [main]\n' in cache
     assert 'go test' not in cache
     for name in ('GO_PACKAGES', 'GOTOOLCHAIN', 'GOFLAGS', 'GOWORK', 'GO_CACHE_PREFIX'):
         pattern = rf'\n  {name}: (.+)\n'
@@ -234,3 +234,15 @@ def test_go_cache_workflow_only_builds_with_the_environment_of_go_yml():
     key = "key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}"
     assert key in go and key in cache
     assert 'actions/cache/save' in cache and 'actions/cache/save' not in go
+
+
+def test_the_smb_fork_runs_the_security_scanners_of_the_module():
+    job = _job('smb-fork')
+    assert 'working-directory: third_party/go-smb2' in job
+    assert 'go install "github.com/securego/gosec/v2/cmd/gosec@$GOSEC_VERSION"' in job
+    assert 'go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"' in job
+    assert 'for target in linux/amd64 linux/arm64; do' in job
+    assert 'GOOS="${target%/*}" GOARCH="${target#*/}" govulncheck ./...' in job
+    # Only the integer-conversion rule is left out; every other finding
+    # needs a reasoned annotation in the fork.
+    assert re.search(r'^\s+run: gosec -quiet -exclude=G115 \./\.\.\.$', job, re.MULTILINE)

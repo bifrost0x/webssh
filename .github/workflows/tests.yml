@@ -2,7 +2,7 @@ name: Tests
 
 on:
   pull_request:
-    branches: [main, go]
+    branches: [main]
   workflow_call:
     inputs:
       expected_sha:

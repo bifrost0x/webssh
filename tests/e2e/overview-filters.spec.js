@@ -104,7 +104,7 @@ test('discovery returns after the editor, keeps added hosts marked and passes th
         await expect(dialog).toBeHidden();
         await page.locator('#profileEditorView .profile-inspector-close').click();
         // The prefilled form counts as a change, so leaving asks first.
-        await page.locator('.command-set-confirm-dialog').getByRole('button', {name: 'Discard', exact: true}).click();
+        await page.locator('.confirm-dialog').getByRole('button', {name: 'Discard', exact: true}).click();
         await expect(dialog).toBeVisible();
         await expect(page.getByRole('button', {name: 'Add 10.20.0.31 as a host'})).toBeVisible();
 

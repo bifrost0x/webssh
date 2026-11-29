@@ -624,7 +624,8 @@
         const confirmation = t(`operations.${confirmationKey}`)
             .replace('{user}', item.username || t('operations.unknownUser')).replace('{id}', item.id.slice(0, 12))
             .replace('{target}', item.target || '');
-        if (!window.confirm(confirmation)) return;
+        if (!await window.WebSSHConfirm.ask({title: confirmation, confirmLabel: t('common.confirm', 'Confirm')})
+            || operationsLoading || operationsActionBusy || operationsDetailsLoading) return;
         operationsActionBusy = true;
         renderOperations();
         renderOperationDetails();
@@ -971,7 +972,8 @@
     async function unlinkOidcIdentity(identityId) {
         const context = securityRequests.current();
         if (context?.mode !== 'oidc-link' || !context.userId) { return; }
-        if (!window.confirm(t('admin.oidcUnlinkConfirm', 'Unlink this OIDC identity?'))) { return; }
+        if (!await window.WebSSHConfirm.ask({title: t('admin.oidcUnlinkConfirm', 'Unlink this OIDC identity?'),
+            confirmLabel: t('common.confirm', 'Confirm')}) || securityRequests.current() !== context) { return; }
         const requestState = securityRequests.begin('action');
         if (!requestState) { return; }
         const body = {
@@ -1082,7 +1084,7 @@
             if (!event.target.closest('.admin-action-menu')) closeUserMenus();
         });
         document.getElementById('adminRefreshUsers')?.addEventListener('click', loadUsers);
-        document.getElementById('adminUsersBody')?.addEventListener('click', (e) => {
+        document.getElementById('adminUsersBody')?.addEventListener('click', async (e) => {
             const summary = e.target.closest('.admin-action-menu > summary');
             if (summary) {
                 e.preventDefault();
@@ -1114,7 +1116,10 @@
                 openSecurityAction(action, userId, username);
                 return;
             }
-            if (action === 'delete' && !window.confirm(window.WebSSHAccountControls.deletionConfirmation(username, t))) { return; }
+            if (action === 'delete' && !await window.WebSSHConfirm.ask({
+                title: window.WebSSHAccountControls.deletionConfirmation(username, t),
+                confirmLabel: t('common.delete', 'Delete'),
+            })) { return; }
             doUserAction(userId, action);
         });
         document.getElementById('closeSecurityAction')?.addEventListener('click', closeSecurityAction);
@@ -1674,10 +1679,10 @@
     }
 
     async function clearGitHubSecret() {
-        if (!window.confirm(t(
+        if (!await window.WebSSHConfirm.ask({title: t(
             'admin.githubClearSecretConfirm',
             'Disable GitHub sign-in and permanently remove the stored client secret?'
-        ))) { return; }
+        ), confirmLabel: t('common.confirm', 'Confirm')})) { return; }
         await writeGitHubConfig(
             { enabled: false, clear_client_secret: true },
             'admin.githubSecretRemoved', 'GitHub client secret removed'
@@ -2182,13 +2187,10 @@
                 button.className = 'btn btn-danger';
                 button.textContent = presentation.action;
                 button.addEventListener('click', async () => {
-                    if (!window.confirm(
-                        window.WebSSHSecurityUI.hostKeyConfirmation(
-                            entry,
-                            hostLabel,
-                            t
-                        )
-                    )) { return; }
+                    if (!await window.WebSSHConfirm.ask({
+                        title: window.WebSSHSecurityUI.hostKeyConfirmation(entry, hostLabel, t),
+                        confirmLabel: presentation.action,
+                    })) { return; }
                     await stepUpApi('host_key.global_delete', entry.id, `/admin/api/host-keys/${entry.id}`, { method: 'DELETE' });
                     await loadGlobalHostKeys();
                 });
@@ -2210,10 +2212,10 @@
             input?.focus();
             return;
         }
-        if (!window.confirm(t(
+        if (!await window.WebSSHConfirm.ask({title: t(
             'admin.confirmGlobalHostKeyImport',
             'Trust this verified SSH host key for every WebSSH user?'
-        ))) { return; }
+        ), confirmLabel: t('common.confirm', 'Confirm'), danger: false})) { return; }
         if (button) button.disabled = true;
         try {
             await stepUpApi(

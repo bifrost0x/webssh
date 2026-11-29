@@ -52,7 +52,14 @@ func (s *system) buildEdges(in bootInput) error {
 	s.pages = &pages{cfg: cfg, renderer: renderer, accounts: s.accounts, settings: s.settings,
 		provider: settings.PageProvider{Settings: s.settings, Scope: s.ring}, gates: s.gates, flow: s.flow,
 		inv: s.hosts, sessions: s.sessions, tmux: true, github: &s.optional, tailscaleAllowed: s.optional.tailscaleAllowed,
-		discoveryAvailable: s.optional.discoveryAvailable, log: s.log, now: time.Now}
+		discoveryAvailable: s.optional.discoveryAvailable, log: s.log, now: time.Now,
+		// The automation routes are wired after the pages (wire_automation.go).
+		automationSecure: func(r *http.Request) bool {
+			if s.automationHTTP != nil {
+				return s.automationHTTP.Secure(r)
+			}
+			return httpapi.ReachedOverHTTPS(r)
+		}}
 	s.edge, err = httpapi.New(httpapi.Options{
 		Config: cfg, Sessions: s.gatedSessions(), MAC: s.ring, Assets: assets, Renderer: renderer,
 		ErrorPageData: s.pages.errorData, SignInRequired: s.flow.SignInRequired,

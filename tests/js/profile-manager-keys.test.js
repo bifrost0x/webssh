@@ -8,10 +8,9 @@ function loadProfileManager(overrides = {}) {
     const source = fs.readFileSync(path.join(__dirname, '../../static/js/profile-manager.js'), 'utf8');
     const timers = [];
     const context = {
-        window: {},
+        window: {WebSSHConfirm: {ask: async () => true}},
         setTimeout: (fn, delay) => { timers.push({fn, delay}); return timers.length; },
         clearTimeout: () => {},
-        confirm: () => true,
         ...overrides,
     };
     vm.createContext(context);

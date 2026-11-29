@@ -170,6 +170,14 @@ func (p *parser) bounded(name string, def, minimum, maximum int64) int64 {
 	return saturate(p.boundedBig(name, big.NewInt(def), big.NewInt(minimum), big.NewInt(maximum)))
 }
 
+// goBounded is bounded for a variable the Go release adds. config.py has
+// no constant for it, so it stays out of the view compared with Python.
+func (p *parser) goBounded(name string, def, minimum, maximum int64) int64 {
+	v := p.bounded(name, def, minimum, maximum)
+	delete(p.view, name)
+	return v
+}
+
 // csvSet is _csv_env (a frozenset of stripped, non-empty entries).
 func (p *parser) csvSet(constant, name string, normalize func(string) string) []string {
 	if p.failed() {

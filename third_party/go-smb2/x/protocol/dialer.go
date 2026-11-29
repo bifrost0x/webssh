@@ -175,7 +175,7 @@ func (d *Dialer) connect(ctx context.Context, initiator Initiator, t Transport) 
 
 	s, err := conn.sessionSetup(ctx, initiator)
 	if err != nil {
-		conn.close(err)
+		conn.close(err) // #nosec G104 -- cleanup after a failed setup, whose error is returned
 		return nil, err
 	}
 
@@ -211,7 +211,7 @@ func (d *Dialer) negotiateConnection(ctx context.Context, conn *conn) (c *conn, 
 
 	defer func() {
 		if err != nil {
-			conn.close(err)
+			conn.close(err) // #nosec G104 -- cleanup after a failed setup, whose error is returned
 		}
 	}()
 

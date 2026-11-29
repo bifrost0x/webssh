@@ -269,6 +269,12 @@ controlled upgrades, pin a published version or verified image digest, keep
 Compose files from the same release, and back up the data with matching
 secrets. See
 [upgrade and rollback guidance](https://github.com/bifrost0x/webssh/wiki/Upgrading-Rollback-and-FAQ).
+Images published since 3.4.2 carry a GitHub build provenance attestation; check
+one with the GitHub CLI before you deploy it:
+
+```bash
+gh attestation verify oci://ghcr.io/bifrost0x/webssh:<tag> -R bifrost0x/webssh
+```
 
 Do not expose this homelab configuration to the Internet unchanged. Read the
 [Quick Start](https://github.com/bifrost0x/webssh/wiki/Quick-Start), the

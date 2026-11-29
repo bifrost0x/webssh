@@ -11,19 +11,16 @@
 </head>
 <body>
 <!--
-Source brief
-- Implemented in: internal/backup, internal/auth/stepup, internal/jobs,
-  cmd/webssh (backup commands), docs/wiki/Backup-Restore-and-Secret-Rotation.md.
-- Type: flowchart with two ordered outcomes.
-- Claim: both operations require exact administrator authorization; online
-  backup coordinates a consistent snapshot without maintenance mode. Restore
-  stages in a private, quota-bounded namespace on durable recovery storage
-  (BACKUP_TEMP_DIR) and validates before exact confirmation, maintenance
-  mode and atomic activation.
-- Omitted: archive field names, endpoint names, and configurable quota values.
-- Colors follow the arctic-ice theme used by the README captures and logo.
-- Font note: WebSSH's named Sora and IBM Plex Mono fonts are not vendored;
-  the portable diagram uses Segoe UI and Cascadia Mono fallbacks.
+Diagram of backup and restore in internal/backup, internal/auth/stepup,
+internal/jobs and the backup commands of cmd/webssh; see
+docs/wiki/Backup-Restore-and-Secret-Rotation.md.
+Both operations need exact administrator authorization. Online backup takes a
+consistent snapshot without maintenance mode. Restore stages in a private,
+quota-bounded namespace on durable recovery storage (BACKUP_TEMP_DIR) and
+validates before exact confirmation, maintenance mode and atomic activation.
+Not shown: archive field names, endpoint names and configurable quota values.
+Colors: the arctic-ice theme of the README captures and logo. Fonts: Segoe UI
+and Cascadia Mono stand in for Sora and IBM Plex Mono, which are not vendored.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" role="img" aria-labelledby="backup-restore-safety-title backup-restore-safety-desc">
   <title id="backup-restore-safety-title">WebSSH backup and restore safety</title>

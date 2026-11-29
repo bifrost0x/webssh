@@ -355,46 +355,7 @@ window.CommandSetManager = {
     },
 
     requestConfirmation(title, message, action, cancel = this.t('common.cancel', 'Cancel'), danger = true) {
-        const previousFocus = document.activeElement;
-        const dialog = document.createElement('dialog');
-        dialog.className = 'command-set-confirm-dialog';
-        const content = document.createElement('div');
-        content.className = 'modal-content';
-        const heading = document.createElement('h3');
-        heading.id = 'commandSetConfirmationTitle';
-        heading.textContent = title;
-        const body = document.createElement('p');
-        body.textContent = message;
-        const footer = document.createElement('div');
-        footer.className = 'modal-footer';
-        const keep = document.createElement('button');
-        keep.type = 'button';
-        keep.className = 'btn btn-secondary';
-        keep.textContent = cancel;
-        const discard = document.createElement('button');
-        discard.type = 'button';
-        discard.className = danger ? 'btn btn-danger' : 'btn btn-primary';
-        discard.textContent = action;
-        dialog.setAttribute('aria-labelledby', heading.id);
-        footer.append(keep, discard);
-        content.append(heading, body, footer);
-        dialog.append(content);
-        document.body.append(dialog);
-        return new Promise(resolve => {
-            const finish = result => {
-                dialog.close();
-                dialog.remove();
-                previousFocus?.focus({preventScroll: true});
-                resolve(result);
-            };
-            keep.addEventListener('click', () => finish(false));
-            discard.addEventListener('click', () => finish(true));
-            dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); });
-            // Native dialog owns focus and Escape while the underlying workspace remains open.
-            dialog.addEventListener('keydown', event => event.stopPropagation());
-            dialog.showModal();
-            keep.focus();
-        });
+        return window.WebSSHConfirm.ask({title, message, confirmLabel: action, cancelLabel: cancel, danger});
     },
 
     renderManagementList() {

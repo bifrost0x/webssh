@@ -614,10 +614,11 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 @keyframes od-breathe { 50% { transform: scale(1.35); opacity: .55; } }
 @keyframes od-shimmer { to { background-position: -200% 0; } }
 
-/* Medium screens: panels narrower than half become half; small screens stack.
-   A saved height only applies where the panel keeps its width. */
+/* Medium screens: panels up to half the width become half, wider ones full,
+   so two panels always fill a row; small screens stack. A saved height only
+   applies where the panel keeps its width. */
 @media (max-width: 1200px) {
-    .od-board > [data-panel] { grid-column: span max(6, var(--od-span, 12)); }
+    .od-board > [data-panel] { grid-column: span clamp(6, calc((var(--od-span, 12) - 6) * 12), 12); }
 }
 @media (max-width: 900px) {
     .od-board > [data-panel] { grid-column: 1 / -1; }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/backup"
@@ -17,7 +18,8 @@ import (
 func TestWithoutSecretKeyBesideLegacyDataLeavesOutTheMaterial(t *testing.T) {
 	dir := migratedBesideLegacy(t)
 	archive := filepath.Join(t.TempDir(), "without.tar")
-	if out := runCLI(t, "backup", "create", "--destination", archive, "--without-secret-key", "--confirm-offline"); out.Code != 0 {
+	if out := runCLI(t, "backup", "create", "--destination", archive, "--without-secret-key", "--confirm-offline"); out.Code != 0 ||
+		strings.Contains(out.Stdout, unencryptedArchiveNote) {
 		t.Fatalf("create: %+v", out)
 	}
 	m := archiveMembers(t, archive)
@@ -52,7 +54,8 @@ func TestWithoutSecretKeyBesideLegacyDataLeavesOutTheMaterial(t *testing.T) {
 func TestWithoutSecretKeyAfterThePurgeKeepsTheMaterial(t *testing.T) {
 	migratedPurged(t)
 	archive := filepath.Join(t.TempDir(), "without.tar")
-	if out := runCLI(t, "backup", "create", "--destination", archive, "--without-secret-key", "--confirm-offline"); out.Code != 0 {
+	if out := runCLI(t, "backup", "create", "--destination", archive, "--without-secret-key", "--confirm-offline"); out.Code != 0 ||
+		!strings.HasSuffix(out.Stdout, unencryptedArchiveNote) {
 		t.Fatalf("create: %+v", out)
 	}
 	if m := archiveMembers(t, archive); m["data/secret_key"] || !m[backup.MaterialName] {

@@ -252,6 +252,9 @@ type QuotaLimit struct {
 // Terminal holds the limits of interactive sessions.
 type Terminal struct {
 	SessionTimeout time.Duration
+	// DetachedTimeout ends a terminal without an attached browser after
+	// this long (SESSION_DETACHED_TIMEOUT_SECONDS); 0 turns it off.
+	DetachedTimeout time.Duration
 	// SessionsGlobal and SessionsPerUser are QUOTA_SSH_SESSION_*.
 	SessionsGlobal  int
 	SessionsPerUser int

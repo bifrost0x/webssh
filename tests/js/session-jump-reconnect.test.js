@@ -6,10 +6,10 @@ const vm = require('node:vm');
 
 function setup(route) {
     const sent = [];
-    const context = { document: { body: { dataset: {} } }, window: {
+    const context = { document: { body: { dataset: {} } }, window: { WebSSHConfirm: {ask: async () => true},
         socket: { emit: (event, payload) => sent.push({event, payload}) },
         showNotification() {}, prepareSessionReconnectJump: () => route,
-    }, confirm: () => true, setTimeout: fn => fn() };
+    }, setTimeout: fn => fn() };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/session-manager.js'), 'utf8')
         + '\n globalThis.manager = SessionManager;', context);
     const manager = context.manager;
@@ -23,20 +23,20 @@ function setup(route) {
 }
 
 for (const persistent of [false, true]) {
-    test(`reconnect preserves saved bastion reference (persistent=${persistent})`, () => {
+    test(`reconnect preserves saved bastion reference (persistent=${persistent})`, async () => {
         const {manager, sent} = setup({proxyJump: {jump_host_id: 'bastion'}});
         manager.sessions.test.isPersistentCandidate = persistent;
-        manager.requestReconnect('test');
+        await manager.requestReconnect('test');
         assert.equal(sent.length, 1);
         assert.equal(sent[0].payload.proxy_jump.jump_host_id, 'bastion');
     });
-    test(`unresolved/password bastion opens form before removing session (persistent=${persistent})`, () => {
+    test(`unresolved/password bastion opens form before removing session (persistent=${persistent})`, async () => {
         const {manager, sent} = setup({requiresForm: true});
         manager.sessions.test.isPersistentCandidate = persistent;
         let form = false;
         manager.prefillConnectionForm = (_id, force) => { form = force; };
         manager.closeSession = manager.removeSessionUI = () => assert.fail('removed before route resolution');
-        manager.requestReconnect('test');
+        await manager.requestReconnect('test');
         assert.equal(form, true);
         assert.equal(sent.length, 0);
     });
@@ -60,7 +60,7 @@ function routeHelper() {
     return {context, element, prepare: context.window.prepareSessionReconnectJump};
 }
 
-test('route helper refuses silent direct fallback for legacy, deleted and loading bastions', () => {
+test('route helper refuses silent direct fallback for legacy, deleted and loading bastions', async () => {
     const {context, element, prepare} = routeHelper();
     for (const session of [{viaJump: 'legacy'}, {jumpHostId: 'deleted'}, {reconnectRouteKnown: false}]) {
         assert.equal(prepare(session, {applyToForm: true}).requiresForm, true);
@@ -74,7 +74,7 @@ test('route helper refuses silent direct fallback for legacy, deleted and loadin
     assert.equal(prepare({jumpHostId: 'saved'}).requiresForm, true);
 });
 
-test('route helper sends only saved reference and prompts for password bastions', () => {
+test('route helper sends only saved reference and prompts for password bastions', async () => {
     const {context, element, prepare} = routeHelper();
     context.window.JumpHostManager.getById = () => ({auth_type: 'key'});
     assert.equal(prepare({jumpHostId: 'saved'}).proxyJump.jump_host_id, 'saved');

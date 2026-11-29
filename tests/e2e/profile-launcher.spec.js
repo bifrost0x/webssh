@@ -10,6 +10,7 @@ const {
     openProfileManagement,
     observeConnectionModal,
     sshAttempts,
+    answerConfirm,
 } = require('./helpers');
 
 async function expectReviewDialogState(page, expected) {
@@ -246,8 +247,8 @@ test('creates, edits, and deletes a profile through the management UI', async ({
         hasText: 'Browser CRUD edited',
     });
     await expect(edited).toContainText('tester@edited.local:2222');
-    page.once('dialog', dialog => dialog.accept());
     await clickProfileMenuAction(edited, 'delete');
+    await answerConfirm(page);
     await expect(edited).toHaveCount(0);
 });
 
@@ -679,8 +680,8 @@ test('referenced commands and command sets cannot be deleted', async ({ page }) 
     });
     await expect(guardedSet).toHaveCount(1);
     await clickCommandSetMenuAction(guardedSet, 'delete');
-    await expect(page.locator('.command-set-confirm-dialog')).toBeVisible();
-    await page.locator('.command-set-confirm-dialog .btn-danger').click();
+    await expect(page.locator('.confirm-dialog')).toBeVisible();
+    await page.locator('.confirm-dialog .btn-danger').click();
     await expect(page.locator('.notification-error').last()).toContainText(
         'Command set is used by 1 profile',
     );
@@ -694,8 +695,8 @@ test('referenced commands and command sets cannot be deleted', async ({ page }) 
     await expect(guardedCommand).toHaveCount(1);
     await guardedCommand.locator('.command-row-menu > summary').click();
     await guardedCommand.locator('.cmd-delete').click();
-    await expect(page.locator('.command-set-confirm-dialog')).toBeVisible();
-    await page.locator('.command-set-confirm-dialog .btn-danger').click();
+    await expect(page.locator('.confirm-dialog')).toBeVisible();
+    await page.locator('.confirm-dialog .btn-danger').click();
     await expect(page.locator('.notification-error').last()).toContainText(
         'Command is used by 1 profile',
     );

@@ -554,16 +554,18 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }).catch(() => { this.credentialState = null; });
     }
 
-    // The readiness of a saved host in the chooser. Quick SFTP connects to
-    // the host directly and never uses its jump host (U71), so neither the
-    // jump host nor its saved password count.
+    // The readiness of a saved host in the chooser. Quick SFTP connects
+    // through the host's jump host like the terminal, so the jump host's key
+    // or saved password counts as well.
     quickSftpReadiness(profile) {
         if (typeof ProfileLauncherUtils === 'undefined') {
             return { labelKey: 'connection.readinessSaved', label: 'Saved', actionKey: 'connection.actionReview', action: 'Review' };
         }
-        return ProfileLauncherUtils.getProfileReadiness({...profile, jump_host_id: null}, {
+        return ProfileLauncherUtils.getProfileReadiness(profile, {
             keys: window.ProfileManager?.keys || this.qcKeys || [],
             keysLoaded: window.ProfileManager?.keysLoaded,
+            jumpHostsLoaded: window.JumpHostManager?.loaded,
+            jumpHosts: window.JumpHostManager?.jumpHosts || [],
             socksProxies: window.SocksProxyManager?.socksProxies || [],
             socksProxiesLoaded: window.SocksProxyManager?.loaded,
             savedPasswordReady: id => this.savedPasswordReady(id),
@@ -577,22 +579,44 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             && item.credential_status === 'ready');
     }
 
-    // The SOCKS5 route of the saved host picked for Quick SFTP, which connects
-    // through the proxy like the terminal. A proxy that signs in uses the
-    // password saved for it; the server checks the route either way.
+    // The route of the saved host picked for Quick SFTP, which connects
+    // through its jump host or SOCKS5 proxy like the terminal. A hop that
+    // signs in with a password uses the password saved for it; the server
+    // checks the route either way, also a host that names both.
     quickSftpRoute(profile) {
-        if (!profile?.socks_proxy_id) return {route: {}};
-        const proxy = window.SocksProxyManager?.getById?.(profile.socks_proxy_id);
-        if (proxy?.auth_type !== 'password') return {route: {socks_proxy_id: profile.socks_proxy_id}};
-        // Over plain HTTP no saved password is loaded or used (U98); saving
-        // one would not help.
-        if (window.isSecureContext !== true) {
-            return {error: this.t('connection.socksProxyQuickSftpHttps', 'This SOCKS5 proxy signs in with a saved password, and saved passwords require HTTPS.')};
+        const route = {};
+        if (profile?.jump_host_id) {
+            route.jump_host_id = profile.jump_host_id;
+            const jumpHost = window.JumpHostManager?.getById?.(profile.jump_host_id);
+            if (jumpHost?.auth_type === 'password') {
+                const error = this.quickSftpSavedPassword(`jump:${profile.jump_host_id}`,
+                    ['connection.jumpHostQuickSftpHttps', 'This jump host signs in with a saved password, and saved passwords require HTTPS.'],
+                    ['connection.jumpHostQuickSftp', 'Save a password for this jump host to use it for an SFTP quick connection.']);
+                if (error) return {error};
+                route.jump_saved_password = true;
+            }
         }
-        if (!this.savedPasswordReady(`socks:${profile.socks_proxy_id}`)) {
-            return {error: this.t('connection.socksProxyQuickSftp', 'Save a password for this SOCKS5 proxy to use it for an SFTP quick connection.')};
+        if (profile?.socks_proxy_id) {
+            route.socks_proxy_id = profile.socks_proxy_id;
+            const proxy = window.SocksProxyManager?.getById?.(profile.socks_proxy_id);
+            if (proxy?.auth_type === 'password') {
+                const error = this.quickSftpSavedPassword(`socks:${profile.socks_proxy_id}`,
+                    ['connection.socksProxyQuickSftpHttps', 'This SOCKS5 proxy signs in with a saved password, and saved passwords require HTTPS.'],
+                    ['connection.socksProxyQuickSftp', 'Save a password for this SOCKS5 proxy to use it for an SFTP quick connection.']);
+                if (error) return {error};
+                route.socks_saved_password = true;
+            }
         }
-        return {route: {socks_proxy_id: profile.socks_proxy_id, socks_saved_password: true}};
+        return {route};
+    }
+
+    // Why the saved password of a route hop cannot be used now, or null.
+    // Over plain HTTP no saved password is loaded or used (U98); saving one
+    // would not help.
+    quickSftpSavedPassword(resourceId, httpsText, missingText) {
+        if (window.isSecureContext !== true) return this.t(...httpsText);
+        if (!this.savedPasswordReady(resourceId)) return this.t(...missingText);
+        return null;
     }
 
     loadWorkspaceSmbShares() {
@@ -3964,9 +3988,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.mutationDialog = new window.PermissionJobDialog(this, pane, files);
     }
 
-    deleteSelected() {
+    async deleteSelected() {
         if (this.fileOperationBlocked()) return;
-        const state = this.panes[this.activePane];
+        const pane = this.activePane;
+        const state = this.panes[pane];
 
         if (state.selected.size === 0) {
             this.showNotification(this.t('fm.noItemsSelected', 'No items selected'), 'warning');
@@ -3975,10 +4000,18 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
         const items = Array.from(state.selected).map(i => state.files[i]).filter(f => f);
         const names = items.map(f => f.name).join(', ');
-
-        if (!confirm(`${this.t('fm.confirmDelete', 'Delete')} ${items.length} ${this.t('fm.items', 'item(s)')}?\n\n${names}\n\n${this.t('fm.cannotBeUndone', 'This cannot be undone!')}`)) {
+        const undone = this.t('fm.cannotBeUndone', 'This cannot be undone!');
+        const single = items.length === 1;
+        const title = single
+            ? this.t('fm.deleteConfirmOne', 'Delete "{name}"?').replace('{name}', () => items[0].name)
+            : this.t('fm.deleteConfirmMany', 'Delete {count} items?').replace('{count}', String(items.length));
+        const path = state.path;
+        if (!await window.WebSSHConfirm.ask({title, message: single ? undone : `${names}\n\n${undone}`,
+            confirmLabel: this.t('common.delete', 'Delete')})) {
             return;
         }
+        // The pane may have moved on or lost its connection meanwhile.
+        if (this.panes[pane] !== state || state.path !== path || this.fileOperationBlocked()) return;
 
         if (this.sourceCan(state, 'delete')) {
             items.forEach(item => {
@@ -5699,6 +5732,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 .replace('{limit}', this.formatTransferMiB(limitBytes))
                 .replace('{kind}', kind);
         }
+        const linkPath = details?.link_path ?? details?.linkPath;
+        if (code === 'TRANSFER_UNAVAILABLE' && typeof linkPath === 'string' && linkPath) {
+            return this.t(
+                'transfer.error.link',
+                'Folder downloads do not include symbolic links. Remove or move "{path}" and try again.',
+            ).replace('{path}', () => linkPath);
+        }
         return this.t(`transfer.error.${code}`, fallback || messages[code]);
     }
 
@@ -5743,10 +5783,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         limitKind = null,
         limitBytes = null,
         actualBytes = null,
+        linkPath = null,
     ) {
         const displayError = errorCode
             ? this.transferFailureMessage(errorCode, error, {
-                limitKind, limitBytes, actualBytes,
+                limitKind, limitBytes, actualBytes, linkPath,
             })
             : error === 'Transfer unavailable'
                 ? this.t('fm.transferUnavailable', 'Transfer unavailable')
@@ -5933,6 +5974,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 data.limitKind,
                 data.limitBytes,
                 data.actualBytes,
+                data.linkPath,
             ));
             this.transferClient.on('cancelling', data => {
                 const transfer = this.transferQueue.find(t => t.id === data.transferId);

@@ -3,6 +3,9 @@ package transfer
 import (
 	"context"
 	"errors"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 )
@@ -58,7 +61,29 @@ func failureOf(err error, op operation) Failure {
 	case errors.Is(err, context.Canceled):
 		code = fault.FileCancelled
 	}
-	return newFailure(code, op)
+	f := newFailure(code, op)
+	if le, ok := errors.AsType[*linkError](err); ok && op == opFolder && code == fault.TransferUnavailable {
+		if rel, shown := showablePath(le.rel); shown {
+			f.LinkPath, f.Message = rel, "Folder downloads do not include symbolic links: "+rel
+		}
+	}
+	return f
+}
+
+// maxShownPath bounds the link path a failure carries.
+const maxShownPath = 512
+
+// showablePath reports whether rel, a name from the remote server, can be
+// shown as it is: valid UTF-8, bounded, without control or format
+// characters (which could hide or reorder the text around it).
+func showablePath(rel string) (string, bool) {
+	if rel == "" || len(rel) > maxShownPath || !utf8.ValidString(rel) {
+		return "", false
+	}
+	if strings.ContainsFunc(rel, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }) {
+		return "", false
+	}
+	return rel, true
 }
 
 func newFailure(code fault.Code, op operation) Failure {
@@ -94,6 +119,9 @@ func (f Failure) body() map[string]any {
 			out["actual_bytes"] = f.ActualBytes
 		}
 	}
+	if f.LinkPath != "" {
+		out["link_path"] = f.LinkPath
+	}
 	return out
 }
 
@@ -108,6 +136,9 @@ func (f Failure) asFault() *fault.Error {
 		if f.ActualBytes >= 0 {
 			e.Details["actual_bytes"] = f.ActualBytes
 		}
+	}
+	if f.LinkPath != "" {
+		e.Details["link_path"] = f.LinkPath
 	}
 	return e
 }

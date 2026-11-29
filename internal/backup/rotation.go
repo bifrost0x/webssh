@@ -209,7 +209,7 @@ WHERE m.type = 'table' AND upper(p.type) = 'BLOB' ORDER BY m.name, p.cid`)
 	}
 	for _, c := range cols {
 		var n int
-		q := `SELECT count(*) FROM "` + c.table + `" WHERE substr("` + c.name + `", 1, ?) = ?` // #nosec G202 -- names from sqlite_schema of Go's own tables
+		q := `SELECT count(*) FROM "` + c.table + `" WHERE substr("` + c.name + `", 1, ?) = ?` // names from sqlite_schema of Go's own tables
 		if err := tx.QueryRowContext(ctx, q, len(header), header).Scan(&n); err != nil {
 			return "", fmt.Errorf("backup: check %s.%s: %w", c.table, c.name, err)
 		}

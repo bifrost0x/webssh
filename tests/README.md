@@ -17,11 +17,10 @@ generators and checks, the lab migration tests and the migration fixture
 of the acceptance browser specs still ask the last Python release. It is not part
 of this repository; they take it from a worktree named by
 `WEBSSH_PYTHON_ROOT`. The commit is `PYTHON_RELEASE` in
-`scripts/record-python-oracles.sh`: `7d883135` (3.3.1 on main) until the
-tag `v3.3.1` exists, then the tag.
+`scripts/record-python-oracles.sh`, the commit of the tag `v3.3.1`.
 
 ```sh
-git worktree add --detach ../py-3.3.1 7d8831353ec44d7e5ed7b3e7644fa09c608bfc01
+git worktree add --detach ../py-3.3.1 v3.3.1
 (cd ../py-3.3.1 && uvx uv@0.13.5 venv && \
   VIRTUAL_ENV=$PWD/.venv uvx uv@0.13.5 pip install --require-hashes -r requirements-test.txt)
 export WEBSSH_PYTHON_ROOT=$PWD/../py-3.3.1

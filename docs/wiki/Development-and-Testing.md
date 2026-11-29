@@ -47,7 +47,7 @@ the split packages with its shard and fails if one is in no shard, or if a
 package that is not split has a test that is built only without the race
 detector. `go.yml`
 runs only as `go-gates` of `tests.yml`, once per pull request, push to `main`
-or version tag; `go-cache.yml` saves the Go build cache for pushes to `go`.
+or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
 
 - Lab tests (`-tags lab`) run against the containers of the test lab
   (`tests/lab/up.sh`); `go test -tags lab -run Lab ./cmd/... ./internal/...`.
@@ -97,11 +97,11 @@ recorded under `testdata/` (`internal/oracletest`). They need no Python and
 run in every `go test`.
 
 Re-recording the answers, `WEBSSH_PYTHON_ORACLE=live` and the lab migration
-tests need the 3.3 release itself: a worktree of the tag `v3.3.1` (until the
-tag exists, commit `7d883135`) with its own virtual environment:
+tests need the 3.3 release itself: a worktree of the tag `v3.3.1` with its
+own virtual environment:
 
 ```bash
-git worktree add ../webssh-3.3 v3.3.1        # until the tag exists: 7d883135
+git worktree add ../webssh-3.3 v3.3.1
 python3 -m venv ../webssh-3.3/.venv
 ../webssh-3.3/.venv/bin/python -m pip install --require-hashes \
   -r ../webssh-3.3/requirements-test.txt
@@ -347,6 +347,12 @@ descriptors, including attestations, under a run-specific `candidate-*` tag.
 Only the validated combined index is copied to the existing branch/version tags
 (`main`, `latest`, or the version and major.minor series). Every destination tag
 must resolve to that original index digest. Promotion never rebuilds the image.
+Before the first tag is written, the job attests the build provenance of the
+release and the debug index digest with `actions/attest-build-provenance`; only
+this job holds `id-token: write` and `attestations: write`. The attestations are
+stored with GitHub, not pushed to the registry, and
+`gh attestation verify oci://ghcr.io/bifrost0x/webssh:<tag> -R bifrost0x/webssh`
+checks them.
 
 Successful platform handoffs are retained for 14 days. Per-platform scan evidence
 and the successful `image-release.json` are retained for 90 days; the release

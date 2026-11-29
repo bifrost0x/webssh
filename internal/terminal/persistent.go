@@ -123,7 +123,7 @@ type persistent struct{ db *store.DB }
 func (p persistent) query(ctx context.Context, where string, args ...any) ([]PersistentRow, error) {
 	var out []PersistentRow
 	err := p.db.Read(ctx, func(tx *store.Tx) error {
-		rows, err := tx.QueryContext(ctx, `SELECT `+persistentColumns+` FROM terminal_persistent_sessions WHERE `+where+` ORDER BY id`, args...) // #nosec G202 -- constant clauses
+		rows, err := tx.QueryContext(ctx, `SELECT `+persistentColumns+` FROM terminal_persistent_sessions WHERE `+where+` ORDER BY id`, args...) // constant clauses
 		if err != nil {
 			return err
 		}

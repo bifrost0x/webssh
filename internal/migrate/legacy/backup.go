@@ -194,7 +194,7 @@ func copyMember(dst io.Writer, f *zip.File, entry BackupFile, limits BackupLimit
 	h := sha256.New()
 	counter := &countingWriter{}
 	// Read one byte more than allowed so that an overlong member is seen.
-	if _, err := io.Copy(io.MultiWriter(dst, h, counter), io.LimitReader(rc, int64(limit)+1)); err != nil { // #nosec G115 -- limit < MaxInt64, checked above
+	if _, err := io.Copy(io.MultiWriter(dst, h, counter), io.LimitReader(rc, int64(limit)+1)); err != nil { // limit < MaxInt64, checked above
 		return backupError("cannot read %q", entry.Path)
 	}
 	if counter.n != entry.Size || hex.EncodeToString(h.Sum(nil)) != entry.SHA256 {

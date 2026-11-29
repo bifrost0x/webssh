@@ -390,8 +390,8 @@
         }
         if (connectionErrorReported) return;
         connectionErrorReported = true;
-        // The new realtime server closes with 1013 and a readable reason when
-        // a connection limit is reached; Python never sends it.
+        // The realtime server closes with 1013 and a readable reason when a
+        // connection limit is reached.
         const limit = error?.data?.code === 'connection_limit' ? String(error.data.message || '').trim() : '';
         connectionErrorNotice = showNotification({
             message: limit
@@ -1172,7 +1172,7 @@
         if (session?.connected) {
             showNotification(`Session disconnected: ${data.reason}`, 'warning');
         }
-        SessionManager.updateSessionStatus(data.session_id, 'disconnected');
+        SessionManager.updateSessionStatus(data.session_id, 'disconnected', data.reason);
 
         if (window.sftpFileManager) {
             window.sftpFileManager.handleSessionDisconnected(data.session_id);
@@ -2047,6 +2047,9 @@
             { keys: 'Ctrl+1-9', labelKey: 'shortcuts.switchTab' },
             { keys: 'Ctrl+Tab', labelKey: 'shortcuts.nextTab' },
             { keys: 'Ctrl+Shift+Tab', labelKey: 'shortcuts.previousTab' },
+            { keys: 'Delete', labelKey: 'shortcuts.closeSessionTab' },
+            { keys: 'F2', labelKey: 'shortcuts.renameSessionTab' },
+            { keys: 'F5', labelKey: 'shortcuts.reconnectSessionTab' },
             { keys: 'F2', labelKey: 'shortcuts.renameFile' },
             { keys: 'F5', labelKey: 'shortcuts.transferFile' },
             { keys: 'F7', labelKey: 'shortcuts.newFolder' },
@@ -2849,9 +2852,9 @@
             });
         }
 
-        document.getElementById('logoutBtn').addEventListener('click', () => {
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
             const message = window.i18n ? i18n.t('auth.logoutConfirm') : 'Are you sure you want to logout? Remote tmux sessions keep running; other SSH sessions end.';
-            if (confirm(message)) {
+            if (await window.WebSSHConfirm.ask({title: message, confirmLabel: window.i18n ? i18n.t('auth.logout') : 'Logout'})) {
                 SessionManager.clearScopedBrowserStorage();
                 const form = document.createElement('form');
                 form.method = 'POST';

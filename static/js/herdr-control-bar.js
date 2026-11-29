@@ -214,9 +214,7 @@
                 const key = manager?.sessionTerminals?.[sessionId]?.[0] || sessionId;
                 manager?.terminals?.[key]?.focus();
             },
-            confirm: request => (win.CommandSetManager?.confirmDialog
-                ? win.CommandSetManager.confirmDialog({...request, danger: true})
-                : Promise.resolve(win.confirm(request.message))),
+            confirm: request => win.WebSSHConfirm.ask({...request, danger: true}),
             onLayoutChange: () => win.requestAnimationFrame(() => win.TerminalManager?.fitAllTerminals?.()),
         });
         win.addEventListener('session-workspace-change', controller.render);

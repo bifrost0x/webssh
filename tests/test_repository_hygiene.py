@@ -154,11 +154,10 @@ def test_test_references_and_media_metadata_do_not_keep_orphans_alive(tmp_path, 
     assert [v.path for v in asset_violations(tmp_path, paths)] == [paths[0]]
 
 
-def test_runtime_references_and_used_authoring_sources_are_retained(tmp_path):
+def test_runtime_references_are_retained(tmp_path):
     files = {
         'static/css/style.css': 'background: url(../images/theme-backgrounds/example.webp?v=123)',
         'static/images/theme-backgrounds/example.webp': 'webp',
-        'static/images/theme-backgrounds/example.png': 'source',
         'templates/login.html': '<img src="images/logo.svg">',
         'static/images/logo.svg': '<svg/>',
         'site/demo.html': '<a href="assets/tour.vtt">Captions</a>',
@@ -172,7 +171,6 @@ def test_runtime_references_and_used_authoring_sources_are_retained(tmp_path):
     (tmp_path / 'static/css/style.css').write_text('')
     assert {v.path for v in asset_violations(tmp_path, list(files))} == {
         'static/images/theme-backgrounds/example.webp',
-        'static/images/theme-backgrounds/example.png',
     }
 
 

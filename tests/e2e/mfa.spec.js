@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { test, expect } = require('playwright/test');
+const { answerConfirm } = require('./helpers');
 
 function decodeBase32(value) {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -139,12 +140,8 @@ test('enrolls optional TOTP and completes password plus MFA login', async ({
     await page.goto('/settings#factors');
     await expect(page.locator('#totpList')).toContainText('E2E authenticator');
     await page.locator('[data-account-section="security-overview"]').click();
-    const dialogPromise = page.waitForEvent('dialog');
-    const disableClick = page.locator('#accountDisableMfaBtn').click();
-    const dialog = await dialogPromise;
-    expect(dialog.message()).toContain('remove all authenticator apps');
-    await dialog.accept();
-    await disableClick;
+    await page.locator('#accountDisableMfaBtn').click();
+    expect(await answerConfirm(page)).toContain('remove all authenticator apps');
     await expect(page.locator('#securityMfaStatus')).toHaveText('MFA optional');
     await expect(page.locator('#accountDisableMfaBtn')).toBeHidden();
     await page.locator('[data-account-section="factors"]').click();

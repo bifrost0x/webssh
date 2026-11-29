@@ -8,8 +8,10 @@ Backups are sensitive. An archive contains the database with user
 configuration, host information, password hashes, second factors and
 provider secrets such as the encrypted GitHub client secret, the key
 material and, when WebSSH manages `SECRET_KEY` in `DATA_DIR/secret_key`, the
-application secret that decrypts them. Store downloaded
-archives encrypted and off the host with restricted access.
+application secret that decrypts them. The archive itself is not encrypted.
+Store downloaded archives encrypted and off the host with restricted access.
+**Backup & Restore** in the administration and `webssh backup create` say
+so before the download and after the export.
 
 Upgrading from 3.3? Backups made with 3.3 restore on 3.4; 3.4 backups do
 not restore on 3.3. See [Upgrading to 3.4](Upgrading-to-3.4).

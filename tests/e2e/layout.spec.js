@@ -256,3 +256,52 @@ test('notifications leave the header controls usable', async ({ page }) => {
         await page.evaluate(() => document.querySelectorAll('.notification-container .notification').forEach(item => item.remove()));
     }
 });
+
+test('stored keys keep a readable name next to the open upload form', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page);
+    await page.evaluate(() => window.openConnectionAssetManager('keys'));
+    await page.locator('#keyResourceNew').click();
+    await expect(page.locator('#keyNameInput')).toBeVisible();
+    const name = page.locator('#keysList .key-info strong').first();
+    for (const width of [1100, 1300, 1450, 1650]) {
+        await page.setViewportSize({ width, height: 900 });
+        // The name gets the full row of the list column; the actions wrap below it.
+        await expect.poll(() => name.evaluate(element => {
+            const row = element.closest('.key-item');
+            return element.closest('.key-info').getBoundingClientRect().width / (row.clientWidth - 32);
+        })).toBeGreaterThan(0.95);
+    }
+});
+
+test('the infrastructure panel leaves no empty column at medium widths', async ({ page }) => {
+    await login(page, 'e2e_admin', { workspace: false });
+    for (const width of [1024, 1180]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(page.locator('#odBoard [data-panel="topology"]')).toBeVisible();
+        // Every panel beside the infrastructure map together reaches the
+        // right edge of the board.
+        const gap = await page.locator('#odBoard').evaluate(board => {
+            const topology = board.querySelector(':scope > [data-panel="topology"]').getBoundingClientRect();
+            const band = [...board.children].map(panel => panel.getBoundingClientRect())
+                .filter(box => box.width > 0 && box.top < topology.bottom - 1 && box.bottom > topology.top + 1);
+            return Math.round(board.getBoundingClientRect().right - Math.max(...band.map(box => box.right)));
+        });
+        expect(gap).toBeLessThanOrEqual(2);
+    }
+});
+
+test('button icons are centred on their label', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page);
+    const offset = locator => locator.evaluate(button => {
+        const icon = button.querySelector(':scope > .material-icons').getBoundingClientRect();
+        const label = button.querySelector(':scope > span:not(.material-icons)').getBoundingClientRect();
+        return Math.abs((icon.top + icon.height / 2) - (label.top + label.height / 2));
+    });
+    await page.evaluate(() => window.openConnectionAssetManager('keys'));
+    await page.locator('#keyResourceNew').click();
+    expect(await offset(page.locator('#keyUploadForm button[type="submit"]'))).toBeLessThanOrEqual(1);
+    await page.locator('#fileTransferBtn').click();
+    expect(await offset(page.locator('.fm-empty-source-cta').first())).toBeLessThanOrEqual(1);
+});
