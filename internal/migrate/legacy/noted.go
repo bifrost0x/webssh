@@ -31,7 +31,7 @@ var notedEntities = []notedDef{
 	{entity: "E41", note: "deployment configuration is read at every start, not migrated"},
 	{entity: "A02", note: "SECRET_KEY is read only; it was checked against the stored secrets before anything was written"},
 	{entity: "A08", note: "interrupted key deletions are reconciled with entity E23; .bak and .tmp files in keys/ stay in place"},
-	{entity: "A09", note: "ADMIN_USERS is applied at run time (variant B); the start-up rules were applied with entity E01"},
+	{entity: "A09", note: "ADMIN_USERS is applied at run time; the start-up rules were applied with entity E01"},
 	{entity: "A12", note: "favourites, scrollback and topology layout stay in the browser; entity A04 keeps their namespace"},
 	{entity: "A13", note: "discovery and reachability rights are written with the derived settings (materialised_settings)"},
 }

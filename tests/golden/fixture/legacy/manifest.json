@@ -616,7 +616,7 @@
    "where": "backups/with-logs-members.zip (edited archive)"
   },
   {
-   "case": "SECRET_KEY variants of I-08",
+   "case": "SECRET_KEY variants",
    "where": "variants secret_key_*"
   },
   {

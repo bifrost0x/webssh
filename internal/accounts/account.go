@@ -94,9 +94,9 @@ func validateNewName(name string) string {
 	return ""
 }
 
-// Admins is the ADMIN_USERS list. It follows variant B (decision K-11):
-// the configuration keeps the last word and that is visible. Listed
-// accounts are marked as managed by the configuration, demoting them is
+// Admins is the ADMIN_USERS list. The configuration keeps the last word,
+// and that is visible. Listed accounts are marked as managed by the
+// configuration, demoting them is
 // refused with an explanation, a listed name without an account cannot be
 // registered (only an administrator may create it), and converting a
 // listed LDAP or GitHub account into a local one is refused with 409.

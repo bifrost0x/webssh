@@ -100,10 +100,10 @@ func TestLabMigratedProfileReconnect(t *testing.T) {
 			// The marker is computed by the shell, so the echoed input
 			// does not match it.
 			if err := sys.terminal.HandleBinary(peer, protocol.AppendFrame(nil, protocol.Frame{Kind: protocol.KindInput,
-				Channel: 1, Seq: 1, Data: []byte("echo MG13-$((40+2))-$(id -un)\r")})); err != nil {
+				Channel: 1, Seq: 1, Data: []byte("echo RECONNECT-$((40+2))-$(id -un)\r")})); err != nil {
 				t.Fatal(err)
 			}
-			want := "MG13-42-" + tc.user
+			want := "RECONNECT-42-" + tc.user
 			deadline := time.Now().Add(20 * time.Second)
 			for {
 				var screen strings.Builder
