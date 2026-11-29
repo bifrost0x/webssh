@@ -126,8 +126,8 @@ func (rs *Restorer) RestoreLegacy(ctx context.Context, req backup.LegacyRestore)
 		KeyID: ring.KeyID(), Secret: adopted}, nil
 }
 
-// restoreRing is the ring the restored secrets are sealed with (OP1-1,
-// RS4-01). An archive read with the active key is sealed with the active
+// restoreRing is the ring the restored secrets are sealed with. An
+// archive read with the active key is sealed with the active
 // ring. One that brings another key either hands that key over
 // (AdoptSecret: no legacy data beside Go, SECRET_KEY from
 // DATA_DIR/secret_key), sealed with a ring of that key and the

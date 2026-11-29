@@ -11,7 +11,7 @@ import (
 )
 
 // stageLegacy migrates a Python archive into the staging directory. The
-// key rule is that of a Go archive (OP1-1, RS4-01): an archive whose
+// key rule is that of a Go archive: an archive whose
 // data/secret_key differs from the active SECRET_KEY brings that key when
 // the installation adopts keys (AdoptSecret, no legacy data beside Go), as
 // the Python release restored the archive's file; beside legacy data its
