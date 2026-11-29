@@ -4,8 +4,8 @@ WebSSH is a self-hosted SSH and file workspace. This roadmap explains the direct
 the current release focus, and the evidence behind completed work. It is not a release-date
 promise or a replacement for issues, pull requests, and release notes.
 
-Release status updated: **2026-11-23**, [v3.3.0](https://github.com/bifrost0x/webssh/releases/tag/v3.3.0) at
-[`8b7601e`](https://github.com/bifrost0x/webssh/commit/8b7601ea9bddc4fde2c80b1e1ba65b319cf93a2f).
+Release status updated: **2026-11-29**, [v3.4.0](https://github.com/bifrost0x/webssh/releases/tag/v3.4.0) at
+[`c86a00d`](https://github.com/bifrost0x/webssh/commit/c86a00d477e4e7a086d6084a3c415700208148c5).
 Check linked GitHub items for newer status.
 
 ## Product direction
@@ -27,6 +27,10 @@ place, so the way back stays open. The image has no shell and no OS packages.
 [Upgrading to 3.4](docs/wiki/Upgrading-to-3.4.md) lists every change users and
 operators can notice.
 
+[Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/46264358923) passed on `c86a00d477e4e7a086d6084a3c415700208148c5`.
+Linux AMD64 and ARM64 images retain SPDX SBOM and SLSA provenance. The known
+risks of the release notes name what was accepted only in a lab.
+
 ## Published: WebSSH 3.3
 
 The [3.3.0 release notes](docs/releases/v3.3.0.md) cover an optional Herdr
@@ -42,8 +46,11 @@ digest is in the release notes and [#367](https://github.com/bifrost0x/webssh/is
 There is no database schema change, so 3.2.0 can run on the same volumes.
 Automated gates do not certify every deployment.
 
-[3.3.1](docs/releases/v3.3.1.md) is the last release of the Python server and
-the way back from 3.4.
+[3.3.1](docs/releases/v3.3.1.md) adds host roles and detected services, sign-in
+protection settings and authentication and Tailscale SSH hardening. It is the
+last release of the Python server and the way back from 3.4.
+[Tag CI and native image publication](https://github.com/bifrost0x/webssh/actions/runs/46167424333)
+passed on `b3ffce8417d870ede505688823b5f61fec0df72e`.
 
 ## Published: WebSSH 3.2
 
@@ -129,6 +136,8 @@ deployment supported. Do not promote an idea into a promised release by listing 
 | [v3.1.0](https://github.com/bifrost0x/webssh/releases/tag/v3.1.0) | SOCKS5 proxy routes, automation through jump hosts, browser login management, workspace presets and script-policy/restore hardening |
 | [v3.2.0](https://github.com/bifrost0x/webssh/releases/tag/v3.2.0) | Unraid template, read-only application code, custom-UID recovery volumes and jump host management from route settings |
 | [v3.3.0](https://github.com/bifrost0x/webssh/releases/tag/v3.3.0) | Optional Herdr integration, password reset from the host, sign-in and session hardening, SFTP and editor fixes and Python 3.15 |
+| [v3.3.1](https://github.com/bifrost0x/webssh/releases/tag/v3.3.1) | Host roles and detected services, sign-in protection settings, authentication and Tailscale SSH hardening; last Python release |
+| [v3.4.0](https://github.com/bifrost0x/webssh/releases/tag/v3.4.0) | Server written in Go with a verified migration of the 3.3 data, `FROM scratch` image and one WebSocket per page |
 
 ## How this is maintained
 
@@ -149,7 +158,8 @@ v3.1.0 milestone held the work merged since v3.0.0 and closed with the release.
 On 2026-11-15 milestone 16 was created for v3.2.0, assigned the PRs first
 included after v3.1.0 and closed with the release. On 2026-11-23 milestone 17
 was created for v3.3.0, assigned the PRs and issues first included after v3.2.0
-and closed with the release.
+and closed with the release. v3.3.1 and v3.4.0 have no native milestone; the
+manifest records their PRs by first tagged inclusion.
 
 The historical mapping was reconstructed on 2026-10-03. It does not imply that these
 milestones or this roadmap existed at the time. Actual GitHub milestone creation and
