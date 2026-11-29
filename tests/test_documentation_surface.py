@@ -176,11 +176,10 @@ def test_diagram_sources_and_wiki_exports_exist_at_readable_size():
     directory = ROOT / "docs" / "media" / "diagrams"
     for name in DIAGRAM_NAMES:
         html = directory / f"{name}.html"
-        svg = directory / f"{name}.svg"
         png = directory / f"{name}.png"
         assert html.is_file() and "<svg" in html.read_text(encoding="utf-8")
-        assert svg.is_file() and "<svg" in svg.read_text(encoding="utf-8")
         assert png_size(png) == (2880, 1800)
+    assert not list(directory.glob("*.svg"))
 
 
 def test_transfer_diagram_distinguishes_browser_and_background_paths():
