@@ -76,7 +76,7 @@
         const preview = element('button', t('exchange.preview'), 'btn btn-secondary');
         const submit = element('button', t('exchange.selected'), 'btn btn-primary');
         submit.disabled = true;
-        const rows = element('div');
+        const rows = element('div', undefined, 'exchange-records');
         const actions = element('div', undefined, 'form-actions');
         actions.append(preview, submit);
         body.append(format, file, source, status, warnings, rows, actions);
@@ -132,7 +132,7 @@
             if (/\.json$/i.test(selected.name || '') || /^\s*[{[]/.test(text)) format.value = 'json';
         });
         function mapping(labelText, items, optional) {
-            const label = element('label', labelText);
+            const label = element('label', labelText, 'exchange-record-field');
             const select = element('select', undefined, 'form-control');
             const empty = element('option', optional ? t('exchange.password') : t('exchange.choose'));
             empty.value = '';
@@ -166,16 +166,18 @@
                     warnings.hidden = false;
                 }
                 controls = result.records.map((row, index) => {
-                    const section = element('fieldset');
-                    const selectLabel = element('label');
+                    const section = element('fieldset', undefined, 'exchange-record');
+                    const selectLabel = element('label', undefined, 'exchange-record-title');
                     const selected = element('input');
                     selected.type = 'checkbox';
                     selected.disabled = row.blocked;
                     selected.checked = !row.blocked;
                     selected.addEventListener('change', updateSubmit);
                     selectLabel.append(selected, document.createTextNode(` ${row.name}: ${row.username || '?'}@${row.host}:${row.port}`));
-                    section.append(selectLabel, element('p', row.warnings.map(warning => warning === 'SOCKS5 route not exported' ? t('connection.socksProxyNotExported') : warning).join(' ')));
-                    const userLabel = element('label', t('exchange.username'));
+                    const notes = element('p', row.warnings.map(warning => warning === 'SOCKS5 route not exported' ? t('connection.socksProxyNotExported') : warning).join(' '), 'exchange-record-notes');
+                    notes.hidden = !notes.textContent;
+                    section.append(selectLabel, notes);
+                    const userLabel = element('label', t('exchange.username'), 'exchange-record-field');
                     const username = element('input', undefined, 'form-control');
                     username.value = row.username;
                     username.maxLength = 128;
@@ -190,9 +192,11 @@
                     if (row.auth_type === 'tailscale') {
                         key.select.disabled = true;
                         jump.select.disabled = true;
-                        section.append(element('p', 'Tailscale SSH'));
+                        section.append(element('p', 'Tailscale SSH', 'exchange-record-notes'));
                     }
-                    section.append(userLabel, key.label, jump.label);
+                    const fields = element('div', undefined, 'exchange-record-fields');
+                    fields.append(userLabel, key.label, jump.label);
+                    section.append(fields);
                     rows.append(section);
                     return {index, selected, username, key: key.select, jump: jump.select};
                 });
