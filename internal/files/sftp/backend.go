@@ -20,7 +20,7 @@ import (
 
 // Backend is a files.Backend on one SFTP channel. It is safe for
 // concurrent use: requests of different callers are in flight at the same
-// time (W-043 of the Python release dropped).
+// time.
 type Backend struct {
 	r     *router
 	w     wire

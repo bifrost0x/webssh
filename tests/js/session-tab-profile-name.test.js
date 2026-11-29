@@ -10,7 +10,7 @@ function setup(profiles) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/session-manager.js'), 'utf8')
         + '\n globalThis.manager = SessionManager;', context);
     const manager = context.manager;
-    manager.sessions.s = {host: '10.10.1.253', port: 22, username: 'root', profileId: 'baldur'};
+    manager.sessions.s = {host: '192.0.2.10', port: 22, username: 'root', profileId: 'nas'};
     return manager;
 }
 
@@ -19,31 +19,31 @@ function element() {
 }
 
 test('a saved host names the tab instead of its address', () => {
-    const manager = setup([{id: 'baldur', name: 'Baldur', host: '10.10.1.253', username: 'root'}]);
-    assert.equal(manager.getDisplayLabel('s', 'root', '10.10.1.253'), 'Baldur');
+    const manager = setup([{id: 'nas', name: 'Storage box', host: '192.0.2.10', username: 'root'}]);
+    assert.equal(manager.getDisplayLabel('s', 'root', '192.0.2.10'), 'Storage box');
 });
 
 test('a profile that no longer describes the endpoint does not rename the tab', () => {
-    const manager = setup([{id: 'baldur', name: 'Baldur', host: '10.10.1.99', username: 'root'}]);
-    assert.equal(manager.getDisplayLabel('s', 'root', '10.10.1.253'), 'root@10.10.1.253');
+    const manager = setup([{id: 'nas', name: 'Storage box', host: '192.0.2.99', username: 'root'}]);
+    assert.equal(manager.getDisplayLabel('s', 'root', '192.0.2.10'), 'root@192.0.2.10');
 });
 
 test('a custom tab name still wins over the saved host name', () => {
-    const manager = setup([{id: 'baldur', name: 'Baldur', host: '10.10.1.253', username: 'root'}]);
-    manager.sessions.s.displayName = 'Hypervisor';
-    assert.equal(manager.getDisplayLabel('s', 'root', '10.10.1.253'), 'Hypervisor');
+    const manager = setup([{id: 'nas', name: 'Storage box', host: '192.0.2.10', username: 'root'}]);
+    manager.sessions.s.displayName = 'Backups';
+    assert.equal(manager.getDisplayLabel('s', 'root', '192.0.2.10'), 'Backups');
 });
 
 test('ad-hoc connections keep the address and user', () => {
     const manager = setup([]);
     manager.sessions.s.profileId = null;
-    assert.equal(manager.getDisplayLabel('s', 'root', '10.10.1.253'), 'root@10.10.1.253');
+    assert.equal(manager.getDisplayLabel('s', 'root', '192.0.2.10'), 'root@192.0.2.10');
 });
 
 test('the tab shows the saved name with the user and keeps the address as a tooltip', () => {
-    const manager = setup([{id: 'baldur', name: 'Baldur', host: '10.10.1.253', username: 'root'}]);
+    const manager = setup([{id: 'nas', name: 'Storage box', host: '192.0.2.10', username: 'root'}]);
     const label = element();
     manager.renderTabLabelContent(label, 's');
-    assert.deepEqual(label.children.map(child => child.textContent), ['Baldur', 'root']);
-    assert.equal(label.title, 'root@10.10.1.253');
+    assert.deepEqual(label.children.map(child => child.textContent), ['Storage box', 'root']);
+    assert.equal(label.title, 'root@192.0.2.10');
 });

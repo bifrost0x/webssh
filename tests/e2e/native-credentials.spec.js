@@ -42,20 +42,21 @@ test('native password resource provides write-only editing in every user theme',
 test('saving a changed SSH destination uses the submitted target and cancelled editor fences late acknowledgement',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});
  const profile={id:'password-review',name:'Password review',host:'password.local',port:22,username:'passworduser',auth_type:'password',key_id:null,jump_host_id:null,credential_id:'named',credential_status:'ready'};
- await page.route('**/api/credentials/state',route=>route.fulfill({json:{enabled:true,profiles:[profile],credentials:[{id:'named',name:'Assigned password',uses:[{resource_id:profile.id,valid:true}]}],legacy_vault:false}}));
- // Rebinding the assigned password to the changed destination is
- // confirmed for the submitted target before the host is saved.
+ const credentials=[{id:'named',name:'Assigned password',uses:[{resource_id:profile.id,valid:true}]}];
+ await page.route('**/api/credentials/state',route=>route.fulfill({json:{enabled:true,profiles:[profile],credentials,legacy_vault:false,save_with_assignment:true}}));
+ // The host and the assigned password are saved for the submitted target
+ // in one request; no separate host save is sent.
  const mutations=[];await page.route('**/api/credentials/intents',route=>{mutations.push(route.request().postDataJSON().mutation);return route.fulfill({json:{intent:'binding-'+mutations.length}});});
- await page.route('**/api/credentials/authorize-target',route=>route.fulfill({json:{credential_target_token:'confirmed'}}));
- await page.evaluate(()=>{window.openConnectionAssetManager('hosts');window.ProfileManager.openEditor('password-review');const original=window.socket.emit.bind(window.socket);window.socket.emit=(event,payload,ack)=>{if(event==='save_profile'){window.__capturedSave={payload};window.__saveAck=ack;return;}return original(event,payload,ack);};});
+ let assignment;await page.route('**/api/credentials/assign',route=>{assignment=route;});
+ await page.evaluate(()=>{window.openConnectionAssetManager('hosts');window.ProfileManager.openEditor('password-review');window.__hostSaves=0;const original=window.socket.emit.bind(window.socket);window.socket.emit=(event,payload,ack)=>{if(event==='save_profile'){window.__hostSaves++;return;}return original(event,payload,ack);};});
  await expect(page.locator('#profileEditorCredential')).toHaveValue('named');await page.locator('#profileEditorHost').fill('changed.invalid');await page.locator('#profileEditorForm button[type=submit]').first().click();
- await expect.poll(()=>page.evaluate(()=>Boolean(window.__saveAck))).toBe(true);
+ await expect.poll(()=>Boolean(assignment)).toBe(true);
  await expect(page.locator('.credential-question')).toHaveCount(0);
- expect(mutations.map(mutation=>[mutation.method,mutation.credential_id,mutation.target.host])).toEqual([['authorize_target','named','changed.invalid']]);
- expect(await page.evaluate(()=>window.__capturedSave.payload.host)).toBe('changed.invalid');
- expect(await page.evaluate(()=>window.__capturedSave.payload.id)).toBe(profile.id);
- await page.evaluate(()=>{window.ProfileManager.showManagementList();window.__saveAck({success:true,profile:{...window.__capturedSave.payload,id:'password-review'}});});
- expect(mutations).toHaveLength(1);await expect(page.locator('#profileEditorView')).toHaveClass(/hidden/);
+ expect(mutations.map(mutation=>[mutation.method,mutation.credential_id,mutation.target.host])).toEqual([['assign','named','changed.invalid']]);
+ const body=assignment.request().postDataJSON();expect(body.resource.host).toBe('changed.invalid');expect(body.resource.id).toBe(profile.id);
+ await page.evaluate(()=>window.ProfileManager.showManagementList());
+ await assignment.fulfill({json:{enabled:true,profiles:[{...profile,host:'changed.invalid'}],credentials,legacy_vault:false,save_with_assignment:true,resource:{...profile,host:'changed.invalid'}}});
+ expect(mutations).toHaveLength(1);expect(await page.evaluate(()=>window.__hostSaves)).toBe(0);await expect(page.locator('#profileEditorView')).toHaveClass(/hidden/);
 });
 test('mobile New password enters detail navigation and Back returns to the list',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});await page.route('**/api/credentials/state',route=>route.fulfill({json:{enabled:true,credentials:[],profiles:[],legacy_vault:false}}));await page.setViewportSize({width:360,height:560});await page.evaluate(()=>window.openConnectionAssetManager('passwords'));await page.locator('[data-credential-new]').click();await expect(page.locator('.credential-back')).toBeVisible();await expect(page.locator('[data-credential-list]')).toBeHidden();await page.locator('.credential-back').click();await expect(page.locator('[data-credential-new]')).toBeVisible();

@@ -1,12 +1,12 @@
 name: Go cache
 
 # Saves the Go build and module cache that the jobs of go.yml restore.
-# Caches written on `go` are readable by pull requests into `go`. This
+# Caches written on `main` are readable by every pull request into it. This
 # workflow only builds; the gates run in go.yml through tests.yml. The
 # environment matches go.yml so that the cache key and its contents fit.
 on:
   push:
-    branches: [go]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

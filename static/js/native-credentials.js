@@ -181,7 +181,7 @@
             })) === true
         );
     }
-    async function mutate(method, payload = {}, id = null, current = () => true, replacementApproved = false) {
+    async function mutate(method, payload = {}, id = null, current = () => true) {
         try {
             if (!current()) throw new DOMException('Cancelled', 'AbortError');
             if (['assign', 'create'].includes(method) && payload.resource_id) {
@@ -194,7 +194,6 @@
                 const oldId = resource?.credential_id;
                 if (oldId && (method === 'create' || (payload.credential_id && payload.credential_id !== oldId))) {
                     if (
-                        !replacementApproved &&
                         !(await confirmReplacements([
                             {
                                 resource,
@@ -1425,39 +1424,14 @@
             )) === true
         );
     }
-    // Asks before a save whether the password assigned to a saved resource
-    // may be replaced, so that the question never comes after the resource
-    // was already changed. True when nothing would be replaced.
-    async function confirmAssignmentChange(resourceId, credentialId, newName) {
-        const resource = state?.profiles?.find(item => item.id === resourceId);
-        const oldId = resource?.credential_id;
-        if (!oldId || (credentialId && credentialId === oldId)) return true;
-        return confirmReplacements([
-            {
-                resource,
-                oldName:
-                    state?.credentials?.find(item => item.id === oldId)?.name ||
-                    t('credentials.unavailableAssignment', 'Assigned password unavailable'),
-                newName: newName || state?.credentials?.find(item => item.id === credentialId)?.name || credentialId,
-            },
-        ]);
-    }
     // Whether a saved password of the last state has this name (trimmed,
     // ignoring case), to tell which name a duplicate_name refusal means.
     function passwordNameTaken(name) {
         const key = value => String(value || '').trim().toLowerCase().replaceAll('ß', 'ss');
         return (state?.credentials || []).some(item => key(item.name) === key(name));
     }
-    // Optional server features the last state announced (save_with_assignment:
-    // a resource is created or edited together with its password in one
-    // request).
-    function supports(feature) {
-        return state?.[feature] === true;
-    }
     window.NativeCredentials = {
-        supports,
         passwordNameTaken,
-        confirmAssignmentChange,
         assignmentReady,
         reviewAssignment,
         api,

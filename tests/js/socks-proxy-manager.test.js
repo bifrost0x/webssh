@@ -21,7 +21,7 @@ function setup(response) {
     const manager = window.SocksProxyManager;
     manager.renderEditorState = manager.renderList = () => {};
     manager.draft = () => 'draft';
-    return {manager, notifications, sent};
+    return {manager, notifications, sent, window};
 }
 
 test('a rejected save leaves the server error to the global error handler', async () => {
@@ -42,4 +42,50 @@ test('usage errors name hosts and persistent sessions separately', () => {
         'This SOCKS5 proxy is used by 2 host(s): A, B',
         'This SOCKS5 proxy is still used by 1 persistent session(s). Close them before deleting the proxy: Build box',
     ]);
+});
+
+function withCredentials(setupResult, draft) {
+    const calls = [];
+    setupResult.manager.upsertSocksProxy = proxy => calls.push(['upsert', proxy.id]);
+    setupResult.manager.resetEditor = () => calls.push(['reset']);
+    setupResult.manager.getById = id => (id ? {id, host: 'proxy.example', port: 1080, username: 'u', auth_type: 'password', remote_dns: true} : null);
+    // The page talks to the Go server, which saves a record and its password
+    // in one request; no feature check decides the path.
+    setupResult.window.NativeCredentials = {
+        inlineDraft: () => draft,
+        passwordNameTaken: () => false,
+        mutate: async (method, payload) => {
+            calls.push(['mutate', method, payload.resource_kind || payload.resource_id, payload.credential_id ?? null,
+                Object.hasOwn(payload, 'password'), payload.resource.host]);
+            return {resource: {id: 'sp-1'}};
+        },
+    };
+    return calls;
+}
+
+test('a new SOCKS5 proxy and its saved password are stored in one request', async () => {
+    const result = setup({success: true, socks_proxy: {id: 'sp-1'}});
+    const calls = withCredentials(result, {credential_id: 'saved-1'});
+    await result.manager.save('Proxy', 'proxy.example', '1080', 'u', 'password', true);
+    assert.deepEqual(calls, [['mutate', 'create_for_resource', 'socks', 'saved-1', false, 'proxy.example'], ['upsert', 'sp-1'], ['reset']]);
+    assert.equal(result.sent.length, 0);
+    assert.equal(result.manager.pending, false);
+});
+
+test('an edited SOCKS5 proxy with a new password is stored in one request', async () => {
+    const result = setup({success: true, socks_proxy: {id: 'sp-1'}});
+    const calls = withCredentials(result, {name: 'Proxy password', password: 'synthetic-secret'});
+    result.manager.editingId = 'sp-1';
+    await result.manager.save('Proxy', 'proxy.example', '1080', 'u', 'password', true);
+    assert.deepEqual(calls, [['mutate', 'create', 'socks:sp-1', null, true, 'proxy.example'], ['upsert', 'sp-1'], ['reset']]);
+    assert.equal(result.sent.length, 0);
+});
+
+test('a SOCKS5 proxy without a password is saved on its own', async () => {
+    const result = setup({success: true, socks_proxy: {id: 'sp-1'}});
+    const calls = withCredentials(result, null);
+    await result.manager.save('Proxy', 'proxy.example', '1080', '', 'none', true);
+    assert.deepEqual(result.sent.map(item => item.event), ['save_socks_proxy']);
+    assert.deepEqual(calls, [['upsert', 'sp-1'], ['reset']]);
+    assert.equal(result.manager.pending, false);
 });

@@ -1,7 +1,7 @@
 {
   "oracle": {
     "python": "CPython 3.15.1",
-    "source": "7d8831353ec44d7e5ed7b3e7644fa09c608bfc01 (app/ tree 5d2f7fa38f4d2e3d02ea6a84b1f76b47b8b2c57d)",
+    "source": "b3ffce8417d870ede505688823b5f61fec0df72e (app/ tree ce43bf17454f82efc4784f6a76236aba1c2e8c9b)",
     "recorder": "scripts/record-python-oracles.sh"
   },
   "cases": {
