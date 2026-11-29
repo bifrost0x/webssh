@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GO_WORKFLOW = ROOT / '.github' / 'workflows' / 'go.yml'
 # Tags that select a platform, the race detector or a development source of
 # the web assets; the plain build covers them.
-NOT_A_BUILD = {'linux', 'race', 'devfs', 'container'}
+NOT_A_BUILD = {'linux', 'race', 'devfs'}
 BUILD_LINE = re.compile(r'^//go:build (.+)$', re.MULTILINE)
 
 
@@ -38,7 +38,7 @@ def vetted_tags():
 
 def test_every_build_tag_is_vetted():
     tags = build_tags()
-    assert {'e2e', 'lab', 'herdr', 'warpgate'} <= tags
+    assert {'e2e', 'lab', 'herdr', 'warpgate', 'container'} <= tags
     assert tags <= vetted_tags(), sorted(tags - vetted_tags())
 
 
@@ -134,8 +134,8 @@ def test_the_rest_group_skips_exactly_the_listed_tests():
     assert shards.selection(package, 'restore') == ['-run', '^(TestRestorePythonBackupsGolden)$']
 
 
-def test_only_the_crash_memory_and_load_groups_run_without_the_race_detector():
-    assert shards.NO_RACE == {'crash', 'memory', 'load'}
+def test_only_the_crash_memory_load_and_exhaustive_groups_run_without_the_race_detector():
+    assert shards.NO_RACE == {'crash', 'memory', 'load', 'exhaustive'}
     for package, groups in shards.GROUPS.items():
         for group in groups:
             command = shards.command(shards.Run('plain', package, group), {})
@@ -160,6 +160,27 @@ def test_a_test_built_only_without_race_must_be_in_a_group_without_it():
                         'list it in a group that runs without it' for build in package_sets]
     groups[a]['crash'] = ('TestCrash', 'TestMemory')
     assert shards.coverage_problems(plan, groups, package_sets, tests) == []
+
+
+def test_a_test_built_only_without_race_in_an_unsplit_package_is_reported():
+    plan, groups, package_sets, tests = _complete()
+    unsplit = {'plain': {'example.com/b': {'TestOnlyWithoutRace'}}, 'e2e': {}}
+    problems = shards.coverage_problems(plan, groups, package_sets, tests, unsplit)
+    assert problems == ['example.com/b (plain) builds TestOnlyWithoutRace only without the race detector, '
+                        'and the package runs only with it; split the package and list the test in a group '
+                        'that runs without it']
+    # In a split package the group rules apply instead.
+    unsplit = {'plain': {'example.com/a': {'TestCrash'}}}
+    assert shards.coverage_problems(plan, groups, package_sets, tests, unsplit) == []
+
+
+def test_the_exhaustive_idna_comparisons_run_without_the_race_detector():
+    source = (ROOT / 'internal' / 'idna2003' / 'race_on_test.go').read_text(encoding='utf-8')
+    assert 'const raceEnabled = true' in source
+    assert shards.GROUPS[shards.IDNA]['exhaustive'] == ('TestEveryCodePointMatchesPython', 'TestLivePythonOracle')
+    where = [name for name, runs in shards.SHARDS.items() if shards.Run('plain', shards.IDNA, 'exhaustive') in runs]
+    assert where == ['packages']
+    assert '-race' not in shards.command(shards.Run('plain', shards.IDNA, 'exhaustive'), {})
 
 
 # The realtime load test (internal/realtime/load_test.go).

@@ -18,6 +18,14 @@ The realtime load test is built only without the race detector (see its
 file) and runs alone in its own shard, so that no other package competes
 with its 500 sessions for the runner's cores.
 
+The exhaustive IDNA comparisons skip themselves under the race detector,
+where they would take twenty times as long; their group runs without it.
+
+A test that is built only without the race detector must be in a group
+that runs without it. The check also covers the packages that are not
+split: such a test there would never run, since they run with the race
+detector only.
+
     go_test_shards.py run <shard>   run the shard (CI matrix entry)
     go_test_shards.py check         fail unless every test runs in a shard
 """
@@ -37,6 +45,7 @@ MODULE = 'github.com/bifrost0x/webssh'
 LEGACY = MODULE + '/internal/migrate/legacy'
 WEBSSH = MODULE + '/cmd/webssh'
 REALTIME = MODULE + '/internal/realtime'
+IDNA = MODULE + '/internal/idna2003'
 
 # The package patterns of every build. "./..." would include Go files a
 # local npm install puts under node_modules (see go.yml).
@@ -92,8 +101,12 @@ GROUPS = {
         'load': ('TestLoad',),
         None: None,
     },
+    IDNA: {
+        'exhaustive': ('TestEveryCodePointMatchesPython', 'TestLivePythonOracle'),
+        None: None,
+    },
 }
-NO_RACE = frozenset({'crash', 'memory', 'load'})
+NO_RACE = frozenset({'crash', 'memory', 'load', 'exhaustive'})
 
 
 @dataclass(frozen=True)
@@ -110,7 +123,9 @@ class Run:
 # tests mostly one after another, so the plain and the e2e build share a
 # runner without slowing each other down.
 SHARDS = {
-    'packages': (Run('plain'), Run('e2e'), Run('plain', REALTIME)),
+    'packages': (
+        Run('plain'), Run('e2e'), Run('plain', REALTIME), Run('plain', IDNA), Run('plain', IDNA, 'exhaustive'),
+    ),
     'crash': (
         Run('plain', LEGACY, 'crash'), Run('plain', WEBSSH, 'crash'), Run('e2e', WEBSSH, 'crash'),
         Run('plain', WEBSSH, 'memory'), Run('e2e', WEBSSH, 'memory'),
@@ -222,13 +237,53 @@ def listed_tests(package, build, race):
     return {line for line in out.splitlines() if _LISTED.match(line)}
 
 
-def coverage_problems(shards, groups, package_sets, tests):
+_TEST_FUNC = re.compile(r'^func ((?:Test|Fuzz|Example)\w*)\(', re.MULTILINE)
+
+
+def no_race_tests(build):
+    """The top-level tests per package that only a build without the race
+    detector contains, from the test files go list selects with and
+    without -race (nothing is compiled)."""
+    def files(race):
+        args = ['list', '-tags', TAGS[build], '-f',
+                '{{.ImportPath}}\t{{.Dir}}\t{{join .TestGoFiles ","}},{{join .XTestGoFiles ","}}']
+        if race:
+            args.insert(1, '-race')
+        out = go(*args, *PATTERNS[build], capture=True).stdout
+        found = {}
+        for line in out.splitlines():
+            package, directory, names = line.split('\t')
+            found[package] = (directory, {n for n in names.split(',') if n})
+        return found
+    with_race, without = files(True), files(False)
+    result = {}
+    for package, (directory, names) in without.items():
+        only = names - with_race.get(package, ('', set()))[1]
+        tests = set()
+        for name in only:
+            tests |= set(_TEST_FUNC.findall((Path(directory) / name).read_text(encoding='utf-8')))
+        if tests:
+            result[package] = tests
+    return result
+
+
+def coverage_problems(shards, groups, package_sets, tests, unsplit_no_race=None):
     """Every way the shards miss or repeat part of the suite.
 
     package_sets maps a build to its packages; tests maps (package, build,
-    race) to the listed tests of a split package.
+    race) to the listed tests of a split package; unsplit_no_race maps a
+    build to the tests per package that only its build without the race
+    detector contains.
     """
     problems = []
+    for build, by_package in sorted((unsplit_no_race or {}).items()):
+        for package, names in sorted(by_package.items()):
+            if package in groups:
+                continue
+            for test in sorted(names):
+                problems.append(f'{package} ({build}) builds {test} only without the race detector, and the '
+                                'package runs only with it; split the package and list the test in a group '
+                                'that runs without it')
     runs = {}
     for name, shard_runs in shards.items():
         for run in shard_runs:
@@ -307,7 +362,8 @@ def check():
                     tests[package, build, race] = listed_tests(package, build, race)
     for line in assignment(GROUPS, package_sets, tests, SHARDS):
         print(line)
-    problems = coverage_problems(SHARDS, GROUPS, package_sets, tests)
+    unsplit_no_race = {build: no_race_tests(build) for build in PATTERNS}
+    problems = coverage_problems(SHARDS, GROUPS, package_sets, tests, unsplit_no_race)
     for problem in problems:
         print(f'::error::{problem}')
     if problems:

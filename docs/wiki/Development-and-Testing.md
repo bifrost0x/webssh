@@ -38,10 +38,14 @@ runs the same gates in CI. Its tests run in parallel shards defined in
 their SIGKILL crash tests and the memory test without the race detector. The
 realtime load test (`TestLoad`, 500 sessions) is built only without the race
 detector and runs alone in the shard `realtime-load`; locally,
-`go test -count=1 -run '^TestLoad$' ./internal/realtime`. The plain and the e2e
+`go test -count=1 -run '^TestLoad$' ./internal/realtime`. The exhaustive IDNA
+comparisons with the Python digests skip themselves under the race detector
+and run without it in the shard `packages`. The plain and the e2e
 build both run. `python3 scripts/go_test_shards.py run <shard>` runs one
 shard locally; `python3 scripts/go_test_shards.py check` lists every test of
-the split packages with its shard and fails if one is in no shard. `go.yml`
+the split packages with its shard and fails if one is in no shard, or if a
+package that is not split has a test that is built only without the race
+detector. `go.yml`
 runs only as `go-gates` of `tests.yml`, once per pull request, push to `main`
 or version tag; `go-cache.yml` saves the Go build cache for pushes to `go`.
 
@@ -295,6 +299,21 @@ validation includes:
 - SPDX SBOM and provenance;
 - Trivy results for fixable High/Critical findings;
 - CodeQL for the languages in the repository and for Actions.
+
+The container memory test (`-tags container`,
+`cmd/webssh/migration_container_linux_test.go`) runs the first migration of
+a large data set in the debug image under 256 MiB, 512 MiB and 2 GiB memory
+limits. It is a manual check before a release and after changes to the
+migration's memory use, not a CI job: it needs a Docker daemon whose
+container user maps to the caller, as a rootless daemon does (with a rootful
+daemon the container's files in the test's temporary directory belong to
+root), and it takes about three minutes on top of the image build. CI vets
+the build. Run it with:
+
+```bash
+docker build --target debug -t webssh:local-debug .
+WEBSSH_CONTAINER_IMAGE=webssh:local-debug go test -tags container -run TestContainerMigrationMemory -timeout 30m ./cmd/webssh
+```
 
 A new or changed setting, port or volume in `docker-compose.yml` must reach
 `unraid/webssh.xml` in the same change; the template test fails otherwise.
