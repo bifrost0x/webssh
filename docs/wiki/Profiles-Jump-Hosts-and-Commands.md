@@ -366,9 +366,7 @@ SOCKS5 routes are unsupported in Automation runs or schedules. They cannot be
 combined with Tailscale SSH or a jump-host chain. Standalone **Quick SFTP** opens
 a saved host through its proxy; a proxy with username/password needs a password
 saved for it, otherwise open a terminal session and use that session's Files
-source. Quick SFTP does not use the jump host of a saved host and connects to
-the host directly; use a terminal session's Files source for a host that is
-only reachable through its jump host. Only SOCKS5 TCP CONNECT
+source. Only SOCKS5 TCP CONNECT
 with no authentication or username/password is supported; SOCKS4, HTTP CONNECT,
 UDP, BIND and GSSAPI are not supported. WebSSH does not use `ALL_PROXY` or execute
 `ProxyCommand`.

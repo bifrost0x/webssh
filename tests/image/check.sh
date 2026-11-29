@@ -21,7 +21,7 @@ cd "$(dirname "$0")/../.."
 
 IMG=${IMG:-webssh:local}
 DEBUG_IMG=${DEBUG_IMG:-webssh:local-debug}
-VERSION=${VERSION:-3.4.0}
+VERSION=${VERSION:-$(sed -n 's/^ARG VERSION=//p' Dockerfile | sort -u)}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 # Trivy does not recognise BusyBox in the debug image, so its version is
 # checked here. Raise it together with the busybox stage of the Dockerfile.
