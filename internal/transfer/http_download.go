@@ -80,7 +80,9 @@ func (m *Manager) stream(ctx context.Context, w http.ResponseWriter, src io.Read
 			n += int64(k)
 			pg.update(n, -1, "")
 		}
-		if errors.Is(rerr, io.EOF) {
+		// Only the plain io.EOF of the Reader contract ends the file; a
+		// classified failure may wrap one (a closed connection).
+		if rerr == io.EOF {
 			return n, nil
 		}
 		if rerr != nil {

@@ -91,14 +91,18 @@ func (s *source) Read(p []byte) (int, error) {
 	n, err := s.r.Read(p)
 	s.n += int64(n)
 	s.h.Write(p[:n])
+	// A classified failure of the source (another backend) may wrap
+	// io.EOF, a closed connection; it does not end the stream.
+	_, failed := fault.From(err)
+	end := errors.Is(err, io.EOF) && !failed
 	switch {
 	case s.max > 0 && s.n > s.max:
 		s.err = errSourceLimit
 	case s.size >= 0 && s.n > s.size:
 		s.err = errSourceLength
-	case errors.Is(err, io.EOF) && s.size >= 0 && s.n != s.size:
+	case end && s.size >= 0 && s.n != s.size:
 		s.err = errSourceLength
-	case err != nil && !errors.Is(err, io.EOF):
+	case err != nil && !end:
 		s.err = err
 	}
 	if s.err != nil {
@@ -109,6 +113,9 @@ func (s *source) Read(p []byte) (int, error) {
 
 // fault classifies a failure of the stream; nil when the stream was fine.
 func (s *source) fault() error {
+	if fe, ok := fault.From(s.err); ok {
+		return fe
+	}
 	switch {
 	case s.err == nil:
 		return nil
