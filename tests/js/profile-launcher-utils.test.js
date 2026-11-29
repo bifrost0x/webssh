@@ -434,3 +434,26 @@ test('unloaded credential lists are pending rather than missing keys', () => {
         jumpHostsLoaded: false,
     }).state, 'loading');
 });
+
+test('readiness counts an assigned saved password as ready for every hop that needs one', () => {
+    const ready = new Set(['pw', 'socks:sp', 'jump:jh']);
+    const context = {
+        keys: [{id: 'key', usable: true}],
+        socksProxies: [{id: 'sp', auth_type: 'password'}, {id: 'open', auth_type: 'none'}],
+        jumpHosts: [{id: 'jh', auth_type: 'password'}],
+        savedPasswordReady: id => ready.has(id),
+    };
+    const host = {id: 'pw', auth_type: 'password', host: 'h', username: 'u'};
+    assert.equal(getProfileReadiness(host, context).state, 'saved');
+    assert.equal(getProfileReadiness(host, context).action, 'Connect');
+    assert.equal(getProfileReadiness({...host, id: 'other'}, context).state, 'password-needed');
+    assert.equal(getProfileReadiness(host, {...context, savedPasswordReady: undefined}).state, 'password-needed');
+    assert.equal(getProfileReadiness({...host, socks_proxy_id: 'open'}, context).state, 'saved');
+    assert.equal(getProfileReadiness({...host, socks_proxy_id: 'sp'}, context).state, 'saved');
+    ready.delete('socks:sp');
+    assert.equal(getProfileReadiness({...host, socks_proxy_id: 'sp'}, context).state, 'password-needed');
+    assert.equal(getProfileReadiness({...host, id: 'k', auth_type: 'key', key_id: 'key', socks_proxy_id: 'sp'}, context).state, 'password-needed');
+    assert.equal(getProfileReadiness({...host, jump_host_id: 'jh'}, context).state, 'saved');
+    ready.delete('jump:jh');
+    assert.equal(getProfileReadiness({...host, jump_host_id: 'jh'}, context).state, 'password-needed');
+});
