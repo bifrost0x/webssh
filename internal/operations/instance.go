@@ -79,8 +79,8 @@ func (in *Instance) Status(ctx context.Context) (map[string]any, error) {
 	body := map[string]any{
 		"sockets": map[string]int{
 			"active": sock.Active, "limit": sock.Limit, "per_user_limit": sock.PerUserLimit,
-			// There is no thread budget the realtime connections take
-			// from (W-035), so nothing is held back for plain HTTP.
+			// Realtime connections do not take from a shared worker
+			// thread budget, so nothing is held back for plain HTTP.
 			"http_reserve":   0,
 			"rejected_total": sock.RejectedTotal, "rejected_per_user": sock.RejectedPerUser,
 		},
