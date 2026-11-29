@@ -110,9 +110,10 @@ func connect(ctx context.Context, cfg Config, t Target) (*Backend, error) {
 		return nil, fail(fault.SMBTargetNotAllowed, PhaseTargetResolution, "ValueError", err)
 	}
 	domain := t.Domain
+	td := &admitted{addr: adm.Addr.String(), dial: cfg.Dial}
 	dialer := &smb2.Dialer{
 		Credentials:           auth.NTLMCredential{User: t.Username, Password: string(t.Password), Domain: &domain},
-		TransportDialer:       admitted{addr: adm.Addr.String(), dial: cfg.Dial},
+		TransportDialer:       td,
 		RequireMessageSigning: true,
 		SpecifiedDialects:     []smb2.Dialect{smb2.SMB311},
 		Ciphers:               ciphers,
@@ -128,7 +129,8 @@ func connect(ctx context.Context, cfg Config, t Target) (*Backend, error) {
 		_ = session.Abort()
 		return nil, err
 	}
-	b.host, b.share = adm.Host, t.Share
+	b.host, b.share, b.account = adm.Host, t.Share, t.Domain+`\`+t.Username
+	b.watchConn(td.conn.lost)
 	return b, nil
 }
 
@@ -167,13 +169,15 @@ func credentialText(v string, maximum int) bool {
 	return n > 0 && n <= maximum
 }
 
-// admitted dials only the address the network policy admitted.
+// admitted dials only the address the network policy admitted, once per
+// source: the session has one connection (no channels are bound).
 type admitted struct {
 	addr string
 	dial func(ctx context.Context, network, addr string) (net.Conn, error)
+	conn *watchedConn
 }
 
-func (a admitted) Dial(ctx context.Context, _ string) (smb2.Transport, error) {
+func (a *admitted) Dial(ctx context.Context, _ string) (smb2.Transport, error) {
 	dial := a.dial
 	if dial == nil {
 		dial = (&net.Dialer{KeepAlive: 30 * time.Second}).DialContext
@@ -182,7 +186,8 @@ func (a admitted) Dial(ctx context.Context, _ string) (smb2.Transport, error) {
 	if err != nil {
 		return nil, err
 	}
-	return smb2.NewTransport(conn), nil
+	a.conn = watch(conn)
+	return smb2.NewTransport(a.conn), nil
 }
 
 // mount checks the negotiated security, mounts the share and probes the

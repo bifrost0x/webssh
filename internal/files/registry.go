@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"log/slog"
 	"net/netip"
 	"sync"
 	"time"
@@ -42,6 +43,9 @@ type RegistryOptions struct {
 	// route now; it decides a source whose slot was reserved before
 	// CloseRestrictedRoutes ran. Without it such a source is refused.
 	RouteRestricted func(ctx context.Context, peer netip.Addr, onward []string) bool
+	// Logger records the cleanup of left-over temporary files; nil
+	// records nothing.
+	Logger *slog.Logger
 }
 
 var errUnavailable = fault.New(fault.SourceUnavailable, "")
@@ -90,6 +94,7 @@ type Registry struct {
 	onClose []func(session, sourceID string)
 	// tailnetPass counts the CloseRestrictedRoutes passes.
 	tailnetPass uint64
+	cleanup     cleaner
 }
 
 // NewRegistry returns an empty registry.
@@ -153,6 +158,7 @@ func (r *Registry) insert(p principal.Principal, kind SourceKind, d Descriptor, 
 	s := &source{key: key, kind: kind, userID: p.UserID, desc: d, backend: b, quota: release, lastUsed: r.opts.Now(),
 		gone: make(chan struct{})}
 	r.sources[key] = s
+	r.cleanLeftoversLocked(s)
 	// A backend that ends by itself frees its entry and its quota at once.
 	if e, ok := b.(ender); ok {
 		go func() {
@@ -343,8 +349,12 @@ func (r *Registry) Sweep() {
 	})
 }
 
-// Shutdown closes every source.
-func (r *Registry) Shutdown() { r.closeWhere(true, func(*source) bool { return true }) }
+// Shutdown closes every source and waits for the cleanups still running
+// on them, which fail fast once their source is closed.
+func (r *Registry) Shutdown() {
+	r.closeWhere(true, func(*source) bool { return true })
+	r.cleanup.wg.Wait()
+}
 
 // closeWhere marks the matching sources closing and closes them now
 // (force) or when their last hold ends.
@@ -382,6 +392,7 @@ func (r *Registry) finish(s *source) {
 	r.mu.Unlock()
 	// A failed close leaves nothing to undo: the source is gone either way.
 	_ = s.backend.Close()
+	r.keepLeftovers(s)
 	s.quota()
 	for _, f := range hooks {
 		f(s.key.session, s.key.id)

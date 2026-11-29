@@ -37,6 +37,10 @@ type Backend struct {
 	// route is the path of a Quick SFTP connection (files.Routed).
 	route  client.Route
 	routed bool
+
+	// staging holds the temporary files of writes that are running or
+	// whose file could not be deleted.
+	staging files.LeftoverSet
 }
 
 // Route implements files.Routed for a Quick SFTP source. A terminal
@@ -130,6 +134,7 @@ func (b *Backend) Done() <-chan struct{} { return b.r.done }
 // fail from then on.
 func (b *Backend) Close() error {
 	b.once.Do(func() {
+		b.removeStaging()
 		b.r.close()
 		if b.lib != nil {
 			_ = b.lib.Close()
@@ -140,6 +145,32 @@ func (b *Backend) Close() error {
 	})
 	return nil
 }
+
+// closeCleanup bounds the deletion of the temporary files of interrupted
+// writes when the backend closes.
+const closeCleanup = 5 * time.Second
+
+// removeStaging deletes the temporary files of the writes still running
+// while the channel is up: a revoked session or a shutdown ends them, and
+// their own cleanup would come too late. A file that cannot be deleted
+// stays a leftover (Leftovers).
+func (b *Backend) removeStaging() {
+	paths := b.staging.List()
+	if len(paths) == 0 || b.r.cause() != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), min(closeCleanup, b.o.MutationTimeout))
+	defer cancel()
+	for _, p := range paths {
+		if err := b.w.remove(ctx, p); err == nil || isStatus(err, fxNoSuchFile) {
+			b.staging.Remove(p)
+		}
+	}
+}
+
+// Leftovers implements files.LeftoverReporter: the temporary files that
+// could not be deleted because the channel was gone.
+func (b *Backend) Leftovers() []string { return b.staging.List() }
 
 // begin checks the backend and ctx before an operation and bounds it.
 func (b *Backend) begin(ctx context.Context, mutation bool) (context.Context, context.CancelFunc, error) {
@@ -292,4 +323,5 @@ func strictName(n string) bool {
 }
 
 var _ files.Backend = (*Backend)(nil)
+var _ files.LeftoverReporter = (*Backend)(nil)
 var _ files.Routed = (*Backend)(nil)

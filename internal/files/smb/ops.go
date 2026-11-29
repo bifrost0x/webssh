@@ -2,8 +2,6 @@ package smb
 
 import (
 	"context"
-	"errors"
-	"io"
 
 	smb2 "github.com/hirochachacha/go-smb2/v2"
 
@@ -104,7 +102,7 @@ func (l *listing) Next(ctx context.Context, max int) ([]files.Entry, bool, error
 	opCtx, cancel := l.b.op(ctx)
 	defer cancel()
 	infos, err := l.o.file.Readdir(opCtx, max)
-	if err != nil && !errors.Is(err, io.EOF) {
+	if err != nil && !endOfData(err) {
 		return nil, false, l.b.fileError(opCtx, err)
 	}
 	out := make([]files.Entry, 0, len(infos))

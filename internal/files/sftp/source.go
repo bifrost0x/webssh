@@ -63,6 +63,7 @@ func descriptor(h client.Hop, name string, ephemeral bool) files.Descriptor {
 	}
 	return files.Descriptor{
 		Kind: files.KindSFTP, Label: label, Endpoint: h.Host + ":" + strconv.Itoa(h.Port),
+		Target:   h.User + "@" + h.Host + ":" + strconv.Itoa(h.Port),
 		Protocol: "SFTP", Ephemeral: ephemeral,
 		Security: files.Security{HostKeyVerified: true},
 	}

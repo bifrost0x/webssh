@@ -52,6 +52,9 @@ func (s *Service) List(ctx context.Context, c Caller, sourceID, requestID, dir, 
 	if ctx.Err() != nil && (err == nil || errors.Is(ctx.Err(), context.Canceled)) {
 		err = errListGone
 	}
+	if err == nil {
+		s.reg.sweepStale(c.P, sourceID, entries)
+	}
 	if err != nil || !more {
 		s.list.retire(sn)
 		return Page{Entries: entries}, err
@@ -102,6 +105,9 @@ func (s *Service) continueListing(ctx context.Context, c Caller, sourceID, dir, 
 	}
 	entries, more, err := s.readPage(ctx, sn.listing, offset)
 	sn.read.Unlock()
+	if err == nil {
+		s.reg.sweepStale(c.P, sourceID, entries)
+	}
 	if err != nil || !more {
 		s.list.retire(sn)
 		return Page{Entries: entries}, err

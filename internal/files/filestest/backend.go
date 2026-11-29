@@ -55,6 +55,18 @@ func New() *Backend {
 	}
 }
 
+// SetClock replaces the clock that stamps the modification time of new
+// objects.
+func (b *Backend) SetClock(now func() time.Time) { b.mu.Lock(); b.now = now; b.mu.Unlock() }
+
+// Has reports whether an object exists at p, also after Close.
+func (b *Backend) Has(p string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	_, ok := b.nodes[p]
+	return ok
+}
+
 // SetCapabilities replaces the capabilities.
 func (b *Backend) SetCapabilities(c files.Capabilities) { b.mu.Lock(); b.caps = c; b.mu.Unlock() }
 

@@ -113,7 +113,7 @@ func (b *Backend) revision(ctx context.Context, h *handle) (string, error) {
 		if total > maxEditorBytes {
 			return "", fault.New(fault.FileTooLarge, "File too large to edit")
 		}
-		if errors.Is(err, io.EOF) || err == nil && n == 0 {
+		if endOfData(err) || err == nil && n == 0 {
 			return hex.EncodeToString(sum.Sum(nil)), nil
 		}
 		if err != nil {
@@ -143,10 +143,15 @@ func (b *Backend) atomicWrite(ctx context.Context, parts []string, src io.Reader
 	if err != nil {
 		return files.WriteResult{}, err
 	}
+	// The temporary file is delete-pending while it is written: when the
+	// transfer is cut off, the connection lost or the session ended, the
+	// server removes it as it closes the handle. A server that refuses
+	// the disposition gets the explicit delete below.
+	pending := !b.noPending.Load() && b.setPending(ctx, h, true) == nil
 	keep := false
 	defer func() {
-		if !keep {
-			b.discard(h)
+		if !keep && !b.discard(h) && !pending {
+			b.leftover(joinPath(tmp))
 		}
 		_ = h.close()
 	}()
@@ -159,6 +164,17 @@ func (b *Backend) atomicWrite(ctx context.Context, parts []string, src io.Reader
 	}
 	if err := b.checkDestination(ctx, parts, o.Exclusive); err != nil {
 		return files.WriteResult{}, err
+	}
+	if pending {
+		if err := b.setPending(ctx, h, false); err != nil {
+			// A server that sets the disposition but refuses to clear it
+			// fails this upload once; later ones on the source go without.
+			if d, ok := errors.AsType[*diagnostic](err); ok && d.status != 0 {
+				b.noPending.Store(true)
+			}
+			return files.WriteResult{}, err
+		}
+		pending = false
 	}
 	err = b.install(ctx, h, tmp, parts, !o.Exclusive)
 	switch {
@@ -221,6 +237,14 @@ func (b *Backend) install(ctx context.Context, h *handle, tmp, dest []string, re
 	return err
 }
 
+// setPending sets or clears the delete disposition of h within the I/O
+// idle timeout.
+func (b *Backend) setPending(ctx context.Context, h *handle, on bool) error {
+	opCtx, cancel := b.op(ctx)
+	defer cancel()
+	return h.deletePending(opCtx, on)
+}
+
 // discard deletes a generated file through its own handle, also after the
 // caller's context ended; false leaves it in place.
 func (b *Backend) discard(h *handle) bool {
@@ -252,13 +276,14 @@ func (b *Backend) copyIn(ctx context.Context, h *handle, src io.Reader, o files.
 				return files.WriteResult{}, err
 			}
 		}
+		if fe, ok := fault.From(rerr); ok {
+			// A failure of the source, also one that wraps io.EOF.
+			return files.WriteResult{}, fe
+		}
 		if errors.Is(rerr, io.EOF) || errors.Is(rerr, io.ErrUnexpectedEOF) {
 			break
 		}
 		if rerr != nil {
-			if fe, ok := fault.From(rerr); ok {
-				return files.WriteResult{}, fe
-			}
 			return files.WriteResult{}, fault.Wrap(fault.SourceChanged, rerr, "")
 		}
 	}
@@ -276,7 +301,7 @@ func (b *Backend) writeChunk(ctx context.Context, h *handle, p []byte, sum hash.
 	defer cancel()
 	n, err := h.file.Write(opCtx, p)
 	if err != nil {
-		return b.fileError(opCtx, err)
+		return b.chunkError(opCtx, err)
 	}
 	if n != len(p) {
 		return opFailed("ShortWrite")
