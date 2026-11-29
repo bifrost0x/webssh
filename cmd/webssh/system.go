@@ -71,9 +71,11 @@ type optional struct {
 	terminalRoutes terminal.SavedRoutes
 	// ldapStepUp offers the LDAP step-up proof; sessionGate runs before
 	// every authenticated request and realtime connection (LDAP
-	// revalidation). Both come from the area "ldap".
+	// revalidation); standing checks the directory before every new
+	// session and step-up grant. All come from the area "ldap".
 	ldapStepUp  stepup.Directory
 	sessionGate func(ctx context.Context, p principal.Principal) error
+	standing    func(ctx context.Context, userID int64) error
 	// githubActive reports active GitHub sign-in; githubIdentity returns
 	// an account's GitHub identity (area "github"). Nil: none.
 	githubActive   func(ctx context.Context) bool

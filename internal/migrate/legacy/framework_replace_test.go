@@ -40,7 +40,7 @@ func sameTree(a, b map[string]string) bool {
 	return true
 }
 
-// H2: a wrong SECRET_KEY is named as such, and --replace checks it, the
+// A wrong SECRET_KEY is named as such, and --replace checks it, the
 // space and a running Python before it sets anything aside.
 func TestReplaceChecksBeforeSettingAside(t *testing.T) {
 	t.Parallel()
@@ -177,7 +177,7 @@ func TestReplaceWithoutLegacyMovesNothing(t *testing.T) {
 	}
 }
 
-// L4: the S1a message names a database --replace set aside earlier.
+// The S1a message names a database --replace set aside earlier.
 func TestGoDataMissingNamesReplacedDatabase(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)

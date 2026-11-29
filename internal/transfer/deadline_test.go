@@ -128,3 +128,21 @@ func TestSlowSourceStillAnswers(t *testing.T) {
 	}
 	e.idle()
 }
+
+// Resolving the source can take longer than the edge's write deadline (a
+// dial over a jump host or a gateway); the refusal of a source that is
+// gone by then still reaches the browser.
+func TestSlowResolveStillAnswers(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, func(o *transfer.Options) { o.IdleTimeout = 5 * time.Second })
+	srv := serveWithEdgeDeadline(t, e)
+	pr := e.prepare(transfer.PrepareRequest{SourceID: "smb-quick:b", Direction: transfer.Upload, Path: "/late.bin"})
+	e.src.mu.Lock()
+	e.src.slow = 3 * edgeWriteTimeout
+	delete(e.src.backends, "smb-quick:b")
+	e.src.mu.Unlock()
+	if code, got := send(t, http.MethodPost, srv.URL+pr.URL, strings.NewReader("data"), 4); code != http.StatusNotFound {
+		t.Fatalf("upload to a source gone during a slow resolve: %d %q", code, got)
+	}
+	e.idle()
+}

@@ -21,8 +21,8 @@ import (
 )
 
 // startChannelHolder starts an SSH server that accepts every login and
-// answers keepalives but never confirms or rejects a channel, like the
-// server of R2 M-1. channels receives one value per held channel.
+// answers keepalives but never confirms or rejects a channel, like a
+// server seen in testing. channels receives one value per held channel.
 func startChannelHolder(t *testing.T) (addr *net.TCPAddr, key ssh.PublicKey, channels <-chan struct{}) {
 	t.Helper()
 	_, priv, _ := ed25519.GenerateKey(rand.Reader)
@@ -119,7 +119,7 @@ func waitOpen(t *testing.T, done <-chan *protocol.Error) *protocol.Error {
 
 // A server that never confirms the session channel must not keep the
 // quota: terminal.open ends with timeout after the handshake budget and
-// every slot is free again (R2 M-1).
+// every slot is free again.
 func TestStalledChannelFreesQuota(t *testing.T) {
 	addr, key, _ := startChannelHolder(t)
 	m := newHolderManager(t, addr, key, 300*time.Millisecond)

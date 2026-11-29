@@ -14,7 +14,7 @@ import (
 
 // Unraid creates the recovery folder as nobody:users with mode 0777. Like
 // ensure_backup_temp_dir of the Python release, the start makes the
-// staging root private, and a link in its place is refused (RC0-5).
+// staging root private, and a link in its place is refused.
 func TestBackupNamespaceMakesTheRootPrivate(t *testing.T) {
 	base := t.TempDir()
 	root := filepath.Join(base, "recovery")

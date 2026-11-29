@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// Condition F2 (C7): material that reached go/ beside legacy data moves
+// Material that reached go/ beside legacy data moves
 // to logs/.webssh-go/. From the state after every step of the move the
 // next start finds one consistent material, and calling the move again
 // ends with the material only under logs/.

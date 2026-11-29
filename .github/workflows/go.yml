@@ -123,12 +123,12 @@ jobs:
           go vet $GO_PACKAGES
 
       # The lab tests run only against the lab and the disposable Herdr and
-      # Warpgate hosts; vetting them keeps their builds from rotting. The
-      # end-to-end harness is built only with the tag e2e; its tests run
-      # in the shards.
-      - name: Vet the lab and e2e builds
+      # Warpgate hosts, the container tests against a debug image; vetting
+      # them keeps their builds from rotting. The end-to-end harness is
+      # built only with the tag e2e; its tests run in the shards.
+      - name: Vet the lab, container and e2e builds
         run: |
-          for tags in lab herdr warpgate; do
+          for tags in lab herdr warpgate container; do
             # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
             go vet -tags "$tags" $GO_PACKAGES
           done

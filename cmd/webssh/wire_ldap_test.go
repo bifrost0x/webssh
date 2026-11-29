@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/cookiejar"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -17,7 +18,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/auth/ldap"
+	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/store"
 )
 
 // ldapEnv is a complete LDAP configuration against an address nothing
@@ -118,4 +122,47 @@ func testCAPEM(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+}
+
+// linkLDAPAccount provisions an LDAP-managed account name with a
+// directory identity whose last check is now.
+func linkLDAPAccount(t *testing.T, sys *system, name string) int64 {
+	t.Helper()
+	var id int64
+	now := time.Now().UnixMicro()
+	err := sys.db.Write(t.Context(), func(tx *store.Tx) error {
+		var err error
+		if id, err = sys.accounts.ProvisionTx(t.Context(), tx, name, "ldap"); err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(t.Context(), `INSERT INTO authldap_identities (user_id, provider, subject, directory_username,
+			distinguished_name, created_us, last_verified_us) VALUES (?, 'corp', ?, ?, ?, ?, ?)`,
+			id, "uuid-"+name, name, "uid="+name+",dc=example", now, now); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(t.Context(), `INSERT INTO authldap_revalidation (user_id, required, checked_us) VALUES (?, 0, ?)`, id, now)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// TestPasskeySignInOfLDAPAccountAsksTheDirectory: a passkey proves no
+// directory password, so the directory is asked at once although the
+// last check is fresh. With the directory unreachable the passkey sign-in
+// is refused like the LDAP password sign-in, and no session is issued.
+func TestPasskeySignInOfLDAPAccountAsksTheDirectory(t *testing.T) {
+	sys, _ := openTestSystem(t, ldapEnv(t, "uid={username}"))
+	id := linkLDAPAccount(t, sys, "lena")
+	w := httptest.NewRecorder()
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/webauthn/auth/verify", nil)
+	err := sys.flow.SignInDirect(w, r, id, "passkey", auth.AssurancePhishingResistant, nil)
+	if !fault.Is(err, fault.Unavailable) {
+		t.Fatalf("passkey sign-in with the directory down: %v", err)
+	}
+	if len(w.Result().Cookies()) != 0 {
+		t.Fatal("a session was issued without the directory")
+	}
 }

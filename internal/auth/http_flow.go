@@ -105,8 +105,13 @@ type Flow struct {
 	// Devices issues and checks known-device cookies; nil applies the
 	// per-name ceiling to every browser.
 	Devices *Devices
-	Audit   Auditor
-	Pages   Pages
+	// Standing confirms at the provider, at once, that an account may
+	// still be signed in (the LDAP directory check, ldap.Service.Confirm).
+	// It runs before every session the flow issues or renews; nil
+	// confirms every account.
+	Standing func(ctx context.Context, userID int64) error
+	Audit    Auditor
+	Pages    Pages
 	// Root is APPLICATION_ROOT ("" at the root).
 	Root string
 	// Bootstrap is BOOTSTRAP_REGISTRATION_ENABLED.
@@ -227,10 +232,14 @@ func (f *Flow) factor(kind string) Factor {
 
 // finalize issues the session of a completed sign-in, sets its cookie and
 // records it (finalize_login). The account must still be eligible under
-// the generation the primary credential was checked against.
+// the generation the primary credential was checked against, and Standing
+// must confirm it.
 // The caller answers with a redirect or JSON: the CSRF token of the page
 // changes with the new session.
 func (f *Flow) finalize(ctx context.Context, w http.ResponseWriter, p Pending, methods []string) error {
+	if err := f.confirm(ctx, p.UserID); err != nil {
+		return err
+	}
 	sess, token, err := f.Sessions.Issue(ctx, session.IssueRequest{
 		UserID: p.UserID, Generation: p.Generation, PrimaryMethod: p.PrimaryMethod, Methods: methods,
 		Assurance: p.Assurance, Remember: p.Remember, StrongAt: p.StrongAt,
@@ -255,6 +264,14 @@ func (f *Flow) finalize(ctx context.Context, w http.ResponseWriter, p Pending, m
 			"assurance", string(p.Assurance), "methods", strings.Join(methods, ","))
 	}
 	return nil
+}
+
+// confirm runs Standing for the account.
+func (f *Flow) confirm(ctx context.Context, userID int64) error {
+	if f.Standing == nil {
+		return nil
+	}
+	return f.Standing(ctx, userID)
 }
 
 // PendingUser returns the account of this browser's pending sign-in; a

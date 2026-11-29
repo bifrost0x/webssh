@@ -15,8 +15,8 @@ func (s stopCause) Error() string {
 }
 func (s stopCause) RestoreCause() (string, string) { return s.code, s.message }
 
-// The restore journal names the cause of a failure in words (B1 of the
-// upgrade test showed only the bare failure) and keeps the wrapped detail
+// The restore journal names the cause of a failure in words (an upgrade test
+// showed only the bare failure) and keeps the wrapped detail
 // in the log.
 func TestRestoreFailureNamesTheCause(t *testing.T) {
 	t.Parallel()

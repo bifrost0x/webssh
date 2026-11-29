@@ -7,7 +7,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// testPersistent stands in for the adapter of internal/terminal (D6).
+// testPersistent stands in for the adapter of internal/terminal.
 type testPersistent struct{}
 
 func (*testPersistent) Schema() store.Schema {

@@ -95,6 +95,7 @@ the way out:
 | U12 | for example `legacy_unsafe_path`, `legacy_unreadable`, `legacy_record_damaged` | A symbolic link, an unreadable or damaged file or an invalid record in the 3.3 data, for example a corrupt `app.db` or an SMB share record that contains a password, or a single stored secret that does not decrypt while `SECRET_KEY` decrypts the others (`legacy_record_damaged`). The message names the file, or the entity, account and record. | Fix or remove the named file in 3.3, then start 3.4 again. |
 | U13 | `migration_incomplete_build` | The 3.4 build cannot migrate every kind of data it found. | Use a released 3.4 image. |
 | U14 | "exceeds 67108864 bytes" | A single store file is larger than 64 MiB. The migration handles one account at a time, so its memory depends on the largest account's stores, not on the number of accounts: accounts with stores close to that limit need about 0.9 GB for a moment. 3.4 sets the Go memory limit to three quarters of the container's `mem_limit` unless `GOMEMLIMIT` is set. If `DATA_DIR` lies on a tmpfs, everything the migration writes there (the new database and its staging copy) also counts against the container's memory limit, and the first start can be killed for lack of memory. | Reduce the store in 3.3 (`connection-store`), or raise the container's memory limit for the first start. Keep `DATA_DIR` on a disk volume, not on a tmpfs. |
+| U132 | `legacy_unreadable` after the way back | 3.4 cannot read the 3.3 data to compare it with the migrated state, usually because the data directory or a file in it belongs to another user than the one 3.4 runs as. 3.4 keeps running as for `legacy_changed` and answers every request with 503 and an explanation; the log names the file and the error. Earlier builds reported this as `legacy_changed` and suggested `migrate --replace`. | Make the data directory readable by the container's `PUID`/`PGID` (for example 99:100 on Unraid), then start 3.4 again. |
 
 ## Changes you can notice
 
@@ -163,6 +164,7 @@ The `Kind` column says whether a change fixes a 3.3 problem (`fix`), is new
 | U54 | LDAP auto-provisioning refuses names that NFKC normalization changes (full-width, mathematical or circled letters), and the per-name sign-in ceiling of `/login/ldap` also counts per directory entry, so all spellings the directory matches share it. 3.3 created such accounts and counted every spelling separately. | fix | Nothing. |
 | U55 | OIDC sign-in starts are bounded per source (16 per IPv4 address or IPv6 /64); a full store drops the oldest start of the busiest source instead of answering "Identity provider unavailable" to everyone. Link and step-up starts of signed-in accounts have their own pool. | fix | Nothing. |
 | U56 | While no account exists, the browser registration of the first account (which becomes administrator) is accepted only through an IP address, `localhost` or a name listed in `ALLOWED_HOSTS`, checked for the `Host` header and, behind a trusted proxy, for `X-Forwarded-Host`; both must qualify. Through any other DNS name `/register` answers 403 with the reason, and the log names what to do. A GitHub sign-in that would auto-provision the first account gets the same 403. A page that rebinds its own DNS name to the server can no longer claim a fresh instance from a visitor's browser. Later accounts are not affected. | fix | Open a fresh instance by its IP address or `localhost`, add the name to `ALLOWED_HOSTS`, or create the administrator with `webssh create-admin`. Behind a proxy the rule holds only if the proxy sets `X-Forwarded-Host` itself (see `U30`). |
+| U131 | LDAP: a sign-in, step-up or session renewal that proves no directory password (a passkey, a second factor, an OIDC or GitHub sign-in, a recent strong sign-in) asks the directory at once whether an LDAP-managed account is still eligible. A locked, filtered or removed entry is refused and the account's sessions end, as at a failed revalidation; a directory that cannot be reached refuses it with 503 "Directory sign-in is temporarily unavailable", as the LDAP password sign-in does, and ends no session. Without this check such an account got in until its next revalidation (`LDAP_SESSION_REVALIDATION_SECONDS`). | fix | Nothing. LDAP-managed users can no longer sign in with a passkey while the directory is down. |
 
 ### SSH connections and hosts
 
@@ -213,6 +215,7 @@ The `Kind` column says whether a change fixes a 3.3 problem (`fix`), is new
 | U89 | Kept as in 3.3 by decision: a server-to-server copy does not carry the source file's mode. A new file gets the target server's default permissions, so a `0600` source can arrive as `0644`; a replaced file keeps the previous file's mode. | decided | Copy private files only into private folders, or set a restrictive umask or create mode on the target server (for example `internal-sftp -u 077`). |
 | U128 | The file chooser shows a saved host whose saved password is assigned and usable as "Saved" instead of "Password needed". | fix | Nothing. |
 | U129 | A finished, cancelled, failed or expired permission job leaves only **Close** in the permission dialog; the preview button is gone. | fix | Nothing. |
+| U133 | The Quick SFTP chooser no longer asks for the password of a saved host's jump host, which Quick SFTP does not use (`U71`); a host behind a jump host shows "Saved" when its own saved password is usable. Over plain HTTP, a saved host behind a SOCKS5 proxy that signs in reports that saved passwords require HTTPS instead of asking to save a password. | fix | Nothing. |
 | U90 | A permission change, a single object or a background job (recursive chmod), is refused when a folder above a changed object is writable by group or others without the sticky bit, or belongs to another user than root or the signed-in account: `UNSAFE_PATH`, nothing is changed. 3.3 had no such rule. Another local user could otherwise swap such a folder for a link during the job and redirect the change, for example to `/etc/shadow`. | fix | Run the job as the owner of the tree, or remove the group and other write bits of the folders on the path first. |
 
 ### Saved passwords and automation
@@ -342,6 +345,13 @@ docker compose up -d
 `DATA_DIR/go/` and migrates the 3.3 data again. Changes made in 3.4 before
 the way back are replaced. If a 3.3 restore removed `go/`, 3.4 reports that
 its data is missing and names the same command.
+
+If 3.4 cannot read the 3.3 data for this comparison, for example because
+the data directory belongs to another user than the container's `PUID` and
+`PGID`, it reports `legacy_unreadable` instead (`U132`). The page and `/ready`
+name that code, and the log names the file and the error. Correct the owner or
+the permissions and start 3.4 again; `migrate --replace` is not the remedy
+there.
 
 ## Removing the 3.3 data
 

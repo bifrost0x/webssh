@@ -89,7 +89,7 @@ func TestPythonBackupOnAnotherHostBringsItsSecret(t *testing.T) {
 }
 
 // The online restore of a Python backup on a new installation with its
-// own SECRET_KEY (the upgrade test's B1): after the restart the
+// own SECRET_KEY, as an upgrade test did it: after the restart the
 // installation runs with the archive's key and the golden TOTP account
 // signs in with password and code.
 func TestOnlinePythonRestoreOnAnotherHostKeepsSignInAndTOTP(t *testing.T) {

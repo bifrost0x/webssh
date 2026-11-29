@@ -17,7 +17,7 @@ import (
 // configuration (acceptOptions, DefaultReadLimit, bounded close) for the
 // Autobahn fuzzing client. It runs only when WEBSSH_AUTOBAHN_ADDR is set,
 // for WEBSSH_AUTOBAHN_SECONDS (default 600); the suite itself runs in a
-// container (see the F4 report).
+// container.
 func TestAutobahnEcho(t *testing.T) {
 	addr := os.Getenv("WEBSSH_AUTOBAHN_ADDR")
 	if addr == "" {

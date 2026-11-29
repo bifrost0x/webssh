@@ -23,7 +23,7 @@ func goChecks(p *parser, c *Config, lookup LookupFunc) {
 	}
 	switch {
 	case c.Proxies.Hops > 0 && len(cidrs) == 0 && c.Profile == ProfileProduction:
-		// Condition H1. The Python release had no such variable, so the
+		// The Python release had no such variable, so the
 		// production profile warns instead of refusing to start: the
 		// shipped overlay publishes the port on loopback only, and the
 		// address the proxy connects from depends on the Docker network.

@@ -128,7 +128,7 @@ func TestExhaustedBudgetAnswersBusy(t *testing.T) {
 	}
 }
 
-// FB8-2: one account holds at most its share of the signed-in budget,
+// One account holds at most its share of the signed-in budget,
 // across all of its sessions; another account still gets the rest. The
 // share is returned when the request ends.
 func TestUserShareOfTheBodyBudget(t *testing.T) {

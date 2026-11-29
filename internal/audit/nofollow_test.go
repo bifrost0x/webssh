@@ -8,7 +8,7 @@ import (
 )
 
 // A link in place of the audit log is not followed: the logger refuses to
-// start instead of appending to the link target (RC0-2).
+// start instead of appending to the link target.
 func TestLoggerDoesNotFollowALink(t *testing.T) {
 	dir := t.TempDir()
 	target := filepath.Join(t.TempDir(), "elsewhere")

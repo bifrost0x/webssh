@@ -110,7 +110,7 @@ func startMigration(ctx context.Context, cfg config.Config, lookup config.Lookup
 	if err != nil {
 		if stop, ok := errors.AsType[*legacy.StopError](err); ok {
 			log.Error("migration stop", "state", string(stop.State), "code", stop.Code, "entity", stop.Entity,
-				"user_id", stop.UserID, "record", stop.Record, "message", stop.Message)
+				"user_id", stop.UserID, "record", stop.Record, "message", stop.Message, "error", stop.Err)
 		}
 		return nil, fmt.Errorf("start-up check: %w", err)
 	}
@@ -181,7 +181,7 @@ func schemas() []store.Schema {
 }
 
 // plaintextKeySealed is the migration warning of an SSH key that Python
-// kept in plain text and that the migration sealed (D2).
+// kept in plain text and that the migration sealed.
 const plaintextKeySealed = "plaintext_key_sealed"
 
 // securityAuditor is the part of the audit log the migration events use.

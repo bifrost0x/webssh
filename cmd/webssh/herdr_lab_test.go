@@ -176,8 +176,7 @@ func TestHerdrLabHostWithoutHerdr(t *testing.T) {
 // budget, as in Python, the session is then paced, and the stuck process
 // ends on the host: by the signal and close of its channel or, on a host
 // that ignores both, by the host-side limit of the snapshot command. Only
-// the channel ends; the terminal on the same connection keeps working
-// (RC0-1).
+// the channel ends; the terminal on the same connection keeps working.
 func TestHerdrLabStuckSnapshotIsEndedOnTheHost(t *testing.T) {
 	lab := readHerdrLab(t)
 	plain := lab.side(t, "testuser")

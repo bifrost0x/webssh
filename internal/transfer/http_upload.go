@@ -29,14 +29,17 @@ func (m *Manager) UploadHTTP(w http.ResponseWriter, req *http.Request) {
 		m.end(r, Failed, &f)
 		return
 	}
+	c := m.conn(w)
 	b, release, err := m.o.Sources.Resolve(ctx, p, r.sourceID, files.CapWrite)
+	// Resolving may dial the source (a jump host, a gateway) and outlast
+	// the edge's write deadline.
+	c.beforeWrite()
 	if err != nil {
 		notFound(w)
 		m.end(r, Failed, nil)
 		return
 	}
 	defer release()
-	c := m.conn(w)
 	pg := m.progress(r, size)
 	body := &bodyReader{r: req.Body, c: c, ctx: ctx, on: func(n int64) { pg.update(n, -1, "") }}
 	_, err = b.Write(ctx, r.path, bufReader(body, m.o.ChunkSize), files.WriteOptions{

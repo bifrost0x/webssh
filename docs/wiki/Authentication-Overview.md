@@ -230,7 +230,13 @@ connections, and remove persisted session metadata.
 
 LDAP adds periodic directory revalidation. A missing or changed identity,
 directory exclusion, TLS failure, or outage fails the managed user's later
-authorization. Feature-policy changes themselves do not mass-kill existing SSH
+authorization. A passkey, second-factor, provider or step-up confirmation of an
+LDAP-managed account checks the directory at once as well; see
+[LDAP and Active Directory](LDAP-and-Active-Directory#session-revalidation).
+OIDC and GitHub offer no status query WebSSH could make without the user's
+browser: an account disabled at the provider can no longer sign in through the
+provider, but keeps its passkey and TOTP sign-in until an administrator locks
+or deletes the WebSSH account. Feature-policy changes themselves do not mass-kill existing SSH
 sessions; users can finish within the normal configured lifetime.
 
 ## Recommended rollout order
