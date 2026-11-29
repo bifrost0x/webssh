@@ -37,6 +37,8 @@ func TestHostsPayloadMembers(t *testing.T) {
 			"favorite", "role_override",
 			// the opt-in for the legacy SSH algorithms
 			"legacy_algorithms",
+			// the version the editor loaded (stale edit check)
+			"expected_updated_at",
 		}, "save_profile"},
 		{protocol.HostsProfileRef{}, []string{"profile_id"}, "delete_profile"},
 		{protocol.HostsProfileOrganize{}, []string{"profile_id", "group", "favorite"}, "update_profile_organization"},

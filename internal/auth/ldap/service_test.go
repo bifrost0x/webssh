@@ -1,6 +1,8 @@
 package ldap
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -373,5 +375,74 @@ func TestIdentityLinks(t *testing.T) {
 	}
 	if _, err := f.svc.Provision(ctx, id); !fault.Is(err, fault.Forbidden) {
 		t.Fatalf("provision without LDAP_AUTO_PROVISION: %v", err)
+	}
+}
+
+type auditLog struct {
+	mu     sync.Mutex
+	events []string
+}
+
+func (a *auditLog) Security(event string, kv ...any) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.events = append(a.events, fmt.Sprint(append([]any{event}, kv...)...))
+}
+
+func (a *auditLog) take() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := a.events
+	a.events = nil
+	return out
+}
+
+// An account the directory keeps refusing is reported once, not at every
+// sweep; it is reported again when the refusal changes, when a session of
+// it ended since, and after it passed a check.
+func TestSweepReportsARepeatedRefusalOnce(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	audit := &auditLog{}
+	f.svc.Audit = audit
+	f.linkUser(t, 7, "alice", "uuid-a", "pw-a")
+	entry := f.dir.entries["alice"]
+	f.sessions.signIn(7, "s1")
+	delete(f.dir.entries, "alice")
+	sweep := func(wantEnded int) []string {
+		t.Helper()
+		f.now = f.now.Add(time.Hour)
+		n, err := f.svc.Sweep(t.Context())
+		if err != nil || n != wantEnded {
+			t.Fatalf("sweep: ended %d, %v; want %d", n, err, wantEnded)
+		}
+		return audit.take()
+	}
+	rejected := "LDAP_BACKGROUND_REVALIDATION_REJECTEDuseraliceerrorLDAPLookupRejected"
+	if got := sweep(1); !slices.Equal(got, []string{rejected}) {
+		t.Fatalf("first refusal: %q", got)
+	}
+	if got := sweep(0); len(got) != 0 {
+		t.Fatalf("repeated refusal reported again: %q", got)
+	}
+	f.sessions.signIn(7, "s2")
+	if got := sweep(1); !slices.Equal(got, []string{rejected}) {
+		t.Fatalf("refusal that ended a session: %q", got)
+	}
+	f.dir.down = true
+	if got := sweep(1); len(got) != 1 || !strings.Contains(got[0], "LDAPUnavailable") {
+		t.Fatalf("changed refusal: %q", got)
+	}
+	f.dir.down = false
+	f.dir.entries["alice"] = entry
+	if got := sweep(0); len(got) != 0 {
+		t.Fatalf("passing check: %q", got)
+	}
+	delete(f.dir.entries, "alice")
+	if got := sweep(1); !slices.Equal(got, []string{rejected}) {
+		t.Fatalf("refusal after a pass: %q", got)
+	}
+	if f.sessions.count(7) != 5 {
+		t.Fatalf("every refusal ends the account's access: %d revocations", f.sessions.count(7))
 	}
 }

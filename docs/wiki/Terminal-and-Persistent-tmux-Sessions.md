@@ -290,7 +290,8 @@ for activation, the read-only Agents panel and the security boundaries.
 
 `SESSION_TIMEOUT` defaults to 1800 seconds and closes idle WebSSH SSH sessions.
 This does not imply a 30-minute browser HTTP-session timeout. A remote tmux
-session can survive and be reattached later.
+session can survive and be reattached later. Terminals without an attached
+browser have a limit of their own, described under [Capacity](#capacity).
 
 ## Capacity
 
@@ -299,9 +300,24 @@ Default SSH quota is 10 sessions globally and 5 per user
 five sessions each lock everyone else out; raise the limits for more users.
 A full quota answers "Maximum number of sessions reached.".
 
-A detached terminal whose remote program keeps printing counts as active and
-stays open until its owner signs out or closes it; `SESSION_TIMEOUT` only ends
-sessions without input and output.
+`SESSION_TIMEOUT` only ends sessions without input and output, so a terminal
+whose remote program keeps printing never becomes idle. A terminal without an
+attached browser therefore ends after `SESSION_DETACHED_TIMEOUT_SECONDS`
+(default 86400, one day), whatever it prints, and frees its quota slot. The
+time counts from the moment the last browser tab detached from the terminal, or
+from its start if no tab ever attached; reattaching starts it again, output
+does not. A tab that loses the connection or falls behind on output also
+detaches. `0` turns the limit off.
+
+- With tmux only WebSSH's SSH connection ends. The tmux session keeps running
+  on the host and is offered for reattach as after an idle timeout.
+- Without tmux the shell ends, together with the program running in it.
+
+The browser shows no message for this, because no tab is attached at that
+moment. The server log and the audit log record the end as
+`SSH_SESSION_DETACHED_TIMEOUT` with `reason=detached_timeout`, the host, port,
+SSH user and, with tmux, the session name. Before 3.4.1 such a terminal stayed
+open until its owner signed out or closed it.
 
 ## Troubleshooting
 

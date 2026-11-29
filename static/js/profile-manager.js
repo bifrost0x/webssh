@@ -1466,6 +1466,9 @@ const ProfileManager = {
         if (profileId && !profile) return;
         const duplicating = options?.duplicate === true;
         this.editingProfileId = duplicating ? null : (profile?.id || null);
+        // The version the form shows; a save names it so that a change made
+        // in another window meanwhile is reported instead of undone.
+        this.editingProfileStamp = !duplicating && typeof profile?.updated_at === 'string' ? profile.updated_at : null;
         const inspectorTitle = document.getElementById('profileConnectionDetailsTitle');
         if (inspectorTitle) {
             inspectorTitle.textContent = profile?.name || this.t('profiles.create', 'New host');
@@ -1764,6 +1767,7 @@ const ProfileManager = {
         const legacyAlgorithms = document.getElementById('profileEditorLegacyAlgorithms');
         if (legacyAlgorithms) payload.legacy_algorithms = legacyAlgorithms.checked;
         if (this.editingProfileId) payload.id = this.editingProfileId;
+        if (payload.id && typeof this.editingProfileStamp === 'string') payload.expected_updated_at = this.editingProfileStamp;
         const greeting = this.greetingPlatform;
         if (!this.editingProfileId && greeting && greeting.host === payload.host && greeting.port === payload.port) {
             payload.greeting_platform = greeting.platform;
@@ -1809,12 +1813,17 @@ const ProfileManager = {
             if (!editorId && this.editingProfileId === editorId && acknowledgement?.success && acknowledgement.profile?.id
                 && !document.getElementById('profileEditorView')?.classList.contains('hidden')) {
                 this.editingProfileId = acknowledgement.profile.id;
+                this.editingProfileStamp = acknowledgement.profile.updated_at ?? null;
             }
         };
         const completeSave = acknowledgement => {
             releasePending();
             if (!acknowledgement?.success && acknowledgement?.code === 'duplicate_name') {
                 this.showProfileNameError(this.t('profiles.duplicateName', 'A saved host with this name already exists. Choose another name.'));
+                return;
+            }
+            if (!acknowledgement?.success && acknowledgement?.code === 'precondition_failed' && editorId) {
+                this.resolveSaveConflict(editorId, connect, current);
                 return;
             }
             if (!acknowledgement?.success) {
@@ -1840,7 +1849,8 @@ const ProfileManager = {
         };
         const failCreate = error => {
             if (error.name === 'AbortError') return;
-            if (error.code !== 'duplicate_name') window.showNotification?.(error.message, 'error');
+            if (error.code === 'precondition_failed' && editorId) completeSave({success: false, code: error.code});
+            else if (error.code !== 'duplicate_name') window.showNotification?.(error.message, 'error');
             else if (credentialChoice === '__new' && window.NativeCredentials?.passwordNameTaken?.(credentialDraft.name)) {
                 window.ConnectionValidation?.fieldError(document.getElementById('profileEditorCredentialName'), this.t('common.nameTaken', 'This name is already in use. Choose another name.'));
             } else completeSave({success: false, code: error.code});
@@ -1855,7 +1865,7 @@ const ProfileManager = {
                 return {name, username: payload.username, password};
             })()
             : {credential_id: credentialChoice};
-        if (!payload.id && (credentialChoice === '__new' || (bindsSaved && window.NativeCredentials?.supports?.('save_with_assignment')))) {
+        if (!payload.id && (credentialChoice === '__new' || bindsSaved)) {
             if (credentialChoice === '__new' && (!createWith.name || !createWith.password)) { window.showNotification?.(this.t('credentials.required', 'Enter a password name and password.'), 'error'); return; }
             // Host and password are stored in one step; the confirmation,
             // when the server asks for it, comes first.
@@ -1868,10 +1878,10 @@ const ProfileManager = {
             finally { releasePending(); this.setProfileSavePending(false); }
             return;
         }
-        // An edit that changes the password assignment: with the server's
-        // one-step save, the host and its assignment are stored in one
-        // request (a replacement and the step-up are confirmed first).
-        if (payload.id && needsAssignment && (credentialChoice || assigned) && window.NativeCredentials?.supports?.('save_with_assignment')) {
+        // An edit that changes the password assignment: the host and its
+        // assignment are stored in one request (a replacement and the
+        // step-up are confirmed first).
+        if (payload.id && needsAssignment && (credentialChoice || assigned)) {
             if (credentialChoice === '__new' && (!createWith.name || !createWith.password)) { window.showNotification?.(this.t('credentials.required', 'Enter a password name and password.'), 'error'); return; }
             const target = {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id};
             const change = credentialChoice === '__new' ? createWith : {credential_id: credentialChoice || null};
@@ -1884,36 +1894,14 @@ const ProfileManager = {
             finally { releasePending(); this.setProfileSavePending(false); }
             return;
         }
-        // Without it (the Python release): replacing an assigned password is
-        // confirmed before the host changes, for the same reason.
-        const replacing = Boolean(payload.id) && needsAssignment && Boolean(credentialChoice);
+        // Without a password to bind, the host is saved on its own.
         this.setProfileSavePending(true);
-        try {
-            const approved = replacing ? await window.NativeCredentials?.confirmAssignmentChange?.(payload.id,
-                credentialChoice === '__new' ? null : credentialChoice, credentialChoice === '__new' ? credentialDraft.name : null) : true;
-            if (approved === false || (replacing && !current())) throw Object.assign(new Error('Cancelled'), {name: 'AbortError'});
-            if (bindsSaved) {
-                const target = {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id};
-                if (payload.socks_proxy_id) target.socks_proxy_id = payload.socks_proxy_id;
-                await window.NativeCredentials.authorizeTarget(credentialChoice, target, current);
-            }
-        } catch (error) {
-            releasePending();
-            this.setProfileSavePending(false);
-            if (error.name !== 'AbortError') window.showNotification?.(error.message, 'error');
-            return;
-        }
         window.socket.emit('save_profile', payload, async acknowledgement => {
             try {
                 if (!current()) { releasePending(); adoptCreated(acknowledgement); return; }
                 if (!acknowledgement?.success || !needsAssignment) { completeSave(acknowledgement); return; }
                 try {
-                    if (credentialChoice === '__new') {
-                        await window.NativeCredentials.mutate('create', {...credentialDraft, username: payload.username, resource_id: acknowledgement.profile.id, confirm_target: true, target: {host:payload.host,port:payload.port,username:payload.username,auth_type:payload.auth_type,key_id:payload.key_id,jump_host_id:payload.jump_host_id,socks_proxy_id:payload.socks_proxy_id}}, null, current, replacing);
-                        if (!current()) return;
-                    } else {
-                        await window.NativeCredentials.mutate('assign', {resource_id: acknowledgement.profile.id, credential_id: credentialChoice || null, confirm_target: true, target: {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id}}, null, current, replacing);
-                    }
+                    await window.NativeCredentials.mutate('assign', {resource_id: acknowledgement.profile.id, credential_id: credentialChoice || null, confirm_target: true, target: {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id}}, null, current);
                     if (!current()) return;
                     completeSave(acknowledgement);
                 } catch (error) {
@@ -1921,10 +1909,97 @@ const ProfileManager = {
                     if (error.name === 'AbortError') return;
                     window.showNotification?.(this.t('credentials.assignmentFailed', 'Host saved, but password assignment failed. Your password draft is preserved. Review the saved target and try again.'), 'error');
                     this.editingProfileId = acknowledgement.profile.id;
+                    this.editingProfileStamp = acknowledgement.profile.updated_at ?? null;
                 }
             } finally {
                 this.setProfileSavePending(false);
             }
+        });
+    },
+
+    // The host changed in another window after the editor loaded it. The
+    // stored version is fetched first; Reload shows it in the editor,
+    // Overwrite saves this form over it, and closing the dialog keeps the
+    // draft untouched.
+    async resolveSaveConflict(profileId, connect, current) {
+        const stored = await this.fetchStoredProfile(profileId);
+        if (!current()) return;
+        if (stored === undefined) {
+            window.showNotification?.(this.t('profiles.saveFailed', 'Failed to save connection'), 'error');
+            return;
+        }
+        if (stored === null) {
+            window.showNotification?.(this.t('profiles.changedDeleted', 'This host was deleted in another window. Your draft is still in the form.'), 'error');
+            return;
+        }
+        const choice = await this.askSaveConflict();
+        if (!current()) return;
+        if (choice === 'reload') {
+            this.upsertProfile(stored);
+            this.editingProfileId = null;
+            this.openEditor(profileId, {confirmed: true});
+        } else if (choice === 'overwrite') {
+            this.editingProfileStamp = typeof stored.updated_at === 'string' ? stored.updated_at : null;
+            await this.saveFromEditor({connect});
+        }
+    },
+
+    // The stored host: null when it no longer exists, undefined when the
+    // list could not be loaded.
+    fetchStoredProfile(profileId) {
+        return new Promise(resolve => {
+            if (!window.socket) { resolve(undefined); return; }
+            window.socket.emit('list_profiles', acknowledgement => {
+                if (!acknowledgement?.success || !Array.isArray(acknowledgement.profiles)) { resolve(undefined); return; }
+                resolve(acknowledgement.profiles.find(item => item?.id === profileId) || null);
+            });
+        });
+    },
+
+    // Resolves 'reload', 'overwrite' or null (Escape or Keep editing).
+    askSaveConflict() {
+        const previousFocus = document.activeElement;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'command-set-confirm-dialog profile-save-conflict-dialog';
+        const content = document.createElement('div');
+        content.className = 'modal-content';
+        const heading = document.createElement('h3');
+        heading.id = 'profileSaveConflictTitle';
+        heading.textContent = this.t('profiles.changedTitle', 'Host changed in another window');
+        const body = document.createElement('p');
+        body.textContent = this.t('profiles.changedHint', 'This host was saved in another window or tab after you opened it. Reload it to see that version, or overwrite it with your changes.');
+        const footer = document.createElement('div');
+        footer.className = 'modal-footer';
+        const button = (choice, label, className) => {
+            const element = document.createElement('button');
+            element.type = 'button';
+            element.className = className;
+            element.textContent = label;
+            element.dataset.choice = choice;
+            return element;
+        };
+        const keep = button('', this.t('commandSets.keepEditing', 'Keep editing'), 'btn btn-secondary');
+        const reload = button('reload', this.t('profiles.changedReload', 'Reload'), 'btn btn-secondary');
+        const overwrite = button('overwrite', this.t('profiles.changedOverwrite', 'Overwrite'), 'btn btn-danger');
+        dialog.setAttribute('aria-labelledby', heading.id);
+        footer.append(keep, reload, overwrite);
+        content.append(heading, body, footer);
+        dialog.append(content);
+        document.body.append(dialog);
+        return new Promise(resolve => {
+            const finish = choice => {
+                dialog.close();
+                dialog.remove();
+                previousFocus?.focus?.({preventScroll: true});
+                resolve(choice || null);
+            };
+            for (const element of [keep, reload, overwrite]) {
+                element.addEventListener('click', () => finish(element.dataset.choice));
+            }
+            dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
+            dialog.addEventListener('keydown', event => event.stopPropagation());
+            dialog.showModal();
+            keep.focus();
         });
     },
 
@@ -2092,8 +2167,11 @@ const ProfileManager = {
         return this.requestProfileMove(pending.move, pending.emit, true);
     },
 
-    deleteProfile(profileId) {
-        if (confirm((window.i18n ? window.i18n.t('toast.confirmDeleteHost') : 'Are you sure you want to delete this saved connection?'))) {
+    async deleteProfile(profileId) {
+        if (await window.WebSSHConfirm.ask({
+            title: window.i18n ? window.i18n.t('toast.confirmDeleteHost') : 'Are you sure you want to delete this saved connection?',
+            confirmLabel: this.t('common.delete', 'Delete'),
+        })) {
             if (window.socket) {
                 window.socket.emit('delete_profile', { profile_id: profileId });
             }
@@ -2178,11 +2256,11 @@ const ProfileManager = {
         });
     },
 
-    // Key changes that the server guards: the Go backend asks for a step-up
+    // Key changes that the server guards: it asks for a step-up
     // (step_up_required) and for the passphrase of a protected key
     // (passphrase_required in the acknowledgement). Each is answered once
-    // and the request is sent again. The Python release sends neither, so
-    // there the first acknowledgement is the answer.
+    // and the request is sent again; any other acknowledgement is the
+    // answer.
     async sendKeyChange(event, payload, {action, target} = {}) {
         const extra = {};
         let acknowledgement = null;
@@ -2464,8 +2542,11 @@ const ProfileManager = {
         });
     },
 
-    deleteKey(keyId) {
-        if (confirm((window.i18n ? window.i18n.t('toast.confirmDeleteKey') : 'Are you sure you want to delete this SSH key?'))) {
+    async deleteKey(keyId) {
+        if (await window.WebSSHConfirm.ask({
+            title: window.i18n ? window.i18n.t('toast.confirmDeleteKey') : 'Are you sure you want to delete this SSH key?',
+            confirmLabel: this.t('common.delete', 'Delete'),
+        })) {
             if (window.socket) {
                 this.sendKeyChange('delete_key', { key_id: keyId }, {action: 'key.delete', target: keyId})
                     .then(acknowledgement => this.reportKeyChangeFailure(acknowledgement));

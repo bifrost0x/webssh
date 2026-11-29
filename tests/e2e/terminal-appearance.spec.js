@@ -40,6 +40,8 @@ test('restored terminals load their saved fonts on demand without losing output'
         await expect.poll(() => page.evaluate(() => Object.values(TerminalManager.terminals).length)).toBe(1);
         await expect.poll(() => page.evaluate(() => Object.values(TerminalManager.terminals)[0]?.options.fontFamily))
             .toBe('"WebSSH Hack", "WebSSH Nerd Symbols", monospace');
+        // A terminal restored behind another view replays once it is shown.
+        await openWorkspace(page);
         await expect.poll(() => page.evaluate(() => {
             const buffer = Object.values(TerminalManager.terminals)[0].buffer.active;
             return Array.from({length: buffer.length}, (_, index) => buffer.getLine(index)?.translateToString(true)).join('');

@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests, reviewScreenshot } = require('./helpers');
+const { login, assertNoExternalRequests, reviewScreenshot, setPageTransport } = require('./helpers');
 
 test.use({ viewport: { width: 1536, height: 960 } });
 
@@ -1024,6 +1024,8 @@ test('unavailable file permissions explain the prerequisite with a wiki link',as
 });
 
 test('the source chooser counts an assigned saved password as ready', async ({ page }) => {
+    // The test answers the password state itself, as over HTTPS.
+    await setPageTransport(page, { reachedOverHttps: true });
     await login(page);
     await page.route('**/api/credentials/state', route => route.fulfill({ json: { enabled: true,
         profiles: [{ id: 'password-review', kind: 'ssh', credential_status: 'ready' }], credentials: [] } }));

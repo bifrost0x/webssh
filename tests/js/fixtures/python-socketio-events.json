@@ -1,5 +1,5 @@
 {
-  "source": "@socketio.on handlers in app/*.py of the last Python release (commit 7d883135, to be tagged v3.3.1)",
+  "source": "@socketio.on handlers in app/*.py of the last Python release (tag v3.3.1, commit b3ffce84)",
   "events": [
     "add_command",
     "apply_file_permissions_job",

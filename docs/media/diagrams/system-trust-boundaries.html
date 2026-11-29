@@ -11,21 +11,19 @@
 </head>
 <body>
 <!--
-Source brief
-- Implemented in: internal/httpapi (client address only with TRUSTED_PROXIES
-  and TRUSTED_PROXY_CIDRS, CSRF, origin), internal/realtime, internal/session,
-  internal/auth, internal/ssh/client, internal/netpolicy, internal/hostops,
-  internal/automation, internal/vault, internal/keyring, internal/files/smb,
-  internal/audit, docs/wiki/Architecture-and-Runtime-Lifecycle.md.
-- Pattern/type: secure paved road / architecture.
-- Primary nodes: browser, optional reverse proxy, HTTP and WebSocket server, runtime workers,
-  persisted state, network policy, SSH/SFTP targets, optional identity provider,
-  optional SMB shares, audit log.
-- Boundary claim: every outbound SSH, SFTP, probe and SMB connection passes the
-  network policy; direct browser-to-target access is not a WebSSH path.
-- Colors follow the arctic-ice theme used by the README captures and logo.
-- Font note: WebSSH's named Sora and IBM Plex Mono fonts are not vendored;
-  the portable diagram uses Segoe UI and Cascadia Mono fallbacks.
+Diagram of the trust boundaries in internal/httpapi (client address only with
+TRUSTED_PROXIES and TRUSTED_PROXY_CIDRS, CSRF, origin), internal/realtime,
+internal/session, internal/auth, internal/ssh/client, internal/netpolicy,
+internal/hostops, internal/automation, internal/vault, internal/keyring,
+internal/files/smb and internal/audit; see
+docs/wiki/Architecture-and-Runtime-Lifecycle.md.
+Nodes: browser, optional reverse proxy, HTTP and WebSocket server, runtime
+workers, persisted state, network policy, SSH/SFTP targets, optional identity
+provider, optional SMB shares, audit log. Every outbound SSH, SFTP, probe and
+SMB connection passes the network policy; the browser never reaches a target
+directly.
+Colors: the arctic-ice theme of the README captures and logo. Fonts: Segoe UI
+and Cascadia Mono stand in for Sora and IBM Plex Mono, which are not vendored.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" role="img" aria-labelledby="system-trust-boundaries-title system-trust-boundaries-desc">
   <title id="system-trust-boundaries-title">WebSSH system trust boundaries</title>

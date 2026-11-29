@@ -48,6 +48,9 @@ test('registers a passkey and signs in with a virtual authenticator', async ({
         expect(await ceremony).toBe('registered');
         await expect(page.locator('#passkeyUpgradeBtn')).toBeVisible();
         await expect(page.locator('.notification-success', { hasText: 'Passkey added' })).toHaveCount(1);
+        // One live region announces it: the toast is not a status inside the
+        // status container (#401).
+        expect(await page.locator('[role="status"]', { hasText: 'Passkey added' }).count()).toBe(1);
         await page.waitForTimeout(1000);
         await expect(page.locator('.notification-success', { hasText: 'Passkey added' })).toHaveCount(1);
 

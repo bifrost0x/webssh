@@ -28,8 +28,8 @@
             this.onConnected = options.onConnected || (() => {});
             this.onSharesChanged = options.onSharesChanged || (() => {});
             this.confirmDelete = options.confirmDelete || (message => (
-                typeof globalScope.confirm === 'function'
-                    ? globalScope.confirm(message)
+                globalScope.WebSSHConfirm
+                    ? globalScope.WebSSHConfirm.ask({title: message, confirmLabel: this.t('common.delete', 'Delete')})
                     : true
             ));
             this.requestIdFactory = options.requestIdFactory || (() => (
@@ -408,17 +408,21 @@
             return true;
         }
 
-        deleteSelectedDefinition() {
-            if (
-                !this.enabled
-                || !this.socket
-                || !this.selectedSavedId
-                || this.pending
-                || this.pendingShareOperation
-            ) {
+        async deleteSelectedDefinition() {
+            const ready = () => this.enabled
+                && this.socket
+                && this.selectedSavedId
+                && !this.pending
+                && !this.pendingShareOperation;
+            if (!ready()) {
                 return false;
             }
-            if (!this.confirmDelete(this.t('smb.deleteConfirm', 'Delete this saved SMB share?'))) {
+            const shareId = this.selectedSavedId;
+            if (!await this.confirmDelete(this.t('smb.deleteConfirm', 'Delete this saved SMB share?'))) {
+                return false;
+            }
+            // Another share may have been chosen or an operation started meanwhile.
+            if (!ready() || this.selectedSavedId !== shareId) {
                 return false;
             }
             const requestId = this.requestIdFactory();

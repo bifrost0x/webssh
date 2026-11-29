@@ -424,18 +424,20 @@ function prepareSession(manager) {
     manager.getDisplayLabel = () => 'alice@example.test';
 }
 
-test('enabled close confirmation asks and respects cancellation', () => {
+test('enabled close confirmation asks and respects cancellation', async () => {
     const { manager, context } = loadSessionManager(true);
     prepareSession(manager);
     let confirmCalls = 0;
     let closeCalls = 0;
-    context.confirm = () => {
-        confirmCalls += 1;
-        return false;
+    context.window.WebSSHConfirm = {
+        ask: async () => {
+            confirmCalls += 1;
+            return false;
+        },
     };
     manager.closeSession = () => { closeCalls += 1; };
 
-    manager.requestCloseSession('sessionA');
+    await manager.requestCloseSession('sessionA');
 
     assert.equal(confirmCalls, 1);
     assert.equal(closeCalls, 0);
@@ -458,9 +460,11 @@ test('disabled close confirmation closes directly without calling confirm', () =
     prepareSession(manager);
     let confirmCalls = 0;
     let closeCalls = 0;
-    context.confirm = () => {
-        confirmCalls += 1;
-        return true;
+    context.window.WebSSHConfirm = {
+        ask: async () => {
+            confirmCalls += 1;
+            return true;
+        },
     };
     manager.closeSession = () => { closeCalls += 1; };
 
@@ -624,4 +628,22 @@ test('restoring an existing disconnected session updates workspace consumers', (
     manager.restoreSession({session_id: 'restored', file_source: {id: 'sftp-session:restored'}});
     assert.equal(manager.sessions.restored.connected, true);
     assert.deepEqual(changes, [['restored', 'connected']]);
+});
+
+test('a session the tailnet block ended names the reason in its overlay', () => {
+    const {
+        manager, registerElement, createElement: makeElement,
+    } = loadSessionManager(false, 'retry');
+    const ended = registerElement('terminal-sessionA', makeElement('div'));
+    const dropped = registerElement('terminal-sessionB', makeElement('div'));
+    manager.sessions = {
+        sessionA: {username: 'alice', host: 'ts-node', terminalId: 'terminal-sessionA', connected: true},
+        sessionB: {username: 'alice', host: 'other', terminalId: 'terminal-sessionB', connected: true},
+    };
+    manager.updateSessionStatus('sessionA', 'disconnected', 'This host is on the tailnet and requires Tailscale SSH');
+    manager.updateSessionStatus('sessionB', 'disconnected', 'Connection closed');
+    const text = container => container.querySelectorAll('p').map(p => p.textContent);
+    assert.deepEqual(text(ended), ['This host is on the tailnet and requires Tailscale SSH. Connect with Tailscale SSH.']);
+    assert.equal(ended.querySelectorAll('p')[0].dataset.i18n, 'session.closedTailnet');
+    assert.deepEqual(text(dropped), ['Reconnect to resume your work.']);
 });

@@ -179,7 +179,7 @@ for (const width of [360, 819, 1440, 3043]) test(`dirty navigation dialog is cen
     await page.evaluate(() => window.CommandSetManager.openBuilder());
     await page.locator('#commandSetNameInput').fill('Keep this layout draft');
     await page.locator('#commandLibraryTab').click();
-    const dialog = page.locator('dialog.command-set-confirm-dialog[open]');
+    const dialog = page.locator('dialog.confirm-dialog[open]');
     await expect(dialog).toBeVisible();
     const rect = await dialog.boundingBox();
     expect(Math.abs(rect.x + rect.width / 2 - width / 2)).toBeLessThanOrEqual(2);
@@ -207,7 +207,7 @@ test('long confirmation content and actions remain reachable in a short viewport
             confirmLabel: 'Confirm long content', cancelLabel: 'Keep editing',
         });
     });
-    const dialog = page.locator('dialog.command-set-confirm-dialog[open]');
+    const dialog = page.locator('dialog.confirm-dialog[open]');
     await expect(dialog).toBeVisible();
     const rect = await dialog.boundingBox();
     expect(Math.abs(rect.x + rect.width / 2 - 819 / 2)).toBeLessThanOrEqual(2);

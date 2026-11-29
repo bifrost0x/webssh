@@ -578,7 +578,9 @@
             automationMount.appendChild(automationSection);
         }
         const automationRuns = createAutomationRunsController({
-            enabled: () => Boolean(automationSection && documentRef.querySelector?.('main[data-native-automation]')?.dataset.automationEnabled === 'true'),
+            // Over plain HTTP the page says the history would only be refused.
+            enabled: () => Boolean(automationSection && documentRef.querySelector?.('main[data-native-automation]')?.dataset.automationEnabled === 'true')
+                && !(documentRef.body?.dataset.automationSecure === 'false' && windowRef.location?.protocol !== 'https:'),
             render: renderAutomation,
             async fetchRuns(signal) {
                 const appRoot = documentRef.querySelector?.('meta[name="app-root"]')?.content || '';

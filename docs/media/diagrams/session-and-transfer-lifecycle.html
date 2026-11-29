@@ -11,19 +11,17 @@
 </head>
 <body>
 <!--
-Source brief
-- Implemented in: internal/realtime, internal/terminal, internal/ssh/client,
-  internal/transfer, internal/files, internal/files/sftp, internal/jobs,
-  internal/quota, internal/netpolicy.
-- Type: architecture with two ordered lifecycle bands.
-- Claim: terminal data uses an authenticated, same-origin WebSocket and a
-  process-local SSH session. Browser uploads/downloads use user-bound single-use
-  HTTP tokens and bounded streaming; server-to-server copies use a bounded
-  background job. File bodies do not use the WebSocket.
-- Omitted: individual event names, numeric defaults, preview/editor operations.
-- Colors follow the arctic-ice theme used by the README captures and logo.
-- Font note: WebSSH's named Sora and IBM Plex Mono fonts are not vendored;
-  the portable diagram uses Segoe UI and Cascadia Mono fallbacks.
+Diagram of terminal sessions and transfers in internal/realtime,
+internal/terminal, internal/ssh/client, internal/transfer, internal/files,
+internal/files/sftp, internal/jobs, internal/quota and internal/netpolicy.
+Terminal data uses an authenticated, same-origin WebSocket and a process-local
+SSH session. Browser uploads/downloads use user-bound single-use HTTP tokens
+and bounded streaming; server-to-server copies run as a bounded background
+job. File bodies do not use the WebSocket.
+Not shown: individual event names, numeric defaults, preview and editor
+operations.
+Colors: the arctic-ice theme of the README captures and logo. Fonts: Segoe UI
+and Cascadia Mono stand in for Sora and IBM Plex Mono, which are not vendored.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" role="img" aria-labelledby="session-and-transfer-lifecycle-title session-and-transfer-lifecycle-desc">
   <title id="session-and-transfer-lifecycle-title">WebSSH session and transfer lifecycle</title>

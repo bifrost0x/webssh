@@ -118,7 +118,7 @@ test('builder saves in place and protects an unsaved draft from tab changes', as
     }));
     expect(bounds.optionsTop).toBeGreaterThanOrEqual(bounds.stepsBottom);
     await page.locator('#commandLibraryTab').click();
-    const confirm = page.locator('.command-set-confirm-dialog');
+    const confirm = page.locator('.confirm-dialog');
     await expect(confirm).toBeVisible();
     await confirm.getByRole('button', {name: /keep editing|weiter bearbeiten/i}).click();
     await expect(page.locator('#commandSetNameInput')).toHaveValue('Draft protection experience');
@@ -179,7 +179,7 @@ test('command editor Escape keeps unsaved text unless discard is confirmed', asy
     await page.locator('#addCommandBtn').click();
     await page.locator('#commandFormName').fill('Preserve this draft');
     await page.keyboard.press('Escape');
-    const confirmation = page.locator('.command-set-confirm-dialog');
+    const confirmation = page.locator('.confirm-dialog');
     await expect(confirmation).toBeVisible();
     await confirmation.getByRole('button',{name:'Keep editing',exact:true}).click();
     await expect(page.locator('#commandFormName')).toHaveValue('Preserve this draft');

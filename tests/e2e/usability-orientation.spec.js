@@ -34,7 +34,7 @@ test('compact host inspector protects edits on return and keeps the filtered lis
     const backBox = await back.boundingBox();
     expect(backBox.y).toBeLessThan(titleBox.y + titleBox.height);
     await back.click();
-    const dialog = page.locator('.command-set-confirm-dialog');
+    const dialog = page.locator('.confirm-dialog');
     await expect(dialog).toBeVisible();
     await dialog.locator('.btn-secondary').click();
     await expect(page.locator('#profileEditorName')).toHaveValue(`${original} draft`);

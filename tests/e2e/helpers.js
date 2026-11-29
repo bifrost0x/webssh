@@ -205,6 +205,39 @@ async function reviewScreenshot(target, options) {
     await target.screenshot(options);
 }
 
+// The e2e server answers over plain HTTP, so the workspace page reports that
+// its request failed the HTTPS checks and skips the endpoints that need HTTPS.
+// Specs that answer those endpoints themselves set the transport they test.
+// The flags are set on the body before the page scripts run; a rewritten
+// document response would lose its local address space in Chromium and
+// with it the realtime connection to the loopback server.
+async function setPageTransport(page, transport = {}) {
+    const attributes = {};
+    if (transport.reachedOverHttps !== undefined) attributes['data-reached-over-https'] = String(transport.reachedOverHttps);
+    if (transport.automationSecure !== undefined) attributes['data-automation-secure'] = String(transport.automationSecure);
+    await page.addInitScript(values => {
+        const apply = body => Object.entries(values).forEach(([name, value]) => {
+            if (body.hasAttribute(name)) body.setAttribute(name, value);
+        });
+        new MutationObserver((changes, observer) => {
+            if (!document.body) return;
+            apply(document.body);
+            observer.disconnect();
+        }).observe(document, {childList: true, subtree: true});
+    }, attributes);
+}
+
+// Answers the in-app confirmation (js/confirm-dialog.js) and returns its
+// text: the title, then the details.
+async function answerConfirm(page, accept = true) {
+    const dialog = page.locator('dialog.confirm-dialog[open]');
+    await expect(dialog).toBeVisible();
+    const text = (await dialog.locator('h3, p').allInnerTexts()).join('\n\n');
+    await dialog.locator('.modal-footer button').nth(accept ? 1 : 0).click();
+    await expect(dialog).toHaveCount(0);
+    return text;
+}
+
 async function assertNoExternalRequests(page) {
     expect(page.__externalRequests || []).toEqual([]);
 }
@@ -246,5 +279,7 @@ module.exports = {
     observeConnectionModal,
     restoreSshConnect,
     reviewScreenshot,
+    setPageTransport,
+    answerConfirm,
     sshAttempts,
 };

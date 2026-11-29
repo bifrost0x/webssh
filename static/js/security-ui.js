@@ -55,6 +55,18 @@
         return Number.isFinite(value) ? value : null;
     }
 
+    // Whether deleting a passkey would leave an account that requires MFA
+    // without a usable factor, read from GET /api/account/security-state.
+    // The server refuses that deletion (last_factor_required) only after
+    // the step-up, so the page says so before asking for one.
+    function removesLastPasskeyFactor(state) {
+        if (!state || state.mfa_enabled !== true) { return false; }
+        const total = Number(state.total);
+        const passkeys = Number(state.passkey_count);
+        if (!Number.isInteger(total) || !Number.isInteger(passkeys)) { return false; }
+        return total - (passkeys > 0 ? 1 : 0) <= 0;
+    }
+
     function featureToggleState(feature) {
         const item = feature || {};
         return {
@@ -421,6 +433,7 @@
         describeAuthenticationError,
         describeHostKey,
         downloadAuditExport,
+        removesLastPasskeyFactor,
         featureDisableWarning,
         featureStatusReason,
         featureToggleState,

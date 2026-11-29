@@ -21,6 +21,7 @@ class PublicTransferError extends Error {
         this.limitKind = failure.limitKind;
         this.limitBytes = failure.limitBytes;
         this.actualBytes = failure.actualBytes;
+        this.linkPath = failure.linkPath;
     }
 }
 
@@ -145,6 +146,17 @@ class BinaryTransferClient {
                 failure.actualBytes = actualBytes;
             }
         }
+        // The link that refused a folder download, relative to the folder.
+        const linkPath = payload?.link_path ?? payload?.linkPath;
+        if (
+            errorCode === 'TRANSFER_UNAVAILABLE'
+            && typeof linkPath === 'string'
+            && linkPath.length > 0
+            && linkPath.length <= 512
+            && !/[\x00-\x1f\x7f]/.test(linkPath)
+        ) {
+            failure.linkPath = linkPath;
+        }
         return failure;
     }
 
@@ -230,18 +242,19 @@ class BinaryTransferClient {
         if (typeof fileManager?.resolveUploadConflict === 'function') {
             return fileManager.resolveUploadConflict(details);
         }
-        if (typeof browserWindow?.confirm !== 'function') {
+        const confirmation = browserWindow?.WebSSHConfirm;
+        if (typeof confirmation?.ask !== 'function') {
             return 'cancel';
         }
         const filename = typeof details.filename === 'string'
             && details.filename.trim()
             ? details.filename
             : 'destination';
-        const replace = browserWindow.confirm(
-            `A file or folder named "${filename}" already exists. `
-            + 'Select OK to overwrite it, or Cancel to skip this upload.',
-        );
-        return replace ? 'replace' : 'skip';
+        return confirmation.ask({
+            title: `A file or folder named "${filename}" already exists.`,
+            message: 'Overwrite it, or cancel to skip this upload.',
+            confirmLabel: 'Overwrite',
+        }).then(replace => (replace ? 'replace' : 'skip'));
     }
 
     uploadFile(file, remotePath, sourceId, options = {}) {
@@ -491,6 +504,7 @@ class BinaryTransferClient {
                 limitKind: error.limitKind,
                 limitBytes: error.limitBytes,
                 actualBytes: error.actualBytes,
+                linkPath: error.linkPath,
             }
             : this.normalizeFailure();
         const deferRelease = Boolean(
@@ -594,6 +608,7 @@ class BinaryTransferClient {
                     event.actualBytes = options.actualBytes;
                 }
             }
+            if (typeof options.linkPath === 'string') event.linkPath = options.linkPath;
             this.emit('error', event);
         }
 

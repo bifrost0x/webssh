@@ -17,6 +17,11 @@ type Config struct {
 	// terminal.timeout_warning is sent once (2 min).
 	IdleTimeout time.Duration
 	IdleWarning time.Duration
+	// DetachedTimeout ends a session that no browser has been attached to
+	// for this long, whatever its output (SESSION_DETACHED_TIMEOUT_SECONDS).
+	// Unlike the other fields, zero turns the limit off; the default of
+	// one day comes from the configuration.
+	DetachedTimeout time.Duration
 
 	// ReplayBytes is the output kept per session for a reattaching
 	// browser (Python: 512000 characters). It is capped to the
@@ -47,6 +52,9 @@ type Config struct {
 	// possible device-attribute sequence at the end of a read before it
 	// sends it unchanged (20 ms).
 	HoldBack time.Duration
+
+	// clock replaces time.Now in tests.
+	clock func() time.Time
 }
 
 // Defaults of Config.
@@ -80,7 +88,7 @@ func FromConfig(t config.Terminal) Config {
 			SessionRate:   float64(in.SessionBytesPerSecond), SessionBurst: float64(in.SessionBurstBytes),
 			UserRate: float64(in.UserBytesPerSecond), UserBurst: float64(in.UserBurstBytes),
 		},
-		IdleTimeout: t.SessionTimeout,
+		IdleTimeout: t.SessionTimeout, DetachedTimeout: t.DetachedTimeout,
 	}
 }
 

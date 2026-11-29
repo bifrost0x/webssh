@@ -57,6 +57,15 @@
     // cannot read why an upgrade was refused.
     const STATUS_AFTER_FAILURES = 3;
 
+    // Close reasons of a 4003 (internal/principal) after which this
+    // browser's login is gone for good. A sign-out, a password change or an
+    // identity unlink rotate the login of this browser and close with
+    // logout or password_changed, and an administrator ends a connection of
+    // a valid login; those keep the page as before.
+    const ENDED_REASONS = new Set([
+        'account_locked', 'directory_refused', 'expired', 'factor_changed', 'revoked_by_user', 'session_ended',
+    ]);
+
     // The readable text of a 1013 close: the reason without its
     // connection_limit_user: or connection_limit_server: prefix.
     function limitReason(reason) {
@@ -400,17 +409,20 @@
                 this._dispatch('connect_error', Object.assign(new Error(message), data ? {data} : {}));
             }
             // A connection refused before hello has no other way to learn
-            // that the session is gone; a live one ended with 4003 is left
-            // to the page's own handling of io server disconnect.
+            // that the session is gone. A live one ended with 4003 asks as
+            // well when its reason says the login ended; the status decides,
+            // so a valid login is never sent to the sign-in.
             if (final && !wasConnected) this._checkStatus();
+            else if (final && ENDED_REASONS.has(reason)) this._checkStatus(true);
             else if (!final) this._scheduleReconnect();
         }
 
         // Asks GET <root>/api/realtime/status whether the session is still
         // valid (it changes nothing). Without a session the page goes to the
         // sign-in at once instead of retrying forever; a different schema or
-        // a recovery session reloads the page.
-        _checkStatus() {
+        // a recovery session reloads the page. ended: a live connection was
+        // closed because its login ended.
+        _checkStatus(ended = false) {
             if (this._statusPending || typeof root.fetch !== 'function') return;
             this._statusPending = true;
             const base = basePath(this.opts);
@@ -420,7 +432,9 @@
                         this._manual = true;
                         root.clearTimeout(this._reconnectTimer);
                         this._reconnectTimer = null;
-                        root.location.assign(`${base}/login`);
+                        // The workspace's guard keeps its context for after
+                        // the sign-in and skips the leave prompt.
+                        if (!(ended && root.AuthSessionGuard?.sessionEnded?.())) root.location.assign(`${base}/login`);
                     } else if (response.ok && body && (body.schema !== wire.VERSION || body.recovery === true)) {
                         root.location.reload();
                     }

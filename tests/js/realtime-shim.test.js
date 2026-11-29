@@ -426,6 +426,46 @@ test('hello.persistent offers detached sessions before connected', async () => {
     socket.disconnect();
 });
 
+// A live connection whose login ended for good (an LDAP or administrator
+// lock, a revoked or expired login) asks the status and leaves through the
+// page's guard; without one it goes to the sign-in itself.
+test('a live connection closed because its login ended goes to the sign-in', async () => {
+    for (const reason of ['directory_refused', 'account_locked', 'revoked_by_user', 'expired', 'factor_changed', 'session_ended']) {
+        const {window, calls, navigation} = statusWindow(401, {schema: 1});
+        let ended = 0;
+        window.AuthSessionGuard = {sessionEnded: () => { ended += 1; return true; }};
+        const {ws} = await connected(window);
+        ws.serverClose(4003, reason);
+        await tick(20);
+        assert.equal(calls.length, 1, reason);
+        assert.equal(calls[0].url, '/api/realtime/status');
+        assert.equal(ended, 1, reason);
+        assert.deepEqual(navigation.assigned, [], reason);
+        const opened = FakeWebSocket.instances.length;
+        await tick(30);
+        assert.equal(FakeWebSocket.instances.length, opened, `${reason}: no reconnect`);
+    }
+    const {window, navigation} = statusWindow(401, {schema: 1});
+    const {ws} = await connected(window);
+    ws.serverClose(4003, 'directory_refused');
+    await tick(20);
+    assert.deepEqual(navigation.assigned, ['/login']);
+});
+
+test('a live connection closed because its login ended stays while the login is valid', async () => {
+    const {window, calls, navigation} = statusWindow(200, {success: true, authenticated: true, recovery: false, schema: 1});
+    window.AuthSessionGuard = {sessionEnded: () => { throw new Error('must not leave'); }};
+    const {ws} = await connected(window);
+    ws.serverClose(4003, 'revoked_by_user');
+    await tick(20);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(navigation, {assigned: [], reloads: 0});
+});
+
+// A sign-out, a password change or an identity unlink in this browser
+// rotate its login and close with logout or password_changed; the status
+// could still answer for the old cookie. An administrator's close ends a
+// connection of a valid login.
 test('a live connection ended with 4003 does not navigate on its own', async () => {
     const calls = [];
     const window = loadShim({fetch: url => { calls.push(url); return Promise.resolve({status: 401, ok: false, json: () => Promise.resolve({})}); }});
@@ -433,4 +473,11 @@ test('a live connection ended with 4003 does not navigate on its own', async () 
     ws.serverClose(4003, 'logout');
     await tick(20);
     assert.deepEqual(calls, []);
+    for (const reason of ['password_changed', 'disconnected_by_administrator', 'role_changed', '']) {
+        const other = loadShim({fetch: url => { calls.push(url); return Promise.resolve({status: 401, ok: false, json: () => Promise.resolve({})}); }});
+        const live = await connected(other);
+        live.ws.serverClose(4003, reason);
+        await tick(20);
+        assert.deepEqual(calls, [], reason);
+    }
 });

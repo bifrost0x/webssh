@@ -181,10 +181,10 @@ test('concurrent gateway prompts restore the pending terminal and its input rout
 
 test('links in gateway output use the session terminal link filter', async ({page}) => {
     await login(page);
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate(async () => {
         const opened = [];
         window.open = (...args) => { opened.push(args); return null; };
-        window.confirm = () => true;
+        window.WebSSHConfirm.ask = async () => true;
         const OriginalTerminal = window.Terminal;
         let handler = null;
         window.Terminal = class extends OriginalTerminal {
@@ -201,6 +201,8 @@ test('links in gateway output use the session terminal link filter', async ({pag
         for (const uri of ['file:///etc/passwd', 'ms-settings:privacy', 'https://user:secret@example.test/', 'https://example.test/docs']) {
             handler.activate(new MouseEvent('click'), uri);
         }
+        // Each link opens after its confirmation resolves.
+        await new Promise(resolve => setTimeout(resolve, 0));
         window.SSHGatewayDialog.close('links');
         return {handler: true, opened};
     });

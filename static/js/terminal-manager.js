@@ -29,6 +29,7 @@ const TerminalManager = {
     herdrMouseMenus: {},
     directorySyncReplayDepths: {},
     directorySyncDisposers: {},
+    deferredReplayDisposers: {},
 
     isVirtualKeyboardVisible(visualViewportHeight, layoutViewportHeight) {
         if (visualViewportHeight <= 0 || layoutViewportHeight <= 0) {
@@ -57,7 +58,7 @@ const TerminalManager = {
         return url.href;
     },
 
-    activateTerminalLink(event, uri) {
+    async activateTerminalLink(event, uri) {
         const target = this.terminalLinkTarget(uri);
         if (!target) return false;
         // The host comes first: a dialog may cut a long address before the
@@ -68,7 +69,11 @@ const TerminalManager = {
         const message = template && template !== 'terminal.openLinkConfirm'
             ? template.replace(/\{(host|url)\}/g, (_match, name) => (name === 'host' ? host : target))
             : `Do you want to open this link?\n\nHost: ${host}\n${target}\n\nWARNING: This link could potentially be dangerous`;
-        if (!window.confirm(message)) return false;
+        // The question is the title; host, address and warning follow it.
+        const [question, ...details] = message.split('\n\n');
+        const openLabel = window.i18n?.t('terminal.openLink');
+        if (!await window.WebSSHConfirm.ask({title: question, message: details.join('\n\n'), danger: false,
+            confirmLabel: openLabel && openLabel !== 'terminal.openLink' ? openLabel : 'Open link'})) return false;
         window.open(target, '_blank', 'noopener,noreferrer');
         return true;
     },
@@ -623,6 +628,7 @@ const TerminalManager = {
             return false;
         }
 
+        this.cancelDeferredReplay(key);
         this.pendingOutput[key] = [];
         this.pendingOutputSizes[key] = 0;
         this.terminalReady[key] = false;
@@ -652,46 +658,101 @@ const TerminalManager = {
                 this.fitTerminal(sessionId);
 
                 setTimeout(() => {
-                    terminal.clear();
-                    const pendingOutput = this.pendingOutput[key] || [];
-                    this.pendingOutput[key] = [];
-                    this.pendingOutputSizes[key] = 0;
-                    this.terminalReady[key] = true;
-
-                    // Rebuild the replay snapshot now, after all output that
-                    // arrived during attachment has passed through the bounded
-                    // transcript. Pending entries may have been released to
-                    // enforce their own limit, but data retained by the
-                    // bounded transcript is never omitted from xterm.
-                    const replayOutput = [
-                        ...(this.transcripts[sessionId] || [])
-                    ];
-                    const acceptPendingOutput = () => {
-                        pendingOutput.forEach(entry => entry.onWritten?.());
-                    };
-                    if (replayOutput.length === 0) {
-                        this.endDirectorySyncReplay(sessionId, key);
-                        acceptPendingOutput();
-                        this.activateOsc52ClipboardHandler(key, terminal);
-                        return;
+                    if (this.terminals[key] !== terminal) return;
+                    if (this.hasTerminalLayout(terminal)) {
+                        this.replayAttachedTerminal(sessionId, key, terminal);
+                    } else {
+                        this.deferAttachReplay(sessionId, key, terminal);
                     }
-
-                    let remainingWrites = replayOutput.length;
-                    replayOutput.forEach(data => {
-                        this.writeOutputToTerminal(key, data, () => {
-                            remainingWrites -= 1;
-                            if (remainingWrites === 0) {
-                                this.endDirectorySyncReplay(sessionId, key);
-                                acceptPendingOutput();
-                                this.activateOsc52ClipboardHandler(key, terminal);
-                            }
-                        });
-                    });
                 }, 50);
             });
         });
 
         return true;
+    },
+
+    // xterm's DOM renderer measures glyph widths with offsetWidth and only
+    // caches non-zero results. Inside a display:none ancestor every cell
+    // measures as zero, so each repaint of a filled screen forces one
+    // synchronous layout per cell and a large replay blocks the page for
+    // seconds. Repaints are not limited to visible terminals: selection and
+    // resize updates render even while xterm pauses for intersection.
+    hasTerminalLayout(terminal) {
+        const element = terminal?.element;
+        if (!element || typeof element.getClientRects !== 'function') return true;
+        return element.getClientRects().length > 0;
+    },
+
+    // Hold the replay of a terminal without a layout until it gets one, so
+    // xterm parses and renders it with valid glyph measurements. The bounded
+    // transcript already holds every chunk in order and remains the single
+    // replay source, so output that arrives meanwhile is acknowledged at
+    // once instead of holding server flow-control credit until the user
+    // opens the workspace.
+    deferAttachReplay(sessionId, key, terminal) {
+        const ResizeObserverCtor = window.ResizeObserver;
+        if (typeof ResizeObserverCtor !== 'function') {
+            this.replayAttachedTerminal(sessionId, key, terminal);
+            return;
+        }
+        this.deferredReplayDisposers[key]?.();
+        const pendingOutput = this.pendingOutput[key] || [];
+        this.pendingOutput[key] = [];
+        this.pendingOutputSizes[key] = 0;
+        const observer = new ResizeObserverCtor(() => {
+            if (this.deferredReplayDisposers[key] !== stopWaiting
+                    || !this.hasTerminalLayout(terminal)) return;
+            this.cancelDeferredReplay(key);
+            this.fitTerminal(sessionId);
+            this.replayAttachedTerminal(sessionId, key, terminal);
+        });
+        const stopWaiting = () => observer.disconnect();
+        this.deferredReplayDisposers[key] = stopWaiting;
+        observer.observe(terminal.element);
+        pendingOutput.forEach(entry => entry.onWritten?.());
+    },
+
+    cancelDeferredReplay(key) {
+        this.deferredReplayDisposers[key]?.();
+        delete this.deferredReplayDisposers[key];
+    },
+
+    replayAttachedTerminal(sessionId, key, terminal) {
+        terminal.clear();
+        const pendingOutput = this.pendingOutput[key] || [];
+        this.pendingOutput[key] = [];
+        this.pendingOutputSizes[key] = 0;
+        this.terminalReady[key] = true;
+
+        // Rebuild the replay snapshot now, after all output that
+        // arrived during attachment has passed through the bounded
+        // transcript. Pending entries may have been released to
+        // enforce their own limit, but data retained by the
+        // bounded transcript is never omitted from xterm.
+        const replayOutput = [
+            ...(this.transcripts[sessionId] || [])
+        ];
+        const acceptPendingOutput = () => {
+            pendingOutput.forEach(entry => entry.onWritten?.());
+        };
+        if (replayOutput.length === 0) {
+            this.endDirectorySyncReplay(sessionId, key);
+            acceptPendingOutput();
+            this.activateOsc52ClipboardHandler(key, terminal);
+            return;
+        }
+
+        let remainingWrites = replayOutput.length;
+        replayOutput.forEach(data => {
+            this.writeOutputToTerminal(key, data, () => {
+                remainingWrites -= 1;
+                if (remainingWrites === 0) {
+                    this.endDirectorySyncReplay(sessionId, key);
+                    acceptPendingOutput();
+                    this.activateOsc52ClipboardHandler(key, terminal);
+                }
+            });
+        });
     },
 
     writeOutput(sessionId, data, sequence = null, onAccepted = null) {
@@ -800,6 +861,9 @@ const TerminalManager = {
                 complete();
                 throw error;
             }
+        } else if (this.deferredReplayDisposers[terminalKey]) {
+            // The transcript keeps this chunk for the deferred replay.
+            onWritten?.();
         } else {
             if (!this.pendingOutput[terminalKey]) {
                 this.pendingOutput[terminalKey] = [];
@@ -1563,6 +1627,7 @@ const TerminalManager = {
         (this.terminalWriteCallbacks[terminalKey] || new Set()).forEach(
             callback => callback()
         );
+        this.cancelDeferredReplay(terminalKey);
         this.scrollbarDisposers[terminalKey]?.();
         this.resizeObserverDisposers[terminalKey]?.();
         this.compositionDisposers[terminalKey]?.();

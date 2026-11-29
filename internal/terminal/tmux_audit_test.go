@@ -14,6 +14,8 @@ type recordingAudit struct {
 	kv     [][]any
 }
 
+func (a *recordingAudit) Security(event string, kv ...any) { a.SecurityWarning(event, kv...) }
+
 func (a *recordingAudit) SecurityWarning(event string, kv ...any) {
 	a.mu.Lock()
 	defer a.mu.Unlock()

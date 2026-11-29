@@ -526,7 +526,7 @@ test('the host editor sends one save at a time and adopts a host created while t
     assert.equal(sent[1][1].id, 'created-1');
 });
 
-test('a new host with a saved password is confirmed before anything is saved', async () => {
+test('a new host with a saved password is stored with it in one request', async () => {
     const fields = {};
     const field = (value = '') => ({value, checked: false, dataset: {}, classList: {contains: () => false}});
     for (const id of ['profileEditorPostConnectMode', 'profileEditorName', 'profileEditorGroup', 'profileEditorHost',
@@ -549,37 +549,21 @@ test('a new host with a saved password is confirmed before anything is saved', a
     manager.editingProfileId = null;
     const cancelled = Object.assign(new Error('Cancelled'), {name: 'AbortError'});
 
-    // Without the one-step create (Python): the confirmation comes first,
-    // and cancelling it saves nothing.
+    // Host and assignment in one request; no save_profile. A cancelled
+    // confirmation stores nothing.
     win.NativeCredentials = {
-        supports: () => false,
-        authorizeTarget: async id => { calls.push(['authorize', id]); throw cancelled; },
-        mutate: async method => { calls.push(['mutate', method]); return {}; },
-    };
-    await manager.saveFromEditor();
-    assert.deepEqual(calls, [['authorize', 'saved-1']]);
-    assert.equal(manager.profileSavePending, false);
-
-    calls.length = 0;
-    win.NativeCredentials.authorizeTarget = async id => { calls.push(['authorize', id]); };
-    await manager.saveFromEditor();
-    assert.deepEqual(calls.slice(0, 2), [['authorize', 'saved-1'], ['emit', 'save_profile']]);
-
-    // With it (Go): host and assignment in one request; no save_profile.
-    await new Promise(resolve => setImmediate(resolve));
-    manager.editingProfileId = null;
-    calls.length = 0;
-    win.NativeCredentials.supports = feature => feature === 'save_with_assignment';
-    win.NativeCredentials.mutate = async (method, payload) => {
-        calls.push(['mutate', method, payload.credential_id, Object.hasOwn(payload, 'password')]);
-        throw cancelled;
+        authorizeTarget: async id => calls.push(['authorize', id]),
+        mutate: async (method, payload) => {
+            calls.push(['mutate', method, payload.credential_id, Object.hasOwn(payload, 'password')]);
+            throw cancelled;
+        },
     };
     await manager.saveFromEditor();
     assert.deepEqual(calls, [['mutate', 'create_for_resource', 'saved-1', false]]);
     assert.equal(manager.profileSavePending, false);
 });
 
-test('an edit that changes the saved password is one request with the one-step save of the server', async () => {
+test('an edit that changes the saved password is one request', async () => {
     const fields = {};
     const field = (value = '') => ({value, checked: false, dataset: {}, classList: {contains: () => false}});
     for (const id of ['profileEditorPostConnectMode', 'profileEditorName', 'profileEditorGroup', 'profileEditorHost',
@@ -602,7 +586,6 @@ test('an edit that changes the saved password is one request with the one-step s
     manager.profiles = [{id: 'p1', name: 'Edited', host: 'old.example', port: 22, username: 'u', auth_type: 'password'}];
     manager.editingProfileId = 'p1';
     win.NativeCredentials = {
-        supports: feature => feature === 'save_with_assignment',
         authorizeTarget: async () => calls.push(['authorize']),
         mutate: async (method, payload) => {
             calls.push(['mutate', method, payload.resource_id, payload.credential_id, payload.resource.host]);

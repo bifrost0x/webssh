@@ -111,10 +111,22 @@ func (pg *pages) workspace(w http.ResponseWriter, r *http.Request) {
 	d.TransferLimits = httpapi.TransferLimits{UploadBytes: t.MaxUpload, DownloadBytes: t.MaxDownload,
 		ArchiveBytes: t.MaxArchive, RemoteTransferBytes: t.MaxArchive}
 	d.SSHInputLimits = httpapi.SSHInputLimits{MaxEventBytes: int64(pg.cfg.Terminal.Input.MaxBytes)}
+	pg.transport(&d, r)
 	d.AuthSessionExpiresAt = sess.ExpiresAt.UnixMilli()
 	d.AuthServerNow = pg.now().UnixMilli()
 	d.Flashes = flashes(pg.flow.TakeFlashes(r))
 	pg.write(w, r, http.StatusOK, httpapi.PageWorkspace, d)
+}
+
+// transport records whether r passed the HTTPS checks of the saved
+// passwords and of automation, so the page does not ask those endpoints
+// for a refusal over plain HTTP.
+func (pg *pages) transport(d *httpapi.PageData, r *http.Request) {
+	d.ReachedOverHTTPS = httpapi.ReachedOverHTTPS(r)
+	d.AutomationSecure = d.ReachedOverHTTPS
+	if pg.automationSecure != nil {
+		d.AutomationSecure = pg.automationSecure(r)
+	}
 }
 
 // methodLabels are the sign-in methods the settings page names, with the

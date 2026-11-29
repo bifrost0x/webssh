@@ -46,6 +46,7 @@ const SessionManager = {
         this.setSplitLayout(1);
         this.initWindowMode();
         this.initTabScrollAffordances();
+        window.SessionTabKeys?.install(this.getSessionTabsElement());
         window.addEventListener('languageChanged', () => {
             this.refreshEmptyPanes();
             this.refreshSessionIdentity();
@@ -375,6 +376,7 @@ const SessionManager = {
         tab.appendChild(tabEdit);
         tab.appendChild(tabReconnect);
         tab.appendChild(tabClose);
+        tab.setAttribute('aria-label', this.tabAccessibleName(this.sessions[sessionId]));
 
         tab.addEventListener('click', () => {
             this.switchSession(sessionId);
@@ -506,7 +508,7 @@ const SessionManager = {
         }
     },
 
-    requestCloseSession(sessionId) {
+    async requestCloseSession(sessionId) {
         const session = this.sessions[sessionId];
         if (!session) {
             return;
@@ -521,12 +523,13 @@ const SessionManager = {
         const message = window.i18n
             ? i18n.t('session.closeConfirm').replace('{label}', label)
             : `Close session "${label}"?`;
-        if (confirm(message)) {
+        if (await window.WebSSHConfirm.ask({title: message,
+            confirmLabel: window.i18n ? i18n.t('session.close') : 'Close session'})) {
             this.closeSession(sessionId);
         }
     },
 
-    requestReconnect(sessionId) {
+    async requestReconnect(sessionId) {
         const session = this.sessions[sessionId];
         if (!session) {
             return;
@@ -558,7 +561,12 @@ const SessionManager = {
             const message = window.i18n
                 ? i18n.t('session.reconnectConfirm').replace('{label}', label)
                 : `Reconnect session "${label}"?`;
-            if (!confirm(message)) {
+            if (!await window.WebSSHConfirm.ask({title: message, danger: false,
+                confirmLabel: window.i18n ? i18n.t('session.reconnect') : 'Reconnect'})) {
+                return;
+            }
+            // The session may have ended or reconnected while the question was open.
+            if (this.sessions[sessionId] !== session || !session.connected) {
                 return;
             }
 
@@ -657,7 +665,15 @@ const SessionManager = {
         }
     },
 
-    updateSessionStatus(sessionId, status) {
+    // The close reason of a session the tailnet block ended
+    // (reasonTailnet in internal/terminal/tailnet.go).
+    TAILNET_CLOSE_REASON: 'This host is on the tailnet and requires Tailscale SSH',
+
+    // reason: the server's close reason of a disconnected session.
+    updateSessionStatus(sessionId, status, reason) {
+        if (status === 'disconnected' && this.sessions[sessionId]) {
+            this.sessions[sessionId].closeReason = typeof reason === 'string' ? reason : '';
+        }
         const tab = document.getElementById(`tab-${sessionId}`);
         if (tab) {
             if (status === 'connected') {
@@ -808,6 +824,14 @@ const SessionManager = {
             labelEl.appendChild(userSpan);
         }
         labelEl.title = `${session.username}@${session.host}`;
+        labelEl.closest?.('.session-tab')?.setAttribute('aria-label', this.tabAccessibleName(session));
+    },
+
+    // The tab's name for assistive technology; its actions run by key.
+    tabAccessibleName(session) {
+        const address = `${session.username}@${session.host}`;
+        const name = session.displayName || this.profileNameFor(session);
+        return name ? `${name} (${address})` : address;
     },
 
     refreshSessionLabels() {
@@ -857,6 +881,8 @@ const SessionManager = {
             if (renameFinished) return;
             renameFinished = true;
             const newName = input.value.trim();
+            // Enter or Escape leaves the focus on the tab instead of the page.
+            const tab = document.activeElement === input ? labelElement.closest?.('.session-tab') : null;
             input.remove();
 
             if (save && newName && newName !== `${session.username}@${session.host}`) {
@@ -869,6 +895,7 @@ const SessionManager = {
             this.renderTabLabelContent(labelElement, sessionId);
             this.updateSessionMeta(sessionId);
             this.refreshWindowChrome(sessionId);
+            tab?.focus({preventScroll: true});
         };
 
         input.addEventListener('keydown', (e) => {
@@ -1648,12 +1675,19 @@ const SessionManager = {
             card.appendChild(heading);
 
             const desc = document.createElement('p');
-            desc.dataset.i18n = isPersistent
-                ? 'session.persistentDescription'
-                : 'session.disconnectedDescription';
-            desc.textContent = isPersistent
-                ? (window.i18n ? i18n.t('session.persistentDescription') : 'tmux session running on remote host. Reconnect to resume.')
-                : (window.i18n ? i18n.t('session.disconnectedDescription') : 'Reconnect to resume your work.');
+            if (session.closeReason === this.TAILNET_CLOSE_REASON) {
+                desc.dataset.i18n = 'session.closedTailnet';
+                desc.textContent = window.i18n
+                    ? i18n.t('session.closedTailnet')
+                    : 'This host is on the tailnet and requires Tailscale SSH. Connect with Tailscale SSH.';
+            } else {
+                desc.dataset.i18n = isPersistent
+                    ? 'session.persistentDescription'
+                    : 'session.disconnectedDescription';
+                desc.textContent = isPersistent
+                    ? (window.i18n ? i18n.t('session.persistentDescription') : 'tmux session running on remote host. Reconnect to resume.')
+                    : (window.i18n ? i18n.t('session.disconnectedDescription') : 'Reconnect to resume your work.');
+            }
             card.appendChild(desc);
 
             const tmuxName = session.tmuxSessionName || '';

@@ -53,6 +53,7 @@
     <link rel="stylesheet" href="{{$.Asset "css/connection-overview.css"}}">
     {{end}}
     <link rel="stylesheet" href="{{$.Asset "css/design-system.css"}}">
+    <link rel="stylesheet" href="{{$.Asset "css/confirm-dialog.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/management-ui.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/workspace-ui.css"}}">
     <script defer src="{{$.Asset "js/navigation-shell.js"}}"></script>
@@ -68,7 +69,7 @@
     <link rel="stylesheet" href="{{$.Asset "css/customer-workflows.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/terminal-safety.css"}}">
 </head>
-<body class="webssh-shell webssh-ui" data-primary-workspace="overview" data-sftp-chmod-enabled="{{if $.SFTPChmodEnabled}}true{{else}}false{{end}}" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "glass"}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-connection-history-scope="{{$.ConnectionHistoryScope}}" data-auth-session-expires-at="{{$.AuthSessionExpiresAt}}" data-auth-server-now="{{$.AuthServerNow}}" data-terminal-appearance="{{$.TerminalAppearanceJSON}}">
+<body class="webssh-shell webssh-ui" data-primary-workspace="overview" data-sftp-chmod-enabled="{{if $.SFTPChmodEnabled}}true{{else}}false{{end}}" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "glass"}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-reached-over-https="{{if $.ReachedOverHTTPS}}true{{else}}false{{end}}" data-automation-secure="{{if $.AutomationSecure}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-connection-history-scope="{{$.ConnectionHistoryScope}}" data-auth-session-expires-at="{{$.AuthSessionExpiresAt}}" data-auth-server-now="{{$.AuthServerNow}}" data-terminal-appearance="{{$.TerminalAppearanceJSON}}">
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
 
     <header class="header">
@@ -159,7 +160,7 @@
         </div>
 
         <div class="session-tabs-row" hidden>
-            <div class="session-tabs" id="sessionTabs"></div>
+            <div class="session-tabs" id="sessionTabs" role="tablist" aria-label="Sessions" data-i18n-aria-label="palette.sessions"></div>
             <button class="btn-new-tab material-icons" id="newTabBtn" title="Select a session or use Quick Connect" data-i18n-title="panes.selectSession" aria-label="Select a session or use Quick Connect" data-i18n-aria-label="panes.selectSession">add</button>
             <button class="context-workspace-launcher" id="contextWorkspaceLauncher" type="button" aria-expanded="false" aria-controls="contextWorkspace" aria-label="Open session tools" title="Open session tools" data-i18n-aria-label="workspace.openTools" data-i18n-title="workspace.openTools"><span class="material-icons" aria-hidden="true">tune</span><span data-i18n="workspace.tools">Tools</span></button>
             <div class="tab-row-actions">
@@ -1912,6 +1913,7 @@
     <script id="websshRuntimeLimits" type="application/json">{{$.RuntimeLimits}}</script>
     <script src="{{$.Asset "js/runtime-limits.js"}}"></script>
     <script src="{{$.Asset "js/i18n.js"}}" data-locales='{{json $.TranslationAssets}}'></script>
+    <script src="{{$.Asset "js/confirm-dialog.js"}}"></script>
     <script src="{{$.Asset "js/i18n/en.js"}}"></script>
     <script src="{{$.Asset "js/command-safety-i18n.js"}}"></script>
     <script src="{{$.Asset "js/work-first-i18n.js"}}"></script>
@@ -1947,6 +1949,7 @@
     <script src="{{$.Asset "js/terminal-manager.js"}}"></script>
     <script src="{{$.Asset "js/ssh-input.js"}}"></script>
     <script src="{{$.Asset "js/terminal-windows.js"}}"></script>
+    <script src="{{$.Asset "js/session-tab-keys.js"}}"></script>
     <script src="{{$.Asset "js/session-manager.js"}}"></script>
     <script src="{{$.Asset "js/workspace-layout-controller.js"}}"></script>
     <script src="{{$.Asset "js/mobile-app-shell.js"}}"></script>

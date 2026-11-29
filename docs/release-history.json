@@ -5,7 +5,7 @@
   "baseline_commit": "dc3d9bf26f57cbeb440227afe13f9635c4d9f258",
   "native_milestone_backfill": "applied_with_exceptions",
   "method": "First tagged release containing each merged PR's merge_commit_sha, with every compare page retrieved. The first release includes all prior verified PR merges. Issues require an explicit implementation link.",
-  "expected_merged_pr_count": 247,
+  "expected_merged_pr_count": 258,
   "expected_implementation_linked_issue_count": 33,
   "historical": [
     {
@@ -707,6 +707,51 @@
       "milestone_number": 17,
       "image_digest": "sha256:4979ba1bdd1f6856c9363cc54fbf63218d6a258e418db9dcb4a35655eacee20f",
       "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/45263874128"
+    },
+    {
+      "title": "v3.3.1",
+      "state": "closed",
+      "goal": "Host roles and detected services, sign-in protection settings, authentication and Tailscale SSH hardening and the last release of the Python server",
+      "previous_release": "v3.3.0",
+      "compare_url": "https://github.com/bifrost0x/webssh/compare/v3.3.0...v3.3.1",
+      "description": "Published v3.3.1 on 2026-11-28. Host roles, detected systems and services from one bounded, read-only probe, a host rail grouped by role, sign-in protection settings, per-instance cookie names, lighter pages, TOTP, login and Tailscale SSH hardening, fixes from the v3.3.0 review and removal of unused code. It is the last release of the Python server and the way back from 3.4. Tag CI and native image checks passed. Rollback to 3.3.0 is derived from the code; deployment-specific acceptance is not inferred from CI.",
+      "pull_requests": [
+        369,
+        370,
+        371,
+        373,
+        374,
+        375,
+        376,
+        377,
+        378,
+        379
+      ],
+      "issues": [],
+      "published_at": "2026-11-28T16:58:52Z",
+      "tag_commit": "b3ffce8417d870ede505688823b5f61fec0df72e",
+      "release_url": "https://github.com/bifrost0x/webssh/releases/tag/v3.3.1",
+      "release_notes": "docs/releases/v3.3.1.md",
+      "image_digest": "sha256:ab3133ad32a6525d9b3ff6c31f24f73681e888a3d2b813139199f52a884138ea",
+      "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46167424333"
+    },
+    {
+      "title": "v3.4.0",
+      "state": "closed",
+      "goal": "Replace the Python server with a server written in Go and migrate the 3.3 data on first start",
+      "previous_release": "v3.3.1",
+      "compare_url": "https://github.com/bifrost0x/webssh/compare/v3.3.1...v3.4.0",
+      "description": "Published v3.4.0 on 2026-11-29. A server written in Go replaces the Python server; the web interface, the stored data and the deployment stay the same. The first start copies and verifies all 3.3 data and leaves it untouched, so the way back to 3.3 stays open. The image is built FROM scratch, the browser uses one WebSocket instead of Socket.IO, and every visible change is listed in Upgrading to 3.4. Tag CI and native image checks passed. Tailscale SSH, the SSH gateway, Herdr, Unraid and ARM64 were accepted only in a lab or under emulation, as the release notes list; deployment-specific acceptance is not inferred from CI.",
+      "pull_requests": [
+        382
+      ],
+      "issues": [],
+      "published_at": "2026-11-29T13:03:57Z",
+      "tag_commit": "c86a00d477e4e7a086d6084a3c415700208148c5",
+      "release_url": "https://github.com/bifrost0x/webssh/releases/tag/v3.4.0",
+      "release_notes": "docs/releases/v3.4.0.md",
+      "image_digest": "sha256:75d6a0279a3277a04bb673291cf1c1ce2877b242933fb9a2a9fff54f2f228ce3",
+      "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46264358923"
     }
   ],
   "excluded_issues": [
@@ -843,7 +888,7 @@
     }
   ],
   "candidate": null,
-  "updated_on": "2026-11-23",
+  "updated_on": "2026-11-29",
   "release_updates": [
     {
       "version": "v2.5.0",
@@ -1033,6 +1078,39 @@
       "image_digest": "sha256:4979ba1bdd1f6856c9363cc54fbf63218d6a258e418db9dcb4a35655eacee20f",
       "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/45263874128",
       "note": "First tagged inclusion determines release membership; #368 prepared the release and is the tag commit. Superseded Dependabot and folded PRs #351, #352, #362, #363, #365 and #366 are not assigned. Dated historical snapshots remain unchanged."
+    },
+    {
+      "version": "v3.3.1",
+      "published_at": "2026-11-28T16:58:52Z",
+      "tag_commit": "b3ffce8417d870ede505688823b5f61fec0df72e",
+      "assigned_additional_pull_requests": [
+        369,
+        370,
+        371,
+        373,
+        374,
+        375,
+        376,
+        377,
+        378,
+        379
+      ],
+      "assigned_implementation_linked_issues": [],
+      "image_digest": "sha256:ab3133ad32a6525d9b3ff6c31f24f73681e888a3d2b813139199f52a884138ea",
+      "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46167424333",
+      "note": "First tagged inclusion determines release membership; #379 prepared the release and is the tag commit. No native milestone was created for this release. Dated historical snapshots remain unchanged."
+    },
+    {
+      "version": "v3.4.0",
+      "published_at": "2026-11-29T13:03:57Z",
+      "tag_commit": "c86a00d477e4e7a086d6084a3c415700208148c5",
+      "assigned_additional_pull_requests": [
+        382
+      ],
+      "assigned_implementation_linked_issues": [],
+      "image_digest": "sha256:75d6a0279a3277a04bb673291cf1c1ce2877b242933fb9a2a9fff54f2f228ce3",
+      "tag_workflow_url": "https://github.com/bifrost0x/webssh/actions/runs/46264358923",
+      "note": "First tagged inclusion determines release membership; #382 merged the Go integration branch as one commit and is the tag commit. The PRs merged into that branch (#381, #383 to #388, #402, #405, #406 and #408 to #413) are not ancestors of the tag and are not assigned. No native milestone was created for this release. Dated historical snapshots remain unchanged."
     }
   ]
 }

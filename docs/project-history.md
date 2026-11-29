@@ -51,12 +51,43 @@ These belong to the first official release baseline, not invented pre-1.0 releas
 | [v3.1.0](https://github.com/bifrost0x/webssh/releases/tag/v3.1.0) / 2026-11-14 | SOCKS5 proxy routes, automation through jump hosts, browser login management, workspace presets and hardening | #336/#337: SOCKS5 routes (#334); #319/#320/#321: automation; #332/#333/#335: overview, presets and access transparency; #328: version display (#327); #324-#326: dependencies | 18 |
 | [v3.2.0](https://github.com/bifrost0x/webssh/releases/tag/v3.2.0) / 2026-11-15 | Unraid template, read-only application code, custom-UID recovery volumes and jump host management | #346: Unraid template and read-only `/app`; #345: recovery volume placeholder; #343: jump host button; #341/#342/#344: image retention, attribution checks, lightweight tags | 8 |
 | [v3.3.0](https://github.com/bifrost0x/webssh/releases/tag/v3.3.0) / 2026-11-23 | Optional Herdr integration, password reset from the host, sign-in and session hardening, SFTP and editor fixes and Python 3.15 | #354: Herdr integration; #361: password reset, sign-in hardening and upload conflicts; #360: SFTP paths, editor encoding and transfers; #353: Python 3.15 |
+| [v3.3.1](https://github.com/bifrost0x/webssh/releases/tag/v3.3.1) / 2026-11-28 | Host roles and detected services, sign-in protection settings, authentication and Tailscale SSH hardening; last Python release | #377/#378: host identity probe and roles; #375: authentication and Tailscale SSH hardening; #371/#373: v3.3.0 review findings; #376: unused code removed | 10 |
+| [v3.4.0](https://github.com/bifrost0x/webssh/releases/tag/v3.4.0) / 2026-11-29 | Server written in Go with a verified migration of the 3.3 data, `FROM scratch` image and one WebSocket per page | #382: the Python server had grown into a Flask, Socket.IO and Gunicorn monolith with a large dependency tree and a 386 MB image | 1 |
 
-The 247 PRs in these release stages are assigned by their **first tagged inclusion**,
+The 258 PRs in these release stages are assigned by their **first tagged inclusion**,
 not by the week in which they merged. The machine-readable
 [release history](release-history.json) lists every PR number, tag SHA, release URL,
 comparison and verified issue-to-implementation link. Direct commits are covered by the
 Git comparisons even though they have no PR to attach to a native milestone.
+
+## v3.4.0 delivery
+
+Published on **2026-11-29** at `c86a00d477e4e7a086d6084a3c415700208148c5`. The tag first includes
+one merged PR after v3.3.1: #382 replaces the Python server with a server written in Go.
+It merged the Go integration branch as a single commit, so the 16 PRs merged into that
+branch (#381, #383 to #388, #402, #405, #406 and #408 to #413) are not ancestors of the
+tag and are not counted. The first start migrates and verifies the 3.3 data and leaves it
+untouched; [Upgrading to 3.4](wiki/Upgrading-to-3.4.md) lists every visible change.
+[Tag CI](https://github.com/bifrost0x/webssh/actions/runs/46264358923) and native image publication passed.
+The immutable AMD64/ARM64 index is `ghcr.io/bifrost0x/webssh@sha256:75d6a0279a3277a04bb673291cf1c1ce2877b242933fb9a2a9fff54f2f228ce3`.
+Both platforms retain SPDX SBOM and SLSA provenance, verified directly in GHCR.
+See [release notes](releases/v3.4.0.md) for the verified delivery and the known risks
+of this release.
+
+## v3.3.1 delivery
+
+Published on **2026-11-28** at `b3ffce8417d870ede505688823b5f61fec0df72e`. The tag first includes
+10 merged PRs after v3.3.0: the host identity probe (#377) and host roles with service
+logos (#378), authentication and Tailscale SSH hardening with sign-in protection settings
+(#375), the findings of the v3.3.0 review (#371, #373), less main-thread work (#374),
+removal of unused code and shared security checks (#376), tolerant Socket.IO argument
+handling (#370), the v3.3.0 record (#369) and the release preparation (#379). It is the
+last release of the Python server and the way back from 3.4.
+[Tag CI](https://github.com/bifrost0x/webssh/actions/runs/46167424333) and native image publication passed.
+The immutable AMD64/ARM64 index is `ghcr.io/bifrost0x/webssh@sha256:ab3133ad32a6525d9b3ff6c31f24f73681e888a3d2b813139199f52a884138ea`.
+Both platforms retain SPDX SBOM and SLSA provenance, verified directly in GHCR.
+See [release notes](releases/v3.3.1.md) for changes, upgrade precautions and the
+explicit limits of automated acceptance.
 
 ## v3.3.0 delivery
 
