@@ -2,12 +2,16 @@
 
 LDAP authentication is optional and disabled by default. The standard Compose
 deployment creates no LDAP volume, mount, helper, route, or background job.
-Opt in with `docker-compose.ldap.yml`.
+Opt in with `docker-compose.ldap.yml`, which uses the same WebSSH image; no
+`.env` file or hand-written secret mount is required. With `LDAP_ENABLED=false`
+WebSSH reads no LDAP file and makes no directory connection.
 
 ## Security model
 
 - `ldap://` always upgrades with StartTLS before any bind.
 - `ldaps://` starts TLS immediately.
+- TLS 1.2 is the minimum version.
+- Referrals are never followed.
 - Plain LDAP authentication and disabled certificate verification are not
   supported.
 - A least-privilege service account performs read-only user searches.
@@ -15,7 +19,7 @@ Opt in with `docker-compose.ldap.yml`.
   stored.
 - Usernames are escaped as RFC 4515 filter values.
 - Searches are subtree-scoped, limited to two results, and must resolve to
-  exactly one entry.
+  exactly one entry; a search that matches more than one entry is refused.
 - With the safe default `LDAP_AUTO_PROVISION=false`, an administrator links a
   stable directory identity to an existing WebSSH account. Explicit opt-in can
   create a non-admin account only after successful directory authentication;
@@ -31,7 +35,8 @@ Keep at least one unlinked local break-glass administrator.
 
 Collect these values from the directory administrator:
 
-1. An LDAP server DNS name covered by the server certificate.
+1. An LDAP server DNS name covered by the server certificate and, optionally,
+   a backup server with its own certificate-matching DNS name.
 2. `ldap://host:389` with mandatory StartTLS or `ldaps://host:636`.
 3. The user search base DN.
 4. A read-only bind DN and password.
@@ -59,8 +64,10 @@ For example, use `ldap://ldap.example.com:389` with mandatory StartTLS or
 
 ## Configure the Compose overlay
 
-Edit `docker-compose.ldap.yml` and fill every empty directory value. Use the
-base and LDAP files from the same WebSSH release or commit.
+Edit `docker-compose.ldap.yml` and fill every empty directory value. Selecting
+the overlay enables LDAP; the secret helper below can run first without
+starting the WebSSH service. Use the base and LDAP files from the same WebSSH
+release or commit.
 
 ### Active Directory example
 
@@ -69,6 +76,7 @@ services:
   webssh:
     environment:
       LDAP_ENABLED: "true"
+      LDAP_AUTO_PROVISION: "false"
       LDAP_PROVIDER_ID: corp-ad
       LDAP_URL: ldaps://dc01.ad.example.com:636
       LDAP_BACKUP_URL: ldaps://dc02.ad.example.com:636
@@ -86,7 +94,9 @@ vary and must be validated by the AD administrator.
 logical directory. It is tried only after the primary endpoint is unavailable.
 WebSSH connects to each URL directly, so every endpoint DNS name must match its
 own TLS certificate and be trusted by `LDAP_CA_FILE`; a round-robin alias is not
-needed. Invalid user credentials are not retried against the backup endpoint.
+needed. A completed bind that rejects a user's password is authoritative and
+is not retried against the other endpoint. Keep the provider ID, base DN, bind
+account, filter and stable-ID attribute identical across both endpoints.
 
 ### OpenLDAP example
 
@@ -95,6 +105,7 @@ services:
   webssh:
     environment:
       LDAP_ENABLED: "true"
+      LDAP_AUTO_PROVISION: "false"
       LDAP_PROVIDER_ID: primary-openldap
       LDAP_URL: ldap://ldap.example.com:389
       # LDAP_BACKUP_URL: ldap://ldap-backup.example.com:389
@@ -249,15 +260,19 @@ With `LDAP_AUTO_PROVISION=false` (recommended for controlled rollouts):
 5. On the Users tab, select **Link LDAP**.
 6. Complete the administrator Step-up prompt, then enter the directory username
    and exact target WebSSH username.
-7. Sign out and test **Sign in with LDAP**.
+7. Sign out and test **Sign in with LDAP**. While LDAP is enabled, its
+   `LDAP_PROVIDER_ID` is the default **Authentication source** on the login
+   form; local sign-in remains selectable.
 
 Start with one non-admin pilot.
 
 For larger directories, `LDAP_AUTO_PROVISION=true` creates a non-admin,
 LDAP-managed WebSSH account only after the first successful directory password
-bind. Automatic provisioning never claims an existing local username, never
-creates an administrator, rejects invalid or overlong names without silently
-truncating them, and does not automatically delete stored data when a directory
+bind, and only while an active local break-glass administrator exists.
+Automatic provisioning never claims an existing local username, never
+creates an administrator, rejects names that collide case-insensitively with
+an existing account, contain control characters or are longer than 80
+characters, without silently truncating them, and does not automatically delete stored data when a directory
 account later disappears. It also rejects names that NFKC normalization changes,
 such as full-width or mathematical letters (`ａｌｉｃｅ`), which many directories
 match to the plain name and which would look like another account.
@@ -333,8 +348,13 @@ docker compose \
 
 This removes LDAP environment and mounts without dropping the production
 security profile. The named secret volume remains detached, new LDAP logins
-stop, and linked users do not regain old passwords. Container recreation closes
-open WebSSH and SSH sessions, so schedule this change as maintenance.
+stop, existing LDAP sessions end, and linked users do not regain old
+passwords. Container recreation closes open WebSSH and SSH sessions, so
+schedule this change as maintenance.
+
+Directory removal or filter exclusion revokes access without deleting the
+account's stored WebSSH data; delete that data only through the normal
+administrator account lifecycle.
 
 ## Return one user to local authentication
 
@@ -395,7 +415,15 @@ remain stable for the lifetime of that directory integration.
 
 The repository's test lab (`tests/lab/up.sh`, see
 [tests/lab/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/lab/README.md))
-runs OpenLDAP with StartTLS, LDAPS and a referral, using secrets generated for
-each run. It is a test fixture, not production infrastructure, and does not
+runs OpenLDAP with StartTLS, LDAPS, a referral and slow and unresponsive
+endpoints, using secrets generated for each run:
+
+```bash
+tests/lab/up.sh
+WEBSSH_LAB_JSON=$PWD/tests/lab/runtime/lab.json go test -tags lab -run Lab ./internal/auth/ldap
+tests/lab/down.sh
+```
+
+It is a test fixture, not production infrastructure, and does not
 replace AD-specific testing of `objectGUID`, disabled-account filters,
 certificate enrollment or domain-controller policy.

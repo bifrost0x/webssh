@@ -193,6 +193,14 @@ actions per administrator. Reverse-proxy body-size and timeout settings
 must allow the same operation. Do not raise limits without assessing disk
 exhaustion.
 
+Restore rejects database triggers, views and virtual tables, which WebSSH
+does not create, before it replaces existing data. A 3.3 archive that contains
+SQLite WAL, shared-memory or journal files is rejected instead of replayed;
+create a new backup from the stopped 3.3 installation. Backup creation
+consolidates committed WAL data into the database snapshot. These checks
+reduce the import attack surface but do not make untrusted database files safe
+to parse.
+
 `BACKUP_RECOVERY_DURABLE` is still accepted but no longer required: the
 rollback state of a restore lives in `DATA_DIR`, on the same volume as the
 data it protects.

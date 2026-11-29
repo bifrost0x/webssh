@@ -255,7 +255,7 @@ the production overlay follows it so its security settings are authoritative.
 Optionally append `-f docker-compose.hardened.yml` after production to enable
 additional container restrictions. Check custom writable paths, runtime UID/GID
 and resource budgets before opting in; see
-[container boundaries](https://github.com/bifrost0x/webssh/blob/main/docs/production-container.md).
+[Optional container restrictions](Production-Deployment#optional-container-restrictions).
 
 ## Inspect the effective configuration
 

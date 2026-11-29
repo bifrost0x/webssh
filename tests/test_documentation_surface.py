@@ -445,24 +445,24 @@ def test_go_toolchain_is_documented_through_go_mod():
 
 
 def test_ldap_documentation_selects_overlay_for_every_helper_command():
-    documentation = (ROOT / 'docs' / 'ldap-authentication.md').read_text(
+    documentation = (WIKI / 'LDAP-and-Active-Directory.md').read_text(
         encoding='utf-8',
     )
-    helper_commands = [
-        line
-        for line in documentation.splitlines()
-        if 'ldap-tools run' in line
-    ]
+    normalized = ' '.join(
+        documentation.replace('\\\n', ' ').replace('`\n', ' ').split()
+    )
+    helper = '--profile ldap-tools run'
+    commands = normalized.split(helper)[:-1]
 
-    assert helper_commands
+    assert commands
     assert all(
-        '-f docker-compose.yml -f docker-compose.ldap.yml' in command
-        for command in helper_commands
+        command.endswith('-f docker-compose.yml -f docker-compose.ldap.yml ')
+        for command in commands
     )
     assert (
         '-f docker-compose.yml -f docker-compose.ldap.yml '
         '-f docker-compose.production.yml up -d'
-    ) in documentation
+    ) in normalized
 
 
 def test_wiki_documents_complete_ldap_compose_quickstart():

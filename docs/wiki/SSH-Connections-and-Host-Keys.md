@@ -33,8 +33,70 @@ limits. File background jobs keep their separate capacity.
 Responses are masked, used once, and never saved in connection profiles. Cancel
 closes the pending connection; unanswered prompts time out. This authentication
 is separate from MFA for the WebSSH account and does not require enabling the
-optional Warpgate integration. Standalone Quick SFTP keeps its existing
+optional [Warpgate integration](#ssh-gateways-warpgate). Standalone Quick SFTP keeps its existing
 password/key authentication path.
+
+## SSH gateways (Warpgate)
+
+The integration is disabled by default. An administrator enables
+**Administration → Integrations → Warpgate / SSH gateway**. The setting applies
+to all WebSSH users, is stored with the other application settings and needs
+the normal administrator step-up to change. Reload open workspaces after a
+change. Turning it off blocks new gateway terminal and Quick SFTP connections,
+gateway profile changes and unfinished gateway logins, which end within a
+second. Existing profiles are kept and established sessions stay open. The
+server enforces the setting even when an older browser tab still shows it as
+enabled.
+
+Connect to an existing Warpgate SSH endpoint with an ordinary profile:
+
+1. Enter the gateway hostname and SSH port.
+2. Enter the exact Warpgate selector as the username, for example
+   `alice@example.com:production`.
+3. Choose **Password** or an existing **SSH key**. With Password, leave the
+   password empty to start interactive authentication.
+4. Answer additional authentication prompts. Browser approval links open only
+   when clicked; return to WebSSH and continue after the approval.
+5. Review any target host-key or access-approval prompt in the temporary
+   gateway terminal.
+
+No additional service, Compose setting or migration is required. Ordinary SSH
+and jump hosts support interactive MFA prompts without the integration, and
+Tailscale SSH keeps its own authentication path. A normal jump host may precede
+a gateway terminal or Quick SFTP connection.
+
+Boundaries:
+
+- A validated `user:target` selector opts in to the gateway authentication
+  path. It does not mark a server as trustworthy: the per-user host-key check
+  of the gateway endpoint and the network policy still apply.
+- The gateway controls access to its targets. WebSSH's network policy checks
+  the gateway endpoint, not the destination behind it.
+- Passwords, additional factors and approval answers are transient and never
+  stored in profiles. Additional factors are answered explicitly; the password
+  is never reused as a one-time code.
+- Each interaction belongs to one WebSSH user, connection and request.
+  Challenges are one-shot, deadlines and byte limits are enforced, pending
+  gateway attempts count against the SSH session quota, and at most 64
+  attempts wait for the browser at a time.
+- Warpgate's own target host-key checks and approval policies stay in force;
+  there is no automatic target host-key acceptance.
+- Terminal setup needs a target with a PTY and a bounded `printf` exec probe.
+  Only after the expected response and a successful exit does WebSSH run the
+  normal terminal and tmux setup or startup commands.
+- Quick SFTP uses a temporary PTY for the gateway prompts and a separate SFTP
+  channel; targets that disable PTYs or allow only one channel are not
+  supported on this path.
+- Ticket secrets, `#` selectors, target discovery, gateway administration and
+  non-SSH protocols are not supported.
+
+The client is tested against Warpgate 0.30.6. It always tries the `none`
+method first, which shows only in the gateway's log. Every prompt answer is
+masked in the page. A gateway that asks for a password and then a one-time code
+asks for both in the browser. A Warpgate user whose policy asks for the code
+first can sign in only with a saved password, as in 3.3. Cancel closes an
+unfinished gateway attempt; after the session has started, the ordinary
+cancellation behavior applies.
 
 ## Stored SSH keys
 
