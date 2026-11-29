@@ -345,7 +345,7 @@ func restoreOffline(ctx context.Context, cfg config.Config, archive string, reco
 	}
 	st, err := backup.Stage(ctx, in, backup.StageRequest{OperationID: id, Archive: archive, RecoverySnapshot: recovery})
 	if err != nil {
-		return nil, nil, errors.Join(err, backup.Fail(goDir, id, "restore_failed", time.Now()))
+		return nil, nil, errors.Join(err, backup.Fail(goDir, id, err, time.Now()))
 	}
 	if err := closeLive(); err != nil {
 		return nil, nil, err

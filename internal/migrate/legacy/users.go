@@ -119,16 +119,23 @@ func BcryptCost(hash string) (int, error) {
 	return bcrypt.Cost([]byte(hash))
 }
 
+// HistoryGeneration is the generation input of the browser-storage
+// namespace: the incarnation, or the password hash for a null created_at
+// (Python's fallback).
+func (u User) HistoryGeneration() (string, error) {
+	if !u.CreatedAt.Valid {
+		return u.PasswordHash, nil
+	}
+	return u.Incarnation()
+}
+
 // ConnectionHistoryScope returns the browser-storage namespace of
 // app/browser_identity.py, which the browser keeps the connection history
 // under. A different value hides the history after the upgrade (D-10).
 func (s *Source) ConnectionHistoryScope(u User) (string, error) {
-	generation := u.PasswordHash // Python's fallback for a null created_at
-	if u.CreatedAt.Valid {
-		var err error
-		if generation, err = u.Incarnation(); err != nil {
-			return "", err
-		}
+	generation, err := u.HistoryGeneration()
+	if err != nil {
+		return "", err
 	}
 	material := strings.Join([]string{"webssh-connection-history-v1", strconv.FormatInt(u.ID, 10), u.Username, generation}, "\x00")
 	mac := hmac.New(sha256.New, []byte(s.secret))

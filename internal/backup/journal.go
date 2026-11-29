@@ -149,10 +149,12 @@ func Commit(goDir string, st Staged, in *Installation, now time.Time) error {
 	return writeJournal(goDir, j, now)
 }
 
-// Fail records a restore that failed before the live state changed.
-func Fail(goDir, operationID, code string, now time.Time) error {
+// Fail records a restore that failed before the live state changed,
+// with the code and the message that name cause (restoreFailure).
+func Fail(goDir, operationID string, cause error, now time.Time) error {
+	code, message := restoreFailure(cause)
 	return writeJournal(goDir, Journal{OperationID: operationID, State: RestoreFailed, Code: code,
-		Message: "Restore failed before persistent state changed"}, now)
+		Message: message}, now)
 }
 
 // Status is the public state of the last restore

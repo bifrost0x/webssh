@@ -66,11 +66,7 @@ func (rr *RestoreRunner) run(ctx context.Context, op Operation, user string, lea
 		rr.Restart()
 		return
 	}
-	code := "restore_failed"
-	if errors.Is(err, ErrSecretMismatch) || errors.Is(err, ErrKeyMismatch) {
-		code = "secret_key_mismatch"
-	}
-	failErr := Fail(goDir, op.ID, code, rr.now())
+	failErr := Fail(goDir, op.ID, err, rr.now())
 	rr.logger().Error("restore failed before persistent state changed", "err", errors.Join(err, failErr))
 	if rr.Audit != nil {
 		rr.Audit.Security("RESTORE_FAILED", "user", user, "rollback_failed", false)
