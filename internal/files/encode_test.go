@@ -14,7 +14,7 @@ import (
 )
 
 // TestEncodeMatchesPython checks EncodeEditorText against vectors written
-// by encode_editor_text of app/editor_text.py (testdata/oracle_editor.py):
+// by encode_editor_text of app/editor_text.py of the Python release:
 // line endings, encodings, refused characters and the line alignment of
 // files with mixed endings, including autojunk and the comparison bound.
 func TestEncodeMatchesPython(t *testing.T) {

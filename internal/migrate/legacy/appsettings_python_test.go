@@ -1,12 +1,8 @@
 package legacy
 
 import (
-	"bytes"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,34 +10,6 @@ import (
 	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/settings"
 )
-
-// Differential test of the start-up migrations of app_settings.json
-// against Python: migrate_runtime_features, then migrate_feature_policies,
-// as app/__init__.py runs them, against migrateRuntimeFeatures and
-// migrateFeaturePolicies for the same document and environment. Revisions
-// are random on both sides, so a generated one compares as "generated".
-// The Python answers are recorded in testdata/python_appsettings.json.
-const pythonAppSettings = `
-import json, sys
-from pathlib import Path
-import config
-from app import app_settings as s
-spec = json.load(sys.stdin)
-out = []
-for i, c in enumerate(spec):
-    path = Path(c["dir"]) / ("app_settings_%d.json" % i)
-    if c["doc"] is not None:
-        path.write_text(c["doc"], encoding="utf-8")
-    s._SETTINGS_FILE = path
-    s._cached_document = None
-    config.EXPLICIT_ENVIRONMENT_KEYS = frozenset(k for k, v in c["explicit"].items() if v)
-    for key, value in c["values"].items():
-        setattr(config, key, value)
-    s.migrate_runtime_features()
-    s.migrate_feature_policies(automation_enabled=config.AUTOMATION_ENABLED, credentials_enabled=c["vaults"])
-    out.append(path.read_text(encoding="utf-8") if path.exists() else None)
-sys.stdout.write("\n--result--\n" + json.dumps(out))
-`
 
 type appSettingsCase struct {
 	Dir      string          `json:"dir"`
@@ -111,42 +79,17 @@ func normaliseAppSettings(t *testing.T, doc string, input map[string]any) string
 	return string(b)
 }
 
+// Differential test of the start-up migrations of app_settings.json
+// against Python: migrate_runtime_features, then migrate_feature_policies,
+// as app/__init__.py runs them, against migrateRuntimeFeatures and
+// migrateFeaturePolicies for the same document and environment. Revisions
+// are random on both sides, so a generated one compares as "generated".
+// The Python answers are recorded in testdata/python_appsettings.json.
 func TestAppSettingsStartupMigrationsMatchPython(t *testing.T) {
 	t.Parallel()
 	cases := appSettingsCases("")
 	rec := oracletest.Open(t, "testdata/python_appsettings.json")
-	want := oracletest.Ask(t, rec, "startup_migrations", cases, func(r oracletest.Release) []*string {
-		dir := t.TempDir()
-		in, _ := json.Marshal(appSettingsCases(dir))
-		cmd := exec.CommandContext(t.Context(), r.Python, "-c", pythonAppSettings) // #nosec G204 -- test oracle
-		cmd.Dir = r.Root
-		cmd.Env = append(os.Environ(), "DATA_DIR="+filepath.Join(dir, "data"), "SECRET_KEY=differential-test-only-0123456789abcdef", "PYTHONDONTWRITEBYTECODE=1")
-		cmd.Stdin = bytes.NewReader(in)
-		raw, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("python: %v\n%s", err, raw)
-		}
-		_, result, ok := strings.Cut(string(raw), "\n--result--\n")
-		if !ok {
-			t.Fatalf("python output: %s", raw)
-		}
-		var docs []*string
-		if err := json.Unmarshal([]byte(result), &docs); err != nil {
-			t.Fatal(err)
-		}
-		if len(docs) != len(cases) {
-			t.Fatalf("%d results for %d cases", len(docs), len(cases))
-		}
-		// Revisions are random; the normalised form compares them as
-		// "generated".
-		for i, c := range cases {
-			if docs[i] != nil {
-				norm := normaliseAppSettings(t, *docs[i], appSettingsInput(c))
-				docs[i] = &norm
-			}
-		}
-		return docs
-	})
+	want := oracletest.Answer[[]*string](t, rec, "startup_migrations", cases)
 	for i, c := range cases {
 		input := appSettingsInput(c)
 		members := []pyjson.Member{}

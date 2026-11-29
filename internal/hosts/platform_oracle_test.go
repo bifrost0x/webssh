@@ -10,8 +10,7 @@ import (
 	"testing"
 )
 
-// The oracle is recorded from app/host_platform.py by
-// testdata/platform_oracle.py.
+// The oracle is recorded from app/host_platform.py of the Python release.
 
 type platformOracle struct {
 	IdentityScript    string `json:"identity_script"`

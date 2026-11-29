@@ -25,8 +25,7 @@ const absentZone = "posix/Pinned/Absent"
 // TestHostZonesPinned checks the keys whose validity depends on the system
 // zone database against a pinned one: a key the database has loads,
 // whatever its name, and a key it lacks is refused. time.LoadLocation reads
-// ZONEINFO once per process, so the Go answers come from a child process;
-// the live mode also compares them with Python on the same database.
+// ZONEINFO once per process, so the Go answers come from a child process.
 func TestHostZonesPinned(t *testing.T) {
 	if os.Getenv(pinnedChildEnv) != "" {
 		printPinnedAnswers(t)
@@ -63,13 +62,6 @@ func TestHostZonesPinned(t *testing.T) {
 	for i, v := range got {
 		if v.Req != want[i].Req || !same(v.Want, want[i].Want) {
 			t.Errorf("%+v:\n go   %+v\n want %+v", v.Req, v.Want, want[i].Want)
-		}
-	}
-	if o := startOracle(t, dir); o != nil {
-		for _, v := range want {
-			if py := o.ask(t, v.Req); !same(py, v.Want) {
-				t.Errorf("%+v:\n python %+v\n want   %+v", v.Req, py, v.Want)
-			}
 		}
 	}
 }

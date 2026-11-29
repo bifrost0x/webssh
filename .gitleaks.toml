@@ -77,11 +77,10 @@ condition = "AND"
 paths = ['''(^|/)internal/fernet/fernet_test\.go$''']
 regexes = ['''^cw_0x689RpI-jtRR7oE8h_eQsKImvJapLeSbXpwF4e4=$''']
 
-# The synthetic values of the golden data sets (tests/golden/generate.py,
+# The synthetic values of the golden data sets (generated once with a
 # fixed seed), each by its exact value as the scan reports it (base64
 # decoded where gitleaks decodes it). A changed or added value in these
-# files is reported; extend the list only after checking that the value
-# comes from the generator.
+# files is reported; the data sets are frozen, so the list does not grow.
 [[rules.allowlists]]
 condition = "AND"
 paths = ['''(^|/)tests/golden/fixture/legacy/manifest\.json$''']
@@ -112,6 +111,13 @@ regexes = [
   '''^mhI2MVkKL6e28pH3u7fl2Lcqq6JK3nOWi_PYgelqVmUFAAAAKg$''',
   '''^mhI2MVkKL6e28pH3u7fl2Lcqq6JK3nOWi_PYgelqVmUNAAAABA$''',
 ]
+
+# The TOTP seed of the frozen 3.3 data directory of the browser migration
+# spec (synthetic, lab only), by its exact value.
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''(^|/)tests/golden/fixture/lab/datadir-browser\.json$''']
+regexes = ['''^SLVS7UWSOHXO6BID6TOBKSRFGSZ6QYZU$''']
 
 # The synthetic private keys of the golden data sets, each by its exact
 # value (see the generic-api-key list above).

@@ -1,10 +1,7 @@
 package config
 
 import (
-	"bytes"
-	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -279,69 +276,15 @@ func entryRequest(t *testing.T, tc entryCase) map[string]any {
 	return map[string]any{"tree": tree, "env": env}
 }
 
-// pythonEntrypoint runs the real entrypoint.sh of the Python release on a
-// fresh tree of tc and reports DATA_DIR, SECRET_KEY and
-// WEBSSH_SECRET_KEY_SOURCE as it hands them to the application.
-func pythonEntrypoint(t *testing.T, r oracletest.Release, tc entryCase) entryAnswer {
-	t.Helper()
-	bash, err := exec.LookPath("bash")
-	if err != nil {
-		t.Fatalf("the entrypoint oracle needs bash: %v", err)
-	}
-	script, err := os.ReadFile(filepath.Join(r.Root, "entrypoint.sh"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	bin := t.TempDir()
-	symlink(t, r.Python, filepath.Join(bin, "python"))
-	root := t.TempDir()
-	if tc.setup != nil {
-		tc.setup(t, root)
-	}
-	legacy := filepath.Join(root, "legacy", "secret_key")
-	patched := bytes.ReplaceAll(script, []byte(legacySecretKeyFile), []byte(legacy))
-	entry := filepath.Join(t.TempDir(), "entrypoint.sh")
-	writeFile(t, entry, string(patched), 0o700)
-	result := filepath.Join(t.TempDir(), "result")
-	cmd := exec.CommandContext(t.Context(), bash, entry, "sh", "-c", `printf '%s\0%s\0%s\0' "$DATA_DIR" "$SECRET_KEY" "$WEBSSH_SECRET_KEY_SOURCE" > "$F1_RESULT"`) // #nosec G204 -- test oracle
-	cmd.Env = []string{"PATH=" + bin + ":/usr/bin:/bin", "LANG=C.UTF-8", "HOME=" + root, "F1_RESULT=" + result}
-	for k, v := range tc.env(root) {
-		cmd.Env = append(cmd.Env, k+"="+v)
-	}
-	if err := cmd.Run(); err != nil {
-		if _, ok := errors.AsType[*exec.ExitError](err); !ok {
-			t.Fatal(err)
-		}
-		return entryAnswer{Failed: true}
-	}
-	out, err := os.ReadFile(result)
-	if err != nil {
-		t.Fatal(err)
-	}
-	parts := strings.Split(string(out), "\x00")
-	if len(parts) != 4 {
-		t.Fatalf("entrypoint output %q", out)
-	}
-	a := entryAnswer{DataDir: strings.ReplaceAll(parts[0], root, "$ROOT"), Secret: parts[1], Source: parts[2]}
-	if file, err := os.ReadFile(filepath.Join(parts[0], "secret_key")); hexSecret.MatchString(a.Secret) && err == nil && string(file) == a.Secret+"\n" {
-		if info, err := os.Stat(filepath.Join(parts[0], "secret_key")); err == nil && info.Mode().Perm() == 0o600 && !strings.Contains(tc.env(root)["SECRET_KEY"], a.Secret) {
-			a.Secret = "<generated>"
-		}
-	}
-	return a
-}
-
 // TestEntrypointDifferential compares the table of entryCases, which
 // TestEntrypointRules holds Go to, with the real entrypoint.sh of the
-// Python release on the same trees (recorded in
-// testdata/python_entrypoint.json).
+// Python release on the same trees, as recorded in
+// testdata/python_entrypoint.json.
 func TestEntrypointDifferential(t *testing.T) {
 	rec := oracletest.Open(t, "testdata/python_entrypoint.json")
 	for _, tc := range entryCases() {
 		t.Run(tc.name, func(t *testing.T) {
-			py := oracletest.Ask(t, rec, tc.name, entryRequest(t, tc), func(r oracletest.Release) entryAnswer {
-				return pythonEntrypoint(t, r, tc)
-			})
+			py := oracletest.Answer[entryAnswer](t, rec, tc.name, entryRequest(t, tc))
 			if py.Failed != tc.want.failed {
 				t.Fatalf("Python failed=%v, table says %v", py.Failed, tc.want.failed)
 			}

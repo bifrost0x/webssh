@@ -24,8 +24,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
-// The corpus is recorded from app/profile_exchange.py and its routes by
-// testdata/exchange_oracle.py.
+// The corpus is recorded from app/profile_exchange.py and its routes of
+// the Python release.
 type exchangeCorpus struct {
 	Previews []struct {
 		Name    string         `json:"name"`

@@ -9,30 +9,22 @@ import (
 	"crypto/x509/pkix"
 	json "encoding/json/v2"
 	"encoding/pem"
-	"errors"
-	"flag"
 	"math/big"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/admincli"
-	"github.com/bifrost0x/webssh/internal/oracletest"
 )
 
 // The administrator commands are compared with the Python release:
 // app/cli.py run by "flask --app start:app" and
 // deployment/ldap_secret_cli.py. The Python answers are recorded in
-// testdata/cli_python.json, so the comparison runs without Python;
-// -update-cli records them again from the Python release
-// (internal/oracletest, WEBSSH_PYTHON_ROOT). Each case runs in a fresh data
-// directory, step by step, under every form: the deprecated one, which
-// prints the Python program names, and the webssh one.
-var updateCLI = flag.Bool("update-cli", false, "record the Python CLI answers in testdata/cli_python.json")
+// testdata/cli_python.json. Each case runs in a fresh data directory,
+// step by step, under every form: the deprecated one, which prints the
+// Python program names, and the webssh one.
 
 const cliVectors = "testdata/cli_python.json"
 
@@ -51,9 +43,6 @@ type cliCase struct {
 	Tool  string    `json:"tool"` // "flask" or "ldap"
 	Files []string  `json:"files,omitzero"`
 	Steps []cliStep `json:"steps"`
-	// PyEnv is set for the Python run only: what the container entrypoint
-	// exports and the Go command derives itself.
-	PyEnv []string `json:"py_env,omitzero"`
 }
 
 type cliResult struct {
@@ -137,7 +126,7 @@ func cliCases() []cliCase {
 		{Name: "rotate usage", Tool: "flask", Steps: []cliStep{{Args: []string{"rotate-secret-key", "--help"}},
 			{Args: []string{"rotate-secret-key", "--confirm-offline=yes"}}, {Args: []string{"rotate-secret-key", "extra"}},
 			{Args: []string{"rotate-secret-key", "--bogus"}}, {Args: []string{"rotate-secret-key"}}}},
-		{Name: "rotate environment secret", Tool: "flask", PyEnv: []string{"WEBSSH_SECRET_KEY_SOURCE=environment"},
+		{Name: "rotate environment secret", Tool: "flask",
 			Steps: []cliStep{{Args: []string{"rotate-secret-key", "--confirm-offline"}}}},
 		{Name: "ldap no command", Tool: "ldap", Steps: []cliStep{{Args: []string{"--secret-dir", "{tmp}/s"}}}},
 		{Name: "ldap help", Tool: "ldap", Steps: []cliStep{{Args: []string{"--help"}}, {Args: []string{"--secret-dir", "{tmp}/s", "set-password", "--help"}},
@@ -262,34 +251,6 @@ func normalize(s, tmp string) string {
 	return strings.ReplaceAll(strings.Join(keep, ""), tmp, "{tmp}")
 }
 
-func pythonCLI(t *testing.T, c cliCase, step cliStep, tmp, dataDir string) cliResult {
-	t.Helper()
-	rel := oracletest.Require(t)
-	root, venv := rel.Root, filepath.Dir(rel.Python)
-	var cmd *exec.Cmd
-	if c.Tool == "flask" {
-		cmd = exec.CommandContext(t.Context(), filepath.Join(venv, "flask"), append([]string{"--app", "start:app"}, substitute(step.Args, tmp)...)...) // #nosec G204 -- test oracle
-	} else {
-		cmd = exec.CommandContext(t.Context(), filepath.Join(venv, "python"), append([]string{filepath.Join(root, "deployment", "ldap_secret_cli.py")}, substitute(step.Args, tmp)...)...) // #nosec G204 -- test oracle
-	}
-	cmd.Dir = root
-	cmd.Env = append(append(os.Environ(), "DATA_DIR="+dataDir, "SECRET_KEY="+testSecret, "PYTHONWARNINGS=ignore"), c.PyEnv...)
-	cmd.Stdin = strings.NewReader(step.Stdin)
-	// A new session has no controlling terminal: getpass reads standard
-	// input, as under "docker compose exec -T".
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	var out, errOut bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errOut
-	err := cmd.Run()
-	code := 0
-	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
-		code = ee.ExitCode()
-	} else if err != nil {
-		t.Fatal(err)
-	}
-	return cliResult{Code: code, Stdout: normalize(out.String(), tmp), Stderr: normalize(errOut.String(), tmp)}
-}
-
 // goForms are the argument vectors that run step under Go, with the
 // program name Python's output would have under that form.
 func goForms(tool string, args []string) map[string][]string {
@@ -320,29 +281,18 @@ func TestCLIMatchesPython(t *testing.T) {
 	t.Setenv("SECRET_KEY", testSecret)
 	ca := testCA(t)
 	recorded := map[string][]cliResult{}
-	if !*updateCLI {
-		raw, err := os.ReadFile(cliVectors)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal(raw, &recorded); err != nil {
-			t.Fatal(err)
-		}
-	} else {
-		oracletest.Require(t)
+	raw, err := os.ReadFile(cliVectors)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &recorded); err != nil {
+		t.Fatal(err)
 	}
 	for _, c := range cliCases() {
 		t.Run(c.Name, func(t *testing.T) {
-			if *updateCLI {
-				tmp := t.TempDir()
-				writeCaseFiles(t, tmp, c.Files, ca)
-				for _, step := range c.Steps {
-					recorded[c.Name] = append(recorded[c.Name], pythonCLI(t, c, step, tmp, filepath.Join(tmp, "data")))
-				}
-			}
 			want := recorded[c.Name]
 			if len(want) != len(c.Steps) {
-				t.Fatalf("recorded %d results for %d steps; run with -update-cli", len(want), len(c.Steps))
+				t.Fatalf("recorded %d results for %d steps", len(want), len(c.Steps))
 			}
 			pyProg := map[string]string{"flask": "flask", "ldap": "ldap_secret_cli.py"}[c.Tool]
 			for prog := range goForms(c.Tool, nil) {
@@ -365,15 +315,6 @@ func TestCLIMatchesPython(t *testing.T) {
 				})
 			}
 		})
-	}
-	if *updateCLI {
-		raw, err := json.Marshal(recorded, json.Deterministic(true))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(cliVectors, append(raw, '\n'), 0o600); err != nil {
-			t.Fatal(err)
-		}
 	}
 }
 

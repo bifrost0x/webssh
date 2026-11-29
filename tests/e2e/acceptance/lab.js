@@ -35,6 +35,12 @@ function loadLab() {
         fingerprints(serviceName) {
             return Object.values(service(serviceName).host_key_fingerprints || {});
         },
+        // The public host key of a service, "<type> <base64>".
+        hostKey(serviceName, kind) {
+            service(serviceName);
+            const file = path.join(runtime, 'ssh', 'hostkeys', serviceName, `ssh_host_${kind}_key.pub`);
+            return fs.readFileSync(file, 'utf8').split(/\s+/).slice(0, 2).join(' ');
+        },
     };
 }
 

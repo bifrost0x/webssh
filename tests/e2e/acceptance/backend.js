@@ -1,14 +1,13 @@
 // Disposable backends for the acceptance and lab specs. Unlike the main suite,
 // every spec file starts its own server on a data directory it prepared
-// (fresh, or written by the Python release), so first start, the admin CLI
-// and the migration run exactly as on a real installation.
+// (fresh, or a copy of one the Python release wrote), so first start, the
+// admin CLI and the migration run exactly as on a real installation.
 const {spawn} = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const {webssh} = require('../go-binary');
-const {pythonRelease} = require('./python-release');
 
 const repoRoot = path.resolve(__dirname, '../../..');
 
@@ -16,15 +15,8 @@ const repoRoot = path.resolve(__dirname, '../../..');
 // (../go-binary.js). WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND and
 // WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND start another Go build (own names, so
 // WEBSSH_E2E_SERVER_COMMAND keeps meaning the seeded e2e backend of the
-// main suite). WEBSSH_E2E_ACCEPTANCE_BACKEND=python runs them against the Python
-// release in WEBSSH_PYTHON_ROOT instead (python-release.js).
-const kind = process.env.WEBSSH_E2E_ACCEPTANCE_BACKEND === 'python' ? 'python' : 'go';
-if (!['', 'go', 'python'].includes(process.env.WEBSSH_E2E_ACCEPTANCE_BACKEND || '')) {
-    throw new Error('WEBSSH_E2E_ACCEPTANCE_BACKEND must be go or python');
-}
-
+// main suite).
 function defaultCommands() {
-    if (kind === 'python') return pythonRelease().commands();
     if (process.env.WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND) {
         return {serverCommand: process.env.WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND, adminCommand: process.env.WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND || null};
     }
@@ -32,7 +24,7 @@ function defaultCommands() {
     return {serverCommand: `"${binary}" serve`, adminCommand: `"${binary}"`};
 }
 
-// Configuration both servers document. It makes the loopback fixture work
+// Documented configuration. It makes the loopback fixture work
 // (plain HTTP, lab targets on 127.0.0.1) and lets one spec sign in often.
 function baseEnvironment(port, root) {
     return {
@@ -223,5 +215,5 @@ async function attachLogOnFailure(testInfo, backend) {
 }
 
 module.exports = {
-    kind, repoRoot, attachLogOnFailure, freshBackend, backendFromDataDir, scratchRoot, removeScratch, Backend,
+    repoRoot, attachLogOnFailure, freshBackend, backendFromDataDir, scratchRoot, removeScratch, Backend,
 };

@@ -14,7 +14,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/pyjson"
 )
 
-// The oracle is recorded from the Python release by testdata/oracle.py.
+// The oracle is recorded from the Python release.
 type oracle struct {
 	Runbooks []struct {
 		Input  string         `json:"input"`

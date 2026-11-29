@@ -8,38 +8,30 @@
 | `tests/e2e/acceptance/`, `tests/e2e/lab/` | acceptance journeys against the release build and the test lab | `npx playwright test -c tests/e2e/acceptance/playwright.config.js` (or `-c tests/e2e/lab/playwright.config.js`) |
 | `tests/image/` | the image of the root Dockerfile, the 3.3 and 3.4 Compose files, the upgrade from 3.3 | `tests/image/check.sh`, `tests/image/upgrade.sh` |
 | `tests/lab/` | the shared test lab | `tests/lab/up.sh` (README there) |
-| `tests/golden/` | generators and checks of the golden data sets | needs the Python release, see below |
+| `tests/golden/fixture/` | data directories, backups and recorded answers of the 3.3 release | test data of the Go migration tests, the acceptance spec and the image upgrade, see below |
 
-## The Python release
+## Data of the 3.3 release
 
-WebSSH 3.4 has no Python. The differential oracles, the golden data set
-generators and checks, the lab migration tests and the migration fixture
-of the acceptance browser specs still ask the last Python release. It is not part
-of this repository; they take it from a worktree named by
-`WEBSSH_PYTHON_ROOT`. The commit is `PYTHON_RELEASE` in
-`scripts/record-python-oracles.sh`, the commit of the tag `v3.3.1`.
+WebSSH 3.4 has no Python, and the last Python release (3.3.1) is frozen.
+What the tests need from it is checked in and never recorded again:
 
-```sh
-git worktree add --detach ../py-3.3.1 v3.3.1
-(cd ../py-3.3.1 && uvx uv@0.13.5 venv && \
-  VIRTUAL_ENV=$PWD/.venv uvx uv@0.13.5 pip install --require-hashes -r requirements-test.txt)
-export WEBSSH_PYTHON_ROOT=$PWD/../py-3.3.1
-```
-
-The application comes from that worktree, the recorders, fixtures and
-generators from this repository; the interpreter defaults to
-`$WEBSSH_PYTHON_ROOT/.venv/bin/python` (`WEBSSH_PYTHON` or `PYTHON`
-override it).
+- the answers of 3.3 for the Go differential tests, under each package's
+  `testdata/` (`internal/oracletest`);
+- the golden data sets `tests/golden/fixture/` (`datadir.tar`, `legacy/`)
+  with their manifests;
+- data directories that 3.3.1 wrote against the test lab,
+  `tests/golden/fixture/lab/`: `datadir-browser.tar`, written through its
+  interface, for the browser migration spec and the image upgrade, and
+  `datadir-connections.tar`, with jump host, SOCKS5 proxy, saved password
+  and schedule, for the lab migration tests. Their saved hosts sign in
+  with the pinned lab accounts of `tests/lab/init/fixture-accounts.json`;
+  the tests replace the host keys in their `known_hosts` with those of the
+  running lab.
 
 | Task | Command |
 |---|---|
-| record every oracle again | `scripts/record-python-oracles.sh` |
-| record, compare and run the differential tests live | `scripts/check-python-oracles.sh` (CI: `python-oracles.yml`, on request) |
-| golden data set checks | `"$WEBSSH_PYTHON_ROOT/.venv/bin/python" -m pytest tests/golden` |
-| regenerate a golden data set | `PYTHONPATH=$WEBSSH_PYTHON_ROOT "$WEBSSH_PYTHON_ROOT/.venv/bin/python" -m tests.golden.generate --out <dir>` |
 | lab migration tests | `WEBSSH_LAB_JSON=tests/lab/runtime/lab.json go test -tags lab -run TestLabMigrated ./cmd/webssh` |
 | browser migration spec | `npx playwright test -c tests/e2e/acceptance/playwright.config.js tests/e2e/acceptance/migration.spec.js` |
+| image upgrade | `IMG=webssh:local tests/image/upgrade.sh` |
 
-Without `WEBSSH_PYTHON_ROOT` the Go tests replay the recordings and
-`pytest tests` leaves `tests/golden` out; every command above that asks
-the release fails instead of skipping.
+The lab commands fail instead of skipping when the lab is not running.

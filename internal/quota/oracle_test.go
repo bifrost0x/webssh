@@ -1,30 +1,21 @@
 package quota
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
-	"flag"
 	"math/rand/v2"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
-	"github.com/bifrost0x/webssh/internal/oracletest"
 )
 
 // The differential tests compare the policy with app/quota_manager.py and
-// the storage rule with bounded_text of app/storage_quota.py. The oracle
-// is testdata/oracle.py, run with the Python release (internal/oracletest,
-// WEBSSH_PYTHON_ROOT); its answers are checked in as
-// testdata/python_vectors.jsonl, and -update rewrites them.
-var update = flag.Bool("update", false, "rewrite the Python vectors in testdata from the oracle")
-
+// the storage rule with bounded_text of app/storage_quota.py of the Python
+// release; its answers are recorded in testdata/python_vectors.jsonl.
 type request struct {
 	Op     string              `json:"op"`
 	Limits map[string][2]int64 `json:"limits,omitempty"`
@@ -103,15 +94,8 @@ func goAnswer(t testing.TB, req request) answer {
 	}
 }
 
-func normalize(a answer, op string) answer {
-	if op == "limits" && !a.OK {
-		a.Error = "refused"
-	}
-	return a
-}
-
-// roundTrip gives a request the shape it has after JSON, as the oracle
-// and the recorded vectors see it.
+// roundTrip gives a request the shape it has after JSON, as the
+// recorded vectors hold it.
 func roundTrip(t testing.TB, req request) request {
 	b, err := json.Marshal(req)
 	if err != nil {
@@ -122,64 +106,6 @@ func roundTrip(t testing.TB, req request) request {
 		t.Fatal(err)
 	}
 	return out
-}
-
-type oracle struct {
-	in  *json.Encoder
-	out *bufio.Scanner
-}
-
-// startOracle starts the Python oracle under -update and in the live and
-// record modes of internal/oracletest; in replay mode it returns nil.
-func startOracle(t testing.TB) *oracle {
-	t.Helper()
-	var python, root string
-	switch {
-	case *update:
-		rel := oracletest.Require(t)
-		python, root = rel.Python, rel.Root
-	case oracletest.CurrentMode(t) != oracletest.Replay:
-		rel := oracletest.RequireLive(t)
-		python, root = rel.Python, rel.Root
-	default:
-		return nil
-	}
-	cmd := exec.CommandContext(t.Context(), python, "-I", "testdata/oracle.py", root) // #nosec G204 -- test oracle
-	cmd.Env = []string{"LANG=C.UTF-8", "PATH=" + os.Getenv("PATH")}
-	stdin, err := cmd.StdinPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	cmd.Stderr = os.Stderr
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		_ = stdin.Close()
-		_ = cmd.Wait()
-	})
-	sc := bufio.NewScanner(stdout)
-	sc.Buffer(make([]byte, 1<<20), 16<<20)
-	return &oracle{in: json.NewEncoder(stdin), out: sc}
-}
-
-func (o *oracle) ask(t testing.TB, req request) answer {
-	t.Helper()
-	if err := o.in.Encode(req); err != nil {
-		t.Fatal(err)
-	}
-	if !o.out.Scan() {
-		t.Fatalf("oracle ended: %v", o.out.Err())
-	}
-	var a answer
-	if err := json.Unmarshal(o.out.Bytes(), &a); err != nil {
-		t.Fatal(err)
-	}
-	return normalize(a, req.Op)
 }
 
 func defaults() map[string][2]int64 {
@@ -263,25 +189,6 @@ func TestPythonVectors(t *testing.T) {
 	t.Parallel()
 	cs := cases(t)
 	file := filepath.Join("testdata", "python_vectors.jsonl")
-	if o := startOracle(t); o != nil {
-		var buf bytes.Buffer
-		for _, c := range cs {
-			want := o.ask(t, c)
-			if got := goAnswer(t, c); !reflect.DeepEqual(got, want) {
-				t.Errorf("%+v:\n go     %+v\n python %+v", c, got, want)
-			}
-			line, _ := json.Marshal(vector{c, want})
-			buf.Write(append(line, '\n'))
-		}
-		if *update {
-			if err := os.WriteFile(file, buf.Bytes(), 0o600); err != nil {
-				t.Fatal(err)
-			}
-		}
-		return
-	} else if *update {
-		t.Fatal("-update needs the Python oracle")
-	}
 	data, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -293,7 +200,7 @@ func TestPythonVectors(t *testing.T) {
 			t.Fatal(err)
 		}
 		if i >= len(cs) || !reflect.DeepEqual(v.Req, cs[i]) {
-			t.Fatalf("vector %d does not match the cases; run with -update", i)
+			t.Fatalf("vector %d does not match the cases", i)
 		}
 		if got := goAnswer(t, v.Req); !reflect.DeepEqual(got, v.Want) {
 			t.Errorf("%+v:\n go     %+v\n python %+v", v.Req, got, v.Want)
@@ -301,21 +208,6 @@ func TestPythonVectors(t *testing.T) {
 		i++
 	}
 	if i != len(cs) {
-		t.Fatalf("%d vectors for %d cases; run with -update", i, len(cs))
-	}
-}
-
-func TestPythonRandomLive(t *testing.T) {
-	t.Parallel()
-	o := startOracle(t)
-	if o == nil {
-		oracletest.RequireLive(t)
-	}
-	rng := rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 3)) // #nosec G404 -- test data
-	for range 2000 {
-		c := roundTrip(t, randomSequence(rng))
-		if got, want := goAnswer(t, c), o.ask(t, c); !reflect.DeepEqual(got, want) {
-			t.Fatalf("%+v:\n go     %+v\n python %+v", c, got, want)
-		}
+		t.Fatalf("%d vectors for %d cases", i, len(cs))
 	}
 }

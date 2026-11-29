@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// testdata/prompt_oracle.json is produced by testdata/prompt_oracle.py
-// from the functions of app/ssh_manager.py: sequences of output and input
+// testdata/prompt_oracle.json is recorded from the functions of
+// app/ssh_manager.py of the Python release: sequences of output and input
 // chunks and prompt_input_idle after each.
 func TestPromptStateMatchesPython(t *testing.T) {
 	raw, err := os.ReadFile("testdata/prompt_oracle.json")

@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// The oracle is recorded from the Python release by testdata/oracle.py.
+// The oracle is recorded from the Python release.
 
 type oracleOutcome struct {
 	OK    jsontext.Value `json:"ok"`

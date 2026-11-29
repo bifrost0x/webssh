@@ -15,8 +15,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 )
 
-// testdata/python_vectors.json is produced by testdata/python_vectors.py
-// from the unchanged Python modules; see the script for the command.
+// testdata/python_vectors.json is recorded from the unchanged modules of
+// the Python release.
 type pyVectors struct {
 	Python    string `json:"python"`
 	Selectors []struct {

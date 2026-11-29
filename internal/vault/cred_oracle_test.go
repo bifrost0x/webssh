@@ -13,8 +13,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// The oracle is recorded from the Python rules by
-// testdata/credential_oracle.py.
+// The oracle is recorded from the rules of the Python release.
 type credentialOracle struct {
 	User        int64  `json:"user"`
 	Incarnation string `json:"incarnation"`

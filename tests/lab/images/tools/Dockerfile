@@ -17,7 +17,7 @@ RUN apk add --no-cache \
         samba-client \
     && adduser -D -H -u 10001 lab
 
-COPY init/generate.py /opt/lab/generate.py
+COPY init/generate.py init/fixture-accounts.json /opt/lab/
 COPY github-stub/github_stub.py /opt/lab/github_stub.py
 COPY images/tools/ts-node.sh /opt/lab/ts-node.sh
 COPY images/tools/toxics.sh /opt/lab/toxics.sh

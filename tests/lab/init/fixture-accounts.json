@@ -1,0 +1,5 @@
+{
+  "note": "Pinned SSH accounts of the frozen 3.3 data directories under tests/golden/fixture/lab. Their saved hosts sign in with these credentials, so they are the only lab credentials that are not regenerated per run. Synthetic, lab only.",
+  "fixturepw": {"password": "Fixture-JLmz1ueeLny4l8Tg-test-only"},
+  "fixturekey": {"public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINQ8pgagsagUtKNmXsE9g9t6Ue1eVWFjwPneGSmXwgcB webssh-3.3-fixture"}
+}

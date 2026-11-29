@@ -39,8 +39,8 @@ func evidenceFrom(t *testing.T, text string) evidence {
 	return c.evidence()
 }
 
-// TestAssuranceMatchesPython replays the corpus of testdata/
-// assurance_oracle.py: level, reason and the normalized acr, amr and
+// TestAssuranceMatchesPython replays the corpus recorded from the Python
+// release: level, reason and the normalized acr, amr and
 // auth_time of evaluate_oidc_assurance for every case.
 func TestAssuranceMatchesPython(t *testing.T) {
 	t.Parallel()

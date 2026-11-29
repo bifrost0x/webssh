@@ -1,12 +1,9 @@
 package audit
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json/v2"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,32 +11,6 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/oracletest"
 )
-
-// pythonAudit runs app/audit_export.py and read_audit_logs on dataDir.
-const pythonAudit = `
-import json, sys
-from app import audit_export as a
-from app.audit_logger import read_audit_logs
-spec = json.load(sys.stdin)
-out = {"export": [], "view": [], "times": []}
-for c in spec["export"]:
-    start = a._parse_timestamp(c.get("from"))
-    end = a._parse_timestamp(c.get("to"))
-    meta = a.audit_scan_metadata(a.AUDIT_LOG_FILE, max_scan=c["max"])
-    text = json.dumps({"type": "webssh_audit_export", **meta}, separators=(",", ":")) + "\n"
-    for r in a.iter_audit_records(a.AUDIT_LOG_FILE, start=start, end=end, level=c.get("level"), query=c.get("q"), max_scan=c["max"]):
-        text += json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n"
-    out["export"].append(text)
-for c in spec["view"]:
-    r = read_audit_logs(offset=c["offset"], limit=c["limit"], level=c.get("level"), q=c.get("q"), max_scan=c["max"])
-    out["view"].append(json.dumps(r, ensure_ascii=True, sort_keys=True, separators=(",", ":")))
-for s in spec["times"]:
-    try:
-        out["times"].append(a._parse_timestamp(s).isoformat())
-    except (TypeError, ValueError):
-        out["times"].append(None)
-sys.stdout.write("\n--result--\n" + json.dumps(out))
-`
 
 type exportCase struct {
 	From  string `json:"from,omitempty"`
@@ -171,28 +142,7 @@ func TestExportAndViewMatchPython(t *testing.T) {
 	spec := map[string]any{"export": exports, "view": views, "times": times}
 	request := map[string]any{"spec": spec, "logs": logDigests(t, filepath.Join(data, "logs"))}
 	rec := oracletest.Open(t, "testdata/python_audit_export.json")
-	want := oracletest.Ask(t, rec, "export_and_view", request, func(r oracletest.Release) answer {
-		in, err := json.Marshal(spec)
-		if err != nil {
-			t.Fatal(err)
-		}
-		cmd := exec.CommandContext(t.Context(), r.Python, "-c", pythonAudit) // #nosec G204 -- test oracle
-		cmd.Dir = r.Root
-		cmd.Env = append(os.Environ(), "DATA_DIR="+data, "SECRET_KEY=differential-test-only-0123456789abcdef", "PYTHONDONTWRITEBYTECODE=1")
-		cmd.Stdin = bytes.NewReader(in)
-		var stderr bytes.Buffer
-		cmd.Stderr = &stderr
-		raw, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("python: %v\n%s", err, stderr.String())
-		}
-		var a answer
-		_, raw, _ = bytes.Cut(raw, []byte("\n--result--\n"))
-		if err := json.Unmarshal(raw, &a); err != nil {
-			t.Fatal(err)
-		}
-		return a
-	})
+	want := oracletest.Answer[answer](t, rec, "export_and_view", request)
 	for i, c := range exports {
 		got := goExport(t, l, c)
 		if got != want.Export[i] {
