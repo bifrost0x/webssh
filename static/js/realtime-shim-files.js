@@ -160,7 +160,9 @@
         out.auth_type = data.key_id ? 'key' : 'password';
         // The page answers the prompts of a gateway selector.
         if (data.gateway_interaction === 1) out.interactive = true;
-        // A SOCKS5 proxy that signs in uses the password saved for it.
+        // A jump host or SOCKS5 proxy that signs in uses the password saved
+        // for it.
+        if (out.jump_host_id && data.jump_saved_password === true) out.jump_saved_password = true;
         if (out.socks_proxy_id && data.socks_saved_password === true) out.socks_saved_password = true;
         const port = typeof data.port === 'string' && /^\d{1,5}$/.test(data.port) ? Number(data.port) : data.port;
         if (Number.isInteger(port) && port > 0) out.port = port;

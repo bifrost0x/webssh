@@ -44,6 +44,8 @@ window.i18n.registerLocales({
         "connection.socksProxyPasswordRequired": "Cần nhập mật khẩu proxy SOCKS5",
         "connection.socksProxyMissing": "Thiếu proxy SOCKS5",
         "connection.socksProxyVia": "qua SOCKS5 {name}",
+        "connection.jumpHostQuickSftp": "Hãy lưu mật khẩu cho jump host này để dùng nó cho kết nối nhanh SFTP.",
+        "connection.jumpHostQuickSftpHttps": "Jump host này đăng nhập bằng mật khẩu đã lưu, và mật khẩu đã lưu yêu cầu HTTPS.",
         "connection.socksProxyQuickSftp": "Hãy lưu mật khẩu cho proxy SOCKS5 này để dùng nó cho kết nối nhanh SFTP.",
         "connection.socksProxyQuickSftpHttps": "Proxy SOCKS5 này đăng nhập bằng mật khẩu đã lưu, và mật khẩu đã lưu yêu cầu HTTPS.",
         "connection.socksProxyProbeHint": "Chỉ kiểm tra điểm kết nối của proxy SOCKS5, không kiểm tra máy đích.",
