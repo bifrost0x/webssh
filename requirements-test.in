@@ -1,6 +1,6 @@
 # Tools of the repository's own checks; WebSSH itself has no Python.
 pytest==9.2.0
-ruff==0.17.4
+ruff==0.17.6
 # tests/test_dependency_policy.py reads the lock files with it.
 packaging==26.3
 # tests/integration/herdr_lab_probe.py reads the Herdr host over SSH.
