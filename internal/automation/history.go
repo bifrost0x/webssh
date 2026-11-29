@@ -103,7 +103,9 @@ func (s *Service) DeleteRuns(ctx context.Context, userID int64, ids []string) (i
 
 // Cancel is cancel(): it stops the user's active run, or the run runID.
 // A scheduled run that is not active here is handed to the schedules so
-// its claim settles. manualOnly leaves scheduled runs alone.
+// its claim settles. manualOnly leaves scheduled runs alone. Steps of a
+// run that no longer runs here (WebSSH restarted) that may still run on
+// their hosts are marked stopped: Reconcile ends them on the host.
 func (s *Service) Cancel(ctx context.Context, userID int64, runID string, manualOnly bool) error {
 	s.mu.Lock()
 	a := s.active[userID]
@@ -127,6 +129,15 @@ func (s *Service) Cancel(ctx context.Context, userID int64, runID string, manual
 			if runs[i].ID == runID {
 				record = &runs[i]
 			}
+		}
+	}
+	if a == nil && record != nil && !(manualOnly && record.ScheduleID != nil) {
+		n, err := s.requestRunCancel(ctx, userID, runID)
+		if err != nil {
+			return storageErr(err)
+		}
+		if n > 0 {
+			s.audit("AUTOMATION_JOB_CANCEL_REQUESTED", "user_id", userID, "count", n)
 		}
 	}
 	if runID != "" && record != nil && record.ScheduleID != nil && record.ClaimID != nil && s.schedules() != nil {

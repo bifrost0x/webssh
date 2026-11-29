@@ -250,10 +250,9 @@ func (rs *runState) await(h *hostSession, row jobRow, spec remotecmd.JobSpec, be
 			if rs.a.isStopped() || rs.cancelled(false) {
 				continue
 			}
-			if time.Now().After(deadline) {
-				return openOutcome(row, "channel_lost", began)
-			}
-			continue
+			// exec gave up: the deadline is too close for another
+			// attempt. The outcome is collected later.
+			return openOutcome(row, "channel_lost", began)
 		}
 		js, ok := remotecmd.ParseJobCollect(res)
 		switch {
@@ -278,10 +277,14 @@ func (rs *runState) await(h *hostSession, row jobRow, spec remotecmd.JobSpec, be
 }
 
 // endJob ends a job the user (or the run's grant) stopped and collects
-// what it left.
+// what it left. The stop is recorded first: when it does not reach the
+// host, Reconcile ends the job before it collects it.
 func (rs *runState) endJob(h *hostSession, row jobRow, spec remotecmd.JobSpec, began time.Time, secrets []string) StepResult {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(rs.a.ctx), spec.Grace+2*jobMargin)
 	defer cancel()
+	if err := rs.s.requestCancel(ctx, row.Name); err != nil {
+		rs.s.o.Logger.Warn("automation: cancel of a job not recorded", "user_id", row.UserID, "error", err)
+	}
 	deadline := time.Now().Add(spec.Grace + jobMargin)
 	c, err := remotecmd.JobCancel(row.Name, row.Mechanism, row.Sudo, spec.Grace)
 	if err != nil {

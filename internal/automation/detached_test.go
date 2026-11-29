@@ -1,6 +1,7 @@
 package automation
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -40,6 +41,9 @@ type hostWorld struct {
 	maxOpen  int
 	sessions int // ssh_session quota per user; 0 is unlimited
 	held     int
+	dials    int
+	// onExec sees each program before the host runs it.
+	onExec func(program []byte)
 }
 
 func newHostWorld(t *testing.T, hosts int) *hostWorld {
@@ -103,6 +107,7 @@ func (hw *hostWorld) Dial(_ context.Context, t client.Target, ix client.Interact
 		return nil, fault.New(fault.Timeout, "")
 	}
 	hw.open++
+	hw.dials++
 	hw.maxOpen = max(hw.maxOpen, hw.open)
 	return &hostConn{w: hw, home: hw.home(t.Hop.Host), cut: hw.cut}, nil
 }
@@ -143,6 +148,17 @@ func (c *hostConn) Exec(ctx context.Context, line string, stdin io.Reader, stdou
 		return -1, errors.New("connection lost")
 	default:
 	}
+	c.w.mu.Lock()
+	hook := c.w.onExec
+	c.w.mu.Unlock()
+	if hook != nil && stdin != nil {
+		program, err := io.ReadAll(stdin)
+		if err != nil {
+			return -1, err
+		}
+		hook(program)
+		stdin = bytes.NewReader(program)
+	}
 	cmd := exec.Command("/bin/sh", "-c", line) // #nosec G204 -- the test host runs the exec request
 	cmd.Env = []string{"HOME=" + c.home, "SHELL=/bin/sh", "PATH=" + c.w.path, "SHARED=" + c.w.root}
 	cmd.Dir = c.home
@@ -181,13 +197,17 @@ func (c *hostConn) Close() error {
 	return nil
 }
 
-func newHostService(t *testing.T, hw *hostWorld, db *store.DB, parallel int, self remotecmd.SelfMatch) *Service {
+func newHostService(t *testing.T, hw *hostWorld, db *store.DB, parallel int, self remotecmd.SelfMatch, more ...func(*Options)) *Service {
 	t.Helper()
 	if db == nil {
 		db = storetest.Open(t, Schema())
 	}
-	s, err := New(Options{DB: db, Records: hw, Passwords: hw, Keys: hw, HostTrust: hw, Resolver: hw, Dialer: hw,
-		Switches: hw, Quotas: hw, StepUp: &principaltest.StepUp{}, Detach: true, MaxParallelHosts: parallel, Self: self})
+	o := Options{DB: db, Records: hw, Passwords: hw, Keys: hw, HostTrust: hw, Resolver: hw, Dialer: hw,
+		Switches: hw, Quotas: hw, StepUp: &principaltest.StepUp{}, Detach: true, MaxParallelHosts: parallel, Self: self}
+	for _, f := range more {
+		f(&o)
+	}
+	s, err := New(o)
 	if err != nil {
 		t.Fatal(err)
 	}

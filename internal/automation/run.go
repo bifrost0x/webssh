@@ -218,9 +218,8 @@ func (rs *runState) target(i int) outcome {
 	h.conn, err = rs.connect(ctx, f, h.password, h.routePassword, false)
 	if err == nil {
 		if h.probeHost() && !rs.exclusive {
+			// The scheduler puts the host back in the queue.
 			h.close()
-			rs.a.update(func(r *Run) { r.Targets[i].Status = StatusQueued })
-			rs.persist()
 			return outcome{deferred: true}
 		}
 		rs.steps(h, secrets)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
 	"github.com/bifrost0x/webssh/internal/store"
@@ -23,10 +24,16 @@ const (
 // Reconcile collects the jobs whose outcome is still open: steps of runs
 // that a restart of WebSSH or a lost connection interrupted. It signs in
 // to the host the run used, with the saved host as it is now and only
-// while it still has the endpoint of the run, waits a bounded time for a
-// job that still runs, writes the outcome into the run record marked as
-// recovered and removes the job from the host. It returns the number of
-// jobs still open. Call it after the start and then periodically.
+// while it still has the endpoint of the run and the account is neither
+// locked nor removed, ends a job the user stopped, waits a bounded time
+// for a job that still runs, writes the outcome into the run record
+// marked as recovered and removes the job from the host. It returns the
+// number of jobs still open. Call it after the start and then
+// periodically.
+//
+// A collection takes one background job and one SSH session of the
+// user's quota while it is connected; while the user's own runs hold
+// them all, it waits for the next pass.
 func (s *Service) Reconcile(ctx context.Context) int {
 	rows, err := s.openJobs(ctx)
 	if err != nil {
@@ -38,7 +45,10 @@ func (s *Service) Reconcile(ctx context.Context) int {
 		first := rows[0]
 		var group, rest []jobRow
 		for _, r := range rows {
-			if r.UserID == first.UserID && r.ResourceID == first.ResourceID {
+			// One connection per endpoint: rows of a saved host whose
+			// endpoint changed between runs stay apart.
+			if r.UserID == first.UserID && r.ResourceID == first.ResourceID && r.Host == first.Host &&
+				r.Port == first.Port && r.Username == first.Username {
 				group = append(group, r)
 			} else {
 				rest = append(rest, r)
@@ -57,27 +67,37 @@ func (s *Service) liveRun(userID int64, runID string) bool {
 	return a != nil && a.record.ID == runID
 }
 
-// reconcileHost collects the open jobs of one saved host of one user.
+// reconcileHost collects the open jobs of one endpoint of one saved host
+// of one user. Jobs older than recoverFor are given up: their directory
+// is removed from the host when a connection is made, their row in any
+// case.
 func (s *Service) reconcileHost(ctx context.Context, rows []jobRow) int {
 	userID, now := rows[0].UserID, s.o.Now()
-	var open []jobRow
+	var open, stale []jobRow
 	for _, r := range rows {
 		switch {
 		case s.liveRun(r.UserID, r.RunID):
 		case now.Sub(time.Unix(r.CreatedAt, 0)) > recoverFor:
-			_ = s.dropJob(ctx, r.Name)
-			s.audit("AUTOMATION_JOB_ABANDONED", "user_id", r.UserID)
+			stale = append(stale, r)
 		default:
 			open = append(open, r)
 		}
 	}
-	if len(open) == 0 {
+	if len(open)+len(stale) == 0 {
+		return 0
+	}
+	defer s.abandon(ctx, stale, "expired")
+	if gone, err := s.accountGone(ctx, userID); err != nil {
+		return len(open)
+	} else if gone {
+		// Nobody signs in for a locked or removed account.
+		s.abandon(ctx, open, "account")
 		return 0
 	}
 	if s.enabledSwitch(ctx) != nil {
 		return len(open)
 	}
-	conn, secrets, err := s.recoverConn(ctx, open[0])
+	conn, secrets, err := s.recoverConn(ctx, rows[0])
 	if err != nil {
 		s.o.Logger.Info("automation: open job not collected yet", "user_id", userID, "error", err)
 		return len(open)
@@ -88,6 +108,11 @@ func (s *Service) reconcileHost(ctx context.Context, rows []jobRow) int {
 			secrets[i] = ""
 		}
 	}()
+	for _, r := range stale {
+		if rm, err := remotecmd.JobRemove(r.Name); err == nil {
+			_, _ = remotecmd.Run(ctx, conn, rm)
+		}
+	}
 	left := 0
 	for _, r := range open {
 		if !s.recoverJob(ctx, conn, r, secrets) {
@@ -95,6 +120,34 @@ func (s *Service) reconcileHost(ctx context.Context, rows []jobRow) int {
 		}
 	}
 	return left
+}
+
+// abandon drops the rows of jobs WebSSH no longer collects.
+func (s *Service) abandon(ctx context.Context, rows []jobRow, reason string) {
+	for _, r := range rows {
+		if err := s.dropJob(ctx, r.Name); err != nil {
+			s.o.Logger.Warn("automation: job record not removed", "user_id", r.UserID, "error", err)
+			continue
+		}
+		s.audit("AUTOMATION_JOB_ABANDONED", "user_id", r.UserID, "reason", reason)
+	}
+}
+
+// accountGone reports whether the account was removed or locked. Without
+// Accounts every account counts as present.
+func (s *Service) accountGone(ctx context.Context, userID int64) (bool, error) {
+	if s.o.Accounts == nil {
+		return false, nil
+	}
+	acc, err := s.o.Accounts.ScheduleAccount(ctx, userID)
+	switch {
+	case fault.CodeOf(err) == fault.NotFound:
+		return true, nil
+	case err != nil:
+		s.o.Logger.Warn("automation: account of an open job not read", "user_id", userID, "error", err)
+		return false, err
+	}
+	return acc.Locked, nil
 }
 
 // recoverConn signs in to the saved host of a job as it is stored now,
@@ -180,10 +233,21 @@ func (g recoverGuard) Check(ctx context.Context) error {
 	return nil
 }
 
-// recoverJob collects one job; it reports whether the job is settled.
+// recoverJob collects one job; it reports whether the job is settled. A
+// job the user stopped is ended first.
 func (s *Service) recoverJob(ctx context.Context, conn Conn, r jobRow, secrets []string) bool {
 	began := time.Unix(r.CreatedAt, 0)
 	wait := min(recoverWait, max(0, time.Until(began.Add(time.Duration(r.Timeout)*time.Second+jobGrace+jobMargin))))
+	if r.Cancel {
+		c, err := remotecmd.JobCancel(r.Name, r.Mechanism, r.Sudo, jobGrace)
+		if err != nil {
+			return false
+		}
+		if _, err := remotecmd.Run(ctx, conn, c); err != nil {
+			return false
+		}
+		wait = 5 * time.Second
+	}
 	c, err := remotecmd.JobCollect(r.Name, wait)
 	if err != nil {
 		return false
@@ -195,7 +259,7 @@ func (s *Service) recoverJob(ctx context.Context, conn Conn, r jobRow, secrets [
 	}
 	var out *StepResult
 	if js.State != remotecmd.JobMissing {
-		res := jobResult(js, false, r.Mechanism, secrets, StepOutputBytes, time.Since(began))
+		res := jobResult(js, r.Cancel, r.Mechanism, secrets, StepOutputBytes, time.Since(began))
 		out = &res
 	}
 	if err := s.amendRun(ctx, r, out); err != nil {

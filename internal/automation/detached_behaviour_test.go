@@ -76,14 +76,16 @@ func TestRestartCollectsTheOutcome(t *testing.T) {
 	}
 }
 
-// A cancel by the user ends the work on the host.
+// A cancel by the user ends the work on the host: the step would have
+// left its marker two seconds after the start.
 func TestUserCancelEndsTheRemoteWork(t *testing.T) {
 	t.Parallel()
 	hw := newHostWorld(t, 1)
 	s := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
 	marker := filepath.Join(hw.home("h1.test"), "after")
-	r := startRun(t, s, runbookJSON("Long", true, "sleep 30; touch "+marker), "h1")
+	r := startRun(t, s, runbookJSON("Long", true, "sleep 2; touch "+marker), "h1")
 	waitFor(t, "the job", func() bool { return len(hw.jobDirs("h1.test")) == 1 })
+	began := time.Now()
 	time.Sleep(300 * time.Millisecond)
 	if err := s.Cancel(t.Context(), owner, r.ID, true); err != nil {
 		t.Fatal(err)
@@ -93,6 +95,7 @@ func TestUserCancelEndsTheRemoteWork(t *testing.T) {
 	if got.Status != StatusCancelled || st.Status != StatusCancelled || st.Reason == nil || *st.Reason != "cancelled" || st.ExitCode == nil {
 		t.Fatalf("cancelled run: %+v", got)
 	}
+	time.Sleep(time.Until(began.Add(3500 * time.Millisecond)))
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("the step went on after the cancel")
 	}
@@ -245,7 +248,8 @@ func TestMarkedOwnHostRunsLast(t *testing.T) {
 }
 
 // The probe finds the host that runs this WebSSH: such hosts run one at
-// a time, after the others, and the next review warns about them.
+// a time, after the others, and are recorded so the next review can warn
+// about them (the review itself is covered by TestMarkedOwnHostRunsLast).
 func TestProbedOwnHostRunsAlone(t *testing.T) {
 	t.Parallel()
 	hw := newHostWorld(t, 3)

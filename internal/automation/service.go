@@ -127,6 +127,9 @@ type Options struct {
 	// Self identifies this WebSSH for the probe that finds the host it
 	// runs on; zero when unknown.
 	Self remotecmd.SelfMatch
+	// Accounts tells Reconcile which accounts were locked or removed: it
+	// never signs in for them. Nil counts every account as present.
+	Accounts ScheduleAccounts
 }
 
 // Service is the automation capability.

@@ -47,6 +47,7 @@ func automationArea() extension {
 				// The hosts of one run work in parallel up to this bound.
 				MaxParallelHosts: sys.cfg.Features.AutomationMaxParallelHosts,
 				Self:             selfMatch(platform.ReadSelf()),
+				Accounts:         scheduleAccounts{sys.accounts, sys.sessions},
 			})
 			if err != nil {
 				return err

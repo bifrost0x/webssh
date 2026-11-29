@@ -65,6 +65,11 @@ func dialTarget(ctx context.Context, s *Service, userID int64, f Frozen, auth cl
 // parallel hosts never fail on a quota a sequential run would not hit.
 func (rs *runState) reserveSession(ctx context.Context) (func(), error) {
 	for {
+		// freed is taken before the attempt: a session another host gives
+		// back while the attempt fails shows as a closed freed below.
+		rs.sessMu.Lock()
+		freed := rs.freed
+		rs.sessMu.Unlock()
 		release, err := rs.s.o.Quotas.Reserve(ctx, "ssh_session", rs.j.userID, 1)
 		if err == nil {
 			rs.sessMu.Lock()
@@ -82,10 +87,18 @@ func (rs *runState) reserveSession(ctx context.Context) (func(), error) {
 				})
 			}, nil
 		}
+		if !fault.Is(err, fault.Busy) {
+			return nil, err
+		}
 		rs.sessMu.Lock()
-		held, freed := rs.held, rs.freed
+		held := rs.held
 		rs.sessMu.Unlock()
-		if held == 0 || !fault.Is(err, fault.Busy) {
+		select {
+		case <-freed:
+			continue
+		default:
+		}
+		if held == 0 {
 			return nil, err
 		}
 		select {

@@ -1,0 +1,255 @@
+package automation
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
+)
+
+// oneSession is a quota of one SSH session. A refused attempt runs
+// onBusy first, as another host that gives its session back at that very
+// moment.
+type oneSession struct {
+	mu     sync.Mutex
+	held   bool
+	onBusy func()
+}
+
+func (q *oneSession) Reserve(context.Context, string, int64, int64) (func(), error) {
+	q.mu.Lock()
+	if q.held {
+		f := q.onBusy
+		q.onBusy = nil
+		q.mu.Unlock()
+		if f != nil {
+			f()
+		}
+		return nil, fault.New(fault.Busy, "ssh_session quota exceeded")
+	}
+	q.held = true
+	q.mu.Unlock()
+	return func() {
+		q.mu.Lock()
+		q.held = false
+		q.mu.Unlock()
+	}, nil
+}
+
+// A session given back between a refused reservation and the look at the
+// run's own sessions is not missed: the host tries again instead of
+// failing on a quota a sequential run would not hit.
+func TestReserveSessionRetriesAfterARelease(t *testing.T) {
+	t.Parallel()
+	q := &oneSession{}
+	rs := &runState{s: &Service{o: Options{Quotas: q}}, j: job{userID: owner}, freed: make(chan struct{})}
+	first, err := rs.reserveSession(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	q.mu.Lock()
+	q.onBusy = first
+	q.mu.Unlock()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	second, err := rs.reserveSession(ctx)
+	if err != nil {
+		t.Fatalf("second host failed on the quota: %v", err)
+	}
+	second()
+}
+
+// stopWithJob starts a run whose first step is still running on the host
+// when WebSSH shuts down.
+func stopWithJob(t *testing.T, hw *hostWorld, s *Service, steps ...string) Run {
+	t.Helper()
+	r := startRun(t, s, runbookJSON("Restart", true, steps...), "h1")
+	waitFor(t, "the job", func() bool {
+		d := hw.jobDirs("h1.test")
+		if len(d) != 1 {
+			return false
+		}
+		pid, _ := os.ReadFile(filepath.Join(d[0], "cpid"))
+		return len(pid) > 0
+	})
+	if err := s.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func reconcileAll(t *testing.T, s *Service) {
+	t.Helper()
+	deadline := time.Now().Add(40 * time.Second)
+	for s.Reconcile(t.Context()) > 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("jobs still open")
+		}
+	}
+}
+
+// After a restart the user can still stop a run whose step goes on on
+// the host: the next collection ends the step before it collects it.
+func TestCancelAfterARestartEndsTheRemoteWork(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	marker := filepath.Join(hw.home("h1.test"), "after")
+	s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	began := time.Now()
+	r := stopWithJob(t, hw, s1, "sleep 3; touch "+marker, "echo never")
+	s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{})
+	if err := s2.Cancel(t.Context(), owner, r.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	reconcileAll(t, s2)
+	got, err := s2.Run(t.Context(), owner, r.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := got.Targets[0].Steps
+	if st[0].Status != StatusCancelled || st[0].Reason == nil || *st[0].Reason != "cancelled" || !st[0].Recovered ||
+		st[1].Status != StatusSkipped || got.Status != StatusCancelled {
+		t.Fatalf("run stopped after the restart: %+v", got)
+	}
+	time.Sleep(time.Until(began.Add(4 * time.Second)))
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("the step went on after the cancel")
+	}
+	if openJobCount(t, s2) != 0 || len(hw.jobDirs("h1.test")) != 0 {
+		t.Fatal("job left behind")
+	}
+}
+
+// The stop of a job is recorded before it is sent: a cancel that does not
+// reach the host is completed by the collection.
+func TestCancelIsRecordedBeforeItIsSent(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	s := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	var (
+		mu      sync.Mutex
+		flagged = -1
+	)
+	hw.onExec = func(program []byte) {
+		if !bytes.Contains(program, []byte("# cancel: end a job the user stopped")) {
+			return
+		}
+		rows, err := s.openJobs(context.Background())
+		mu.Lock()
+		defer mu.Unlock()
+		if err == nil && len(rows) == 1 && rows[0].Cancel {
+			flagged = 1
+		} else {
+			flagged = 0
+		}
+	}
+	r := startRun(t, s, runbookJSON("Long", true, "sleep 30"), "h1")
+	waitFor(t, "the job", func() bool { return len(hw.jobDirs("h1.test")) == 1 })
+	time.Sleep(300 * time.Millisecond)
+	if err := s.Cancel(t.Context(), owner, r.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	finished(t, s, r.ID, 30*time.Second)
+	mu.Lock()
+	defer mu.Unlock()
+	if flagged != 1 {
+		t.Fatalf("cancel sent before it was recorded (%d)", flagged)
+	}
+}
+
+// A revoked sign-in stops the run and with it the work on the host.
+func TestRevocationEndsTheRemoteWork(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	s := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	r := startRun(t, s, runbookJSON("Long", true, "sleep 30"), "h1")
+	waitFor(t, "the job", func() bool { return len(hw.jobDirs("h1.test")) == 1 })
+	time.Sleep(300 * time.Millisecond)
+	s.Revoked(principal.Revocation{UserID: owner, SessionID: "s", Reason: principal.ReasonLogout})
+	got := finished(t, s, r.ID, 30*time.Second)
+	if st := got.Targets[0].Steps[0]; st.Status != StatusCancelled || st.ExitCode == nil {
+		t.Fatalf("run after the revocation: %+v", got)
+	}
+	if len(hw.jobDirs("h1.test")) != 0 || openJobCount(t, s) != 0 {
+		t.Fatal("job left behind")
+	}
+}
+
+// A job not collected within a day is given up; its directory, which
+// holds the step's output, is removed from the host.
+func TestReconcileGivesUpAfterADay(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	stopWithJob(t, hw, s1, "sleep 1; echo secret-output")
+	later := func(o *Options) { o.Now = func() time.Time { return time.Now().Add(recoverFor + time.Hour) } }
+	s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{}, later)
+	time.Sleep(1500 * time.Millisecond)
+	if n := s2.Reconcile(t.Context()); n != 0 || openJobCount(t, s2) != 0 {
+		t.Fatalf("expired job still open: %d", n)
+	}
+	if d := hw.jobDirs("h1.test"); len(d) != 0 {
+		t.Fatalf("expired job left on the host: %v", d)
+	}
+}
+
+// The collection signs in only to the endpoint the run used.
+func TestReconcileRefusesAChangedEndpoint(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	stopWithJob(t, hw, s1, "sleep 1")
+	hw.mu.Lock()
+	hw.profiles[0] = strings.Replace(hw.profiles[0], `"host":"h1.test"`, `"host":"h9.test"`, 1)
+	dials := hw.dials
+	hw.mu.Unlock()
+	s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{})
+	if n := s2.Reconcile(t.Context()); n != 1 || openJobCount(t, s2) != 1 {
+		t.Fatalf("open jobs after a changed endpoint: %d", n)
+	}
+	hw.mu.Lock()
+	defer hw.mu.Unlock()
+	if hw.dials != dials {
+		t.Fatal("signed in to a changed endpoint")
+	}
+}
+
+type lockedAccounts struct{ missing bool }
+
+func (a lockedAccounts) ScheduleAccount(context.Context, int64) (AccountBinding, error) {
+	if a.missing {
+		return AccountBinding{}, fault.New(fault.NotFound, "")
+	}
+	return AccountBinding{Locked: true}, nil
+}
+
+// Nobody signs in with the saved password of a locked or removed account:
+// its open jobs are given up.
+func TestReconcileSkipsLockedAccounts(t *testing.T) {
+	t.Parallel()
+	for _, missing := range []bool{false, true} {
+		hw := newHostWorld(t, 1)
+		s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+		stopWithJob(t, hw, s1, "sleep 1")
+		hw.mu.Lock()
+		dials := hw.dials
+		hw.mu.Unlock()
+		s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{}, func(o *Options) { o.Accounts = lockedAccounts{missing} })
+		if n := s2.Reconcile(t.Context()); n != 0 || openJobCount(t, s2) != 0 {
+			t.Fatalf("open jobs of a locked account: %d", n)
+		}
+		hw.mu.Lock()
+		if hw.dials != dials {
+			t.Fatal("signed in for a locked account")
+		}
+		hw.mu.Unlock()
+	}
+}

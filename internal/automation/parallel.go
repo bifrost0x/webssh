@@ -67,9 +67,10 @@ func (rs *runState) schedule() {
 		}
 	}
 	var (
-		mu      sync.Mutex
-		halted  bool
-		started = make([]bool, len(targets))
+		mu         sync.Mutex
+		halted     bool
+		haltReason *string
+		started    = make([]bool, len(targets))
 	)
 	halt := func(reason *string) {
 		mu.Lock()
@@ -78,6 +79,7 @@ func (rs *runState) schedule() {
 		if reason == nil {
 			return
 		}
+		haltReason = reason
 		rs.a.update(func(r *Run) {
 			for k := range r.Targets {
 				if !started[k] && r.Targets[k].Status == StatusQueued {
@@ -105,10 +107,19 @@ func (rs *runState) schedule() {
 		out := rs.target(i)
 		switch {
 		case out.deferred:
+			// Back in the queue under the lock: a halt in between sees
+			// the host as not started and gives it its reason.
 			mu.Lock()
 			started[i] = false
 			last = append(last, i)
+			rs.a.update(func(r *Run) {
+				r.Targets[i].Status = StatusQueued
+				if halted && haltReason != nil {
+					r.Targets[i].Status, r.Targets[i].Reason = StatusSkipped, new(*haltReason)
+				}
+			})
 			mu.Unlock()
+			rs.persist()
 		case out.global:
 			halt(out.skipped)
 		case !out.ok && rs.j.frozen.Runbook.StopOnError:

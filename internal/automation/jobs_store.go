@@ -15,7 +15,8 @@ import (
 // the start reaches the host and removed after the outcome is in the run
 // record, so a restart of WebSSH finds every job it may have started. The
 // endpoint is kept so a later collection only signs in to the host the
-// run used.
+// run used. cancel_requested marks a job the user stopped whose end has
+// not reached the host yet: the collection ends it first.
 //
 // automation_self_hosts are the saved hosts a probe found to run this
 // WebSSH; the review warns about them and a run starts them last.
@@ -32,7 +33,8 @@ const JobsSQL = `CREATE TABLE automation_jobs (
 	mechanism TEXT NOT NULL,
 	sudo INTEGER NOT NULL CHECK (sudo IN (0, 1)),
 	timeout INTEGER NOT NULL CHECK (timeout > 0),
-	created_at INTEGER NOT NULL
+	created_at INTEGER NOT NULL,
+	cancel_requested INTEGER NOT NULL DEFAULT 0 CHECK (cancel_requested IN (0, 1))
 ) STRICT;
 CREATE INDEX automation_jobs_user ON automation_jobs (user_id);
 CREATE TABLE automation_self_hosts (
@@ -57,6 +59,9 @@ type jobRow struct {
 	Sudo       bool
 	Timeout    int
 	CreatedAt  int64
+	// Cancel: the user stopped the job; it is ended before it is
+	// collected.
+	Cancel bool
 }
 
 func (s *Service) addJob(ctx context.Context, j jobRow) error {
@@ -80,6 +85,31 @@ func (s *Service) setJobMechanism(ctx context.Context, name, mechanism string) e
 	})
 }
 
+// requestCancel marks a job the user stopped before the end is sent to
+// the host, so a cancel that does not reach it is completed later.
+func (s *Service) requestCancel(ctx context.Context, name string) error {
+	ctx = context.WithoutCancel(ctx)
+	return s.o.DB.Write(ctx, func(tx *store.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET cancel_requested = 1 WHERE name = ?`, name)
+		return err
+	})
+}
+
+// requestRunCancel marks the open jobs of a run that no longer runs here
+// (WebSSH restarted) as stopped by the user; it returns how many.
+func (s *Service) requestRunCancel(ctx context.Context, userID int64, runID string) (int64, error) {
+	var n int64
+	err := s.o.DB.Write(ctx, func(tx *store.Tx) error {
+		res, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET cancel_requested = 1 WHERE user_id = ? AND run_id = ?`, userID, runID)
+		if err != nil {
+			return err
+		}
+		n, err = res.RowsAffected()
+		return err
+	})
+	return n, err
+}
+
 func (s *Service) dropJob(ctx context.Context, name string) error {
 	ctx = context.WithoutCancel(ctx)
 	return s.o.DB.Write(ctx, func(tx *store.Tx) error {
@@ -93,14 +123,14 @@ func (s *Service) openJobs(ctx context.Context) ([]jobRow, error) {
 	var out []jobRow
 	err := s.o.DB.Read(ctx, func(tx *store.Tx) error {
 		rows, err := tx.QueryContext(ctx, `SELECT name, user_id, run_id, target, step, resource_id, host, port, username,
-	mechanism, sudo, timeout, created_at FROM automation_jobs ORDER BY created_at, name`)
+	mechanism, sudo, timeout, created_at, cancel_requested FROM automation_jobs ORDER BY created_at, name`)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
 			var j jobRow
 			if err := rows.Scan(&j.Name, &j.UserID, &j.RunID, &j.Target, &j.Step, &j.ResourceID, &j.Host, &j.Port, &j.Username,
-				&j.Mechanism, &j.Sudo, &j.Timeout, &j.CreatedAt); err != nil {
+				&j.Mechanism, &j.Sudo, &j.Timeout, &j.CreatedAt, &j.Cancel); err != nil {
 				_ = rows.Close()
 				return err
 			}
