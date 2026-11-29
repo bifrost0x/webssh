@@ -64,16 +64,16 @@ PINNED_ACTIONS = {
         'v0.36.0',
     ),
     'astral-sh/setup-uv': (
-        '68559e99cc807c1eb7e9238fd43a15bba460eec2',
-        'v10.3.3',
+        '1db35dd8eee11c5894872e0b383ae6c406cf738d',
+        'v10.4.0',
     ),
     'docker/build-push-action': (
         'c3c9e263c25d99ce0380d002d59b67737d91b0dc',
         'v7',
     ),
     'docker/login-action': (
-        '81c6f93d4bc991e510b342a00b419b3bb4efc5c6',
-        'v4.7.0',
+        '8aa5831fb8d48d8f76594c7ddde61ae58019f550',
+        'v4.8.0',
     ),
     'docker/metadata-action': (
         'dc802804100637a589fabce1cb79ff13a1411302',
