@@ -157,17 +157,29 @@ func TestLabStallMidTransfer(t *testing.T) {
 			_, err := b.Write(ctx, dir+"/keep.bin", io.LimitReader(src, 32<<20), files.WriteOptions{Size: 32 << 20})
 			took := time.Since(start)
 			wantCode(t, err, fault.FileTimeout)
-			if took > 12*time.Second {
+			// One I/O idle timeout, not one more for every cleanup request
+			// behind the stalled chunk.
+			if took > cfg.IOIdleTimeout+1500*time.Millisecond {
 				t.Errorf("stalled upload failed after %v", took)
+			}
+			// A stalled chunk ends the source.
+			_, err = b.Stat(ctx, dir, false)
+			wantCode(t, err, fault.SourceUnavailable)
+			select {
+			case <-b.Done():
+			case <-time.After(time.Second):
+				t.Error("stalled source not done")
 			}
 			p.up.Store(false)
 			if readFile(t, direct, dir+"/keep.bin") != "original" {
 				t.Fatal("a stalled upload changed the target")
 			}
+			noTemps(t, direct, dir)
 
+			b = connectLab(t, tg, &cfg)
 			r, err := b.Open(ctx, dir+"/down.bin", files.Range{Length: -1})
 			if err != nil {
-				t.Skipf("source after the stall: %v", err)
+				t.Fatal(err)
 			}
 			defer r.Close()
 			buf := make([]byte, 1<<20)
@@ -180,22 +192,33 @@ func TestLabStallMidTransfer(t *testing.T) {
 			took = time.Since(start)
 			p.down.Store(false)
 			wantCode(t, err, fault.FileTimeout)
-			if took > 6*time.Second {
+			if took > cfg.IOIdleTimeout+1500*time.Millisecond {
 				t.Errorf("stalled download failed after %v", took)
 			}
-			cleanTemps(t, direct, dir)
 		})
 	}
 }
 
-// cleanTemps deletes generated files a stalled session could not remove.
-func cleanTemps(t *testing.T, b *Backend, dir string) {
+// noTemps waits until the server has deleted every temporary file in
+// dir: the temporary file of an upload is delete-pending while it is
+// written, and goes when its connection does.
+func noTemps(t *testing.T, b *Backend, dir string) {
 	t.Helper()
-	for _, n := range names(t, b, dir) {
-		if strings.Contains(n, ".webssh-") {
-			t.Logf("left after the stall: %s", n)
-			_ = b.Remove(t.Context(), dir+"/"+n, false, files.Budget{})
+	var left []string
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+		left = left[:0]
+		for _, n := range names(t, b, dir) {
+			if strings.Contains(n, ".webssh-") {
+				left = append(left, n)
+			}
 		}
+		if len(left) == 0 {
+			return
+		}
+	}
+	t.Errorf("temporary files left: %v", left)
+	for _, n := range left {
+		_ = b.Remove(t.Context(), dir+"/"+n, false, files.Budget{})
 	}
 }
 

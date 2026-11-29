@@ -2,7 +2,6 @@ package smb
 
 import (
 	"context"
-	"errors"
 	"io"
 	"sync"
 
@@ -115,11 +114,11 @@ func (r *reader) fill() error {
 	if n > 0 {
 		return nil
 	}
-	if errors.Is(err, io.EOF) || err == nil {
+	if err == nil || endOfData(err) {
 		r.left = 0
 		return io.EOF
 	}
-	return r.b.fileError(ctx, err)
+	return r.b.chunkError(ctx, err)
 }
 
 // Close releases the file and its ancestors.

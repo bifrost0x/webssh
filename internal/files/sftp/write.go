@@ -64,11 +64,19 @@ func (b *Backend) Write(ctx context.Context, p string, src io.Reader, o files.Wr
 	}
 	j := &writeJob{b: b, o: o, editor: o.ExpectedRevision != "", src: src, target: p}
 	res, err := j.run(ctx)
-	if j.created && !j.publish {
-		// The staging file was never published: remove it. An uncertain
-		// rename keeps it, because which object owns which name is unknown.
+	switch {
+	case !j.created:
+	case j.publish:
+		// Published, or an uncertain rename: that keeps the file, because
+		// which object owns which name is unknown.
+		b.staging.Remove(j.tmp)
+	case b.r.cause() == nil:
+		// The staging file was never published: remove it. When the
+		// channel is gone, it stays a leftover for the next source.
 		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), b.o.MutationTimeout)
-		_ = b.w.remove(rctx, j.tmp)
+		if b.removeOwnTemp(rctx, j.tmp) {
+			b.staging.Remove(j.tmp)
+		}
 		cancel()
 	}
 	return res, err
@@ -94,6 +102,7 @@ func (j *writeJob) run(ctx context.Context) (files.WriteResult, error) {
 		return files.WriteResult{}, b.mapErr(err, false)
 	}
 	j.created = true
+	b.staging.Add(j.tmp)
 	closed := false
 	defer func() {
 		if !closed {

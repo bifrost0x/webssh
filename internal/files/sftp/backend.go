@@ -37,6 +37,10 @@ type Backend struct {
 	// route is the path of a Quick SFTP connection (files.Routed).
 	route  client.Route
 	routed bool
+
+	// staging holds the temporary files of writes that are running or
+	// whose file could not be deleted.
+	staging files.LeftoverSet
 }
 
 // Route implements files.Routed for a Quick SFTP source. A terminal
@@ -130,6 +134,7 @@ func (b *Backend) Done() <-chan struct{} { return b.r.done }
 // fail from then on.
 func (b *Backend) Close() error {
 	b.once.Do(func() {
+		b.removeStaging()
 		b.r.close()
 		if b.lib != nil {
 			_ = b.lib.Close()
@@ -140,6 +145,62 @@ func (b *Backend) Close() error {
 	})
 	return nil
 }
+
+// closeCleanup bounds the deletion of the temporary files of interrupted
+// writes when the backend closes.
+const closeCleanup = 5 * time.Second
+
+// removeStaging deletes the temporary files of the writes still running
+// while the channel is up: a revoked session or a shutdown ends them, and
+// their own cleanup would come too late. A file that cannot be deleted
+// stays a leftover (Leftovers).
+func (b *Backend) removeStaging() {
+	paths := b.staging.List()
+	if len(paths) == 0 || b.r.cause() != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), min(closeCleanup, b.o.MutationTimeout))
+	defer cancel()
+	// A request waits for the channel to take its packet without a
+	// deadline; a server that no longer reads is cut off at the deadline,
+	// which ends the waiting requests.
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for _, p := range paths {
+			if b.removeOwnTemp(ctx, p) {
+				b.staging.Remove(p)
+			}
+		}
+	}()
+	select {
+	case <-done:
+	case <-ctx.Done():
+		b.r.fail(errStalled)
+		<-done
+	}
+}
+
+// removeOwnTemp deletes the temporary file p of a write when it still is
+// a regular file. It reports true when p is gone or no longer a regular
+// file, which is then never deleted.
+func (b *Backend) removeOwnTemp(ctx context.Context, p string) bool {
+	a, err := b.w.lstat(ctx, p)
+	switch {
+	case isStatus(err, fxNoSuchFile):
+		return true
+	case err != nil:
+		return false
+	case !isRegular(a.mode):
+		return true
+	}
+	err = b.w.remove(ctx, p)
+	return err == nil || isStatus(err, fxNoSuchFile)
+}
+
+// Leftovers implements files.LeftoverReporter: the temporary files that
+// could not be deleted because the channel was gone.
+func (b *Backend) Leftovers() []string { return b.staging.List() }
 
 // begin checks the backend and ctx before an operation and bounds it.
 func (b *Backend) begin(ctx context.Context, mutation bool) (context.Context, context.CancelFunc, error) {
@@ -277,7 +338,8 @@ func entryOf(p, name string, a attrs) files.Entry {
 
 // strictName is the rule for names a tree operation descends into: one
 // valid UTF-8 component without slash, backslash or NUL (Python
-// _is_safe_transfer_entry_name).
+// _is_safe_transfer_entry_name). Names of the server are escaped to valid
+// UTF-8 when they are read (files.EscapeRaw).
 func strictName(n string) bool {
 	if n == "" || n == "." || n == ".." || !utf8.ValidString(n) {
 		return false
@@ -291,4 +353,5 @@ func strictName(n string) bool {
 }
 
 var _ files.Backend = (*Backend)(nil)
+var _ files.LeftoverReporter = (*Backend)(nil)
 var _ files.Routed = (*Backend)(nil)

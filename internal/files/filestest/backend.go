@@ -55,6 +55,18 @@ func New() *Backend {
 	}
 }
 
+// SetClock replaces the clock that stamps the modification time of new
+// objects.
+func (b *Backend) SetClock(now func() time.Time) { b.mu.Lock(); b.now = now; b.mu.Unlock() }
+
+// Has reports whether an object exists at p, also after Close.
+func (b *Backend) Has(p string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	_, ok := b.nodes[p]
+	return ok
+}
+
 // SetCapabilities replaces the capabilities.
 func (b *Backend) SetCapabilities(c files.Capabilities) { b.mu.Lock(); b.caps = c; b.mu.Unlock() }
 
@@ -64,6 +76,15 @@ func (b *Backend) PutFile(p string, data []byte) {
 	defer b.mu.Unlock()
 	b.mkdirAll(path.Dir(p))
 	b.nodes[p] = &node{data: bytes.Clone(data), mode: 0o100644, mtime: b.now()}
+}
+
+// PutSpecial stores an object with the given st_mode, such as a FIFO
+// (0o010644) or a socket.
+func (b *Backend) PutSpecial(p string, mode uint32) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.mkdirAll(path.Dir(p))
+	b.nodes[p] = &node{mode: mode, mtime: b.now()}
 }
 
 // PutLink stores a symbolic link to target.

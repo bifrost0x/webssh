@@ -47,14 +47,16 @@ func (s *Service) List(ctx context.Context, c Caller, sourceID, requestID, dir, 
 		entries, more, err = s.readPage(ctx, listing, 0)
 	}
 	sn.read.Unlock()
-	if err == nil && ctx.Err() != nil {
+	// Only a cancel before this point counts: retire below cancels ctx
+	// itself, and the failure of the source must keep its own code.
+	if ctx.Err() != nil && (err == nil || errors.Is(ctx.Err(), context.Canceled)) {
 		err = errListGone
+	}
+	if err == nil {
+		s.reg.sweepStale(c.P, sourceID, entries)
 	}
 	if err != nil || !more {
 		s.list.retire(sn)
-		if errors.Is(ctx.Err(), context.Canceled) && err != nil {
-			err = errListGone
-		}
 		return Page{Entries: entries}, err
 	}
 	next, ok := s.list.opened(sn, len(entries))
@@ -103,6 +105,9 @@ func (s *Service) continueListing(ctx context.Context, c Caller, sourceID, dir, 
 	}
 	entries, more, err := s.readPage(ctx, sn.listing, offset)
 	sn.read.Unlock()
+	if err == nil {
+		s.reg.sweepStale(c.P, sourceID, entries)
+	}
 	if err != nil || !more {
 		s.list.retire(sn)
 		return Page{Entries: entries}, err

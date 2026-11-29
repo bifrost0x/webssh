@@ -134,8 +134,9 @@ type listing struct {
 
 // OpenListing implements files.Backend. Pages are read from the open
 // handle on demand; the whole directory is never held (the paging of
-// app/sftp_handler.py). A name that is not valid UTF-8 is listed but
-// cannot be opened (files.Clean refuses it).
+// app/sftp_handler.py). A name that is not valid UTF-8 arrives escaped
+// (files.EscapeRaw) and addresses the same file when the page sends it
+// back.
 func (b *Backend) OpenListing(ctx context.Context, p string) (files.Listing, error) {
 	if b.r.cause() != nil {
 		return nil, fault.New(fault.SourceUnavailable, "")

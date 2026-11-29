@@ -3,7 +3,6 @@ package smb
 import (
 	"context"
 	"errors"
-	"io"
 	"slices"
 	"strings"
 
@@ -77,7 +76,7 @@ func (b *Backend) walkDir(ctx context.Context, dir *handle, at node, depth int, 
 		}
 		opCtx, cancel := b.op(ctx)
 		infos, err := dir.file.Readdir(opCtx, pageDefault)
-		if err != nil && !errors.Is(err, io.EOF) {
+		if err != nil && !endOfData(err) {
 			err = b.fileError(opCtx, err)
 			cancel()
 			return changed(err, true)

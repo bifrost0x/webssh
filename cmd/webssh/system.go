@@ -284,12 +284,18 @@ func (s *system) close() error {
 }
 
 // drain ends the long-lived work at shutdown: the realtime connections
-// first (close code 4503), then the terminal sessions, then the
-// background jobs.
+// first (close code 4503), then the file sources on terminal sessions,
+// then the terminal sessions, then the background jobs.
 func (s *system) drain(ctx context.Context) error {
 	var errs []error
 	if s.realtime != nil {
 		errs = append(errs, s.realtime.Shutdown(ctx))
+	}
+	if s.fileSources != nil {
+		// Before the terminals close their connections, so the file
+		// sources on them can still delete the temporary files of the
+		// uploads they interrupt.
+		s.fileSources.CloseSessionSources()
 	}
 	if s.terminal != nil {
 		errs = append(errs, s.terminal.Shutdown(ctx))

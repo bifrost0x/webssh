@@ -197,8 +197,17 @@ func (h *handle) rename(ctx context.Context, dest []string, replace bool) error 
 }
 
 // markDelete sets the delete disposition; the object goes on close.
-func (h *handle) markDelete(ctx context.Context) error {
-	return h.setInfo(ctx, wire.FileDispositionInformation, &wire.FileDispositionInformationEncoder{DeletePending: 1})
+func (h *handle) markDelete(ctx context.Context) error { return h.deletePending(ctx, true) }
+
+// deletePending sets or clears the delete disposition. While it is set,
+// the server deletes the object when the handle closes, also when the
+// connection is lost or the session ends.
+func (h *handle) deletePending(ctx context.Context, on bool) error {
+	var v uint8
+	if on {
+		v = 1
+	}
+	return h.setInfo(ctx, wire.FileDispositionInformation, &wire.FileDispositionInformationEncoder{DeletePending: v})
 }
 
 // setAttributes changes only FileAttributes; zero times stay unchanged.

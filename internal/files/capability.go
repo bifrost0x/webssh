@@ -104,4 +104,8 @@ type Descriptor struct {
 	// Access is the probe of the source root when it was opened (SMB,
 	// AccessProber); nil when the backend cannot tell.
 	Access *Access
+	// Target names the account on the server ("user@host:port", the SMB
+	// account, host and share) for the cleanup of temporary files a lost
+	// connection left; it is never sent to the page.
+	Target string
 }

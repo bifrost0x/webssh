@@ -3,6 +3,7 @@ package smb
 import (
 	"context"
 	"errors"
+	"io"
 	"io/fs"
 	"net"
 	"sync"
@@ -27,6 +28,7 @@ type Backend struct {
 	tree     *smb2.Share
 	host     string
 	share    string
+	account  string // domain\user, for files.Descriptor.Target
 	ioIdle   time.Duration
 	mutation time.Duration
 	security smb2.SecurityInfo
@@ -35,6 +37,14 @@ type Backend struct {
 	dead      atomic.Bool
 	closeOnce sync.Once
 	closeErr  error
+	done      chan struct{}
+	endOnce   sync.Once
+	// left holds temporary files that could not be deleted
+	// (files.LeftoverReporter).
+	left files.LeftoverSet
+	// noPending: the server refused to clear a delete disposition, so
+	// temporary files are written without one.
+	noPending atomic.Bool
 
 	// hookRename runs before every rename request; tests use it to stall
 	// the server at that moment.
@@ -43,13 +53,15 @@ type Backend struct {
 
 var _ files.Backend = (*Backend)(nil)
 var _ files.AccessProber = (*Backend)(nil)
+var _ files.LeftoverReporter = (*Backend)(nil)
 
 func newBackend(session *smb2.Session, tree *smb2.Share, cfg Config, info smb2.SecurityInfo) *Backend {
 	mutation := cfg.MutationTimeout
 	if mutation <= 0 {
 		mutation = DefaultMutationTimeout
 	}
-	return &Backend{session: session, tree: tree, ioIdle: cfg.IOIdleTimeout, mutation: mutation, security: info}
+	return &Backend{session: session, tree: tree, ioIdle: cfg.IOIdleTimeout, mutation: mutation, security: info,
+		done: make(chan struct{})}
 }
 
 var errUnavailable = fail(fault.SourceUnavailable, PhaseFileOperation, "SourceClosed", nil)
@@ -76,11 +88,37 @@ func (b *Backend) fileError(ctx context.Context, err error) error {
 	if _, ok := fault.From(err); ok {
 		return err
 	}
-	if _, ok := errors.AsType[*protocol.TransportError](err); ok || errors.Is(err, net.ErrClosed) {
+	if brokenTransport(err) {
 		b.taint()
 		return fail(fault.SourceUnavailable, PhaseFileOperation, "TransportError", err)
 	}
 	return classifyCtx(ctx, err, PhaseFileOperation)
+}
+
+// brokenTransport reports a failure of the connection itself. The library
+// wraps the error of the closed socket, which can be io.EOF.
+func brokenTransport(err error) bool {
+	_, ok := errors.AsType[*protocol.TransportError](err)
+	return ok || errors.Is(err, net.ErrClosed)
+}
+
+// endOfData reports the end of a file or a directory listing: io.EOF
+// that is no wrapped failure of the connection.
+func endOfData(err error) bool { return errors.Is(err, io.EOF) && !brokenTransport(err) }
+
+// chunkError is fileError for one chunk of a transfer. A chunk that got
+// no answer within the I/O idle timeout ends the source, as a stalled
+// SFTP channel does: the request may still be pending, and every cleanup
+// request after it (deleting the temporary file, closing the handles)
+// would wait the same time again.
+func (b *Backend) chunkError(ctx context.Context, err error) error {
+	out := b.fileError(ctx, err)
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) && fault.CodeOf(out) == fault.FileTimeout {
+		if _, answered := errors.AsType[*protocol.ResponseError](err); !answered {
+			b.taint()
+		}
+	}
+	return out
 }
 
 // taint ends the session without LOGOFF: after a mutation whose outcome
@@ -90,6 +128,7 @@ func (b *Backend) taint() {
 		return
 	}
 	_ = b.session.Abort()
+	b.end()
 }
 
 // Close logs off and closes the transport. It is idempotent.
@@ -101,6 +140,7 @@ func (b *Backend) Close() error {
 		}
 		b.closeErr = b.session.Close()
 	})
+	b.end()
 	return b.closeErr
 }
 
@@ -134,6 +174,7 @@ func (b *Backend) Descriptor() files.Descriptor {
 	access := b.access
 	return files.Descriptor{
 		Kind: files.KindSMB, Label: b.share + " on " + b.host, Endpoint: b.host + "/" + b.share,
+		Target:   b.account + "@" + b.host + "/" + b.share,
 		Protocol: "SMB 3.1.1", Ephemeral: true,
 		Security: files.Security{Encrypted: true, Signed: true, SecureNegotiate: true},
 		Access:   &access,

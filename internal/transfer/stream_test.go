@@ -29,6 +29,9 @@ type streamBackend struct {
 	written atomic.Int64
 	pending atomic.Int64 // writes begun and not ended (a staging file)
 	served  atomic.Int64
+	// lostAt, when positive, fails reads from this offset as a lost
+	// connection whose error wraps io.EOF (a closed socket).
+	lostAt int64
 }
 
 func newStream(size int64) *streamBackend {
@@ -44,6 +47,9 @@ type genReader struct {
 func (g *genReader) Read(p []byte) (int, error) {
 	if g.n >= g.b.size {
 		return 0, io.EOF
+	}
+	if g.b.lostAt > 0 && g.n >= g.b.lostAt {
+		return 0, fault.Wrap(fault.SourceUnavailable, io.EOF, "")
 	}
 	if g.b.gate != nil {
 		select {
@@ -356,4 +362,21 @@ func TestLargeTransfersDoNotGrowMemory(t *testing.T) {
 		t.Fatalf("heap grew by %d / %d bytes for a 1 GiB transfer", down, up)
 	}
 	e.idle()
+}
+
+// A source lost in the middle of a download is reported as unavailable,
+// not as a file that changed: its error wraps io.EOF, which is no end of
+// the file.
+func TestLostSourceEndsADownload(t *testing.T) {
+	t.Parallel()
+	e, s := streamEnv(t, 4<<20, false)
+	s.lostAt = 1 << 20
+	pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-quick:s", Direction: transfer.Download, Path: "/gen"})
+	if r := e.do(e.owner, http.MethodGet, pr.URL, nil, 0); !r.aborted {
+		t.Fatal("a broken download ends without aborting the connection")
+	}
+	ev := e.ev.wait(t, pr.TransferID)
+	if ev.State != transfer.Failed || ev.Failure == nil || ev.Failure.Code != fault.SourceUnavailable {
+		t.Fatalf("finished %+v", ev)
+	}
 }
