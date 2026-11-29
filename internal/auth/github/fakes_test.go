@@ -227,7 +227,8 @@ func (f *fakeSignIn) SignInExternal(w http.ResponseWriter, r *http.Request, in a
 	f.mu.Lock()
 	f.signed = append(f.signed, in.UserID)
 	f.mu.Unlock()
-	http.Redirect(w, r, auth.PublicContinuation("", in.Continuation), http.StatusFound)
+	// The raw value, so that tests see what the flight stored.
+	http.Redirect(w, r, in.Continuation, http.StatusFound)
 	return nil
 }
 
