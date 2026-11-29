@@ -56,6 +56,9 @@ func bootstrapConfig(lookup config.LookupFunc, log *slog.Logger) (config.Config,
 		}
 	}
 	for _, w := range warnings {
+		if w.Variable == bootstrapRegistrationVariable {
+			continue // logged by warnBootstrapRegistration once the accounts are known
+		}
 		log.Warn("configuration", "kind", string(w.Kind), "variable", w.Variable, "message", w.Message)
 	}
 	if desc, err := platform.DescribeDataDir(cfg.DataDir); err == nil {
@@ -200,4 +203,28 @@ func auditMigration(a securityAuditor, st *legacy.Startup) {
 			}
 		}
 	}
+}
+
+const bootstrapRegistrationVariable = "BOOTSTRAP_REGISTRATION_ENABLED"
+
+// warnBootstrapRegistration repeats the Python release's warning on
+// BOOTSTRAP_REGISTRATION_ENABLED only while it has an effect: while no
+// account exists, the first browser registration becomes the
+// administrator. With accounts (a migrated or restored installation) the
+// variable does nothing, and the warning would be misleading.
+func warnBootstrapRegistration(ctx context.Context, cfg config.Config, acc interface {
+	HasAccounts(context.Context) (bool, error)
+}, log *slog.Logger) error {
+	if !cfg.Accounts.BootstrapRegistrationEnabled {
+		return nil
+	}
+	has, err := acc.HasAccounts(ctx)
+	if err != nil {
+		return fmt.Errorf("accounts: %w", err)
+	}
+	if !has {
+		log.Warn("configuration", "kind", string(config.WarnSecurity), "variable", bootstrapRegistrationVariable,
+			"message", "BOOTSTRAP_REGISTRATION_ENABLED permits one browser-created administrator while no user account exists")
+	}
+	return nil
 }
