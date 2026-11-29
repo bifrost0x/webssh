@@ -84,6 +84,7 @@ func loadCore(p *parser, c *Config, in *pending) {
 	p.adminSwitch("AUTOMATION_ENABLED", false)
 	c.Features.AutomationInsecureLoopback = p.flag("AUTOMATION_ALLOW_INSECURE_LOOPBACK", "AUTOMATION_ALLOW_INSECURE_LOOPBACK", "false")
 	c.Features.AutomationMaxParallelHosts = int(p.goBounded("AUTOMATION_MAX_PARALLEL_HOSTS", 4, 1, maxParallelHosts))
+	c.Features.AutomationDetachedSteps = p.goFlag("AUTOMATION_DETACHED_STEPS", "true")
 	p.adminSwitch("SERVER_OPERATIONS_ENABLED", false)
 	c.Features.RecoveryCodes = p.flag("RECOVERY_CODES_ENABLED", "RECOVERY_CODES_ENABLED", "true")
 	c.Audit.ExportEnabled = p.flag("AUDIT_EXPORT_ENABLED", "AUDIT_EXPORT_ENABLED", "true")

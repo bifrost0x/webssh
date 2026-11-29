@@ -876,8 +876,11 @@
                 link.href=(document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/,'')+'/api/automation/runs/'+encodeURIComponent(run.id)+'/export?format='+format;
                 link.setAttribute('download','workflow-run.'+format);
             });
+            // After a restart of WebSSH, a detached step with an open outcome may still run on its host; Stop ends it there.
+            const onHost = (run.targets || []).some(target => (target.steps || []).some(step =>
+                step.status === 'unknown' && step.recovered !== true && ['systemd','systemd-user','setsid'].includes(step.execution)));
             const cancel = runPart(details, 'cancel', 'button', 'btn btn-secondary');
-            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active;
+            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active && !onHost;
             if (!exists) cancel.addEventListener('click', () => action(async () => {
                 await api('/api/automation/runs/' + encodeURIComponent(run.id) + '/cancel', {method:'POST',body:{}});
                 notify(tr('cancellationRequested')); await loadRuns();

@@ -49,17 +49,25 @@ minutes: it signs in to the saved host (same address, port and user as the
 run, current saved password still assigned, automation enabled), waits a
 bounded time, writes the outcome into the run record with `"recovered":
 true`, recomputes the host's and the run's outcome, and removes the job.
-After 24 hours it gives up.
+After 24 hours it gives up and removes the job's directory when it can
+still sign in. A collected step ends the host's part of the run: its later
+steps and the hosts not started yet are skipped.
 
 **Cancel and shutdown differ.** A stop by the user, a revoked sign-in, a
 grant that no longer holds and the run deadline end the job (SIGTERM to its
 process group, SIGKILL after the grace, the unit is stopped). A shutdown of
 WebSSH stops the engine but leaves the jobs running; their outcome is
 collected after the next start. `active.abandon` carries the difference
-from `Shutdown` to the step.
+from `Shutdown` to the step. The stop is written to the job's row
+(`cancel_requested`) before it is sent. A stop that does not reach the
+host, and a stop of a run that no longer runs after a restart of WebSSH,
+leave the mark; `Reconcile` then sends the cancel first and collects the
+step as cancelled. `AUTOMATION_DETACHED_STEPS=false` turns detached steps
+off for operators who do not want files and units on their hosts.
 
 **Parallel hosts.** The hosts of a run work in parallel, at most
-`AUTOMATION_MAX_PARALLEL_HOSTS` (1 to 16, default 4); 1 is the old order.
+`AUTOMATION_MAX_PARALLEL_HOSTS` (1 to 16, default 4); 1 is the old order,
+except that the host that runs WebSSH still comes last.
 Steps within a host stay sequential. Stop on error stops the start of
 further hosts, hosts already working finish. A review that no longer holds
 stops the start for all hosts and marks the remaining ones skipped with the
@@ -94,18 +102,37 @@ and the schedule review show a warning for such hosts.
   account; while it runs it is in the process list, as before. Saved
   passwords are never written: sudo steps keep `sudo -n`. The output is
   redacted as before when it is collected.
-- A sudo step's root runner writes into the account's directory. The
-  account could redirect those writes with a symlink, but the same account
-  may already run any command as root through `sudo -n sh`, so this grants
-  nothing new.
+- Jobs are kept only where nobody else can replace a directory: the job
+  directory and the directories above it up to the home directory must
+  belong to the account (or root) and not be writable by other accounts
+  (group write only for the account's primary group). The root runner of
+  a system unit checks again that the job directory belongs to the sudo
+  caller and is not a link. The account itself could redirect the root
+  runner's writes with a symlink, but it may already run any command as
+  root through `sudo -n sh`, so this grants nothing new.
+- The runner deletes the command file right after reading it.
+- A cancel signals only a job of the current boot whose runner still
+  runs, and only the session the runner started (a child of the runner
+  that leads its session): after a reboot of the host or the death of the
+  runner, the recorded pids may name other processes. A sudo step's
+  signals, the time limit's included, go through `sudo -n` because the
+  account cannot signal a process that runs as root.
+- A sudo step in a system unit is started by systemd: the sudo log records
+  the launcher, not the step's command, and sudo's I/O log and
+  `secure_path` do not apply to it.
 - Removal acts only on directories named `webssh-job-*` below the job
   directory; the sweep only on those older than seven days whose step ended
   or was lost. Names are checked by pattern in Go and in the programs.
 - The collection after a restart uses the saved host as stored now and
-  only while it has the run's endpoint and an assigned saved password, with
-  the host key trust and quotas of a run. It reads and removes the job; it
-  never starts anything.
-- The probe reads only world-readable files below `/proc`.
+  only while it has the run's endpoint and an assigned saved password, the
+  account is neither locked nor removed, with the host key trust and quotas
+  of a run. It reads, ends (after a stop) and removes the job; it never
+  starts anything.
+- The probe reads only world-readable files below `/proc`. WebSSH's
+  container id reaches `grep` on stdin, not as an argument other accounts
+  could read in the process list. The host learns WebSSH's boot id,
+  container id, pid and start time; a host that answers "runs WebSSH"
+  falsely only delays its own run and adds a warning.
 
 ## Alternatives considered
 
@@ -139,6 +166,8 @@ and the schedule review show a warning for such hosts.
   restart ends after 24 hours; a reboot of the target during a step leaves
   it unknown (`run_interrupted`); on the `setsid` path, logind with
   `KillUserProcesses=yes` ends the runner with the session; the own-host
-  probe does not see the container behind `hidepid`. The step's
+  probe does not see the container behind `hidepid`; the system unit path
+  is covered by tests with stand-ins for sudo and systemd, not by a lab
+  host with systemd. The step's
   environment is the login shell's with the session's `PATH`, without the
   variables only sshd sets.

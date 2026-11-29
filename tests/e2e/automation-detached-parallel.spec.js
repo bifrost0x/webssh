@@ -65,3 +65,34 @@ test('run view shows parallel hosts and a recovered step', async ({page}) => {
     await ended.locator('.automation-run-diagnostic > summary').click();
     await expect(ended.locator('.automation-run-output')).toContainText('the host ended the command');
 });
+
+// After a restart, a run whose detached step may still run on its host
+// keeps Stop; the cancel reaches the host at the next collection.
+test('run with a step still on its host after a restart can be stopped', async ({page}) => {
+    const step = {name:'Upgrade', status:'unknown', exit_code:null, duration:1, reason:'run_interrupted', stdout:'', stderr:'',
+        output_truncated:false, execution:'systemd'};
+    const target = {id:'alpha', name:'alpha', host:'alpha.example', port:22, username:'ops', group:null, status:'unknown', reason:null, steps:[step]};
+    const finished = {id:'done-run', runbook_id:'b1', name:'Done', status:'unknown', created_at:new Date().toISOString(), finished_at:new Date().toISOString(),
+        targets:[{...target, steps:[{...step, recovered:true}]}]};
+    const runs = [{id:'open-run', runbook_id:'b1', name:'Apt upgrade', status:'unknown', created_at:new Date().toISOString(),
+        finished_at:new Date().toISOString(), targets:[target]}, finished];
+    let cancelled = '';
+    await page.route('**/api/automation/runs', route => route.fulfill({json:{runs}}));
+    await page.route('**/api/automation/runs/*/cancel', route => {
+        cancelled = route.request().url();
+        return route.fulfill({json:{ok:true}});
+    });
+    await login(page, 'e2e_admin', {workspace:false});
+    await page.goto('/automation');
+    await page.locator('[data-auto-tab="runs"]').click();
+    // The newest card starts open.
+    const open = page.locator('.automation-run').first();
+    const stop = open.locator('[data-result-key="cancel"]');
+    await expect(stop).toBeVisible();
+    await stop.click();
+    await expect.poll(() => cancelled).toContain('/api/automation/runs/open-run/cancel');
+    const done = page.locator('.automation-run').nth(1);
+    await done.locator('summary').first().click();
+    await expect(done.locator('[data-result-key="summary"] strong')).toBeVisible();
+    await expect(done.locator('[data-result-key="cancel"]')).toBeHidden();
+});

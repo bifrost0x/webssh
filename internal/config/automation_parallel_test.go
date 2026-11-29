@@ -15,6 +15,15 @@ func TestAutomationMaxParallelHosts(t *testing.T) {
 	}
 }
 
+func TestAutomationDetachedSteps(t *testing.T) {
+	if c, _ := mustLoad(t, nil); !c.Features.AutomationDetachedSteps {
+		t.Error("detached steps are off by default")
+	}
+	if c, _ := mustLoad(t, map[string]string{"AUTOMATION_DETACHED_STEPS": "false"}); c.Features.AutomationDetachedSteps {
+		t.Error("AUTOMATION_DETACHED_STEPS=false did not turn them off")
+	}
+}
+
 // A value that is not a whole number from 1 to 16 stops the start.
 func TestAutomationMaxParallelHostsRejectsInvalidValues(t *testing.T) {
 	for _, raw := range []string{"0", "-1", "17", "1.5", "four", "99999999999999999999"} {

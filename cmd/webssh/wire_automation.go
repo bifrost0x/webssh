@@ -43,7 +43,9 @@ func automationArea() extension {
 				Facts:     automationFacts{sys.hosts},
 				Accepting: func() bool { return !sys.maintenance.Load() },
 				Logger:    sys.log,
-				Detach:    true,
+				// Steps run as jobs on the hosts unless the operator
+				// turned it off (AUTOMATION_DETACHED_STEPS).
+				Detach: sys.cfg.Features.AutomationDetachedSteps,
 				// The hosts of one run work in parallel up to this bound.
 				MaxParallelHosts: sys.cfg.Features.AutomationMaxParallelHosts,
 				Self:             selfMatch(platform.ReadSelf()),
