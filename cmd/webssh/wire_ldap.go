@@ -32,6 +32,7 @@ func ldapArea() extension {
 			svc = newLDAPService(sys)
 			sys.optional.ldapStepUp = svc
 			sys.optional.sessionGate = svc.Gate
+			sys.optional.standing = svc.Confirm
 			sys.optional.featureReady["ldap"] = ldapReadiness(sys.cfg.LDAP, svc)
 			return nil
 		},

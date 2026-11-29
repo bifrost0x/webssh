@@ -301,6 +301,15 @@ browser, realtime, SSH, transfer, and pooled-connection access when:
 
 An LDAP outage therefore signs users out by design.
 
+Every sign-in, step-up confirmation and session renewal that proves no
+directory password also checks the directory at once, without waiting for
+the interval: a passkey sign-in, a second factor, an OIDC or GitHub sign-in of
+an LDAP-linked account, and a step-up granted because of a recent strong
+sign-in. A refused entry gets no session or grant, and its existing access ends
+as above. If the directory cannot be reached, that sign-in or confirmation is
+refused with "Directory sign-in is temporarily unavailable", as the LDAP
+password sign-in is; existing sessions are left to the next revalidation.
+
 ## Disable LDAP
 
 Omit only `docker-compose.ldap.yml` when recreating WebSSH. For a homelab

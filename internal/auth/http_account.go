@@ -193,6 +193,9 @@ func (f *Flow) changePassword(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = err2
 	}
+	if err == nil {
+		err = f.confirm(ctx, p.UserID)
+	}
 	if fault.Is(err, fault.AuthenticationNeeded) {
 		f.redirect(w, r, f.url("/login"))
 		return

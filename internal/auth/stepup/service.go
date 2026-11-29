@@ -104,6 +104,11 @@ type Service struct {
 	Passkeys Passkeys
 	// LDAP is nil without LDAP sign-in; the method is then never offered.
 	LDAP Directory
+	// Standing confirms at the provider, at once, that the account may
+	// still act (the LDAP directory check, ldap.Service.Confirm). It runs
+	// before every grant that no directory password of this step-up
+	// proved; nil confirms every account.
+	Standing func(ctx context.Context, userID int64) error
 	// Bootstrap redeems factor bootstrap codes; nil offers no bootstrap.
 	Bootstrap Bootstrap
 	// External are the proofs at identity providers in their order of
@@ -126,6 +131,14 @@ func (s *Service) now() time.Time {
 		return s.Now().UTC()
 	}
 	return time.Now().UTC()
+}
+
+// confirm runs Standing for the account.
+func (s *Service) confirm(ctx context.Context, userID int64) error {
+	if s.Standing == nil {
+		return nil
+	}
+	return s.Standing(ctx, userID)
 }
 
 func (s *Service) audit() auth.Audit { return auth.AuditOrLog(s.Audit, s.Logger) }

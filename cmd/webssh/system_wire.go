@@ -70,7 +70,7 @@ func (s *system) buildCapabilities(in bootInput) error {
 	}
 	s.stepup = &stepup.Service{DB: s.db, Ring: s.ring, Sessions: sessionAssurance{s.sessions}, Accounts: mfaAccounts{s.accounts},
 		Gates: gates, Passwords: passwordCheck{s.local, s.accounts}, TOTP: s.totp, Passkeys: opt.passkeys,
-		LDAP: opt.ldapStepUp, Targets: targets, RecentWindow: cfg.StepUpMaxAge, Audit: authAudit, Logger: s.log}
+		LDAP: opt.ldapStepUp, Standing: opt.standing, Targets: targets, RecentWindow: cfg.StepUpMaxAge, Audit: authAudit, Logger: s.log}
 
 	factors := []auth.Factor{totp.Factor{Service: s.totp}, recoveryFactor{s.db}}
 	if opt.passkeyFactor != nil {
@@ -79,7 +79,7 @@ func (s *system) buildCapabilities(in bootInput) error {
 	s.limiter = auth.NewLimiter()
 	s.flow = &auth.Flow{DB: s.db, MAC: s.ring, Accounts: s.accounts, Sessions: s.sessions, Binding: httpapi.BrowserBinding,
 		Password: s.local, Passwords: s.local, Factors: factors, Gates: gates, Settings: signInSettings{s.settings},
-		Limiter: s.limiter, Audit: s.audit, Root: cfg.ApplicationRoot,
+		Limiter: s.limiter, Standing: opt.standing, Audit: s.audit, Root: cfg.ApplicationRoot,
 		Limits: auth.Limits{Enabled: cfg.RateLimits.Enabled, Login: auth.ParseRule(cfg.RateLimits.Login, ruleLogin),
 			Default: auth.ParseRule(cfg.RateLimits.Default, ruleDefault)},
 		Bootstrap: cfg.Accounts.BootstrapRegistrationEnabled, FirstAccountHost: httpapi.FirstAccountHost(cfg.Origins.AllowedHosts),
