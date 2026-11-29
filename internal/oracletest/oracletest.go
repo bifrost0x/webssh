@@ -78,25 +78,6 @@ type Release struct {
 	Root string
 }
 
-// RepoRoot returns the directory of go.mod above the working directory.
-func RepoRoot(t testing.TB) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("oracletest: %v", err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Fatal("oracletest: no go.mod above the working directory")
-		}
-		dir = parent
-	}
-}
-
 // release finds the interpreter. It never skips: a run that asks the
 // Python release fails without it.
 func release(t testing.TB) Release {

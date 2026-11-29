@@ -147,10 +147,3 @@ func connectRequest(id string, req protocol.SMBConnect) (ConnectRequest, error) 
 	cr.Target.Password = []byte(pw)
 	return cr, nil
 }
-
-// ResourceTarget is the current target of the saved share id of owner,
-// for the review rules of saved passwords (vault.Resources through
-// cmd/webssh).
-func (s *Service) ResourceTarget(ctx context.Context, owner int64, id string) (ShareFields, error) {
-	return s.Shares.Lookup(ctx, owner, id)
-}
