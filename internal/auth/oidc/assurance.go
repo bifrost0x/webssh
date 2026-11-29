@@ -45,6 +45,13 @@ type Assessment struct {
 	Reason string
 }
 
+// ReachesMFA reports whether a sign-in can be assessed above BASIC: at
+// least one MFA or phishing-resistant value is configured.
+func (pol AssurancePolicy) ReachesMFA() bool {
+	return len(configured(pol.MFAACR))+len(configured(pol.MFAAMR))+
+		len(configured(pol.PhishingACR))+len(configured(pol.PhishingAMR)) > 0
+}
+
 // configured is _configured_values: one empty or over-long value voids
 // the whole list, so a typo never grants assurance.
 func configured(values []string) []string {
