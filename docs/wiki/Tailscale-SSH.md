@@ -1,8 +1,16 @@
 # Tailscale SSH
 
-Tailscale SSH is optional and disabled by default. Every authorized WebSSH user
-uses the WebSSH node's same Tailscale identity. This is a stronger trust
-boundary than ordinary per-user SSH credentials.
+Tailscale SSH is optional and disabled by default. WebSSH authenticates to a
+target with the Tailscale identity of the machine or container that runs
+WebSSH; the browser user provides no password or private key. The target must
+have Tailscale SSH enabled (`tailscale set --ssh`), and the tailnet policy must
+authorize the WebSSH node.
+
+Tailscale sees the WebSSH node, not the WebSSH account that clicked Connect.
+Every authorized WebSSH user therefore shares the same tailnet identity and all
+permissions of that node or tag. This is a stronger trust boundary than
+ordinary per-user SSH credentials; use the feature only in a trusted homelab or
+a similarly controlled environment.
 
 ## Enable only when all controls exist
 
@@ -38,31 +46,51 @@ Administrators are authorized by role when the feature is enabled. The user
 allowlist adds specifically trusted non-admin WebSSH accounts. The target list
 is required when the feature is enabled. A bare hostname, IPv4 address, or IPv6
 address means port 22; use `hostname:port`, `IPv4:port`, or `[IPv6]:port` for
-another port. Production refuses to start with an empty or malformed enabled
+another port. Target matching is exact and case-insensitive; remote
+operating-system usernames are exact and case-sensitive. Production refuses to start with an empty or malformed enabled
 target list or an empty interface. Homelab emits security warnings, ignores
 individual malformed entries so valid siblings still work, and fails every
 connection closed if no valid target or interface remains. Dormant values are
 tolerated while the feature is disabled. WebSSH resolves once, accepts only an
 address whose kernel route uses `TAILSCALE_SSH_INTERFACE` (default
 `tailscale0`), pins that address, and binds the connecting socket to the same
-interface. A route change cannot silently move the connection to another
-interface. An empty remote-user list still delegates that dimension to
+interface with `SO_BINDTODEVICE` (Linux 5.7 or later, no extra capability). A
+route change cannot silently move the connection to another interface. 3.3 used
+`IP_UNICAST_IF`, which Linux ignores for TCP, so 3.3 did not enforce this
+binding. An empty remote-user list still delegates that dimension to
 tailnet SSH policy.
 
 Tailscale authentication cannot be combined with ProxyJump. The route and
 interface proof applies only to a direct connection from the WebSSH host.
 
+Every authorized or denied Tailscale SSH attempt is written to the audit log as
+`TAILSCALE_SSH_AUTHORIZED` or `TAILSCALE_SSH_DENIED` with the WebSSH username,
+target, remote username and the `shared-node` identity marker. The client IP
+address is not part of the entry.
+
 ## Ordinary SSH over the tailnet
 
 The admin setting **Block ordinary SSH to tailnet nodes** (Admin →
-Integrations) is enabled by default and takes effect only while
-`TAILSCALE_SSH_ENABLED=true` and `TAILSCALE_SSH_INTERFACE` is set. A change
-applies to the next connection without a restart. Turning the block on also
-closes open terminal sessions and file-transfer connections it would now
-refuse, judged by the address each was pinned to when it opened; tmux sessions
-are detached, not ended. Tailscale SSH sessions stay open, and an automation
-run already in progress finishes. A connection still being opened at that
-moment is not swept; restart WebSSH to be sure. A change requires admin
+Integrations) is enabled by default. It applies whenever the WebSSH host is a
+tailnet node, that is, the `TAILSCALE_SSH_INTERFACE` interface (default
+`tailscale0`) exists or the variable is set explicitly, whether or not
+`TAILSCALE_SSH_ENABLED` is set. An explicitly set interface also covers
+tailscaled in userspace networking, which has no interface but whose local
+proxies connect with the node identity. An empty `TAILSCALE_SSH_INTERFACE`
+turns the rule off. Installations upgraded from 3.3 keep the 3.3 rule until an
+administrator changes it; see
+[Installations upgraded from 3.3](#installations-upgraded-from-33).
+
+A change applies to the next connection without a restart and clears the cached
+reachability results. Turning the block on also closes open terminal sessions
+and file-transfer connections it would now refuse, judged by the address each
+was pinned to when it opened and by what its jump hosts or SOCKS5 proxy were
+asked to reach; tmux sessions are detached, not ended, and the terminal says
+that the host requires Tailscale SSH. Tailscale SSH sessions and SMB
+connections stay open, and an automation run already in progress finishes. The
+sweep is recorded as `TAILNET_RESTRICTED_CONNECTIONS_CLOSED`. It runs only when
+the setting is changed in the admin menu; a connection still being opened at
+that moment is not swept, so restart WebSSH to be sure. A change requires admin
 reauthentication, and is recorded in the security audit log as
 `APPLICATION_FEATURE_CHANGED` with
 `feature=tailscale_ssh_restrict_tailnet_routes`. It
@@ -79,6 +107,9 @@ Tailscale SSH, before it opens a socket:
 - host discovery and the reachability check. Saved Tailscale SSH hosts that
   the account may still use stay checkable.
 
+SMB shares are not affected: the rule concerns SSH, whose tailnet server
+authorizes the node instead of the offered credentials.
+
 The browser shows that the host requires Tailscale SSH (administrators also get
 a link to the setting), and automation records
 the reason `tailscale_route_restricted`. Without this restriction, any signed-in
@@ -93,8 +124,7 @@ address that does not route through the interface, such as carrier-grade NAT on
 the local network, also stays reachable. If the kernel route of a node address
 cannot be determined, for example because the route query fails or times out,
 the address is refused. An IPv4-mapped IPv6 address is checked against the
-IPv4 route, because the connection leaves over IPv4. When Tailscale SSH is
-disabled, connections behave exactly as before.
+IPv4 route, because the connection leaves over IPv4.
 
 Proxies and jump hosts that resolve names themselves are covered too:
 
@@ -109,18 +139,29 @@ Proxies and jump hosts that resolve names themselves are covered too:
   `.ts.net` (MagicDNS) or when it resolves locally to a restricted node
   address. A name that does not resolve on the WebSSH host is still passed on.
 
-**Disabling Tailscale SSH does not remove the node from the tailnet.** The
-restriction is only active while `TAILSCALE_SSH_ENABLED=true`. If the feature is
-switched off while the sidecar stays logged in to the tailnet and the tailnet
+### Installations upgraded from 3.3
+
+3.3 applied the restriction only while Tailscale SSH was enabled. The migration
+keeps that rule by recording the setting `netpolicy.tailnet_follows_switch` and
+lists it in its report (`U07` and `U64` in [Upgrading to 3.4](Upgrading-to-3.4)).
+While it is set, Tailscale SSH is off and the interface
+exists, WebSSH writes this warning to the log and the audit log
+(`TAILNET_ROUTE_RESTRICTION_FOLLOWS_SWITCH`) at every start:
+
+> Tailscale SSH is disabled but the Tailscale interface exists; ordinary
+> SSH to tailnet nodes is not blocked
+
+**Disabling Tailscale SSH does not remove the node from the tailnet.** On an
+installation that keeps the 3.3 rule, the restriction is only active while
+`TAILSCALE_SSH_ENABLED=true`. If the feature is switched off while the sidecar stays logged in to the tailnet and the tailnet
 policy still contains an `ssh` rule with `"action": "accept"` for the WebSSH
 node or its tag, any WebSSH user can open a password connection with an
 arbitrary password to those Tailscale SSH nodes and get a shell under the node
 identity. Remove the node or its tag from such rules, or log the sidecar out of
 the tailnet, before disabling the feature; otherwise keep the feature enabled
-with the block on. While the feature is enabled and the block is off, WebSSH
-logs a warning at startup and after a restore. While the feature is disabled
-and the `TAILSCALE_SSH_INTERFACE` interface (default `tailscale0`) exists on
-the host, WebSSH logs a warning at the same points.
+with the block on.
+
+### Turning the block off
 
 Disable the setting only when users must reach ordinary OpenSSH servers over
 the tailnet with their own credentials, and only when the tailnet SSH policy
@@ -170,8 +211,17 @@ The example is intentionally narrow.
 
 ## Persistent sidecar model
 
-A Tailscale sidecar can share its network namespace with WebSSH. Persist
-`/var/lib/tailscale` so the node identity survives updates.
+A Tailscale sidecar is a separate container that shares its network
+namespace with WebSSH. Persist `/var/lib/tailscale` so the node registration
+survives updates and restarts. Publish the WebSSH port on the `tailscale`
+service, because `network_mode: service:tailscale` gives both containers one
+network namespace. Keep the TUN device and the networking capabilities in the
+Tailscale service; the WebSSH Compose overlays create no Tailscale interface or
+daemon.
+
+This example follows the homelab defaults of the repository Compose file
+(`CORS_ORIGINS=*`, HTTP cookies). Use it only on a trusted network; the HTTPS
+replacements follow below.
 
 ```yaml
 services:
@@ -223,14 +273,23 @@ volumes:
     driver: local
 ```
 
-The example starts with Tailscale SSH disabled.
+The example starts with Tailscale SSH disabled. Leave
+`TAILSCALE_SSH_ALLOWED_WEBSSH_USERS` empty to allow only WebSSH administrators.
 
 ## Safe bootstrap order
 
+Do not enable Tailscale SSH on a fresh, publicly reachable WebSSH database.
+
 1. Start the sidecar deployment on a trusted network with
    `TAILSCALE_SSH_ENABLED=false`.
-2. Create the first WebSSH administrator explicitly with the CLI.
-3. Keep ordinary registration closed unless deliberately needed.
+2. Create the first WebSSH administrator explicitly with the CLI:
+   `docker compose exec -it webssh /app/webssh create-admin --username admin`.
+3. Keep ordinary registration closed unless deliberately needed. Production
+   always disables it. On an otherwise empty homelab installation the first
+   registered account would become administrator; once an administrator
+   exists, later registered accounts are non-administrative. In the homelab
+   profile a registration setting saved in the Admin Panel takes precedence
+   over the environment default.
 4. Configure tailnet policy and exact WebSSH allowlists.
 5. Enable Tailscale SSH.
 6. Recreate the service and test one narrow target/user combination.
@@ -259,8 +318,11 @@ ports:
   - "127.0.0.1:5000:5000"
 ```
 
-For a containerized proxy, remove the public port and use a private shared
-network.
+For a containerized proxy, remove the `ports` block, attach the `tailscale`
+service and the proxy to the same private Docker network, and proxy to
+`tailscale:5000`. In both cases configure `TRUSTED_PROXIES` as described in
+[Production Deployment](Production-Deployment.md). Do not list both the
+wildcard and the specific origin.
 
 ## Auth key handling
 
@@ -291,7 +353,7 @@ rules, and remote-user allowlist.
 ### Password or key connection to a tailnet host is refused
 
 The address is a Tailscale node address that routes through
-`TAILSCALE_SSH_INTERFACE` while Tailscale SSH is enabled. Connect with Tailscale SSH and add the host to the allowlists, or see
+`TAILSCALE_SSH_INTERFACE`. Connect with Tailscale SSH and add the host to the allowlists, or see
 [Ordinary SSH over the tailnet](#ordinary-ssh-over-the-tailnet) before opting
 out.
 

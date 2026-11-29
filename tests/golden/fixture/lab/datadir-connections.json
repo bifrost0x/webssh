@@ -1,0 +1,18 @@
+{
+ "note": "DATA_DIR written by the application modules of WebSSH 3.3.1 (b3ffce84) whose connections point at the test lab: a key (E23), a jump host (E20), a SOCKS5 proxy (E21), three saved hosts (E19), known_hosts of every hop (E24), a saved password (E32) and an approved schedule (E15). Synthetic, lab only. The saved hosts sign in with the pinned lab accounts of tests/lab/init/fixture-accounts.json; known_hosts holds the host keys of that run, which the tests replace with the running lab's.",
+ "archive": "datadir-connections.tar",
+ "user_id": 1,
+ "username": "lab_owner",
+ "password": "lab-owner-password-1",
+ "profiles": {
+  "direct": "5b70696b-71e9-453a-89c5-49ea3e2c4358",
+  "jump": "87d7ab0c-618e-4b6f-85d9-50387449a4d5",
+  "socks": "575f6cf0-3de4-424f-8847-3d2cf455dc0b"
+ },
+ "runbook_id": "3d338f64-47d3-4d1d-95d7-4fadd6fe7c34",
+ "schedule_id": "e28ff10d-e910-415d-aee8-99911dcdc3ae",
+ "ssh_users": {
+  "key": "fixturekey",
+  "password": "fixturepw"
+ }
+}

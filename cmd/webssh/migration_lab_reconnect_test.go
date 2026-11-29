@@ -6,8 +6,6 @@ import (
 	"encoding/binary"
 	json "encoding/json/v2"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -18,34 +16,13 @@ import (
 )
 
 // After the migration a saved host of the Python release
-// connects again through terminal.open as the page opens it, with the
+// (tests/golden/fixture/lab/datadir-connections.tar) connects again through terminal.open as the page opens it, with the
 // migrated saved password and with the migrated key, and its shell runs a
 // command.
 //
 //	WEBSSH_LAB_JSON=…/tests/lab/runtime/lab.json go test -tags lab -run TestLabMigratedProfileReconnect ./cmd/webssh
 func TestLabMigratedProfileReconnect(t *testing.T) {
-	labJSON := os.Getenv("WEBSSH_LAB_JSON")
-	if labJSON == "" {
-		labJSON = filepath.Join(repoRoot, "tests", "lab", "runtime", "lab.json")
-	}
-	labJSON, err := filepath.Abs(labJSON)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(labJSON); err != nil {
-		t.Fatalf("lab not available (set WEBSSH_LAB_JSON): %v", err)
-	}
-	dir := filepath.Join(t.TempDir(), "data")
-	cmd := labVariantCommand(t, dir, labJSON)
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("Python lab data: %v\n%s", err, out)
-	}
-	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-	var facts labVariant
-	if err := json.Unmarshal([]byte(lines[len(lines)-1]), &facts); err != nil {
-		t.Fatalf("facts: %v\n%s", err, out)
-	}
+	dir, facts := labFixtureDataDir(t)
 
 	env := map[string]string{
 		"DATA_DIR": dir, "SESSION_COOKIE_SECURE": "false", "TMPDIR": t.TempDir(), "BACKUP_TEMP_DIR": t.TempDir(),
@@ -80,9 +57,9 @@ func TestLabMigratedProfileReconnect(t *testing.T) {
 		name, profile, user string
 		target              protocol.OpenTarget
 	}{
-		{name: "saved password", profile: "direct", user: "pwuser",
+		{name: "saved password", profile: "direct", user: facts.SSHUsers.Password,
 			target: protocol.OpenTarget{AuthType: protocol.AuthPassword, SavedPassword: true}},
-		{name: "key via jump host", profile: "jump", user: "keyuser",
+		{name: "key via jump host", profile: "jump", user: facts.SSHUsers.Key,
 			target: protocol.OpenTarget{AuthType: protocol.AuthKey}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

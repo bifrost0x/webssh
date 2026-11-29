@@ -1,7 +1,6 @@
 package idna2003
 
 import (
-	"bufio"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -9,36 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
 	"unicode/utf8"
-
-	"github.com/bifrost0x/webssh/internal/oracletest"
 )
 
-// The Python oracle is testdata/oracle.py. Its vectors and digests are
-// checked in and compared without Python (scripts/record-python-oracles.sh
-// records them again); TestLivePythonOracle asks the live interpreter
-// (WEBSSH_PYTHON_ORACLE=live, internal/oracletest).
-
-// python runs the oracle with args and returns its output. It runs only
-// in the live mode of internal/oracletest: replay skips with the reason,
-// and a missing interpreter fails the test.
-func python(t *testing.T, stdin []byte, args ...string) []byte {
-	t.Helper()
-	p := oracletest.RequireLive(t).Python
-	cmd := exec.CommandContext(t.Context(), p, append([]string{"-I", "testdata/oracle.py"}, args...)...) // #nosec G204 -- fixed test interpreter and script
-	cmd.Env = []string{"LANG=C.UTF-8", "PATH=" + os.Getenv("PATH")}
-	cmd.Stdin = bytes.NewReader(stdin)
-	cmd.Stderr = os.Stderr
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("oracle %v: %v", args, err)
-	}
-	return out
-}
-
+// The vectors and digests of the Python release (CPython's idna codec)
+// are recorded under testdata.
 type vector struct {
 	In  string  `json:"in"`
 	Out *string `json:"out"`
@@ -134,7 +110,8 @@ func digest(form string) string {
 }
 
 // TestEveryCodePointMatchesPython encodes every code point in the contexts
-// of oracle.py and compares one digest per context with Python's.
+// the Python release was asked about and compares one digest per context
+// with Python's.
 func TestEveryCodePointMatchesPython(t *testing.T) {
 	if testing.Short() || raceEnabled {
 		t.Skip("exhaustive")
@@ -155,66 +132,8 @@ func TestEveryCodePointMatchesPython(t *testing.T) {
 		"alone": "%s", "after_a": "a%s", "before_mark": "%s\u0301", "in_rtl": "\u05d0%s\u05d0", "label": "%s.example",
 	} {
 		if got := digest(form); got != want[name] {
-			t.Errorf("%s: digest %s, Python %s; run TestLivePythonOracle to see the code points", name, got, want[name])
+			t.Errorf("%s: digest %s, Python %s", name, got, want[name])
 		}
-	}
-}
-
-// TestLivePythonOracle compares every code point in every context with a
-// running interpreter and names the first differences.
-func TestLivePythonOracle(t *testing.T) {
-	if testing.Short() || raceEnabled {
-		t.Skip("exhaustive")
-	}
-	var in bytes.Buffer
-	var names []string
-	for r := rune(0); r <= utf8.MaxRune; r += 7 {
-		if r >= 0xD800 && r < 0xE000 {
-			continue
-		}
-		for _, form := range []string{"%s", "x%s\u0308y", "%s\u0327\u0301", "\u0627%s"} {
-			names = append(names, fmt.Sprintf(form, string(r)))
-		}
-	}
-	for _, n := range names {
-		line, _ := json.Marshal(n)
-		in.Write(append(line, '\n'))
-	}
-	out := python(t, in.Bytes(), "serve")
-	sc := bufio.NewScanner(bytes.NewReader(out))
-	failures := 0
-	for i := 0; sc.Scan(); i++ {
-		var want *string
-		if err := json.Unmarshal(sc.Bytes(), &want); err != nil {
-			t.Fatal(err)
-		}
-		got, err := Encode(names[i])
-		if (err == nil) != (want != nil) || want != nil && got != *want {
-			failures++
-			if failures <= 20 {
-				t.Errorf("%+q: Go %q %v, Python %v", names[i], got, err, deref(want))
-			}
-		}
-	}
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return "<refused>"
-	}
-	return *s
-}
-
-// TestTablesMatchGenerator regenerates tables.go from the interpreter and
-// compares it with the checked-in file.
-func TestTablesMatchGenerator(t *testing.T) {
-	got := python(t, nil, "tables")
-	want, err := os.ReadFile("tables.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(bytes.TrimSpace(got), bytes.TrimSpace(want)) {
-		t.Fatal("tables.go differs from oracle.py tables; regenerate it (see testdata/oracle.py)")
 	}
 }
 

@@ -227,8 +227,6 @@ npx playwright test -c tests/e2e/acceptance/playwright.config.js
 |---|---|---|
 | `WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND` | the release build of this checkout | Starts the server under test on an existing `DATA_DIR`, for example `.test-run.tmp/webssh serve`. |
 | `WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND` | the same build | Prefix for `create-admin --username <name> --password-file <file>`, for example `.test-run.tmp/webssh`. Required with the server command. |
-| `WEBSSH_E2E_ACCEPTANCE_BACKEND` | `go` | `python` runs the specs against the 3.3.1 Python release instead (`python-release.js`). |
-| `PYTHON`, `WEBSSH_PYTHON_ROOT` | – | For the `migration` journey and `WEBSSH_E2E_ACCEPTANCE_BACKEND=python`: a worktree of the 3.3.1 release and an interpreter with its dependencies, as in [Difference tests against 3.3](../../docs/wiki/Development-and-Testing.md#difference-tests-against-33). |
 | `WEBSSH_LAB_INVENTORY` | `tests/lab/runtime/lab.json` | Inventory of the running lab. Without it the journeys fail instead of passing without a connection. |
 
 Both commands run in the repository root with `DATA_DIR`, `HOST=127.0.0.1`,
@@ -244,7 +242,7 @@ as in the image, the server reads or creates `DATA_DIR/secret_key`.
 | `hosts` | saved host created, edited and deleted, each surviving a reload, without any connection |
 | `passkey` | passkey registered with a virtual authenticator, then sign-in with it |
 | `areas` | every navigation area, asset manager, workspace tool and Settings section opens without page errors, unhandled rejections, 5xx, a realtime event the server has no type for or a loading indicator older than 5 s |
-| `migration` | the 3.3 release writes a `DATA_DIR` through its interface (`python-data-dir.js`: TOTP, key, two hosts, accepted host key); the server under test starts on a copy; old password and TOTP sign in, hosts and key are there, the host key is trusted, the one-time upgrade notice appears at the first sign-in, the migration report and the legacy listing are unchanged |
+| `migration` | a `DATA_DIR` that 3.3.1 wrote through its interface (`tests/golden/fixture/lab/datadir-browser.tar`: TOTP, key, two hosts, accepted host key, which the spec replaces with the running lab's); the server under test starts on a copy; old password and TOTP sign in, hosts and key are there, the host key is trusted, the one-time upgrade notice appears at the first sign-in, the migration report and the legacy listing are unchanged |
 
 `tests/e2e/lab/` holds journeys that need the same disposable backend and
 more of the lab (LDAP, Samba, tmux, a TLS proxy). They use the helpers
@@ -263,6 +261,3 @@ and variables of `tests/e2e/acceptance/` and their own configuration,
 `smb` and `transfer` need the e2e build (`go build -tags e2e`), which
 points SMB connections at the lab's published port (`WEBSSH_E2E_SMB_PORT`,
 `cmd/webssh/e2e.go`); the spec headers show the command.
-
-`node tests/e2e/acceptance/python-data-dir.js <empty dir>` writes the same
-fixture for other checks and prints the synthetic account details as JSON.

@@ -4,10 +4,9 @@
 // amr, self-linking, administrator linking by subject, and the step-up at
 // the provider (prompt=login, max_age=0, OIDC_STEP_UP_ACR_VALUES).
 //
-// The package satisfies auth.ExternalProvider (name "oidc", callback
-// auth.PathOIDCCallback) and auth.IdentityLinks. Its table is
+// The callback is auth.PathOIDCCallback. The table is
 // authoidc_identities, unique (issuer, subject) (E05). OIDC never
-// provisions or manages an account: Provision is fault.Forbidden.
+// provisions or manages an account.
 package oidc
 
 import (

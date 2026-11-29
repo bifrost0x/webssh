@@ -1,17 +1,22 @@
-// Acceptance: a DATA_DIR written by the Python release through its own
-// interface (python-data-dir.js) is taken over. Against the Go server this
-// is the first-start migration; against Python it is the same release
-// starting again on its data, which keeps the journey checked on main.
+// Acceptance: a DATA_DIR that the Python release 3.3.1 wrote through its
+// own interface is taken over at the first start of the server under test.
+// The DATA_DIR is checked in (tests/golden/fixture/lab/datadir-browser.tar):
+// an administrator with password and TOTP, an uploaded SSH key, two saved
+// hosts on the lab's ssh-modern and the host key accepted on the first
+// connection.
+const {execFileSync} = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {test, expect} = require('playwright/test');
-const {backendFromDataDir, removeScratch, attachLogOnFailure, kind} = require('./backend');
-const {createPythonDataDir} = require('./python-data-dir');
+const {backendFromDataDir, removeScratch, scratchRoot, attachLogOnFailure, repoRoot} = require('./backend');
 const {loadLab} = require('./lab');
 const ui = require('./ui');
 
 test.describe.configure({mode: 'serial'});
+
+const fixtureDir = path.join(repoRoot, 'tests', 'golden', 'fixture', 'lab');
+const facts = JSON.parse(fs.readFileSync(path.join(fixtureDir, 'datadir-browser.json'), 'utf8'));
 
 // Paths of DATA_DIR that are not legacy data: the Go directory and runtime
 // state.
@@ -33,15 +38,45 @@ function legacyListing(dataDir) {
     return listing;
 }
 
-let fixture;
+const hostKeyKinds = {'ssh-ed25519': 'ed25519', 'ecdsa-sha2-nistp256': 'ecdsa', 'ssh-rsa': 'rsa'};
+
+// The lab makes new host keys on every start; the fixture holds the key of
+// the run it was written in. The accepted key of ssh-modern becomes the
+// running lab's, with the host pattern and key type 3.3 wrote.
+// The fixture stays as 3.3.1 wrote it, so its saved hosts and known_hosts
+// name ssh-modern at the default binding of tests/lab/lab.env.
+const recordedModern = '127.0.0.1:12201';
+
+function trustRunningLab(dataDir, lab) {
+    const modern = lab.service('ssh-modern');
+    const published = `${modern.host}:${modern.port}`;
+    if (published !== recordedModern) {
+        throw new Error(`lab service ssh-modern is at ${published}, the fixture was written against ${recordedModern}: `
+            + 'restore LAB_BIND and LAB_PORT_SSH_MODERN in tests/lab/lab.env');
+    }
+    const pattern = `[${modern.host}]:${modern.port}`;
+    const file = path.join(dataDir, 'users', 'user_1', 'known_hosts');
+    const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\n').map(line => {
+        const [host, type] = line.split(' ');
+        if (host !== pattern || !hostKeyKinds[type]) throw new Error(`known_hosts of the fixture: unexpected line ${line}`);
+        return `${host} ${lab.hostKey('ssh-modern', hostKeyKinds[type])}`;
+    });
+    fs.writeFileSync(file, `${lines.join('\n')}\n`, {mode: 0o600});
+}
+
 let backend;
 let before;
 
-test.beforeAll(async ({browser}) => {
-    test.setTimeout(300_000);
-    fixture = await createPythonDataDir(browser);
-    backend = backendFromDataDir('migrated', fixture.dataDir);
-    removeScratch(fixture.root);
+test.beforeAll(async () => {
+    const lab = loadLab();
+    const extracted = scratchRoot('fixture');
+    try {
+        execFileSync('tar', ['-xf', path.join(fixtureDir, facts.archive), '-C', extracted]);
+        trustRunningLab(path.join(extracted, 'data'), lab);
+        backend = backendFromDataDir('migrated', path.join(extracted, 'data'));
+    } finally {
+        removeScratch(extracted);
+    }
     before = legacyListing(backend.dataDir);
     await backend.start();
 });
@@ -59,22 +94,22 @@ test('the previous password and TOTP sign in, and hosts, key and host key are th
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
 
-    const firstSignIn = await ui.signIn(page, fixture.username, fixture.password, {totpSecret: fixture.totpSecret, usedSteps: fixture.usedSteps});
-    // The Go server shows the taken-over account its upgrade notice once.
-    expect(firstSignIn.upgradeNotice).toBe(kind === 'go');
+    const firstSignIn = await ui.signIn(page, facts.username, facts.password, {totpSecret: facts.totp_secret, usedSteps: new Set()});
+    // The taken-over account sees its upgrade notice once.
+    expect(firstSignIn.upgradeNotice).toBe(true);
 
     await ui.openHosts(page);
-    await expect(ui.hostRow(page, fixture.hosts.key)).toBeVisible();
-    await expect(ui.hostRow(page, fixture.hosts.password)).toBeVisible();
-    await ui.hostRow(page, fixture.hosts.key).click();
-    await expect(page.locator('#profileEditorUsername')).toHaveValue('keyuser');
+    await expect(ui.hostRow(page, facts.hosts.key)).toBeVisible();
+    await expect(ui.hostRow(page, facts.hosts.password)).toBeVisible();
+    await ui.hostRow(page, facts.hosts.key).click();
+    await expect(page.locator('#profileEditorUsername')).toHaveValue(facts.ssh_users.key);
     await expect(page.locator('#profileEditorAuthType')).toHaveValue('key');
-    await expect(page.locator('#profileEditorKeySelect option:checked')).toContainText(fixture.keyName);
+    await expect(page.locator('#profileEditorKeySelect option:checked')).toContainText(facts.key_name);
     await page.reload();
     expect((await ui.dismissTour(page)).upgradeNotice).toBe(false);
 
     await ui.watchHostKeyPrompts(page);
-    const session = await ui.connectSavedHost(page, fixture.hosts.key);
+    const session = await ui.connectSavedHost(page, facts.hosts.key);
     expect(await ui.hostKeyPrompts(page)).toEqual([]);
     await ui.shellRoundTrip(page, session, 'migrated');
     await expect.poll(() => ui.terminalText(page, session)).toMatch(/ssh-modern/);
@@ -85,7 +120,6 @@ test('the previous password and TOTP sign in, and hosts, key and host key are th
 });
 
 test('the migration report records the taken-over data and what stays in place', async () => {
-    test.skip(kind !== 'go', 'the migration report is written by the Go server');
     const goDirectory = path.join(backend.dataDir, 'go');
     const reports = fs.readdirSync(goDirectory).filter(name => /^migration-report-.+\.json$/.test(name));
     expect(reports).toHaveLength(1);
@@ -119,10 +153,9 @@ test('the migration report records the taken-over data and what stays in place',
     }
     // The report never carries secrets of the fixture account.
     const text = fs.readFileSync(file, 'utf8');
-    for (const secret of [fixture.password, fixture.totpSecret]) expect(text).not.toContain(secret);
+    for (const secret of [facts.password, facts.totp_secret]) expect(text).not.toContain(secret);
 });
 
 test('the legacy data is left unchanged', async () => {
-    test.skip(kind !== 'go', 'the Python release keeps writing its own data');
     expect(legacyListing(backend.dataDir)).toEqual(before);
 });

@@ -14,34 +14,20 @@ import (
 	"testing"
 
 	"github.com/ncruces/go-sqlite3/driver"
-
-	"github.com/bifrost0x/webssh/internal/oracletest"
 )
 
 // lockHelperEnv tells TestSQLiteLockHelper what to hold: "<begin>|<path>".
 const lockHelperEnv = "WEBSSH_TEST_SQLITE_LOCK"
 
-// pythonLockScript is what the Python release's sqlite3 module does inside
-// a write: a transaction that has read from app.db.
-const pythonLockScript = "import sqlite3,sys\nc=sqlite3.connect(sys.argv[1],isolation_level=None)\nc.execute(sys.argv[2])\n" +
-	"c.execute('SELECT count(*) FROM users').fetchone()\nprint('held',flush=True)\nsys.stdin.read()\n"
-
 // holdPythonLock starts another process inside a transaction on app.db,
 // as the Python release holds it during a write, and returns a function
-// that ends it. The holder is the Python release's sqlite3 module in live
-// mode (internal/oracletest) and otherwise this test binary with the
-// SQLite driver: both take SQLite's lock bytes of the same file format,
-// which is what the probe looks at.
+// that ends it. The holder is this test binary with the SQLite driver:
+// it takes SQLite's lock bytes of the same file format as the Python
+// release's sqlite3 module, which is what the probe looks at.
 func holdPythonLock(t *testing.T, appDB, begin string) func() {
 	t.Helper()
-	var cmd *exec.Cmd
-	if oracletest.CurrentMode(t) == oracletest.Replay {
-		cmd = exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestSQLiteLockHelper$", "-test.count=1") // #nosec G204 -- the test binary itself
-		cmd.Env = append(os.Environ(), lockHelperEnv+"="+begin+"|"+appDB)
-	} else {
-		rel := oracletest.RequireLive(t)
-		cmd = exec.CommandContext(t.Context(), rel.Python, "-I", "-c", pythonLockScript, appDB, begin) // #nosec G204 -- test oracle
-	}
+	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestSQLiteLockHelper$", "-test.count=1") // #nosec G204 -- the test binary itself
+	cmd.Env = append(os.Environ(), lockHelperEnv+"="+begin+"|"+appDB)
 	stdin, _ := cmd.StdinPipe()
 	stdout, _ := cmd.StdoutPipe()
 	if err := cmd.Start(); err != nil {

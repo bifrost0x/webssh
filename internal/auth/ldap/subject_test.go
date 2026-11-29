@@ -14,8 +14,8 @@ type subjectVector struct {
 	Rejected bool   `json:"rejected"`
 }
 
-// TestCanonicalSubjectMatchesPython replays vectors produced by the Python code
-// path (testdata/python_subjects.py). A mismatch would orphan stored
+// TestCanonicalSubjectMatchesPython replays vectors recorded from the Python
+// code path (testdata/python_subjects.json). A mismatch would orphan stored
 // LDAP identity bindings after the migration.
 func TestCanonicalSubjectMatchesPython(t *testing.T) {
 	t.Parallel()

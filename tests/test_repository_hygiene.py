@@ -59,7 +59,7 @@ def test_private_and_generated_paths_are_rejected(path):
     'docs/wiki/Development-and-Testing.md',
     'tests/e2e/review-regressions.spec.js',
     '.env.example',
-    'docs/media/diagrams/system-trust-boundaries.svg',
+    'docs/media/diagrams/system-trust-boundaries.png',
 ])
 def test_public_project_paths_remain_allowed(path):
     assert forbidden_path_reason(path) is None

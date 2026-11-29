@@ -13,8 +13,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
-// facts_oracle.json is recorded from app/profile_manager.py by
-// testdata/facts_oracle.py.
+// facts_oracle.json is recorded from app/profile_manager.py of the Python
+// release.
 type factsOracle struct {
 	Base        []jsontext.Value  `json:"base"`
 	Identities  map[string]string `json:"identities"`

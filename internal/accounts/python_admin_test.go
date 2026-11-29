@@ -12,8 +12,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
 )
 
-// testdata/python_admin_vectors.json is produced by
-// testdata/python_admin_vectors.py from the Flask application: every
+// testdata/python_admin_vectors.json is recorded from the Flask
+// application of the Python release: every
 // account action, the MFA reset and the recovery reset against plain,
 // locked, administrator, LDAP-, GitHub- and ADMIN_USERS-managed targets.
 // The Go handlers must give the same status, message and account state.

@@ -93,7 +93,8 @@ func TestSocketIOIsGone(t *testing.T) {
 	e := newEdge(t)
 	for _, target := range []string{"/socket.io/?EIO=4&transport=polling", "/socket.io"} {
 		w := e.do(req{target: target})
-		if w.Code != http.StatusGone || !strings.Contains(w.Body.String(), `"realtime":"webssh.v1"`) {
+		if w.Code != http.StatusGone || !strings.Contains(w.Body.String(), `"realtime":"webssh.v1"`) ||
+			!strings.Contains(w.Body.String(), `"code":"version_unsupported"`) || w.Header().Get("Cache-Control") != "no-store" {
 			t.Errorf("%s: %d %s", target, w.Code, w.Body)
 		}
 	}

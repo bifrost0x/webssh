@@ -91,9 +91,6 @@ func NewOperations(root string, timeout, ttl time.Duration) (*Operations, error)
 	return &Operations{root: root, records: map[string]*Operation{}, timeout: timeout, ttl: ttl, now: time.Now}, nil
 }
 
-// Root is the directory below which the operations live.
-func (o *Operations) Root() string { return o.root }
-
 func newToken() string {
 	var b [32]byte
 	_, _ = rand.Read(b[:]) // crypto/rand.Read never fails

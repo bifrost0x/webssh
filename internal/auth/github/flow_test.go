@@ -2,6 +2,7 @@ package github
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -55,9 +56,26 @@ func TestLoginLinkedAccount(t *testing.T) {
 	if i.Login != "octo-alice" || i.DisplayName != "Alice" || !i.LastVerifiedAt.Equal(e.now) {
 		t.Fatalf("identity not refreshed: %+v", i)
 	}
-	// The state is spent: a replay finds nothing.
-	if again := e.do("GET", cb, "b1", none, nil, ""); again.Code != http.StatusFound {
-		t.Fatalf("replay: %d", again.Code)
+	// The state is spent: a replay finds nothing and signs nobody in.
+	if again := e.do("GET", cb, "b1", none, nil, ""); again.Code != http.StatusFound ||
+		!strings.Contains(again.Body.String(), msgInvalidLogin) || len(e.signIn.signed) != 1 {
+		t.Fatalf("replay: %d %s %v", again.Code, again.Body, e.signIn.signed)
+	}
+}
+
+// The continuation of a sign-in stays on this host: next is reduced to a
+// local path before the flight is stored.
+func TestLoginContinuationStaysLocal(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.configure(nil)
+	uid := e.accounts.add("alice", "")
+	e.link(uid, "1001", false)
+	for _, next := range []string{"//evil.example/x", "https://evil.example/", "/\\evil.example", "/files#x"} {
+		cb := e.authorize(e.do("GET", "/auth/github/login?next="+url.QueryEscape(next), "b1", none, nil, ""), "octo-alice")
+		if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusFound || rec.Header().Get("Location") != "/" {
+			t.Errorf("next=%q: %d %q", next, rec.Code, rec.Header().Get("Location"))
+		}
 	}
 }
 
@@ -228,6 +246,37 @@ func TestInactiveAccountsAreRefused(t *testing.T) {
 	cb := e.authorize(e.do("GET", "/auth/github/login", "b1", none, nil, ""), "octo-bob")
 	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusFound || !strings.Contains(rec.Body.String(), msgNoLocalMFA) {
 		t.Fatalf("MFA without local factor: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// GitHub that cannot answer the organization check fails closed with
+// its own message; nobody is signed in.
+func TestCallbackProviderUnavailable(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.configure(map[string]any{"allowed_orgs": "flaky-org"})
+	uid := e.accounts.add("alice", "")
+	e.link(uid, "1001", false)
+	cb := e.authorize(e.do("GET", "/auth/github/login", "b1", none, nil, ""), "octo-alice")
+	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusFound || !strings.Contains(rec.Body.String(), msgUnavailable) {
+		t.Fatalf("unavailable: %d %s", rec.Code, rec.Body)
+	}
+	if len(e.signIn.signed) != 0 {
+		t.Fatalf("signed in: %v", e.signIn.signed)
+	}
+}
+
+func TestCallbackRateLimit(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.configure(nil)
+	e.svc.Limits = limits()
+	for i := range 6 {
+		rec := e.do("GET", "/auth/github/callback?code=c&state=s", "b1", none, nil, "")
+		limited := strings.Contains(rec.Body.String(), msgTooMany)
+		if rec.Code != http.StatusFound || limited != (i == 5) {
+			t.Fatalf("attempt %d: %d %s", i, rec.Code, rec.Body)
+		}
 	}
 }
 

@@ -6,25 +6,17 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"testing"
 	"time"
-
-	"github.com/bifrost0x/webssh/internal/oracletest"
 )
 
 // The next slot of a schedule is differentially tested against next_due of
 // app/automation_cron.py over a whole year with daylight-saving changes in
 // several zones (northern and southern hemisphere, a 30-minute shift,
-// zones without DST). The oracle is the cron oracle of internal/cron, run
-// with the Python release (internal/oracletest); its answers
-// are checked in as testdata/next_due_year.jsonl, so the comparison also
-// runs without Python. -update-next rewrites the file.
-var updateNext = flag.Bool("update-next", false, "rewrite testdata/next_due_year.jsonl from the Python oracle")
+// zones without DST). The answers of the Python release are recorded in
+// testdata/next_due_year.jsonl.
 
 const nextVectors = "testdata/next_due_year.jsonl"
 
@@ -100,92 +92,30 @@ func goYear(c yearCase) yearAnswer {
 	return compactYear(runs, "")
 }
 
-// pythonYear asks the Python oracle under -update-next and in the live and
-// record modes of internal/oracletest; in replay mode it returns nil and
-// the recorded answers are used.
-func pythonYear(t *testing.T) []yearAnswer {
-	t.Helper()
-	var python, root string
-	switch {
-	case *updateNext:
-		rel := oracletest.Require(t)
-		python, root = rel.Python, rel.Root
-	case oracletest.CurrentMode(t) != oracletest.Replay:
-		rel := oracletest.RequireLive(t)
-		python, root = rel.Python, rel.Root
-	default:
-		return nil
-	}
-	var in bytes.Buffer
-	enc := json.NewEncoder(&in)
-	for _, c := range yearCases() {
-		if err := enc.Encode(c); err != nil {
-			t.Fatal(err)
-		}
-	}
-	cmd := exec.CommandContext(t.Context(), python, "-I", filepath.Join("..", "cron", "testdata", "oracle.py"), root) // #nosec G204 -- test oracle
-	cmd.Env = []string{"LANG=C.UTF-8", "PATH=" + os.Getenv("PATH")}
-	cmd.Stdin = &in
-	cmd.Stderr = os.Stderr
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("oracle: %v", err)
-	}
-	var answers []yearAnswer
-	sc := bufio.NewScanner(bytes.NewReader(out))
-	sc.Buffer(make([]byte, 1<<20), 64<<20)
-	for sc.Scan() {
-		var raw struct {
-			OK    bool    `json:"ok"`
-			Error string  `json:"error"`
-			Runs  []int64 `json:"runs"`
-		}
-		if err := json.Unmarshal(sc.Bytes(), &raw); err != nil {
-			t.Fatal(err)
-		}
-		answers = append(answers, compactYear(raw.Runs, raw.Error))
-	}
-	return answers
-}
-
 func TestNextDueOverAYearMatchesPython(t *testing.T) {
 	t.Parallel()
 	cases := yearCases()
-	want := pythonYear(t)
-	if want == nil {
-		if *updateNext {
-			t.Fatal("-update-next needs the Python oracle")
+	data, err := os.ReadFile(nextVectors)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []yearAnswer
+	sc := bufio.NewScanner(bytes.NewReader(data))
+	for sc.Scan() {
+		var v struct {
+			Case yearCase   `json:"case"`
+			Want yearAnswer `json:"want"`
 		}
-		data, err := os.ReadFile(nextVectors)
-		if err != nil {
+		if err := json.Unmarshal(sc.Bytes(), &v); err != nil {
 			t.Fatal(err)
 		}
-		sc := bufio.NewScanner(bytes.NewReader(data))
-		for sc.Scan() {
-			var v struct {
-				Case yearCase   `json:"case"`
-				Want yearAnswer `json:"want"`
-			}
-			if err := json.Unmarshal(sc.Bytes(), &v); err != nil {
-				t.Fatal(err)
-			}
-			if len(want) >= len(cases) || v.Case != cases[len(want)] {
-				t.Fatalf("vector %d does not match its case; run with -update-next", len(want))
-			}
-			want = append(want, v.Want)
+		if len(want) >= len(cases) || v.Case != cases[len(want)] {
+			t.Fatalf("vector %d does not match its case", len(want))
 		}
-	} else if *updateNext {
-		var b bytes.Buffer
-		for i, c := range cases {
-			line, _ := json.Marshal(map[string]any{"case": c, "want": want[i]})
-			b.Write(append(line, '\n'))
-		}
-		if err := os.WriteFile(nextVectors, b.Bytes(), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		want = append(want, v.Want)
 	}
 	if len(want) != len(cases) {
-		t.Fatalf("%d answers for %d cases; run with -update-next", len(want), len(cases))
+		t.Fatalf("%d answers for %d cases", len(want), len(cases))
 	}
 	for i, c := range cases {
 		if got := goYear(c); got != want[i] {

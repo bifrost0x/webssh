@@ -18,9 +18,6 @@ func TestLinksRules(t *testing.T) {
 	if _, err := l.Account(ctx, id); !fault.Is(err, fault.NotFound) {
 		t.Fatalf("unlinked: %v", err)
 	}
-	if _, err := l.Provision(ctx, id); !fault.Is(err, fault.Forbidden) {
-		t.Fatalf("OIDC provisioned: %v", err)
-	}
 	a, err := l.Link(ctx, 1, id)
 	if err != nil {
 		t.Fatal(err)

@@ -93,33 +93,16 @@ development and tests.
 ## Difference tests against 3.3
 
 Difference tests compare Go with answers of the 3.3 release that are
-recorded under `testdata/` (`internal/oracletest`). They need no Python and
-run in every `go test`.
+recorded under `testdata/` (`internal/oracletest`). The 3.3 release is
+frozen, so the recordings are final; the tests need no Python and run in
+every `go test`.
 
-Re-recording the answers, `WEBSSH_PYTHON_ORACLE=live` and the lab migration
-tests need the 3.3 release itself: a worktree of the tag `v3.3.1` with its
-own virtual environment:
-
-```bash
-git worktree add ../webssh-3.3 v3.3.1
-python3 -m venv ../webssh-3.3/.venv
-../webssh-3.3/.venv/bin/python -m pip install --require-hashes \
-  -r ../webssh-3.3/requirements-test.txt
-export WEBSSH_PYTHON_ROOT="$PWD/../webssh-3.3"
-export WEBSSH_PYTHON="$WEBSSH_PYTHON_ROOT/.venv/bin/python"
-```
-
-- `PYTHON="$WEBSSH_PYTHON" scripts/record-python-oracles.sh` records every
-  answer again; `PYTHON="$WEBSSH_PYTHON" scripts/check-python-oracles.sh`
-  checks that the recordings still match the release and runs the
-  difference tests against it. Each recording names the interpreter and
-  the commit of the 3.3 sources in its header.
-- `WEBSSH_PYTHON_ORACLE=live go test …` asks the release instead of the
-  recordings and requires the recordings; it fails when no interpreter is
-  found.
-- The lab migration tests let 3.3 write a data directory and start Go on it:
-  `WEBSSH_LAB_JSON="$PWD/tests/lab/runtime/lab.json" go test -tags lab -run TestLabMigrated ./cmd/webssh`.
-  They fail, not skip, when the lab or the 3.3 environment is missing.
+The migration tests start Go on data directories that 3.3.1 wrote, checked
+in under `tests/golden/fixture/`. Those under `tests/golden/fixture/lab/`
+point at the [test lab](https://github.com/bifrost0x/webssh/blob/main/tests/lab/README.md):
+`WEBSSH_LAB_JSON="$PWD/tests/lab/runtime/lab.json" go test -tags lab -run TestLabMigrated ./cmd/webssh`
+migrates one and connects over the migrated records. These tests fail, not
+skip, when the lab is missing.
 
 ## Repository tool tests
 
@@ -149,15 +132,16 @@ the run, and removes it afterwards:
 ```bash
 go build -o .test-run.tmp/webssh ./cmd/webssh
 tests/integration/herdr/run-go-lab.sh                 # Go lab tests, build tag herdr
-PYTHON="$WEBSSH_PYTHON" \
+PYTHON=/path/to/python-with-paramiko \
 WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND='.test-run.tmp/webssh serve' \
 WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND='.test-run.tmp/webssh' \
 tests/integration/herdr/run-go-browser.sh             # browser spec
 ```
 
-The spec's probe (`tests/integration/herdr_lab_probe.py`) needs paramiko;
-`PYTHON` names an interpreter that has it, such as the one of the 3.3
-worktree above.
+The spec's probe (`tests/integration/herdr_lab_probe.py`) needs paramiko,
+which is not part of `requirements-test.txt`; `PYTHON` names an
+interpreter that has it, for example a separate virtual environment with
+`pip install paramiko`.
 
 ## Frontend dependencies
 

@@ -7,7 +7,7 @@
 // the TLS proxy of saved-password.spec.js in front of a fresh backend. It
 // needs no lab host: nothing connects.
 const {test, expect} = require('playwright/test');
-const {kind, freshBackend, attachLogOnFailure} = require('../acceptance/backend');
+const {freshBackend, attachLogOnFailure} = require('../acceptance/backend');
 const {startHttpsProxy} = require('./https-proxy');
 const ui = require('../acceptance/ui');
 
@@ -97,7 +97,6 @@ test('saved passwords are on and one saved password exists', async ({browser}) =
 });
 
 test('a saved password name in use is refused at the name field', async ({browser}) => {
-    test.fail(kind === 'python', 'the Python release allows duplicate names (U74)');
     const {context, page} = await signedIn(browser);
     const before = (await serverState(page)).credentials.map(item => item.id);
     try {
@@ -185,10 +184,6 @@ const routes = [
 
 for (const route of routes) {
     test(`${route.kind}: the confirmation comes before the record is stored`, async ({browser}) => {
-        // The Python release cannot assign an existing saved password to a
-        // new SOCKS5 proxy at all (the assignment ends in "Resource saved,
-        // but password assignment failed", with or without this change).
-        test.fail(kind === 'python' && route.kind === 'socks', 'Python fails the SOCKS5 assignment itself');
         const {context, page} = await signedIn(browser);
         await ui.openHosts(page);
         await page.locator(`#profileManagementModal .connection-asset-nav [data-connection-asset="${route.asset}"]`).click();
@@ -267,7 +262,6 @@ const edits = [
 
 for (const edit of edits) {
     test(`${edit.kind}: an edit and its password change are stored together or not at all`, async ({browser}) => {
-        test.fail(kind === 'python' && edit.kind === 'socks', 'Python fails the SOCKS5 assignment itself');
         const {context, page} = await signedIn(browser);
         expect(await stored(page, edit.name)).toEqual([{host: edit.from, password: shared}]);
         await edit.open(page);
@@ -291,7 +285,6 @@ for (const edit of edits) {
 // off in the browser; the transaction on the server is covered by the Go
 // tests.
 test('ssh: an edit whose assignment request fails changes nothing', async ({browser}) => {
-    test.fail(kind === 'python', 'the Python release saves the host before the assignment');
     const {context, page} = await signedIn(browser);
     const name = 'Order host confirmed';
     const before = await stored(page, name);

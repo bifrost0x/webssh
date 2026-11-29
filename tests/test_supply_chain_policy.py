@@ -564,7 +564,7 @@ def test_dependabot_python_lock_refresh_runs_only_trusted_generators():
     assert 'version-file: uv.toml' in job
     assert 'enable-cache: false' in job
     assert "UV_NO_BUILD: '1'" in job
-    assert "python-version: '3.11'" in job
+    assert "python-version: '3.15'" in job
     assert '-Upgrade' not in job
     assert 'pip install' not in job
     assert '[dependabot skip]' in job
@@ -739,8 +739,6 @@ def test_font_job_uses_hosted_runtime_and_locked_browser_launch_checks():
 
 def test_ci_setup_keeps_safe_dependency_fallbacks():
     workflow = (WORKFLOWS / 'tests.yml').read_text(encoding='utf-8')
-    oracles = (WORKFLOWS / 'python-oracles.yml').read_text(encoding='utf-8')
-    assert 'bash scripts/install_ci_test_system_deps.sh' in oracles
     assert 'node scripts/install-ci-chromium.js' in workflow
     browser = (ROOT / 'scripts/install-ci-chromium.js').read_text(encoding='utf-8')
     assert "runCli(['install-deps', browserName])" in browser

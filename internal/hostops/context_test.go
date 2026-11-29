@@ -44,8 +44,8 @@ func code(err error) string {
 	return ""
 }
 
-// The corpus is recorded from app/host_context.py and its route by
-// testdata/context_oracle.py.
+// The corpus is recorded from app/host_context.py and its route of the
+// Python release.
 type contextOracle struct {
 	Cases []struct {
 		Name     string `json:"name"`

@@ -9,15 +9,12 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-var _ auth.IdentityLinks = (*Service)(nil)
-
 func linked(id Identity) auth.LinkedIdentity {
 	return auth.LinkedIdentity{ID: id.ID, UserID: id.UserID, Provider: auth.ProviderLDAP, Issuer: id.Provider,
 		Subject: id.Subject, Username: id.DirectoryUsername, CreatedAt: id.CreatedAt, LastVerifiedAt: id.LastVerifiedAt}
 }
 
-// Account implements auth.IdentityLinks: the account of (provider,
-// subject), or fault.NotFound.
+// Account returns the account of (provider, subject), or fault.NotFound.
 func (s *Service) Account(ctx context.Context, id auth.Identity) (int64, error) {
 	var row Identity
 	err := s.DB.Read(ctx, func(tx *store.Tx) error {
@@ -34,7 +31,7 @@ func (s *Service) Account(ctx context.Context, id auth.Identity) (int64, error) 
 	return row.UserID, nil
 }
 
-// Provision implements auth.IdentityLinks with the rules of
+// Provision creates the account of id with the rules of
 // LDAP_AUTO_PROVISION; the identity must name the entry's DN.
 func (s *Service) Provision(ctx context.Context, id auth.Identity) (int64, error) {
 	if !s.AutoProvision || id.Provider != auth.ProviderLDAP || id.Issuer != s.Provider {
@@ -47,7 +44,7 @@ func (s *Service) Provision(ctx context.Context, id auth.Identity) (int64, error
 	return row.UserID, nil
 }
 
-// LinkTx implements auth.IdentityLinks inside the caller's transaction;
+// LinkTx links id to userID inside the caller's transaction;
 // the account's other state is the caller's (AdminLink does the whole
 // administrator flow).
 func (s *Service) LinkTx(ctx context.Context, tx *store.Tx, userID int64, id auth.Identity) (auth.LinkedIdentity, error) {
@@ -70,7 +67,7 @@ func (s *Service) LinkTx(ctx context.Context, tx *store.Tx, userID int64, id aut
 	return linked(row), nil
 }
 
-// Unlink implements auth.IdentityLinks: it removes the identity row only.
+// Unlink removes the identity row only.
 // The administrator route uses Service.AdminUnlink, which also gives the
 // account a new local password.
 func (s *Service) Unlink(ctx context.Context, userID, identityID int64) error {
@@ -86,7 +83,7 @@ func (s *Service) Unlink(ctx context.Context, userID, identityID int64) error {
 	})
 }
 
-// List implements auth.IdentityLinks.
+// List returns the account's identity, if any.
 func (s *Service) List(ctx context.Context, userID int64) ([]auth.LinkedIdentity, error) {
 	id, found, err := s.IdentityOf(ctx, userID)
 	if err != nil || !found {

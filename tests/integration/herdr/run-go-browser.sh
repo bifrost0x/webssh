@@ -8,9 +8,10 @@
 #
 # The server is built from this checkout unless WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND
 # and WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND name another build (tests/e2e/acceptance/backend.js).
-# The probe of the spec (herdr_lab_probe.py) needs paramiko: set PYTHON to
-# the interpreter of the repository's virtual environment
-# (requirements-test.txt).
+# The probe of the spec (herdr_lab_probe.py) needs paramiko, which the
+# repository's requirements do not hold: set PYTHON to an interpreter that
+# has it, for example a separate virtual environment with
+# "pip install paramiko".
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)

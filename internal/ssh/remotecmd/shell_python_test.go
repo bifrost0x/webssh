@@ -8,7 +8,7 @@ import (
 
 // The exec line of a sudo step equals command_for of the Python release
 // (app/automation_transport.py, shlex.quote) for the checked-in vectors
-// of testdata/shlex_oracle.py.
+// recorded from it.
 func TestShellMatchesPythonShlex(t *testing.T) {
 	t.Parallel()
 	raw, err := os.ReadFile("testdata/shlex_vectors.json")

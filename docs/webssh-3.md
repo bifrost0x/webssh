@@ -166,11 +166,14 @@ the product site shows version 3 with the same kind of prepared example data.
 2026-11-14, [v3.2.0](https://github.com/bifrost0x/webssh/releases/tag/v3.2.0) on
 2026-11-15, [v3.3.0](https://github.com/bifrost0x/webssh/releases/tag/v3.3.0) on
 2026-11-23, [v3.3.1](https://github.com/bifrost0x/webssh/releases/tag/v3.3.1) on
-2026-11-28 and [v3.4.0](https://github.com/bifrost0x/webssh/releases/tag/v3.4.0) on
+2026-11-28 and [v3.4.0](https://github.com/bifrost0x/webssh/releases/tag/v3.4.0),
+[v3.4.1](https://github.com/bifrost0x/webssh/releases/tag/v3.4.1) and
+[v3.4.2](https://github.com/bifrost0x/webssh/releases/tag/v3.4.2) on
 2026-11-29, each after its tag revision passed these gates; the release notes
 ([3.0.0](releases/v3.0.0.md), [3.1.0](releases/v3.1.0.md),
 [3.2.0](releases/v3.2.0.md), [3.3.0](releases/v3.3.0.md),
-[3.3.1](releases/v3.3.1.md), [3.4.0](releases/v3.4.0.md)) record the image
+[3.3.1](releases/v3.3.1.md), [3.4.0](releases/v3.4.0.md),
+[3.4.1](releases/v3.4.1.md), [3.4.2](releases/v3.4.2.md)) record the image
 identity or name the tag build as its source. The release workflow derives
 container tags such as `3.4.0` and `3.4` from the Git tag `v3.4.0`. 3.3.1 is
 the last release of the Python server; 3.4 replaces it with a server written

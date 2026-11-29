@@ -1,13 +1,10 @@
 package operations
 
 import (
-	"bytes"
 	"context"
 	json "encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -16,40 +13,6 @@ import (
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
 )
-
-// pythonSupport calls create_support_report of app/support_report.py with
-// the facts of each case patched in, and prints status and body.
-const pythonSupport = `
-import json, sys, flask
-from app import support_report as s
-import app.health as health
-spec = json.load(sys.stdin)
-out = []
-web = flask.Flask("t")
-for c in spec:
-    f = c["features"]
-    s.current_user = type("U", (), {"is_admin": c["admin"], "is_authenticated": True})()
-    s.runtime_feature_status = lambda name, f=f: {"enabled": f.get("tmux", False)}
-    s.is_automation_enabled = lambda f=f: f.get("automation", False)
-    s.is_credentials_enabled = lambda f=f: f.get("saved_passwords", False)
-    s.feature_is_active = lambda name, f=f: f.get(name, False)
-    s.config.SMB_ENABLED = f.get("smb", False)
-    s.config.DEPLOYMENT_PROFILE = c["profile"]
-    s.config.BLOCK_INTERNAL_SSH = c["blocked"]
-    web.config["SESSION_COOKIE_SECURE"] = c["secure_cookie"]
-    failed = c["failed"]
-    health.ready = lambda failed=failed: (flask.jsonify({"status": "not_ready", "failed": failed}), 503) if failed else flask.jsonify({"status": "ready"})
-    base = "https://h" if c["https"] else "http://h"
-    with web.test_request_context("/api/account/support-report", method="POST", data=c["body"], content_type="application/json", base_url=base):
-        r = s.create_support_report.__wrapped__()
-        resp, status = (r if isinstance(r, tuple) else (r, 200))
-        body = resp.get_json()
-        if isinstance(body, dict):
-            body.pop("generated_at", None)
-            body.pop("version", None)
-        out.append({"status": status, "body": body})
-sys.stdout.write("\n--result--\n" + json.dumps(out))
-`
 
 type supportCase struct {
 	Body         string          `json:"body"`
@@ -100,26 +63,7 @@ func TestSupportReportMatchesPython(t *testing.T) {
 		Body   map[string]any `json:"body"`
 	}
 	rec := oracletest.Open(t, "testdata/python_support_report.json")
-	want := oracletest.Ask(t, rec, "create_support_report", supportCases, func(r oracletest.Release) []answer {
-		in, _ := json.Marshal(supportCases)
-		cmd := exec.CommandContext(t.Context(), r.Python, "-c", pythonSupport) // #nosec G204 -- test oracle
-		cmd.Dir = r.Root
-		cmd.Env = append(os.Environ(), "DATA_DIR="+t.TempDir(), "SECRET_KEY=differential-test-only-0123456789abcdef", "PYTHONDONTWRITEBYTECODE=1")
-		cmd.Stdin = bytes.NewReader(in)
-		raw, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("python: %v\n%s", err, raw)
-		}
-		_, result, ok := strings.Cut(string(raw), "\n--result--\n")
-		if !ok {
-			t.Fatalf("python output: %s", raw)
-		}
-		var a []answer
-		if err := json.Unmarshal([]byte(result), &a); err != nil {
-			t.Fatal(err)
-		}
-		return a
-	})
+	want := oracletest.Answer[[]answer](t, rec, "create_support_report", supportCases)
 	for i, c := range supportCases {
 		h := &SupportHTTP{Facts: caseFacts{c}, HTTPS: func(*http.Request) bool { return c.HTTPS },
 			Now: func() time.Time { return time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC) }}

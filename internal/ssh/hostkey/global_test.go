@@ -16,8 +16,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// The corpus is recorded from app/host_key_store.py by
-// testdata/global_oracle.py.
+// The corpus is recorded from app/host_key_store.py of the Python release.
 type globalOracle struct {
 	List []oracleListEntry `json:"list"`
 	Adds []struct {

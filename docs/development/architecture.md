@@ -30,7 +30,7 @@ upgrade from 3.3 in [data-migration.md](data-migration.md).
 | Platform (Linux: Docker, Unraid): data directory permissions, time zone check | `internal/platform` |
 | Upgrade from 3.3: one-time migration of `DATA_DIR`, restore of 3.3 backups, removal of the 3.3 data | `internal/migrate/legacy`, `internal/fernet` |
 | Runtime: process, HTTP, realtime | `cmd/webssh`, `internal/httpapi`, `internal/realtime`, `internal/realtime/protocol`, `internal/config`, `internal/store`, `internal/fault`, `internal/principal`, `internal/buildinfo` |
-| Testing: test doubles, the end-to-end seed and the recorded answers of the 3.3 release | `internal/principal/principaltest`, `internal/realtime/protocol/protocoltest`, `internal/store/storetest`, `internal/auth/authtest`, `internal/backup/backuptest`, `internal/e2eseed`, `internal/oracletest` |
+| Testing: test doubles, the end-to-end seed and the recorded answers of the 3.3 release | `internal/principal/principaltest`, `internal/realtime/protocol/protocoltest`, `internal/store/storetest`, `internal/backup/backuptest`, `internal/e2eseed`, `internal/oracletest` |
 
 ## Packages
 
@@ -97,7 +97,6 @@ fails when it differs from the package map in
 | `internal/commands` | capability | Commands and command sets | `internal/ssh/remotecmd` |
 | `internal/automation` | capability | Automations and permission jobs | `internal/ssh/client`, `internal/ssh/remotecmd`, `internal/vault` |
 | `internal/settings` | capability | Application and user settings, terminal appearance, onboarding | – |
-| `internal/auth/authtest` | capability | Test doubles of the external identity contracts (redirect provider, identity links, revalidator); imported by test files only | – |
 | `internal/backup/backuptest` | capability | Test doubles of the maintenance switch and the restorer of 3.3 backups; imported by test files only | – |
 | `internal/backup` | capability | Go backup format (versioned manifest, SQLite, optional `SECRET_KEY`), strict restore, online backup, secret rotation, maintenance mode | – |
 | `internal/operations` | capability | Diagnostics, support report, security feature gates, instance status | – |
@@ -110,7 +109,7 @@ fails when it differs from the package map in
 | `internal/files/filestest` | capability | Test double: an in-memory file backend; imported by test files only | – |
 | `internal/vault/vaulttest` | capability | Test double of the saved-password provider; imported by test files only | – |
 | `internal/e2eseed` | edge | Applies the end-to-end seed to the Go stores and provides the test-only hooks; imported only by `cmd/webssh/e2e.go` (build tag `e2e`), never part of the release binary | – |
-| `internal/oracletest` | foundation | Recorded answers of the 3.3 release for the differential tests, replayed without it; asks the release itself with `WEBSSH_PYTHON_ORACLE=live` or `record`; imported by test files only | – |
+| `internal/oracletest` | foundation | Replays the recorded answers of the frozen 3.3 release for the differential tests; imported by test files only | – |
 
 `internal/migrate/legacy` is the only package that knows the 3.3 schema
 and file layout. It reads them and writes through the capabilities'

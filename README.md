@@ -279,7 +279,7 @@ gh attestation verify oci://ghcr.io/bifrost0x/webssh:<tag> -R bifrost0x/webssh
 Do not expose this homelab configuration to the Internet unchanged. Read the
 [Quick Start](https://github.com/bifrost0x/webssh/wiki/Quick-Start), the
 [Production Deployment](https://github.com/bifrost0x/webssh/wiki/Production-Deployment)
-guide and the [production container boundaries](docs/production-container.md).
+guide and its [optional container restrictions](https://github.com/bifrost0x/webssh/wiki/Production-Deployment#optional-container-restrictions).
 
 Since 3.4 the server is a single Go program. Compared with 3.3 the image is
 about five times smaller and has no operating system packages or shell, the

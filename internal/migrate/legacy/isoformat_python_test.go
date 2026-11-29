@@ -1,29 +1,12 @@
 package legacy
 
 import (
-	json "encoding/json/v2"
 	"math/rand/v2"
-	"os/exec"
 	"strings"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/oracletest"
 )
-
-// Differential test against CPython's datetime.fromisoformat (the C
-// module the Python release runs). The answers are recorded in
-// testdata/python_isoformat.json (internal/oracletest).
-const pythonISO = `
-import json, sys
-from datetime import datetime
-out = []
-for s in json.load(sys.stdin):
-    try:
-        out.append(datetime.fromisoformat(s).isoformat())
-    except Exception:
-        out.append(None)
-json.dump(out, sys.stdout)
-`
 
 func isoCandidates(n int) []string {
 	r := rand.New(rand.NewPCG(1, 2))
@@ -50,35 +33,16 @@ func isoCandidates(n int) []string {
 	return out
 }
 
+// Differential test against CPython's datetime.fromisoformat (the C
+// module the Python release runs). The answers are recorded in
+// testdata/python_isoformat.json (internal/oracletest).
 func TestPythonISOFormatDifferential(t *testing.T) {
 	t.Parallel()
 	inputs := isoCandidates(200000)
 	rec := oracletest.Open(t, "testdata/python_isoformat.json")
 	// The answer holds the accepted inputs only, by index: most random
 	// inputs are refused, and the file stays small.
-	accepted := oracletest.Ask(t, rec, "fromisoformat", inputs, func(r oracletest.Release) map[int]string {
-		payload, err := json.Marshal(inputs)
-		if err != nil {
-			t.Fatal(err)
-		}
-		cmd := exec.CommandContext(t.Context(), r.Python, "-I", "-c", pythonISO) // #nosec G204 -- test oracle
-		cmd.Stdin = strings.NewReader(string(payload))
-		raw, err := cmd.Output()
-		if err != nil {
-			t.Fatal(err)
-		}
-		var answer []*string
-		if err := json.Unmarshal(raw, &answer); err != nil || len(answer) != len(inputs) {
-			t.Fatalf("python output: %v", err)
-		}
-		out := map[int]string{}
-		for i, a := range answer {
-			if a != nil {
-				out[i] = *a
-			}
-		}
-		return out
-	})
+	accepted := oracletest.Answer[map[int]string](t, rec, "fromisoformat", inputs)
 	want := make([]*string, len(inputs))
 	for i, a := range accepted {
 		if i < 0 || i >= len(inputs) {

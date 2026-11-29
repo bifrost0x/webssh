@@ -66,7 +66,7 @@ func rows(c *Code) []string {
 
 // TestPythonVectors compares every matrix with the one the Python release's
 // qrcode library produces for the same input and level
-// (testdata/python_vectors.py).
+// (testdata/python_vectors.json).
 func TestPythonVectors(t *testing.T) {
 	t.Parallel()
 	versions := map[int]bool{}

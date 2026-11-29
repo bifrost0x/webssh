@@ -3,8 +3,6 @@ package commands
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/oracletest"
@@ -21,14 +19,7 @@ func TestSystemCommandsEqualPythonResource(t *testing.T) {
 	}
 	rec := oracletest.Open(t, "testdata/python_system_commands.json")
 	const name = "app/resources/commands/system_commands.json"
-	python := oracletest.Ask(t, rec, name, name, func(r oracletest.Release) resource {
-		raw, err := os.ReadFile(filepath.Join(r.Root, filepath.FromSlash(name)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		sum := sha256.Sum256(raw)
-		return resource{SHA256: hex.EncodeToString(sum[:]), Size: len(raw)}
-	})
+	python := oracletest.Answer[resource](t, rec, name, name)
 	sum := sha256.Sum256(systemCommandsJSON)
 	if got := hex.EncodeToString(sum[:]); got != python.SHA256 || len(systemCommandsJSON) != python.Size {
 		t.Fatalf("internal/commands/system_commands.json (%s, %d bytes) differs from %s of the Python release (%s, %d bytes)",

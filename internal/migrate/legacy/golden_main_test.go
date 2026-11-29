@@ -199,7 +199,7 @@ func runWithFixture(m *testing.M) (int, error) {
 }
 
 // extractTar unpacks the fixture: regular files and directories only,
-// below dest, as tests/golden/packing.py extract_data_dir does.
+// below dest, as the generator of the golden data sets extracted them.
 func extractTar(archive, dest string) error {
 	f, err := os.Open(archive)
 	if err != nil {

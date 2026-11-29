@@ -10,7 +10,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// The oracle (testdata/oracle.py) records how the Python release judges
+// The oracle (testdata/oracle.json) records how the Python release judges
 // and encodes the values below; the Go rules must agree on every case.
 type oracleCase struct {
 	In    string         `json:"in"`

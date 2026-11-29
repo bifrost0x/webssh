@@ -102,7 +102,7 @@ GROUPS = {
         None: None,
     },
     IDNA: {
-        'exhaustive': ('TestEveryCodePointMatchesPython', 'TestLivePythonOracle'),
+        'exhaustive': ('TestEveryCodePointMatchesPython',),
         None: None,
     },
 }

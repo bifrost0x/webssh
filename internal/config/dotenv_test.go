@@ -2,7 +2,6 @@ package config
 
 import (
 	"encoding/base64"
-	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,7 +10,7 @@ import (
 	"testing"
 )
 
-// dotenvAnswer is what testdata/pyprobe.py reports for load_dotenv.
+// dotenvAnswer is what load_dotenv of the Python release reported.
 type dotenvAnswer struct {
 	Error    string     `json:"error,omitempty"`
 	Set      [][]string `json:"set,omitempty"`
@@ -73,58 +72,6 @@ var fixedDotenvFiles = []string{
 	"PYTHON_DOTENV_DISABLED=1\nA=1\n",
 }
 
-var dotenvEnvs = []map[string]string{
-	{},
-	{"SET": "from-env", "EMPTY": "", "HOME_X": "/home/x"},
-}
-
-var dotenvTokens = []string{
-	"A", "B", "SET", "EMPTY", "export ", "export", "=", "==", " ", "\t", "  ", "#", " #", "'", "\"", "\\", "\\n", "\\'", "\\\"",
-	"\n", "\r\n", "\r", "${A}", "${SET}", "${B:-d}", "${", "}", ":-", "x", "é", "\u00a0", "\u2028", "\x1c", "\x85",
-	"\x00", "\ufeff", "\xff", "1", "value", "${EMPTY:-e}", "$", "{", ":",
-}
-
-var (
-	dotenvKeys   = []string{"A", "B", "SET", "EMPTY", "export A", "'Q K'", "a.b-c", "", "#A", "é"}
-	dotenvValues = []string{"", "1", "value", "two words", "'quoted'", "\"dq\"", "'it\\'s'", "\"a\\nb\\t\\\"c\"", "${A}", "${SET}",
-		"${MISSING:-def}", "${EMPTY:-e}", "x${A}y", "'${SET}'", "\"${B}\"", "#hash", "a #c", "a#b", "\"multi\nline\"", "'open", "\"open",
-		"\u00a0x", "x\u2028", "\\", "$", "${", "${A:x}"}
-	dotenvSeps = []string{"=", " = ", "= ", " =", "\t=\t", "==", " "}
-	dotenvEnds = []string{"\n", "\r\n", "\r", " # comment\n", " \n", "\n\n", "", " trailing\n"}
-)
-
-// randomDotenv builds a file of statements, or with a third of the
-// chance a file of loose tokens.
-func randomDotenv(r *rand.Rand) string {
-	var b strings.Builder
-	if r.IntN(3) == 0 {
-		for range 1 + r.IntN(24) {
-			b.WriteString(dotenvTokens[r.IntN(len(dotenvTokens))])
-		}
-		return b.String()
-	}
-	pick := func(list []string) string { return list[r.IntN(len(list))] }
-	for range 1 + r.IntN(6) {
-		b.WriteString(pick(dotenvKeys) + pick(dotenvSeps) + pick(dotenvValues) + pick(dotenvEnds))
-	}
-	return b.String()
-}
-
-func dotenvCases(n int) []dotenvCase {
-	r := rand.New(rand.NewPCG(27, 11))
-	var out []dotenvCase
-	for _, f := range fixedDotenvFiles {
-		for _, env := range dotenvEnvs {
-			out = append(out, dotenvCase{File: base64.StdEncoding.EncodeToString([]byte(f)), Env: env})
-		}
-	}
-	for range n {
-		f := randomDotenv(r)
-		out = append(out, dotenvCase{File: base64.StdEncoding.EncodeToString([]byte(f)), Env: dotenvEnvs[r.IntN(len(dotenvEnvs))]})
-	}
-	return out
-}
-
 func compareDotenv(t *testing.T, c dotenvCase) bool {
 	t.Helper()
 	data, err := base64.StdEncoding.DecodeString(c.File)
@@ -173,39 +120,12 @@ const dotenvVectorFile = "python_dotenv.jsonl"
 // TestPythonDotenvVectors compares the .env parser with the checked-in
 // answers of python-dotenv.
 func TestPythonDotenvVectors(t *testing.T) {
-	if *update {
-		o := requireOracle(t)
-		cases := dotenvCases(800)
-		for i := range cases {
-			o.ask(t, map[string]any{"dotenv": cases[i].File, "env": cases[i].Env}, &cases[i].Python)
-		}
-		writeJSONLines(t, dotenvVectorFile, cases)
-	}
 	cases := readJSONLines[dotenvCase](t, dotenvVectorFile)
 	if len(cases) < 800 {
 		t.Fatalf("only %d vectors", len(cases))
 	}
 	failures := 0
 	for _, c := range cases {
-		if !compareDotenv(t, c) {
-			if failures++; failures > 20 {
-				t.Fatal("too many mismatches")
-			}
-		}
-	}
-}
-
-// TestPythonDotenvLive compares many more random files with the oracle.
-func TestPythonDotenvLive(t *testing.T) {
-	if testing.Short() {
-		t.Skip("long differential run")
-	}
-	o := requireOracle(t)
-	r := rand.New(rand.NewPCG(5, 5))
-	failures := 0
-	for range 6000 {
-		c := dotenvCase{File: base64.StdEncoding.EncodeToString([]byte(randomDotenv(r))), Env: dotenvEnvs[r.IntN(len(dotenvEnvs))]}
-		o.ask(t, map[string]any{"dotenv": c.File, "env": c.Env}, &c.Python)
 		if !compareDotenv(t, c) {
 			if failures++; failures > 20 {
 				t.Fatal("too many mismatches")

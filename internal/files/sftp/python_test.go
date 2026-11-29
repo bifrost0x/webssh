@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// testdata/python_vectors.json.gz is produced by testdata/python_vectors.py
-// from the Python release: the decisions of its SFTP metadata checks.
+// testdata/python_vectors.json.gz is recorded from the Python release:
+// the decisions of its SFTP metadata checks.
 type pyVectors struct {
 	Limits struct {
 		MaxName     int `json:"max_name"`

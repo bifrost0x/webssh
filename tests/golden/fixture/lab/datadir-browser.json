@@ -1,0 +1,16 @@
+{
+ "note": "DATA_DIR written by WebSSH 3.3.1 (b3ffce84) through its own interface against the test lab: an administrator with password and TOTP, an uploaded SSH key, two saved hosts on ssh-modern and the host key accepted on the first connection. Synthetic, lab only. The saved hosts sign in with the pinned lab accounts of tests/lab/init/fixture-accounts.json; known_hosts holds the host key of that run, which the tests replace with the running lab's.",
+ "archive": "datadir-browser.tar",
+ "username": "legacyadmin",
+ "password": "Legacy-admin-password-5",
+ "totp_secret": "SLVS7UWSOHXO6BID6TOBKSRFGSZ6QYZU",
+ "key_name": "Legacy ed25519",
+ "hosts": {
+  "key": "Legacy key host",
+  "password": "Legacy password host"
+ },
+ "ssh_users": {
+  "key": "fixturekey",
+  "password": "fixturepw"
+ }
+}

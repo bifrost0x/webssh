@@ -3,8 +3,6 @@ package auth
 import (
 	"context"
 	"time"
-
-	"github.com/bifrost0x/webssh/internal/store"
 )
 
 // ProviderName names an external identity provider. The values of LDAP
@@ -77,23 +75,6 @@ type Identity struct {
 	Methods   []string
 }
 
-// ExternalProvider is a redirect sign-in provider (OIDC, GitHub). The
-// flow of internal/auth stores the Flight from Begin, bound to the
-// browser, and hands it to Complete with the callback; providers keep no
-// per-request state of their own.
-type ExternalProvider interface {
-	Name() ProviderName
-	// Begin returns the authorization URL for the flight; f carries the
-	// state, nonce and PKCE verifier the provider put into it.
-	Begin(ctx context.Context, f Flight) (redirectURL string, err error)
-	// Complete checks the callback against f (Flight.Accept first, then
-	// the provider's own checks: code exchange with the verifier, ID
-	// token, nonce, audience, allowlists) and returns the identity.
-	// Every refusal is fault.AuthFailed without provider text, except an
-	// unreachable provider, which is fault.Unavailable.
-	Complete(ctx context.Context, f Flight, cb Callback) (Identity, error)
-}
-
 // LinkedIdentity is one row of a provider's identity table as the
 // administration and the account page show it.
 type LinkedIdentity struct {
@@ -108,33 +89,6 @@ type LinkedIdentity struct {
 	Provisioned    bool
 	CreatedAt      time.Time
 	LastVerifiedAt time.Time
-}
-
-// IdentityLinks maps identities of one provider to accounts. Each
-// provider package owns its identity table (authldap_identities,
-// authoidc_identities, authgithub_identities) and implements this; the
-// flow and the administration consume it.
-//
-// The rules (entities E03 to E05):
-//   - (Issuer, Subject) is unique, and an account has at most one identity
-//     per LDAP provider and one GitHub identity; a second link is
-//     fault.Conflict, never a silent move to another account.
-//   - Account returns fault.NotFound for an identity without a link. The
-//     caller then provisions (Provision) or refuses; it never matches an
-//     account by name or e-mail.
-//   - Provision creates an account only where the provider's policy allows
-//     it (LDAP_AUTO_PROVISION, GitHub auto_provision with the organisation
-//     allowlist, which production requires); otherwise fault.Forbidden. A
-//     name that is taken is never reused: the provider derives a free one
-//     or refuses with fault.Conflict.
-//   - LinkTx, Unlink and Provision run in the caller's step-up: the
-//     consumer has consumed the grant before it calls them.
-type IdentityLinks interface {
-	Account(ctx context.Context, id Identity) (userID int64, err error)
-	Provision(ctx context.Context, id Identity) (userID int64, err error)
-	LinkTx(ctx context.Context, tx *store.Tx, userID int64, id Identity) (LinkedIdentity, error)
-	Unlink(ctx context.Context, userID, identityID int64) error
-	List(ctx context.Context, userID int64) ([]LinkedIdentity, error)
 }
 
 // Revalidator re-checks the external standing of a signed-in account
