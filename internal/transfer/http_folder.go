@@ -30,6 +30,7 @@ func (m *Manager) FolderHTTP(w http.ResponseWriter, req *http.Request) {
 	}
 	ctx := req.Context()
 	b, release, err := m.o.Sources.Resolve(ctx, p, r.sourceID, files.CapRead|files.CapRecursive)
+	m.conn(w).beforeWrite() // a slow resolve may have outlasted the edge's write deadline
 	if err != nil {
 		notFound(w)
 		m.end(r, Failed, nil)

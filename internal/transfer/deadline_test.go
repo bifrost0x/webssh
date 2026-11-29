@@ -146,3 +146,24 @@ func TestSlowResolveStillAnswers(t *testing.T) {
 	}
 	e.idle()
 }
+
+// The same for a download and a folder download.
+func TestSlowResolveStillAnswersDownloads(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, func(o *transfer.Options) { o.IdleTimeout = 5 * time.Second })
+	srv := serveWithEdgeDeadline(t, e)
+	e.b.PutFile("/late.bin", []byte("x"))
+	e.b.PutFile("/dir/f.txt", []byte("f"))
+	file := e.prepare(transfer.PrepareRequest{SourceID: "smb-quick:b", Direction: transfer.Download, Path: "/late.bin"})
+	folder := e.prepare(transfer.PrepareRequest{SourceID: "smb-quick:b", Direction: transfer.Download, Path: "/dir", Archive: true})
+	e.src.mu.Lock()
+	e.src.slow = 3 * edgeWriteTimeout
+	delete(e.src.backends, "smb-quick:b")
+	e.src.mu.Unlock()
+	for name, pr := range map[string]transfer.Prepared{"download": file, "folder download": folder} {
+		if code, got := send(t, http.MethodGet, srv.URL+pr.URL, nil, 0); code != http.StatusNotFound {
+			t.Fatalf("%s from a source gone during a slow resolve: %d %q", name, code, got)
+		}
+	}
+	e.idle()
+}
