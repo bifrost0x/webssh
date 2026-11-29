@@ -60,6 +60,10 @@ func TestListingRemovesStaleTemporaryFiles(t *testing.T) {
 	f.b.PutFile("/d/report.tmp", []byte("x"))
 	f.b.PutFile("/d/.webssh-write-"+"bbbbbbbbbbbbbbbbbbbbbbbb"+".tmp/inner", []byte("x"))
 	f.b.PutLink("/d/.webssh-write-"+"cccccccccccccccccccccccc"+".tmp", "/d/report.tmp")
+	special := map[string]uint32{"dddddddddddddddddddddddd": 0o010644, "eeeeeeeeeeeeeeeeeeeeeeee": 0o140755, "ffffffffffffffffffffffff": 0o020600}
+	for hex, mode := range special {
+		f.b.PutSpecial("/d/.webssh-write-"+hex+".tmp", mode)
+	}
 	f.b.SetClock(func() time.Time { return now.Add(-time.Hour) })
 	f.b.PutFile("/d/"+fresh, []byte("running"))
 
@@ -72,6 +76,11 @@ func TestListingRemovesStaleTemporaryFiles(t *testing.T) {
 		".webssh-write-bbbbbbbbbbbbbbbbbbbbbbbb.tmp/inner", ".webssh-write-cccccccccccccccccccccccc.tmp"} {
 		if !exists(f.b, "/d/"+keep) {
 			t.Errorf("%s was deleted", keep)
+		}
+	}
+	for hex := range special {
+		if !exists(f.b, "/d/.webssh-write-"+hex+".tmp") {
+			t.Errorf("special file %s was deleted", hex)
 		}
 	}
 }
@@ -90,8 +99,9 @@ func TestLeftoversRemovedOnNextSource(t *testing.T) {
 	f := newFixture(t, files.Options{})
 	desc := files.Descriptor{Kind: files.KindSFTP, Label: "a@h", Endpoint: "h:22", Target: "a@h:22", Protocol: "SFTP", Ephemeral: true}
 	left := "/data/a/.webssh-write-" + suffix + ".tmp"
+	fifo := "/data/a/.webssh-write-aaaaaaaaaaaaaaaaaaaaaaaa.tmp"
 	notTemp := "/data/a/data.txt"
-	dead := leftoverBackend{filestest.New(), []string{left, notTemp}}
+	dead := leftoverBackend{filestest.New(), []string{left, notTemp, fifo}}
 	id, err := f.reg.Add(alice, files.SourceSFTPQuick, desc, dead)
 	if err != nil {
 		t.Fatal(err)
@@ -104,6 +114,7 @@ func TestLeftoversRemovedOnNextSource(t *testing.T) {
 		b := filestest.New()
 		b.PutFile(left, []byte("part"))
 		b.PutFile(notTemp, []byte("keep"))
+		b.PutSpecial(fifo, 0o010644)
 		return b
 	}
 	other := desc
@@ -121,8 +132,8 @@ func TestLeftoversRemovedOnNextSource(t *testing.T) {
 	}
 	eventually(t, func() bool { return !exists(next, left) })
 	f.reg.Shutdown()
-	if !exists(next, notTemp) {
-		t.Fatal("a file that is no temporary file was deleted")
+	if !exists(next, notTemp) || !exists(next, fifo) {
+		t.Fatal("a file that is no regular temporary file was deleted")
 	}
 	for _, b := range []*filestest.Backend{elsewhere, foreign} {
 		if !exists(b, left) {

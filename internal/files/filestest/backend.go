@@ -78,6 +78,15 @@ func (b *Backend) PutFile(p string, data []byte) {
 	b.nodes[p] = &node{data: bytes.Clone(data), mode: 0o100644, mtime: b.now()}
 }
 
+// PutSpecial stores an object with the given st_mode, such as a FIFO
+// (0o010644) or a socket.
+func (b *Backend) PutSpecial(p string, mode uint32) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.mkdirAll(path.Dir(p))
+	b.nodes[p] = &node{mode: mode, mtime: b.now()}
+}
+
 // PutLink stores a symbolic link to target.
 func (b *Backend) PutLink(p, target string) {
 	b.mu.Lock()

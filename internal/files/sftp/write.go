@@ -74,7 +74,7 @@ func (b *Backend) Write(ctx context.Context, p string, src io.Reader, o files.Wr
 		// The staging file was never published: remove it. When the
 		// channel is gone, it stays a leftover for the next source.
 		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), b.o.MutationTimeout)
-		if rerr := b.w.remove(rctx, j.tmp); rerr == nil || isStatus(rerr, fxNoSuchFile) {
+		if b.removeOwnTemp(rctx, j.tmp) {
 			b.staging.Remove(j.tmp)
 		}
 		cancel()

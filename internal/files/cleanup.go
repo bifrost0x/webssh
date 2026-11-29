@@ -171,7 +171,7 @@ func (r *Registry) startCleanup(s *source, paths []string, stale bool) {
 // StaleTempAge. Nothing else is ever deleted.
 func (r *Registry) removeTemp(ctx context.Context, b Backend, p string, stale bool) bool {
 	e, err := b.Stat(ctx, p, false)
-	if err != nil || e.IsDir || e.IsSymlink || !IsTempName(path.Base(p)) {
+	if err != nil || !isRegular(e) || !IsTempName(path.Base(p)) {
 		return false
 	}
 	if stale && (e.ModTime.IsZero() || r.opts.Now().Sub(e.ModTime) < StaleTempAge) {

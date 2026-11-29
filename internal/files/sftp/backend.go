@@ -161,11 +161,41 @@ func (b *Backend) removeStaging() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), min(closeCleanup, b.o.MutationTimeout))
 	defer cancel()
-	for _, p := range paths {
-		if err := b.w.remove(ctx, p); err == nil || isStatus(err, fxNoSuchFile) {
-			b.staging.Remove(p)
+	// A request waits for the channel to take its packet without a
+	// deadline; a server that no longer reads is cut off at the deadline,
+	// which ends the waiting requests.
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for _, p := range paths {
+			if b.removeOwnTemp(ctx, p) {
+				b.staging.Remove(p)
+			}
 		}
+	}()
+	select {
+	case <-done:
+	case <-ctx.Done():
+		b.r.fail(errStalled)
+		<-done
 	}
+}
+
+// removeOwnTemp deletes the temporary file p of a write when it still is
+// a regular file. It reports true when p is gone or no longer a regular
+// file, which is then never deleted.
+func (b *Backend) removeOwnTemp(ctx context.Context, p string) bool {
+	a, err := b.w.lstat(ctx, p)
+	switch {
+	case isStatus(err, fxNoSuchFile):
+		return true
+	case err != nil:
+		return false
+	case !isRegular(a.mode):
+		return true
+	}
+	err = b.w.remove(ctx, p)
+	return err == nil || isStatus(err, fxNoSuchFile)
 }
 
 // Leftovers implements files.LeftoverReporter: the temporary files that

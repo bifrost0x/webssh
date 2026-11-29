@@ -6,6 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -108,5 +111,83 @@ func TestLostChannelReportsStaging(t *testing.T) {
 	_ = b.Close()
 	if got := b.Leftovers(); len(got) != 1 || got[0] != tmp {
 		t.Fatalf("leftovers %v, want %s", got, tmp)
+	}
+}
+
+// stallingConn stops taking writes once stalled, like a server that no
+// longer reads, until it is closed.
+type stallingConn struct {
+	net.Conn
+	stalled atomic.Bool
+	closed  chan struct{}
+	once    sync.Once
+}
+
+func (c *stallingConn) Write(p []byte) (int, error) {
+	if c.stalled.Load() {
+		<-c.closed
+		return 0, net.ErrClosed
+	}
+	return c.Conn.Write(p)
+}
+
+func (c *stallingConn) Close() error {
+	c.once.Do(func() { close(c.closed) })
+	return c.Conn.Close()
+}
+
+// Close gives up on the cleanup at its deadline when the server stops
+// reading, instead of waiting for the channel watchdog.
+func TestCloseCleanupBoundedWhenServerStopsReading(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv, cli := net.Pipe()
+	server, err := pkgsftp.NewServer(srv, pkgsftp.WithServerWorkingDirectory(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = server.Serve() }()
+	t.Cleanup(func() { _ = srv.Close() })
+	conn := &stallingConn{Conn: cli, closed: make(chan struct{})}
+	b, err := Open(ctx(t), conn, Options{OperationTimeout: 30 * time.Second, MutationTimeout: 500 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done, src := startWrite(b, root+"/up.bin")
+	waitStaging(t, root)
+	conn.stalled.Store(true)
+	start := time.Now()
+	_ = b.Close()
+	if took := time.Since(start); took > 3*time.Second {
+		t.Fatalf("close took %v", took)
+	}
+	close(src.release)
+	if err := <-done; err == nil {
+		t.Fatal("interrupted write succeeded")
+	}
+	if got := b.Leftovers(); len(got) != 1 {
+		t.Fatalf("leftovers %v", got)
+	}
+}
+
+// The cleanup deletes only a regular file: whatever took the name of the
+// temporary file in between stays.
+func TestCloseKeepsSpecialFileUnderStagingName(t *testing.T) {
+	b, root := newLocal(t, Options{})
+	done, src := startWrite(b, root+"/up.bin")
+	tmp := waitStaging(t, root)
+	if err := os.Remove(tmp); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(tmp, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_ = b.Close()
+	close(src.release)
+	<-done
+	if fi, err := os.Lstat(tmp); err != nil || fi.Mode()&os.ModeNamedPipe == 0 {
+		t.Fatalf("fifo under the staging name removed: %v", err)
 	}
 }

@@ -16,6 +16,10 @@ import (
 // told about them and decides.
 var tempName = regexp.MustCompile(`^\.(?:.+\.)?webssh-(?:write|tmp)-[0-9a-f]{24}\.tmp$`)
 
+// isRegular reports whether e is a regular file by its type bits: a
+// FIFO, socket or device with the name of a temporary file is never one.
+func isRegular(e Entry) bool { return e.Mode&0o170000 == 0o100000 && !e.IsDir && !e.IsSymlink }
+
 // IsTempName reports whether name is the name of a temporary file of a
 // write.
 func IsTempName(name string) bool { return tempName.MatchString(name) }
@@ -81,7 +85,7 @@ func staleTemps(entries []Entry, now time.Time) []string {
 		if len(out) == maxLeftovers {
 			break
 		}
-		if e.IsDir || e.IsSymlink || e.ModTime.IsZero() || now.Sub(e.ModTime) < StaleTempAge || !IsTempName(path.Base(e.Path)) {
+		if !isRegular(e) || e.ModTime.IsZero() || now.Sub(e.ModTime) < StaleTempAge || !IsTempName(path.Base(e.Path)) {
 			continue
 		}
 		out = append(out, e.Path)
