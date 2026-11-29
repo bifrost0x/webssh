@@ -133,3 +133,50 @@ test('managing jump hosts from the connection dialog leaves the dialog', async (
     await expect(page.locator('#jumpHostManagementModal')).toBeVisible();
     await expect(page.locator('#jumpHostsList .key-item').first()).toBeVisible();
 });
+
+test('Quick SFTP connects saved hosts through their jump host', async ({page}) => {
+    await login(page);
+    await expect.poll(() => page.evaluate(() => JumpHostManager.loaded && ProfileManager.keysLoaded === true)).toBe(true);
+    const attempt = profile => page.evaluate(profile => {
+        const manager = window.sftpFileManager;
+        manager.qcProfiles = [profile];
+        const source = manager.buildSourceCatalog().flatMap(group => group.items).find(item => item.profileId === profile.id);
+        const select = document.getElementById('fmQcProfile');
+        select.replaceChildren(new Option(profile.name, profile.id));
+        select.value = profile.id;
+        document.getElementById('fmQcKeySelect').replaceChildren(new Option('key', profile.key_id));
+        manager.onProfileSelect(profile.id);
+        const emitted = [];
+        const original = manager.socket.emit;
+        manager.socket.emit = (event, payload) => emitted.push({event, payload});
+        try { manager.submitQuickConnect(); } finally { manager.socket.emit = original; manager.quickConnectRequestId = null; manager.gatewayQuickRequestId = null; }
+        return {status: source.status, readiness: source.readiness,
+            emitted: emitted.filter(item => item.event === 'quick_connect').map(item => item.payload)};
+    }, profile);
+
+    // A jump host that signs in with a key: ready, and the route is sent.
+    const keyHost = await page.evaluate(() => ProfileManager.profiles.find(item => item.id === 'key-jump-host'));
+    const viaKey = await attempt(keyHost);
+    expect(viaKey.readiness).toBe('saved');
+    expect(viaKey.emitted).toHaveLength(1);
+    expect(viaKey.emitted[0]).toMatchObject({host: 'jump-target.local', username: 'keyuser', jump_host_id: keyHost.jump_host_id});
+    expect(viaKey.emitted[0].jump_saved_password).toBeUndefined();
+
+    // A jump host that signs in with a password needs its saved password.
+    await page.evaluate(() => JumpHostManager.setJumpHosts([...JumpHostManager.jumpHosts,
+        {id: 'e2e-password-jump', name: 'E2E password jump host', host: 'pw-jump.local', port: 22, username: 'jumpuser', auth_type: 'password'}]));
+    const passwordHost = {...keyHost, id: 'e2e-password-jump-host', name: 'Password jump host', jump_host_id: 'e2e-password-jump'};
+    const locked = await attempt(passwordHost);
+    expect(locked.readiness).toBe('password-needed');
+    expect(locked.emitted).toEqual([]);
+    await expect(page.locator('.notification').filter({hasText: /jump host/})).toBeVisible();
+
+    await page.route('**/api/credentials/state', route => route.fulfill({json: {enabled: true,
+        profiles: [{id: 'jump:e2e-password-jump', kind: 'jump', credential_status: 'ready'}], credentials: []}}));
+    await page.evaluate(() => window.sftpFileManager.loadCredentialState());
+    await expect.poll(() => page.evaluate(() => window.sftpFileManager.savedPasswordReady('jump:e2e-password-jump'))).toBe(true);
+    const saved = await attempt(passwordHost);
+    expect(saved.readiness).toBe('saved');
+    expect(saved.emitted).toHaveLength(1);
+    expect(saved.emitted[0]).toMatchObject({host: 'jump-target.local', jump_host_id: 'e2e-password-jump', jump_saved_password: true});
+});

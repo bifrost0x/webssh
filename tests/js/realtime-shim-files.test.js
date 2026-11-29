@@ -190,6 +190,18 @@ test('a large editor answer is fetched once over HTTP and then pushed as edit_da
     socket.disconnect();
 });
 
+test('Quick SFTP through a saved jump host names the jump host and its saved password', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    socket.emit('quick_connect', {host: 'inner.example', port: 22, username: 'u', key_id: 'k', jump_host_id: 'jh',
+        jump_saved_password: true, client_request_id: 'quick_j'});
+    assert.deepEqual(plain(ws.lastRequest('files.quick.open').p), {host: 'inner.example', username: 'u', key_id: 'k',
+        jump_host_id: 'jh', client_request_id: 'quick_j', auth_type: 'key', jump_saved_password: true, port: 22});
+    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', jump_saved_password: true, client_request_id: 'quick_k'});
+    assert.equal(ws.lastRequest('files.quick.open').p.jump_saved_password, undefined);
+    socket.disconnect();
+});
+
 test('Quick SFTP through a saved SOCKS5 proxy names the proxy and its saved password', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);

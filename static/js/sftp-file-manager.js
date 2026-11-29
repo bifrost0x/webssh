@@ -554,16 +554,18 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }).catch(() => { this.credentialState = null; });
     }
 
-    // The readiness of a saved host in the chooser. Quick SFTP connects to
-    // the host directly and never uses its jump host (U71), so neither the
-    // jump host nor its saved password count.
+    // The readiness of a saved host in the chooser. Quick SFTP connects
+    // through the host's jump host like the terminal, so the jump host's key
+    // or saved password counts as well.
     quickSftpReadiness(profile) {
         if (typeof ProfileLauncherUtils === 'undefined') {
             return { labelKey: 'connection.readinessSaved', label: 'Saved', actionKey: 'connection.actionReview', action: 'Review' };
         }
-        return ProfileLauncherUtils.getProfileReadiness({...profile, jump_host_id: null}, {
+        return ProfileLauncherUtils.getProfileReadiness(profile, {
             keys: window.ProfileManager?.keys || this.qcKeys || [],
             keysLoaded: window.ProfileManager?.keysLoaded,
+            jumpHostsLoaded: window.JumpHostManager?.loaded,
+            jumpHosts: window.JumpHostManager?.jumpHosts || [],
             socksProxies: window.SocksProxyManager?.socksProxies || [],
             socksProxiesLoaded: window.SocksProxyManager?.loaded,
             savedPasswordReady: id => this.savedPasswordReady(id),
@@ -577,22 +579,44 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             && item.credential_status === 'ready');
     }
 
-    // The SOCKS5 route of the saved host picked for Quick SFTP, which connects
-    // through the proxy like the terminal. A proxy that signs in uses the
-    // password saved for it; the server checks the route either way.
+    // The route of the saved host picked for Quick SFTP, which connects
+    // through its jump host or SOCKS5 proxy like the terminal. A hop that
+    // signs in with a password uses the password saved for it; the server
+    // checks the route either way, also a host that names both.
     quickSftpRoute(profile) {
-        if (!profile?.socks_proxy_id) return {route: {}};
-        const proxy = window.SocksProxyManager?.getById?.(profile.socks_proxy_id);
-        if (proxy?.auth_type !== 'password') return {route: {socks_proxy_id: profile.socks_proxy_id}};
-        // Over plain HTTP no saved password is loaded or used (U98); saving
-        // one would not help.
-        if (window.isSecureContext !== true) {
-            return {error: this.t('connection.socksProxyQuickSftpHttps', 'This SOCKS5 proxy signs in with a saved password, and saved passwords require HTTPS.')};
+        const route = {};
+        if (profile?.jump_host_id) {
+            route.jump_host_id = profile.jump_host_id;
+            const jumpHost = window.JumpHostManager?.getById?.(profile.jump_host_id);
+            if (jumpHost?.auth_type === 'password') {
+                const error = this.quickSftpSavedPassword(`jump:${profile.jump_host_id}`,
+                    ['connection.jumpHostQuickSftpHttps', 'This jump host signs in with a saved password, and saved passwords require HTTPS.'],
+                    ['connection.jumpHostQuickSftp', 'Save a password for this jump host to use it for an SFTP quick connection.']);
+                if (error) return {error};
+                route.jump_saved_password = true;
+            }
         }
-        if (!this.savedPasswordReady(`socks:${profile.socks_proxy_id}`)) {
-            return {error: this.t('connection.socksProxyQuickSftp', 'Save a password for this SOCKS5 proxy to use it for an SFTP quick connection.')};
+        if (profile?.socks_proxy_id) {
+            route.socks_proxy_id = profile.socks_proxy_id;
+            const proxy = window.SocksProxyManager?.getById?.(profile.socks_proxy_id);
+            if (proxy?.auth_type === 'password') {
+                const error = this.quickSftpSavedPassword(`socks:${profile.socks_proxy_id}`,
+                    ['connection.socksProxyQuickSftpHttps', 'This SOCKS5 proxy signs in with a saved password, and saved passwords require HTTPS.'],
+                    ['connection.socksProxyQuickSftp', 'Save a password for this SOCKS5 proxy to use it for an SFTP quick connection.']);
+                if (error) return {error};
+                route.socks_saved_password = true;
+            }
         }
-        return {route: {socks_proxy_id: profile.socks_proxy_id, socks_saved_password: true}};
+        return {route};
+    }
+
+    // Why the saved password of a route hop cannot be used now, or null.
+    // Over plain HTTP no saved password is loaded or used (U98); saving one
+    // would not help.
+    quickSftpSavedPassword(resourceId, httpsText, missingText) {
+        if (window.isSecureContext !== true) return this.t(...httpsText);
+        if (!this.savedPasswordReady(resourceId)) return this.t(...missingText);
+        return null;
     }
 
     loadWorkspaceSmbShares() {

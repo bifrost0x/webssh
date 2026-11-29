@@ -44,6 +44,8 @@ window.i18n.registerLocales({
         "connection.socksProxyPasswordRequired": "SOCKS5 proxy password is required",
         "connection.socksProxyMissing": "SOCKS5 proxy missing",
         "connection.socksProxyVia": "via SOCKS5 {name}",
+        "connection.jumpHostQuickSftp": "Save a password for this jump host to use it for an SFTP quick connection.",
+        "connection.jumpHostQuickSftpHttps": "This jump host signs in with a saved password, and saved passwords require HTTPS.",
         "connection.socksProxyQuickSftp": "Save a password for this SOCKS5 proxy to use it for an SFTP quick connection.",
         "connection.socksProxyQuickSftpHttps": "This SOCKS5 proxy signs in with a saved password, and saved passwords require HTTPS.",
         "connection.socksProxyProbeHint": "Only the SOCKS5 proxy endpoint was checked, not the target.",

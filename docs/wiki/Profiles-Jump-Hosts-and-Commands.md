@@ -316,6 +316,12 @@ adding again: a missing acknowledgement does not establish whether the write
 succeeded. Deletion is blocked while saved profiles still reference the Jump
 Host; update those profiles first.
 
+Standalone **Quick SFTP** opens a saved host through its jump host as the
+terminal does, with the host-key check and network policy for both hops. A
+jump host with password sign-in needs a password saved for it there, because
+Quick SFTP has no field to type it; until then the host shows **Password
+needed** in the file manager.
+
 Use least privilege on the bastion and target. The presence of a jump host does
 not bypass target network policy, session ownership, or host-key verification.
 
@@ -364,9 +370,9 @@ check the saved list before retrying because the write may already have succeede
 
 SOCKS5 routes are unsupported in Automation runs or schedules. They cannot be
 combined with Tailscale SSH or a jump-host chain. Standalone **Quick SFTP** opens
-a saved host through its proxy; a proxy with username/password needs a password
-saved for it, otherwise open a terminal session and use that session's Files
-source. Only SOCKS5 TCP CONNECT
+a saved host through its proxy or its jump host; a proxy or jump host with
+password sign-in needs a password saved for it, otherwise open a terminal
+session and use that session's Files source. Only SOCKS5 TCP CONNECT
 with no authentication or username/password is supported; SOCKS4, HTTP CONNECT,
 UDP, BIND and GSSAPI are not supported. WebSSH does not use `ALL_PROXY` or execute
 `ProxyCommand`.

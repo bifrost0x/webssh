@@ -84,7 +84,7 @@ func TestAreaRefusalsAndReasons(t *testing.T) {
 		"tailscale":       {client.Target{Hop: plain.Hop, Display: client.Display{Tailscale: true}}, map[string]any{"host": "h", "interactive": true, "client_request_id": "q"}},
 		"not interactive": {client.Target{Hop: selector}, map[string]any{"host": "h", "client_request_id": "q"}},
 		"no request id":   {client.Target{Hop: selector}, map[string]any{"host": "h", "interactive": true}},
-		"jump host":       {client.Target{Hop: selector, Jumps: []client.Hop{plain.Hop}}, map[string]any{"host": "h", "interactive": true, "client_request_id": "q"}},
+		"socks5 proxy":    {client.Target{Hop: selector, Proxy: &client.SOCKS{Host: "proxy.example", Port: 1080}}, map[string]any{"host": "h", "interactive": true, "client_request_id": "q"}},
 	} {
 		a.Connector = connector{target: c.target}
 		if _, perr := call(a, protocol.TypeFilesQuickOpen, c.payload); perr == nil || perr.Code != fault.InvalidRequest ||
@@ -201,5 +201,42 @@ func TestQuickGatewayAttemptIsCancellable(t *testing.T) {
 	}
 	if perr := cancel(peer, "q1"); perr == nil || perr.Code != fault.NotFound {
 		t.Fatalf("second cancel: %+v", perr)
+	}
+}
+
+// preparingConnector records the target PrepareFiles gets and refuses it,
+// so the attempt ends there.
+type preparingConnector struct {
+	connector
+	got chan client.Target
+}
+
+func (p preparingConnector) PrepareFiles(_ context.Context, _ protocol.Peer, _ string, t client.Target) (client.Target, context.Context, func(), error) {
+	p.got <- t
+	return client.Target{}, nil, nil, fault.New(fault.NotAvailable, "")
+}
+
+// A gateway selector behind the jump host of its saved host is prepared
+// with that jump host, as the terminal connects it.
+func TestQuickGatewayKeepsTheJumpHost(t *testing.T) {
+	alice := principal.Principal{UserID: 1, SessionID: "s1", Username: "alice"}
+	peer := protocoltest.NewPeer(t, alice)
+	ctx := principal.With(t.Context(), alice)
+	jump := client.Hop{Host: "bastion.example", Port: 22, User: "jumper", Auth: client.Auth{Password: "jump-secret"}}
+	c := preparingConnector{connector{target: client.Target{Hop: client.Hop{Host: "gw.example", Port: 22, User: "admin:db"},
+		Jumps: []client.Hop{jump}}}, make(chan client.Target, 1)}
+	a := &sftp.Area{Quick: &sftp.Quick{}, Registry: files.NewRegistry(files.RegistryOptions{}), Connector: c, Sessions: noSessions{}}
+	_, perr := protocoltest.Call(ctx, routes(a)[protocol.TypeFilesQuickOpen], peer,
+		map[string]any{"host": "gw.example", "interactive": true, "client_request_id": "q1"})
+	if perr == nil || perr.Code != fault.NotAvailable {
+		t.Fatalf("open: %+v", perr)
+	}
+	select {
+	case got := <-c.got:
+		if len(got.Jumps) != 1 || got.Jumps[0].Host != jump.Host || got.Jumps[0].Auth.Password != jump.Auth.Password {
+			t.Fatalf("prepared jumps %+v", got.Jumps)
+		}
+	default:
+		t.Fatal("the gateway attempt was not prepared")
 	}
 }

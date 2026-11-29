@@ -13,8 +13,8 @@ import (
 // (_start_gateway_quick_connect): the page that answers the gateway's
 // prompts (gateway_interaction) asks with a request id; the attempt asks
 // on that page under the id and can be cancelled until it produced its
-// source. Tailscale SSH, jump hosts and SOCKS5 proxies are refused, as in
-// the Python release.
+// source. A jump host in front of the gateway is used as in the terminal;
+// Tailscale SSH and SOCKS5 proxies are refused, as in the Python release.
 
 var errGatewayRoute = fault.New(fault.InvalidRequest, "Unsupported gateway client or route")
 
@@ -38,7 +38,7 @@ func (a *Area) gatewayTarget(ctx context.Context, peer protocol.Peer, req protoc
 	if !a.Connector.NeedsVariant(t) {
 		return t, ctx, func() {}, nil
 	}
-	if t.Display.Tailscale || !interactive || req.ClientRequestID == "" || len(t.Jumps) > 0 || t.Proxy != nil {
+	if t.Display.Tailscale || !interactive || req.ClientRequestID == "" || t.Proxy != nil {
 		return client.Target{}, nil, nil, errGatewayRoute
 	}
 	k := quickKey{peer: peer.ID(), requestID: req.ClientRequestID}
