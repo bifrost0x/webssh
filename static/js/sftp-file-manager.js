@@ -2914,7 +2914,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 this.qcKeys.forEach(key => {
                     const option = document.createElement('option');
                     option.value = key.id;
-                    option.textContent = `${key.name} (${key.type || 'unknown'})`;
+                    option.textContent = `${key.name} (${key.key_type || 'unknown'})`;
                     select.appendChild(option);
                 });
                 // Populate keys without replaying the profile over an edited form.
