@@ -147,6 +147,10 @@ type Service struct {
 	stopping bool
 	sched    ScheduleRuns
 	work     sync.WaitGroup
+	rec      reconciler
+	// life ends with Shutdown; a pass started by Kick ends with it.
+	life context.Context
+	end  context.CancelFunc
 }
 
 // maxActiveRuns bounds the runs of all users; each user has at most one.
@@ -175,7 +179,8 @@ func New(o Options) (*Service, error) {
 	if o.Accepting == nil {
 		o.Accepting = func() bool { return true }
 	}
-	return &Service{o: o, active: map[int64]*active{}}, nil
+	life, end := context.WithCancel(context.Background())
+	return &Service{o: o, active: map[int64]*active{}, life: life, end: end}, nil
 }
 
 func (s *Service) audit(event string, kv ...any) {
@@ -212,6 +217,7 @@ func (s *Service) Revoked(rev principal.Revocation) {
 func (s *Service) Shutdown(ctx context.Context) error {
 	s.mu.Lock()
 	s.stopping = true
+	s.end()
 	for _, a := range s.active {
 		a.abandon.Store(true)
 		a.stop()

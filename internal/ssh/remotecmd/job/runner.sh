@@ -13,6 +13,9 @@ x=$(cat "$d/cmd")
 rm -f -- "$d/cmd"
 cd -- "$(cat "$d/cwd")" 2>/dev/null || cd /
 umask "$(cat "$d/umask")"
+# The step's start and end on the host clock: the run time of a step
+# collected long after its end. %N is left as it is where date lacks it.
+date +%s.%N >"$d/t1" 2>/dev/null
 case $mode in
 shell)
 	PATH=$(cat "$d/path")
@@ -58,6 +61,7 @@ while :; do
 	# step that runs as root, so /proc tells whether it still runs.
 	kill -0 "$c" 2>/dev/null || [ -d "/proc/$c" ] || break
 done
+date +%s.%N >"$d/t2" 2>/dev/null
 # After a stop or the time limit, the step's shell may have ended while
 # processes it started ignore SIGTERM. The runner stays until the step's
 # process group is gone and ends what is left after the grace, so the

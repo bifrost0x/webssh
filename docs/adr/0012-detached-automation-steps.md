@@ -43,15 +43,23 @@ SIGKILL after ten seconds, so a step ends even when WebSSH is gone. After
 the time limit or a stop, the runner writes the exit status only once the
 step's process group is gone, killing what is left after the grace. The
 result is stored in the run record before the job's directory and row are
-removed. A duration in the record is capped at the history's limit of
-1801 seconds, also for a step collected long after its start. The
+removed. The runner records the step's start and end on the host clock
+(`t1`, `t2`); a step's duration is that run time, also for a step collected
+long after its end, and the run's `finished_at` moves to the end of the
+last collected step. Without the stamps the duration is the time WebSSH
+measured, capped at the history's limit of 1801 seconds. A step that
+`sudo -n` refuses starts nothing and has no `execution`. The
 engine collects with long polls (ten seconds each), reconnects after a lost
 connection with growing pauses, and removes the directory after the outcome
 is in the run record. Before the start reaches the host, the engine writes
 a row to `automation_jobs` of the jobs database (see "The way back to
 3.4.2"); a restart of WebSSH therefore knows every job
-it may have started. `Reconcile` runs after the start and every two
-minutes: it signs in to the saved host (same address, port and user as the
+it may have started. `Reconcile` runs right after the start, for all
+open hosts in parallel (at most `AUTOMATION_MAX_PARALLEL_HOSTS`; a
+collection waits up to a minute for the user's background job and SSH
+session), then every two minutes for what is left; a stop of a run whose
+job is still on its host after a restart starts a pass at once. A pass
+signs in to the saved host (same address, port and user as the
 run, current saved password still assigned, automation enabled), waits a
 bounded time, writes the outcome into the run record, marks the step
 `"recovered": true`, recomputes the host's and the run's outcome, and removes the job.

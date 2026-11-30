@@ -20,48 +20,6 @@ const (
 	recoverFor = 24 * time.Hour
 )
 
-// Reconcile collects the jobs whose outcome is still open: steps of runs
-// that a restart of WebSSH or a lost connection interrupted. It signs in
-// to the host the run used, with the saved host as it is now and only
-// while it still has the endpoint of the run and the account is neither
-// locked nor removed, ends a job the user stopped, waits a bounded time
-// for a job that still runs, writes the outcome into the run record
-// marked as recovered and removes the job from the host. It returns the
-// number of jobs still open. Call it after the start and then
-// periodically.
-//
-// A collection takes one background job and one SSH session of the
-// user's quota while it is connected; while the user's own runs hold
-// them all, it waits for the next pass.
-func (s *Service) Reconcile(ctx context.Context) int {
-	if err := s.tidyJobs(ctx); err != nil {
-		s.o.Logger.Warn("automation: jobs database not tidied", "error", err)
-	}
-	rows, err := s.openJobs(ctx)
-	if err != nil {
-		s.o.Logger.Warn("automation: open jobs not read", "error", err)
-		return 0
-	}
-	pending := 0
-	for len(rows) > 0 && ctx.Err() == nil {
-		first := rows[0]
-		var group, rest []jobRow
-		for _, r := range rows {
-			// One connection per endpoint: rows of a saved host whose
-			// endpoint changed between runs stay apart.
-			if r.UserID == first.UserID && r.ResourceID == first.ResourceID && r.Host == first.Host &&
-				r.Port == first.Port && r.Username == first.Username {
-				group = append(group, r)
-			} else {
-				rest = append(rest, r)
-			}
-		}
-		rows = rest
-		pending += s.reconcileHost(ctx, group)
-	}
-	return pending
-}
-
 func (s *Service) liveRun(userID int64, runID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -168,16 +126,10 @@ func (s *Service) recoverConn(ctx context.Context, r jobRow) (Conn, []string, er
 	if err != nil {
 		return nil, nil, err
 	}
-	releaseJob, err := s.o.Quotas.Reserve(ctx, "background_job", r.UserID, 1)
+	release, err := s.reserveCollection(ctx, r.UserID)
 	if err != nil {
 		return nil, nil, err
 	}
-	releaseSession, err := s.o.Quotas.Reserve(ctx, "ssh_session", r.UserID, 1)
-	if err != nil {
-		releaseJob()
-		return nil, nil, err
-	}
-	release := func() { releaseSession(); releaseJob() }
 	guard := recoverGuard{s: s, userID: r.UserID, f: f}
 	auth := func(x *hop, p string) client.Auth { return authFor(x, p, guard) }
 	var routeAuth *client.Auth
@@ -244,10 +196,14 @@ func (s *Service) recoverJob(ctx context.Context, conn Conn, r jobRow, secrets [
 	}
 	var out *StepResult
 	if js.State != remotecmd.JobMissing {
-		res := jobResult(js, r.Cancel, r.Mechanism, secrets, StepOutputBytes, time.Since(began))
+		res := jobResult(js, r.Cancel, r.Mechanism, secrets, StepOutputBytes, time.Since(began), true)
 		out = &res
 	}
-	if err := s.amendRun(ctx, r, out); err != nil {
+	ended := js.Ended
+	if ended.IsZero() {
+		ended = s.o.Now()
+	}
+	if err := s.amendRun(ctx, r, out, ended); err != nil {
 		s.o.Logger.Warn("automation: collected step not stored", "user_id", r.UserID, "error", err)
 		return false
 	}
@@ -268,7 +224,7 @@ func (s *Service) recoverJob(ctx context.Context, conn Conn, r jobRow, secrets [
 // amendRun writes a collected step into its run record. The steps after
 // it never ran; the target and the run get their outcome again. Without
 // out (the job is gone from the host) the record stays as it is.
-func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult) error {
+func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult, ended time.Time) error {
 	if out == nil {
 		return nil
 	}
@@ -302,9 +258,9 @@ func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult) error
 			res.order, res.Name, res.Recovered = t.Steps[r.Step].order, t.Steps[r.Step].Name, true
 			t.Steps[r.Step] = res
 			resettle(&run, r.Target, r.Step)
-			if !run.Finished || run.FinishedAt == nil {
-				run.Finished, run.FinishedAt = true, new(pyISOTime(s.o.Now()))
-			}
+			// The run ends with the last step that ended: a collected step
+			// moves the end recorded at the interruption to its own.
+			run.Finished, run.FinishedAt = true, new(pyISOTime(laterEnd(run.FinishedAt, ended)))
 			amended = &run
 			return storeRecovered(ctx, tx, r.UserID, []storedRun{st}, []Run{run})
 		}
@@ -321,8 +277,20 @@ func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult) error
 		return nil
 	}
 	// The job row is removed only after the outcome is stored; the
-	// facts of the collected step belong to that outcome.
-	return storageErr(s.storeFacts(ctx, r.UserID, amended))
+	// facts of the collected step belong to that outcome. Only this
+	// step's: hosts of one run are collected in parallel.
+	st := amended.Targets[r.Target].Steps[r.Step]
+	return storageErr(s.storeStepFact(ctx, r.UserID, r.RunID, stepKey{r.Target, r.Step}, stepFact{st.Execution, st.Recovered}))
+}
+
+// laterEnd is the later of a recorded finished_at and end.
+func laterEnd(recorded *string, end time.Time) time.Time {
+	if recorded != nil {
+		if t, err := time.Parse("2006-01-02T15:04:05.999999-07:00", *recorded); err == nil && t.After(end) {
+			return t
+		}
+	}
+	return end
 }
 
 // resettle gives the target and the run their outcome after step k of

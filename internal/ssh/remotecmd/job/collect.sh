@@ -1,7 +1,8 @@
 # collect: the state of a job, waiting up to $2 seconds for it to end.
 # The answer is one line "<state> <exit status|-> <timed out 0|1>
-# <stdout bytes> <stderr bytes>", then the job's stdout; its stderr goes
-# to stderr, and the mechanism that started it. States: done, lost (the
+# <stdout bytes> <stderr bytes> <mechanism|-> <start|-> <end|->", then
+# the job's stdout; its stderr goes to stderr. Start and end are the
+# step's on the host clock (seconds, with a fraction where date has %N). States: done, lost (the
 # runner ended without a status, or the host restarted), unstarted (the
 # runner never started; this answer makes sure it never will), running,
 # missing (no such job).
@@ -50,7 +51,13 @@ o=$(wc -c <"$d/out" 2>/dev/null) || o=0
 e=$(wc -c <"$d/err" 2>/dev/null) || e=0
 m=$(cat "$d/mech" 2>/dev/null)
 case $m in systemd | systemd-user | setsid) ;; *) m=- ;; esac
-say "$st" "${rc:--}" "$to" $((o)) $((e)) "$m"
+stamp() {
+	v=$(cat "$d/$1" 2>/dev/null)
+	v=${v%%.%N}
+	case $v in '' | *[!0-9.]* | .* | *.*.*) v=- ;; esac
+	printf '%s' "$v"
+}
+say "$st" "${rc:--}" "$to" $((o)) $((e)) "$m" "$(stamp t1)" "$(stamp t2)"
 cat "$d/out" 2>/dev/null
 cat "$d/err" >&2 2>/dev/null
 exit 0

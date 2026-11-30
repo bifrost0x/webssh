@@ -41,6 +41,17 @@ VALUES (?, ?, ?, ?, ?, ?)`, userID, r.ID, i, k, st.Execution, st.Recovered); err
 	})
 }
 
+// storeStepFact sets the facts of one step.
+func (s *Service) storeStepFact(ctx context.Context, userID int64, runID string, k stepKey, f stepFact) error {
+	ctx = context.WithoutCancel(ctx)
+	return s.jobsWrite(ctx, func(tx *store.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO automation_step_facts (user_id, run_id, target, step, execution, recovered)
+VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, run_id, target, step) DO UPDATE SET execution = excluded.execution,
+	recovered = excluded.recovered`, userID, runID, k.target, k.step, f.execution, f.recovered)
+		return err
+	})
+}
+
 // facts returns the stored facts of the user's runs by run id.
 func (s *Service) facts(ctx context.Context, userID int64) (map[string]map[stepKey]stepFact, error) {
 	out := map[string]map[stepKey]stepFact{}

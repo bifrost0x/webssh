@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -382,9 +383,10 @@ func TestCollectedStepIsStoredBeforeTheJobIsRemoved(t *testing.T) {
 	}
 }
 
-// A step collected long after its start, because WebSSH was down, keeps a
-// duration the run history can read.
-func TestRecoveredDurationFitsTheRecord(t *testing.T) {
+// A step collected long after its end, because WebSSH was down, keeps the
+// run time the host recorded, and the run ends with it, not at the time
+// of the interruption.
+func TestRecoveredStepKeepsItsRunTime(t *testing.T) {
 	t.Parallel()
 	hw := newHostWorld(t, 1)
 	earlier := func(o *Options) { o.Now = func() time.Time { return time.Now().Add(-2 * time.Hour) } }
@@ -397,7 +399,13 @@ func TestRecoveredDurationFitsTheRecord(t *testing.T) {
 	if err != nil {
 		t.Fatalf("history after a late collection: %v", err)
 	}
-	if st := got.Targets[0].Steps[0]; st.Status != StatusSucceeded || st.Duration != "1801.0" || !st.Recovered {
+	st := got.Targets[0].Steps[0]
+	d, err := strconv.ParseFloat(st.Duration, 64)
+	if st.Status != StatusSucceeded || err != nil || d < 0.9 || d > 3 || !st.Recovered {
 		t.Fatalf("late step: %+v", st)
+	}
+	end, err := time.Parse("2006-01-02T15:04:05.999999-07:00", *got.FinishedAt)
+	if err != nil || time.Since(end) > time.Minute || time.Since(end) < 0 {
+		t.Fatalf("finished_at %v %v, want the end of the step", *got.FinishedAt, err)
 	}
 }

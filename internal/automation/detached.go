@@ -193,11 +193,12 @@ func (rs *runState) detached(h *hostSession, k int, step Step, secrets []string)
 		rs.a.update(func(r *Run) { r.Targets[i].Steps[k].Execution = "" })
 		return rs.attached(h, step, secrets)
 	case remotecmd.JobRefused:
+		// sudo -n refused (a password is required): nothing was started.
+		// The step carries sudo's message as in 3.4.2, and no execution.
 		h.remove(row)
-		out := shapeResult([2][]byte{nil, res.Stderr}, [2]bool{false, res.StderrTruncated}, StatusFailed, new("nonzero_exit"),
+		rs.a.update(func(r *Run) { r.Targets[i].Steps[k].Execution = "" })
+		return shapeResult([2][]byte{nil, res.Stderr}, [2]bool{false, res.StderrTruncated}, StatusFailed, new("nonzero_exit"),
 			new(int64(st.Status)), secrets, rs.budget.remaining(i), time.Since(began))
-		out.Execution = mech
-		return out
 	case remotecmd.JobStarted:
 		if st.Mechanism != mech {
 			row.Mechanism = st.Mechanism
@@ -273,7 +274,7 @@ func (rs *runState) await(h *hostSession, row jobRow, spec remotecmd.JobSpec, be
 			}
 			return StepResult{Status: StatusFailed, Reason: new("dispatch_failed"), Duration: "0", Detailed: true}
 		default:
-			return rs.settle(h, row, jobResult(js, false, row.Mechanism, secrets, rs.budget.remaining(h.i), time.Since(began)))
+			return rs.settle(h, row, jobResult(js, false, row.Mechanism, secrets, rs.budget.remaining(h.i), time.Since(began), false))
 		}
 	}
 }
@@ -305,7 +306,7 @@ func (rs *runState) endJob(h *hostSession, row jobRow, spec remotecmd.JobSpec, b
 		rs.dropJob(row)
 		return openOutcome(row, "cancelled", began)
 	}
-	return rs.settle(h, row, jobResult(js, true, row.Mechanism, secrets, rs.budget.remaining(h.i), time.Since(began)))
+	return rs.settle(h, row, jobResult(js, true, row.Mechanism, secrets, rs.budget.remaining(h.i), time.Since(began), false))
 }
 
 // settle stores a collected outcome in the run record and only then
@@ -331,7 +332,14 @@ func (rs *runState) settle(h *hostSession, row jobRow, out StepResult) StepResul
 // limit makes it failed with reason timeout; a cancel that ended it makes
 // it cancelled; a runner that vanished (the host restarted) leaves it
 // unknown.
-func jobResult(js remotecmd.JobState, cancelled bool, mechanism string, secrets []string, budget int, took time.Duration) StepResult {
+// jobResult is the outcome of a collected job. Its duration is the run
+// time the host recorded where known (whole seconds only for a step
+// collected after a restart, when took is the time until the collection),
+// else took.
+func jobResult(js remotecmd.JobState, cancelled bool, mechanism string, secrets []string, budget int, took time.Duration, recovered bool) StepResult {
+	if d, ok := js.RunTime(recovered); ok {
+		took = d
+	}
 	var exit *int64
 	if js.HasExit {
 		exit = new(int64(js.Exit))

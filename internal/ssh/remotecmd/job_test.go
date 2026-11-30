@@ -335,7 +335,7 @@ func TestJobCommandsRefuseBadInput(t *testing.T) {
 			t.Errorf("start answer %q read as %+v", out, s)
 		}
 	}
-	for _, out := range []string{"webssh-job done - 0 0 0 -\n", "webssh-job done 0 0 5 0 -\nabc", "webssh-job what\n", "webssh-job done 0 0 0 0 cron\n"} {
+	for _, out := range []string{"webssh-job done - 0 0 0 - - -\n", "webssh-job done 0 0 5 0 - - -\nabc", "webssh-job what\n", "webssh-job done 0 0 0 0 cron - -\n"} {
 		if _, ok := remotecmd.ParseJobCollect(remotecmd.Result{Stdout: []byte(out)}); ok {
 			t.Errorf("collect answer %q accepted", out)
 		}
@@ -399,5 +399,54 @@ func TestJobUnstarted(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "lock")); err != nil {
 		t.Fatal("the lock that keeps the runner out is missing")
+	}
+}
+
+// The host records the step's start and end: a step collected long after
+// it ended reports its own run time.
+func TestJobReportsItsRunTime(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	name := testJobName()
+	startJob(t, l, name, "sleep 1", 30*time.Second)
+	until(t, l, name, 20*time.Second)
+	time.Sleep(1500 * time.Millisecond)
+	s := collect(t, l, name, 0)
+	d, ok := s.RunTime(true)
+	if s.State != remotecmd.JobDone || !ok || d < 900*time.Millisecond || d > 1900*time.Millisecond {
+		t.Fatalf("run time %v %v of %+v", d, ok, s)
+	}
+}
+
+func TestJobCollectStamps(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		line    string
+		ok      bool
+		run     time.Duration
+		precise bool
+	}{
+		{"webssh-job done 0 0 0 0 setsid 100.25 102.5", true, 2250 * time.Millisecond, true},
+		{"webssh-job done 0 0 0 0 setsid 100 103", true, 3 * time.Second, false},
+		{"webssh-job done 0 0 0 0 setsid - -", true, 0, false},
+		{"webssh-job done 0 0 0 0 setsid 100.x 102", false, 0, false},
+		{"webssh-job done 0 0 0 0 setsid 100.1234567890 102", false, 0, false},
+		{"webssh-job done 0 0 0 0 setsid", false, 0, false},
+	} {
+		s, ok := remotecmd.ParseJobCollect(remotecmd.Result{Stdout: []byte(c.line + "\n")})
+		if ok != c.ok {
+			t.Errorf("%q: ok %v", c.line, ok)
+			continue
+		}
+		if !ok {
+			continue
+		}
+		d, has := s.RunTime(true)
+		if d != c.run || has != (c.run > 0) || s.Precise != c.precise {
+			t.Errorf("%q: %v %v precise %v", c.line, d, has, s.Precise)
+		}
+		if _, fine := s.RunTime(false); fine && !c.precise {
+			t.Errorf("%q: whole seconds counted without coarse", c.line)
+		}
 	}
 }

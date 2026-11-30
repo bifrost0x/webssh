@@ -238,6 +238,45 @@ type JobState struct {
 	Stderr    []byte
 	// Over reports a stream that held more than JobStreamBytes.
 	Over [2]bool
+	// Started and Ended are the step's start and end on the host clock,
+	// zero when unknown. Precise reports that both have a fraction of a
+	// second.
+	Started, Ended time.Time
+	Precise        bool
+}
+
+// hostTime reads a stamp of collect.sh: seconds since the epoch with an
+// optional fraction, or "-".
+func hostTime(v string) (time.Time, bool, bool) {
+	if v == "-" {
+		return time.Time{}, false, true
+	}
+	whole, frac, hasFrac := strings.Cut(v, ".")
+	sec, err := strconv.ParseInt(whole, 10, 64)
+	if err != nil || sec < 0 {
+		return time.Time{}, false, false
+	}
+	var ns int64
+	if hasFrac {
+		if frac == "" || len(frac) > 9 {
+			return time.Time{}, false, false
+		}
+		n, err := strconv.ParseInt((frac + "000000000")[:9], 10, 64)
+		if err != nil {
+			return time.Time{}, false, false
+		}
+		ns = n
+	}
+	return time.Unix(sec, ns), hasFrac, true
+}
+
+// RunTime is the step's run time on the host, false when unknown. Whole
+// seconds count only when coarse is allowed.
+func (s JobState) RunTime(coarse bool) (time.Duration, bool) {
+	if s.Started.IsZero() || s.Ended.Before(s.Started) || (!s.Precise && !coarse) {
+		return 0, false
+	}
+	return s.Ended.Sub(s.Started), true
 }
 
 // JobCollect builds the collection of a job's outcome: it waits up to
@@ -269,10 +308,18 @@ func ParseJobCollect(r Result) (JobState, bool) {
 	default:
 		return JobState{}, false
 	}
-	if len(f) != 7 || (f[3] != "0" && f[3] != "1") {
+	if len(f) != 9 || (f[3] != "0" && f[3] != "1") {
 		return JobState{}, false
 	}
 	s := JobState{State: f[1], TimedOut: f[3] == "1"}
+	t1, p1, ok1 := hostTime(f[7])
+	t2, p2, ok2 := hostTime(f[8])
+	if !ok1 || !ok2 {
+		return JobState{}, false
+	}
+	if !t1.IsZero() && !t2.IsZero() {
+		s.Started, s.Ended, s.Precise = t1, t2, p1 && p2
+	}
 	switch f[6] {
 	case JobSystemd, JobSystemdUser, JobSetsid:
 		s.Mechanism = f[6]
