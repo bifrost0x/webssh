@@ -117,7 +117,7 @@ phase upgrade
 # The shutdown leaves the long step running on the host.
 check "the candidate stops with exit 0 while a job runs on the host" stop
 check "the job is still on the host after the stop" bash -c \
-  "docker exec '$P-target' sh -c 'ls /home/sudouser/.local/state/webssh-jobs | grep -q webssh-job-'"
+  "docker exec '$P-target' sh -c 'ls ~sudouser/.local/state/webssh-jobs | grep -q webssh-job-'"
 
 echo "== 3 back to the previous release ($OLD_IMG)"
 check "the previous release starts healthy on the data of the candidate" start "$OLD_IMG"
