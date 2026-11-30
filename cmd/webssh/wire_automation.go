@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/audit"
@@ -11,11 +14,14 @@ import (
 	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/hosts"
 	"github.com/bifrost0x/webssh/internal/httpapi"
+	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
+	"github.com/bifrost0x/webssh/internal/platform"
 	"github.com/bifrost0x/webssh/internal/quota"
 	"github.com/bifrost0x/webssh/internal/settings"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/ssh/hostkey"
+	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
 	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/vault"
 )
@@ -26,8 +32,23 @@ func automationArea() extension {
 		name:    "automation",
 		schemas: []store.Schema{automation.Schema()},
 		wire: func(sys *system) error {
+			// A jobs database that cannot be opened does not stop the
+			// start: steps then run in the SSH session (automation.Options).
+			path := filepath.Join(sys.cfg.DataDir, keyring.GoDirName, automation.JobsDatabaseName)
+			jobs, err := openAutomationJobs(path)
+			if err != nil {
+				sys.log.Warn("automation: the jobs database could not be opened; steps run in the SSH session and are not "+
+					"collected after a restart until it opens again. The file may be deleted: WebSSH creates it again, and "+
+					"steps still open on hosts are then no longer collected", "path", path, "error", err)
+				jobs = nil
+			} else {
+				// Registered before the shutdown of the service below, so it
+				// closes after the service stopped (closers run backwards).
+				sys.closers = append(sys.closers, jobs.Close)
+			}
 			svc, err := automation.New(automation.Options{
 				DB:        sys.db,
+				Jobs:      jobs,
 				Records:   credentialStores{db: sys.db},
 				Passwords: sys.vault,
 				Keys:      automationKeys{sys.vault},
@@ -41,6 +62,13 @@ func automationArea() extension {
 				Facts:     automationFacts{sys.hosts},
 				Accepting: func() bool { return !sys.maintenance.Load() },
 				Logger:    sys.log,
+				// Steps run as jobs on the hosts unless the operator
+				// turned it off (AUTOMATION_DETACHED_STEPS).
+				Detach: sys.cfg.Features.AutomationDetachedSteps,
+				// The hosts of one run work in parallel up to this bound.
+				MaxParallelHosts: sys.cfg.Features.AutomationMaxParallelHosts,
+				Self:             selfMatch(platform.ReadSelf()),
+				Accounts:         scheduleAccounts{sys.accounts, sys.sessions},
 			})
 			if err != nil {
 				return err
@@ -69,11 +97,42 @@ func automationArea() extension {
 					return true
 				})
 			})
+			// Steps that outlived a restart or a lost connection are
+			// collected after the start and then every two minutes.
+			sys.background.Go(func() {
+				sys.automation.Reconcile(ctx)
+				sys.every(ctx, 2*time.Minute, func(ctx context.Context) bool {
+					sys.automation.Reconcile(ctx)
+					return true
+				})
+			})
 		},
 		migrate: func(r *legacy.Registry, _ config.Config, _ config.LookupFunc) error {
 			return legacy.AddAutomation(r)
 		},
 	}
+}
+
+// openAutomationJobs opens the jobs database of automation, a file of its
+// own beside the main database (automation.JobsSchema, ADR 0012).
+func openAutomationJobs(path string) (*store.DB, error) {
+	ctx := context.Background()
+	db, err := store.Open(ctx, path, store.Options{})
+	if err != nil {
+		return nil, fmt.Errorf("open the automation jobs database: %w", err)
+	}
+	if err := db.ApplyAll(ctx, automation.JobsSchema()); err != nil {
+		return nil, errors.Join(fmt.Errorf("apply the automation jobs schema: %w", err), db.Close())
+	}
+	if err := db.QuickCheck(ctx); err != nil {
+		return nil, errors.Join(err, db.Close())
+	}
+	return db, nil
+}
+
+// selfMatch passes the identity of this process to the probe of a host.
+func selfMatch(s platform.Self) remotecmd.SelfMatch {
+	return remotecmd.SelfMatch{BootID: s.BootID, ContainerID: s.ContainerID, PID: s.PID, StartTicks: s.StartTicks}
 }
 
 // The providers satisfy the consumer interfaces of the area.

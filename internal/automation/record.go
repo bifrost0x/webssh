@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
 )
 
 // Limits of the run history (automation_service.py, automation_transport.py).
@@ -55,7 +56,24 @@ var (
 	runOrder    = []string{"id", "runbook_id", "name", "created_at", "status", "targets", "schedule_id", "claim_id", "finished_at"}
 	targetOrder = []string{"id", "name", "host", "port", "username", "group", "status", "reason", "steps"}
 	stepOrder   = []string{"name", "status", "exit_code", "duration", "reason", "stdout", "stderr", "output_truncated"}
+	// stepExtras are the members of 3.4.3 that the answers carry: how a
+	// step ran on the host and that its outcome was collected after a
+	// restart. The stored record never has them (3.4.2 refuses a record
+	// with unknown members); they are kept in the jobs database
+	// (stepFacts) and joined when the history is read.
+	stepExtras = []string{"execution", "recovered"}
+	// runExtras are the members of 3.4.3 a run carries in the answers
+	// only.
+	runExtras    = []string{"stoppable"}
+	targetExtras = []string{"waiting_for_session"}
 )
+
+// Executions of a step (member "execution"): a job of a mechanism of
+// remotecmd, or "attached" when the host offers none and the step ran in
+// the SSH session as before 3.4.3.
+const executionAttached = "attached"
+
+var executions = []string{remotecmd.JobSystemd, remotecmd.JobSystemdUser, remotecmd.JobSetsid, executionAttached}
 
 // Run is one record of the run history.
 type Run struct {
@@ -72,6 +90,10 @@ type Run struct {
 	// null in a stored record.
 	Finished   bool
 	FinishedAt *string
+	// Stoppable: a step of the run that no longer runs here (WebSSH
+	// restarted) may still run on its host and no stop was asked for
+	// yet. Sent as "stoppable" in the answers, never stored.
+	Stoppable bool
 }
 
 // Target is one host of a run.
@@ -86,6 +108,10 @@ type Target struct {
 	Status   string
 	Reason   *string
 	Steps    []StepResult
+	// Waiting: the target waits for a free SSH session of the user's
+	// quota. Sent as "waiting_for_session" while the run is live, never
+	// stored.
+	Waiting bool
 }
 
 // StepResult is the outcome of one step on one host. Records of early
@@ -102,6 +128,11 @@ type StepResult struct {
 	Stdout    string
 	Stderr    string
 	Truncated bool
+	// Execution is the member "execution", empty when absent (records
+	// before 3.4.3, steps that never reached a host).
+	Execution string
+	// Recovered marks an outcome collected after a restart of WebSSH.
+	Recovered bool
 }
 
 //go:fix inline
@@ -129,11 +160,18 @@ func ordered(stored, canonical []string, values map[string]jsontext.Value) jsont
 	return pyjson.Object(out)
 }
 
-// Value is the record as stored and sent: member order kept.
-func (r *Run) Value() jsontext.Value {
+// Value is the record as sent, with the members of 3.4.3 (stepExtras):
+// member order kept.
+func (r *Run) Value() jsontext.Value { return r.render(true) }
+
+// document is the record as stored: the members of 3.4.2 only, so that
+// 3.4.2 reads the history written by this release.
+func (r *Run) document() jsontext.Value { return r.render(false) }
+
+func (r *Run) render(extras bool) jsontext.Value {
 	targets := make([]jsontext.Value, len(r.Targets))
 	for i := range r.Targets {
-		targets[i] = r.Targets[i].value()
+		targets[i] = r.Targets[i].value(extras)
 	}
 	v := map[string]jsontext.Value{
 		"id": pyjson.String(r.ID), "name": pyjson.String(r.Name), "created_at": pyjson.String(r.CreatedAt),
@@ -151,23 +189,30 @@ func (r *Run) Value() jsontext.Value {
 	if r.Finished {
 		v["finished_at"] = strOrNull(r.FinishedAt)
 	}
-	return ordered(r.order, runOrder, v)
+	if extras && r.Stoppable {
+		v["stoppable"] = jsonBool(true)
+	}
+	return ordered(r.order, slices.Concat(runOrder, runExtras), v)
 }
 
-func (t *Target) value() jsontext.Value {
+func (t *Target) value(extras bool) jsontext.Value {
 	steps := make([]jsontext.Value, len(t.Steps))
 	for i := range t.Steps {
-		steps[i] = t.Steps[i].value()
+		steps[i] = t.Steps[i].value(extras)
 	}
-	return ordered(t.order, targetOrder, map[string]jsontext.Value{
+	v := map[string]jsontext.Value{
 		"id": pyjson.String(t.ID), "name": pyjson.String(t.Name), "host": pyjson.String(t.Host),
 		"port": jsontext.Value(strconv.FormatInt(t.Port, 10)), "username": pyjson.String(t.Username),
 		"group": strOrNull(t.Group), "status": pyjson.String(t.Status), "reason": strOrNull(t.Reason),
 		"steps": pyjson.Array(steps),
-	})
+	}
+	if extras && t.Waiting {
+		v["waiting_for_session"] = jsonBool(true)
+	}
+	return ordered(t.order, slices.Concat(targetOrder, targetExtras), v)
 }
 
-func (s *StepResult) value() jsontext.Value {
+func (s *StepResult) value(extras bool) jsontext.Value {
 	exit := jsontext.Value("null")
 	if s.ExitCode != nil {
 		exit = jsontext.Value(strconv.FormatInt(*s.ExitCode, 10))
@@ -181,8 +226,14 @@ func (s *StepResult) value() jsontext.Value {
 		v["stdout"] = pyjson.String(s.Stdout)
 		v["stderr"] = pyjson.String(s.Stderr)
 		v["output_truncated"] = jsonBool(s.Truncated)
+		if extras && s.Execution != "" {
+			v["execution"] = pyjson.String(s.Execution)
+		}
+		if extras && s.Recovered {
+			v["recovered"] = jsonBool(true)
+		}
 	}
-	return ordered(s.order, stepOrder, v)
+	return ordered(s.order, slices.Concat(stepOrder, stepExtras), v)
 }
 
 // clone returns a deep copy, so a snapshot never shares a slice with
@@ -209,5 +260,7 @@ func (r *Run) outputBytes() int {
 
 // durationText is round(seconds, 2) as Python prints it.
 func durationText(seconds float64) string {
-	return pyFloat(math.Round(seconds*100) / 100)
+	// A record holds at most maxDuration: a step collected long after its
+	// start (WebSSH was down) must not make the history unreadable.
+	return pyFloat(math.Round(min(seconds, maxDuration)*100) / 100)
 }

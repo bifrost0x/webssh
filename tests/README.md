@@ -6,7 +6,7 @@
 | `tests/js/` | frontend units | `npm run test:js` |
 | `tests/e2e/` | browser suite against the Go server's e2e build | `npx playwright test` (README there) |
 | `tests/e2e/acceptance/`, `tests/e2e/lab/` | acceptance journeys against the release build and the test lab | `npx playwright test -c tests/e2e/acceptance/playwright.config.js` (or `-c tests/e2e/lab/playwright.config.js`) |
-| `tests/image/` | the image of the root Dockerfile, the 3.3 and 3.4 Compose files, the upgrade from 3.3 | `tests/image/check.sh`, `tests/image/upgrade.sh` |
+| `tests/image/` | the image of the root Dockerfile, the 3.3 and 3.4 Compose files, the upgrade from 3.3, the way back to the previous release | `tests/image/check.sh`, `tests/image/upgrade.sh`, `tests/image/rollback.sh` |
 | `tests/lab/` | the shared test lab | `tests/lab/up.sh` (README there) |
 | `tests/golden/fixture/` | data directories, backups and recorded answers of the 3.3 release | test data of the Go migration tests, the acceptance spec and the image upgrade, see below |
 
@@ -33,5 +33,6 @@ What the tests need from it is checked in and never recorded again:
 | lab migration tests | `WEBSSH_LAB_JSON=tests/lab/runtime/lab.json go test -tags lab -run TestLabMigrated ./cmd/webssh` |
 | browser migration spec | `npx playwright test -c tests/e2e/acceptance/playwright.config.js tests/e2e/acceptance/migration.spec.js` |
 | image upgrade | `IMG=webssh:local tests/image/upgrade.sh` |
+| way back to the previous release | `IMG=webssh:local tests/image/rollback.sh` (needs Node and network for the image of the previous release) |
 
 The lab commands fail instead of skipping when the lab is not running.

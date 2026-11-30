@@ -9,6 +9,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
+	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
 	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/vault"
 )
@@ -116,6 +117,24 @@ type Options struct {
 	Accepting func() bool
 	Logger    *slog.Logger
 	Now       func() time.Time
+	// Detach runs each step as a job on the host that outlives the SSH
+	// session (ADR 0012). Off, every step runs in the session as before
+	// 3.4.3.
+	Detach bool
+	// MaxParallelHosts bounds the hosts of one run that work at the same
+	// time (AUTOMATION_MAX_PARALLEL_HOSTS); 0 means 1.
+	MaxParallelHosts int
+	// Self identifies this WebSSH for the probe that finds the host it
+	// runs on; zero when unknown.
+	Self remotecmd.SelfMatch
+	// Accounts tells Reconcile which accounts were locked or removed: it
+	// never signs in for them. Nil counts every account as present.
+	Accounts ScheduleAccounts
+	// Jobs is the jobs database (JobsSchema), a file of its own beside
+	// DB: open detached steps, hosts found to run WebSSH and the step
+	// members the record of 3.4.2 has no place for. Nil (the file could
+	// not be opened) turns Detach off and keeps none of them.
+	Jobs *store.DB
 }
 
 // Service is the automation capability.
@@ -128,6 +147,10 @@ type Service struct {
 	stopping bool
 	sched    ScheduleRuns
 	work     sync.WaitGroup
+	rec      reconciler
+	// life ends with Shutdown; a pass started by Kick ends with it.
+	life context.Context
+	end  context.CancelFunc
 }
 
 // maxActiveRuns bounds the runs of all users; each user has at most one.
@@ -145,10 +168,19 @@ func New(o Options) (*Service, error) {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
+	if o.MaxParallelHosts < 1 {
+		o.MaxParallelHosts = 1
+	}
+	if o.Jobs == nil {
+		// Without the jobs database no job could be found again after a
+		// restart: every step runs in the SSH session, as before 3.4.3.
+		o.Detach = false
+	}
 	if o.Accepting == nil {
 		o.Accepting = func() bool { return true }
 	}
-	return &Service{o: o, active: map[int64]*active{}}, nil
+	life, end := context.WithCancel(context.Background())
+	return &Service{o: o, active: map[int64]*active{}, life: life, end: end}, nil
 }
 
 func (s *Service) audit(event string, kv ...any) {
@@ -178,12 +210,16 @@ func (s *Service) Revoked(rev principal.Revocation) {
 	}
 }
 
-// Shutdown stops new runs, cancels the running ones and waits for them
-// to record their outcome or for ctx to end.
+// Shutdown stops new runs and stops the running ones and waits for them
+// to record their outcome or for ctx to end. Unlike a cancel by the user,
+// a shutdown leaves the jobs on the hosts running: their outcome is
+// collected after the next start (Reconcile).
 func (s *Service) Shutdown(ctx context.Context) error {
 	s.mu.Lock()
 	s.stopping = true
+	s.end()
 	for _, a := range s.active {
+		a.abandon.Store(true)
 		a.stop()
 	}
 	s.mu.Unlock()

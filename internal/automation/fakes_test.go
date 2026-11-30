@@ -187,7 +187,7 @@ func (c *fakeConn) Close() error { return nil }
 func newService(t *testing.T, w *world) (*Service, *principaltest.StepUp) {
 	t.Helper()
 	steps := &principaltest.StepUp{}
-	s, err := New(Options{DB: storetest.Open(t, Schema()), Records: w, Passwords: w, Keys: w, HostTrust: w,
+	s, err := New(Options{DB: storetest.Open(t, Schema()), Jobs: storetest.Open(t, JobsSchema()), Records: w, Passwords: w, Keys: w, HostTrust: w,
 		Resolver: w, Dialer: w, Switches: w, Quotas: w, StepUp: steps})
 	if err != nil {
 		t.Fatal(err)

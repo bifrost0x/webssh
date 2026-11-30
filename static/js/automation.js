@@ -632,7 +632,7 @@
             const input = node('input'); input.type = 'checkbox'; input.value = profile.id;
             input.id = `target-${profile.id}`; input.disabled = !profile.supported; input.checked = !input.disabled && previous.ids.includes(profile.id);
             const label = node('label'); label.htmlFor = input.id;
-            label.append(node('strong', profile.name || profile.host), node('small', `${profile.username}@${profile.host}:${profile.port || 22}${profile.via ? ` · ${tr('viaJump', {name: profile.via})}` : ''}${profile.group ? ` · ${profile.group}` : ''}`));
+            label.append(node('strong', profile.name || profile.host), node('small', `${profile.username}@${profile.host}:${profile.port || 22}${profile.via ? ` · ${tr('viaJump', {name: profile.via})}` : ''}${profile.group ? ` · ${profile.group}` : ''}${profile.runs_webssh === true ? ` · ${tr('selfHostBadge')}` : ''}`));
             const marker = node('span', 'dns', 'material-icons automation-host-icon'); marker.setAttribute('aria-hidden', 'true');
             const statusKey = targetCredentialStatus(profile);
             const status = node('span', profile.socks_proxy_id ? window.i18n.t('connection.socksProxyAutomation') : tr(statusKey), 'automation-state'); status.dataset.credentialStatus = profile.id;
@@ -747,8 +747,10 @@
         const content = $('automationPreviewContent'); content.replaceChildren(node('h3', preview.runbook.name));
         content.append(node('h3', tr('hostCount', {count: preview.targets.length})));
         const targets = node('ul');
-        preview.targets.forEach(target => { targets.append(node('li', `${target.name} · ${target.username}@${target.host}:${target.port || 22}`)); });
+        preview.targets.forEach(target => { targets.append(node('li', `${target.name} · ${target.username}@${target.host}:${target.port || 22}` + (target.runs_webssh === true ? ` · ${tr('selfHostBadge')}` : ''))); });
         content.append(targets);
+        appendHostOrder(content, preview);
+        appendSelfHostWarning(content, preview);
         preview.runbook.steps.forEach((step, index) => {
             content.append(node('h3', `${index+1}. ${step.name} · ${step.timeout}s${step.sudo ? ' · sudo -n' : ''}`), node('pre', step.command));
         });
@@ -770,6 +772,23 @@
         return child;
     }
     const diagnosticReasons = new Set(['nonzero_exit','timeout','cancelled','output_limit','channel_lost','acknowledgement_lost','dispatch_failed','run_interrupted']);
+    // How many hosts work at the same time, as the server runs them.
+    function appendHostOrder(content, review) {
+        const count = Number.isInteger(review.max_parallel_hosts) ? review.max_parallel_hosts : 1;
+        const order = node('p', count > 1 ? tr('hostsInParallel', {count}) : tr('hostsOneAtATime'), 'automation-warning automation-host-order');
+        order.setAttribute('role', 'note');
+        content.append(order);
+    }
+    // A target that runs WebSSH itself runs last and alone; the review names it and says what a restart of WebSSH does to its steps.
+    function appendSelfHostWarning(content, review) {
+        const own = review.targets.filter(target => target.runs_webssh === true);
+        if (!own.length) return;
+        const names = own.map(target => target.name || target.host).join(', ');
+        const text = tr('selfHostWarning', {names}) + ' ' + tr(review.detached_steps === true ? 'selfHostDetached' : 'selfHostAttached');
+        const warning = node('p', text, 'automation-warning automation-self-host-warning');
+        warning.setAttribute('role', 'note');
+        content.append(warning);
+    }
     const runIcons = {succeeded:'check_circle', failed:'error', unknown:'help', running:'sync', queued:'schedule', cancelled:'cancel', skipped:'remove_circle_outline'};
     function runDuration(run) {
         if (!run.finished_at) return '';
@@ -867,8 +886,10 @@
                 link.href=(document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/,'')+'/api/automation/runs/'+encodeURIComponent(run.id)+'/export?format='+format;
                 link.setAttribute('download','workflow-run.'+format);
             });
+            // After a restart of WebSSH, a step may still run on its host; the server says so while it holds an open job not stopped yet.
+            const onHost = run.stoppable === true;
             const cancel = runPart(details, 'cancel', 'button', 'btn btn-secondary');
-            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active;
+            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active && !onHost;
             if (!exists) cancel.addEventListener('click', () => action(async () => {
                 await api('/api/automation/runs/' + encodeURIComponent(run.id) + '/cancel', {method:'POST',body:{}});
                 notify(tr('cancellationRequested')); await loadRuns();
@@ -923,7 +944,8 @@
                 runText(title, 'name', 'span', target.name, 'automation-run-target-name');
                 runText(title, 'address', 'span', target.username + '@' + target.host, 'automation-run-target-address');
                 runText(title, 'status', 'span', tr(`state.${target.status}`), 'automation-state').dataset.state = target.status;
-                runText(section, 'reason', 'p', target.reason ? tr(errors.has(target.reason) ? 'error.' + target.reason : 'result.' + target.reason) : '', 'automation-hint').hidden = !target.reason;
+                const waiting = target.waiting_for_session === true && !target.reason;
+                runText(section, 'reason', 'p', waiting ? tr('waitingForSession') : target.reason ? tr(errors.has(target.reason) ? 'error.' + target.reason : 'result.' + target.reason) : '', 'automation-hint').hidden = !target.reason && !waiting;
                 target.steps.forEach((step, stepIndex) => {
                     const state = step.status === 'succeeded' && step.exit_code !== 0 ? 'unknown' : step.status;
                     const item = runPart(section, 'step-' + stepIndex, 'details', 'automation-run-diagnostic');
@@ -935,11 +957,15 @@
                     const chevron = runText(row, 'chevron', 'span', 'expand_more', 'material-icons automation-run-chevron'); chevron.setAttribute('aria-hidden','true');
                     const body = runPart(item, 'body', 'div', 'automation-run-output');
                     const specificReason = window.AutomationGuidance?.resultHint(step);
-                    const reason = specificReason ? tr(specificReason) : diagnosticReasons.has(step.reason) ? tr(`diagnostic.${step.reason}`) : state === 'succeeded' ? tr('diagnostic.confirmed') : tr('diagnostic.unconfirmed');
+                    // A detached step that the host ended has a known end, unlike one that lost its session.
+                    const hostEnded = ['systemd','systemd-user','setsid'].includes(step.execution) && ['failed','cancelled'].includes(step.status) && ['timeout','cancelled'].includes(step.reason);
+                    const reason = specificReason ? tr(specificReason) : hostEnded ? tr(`diagnostic.${step.reason}Ended`) : diagnosticReasons.has(step.reason) ? tr(`diagnostic.${step.reason}`) : state === 'succeeded' ? tr('diagnostic.confirmed') : tr('diagnostic.unconfirmed');
                     runText(body, 'reason', 'p', reason, 'automation-hint');
                     const captured = typeof step.stdout === 'string' && typeof step.stderr === 'string';
                     runText(body, 'legacy', 'p', tr('diagnostic.legacy'), 'automation-hint').hidden = captured;
                     runText(body, 'truncated', 'p', tr('diagnostic.truncated'), 'automation-warning').hidden = !step.output_truncated;
+                    runText(body, 'recovered', 'p', tr('diagnostic.recovered'), 'automation-hint automation-run-recovered').hidden = step.recovered !== true;
+                    runText(body, 'attached', 'p', tr('diagnostic.attached'), 'automation-hint').hidden = step.execution !== 'attached';
                     ['stdout','stderr'].forEach(stream => {
                         const output = runPart(body, stream, 'section', 'automation-output-stream'); output.hidden = !captured;
                         runText(output, 'label', 'h5', stream);
@@ -1094,9 +1120,11 @@
         const pattern = scheduleBuilder.parse(cron);
         const summary = pattern.frequency === 'custom' ? cron : tr(`summary.${pattern.frequency}`, {...pattern,day:tr(`weekday.${pattern.weekday}`)});
         content.append(node('p',summary+' · '+timezone));
-        const hosts=node('ul');schedulePreview.targets.forEach(target=>hosts.append(node('li',target.name+' · '+target.username+'@'+target.host+':'+(target.port||22))));content.append(hosts);
+        const hosts=node('ul');schedulePreview.targets.forEach(target=>hosts.append(node('li',target.name+' · '+target.username+'@'+target.host+':'+(target.port||22)+(target.runs_webssh===true?' · '+tr('selfHostBadge'):''))));content.append(hosts);
+        appendHostOrder(content, schedulePreview);
+        appendSelfHostWarning(content, schedulePreview);
         schedulePreview.runbook.steps.forEach(step=>{content.append(node('h3',step.name),node('pre',(step.sudo?'sudo -n ':'')+step.command),node('p',tr('timeout')+': '+step.timeout));});
-        content.append(node('p',tr('stopOnError')+': '+tr(schedulePreview.runbook.stop_on_error!==false ? 'yes' : 'no')));
+        content.append(node('p',tr(schedulePreview.runbook.stop_on_error!==false ? 'stopOnError' : 'continueOnError')));
         content.append(node('p',tr('resultsHint'),'automation-hint'));
         content.append(node('h3',tr('nextRuns')));const times=node('ul');schedulePreview.next_runs.forEach(value=>times.append(node('li',scheduleTime(value,timezone)+' · '+timezone)));content.append(times);
         content.append(node('p',tr('previewExpires',{minutes:Math.ceil((schedulePreview.expires_in||300)/60)}),'automation-hint'));

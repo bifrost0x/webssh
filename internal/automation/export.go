@@ -5,8 +5,12 @@ import (
 	"strings"
 )
 
-// ExportJSON is the JSON export: json.dumps(run, ensure_ascii=True).
-func ExportJSON(r Run) []byte { return []byte(pyDump(r.Value(), dumpOptions{})) }
+// ExportJSON is the JSON export: json.dumps(run, ensure_ascii=True). It
+// describes the run, not whether it can be stopped right now.
+func ExportJSON(r Run) []byte {
+	r.Stoppable = false
+	return []byte(pyDump(r.Value(), dumpOptions{}))
+}
 
 // csvHeader is the header row of the CSV export.
 var csvHeader = []string{"run_id", "workflow", "created_at", "finished_at", "run_status",

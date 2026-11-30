@@ -757,7 +757,7 @@
                                     <span class="material-icons" aria-hidden="true">tune</span>
                                     <span>
                                         <strong data-i18n="connection.advancedSettings">Advanced Settings</strong>
-                                        <small data-i18n="connection.advancedSettingsHint">Route, post-connect actions, and persistence.</small>
+                                        <small data-i18n="connection.advancedSettingsHint">Route, post-connect actions, persistence, and automation.</small>
                                     </span>
                                     <span class="material-icons connection-advanced-chevron" aria-hidden="true">expand_more</span>
                                 </summary>
@@ -991,7 +991,7 @@
                                         <span class="material-icons" aria-hidden="true">tune</span>
                                         <div>
                                             <h3 id="profileAdvancedSettingsTitle" data-i18n="connection.advancedSettings">Advanced Settings</h3>
-                                            <p data-i18n="connection.advancedSettingsHint">Route, post-connect actions, and persistence.</p>
+                                            <p data-i18n="connection.advancedSettingsHint">Route, post-connect actions, persistence, and automation.</p>
                                         </div>
                                         <span class="material-icons profile-advanced-chevron" aria-hidden="true">expand_more</span>
                                     </summary>                        <div class="form-group"><label for="profileEditorPlatformIcon" data-i18n="platform.label">Platform icon</label>
@@ -1126,6 +1126,13 @@
                             <div id="profileEditorLegacyAlgorithmsHint" class="field-hint" data-i18n="connection.legacyAlgorithmsHint">For old servers only: also offers ssh-rsa with SHA-1, SHA-1 key exchange and CBC ciphers, with the lowest priority.</div>
                         </div>
                         {{end}}
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="profileEditorRunsWebSSH" aria-describedby="profileEditorRunsWebSSHHint">
+                                <span data-i18n="connection.runsWebSSH">This host runs WebSSH</span>
+                            </label>
+                            <div id="profileEditorRunsWebSSHHint" class="field-hint" data-i18n="connection.runsWebSSHHint">Automation runs this host last and on its own and warns before the start. Set it when WebSSH runs on this host, for example in Docker.</div>
+                        </div>
                         <div id="profileEditorHerdrBlock" class="hidden">
                             <p id="profileEditorHerdrDisabled" class="profile-herdr-notice hidden" role="note"><span class="material-icons" aria-hidden="true">block</span><span data-i18n="herdr.profileDisabled">Herdr is turned off for this WebSSH instance. The Herdr settings of this host are kept and apply again once an administrator turns the integration on. Until then no agents are read and the host connects with a standard shell.</span></p>
                             <div class="form-group">

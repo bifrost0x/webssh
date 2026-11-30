@@ -66,6 +66,7 @@ services:
       LAB_PORT_SSH_MODERN: ${LAB_PORT_SSH_MODERN:?}
       LAB_PORT_SSH_BASTION: ${LAB_PORT_SSH_BASTION:?}
       LAB_PORT_SSH_LEGACY: ${LAB_PORT_SSH_LEGACY:?}
+      LAB_PORT_SSH_SUDO: ${LAB_PORT_SSH_SUDO:?}
       LAB_PORT_SOCKS_OPEN: ${LAB_PORT_SOCKS_OPEN:?}
       LAB_PORT_SOCKS_AUTH: ${LAB_PORT_SOCKS_AUTH:?}
       LAB_PORT_LDAP1: ${LAB_PORT_LDAP1:?}
@@ -183,6 +184,31 @@ services:
       - "${LAB_BIND}:${LAB_PORT_SSH_LEGACY}:22"
     healthcheck:
       test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 22), 2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # sudo needs to gain root, so this is the one SSH service without
+  # no-new-privileges; it keeps the dropped capabilities otherwise.
+  ssh-sudo:
+    security_opt: []
+    cap_drop:
+      - ALL
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID, SYS_CHROOT, KILL, AUDIT_WRITE]
+    init: true
+    restart: "no"
+    build:
+      context: images/ssh-sudo
+    image: webssh-lab/ssh-sudo:local
+    hostname: ssh-sudo
+    volumes: *runtime
+    networks:
+      front:
+        aliases: [ssh-sudo.lab.test]
+    ports:
+      - "${LAB_BIND}:${LAB_PORT_SSH_SUDO}:22"
+    healthcheck:
+      test: ["CMD", "pgrep", "-x", "sshd"]
       interval: 2s
       timeout: 3s
       retries: 30

@@ -7,6 +7,7 @@ import (
 	"encoding/json/jsontext"
 	"maps"
 	"slices"
+	"strconv"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/pyjson"
@@ -257,26 +258,38 @@ func (s *Service) Preview(ctx context.Context, userID int64, sessionID string, b
 	if err != nil {
 		return nil, err
 	}
-	return s.remember(&review{userID: userID, sessionID: sessionID, book: f.Runbook, targets: f.Targets,
+	return s.remember(ctx, &review{userID: userID, sessionID: sessionID, book: f.Runbook, targets: f.Targets,
 		keyDigests: f.KeyDigests, bindings: f.Bindings})
 }
 
 // remember registers a review and returns the answer of preview-run:
-// intent, runbook, targets, confirmation and expires_in.
-func (s *Service) remember(r *review) (jsontext.Value, error) {
+// intent, runbook, targets, confirmation, expires_in and runSettings. A
+// target that runs this WebSSH carries "runs_webssh": true, for the
+// warning of the review.
+func (s *Service) remember(ctx context.Context, r *review) (jsontext.Value, error) {
 	token, err := s.intents.remember(r, s.o.Now())
 	if err != nil {
 		return nil, err
 	}
+	self := s.selfTargets(ctx, r.userID, r.targets)
 	targets := make([]jsontext.Value, len(r.targets))
 	for i, t := range r.targets {
-		targets[i] = pyjson.Object(t.display())
+		targets[i] = pyjson.Object(withSelf(t.display(), self[i]))
 	}
-	return pyjson.Object([]pyjson.Member{
+	return pyjson.Object(append([]pyjson.Member{
 		{Name: "intent", Value: pyjson.String(token)},
 		{Name: "runbook", Value: r.book.Value()},
 		{Name: "targets", Value: pyjson.Array(targets)},
 		{Name: "confirmation", Value: pyjson.String(r.confirmation())},
 		{Name: "expires_in", Value: jsontext.Value("300")},
-	}), nil
+	}, s.runSettings()...)), nil
+}
+
+// runSettings tell the review how the run works its hosts: how many at
+// the same time, and whether steps run detached from the SSH session.
+func (s *Service) runSettings() []pyjson.Member {
+	return []pyjson.Member{
+		{Name: "max_parallel_hosts", Value: jsontext.Value(strconv.Itoa(s.o.MaxParallelHosts))},
+		{Name: "detached_steps", Value: jsonBool(s.o.Detach)},
+	}
 }

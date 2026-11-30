@@ -181,6 +181,14 @@ type Features struct {
 	// with DEBUG and the homelab profile, automation accepts plain HTTP
 	// from a direct loopback request without proxy headers.
 	AutomationInsecureLoopback bool
+	// AutomationMaxParallelHosts is AUTOMATION_MAX_PARALLEL_HOSTS: how
+	// many hosts of one automation run work at the same time (1 to 16,
+	// default 4; 1 runs them one after the other).
+	AutomationMaxParallelHosts int
+	// AutomationDetachedSteps is AUTOMATION_DETACHED_STEPS: automation
+	// steps run as jobs on the host that outlive the SSH session (default
+	// true); false runs every step in the session, as before 3.4.3.
+	AutomationDetachedSteps bool
 }
 
 // WebAuthn is the relying party configuration.

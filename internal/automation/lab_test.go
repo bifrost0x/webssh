@@ -99,7 +99,7 @@ func TestLabWorkflows(t *testing.T) {
 	w.passwords = map[string]string{"lab": pw}
 	w.bindings = map[string]string{"lab": "g1"}
 	steps := &principaltest.StepUp{}
-	svc, err := New(Options{DB: db, Records: w, Passwords: w, Keys: w, HostTrust: labTrust{keys}, Resolver: w,
+	svc, err := New(Options{DB: db, Jobs: storetest.Open(t, JobsSchema()), Records: w, Passwords: w, Keys: w, HostTrust: labTrust{keys}, Resolver: w,
 		Dialer: labDialer{d}, Switches: w, Quotas: w, StepUp: steps, Logger: log})
 	if err != nil {
 		t.Fatal(err)

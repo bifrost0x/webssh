@@ -9,23 +9,37 @@ import (
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
-	"github.com/bifrost0x/webssh/internal/ssh/client"
 )
 
 // connectTimeout bounds the connection to one target, jump host included
 // (the 15 s guard of the Python release).
 const connectTimeout = 15 * time.Second
 
-// runState is one run in its goroutine.
+// runState is one run: its scheduler and the goroutines of its hosts.
 type runState struct {
 	s      *Service
 	j      job
 	a      *active
-	budget int
+	budget *budget
+	// self marks the targets that run this WebSSH: they start last, one
+	// at a time (exclusive).
+	self      map[int]bool
+	exclusive bool
 
 	mu        sync.Mutex
 	lastCheck time.Time
 	valid     bool
+
+	persistMu sync.Mutex
+
+	// The sessions of this run: held, attempts in flight, and changed,
+	// closed and replaced when a session is given back or an attempt
+	// fails (gen counts those changes).
+	sessMu  sync.Mutex
+	held    int
+	trying  int
+	gen     uint64
+	changed chan struct{}
 }
 
 // check is the throttled part of cancelled(): the switch, the server,
@@ -98,15 +112,25 @@ func (rs *runState) watch(ctx context.Context) (context.Context, func()) {
 	return wctx, func() { close(done); cancel() }
 }
 
+// persist stores the record as it is now. Hosts that work in parallel
+// persist one at a time, each with the newest snapshot, so an older
+// snapshot never overwrites a newer one.
 func (rs *runState) persist() {
-	if err := rs.s.persist(rs.a.ctx, rs.j.userID, rs.a.snapshot()); err != nil {
+	if err := rs.store(); err != nil {
 		rs.s.o.Logger.Warn("automation: run record not stored", "user_id", rs.j.userID, "error", err)
 	}
 }
 
+func (rs *runState) store() error {
+	rs.persistMu.Lock()
+	defer rs.persistMu.Unlock()
+	return rs.s.persist(rs.a.ctx, rs.j.userID, rs.a.snapshot())
+}
+
 // run is _work.
 func (s *Service) run(j job, a *active, budget int) {
-	rs := &runState{s: s, j: j, a: a, budget: budget, valid: true}
+	rs := &runState{s: s, j: j, a: a, valid: true, changed: make(chan struct{}),
+		budget: newBudget(budget, len(j.frozen.Targets), s.o.MaxParallelHosts)}
 	defer func() {
 		s.finish(rs)
 		s.mu.Lock()
@@ -119,29 +143,28 @@ func (s *Service) run(j job, a *active, budget int) {
 		rs.skipFrom(0, err)
 		return
 	}
-	for i := range j.frozen.Targets {
-		if rs.cancelled(true) {
-			return
-		}
-		if !rs.target(i) && j.frozen.Runbook.StopOnError {
-			return
-		}
-	}
+	rs.self = s.selfTargets(a.ctx, j.userID, j.frozen.Targets)
+	rs.schedule()
 }
 
 // skipFrom records that nothing was sent to the targets from index i on,
 // with the reason, instead of an ambiguous outcome.
 func (rs *runState) skipFrom(i int, err error) {
-	reason := Code(err)
-	if !slices.Contains(connectionReasons, reason) {
-		reason = "preview_changed"
-	}
+	reason := skipReason(err)
 	rs.a.update(func(r *Run) {
 		for k := i; k < len(r.Targets); k++ {
 			r.Targets[k].Status = StatusSkipped
 			r.Targets[k].Reason = new(reason)
 		}
 	})
+}
+
+func skipReason(err error) string {
+	reason := Code(err)
+	if !slices.Contains(connectionReasons, reason) {
+		reason = "preview_changed"
+	}
+	return reason
 }
 
 // secret returns the saved password of a password hop.
@@ -159,41 +182,66 @@ func (rs *runState) secret(ctx context.Context, h *hop) ([]byte, error) {
 	return p, nil
 }
 
-// target runs the steps on one host and reports whether it succeeded.
-func (rs *runState) target(i int) bool {
+// outcome is the end of one host's work.
+type outcome struct {
+	ok bool
+	// deferred: the probe found this WebSSH on the host; it runs later,
+	// alone.
+	deferred bool
+	// skipped is the reason the host was skipped before anything was
+	// sent; global when the review no longer holds for any host.
+	skipped *string
+	global  bool
+}
+
+// target runs the steps on one host.
+func (rs *runState) target(i int) outcome {
 	s, ctx, f := rs.s, rs.a.ctx, rs.j.frozen.Targets[i]
+	skip := func(err error, global bool) outcome {
+		reason := skipReason(err)
+		rs.a.update(func(r *Run) { r.Targets[i].Status, r.Targets[i].Reason = StatusSkipped, new(reason) })
+		return outcome{skipped: &reason, global: global}
+	}
 	if err := s.validate(ctx, rs.j.userID, rs.j.frozen); err != nil {
-		rs.skipFrom(i, err)
-		return false
+		return skip(err, true)
 	}
 	password, err := rs.secret(ctx, &f.hop)
 	if err != nil {
-		rs.skipFrom(i, err)
-		return false
+		return skip(err, false)
 	}
 	defer clear(password)
 	routePassword, err := rs.secret(ctx, f.Route)
 	if err != nil {
-		rs.skipFrom(i, err)
-		return false
+		return skip(err, false)
 	}
 	defer clear(routePassword)
-	rs.a.update(func(r *Run) { r.Targets[i].Status = StatusRunning })
-	rs.persist()
 	var secrets []string
 	for _, p := range [][]byte{password, routePassword} {
 		if len(p) > 0 {
 			secrets = append(secrets, string(p))
 		}
 	}
-	conn, err := rs.connect(f, string(password), string(routePassword))
+	h := &hostSession{rs: rs, i: i, f: f, password: string(password), routePassword: string(routePassword)}
+	h.conn, err = rs.connect(ctx, i, f, h.password, h.routePassword, false)
 	if err == nil {
-		rs.steps(i, f, conn, secrets)
-		_ = conn.Close()
+		if h.probeHost() && !rs.exclusive {
+			// The scheduler puts the host back in the queue.
+			h.close()
+			return outcome{deferred: true}
+		}
+		rs.steps(h, secrets)
+		h.close()
 	}
-	rs.a.update(func(r *Run) { settleTarget(&r.Targets[i], err, rs.cancelled(false)) })
+	// WebSSH shut down before the host was reached: no connection failed.
+	interrupted := err != nil && rs.a.abandon.Load()
+	rs.a.update(func(r *Run) {
+		settleTarget(&r.Targets[i], err, rs.cancelled(false))
+		if interrupted {
+			r.Targets[i].Reason = new("run_interrupted")
+		}
+	})
 	rs.persist()
-	return rs.a.snapshot().Targets[i].Status == StatusSucceeded
+	return outcome{ok: rs.a.snapshot().Targets[i].Status == StatusSucceeded}
 }
 
 // settleTarget sets the outcome of a target after its steps or a
@@ -258,8 +306,9 @@ func connectionReason(err error) string {
 	return "connection_failed"
 }
 
-// steps runs the runbook on an open connection.
-func (rs *runState) steps(i int, f Frozen, conn Conn, secrets []string) {
+// steps runs the runbook on a host, one step after the other.
+func (rs *runState) steps(h *hostSession, secrets []string) {
+	i, f := h.i, h.f
 	login := Login{Host: f.Host, Port: int(f.Port), User: f.Username, JumpHostID: f.JumpHostID}
 	for k, step := range rs.j.frozen.Runbook.Steps {
 		if rs.cancelled(true) {
@@ -267,14 +316,16 @@ func (rs *runState) steps(i int, f Frozen, conn Conn, secrets []string) {
 		}
 		rs.a.update(func(r *Run) { r.Targets[i].Steps[k].Status = StatusRunning })
 		rs.persist()
-		sctx, done := rs.watch(rs.a.ctx)
-		res := runStep(sctx, conn, step, func() bool { return rs.cancelled(false) }, secrets, rs.budget, rs.s.o.Now)
-		done()
-		rs.budget -= len(res.Stdout) + len(res.Stderr)
+		res := rs.step(h, k, step, secrets)
+		rs.budget.spend(i, len(res.Stdout)+len(res.Stderr))
 		rs.a.update(func(r *Run) {
 			res.order, res.Name = r.Targets[i].Steps[k].order, r.Targets[i].Steps[k].Name
 			r.Targets[i].Steps[k] = res
 		})
+		if res.Status == StatusRunning {
+			// WebSSH shuts down; the job goes on and is collected later.
+			return
+		}
 		if rs.s.o.Facts != nil {
 			_ = rs.s.o.Facts.StepFinished(rs.a.ctx, rs.j.userID, f.ResourceID, login, step, res)
 		}
@@ -283,86 +334,3 @@ func (rs *runState) steps(i int, f Frozen, conn Conn, secrets []string) {
 		}
 	}
 }
-
-// connect opens the connection of a target through its jump host with
-// the reviewed sign-in of each hop. The saved host must still resolve to
-// the reviewed endpoint.
-func (rs *runState) connect(f Frozen, password, routePassword string) (Conn, error) {
-	s := rs.s
-	ctx, done := rs.watch(rs.a.ctx)
-	defer done()
-	ctx, cancel := context.WithTimeout(ctx, connectTimeout)
-	defer cancel()
-	t, err := s.o.Resolver.Resolve(ctx, rs.j.userID, f.ResourceID)
-	if err != nil {
-		return nil, Fail("preview_changed")
-	}
-	if t.Proxy != nil || t.Variant != nil || len(t.Jumps) > 1 || (len(t.Jumps) == 1) != (f.Route != nil) ||
-		!sameHop(t.Hop, &f.hop) || (f.Route != nil && !sameHop(t.Jumps[0], f.Route)) {
-		return nil, Fail("preview_changed")
-	}
-	guard := &bindingGuard{rs: rs}
-	t.Hop.Auth = rs.auth(&f.hop, password, guard)
-	if f.Route != nil {
-		t.Jumps[0].Auth = rs.auth(f.Route, routePassword, guard)
-	}
-	if rs.cancelled(true) {
-		return nil, Fail("cancelled")
-	}
-	release, err := s.o.Quotas.Reserve(ctx, "ssh_session", rs.j.userID, 1)
-	if err != nil {
-		return nil, err
-	}
-	conn, err := s.o.Dialer.Dial(ctx, t, Unattended{})
-	if err != nil {
-		release()
-		return nil, err
-	}
-	return &releasing{Conn: conn, release: release}, nil
-}
-
-// releasing gives the session quota back when the connection closes.
-type releasing struct {
-	Conn
-	release func()
-	once    sync.Once
-}
-
-func (r *releasing) Close() error {
-	err := r.Conn.Close()
-	r.once.Do(r.release)
-	return err
-}
-
-func sameHop(h client.Hop, f *hop) bool {
-	return h.Port == int(f.Port) && h.User == f.Username && h.Host == f.Host
-}
-
-func (rs *runState) auth(h *hop, password string, guard client.PasswordGuard) client.Auth {
-	if h.AuthType == "key" {
-		return client.Auth{KeyID: h.KeyID}
-	}
-	return client.Auth{Password: password, Guard: guard}
-}
-
-// bindingGuard re-checks the review right before a saved password is
-// sent: a host-key or banner wait may outlive the assignment.
-type bindingGuard struct{ rs *runState }
-
-func (g *bindingGuard) Check(ctx context.Context) error {
-	if g.rs.cancelled(true) {
-		return Fail("cancelled")
-	}
-	return g.rs.s.validate(ctx, g.rs.j.userID, g.rs.j.frozen)
-}
-
-// Unattended is the interaction of a run: a host key without trust is
-// refused, a pre-authentication banner is accepted without a prompt, as
-// the automation of the Python release never asked.
-type Unattended struct{}
-
-// HostKey refuses: automation never trusts on first use.
-func (Unattended) HostKey(context.Context, client.HostKeyPrompt) (bool, error) { return false, nil }
-
-// Banner accepts the banner.
-func (Unattended) Banner(context.Context, client.BannerPrompt) (bool, error) { return true, nil }

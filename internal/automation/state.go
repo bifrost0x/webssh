@@ -57,9 +57,13 @@ func (s *Service) State(ctx context.Context, userID int64) (jsontext.Value, erro
 	for i, b := range books {
 		bookValues[i] = b.Value()
 	}
+	found, err := s.selfHosts(ctx, userID)
+	if err != nil {
+		found = nil
+	}
 	profiles := make([]jsontext.Value, 0, len(inv.profiles))
 	for _, p := range inv.profiles {
-		m := p.display()
+		m := withSelf(p.display(), selfHost(found, p))
 		m = append(m,
 			pyjson.Member{Name: "auth_type", Value: rawMember(p.Page, "auth_type")},
 			pyjson.Member{Name: "credential_status", Value: pyjson.String(s.credentialStatus(ctx, userID, &p, credentials))},

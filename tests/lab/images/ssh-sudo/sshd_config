@@ -1,0 +1,12 @@
+Port 22
+ListenAddress 0.0.0.0
+HostKey /etc/ssh/keys/ssh_host_ed25519_key
+UsePAM no
+PermitRootLogin no
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+PubkeyAuthentication no
+AllowUsers sudouser
+AllowTcpForwarding no
+X11Forwarding no
+LogLevel VERBOSE

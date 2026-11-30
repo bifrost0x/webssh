@@ -1537,6 +1537,8 @@ const ProfileManager = {
         this.loadHerdrEditor(profile, useTmux?.dataset.default === 'true');
         const legacyAlgorithms = document.getElementById('profileEditorLegacyAlgorithms');
         if (legacyAlgorithms) legacyAlgorithms.checked = profile?.legacy_algorithms === true;
+        const runsWebSSH = document.getElementById('profileEditorRunsWebSSH');
+        if (runsWebSSH) runsWebSSH.checked = profile?.runs_webssh === true;
 
         const hasOverride = Object.prototype.hasOwnProperty.call(
             profile || {}, 'parameters_override'
@@ -1766,6 +1768,8 @@ const ProfileManager = {
         else if (useTmux) payload.use_tmux = useTmux.checked;
         const legacyAlgorithms = document.getElementById('profileEditorLegacyAlgorithms');
         if (legacyAlgorithms) payload.legacy_algorithms = legacyAlgorithms.checked;
+        const runsWebSSH = document.getElementById('profileEditorRunsWebSSH');
+        if (runsWebSSH) payload.runs_webssh = runsWebSSH.checked;
         if (this.editingProfileId) payload.id = this.editingProfileId;
         if (payload.id && typeof this.editingProfileStamp === 'string') payload.expected_updated_at = this.editingProfileStamp;
         const greeting = this.greetingPlatform;

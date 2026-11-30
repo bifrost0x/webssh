@@ -29,6 +29,7 @@ func profilePayload(req protocol.HostsProfileSave) payload {
 		"herdr": req.Herdr, "use_herdr": req.UseHerdr,
 		"greeting_platform": req.GreetingPlatform, "favorite": req.Favorite,
 		"role_override": req.RoleOverride, "legacy_algorithms": req.LegacyAlgorithms,
+		"runs_webssh": req.RunsWebSSH,
 	} {
 		if len(v) > 0 {
 			p[name] = v
@@ -154,7 +155,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 	if p.has("use_tmux") && !isBool(p.get("use_tmux")) {
 		return draft{}, invalid("use_tmux must be a boolean")
 	}
-	for _, field := range []string{"herdr", "use_herdr", "legacy_algorithms"} {
+	for _, field := range []string{"herdr", "use_herdr", "legacy_algorithms", "runs_webssh"} {
 		if p.has(field) && !isBool(p.get(field)) {
 			return draft{}, invalid(field + " must be a boolean")
 		}
@@ -199,7 +200,7 @@ func finishProfile(d *draft, p payload) {
 	if string(p.get("favorite")) == "true" {
 		r.set("favorite", jsonTrue)
 	}
-	for _, field := range []string{"use_tmux", "herdr", "use_herdr", "legacy_algorithms"} {
+	for _, field := range []string{"use_tmux", "herdr", "use_herdr", "legacy_algorithms", "runs_webssh"} {
 		if p.has(field) {
 			r.set(field, p.get(field))
 		}

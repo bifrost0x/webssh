@@ -37,7 +37,10 @@ A profile can store:
 - Tailscale authorization mode when allowed;
 - post-connect startup behavior;
 - flat group and sort position;
-- favorite state.
+- favorite state;
+- the mark **This host runs WebSSH**: automation runs such a host last and
+  alone and warns before the start (see the
+  [automation guide](../automation.md#the-host-that-runs-webssh)).
 
 Profiles without a usable saved credential open the connection form at the required field.
 Profiles that need no password, such as a usable stored key or authorized
@@ -568,6 +571,8 @@ a copy before importing. Configuration is never executed.
 
 Each import accepts up to 64 KiB and 100 hosts. **Export host metadata** excludes
 passwords, private keys, local key paths, internal IDs and startup commands.
+The mark **This host runs WebSSH** is not exported either: it describes this
+installation, so set it again after an import where it applies.
 It preserves authentication requirements and jump-host names, which must be
 mapped again at import. Large exports download a ZIP containing bounded JSON
 batches; extract it and import each JSON file separately. Metadata still

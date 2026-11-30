@@ -178,6 +178,14 @@ func (p *parser) goBounded(name string, def, minimum, maximum int64) int64 {
 	return v
 }
 
+// goFlag is flag for a variable the Go release adds; it stays out of the
+// view compared with Python.
+func (p *parser) goFlag(name, def string) bool {
+	v := p.flag(name, name, def)
+	delete(p.view, name)
+	return v
+}
+
 // csvSet is _csv_env (a frozenset of stripped, non-empty entries).
 func (p *parser) csvSet(constant, name string, normalize func(string) string) []string {
 	if p.failed() {

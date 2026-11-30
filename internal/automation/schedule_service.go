@@ -240,17 +240,30 @@ func (s *Schedules) Prepare(ctx context.Context, p principal.Principal, body jso
 		}
 		runs = append(runs, pyjson.String(pythonISO(due)))
 	}
-	targets := make([]jsontext.Value, 0, len(snap.Targets))
-	for _, t := range snap.Targets {
-		targets = append(targets, displayTarget(t))
+	var self []bool
+	if m, ok := s.o.Workflows.(selfMarker); ok {
+		self = m.RunsWebSSH(ctx, p.UserID, snap.Targets)
 	}
-	return pyjson.Object([]pyjson.Member{
+	targets := make([]jsontext.Value, 0, len(snap.Targets))
+	for i, t := range snap.Targets {
+		d := displayTarget(t)
+		if i < len(self) && self[i] {
+			m, _ := pyjson.Members(d)
+			d = pyjson.Object(withSelf(m, true))
+		}
+		targets = append(targets, d)
+	}
+	out := []pyjson.Member{
 		{Name: "intent", Value: pyjson.String(token)}, {Name: "runbook", Value: snap.Book},
 		{Name: "targets", Value: pyjson.Array(targets)},
 		{Name: "confirmation", Value: pyjson.String(strconv.Itoa(len(snap.Targets)))},
 		{Name: "expires_in", Value: jsontext.Value(strconv.Itoa(int(IntentTTL.Seconds())))},
 		{Name: "next_runs", Value: pyjson.Array(runs)},
-	}), nil
+	}
+	if rs, ok := s.o.Workflows.(runSettings); ok {
+		out = append(out, rs.RunSettings()...)
+	}
+	return pyjson.Object(out), nil
 }
 
 // Approve stores the reviewed schedule of token after the user confirmed

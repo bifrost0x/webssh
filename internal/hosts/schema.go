@@ -1,6 +1,10 @@
 package hosts
 
-import "github.com/bifrost0x/webssh/internal/store"
+import (
+	"slices"
+
+	"github.com/bifrost0x/webssh/internal/store"
+)
 
 // Schema is the hosts schema (entity E19, E20, E21, A06, A11).
 //
@@ -73,8 +77,14 @@ ALTER TABLE hosts_jump_hosts ADD COLUMN "legacy_algorithms" TEXT`,
 // Column sets of the record tables, in table order. The profile fields are
 // _PROFILE_FIELDS of app/profile_manager.py, the SOCKS fields
 // _SOCKS_PROXY_FIELDS of app/socks_proxy_manager.py, the jump-host fields
-// those add_jump_host writes. legacy_algorithms is the only field of
-// this release that Python does not know.
+// those add_jump_host writes. legacy_algorithms and runs_webssh are the
+// fields of the Go release that Python does not know.
+//
+// runs_webssh (3.4.3) has no column: it is kept in legacy_extra, which
+// 3.4.2 reads and writes back unchanged, so the hosts schema stays at the
+// version 3.4.2 knows and an image-only return to 3.4.2 keeps the mark
+// (ADR 0012). A field added later goes the same way unless the schema is
+// allowed to move past the previous release.
 var (
 	profileFields = []string{
 		"id", "name", "host", "port", "username", "auth_type", "key_id",
@@ -86,10 +96,13 @@ var (
 		"detected_family", "detected_os_id", "detected_os_version",
 		"detected_virt", "detected_container_access", "detected_guests",
 		"detected_graphical", "detection_state", "platform_checked_at",
-		"role_override", "authenticated_greeting", "legacy_algorithms",
+		"role_override", "authenticated_greeting", "legacy_algorithms", "runs_webssh",
 	}
-	jumpFields  = []string{"id", "name", "host", "port", "username", "auth_type", "key_id", "created_at", "legacy_algorithms"}
-	socksFields = []string{"id", "name", "host", "port", "username", "auth_type", "remote_dns", "created_at"}
+	// extraProfileFields are the known profile fields stored in
+	// legacy_extra instead of a column of their own.
+	extraProfileFields = []string{"runs_webssh"}
+	jumpFields         = []string{"id", "name", "host", "port", "username", "auth_type", "key_id", "created_at", "legacy_algorithms"}
+	socksFields        = []string{"id", "name", "host", "port", "username", "auth_type", "remote_dns", "created_at"}
 )
 
 // table is one record table and its known fields.
@@ -99,7 +112,9 @@ type table struct {
 }
 
 var (
-	profileTable = table{"hosts_profiles", profileFields}
-	jumpTable    = table{"hosts_jump_hosts", jumpFields}
-	socksTable   = table{"hosts_socks_proxies", socksFields}
+	profileTable = table{"hosts_profiles", slices.DeleteFunc(slices.Clone(profileFields), func(f string) bool {
+		return slices.Contains(extraProfileFields, f)
+	})}
+	jumpTable  = table{"hosts_jump_hosts", jumpFields}
+	socksTable = table{"hosts_socks_proxies", socksFields}
 )

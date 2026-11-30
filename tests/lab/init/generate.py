@@ -397,6 +397,7 @@ def main():
         **fixture_accounts(rt),
     }
     legacy_password = rt.secret("ssh-legacyuser")
+    sudo_password = rt.secret("ssh-sudouser")
     samba_users = {"smbuser": rt.secret("samba-smbuser"), "smbreader": rt.secret("samba-smbreader")}
     socks_password = rt.secret("socks-labproxy")
     ldap_users = {"ldap1": ["alice", "bob"], "ldap2": ["carol"]}
@@ -448,6 +449,10 @@ def main():
                                                     "keys": {
                                                         "rsa-2048-pem": "ssh/legacy/client/rsa-2048-pem",
                                                         "dsa-1024": "ssh/legacy/client/dsa-1024"}}}),
+            "ssh-sudo": svc("ssh_sudo", "ssh-sudo.lab.test", 22, protocol="ssh",
+                            host_key="generated at each start, trust on first use",
+                            users={"sudouser": {"auth": ["password"], "password_file": sudo_password,
+                                                "sudo": "NOPASSWD: ALL"}}),
             "socks-open": svc("socks_open", "socks-open.lab.test", 1080, protocol="socks5", auth="none",
                               reaches=["ssh-modern", "ssh-inner", "ssh-legacy", "github-stub", "dex"]),
             "socks-auth": svc("socks_auth", "socks-auth.lab.test", 1080, protocol="socks5",

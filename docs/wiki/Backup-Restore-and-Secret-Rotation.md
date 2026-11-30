@@ -30,6 +30,11 @@ secret is included and a SHA-256 for every member. Members are stored below
 | `data/go/keyring-material` | the key material that, together with `SECRET_KEY`, protects stored secrets. Left out only by `--without-secret-key` while the 3.3 data exists and `SECRET_KEY` comes from `DATA_DIR/secret_key`: every 3.3 backup made after a way back holds that file. |
 | `data/<path>` | only in the backup `legacy purge` writes: left-over files of the 3.3 data |
 
+`DATA_DIR/go/automation-jobs.db` (automation steps still open on their
+hosts, hosts found to run WebSSH, how steps ran) is not part of a backup.
+After a restore, WebSSH drops what it holds for runs that are not in the
+restored history and collects or gives up open steps as after a restart.
+
 What an archive restores depends on its reason:
 
 - **Exports** (online backup, `backup create`) leave out saved SSH keys,

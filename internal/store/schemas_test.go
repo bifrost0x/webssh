@@ -129,6 +129,30 @@ func TestAuthSchemaIsOneOrderedList(t *testing.T) {
 	}
 }
 
+// separateSchemas are the schemas of databases of their own beside the
+// main database: the jobs database of automation (ADR 0012), whose owner
+// is that of the main schema on purpose.
+func separateSchemas() []store.Schema {
+	return []store.Schema{automation.JobsSchema()}
+}
+
+// The jobs database applies on its own and never on the main database.
+func TestSeparateSchemasStayOutOfTheMainDatabase(t *testing.T) {
+	for _, s := range separateSchemas() {
+		db := openTemp(t)
+		if err := db.ApplyAll(t.Context(), s); err != nil {
+			t.Fatalf("%s alone: %v", s.Owner, err)
+		}
+		main := openTemp(t)
+		if err := main.ApplyAll(t.Context(), productionSchemas()...); err != nil {
+			t.Fatal(err)
+		}
+		if err := main.ApplyAll(t.Context(), s); err == nil {
+			t.Fatalf("%s applied to the main database", s.Owner)
+		}
+	}
+}
+
 // productionSchemas misses no schema: every non-test source file that
 // declares one is counted.
 func TestProductionSchemasAreComplete(t *testing.T) {
@@ -153,7 +177,17 @@ func TestProductionSchemasAreComplete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(productionSchemas()); got != declared {
+	if got := len(productionSchemas()) + len(separateSchemas()); got != declared {
 		t.Fatalf("productionSchemas lists %d schemas, the sources declare %d", got, declared)
 	}
+}
+
+func openTemp(t *testing.T) *store.DB {
+	t.Helper()
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "x.db"), store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return db
 }

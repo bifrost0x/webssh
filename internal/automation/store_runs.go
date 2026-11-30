@@ -94,7 +94,7 @@ func ImportRunsTx(ctx context.Context, tx *store.Tx, userID int64, runs []Run) e
 }
 
 func upsertRun(ctx context.Context, tx *store.Tx, userID, seq int64, r *Run) error {
-	doc := r.Value()
+	doc := r.document()
 	_, err := tx.ExecContext(ctx, `INSERT INTO automation_runs (user_id, id, seq, document, py_size) VALUES (?, ?, ?, ?, ?)
 ON CONFLICT (user_id, id) DO UPDATE SET seq = excluded.seq, document = excluded.document, py_size = excluded.py_size`,
 		userID, r.ID, seq, string(doc), runBytes(doc))
@@ -133,7 +133,7 @@ func historySize(sizes []int) int {
 func historyBytes(runs []Run) int {
 	sizes := make([]int, len(runs))
 	for i := range runs {
-		sizes[i] = runBytes(runs[i].Value())
+		sizes[i] = runBytes(runs[i].document())
 	}
 	return historySize(sizes)
 }
@@ -152,7 +152,7 @@ func keep(sizes []int) int {
 func trim(runs []Run) []Run {
 	sizes := make([]int, len(runs))
 	for i := range runs {
-		sizes[i] = runBytes(runs[i].Value())
+		sizes[i] = runBytes(runs[i].document())
 	}
 	return runs[:keep(sizes)]
 }
@@ -165,7 +165,7 @@ func persistRun(ctx context.Context, tx *store.Tx, userID int64, r Run) error {
 	if err != nil {
 		return err
 	}
-	doc := r.Value()
+	doc := r.document()
 	list := []runRow{{id: r.ID, size: runBytes(doc)}}
 	var top int64
 	for _, row := range rows {

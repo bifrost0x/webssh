@@ -57,6 +57,7 @@ Ports are defined in `lab.env` and bind to `127.0.0.1` only.
 | ssh-bastion | 12202 | Same accounts; only path to `ssh-inner` besides SOCKS |
 | ssh-inner | - | Internal network only, reachable via bastion or SOCKS |
 | ssh-legacy | 12203 | OpenSSH 9.2 (Debian 12) offering only `ssh-rsa`/`ssh-dss` host keys, SHA-1 KEX, CBC ciphers, `hmac-sha1`. `legacyuser` with password, RSA PEM and DSA keys (DSA material generated with the legacy image, current ssh-keygen cannot) |
+| ssh-sudo | 12205 | OpenSSH (Debian 12), no systemd. `sudouser` with password may run any command as root with `sudo -n`; the only SSH service without `no-new-privileges`, for automation's sudo steps |
 | socks-open / socks-auth | 11080 / 11081 | Dante SOCKS5, no auth / username `labproxy`. Reach SSH targets including `ssh-inner` and the HTTP stubs; loopback destinations blocked |
 | ldap1 | 13389, 13636 | OpenLDAP, StartTLS and LDAPS with the lab CA, simple binds require TLS. Referral `ou=partners` to ldap2 |
 | ldap2 | 13390 | Referral target with `uid=carol` |
