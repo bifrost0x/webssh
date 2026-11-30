@@ -13,20 +13,35 @@ test('review warns about the host that runs WebSSH', async ({page}) => {
     await page.locator('#automationStepDetail textarea').fill('id');
     await page.locator('[data-workspace-view=targets]').click();
     await page.locator('#targetGroups').getByLabel('Automation lab (1)', {exact:true}).check();
-    let marked = true;
+    let marked = true, detached = true, served = null, name = '';
     await page.route('**/api/automation/preview', async route => {
         const response = await route.fetch();
         const body = await response.json();
+        served = {parallel: body.max_parallel_hosts, detached: body.detached_steps};
+        name = body.targets[0].name;
         if (marked) body.targets[0].runs_webssh = true;
+        body.max_parallel_hosts = 4;
+        body.detached_steps = detached;
         await route.fulfill({response, json: body});
     });
     await page.locator('#reviewWorkspace').click();
     await expect(page.locator('#runPreview')).toBeVisible();
+    expect(Number.isInteger(served.parallel) && typeof served.detached === 'boolean').toBe(true);
+    // The review states how the hosts run; the run no longer works one host at a time.
+    await expect(page.locator('#automationPreviewContent .automation-host-order')).toContainText('Up to 4 hosts run at the same time');
+    await expect(page.locator('#runPreview')).not.toContainText('one at a time');
     const warning = page.locator('#automationPreviewContent .automation-self-host-warning');
     await expect(warning).toBeVisible();
-    await expect(warning).toContainText('This host runs WebSSH');
+    await expect(warning).toContainText(`Runs WebSSH: ${name}`);
+    await expect(warning).toContainText('runs last');
     await expect(warning).toContainText('collected after the restart');
     await expect(page.locator('#automationPreviewContent li').first()).toContainText('runs WebSSH');
+    await page.locator('#closePreview').click();
+    // Without detached steps the review does not promise that the step survives.
+    detached = false;
+    await page.locator('#reviewWorkspace').click();
+    await expect(warning).toContainText('a step that restarts WebSSH is interrupted');
+    await expect(warning).not.toContainText('collected after the restart');
     await page.locator('#closePreview').click();
     marked = false;
     await page.locator('#reviewWorkspace').click();
@@ -44,7 +59,7 @@ test('run view shows parallel hosts and a recovered step', async ({page}) => {
         target('alpha', 'running', [step('running')]),
         target('beta', 'running', [step('running')]),
         target('gamma', 'succeeded', [step('succeeded', {stdout:'done\n', recovered:true})]),
-        target('delta', 'queued', [step('queued')]),
+        {...target('delta', 'queued', [step('queued')]), waiting_for_session:true},
         target('epsilon', 'cancelled', [step('cancelled', {exit_code:143, reason:'cancelled', execution:'setsid'})]),
     ]}];
     await page.route('**/api/automation/runs', route => route.fulfill({json:{runs}}));
@@ -55,6 +70,7 @@ test('run view shows parallel hosts and a recovered step', async ({page}) => {
     await expect(run).toBeVisible();
     await expect(run.locator('.automation-run-target[data-state="running"]')).toHaveCount(2);
     await expect(run.locator('.automation-run-target[data-state="queued"]')).toHaveCount(1);
+    await expect(run.locator('.automation-run-target').nth(3)).toContainText('Waiting for a free SSH session');
     const recovered = run.locator('.automation-run-target').nth(2).locator('.automation-run-recovered');
     await run.locator('.automation-run-target').nth(2).locator('.automation-run-diagnostic > summary').click();
     await expect(recovered).toBeVisible();
@@ -73,9 +89,10 @@ test('run with a step still on its host after a restart can be stopped', async (
         output_truncated:false, execution:'systemd'};
     const target = {id:'alpha', name:'alpha', host:'alpha.example', port:22, username:'ops', group:null, status:'unknown', reason:null, steps:[step]};
     const finished = {id:'done-run', runbook_id:'b1', name:'Done', status:'unknown', created_at:new Date().toISOString(), finished_at:new Date().toISOString(),
-        targets:[{...target, steps:[{...step, recovered:true}]}]};
+        targets:[target]};
+    // The server marks the run whose step still has an open job on its host; an outcome without one offers no Stop.
     const runs = [{id:'open-run', runbook_id:'b1', name:'Apt upgrade', status:'unknown', created_at:new Date().toISOString(),
-        finished_at:new Date().toISOString(), targets:[target]}, finished];
+        finished_at:new Date().toISOString(), targets:[target], stoppable:true}, finished];
     let cancelled = '';
     await page.route('**/api/automation/runs', route => route.fulfill({json:{runs}}));
     await page.route('**/api/automation/runs/*/cancel', route => {

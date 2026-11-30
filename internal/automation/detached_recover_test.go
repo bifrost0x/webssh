@@ -53,7 +53,7 @@ func TestReserveSessionRetriesAfterARelease(t *testing.T) {
 	t.Parallel()
 	q := &oneSession{}
 	rs := &runState{s: &Service{o: Options{Quotas: q}}, j: job{userID: owner}, changed: make(chan struct{})}
-	first, err := rs.reserveSession(t.Context())
+	first, err := rs.reserveSession(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestReserveSessionRetriesAfterARelease(t *testing.T) {
 	q.mu.Unlock()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	second, err := rs.reserveSession(ctx)
+	second, err := rs.reserveSession(ctx, nil)
 	if err != nil {
 		t.Fatalf("second host failed on the quota: %v", err)
 	}
@@ -126,6 +126,59 @@ func TestCancelAfterARestartEndsTheRemoteWork(t *testing.T) {
 		t.Fatal("the step went on after the cancel")
 	}
 	if openJobCount(t, s2) != 0 || len(hw.jobDirs("h1.test")) != 0 {
+		t.Fatal("job left behind")
+	}
+}
+
+// Only a run with a step that may still run on its host offers Stop, and
+// a repeated stop changes nothing: no second audit event and no second
+// collection pass for every user.
+func TestRepeatedCancelAfterARestartIsANoOp(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	r := stopWithJob(t, hw, s1, "trap '' TERM; sleep 6")
+	log := &auditLog{}
+	s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{}, func(o *Options) { o.Audit = log })
+	stoppable := func() bool {
+		t.Helper()
+		got, err := s2.Run(t.Context(), owner, r.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v := string(got.Value())
+		if got.Stoppable != strings.Contains(v, `"stoppable":true`) || strings.Contains(string(ExportJSON(got)), "stoppable") {
+			t.Fatalf("stoppable %v not answered as such: %s", got.Stoppable, v)
+		}
+		return got.Stoppable
+	}
+	if !stoppable() {
+		t.Fatal("a run with a step on its host does not offer Stop")
+	}
+	count := func() int {
+		log.mu.Lock()
+		defer log.mu.Unlock()
+		n := 0
+		for _, e := range log.events {
+			if e == "AUTOMATION_JOB_CANCEL_REQUESTED" {
+				n++
+			}
+		}
+		return n
+	}
+	for range 5 {
+		if err := s2.Cancel(t.Context(), owner, r.ID, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := count(); n != 1 {
+		t.Fatalf("%d cancel requests audited, want 1", n)
+	}
+	if stoppable() {
+		t.Fatal("a stopped run still offers Stop")
+	}
+	reconcileAll(t, s2)
+	if stoppable() || openJobCount(t, s2) != 0 {
 		t.Fatal("job left behind")
 	}
 }
@@ -320,7 +373,7 @@ func TestReserveSessionWaitsForAnAttemptInFlight(t *testing.T) {
 	rs := &runState{s: &Service{o: Options{Quotas: q}}, j: job{userID: owner}, changed: make(chan struct{})}
 	first := make(chan func(), 1)
 	go func() {
-		release, err := rs.reserveSession(t.Context())
+		release, err := rs.reserveSession(t.Context(), nil)
 		if err != nil {
 			t.Error(err)
 		}
@@ -331,7 +384,7 @@ func TestReserveSessionWaitsForAnAttemptInFlight(t *testing.T) {
 	defer cancel()
 	second := make(chan error, 1)
 	go func() {
-		release, err := rs.reserveSession(ctx)
+		release, err := rs.reserveSession(ctx, nil)
 		if err == nil {
 			release()
 		}

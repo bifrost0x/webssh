@@ -89,7 +89,7 @@ func (h *hostSession) exec(ctx context.Context, c remotecmd.Command, deadline ti
 	for {
 		var err error
 		if h.conn == nil {
-			h.conn, err = h.rs.connect(ctx, h.f, h.password, h.routePassword, cleanup)
+			h.conn, err = h.rs.connect(ctx, h.i, h.f, h.password, h.routePassword, cleanup)
 		}
 		if err == nil {
 			var res remotecmd.Result
@@ -138,6 +138,10 @@ func (rs *runState) attached(h *hostSession, step Step, secrets []string) StepRe
 	ctx, done := rs.watch(rs.a.ctx)
 	res := runStep(ctx, h.conn, step, func() bool { return rs.cancelled(false) }, secrets, rs.budget.remaining(h.i), rs.s.o.Now)
 	done()
+	if rs.a.abandon.Load() && res.Status == StatusUnknown && res.Reason != nil && *res.Reason == "cancelled" {
+		// WebSSH shut down under the step; nobody stopped the run.
+		res.Reason = new("run_interrupted")
+	}
 	if rs.s.o.Detach {
 		res.Execution = executionAttached
 	}

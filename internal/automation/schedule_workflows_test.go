@@ -25,6 +25,10 @@ func TestWorkflowsReviewAndCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	wf := svc.Workflows()
+	// The schedule review says how the run works its hosts.
+	if rs, ok := wf.(runSettings); !ok || string(pyjson.Object(rs.RunSettings())) != `{"max_parallel_hosts":1,"detached_steps":false}` {
+		t.Fatalf("run settings of the schedule review: %v", ok)
+	}
 	p := principal.Principal{UserID: owner, SessionID: "s"}
 	snap, err := wf.Review(ctx, p, jsontext.Value(`{"runbook_id":"`+b.ID+`","profile_ids":["p1","p2"]}`))
 	if err != nil {

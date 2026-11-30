@@ -82,7 +82,14 @@ restarts, and the hosts of a run work in parallel
 possible by changing the image tag: 3.4.2 starts on the data 3.4.3 wrote
 and keeps hosts, runs, schedules and the mark **This host runs WebSSH**.
 3.4.3 keeps its open automation steps in `DATA_DIR/go/automation-jobs.db`,
-which 3.4.2 does not read.
+which 3.4.2 does not read. Check these before upgrading:
+
+- Hosts run in parallel, up to four at a time, also in existing workflows
+  and in schedules approved before the upgrade; they are not reviewed
+  again. Set `AUTOMATION_MAX_PARALLEL_HOSTS=1` if hosts must be updated one
+  after the other, for example redundant DNS or HA pairs. The setting
+  applies to the whole instance.
+- Sudo steps still need passwordless sudo (`sudo -n`).
 
 ## v3.3.0 compatibility
 

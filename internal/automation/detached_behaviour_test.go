@@ -246,6 +246,10 @@ func TestMarkedOwnHostRunsLast(t *testing.T) {
 	if err != nil || strings.Count(string(preview), `"runs_webssh":true`) != 1 {
 		t.Fatalf("review without the warning: %s %v", preview, err)
 	}
+	// The review says how the run works its hosts.
+	if !strings.Contains(string(preview), `"max_parallel_hosts":3`) || !strings.Contains(string(preview), `"detached_steps":true`) {
+		t.Fatalf("review without the run settings: %s", preview)
+	}
 	got := finished(t, s, startRun(t, s, runbookJSON("Own", false, stamp), "h1", "h2", "h3").ID, 60*time.Second)
 	if got.Status != StatusSucceeded {
 		t.Fatalf("run: %+v", got)
@@ -310,5 +314,65 @@ func TestAttachedFallbackIsRecorded(t *testing.T) {
 	got := finished(t, s, startRun(t, s, `{"name":"Fake","steps":[{"name":"a","command":"x"}]}`, "p1").ID, 30*time.Second)
 	if st := got.Targets[0].Steps[0]; got.Status != StatusSucceeded || st.Execution != executionAttached || st.Stdout != "ok x\n" {
 		t.Fatalf("attached run: %+v", got)
+	}
+}
+
+// A shutdown of WebSSH during a step in the session interrupts the run;
+// the record does not claim that somebody stopped it.
+func TestShutdownDuringAnAttachedStepIsAnInterruption(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	s := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{}, func(o *Options) { o.Detach = false })
+	marker := filepath.Join(hw.home("h1.test"), "began")
+	r := startRun(t, s, runbookJSON("Attached", true, "touch "+marker+"; sleep 20"), "h1")
+	waitFor(t, "the step", func() bool { _, err := os.Stat(marker); return err == nil })
+	time.Sleep(200 * time.Millisecond)
+	if err := s.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Run(t.Context(), owner, r.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := got.Targets[0].Steps[0]
+	if st.Status != StatusUnknown || st.Reason == nil || *st.Reason != "run_interrupted" {
+		t.Fatalf("step after a shutdown: %+v", st)
+	}
+}
+
+// A host that waits for a free SSH session of the user's quota stays
+// queued and says why; a shutdown during the wait is no failed connection.
+func TestHostWaitingForASessionSaysSo(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 2)
+	hw.sessions = 1
+	s := newHostService(t, hw, nil, 2, remotecmd.SelfMatch{}, func(o *Options) { o.Detach = false })
+	r := startRun(t, s, runbookJSON("Quota", true, "sleep 20"), "h1", "h2")
+	var live Run
+	waitFor(t, "a waiting host", func() bool {
+		got, err := s.Run(t.Context(), owner, r.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		live = got
+		return got.Targets[0].Waiting || got.Targets[1].Waiting
+	})
+	w := 1
+	if live.Targets[0].Waiting {
+		w = 0
+	}
+	if live.Targets[w].Status != StatusQueued || !strings.Contains(string(live.Value()), `"waiting_for_session":true`) ||
+		strings.Contains(string(live.document()), "waiting_for_session") {
+		t.Fatalf("waiting host: %+v", live.Targets[w])
+	}
+	if err := s.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Run(t.Context(), owner, r.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tg := got.Targets[w]; tg.Waiting || tg.Reason == nil || *tg.Reason != "run_interrupted" {
+		t.Fatalf("host that waited when WebSSH shut down: %+v", tg)
 	}
 }

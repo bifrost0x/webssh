@@ -215,8 +215,6 @@ func (rs *runState) target(i int) outcome {
 		return skip(err, false)
 	}
 	defer clear(routePassword)
-	rs.a.update(func(r *Run) { r.Targets[i].Status = StatusRunning })
-	rs.persist()
 	var secrets []string
 	for _, p := range [][]byte{password, routePassword} {
 		if len(p) > 0 {
@@ -224,7 +222,7 @@ func (rs *runState) target(i int) outcome {
 		}
 	}
 	h := &hostSession{rs: rs, i: i, f: f, password: string(password), routePassword: string(routePassword)}
-	h.conn, err = rs.connect(ctx, f, h.password, h.routePassword, false)
+	h.conn, err = rs.connect(ctx, i, f, h.password, h.routePassword, false)
 	if err == nil {
 		if h.probeHost() && !rs.exclusive {
 			// The scheduler puts the host back in the queue.
@@ -234,7 +232,14 @@ func (rs *runState) target(i int) outcome {
 		rs.steps(h, secrets)
 		h.close()
 	}
-	rs.a.update(func(r *Run) { settleTarget(&r.Targets[i], err, rs.cancelled(false)) })
+	// WebSSH shut down before the host was reached: no connection failed.
+	interrupted := err != nil && rs.a.abandon.Load()
+	rs.a.update(func(r *Run) {
+		settleTarget(&r.Targets[i], err, rs.cancelled(false))
+		if interrupted {
+			r.Targets[i].Reason = new("run_interrupted")
+		}
+	})
 	rs.persist()
 	return outcome{ok: rs.a.snapshot().Targets[i].Status == StatusSucceeded}
 }

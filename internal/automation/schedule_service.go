@@ -253,13 +253,17 @@ func (s *Schedules) Prepare(ctx context.Context, p principal.Principal, body jso
 		}
 		targets = append(targets, d)
 	}
-	return pyjson.Object([]pyjson.Member{
+	out := []pyjson.Member{
 		{Name: "intent", Value: pyjson.String(token)}, {Name: "runbook", Value: snap.Book},
 		{Name: "targets", Value: pyjson.Array(targets)},
 		{Name: "confirmation", Value: pyjson.String(strconv.Itoa(len(snap.Targets)))},
 		{Name: "expires_in", Value: jsontext.Value(strconv.Itoa(int(IntentTTL.Seconds())))},
 		{Name: "next_runs", Value: pyjson.Array(runs)},
-	}), nil
+	}
+	if rs, ok := s.o.Workflows.(runSettings); ok {
+		out = append(out, rs.RunSettings()...)
+	}
+	return pyjson.Object(out), nil
 }
 
 // Approve stores the reviewed schedule of token after the user confirmed

@@ -8,12 +8,14 @@ import (
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 )
 
-// connect opens the connection of a target through its jump host with
+// connect opens the connection of target i through its jump host with
 // the reviewed sign-in of each hop. The saved host must still resolve to
 // the reviewed endpoint. cleanup is the connection that ends or collects
 // a job after the run was stopped: it skips the stop check, but the
-// review must still hold before a saved password is sent.
-func (rs *runState) connect(ctx context.Context, f Frozen, password, routePassword string, cleanup bool) (Conn, error) {
+// review must still hold before a saved password is sent. A queued
+// target becomes running once it has an SSH session of the user's quota;
+// while it waits for one, the record says so.
+func (rs *runState) connect(ctx context.Context, i int, f Frozen, password, routePassword string, cleanup bool) (Conn, error) {
 	s := rs.s
 	if !cleanup {
 		var done func()
@@ -23,7 +25,18 @@ func (rs *runState) connect(ctx context.Context, f Frozen, password, routePasswo
 	if !cleanup && rs.cancelled(true) {
 		return nil, Fail("cancelled")
 	}
-	release, err := rs.reserveSession(ctx)
+	release, err := rs.reserveSession(ctx, func() { rs.a.update(func(r *Run) { r.Targets[i].Waiting = true }) })
+	started := false
+	rs.a.update(func(r *Run) {
+		t := &r.Targets[i]
+		t.Waiting = false
+		if err == nil && t.Status == StatusQueued {
+			t.Status, started = StatusRunning, true
+		}
+	})
+	if started {
+		rs.persist()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -63,8 +76,8 @@ func dialTarget(ctx context.Context, s *Service, userID int64, f Frozen, auth cl
 // reserveSession takes an SSH session of the user's quota. While another
 // host of this run holds a session or is taking one, a refusal waits for
 // a change, so parallel hosts never fail on a quota a sequential run
-// would not hit.
-func (rs *runState) reserveSession(ctx context.Context) (func(), error) {
+// would not hit. waiting, when set, is called before each such wait.
+func (rs *runState) reserveSession(ctx context.Context, waiting func()) (func(), error) {
 	for {
 		rs.sessMu.Lock()
 		rs.trying++
@@ -100,6 +113,9 @@ func (rs *runState) reserveSession(ctx context.Context) (func(), error) {
 		}
 		if others == 0 {
 			return nil, err
+		}
+		if waiting != nil {
+			waiting()
 		}
 		select {
 		case <-changed:

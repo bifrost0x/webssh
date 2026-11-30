@@ -152,11 +152,12 @@ func (s *Service) requestCancel(ctx context.Context, name string) error {
 }
 
 // requestRunCancel marks the open jobs of a run that no longer runs here
-// (WebSSH restarted) as stopped by the user; it returns how many.
+// (WebSSH restarted) as stopped by the user; it returns how many were not
+// marked before, so a repeated stop changes nothing.
 func (s *Service) requestRunCancel(ctx context.Context, userID int64, runID string) (int64, error) {
 	var n int64
 	err := s.jobsWrite(ctx, func(tx *store.Tx) error {
-		res, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET cancel_requested = 1 WHERE user_id = ? AND run_id = ?`, userID, runID)
+		res, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET cancel_requested = 1 WHERE user_id = ? AND run_id = ? AND cancel_requested = 0`, userID, runID)
 		if err != nil {
 			return err
 		}

@@ -106,18 +106,21 @@ func joinFacts(r *Run, facts map[stepKey]stepFact, open map[stepKey]bool) {
 	}
 }
 
-// openSteps returns the steps of the user's runs whose job is open.
-func (s *Service) openSteps(ctx context.Context, userID int64) (map[string]map[stepKey]bool, error) {
-	out := map[string]map[stepKey]bool{}
+// openSteps returns the steps of the user's runs whose job is open, and
+// the runs with an open job that no stop has been asked for: only those
+// may still run on a host and can be stopped from Runs.
+func (s *Service) openSteps(ctx context.Context, userID int64) (map[string]map[stepKey]bool, map[string]bool, error) {
+	out, stoppable := map[string]map[stepKey]bool{}, map[string]bool{}
 	err := s.jobsRead(ctx, func(tx *store.Tx) error {
-		rows, err := tx.QueryContext(ctx, `SELECT run_id, target, step FROM automation_jobs WHERE user_id = ?`, userID)
+		rows, err := tx.QueryContext(ctx, `SELECT run_id, target, step, cancel_requested FROM automation_jobs WHERE user_id = ?`, userID)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
 			var run string
 			var k stepKey
-			if err := rows.Scan(&run, &k.target, &k.step); err != nil {
+			var cancel bool
+			if err := rows.Scan(&run, &k.target, &k.step, &cancel); err != nil {
 				_ = rows.Close()
 				return err
 			}
@@ -125,10 +128,11 @@ func (s *Service) openSteps(ctx context.Context, userID int64) (map[string]map[s
 				out[run] = map[stepKey]bool{}
 			}
 			out[run][k] = true
+			stoppable[run] = stoppable[run] || !cancel
 		}
 		return errors.Join(rows.Err(), rows.Close())
 	})
-	return out, err
+	return out, stoppable, err
 }
 
 // withFacts joins the facts into the stored records of runs, all but the
@@ -140,17 +144,22 @@ func (s *Service) withFacts(ctx context.Context, userID int64, runs []Run, skip 
 	}
 	all, err := s.facts(ctx, userID)
 	var open map[string]map[stepKey]bool
+	var stoppable map[string]bool
 	if err == nil {
-		open, err = s.openSteps(ctx, userID)
+		open, stoppable, err = s.openSteps(ctx, userID)
 	}
 	if err != nil {
 		s.o.Logger.Warn("automation: step facts not read", "user_id", userID, "error", err)
 		return
 	}
 	for i := range runs {
-		if f := all[runs[i].ID]; f != nil && runs[i].ID != skip {
+		if runs[i].ID == skip {
+			continue
+		}
+		if f := all[runs[i].ID]; f != nil {
 			joinFacts(&runs[i], f, open[runs[i].ID])
 		}
+		runs[i].Stoppable = stoppable[runs[i].ID]
 	}
 }
 

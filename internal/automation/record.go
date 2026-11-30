@@ -62,6 +62,10 @@ var (
 	// with unknown members); they are kept in the jobs database
 	// (stepFacts) and joined when the history is read.
 	stepExtras = []string{"execution", "recovered"}
+	// runExtras are the members of 3.4.3 a run carries in the answers
+	// only.
+	runExtras    = []string{"stoppable"}
+	targetExtras = []string{"waiting_for_session"}
 )
 
 // Executions of a step (member "execution"): a job of a mechanism of
@@ -86,6 +90,10 @@ type Run struct {
 	// null in a stored record.
 	Finished   bool
 	FinishedAt *string
+	// Stoppable: a step of the run that no longer runs here (WebSSH
+	// restarted) may still run on its host and no stop was asked for
+	// yet. Sent as "stoppable" in the answers, never stored.
+	Stoppable bool
 }
 
 // Target is one host of a run.
@@ -100,6 +108,10 @@ type Target struct {
 	Status   string
 	Reason   *string
 	Steps    []StepResult
+	// Waiting: the target waits for a free SSH session of the user's
+	// quota. Sent as "waiting_for_session" while the run is live, never
+	// stored.
+	Waiting bool
 }
 
 // StepResult is the outcome of one step on one host. Records of early
@@ -177,7 +189,10 @@ func (r *Run) render(extras bool) jsontext.Value {
 	if r.Finished {
 		v["finished_at"] = strOrNull(r.FinishedAt)
 	}
-	return ordered(r.order, runOrder, v)
+	if extras && r.Stoppable {
+		v["stoppable"] = jsonBool(true)
+	}
+	return ordered(r.order, slices.Concat(runOrder, runExtras), v)
 }
 
 func (t *Target) value(extras bool) jsontext.Value {
@@ -185,12 +200,16 @@ func (t *Target) value(extras bool) jsontext.Value {
 	for i := range t.Steps {
 		steps[i] = t.Steps[i].value(extras)
 	}
-	return ordered(t.order, targetOrder, map[string]jsontext.Value{
+	v := map[string]jsontext.Value{
 		"id": pyjson.String(t.ID), "name": pyjson.String(t.Name), "host": pyjson.String(t.Host),
 		"port": jsontext.Value(strconv.FormatInt(t.Port, 10)), "username": pyjson.String(t.Username),
 		"group": strOrNull(t.Group), "status": pyjson.String(t.Status), "reason": strOrNull(t.Reason),
 		"steps": pyjson.Array(steps),
-	})
+	}
+	if extras && t.Waiting {
+		v["waiting_for_session"] = jsonBool(true)
+	}
+	return ordered(t.order, slices.Concat(targetOrder, targetExtras), v)
 }
 
 func (s *StepResult) value(extras bool) jsontext.Value {

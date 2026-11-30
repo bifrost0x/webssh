@@ -30,13 +30,13 @@ Sudo uses `sudo -n` and requires remote noninteractive permission: the command r
 The hosts of a run work in parallel, at most `AUTOMATION_MAX_PARALLEL_HOSTS` at a time (default 4; see the [configuration reference](wiki/Configuration-Reference.md#runtime-capacity)). The steps on one host still run one after the other, in their order. `1` runs the hosts one after the other in the order of the review, as before 3.4.3, except that a host that runs WebSSH still comes last (see below).
 
 - **Stop on error**: after the first host with an error, no further host starts. Hosts that are already working finish their current host; the rest are marked skipped.
-- Each host needs one SSH session of the user's `QUOTA_SSH_SESSION_PER_USER`. When the quota is used up, for example by open terminals, further hosts wait for a session instead of failing.
+- Each host needs one SSH session of the user's `QUOTA_SSH_SESSION_PER_USER`. When the quota is used up, for example by open terminals, further hosts wait for a session instead of failing; **Runs** shows such a host as queued, waiting for a free SSH session.
 - The output a run keeps (64 KiB) is split into equal shares for the hosts when several work at the same time, so what a host keeps does not depend on which host finishes first. One host at a time keeps the order of the hosts, as before.
 - **Runs** shows the state of every host as it changes; several hosts can be running at once.
 
 ### The host that runs WebSSH
 
-A host that runs WebSSH itself, for example in Docker, runs last and alone, after all other hosts of the run. The review and the schedule review warn about it: an upgrade of Docker or a reboot of that host interrupts WebSSH. The steps keep running on the host (see below), and WebSSH collects the result after it is back.
+A host that runs WebSSH itself, for example in Docker, runs last and alone, after all other hosts of the run. The review and the schedule review name it and warn about it: an upgrade of Docker or a reboot of that host interrupts WebSSH. With detached steps (the default), the steps keep running on the host (see below), and WebSSH collects the result after it is back. A step on a host without systemd or `setsid`, or any step with `AUTOMATION_DETACHED_STEPS=false`, runs in the SSH session and is interrupted when WebSSH restarts; run such updates outside WebSSH.
 
 WebSSH recognises such a host in two ways:
 
@@ -59,7 +59,7 @@ Since 3.4.3 a step does not depend on the SSH connection that started it. WebSSH
 - A step collected after a restart ends that host's part of the run: the later steps of that host and hosts the run had not started yet are marked skipped. Start the run again for them.
 - `AUTOMATION_DETACHED_STEPS=false` turns detached steps off: every step runs in the SSH session as before 3.4.3, and nothing is written to the hosts.
 
-**Stop** and a shutdown of WebSSH differ on purpose. **Stop** ends the work on the host: SIGTERM to the step's processes, SIGKILL after ten seconds, and the unit is stopped; the step is then **cancelled** with its exit status. The same happens when the run's grant no longer holds, when the sign-in that started it is revoked, and at the 30-minute run deadline. When the stop cannot reach the host, or when you stop a run after a restart of WebSSH whose step still runs on the host, WebSSH records it and ends the step at the next collection, before it fetches the result. A shutdown or restart of WebSSH, including one caused by the step itself, does **not** end the work on the host.
+**Stop** and a shutdown of WebSSH differ on purpose. **Stop** ends the work on the host: SIGTERM to the step's processes, SIGKILL after ten seconds, and the unit is stopped; the step is then **cancelled** with its exit status. The same happens when the run's grant no longer holds, when the sign-in that started it is revoked, and at the 30-minute run deadline. When the stop cannot reach the host, or when you stop a run after a restart of WebSSH whose step still runs on the host, WebSSH records it and ends the step at the next collection, before it fetches the result. After a restart, **Runs** offers **Stop** only for a run with a step that is still open on its host and not stopped yet. A shutdown or restart of WebSSH, including one caused by the step itself, does **not** end the work on the host.
 
 A sudo step in a transient system unit is started by systemd, not by sudo: the sudo log shows `sh -c` with the job's launcher, not the step's command, and sudo's I/O logging and `secure_path` do not apply to the step. The unit uses `KillMode=mixed`: when the step ends, processes it left in the background (`nohup ... &`) end with the unit, after the ten-second grace. On the `setsid` path and in the SSH session, such processes keep running as before.
 
@@ -123,6 +123,6 @@ Overview displays up to five recent runs, prioritizing queued and running jobs, 
 
 ## Export and retention
 
-Each retained run has **Export JSON** and **Export CSV** actions. Exports require the same authenticated owner and transport protections as run history. They contain the currently retained metadata and bounded stdout/stderr; they do not recover deleted or truncated output. CSV cells that could be interpreted as spreadsheet formulas are prefixed with an apostrophe. Exported output can still contain sensitive remote data; store it appropriately.
+Each retained run has **Export JSON** and **Export CSV** actions. Exports require the same authenticated owner and transport protections as run history. They contain the currently retained metadata and bounded stdout/stderr; they do not recover deleted or truncated output. CSV cells that could be interpreted as spreadsheet formulas are prefixed with an apostrophe. The CSV export keeps the columns of earlier releases: how a step ran (`execution`) and whether its result was collected after a restart (`recovered`) are only in the JSON export. Exported output can still contain sensitive remote data; store it appropriately.
 
 The account history retains at most 50 runs within a 1 MiB document limit, so older results can be removed sooner when the size bound is reached. Per-step output becomes visible after that step finishes, including long-running steps. A silent running step does not imply that it failed or is safe to repeat. Unknown outcomes require checking the remote system before starting again.

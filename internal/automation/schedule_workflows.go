@@ -196,6 +196,16 @@ type selfMarker interface {
 	RunsWebSSH(ctx context.Context, userID int64, targets []jsontext.Value) []bool
 }
 
+// runSettings is implemented by run sides that report how a run works
+// its hosts; the schedule review shows it.
+type runSettings interface {
+	RunSettings() []pyjson.Member
+}
+
+// RunSettings are the members max_parallel_hosts and detached_steps of a
+// review.
+func (w workflows) RunSettings() []pyjson.Member { return w.s.runSettings() }
+
 // RunsWebSSH reports, per snapshot target, whether the saved host runs
 // this WebSSH (marked on the host or found by a probe).
 func (w workflows) RunsWebSSH(ctx context.Context, userID int64, targets []jsontext.Value) []bool {
