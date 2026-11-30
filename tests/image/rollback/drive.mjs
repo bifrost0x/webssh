@@ -4,8 +4,10 @@
 //
 //   node drive.mjs <phase> <state.json>
 //
-// Environment: BASE (http://127.0.0.1:port), ADMIN, PASSWORD, TARGET_HOST,
-// TARGET_USER, TARGET_PASSWORD, TARGET_KEY (host key line without host).
+// Environment: BASE (http://127.0.0.1:port), ADMIN and PASSWORD (the
+// account of the phase), TARGET_HOST, TARGET_USER, TARGET_PASSWORD,
+// TARGET_KEY (host key line without host), BACKUP_FILE (the archive the
+// web backup writes or the web restore reads).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const [phase, stateFile] = process.argv.slice(2);
@@ -15,8 +17,10 @@ const env = name => {
     return v;
 };
 const BASE = env('BASE');
-const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : {};
-const save = () => writeFileSync(stateFile, JSON.stringify(state, null, 2));
+const all = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : {};
+// What one account created, by account.
+const state = (all[env('ADMIN')] ??= {});
+const save = () => writeFileSync(stateFile, JSON.stringify(all, null, 2));
 
 let failed = 0;
 const check = (name, ok, detail = '') => {
@@ -39,6 +43,9 @@ async function request(path, { method = 'GET', body, form, headers = {} } = {}) 
     if (form) {
         h['Content-Type'] = 'application/x-www-form-urlencoded';
         payload = new URLSearchParams(form).toString();
+    } else if (body instanceof Uint8Array) {
+        h['Content-Type'] = 'application/zip';
+        payload = body;
     } else if (body !== undefined) {
         h['Content-Type'] = 'application/json';
         payload = JSON.stringify(body);
@@ -63,6 +70,10 @@ class APIError extends Error {
 
 async function api(path, options = {}) {
     const res = await request(path, options);
+    if (options.raw) {
+        if (!res.ok) throw new APIError(path, res.status, await res.text());
+        return Buffer.from(await res.arrayBuffer());
+    }
     const text = await res.text();
     let body = {};
     try { body = text ? JSON.parse(text) : {}; } catch { body = { text }; }
@@ -122,11 +133,21 @@ async function saveRunbook(name, command, timeout = 60) {
     return out.runbook.id;
 }
 
+// startRun starts a reviewed run; while a scheduled run of the account
+// holds its slot, it tries again.
 async function startRun(bookID) {
-    const preview = await api('/api/automation/preview', { method: 'POST', body: { runbook_id: bookID, profile_ids: [state.profile], groups: [] } });
-    const body = { intent: preview.intent, confirmation: preview.confirmation };
-    const out = await api('/api/automation/start', { method: 'POST', body, headers: await stepUp('automation.run', preview.intent) });
-    return { id: out.run.id, preview };
+    const end = Date.now() + 120_000;
+    for (;;) {
+        const preview = await api('/api/automation/preview', { method: 'POST', body: { runbook_id: bookID, profile_ids: [state.profile], groups: [] } });
+        const body = { intent: preview.intent, confirmation: preview.confirmation };
+        try {
+            const out = await api('/api/automation/start', { method: 'POST', body, headers: await stepUp('automation.run', preview.intent) });
+            return { id: out.run.id, preview };
+        } catch (e) {
+            if (!['busy', 'run_active'].includes(e.code) || Date.now() > end) throw e;
+            await sleep(3000);
+        }
+    }
 }
 
 async function runs() { return (await api('/api/automation/runs')).runs; }
@@ -153,46 +174,97 @@ async function profile() {
 
 async function schedules() { return (await api('/api/automation/schedules')).schedules || []; }
 
-// The data that exists after the first start of the previous release.
-async function seedOld() {
-    // Saved passwords are an administrator switch (AUTOMATION_ENABLED sets automation).
-    await api('/admin/api/settings', { method: 'POST', body: { credentials_enabled: true },
-        headers: await adminStepUp('settings.update', 'global') });
+async function addSchedule(cron) {
+    const preview = await api('/api/automation/schedules/preview', { method: 'POST', body: { runbook_id: state.book,
+        profile_ids: [state.profile], groups: [], cron, timezone: 'UTC' } });
+    const before = new Set((await schedules()).map(x => x.id));
+    await api('/api/automation/schedules', { method: 'POST', body: { intent: preview.intent, confirmation: preview.confirmation },
+        headers: await stepUp('automation.schedule', preview.intent) });
+    return (await schedules()).find(x => !before.has(x.id))?.id;
+}
+
+// waitScheduled waits for a run of the due schedule that this release
+// started and that ended well.
+async function waitScheduled(label) {
+    const seen = new Set((await runs()).map(r => r.id));
+    const end = Date.now() + 150_000;
+    let r;
+    while (Date.now() < end && !r) {
+        r = (await runs()).find(x => !seen.has(x.id) && x.schedule_id === state.dueSchedule && x.status === 'succeeded');
+        if (!r) await sleep(3000);
+    }
+    check(`${label}: the due schedule runs`, Boolean(r) && step(r)?.stdout === `${env('TARGET_USER')}\n`, JSON.stringify(r));
+}
+
+async function hostOf() {
+    const st = await api('/api/credentials/state');
+    return st.profiles?.find(p => p.id === state.profile || p.resource_id === state.profile);
+}
+
+// editHost saves the host as the host editor does for a host with an
+// assigned password: the record and its assignment in one request.
+async function editHost(extra) {
+    const res = await hostOf();
+    return credentials('assign', '/api/credentials/assign', { resource_id: res?.resource_id ?? state.profile,
+        credential_id: res?.credential_id, confirm_target: true, target: hostPayload(),
+        resource: { ...hostPayload(extra), id: state.profile } });
+}
+
+async function createHost() {
     const created = await credentials('create_for_resource', '/api/credentials/create-for-resource', {
         resource_kind: 'ssh', resource: hostPayload(), name: 'Rollback password', username: env('TARGET_USER'),
         password: env('TARGET_PASSWORD'), confirm_target: true });
     state.profile = created.resource.id;
     check('a saved host with a saved password', Boolean(state.profile));
+}
+
+// The data that exists after the first start of the previous release.
+async function seed() {
+    // Saved passwords are an administrator switch (AUTOMATION_ENABLED sets automation).
+    await api('/admin/api/settings', { method: 'POST', body: { credentials_enabled: true },
+        headers: await adminStepUp('settings.update', 'global') });
+    await createHost();
     const entry = `${env('TARGET_HOST')} ${env('TARGET_KEY')}`;
     await api('/admin/api/host-keys', { method: 'POST', body: { entry }, headers: await adminStepUp('host_key.global_add', 'global') });
     state.book = await saveRunbook('Rollback check', 'id -un');
     const { id } = await startRun(state.book);
     const r = await waitRun(id, finished);
     check('a run succeeds', r?.status === 'succeeded' && step(r)?.stdout === `${env('TARGET_USER')}\n`, JSON.stringify(r));
-    state.oldRun = id;
-    const preview = await api('/api/automation/schedules/preview', { method: 'POST', body: { runbook_id: state.book,
-        profile_ids: [state.profile], groups: [], cron: '17 3 * * *', timezone: 'UTC' } });
-    await api('/api/automation/schedules', { method: 'POST', body: { intent: preview.intent, confirmation: preview.confirmation },
-        headers: await stepUp('automation.schedule', preview.intent) });
-    const list = await schedules();
-    state.schedule = list[0]?.id;
-    check('a schedule is enabled', list.length === 1 && Boolean(state.schedule), JSON.stringify(list));
+    state.runs = [id];
+    state.schedule = await addSchedule('17 3 * * *');
+    check('a schedule is enabled', Boolean(state.schedule));
+}
+
+// The second account: its own host and password.
+async function seedOther() {
+    await createHost();
+    state.book = await saveRunbook('Other check', 'id -un');
+    const { id } = await startRun(state.book);
+    const r = await waitRun(id, finished);
+    check('a run of the second account succeeds', r?.status === 'succeeded', JSON.stringify(r));
+    state.runs = [id];
 }
 
 async function checkKept(label) {
-    const all = await runs();
-    for (const id of [state.oldRun, state.newRun, state.longRun].filter(Boolean)) {
-        check(`${label}: run ${id} is in the history`, all.some(r => r.id === id));
+    const list = await runs();
+    for (const id of state.runs ?? []) {
+        check(`${label}: run ${id} is in the history`, list.some(r => r.id === id));
+    }
+    for (const id of state.deleted ?? []) {
+        check(`${label}: deleted run ${id} stays deleted`, !list.some(r => r.id === id));
     }
     const p = await profile();
     check(`${label}: the saved host is there`, Boolean(p), JSON.stringify(p));
-    const list = await schedules();
-    check(`${label}: the schedule is there`, list.some(s => s.id === state.schedule), JSON.stringify(list));
-    return { all, p };
+    const sched = await schedules();
+    for (const id of [state.schedule, state.dueSchedule].filter(Boolean)) {
+        check(`${label}: schedule ${id} is there`, sched.some(s => s.id === id), JSON.stringify(sched));
+    }
+    return { list, p };
 }
 
 // The candidate on the data of the previous release: a detached run, the
-// mark "runs WebSSH", and a long step left on the host at the stop.
+// mark "runs WebSSH", a due schedule, a web backup, and a long step that
+// is still on the host when the container stops.
 async function upgrade() {
     await checkKept('after the upgrade');
     const book = await saveRunbook('Detached check', 'echo detached');
@@ -201,64 +273,139 @@ async function upgrade() {
     check('a run in the new mode succeeds as a detached job', r?.status === 'succeeded' && detached.includes(step(r)?.execution),
         JSON.stringify(step(r)));
     state.newRun = id;
+    state.runs.push(id);
     state.execution = step(r)?.execution;
-    const st = await api('/api/credentials/state');
-    const res = st.profiles?.find(p => p.id === state.profile || p.resource_id === state.profile);
-    const credentialID = res?.credential_id;
-    const marked = await credentials('assign', '/api/credentials/assign', { resource_id: res?.resource_id ?? state.profile,
-        credential_id: credentialID, confirm_target: true, target: hostPayload(), resource: { ...hostPayload({ runs_webssh: true }), id: state.profile } });
+    const marked = await editHost({ runs_webssh: true });
     check('the host is marked as running WebSSH', marked.resource?.runs_webssh === true, JSON.stringify(marked.resource));
     check('the review shows the mark', (await profile())?.runs_webssh === true);
-    const longBook = await saveRunbook('Left on the host', 'sleep 20; echo late', 120);
+    state.dueSchedule = await addSchedule('* * * * *');
+    check('a due schedule is enabled', Boolean(state.dueSchedule));
+    await waitScheduled('the candidate');
+    const op = await api('/admin/api/backups', { method: 'POST', headers: await adminStepUp('backup.create', 'new') });
+    let rec = op;
+    for (let i = 0; i < 120 && !['ready', 'failed'].includes(rec.status); i++) {
+        await sleep(1000);
+        rec = await api(`/admin/api/backups/${op.operation_id}`);
+    }
+    const tar = rec.status === 'ready' ? await api(`/admin/api/backups/${op.operation_id}/download`, { method: 'POST', raw: true,
+        headers: { Accept: 'application/x-tar', ...await adminStepUp('backup.download', op.operation_id) } }) : null;
+    if (tar) writeFileSync(env('BACKUP_FILE'), tar);
+    state.webBackupRuns = [...state.runs];
+    check('the candidate writes a web backup', tar?.length > 0, JSON.stringify(rec));
+    const longBook = await saveRunbook('Left on the host', 'sleep 25; echo late', 120);
     const long = await startRun(longBook);
     state.longRun = long.id;
+    state.runs.push(long.id);
     const running = await waitRun(long.id, x => step(x)?.status === 'running' && detached.includes(step(x)?.execution), 30_000);
     check('the long step runs as a job on the host', Boolean(running), JSON.stringify(step(running)));
 }
 
+// The second account leaves a job on the host too; it is collected later.
+async function upgradeOther() {
+    await checkKept('the second account after the upgrade');
+    const book = await saveRunbook('Other left on the host', 'sleep 25; echo other', 120);
+    const long = await startRun(book);
+    state.longRun = long.id;
+    state.runs.push(long.id);
+    const running = await waitRun(long.id, x => step(x)?.status === 'running' && detached.includes(step(x)?.execution), 30_000);
+    check('the second account\'s long step runs as a job on the host', Boolean(running), JSON.stringify(step(running)));
+}
+
+const interrupted = r => r?.status === 'unknown' && Boolean(r.finished_at);
+
 // The previous release on the data of the candidate.
 async function rollback() {
-    const { all } = await checkKept('after the way back');
-    const nr = all.find(r => r.id === state.newRun);
+    const { list } = await checkKept('after the way back');
+    const nr = list.find(r => r.id === state.newRun);
     check('the detached run reads as a plain record', nr?.status === 'succeeded' && step(nr)?.stdout === 'detached\n', JSON.stringify(nr));
-    const lr = all.find(r => r.id === state.longRun);
-    check('the run left on the host is recorded as interrupted', lr && ['unknown', 'running'].includes(lr.status), JSON.stringify(lr));
-    // An edit by the previous release keeps the field it does not know.
-    const st = await api('/api/credentials/state');
-    const res = st.profiles?.find(p => p.id === state.profile || p.resource_id === state.profile);
+    check('the run left on the host is recorded as interrupted', interrupted(list.find(r => r.id === state.longRun)),
+        JSON.stringify(list.find(r => r.id === state.longRun)));
     // The answer is the record as stored, with the members the release
     // does not know.
-    const edited = await credentials('assign', '/api/credentials/assign', { resource_id: res?.resource_id ?? state.profile,
-        credential_id: res?.credential_id, confirm_target: true, target: hostPayload(),
-        resource: { ...hostPayload({ name: 'Rollback target (edited)' }), id: state.profile } });
+    const edited = await editHost({ name: 'Rollback target (edited)' });
     check('the edit by the previous release keeps the mark', edited.resource?.name === 'Rollback target (edited)' &&
         edited.resource?.runs_webssh === true, JSON.stringify(edited.resource));
+    const exported = JSON.stringify(await api('/api/profiles/exchange'));
+    check('the previous release exports the hosts', exported.includes('Rollback target (edited)'), exported.slice(0, 300));
+    await waitScheduled('the previous release');
     const { id } = await startRun(state.book);
     const r = await waitRun(id, finished);
     check('the previous release runs automation on the data', r?.status === 'succeeded' && step(r)?.stdout === `${env('TARGET_USER')}\n`,
         JSON.stringify(r));
-    state.backRun = id;
+    // It deletes the interrupted run whose job is still on the host, and
+    // the detached run.
+    for (const del of [state.longRun, state.newRun]) {
+        await api(`/api/automation/runs/${encodeURIComponent(del)}`, { method: 'DELETE' });
+    }
+    state.deleted = [state.longRun, state.newRun];
+    state.runs = state.runs.filter(x => !state.deleted.includes(x)).concat(id);
+    const after = await runs();
+    check('the previous release deletes runs', !after.some(x => state.deleted.includes(x.id)));
 }
 
-// The candidate again: what it added is still there, the job left on the
-// host is collected.
+async function rollbackOther() {
+    const { list } = await checkKept('the second account after the way back');
+    check('its run left on the host is recorded as interrupted', interrupted(list.find(r => r.id === state.longRun)),
+        JSON.stringify(list.find(r => r.id === state.longRun)));
+}
+
+// The candidate again: what it added is still there, the job of the
+// second account is collected, the job of the deleted run is cleared.
 async function again() {
     await checkKept('after the second upgrade');
     const p = await profile();
     check('the mark is kept', p?.runs_webssh === true, JSON.stringify(p));
-    const lr = await waitRun(state.longRun, x => step(x)?.recovered === true, 120_000);
-    check('the job left on the host is collected after the return', step(lr)?.status === 'succeeded' && step(lr)?.stdout === 'late\n',
-        JSON.stringify(step(lr)));
-    const nr = (await runs()).find(r => r.id === state.newRun);
-    check('the detached run keeps its execution', step(nr)?.execution === state.execution, JSON.stringify(step(nr)));
-    const br = (await runs()).find(r => r.id === state.backRun);
-    check('the run of the previous release is kept', br?.status === 'succeeded');
+    await waitScheduled('the candidate again');
     const { id } = await startRun(state.book);
     const r = await waitRun(id, finished);
     check('the candidate runs again', r?.status === 'succeeded', JSON.stringify(r));
+    state.runs.push(id);
 }
 
-const phases = { seed: seedOld, upgrade, rollback, again };
+async function againOther() {
+    await checkKept('the second account after the second upgrade');
+    const lr = await waitRun(state.longRun, x => step(x)?.recovered === true, 150_000);
+    check('the job left on the host is collected after the return', step(lr)?.status === 'succeeded' && step(lr)?.stdout === 'other\n',
+        JSON.stringify(step(lr)));
+}
+
+// The previous release restores a backup of the candidate in the browser
+// flow: upload, check, prepare, restore. The server restarts afterwards.
+async function webRestore() {
+    const archive = readFileSync(env('BACKUP_FILE'));
+    const op = await api('/admin/api/backups/upload', { method: 'POST', body: new Uint8Array(archive),
+        headers: { Accept: 'application/json', ...await adminStepUp('backup.upload', 'upload') } });
+    let rec = op;
+    for (let i = 0; i < 120 && !['verified', 'failed'].includes(rec.status); i++) {
+        await sleep(1000);
+        rec = await api(`/admin/api/backups/${op.operation_id}`);
+    }
+    check('the previous release accepts the backup of the candidate', rec.status === 'verified', JSON.stringify(rec));
+    const prepared = await api(`/admin/api/backups/${op.operation_id}/restore/prepare`, { method: 'POST',
+        body: { acknowledge_sensitive_restore: true }, headers: await adminStepUp('backup.restore_prepare', op.operation_id) });
+    await api(`/admin/api/backups/${op.operation_id}/restore`, { method: 'POST', body: { confirmation_token: prepared.confirmation_token,
+        confirmation_phrase: 'RESTORE', confirm_destructive_restore: true }, headers: await adminStepUp('backup.restore', op.operation_id) });
+    check('the previous release starts the restore', true);
+}
+
+// After a restore of an export by the previous release: hosts, runs and
+// schedules of the archive are there (saved passwords are not part of an
+// export).
+async function restored() {
+    if (!process.env.EXPECT_RESTORE) {
+        await checkKept('after the restore');
+        return;
+    }
+    const st = await api('/admin/api/backups/restore/status');
+    check('the restore succeeded', st.state === 'succeeded', JSON.stringify(st));
+    // The web backup holds the runs up to its creation.
+    const runsNow = state.runs;
+    state.runs = state.webBackupRuns ?? [];
+    try { await checkKept('after the web restore'); } finally { state.runs = runsNow; }
+}
+
+const phases = { seed, 'seed-other': seedOther, upgrade, 'upgrade-other': upgradeOther, rollback, 'rollback-other': rollbackOther,
+    again, 'again-other': againOther, 'web-restore': webRestore, restored };
 try {
     if (!phases[phase]) throw new Error(`unknown phase ${phase}`);
     await login();

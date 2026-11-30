@@ -205,11 +205,11 @@ func (w workflows) RunsWebSSH(ctx context.Context, userID int64, targets []jsont
 	for i, t := range targets {
 		v, _ := pyjson.Get(t, "id")
 		id, _ := pyString(v)
-		if found[id] {
-			out[i] = true
-		} else if err == nil {
+		if err == nil {
 			h, ok := inv.byID(id)
-			out[i] = ok && runsWebSSH(h)
+			out[i] = ok && selfHost(found, h)
+		} else {
+			_, out[i] = found[id]
 		}
 	}
 	return out

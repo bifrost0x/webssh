@@ -571,6 +571,8 @@ a copy before importing. Configuration is never executed.
 
 Each import accepts up to 64 KiB and 100 hosts. **Export host metadata** excludes
 passwords, private keys, local key paths, internal IDs and startup commands.
+The mark **This host runs WebSSH** is not exported either: it describes this
+installation, so set it again after an import where it applies.
 It preserves authentication requirements and jump-host names, which must be
 mapped again at import. Large exports download a ZIP containing bounded JSON
 batches; extract it and import each JSON file separately. Metadata still

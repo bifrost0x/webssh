@@ -32,13 +32,20 @@ func automationArea() extension {
 		name:    "automation",
 		schemas: []store.Schema{automation.Schema()},
 		wire: func(sys *system) error {
-			jobs, err := openAutomationJobs(sys.cfg.DataDir)
+			// A jobs database that cannot be opened does not stop the
+			// start: steps then run in the SSH session (automation.Options).
+			path := filepath.Join(sys.cfg.DataDir, keyring.GoDirName, automation.JobsDatabaseName)
+			jobs, err := openAutomationJobs(path)
 			if err != nil {
-				return err
+				sys.log.Warn("automation: the jobs database could not be opened; steps run in the SSH session and are not "+
+					"collected after a restart until it opens again. The file may be deleted: WebSSH creates it again, and "+
+					"steps still open on hosts are then no longer collected", "path", path, "error", err)
+				jobs = nil
+			} else {
+				// Registered before the shutdown of the service below, so it
+				// closes after the service stopped (closers run backwards).
+				sys.closers = append(sys.closers, jobs.Close)
 			}
-			// Registered before the shutdown of the service below, so it
-			// closes after the service stopped (closers run backwards).
-			sys.closers = append(sys.closers, jobs.Close)
 			svc, err := automation.New(automation.Options{
 				DB:        sys.db,
 				Jobs:      jobs,
@@ -108,14 +115,17 @@ func automationArea() extension {
 
 // openAutomationJobs opens the jobs database of automation, a file of its
 // own beside the main database (automation.JobsSchema, ADR 0012).
-func openAutomationJobs(dataDir string) (*store.DB, error) {
+func openAutomationJobs(path string) (*store.DB, error) {
 	ctx := context.Background()
-	db, err := store.Open(ctx, filepath.Join(dataDir, keyring.GoDirName, automation.JobsDatabaseName), store.Options{})
+	db, err := store.Open(ctx, path, store.Options{})
 	if err != nil {
 		return nil, fmt.Errorf("open the automation jobs database: %w", err)
 	}
 	if err := db.ApplyAll(ctx, automation.JobsSchema()); err != nil {
 		return nil, errors.Join(fmt.Errorf("apply the automation jobs schema: %w", err), db.Close())
+	}
+	if err := db.QuickCheck(ctx); err != nil {
+		return nil, errors.Join(err, db.Close())
 	}
 	return db, nil
 }

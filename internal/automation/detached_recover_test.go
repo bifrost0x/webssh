@@ -223,35 +223,59 @@ func TestReconcileRefusesAChangedEndpoint(t *testing.T) {
 	}
 }
 
-type lockedAccounts struct{ missing bool }
+type lockedAccounts struct {
+	missing     bool
+	incarnation string
+}
 
 func (a lockedAccounts) ScheduleAccount(context.Context, int64) (AccountBinding, error) {
 	if a.missing {
 		return AccountBinding{}, fault.New(fault.NotFound, "")
 	}
-	return AccountBinding{Locked: true}, nil
+	return AccountBinding{Locked: true, Incarnation: a.incarnation}, nil
 }
 
-// Nobody signs in with the saved password of a locked or removed account:
-// its open jobs are given up.
-func TestReconcileSkipsLockedAccounts(t *testing.T) {
+// Nobody signs in for a removed account, or for an account whose id now
+// belongs to another one: its open jobs are given up.
+func TestReconcileSkipsRemovedAccounts(t *testing.T) {
 	t.Parallel()
-	for _, missing := range []bool{false, true} {
+	for _, a := range []lockedAccounts{{missing: true}, {incarnation: "later"}} {
 		hw := newHostWorld(t, 1)
 		s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
 		stopWithJob(t, hw, s1, "sleep 1")
 		hw.mu.Lock()
 		dials := hw.dials
 		hw.mu.Unlock()
-		s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{}, func(o *Options) { o.Accounts = lockedAccounts{missing} })
+		s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{}, func(o *Options) { o.Accounts = a })
 		if n := s2.Reconcile(t.Context()); n != 0 || openJobCount(t, s2) != 0 {
-			t.Fatalf("open jobs of a locked account: %d", n)
+			t.Fatalf("%+v: open jobs: %d", a, n)
 		}
 		hw.mu.Lock()
 		if hw.dials != dials {
-			t.Fatal("signed in for a locked account")
+			t.Fatalf("%+v: signed in", a)
 		}
 		hw.mu.Unlock()
+	}
+}
+
+// The job of a locked account is ended on the host, as a stop would end
+// it, and recorded as cancelled.
+func TestReconcileEndsJobsOfLockedAccounts(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	r := stopWithJob(t, hw, s1, "sleep 30")
+	s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{}, func(o *Options) { o.Accounts = lockedAccounts{} })
+	reconcileAll(t, s2)
+	got, err := s2.Run(t.Context(), owner, r.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := got.Targets[0].Steps[0]; st.Status != StatusCancelled || !st.Recovered {
+		t.Fatalf("step of a locked account: %+v", st)
+	}
+	if len(hw.jobDirs("h1.test")) != 0 {
+		t.Fatal("job left on the host")
 	}
 }
 

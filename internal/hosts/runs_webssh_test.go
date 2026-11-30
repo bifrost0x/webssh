@@ -64,3 +64,23 @@ func TestRunsWebSSHMarkKeepsTheSchemaOf342(t *testing.T) {
 		t.Fatalf("legacy_extra = %s", extra)
 	}
 }
+
+// The host exchange does not carry the mark: it describes this
+// installation (Profiles wiki, Export host metadata).
+func TestRunsWebSSHMarkIsNotExported(t *testing.T) {
+	s := seeded(t, Legacy{})
+	ctx := t.Context()
+	if _, err := s.SaveProfile(ctx, oracleUser, protocol.HostsProfileSave{Name: v(`"Self"`), Host: v(`"self.example"`),
+		Username: v(`"u"`), AuthType: v(`"password"`), RunsWebSSH: v(`true`)}); err != nil {
+		t.Fatal(err)
+	}
+	profiles, jumps, err := s.exportRecords(ctx, oracleUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range exportProfiles(profiles, jumps) {
+		if r.has("runs_webssh") {
+			t.Fatalf("exported: %s", r.encode())
+		}
+	}
+}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
 	"github.com/bifrost0x/webssh/internal/store"
@@ -90,11 +89,11 @@ func (s *Service) reconcileHost(ctx context.Context, rows []jobRow) int {
 		return 0
 	}
 	defer s.abandon(ctx, stale, "expired")
-	if gone, err := s.accountGone(ctx, userID); err != nil {
+	open, err := s.checkAccount(ctx, userID, open)
+	if err != nil {
 		return len(open)
-	} else if gone {
-		// Nobody signs in for a locked or removed account.
-		s.abandon(ctx, open, "account")
+	}
+	if len(open)+len(stale) == 0 {
 		return 0
 	}
 	if s.enabledSwitch(ctx) != nil {
@@ -134,23 +133,6 @@ func (s *Service) abandon(ctx context.Context, rows []jobRow, reason string) {
 		}
 		s.audit("AUTOMATION_JOB_ABANDONED", "user_id", r.UserID, "reason", reason)
 	}
-}
-
-// accountGone reports whether the account was removed or locked. Without
-// Accounts every account counts as present.
-func (s *Service) accountGone(ctx context.Context, userID int64) (bool, error) {
-	if s.o.Accounts == nil {
-		return false, nil
-	}
-	acc, err := s.o.Accounts.ScheduleAccount(ctx, userID)
-	switch {
-	case fault.CodeOf(err) == fault.NotFound:
-		return true, nil
-	case err != nil:
-		s.o.Logger.Warn("automation: account of an open job not read", "user_id", userID, "error", err)
-		return false, err
-	}
-	return acc.Locked, nil
 }
 
 // recoverConn signs in to the saved host of a job as it is stored now,
@@ -294,6 +276,7 @@ func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult) error
 	if err != nil {
 		return storageErr(err)
 	}
+	open := map[stepKey]bool{{r.Target, r.Step}: true}
 	var amended *Run
 	err = s.o.DB.Write(ctx, func(tx *store.Tx) error {
 		amended = nil
@@ -306,7 +289,7 @@ func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult) error
 			if run.ID != r.RunID || r.Target >= len(run.Targets) || r.Step >= len(run.Targets[r.Target].Steps) {
 				continue
 			}
-			joinFacts(&run, facts[run.ID])
+			joinFacts(&run, facts[run.ID], open)
 			recoverRun(&run)
 			t := &run.Targets[r.Target]
 			res := *out
@@ -327,8 +310,15 @@ func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult) error
 		}
 		return nil
 	})
-	if err != nil || amended == nil {
+	if err != nil {
 		return storageErr(err)
+	}
+	if amended == nil {
+		// The run left the history while its job was open (deleted,
+		// trimmed, or deleted by a release before 3.4.3): the outcome has
+		// no record to go to. It is not dropped without a trace.
+		s.audit("AUTOMATION_STEP_COLLECTED_WITHOUT_RUN", "user_id", r.UserID, "run_id", r.RunID, "outcome", out.Status)
+		return nil
 	}
 	// The job row is removed only after the outcome is stored; the
 	// facts of the collected step belong to that outcome.

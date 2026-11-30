@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/pyjson"
 )
@@ -167,17 +168,33 @@ func (s *Service) selfTargets(ctx context.Context, userID int64, targets []Froze
 	}
 	out := map[int]bool{}
 	for i, t := range targets {
-		if found[t.ResourceID] || runsWebSSH(t.hop) {
+		if selfHost(found, t.hop) {
 			out[i] = true
 		}
 	}
 	return out
 }
 
-// runsWebSSH is the mark "runs WebSSH" of a saved host.
-func runsWebSSH(h hop) bool {
-	v := member(h.Page, "runs_webssh")
-	return v != nil && string(v) == "true"
+// selfHost reports whether a saved host runs this WebSSH: marked so, or
+// found by a fresh probe (selfHosts) that is newer than the last save
+// of the host with the mark off. The probe of the current run counts on
+// its own (probeSelf).
+func selfHost(found map[string]time.Time, h hop) bool {
+	switch string(member(h.Page, "runs_webssh")) {
+	case "true":
+		return true
+	case "false":
+		at, ok := found[h.ResourceID]
+		saved, err := time.Parse("2006-01-02T15:04:05.999999-07:00", stringMember(h.Page, "updated_at"))
+		return ok && err == nil && at.After(saved)
+	}
+	_, ok := found[h.ResourceID]
+	return ok
+}
+
+func stringMember(m []pyjson.Member, name string) string {
+	s, _ := pyString(member(m, name))
+	return s
 }
 
 // withSelf adds the member runs_webssh to a displayed target that runs

@@ -396,11 +396,22 @@ jobs:
         run: tests/image/upgrade.sh
 
       - name: Set up Node.js
+        if: ${{ !cancelled() }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
 
+      # The pin of rollback.sh names the published image of its tag.
+      - name: Check the pinned previous release
+        if: ${{ !cancelled() }}
+        run: |
+          pin=$(sed -n 's/^OLD_IMG=${OLD_IMG:-\(.*\)}$/\1/p' tests/image/rollback.sh)
+          tag=${pin%@*}
+          test "$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')" = "${pin#*@}"
+
+      # Runs also when the 3.3 upgrade failed, so both results show.
       - name: Upgrade from the previous release and return to it
+        if: ${{ !cancelled() }}
         env:
           IMG: webssh-upgrade:${{ github.sha }}
         run: tests/image/rollback.sh

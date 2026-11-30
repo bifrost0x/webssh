@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -28,7 +29,11 @@ const JobsDatabaseName = "automation-jobs.db"
 // not reached the host yet: the collection ends it first.
 //
 // automation_self_hosts are the saved hosts a probe found to run this
-// WebSSH; the review warns about them and a run starts them last.
+// WebSSH; the review warns about them and a run starts them last, while
+// the finding is fresh (selfHostFresh) and newer than a "no" on the host.
+//
+// incarnation is that of the account when the row was written: a row of
+// an account that was removed and whose id came back never counts.
 //
 // automation_step_facts are the members of a step that the record of
 // 3.4.2 has no place for (stepExtras): how it ran on the host and whether
@@ -53,13 +58,15 @@ const JobsSQL = `CREATE TABLE automation_jobs (
 	sudo INTEGER NOT NULL CHECK (sudo IN (0, 1)),
 	timeout INTEGER NOT NULL CHECK (timeout > 0),
 	created_at INTEGER NOT NULL,
-	cancel_requested INTEGER NOT NULL DEFAULT 0 CHECK (cancel_requested IN (0, 1))
+	cancel_requested INTEGER NOT NULL DEFAULT 0 CHECK (cancel_requested IN (0, 1)),
+	incarnation TEXT NOT NULL
 ) STRICT;
 CREATE INDEX automation_jobs_user ON automation_jobs (user_id);
 CREATE TABLE automation_self_hosts (
 	user_id INTEGER NOT NULL CHECK (user_id > 0),
 	resource_id TEXT NOT NULL,
 	detected_at INTEGER NOT NULL,
+	incarnation TEXT NOT NULL,
 	PRIMARY KEY (user_id, resource_id)
 ) STRICT;
 CREATE TABLE automation_step_facts (
@@ -90,14 +97,35 @@ type jobRow struct {
 	// Cancel: the user stopped the job; it is ended before it is
 	// collected.
 	Cancel bool
+	// Incarnation is the account's when the job started.
+	Incarnation string
+}
+
+// errNoJobsDB reports that the jobs database is not open: steps run in
+// the SSH session (New turns Detach off) and nothing is kept for them.
+var errNoJobsDB = errors.New("automation: the jobs database is not open")
+
+func (s *Service) jobsWrite(ctx context.Context, fn func(*store.Tx) error) error {
+	if s.o.Jobs == nil {
+		return errNoJobsDB
+	}
+	return s.o.Jobs.Write(ctx, fn)
+}
+
+func (s *Service) jobsRead(ctx context.Context, fn func(*store.Tx) error) error {
+	if s.o.Jobs == nil {
+		return errNoJobsDB
+	}
+	return s.o.Jobs.Read(ctx, fn)
 }
 
 func (s *Service) addJob(ctx context.Context, j jobRow) error {
 	ctx = context.WithoutCancel(ctx)
-	return s.o.Jobs.Write(ctx, func(tx *store.Tx) error {
+	return s.jobsWrite(ctx, func(tx *store.Tx) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO automation_jobs (name, user_id, run_id, target, step, resource_id, host, port,
-	username, mechanism, sudo, timeout, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			j.Name, j.UserID, j.RunID, j.Target, j.Step, j.ResourceID, j.Host, j.Port, j.Username, j.Mechanism, j.Sudo, j.Timeout, j.CreatedAt)
+	username, mechanism, sudo, timeout, created_at, incarnation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			j.Name, j.UserID, j.RunID, j.Target, j.Step, j.ResourceID, j.Host, j.Port, j.Username, j.Mechanism, j.Sudo, j.Timeout,
+			j.CreatedAt, j.Incarnation)
 		if err != nil {
 			return fmt.Errorf("automation: store job: %w", err)
 		}
@@ -107,7 +135,7 @@ func (s *Service) addJob(ctx context.Context, j jobRow) error {
 
 func (s *Service) setJobMechanism(ctx context.Context, name, mechanism string) error {
 	ctx = context.WithoutCancel(ctx)
-	return s.o.Jobs.Write(ctx, func(tx *store.Tx) error {
+	return s.jobsWrite(ctx, func(tx *store.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET mechanism = ? WHERE name = ?`, mechanism, name)
 		return err
 	})
@@ -117,7 +145,7 @@ func (s *Service) setJobMechanism(ctx context.Context, name, mechanism string) e
 // the host, so a cancel that does not reach it is completed later.
 func (s *Service) requestCancel(ctx context.Context, name string) error {
 	ctx = context.WithoutCancel(ctx)
-	return s.o.Jobs.Write(ctx, func(tx *store.Tx) error {
+	return s.jobsWrite(ctx, func(tx *store.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET cancel_requested = 1 WHERE name = ?`, name)
 		return err
 	})
@@ -127,7 +155,7 @@ func (s *Service) requestCancel(ctx context.Context, name string) error {
 // (WebSSH restarted) as stopped by the user; it returns how many.
 func (s *Service) requestRunCancel(ctx context.Context, userID int64, runID string) (int64, error) {
 	var n int64
-	err := s.o.Jobs.Write(ctx, func(tx *store.Tx) error {
+	err := s.jobsWrite(ctx, func(tx *store.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET cancel_requested = 1 WHERE user_id = ? AND run_id = ?`, userID, runID)
 		if err != nil {
 			return err
@@ -140,7 +168,7 @@ func (s *Service) requestRunCancel(ctx context.Context, userID int64, runID stri
 
 func (s *Service) dropJob(ctx context.Context, name string) error {
 	ctx = context.WithoutCancel(ctx)
-	return s.o.Jobs.Write(ctx, func(tx *store.Tx) error {
+	return s.jobsWrite(ctx, func(tx *store.Tx) error {
 		_, err := tx.ExecContext(ctx, `DELETE FROM automation_jobs WHERE name = ?`, name)
 		return err
 	})
@@ -149,16 +177,16 @@ func (s *Service) dropJob(ctx context.Context, name string) error {
 // openJobs lists the open jobs of every user, oldest first.
 func (s *Service) openJobs(ctx context.Context) ([]jobRow, error) {
 	var out []jobRow
-	err := s.o.Jobs.Read(ctx, func(tx *store.Tx) error {
+	err := s.jobsRead(ctx, func(tx *store.Tx) error {
 		rows, err := tx.QueryContext(ctx, `SELECT name, user_id, run_id, target, step, resource_id, host, port, username,
-	mechanism, sudo, timeout, created_at, cancel_requested FROM automation_jobs ORDER BY created_at, name`)
+	mechanism, sudo, timeout, created_at, cancel_requested, incarnation FROM automation_jobs ORDER BY created_at, name`)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
 			var j jobRow
 			if err := rows.Scan(&j.Name, &j.UserID, &j.RunID, &j.Target, &j.Step, &j.ResourceID, &j.Host, &j.Port, &j.Username,
-				&j.Mechanism, &j.Sudo, &j.Timeout, &j.CreatedAt, &j.Cancel); err != nil {
+				&j.Mechanism, &j.Sudo, &j.Timeout, &j.CreatedAt, &j.Cancel, &j.Incarnation); err != nil {
 				_ = rows.Close()
 				return err
 			}
@@ -169,22 +197,37 @@ func (s *Service) openJobs(ctx context.Context) ([]jobRow, error) {
 	return out, err
 }
 
-// selfHosts returns the saved hosts of the user a probe found to run
-// this WebSSH.
-func (s *Service) selfHosts(ctx context.Context, userID int64) (map[string]bool, error) {
-	out := map[string]bool{}
-	err := s.o.Jobs.Read(ctx, func(tx *store.Tx) error {
-		rows, err := tx.QueryContext(ctx, `SELECT resource_id FROM automation_self_hosts WHERE user_id = ?`, userID)
+// selfHostFresh is how long a probe that found WebSSH on a saved host
+// counts for later reviews and runs; every run probes again.
+const selfHostFresh = 7 * 24 * time.Hour
+
+// selfHosts returns, by saved host, when a probe last found it to run
+// this WebSSH: fresh findings of the account as it is now. Without the
+// jobs database there are none.
+func (s *Service) selfHosts(ctx context.Context, userID int64) (map[string]time.Time, error) {
+	out := map[string]time.Time{}
+	if s.o.Jobs == nil {
+		return out, nil
+	}
+	inc, err := s.incarnation(ctx, userID)
+	if err != nil {
+		return out, err
+	}
+	since := s.o.Now().Add(-selfHostFresh).Unix()
+	err = s.jobsRead(ctx, func(tx *store.Tx) error {
+		rows, err := tx.QueryContext(ctx, `SELECT resource_id, detected_at FROM automation_self_hosts
+WHERE user_id = ? AND incarnation = ? AND detected_at >= ?`, userID, inc, since)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
 			var id string
-			if err := rows.Scan(&id); err != nil {
+			var at int64
+			if err := rows.Scan(&id, &at); err != nil {
 				_ = rows.Close()
 				return err
 			}
-			out[id] = true
+			out[id] = time.Unix(at, 0)
 		}
 		return errors.Join(rows.Err(), rows.Close())
 	})
@@ -194,13 +237,18 @@ func (s *Service) selfHosts(ctx context.Context, userID int64) (map[string]bool,
 // markSelfHost records the outcome of the probe of a saved host.
 func (s *Service) markSelfHost(ctx context.Context, userID int64, resourceID string, self bool) error {
 	ctx = context.WithoutCancel(ctx)
-	return s.o.Jobs.Write(ctx, func(tx *store.Tx) error {
+	inc, err := s.incarnation(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return s.jobsWrite(ctx, func(tx *store.Tx) error {
 		if !self {
 			_, err := tx.ExecContext(ctx, `DELETE FROM automation_self_hosts WHERE user_id = ? AND resource_id = ?`, userID, resourceID)
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO automation_self_hosts (user_id, resource_id, detected_at) VALUES (?, ?, ?)
-ON CONFLICT (user_id, resource_id) DO UPDATE SET detected_at = excluded.detected_at`, userID, resourceID, s.o.Now().Unix())
+		_, err := tx.ExecContext(ctx, `INSERT INTO automation_self_hosts (user_id, resource_id, detected_at, incarnation) VALUES (?, ?, ?, ?)
+ON CONFLICT (user_id, resource_id) DO UPDATE SET detected_at = excluded.detected_at, incarnation = excluded.incarnation`,
+			userID, resourceID, s.o.Now().Unix(), inc)
 		return err
 	})
 }

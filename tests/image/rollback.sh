@@ -7,16 +7,22 @@
 # The previous release must start on the data the candidate wrote and work
 # with it (ADR 0012): an image-only return, no restore of a backup. The
 # rounds:
-#   1 the previous release: accounts, a saved host with a saved password,
-#     a trusted host key, a run, a schedule;
+#   1 the previous release: two accounts, each with a saved host and a
+#     saved password, a trusted host key, runs, a schedule;
 #   2 the candidate: everything is there, a run in the new mode (a
-#     detached job), the host marked "runs WebSSH", a long step that is
-#     still on the host when the container stops;
-#   3 the previous release again: it starts, shows hosts, runs and the
-#     schedule, keeps the mark through its own edit of the host and runs
-#     automation; its offline backup of that data restores with itself;
-#   4 the candidate again: the mark and the facts of the detached run are
-#     kept, the job left on the host is collected.
+#     detached job), the host marked "runs WebSSH", a due schedule that it
+#     runs, a web backup, and a long step of each account that is still on
+#     the host when the container stops; its offline and its web backup
+#     restore with the previous release (on copies of the volumes), which
+#     then starts on them;
+#   3 the previous release again: it starts, shows hosts, runs and
+#     schedules, keeps the mark through its own edit of the host, exports
+#     the hosts, runs the due schedule and automation, deletes runs (also
+#     the interrupted one); its offline backup of that data restores with
+#     itself, and it starts on the result;
+#   4 the candidate again: the mark is kept, it runs the due schedule, the
+#     job of the second account is collected, the job of the deleted run
+#     is removed from the host and audited.
 # The target is the lab image tests/lab/images/ssh-sudo. Only containers,
 # volumes and the network named $P* are created, and removed again.
 set -uo pipefail
@@ -30,7 +36,9 @@ BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9ae
 P=${P:-rb-rollback}
 NET=$P-net
 WORK=
-MOUNTS=(-v "$P-data:/app/data" -v "$P-recovery:/app/recovery")
+# volumes NAME: the data and recovery volumes the next container uses.
+volumes() { MOUNTS=(-v "$1-data:/app/data" -v "$1-recovery:/app/recovery"); }
+volumes "$P"
 ENVS=(-e DEPLOYMENT_PROFILE=homelab -e SESSION_COOKIE_SECURE=false -e AUTOMATION_ENABLED=true -e TRUSTED_PROXIES=1
       -e BACKUP_TEMP_DIR=/app/recovery -e BACKUP_RECOVERY_DURABLE=true)
 ADMIN=rbadmin
@@ -45,7 +53,8 @@ check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; 
 
 cleanup() {
   docker rm -f "$P-web" "$P-target" >/dev/null 2>&1
-  docker volume rm -f "$P-data" "$P-recovery" "$P-copy-data" "$P-copy-recovery" >/dev/null 2>&1
+  docker volume rm -f "$P-data" "$P-recovery" "$P-a-data" "$P-a-recovery" "$P-b-data" "$P-b-recovery" \
+    "$P-c-data" "$P-c-recovery" >/dev/null 2>&1
   docker network rm "$NET" >/dev/null 2>&1
   [ -n "$WORK" ] && rm -rf "$WORK"
 }
@@ -79,19 +88,59 @@ stop() {
   docker stop -t 40 "$P-web" >/dev/null && [ "$(docker inspect -f '{{.State.ExitCode}}' "$P-web")" = 0 ]
 }
 
+# drive PHASE [other]: the driver as the administrator or the second account.
 drive() {
-  BASE=$BASE ADMIN=$ADMIN PASSWORD=$password TARGET_HOST=$P-target TARGET_USER=sudouser \
+  local user=$ADMIN pw=$password
+  [ "${2:-}" = other ] && user=$OTHER pw=$password-other
+  BASE=$BASE ADMIN=$user PASSWORD=$pw TARGET_HOST=$P-target TARGET_USER=sudouser BACKUP_FILE=$WORK/web-backup.tar \
     TARGET_PASSWORD=$target_password TARGET_KEY=$target_key node tests/image/rollback/drive.mjs "$1" "$STATE"
 }
 
-# phase NAME: the driver's checks count like the ones of this script.
+# phase NAME [other]: the driver's checks count like the ones of this script.
 phase() {
   local out code
-  out=$(drive "$1" 2>&1); code=$?
+  out=$(drive "$@" 2>&1); code=$?
   echo "$out"
   pass=$((pass + $(grep -c '^PASS' <<<"$out")))
   fail=$((fail + $(grep -c '^FAIL' <<<"$out")))
   [ $code -eq 0 ] || [ "$(grep -c '^FAIL' <<<"$out")" -gt 0 ] || bad "$1: the driver ended with $code"
+}
+
+# copy FROM TO: a copy of the data and recovery volumes of a stopped server.
+copy() {
+  docker volume rm -f "$2-data" "$2-recovery" >/dev/null 2>&1
+  docker run --rm -v "$1-data:/from:ro" -v "$2-data:/to" -v "$1-recovery:/rfrom:ro" -v "$2-recovery:/rto" "$BUSYBOX" \
+    sh -c 'cp -a /from/. /to/ && cp -a /rfrom/. /rto/'
+}
+
+# offline_restore NAME CREATE_IMG: an offline backup of CREATE_IMG on the
+# volumes NAME, restored there by the previous release. A backup is a
+# portable export without saved passwords, so this runs on copies.
+offline_restore() {
+  local out code archive
+  volumes "$1"
+  out=$(cli "$2" backup create --confirm-offline 2>&1); code=$?
+  archive=$(sed -n 's/^Backup created and verified: \(.*\) (.*/\1/p' <<<"$out")
+  echo "$out" | head -1
+  [ $code -eq 0 ] && [ -n "$archive" ] || return 1
+  out=$(cli "$OLD_IMG" backup restore "$archive" --confirm-offline 2>&1); code=$?
+  echo "$out" | tail -1
+  [ $code -eq 0 ]
+}
+
+# restart_after_restore: the server stops itself to activate a restore;
+# it is started again.
+restart_after_restore() {
+  for _ in $(seq 120); do
+    [ "$(docker inspect -f '{{.State.Running}}' "$P-web" 2>/dev/null)" = true ] || break
+    sleep 0.5
+  done
+  docker start "$P-web" >/dev/null && wait_healthy "$P-web" &&
+    BASE="http://$(docker port "$P-web" 5000/tcp | head -1)"
+}
+
+audited() {
+  docker run --rm -v "$P-data:/d:ro" "$BUSYBOX" sh -c "grep -rqs '$1' /d/logs"
 }
 
 docker image inspect "$OLD_IMG" >/dev/null 2>&1 || docker pull -q "$OLD_IMG" >/dev/null || { echo "cannot pull $OLD_IMG"; exit 1; }
@@ -109,38 +158,57 @@ secret "$password" | cli "$OLD_IMG" create-admin --username "$ADMIN" >/dev/null 
 secret "$password-other" | cli "$OLD_IMG" create-admin --username "$OTHER" >/dev/null 2>&1
 check "the previous release starts healthy" start "$OLD_IMG"
 phase seed
+phase seed-other other
 check "the previous release stops with exit 0" stop
 
 echo "== 2 the candidate ($IMG)"
 check "the candidate starts healthy on the data of the previous release" start "$IMG"
 phase upgrade
-# The shutdown leaves the long step running on the host.
-check "the candidate stops with exit 0 while a job runs on the host" stop
-check "the job is still on the host after the stop" bash -c \
-  "docker exec '$P-target' sh -c 'ls ~sudouser/.local/state/webssh-jobs | grep -q webssh-job-'"
+phase upgrade-other other
+# The shutdown leaves the long steps running on the host.
+check "the candidate stops with exit 0 while jobs run on the host" stop
+check "the jobs are still on the host after the stop" bash -c \
+  "[ \"\$(docker exec '$P-target' sh -c 'ls ~sudouser/.local/state/webssh-jobs | grep -c webssh-job-')\" -ge 2 ]"
+
+echo "== 2a backups of the candidate restored by the previous release"
+copy "$P" "$P-a" || bad "copy of the volumes"
+check "an offline backup of the candidate restores with the previous release" offline_restore "$P-a" "$IMG"
+check "the previous release starts on the restored offline backup" start "$OLD_IMG"
+phase restored
+check "the previous release stops with exit 0" stop
+copy "$P" "$P-b" || bad "copy of the volumes"
+volumes "$P-b"
+check "the previous release starts on a copy of the data of the candidate" start "$OLD_IMG"
+phase web-restore
+check "the previous release comes back after the web restore" restart_after_restore
+EXPECT_RESTORE=1 phase restored
+check "the previous release stops with exit 0" stop
+docker volume rm -f "$P-a-data" "$P-a-recovery" "$P-b-data" "$P-b-recovery" >/dev/null 2>&1
+volumes "$P"
 
 echo "== 3 back to the previous release ($OLD_IMG)"
 check "the previous release starts healthy on the data of the candidate" start "$OLD_IMG"
 phase rollback
+phase rollback-other other
 check "the previous release stops with exit 0" stop
 check "the second account still exists for the previous release" bash -c \
-  "printf '%s\n%s\n' x-$password x-$password | docker run --rm -i --network none ${ENVS[*]} ${MOUNTS[*]} $OLD_IMG reset-password --username $OTHER >/dev/null 2>&1"
-# The offline backup is a portable export without saved passwords, so it
-# runs on a copy of the volumes: the rounds go on with the data as it is.
-docker run --rm -v "$P-data:/from:ro" -v "$P-copy-data:/to" -v "$P-recovery:/rfrom:ro" -v "$P-copy-recovery:/rto" "$BUSYBOX" \
-  sh -c 'cp -a /from/. /to/ && cp -a /rfrom/. /rto/' || bad "copy of the data volume"
-COPY=(-v "$P-copy-data:/app/data" -v "$P-copy-recovery:/app/recovery")
-backup_out=$(docker run --rm --network none "${ENVS[@]}" "${COPY[@]}" "$OLD_IMG" backup create --confirm-offline 2>&1); backup_code=$?
-archive=$(sed -n 's/^Backup created and verified: \(.*\) (.*/\1/p' <<<"$backup_out")
-restore_out=$(docker run --rm --network none "${ENVS[@]}" "${COPY[@]}" "$OLD_IMG" backup restore "$archive" --confirm-offline 2>&1); restore_code=$?
-echo "$backup_out" | head -1; echo "$restore_out" | tail -1
-check "an offline backup of the previous release on this data restores with the previous release" bash -c \
-  "[ $backup_code -eq 0 ] && [ -n '$archive' ] && [ $restore_code -eq 0 ]"
+  "printf '%s\n%s\n' $password-other $password-other | docker run --rm -i --network none ${ENVS[*]} ${MOUNTS[*]} $OLD_IMG reset-password --username $OTHER >/dev/null 2>&1"
+copy "$P" "$P-c" || bad "copy of the volumes"
+check "an offline backup of the previous release on this data restores with the previous release" offline_restore "$P-c" "$OLD_IMG"
+check "the previous release starts on its restored backup" start "$OLD_IMG"
+phase restored
+check "the previous release stops with exit 0" stop
+docker volume rm -f "$P-c-data" "$P-c-recovery" >/dev/null 2>&1
+volumes "$P"
 
 echo "== 4 the candidate again ($IMG)"
 check "the candidate starts healthy again" start "$IMG"
 phase again
+phase again-other other
+check "the job of the run the previous release deleted is removed from the host" bash -c \
+  "for _ in \$(seq 90); do [ \"\$(docker exec '$P-target' sh -c 'ls ~sudouser/.local/state/webssh-jobs | grep -c webssh-job-')\" = 0 ] && exit 0; sleep 1; done; exit 1"
 check "the candidate stops with exit 0" stop
+check "the outcome without its run is audited" audited AUTOMATION_STEP_COLLECTED_WITHOUT_RUN
 
 echo "== summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

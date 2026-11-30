@@ -66,7 +66,7 @@ func (h *hostSession) probeHost() bool {
 		return false
 	}
 	h.probe = p
-	if s.o.Self.BootID != "" {
+	if s.o.Self.BootID != "" && s.o.Jobs != nil {
 		if err := s.markSelfHost(h.rs.a.ctx, h.rs.j.userID, h.f.ResourceID, p.Self); err != nil {
 			s.o.Logger.Warn("automation: probe result not stored", "user_id", h.rs.j.userID, "error", err)
 		}
@@ -163,12 +163,16 @@ func (rs *runState) detached(h *hostSession, k int, step Step, secrets []string)
 	} else if !step.Sudo && mech != remotecmd.JobSystemdUser {
 		mech = remotecmd.JobSetsid
 	}
+	inc, err := s.incarnation(rs.a.ctx, rs.j.userID)
 	row := jobRow{Name: spec.Name, UserID: rs.j.userID, RunID: rs.a.record.ID, Target: i, Step: k, ResourceID: h.f.ResourceID,
 		Host: h.f.Host, Port: h.f.Port, Username: h.f.Username, Mechanism: mech, Sudo: step.Sudo, Timeout: step.Timeout,
-		CreatedAt: s.o.Now().Unix()}
+		CreatedAt: s.o.Now().Unix(), Incarnation: inc}
 	// The row comes first: whatever happens after the start reaches the
 	// host, a later start of WebSSH knows the job.
-	if err := s.addJob(rs.a.ctx, row); err != nil {
+	if err == nil {
+		err = s.addJob(rs.a.ctx, row)
+	}
+	if err != nil {
 		s.o.Logger.Warn("automation: job not recorded, the step runs in the session", "user_id", rs.j.userID, "error", err)
 		return rs.attached(h, step, secrets)
 	}

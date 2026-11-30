@@ -132,7 +132,8 @@ type Options struct {
 	Accounts ScheduleAccounts
 	// Jobs is the jobs database (JobsSchema), a file of its own beside
 	// DB: open detached steps, hosts found to run WebSSH and the step
-	// members the record of 3.4.2 has no place for.
+	// members the record of 3.4.2 has no place for. Nil (the file could
+	// not be opened) turns Detach off and keeps none of them.
 	Jobs *store.DB
 }
 
@@ -153,7 +154,7 @@ const maxActiveRuns = 4
 
 // New checks the options and returns the service.
 func New(o Options) (*Service, error) {
-	if o.DB == nil || o.Jobs == nil || o.Records == nil || o.Passwords == nil || o.Keys == nil || o.HostTrust == nil ||
+	if o.DB == nil || o.Records == nil || o.Passwords == nil || o.Keys == nil || o.HostTrust == nil ||
 		o.Resolver == nil || o.Dialer == nil || o.Switches == nil || o.Quotas == nil || o.StepUp == nil {
 		return nil, errors.New("automation: incomplete options")
 	}
@@ -165,6 +166,11 @@ func New(o Options) (*Service, error) {
 	}
 	if o.MaxParallelHosts < 1 {
 		o.MaxParallelHosts = 1
+	}
+	if o.Jobs == nil {
+		// Without the jobs database no job could be found again after a
+		// restart: every step runs in the SSH session, as before 3.4.3.
+		o.Detach = false
 	}
 	if o.Accepting == nil {
 		o.Accepting = func() bool { return true }

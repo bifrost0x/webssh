@@ -291,7 +291,7 @@ func TestProbedOwnHostRunsAlone(t *testing.T) {
 	// A probe that does not find WebSSH clears the mark.
 	other := newHostService(t, hw, s.o.DB, 3, remotecmd.SelfMatch{BootID: self.BootID, PID: self.PID, StartTicks: "1"})
 	finished(t, other, startRun(t, other, runbookJSON("Again", false, "true"), "h1").ID, 30*time.Second)
-	if found, _ := other.selfHosts(t.Context(), owner); len(found) != 2 || found["h1"] {
+	if found, _ := other.selfHosts(t.Context(), owner); len(found) != 2 || !found["h1"].IsZero() {
 		t.Fatalf("mark after a negative probe: %v", found)
 	}
 }

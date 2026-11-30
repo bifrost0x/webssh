@@ -57,7 +57,16 @@ bounded time, writes the outcome into the run record, marks the step
 `"recovered": true`, recomputes the host's and the run's outcome, and removes the job.
 After 24 hours it gives up and removes the job's directory when it can
 still sign in. A collected step ends the host's part of the run: its later
-steps and the hosts not started yet are skipped.
+steps and the hosts not started yet are skipped. A job keeps the
+incarnation of its account: for a removed account, or one whose id now
+belongs to a new account, nobody signs in and the job is given up (its
+saved passwords went with the account; the directory ages out on the
+host). For a locked account the job is ended on the host, as a stop by the
+user ends it, and collected as cancelled: a lock is how an administrator
+stops what an account does, and work it started must not go on until the
+account is unlocked. An outcome whose run left the history meanwhile (for
+example deleted by 3.4.2 after a way back) is not stored; the collection
+writes `AUTOMATION_STEP_COLLECTED_WITHOUT_RUN` to the audit log instead.
 
 **Cancel and shutdown differ.** A stop by the user, a revoked sign-in, a
 grant that no longer holds and the run deadline end the job (SIGTERM to its
@@ -87,7 +96,9 @@ stale snapshot never overwrites a newer one.
 
 **The host that runs WebSSH** runs last and alone. It is known from the
 mark `runs_webssh` of the saved host, from an earlier probe
-(`automation_self_hosts`), or from the probe of the current run, in which
+(`automation_self_hosts`, for seven days, and only when it is newer than
+the last save of the host with the mark off, so a stale finding never
+overrides the user's "no"), or from the probe of the current run, in which
 case the host gives up its slot and waits for the others. The probe needs
 no privileges: the boot id of the host must equal WebSSH's
 (`/proc/sys/kernel/random/boot_id` is the same inside a container and on its
@@ -123,6 +134,12 @@ restore. What 3.4.2 refuses, and where 3.4.3 keeps its data instead:
   `recovered` are rows of `automation_step_facts`, joined when the history
   is read, and removed with the run (deleted, trimmed, removed with its
   account) by the tidy pass of `Reconcile`.
+- **Without the jobs database.** When `automation-jobs.db` cannot be
+  opened, WebSSH starts anyway and logs why: steps run in the SSH session
+  (as with `AUTOMATION_DETACHED_STEPS=false`) and step details and probe
+  findings are not kept. The file may be deleted; WebSSH creates it again,
+  and steps still open on hosts are then no longer collected (their
+  directories age out after seven days).
 - **The mark `runs_webssh`.** It is a field of the saved host without a
   column of its own: the hosts store keeps fields it has no column for in
   `legacy_extra`, which 3.4.2 reads and writes back unchanged, also when it
@@ -170,8 +187,9 @@ to say so.
   directory; the sweep only on those older than seven days whose step ended
   or was lost. Names are checked by pattern in Go and in the programs.
 - The collection after a restart uses the saved host as stored now and
-  only while it has the run's endpoint and an assigned saved password, the
-  account is neither locked nor removed, with the host key trust and quotas
+  only while it has the run's endpoint and an assigned saved password and
+  the account has the incarnation the job was started with (for a locked
+  account only to end the job), with the host key trust and quotas
   of a run. It reads, ends (after a stop) and removes the job; it never
   starts anything.
 - The probe reads only world-readable files below `/proc`. WebSSH's

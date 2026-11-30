@@ -5,7 +5,6 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -23,7 +22,7 @@ type stepFact struct {
 // is not in the history yet (tidyJobs relies on it).
 func (s *Service) storeFacts(ctx context.Context, userID int64, r *Run) error {
 	ctx = context.WithoutCancel(ctx)
-	return s.o.Jobs.Write(ctx, func(tx *store.Tx) error {
+	return s.jobsWrite(ctx, func(tx *store.Tx) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM automation_step_facts WHERE user_id = ? AND run_id = ?`, userID, r.ID); err != nil {
 			return err
 		}
@@ -45,7 +44,7 @@ VALUES (?, ?, ?, ?, ?, ?)`, userID, r.ID, i, k, st.Execution, st.Recovered); err
 // facts returns the stored facts of the user's runs by run id.
 func (s *Service) facts(ctx context.Context, userID int64) (map[string]map[stepKey]stepFact, error) {
 	out := map[string]map[stepKey]stepFact{}
-	err := s.o.Jobs.Read(ctx, func(tx *store.Tx) error {
+	err := s.jobsRead(ctx, func(tx *store.Tx) error {
 		rows, err := tx.QueryContext(ctx, `SELECT run_id, target, step, execution, recovered FROM automation_step_facts WHERE user_id = ?`, userID)
 		if err != nil {
 			return err
@@ -71,51 +70,94 @@ func (s *Service) facts(ctx context.Context, userID int64) (map[string]map[stepK
 	return out, err
 }
 
-// joinFacts adds the stored facts to the steps of stored records. A step
-// whose record shows it never started keeps none: after the restore of an
-// older database, the facts of a later state do not belong to it.
-func joinFacts(r *Run, facts map[stepKey]stepFact) {
+// joinFacts adds the stored facts to the steps of a stored record, only
+// where the record agrees with them: a step with an outcome (succeeded,
+// failed, cancelled), and an unknown step only while its job is still
+// open on the host (open) or when it ran in the session ("attached",
+// which explains the unknown). A step that is queued, running or skipped
+// in the record keeps none: after the restore of an older database, the
+// facts of a later state do not belong to it.
+func joinFacts(r *Run, facts map[stepKey]stepFact, open map[stepKey]bool) {
 	for k, f := range facts {
 		if k.target >= len(r.Targets) || k.step >= len(r.Targets[k.target].Steps) {
 			continue
 		}
 		st := &r.Targets[k.target].Steps[k.step]
-		if !st.Detailed || st.Status == StatusQueued || st.Status == StatusSkipped {
+		switch {
+		case !st.Detailed:
+			continue
+		case st.Status == StatusSucceeded, st.Status == StatusFailed, st.Status == StatusCancelled:
+		case st.Status == StatusUnknown && (open[k] || f.execution == executionAttached):
+		default:
 			continue
 		}
 		st.Execution, st.Recovered = f.execution, f.recovered
 	}
 }
 
+// openSteps returns the steps of the user's runs whose job is open.
+func (s *Service) openSteps(ctx context.Context, userID int64) (map[string]map[stepKey]bool, error) {
+	out := map[string]map[stepKey]bool{}
+	err := s.jobsRead(ctx, func(tx *store.Tx) error {
+		rows, err := tx.QueryContext(ctx, `SELECT run_id, target, step FROM automation_jobs WHERE user_id = ?`, userID)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var run string
+			var k stepKey
+			if err := rows.Scan(&run, &k.target, &k.step); err != nil {
+				_ = rows.Close()
+				return err
+			}
+			if out[run] == nil {
+				out[run] = map[stepKey]bool{}
+			}
+			out[run][k] = true
+		}
+		return errors.Join(rows.Err(), rows.Close())
+	})
+	return out, err
+}
+
 // withFacts joins the facts into the stored records of runs, all but the
-// one with id skip. When the facts cannot be read, the records are shown
-// as 3.4.2 stored them.
+// one with id skip. Without the jobs database, or when it cannot be
+// read, the records are shown as 3.4.2 stored them.
 func (s *Service) withFacts(ctx context.Context, userID int64, runs []Run, skip string) {
+	if s.o.Jobs == nil {
+		return
+	}
 	all, err := s.facts(ctx, userID)
+	var open map[string]map[stepKey]bool
+	if err == nil {
+		open, err = s.openSteps(ctx, userID)
+	}
 	if err != nil {
 		s.o.Logger.Warn("automation: step facts not read", "user_id", userID, "error", err)
 		return
 	}
 	for i := range runs {
 		if f := all[runs[i].ID]; f != nil && runs[i].ID != skip {
-			joinFacts(&runs[i], f)
+			joinFacts(&runs[i], f, open[runs[i].ID])
 		}
 	}
 }
 
 // tidyJobs removes what the jobs database keeps for runs that left the
 // history (deleted, trimmed, removed with their account, or replaced by
-// a restore, also by a release that does not know this database) and the
-// hosts found to run WebSSH of removed accounts. Open jobs are left to
-// Reconcile, which ends them for removed accounts.
+// a restore, also by a release that does not know this database), then
+// the findings of hosts that no longer count (tidySelfHosts). Open jobs
+// are left to Reconcile.
 func (s *Service) tidyJobs(ctx context.Context) error {
+	if s.o.Jobs == nil {
+		return nil
+	}
 	type ref struct {
 		user int64
 		run  string
 	}
 	var facts []ref
-	var hostUsers []int64
-	err := s.o.Jobs.Read(ctx, func(tx *store.Tx) error {
+	err := s.jobsRead(ctx, func(tx *store.Tx) error {
 		rows, err := tx.QueryContext(ctx, `SELECT DISTINCT user_id, run_id FROM automation_step_facts ORDER BY user_id`)
 		if err != nil {
 			return err
@@ -127,21 +169,6 @@ func (s *Service) tidyJobs(ctx context.Context) error {
 				return err
 			}
 			facts = append(facts, r)
-		}
-		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
-			return err
-		}
-		rows, err = tx.QueryContext(ctx, `SELECT DISTINCT user_id FROM automation_self_hosts ORDER BY user_id`)
-		if err != nil {
-			return err
-		}
-		for rows.Next() {
-			var u int64
-			if err := rows.Scan(&u); err != nil {
-				_ = rows.Close()
-				return err
-			}
-			hostUsers = append(hostUsers, u)
 		}
 		return errors.Join(rows.Err(), rows.Close())
 	})
@@ -164,31 +191,20 @@ func (s *Service) tidyJobs(ctx context.Context) error {
 			gone = append(gone, f)
 		}
 	}
-	var removed []int64
-	for _, u := range hostUsers {
-		if s.o.Accounts == nil {
-			break
-		}
-		if _, err := s.o.Accounts.ScheduleAccount(ctx, u); fault.CodeOf(err) == fault.NotFound {
-			removed = append(removed, u)
+	if len(gone) > 0 {
+		err = s.jobsWrite(ctx, func(tx *store.Tx) error {
+			for _, g := range gone {
+				if _, err := tx.ExecContext(ctx, `DELETE FROM automation_step_facts WHERE user_id = ? AND run_id = ?`, g.user, g.run); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return err
 		}
 	}
-	if len(gone)+len(removed) == 0 {
-		return nil
-	}
-	return s.o.Jobs.Write(ctx, func(tx *store.Tx) error {
-		for _, g := range gone {
-			if _, err := tx.ExecContext(ctx, `DELETE FROM automation_step_facts WHERE user_id = ? AND run_id = ?`, g.user, g.run); err != nil {
-				return err
-			}
-		}
-		for _, u := range removed {
-			if _, err := tx.ExecContext(ctx, `DELETE FROM automation_self_hosts WHERE user_id = ?`, u); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	return s.tidySelfHosts(ctx)
 }
 
 // runIDs returns the ids of the user's stored runs.
