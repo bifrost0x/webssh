@@ -20,7 +20,9 @@ mkdir "$d" 2>/dev/null || {
 	say exists
 	exit 0
 }
-for f in out err rc pid cpid timedout; do : >"$d/$f"; done
+# The files a runner as root writes are created here, by the account,
+# so that the account can read them when it collects the job.
+for f in out err rc pid cpid timedout t1 t2; do : >"$d/$f"; done
 if ! mkfifo "$d/o.p" "$d/e.p" 2>/dev/null; then
 	rm -rf -- "$d"
 	say unavailable

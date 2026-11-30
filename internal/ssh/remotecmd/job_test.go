@@ -418,6 +418,25 @@ func TestJobReportsItsRunTime(t *testing.T) {
 	}
 }
 
+// The start and end stamps exist before the runner writes them: the
+// account creates them, so it can read them also when a runner as root
+// (a system unit of a sudo step) writes them.
+func TestJobStampsBelongToTheAccount(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	name := testJobName()
+	startJob(t, l, name, "sleep 2", 30*time.Second)
+	dir := filepath.Join(l.home, ".local/state/webssh-jobs", name)
+	for _, f := range []string{"t1", "t2"} {
+		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+			t.Fatalf("stamp %s not created at the start: %v", f, err)
+		}
+	}
+	if s := until(t, l, name, 20*time.Second); s.State != remotecmd.JobDone || s.Ended.IsZero() {
+		t.Fatalf("job: %+v", s)
+	}
+}
+
 func TestJobCollectStamps(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
