@@ -197,12 +197,27 @@ func (c *hostConn) Close() error {
 	return nil
 }
 
+// jobsDBs pairs a main database with its jobs database, so a service
+// started again on the same database (a restart) finds the open jobs.
+var jobsDBs sync.Map
+
+func jobsFor(t *testing.T, db *store.DB) *store.DB {
+	t.Helper()
+	if j, ok := jobsDBs.Load(db); ok {
+		return j.(*store.DB)
+	}
+	j := storetest.Open(t, JobsSchema())
+	jobsDBs.Store(db, j)
+	t.Cleanup(func() { jobsDBs.Delete(db) })
+	return j
+}
+
 func newHostService(t *testing.T, hw *hostWorld, db *store.DB, parallel int, self remotecmd.SelfMatch, more ...func(*Options)) *Service {
 	t.Helper()
 	if db == nil {
 		db = storetest.Open(t, Schema())
 	}
-	o := Options{DB: db, Records: hw, Passwords: hw, Keys: hw, HostTrust: hw, Resolver: hw, Dialer: hw,
+	o := Options{DB: db, Jobs: jobsFor(t, db), Records: hw, Passwords: hw, Keys: hw, HostTrust: hw, Resolver: hw, Dialer: hw,
 		Switches: hw, Quotas: hw, StepUp: &principaltest.StepUp{}, Detach: true, MaxParallelHosts: parallel, Self: self}
 	for _, f := range more {
 		f(&o)

@@ -128,8 +128,9 @@ func newLabEnv(t *testing.T, host string, port int, user, pw string, legacy bool
 	ps := platform.ReadSelf()
 	self := remotecmd.SelfMatch{BootID: ps.BootID, ContainerID: ps.ContainerID, PID: ps.PID, StartTicks: ps.StartTicks}
 	e := &labEnv{t: t, db: db, dialer: dialer}
+	jobs := storetest.Open(t, JobsSchema())
 	e.newSvc = func() *Service {
-		s, err := New(Options{DB: db, Records: w, Passwords: w, Keys: w, HostTrust: labTrust{keys}, Resolver: legacyResolver{w, legacy},
+		s, err := New(Options{DB: db, Jobs: jobs, Records: w, Passwords: w, Keys: w, HostTrust: labTrust{keys}, Resolver: legacyResolver{w, legacy},
 			Dialer: dialer, Switches: w, Quotas: w, StepUp: &principaltest.StepUp{}, Logger: log, Detach: true, MaxParallelHosts: 4, Self: self})
 		if err != nil {
 			t.Fatal(err)

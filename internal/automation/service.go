@@ -130,6 +130,10 @@ type Options struct {
 	// Accounts tells Reconcile which accounts were locked or removed: it
 	// never signs in for them. Nil counts every account as present.
 	Accounts ScheduleAccounts
+	// Jobs is the jobs database (JobsSchema), a file of its own beside
+	// DB: open detached steps, hosts found to run WebSSH and the step
+	// members the record of 3.4.2 has no place for.
+	Jobs *store.DB
 }
 
 // Service is the automation capability.
@@ -149,7 +153,7 @@ const maxActiveRuns = 4
 
 // New checks the options and returns the service.
 func New(o Options) (*Service, error) {
-	if o.DB == nil || o.Records == nil || o.Passwords == nil || o.Keys == nil || o.HostTrust == nil ||
+	if o.DB == nil || o.Jobs == nil || o.Records == nil || o.Passwords == nil || o.Keys == nil || o.HostTrust == nil ||
 		o.Resolver == nil || o.Dialer == nil || o.Switches == nil || o.Quotas == nil || o.StepUp == nil {
 		return nil, errors.New("automation: incomplete options")
 	}

@@ -86,11 +86,20 @@ func (s *Service) newRecord(j job) Run {
 	return r
 }
 
+// persist stores the record, then the facts of its steps (stepExtras).
+// The facts only add to what the history shows; a failure to store them
+// is logged and does not fail the run.
 func (s *Service) persist(ctx context.Context, userID int64, r Run) error {
 	ctx = context.WithoutCancel(ctx)
-	return storageErr(s.o.DB.Write(ctx, func(tx *store.Tx) error {
+	if err := s.o.DB.Write(ctx, func(tx *store.Tx) error {
 		return persistRun(ctx, tx, userID, r)
-	}))
+	}); err != nil {
+		return storageErr(err)
+	}
+	if err := s.storeFacts(ctx, userID, &r); err != nil {
+		s.o.Logger.Warn("automation: step facts not stored", "user_id", userID, "error", err)
+	}
+	return nil
 }
 
 // dispatch is _start_work: one run per user and maxActiveRuns in all,

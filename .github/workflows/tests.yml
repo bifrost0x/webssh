@@ -371,12 +371,14 @@ jobs:
         run: tests/image/check.sh
 
   # A data volume of the last Python release is upgraded in place
-  # (tests/image/upgrade.sh).
+  # (tests/image/upgrade.sh), and the previous Go release starts and works
+  # again on the data this checkout wrote (tests/image/rollback.sh): an
+  # image-only return must never break.
   container-upgrade:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
@@ -392,6 +394,16 @@ jobs:
         env:
           IMG: webssh-upgrade:${{ github.sha }}
         run: tests/image/upgrade.sh
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Upgrade from the previous release and return to it
+        env:
+          IMG: webssh-upgrade:${{ github.sha }}
+        run: tests/image/rollback.sh
 
   release-contract:
     needs: dispatch-integrity

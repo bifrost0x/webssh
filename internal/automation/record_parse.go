@@ -180,12 +180,9 @@ func parseStep(v jsontext.Value) (StepResult, error) {
 	}
 	keys := names(m)
 	s := StepResult{order: keys}
-	isExtra := func(k string) bool { return slices.Contains(stepExtras, k) }
-	base := slices.DeleteFunc(slices.Clone(keys), isExtra)
-	extras := slices.DeleteFunc(slices.Clone(keys), func(k string) bool { return !isExtra(k) })
 	switch {
 	case sameSet(keys, "name", "status", "exit_code", "duration"):
-	case sameSet(base, stepOrder...) && len(extras) == len(dedupe(extras)):
+	case sameSet(keys, stepOrder...):
 		s.Detailed = true
 	default:
 		return StepResult{}, errInvalidRecord
@@ -221,20 +218,6 @@ func parseStep(v jsontext.Value) (StepResult, error) {
 		return StepResult{}, errInvalidRecord
 	}
 	s.Stdout, s.Stderr, s.Truncated, s.Reason = *stdout, *stderr, truncated, reason
-	if v := member(m, "execution"); v != nil {
-		e, ok := pyString(v)
-		if !ok || !slices.Contains(executions, e) {
-			return StepResult{}, errInvalidRecord
-		}
-		s.Execution = e
-	}
-	if v := member(m, "recovered"); v != nil {
-		r, ok := pyBool(v)
-		if !ok || !r {
-			return StepResult{}, errInvalidRecord
-		}
-		s.Recovered = true
-	}
 	return s, nil
 }
 

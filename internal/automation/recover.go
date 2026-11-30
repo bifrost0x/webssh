@@ -35,6 +35,9 @@ const (
 // user's quota while it is connected; while the user's own runs hold
 // them all, it waits for the next pass.
 func (s *Service) Reconcile(ctx context.Context) int {
+	if err := s.tidyJobs(ctx); err != nil {
+		s.o.Logger.Warn("automation: jobs database not tidied", "error", err)
+	}
 	rows, err := s.openJobs(ctx)
 	if err != nil {
 		s.o.Logger.Warn("automation: open jobs not read", "error", err)
@@ -287,7 +290,13 @@ func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult) error
 	if out == nil {
 		return nil
 	}
-	return storageErr(s.o.DB.Write(ctx, func(tx *store.Tx) error {
+	facts, err := s.facts(ctx, r.UserID)
+	if err != nil {
+		return storageErr(err)
+	}
+	var amended *Run
+	err = s.o.DB.Write(ctx, func(tx *store.Tx) error {
+		amended = nil
 		stored, err := readRuns(ctx, tx, r.UserID)
 		if err != nil {
 			return err
@@ -297,6 +306,7 @@ func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult) error
 			if run.ID != r.RunID || r.Target >= len(run.Targets) || r.Step >= len(run.Targets[r.Target].Steps) {
 				continue
 			}
+			joinFacts(&run, facts[run.ID])
 			recoverRun(&run)
 			t := &run.Targets[r.Target]
 			res := *out
@@ -312,10 +322,17 @@ func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult) error
 			if !run.Finished || run.FinishedAt == nil {
 				run.Finished, run.FinishedAt = true, new(pyISOTime(s.o.Now()))
 			}
+			amended = &run
 			return storeRecovered(ctx, tx, r.UserID, []storedRun{st}, []Run{run})
 		}
 		return nil
-	}))
+	})
+	if err != nil || amended == nil {
+		return storageErr(err)
+	}
+	// The job row is removed only after the outcome is stored; the
+	// facts of the collected step belong to that outcome.
+	return storageErr(s.storeFacts(ctx, r.UserID, amended))
 }
 
 // resettle gives the target and the run their outcome after step k of

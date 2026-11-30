@@ -35,9 +35,6 @@ func TestExportScrubsEveryRemoteCredential(t *testing.T) {
 		// redacted before it is stored), schedules (their approval binds
 		// generations and digests, no secret) and the command library.
 		"automation_runbook_steps", "automation_runbooks", "automation_runs", "automation_schedules",
-		// Open detached steps and hosts found to run WebSSH: names, endpoints
-		// and times, no secret.
-		"automation_jobs", "automation_self_hosts",
 		"commands_sets", "commands_user",
 	}
 	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "x.db"), store.Options{})

@@ -301,7 +301,7 @@ func TestProbedOwnHostRunsAlone(t *testing.T) {
 func TestAttachedFallbackIsRecorded(t *testing.T) {
 	t.Parallel()
 	w := newWorld()
-	s, err := New(Options{DB: storetest.Open(t, Schema()), Records: w, Passwords: w, Keys: w, HostTrust: w, Resolver: w,
+	s, err := New(Options{DB: storetest.Open(t, Schema()), Jobs: storetest.Open(t, JobsSchema()), Records: w, Passwords: w, Keys: w, HostTrust: w, Resolver: w,
 		Dialer: w, Switches: w, Quotas: w, StepUp: &principaltest.StepUp{}, Detach: true})
 	if err != nil {
 		t.Fatal(err)

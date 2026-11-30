@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/audit"
@@ -11,6 +14,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/hosts"
 	"github.com/bifrost0x/webssh/internal/httpapi"
+	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
 	"github.com/bifrost0x/webssh/internal/platform"
 	"github.com/bifrost0x/webssh/internal/quota"
@@ -28,8 +32,16 @@ func automationArea() extension {
 		name:    "automation",
 		schemas: []store.Schema{automation.Schema()},
 		wire: func(sys *system) error {
+			jobs, err := openAutomationJobs(sys.cfg.DataDir)
+			if err != nil {
+				return err
+			}
+			// Registered before the shutdown of the service below, so it
+			// closes after the service stopped (closers run backwards).
+			sys.closers = append(sys.closers, jobs.Close)
 			svc, err := automation.New(automation.Options{
 				DB:        sys.db,
+				Jobs:      jobs,
 				Records:   credentialStores{db: sys.db},
 				Passwords: sys.vault,
 				Keys:      automationKeys{sys.vault},
@@ -92,6 +104,20 @@ func automationArea() extension {
 			return legacy.AddAutomation(r)
 		},
 	}
+}
+
+// openAutomationJobs opens the jobs database of automation, a file of its
+// own beside the main database (automation.JobsSchema, ADR 0012).
+func openAutomationJobs(dataDir string) (*store.DB, error) {
+	ctx := context.Background()
+	db, err := store.Open(ctx, filepath.Join(dataDir, keyring.GoDirName, automation.JobsDatabaseName), store.Options{})
+	if err != nil {
+		return nil, fmt.Errorf("open the automation jobs database: %w", err)
+	}
+	if err := db.ApplyAll(ctx, automation.JobsSchema()); err != nil {
+		return nil, errors.Join(fmt.Errorf("apply the automation jobs schema: %w", err), db.Close())
+	}
+	return db, nil
 }
 
 // selfMatch passes the identity of this process to the probe of a host.

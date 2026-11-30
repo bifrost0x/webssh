@@ -33,7 +33,7 @@ and starts every step through a fixed launcher (`internal/ssh/remotecmd`,
 - otherwise the runner starts with `setsid`, in its own session;
 - with neither (no Linux `/proc`, no `setsid`, `mkfifo` or `head -c`, no
   writable home), the step runs in the SSH session as before and the
-  record says `"execution": "attached"`.
+  step says `"execution": "attached"`.
 
 The runner writes the step's output (at most 128 KiB per stream, the rest
 drained), its exit status and the mechanism into
@@ -48,12 +48,13 @@ removed. A duration in the record is capped at the history's limit of
 engine collects with long polls (ten seconds each), reconnects after a lost
 connection with growing pauses, and removes the directory after the outcome
 is in the run record. Before the start reaches the host, the engine writes
-a row to `automation_jobs`; a restart of WebSSH therefore knows every job
+a row to `automation_jobs` of the jobs database (see "The way back to
+3.4.2"); a restart of WebSSH therefore knows every job
 it may have started. `Reconcile` runs after the start and every two
 minutes: it signs in to the saved host (same address, port and user as the
 run, current saved password still assigned, automation enabled), waits a
-bounded time, writes the outcome into the run record with `"recovered":
-true`, recomputes the host's and the run's outcome, and removes the job.
+bounded time, writes the outcome into the run record, marks the step
+`"recovered": true`, recomputes the host's and the run's outcome, and removes the job.
 After 24 hours it gives up and removes the job's directory when it can
 still sign in. A collected step ends the host's part of the run: its later
 steps and the hosts not started yet are skipped.
@@ -96,6 +97,46 @@ host), and then either a process of WebSSH's container must be visible
 WebSSH's own pid with its start time. A container on the same host that has
 its own pid namespace, like the test lab, is not taken for it. The review
 and the schedule review show a warning for such hosts.
+
+## The way back to 3.4.2
+
+3.4.2 must start and work on a database that 3.4.3 has used, without a
+restore. What 3.4.2 refuses, and where 3.4.3 keeps its data instead:
+
+- **Schema versions.** At the start, `store.Apply` stops when the ledger
+  has more migrations for an owner than the code knows ("database is at
+  version 3, code knows 2"). The schemas of `automation` and `hosts` stay
+  at version 2.
+- **Unknown schema objects.** 3.4.2 starts with tables it does not know,
+  but its restore compares the restored database with the schema it builds
+  itself and refuses any extra object; a backup that 3.4.2 takes after the
+  way back would not restore. So the main database gains no table, column
+  or index. `automation_jobs`, `automation_self_hosts` and
+  `automation_step_facts` live in a database of their own,
+  `DATA_DIR/go/automation-jobs.db` (`automation.JobsSchema`), which 3.4.2
+  never opens and which backups do not include: after a restore, its rows
+  of runs that are no longer in the history are removed, and open jobs are
+  collected or given up as after a restart.
+- **Unknown members of a run record.** 3.4.2 reads the history strictly;
+  one record with an unknown member makes the whole history unavailable.
+  The stored record keeps the members of 3.4.2; `execution` and
+  `recovered` are rows of `automation_step_facts`, joined when the history
+  is read, and removed with the run (deleted, trimmed, removed with its
+  account) by the tidy pass of `Reconcile`.
+- **The mark `runs_webssh`.** It is a field of the saved host without a
+  column of its own: the hosts store keeps fields it has no column for in
+  `legacy_extra`, which 3.4.2 reads and writes back unchanged, also when it
+  edits the host.
+
+What 3.4.2 does with the data of 3.4.3: a step that was still on its host
+when 3.4.3 stopped is recorded by 3.4.2 as interrupted (unknown), as every
+run that was not finished; its job keeps running on the host. Back on
+3.4.3, `Reconcile` collects it within 24 hours of its start. 3.4.2 ignores
+`AUTOMATION_DETACHED_STEPS` and `AUTOMATION_MAX_PARALLEL_HOSTS`.
+
+A later release that has to change the schema of the main database breaks
+this way back; that is a decision of its own and needs its release notes
+to say so.
 
 ## Security model
 
@@ -152,6 +193,11 @@ and the schedule review show a warning for such hosts.
 - **A marker file that WebSSH writes on its host.** It needs a bind mount
   of a host path into the container, which the deployment does not have.
   The kernel's boot id and `/proc` need nothing.
+- **The new tables in the main database.** At a new schema version 3.4.2
+  does not start; without one (tables created outside the ledger) 3.4.2
+  starts, but its restore refuses its own backups of that database, and a
+  new owner name makes 3.4.2 refuse to take a backup at all. The jobs
+  database avoids all three.
 - **`docker inspect` on the target.** Needs access to the Docker socket,
   that is root. Not used.
 
@@ -159,14 +205,11 @@ and the schedule review show a warning for such hosts.
 
 - A run makes more exec requests: a probe per host, and per step a start,
   at least one collection and a removal.
-- Records of 3.4.3 can carry the step members `execution` and `recovered`.
-  3.4.3 reads every older record and every schedule unchanged.
-- The schema of owner `automation` gains version 3 (`automation_jobs`,
-  `automation_self_hosts`), the hosts schema version 3 (`runs_webssh`). An
-  older release refuses a database at a newer schema version, so an
-  image-only rollback from 3.4.3 to 3.4.2 does not start; the way back is
-  the backup taken before the upgrade. 3.4.2 would also refuse run records
-  with the new members.
+- The answers of 3.4.3 can carry the step members `execution` and
+  `recovered`; the stored run records keep the members of 3.4.2. 3.4.3
+  reads every older record and every schedule unchanged.
+- An image-only return to 3.4.2 keeps working (below), and
+  `tests/image/rollback.sh` checks it with the released image in CI.
 - Limits: Linux targets only for detached steps; the collection after a
   restart ends after 24 hours; a reboot of the target during a step leaves
   it unknown (`run_interrupted`); on the `setsid` path, logind with

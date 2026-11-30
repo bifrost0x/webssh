@@ -33,3 +33,16 @@ def test_tag_build_refuses_a_tag_that_differs_from_the_version():
     workflow = (ROOT / '.github/workflows/docker-publish.yml').read_text(encoding='utf-8')
     assert "sed -n 's/^ARG VERSION=//p' Dockerfile | sort -u" in workflow
     assert '"$GITHUB_REF_NAME" != "v$version"' in workflow
+
+
+def test_rollback_check_starts_the_release_before_this_one():
+    # tests/image/rollback.sh returns to the release before the version of
+    # this checkout; a new release moves the pin with it, by digest.
+    notes = sorted((ROOT / 'docs/releases').glob('v*.*.*.md'), key=_release_key)
+    previous = notes[-2].stem[1:]
+    script = (ROOT / 'tests/image/rollback.sh').read_text(encoding='utf-8')
+    pin = re.search(r'^OLD_IMG=\$\{OLD_IMG:-(\S+)\}$', script, re.MULTILINE)
+    assert pin, 'rollback.sh has no default OLD_IMG'
+    assert re.fullmatch(rf'ghcr\.io/bifrost0x/webssh:{re.escape(previous)}@sha256:[0-9a-f]{{64}}', pin.group(1)), pin.group(1)
+    workflow = (ROOT / '.github/workflows/tests.yml').read_text(encoding='utf-8')
+    assert 'run: tests/image/rollback.sh' in workflow

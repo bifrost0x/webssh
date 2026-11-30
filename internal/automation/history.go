@@ -48,7 +48,16 @@ func (s *Service) History(ctx context.Context, userID int64) ([]Run, error) {
 		}
 		return storeRecovered(ctx, tx, userID, stored, persisted)
 	})
-	return out, storageErr(err)
+	if err != nil {
+		return nil, storageErr(err)
+	}
+	liveID := ""
+	if live != nil {
+		liveID = live.ID
+	}
+	// The live record has its facts in memory.
+	s.withFacts(ctx, userID, out, liveID)
+	return out, nil
 }
 
 // run returns one record of the history.

@@ -324,7 +324,7 @@ func migratedAutomation(t *testing.T, m migrated) *automation.Service {
 		Accounts: migratedIncarnations{nil}}); err != nil {
 		t.Fatal(err)
 	}
-	svc, err := automation.New(automation.Options{DB: m.db, Records: migratedStores{m.db}, Passwords: v,
+	svc, err := automation.New(automation.Options{DB: m.db, Jobs: storetest.Open(t, automation.JobsSchema()), Records: migratedStores{m.db}, Passwords: v,
 		Keys: migratedKeys{v}, HostTrust: migratedTrust{hostkey.New(m.db, nil)}, Resolver: &hosts.Service{DB: m.db, Keys: v},
 		Dialer: noDial{}, Switches: onSwitches{}, Quotas: noQuota{}, StepUp: steps})
 	if err != nil {

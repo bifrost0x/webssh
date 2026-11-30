@@ -76,10 +76,13 @@ need no migration step. 3.4.1 ends terminals without a browser after
 behaviour).
 
 [3.4.3](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.4.3.md)
-migrates the database on its first start: automation steps keep running on
-the host when WebSSH restarts, and the hosts of a run work in parallel
-(`AUTOMATION_MAX_PARALLEL_HOSTS`, default 4). 3.4.2 does not start on a
-database that 3.4.3 has migrated; take a backup before the upgrade.
+needs no migration: automation steps keep running on the host when WebSSH
+restarts, and the hosts of a run work in parallel
+(`AUTOMATION_MAX_PARALLEL_HOSTS`, default 4). The way back to 3.4.2 stays
+possible by changing the image tag: 3.4.2 starts on the data 3.4.3 wrote
+and keeps hosts, runs, schedules and the mark **This host runs WebSSH**.
+3.4.3 keeps its open automation steps in `DATA_DIR/go/automation-jobs.db`,
+which 3.4.2 does not read.
 
 ## v3.3.0 compatibility
 
@@ -207,6 +210,13 @@ Reload manually if a tab remains disconnected after the rollback.
 If the newer application migrated data beyond the older version's supported
 schema, image-only rollback may be blocked; consult release notes and the native
 backup compatibility result before forcing any change.
+
+From 3.4.3 back to 3.4.2 the image-only rollback works: 3.4.3 leaves the
+database schema of 3.4.2 as it is, and CI starts the released 3.4.2 image on
+data that 3.4.3 wrote, runs automation there and upgrades again
+(`tests/image/rollback.sh`). A step that was still on its host when 3.4.3
+stopped shows as interrupted in 3.4.2 and is collected after the next
+upgrade.
 
 From 3.4 back to 3.3 the image-only rollback works until `webssh legacy purge`
 has run, because 3.4 keeps the 3.3 data unchanged. Changes made in 3.4 are not

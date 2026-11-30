@@ -56,8 +56,11 @@ var (
 	runOrder    = []string{"id", "runbook_id", "name", "created_at", "status", "targets", "schedule_id", "claim_id", "finished_at"}
 	targetOrder = []string{"id", "name", "host", "port", "username", "group", "status", "reason", "steps"}
 	stepOrder   = []string{"name", "status", "exit_code", "duration", "reason", "stdout", "stderr", "output_truncated"}
-	// stepExtras are the optional members of 3.4.3: how a step ran on
-	// the host and that its outcome was collected after a restart.
+	// stepExtras are the members of 3.4.3 that the answers carry: how a
+	// step ran on the host and that its outcome was collected after a
+	// restart. The stored record never has them (3.4.2 refuses a record
+	// with unknown members); they are kept in the jobs database
+	// (stepFacts) and joined when the history is read.
 	stepExtras = []string{"execution", "recovered"}
 )
 
@@ -145,11 +148,18 @@ func ordered(stored, canonical []string, values map[string]jsontext.Value) jsont
 	return pyjson.Object(out)
 }
 
-// Value is the record as stored and sent: member order kept.
-func (r *Run) Value() jsontext.Value {
+// Value is the record as sent, with the members of 3.4.3 (stepExtras):
+// member order kept.
+func (r *Run) Value() jsontext.Value { return r.render(true) }
+
+// document is the record as stored: the members of 3.4.2 only, so that
+// 3.4.2 reads the history written by this release.
+func (r *Run) document() jsontext.Value { return r.render(false) }
+
+func (r *Run) render(extras bool) jsontext.Value {
 	targets := make([]jsontext.Value, len(r.Targets))
 	for i := range r.Targets {
-		targets[i] = r.Targets[i].value()
+		targets[i] = r.Targets[i].value(extras)
 	}
 	v := map[string]jsontext.Value{
 		"id": pyjson.String(r.ID), "name": pyjson.String(r.Name), "created_at": pyjson.String(r.CreatedAt),
@@ -170,10 +180,10 @@ func (r *Run) Value() jsontext.Value {
 	return ordered(r.order, runOrder, v)
 }
 
-func (t *Target) value() jsontext.Value {
+func (t *Target) value(extras bool) jsontext.Value {
 	steps := make([]jsontext.Value, len(t.Steps))
 	for i := range t.Steps {
-		steps[i] = t.Steps[i].value()
+		steps[i] = t.Steps[i].value(extras)
 	}
 	return ordered(t.order, targetOrder, map[string]jsontext.Value{
 		"id": pyjson.String(t.ID), "name": pyjson.String(t.Name), "host": pyjson.String(t.Host),
@@ -183,7 +193,7 @@ func (t *Target) value() jsontext.Value {
 	})
 }
 
-func (s *StepResult) value() jsontext.Value {
+func (s *StepResult) value(extras bool) jsontext.Value {
 	exit := jsontext.Value("null")
 	if s.ExitCode != nil {
 		exit = jsontext.Value(strconv.FormatInt(*s.ExitCode, 10))
@@ -197,10 +207,10 @@ func (s *StepResult) value() jsontext.Value {
 		v["stdout"] = pyjson.String(s.Stdout)
 		v["stderr"] = pyjson.String(s.Stderr)
 		v["output_truncated"] = jsonBool(s.Truncated)
-		if s.Execution != "" {
+		if extras && s.Execution != "" {
 			v["execution"] = pyjson.String(s.Execution)
 		}
-		if s.Recovered {
+		if extras && s.Recovered {
 			v["recovered"] = jsonBool(true)
 		}
 	}
