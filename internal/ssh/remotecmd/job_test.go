@@ -278,7 +278,7 @@ func TestJobProbe(t *testing.T) {
 	if p, ok := remotecmd.ParseJobProbe(res); !ok || p.Self {
 		t.Fatalf("another process taken for WebSSH: %+v", p)
 	}
-	// A sweep removes ended jobs older than seven days, never others.
+	// A sweep removes ended jobs older than two days, never others.
 	base := filepath.Join(l.home, ".local/state/webssh-jobs")
 	old, running, foreign := filepath.Join(base, "webssh-job-old"), filepath.Join(base, testJobName()), filepath.Join(base, "keep-me")
 	for _, d := range []string{old, foreign} {
@@ -448,7 +448,12 @@ func TestJobCollectStamps(t *testing.T) {
 		{"webssh-job done 0 0 0 0 setsid 100.25 102.5", true, 2250 * time.Millisecond, true},
 		{"webssh-job done 0 0 0 0 setsid 100 103", true, 3 * time.Second, false},
 		{"webssh-job done 0 0 0 0 setsid - -", true, 0, false},
+		// BusyBox date prints "%s.%N" with an empty fraction.
+		{"webssh-job done 0 0 0 0 setsid 100. 103.", true, 3 * time.Second, false},
 		{"webssh-job done 0 0 0 0 setsid 100.x 102", false, 0, false},
+		{"webssh-job done 0 0 0 0 setsid 100.+5 102", false, 0, false},
+		{"webssh-job done 0 0 0 0 setsid +100 102", false, 0, false},
+		{"webssh-job done 0 0 0 0 setsid . 102", false, 0, false},
 		{"webssh-job done 0 0 0 0 setsid 100.1234567890 102", false, 0, false},
 		{"webssh-job done 0 0 0 0 setsid", false, 0, false},
 	} {
@@ -466,6 +471,87 @@ func TestJobCollectStamps(t *testing.T) {
 		}
 		if _, fine := s.RunTime(false); fine && !c.precise {
 			t.Errorf("%q: whole seconds counted without coarse", c.line)
+		}
+	}
+}
+
+// The runner stamps with "date +%s.%N". The stamps below are what date
+// printed on the lab hosts and older systems: GNU date (Debian, dash as
+// sh), BusyBox 1.37 (Alpine: an empty fraction) and dates that print %N
+// as text. Whatever date printed, a finished step is collected.
+func TestJobCollectReadsTheStampsOfEveryDate(t *testing.T) {
+	t.Parallel()
+	boot, err := os.ReadFile("/proc/sys/kernel/random/boot_id")
+	if err != nil {
+		t.Skip("no boot id")
+	}
+	l := newLocal(t)
+	for i, c := range []struct {
+		t1, t2  string
+		run     time.Duration
+		precise bool
+	}{
+		{"1796106060.662912914\n", "1796106062.912912914\n", 2250 * time.Millisecond, true}, // GNU coreutils
+		{"1796104389.\n", "1796104446.\n", 57 * time.Second, false},                         // BusyBox
+		{"1796104389.%N\n", "1796104390.%N\n", time.Second, false},                          // date without %N
+		{"1796104389.N\n", "1796104391.N\n", 2 * time.Second, false},                        // BSD style
+		{"1796104389.1234567891234\n", "1796104390.1234567891234\n", time.Second, true},
+		{"", "", 0, false}, // the runner never stamped
+	} {
+		name := "webssh-job-0123456789ab-t" + strconv.Itoa(i) + "-s9-0badcafe"
+		dir := filepath.Join(l.home, ".local/state/webssh-jobs", name)
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		for f, v := range map[string]string{"rc": "0\n", "boot": string(boot), "mech": "setsid\n", "out": "hello\n", "err": "",
+			"t1": c.t1, "t2": c.t2} {
+			if err := os.WriteFile(filepath.Join(dir, f), []byte(v), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		s := collect(t, l, name, 0)
+		d, has := s.RunTime(true)
+		if s.State != remotecmd.JobDone || !s.HasExit || s.Exit != 0 || string(s.Stdout) != "hello\n" || d != c.run ||
+			has != (c.run > 0) || s.Precise != c.precise {
+			t.Errorf("stamps %q %q: %+v run %v %v", c.t1, c.t2, s, d, has)
+		}
+	}
+}
+
+// The removal of a job also removes what other jobs left on the host
+// once WebSSH can no longer collect them: ended or lost more than two
+// days ago. Newer jobs, running jobs and other directories stay.
+func TestJobRemoveSweepsLeftJobs(t *testing.T) {
+	t.Parallel()
+	l := newLocal(t)
+	base := filepath.Join(l.home, ".local/state/webssh-jobs")
+	done, old, recent, foreign := testJobName(), filepath.Join(base, "webssh-job-old"), filepath.Join(base, "webssh-job-recent"),
+		filepath.Join(base, "keep-me")
+	running := testJobName()
+	for _, d := range []string{filepath.Join(base, done), old, recent, foreign} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.WriteFile(filepath.Join(d, "rc"), []byte("0\n"), 0o600)
+	}
+	startJob(t, l, running, "sleep 5", 30*time.Second)
+	time.Sleep(300 * time.Millisecond)
+	threeDays, oneDay := time.Now().Add(-3*24*time.Hour), time.Now().Add(-20*time.Hour)
+	for _, d := range []string{old, foreign, filepath.Join(base, running)} {
+		_ = os.Chtimes(d, threeDays, threeDays)
+	}
+	_ = os.Chtimes(recent, oneDay, oneDay)
+	c, err := remotecmd.JobRemove(done)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := remotecmd.Run(t.Context(), l, c); err != nil {
+		t.Fatal(err)
+	}
+	for d, want := range map[string]bool{filepath.Join(base, done): false, old: false, recent: true, foreign: true,
+		filepath.Join(base, running): true} {
+		if _, err := os.Stat(d); (err == nil) != want {
+			t.Errorf("%s present %v, want %v", filepath.Base(d), err == nil, want)
 		}
 	}
 }

@@ -14,7 +14,8 @@ rm -f -- "$d/cmd"
 cd -- "$(cat "$d/cwd")" 2>/dev/null || cd /
 umask "$(cat "$d/umask")"
 # The step's start and end on the host clock: the run time of a step
-# collected long after its end. %N is left as it is where date lacks it.
+# collected long after its end. Where date lacks %N, collect.sh keeps the
+# whole seconds.
 date +%s.%N >"$d/t1" 2>/dev/null
 case $mode in
 shell)
@@ -30,7 +31,9 @@ umask 077
 printf '%s\n' "$c" >"$d/cpid"
 # k signals process group $2. The step of a sudo step runs as root: the
 # account cannot signal it, so the signal goes through sudo as well.
-k='kill -s "$1" -- "-$2" 2>/dev/null || kill -s "$1" "-$2" 2>/dev/null || kill -s "$1" "$2" 2>/dev/null'
+# Only the group: once the group is gone, the pid may name another
+# process (kill.sh holds to the same rule).
+k='kill -s "$1" -- "-$2" 2>/dev/null || kill -s "$1" "-$2" 2>/dev/null'
 sig() {
 	if [ "$mode" = sudo ]; then
 		sudo -n -- sh -c "$k" webssh-job "$1" "$2" </dev/null >/dev/null 2>&1

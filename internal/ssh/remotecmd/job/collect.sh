@@ -51,11 +51,23 @@ o=$(wc -c <"$d/out" 2>/dev/null) || o=0
 e=$(wc -c <"$d/err" 2>/dev/null) || e=0
 m=$(cat "$d/mech" 2>/dev/null)
 case $m in systemd | systemd-user | setsid) ;; *) m=- ;; esac
+# stamp prints a stamp of the runner as seconds with the digits of the
+# fraction, if any (at most nine). date without %N leaves the fraction
+# empty (BusyBox: "123.") or prints it as text ("123.%N", "123.N"): the
+# whole seconds count then.
 stamp() {
 	v=$(cat "$d/$1" 2>/dev/null)
-	v=${v%%.%N}
-	case $v in '' | *[!0-9.]* | .* | *.*.*) v=- ;; esac
-	printf '%s' "$v"
+	s=${v%%.*} f=
+	[ "$s" = "$v" ] || f=${v#*.}
+	case $s in '' | *[!0-9]*)
+		printf '%s' -
+		return
+		;;
+	esac
+	case $f in
+	'' | *[!0-9]*) printf '%s' "$s" ;;
+	*) printf '%s.%.9s' "$s" "$f" ;;
+	esac
 }
 say "$st" "${rc:--}" "$to" $((o)) $((e)) "$m" "$(stamp t1)" "$(stamp t2)"
 cat "$d/out" 2>/dev/null

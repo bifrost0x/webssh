@@ -157,3 +157,42 @@ func TestJobsNeedAPrivateDirectory(t *testing.T) {
 		t.Fatalf("start with a linked job directory: %+v %q", s, res.Stdout)
 	}
 }
+
+// The runner's watchdog and its stop signal only the step's process
+// group. Once the group is gone, the step's pid may name another process:
+// it is never signalled on its own.
+func TestJobRunnerSignalsOnlyTheGroup(t *testing.T) {
+	t.Parallel()
+	c, err := remotecmd.JobStart(remotecmd.JobSpec{Name: "webssh-job-0123456789ab-t1-s1-89abcdef", Mechanism: remotecmd.JobSetsid,
+		Timeout: time.Second, Grace: time.Second}, "true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var k string
+	for line := range strings.Lines(string(c.Stdin)) {
+		if strings.HasPrefix(line, "k='") {
+			k = line
+		}
+	}
+	if k == "" {
+		t.Fatal("no signal command in the runner")
+	}
+	// A process in this test's group: its pid names no process group.
+	p := exec.Command("sleep", "30")
+	if err := p.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = p.Process.Kill()
+		_ = p.Wait()
+	})
+	sh := exec.Command("/bin/sh", "-c", `eval "$K"; sh -c "$k" webssh-job TERM "$1"; exit 0`, "test", strconv.Itoa(p.Process.Pid)) // #nosec G204 -- fixed test program
+	sh.Env = append(os.Environ(), "K="+k)
+	if out, err := sh.CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if !running(p) {
+		t.Fatal("the runner signalled a pid that leads no process group")
+	}
+}
