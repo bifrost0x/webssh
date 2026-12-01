@@ -405,7 +405,10 @@ never preselected, matching every Compose file shipped before 3.0.
 Disabling server operations prevents new actions without undoing commands already
 sent to a server. Remote account privileges are never expanded by these switches.
 
-`AUTOMATION_ENABLED` follows the same rule. `REGISTRATION_ENABLED` remains only
+`AUTOMATION_ENABLED` follows the same rule, applied at every start. When its
+effective value differs from the one of the previous start, every schedule
+approval is revoked, so schedules approved before an environment disable need
+a new approval after a later re-enable. `REGISTRATION_ENABLED` remains only
 the initial value, as in 2.x: a choice saved in Administration wins, and the
 production profile always prohibits public self-registration. Password storage
 remains an Admin policy. Authentication features retain their separate deployment-capability,
