@@ -30,6 +30,11 @@ provider reauthentication with `prompt=login`, `max_age=0`, and the configured
 works once, and is never stored in browser local/session storage. A grant for
 one user or action cannot authorize another target or operation.
 
+Administrator step-up confirms Admin actions only. Changes to an
+administrator's own passkeys, TOTP, recovery codes and MFA use the account
+step-up, which proves an OIDC session at the provider; account step-up in
+turn never confirms an Admin action.
+
 ## Security audit log
 
 Security-relevant actions are written to `DATA_DIR/logs/security_audit.log`. Rotation uses `AUDIT_LOG_MAX_BYTES` and `AUDIT_LOG_BACKUP_COUNT`; defaults are 10 MiB and five backups.
