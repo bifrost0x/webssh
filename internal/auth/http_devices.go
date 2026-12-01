@@ -73,8 +73,9 @@ func (d *Devices) now() time.Time {
 	return time.Now()
 }
 
-// UsernameDigest is the keyed digest of a submitted name: trimmed and
-// case-folded, so the cookie and the limiter keys carry no readable name.
+// UsernameDigest is the keyed digest of a submitted name the cookie
+// carries: trimmed and case-folded, so the cookie holds no readable name.
+// The limiter keys use a digest of their own domain (Flow.usernameKey).
 func (d *Devices) UsernameDigest(name string) string {
 	return hex.EncodeToString(d.MAC.MAC(keyring.SessionToken, []byte(usernameDomain+accounts.FoldName(strings.TrimSpace(name)))))
 }

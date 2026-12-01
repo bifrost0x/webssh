@@ -197,7 +197,10 @@ func (db *DB) Path() string { return db.path }
 
 // Write runs fn in a write transaction. Write transactions are serialized;
 // fn's changes are committed if it returns nil and rolled back otherwise.
-// fn must not call Read or Write.
+// fn must not call Write. It may call Read: the transaction holds the
+// write lock (BEGIN IMMEDIATE), so no other write commits before fn
+// returns and such a read sees the state the transaction started from,
+// without fn's own uncommitted changes.
 func (db *DB) Write(ctx context.Context, fn func(*Tx) error) error {
 	db.writeMu.Lock()
 	defer db.writeMu.Unlock()

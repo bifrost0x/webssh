@@ -24,7 +24,7 @@ func (s *system) buildEdges(in bootInput) error {
 		Origin:   s.originPolicy(),
 		Sessions: s.gatedSessions(), Revocations: s.sessions,
 		Limiter: auth.Realtime{L: realtimeLimiter(cfg)}, Auditor: s.audit, Log: s.log,
-		Secure: httpapi.ReachedOverHTTPS,
+		Secure: httpapi.ReachedOverHTTPS, DataAccess: s.accounts.Gate,
 	}); err != nil {
 		return fmt.Errorf("realtime endpoint: %w", err)
 	}
@@ -65,7 +65,7 @@ func (s *system) buildEdges(in bootInput) error {
 		ErrorPageData: s.pages.errorData, SignInRequired: s.flow.SignInRequired,
 		Readiness: httpapi.Readiness{Maintenance: s.maintenance.Load, Stopping: in.stopping,
 			Database: dbPinger{s.db}, DataDir: cfg.DataDir},
-		Logger: s.log,
+		Logger: s.log, DataAccess: s.accounts.Gate,
 	})
 	if err != nil {
 		return fmt.Errorf("http edge: %w", err)

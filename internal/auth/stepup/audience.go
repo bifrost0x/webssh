@@ -1,6 +1,10 @@
 package stepup
 
-import "github.com/bifrost0x/webssh/internal/principal"
+import (
+	"slices"
+
+	"github.com/bifrost0x/webssh/internal/principal"
+)
 
 // Every action of the catalog belongs to exactly one audience; the tests
 // fail for an action that has none, so a new action cannot be granted to
@@ -50,4 +54,15 @@ var accountActions = []principal.Action{
 	// The target is the token of the schedule intent; the schedules bind
 	// the intent to the user and the session.
 	principal.ActionAutomationSchedule,
+}
+
+// channelAllows keeps the two URL families apart, as step_up_routes and
+// account_step_up_routes did: the administrator family confirms only
+// administrator actions and the account family only the others. The
+// administrator family offers an OIDC session without MFA a passkey,
+// TOTP or the local password; that fallback must never mint a grant for
+// the account's own factors, which the account family proves at the
+// provider.
+func channelAllows(channel string, action principal.Action) bool {
+	return slices.Contains(adminActions, action) == (channel == ChannelAdmin)
 }

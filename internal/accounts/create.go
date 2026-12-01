@@ -172,3 +172,15 @@ func (s *Service) HasAccountsTx(ctx context.Context, tx *store.Tx) (bool, error)
 	}
 	return n > 0, nil
 }
+
+// HasAdmin reports whether any account holds administrator rights; the
+// start warns while none does (warn_if_no_admin).
+func (s *Service) HasAdmin(ctx context.Context) (bool, error) {
+	var n int
+	err := s.DB.Read(ctx, func(tx *store.Tx) error {
+		var err error
+		n, err = adminCountTx(ctx, tx)
+		return err
+	})
+	return n > 0, err
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/realtime"
 	"github.com/bifrost0x/webssh/internal/session"
 )
 
@@ -39,3 +40,10 @@ func (s *system) gatedSessions() interface {
 	}
 	return gatedSession{Service: s.sessions, gate: s.optional.sessionGate}
 }
+
+// Realtime connections learn the end of their session from either form
+// and refuse every frame read after it.
+var (
+	_ realtime.SessionExpiry = (*session.Service)(nil)
+	_ realtime.SessionExpiry = gatedSession{}
+)

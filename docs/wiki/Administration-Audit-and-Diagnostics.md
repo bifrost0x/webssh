@@ -14,7 +14,7 @@ Administrators can:
 - review host-key state and security-relevant configuration;
 - link or unlink supported external identities under the applicable safeguards.
 
-Disabling or deleting a user revokes live activity, including realtime connections, SSH, pooled connections, and transfers. Deletion writes a verified copy of the account's rows to `DATA_DIR/go/deleted_users/<id>-<UTC>/`, which an operator removes when it is no longer needed; a failed deletion leaves the account locked.
+Disabling or deleting a user revokes live activity, including realtime connections, SSH, pooled connections, and transfers. Deletion writes a verified copy of the account's rows to `DATA_DIR/go/deleted_users/<id>-<UTC>/`, which an operator removes when it is no longer needed; requests the account already sent may finish first (up to 30 seconds) and are part of that copy; a failed deletion leaves the account locked.
 
 ## Administrator step-up
 
@@ -29,6 +29,11 @@ provider reauthentication with `prompt=login`, `max_age=0`, and the configured
 `acr_values`. The resulting opaque grant expires after at most five minutes,
 works once, and is never stored in browser local/session storage. A grant for
 one user or action cannot authorize another target or operation.
+
+Administrator step-up confirms Admin actions only. Changes to an
+administrator's own passkeys, TOTP, recovery codes and MFA use the account
+step-up, which proves an OIDC session at the provider; account step-up in
+turn never confirms an Admin action.
 
 ## Security audit log
 

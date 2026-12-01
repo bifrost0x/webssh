@@ -202,24 +202,37 @@ func auditMigration(a securityAuditor, st *legacy.Startup) {
 
 const bootstrapRegistrationVariable = "BOOTSTRAP_REGISTRATION_ENABLED"
 
-// warnBootstrapRegistration repeats the Python release's warning on
+// warnAccountStart repeats the Python release's warning on
 // BOOTSTRAP_REGISTRATION_ENABLED only while it has an effect: while no
 // account exists, the first browser registration becomes the
 // administrator. With accounts (a migrated or restored installation) the
-// variable does nothing, and the warning would be misleading.
-func warnBootstrapRegistration(ctx context.Context, cfg config.Config, acc interface {
+// variable does nothing, and the warning would be misleading. Independent
+// of the variable, every start warns while no account holds
+// administrator rights (warn_if_no_admin), for instance after all
+// administrators were demoted or with LDAP or GitHub accounts only.
+func warnAccountStart(ctx context.Context, cfg config.Config, acc interface {
 	HasAccounts(context.Context) (bool, error)
+	HasAdmin(context.Context) (bool, error)
 }, log *slog.Logger) error {
-	if !cfg.Accounts.BootstrapRegistrationEnabled {
-		return nil
-	}
 	has, err := acc.HasAccounts(ctx)
 	if err != nil {
 		return fmt.Errorf("accounts: %w", err)
 	}
-	if !has {
+	bootstrap := cfg.Accounts.BootstrapRegistrationEnabled && !has
+	if bootstrap {
 		log.Warn("configuration", "kind", string(config.WarnSecurity), "variable", bootstrapRegistrationVariable,
 			"message", "BOOTSTRAP_REGISTRATION_ENABLED permits one browser-created administrator while no user account exists")
+	}
+	admin, err := acc.HasAdmin(ctx)
+	if err != nil {
+		return fmt.Errorf("accounts: %w", err)
+	}
+	switch {
+	case admin:
+	case bootstrap:
+		log.Warn("No administrator account exists. One-time browser registration is available until the first account is created. Do not expose an unclaimed instance to untrusted networks.")
+	default:
+		log.Warn("No administrator account exists. Run webssh create-admin from a trusted host.")
 	}
 	return nil
 }
