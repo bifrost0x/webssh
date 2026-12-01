@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hirochachacha/go-smb2/v2/auth"
@@ -117,6 +118,43 @@ func TestDialRequireEncryptionStopsBeforeSessionSetup(t *testing.T) {
 		} else {
 			require.Equal(t, []wire.Command{wire.SMB2_NEGOTIATE, wire.SMB2_SESSION_SETUP}, seen)
 		}
+	}
+}
+
+// TestDialDisableChannelBindingDropsCredentials: with DisableChannelBinding
+// the Session keeps no credentials and BindChannel fails without dialling.
+func TestDialDisableChannelBindingDropsCredentials(t *testing.T) {
+	t.Parallel()
+	for _, disabled := range []bool{false, true} {
+		var dials atomic.Int32
+		dialer := &Dialer{
+			Credentials: testCredentialsFunc(func(context.Context, string) (auth.Initiator, error) {
+				return &singleRoundInitiator{key: []byte("0123456789abcdef")}, nil
+			}),
+			SpecifiedDialects: []Dialect{SMB210},
+			TransportDialer: transportDialerFunc(func(context.Context, string) (Transport, error) {
+				if dials.Add(1) > 1 {
+					return nil, errors.New("no further connections")
+				}
+				client, server := net.Pipe()
+				t.Cleanup(func() { _ = server.Close() })
+				go serveDialTestSession(server, nil)
+				return NewTransport(client), nil
+			}),
+			DisableChannelBinding: disabled,
+		}
+		session, err := dialer.Dial(context.Background(), "server")
+		require.NoError(t, err)
+		require.Equal(t, !disabled, session.credentials != nil)
+		err = session.BindChannel(context.Background(), "other")
+		require.Error(t, err)
+		if disabled {
+			require.ErrorIs(t, err, errInvalidSession)
+			require.Equal(t, int32(1), dials.Load())
+		} else {
+			require.Equal(t, int32(2), dials.Load())
+		}
+		_ = session.Close()
 	}
 }
 
