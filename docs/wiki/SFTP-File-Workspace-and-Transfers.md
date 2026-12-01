@@ -96,8 +96,9 @@ source; independent File Workspace tabs remain intact.
 
 Use **New file** in the pane toolbar, context menu, or mobile action sheet.
 Enter a single filename in the displayed directory. Existing files, folders,
-and links are never replaced by this action. SFTP requests initial permissions
-of `0600`; SMB retains the server's normal inherited ACLs. Optionally open the
+and links are never replaced by this action. SFTP creates the file with
+permissions `0600`, whatever the server's umask; a server that cannot set them
+refuses the action. SMB retains the server's normal inherited ACLs. Optionally open the
 empty file in the editor after creation. A failed editor open does not delete
 the created file.
 

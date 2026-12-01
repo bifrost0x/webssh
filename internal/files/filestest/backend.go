@@ -299,8 +299,11 @@ func (b *Backend) Write(ctx context.Context, p string, src io.Reader, o files.Wr
 		return files.WriteResult{}, notFound()
 	}
 	mode := uint32(0o100644)
-	if exists {
+	switch {
+	case exists:
 		mode = n.mode
+	case o.Private:
+		mode = 0o100600
 	}
 	b.nodes[p] = &node{data: data, mode: mode, mtime: b.now()}
 	return files.WriteResult{Revision: files.Revision(data), Size: int64(len(data))}, nil

@@ -184,6 +184,9 @@ func TestMutations(t *testing.T) {
 	if p, err := f.svc.CreateFile(ctx, c, f.id, "/home", "c.txt"); err != nil || p != "/home/c.txt" {
 		t.Fatalf("create: %q %v", p, err)
 	}
+	if e, err := f.b.Stat(ctx, "/home/c.txt", false); err != nil || e.Mode&0o777 != 0o600 {
+		t.Fatalf("new file mode %o %v, want 0600", e.Mode&0o777, err)
+	}
 	_, err = f.svc.CreateFile(ctx, c, f.id, "/home", "a.txt")
 	wantCode(t, err, fault.FileConflict)
 	if got, _ := f.b.File("/home/a.txt"); string(got) != "a" {
