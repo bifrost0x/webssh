@@ -27,6 +27,9 @@ type PermOptions struct {
 	// Draining reports that the server takes no new work.
 	Draining func() bool
 	Now      func() time.Time
+	// Charge takes the bytes of a realtime request from the user's file
+	// request budget (FILE_CONTROL_BYTES_PER_MINUTE); nil charges nothing.
+	Charge func(userID int64, n int) error
 }
 
 // Job states as the page shows them.

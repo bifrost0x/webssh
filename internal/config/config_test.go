@@ -185,6 +185,25 @@ func TestOriginWarnings(t *testing.T) {
 	}
 }
 
+// A folder-archive limit that cannot be met is named at start-up.
+func TestArchiveLimitWarnings(t *testing.T) {
+	_, warns := mustLoad(t, nil)
+	if warningFor(warns, "", "MAX_ZIP_DOWNLOAD_SIZE") {
+		t.Errorf("default limits warn: %v", warns)
+	}
+	for value, fragment := range map[string]string{"0": "every folder download will be rejected",
+		"-1": "every folder download will be rejected", "600000000": "exceeds QUOTA_TEMP_BYTES_PER_USER"} {
+		_, warns = mustLoad(t, map[string]string{"MAX_ZIP_DOWNLOAD_SIZE": value})
+		if !hasWarning(warns, WarnLimit, "MAX_ZIP_DOWNLOAD_SIZE", fragment) {
+			t.Errorf("MAX_ZIP_DOWNLOAD_SIZE=%s: warns %v", value, warns)
+		}
+	}
+	_, warns = mustLoad(t, map[string]string{"MAX_ZIP_DOWNLOAD_SIZE": "600000000", "QUOTA_TEMP_BYTES_PER_USER": "700000000"})
+	if warningFor(warns, "", "MAX_ZIP_DOWNLOAD_SIZE") {
+		t.Errorf("limit within the quota warns: %v", warns)
+	}
+}
+
 func TestQuirkWarnings(t *testing.T) {
 	c, warns := mustLoad(t, map[string]string{"ADMIN_PANEL_ENABLED": " true", "STEP_UP_MAX_AGE_SECONDS": "1_0_0", "SESSION_COOKIE_SECURE": "yes", "TMUX_DEFAULT": "on"})
 	if c.Accounts.AdminPanelEnabled || c.StepUpMaxAge != 100*time.Second || !c.Cookies.Secure || c.Features.TmuxDefault != (Switch{Locked: true}) {

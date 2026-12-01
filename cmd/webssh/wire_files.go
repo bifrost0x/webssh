@@ -64,7 +64,8 @@ func wireFiles(sys *system) error {
 	return nil
 }
 
-// fileSweepInterval is how often idle SMB sources are looked for.
+// fileSweepInterval is how often idle Quick SFTP and SMB sources are looked
+// for.
 const fileSweepInterval = 30 * time.Second
 
 func sweepFileSources(ctx context.Context, sys *system) {

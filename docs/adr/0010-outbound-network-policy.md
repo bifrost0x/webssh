@@ -92,3 +92,13 @@ refused. SSH gateways such as Warpgate are handled in
   tests that a resolved address is the one dialled.
 - Discovery and reachability results for users without the permission are
   not produced at all, so they reveal nothing about the policy.
+
+## Amendment: SMB address classes
+
+The SMB role keeps the address check of 3.3 on top of the shared policy:
+loopback, link-local, multicast, unspecified, reserved and other non-global
+special addresses are refused for SMB whatever `BLOCK_INTERNAL_SSH` says,
+and one refused DNS answer refuses the whole name. `SMB_ALLOWED_TARGETS`
+names file servers; a listed name that also resolves to the WebSSH host or
+a metadata service is not trusted for its other answers. Tailnet addresses
+stay reachable for SMB as decided above.

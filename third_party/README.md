@@ -22,16 +22,17 @@ SMB 2/3 client for the SMB file backend (`internal/files/smb`).
 
 The first commit of the fork copies the module zip of the base commit
 unchanged, without upstream CI files, contributor tooling and bug-report
-notes. Later commits change it in four ways.
+notes. Later commits change it in five ways.
 
 **Patch intended for upstream** (`patches/go-smb2-require-encryption.patch`, a
 plain diff against the base commit; it applies with `git apply` and its
 tests pass on an unchanged upstream checkout):
 
 - `Dialer.RequireEncryption`: every request after session setup is
-  encrypted and a plaintext response to it is refused. Setup fails with
-  `ErrEncryptionUnavailable` when no cipher was negotiated or the session is
-  guest or anonymous; anonymous credentials fail with
+  encrypted and a plaintext response to it is refused. Dial fails with
+  `ErrEncryptionUnavailable` right after NEGOTIATE when no cipher was
+  negotiated, before any authentication message is sent, and after session
+  setup when the session is guest or anonymous; anonymous credentials fail with
   `ErrCredentialsRequired` before a transport is opened.
 - `Session.SecurityInfo`, `Share.Info`: negotiated dialect, cipher, signing,
   session and tree flags, DFS.
@@ -56,6 +57,11 @@ closed. Before, a request that had already failed on the lost connection
 could return while the channel was still selectable, so a following request
 or `Session.BindChannel` could still pick it. Pinned by
 `TestSessionChannelsRetireFailedConnectionBeforeTransportClose`.
+
+**Option for WebSSH:** `Dialer.DisableChannelBinding` keeps no reference
+to the credentials in the returned `Session`, so the SMB password is not
+held for the lifetime of an open source; `Session.BindChannel` then fails.
+Pinned by `TestDialDisableChannelBindingDropsCredentials`.
 
 **Test fixes:** two fake servers in the fork's tests accept CANCEL, which
 the client sends for pipelined reads it no longer needs; upstream they fail

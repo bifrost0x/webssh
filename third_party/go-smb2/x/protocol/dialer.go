@@ -172,6 +172,12 @@ func (d *Dialer) connect(ctx context.Context, initiator Initiator, t Transport) 
 	if err != nil {
 		return nil, err
 	}
+	// Without a negotiated cipher the session could never encrypt: stop
+	// before SESSION_SETUP sends an authentication response to the server.
+	if d.RequireEncryption && conn.cipherId == 0 {
+		conn.close(ErrEncryptionUnavailable) // #nosec G104 -- cleanup after a refused negotiation, whose error is returned
+		return nil, ErrEncryptionUnavailable
+	}
 
 	s, err := conn.sessionSetup(ctx, initiator)
 	if err != nil {
