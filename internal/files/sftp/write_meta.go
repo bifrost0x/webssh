@@ -47,22 +47,33 @@ func snapshotOfStat(st *pkgsftp.FileStat) (snapshot, bool) {
 	})
 }
 
+// hidesPerm reports whether an FSTAT answer has the form Win32-OpenSSH
+// gives whatever the permission bits of the file are: 0666, or 0444 for a
+// read-only file, with no special bits (#345). Only such an answer is
+// checked against LSTAT; any other answer stands as it is.
+func hidesPerm(s snapshot) bool {
+	return !s.dir && s.special == 0 && (s.perm == 0o666 || s.perm == 0o444)
+}
+
 // pathPerm reads the permission bits of an open file from LSTAT on its
-// path p, for a server whose FSTAT does not report them: Win32-OpenSSH
-// answers FSTAT with 0666 (0444 for a read-only file) whatever the
-// permission bits of the file are, while LSTAT reports them (#345).
-// handle is what FSTAT returned. ok is false unless p names a regular
-// file (LSTAT follows no link) whose size, modification time and owner
-// equal those of the handle, so the answer describes the object behind
-// the handle and not something else under its name. Where FSTAT and
-// LSTAT agree, as on OpenSSH for Unix, this changes no decision.
+// path p, for a server whose FSTAT does not report them (hidesPerm).
+// handle is what FSTAT returned. ok is false unless handle has that form
+// and p names a regular file (LSTAT follows no link) whose size,
+// modification time and owner equal those of the handle, and whose owner
+// write bit agrees with the read-only state FSTAT shows, so the answer
+// describes the object behind the handle and not something else under
+// its name. On a server that reports the bits on FSTAT, as OpenSSH for
+// Unix does, LSTAT is asked only for a file whose bits are 0666 or 0444.
 func (b *Backend) pathPerm(ctx context.Context, p string, handle snapshot) (got snapshot, ok bool, err error) {
+	if !hidesPerm(handle) {
+		return snapshot{}, false, nil
+	}
 	a, err := b.w.lstat(ctx, p)
 	if err != nil {
 		return snapshot{}, false, err
 	}
 	got, ok = snapshotOf(a)
-	if !ok || got.dir || !isRegular(a.mode) || handle.dir {
+	if !ok || got.dir || !isRegular(a.mode) || (got.perm&0o200 == 0) != (handle.perm == 0o444) {
 		return snapshot{}, false, nil
 	}
 	same := got
@@ -111,7 +122,7 @@ func (j *writeJob) keepMetadata(ctx context.Context, f *pkgsftp.File) error {
 	if got.special != 0 || orig.owner && (got.uid != orig.uid || got.gid != orig.gid) {
 		return j.fails(fault.EditMetadataUnsupported, fault.AtomicReplaceUnavailable, msgOwnerKept)
 	}
-	if got.perm == orig.perm {
+	if got.perm == orig.perm && !hidesPerm(got) {
 		return nil
 	}
 	lst, ok, err := b.pathPerm(rctx, j.tmp, got)

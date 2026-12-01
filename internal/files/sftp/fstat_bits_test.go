@@ -24,8 +24,8 @@ import (
 type statRules struct {
 	// fstat rewrites the mode of every FSTAT answer.
 	fstat func(mode uint32) uint32
-	// lstat rewrites the mode and size of an LSTAT answer for p.
-	lstat func(p string, mode uint32, size uint64) (uint32, uint64)
+	// lstat rewrites an LSTAT answer for p.
+	lstat func(p string, a *statAnswer)
 	// deny answers a request with PERMISSION_DENIED instead of passing it
 	// on; name is the extension name of an extended request.
 	deny func(typ byte, name string, paths []string) bool
@@ -90,6 +90,13 @@ func newRuled(t *testing.T, o Options, r statRules) (*Backend, string) {
 		<-done
 	})
 	return b, root
+}
+
+// statAnswer is the part of an ATTRS answer a rule may change.
+type statAnswer struct {
+	mode       uint32
+	size       uint64
+	uid, mtime uint32
 }
 
 type pendingStat struct {
@@ -208,27 +215,27 @@ func (p *statProxy) answers() {
 // rewrite changes the attributes a in place.
 func (p *statProxy) rewrite(st pendingStat, a []byte) {
 	flags := binary.BigEndian.Uint32(a)
-	off, sizeAt := 4, -1
-	if flags&attrSize != 0 {
-		sizeAt = off
-		off += 8
-	}
-	if flags&attrUIDGID != 0 {
-		off += 8
-	}
-	if flags&attrPermissions == 0 || sizeAt < 0 {
+	const sizeAt, uidAt, modeAt, mtimeAt = 4, 12, 20, 28
+	if flags&(attrSize|attrUIDGID|attrPermissions|attrACModTime) != attrSize|attrUIDGID|attrPermissions|attrACModTime {
 		return
 	}
-	mode, size := binary.BigEndian.Uint32(a[off:]), binary.BigEndian.Uint64(a[sizeAt:])
+	v := statAnswer{
+		mode: binary.BigEndian.Uint32(a[modeAt:]), size: binary.BigEndian.Uint64(a[sizeAt:]),
+		uid: binary.BigEndian.Uint32(a[uidAt:]), mtime: binary.BigEndian.Uint32(a[mtimeAt:]),
+	}
 	switch {
 	case st.typ == fxpFstat && p.rules.fstat != nil:
-		mode = p.rules.fstat(mode)
+		v.mode = p.rules.fstat(v.mode)
 	case st.typ == fxpLstat && p.rules.lstat != nil:
-		mode, size = p.rules.lstat(st.path, mode, size)
+		p.rules.lstat(st.path, &v)
 	}
-	binary.BigEndian.PutUint32(a[off:], mode)
-	binary.BigEndian.PutUint64(a[sizeAt:], size)
+	binary.BigEndian.PutUint32(a[modeAt:], v.mode)
+	binary.BigEndian.PutUint64(a[sizeAt:], v.size)
+	binary.BigEndian.PutUint32(a[uidAt:], v.uid)
+	binary.BigEndian.PutUint32(a[mtimeAt:], v.mtime)
 }
+
+func isStaging(p string) bool { return strings.HasPrefix(filepath.Base(p), ".webssh-") }
 
 func perm(t *testing.T, p string) os.FileMode {
 	t.Helper()
@@ -309,11 +316,10 @@ func TestFstatWithoutPermissionBits(t *testing.T) {
 // before: the LSTAT check is as strict as the FSTAT check.
 func TestStagingBitsStayStrict(t *testing.T) {
 	open := func(mode uint32) uint32 { return mode&^0o777 | 0o666 }
-	staging := func(p string, mode uint32, size uint64) (uint32, uint64) {
-		if strings.HasPrefix(filepath.Base(p), ".webssh-") {
-			return open(mode), size
+	staging := func(p string, a *statAnswer) {
+		if isStaging(p) {
+			a.mode = open(a.mode)
 		}
-		return mode, size
 	}
 	b, root := newRuled(t, Options{ChmodEnabled: true}, statRules{fstat: open, lstat: staging})
 	c := ctx(t)
@@ -338,22 +344,21 @@ func TestStagingBitsStayStrict(t *testing.T) {
 // handle: a link, or a file of another size, under the staging name is
 // refused.
 func TestStagingLstatMustMatchTheHandle(t *testing.T) {
-	cases := map[string]func(p string, mode uint32, size uint64) (uint32, uint64){
-		"link": func(p string, mode uint32, size uint64) (uint32, uint64) {
-			if strings.HasPrefix(filepath.Base(p), ".webssh-") {
-				return mode&^modeType | modeLink, size
-			}
-			return mode, size
-		},
-		"other file": func(p string, mode uint32, size uint64) (uint32, uint64) {
-			if strings.HasPrefix(filepath.Base(p), ".webssh-") {
-				return mode, size + 1
-			}
-			return mode, size
-		},
+	cases := map[string]func(a *statAnswer){
+		"link":        func(a *statAnswer) { a.mode = a.mode&^modeType | modeLink },
+		"other size":  func(a *statAnswer) { a.size++ },
+		"other mtime": func(a *statAnswer) { a.mtime++ },
+		"other owner": func(a *statAnswer) { a.uid++ },
+		"group bits":  func(a *statAnswer) { a.mode |= 0o040 },
+		"special bit": func(a *statAnswer) { a.mode |= 0o4000 },
 	}
-	for name, lstat := range cases {
+	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {
+			lstat := func(p string, a *statAnswer) {
+				if isStaging(p) {
+					change(a)
+				}
+			}
 			b, root := newRuled(t, Options{}, statRules{fstat: windowsFstat, lstat: lstat})
 			_, err := b.Write(ctx(t), root+"/new.txt", strings.NewReader(""), files.WriteOptions{Exclusive: true, MaxBytes: 1, Private: true})
 			wantCode(t, err, fault.OperationFailed)
@@ -371,16 +376,15 @@ func TestChmodLstatMustMatch(t *testing.T) {
 	var mu sync.Mutex
 	seen := -1 // LSTATs of f since the inspection
 	b, root := newRuled(t, Options{ChmodEnabled: true}, statRules{fstat: windowsFstat,
-		lstat: func(p string, mode uint32, size uint64) (uint32, uint64) {
+		lstat: func(p string, a *statAnswer) {
 			mu.Lock()
 			defer mu.Unlock()
 			if filepath.Base(p) != "f" || seen < 0 {
-				return mode, size
+				return
 			}
 			if seen++; seen > 1 {
-				return mode, size + 1
+				a.size++
 			}
-			return mode, size
 		}})
 	p := root + "/f"
 	put(t, p, []byte("x"), 0o640)

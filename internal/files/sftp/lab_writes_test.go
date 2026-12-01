@@ -147,7 +147,8 @@ func TestLabWriteOperations(t *testing.T) {
 
 // writeOperations runs create_file, uploads, editor saves, rename and
 // chmod. Windows keeps only the read-only attribute of the bits: 0400 and
-// 0600 can be set, 0644 cannot, and a read-only file cannot be replaced.
+// 0600 can be set, any other mode is refused after the attribute followed
+// its owner write bit, and a read-only file cannot be replaced.
 func writeOperations(t *testing.T, b *sftp.Backend, windows bool) {
 	if !slices.Contains(b.Capabilities().Replace, files.StrategyAtomic) || !b.Capabilities().Ops.Has(files.CapChmod) {
 		t.Fatalf("capabilities %+v, extensions %v", b.Capabilities(), b.Extensions())
@@ -212,6 +213,12 @@ func writeOperations(t *testing.T, b *sftp.Backend, windows bool) {
 	wantMode(t, b, dir+"/renamed.txt", 0o600)
 	wantCode(t, b.ChmodExpect(c, dir+"/renamed.txt", 0o400, e), fault.MetadataChanged)
 	if windows {
+		wantCode(t, b.Chmod(c, dir+"/renamed.txt", 0o644), fault.ModeMismatch)
+		wantMode(t, b, dir+"/renamed.txt", 0o600)
+		// Windows takes the read-only attribute from the owner write bit
+		// of the requested mode before the mismatch shows.
+		wantCode(t, b.Chmod(c, dir+"/renamed.txt", 0o444), fault.ModeMismatch)
+		wantMode(t, b, dir+"/renamed.txt", 0o400)
 		wantCode(t, b.Chmod(c, dir+"/renamed.txt", 0o644), fault.ModeMismatch)
 		wantMode(t, b, dir+"/renamed.txt", 0o600)
 	} else {

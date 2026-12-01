@@ -122,10 +122,12 @@ func (b *Backend) chmodHandle(ctx context.Context, p string, before attrs, targe
 	if st.Mode&modeType != modeRegular {
 		return true, fault.New(fault.ModeMismatch, "")
 	}
-	if st.Mode&0o7777 == target {
+	// An FSTAT answer of the form Win32-OpenSSH always gives proves
+	// nothing even when it equals the target (0444): LSTAT decides.
+	got, _ = snapshotOfStat(st)
+	if st.Mode&0o7777 == target && !hidesPerm(got) {
 		return true, nil
 	}
-	got, _ = snapshotOfStat(st)
 	lst, match, err := b.pathPerm(ctx, p, got)
 	if err != nil {
 		return true, fault.Wrap(fault.OutcomeUnknown, err, "")

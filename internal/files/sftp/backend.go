@@ -219,8 +219,13 @@ func (b *Backend) makeWritable(ctx context.Context, p string, a attrs) bool {
 	}
 	seen, _ := snapshotOf(a)
 	got, ok := snapshotOfStat(st)
+	if !ok || !hidesPerm(got) || got.perm == seen.perm {
+		// Only where FSTAT hides the bits: a server that reports them
+		// does not refuse to delete a file for being read-only.
+		return false
+	}
 	got.perm, got.special = seen.perm, seen.special
-	if !ok || got != seen {
+	if got != seen {
 		return false
 	}
 	_, err = await(ctx, func() (struct{}, error) { return struct{}{}, f.Chmod(0o600) }, nil)
