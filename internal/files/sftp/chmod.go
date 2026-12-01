@@ -81,8 +81,10 @@ func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *f
 }
 
 // chmodHandle changes a regular file on a handle whose FSTAT matches the
-// lstat seen before. done is false when the account may not open the
-// file or the server refuses OPEN; the caller then falls back to lsetstat.
+// lstat seen before; where FSTAT does not report the permission bits,
+// LSTAT on p is checked against the handle instead (pathPerm). done is
+// false when the account may not open the file or the server refuses
+// OPEN; the caller then falls back to lsetstat.
 func (b *Backend) chmodHandle(ctx context.Context, p string, before attrs, target uint32) (done bool, err error) {
 	f, err := b.openFile(ctx, p, os.O_RDONLY)
 	if err != nil {
@@ -98,7 +100,17 @@ func (b *Backend) chmodHandle(ctx context.Context, p string, before attrs, targe
 		return true, b.mapErr(err, false)
 	}
 	want, _ := snapshotOf(before)
-	if got, ok := snapshotOfStat(st); !ok || got != want {
+	got, ok := snapshotOfStat(st)
+	if ok && got != want {
+		// FSTAT may not report the bits (Win32-OpenSSH): then LSTAT on p
+		// must match the handle and still show exactly what was inspected.
+		lst, match, err := b.pathPerm(ctx, p, got)
+		if err != nil {
+			return true, b.mapErr(err, false)
+		}
+		ok = match && lst == want
+	}
+	if !ok {
 		return true, fault.New(fault.MetadataChanged, "")
 	}
 	if _, err := await(ctx, func() (struct{}, error) { return struct{}{}, f.Chmod(os.FileMode(target)) }, nil); err != nil {
@@ -107,7 +119,18 @@ func (b *Backend) chmodHandle(ctx context.Context, p string, before attrs, targe
 	if st, err = b.fstat(ctx, f); err != nil {
 		return true, fault.Wrap(fault.OutcomeUnknown, err, "")
 	}
-	if st.Mode&0o7777 != target || st.Mode&modeType != modeRegular {
+	if st.Mode&modeType != modeRegular {
+		return true, fault.New(fault.ModeMismatch, "")
+	}
+	if st.Mode&0o7777 == target {
+		return true, nil
+	}
+	got, _ = snapshotOfStat(st)
+	lst, match, err := b.pathPerm(ctx, p, got)
+	if err != nil {
+		return true, fault.Wrap(fault.OutcomeUnknown, err, "")
+	}
+	if !match || lst.perm|lst.special != target {
 		return true, fault.New(fault.ModeMismatch, "")
 	}
 	return true, nil

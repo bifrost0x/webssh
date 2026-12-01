@@ -47,6 +47,83 @@ func snapshotOfStat(st *pkgsftp.FileStat) (snapshot, bool) {
 	})
 }
 
+// pathPerm reads the permission bits of an open file from LSTAT on its
+// path p, for a server whose FSTAT does not report them: Win32-OpenSSH
+// answers FSTAT with 0666 (0444 for a read-only file) whatever the
+// permission bits of the file are, while LSTAT reports them (#345).
+// handle is what FSTAT returned. ok is false unless p names a regular
+// file (LSTAT follows no link) whose size, modification time and owner
+// equal those of the handle, so the answer describes the object behind
+// the handle and not something else under its name. Where FSTAT and
+// LSTAT agree, as on OpenSSH for Unix, this changes no decision.
+func (b *Backend) pathPerm(ctx context.Context, p string, handle snapshot) (got snapshot, ok bool, err error) {
+	a, err := b.w.lstat(ctx, p)
+	if err != nil {
+		return snapshot{}, false, err
+	}
+	got, ok = snapshotOf(a)
+	if !ok || got.dir || !isRegular(a.mode) || handle.dir {
+		return snapshot{}, false, nil
+	}
+	same := got
+	same.perm, same.special = handle.perm, handle.special
+	return got, same == handle, nil
+}
+
+// keepMetadata gives the staged file the owner and permission bits of the
+// file it replaces and checks them on the handle (FSTAT), or on the
+// staging path where FSTAT does not report the bits (pathPerm).
+func (j *writeJob) keepMetadata(ctx context.Context, f *pkgsftp.File) error {
+	b := j.b
+	rctx, cancel := b.request(ctx, true)
+	defer cancel()
+	if err := j.unchanged(rctx); err != nil {
+		return err
+	}
+	st, err := b.fstat(rctx, f)
+	if err != nil {
+		return b.mapErr(err, false)
+	}
+	staged, _ := snapshotOfStat(st)
+	orig := j.original
+	if orig.owner && staged.uid != orig.uid {
+		return j.fails(fault.EditMetadataUnsupported, fault.AtomicReplaceUnavailable, msgOwnerKept)
+	}
+	if orig.owner && staged.gid != orig.gid {
+		if j.editor {
+			return fault.New(fault.EditMetadataUnsupported, msgOwnerKept)
+		}
+		// Shared directories often give new files the user's primary
+		// group; an owner who belongs to the original group may restore it.
+		if _, err := await(rctx, func() (struct{}, error) {
+			return struct{}{}, f.Chown(int(orig.uid), int(orig.gid))
+		}, nil); err != nil {
+			return fault.Wrap(fault.AtomicReplaceUnavailable, err, "")
+		}
+	}
+	if _, err := await(rctx, func() (struct{}, error) { return struct{}{}, f.Chmod(os.FileMode(orig.perm)) }, nil); err != nil {
+		return j.fails(fault.EditMetadataUnsupported, fault.AtomicReplaceUnavailable, msgOwnerKept)
+	}
+	if st, err = b.fstat(rctx, f); err != nil {
+		return b.mapErr(err, false)
+	}
+	got, _ := snapshotOfStat(st)
+	if got.special != 0 || orig.owner && (got.uid != orig.uid || got.gid != orig.gid) {
+		return j.fails(fault.EditMetadataUnsupported, fault.AtomicReplaceUnavailable, msgOwnerKept)
+	}
+	if got.perm == orig.perm {
+		return nil
+	}
+	lst, ok, err := b.pathPerm(rctx, j.tmp, got)
+	if err != nil {
+		return b.mapErr(err, false)
+	}
+	if !ok || lst.perm != orig.perm || lst.special != 0 {
+		return j.fails(fault.EditMetadataUnsupported, fault.AtomicReplaceUnavailable, msgOwnerKept)
+	}
+	return nil
+}
+
 // stagingPath is a hidden sibling of p whose length does not depend on the
 // name of p (staging_path of the Python release).
 func stagingPath(p, purpose string) string {

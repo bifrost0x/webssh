@@ -35,6 +35,9 @@ This setup does not add or reorganize a Project.
 5. **Validate delivery.** Keep the release-readiness issue open after feature PRs merge.
    Check the exact candidate, required CI, native image scans, relevant real-environment
    acceptance and upgrade/recovery behavior. Link the evidence, not just a checkbox.
+   Run the Windows lab before every release: CI has no Windows server, and the
+   SFTP write paths must pass against it
+   ([Windows lab](../tests/lab/README.md#before-every-release-windows-lab)).
 6. **Publish and verify.** Set the release version (the default of the `VERSION` build
    argument in the `Dockerfile`) in the same change as the release notes; the tag build
    refuses a tag that differs from it. Tag the reviewed
