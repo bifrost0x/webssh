@@ -119,35 +119,45 @@ func (h *HTTP) set(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	enabled := in.Enabled.Kind() == 't'
-	cur, err := h.Gates.Status(r.Context(), name)
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	if cur.Active && !enabled {
+	// Turning an active feature off is checked and stored in one write
+	// transaction, so no account or factor change can slip in between the
+	// approval check and the stored choice.
+	s, err := h.Gates.setChecked(r.Context(), p, name, enabled, func(cur Status) error {
+		if !cur.Active || enabled {
+			return nil
+		}
 		if in.ConfirmFallback.Kind() != 't' {
-			h.Gates.logger(h.Logger).WarnContext(r.Context(), "Security feature change needs fallback confirmation", "admin", p.Username, "feature", name)
-			writeJSON(w, http.StatusConflict, map[string]any{
-				"success": false, "error": "Explicit confirmation is required", "code": "session_fallback_confirmation_required",
-				"message": "Existing browser, SSH, and tmux sessions will not be terminated. New logins and factor ceremonies will follow the disabled rule immediately.",
-				"feature": cur,
-			})
-			return
+			return errNeedsFallback{cur}
 		}
 		var token string
 		_ = json.Unmarshal(in.ImpactApproval, &token)
 		digest, _, err := h.Gates.snapshot(r.Context(), h.Inventory, name)
 		if err != nil {
-			h.fail(w, r, err)
-			return
+			return errGuard{err}
 		}
 		if !approvalValid(h.MAC, token, name, p, h.now(), digest) {
-			writeJSON(w, http.StatusConflict, map[string]any{"success": false,
-				"error": "Account configuration changed or approval expired. Review the impact again.", "code": "feature_impact_changed"})
-			return
+			return errImpactChanged
 		}
+		return nil
+	})
+	if fallback, ok := errors.AsType[errNeedsFallback](err); ok {
+		h.Gates.logger(h.Logger).WarnContext(r.Context(), "Security feature change needs fallback confirmation", "admin", p.Username, "feature", name)
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"success": false, "error": "Explicit confirmation is required", "code": "session_fallback_confirmation_required",
+			"message": "Existing browser, SSH, and tmux sessions will not be terminated. New logins and factor ceremonies will follow the disabled rule immediately.",
+			"feature": fallback.status,
+		})
+		return
 	}
-	s, err := h.Gates.set(r.Context(), p, name, enabled)
+	if errors.Is(err, errImpactChanged) {
+		writeJSON(w, http.StatusConflict, map[string]any{"success": false,
+			"error": "Account configuration changed or approval expired. Review the impact again.", "code": "feature_impact_changed"})
+		return
+	}
+	if guard, ok := errors.AsType[errGuard](err); ok {
+		h.fail(w, r, guard.err)
+		return
+	}
 	if unavailable, ok := errors.AsType[errUnavailable](err); ok {
 		reason := ""
 		if unavailable.status.Reason != nil {
@@ -162,6 +172,19 @@ func (h *HTTP) set(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"feature": s})
 }
+
+// Refusals of the disable guard.
+type errNeedsFallback struct{ status Status }
+
+func (errNeedsFallback) Error() string { return "operations: fallback confirmation required" }
+
+var errImpactChanged = errors.New("operations: feature impact changed")
+
+// errGuard carries a failure of the impact snapshot, answered as is.
+type errGuard struct{ err error }
+
+func (e errGuard) Error() string { return e.err.Error() }
+func (e errGuard) Unwrap() error { return e.err }
 
 func (g *Gates) logger(l *slog.Logger) *slog.Logger {
 	if l != nil {

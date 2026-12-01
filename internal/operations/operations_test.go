@@ -14,6 +14,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
+	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
@@ -264,4 +265,65 @@ func FuzzApproval(f *testing.F) {
 			t.Fatalf("forged approval accepted: %q", token)
 		}
 	})
+}
+
+// writeDuringCheck is an inventory that, while the disable is being
+// checked, lets a concurrent account change try to commit and waits a
+// moment for it. The change records whether it saw the gate already off.
+type writeDuringCheck struct {
+	inventory
+	g      *Gates
+	calls  int
+	sawOff chan bool
+}
+
+func (i *writeDuringCheck) Accounts(ctx context.Context) ([]Account, error) {
+	i.calls++
+	if i.calls == 2 { // the check inside the disable, after the preview
+		go func() {
+			_ = i.g.DB.Write(context.Background(), func(tx *store.Tx) error {
+				enabled, found, err := i.g.stored(context.Background(), tx, "passkey")
+				i.sawOff <- found && !enabled
+				return err
+			})
+		}()
+		select {
+		case <-i.sawOff:
+			i.sawOff <- false // committed between check and store
+		case <-time.After(300 * time.Millisecond):
+		}
+	}
+	return i.inventory.Accounts(ctx)
+}
+
+// The approval check and the stored choice form one write transaction:
+// a concurrent change cannot commit between them.
+func TestDisableCheckAndStoreAreAtomic(t *testing.T) {
+	t.Parallel()
+	g := newGates(t)
+	inv := &writeDuringCheck{inventory: inventory{accounts: []Account{{ID: 1, Username: "admin", Admin: true, Password: true}}},
+		g: g, sawOff: make(chan bool, 2)}
+	step := &principaltest.StepUp{}
+	h := &HTTP{Gates: g, Inventory: inv, StepUp: step, MAC: mac(t), Enabled: true}
+	admin := principaltest.Admin(1)
+	rec := serve(t, h, admin, "GET", "/admin/api/security-features/passkey/impact", "", "")
+	var preview struct {
+		Approval string `json:"approval"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &preview); err != nil || preview.Approval == "" {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	step.Issue(admin, principal.ActionSecurityFeatureUpdate, "passkey", "g1")
+	body := `{"enabled": false, "confirm_session_fallback": true, "impact_approval": "` + preview.Approval + `"}`
+	if rec := serve(t, h, admin, "POST", "/admin/api/security-features/passkey", body, "g1"); rec.Code != 200 {
+		t.Fatalf("disable: %d %s", rec.Code, rec.Body)
+	}
+	select {
+	case off := <-inv.sawOff:
+		if !off {
+			t.Fatal("a concurrent write committed between the approval check and the stored choice")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the concurrent write never ran")
+	}
 }
