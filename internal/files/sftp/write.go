@@ -220,12 +220,16 @@ func (j *writeJob) editorLimit() int64 {
 
 // stage makes the new file private before any byte is written: a
 // replacement is never more visible to group or others than the file it
-// replaces, even on a server that forces a create mode.
+// replaces, even on a server that forces a create mode. A private new
+// file (create_file) is published with 0600 instead of the server's
+// default mode, so text typed into it later is not readable by other
+// accounts of the host.
 func (j *writeJob) stage(ctx context.Context, f *pkgsftp.File) error {
 	b := j.b
 	rctx, cancel := b.request(ctx, true)
 	defer cancel()
-	if j.exists || j.editor {
+	private := j.o.Private && !j.exists
+	if j.exists || j.editor || private {
 		if _, err := await(rctx, func() (struct{}, error) { return struct{}{}, f.Chmod(0o600) }, nil); err != nil {
 			return b.mapErr(err, false)
 		}
@@ -236,6 +240,9 @@ func (j *writeJob) stage(ctx context.Context, f *pkgsftp.File) error {
 	}
 	staged, ok := snapshotOfStat(st)
 	if !ok || staged.dir || staged.special != 0 || staged.size != 0 {
+		return fault.New(fault.OperationFailed, msgStagingUnsafe)
+	}
+	if private && staged.perm&0o077 != 0 {
 		return fault.New(fault.OperationFailed, msgStagingUnsafe)
 	}
 	if j.exists && staged.perm&^j.original.perm&0o077 != 0 {

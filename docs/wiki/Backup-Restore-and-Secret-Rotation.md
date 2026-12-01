@@ -92,8 +92,9 @@ and nothing changes: confirm again, or upload the archive anew if the
 confirmation expired.
 
 After a restore every user signs in again; step-up confirmations,
-bootstrap codes and known-device cookies end, and schedules need a new
-approval. The restore state is kept in `DATA_DIR/go/restore-status.json`,
+bootstrap codes and known-device cookies end, unfinished passkey, GitHub
+and second-factor sign-ins as well as pending TOTP enrolments are
+discarded, and schedules need a new approval. The restore state is kept in `DATA_DIR/go/restore-status.json`,
 so an interrupted restore is completed or rolled back at the next start.
 While a failed rollback is unresolved, `/ready` and the sign-in page answer
 503 until `webssh backup restore` succeeds. That command keeps the files of

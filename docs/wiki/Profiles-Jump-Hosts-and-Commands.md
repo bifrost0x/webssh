@@ -530,6 +530,9 @@ not inserted through this active-session shortcut.
 When a profile is assigned a post-connect action, WebSSH waits for the SSH
 channel to become usable and then submits the selected command text or ordered
 set. Use this only for commands that are safe to repeat after reconnect.
+If the command text cannot be written to the shell, the connection fails with
+"Connection failed" and a tmux session created for it is ended; a reattached
+tmux session never receives the commands again.
 
 Avoid embedding secrets in commands, profile names, or parameters. Command text
 may appear in terminal output or session transcripts depending on remote shell

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/backup"
 	"github.com/bifrost0x/webssh/internal/buildinfo"
 	"github.com/bifrost0x/webssh/internal/config"
@@ -247,8 +248,24 @@ func backupVerify(ctx context.Context, args []string, s streams) int {
 	case sum.Compatible:
 		status = "restore compatible"
 	}
+	auditCLI(cfg, s, "BACKUP_VERIFY_SUCCESS", "file_count", sum.FileCount)
 	return write(s.stdout, fmt.Sprintf("Backup verified (%d files, format v%d, data schema %d, %s).\n",
 		sum.FileCount, sum.FormatVersion, sum.DataSchemaVersion, status))
+}
+
+// auditCLI records a completed offline command in the security audit log,
+// as _audit_operation did. The command has already succeeded; a log that
+// cannot be written is reported, not turned into a failure.
+func auditCLI(cfg config.Config, s streams, event string, kv ...any) {
+	a, err := audit.Open(filepath.Join(cfg.DataDir, keyring.LogsDirName),
+		audit.Options{MaxBytes: cfg.Audit.LogMaxBytes, BackupCount: cfg.Audit.BackupCount})
+	if err == nil {
+		a.Security(event, kv...)
+		err = a.Close()
+	}
+	if err != nil {
+		write(s.stderr, "Warning: the security audit log could not be written: "+err.Error()+"\n")
+	}
 }
 
 func backupRestore(ctx context.Context, args []string, s streams) int {
@@ -297,6 +314,7 @@ func backupRestore(ctx context.Context, args []string, s streams) int {
 		}
 		return fail(s, errors.New(msg))
 	}
+	auditCLI(cfg, s, "BACKUP_RESTORE_SUCCESS", "recovery_snapshot", *recovery)
 	msg := "Backup restored and verified.\n"
 	if len(kept) > 0 {
 		msg += "The files of the earlier restore whose rollback failed are kept; remove them once they are no longer needed:\n  " +

@@ -238,7 +238,8 @@ func (s *system) buildCore(ctx context.Context, in bootInput) error {
 	if err != nil {
 		return fmt.Errorf("password hasher: %w", err)
 	}
-	s.accounts = &accounts.Service{DB: s.db, Admins: accounts.Admins(cfg.Accounts.AdminUsers), Audit: s.audit, Logger: s.log}
+	s.accounts = &accounts.Service{DB: s.db, Admins: accounts.Admins(cfg.Accounts.AdminUsers), Audit: s.audit, Logger: s.log,
+		Gate: accounts.NewGate()}
 	s.local = &local.Provider{DB: s.db, Accounts: s.accounts, Hasher: hasher, Logger: s.log}
 	s.accounts.Credentials = s.local
 	s.settings = settings.New(s.db, settingsEnvironment(cfg, in.lookup))
@@ -251,7 +252,10 @@ func (s *system) buildCore(ctx context.Context, in bootInput) error {
 	if err := s.accounts.Normalize(ctx); err != nil {
 		return fmt.Errorf("account start-up rules: %w", err)
 	}
-	if err := warnBootstrapRegistration(ctx, cfg, s.accounts, s.log); err != nil {
+	if err := warnAccountStart(ctx, cfg, s.accounts, s.log); err != nil {
+		return err
+	}
+	if err := s.syncSettingsEnvironment(ctx); err != nil {
 		return err
 	}
 	app, err := s.settings.App(ctx)

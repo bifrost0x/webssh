@@ -38,7 +38,12 @@ work. A source already open on the opposite side is not silently duplicated.
 SMB is opt-in and remains disabled with `SMB_ENABLED=false`. Enabling it
 requires a non-empty `SMB_ALLOWED_TARGETS` list containing exact server
 hostnames or IP addresses. The server field is resolved and checked against
-that allowlist before a connection is opened. SMB always uses TCP 445 and
+that allowlist before a connection is opened. Whatever `BLOCK_INTERNAL_SSH`
+says, an SMB server is never reached on loopback, link-local (including cloud
+metadata addresses), multicast, unspecified, reserved or other non-global
+special addresses; if any address a name resolves to is refused, the whole
+name is refused. Private networks and tailnet addresses stay reachable.
+SMB always uses TCP 445 and
 requires SMB 3.1.1, signing, encryption, and secure negotiation. The current
 authentication mode is NTLM. Guest or null sessions, DFS, Kerberos,
 administrative shares, reparse-point traversal, and automatic reconnect are
@@ -97,8 +102,9 @@ source; independent File Workspace tabs remain intact.
 
 Use **New file** in the pane toolbar, context menu, or mobile action sheet.
 Enter a single filename in the displayed directory. Existing files, folders,
-and links are never replaced by this action. SFTP requests initial permissions
-of `0600`; SMB retains the server's normal inherited ACLs. Optionally open the
+and links are never replaced by this action. SFTP creates the file with
+permissions `0600`, whatever the server's umask; a server that cannot set them
+refuses the action. SMB retains the server's normal inherited ACLs. Optionally open the
 empty file in the editor after creation. A failed editor open does not delete
 the created file.
 
@@ -335,7 +341,9 @@ folder: links are not followed, and a folder that contains a symbolic link
 by its path inside the folder. The member limit (`MAX_TRANSFER_MEMBERS`,
 10,000), a depth of 50 and the declared total size refuse the download up
 front as well. The bytes read stay within the smaller of `MAX_ZIP_DOWNLOAD_SIZE` and
-`QUOTA_TEMP_BYTES_PER_USER`. A limit that is only exceeded while streaming, for
+`QUOTA_TEMP_BYTES_PER_USER`; the start-up log warns when `MAX_ZIP_DOWNLOAD_SIZE` is
+not positive (every folder download is refused) or larger than that quota. A
+limit that is only exceeded while streaming, for
 example because a file grows, ends the download. Entries carry each file's
 modification time; a backslash in a name becomes `_`.
 
@@ -417,6 +425,9 @@ the correlated rename requests.
 - Quick sources use the bounded temporary connection pool.
 - Closing a tab releases a quick connection only when no remaining tab or
   queued/active transfer references it.
+- A quick SFTP or SMB source that has not been used for five minutes is closed
+  and its quota is freed; a running transfer keeps it open until it ends. The
+  source chooser then offers the host or share again for a new connection.
 - A browser reconnect (network change, VPN reconnect, a mobile tab in the
   background) keeps started uploads and downloads running. Transfers that have
   not started yet and server-to-server copies of the lost connection are

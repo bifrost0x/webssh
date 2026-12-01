@@ -47,6 +47,9 @@ const (
 	// WarnDotenv reports what the .env file of the installation added and
 	// the statements python-dotenv would skip.
 	WarnDotenv WarningKind = "dotenv"
+	// WarnLimit names a limit that makes a feature fail or shrink, for
+	// example a folder-archive limit above the temporary storage quota.
+	WarnLimit WarningKind = "limit"
 )
 
 // Warning is one startup message for the log. It never contains secret

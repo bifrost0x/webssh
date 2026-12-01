@@ -4,14 +4,12 @@
 // share and a saved definition without its password.
 //
 // The lab's Samba listens on a published port instead of 445, so the spec
-// needs the end-to-end build, which points SMB connections at that port
+// starts the end-to-end build, which points SMB connections at that port
 // (WEBSSH_E2E_SMB_PORT, cmd/webssh/e2e.go):
-//   WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND='.test-run.tmp/webssh-e2e serve' \
-//   WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND='.test-run.tmp/webssh-e2e' \
 //   npx playwright test -c tests/e2e/lab/playwright.config.js smb.spec.js
 const crypto = require('node:crypto');
 const {test, expect} = require('playwright/test');
-const {kind, freshBackend, attachLogOnFailure} = require('../acceptance/backend');
+const {freshBackend, attachLogOnFailure} = require('../acceptance/backend');
 const {loadLab} = require('../acceptance/lab');
 const ui = require('../acceptance/ui');
 
@@ -21,12 +19,10 @@ let backend;
 let lab;
 let samba;
 
-test.skip(kind !== 'go', 'the lab Samba is reachable only through the SMB port of the Go end-to-end build');
-
 test.beforeAll(async () => {
     lab = loadLab();
     samba = lab.service('samba');
-    backend = freshBackend('smb');
+    backend = freshBackend('smb', {build: 'e2e'});
     const result = await backend.createAdmin(admin.username, admin.password);
     expect(result.code, result.output).toBe(0);
     await backend.start({
@@ -97,8 +93,9 @@ test('a Samba share opens encrypted, takes a folder and stays read-only where th
         const row = page.locator('#fmLeftList .fm-file-item').filter({hasText: folder});
         await expect(row).toBeVisible();
         await row.locator('.fm-file-name, span').filter({hasText: folder}).first().click();
-        page.once('dialog', confirmation => confirmation.accept());
-        await page.evaluate(() => window.sftpFileManager.deleteSelected());
+        // deleteSelected waits for the in-page confirmation, so it is not awaited.
+        void page.evaluate(() => window.sftpFileManager.deleteSelected()).catch(() => {});
+        await page.locator('dialog.confirm-dialog[open]').getByRole('button', {name: 'Delete', exact: true}).click();
         await expect(row).toHaveCount(0);
     });
 
@@ -152,8 +149,8 @@ test('a saved share keeps no password and reopens from the source launcher after
     await test.step('deleting the definition removes it from the launcher', async () => {
         await page.evaluate(() => window.sftpFileManager.openSourceLauncher('left'));
         await page.locator(`[data-source-key="smb-saved:${saved.id}"]`).click();
-        page.once('dialog', dialog => dialog.accept());
         await page.locator('#smbSourceDeleteSaved').click();
+        await page.locator('dialog.confirm-dialog[open]').getByRole('button', {name: 'Delete', exact: true}).click();
         await expect(page.locator('#smbSourceSaved')).not.toContainText(name);
     });
 

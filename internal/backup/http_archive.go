@@ -59,7 +59,7 @@ func (h *HTTP) download(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
-	h.audit("BACKUP_DOWNLOADED", "user", p.Username, "size", info.Size())
+	h.audit("BACKUP_DOWNLOADED", "user", p.Username, "ip", p.AuditIP(), "size", info.Size())
 	if _, err := io.Copy(w, f); err != nil {
 		h.logger().Warn("backup download ended early", "err", err)
 	}
@@ -102,7 +102,7 @@ func (h *HTTP) upload(ctx context.Context, p principal.Principal, r *http.Reques
 		}
 		return errorReply(http.StatusBadRequest, msgUploadFailed), nil
 	}
-	h.audit("BACKUP_UPLOADED", "user", p.Username, "size", size)
+	h.audit("BACKUP_UPLOADED", "user", p.Username, "ip", p.AuditIP(), "size", size)
 	h.Ops.Update(op.ID, StatusVerifying, size, nil, "")
 	// The worker gets its own copies; the reply below uses op.
 	id, archive := op.ID, op.Archive()
@@ -112,11 +112,11 @@ func (h *HTTP) upload(ctx context.Context, p principal.Principal, r *http.Reques
 		if err != nil {
 			_ = os.Remove(archive)
 			h.Ops.Update(id, StatusFailed, 0, nil, msgVerifyFailed)
-			h.audit("BACKUP_VERIFICATION_FAILED", "user", p.Username)
+			h.audit("BACKUP_VERIFICATION_FAILED", "user", p.Username, "ip", p.AuditIP())
 			return
 		}
 		h.Ops.Update(id, StatusVerified, size, &s, "")
-		h.audit("BACKUP_VERIFICATION_SUCCEEDED", "user", p.Username, "size", size, "files", s.FileCount)
+		h.audit("BACKUP_VERIFICATION_SUCCEEDED", "user", p.Username, "ip", p.AuditIP(), "size", size, "files", s.FileCount)
 	})
 	return reply{status: http.StatusAccepted, body: payload(op)}, nil
 }
@@ -268,11 +268,11 @@ func (h *HTTP) restore(ctx context.Context, p principal.Principal, r *http.Reque
 	}
 	if err := h.Restore.Start(h.Background, op, p.Username, &h.work); err != nil {
 		h.Ops.ResetUnstartedRestore(op.ID)
-		h.audit("RESTORE_START_FAILED", "user", p.Username)
+		h.audit("RESTORE_START_FAILED", "user", p.Username, "ip", p.AuditIP())
 		h.logger().Error("restore not started", "err", err)
 		return reply{status: http.StatusServiceUnavailable, body: map[string]any{"error": "Restore could not be started",
 			"code": "RESTORE_START_FAILED"}}, nil
 	}
-	h.audit("RESTORE_STARTED", "user", p.Username)
+	h.audit("RESTORE_STARTED", "user", p.Username, "ip", p.AuditIP(), "operation_id", op.ID)
 	return reply{status: http.StatusAccepted, body: payload(op)}, nil
 }

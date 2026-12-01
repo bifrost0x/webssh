@@ -82,6 +82,14 @@ type Auditor interface {
 	Security(event string, kv ...any)
 }
 
+// DataAccess admits the work of an account (accounts.Gate). A run holds
+// an admission from its dispatch until its outcome is stored, so that the
+// deletion of the account waits for the run's last write; a refused
+// admission means the account is being deleted or was.
+type DataAccess interface {
+	Enter(userID int64) (release func(), err error)
+}
+
 // Facts receives the outcome of every step that ran, so the host's
 // maintenance facts follow a run of the read-only maintenance check
 // (_record_maintenance_facts). Errors are ignored by the caller.
@@ -130,6 +138,8 @@ type Options struct {
 	// Accounts tells Reconcile which accounts were locked or removed: it
 	// never signs in for them. Nil counts every account as present.
 	Accounts ScheduleAccounts
+	// DataAccess binds runs to the account's data; nil admits every run.
+	DataAccess DataAccess
 	// Jobs is the jobs database (JobsSchema), a file of its own beside
 	// DB: open detached steps, hosts found to run WebSSH and the step
 	// members the record of 3.4.2 has no place for. Nil (the file could
@@ -198,16 +208,22 @@ func (s *Service) Sweep() {
 }
 
 // Revoked stops the runs of a revoked sign-in and drops its reviews
-// (revoke_session); a revocation without a session ends all of the
-// user's (revoke).
+// (revoke_session). A revocation of the whole account (no session, or a
+// lock or deletion) stops the account's run whether it was started by
+// hand or by a schedule (revoke): a deletion waits for that run to store
+// its outcome before it removes the account's rows.
 func (s *Service) Revoked(rev principal.Revocation) {
+	account := rev.SessionID == "" || rev.Reason == principal.ReasonAccountLocked
 	s.intents.drop(func(r *review) bool {
-		return r.userID == rev.UserID && (rev.SessionID == "" || r.sessionID == rev.SessionID)
+		return r.userID == rev.UserID && (account || r.sessionID == rev.SessionID)
 	})
 	s.mu.Lock()
 	a := s.active[rev.UserID]
 	s.mu.Unlock()
-	if a != nil && a.scheduleID == "" && (rev.SessionID == "" || a.sessionID == rev.SessionID) {
+	if a == nil {
+		return
+	}
+	if account || (a.scheduleID == "" && a.sessionID == rev.SessionID) {
 		a.stop()
 	}
 }

@@ -70,7 +70,7 @@ func dialTarget(ctx context.Context, s *Service, userID int64, f Frozen, auth cl
 	if stopped() {
 		return nil, Fail("cancelled")
 	}
-	return s.o.Dialer.Dial(ctx, t, Unattended{})
+	return s.o.Dialer.Dial(client.ForAutomation(ctx), t, Unattended{})
 }
 
 // reserveSession takes an SSH session of the user's quota. While another

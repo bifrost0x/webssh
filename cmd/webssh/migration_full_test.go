@@ -115,6 +115,17 @@ func legacyState(t *testing.T, dir string) map[string]legacyFile {
 	return out
 }
 
+// appendedAudit reports whether rel is the security audit log and only
+// grew: 3.4 appends its records there (U02), the 3.3 lines stay as they
+// were.
+func appendedAudit(dir, rel string, b legacyFile) bool {
+	if rel != filepath.Join(keyring.LogsDirName, "security_audit.log") {
+		return false
+	}
+	data, err := os.ReadFile(filepath.Join(dir, rel))
+	return err == nil && int64(len(data)) >= b.size && sha256.Sum256(data[:b.size]) == b.sum
+}
+
 // assertLegacyUnchanged checks that every legacy file is
 // unchanged, and everything new lies in the Go-owned paths (go/ and
 // logs/.webssh-go/). Directory modes are not compared: the start narrows
@@ -134,7 +145,7 @@ func assertLegacyUnchanged(t *testing.T, dir string, before map[string]legacyFil
 			}
 			continue
 		}
-		if a != b {
+		if a != b && !appendedAudit(dir, rel, b) {
 			t.Errorf("legacy file %s changed", rel)
 		}
 	}

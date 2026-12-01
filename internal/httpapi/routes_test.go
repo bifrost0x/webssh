@@ -166,6 +166,20 @@ func TestRegisteredRouteIsNotFilled(t *testing.T) {
 	}
 }
 
+// The principal of a signed-in request carries the client address for
+// audit lines, unmapped as the edge computed it.
+func TestPrincipalCarriesClientAddress(t *testing.T) {
+	e := newEdge(t)
+	e.h.Mux().HandleFunc("GET /api/host-keys/{entry}/deletion-impact", echo)
+	if _, err := e.h.Finish(); err != nil {
+		t.Fatal(err)
+	}
+	w := e.do(req{target: "/api/host-keys/7/deletion-impact", token: "tok-alice", remote: "[::ffff:203.0.113.9]:4000"})
+	if w.Code != http.StatusOK || w.Header().Get("X-Client-IP") != "203.0.113.9" {
+		t.Fatalf("got %d client %q", w.Code, w.Header().Get("X-Client-IP"))
+	}
+}
+
 func TestRouteOutsideCatalogIsRefused(t *testing.T) {
 	e := newEdge(t)
 	e.h.Mux().HandleFunc("GET /api/unlisted", echo)

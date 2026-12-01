@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
@@ -41,10 +42,27 @@ const msgDeleteFailed = "User deletion failed; the account remains locked"
 // legacy data directory of the id in the quarantine index, and deletes
 // the account. If the second step fails, nothing of it is applied and the
 // account stays locked. The id is never handed out again (id floor).
-func (s *Service) Delete(ctx context.Context, actor principal.Principal, targetID int64) error {
+//
+// Before the first step the Gate stops admitting new operations of the
+// account; between the steps it waits up to RetireTimeout for those
+// already admitted, so that no request of the account writes after its
+// rows were copied and removed. If they do not finish in time the
+// deletion fails with 503 and the account stays locked.
+func (s *Service) Delete(ctx context.Context, actor principal.Principal, targetID int64) (err error) {
+	if targetID == actor.UserID {
+		return ErrDeleteSelf
+	}
+	drain := func(context.Context, time.Duration) error { return nil }
+	if s.Gate != nil {
+		var finish func(bool)
+		if drain, finish, err = s.Gate.retire(targetID, actor.UserID); err != nil {
+			return err
+		}
+		defer func() { finish(err == nil) }()
+	}
 	var acc Account
 	var revs []principal.Revocation
-	err := s.DB.Write(ctx, func(tx *store.Tx) error {
+	err = s.DB.Write(ctx, func(tx *store.Tx) error {
 		var err error
 		if acc, err = getTx(ctx, tx, targetID); err != nil {
 			return err
@@ -71,6 +89,10 @@ func (s *Service) Delete(ctx context.Context, actor principal.Principal, targetI
 		return storage(err)
 	}
 	s.announce(revs)
+	if err := drain(ctx, RetireTimeout); err != nil {
+		s.logger().Error("Admin user deletion waited in vain for the account's running operations", "admin", actor.Username, "user", acc.Username)
+		return err
+	}
 
 	var removed map[string]int64
 	var kept Retained

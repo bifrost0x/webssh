@@ -163,6 +163,10 @@ type WriteOptions struct {
 	// MaxBytes bounds src (0: no bound beyond Size); more fails with
 	// fault.LimitExceeded.
 	MaxBytes int64
+	// Private gives a new file owner-only permission bits (0600) on
+	// backends with POSIX permissions (create_file). A replacement keeps
+	// the bits of the file it replaces.
+	Private bool
 }
 
 // WriteResult is the outcome of a Write that installed the new content.

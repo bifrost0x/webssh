@@ -37,6 +37,19 @@ type Principal struct {
 	// over HTTPS (request_reached_over_https); saved passwords need it.
 	// The realtime endpoint sets it from the upgrade request.
 	Secure bool
+	// ClientIP is the client address of the request or of the realtime
+	// upgrade, after the trusted-proxy rules of the HTTP edge. It is for
+	// audit records only; empty when unknown.
+	ClientIP string
+}
+
+// AuditIP returns ClientIP, or "unknown" when the address was not
+// recorded, as the audit lines write it.
+func (p Principal) AuditIP() string {
+	if p.ClientIP == "" {
+		return "unknown"
+	}
+	return p.ClientIP
 }
 
 // Valid reports whether p names a user and a session.

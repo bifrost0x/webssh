@@ -93,7 +93,9 @@ authentication.
 
 The server-side authentication-session record is the authoritative per-user
 expiry. A shorter selection therefore cannot be extended
-by retaining or replaying the browser cookie.
+by retaining or replaying the browser cookie. When the sign-in expires, its open
+realtime connections close at that moment; no terminal input or request is
+accepted after it.
 
 Selecting **Remember me** at sign-in continues to use the separate seven-day
 remember duration. It is not changed by the personal normal-session setting.
@@ -223,6 +225,11 @@ The opaque grant lasts at most five minutes, works once, and is bound to the
 current server-side authentication session, exact action, exact target, and
 required assurance. A token for locking user 7 cannot promote user 7, lock user
 8, or be replayed. It is never placed in browser local/session storage.
+
+Administrator step-up confirms Admin actions only. Changes to an
+administrator's own passkeys, TOTP, recovery codes and MFA use the account
+step-up, which proves an OIDC session at the provider; account step-up in
+turn never confirms an Admin action.
 
 ## Session revocation
 

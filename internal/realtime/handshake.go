@@ -9,6 +9,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
@@ -50,6 +51,26 @@ func closeBounded(ws *websocket.Conn, raw net.Conn, code websocket.StatusCode, r
 	force := time.AfterFunc(closeGrace, func() { _ = raw.Close() })
 	defer force.Stop()
 	_ = ws.Close(code, reason)
+}
+
+// authenticate validates the session cookie of the upgrade request and
+// fills in what the connection's principal learns from the request.
+func (s *Server) authenticate(r *http.Request) (principal.Principal, bool) {
+	c, err := r.Cookie(s.cfg.CookieName)
+	if err != nil || c.Value == "" {
+		return principal.Principal{}, false
+	}
+	p, err := s.deps.Sessions.Authenticate(r.Context(), c.Value)
+	if err != nil || !p.Valid() {
+		return principal.Principal{}, false
+	}
+	p.Secure = s.deps.Secure != nil && s.deps.Secure(r)
+	if s.deps.ClientAddr != nil {
+		if a := s.deps.ClientAddr(r); a.IsValid() {
+			p.ClientIP = a.String()
+		}
+	}
+	return p, true
 }
 
 // pickVersion returns the highest offered schema version this build

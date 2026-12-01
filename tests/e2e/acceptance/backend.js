@@ -15,12 +15,13 @@ const repoRoot = path.resolve(__dirname, '../../..');
 // (../go-binary.js). WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND and
 // WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND start another Go build (own names, so
 // WEBSSH_E2E_SERVER_COMMAND keeps meaning the seeded e2e backend of the
-// main suite).
-function defaultCommands() {
+// main suite). Specs that need the test hooks of the end-to-end build (for
+// example WEBSSH_E2E_SMB_PORT, cmd/webssh/e2e.go) ask for build "e2e".
+function defaultCommands(build = 'release') {
     if (process.env.WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND) {
         return {serverCommand: process.env.WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND, adminCommand: process.env.WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND || null};
     }
-    const binary = webssh('release');
+    const binary = webssh(build);
     return {serverCommand: `"${binary}" serve`, adminCommand: `"${binary}"`};
 }
 
@@ -194,9 +195,10 @@ class Backend {
     }
 }
 
-// A backend on a new, empty data directory.
-function freshBackend(label) {
-    return new Backend(scratchRoot(label), label);
+// A backend on a new, empty data directory; build "e2e" starts the
+// end-to-end build instead of the release build.
+function freshBackend(label, {build = 'release'} = {}) {
+    return new Backend(scratchRoot(label), label, defaultCommands(build));
 }
 
 // A backend on a copy of an existing data directory. The copy keeps file

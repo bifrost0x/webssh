@@ -90,7 +90,7 @@ func (q *Quick) Open(ctx context.Context, p principal.Principal, t client.Target
 		return files.Descriptor{}, nil, fault.New(fault.SourceUnavailable, "")
 	}
 	t.Owner = p.UserID
-	conn, err := q.Dialer.Dial(ctx, t, ix)
+	conn, err := q.Dialer.Dial(client.ForFileTransfer(ctx), t, ix)
 	if err != nil {
 		return files.Descriptor{}, nil, err
 	}

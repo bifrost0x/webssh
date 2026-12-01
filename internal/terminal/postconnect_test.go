@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"context"
+	"io"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -41,6 +42,23 @@ func TestStartupCommandsAreTheFirstInput(t *testing.T) {
 	}
 	eventually(t, "typed input", func() bool { return h.input() == "cd /srv\rmake\rx" })
 	_ = res
+}
+
+// Startup commands that cannot be written fail the connect, and the new
+// tmux session that would have run them is ended, as in 3.3.
+func TestStartupWriteFailureFailsTheConnect(t *testing.T) {
+	r := newTmuxRig(t)
+	r.next = func() *fakeHost { return &fakeHost{failWrite: io.ErrClosedPipe} }
+	peer := user(t, 1)
+	req := tmuxOpen(1, "r1", "")
+	req.Target.Startup = &protocol.Startup{Mode: startupFreeText, Commands: "make"}
+	werr := call(t, r.m, peer, protocol.TypeTerminalOpen, req, nil)
+	if werr == nil || werr.Code != fault.SSHProtocol || werr.Message != "Connection failed" {
+		t.Fatalf("open: %+v", werr)
+	}
+	h := r.host(t, 0)
+	eventually(t, "tmux session ended", func() bool { return h.ranAny("kill-session") })
+	eventually(t, "no session left", func() bool { return r.m.Stats().Sessions == 0 && len(r.rows(t, 1)) == 0 })
 }
 
 func TestStartupCommandsSkipATmuxReattach(t *testing.T) {

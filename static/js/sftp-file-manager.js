@@ -1028,6 +1028,32 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         return true;
     }
 
+    // The server closes a quick source on its own (unused for five minutes,
+    // a lost connection). Forget it, so the chooser offers a new connection
+    // to the host instead of the closed one.
+    forgetLostQuickSource(sourceId) {
+        if (typeof sourceId !== 'string') return false;
+        if (sourceId.startsWith('sftp-quick:')) {
+            const connectionId = sourceId.substring('sftp-quick:'.length);
+            const before = (this.quickConnections || []).length;
+            this.quickConnections = (this.quickConnections || []).filter(
+                connection => connection.connectionId !== connectionId
+            );
+            if (this.quickConnections.length === before) return false;
+        } else if (sourceId.startsWith('smb-quick:')) {
+            const before = (this.smbSources || []).length;
+            this.smbSources = (this.smbSources || []).filter(
+                candidate => candidate.sourceId !== sourceId
+            );
+            if (this.smbSources.length === before) return false;
+        } else {
+            return false;
+        }
+        this.pendingQuickDisconnects?.delete(sourceId);
+        this.updateSessionLists();
+        return true;
+    }
+
     getTransferSourceIds(transfer = {}) {
         const ids = Array.isArray(transfer.sourceIds)
             ? transfer.sourceIds
@@ -2191,6 +2217,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             if (window.PermissionJobDialog?.handle(this, data, true)) return;
             if (window.FileMutationDialog?.handle(this, data, data?.operation, true)) return;
             if (!this.handlesSocketError(data)) return;
+            if (data.code === 'SOURCE_UNAVAILABLE') this.forgetLostQuickSource(data.source_id);
             const errorMsg = data.error || data.message || 'Unknown error';
             if (data.operation !== 'list_directory') {
                 if (!this.consumeOperationResponse(data, data.operation)) return;

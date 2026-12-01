@@ -369,6 +369,9 @@ func (s *Service) plan(ctx context.Context, p principal.Principal, action princi
 	if !p.Valid() {
 		return Plan{}, "", fault.New(fault.AuthenticationNeeded, "")
 	}
+	if !channelAllows(channel, action) {
+		return Plan{}, "", ErrInvalid
+	}
 	target, err := s.checkTarget(ctx, p, action, target)
 	if err != nil {
 		return Plan{}, "", err

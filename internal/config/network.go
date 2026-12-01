@@ -25,7 +25,7 @@ var allowlistableNetworks = func() []pyNetwork {
 func loadNetwork(p *parser, c *Config, in *pending) {
 	n := &c.Network
 	n.BlockInternalSSH = p.flag("BLOCK_INTERNAL_SSH", "BLOCK_INTERNAL_SSH", "false")
-	n.ProxyJumpRemoteDNS = p.csvList("PROXY_JUMP_REMOTE_DNS_ALLOWLIST", "PROXY_JUMP_REMOTE_DNS_ALLOWLIST")
+	n.ProxyJumpRemoteDNS = jumpRemoteDNSAllowlist(p, p.csvList("PROXY_JUMP_REMOTE_DNS_ALLOWLIST", "PROXY_JUMP_REMOTE_DNS_ALLOWLIST"))
 	if !p.failed() {
 		names, err := remoteDNSAllowlist(p.raw("SOCKS_REMOTE_DNS_ALLOWLIST", ""), "SOCKS_REMOTE_DNS_ALLOWLIST")
 		if err != nil {

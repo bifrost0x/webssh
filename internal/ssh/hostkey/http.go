@@ -25,6 +25,9 @@ type HTTP struct {
 	// Enabled is HOST_KEY_MANAGEMENT_ENABLED; off answers 404 everywhere.
 	Enabled bool
 	Logger  *slog.Logger
+	// Audit receives SSH_HOST_KEY_DELETED; without it the event goes to
+	// Logger.
+	Audit Auditor
 }
 
 // Register adds the routes to mux, relative to APPLICATION_ROOT.
@@ -206,6 +209,10 @@ func (h *HTTP) delete(ctx context.Context, p principal.Principal, r *http.Reques
 	if err := h.Store.Delete(ctx, p.UserID, id, revision, checkRevision); err != nil {
 		return nil, err
 	}
-	h.logger().InfoContext(ctx, "SSH_HOST_KEY_DELETED", "user", p.Username, "entry_id", id)
+	if h.Audit != nil {
+		h.Audit.Security("SSH_HOST_KEY_DELETED", "user", p.Username, "entry_id", id)
+	} else {
+		h.logger().InfoContext(ctx, "SSH_HOST_KEY_DELETED", "user", p.Username, "entry_id", id)
+	}
 	return map[string]any{"ok": true}, nil
 }

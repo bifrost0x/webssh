@@ -185,6 +185,25 @@ func TestOriginWarnings(t *testing.T) {
 	}
 }
 
+// A folder-archive limit that cannot be met is named at start-up.
+func TestArchiveLimitWarnings(t *testing.T) {
+	_, warns := mustLoad(t, nil)
+	if warningFor(warns, "", "MAX_ZIP_DOWNLOAD_SIZE") {
+		t.Errorf("default limits warn: %v", warns)
+	}
+	for value, fragment := range map[string]string{"0": "every folder download will be rejected",
+		"-1": "every folder download will be rejected", "600000000": "exceeds QUOTA_TEMP_BYTES_PER_USER"} {
+		_, warns = mustLoad(t, map[string]string{"MAX_ZIP_DOWNLOAD_SIZE": value})
+		if !hasWarning(warns, WarnLimit, "MAX_ZIP_DOWNLOAD_SIZE", fragment) {
+			t.Errorf("MAX_ZIP_DOWNLOAD_SIZE=%s: warns %v", value, warns)
+		}
+	}
+	_, warns = mustLoad(t, map[string]string{"MAX_ZIP_DOWNLOAD_SIZE": "600000000", "QUOTA_TEMP_BYTES_PER_USER": "700000000"})
+	if warningFor(warns, "", "MAX_ZIP_DOWNLOAD_SIZE") {
+		t.Errorf("limit within the quota warns: %v", warns)
+	}
+}
+
 func TestQuirkWarnings(t *testing.T) {
 	c, warns := mustLoad(t, map[string]string{"ADMIN_PANEL_ENABLED": " true", "STEP_UP_MAX_AGE_SECONDS": "1_0_0", "SESSION_COOKIE_SECURE": "yes", "TMUX_DEFAULT": "on"})
 	if c.Accounts.AdminPanelEnabled || c.StepUpMaxAge != 100*time.Second || !c.Cookies.Secure || c.Features.TmuxDefault != (Switch{Locked: true}) {
@@ -295,6 +314,24 @@ func TestSOCKSInternationalizedName(t *testing.T) {
 	c, warns := mustLoad(t, map[string]string{"SOCKS_REMOTE_DNS_ALLOWLIST": "bastion.example,Caf\u00e9.example"})
 	if fmt.Sprint(c.Network.SOCKSRemoteDNS) != "[bastion.example xn--caf-dma.example]" || warningFor(warns, "", "SOCKS_REMOTE_DNS_ALLOWLIST") {
 		t.Errorf("names %v warns %v", c.Network.SOCKSRemoteDNS, warns)
+	}
+}
+
+// PROXY_JUMP_REMOTE_DNS_ALLOWLIST is matched as in 3.3: entries in their
+// canonical form, and IP addresses or malformed entries are ignored with a
+// warning instead of stopping the start.
+func TestJumpRemoteDNSAllowlistIsTolerant(t *testing.T) {
+	c, warns := mustLoad(t, map[string]string{"PROXY_JUMP_REMOTE_DNS_ALLOWLIST": "Bastion.Example.,inner.example,10.0.0.5,bad_name,[::1],Caf\u00e9.example,bastion.example"})
+	if fmt.Sprint(c.Network.ProxyJumpRemoteDNS) != "[bastion.example inner.example xn--caf-dma.example]" {
+		t.Errorf("names %v", c.Network.ProxyJumpRemoteDNS)
+	}
+	for _, entry := range []string{"10.0.0.5", "bad_name", "[::1]"} {
+		if !hasWarning(warns, WarnQuirk, "PROXY_JUMP_REMOTE_DNS_ALLOWLIST", entry) {
+			t.Errorf("no warning for %s: %v", entry, warns)
+		}
+	}
+	if hasWarning(warns, WarnQuirk, "PROXY_JUMP_REMOTE_DNS_ALLOWLIST", "Bastion") {
+		t.Errorf("a name that only needed normalising was reported: %v", warns)
 	}
 }
 

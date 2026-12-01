@@ -32,7 +32,11 @@ func (p *Policy) JumpDestination(ctx context.Context, host string, port int, rel
 	if port < 1 || port > 65535 {
 		return "", errPort
 	}
-	adm, err := p.Admit(ctx, RoleSSH, canonical, port)
+	hop := HopTarget
+	if relay {
+		hop = HopJump
+	}
+	adm, err := p.Admit(WithHop(ctx, hop), RoleSSH, canonical, port)
 	switch {
 	case err == nil && relay && p.cfg.Tailnet.relayRestricted(ctx, adm.Addr.Addr()):
 		return "", tailnetRefusal(msgTailnetRelay)
@@ -76,11 +80,11 @@ func (p *Policy) SOCKSDestination(ctx context.Context, host string, port int, re
 			return "", tailnetRefusal(msgTailnetName)
 		}
 		if p.cfg.BlockInternal {
-			p.cfg.Logger.InfoContext(ctx, "SOCKS target admitted by remote DNS allowlist", "host", canonical, "port", port)
+			p.cfg.Logger.InfoContext(ctx, "SOCKS target admitted by remote DNS allowlist", "role", HopSOCKSTarget, "host", canonical, "port", port)
 		}
 		return canonical, nil
 	}
-	adm, err := p.Admit(ctx, RoleSOCKS, canonical, port)
+	adm, err := p.Admit(WithHop(ctx, HopSOCKSTarget), RoleSOCKS, canonical, port)
 	switch {
 	case err == nil:
 		return adm.Addr.Addr().String(), nil

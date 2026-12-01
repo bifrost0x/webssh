@@ -14,7 +14,7 @@ Administrators can:
 - review host-key state and security-relevant configuration;
 - link or unlink supported external identities under the applicable safeguards.
 
-Disabling or deleting a user revokes live activity, including realtime connections, SSH, pooled connections, and transfers. Deletion writes a verified copy of the account's rows to `DATA_DIR/go/deleted_users/<id>-<UTC>/`, which an operator removes when it is no longer needed; a failed deletion leaves the account locked.
+Disabling or deleting a user revokes live activity, including realtime connections, SSH, pooled connections, and transfers. Deletion writes a verified copy of the account's rows to `DATA_DIR/go/deleted_users/<id>-<UTC>/`, which an operator removes when it is no longer needed; requests the account already sent may finish first and a running automation run is stopped and stores its outcome first (up to 30 seconds), and both are part of that copy; a failed deletion leaves the account locked.
 
 ## Administrator step-up
 
@@ -30,9 +30,16 @@ provider reauthentication with `prompt=login`, `max_age=0`, and the configured
 works once, and is never stored in browser local/session storage. A grant for
 one user or action cannot authorize another target or operation.
 
+Administrator step-up confirms Admin actions only. Changes to an
+administrator's own passkeys, TOTP, recovery codes and MFA use the account
+step-up, which proves an OIDC session at the provider; account step-up in
+turn never confirms an Admin action.
+
 ## Security audit log
 
 Security-relevant actions are written to `DATA_DIR/logs/security_audit.log`. Rotation uses `AUDIT_LOG_MAX_BYTES` and `AUDIT_LOG_BACKUP_COUNT`; defaults are 10 MiB and five backups.
+
+File operations and transfers, permission changes, SSH key changes (with the key name), Tailscale SSH decisions, authentication-banner decisions and backup actions carry the client address (`ip`, `ip_address` for banner decisions) as WebSSH determined it for the browser session; behind proxies listed in `TRUSTED_PROXIES` or `TRUSTED_PROXY_CIDRS` it is the forwarded address. Command-line backup verification and restore are recorded as `BACKUP_VERIFY_SUCCESS` and `BACKUP_RESTORE_SUCCESS`. An online restore finishes on the next start: that start records `RESTORE_SUCCEEDED`, or `RESTORE_FAILED` with `rollback_failed`, with the `operation_id` of the `RESTORE_STARTED` entry that names the administrator and the address.
 
 Audit records are intended for investigation and accountability. They do not contain passwords, authentication tokens, private-key material, or file contents. Protect the log directory because event metadata can still reveal usernames, hosts, IP addresses, and administrative activity.
 

@@ -230,7 +230,9 @@ enforce a reviewed target policy.
 
 DNS results are validated. ProxyJump normally uses locally validated target
 resolution. `PROXY_JUMP_REMOTE_DNS_ALLOWLIST` permits only exact hostnames that a
-trusted bastion must resolve remotely; wildcards and IP literals are rejected.
+trusted bastion must resolve remotely. Entries are compared without case and
+without a final dot; wildcards, IP literals and malformed entries never match and
+are ignored with a warning at startup.
 
 ## Jump hosts
 

@@ -234,7 +234,7 @@ func (d *Dialer) firstConn(ctx context.Context, t Target, hops []hop) (net.Conn,
 		if len(hops) > 1 {
 			dial = d.Net.DialRelay
 		}
-		conn, err := dial(tctx, netpolicy.RoleSSH, "tcp", joinHostPort(first.Host, first.Port))
+		conn, err := dial(netpolicy.WithHop(tctx, string(first.role)), netpolicy.RoleSSH, "tcp", joinHostPort(first.Host, first.Port))
 		if err != nil {
 			return nil, fail(tctx, first.role, false, err)
 		}

@@ -132,7 +132,8 @@ func backupInstallation(cfg config.Config, lookup config.LookupFunc, live *store
 // restorePrepare is the restore semantics of a staged database (the
 // Python release's restore_sanitizer and mark_restore_recovery): an export loses its remote credentials and sets the
 // recovery check notice; every generation is raised, every session and
-// persistent terminal session ends; and the installation keeps its own
+// persistent terminal session ends, the short-lived sign-in state is
+// deleted (purgeTransientTx); and the installation keeps its own
 // migration state and records the key id of the restored records.
 func restorePrepare(live *store.DB) func(ctx context.Context, tx *store.Tx, p backup.Prepared) error {
 	return func(ctx context.Context, tx *store.Tx, p backup.Prepared) error {
@@ -149,7 +150,7 @@ func restorePrepare(live *store.DB) func(ctx context.Context, tx *store.Tx, p ba
 			return err
 		}
 		return errors.Join(accounts.RaiseAllGenerationsTx(ctx, tx), session.ResetTx(ctx, tx),
-			terminal.ForgetPersistentTx(ctx, tx), in.CarryTx(ctx, tx, p.KeyID))
+			purgeTransientTx(ctx, tx), terminal.ForgetPersistentTx(ctx, tx), in.CarryTx(ctx, tx, p.KeyID))
 	}
 }
 

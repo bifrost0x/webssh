@@ -23,6 +23,13 @@ type SessionValidator interface {
 	Authenticate(ctx context.Context, token string) (principal.Principal, error)
 }
 
+// DataAccess admits the requests of an account that may change its data
+// (accounts.Gate): a deletion drains the admitted ones and refuses new
+// ones. Enter fails while the account is being deleted or after it was.
+type DataAccess interface {
+	Enter(userID int64) (release func(), err error)
+}
+
 // Options are the dependencies of the HTTP edge.
 type Options struct {
 	Config   config.Config
@@ -42,6 +49,9 @@ type Options struct {
 	// is sent to the sign-in page, so that the page can say why
 	// (Flask-Login's login_message); optional.
 	SignInRequired func(r *http.Request)
+	// DataAccess holds every unsafe request of a signed-in account until
+	// its handler returns; optional.
+	DataAccess DataAccess
 }
 
 // Handler is the HTTP edge: it resolves the client address, applies the
@@ -78,6 +88,7 @@ type Handler struct {
 	ready       *readiness
 	// signInRequired: Options.SignInRequired.
 	signInRequired func(r *http.Request)
+	data           DataAccess
 
 	lastHostLog atomic.Int64 // misdirected
 
@@ -105,7 +116,7 @@ func New(o Options) (*Handler, error) {
 	path := cookiePath(cfg.ApplicationRoot)
 	h := &Handler{
 		cfg: cfg, sessions: o.Sessions, mac: o.MAC, renderer: o.Renderer,
-		pageData: o.ErrorPageData, log: log, signInRequired: o.SignInRequired,
+		pageData: o.ErrorPageData, log: log, signInRequired: o.SignInRequired, data: o.DataAccess,
 		proxy:   newProxyTrust(cfg.Proxies.Hops, cfg.Proxies.CIDRs, log),
 		hosts:   newHostPolicy(cfg.Origins),
 		cop:     http.NewCrossOriginProtection(),
@@ -258,6 +269,16 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	if !unsafeMethod(r.Method) {
 		h.mux.ServeHTTP(w, r)
 		return
+	}
+	if signedIn && h.data != nil {
+		// Admitted before the body is read, so that a deletion of the
+		// account waits for this request instead of racing its write.
+		release, err := h.data.Enter(p.UserID)
+		if err != nil {
+			h.fail(w, r, err, "", "")
+			return
+		}
+		defer release()
 	}
 	if err := h.originCheck(r); err != nil {
 		h.fail(w, r, err, kindForbidden, "")

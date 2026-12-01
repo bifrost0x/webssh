@@ -49,7 +49,7 @@ func (s *Service) CreateFile(ctx context.Context, c Caller, sourceID, parent, na
 		return "", err
 	}
 	defer r.release()
-	_, err = r.b.Write(ctx, p, strings.NewReader(""), WriteOptions{Exclusive: true, Size: 0, MaxBytes: 1})
+	_, err = r.b.Write(ctx, p, strings.NewReader(""), WriteOptions{Exclusive: true, Size: 0, MaxBytes: 1, Private: true})
 	result := "COMPLETED"
 	if err != nil {
 		result = strings.ToUpper(string(fault.CodeOf(err)))

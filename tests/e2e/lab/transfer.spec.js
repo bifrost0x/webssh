@@ -3,15 +3,13 @@
 // over HTTP, its conflict and replacement, the download of the file and
 // of a folder as ZIP, a host-to-host copy and a cancelled copy.
 //
-// Like smb.spec.js it needs the end-to-end build, which points SMB
+// Like smb.spec.js it starts the end-to-end build, which points SMB
 // connections at the lab's published port:
-//   WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND='.test-run.tmp/webssh-e2e serve' \
-//   WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND='.test-run.tmp/webssh-e2e' \
 //   npx playwright test -c tests/e2e/lab/playwright.config.js transfer.spec.js
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const {test, expect} = require('playwright/test');
-const {kind, freshBackend, attachLogOnFailure} = require('../acceptance/backend');
+const {freshBackend, attachLogOnFailure} = require('../acceptance/backend');
 const {loadLab} = require('../acceptance/lab');
 const ui = require('../acceptance/ui');
 
@@ -21,12 +19,10 @@ let backend;
 let lab;
 let samba;
 
-test.skip(kind !== 'go', 'the lab Samba is reachable only through the SMB port of the Go end-to-end build');
-
 test.beforeAll(async () => {
     lab = loadLab();
     samba = lab.service('samba');
-    backend = freshBackend('transfer');
+    backend = freshBackend('transfer', {build: 'e2e'});
     const result = await backend.createAdmin(admin.username, admin.password);
     expect(result.code, result.output).toBe(0);
     await backend.start({

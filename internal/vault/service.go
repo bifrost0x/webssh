@@ -34,6 +34,8 @@ type Options struct {
 	Limits Limits
 	// Now is the clock for uploaded_at (default time.Now).
 	Now func() time.Time
+	// Audit, when set, records key changes in the security audit log.
+	Audit KeyAudit
 }
 
 // kdfSlots bounds how many passphrase-protected keys are opened at the
@@ -49,6 +51,7 @@ type Service struct {
 	limits Limits
 	now    func() time.Time
 	kdf    chan struct{}
+	audit  KeyAudit
 
 	mu      sync.Mutex
 	kdfUser map[int64]bool // users holding a KDF slot
@@ -65,7 +68,7 @@ func New(o Options) (*Service, error) {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	return &Service{db: o.DB, sealer: o.Sealer, stepUp: o.StepUp, limits: o.Limits, now: o.Now, kdf: make(chan struct{}, kdfSlots), kdfUser: map[int64]bool{}}, nil
+	return &Service{db: o.DB, sealer: o.Sealer, stepUp: o.StepUp, limits: o.Limits, now: o.Now, kdf: make(chan struct{}, kdfSlots), kdfUser: map[int64]bool{}, audit: o.Audit}, nil
 }
 
 // Summary is the key as the page sees it; it never holds key material.
@@ -122,6 +125,12 @@ func (s *Service) Upload(ctx context.Context, u Upload) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
+	out, err := s.upload(ctx, p, u)
+	s.auditUpload(p, u.Name, err)
+	return out, err
+}
+
+func (s *Service) upload(ctx context.Context, p principal.Principal, u Upload) (Summary, error) {
 	if u.Name == "" || u.Content == "" {
 		return Summary{}, invalid(textNameContentRequired)
 	}
@@ -184,15 +193,20 @@ func (s *Service) Rename(ctx context.Context, id, name string) (Summary, error) 
 	case id == "":
 		return Summary{}, notFound()
 	}
-	var r keyRow
+	var before, r keyRow
 	if err := s.db.Write(ctx, func(tx *store.Tx) error {
 		if err := checkKeyName(ctx, tx, p.UserID, id, name); err != nil {
 			return err
 		}
+		var found bool
+		if before, found, err = getRow(ctx, tx, p.UserID, id); err != nil {
+			return err
+		} else if !found {
+			return errNotFound
+		}
 		if err := renameRow(ctx, tx, p.UserID, id, name); err != nil {
 			return err
 		}
-		var found bool
 		r, found, err = getRow(ctx, tx, p.UserID, id)
 		if !found && err == nil {
 			err = errNotFound
@@ -200,6 +214,9 @@ func (s *Service) Rename(ctx context.Context, id, name string) (Summary, error) 
 		return err
 	}); err != nil {
 		return Summary{}, storage(err)
+	}
+	if s.audit != nil {
+		s.audit.KeyRename(p.Username, before.Name, r.Name, p.AuditIP())
 	}
 	return s.summary(r), nil
 }
@@ -217,6 +234,16 @@ func (s *Service) Replace(ctx context.Context, rq Replace) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
+	out, err := s.replace(ctx, p, rq)
+	key := rq.ID
+	if err == nil {
+		key = out.Name
+	}
+	s.auditReplace(p, key, err)
+	return out, err
+}
+
+func (s *Service) replace(ctx context.Context, p principal.Principal, rq Replace) (Summary, error) {
 	if rq.ID == "" || rq.Content == "" {
 		return Summary{}, invalid(textIDContentRequired)
 	}
@@ -296,6 +323,9 @@ func (s *Service) Delete(ctx context.Context, id, grant string) error {
 	}
 	if err := s.db.Write(ctx, func(tx *store.Tx) error { return deleteRow(ctx, tx, p.UserID, id) }); err != nil {
 		return storage(err)
+	}
+	if s.audit != nil {
+		s.audit.KeyDelete(p.Username, id, p.AuditIP())
 	}
 	return nil
 }
