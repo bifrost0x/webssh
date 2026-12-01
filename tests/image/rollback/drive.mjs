@@ -314,14 +314,43 @@ async function upgradeOther() {
 const interrupted = r => r?.status === 'unknown' && Boolean(r.finished_at);
 // A previous release with detached steps (3.4.3 and later) collects the
 // step left on the host; an older one records the run as interrupted.
+// rollback.sh sets EXPECT_OLD_COLLECTS=0 for such an older one.
 const collected = (r, out) => r?.status === 'succeeded' && step(r)?.recovered === true && step(r)?.stdout === out;
+const oldCollects = process.env.EXPECT_OLD_COLLECTS !== '0';
 
 // leftBehind ID OUT: waits until the previous release has settled the run
-// left on the host, and tells whether it collected the step.
+// left on the host, and tells whether it collected the step. The candidate
+// already records the run as interrupted when it stops, so only a
+// collected step shows that the previous release read the job.
 async function leftBehind(label, id, out) {
+    if (oldCollects) {
+        const r = await waitRun(id, x => collected(x, out), 150_000);
+        check(`${label} is collected`, collected(r, out), JSON.stringify(r));
+        return collected(r, out);
+    }
     const r = await waitRun(id, x => interrupted(x) || collected(x, out), 150_000);
-    check(label, interrupted(r) || collected(r, out), JSON.stringify(r));
+    check(`${label} is recorded as interrupted or collected`, interrupted(r) || collected(r, out), JSON.stringify(r));
     return collected(r, out);
+}
+
+// The previous release leaves a step of its own on the host: the server
+// stops while it runs (rollback.sh), and hold-delete deletes the run before
+// the step ends. The candidate collects the job without its run.
+async function hold() {
+    const book = await saveRunbook('Held by the previous release', 'sleep 90; echo held', 150);
+    const { id } = await startRun(book);
+    state.heldRun = id;
+    state.runs.push(id);
+    const running = await waitRun(id, x => step(x)?.status === 'running' && detached.includes(step(x)?.execution), 30_000);
+    check('the previous release runs the step as a job on the host', Boolean(running), JSON.stringify(step(running)));
+}
+
+async function holdDelete() {
+    const r = await waitRun(state.heldRun, finished, 30_000);
+    check('the held run reads as ended after the restart', Boolean(r && finished(r)) && !collected(r, 'held\n'), JSON.stringify(r));
+    await api(`/api/automation/runs/${encodeURIComponent(state.heldRun)}`, { method: 'DELETE' });
+    state.runs = state.runs.filter(x => x !== state.heldRun);
+    check('the previous release deletes the held run while its job is open', !(await runs()).some(x => x.id === state.heldRun));
 }
 
 // The previous release on the data of the candidate.
@@ -329,7 +358,7 @@ async function rollback() {
     const { list } = await checkKept('after the way back');
     const nr = list.find(r => r.id === state.newRun);
     check('the detached run reads as a plain record', nr?.status === 'succeeded' && step(nr)?.stdout === 'detached\n', JSON.stringify(nr));
-    state.leftCollected = await leftBehind('the run left on the host is recorded as interrupted or collected', state.longRun, 'late\n');
+    state.leftCollected = await leftBehind('the run left on the host', state.longRun, 'late\n');
     // The answer is the record as stored, with the members the release
     // does not know.
     const edited = await editHost({ name: 'Rollback target (edited)' });
@@ -355,7 +384,7 @@ async function rollback() {
 
 async function rollbackOther() {
     await checkKept('the second account after the way back');
-    await leftBehind('its run left on the host is recorded as interrupted or collected', state.longRun, 'other\n');
+    await leftBehind('its run left on the host', state.longRun, 'other\n');
 }
 
 // The candidate again: what it added is still there, the job of the
@@ -414,7 +443,7 @@ async function restored() {
 }
 
 const phases = { seed, 'seed-other': seedOther, upgrade, 'upgrade-other': upgradeOther, rollback, 'rollback-other': rollbackOther,
-    again, 'again-other': againOther, 'web-restore': webRestore, restored };
+    again, 'again-other': againOther, hold, 'hold-delete': holdDelete, 'web-restore': webRestore, restored };
 try {
     if (!phases[phase]) throw new Error(`unknown phase ${phase}`);
     await login();
