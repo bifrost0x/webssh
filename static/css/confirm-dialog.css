@@ -1,9 +1,10 @@
-/* In-app confirmation dialog (js/confirm-dialog.js). */
+/* In-app dialogs (js/confirm-dialog.js). */
 .confirm-dialog { margin: auto; width: min(520px, calc(100vw - 28px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--ws2-border-strong); border-radius: 14px; background: var(--ws2-surface); color: var(--ws2-text); box-shadow: var(--ws2-shadow); overflow: auto; }
 .confirm-dialog::backdrop { background: rgb(0 0 0 / 65%); backdrop-filter: blur(5px); }
 .confirm-dialog .modal-content { width: auto; max-height: none; margin: 0; padding: 24px; overflow: visible; box-shadow: none; }
 .confirm-dialog :is(h3,p) { overflow-wrap: anywhere; }
 .confirm-dialog p { white-space: pre-line; }
+.confirm-dialog-field { display: grid; gap: 6px; margin: 0 0 18px; }
 .confirm-dialog .modal-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 @media (max-width: 700px) {
     .confirm-dialog .btn { min-height: 44px; }
