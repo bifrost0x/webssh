@@ -4,6 +4,8 @@ from datetime import date
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -976,3 +978,26 @@ def test_pr_image_scans_use_native_builder_without_skipping_security_gates():
         assert "exit-code: '1'" in job
         assert 'OS_PACKAGE_REFRESH=${{ github.run_id }}-${{ github.run_attempt }}' in job
     assert 'anchore/sbom-action@' in workflow
+
+
+def test_staged_web_assets_leave_stray_secrets_out(tmp_path):
+    """A binary built outside Docker embeds what the staging script copies."""
+    (tmp_path / 'scripts').mkdir()
+    shutil.copy(ROOT / 'scripts' / 'stage-webassets.sh', tmp_path / 'scripts' / 'stage-webassets.sh')
+    static = tmp_path / 'static'
+    kept = ['index.html', 'js/app.js', 'css/site.css', 'images/logo.svg']
+    stray = ['.env', 'js/.env.local', 'known_hosts', 'js/id_ed25519', 'js/id_rsa.pub', 'css/site.css.orig',
+             'webssh.db', 'data/app.sqlite3', 'certs/server.pem', 'certs/server.key', 'debug.log',
+             'js/app.js.swp', 'js/app.js~', '.DS_Store', 'secret_key', 'backup/old.bak']
+    for name in kept + stray:
+        path = static / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('x', encoding='utf-8')
+    (static / '.ssh').mkdir()
+    (static / '.ssh' / 'config').write_text('x', encoding='utf-8')
+
+    subprocess.run(['sh', str(tmp_path / 'scripts' / 'stage-webassets.sh')], check=True, cwd=tmp_path)
+
+    staged = tmp_path / 'internal' / 'httpapi' / 'webassets'
+    found = {path.relative_to(staged).as_posix() for path in staged.rglob('*') if path.is_file()}
+    assert found == set(kept)
