@@ -251,7 +251,7 @@ func (s *system) buildCore(ctx context.Context, in bootInput) error {
 	if err := s.accounts.Normalize(ctx); err != nil {
 		return fmt.Errorf("account start-up rules: %w", err)
 	}
-	if err := warnBootstrapRegistration(ctx, cfg, s.accounts, s.log); err != nil {
+	if err := warnAccountStart(ctx, cfg, s.accounts, s.log); err != nil {
 		return err
 	}
 	app, err := s.settings.App(ctx)
