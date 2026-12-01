@@ -18,9 +18,11 @@ tests/lab/down.sh --purge-windows   # also delete the VM disk and ISO cache
 tests/lab/detached-steps.sh  # only ssh-modern and ssh-legacy, then TestLabDetachedSteps (CI)
 ```
 
-`detached-steps.sh` starts its own compose project and refuses to run while
-`tests/lab/runtime` exists, so it does not run beside a lab started by
-`up.sh` in the same checkout.
+`detached-steps.sh` starts its own compose project on its own subnets and
+refuses to run while `tests/lab/runtime` exists, so it does not run beside a
+lab started by `up.sh` in the same checkout. Beside a lab in another
+checkout, give it free host ports:
+`LAB_PORT_SSH_MODERN=22201 LAB_PORT_SSH_LEGACY=22203 tests/lab/detached-steps.sh`.
 
 Requirements: Docker with Compose (rootless works), `/dev/kvm` for Windows.
 `smoke.sh` also needs `ssh`, `smbclient`, `curl`, `openssl` and `jq` on the
