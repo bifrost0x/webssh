@@ -42,6 +42,7 @@ type openSSHSection struct {
 	kind       openSSHSectionKind
 	line       int
 	args       []string
+	patterns   []string // args in lower case, for matching
 	directives []openSSHDirective
 }
 
@@ -67,7 +68,11 @@ func scanOpenSSH(lines []string) ([]openSSHSection, error) {
 		}
 		switch lower := asciiLower(keyword); lower {
 		case "host":
-			sections = append(sections, openSSHSection{kind: sectionHost, line: number, args: rest})
+			patterns := make([]string, len(rest))
+			for i, arg := range rest {
+				patterns[i] = asciiLower(arg)
+			}
+			sections = append(sections, openSSHSection{kind: sectionHost, line: number, args: rest, patterns: patterns})
 		case "match":
 			sections = append(sections, openSSHSection{kind: sectionMatch, line: number, args: rest})
 		default:
@@ -138,16 +143,6 @@ func (s openSSHSection) changesHosts() bool {
 	return false
 }
 
-// mayApply reports whether a skipped block can apply to alias. Settings
-// outside a Host block apply to every host, and a Match condition is not
-// evaluated, so it may apply to any.
-func (s openSSHSection) mayApply(alias string) bool {
-	if s.kind != sectionHost {
-		return true
-	}
-	return matchHostPatterns(asciiLower(alias), s.args)
-}
-
 func (s openSSHSection) label() string {
 	if s.kind == sectionMatch {
 		return shortText(strings.TrimSpace("Match " + strings.Join(s.args, " ")))
@@ -180,56 +175,15 @@ func (s openSSHSection) appliesWarning() string {
 	return fmt.Sprintf("Line %d: %s may change this host and is not imported.", s.line, s.label())
 }
 
-// matchHostPatterns is OpenSSH's pattern list for a Host line: a negated
-// pattern that matches excludes the host, otherwise any matching pattern
-// includes it. Matching ignores case, which can only include more hosts.
-func matchHostPatterns(host string, patterns []string) bool {
-	matched := false
-	for _, pattern := range patterns {
-		negated := strings.HasPrefix(pattern, "!")
-		if !globMatch(asciiLower(strings.TrimPrefix(pattern, "!")), host) {
-			continue
-		}
-		if negated {
-			return false
-		}
-		matched = true
-	}
-	return matched
-}
-
-// globMatch matches * (any run) and ? (one character) like OpenSSH's
-// match_pattern.
-func globMatch(pattern, s string) bool {
-	p, str := []rune(pattern), []rune(s)
-	pi, si, star, mark := 0, 0, -1, 0
-	for si < len(str) {
-		switch {
-		case pi < len(p) && (p[pi] == '?' || p[pi] == str[si]):
-			pi++
-			si++
-		case pi < len(p) && p[pi] == '*':
-			star, mark = pi, si
-			pi++
-		case star >= 0:
-			pi = star + 1
-			mark++
-			si = mark
-		default:
-			return false
-		}
-	}
-	for pi < len(p) && p[pi] == '*' {
-		pi++
-	}
-	return pi == len(p)
-}
-
 // shortText keeps text from the file short enough for a message.
 func shortText(s string) string {
 	const limit = 80
-	if r := []rune(s); len(r) > limit {
-		return string(r[:limit]) + "…"
+	n := 0
+	for i := range s {
+		if n == limit {
+			return string([]rune(s[:i])) + "…"
+		}
+		n++
 	}
 	return s
 }

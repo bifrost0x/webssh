@@ -46,7 +46,7 @@ func previewOpenSSH(source string, selector selectorCheck) (Preview, error) {
 	var (
 		rows     []record
 		warnings []string
-		skipped  []openSSHSection
+		skipped  []skippedBlock
 	)
 	for _, sec := range sections {
 		if !sec.literal() {
@@ -54,7 +54,7 @@ func previewOpenSSH(source string, selector selectorCheck) (Preview, error) {
 				warnings = append(warnings, w)
 			}
 			if sec.changesHosts() {
-				skipped = append(skipped, sec)
+				skipped = append(skipped, skippedBlock{sec, sec.appliesWarning()})
 			}
 			continue
 		}
@@ -85,10 +85,11 @@ func previewOpenSSH(source string, selector selectorCheck) (Preview, error) {
 		}
 	}
 	// OpenSSH applies a matching block wherever it stands in the file.
+	matcher := newHostMatcher()
 	for i := range rows {
-		for _, sec := range skipped {
-			if sec.mayApply(rows[i].text("name")) {
-				blockRow(&rows[i], sec.appliesWarning())
+		for _, block := range skipped {
+			if matcher.mayApply(block.section, rows[i].text("name")) {
+				blockRow(&rows[i], block.warning)
 			}
 		}
 	}
@@ -102,6 +103,13 @@ func previewOpenSSH(source string, selector selectorCheck) (Preview, error) {
 		}
 	}
 	return newPreview(rows, warnings), nil
+}
+
+// skippedBlock is a skipped block that may change the hosts it applies
+// to, with the warning those hosts get.
+type skippedBlock struct {
+	section openSSHSection
+	warning string
 }
 
 // appendRowWarning adds warning to a row without blocking it.

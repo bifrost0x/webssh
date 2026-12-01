@@ -2,10 +2,12 @@ package hosts
 
 import (
 	json "encoding/json/v2"
+	"fmt"
 	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 type openSSHRow struct {
@@ -214,8 +216,46 @@ func TestMatchHostPatterns(t *testing.T) {
 		{"axxbxx", []string{"a*b*c"}, false},
 		{"web", nil, false},
 	} {
-		if got := matchHostPatterns(c.host, c.patterns); got != c.want {
+		patterns := make([]string, len(c.patterns))
+		for i, p := range c.patterns {
+			patterns[i] = asciiLower(p)
+		}
+		if got := newHostMatcher().matchList(c.host, patterns); got != c.want {
 			t.Errorf("%s %v: %v", c.host, c.patterns, got)
 		}
+	}
+}
+
+// A crafted document with many backtracking patterns against long aliases
+// stays cheap: the pattern work is bounded and, once the bound is spent,
+// the remaining hosts are blocked instead of imported.
+func TestOpenSSHPreviewBoundsPatternWork(t *testing.T) {
+	var b strings.Builder
+	for i := range exchangeMaxRecords {
+		fmt.Fprintf(&b, "Host %s%03d\n User u\n", strings.Repeat("a", 125), i)
+	}
+	b.WriteString("Host")
+	for b.Len() < 500<<10 {
+		b.WriteString(" *" + strings.Repeat("a", 60) + "b")
+	}
+	b.WriteString("\n ProxyCommand nc %h %p\n")
+	start := time.Now()
+	got := previewAnswer(t, b.String())
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("preview took %v", elapsed)
+	}
+	if len(got.Rows) != exchangeMaxRecords || !got.Rows[len(got.Rows)-1].Blocked {
+		t.Fatalf("rows %d, last %+v", len(got.Rows), got.Rows[len(got.Rows)-1])
+	}
+}
+
+func TestHostMatcherFailsClosedWithoutBudget(t *testing.T) {
+	m := &hostMatcher{}
+	sec := openSSHSection{kind: sectionHost, args: []string{"!web"}, patterns: []string{"!web"}}
+	if !m.mayApply(sec, "web") {
+		t.Fatal("an unevaluated pattern list must count as applying")
+	}
+	if newHostMatcher().mayApply(sec, "web") || newHostMatcher().mayApply(sec, "db") {
+		t.Fatal("a lone negated pattern applies to no host")
 	}
 }
