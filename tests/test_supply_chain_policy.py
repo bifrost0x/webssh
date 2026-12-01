@@ -389,13 +389,32 @@ def test_runtime_image_excludes_repository_only_tooling():
     }
     # Exclusions after the allowlist win over it.
     last_include = max(index for index, line in enumerate(lines) if line.startswith('!'))
+    # static/ is embedded and served without sign-in: the stray secrets
+    # that 3.3 kept out of every image stay out at any depth.
     assert {
         '**/.env',
         '**/.env.*',
+        '**/.git',
+        '**/.ssh',
+        '**/secrets',
+        '**/secret_key',
+        '**/known_hosts',
+        '**/id_rsa*',
+        '**/id_dsa*',
+        '**/id_ecdsa*',
+        '**/id_ed25519*',
         '**/*.db',
+        '**/*.db-*',
         '**/*.sqlite*',
         '**/*.pem',
         '**/*.key',
+        '**/*.p12',
+        '**/*.pfx',
+        '**/*.log',
+        '**/*.bak',
+        '**/*.backup',
+        '**/*.orig',
+        '**/*.tmp',
     } <= set(lines[last_include + 1:])
 
     dockerfile = (ROOT / 'Dockerfile').read_text(encoding='utf-8')

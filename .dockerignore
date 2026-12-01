@@ -20,12 +20,36 @@
 **/testdata/
 internal/httpapi/webassets/
 
-# Stray files that must never reach an image.
+# Stray files that must never reach an image, at any depth: everything in
+# static/ is embedded and served without sign-in.
 **/.env
 **/.env.*
+**/.git
+**/.ssh
+**/secrets
+**/secret_key
+**/known_hosts
+**/id_rsa*
+**/id_dsa*
+**/id_ecdsa*
+**/id_ed25519*
 **/*.db
+**/*.db-*
 **/*.sqlite*
 **/*.pem
 **/*.key
+**/*.p12
+**/*.pfx
+**/*.ppk
+**/*.kdbx
+**/*.log
+**/*.bak
+**/*.backup
+**/*.orig
+**/*.tmp
+**/*.swp
+**/*.swo
+**/*~
 **/.DS_Store
+**/Thumbs.db
 **/__pycache__/
