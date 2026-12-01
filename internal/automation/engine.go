@@ -120,10 +120,19 @@ func (s *Service) dispatch(ctx context.Context, j job) (Run, error) {
 	if _, busy := s.active[j.userID]; busy || len(s.active) >= maxActiveRuns {
 		return Run{}, &NotDispatched{Code: "busy"}
 	}
-	release, err := s.o.Quotas.Reserve(ctx, "background_job", j.userID, 1)
+	leave := func() {}
+	if s.o.DataAccess != nil {
+		var err error
+		if leave, err = s.o.DataAccess.Enter(j.userID); err != nil {
+			return Run{}, &NotDispatched{Code: "unavailable"}
+		}
+	}
+	reserved, err := s.o.Quotas.Reserve(ctx, "background_job", j.userID, 1)
 	if err != nil {
+		leave()
 		return Run{}, &NotDispatched{Code: "busy"}
 	}
+	release := func() { reserved(); leave() }
 	runCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), runDeadline)
 	a := &active{sessionID: j.sessionID, ctx: runCtx, cancel: cancel, stopped: make(chan struct{}), record: record.clone()}
 	if j.scheduled != nil {

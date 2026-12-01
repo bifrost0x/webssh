@@ -14,7 +14,7 @@ Administrators can:
 - review host-key state and security-relevant configuration;
 - link or unlink supported external identities under the applicable safeguards.
 
-Disabling or deleting a user revokes live activity, including realtime connections, SSH, pooled connections, and transfers. Deletion writes a verified copy of the account's rows to `DATA_DIR/go/deleted_users/<id>-<UTC>/`, which an operator removes when it is no longer needed; requests the account already sent may finish first (up to 30 seconds) and are part of that copy; a failed deletion leaves the account locked.
+Disabling or deleting a user revokes live activity, including realtime connections, SSH, pooled connections, and transfers. Deletion writes a verified copy of the account's rows to `DATA_DIR/go/deleted_users/<id>-<UTC>/`, which an operator removes when it is no longer needed; requests the account already sent may finish first and a running automation run is stopped and stores its outcome first (up to 30 seconds), and both are part of that copy; a failed deletion leaves the account locked.
 
 ## Administrator step-up
 

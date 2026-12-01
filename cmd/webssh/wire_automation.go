@@ -69,6 +69,9 @@ func automationArea() extension {
 				MaxParallelHosts: sys.cfg.Features.AutomationMaxParallelHosts,
 				Self:             selfMatch(platform.ReadSelf()),
 				Accounts:         scheduleAccounts{sys.accounts, sys.sessions},
+				// A run holds the account's data access until its outcome
+				// is stored; a deletion waits for it.
+				DataAccess: sys.accounts.Gate,
 			})
 			if err != nil {
 				return err

@@ -60,9 +60,10 @@ that, WebSSH writes a verified copy of the account's rows to
 `DATA_DIR/go/deleted_users/<id>-<UTC>/`: one JSON Lines file per table and a
 `manifest.json` with row counts and SHA-256 values, directory mode 0700, files
 0600. Sealed secrets stay sealed in the copy. New changes by the account are
-refused once the deletion starts, and requests it already sent are allowed to
-finish first, for up to 30 seconds, so none of them writes after the copy. If
-they do not finish in time, the deletion fails with "Account data is
+refused once the deletion starts. Requests it already sent are allowed to
+finish first, and a running automation run, manual or scheduled, is stopped
+and stores its outcome first, for up to 30 seconds in all, so none of them
+writes after the copy. If they do not finish in time, the deletion fails with "Account data is
 temporarily unavailable; retry the operation." If the deletion fails, the
 account stays locked. This is retention for recovery, not secure erasure, and no
 automatic cleanup is performed. Account IDs are never reused. On an
