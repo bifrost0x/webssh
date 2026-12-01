@@ -223,12 +223,28 @@ func (db *DB) Read(ctx context.Context, fn func(*Tx) error) error {
 	return db.narrowSideFiles()
 }
 
+// run takes a connection with ctx, but does not bind the transaction to
+// ctx: database/sql rolls back a transaction whose context ends in a
+// goroutine of its own and releases the connection after run returned,
+// where it raced Close (the switch to journal_mode=DELETE then found the
+// database locked). The statements of fn still end with ctx, which the
+// callers pass to them, and a transaction whose ctx ended is rolled back
+// here instead of committed.
 func run(ctx context.Context, pool *sql.DB, opts *sql.TxOptions, fn func(*Tx) error) error {
-	tx, err := pool.BeginTx(ctx, opts)
+	conn, err := pool.Conn(ctx)
 	if err != nil {
 		return fmt.Errorf("store: begin: %w", err)
 	}
-	if err := fn(&Tx{tx: tx}); err != nil {
+	defer conn.Close()
+	tx, err := conn.BeginTx(context.WithoutCancel(ctx), opts)
+	if err != nil {
+		return fmt.Errorf("store: begin: %w", err)
+	}
+	err = fn(&Tx{tx: tx})
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err != nil {
 		if rerr := tx.Rollback(); rerr != nil && !errors.Is(rerr, sql.ErrTxDone) {
 			return errors.Join(err, fmt.Errorf("store: rollback: %w", rerr))
 		}
