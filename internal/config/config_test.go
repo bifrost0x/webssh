@@ -298,6 +298,24 @@ func TestSOCKSInternationalizedName(t *testing.T) {
 	}
 }
 
+// PROXY_JUMP_REMOTE_DNS_ALLOWLIST is matched as in 3.3: entries in their
+// canonical form, and IP addresses or malformed entries are ignored with a
+// warning instead of stopping the start.
+func TestJumpRemoteDNSAllowlistIsTolerant(t *testing.T) {
+	c, warns := mustLoad(t, map[string]string{"PROXY_JUMP_REMOTE_DNS_ALLOWLIST": "Bastion.Example.,inner.example,10.0.0.5,bad_name,[::1],Caf\u00e9.example,bastion.example"})
+	if fmt.Sprint(c.Network.ProxyJumpRemoteDNS) != "[bastion.example inner.example xn--caf-dma.example]" {
+		t.Errorf("names %v", c.Network.ProxyJumpRemoteDNS)
+	}
+	for _, entry := range []string{"10.0.0.5", "bad_name", "[::1]"} {
+		if !hasWarning(warns, WarnQuirk, "PROXY_JUMP_REMOTE_DNS_ALLOWLIST", entry) {
+			t.Errorf("no warning for %s: %v", entry, warns)
+		}
+	}
+	if hasWarning(warns, WarnQuirk, "PROXY_JUMP_REMOTE_DNS_ALLOWLIST", "Bastion") {
+		t.Errorf("a name that only needed normalising was reported: %v", warns)
+	}
+}
+
 func TestListen(t *testing.T) {
 	c, warns := mustLoad(t, map[string]string{"HOST": "0.0.0.0", "PORT": "abc"})
 	if c.Listen != (Listen{Host: "0.0.0.0", Port: 5000}) || !hasWarning(warns, WarnQuirk, "PORT", "5000") {
