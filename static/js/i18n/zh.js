@@ -2912,6 +2912,7 @@ window.i18n.registerLocales({
         "automation.hostsOneAtATime": "主机逐台运行；每台主机的步骤按顺序运行。",
         "automation.hostsCanary": "由于运行会在第一台出错的主机后停止，第一台主机单独运行；只有它成功后，其余主机才会开始，最多 {count} 台同时运行。每台主机的步骤按顺序运行。运行 WebSSH 的主机永远不会是这第一台主机；它最后单独运行。",
         "automation.runOnHostHint": "此运行的某个步骤可能仍在其主机上运行。删除运行前请先停止它；结果收集完成后即可删除该运行。",
+        "automation.runStoppingHint": "停止请求尚未到达主机；它将在下一次收集时发送。结果收集完成后即可删除该运行。如果主机拒绝了登录，请修正主机密钥或密码，然后再次停止以立即重试。",
         "automation.result.restartInterrupted": "此运行期间 WebSSH 重新启动。正在运行的步骤随后已收集结果；后续步骤没有运行。请检查主机并为这些步骤重新开始运行。",
         "automation.collectionAttention": "需要注意：WebSSH 无法登录以收集未完成步骤的结果。每次被拒绝后，它会降低重试频率（10 分钟后，之后每次间隔加倍），一天后放弃该步骤。",
         "automation.error.not_running": "此运行已经结束；没有可停止的内容。",

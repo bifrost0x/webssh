@@ -87,9 +87,10 @@
         return {key: canary ? 'hostsCanary' : 'hostsInParallel', count};
     }
 
-    // A run is deleted only once nothing of it runs: not while it is active
-    // and not while a step may still run on a host after a restart.
-    const canDeleteRun = run => !isRunActive(run) && run?.stoppable !== true;
+    // A run is deleted only once nothing of it runs: not while it is active,
+    // not while a step may still run on a host after a restart, and not
+    // while the stop of such a step has not reached its host.
+    const canDeleteRun = run => !isRunActive(run) && run?.stoppable !== true && run?.stopping !== true;
 
     // The translation keys of what a host's card says beyond its status: a
     // refused collection, a restart that left later steps out, or the

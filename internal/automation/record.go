@@ -64,7 +64,7 @@ var (
 	stepExtras = []string{"execution", "recovered"}
 	// runExtras are the members of 3.4.3 a run carries in the answers
 	// only.
-	runExtras    = []string{"stoppable"}
+	runExtras    = []string{"stoppable", "stopping"}
 	targetExtras = []string{"waiting_for_session", "collection_attention"}
 )
 
@@ -94,6 +94,10 @@ type Run struct {
 	// restarted) may still run on its host and no stop was asked for
 	// yet. Sent as "stoppable" in the answers, never stored.
 	Stoppable bool
+	// Stopping: such a step was stopped and the stop has not reached its
+	// host yet. The run cannot be deleted before. Sent as "stopping",
+	// never stored.
+	Stopping bool
 }
 
 // Target is one host of a run.
@@ -195,6 +199,9 @@ func (r *Run) render(extras bool) jsontext.Value {
 	}
 	if extras && r.Stoppable {
 		v["stoppable"] = jsonBool(true)
+	}
+	if extras && r.Stopping {
+		v["stopping"] = jsonBool(true)
 	}
 	return ordered(r.order, slices.Concat(runOrder, runExtras), v)
 }

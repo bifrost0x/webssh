@@ -93,6 +93,8 @@ test('a run with a step still on its host cannot be deleted before Stop', () => 
     assert.equal(Tools.canDeleteRun({status: 'running'}), false);
     assert.equal(Tools.canDeleteRun({status: 'unknown', stoppable: true}), false);
     assert.equal(Tools.canDeleteRun({status: 'unknown', stoppable: false}), true);
+    // Stopped, but the stop has not reached the host: the server refuses the delete (run_active).
+    assert.equal(Tools.canDeleteRun({status: 'unknown', stopping: true}), false);
 });
 
 test('a host card explains a refused collection and a restart that left steps out', () => {
@@ -112,7 +114,7 @@ test('a host card explains a refused collection and a restart that left steps ou
 });
 
 test('every text the automation tools name exists in every language', () => {
-    const keys = ['hostsCanary', 'hostsInParallel', 'hostsOneAtATime', 'runOnHostHint', 'collectionAttention',
+    const keys = ['hostsCanary', 'hostsInParallel', 'hostsOneAtATime', 'runOnHostHint', 'runStoppingHint', 'collectionAttention',
         'result.restartInterrupted', 'error.not_running', 'disabledSchedulesHint'];
     for (const language of ['de', 'en', 'es', 'fr', 'vi', 'zh']) {
         const source = fs.readFileSync(path.join('static/js/i18n', language + '.js'), 'utf8');

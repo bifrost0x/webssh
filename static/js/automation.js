@@ -865,7 +865,7 @@
             shown.forEach((target, i) => { runText(hosts, 'host-' + i, 'span', target.name, 'automation-run-host').dataset.state = target.status; });
             const more = runText(hosts, 'more', 'span', run.targets.length > 4 ? '+' + (run.targets.length - 4) : '', 'automation-run-host');
             more.hidden = run.targets.length <= 4;
-            const date = runText(summary, 'date', 'time', new Date(run.created_at).toLocaleString()); date.dateTime = run.created_at;
+            const date = runText(summary, 'date', 'time', new Date(run.created_at).toLocaleString(window.i18n?.getLanguage?.() || undefined)); date.dateTime = run.created_at;
             runText(summary, 'status', 'span', tr(`state.${run.status}`), 'automation-state automation-run-status').dataset.state = run.status;
             const remove = runPart(summary, 'delete', 'button', 'automation-icon-button automation-run-delete');
             if (!remove.firstChild) {
@@ -888,10 +888,13 @@
             });
             // After a restart of WebSSH, a step may still run on its host; the server says so while it holds an open job not stopped yet.
             const onHost = run.stoppable === true;
+            // A stop that has not reached the host yet can be sent again, for example once its host key or password is fixed.
+            const stopping = run.stopping === true;
             const cancel = runPart(details, 'cancel', 'button', 'btn btn-secondary');
-            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active && !onHost;
+            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active && !onHost && !stopping;
             // Such a run is deleted only after Stop: deleted, the step would run on unseen and could no longer be stopped.
             runText(details, 'onHost', 'p', tr('runOnHostHint'), 'automation-hint').hidden = active || !onHost;
+            runText(details, 'stopping', 'p', tr('runStoppingHint'), 'automation-hint').hidden = active || onHost || !stopping;
             if (!exists) cancel.addEventListener('click', () => action(async () => {
                 await api('/api/automation/runs/' + encodeURIComponent(run.id) + '/cancel', {method:'POST',body:{}});
                 notify(tr('cancellationRequested')); await loadRuns();

@@ -2913,6 +2913,7 @@ window.i18n.registerLocales({
         "automation.hostsOneAtATime": "Các máy chủ chạy lần lượt từng cái; các bước của mỗi máy chủ chạy theo thứ tự.",
         "automation.hostsCanary": "Vì lần chạy dừng sau máy chủ đầu tiên gặp lỗi, máy chủ đầu tiên chạy riêng; chỉ khi nó thành công thì các máy chủ còn lại mới bắt đầu, tối đa {count} máy chủ cùng lúc. Các bước của mỗi máy chủ chạy theo thứ tự. Máy chủ chạy WebSSH không bao giờ là máy chủ đầu tiên đó; nó chạy sau cùng và riêng lẻ.",
         "automation.runOnHostHint": "Một bước của lần chạy này có thể vẫn đang chạy trên máy chủ. Hãy dừng nó trước khi xóa lần chạy; khi kết quả đã được thu về, có thể xóa lần chạy.",
+        "automation.runStoppingHint": "Lệnh dừng chưa đến được máy chủ; nó sẽ được gửi ở lần thu kết quả tiếp theo. Khi kết quả đã được thu về, có thể xóa lần chạy. Nếu máy chủ từ chối đăng nhập, hãy sửa khóa máy chủ hoặc mật khẩu rồi dừng lại lần nữa để thử ngay.",
         "automation.result.restartInterrupted": "WebSSH đã khởi động lại trong lần chạy này. Bước đang chạy đã được thu kết quả sau đó; các bước tiếp theo không chạy. Hãy kiểm tra máy chủ và chạy lại cho các bước đó.",
         "automation.collectionAttention": "Cần chú ý: WebSSH không thể đăng nhập để thu kết quả của bước đang mở. Sau mỗi lần bị từ chối, nó thử lại thưa hơn (sau 10 phút, rồi mỗi lần gấp đôi) và bỏ bước đó sau một ngày.",
         "automation.error.not_running": "Lần chạy này đã kết thúc; không còn gì để dừng.",

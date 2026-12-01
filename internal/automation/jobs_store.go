@@ -167,6 +167,39 @@ func (s *Service) requestRunCancel(ctx context.Context, userID int64, runID stri
 	return n, err
 }
 
+// stopUnblocks brings forward the next sign-in to the hosts with an open
+// job of the run whose last sign-in was refused (collectBlocks). It
+// reports whether one of them may be tried now.
+func (s *Service) stopUnblocks(ctx context.Context, userID int64, runID string) (bool, error) {
+	if s.o.Jobs == nil {
+		return false, nil
+	}
+	var ends []endpoint
+	err := s.jobsRead(ctx, func(tx *store.Tx) error {
+		rows, err := tx.QueryContext(ctx, `SELECT DISTINCT resource_id, host, port, username FROM automation_jobs WHERE user_id = ? AND run_id = ?`, userID, runID)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			e := endpoint{userID: userID}
+			if err := rows.Scan(&e.resourceID, &e.host, &e.port, &e.username); err != nil {
+				_ = rows.Close()
+				return err
+			}
+			ends = append(ends, e)
+		}
+		return errors.Join(rows.Err(), rows.Close())
+	})
+	if err != nil {
+		return false, err
+	}
+	due := false
+	for _, e := range ends {
+		due = s.blocks.stopRequested(e, s.o.Now()) || due
+	}
+	return due, nil
+}
+
 // runHasOpenJob reports whether a step of the run is open on a host.
 // Without the jobs database there are none.
 func (s *Service) runHasOpenJob(ctx context.Context, userID int64, runID string) (bool, error) {

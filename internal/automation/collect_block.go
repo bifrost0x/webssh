@@ -15,11 +15,17 @@ import (
 // blockMaxDelay), the first refusal is audited once, and Runs shows the
 // host as needing attention. A network failure is retried as before.
 //
+// An explicit Stop of a run is the exception: the user may have repaired
+// the host key or the password in between, and the stop should reach the
+// host now, not hours later. It allows one attempt at once, at most one
+// per blockStopFloor, without resetting the doubling or the audit.
+//
 // The state is kept in memory only: the jobs database keeps the schema
 // of 3.4.3. After a restart of WebSSH an endpoint is tried once at once.
 const (
 	blockFirstDelay = 10 * time.Minute
 	blockMaxDelay   = 6 * time.Hour
+	blockStopFloor  = time.Minute
 )
 
 // endpoint is a saved host as a job row records it.
@@ -38,6 +44,7 @@ func rowEndpoint(r jobRow) endpoint {
 type collectBlock struct {
 	reason   string
 	failures int
+	last     time.Time
 	next     time.Time
 }
 
@@ -72,8 +79,22 @@ func (b *collectBlocks) refused(e endpoint, reason string, now time.Time) bool {
 	for range min(x.failures, 8) {
 		delay = min(2*delay, blockMaxDelay)
 	}
-	x.reason, x.failures, x.next = reason, x.failures+1, now.Add(delay)
+	x.reason, x.failures, x.last, x.next = reason, x.failures+1, now, now.Add(delay)
 	return first
+}
+
+// stopRequested brings the next attempt for e forward after a Stop by
+// the user, to no earlier than blockStopFloor after the last refusal. It
+// reports whether e is due at now because of it.
+func (b *collectBlocks) stopRequested(e endpoint, now time.Time) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	x := b.m[e]
+	if x == nil || !now.Before(x.next) {
+		return false
+	}
+	x.next = x.last.Add(blockStopFloor)
+	return !now.Before(x.next)
 }
 
 // clear forgets e after a sign-in that worked.

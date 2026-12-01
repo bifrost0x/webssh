@@ -174,6 +174,12 @@ func (s *Service) Cancel(ctx context.Context, userID int64, runID string, manual
 		}
 		if n > 0 {
 			s.audit("AUTOMATION_JOB_CANCEL_REQUESTED", "user_id", userID, "count", n)
+		}
+		due, err := s.stopUnblocks(ctx, userID, runID)
+		if err != nil {
+			return storageErr(err)
+		}
+		if n > 0 || due {
 			// The stop goes to the host now, not at the next pass.
 			s.Kick()
 		}

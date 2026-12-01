@@ -41,3 +41,8 @@ test('the automation controller uses the shared translation runtime', () => {
     window.i18n.currentLang = 'zh';
     assert.notEqual(window.i18n.t('automation.runs'), 'Runs');
 });
+
+test('the run history formats its dates in the interface language', () => {
+    assert.match(controller, /new Date\(run\.created_at\)\.toLocaleString\(window\.i18n\?\.getLanguage\?\.\(\) \|\| undefined\)/);
+    assert.doesNotMatch(controller, /\.toLocaleString\(\)/);
+});

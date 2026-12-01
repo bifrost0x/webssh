@@ -160,6 +160,7 @@ func (s *Service) withFacts(ctx context.Context, userID int64, runs []Run, skip 
 			joinFacts(&runs[i], f, open[runs[i].ID])
 		}
 		runs[i].Stoppable = stoppable[runs[i].ID]
+		runs[i].Stopping = len(open[runs[i].ID]) > 0 && !runs[i].Stoppable
 		for k := range open[runs[i].ID] {
 			if k.target < len(runs[i].Targets) {
 				t := &runs[i].Targets[k.target]

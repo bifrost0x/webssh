@@ -2918,6 +2918,7 @@ window.i18n.registerLocales({
         "automation.hostsOneAtATime": "Hosts run one at a time; the steps of each host run in order.",
         "automation.hostsCanary": "Because the run stops after the first host with an error, the first host runs on its own; only after it succeeded do the others start, up to {count} at the same time. The steps of each host run in order. A host that runs WebSSH is never that first host; it runs last, on its own.",
         "automation.runOnHostHint": "A step of this run may still be running on its host. Stop it before you delete the run; once the result is collected, the run can be deleted.",
+        "automation.runStoppingHint": "The stop has not reached the host yet; it is sent with the next collection. Once the result is collected, the run can be deleted. If the host refused the sign-in, fix the host key or password and stop again to try at once.",
         "automation.result.restartInterrupted": "WebSSH restarted during this run. The step that was running was collected afterwards; the later steps did not run. Check the host and start the run again for them.",
         "automation.collectionAttention": "Needs attention: WebSSH cannot sign in to collect the result of the open step. It tries again less often after each refusal (10 minutes, then twice as long each time) and gives the step up after a day.",
         "automation.error.not_running": "This run has already ended; there is nothing left to stop.",

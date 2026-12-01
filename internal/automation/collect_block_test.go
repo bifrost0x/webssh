@@ -129,3 +129,57 @@ func TestLiveRedialStopsAtARefusal(t *testing.T) {
 		t.Fatalf("attention %q", got.Targets[0].Attention)
 	}
 }
+
+// A Stop does not wait out the pause after a refused sign-in: once the
+// user fixed the password or host key, the stop reaches the host at once.
+// A stop right after a refusal waits blockStopFloor, so repeated clicks do
+// not turn into a sign-in each. Until the stop arrives the run says so and
+// cannot be deleted.
+func TestStopBringsTheCollectionAfterARefusalForward(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	r := stopWithJob(t, hw, s1, "trap '' TERM; sleep 30")
+	hw.mu.Lock()
+	hw.refuse = fault.New(fault.AuthFailed, "")
+	hw.mu.Unlock()
+	c := &clock{t: time.Now()}
+	s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{}, func(o *Options) { o.Now = c.now })
+	base := hw.dialCount()
+	attempts := func() int { return hw.dialCount() - base }
+	s2.Reconcile(t.Context())
+	if attempts() != 1 {
+		t.Fatalf("%d sign-ins, want 1", attempts())
+	}
+	if err := s2.Cancel(t.Context(), owner, r.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	s2.Reconcile(t.Context())
+	if attempts() != 1 {
+		t.Fatalf("a stop right after the refusal signed in again: %d", attempts())
+	}
+	got, err := s2.Run(t.Context(), owner, r.ID)
+	if err != nil || got.Stoppable || !got.Stopping || !strings.Contains(string(got.Value()), `"stopping":true`) {
+		t.Fatalf("stopped run not answered as stopping: %v %s", err, got.Value())
+	}
+	if strings.Contains(string(ExportJSON(got)), "stopping") {
+		t.Fatal("the export carries the momentary stop")
+	}
+	if _, err := s2.DeleteRuns(t.Context(), owner, []string{r.ID}); err == nil {
+		t.Fatal("a run whose stop has not reached the host was deleted")
+	}
+	// The password is fixed; a minute later Stop again tries at once,
+	// long before the ten-minute pause is over.
+	hw.mu.Lock()
+	hw.refuse = nil
+	hw.mu.Unlock()
+	c.add(blockStopFloor + time.Second)
+	if err := s2.Cancel(t.Context(), owner, r.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	reconcileAll(t, s2)
+	got, err = s2.Run(t.Context(), owner, r.ID)
+	if st := got.Targets[0].Steps[0]; err != nil || st.Status != StatusCancelled || got.Stopping || got.Targets[0].Attention != "" {
+		t.Fatalf("after the stop: %+v %v", got.Targets[0], err)
+	}
+}
