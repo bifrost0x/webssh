@@ -25,7 +25,8 @@ var (
 // them (data_access.DataAccessGate). The HTTP edge and the realtime
 // endpoint hold an admission for every request of a signed-in account
 // that may change its data, from before the body is read until the
-// handler returns. A deletion first stops new admissions for the account,
+// handler returns; an automation run holds one from its dispatch until
+// its outcome is stored. A deletion first stops new admissions for the account,
 // then ends its sessions, then waits for the admitted operations, so that
 // none of them writes after the account's rows were copied and removed.
 // A deleted id is refused for good; ids are never reused.
@@ -71,14 +72,18 @@ func (g *Gate) leave(userID int64) {
 	g.changed = make(chan struct{})
 }
 
-// retire stops new admissions of userID. drain then waits until the
-// admitted operations have finished, at most until timeout or ctx ends;
-// finish lifts the block and, when the account was deleted, refuses the
-// id for good. A second retire of the same account fails at once.
-func (g *Gate) retire(userID int64) (drain func(ctx context.Context, timeout time.Duration) error, finish func(deleted bool), err error) {
+// retire stops new admissions of userID for a deletion by actor. drain
+// then waits until the admitted operations have finished, at most until
+// timeout or ctx ends; finish lifts the block and, when the account was
+// deleted, refuses the id for good. A second retire of the same account
+// fails at once, and so does a retire by an actor whose own account is
+// being retired: the actor's request holds an admission of its own, so
+// two administrators deleting each other would otherwise wait on each
+// other until both deletions time out with both accounts locked.
+func (g *Gate) retire(userID, actor int64) (drain func(ctx context.Context, timeout time.Duration) error, finish func(deleted bool), err error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.blocked[userID] || g.gone[userID] {
+	if g.blocked[userID] || g.gone[userID] || g.blocked[actor] || g.gone[actor] {
 		return nil, nil, errDataUnavailable
 	}
 	g.blocked[userID] = true

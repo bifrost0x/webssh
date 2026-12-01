@@ -55,7 +55,7 @@ func (s *Service) Delete(ctx context.Context, actor principal.Principal, targetI
 	drain := func(context.Context, time.Duration) error { return nil }
 	if s.Gate != nil {
 		var finish func(bool)
-		if drain, finish, err = s.Gate.retire(targetID); err != nil {
+		if drain, finish, err = s.Gate.retire(targetID, actor.UserID); err != nil {
 			return err
 		}
 		defer func() { finish(err == nil) }()
