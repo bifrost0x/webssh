@@ -340,7 +340,9 @@ folder: links are not followed, and a folder that contains a symbolic link
 by its path inside the folder. The member limit (`MAX_TRANSFER_MEMBERS`,
 10,000), a depth of 50 and the declared total size refuse the download up
 front as well. The bytes read stay within the smaller of `MAX_ZIP_DOWNLOAD_SIZE` and
-`QUOTA_TEMP_BYTES_PER_USER`. A limit that is only exceeded while streaming, for
+`QUOTA_TEMP_BYTES_PER_USER`; the start-up log warns when `MAX_ZIP_DOWNLOAD_SIZE` is
+not positive (every folder download is refused) or larger than that quota. A
+limit that is only exceeded while streaming, for
 example because a file grows, ends the download. Entries carry each file's
 modification time; a backslash in a name becomes `_`.
 
