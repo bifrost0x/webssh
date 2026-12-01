@@ -26,17 +26,16 @@ type Quotas interface {
 // quickConnection is the quota kind of Quick SFTP and SMB sources.
 const quickConnection = "quick_connection"
 
-// DefaultSMBIdle is how long an SMB source stays open without use (the
-// idle limit of the Python SMB pool).
-const DefaultSMBIdle = 300 * time.Second
+// DefaultQuickIdle is the idle limit of Quick SFTP and SMB sources.
+const DefaultQuickIdle = 300 * time.Second
 
 // RegistryOptions configure a Registry; zero values take the defaults.
 type RegistryOptions struct {
 	// Quotas, when set, bounds Quick SFTP and SMB sources per user and in
 	// total (quota "quick_connection").
 	Quotas Quotas
-	// SMBIdle closes SMB sources unused for this long (Sweep).
-	SMBIdle time.Duration
+	// QuickIdle closes Quick SFTP and SMB sources unused this long (Sweep).
+	QuickIdle time.Duration
 	// Now is the clock (tests).
 	Now func() time.Time
 	// RouteRestricted reports whether the network policy refuses an open
@@ -99,8 +98,8 @@ type Registry struct {
 
 // NewRegistry returns an empty registry.
 func NewRegistry(o RegistryOptions) *Registry {
-	if o.SMBIdle <= 0 {
-		o.SMBIdle = DefaultSMBIdle
+	if o.QuickIdle <= 0 {
+		o.QuickIdle = DefaultQuickIdle
 	}
 	if o.Now == nil {
 		o.Now = time.Now
@@ -340,12 +339,13 @@ func (r *Registry) LastConnectionClosed(userID int64) {
 	r.closeWhere(false, func(s *source) bool { return s.userID == userID && s.kind != SourceSFTPSession })
 }
 
-// Sweep closes SMB sources without a hold that were unused for longer than
-// the idle limit. cmd/webssh calls it periodically.
+// Sweep closes Quick SFTP and SMB sources without a hold (a transfer)
+// that were unused for longer than the idle limit, which frees their
+// connection and quota. cmd/webssh calls it periodically.
 func (r *Registry) Sweep() {
 	now := r.opts.Now()
 	r.closeWhere(false, func(s *source) bool {
-		return s.kind == SourceSMBQuick && s.holds == 0 && now.Sub(s.lastUsed) > r.opts.SMBIdle
+		return (s.kind == SourceSMBQuick || s.kind == SourceSFTPQuick) && s.holds == 0 && now.Sub(s.lastUsed) > r.opts.QuickIdle
 	})
 }
 

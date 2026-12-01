@@ -207,7 +207,9 @@ func TestQuickSourcesQuotaAndLastConnection(t *testing.T) {
 	}
 }
 
-func TestSMBIdleSweep(t *testing.T) {
+// Quick SFTP and SMB sources unused for 300 s are closed, as the Python
+// connection and SMB pools did; a held source waits for its transfer.
+func TestQuickIdleSweep(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, files.Options{})
 	smb := filestest.New()
@@ -217,7 +219,13 @@ func TestSMBIdleSweep(t *testing.T) {
 	}
 	*f.now = f.now.Add(299 * time.Second)
 	f.reg.Sweep()
-	if _, err := f.svc.Home(context.Background(), caller(alice), id); err != nil {
+	for _, source := range []string{id, f.id} {
+		if _, err := f.svc.Home(context.Background(), caller(alice), source); err != nil {
+			t.Fatalf("%s closed before the idle limit: %v", source, err)
+		}
+	}
+	_, release, err := f.reg.Resolve(context.Background(), alice, f.id, files.CapRead)
+	if err != nil {
 		t.Fatal(err)
 	}
 	*f.now = f.now.Add(301 * time.Second)
@@ -226,7 +234,16 @@ func TestSMBIdleSweep(t *testing.T) {
 		t.Fatalf("idle SMB source stays: %v", err)
 	}
 	if _, err := f.svc.Home(context.Background(), caller(alice), f.id); err != nil {
-		t.Fatalf("SFTP source swept: %v", err)
+		t.Fatalf("held Quick SFTP source swept: %v", err)
+	}
+	release()
+	*f.now = f.now.Add(301 * time.Second)
+	f.reg.Sweep()
+	if _, err := f.svc.Home(context.Background(), caller(alice), f.id); !fault.Is(err, fault.SourceUnavailable) {
+		t.Fatalf("idle Quick SFTP source stays: %v", err)
+	}
+	if n := f.q.count(1); n != 0 {
+		t.Fatalf("quota of swept sources kept: %d", n)
 	}
 }
 

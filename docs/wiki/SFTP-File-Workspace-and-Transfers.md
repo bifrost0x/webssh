@@ -422,6 +422,9 @@ the correlated rename requests.
 - Quick sources use the bounded temporary connection pool.
 - Closing a tab releases a quick connection only when no remaining tab or
   queued/active transfer references it.
+- A quick SFTP or SMB source that has not been used for five minutes is closed
+  and its quota is freed; a running transfer keeps it open until it ends. The
+  source chooser then offers the host or share again for a new connection.
 - A browser reconnect (network change, VPN reconnect, a mobile tab in the
   background) keeps started uploads and downloads running. Transfers that have
   not started yet and server-to-server copies of the lost connection are
