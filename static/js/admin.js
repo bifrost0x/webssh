@@ -61,7 +61,7 @@
             const described = window.WebSSHSecurityUI
                 ?.describeAuthenticationError?.(data, t);
             const msg = described
-                || ((data && data.error) ? data.error : ('Request failed (' + res.status + ')'));
+                || ((data && data.error) ? data.error : t('common.requestFailed', 'Request failed (HTTP {status}).').replace('{status}', res.status));
             const error = new Error(msg);
             error.status = res.status;
             error.code = data && data.code;
@@ -349,7 +349,8 @@
         if (!iso) { return '—'; }
         const d = new Date(iso);
         if (isNaN(d.getTime())) { return iso; }
-        return d.toLocaleString();
+        // Dates follow the interface language, not the browser's.
+        return d.toLocaleString(window.i18n?.getLanguage?.() || undefined);
     }
 
     // ---- Tabs ----
@@ -732,7 +733,10 @@
         }
     }
 
+    let renderedUsers = null;
+
     function renderUsers(users) {
+        renderedUsers = users;
         const body = document.getElementById('adminUsersBody');
         body.innerHTML = '';
         users.forEach(u => {
@@ -775,7 +779,14 @@
             if (action === 'mfa-reset') {
                 const row = document.querySelector(`tr[data-user-id="${CSS.escape(String(userId))}"]`);
                 const username = row?.dataset.username || '';
-                const confirmation = window.prompt(`Type ${username} to reset every MFA factor`);
+                const confirmation = await window.WebSSHConfirm.promptText({
+                    title: t('admin.mfaResetTitle', 'Reset MFA for {username}?').replace('{username}', username),
+                    message: t('admin.mfaResetHint', 'Every MFA factor of this account is removed. Type the username to confirm.'),
+                    label: t('admin.username', 'Username'),
+                    expected: username,
+                    confirmLabel: t('admin.mfaReset', 'Reset MFA'),
+                    danger: true,
+                });
                 if (confirmation === null) { return; }
                 await stepUpApi('user.mfa_reset', userId, `/admin/api/users/${userId}/mfa`, {
                     method: 'DELETE', body: { confirm_username: confirmation }
@@ -1516,50 +1527,50 @@
         }
     }
 
+    let runtimeFeatureSnapshot = null;
+
     function renderRuntimeFeatures(policies) {
+        runtimeFeatureSnapshot = policies || null;
         const root = document.getElementById('runtimeFeatureSettings');
         if (!root) return;
-        const de = window.i18n?.getLanguage?.() === 'de';
-        const words = (german, english) => de ? german : english;
-        const labels = {
-            sftp_chmod_enabled: words('Dateirechte ändern', 'Change file permissions'),
-            server_operations_enabled: words('Serveraktionen', 'Server operations'),
-            tmux_enabled: words('Persistente Terminals (tmux)', 'Persistent terminals (tmux)'),
-            tmux_default: words('tmux für neue Verbindungen vorauswählen', 'Preselect tmux for new connections'),
-        };
-        const hints = {
-            sftp_chmod_enabled: words('Unix-Rechte über SFTP ändern. Sichere Serverunterstützung und Rechte des SSH-Kontos bleiben erforderlich.', 'Change Unix permissions over SFTP. Safe server support and SSH account permissions remain required.'),
-            server_operations_enabled: words('Dienste, Container und Prozesse steuern oder Server neu starten. Zielprüfung, Bestätigung und erneute Authentifizierung bleiben erforderlich.', 'Manage services, containers and processes or reboot servers. Target review, confirmation and reauthentication remain required.'),
-            tmux_enabled: words('Sitzungen auf dem Zielserver erhalten. Gilt für neue Verbindungen; bestehende Sitzungen bleiben offen.', 'Keep sessions on the destination server. Applies to new connections; existing sessions stay open.'),
-            tmux_default: words('Benutzer können dies pro Verbindung ändern. Wirkt nur, wenn tmux freigegeben ist.', 'Users can change this per connection. Only applies when tmux is enabled.'),
+        const fill = (text, values) => Object.entries(values).reduce((out, [name, value]) => out.replaceAll(`{${name}}`, String(value)), text);
+        const features = {
+            sftp_chmod_enabled: ['admin.runtimeChmod', 'Change file permissions', 'admin.runtimeChmodHint', 'Change Unix permissions over SFTP. Safe server support and SSH account permissions remain required.'],
+            server_operations_enabled: ['admin.runtimeServerOperations', 'Server operations', 'admin.runtimeServerOperationsHint', 'Manage services, containers and processes or reboot servers. Target review, confirmation and reauthentication remain required.'],
+            tmux_enabled: ['admin.runtimeTmux', 'Persistent terminals (tmux)', 'admin.runtimeTmuxHint', 'Keep sessions on the destination server. Applies to new connections; existing sessions stay open.'],
+            tmux_default: ['admin.runtimeTmuxDefault', 'Preselect tmux for new connections', 'admin.runtimeTmuxDefaultHint', 'Users can change this per connection. Only applies when tmux is enabled.'],
         };
         root.replaceChildren();
-        for (const name of Object.keys(labels)) {
+        for (const [name, [labelKey, label, hintKey, hintText]] of Object.entries(features)) {
             const policy = policies?.[name]; if (!policy) continue;
             const row = document.createElement('div'); row.className = 'admin-settings-row';
             const copy = document.createElement('div');
             const title = document.createElement('label'); title.htmlFor = 'runtime-' + name;
-            const strong = document.createElement('strong'); strong.textContent = labels[name] || name; title.append(strong);
-            const hint = document.createElement('p'); hint.className = 'admin-muted'; hint.textContent = hints[name] || '';
+            const strong = document.createElement('strong'); strong.textContent = t(labelKey, label); title.append(strong);
+            const hint = document.createElement('p'); hint.className = 'admin-muted'; hint.textContent = t(hintKey, hintText);
             const source = document.createElement('p'); source.className = 'admin-policy-source';
+            const setting = { setting: policy.environment_key + '=' + policy.enabled };
             source.textContent = policy.locked
-                ? words('Durch Compose/Umgebung festgelegt: ', 'Controlled by Compose/environment: ') + policy.environment_key + '=' + policy.enabled
-                : policy.migrated ? words('Übernommener Wert der bisherigen Installation · im Adminbereich änderbar.', 'Preserved value from the previous installation · editable here.')
-                : policy.source === 'admin' ? words('Quelle: Admin-Einstellung', 'Source: admin setting') : words('Quelle: Produktstandard', 'Source: product default');
-            if (policy.locked && policy.migrated) source.append(words(' · Umgebungswert beim ersten 3.0-Start übernommen. Die unveränderte Compose bleibt maßgeblich.', ' · Environment value saved on the first 3.0 start. Your unchanged Compose remains authoritative.'));
+                ? fill(t('admin.runtimeLocked', 'Controlled by Compose/environment: {setting}'), setting)
+                : policy.migrated ? t('admin.runtimeMigrated', 'Preserved value from the previous installation · editable here.')
+                : policy.source === 'admin' ? t('admin.runtimeSourceAdmin', 'Source: admin setting') : t('admin.runtimeSourceDefault', 'Source: product default');
+            if (policy.locked && policy.migrated) source.append(' · ' + t('admin.runtimeLockedMigrated', 'Environment value saved on the first 3.0 start. Your unchanged Compose remains authoritative.'));
             const link = document.createElement('a'); link.href = 'https://github.com/bifrost0x/webssh/wiki/Configuration-Reference'; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Wiki';
-            if (policy.locked && policy.saved_value !== null) source.append(words(' · Gespeicherter Adminwert: ', ' · Saved admin value: ') + policy.saved_value + words(' · Vor Entfernen der Compose-Vorgabe prüfen: Danach gilt dieser gespeicherte Wert.', ' · Review before removing the Compose override: this saved value will then apply.'));
+            if (policy.locked && policy.saved_value !== null) source.append(' · ' + fill(t('admin.runtimeSavedValue', 'Saved admin value: {value}. Review before removing the Compose override: this saved value will then apply.'), { value: policy.saved_value }));
             source.append(' · ', link); copy.append(title, hint, source);
             const control = document.createElement('label'); control.className = 'admin-switch';
             const input = document.createElement('input'); input.type = 'checkbox'; input.id = 'runtime-' + name; input.checked = policy.enabled; input.disabled = policy.locked;
-            if (policy.locked) { control.tabIndex = 0; control.title = words('Zum Ändern ', 'To change, remove or update ') + policy.environment_key + words(' in Compose/Umgebung entfernen oder ändern und Container neu erstellen. Ein gespeicherter Adminwert bleibt erhalten.', ' in Compose/environment and recreate the container. The saved admin value is retained.'); control.setAttribute('aria-label', control.title); }
+            if (policy.locked) { control.tabIndex = 0; control.title = fill(t('admin.runtimeLockedTitle', 'To change, remove or update {key} in Compose/environment and recreate the container. The saved admin value is retained.'), { key: policy.environment_key }); control.setAttribute('aria-label', control.title); }
             input.addEventListener('change', async () => {
                 input.disabled = true;
                 try { await stepUpApi('settings.update', 'global', '/admin/api/settings', {method:'POST', body:{[name]:input.checked}}); }
                 catch (error) { notify(error.message, 'error'); }
                 finally { await loadSettings(); }
             });
-            const text = document.createElement('span'); text.textContent = words('Aktiviert', 'Enabled'); control.append(input, text); row.append(copy, control); root.append(row);
+            // The label states what the switch currently does (admin.css).
+            const on = document.createElement('span'); on.className = 'admin-switch-on'; on.textContent = t('common.enabled', 'Enabled');
+            const off = document.createElement('span'); off.className = 'admin-switch-off'; off.textContent = t('common.disabled', 'Disabled');
+            control.append(input, on, off); row.append(copy, control); root.append(row);
         }
     }
 
@@ -2263,6 +2274,8 @@
             renderOperations();
             renderOperationDetails();
             renderSecurityFeatures(securityFeatureSnapshot);
+            if (runtimeFeatureSnapshot) renderRuntimeFeatures(runtimeFeatureSnapshot);
+            if (renderedUsers) renderUsers(renderedUsers);
             filterUsers();
             loadGitHubConfig();
         });

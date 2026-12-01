@@ -64,8 +64,11 @@ func TestRestartCollectsTheOutcome(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := got.Targets[0].Steps
-	if got.Status != StatusCancelled || got.Targets[0].Status != StatusCancelled || st[0].Status != StatusSucceeded ||
-		st[0].Stdout != "after\n" || !st[0].Recovered || st[1].Status != StatusSkipped {
+	// Nobody stopped the run: the restart left the later step out, so the
+	// run is interrupted (unknown), not cancelled.
+	tr := got.Targets[0]
+	if got.Status != StatusUnknown || tr.Status != StatusUnknown || tr.Reason == nil || *tr.Reason != "run_interrupted" ||
+		st[0].Status != StatusSucceeded || st[0].Stdout != "after\n" || !st[0].Recovered || st[1].Status != StatusSkipped {
 		t.Fatalf("recovered run: %+v", got)
 	}
 	if v := string(got.Value()); !strings.Contains(v, `"recovered":true`) {
@@ -172,9 +175,9 @@ func TestOneHostAtATime(t *testing.T) {
 	}
 }
 
-// With stop on error, a failed host stops the start of further hosts;
-// the host already working finishes.
-func TestStopOnErrorWithParallelHosts(t *testing.T) {
+// With stop on error, the first host runs alone: when it fails, no other
+// host starts.
+func TestStopOnErrorCanaryFails(t *testing.T) {
 	t.Parallel()
 	hw := newHostWorld(t, 4)
 	if err := os.WriteFile(filepath.Join(hw.home("h1.test"), "fail"), nil, 0o600); err != nil {
@@ -183,14 +186,100 @@ func TestStopOnErrorWithParallelHosts(t *testing.T) {
 	s := newHostService(t, hw, nil, 2, remotecmd.SelfMatch{})
 	r := startRun(t, s, runbookJSON("Stop", true, "[ -e fail ] && exit 3; sleep 1; echo done"), "h1", "h2", "h3", "h4")
 	got := finished(t, s, r.ID, 60*time.Second)
-	want := []string{StatusFailed, StatusSucceeded, StatusSkipped, StatusSkipped}
+	want := []string{StatusFailed, StatusSkipped, StatusSkipped, StatusSkipped}
 	for i, tg := range got.Targets {
 		if tg.Status != want[i] {
 			t.Fatalf("target %d: %s, want %s (%+v)", i, tg.Status, want[i], got)
 		}
 	}
-	if got.Targets[1].Steps[0].Stdout != "done\n" || got.Status != StatusFailed {
+	if got.Status != StatusFailed || hw.maxConnections() != 1 {
+		t.Fatalf("run %s with %d hosts at the same time", got.Status, hw.maxConnections())
+	}
+}
+
+// After the canary succeeded, the other hosts run in parallel; a failed
+// host among them stops the start of further hosts, and the hosts already
+// working finish.
+func TestStopOnErrorWithParallelHosts(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 5)
+	if err := os.WriteFile(filepath.Join(hw.home("h2.test"), "fail"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := newHostService(t, hw, nil, 2, remotecmd.SelfMatch{})
+	stamp := `date +%s%N >> "$HOME/t"; [ -e fail ] && exit 3; sleep 1; date +%s%N >> "$HOME/t"; echo done`
+	r := startRun(t, s, runbookJSON("Stop", true, stamp), "h1", "h2", "h3", "h4", "h5")
+	got := finished(t, s, r.ID, 60*time.Second)
+	want := []string{StatusSucceeded, StatusFailed, StatusSucceeded, StatusSkipped, StatusSkipped}
+	for i, tg := range got.Targets {
+		if tg.Status != want[i] {
+			t.Fatalf("target %d: %s, want %s (%+v)", i, tg.Status, want[i], got)
+		}
+	}
+	if got.Targets[2].Steps[0].Stdout != "done\n" || got.Status != StatusFailed || hw.maxConnections() != 2 {
 		t.Fatalf("the running host did not finish: %+v", got)
+	}
+	// The canary ended before any other host started.
+	stamps := func(h string) []int64 {
+		raw, _ := os.ReadFile(filepath.Join(hw.home(h), "t"))
+		var out []int64
+		for f := range strings.FieldsSeq(string(raw)) {
+			n, _ := strconv.ParseInt(f, 10, 64)
+			out = append(out, n)
+		}
+		return out
+	}
+	canary := stamps("h1.test")
+	for _, h := range []string{"h2.test", "h3.test"} {
+		if st := stamps(h); len(canary) != 2 || len(st) == 0 || st[0] < canary[1] {
+			t.Fatalf("%s started at %v, the canary ran %v", h, st, canary)
+		}
+	}
+}
+
+// The host that runs this WebSSH is never the canary: the next host is,
+// and the own host still runs last. As the only host it runs.
+func TestCanarySkipsTheOwnHost(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 3)
+	hw.profiles[0] = strings.Replace(hw.profiles[0], `"group":"Lab"`, `"group":"Lab","runs_webssh":true`, 1)
+	s := newHostService(t, hw, nil, 3, remotecmd.SelfMatch{})
+	stamp := `date +%s%N >> "$HOME/t"; sleep 0.5; date +%s%N >> "$HOME/t"`
+	got := finished(t, s, startRun(t, s, runbookJSON("Own", true, stamp), "h1", "h2", "h3").ID, 60*time.Second)
+	if got.Status != StatusSucceeded {
+		t.Fatalf("run: %+v", got)
+	}
+	times := func(h string) (int64, int64) {
+		raw, _ := os.ReadFile(filepath.Join(hw.home(h), "t"))
+		f := strings.Fields(string(raw))
+		if len(f) != 2 {
+			t.Fatalf("stamps of %s: %q", h, raw)
+		}
+		a, _ := strconv.ParseInt(f[0], 10, 64)
+		z, _ := strconv.ParseInt(f[1], 10, 64)
+		return a, z
+	}
+	start1, _ := times("h1.test")
+	_, end2 := times("h2.test")
+	start3, end3 := times("h3.test")
+	if start3 < end2 || start1 < end3 {
+		t.Fatalf("order: canary h2 must end before h3 starts, the own host h1 must start last")
+	}
+	only := finished(t, s, startRun(t, s, runbookJSON("Only", true, "true"), "h1").ID, 60*time.Second)
+	if only.Status != StatusSucceeded {
+		t.Fatalf("the own host as the only host: %+v", only)
+	}
+}
+
+// Without stop on error there is no canary: the first hosts start
+// together.
+func TestNoCanaryWithoutStopOnError(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 3)
+	s := newHostService(t, hw, nil, 3, remotecmd.SelfMatch{})
+	got := finished(t, s, startRun(t, s, runbookJSON("All", false, "sleep 1"), "h1", "h2", "h3").ID, 60*time.Second)
+	if got.Status != StatusSucceeded || hw.maxConnections() != 3 {
+		t.Fatalf("run %s with %d hosts at the same time", got.Status, hw.maxConnections())
 	}
 }
 
@@ -347,7 +436,7 @@ func TestHostWaitingForASessionSaysSo(t *testing.T) {
 	hw := newHostWorld(t, 2)
 	hw.sessions = 1
 	s := newHostService(t, hw, nil, 2, remotecmd.SelfMatch{}, func(o *Options) { o.Detach = false })
-	r := startRun(t, s, runbookJSON("Quota", true, "sleep 20"), "h1", "h2")
+	r := startRun(t, s, runbookJSON("Quota", false, "sleep 20"), "h1", "h2")
 	var live Run
 	waitFor(t, "a waiting host", func() bool {
 		got, err := s.Run(t.Context(), owner, r.ID)

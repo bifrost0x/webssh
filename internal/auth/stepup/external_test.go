@@ -3,6 +3,7 @@ package stepup
 import (
 	"context"
 	json "encoding/json/v2"
+	"errors"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -248,5 +249,41 @@ func TestAdminStepUpAfterBasicProviderSignIn(t *testing.T) {
 	plan, _, err = e.svc.Plan(ctx, p, principal.ActionUserCreate, "bob", ChannelAdmin)
 	if err != nil || !slices.Equal(plan.Methods, []string{"oidc"}) {
 		t.Fatalf("MFA provider: %+v %v", plan, err)
+	}
+}
+
+// The administrator family confirms administrator actions only and the
+// account family everything else. Otherwise an OIDC administrator, whom
+// the administrator family offers the local password, could rotate
+// recovery codes or turn MFA off without the provider.
+func TestChannelsConfirmTheirOwnActions(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.svc.External = []ExternalMethod{basicProvider{fakeProvider{linked: true}}}
+	p := principaltest.Admin(5)
+	e.sessions.byID[p.SessionID] = SessionAssurance{Level: auth.AssuranceBasic, Methods: []string{"oidc"}}
+	e.accounts.mfa[5], e.totp.enrolled[5] = false, true
+	ctx := t.Context()
+	for _, action := range principal.Actions() {
+		admin := slices.Contains(adminActions, action)
+		wrong := ChannelAdmin
+		if admin {
+			wrong = ChannelAccount
+		}
+		if _, err := e.svc.Begin(ctx, p, action, "5", wrong); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s confirmed through the %s family: %v", action, wrong, err)
+		}
+		if _, err := e.svc.BeginCeremony(ctx, p, action, "5", wrong); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s ceremony through the %s family: %v", action, wrong, err)
+		}
+	}
+	// The administrator family keeps the local password for its own
+	// actions; the account family proves the account's factors at the
+	// provider.
+	if plan, _, err := e.svc.Plan(ctx, p, principal.ActionUserCreate, "bob", ChannelAdmin); err != nil || !slices.Contains(plan.Methods, MethodPassword) {
+		t.Fatalf("administrator action: %+v %v", plan, err)
+	}
+	if plan, _, err := e.svc.Plan(ctx, p, principal.ActionRecoveryRotate, "", ChannelAccount); err != nil || !slices.Equal(plan.Methods, []string{"oidc"}) {
+		t.Fatalf("account action: %+v %v", plan, err)
 	}
 }

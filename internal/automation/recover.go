@@ -57,6 +57,10 @@ func (s *Service) reconcileHost(ctx context.Context, rows []jobRow) int {
 	if s.enabledSwitch(ctx) != nil {
 		return len(open)
 	}
+	if !s.blocks.due(rowEndpoint(rows[0]), s.o.Now()) {
+		// The host refused the last sign-in: no new attempt yet.
+		return len(open)
+	}
 	conn, secrets, err := s.recoverConn(ctx, rows[0])
 	if err != nil {
 		s.o.Logger.Info("automation: open job not collected yet", "user_id", userID, "error", err)
@@ -138,6 +142,7 @@ func (s *Service) recoverConn(ctx context.Context, r jobRow) (Conn, []string, er
 		routeAuth = &a
 	}
 	conn, err := dialTarget(ctx, s, r.UserID, f, auth(&f.hop, password), routeAuth, func() bool { return false })
+	s.noteDial(rowEndpoint(r), err)
 	if err != nil {
 		release()
 		return nil, nil, err
@@ -199,9 +204,12 @@ func (s *Service) recoverJob(ctx context.Context, conn Conn, r jobRow, secrets [
 		res := jobResult(js, r.Cancel, r.Mechanism, secrets, StepOutputBytes, time.Since(began), true)
 		out = &res
 	}
-	ended := js.Ended
-	if ended.IsZero() {
-		ended = s.o.Now()
+	// The end on this clock: the start of the job plus the run time the
+	// host measured, never later than now. The host's clock itself may be
+	// off.
+	ended := s.o.Now()
+	if d, ok := js.RunTime(true); ok && began.Add(d).Before(ended) {
+		ended = began.Add(d)
 	}
 	if err := s.amendRun(ctx, r, out, ended); err != nil {
 		s.o.Logger.Warn("automation: collected step not stored", "user_id", r.UserID, "error", err)
@@ -294,7 +302,11 @@ func laterEnd(recorded *string, end time.Time) time.Time {
 }
 
 // resettle gives the target and the run their outcome after step k of
-// target i was collected. Later steps of the target never started.
+// target i was collected. Later steps of the target never started: they
+// are skipped, not run now. Starting them without the run (its review,
+// its grant, its deadline and someone watching) is not what was
+// approved; the run is left unknown, interrupted, so it is checked and
+// started again. Only a stop by the user makes the outcome cancelled.
 func resettle(r *Run, i, k int) {
 	t := &r.Targets[i]
 	for j := k + 1; j < len(t.Steps); j++ {
@@ -307,11 +319,12 @@ func resettle(r *Run, i, k int) {
 			}
 		}
 	}
-	all, failed, unknown := true, false, false
+	all, failed, unknown, cancelled := true, false, false, false
 	for _, st := range t.Steps {
 		all = all && st.Status == StatusSucceeded
 		failed = failed || st.Status == StatusFailed
 		unknown = unknown || st.Status == StatusUnknown || st.Status == StatusRunning
+		cancelled = cancelled || st.Status == StatusCancelled
 	}
 	t.Reason = nil
 	switch {
@@ -321,23 +334,34 @@ func resettle(r *Run, i, k int) {
 		t.Status = StatusSucceeded
 	case failed:
 		t.Status = StatusFailed
+	case cancelled:
+		t.Status = StatusCancelled
 	default:
-		t.Status, t.Reason = StatusCancelled, new("run_interrupted")
+		// Steps were left out by the restart, not by anyone.
+		t.Status, t.Reason = StatusUnknown, new("run_interrupted")
 	}
-	all, failed, unknown = true, false, false
+	all, failed, unknown, cancelled = true, false, false, false
+	refused := false
 	for _, x := range r.Targets {
 		all = all && x.Status == StatusSucceeded
 		failed = failed || x.Status == StatusFailed
 		unknown = unknown || x.Status == StatusUnknown
+		cancelled = cancelled || x.Status == StatusCancelled
+		// A host skipped with a reason was refused before anything was
+		// sent (the review no longer held, stop on error); one without a
+		// reason was not started when WebSSH stopped.
+		refused = refused || (x.Status == StatusSkipped && x.Reason != nil)
 	}
 	switch {
 	case unknown:
 		r.Status = StatusUnknown
 	case all:
 		r.Status = StatusSucceeded
-	case failed:
+	case failed, refused:
 		r.Status = StatusFailed
-	default:
+	case cancelled:
 		r.Status = StatusCancelled
+	default:
+		r.Status = StatusUnknown
 	}
 }

@@ -30,6 +30,9 @@ type testServer struct {
 	mu      sync.Mutex
 	resizes [][2]uint32
 	forward []string
+	// refuse, when set, rejects every direct-tcpip channel with this
+	// reason, like a jump host with forwarding turned off.
+	refuse ssh.RejectionReason
 	// silent stops answering global requests, like a peer that died.
 	silent chan struct{}
 	// sessionDone receives once per session channel after the server has
@@ -99,6 +102,13 @@ func (s *testServer) serve(conn net.Conn, cfg *ssh.ServerConfig) {
 }
 
 func (s *testServer) forwardChannel(nc ssh.NewChannel) {
+	s.mu.Lock()
+	refuse := s.refuse
+	s.mu.Unlock()
+	if refuse != 0 {
+		_ = nc.Reject(refuse, "REMOTE-SUPPLIED-TEXT")
+		return
+	}
 	extra := nc.ExtraData()
 	if len(extra) < 4 {
 		_ = nc.Reject(ssh.ConnectionFailed, "")

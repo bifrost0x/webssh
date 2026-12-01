@@ -134,10 +134,10 @@ index 0000000..2e76c31
 +}
 diff --git a/security_info_test.go b/security_info_test.go
 new file mode 100644
-index 0000000..ae97672
+index 0000000..4f22df4
 --- /dev/null
 +++ b/security_info_test.go
-@@ -0,0 +1,221 @@
+@@ -0,0 +1,277 @@
 +package smb2
 +
 +import (
@@ -201,6 +201,62 @@ index 0000000..ae97672
 +		}
 +		require.ErrorIs(t, err, ErrEncryptionUnavailable)
 +		require.Nil(t, session)
++	}
++}
++
++// TestDialRequireEncryptionStopsBeforeSessionSetup: when NEGOTIATE selects
++// no cipher, Dial fails before SESSION_SETUP, so no NTLM response is sent
++// to a server that cannot encrypt.
++func TestDialRequireEncryptionStopsBeforeSessionSetup(t *testing.T) {
++	t.Parallel()
++	for _, required := range []bool{false, true} {
++		commands := make(chan wire.Command, 4)
++		dialer := &Dialer{
++			Credentials: testCredentialsFunc(func(context.Context, string) (auth.Initiator, error) {
++				return &singleRoundInitiator{key: []byte("0123456789abcdef")}, nil
++			}),
++			SpecifiedDialects: []Dialect{SMB210},
++			TransportDialer: transportDialerFunc(func(context.Context, string) (Transport, error) {
++				client, server := net.Pipe()
++				t.Cleanup(func() { _ = server.Close() })
++				go func() {
++					defer server.Close()
++					defer close(commands)
++					request, err := readMsg(server)
++					if err != nil {
++						return
++					}
++					commands <- wire.PacketCodec(request).Command()
++					neg := &wire.NegotiateResponse{Flags: wire.SMB2_FLAGS_SERVER_TO_REDIR, MessageId: wire.PacketCodec(request).MessageId(),
++						SecurityMode: 1, DialectRevision: wire.SMB210, MaxTransactSize: 65536, MaxReadSize: 65536, MaxWriteSize: 65536}
++					if err := testWriteResponse(server, request, neg, 0, 0, 0); err != nil {
++						return
++					}
++					if request, err = readMsg(server); err == nil {
++						commands <- wire.PacketCodec(request).Command()
++					}
++				}()
++				return NewTransport(client), nil
++			}),
++			RequireEncryption: required,
++		}
++		// Without RequireEncryption the fake server ends the exchange after
++		// the first SESSION_SETUP, so Dial fails either way.
++		session, err := dialer.Dial(context.Background(), "server")
++		require.Error(t, err)
++		require.Nil(t, session)
++		if required {
++			require.ErrorIs(t, err, ErrEncryptionUnavailable)
++		}
++		var seen []wire.Command
++		for c := range commands {
++			seen = append(seen, c)
++		}
++		if required {
++			require.Equal(t, []wire.Command{wire.SMB2_NEGOTIATE}, seen)
++		} else {
++			require.Equal(t, []wire.Command{wire.SMB2_NEGOTIATE, wire.SMB2_SESSION_SETUP}, seen)
++		}
 +	}
 +}
 +
@@ -372,7 +428,7 @@ index 05cd4d9..53a90ce 100644
  	preauthIntegrityHashId     uint16
  	preauthIntegrityHashValue  [64]byte
 diff --git a/x/protocol/dialer.go b/x/protocol/dialer.go
-index d158ec9..d561524 100644
+index d158ec9..530bfd8 100644
 --- a/x/protocol/dialer.go
 +++ b/x/protocol/dialer.go
 @@ -59,6 +59,10 @@ type Dialer struct {
@@ -397,7 +453,20 @@ index d158ec9..d561524 100644
  	// At least one credit is needed per outstanding request. The account
  	// uses uint16 balances, so a deeper pipeline cannot increase concurrency.
  	if d.IOPipelineDepth > math.MaxUint16 {
-@@ -251,6 +259,7 @@ func (d *Dialer) negotiateConnection(ctx context.Context, conn *conn) (c *conn,
+@@ -164,6 +172,12 @@ func (d *Dialer) connect(ctx context.Context, initiator Initiator, t Transport)
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	// Without a negotiated cipher the session could never encrypt: stop
++	// before SESSION_SETUP sends an authentication response to the server.
++	if d.RequireEncryption && conn.cipherId == 0 {
++		conn.close(ErrEncryptionUnavailable) // #nosec G104 -- cleanup after a refused negotiation, whose error is returned
++		return nil, ErrEncryptionUnavailable
++	}
+ 
+ 	s, err := conn.sessionSetup(ctx, initiator)
+ 	if err != nil {
+@@ -251,6 +265,7 @@ func (d *Dialer) negotiateConnection(ctx context.Context, conn *conn) (c *conn,
  	}
  
  	conn.requireSigning = d.RequireMessageSigning || r.SecurityMode()&wire.SMB2_NEGOTIATE_SIGNING_REQUIRED != 0

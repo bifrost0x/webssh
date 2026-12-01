@@ -17,7 +17,7 @@ import (
 // grantFor runs the password step-up for action and target.
 func (e *env) grantFor(t *testing.T, p principal.Principal, action principal.Action, target string) string {
 	t.Helper()
-	c, err := e.svc.Begin(t.Context(), p, action, target, ChannelAccount)
+	c, err := e.svc.Begin(t.Context(), p, action, target, channelOf(action))
 	if err != nil {
 		t.Fatalf("Begin(%s, %q): %v", action, target, err)
 	}
@@ -26,6 +26,14 @@ func (e *env) grantFor(t *testing.T, p principal.Principal, action principal.Act
 		t.Fatalf("Prove: %v", err)
 	}
 	return grant
+}
+
+// channelOf is the URL family that confirms action.
+func channelOf(action principal.Action) string {
+	if slices.Contains(adminActions, action) {
+		return ChannelAdmin
+	}
+	return ChannelAccount
 }
 
 func TestConsumeChecksEveryBinding(t *testing.T) {
@@ -99,7 +107,7 @@ func TestCatalogIsServed(t *testing.T) {
 		if action == principal.ActionMFADisable {
 			e.totp.enrolled[1] = true
 		}
-		c, err := e.svc.Begin(t.Context(), p, action, target, ChannelAccount)
+		c, err := e.svc.Begin(t.Context(), p, action, target, channelOf(action))
 		if err != nil {
 			t.Errorf("%s: Begin: %v", action, err)
 			continue
@@ -210,7 +218,7 @@ func TestRecentStrongSignIn(t *testing.T) {
 	if err := e.svc.Consume(ctx, p, principal.ActionKeyReplace, "k", c.Grant); err != nil {
 		t.Fatal(err)
 	}
-	if c, err = e.svc.BeginCeremony(ctx, p, principal.ActionKeyReplace, "k", ChannelAdmin); err != nil || c.Grant != "" {
+	if c, err = e.svc.BeginCeremony(ctx, p, principal.ActionKeyReplace, "k", ChannelAccount); err != nil || c.Grant != "" {
 		t.Fatalf("ceremony: %+v %v", c, err)
 	}
 	e.clock.Advance(301 * time.Second)

@@ -54,7 +54,7 @@ Prefer `webssh create-admin` for controlled deployments. Public registration is 
 |---|---|
 | `BLOCK_INTERNAL_SSH` | Blocks SSH connections to loopback, private, link-local, and other protected targets according to the network policy |
 | `SSH_ALLOWED_INTERNAL_NETWORKS` | Comma-separated private networks (CIDR or single addresses) that stay reachable while `BLOCK_INTERNAL_SSH=true`; see below |
-| `PROXY_JUMP_REMOTE_DNS_ALLOWLIST` | Exact hostnames a trusted bastion may resolve remotely |
+| `PROXY_JUMP_REMOTE_DNS_ALLOWLIST` | Comma-separated exact hostnames a trusted bastion may resolve remotely; compared without case and final dot, entries that are not exact hostnames (IP literals, wildcards) are ignored with a startup warning |
 | `SOCKS_REMOTE_DNS_ALLOWLIST` | Comma-separated exact target hostnames a trusted SOCKS5 proxy may resolve when `remote_dns=true` and internal targets are blocked; empty by default |
 | `SERVER_OPERATIONS_ENABLED` | Optional authoritative environment override; otherwise Admin → Integrations controls reviewed, step-up protected service/container actions, process TERM and reboot. Product default: `false` |
 
@@ -62,7 +62,7 @@ While `TAILSCALE_SSH_ENABLED=true`, the Admin setting **Block ordinary SSH to ta
 
 `BLOCK_INTERNAL_SSH=true` is appropriate for an Internet-facing gateway but can conflict with homelab use. Resolve and validate the exact target policy before enabling it. Host-key verification remains a separate control.
 
-`SSH_ALLOWED_INTERNAL_NETWORKS` keeps `BLOCK_INTERNAL_SSH=true` in place and re-admits only the listed private networks, for example `10.20.0.0/16,fd00:20::/64`. It applies to direct targets, Jump Hosts, SOCKS5 proxy endpoints, locally validated SOCKS destinations and file-transfer connections, and it is accepted by the production profile. Entries must lie inside `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` or `fc00::/7`; host bits, broader networks or any other range stop startup. Loopback, link-local (including cloud metadata addresses), multicast, reserved and IPv4-mapped IPv6 addresses always stay blocked. Every connection admitted through the list is recorded in the audit log. While Tailscale SSH is enabled, listing `100.64.0.0/10` does not re-admit Tailscale node addresses routed through the tailnet interface for ordinary connections; see **Block ordinary SSH to tailnet nodes** above.
+`SSH_ALLOWED_INTERNAL_NETWORKS` keeps `BLOCK_INTERNAL_SSH=true` in place and re-admits only the listed private networks, for example `10.20.0.0/16,fd00:20::/64`. It applies to direct targets, Jump Hosts, SOCKS5 proxy endpoints, locally validated SOCKS destinations and file-transfer connections, and it is accepted by the production profile. Entries must lie inside `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` or `fc00::/7`; host bits, broader networks or any other range stop startup. Loopback, link-local (including cloud metadata addresses), multicast, reserved and IPv4-mapped IPv6 addresses always stay blocked. Every connection admitted through the list is recorded in the security audit log (`SSH_INTERNAL_ALLOWLIST_ADMITTED`) and in the application log, with its role (`target`, `jump_host`, `socks_proxy`, `socks_target`, `file_transfer`, `automation_target`, `automation_jump_host`, `smb` or `probe`), host, address and port. While Tailscale SSH is enabled, listing `100.64.0.0/10` does not re-admit Tailscale node addresses routed through the tailnet interface for ordinary connections; see **Block ordinary SSH to tailnet nodes** above.
 
 The outbound network policy (`BLOCK_INTERNAL_SSH`, `SSH_ALLOWED_INTERNAL_NETWORKS`, the tailnet rule) covers the connections users choose: SSH, SFTP, SMB, Jump Hosts, SOCKS5 proxies and host discovery. It does not cover the identity providers the operator configures: OIDC (`OIDC_ISSUER` and the endpoints it announces), GitHub sign-in and LDAP servers are reached directly, as in earlier releases, because they are often internal. OIDC and GitHub requests follow `HTTPS_PROXY`/`HTTP_PROXY` and do not follow redirects, and every OIDC endpoint must use `https`. Users cannot change these destinations.
 
@@ -97,7 +97,7 @@ global proxy environment setting selects a route; hosts reference saved proxies.
 | `MAX_SOCKET_CONNECTIONS` | `48` | Global realtime connections (one per browser tab), `1` to `252` |
 | `MAX_SOCKET_CONNECTIONS_PER_USER` | `8` | Per-user realtime connections, `1` to `64`, at most `MAX_SOCKET_CONNECTIONS` |
 | `RUNTIME_SHUTDOWN_GRACE_SECONDS` | `5` | Graceful shutdown window; supported range `1` to `30` seconds |
-| `AUTOMATION_MAX_PARALLEL_HOSTS` | `4` | Hosts of one automation run that work at the same time; whole number from `1` to `16`, other values stop the start. `1` runs the hosts one after the other, as before 3.4.3. Each host needs one SSH session of `QUOTA_SSH_SESSION_PER_USER`; while the quota is used up, further hosts wait. New in 3.4.3; see the [automation guide](../automation.md#several-hosts) |
+| `AUTOMATION_MAX_PARALLEL_HOSTS` | `4` | Hosts of one automation run that work at the same time; whole number from `1` to `16`, other values stop the start. `1` runs the hosts one after the other, as before 3.4.3. With stop on error, the first host runs alone and the others start only after it succeeded (since 3.4.4). Each host needs one SSH session of `QUOTA_SSH_SESSION_PER_USER`; while the quota is used up, further hosts wait. New in 3.4.3; see the [automation guide](../automation.md#several-hosts) |
 | `AUTOMATION_DETACHED_STEPS` | `true` | Automation steps run as jobs on the host that survive a lost connection or a restart of WebSSH (files in `~/.local/state/webssh-jobs/`, transient systemd units where available). `false` runs every step in the SSH session, as before 3.4.3. New in 3.4.3; see the [automation guide](../automation.md#detached-steps) |
 
 Exactly one WebSSH process serves a data directory. Live SSH channels and part
@@ -237,7 +237,7 @@ one realtime connection for all its terminals.
 | `MAX_EDITOR_FILE_SIZE` | `5242880` (5 MiB) |
 | `EDITOR_SAVE_BYTES_PER_MINUTE` | `20971520` (20 MiB per user) |
 | `FILE_CONTROL_MAX_PATH_BYTES` | `4096` bytes |
-| `FILE_CONTROL_BYTES_PER_MINUTE` | `2097152` (2 MiB per user) |
+| `FILE_CONTROL_BYTES_PER_MINUTE` | `2097152` (2 MiB per user, shared by file, transfer and permission requests) |
 | `REMOTE_FILENAME_MAX_BYTES` | `4096` bytes |
 | `REMOTE_LISTING_MAX_METADATA_BYTES` | `4194304` (4 MiB) |
 | `REMOTE_LISTING_PAGE_SIZE` | `500` entries |
@@ -405,7 +405,10 @@ never preselected, matching every Compose file shipped before 3.0.
 Disabling server operations prevents new actions without undoing commands already
 sent to a server. Remote account privileges are never expanded by these switches.
 
-`AUTOMATION_ENABLED` follows the same rule. `REGISTRATION_ENABLED` remains only
+`AUTOMATION_ENABLED` follows the same rule, applied at every start. When its
+effective value differs from the one of the previous start, every schedule
+approval is revoked, so schedules approved before an environment disable need
+a new approval after a later re-enable. `REGISTRATION_ENABLED` remains only
 the initial value, as in 2.x: a choice saved in Administration wins, and the
 production profile always prohibits public self-registration. Password storage
 remains an Admin policy. Authentication features retain their separate deployment-capability,

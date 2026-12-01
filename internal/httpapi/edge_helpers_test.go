@@ -139,6 +139,7 @@ func echo(w http.ResponseWriter, r *http.Request) {
 	p, _ := principal.From(r.Context())
 	body, _ := io.ReadAll(r.Body)
 	w.Header().Set("X-User", strconv.FormatInt(p.UserID, 10))
+	w.Header().Set("X-Client-IP", p.ClientIP)
 	w.Header().Set("X-Body-Len", strconv.Itoa(len(body)))
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte("ok"))

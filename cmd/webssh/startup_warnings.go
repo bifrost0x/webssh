@@ -22,7 +22,7 @@ func logStartupWarnings(log *slog.Logger, warnings []config.Warning) {
 	byVariable := map[string]*line{}
 	for _, w := range warnings {
 		if w.Variable == bootstrapRegistrationVariable {
-			continue // logged by warnBootstrapRegistration once the accounts are known
+			continue // logged by warnAccountStart once the accounts are known
 		}
 		kind := w.Kind
 		if kind == config.WarnPython {

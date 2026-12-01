@@ -25,6 +25,7 @@ type httpFixture struct {
 	store  *Store
 	user   principal.Principal
 	ids    []string
+	audit  *recordingAudit
 }
 
 func newHTTPFixture(t *testing.T, enabled bool) *httpFixture {
@@ -32,8 +33,8 @@ func newHTTPFixture(t *testing.T, enabled bool) *httpFixture {
 	s, db := newStore(t)
 	k := newKey(t)
 	importRaw(t, db, ScopeUser, 1, "a.test "+k.Type()+" "+lineKey(k)+"\n[b.test]:2222 "+k.Type()+" "+lineKey(k)+"\n")
-	f := &httpFixture{mux: http.NewServeMux(), stepUp: &principaltest.StepUp{}, store: s, user: principaltest.User(1)}
-	(&HTTP{Store: s, Targets: fixedTargets{{ID: "p1", Name: "A", Kind: "ssh", Host: "a.test"}}, StepUp: f.stepUp, Enabled: enabled}).Register(f.mux)
+	f := &httpFixture{mux: http.NewServeMux(), stepUp: &principaltest.StepUp{}, store: s, user: principaltest.User(1), audit: &recordingAudit{}}
+	(&HTTP{Store: s, Targets: fixedTargets{{ID: "p1", Name: "A", Kind: "ssh", Host: "a.test"}}, StepUp: f.stepUp, Enabled: enabled, Audit: f.audit}).Register(f.mux)
 	entries, err := s.List(t.Context(), 1)
 	if err != nil {
 		t.Fatal(err)
@@ -133,8 +134,15 @@ func TestHTTPDeleteNeedsStepUp(t *testing.T) {
 	if status, body := f.do(t, &f.user, "DELETE", "/api/host-keys/"+unknown, map[string]string{StepUpHeader: "g1"}); status != 404 {
 		t.Fatalf("unknown entry: %d %v", status, body)
 	}
+	if len(f.audit.events) != 0 {
+		t.Fatalf("refused deletions audited: %v", f.audit.events)
+	}
 	if status, body := f.do(t, &f.user, "DELETE", path, map[string]string{"If-Match": revision, StepUpHeader: "g1"}); status != 200 || body["ok"] != true {
 		t.Fatalf("delete: %d %v", status, body)
+	}
+	// The deletion reaches the security audit with the entry, as in 3.3.
+	if want := "SSH_HOST_KEY_DELETEDuser" + f.user.Username + "entry_id" + f.ids[0]; len(f.audit.lines) != 1 || f.audit.lines[0] != want {
+		t.Fatalf("audit %q, want %q", f.audit.lines, want)
 	}
 	if entries, _ := f.store.List(t.Context(), 1); len(entries) != 1 || entries[0].ID != f.ids[1] {
 		t.Fatalf("remaining %+v", entries)

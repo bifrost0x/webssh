@@ -234,7 +234,7 @@ func TestOnlineBackupAndRestoreThroughTheServer(t *testing.T) {
 	stop()
 
 	// The restart activates the restore.
-	sys, ts, _ = openEnv(t, env)
+	sys, ts, stop = openEnv(t, env)
 	if _, err := sys.accounts.ByUsername(t.Context(), "carol"); err != nil {
 		t.Fatalf("carol after the restore: %v", err)
 	}
@@ -257,5 +257,31 @@ func TestOnlineBackupAndRestoreThroughTheServer(t *testing.T) {
 	resp, st := get(t, admin, ts.URL+"/admin/api/backups/restore/status")
 	if resp.StatusCode != http.StatusOK || decode(t, st)["state"] != "succeeded" {
 		t.Fatalf("restore status: %d %s", resp.StatusCode, st)
+	}
+	// The audit log names the administrator and the address of every
+	// step, and the outcome once, tied to RESTORE_STARTED by the operation.
+	raw, err := os.ReadFile(filepath.Join(env["DATA_DIR"], "logs", "security_audit.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := string(raw)
+	for _, want := range []string{
+		"BACKUP_CREATION_STARTED | ip=127.0.0.1 | user=admin1",
+		"BACKUP_DOWNLOADED | ip=127.0.0.1 | size=",
+		"BACKUP_UPLOADED | ip=127.0.0.1 | size=",
+		"RESTORE_STARTED | ip=127.0.0.1 | operation_id=" + up + " | user=admin1",
+	} {
+		if !strings.Contains(log, want) {
+			t.Fatalf("audit log lacks %q:\n%s", want, log)
+		}
+	}
+	if n := strings.Count(log, "RESTORE_SUCCEEDED | operation_id="+up); n != 1 {
+		t.Fatalf("%d RESTORE_SUCCEEDED lines:\n%s", n, log)
+	}
+	// A later start reports the finished restore no more.
+	stop()
+	openEnv(t, env)
+	if raw, _ = os.ReadFile(filepath.Join(env["DATA_DIR"], "logs", "security_audit.log")); strings.Count(string(raw), "RESTORE_SUCCEEDED") != 1 {
+		t.Fatalf("restore outcome repeated:\n%s", raw)
 	}
 }

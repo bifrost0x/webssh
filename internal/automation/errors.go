@@ -62,6 +62,7 @@ var status = map[string]int{
 	"credentials_disabled":           403,
 	"host_key_required":              409,
 	"run_active":                     409,
+	"not_running":                    409,
 	// The storage handlers of the blueprint.
 	"storage_unavailable": 409,
 }

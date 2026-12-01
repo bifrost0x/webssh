@@ -65,7 +65,20 @@ bounded time, writes the outcome into the run record, marks the step
 `"recovered": true`, recomputes the host's and the run's outcome, and removes the job.
 After 24 hours it gives up and removes the job's directory when it can
 still sign in. A collected step ends the host's part of the run: its later
-steps and the hosts not started yet are skipped. A job keeps the
+steps and the hosts not started yet are skipped, and the host and the run
+are unknown (`run_interrupted`) unless the user stopped them. The later
+steps are not run after the restart: that would be work outside the
+reviewed run, its grant and its deadline, possibly right after a step
+that restarted WebSSH. A sign-in that the host refuses (authentication,
+an answer nobody can give, a host key without trust) is not repeated
+every pass: the endpoint waits ten minutes, then twice as long after each
+further refusal, up to six hours; the first refusal is audited
+(`AUTOMATION_JOB_COLLECTION_REFUSED`) and Runs shows the host as needing
+attention (`collection_attention`, an answer member that is never
+stored). The waiting is kept in memory, so the jobs database keeps its
+schema. The live redial of a run stops at such a refusal as well. The end
+of a collected run is the job's start on WebSSH's clock plus the run time
+the host measured, at most the time of the collection. A job keeps the
 incarnation of its account: for a removed account, or one whose id now
 belongs to a new account, nobody signs in and the job is given up (its
 saved passwords went with the account; the directory ages out on the
@@ -91,8 +104,10 @@ off for operators who do not want files and units on their hosts.
 **Parallel hosts.** The hosts of a run work in parallel, at most
 `AUTOMATION_MAX_PARALLEL_HOSTS` (1 to 16, default 4); 1 is the old order,
 except that the host that runs WebSSH still comes last.
-Steps within a host stay sequential. Stop on error stops the start of
-further hosts, hosts already working finish. A review that no longer holds
+Steps within a host stay sequential. With stop on error the first host
+runs alone (the canary) and the others start only after it succeeded; a
+failed host stops the start of further hosts, hosts already working
+finish. The host that runs WebSSH is never the canary. A review that no longer holds
 stops the start for all hosts and marks the remaining ones skipped with the
 reason, as before. While another host of the run holds an SSH session, a
 refused `ssh_session` reservation waits for it instead of failing. With
@@ -147,7 +162,7 @@ restore. What 3.4.2 refuses, and where 3.4.3 keeps its data instead:
   (as with `AUTOMATION_DETACHED_STEPS=false`) and step details and probe
   findings are not kept. The file may be deleted; WebSSH creates it again,
   and steps still open on hosts are then no longer collected (their
-  directories age out after seven days).
+  directories age out after two days).
 - **The mark `runs_webssh`.** It is a field of the saved host without a
   column of its own: the hosts store keeps fields it has no column for in
   `legacy_extra`, which 3.4.2 reads and writes back unchanged, also when it
@@ -185,15 +200,18 @@ to say so.
 - A cancel signals only a job of the current boot whose runner still
   runs, and only the session the runner started (a child of the runner
   that leads its session): after a reboot of the host or the death of the
-  runner, the recorded pids may name other processes. A sudo step's
+  runner, the recorded pids may name other processes. The runner's own
+  time limit and stop signal the step's process group only, never a bare
+  pid, for the same reason. A sudo step's
   signals, the time limit's included, go through `sudo -n` because the
   account cannot signal a process that runs as root.
 - A sudo step in a system unit is started by systemd: the sudo log records
   the launcher, not the step's command, and sudo's I/O log and
   `secure_path` do not apply to it.
 - Removal acts only on directories named `webssh-job-*` below the job
-  directory; the sweep only on those older than seven days whose step ended
-  or was lost. Names are checked by pattern in Go and in the programs.
+  directory; the sweep only on those older than two days whose step ended
+  or was lost. It runs with the probe of a run and with every removal of
+  a job, so a directory is gone at the next contact with the host. Names are checked by pattern in Go and in the programs.
 - The collection after a restart uses the saved host as stored now and
   only while it has the run's endpoint and an assigned saved password and
   the account has the incarnation the job was started with (for a locked

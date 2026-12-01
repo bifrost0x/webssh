@@ -120,6 +120,17 @@ func TestBackupCommandsRoundTrip(t *testing.T) {
 	if names := storedUsernames(t); len(names) != 1 {
 		t.Fatalf("a refused restore changed the accounts: %v", names)
 	}
+	// Verification and both restores reach the security audit, as in 3.3;
+	// the refused restore does not.
+	raw, err := os.ReadFile(filepath.Join(dir, keyring.LogsDirName, "security_audit.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := string(raw)
+	if strings.Count(log, "BACKUP_VERIFY_SUCCESS | file_count=3") != 1 ||
+		strings.Count(log, "BACKUP_RESTORE_SUCCESS | recovery_snapshot=False") != 2 {
+		t.Fatalf("audit log:\n%s", log)
+	}
 }
 
 // A Python recovery snapshot of the golden data set restores on a new

@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -125,30 +126,42 @@ func TestLabGitHubSignIn(t *testing.T) {
 	if code, body := labLogin(t, e, stub, "octo-alice"); code != http.StatusFound || e.signIn.signed[0] != alice {
 		t.Fatalf("linked: %d %s", code, body)
 	}
-	if code, body := labLogin(t, e, stub, "octo-carol"); code != http.StatusForbidden || !strings.Contains(body, msgNotLinked) {
-		t.Fatalf("unlinked: %d %s", code, body)
+	// A refused sign-in shows the sign-in page with the message (U138).
+	if code, body := labLogin(t, e, stub, "octo-carol"); code != http.StatusFound || !slices.Equal(e.signIn.failed, []string{msgNotLinked}) || len(e.signIn.signed) != 1 {
+		t.Fatalf("unlinked: %d %s, failed %q", code, body, e.signIn.failed)
 	}
 }
 
 func TestLabGitHubOrganizationPolicy(t *testing.T) {
+	// refused is the message of the sign-in page; empty for a sign-in.
 	cases := []struct {
-		orgs   string
-		login  string
-		status int
+		orgs    string
+		login   string
+		refused string
 	}{
-		{"lab-org", "octo-alice", http.StatusFound},
-		{"lab-org", "octo-bob", http.StatusForbidden},
-		{"lab-org", "octo-carol", http.StatusForbidden},
-		{"flaky-org", "octo-alice", http.StatusServiceUnavailable},
-		{"flaky-org,lab-org", "octo-alice", http.StatusFound},
-		{"flaky-org,lab-org", "octo-bob", http.StatusServiceUnavailable},
-		{"other-org,lab-org", "octo-carol", http.StatusForbidden},
+		{"lab-org", "octo-alice", ""},
+		{"lab-org", "octo-bob", msgOrgRequired},
+		{"lab-org", "octo-carol", msgOrgRequired},
+		{"flaky-org", "octo-alice", msgUnavailable},
+		{"flaky-org,lab-org", "octo-alice", ""},
+		{"flaky-org,lab-org", "octo-bob", msgUnavailable},
+		{"other-org,lab-org", "octo-carol", msgOrgRequired},
 	}
 	for _, tc := range cases {
 		t.Run(tc.orgs+"/"+tc.login, func(t *testing.T) {
 			e, stub := labEnv(t, map[string]any{"allowed_orgs": tc.orgs, "auto_provision": true})
-			if code, body := labLogin(t, e, stub, tc.login); code != tc.status {
+			code, body := labLogin(t, e, stub, tc.login)
+			if code != http.StatusFound {
 				t.Fatalf("%d %s", code, body)
+			}
+			if tc.refused == "" {
+				if len(e.signIn.signed) != 1 || len(e.signIn.failed) != 0 {
+					t.Fatalf("not signed in: signed %v, failed %q", e.signIn.signed, e.signIn.failed)
+				}
+				return
+			}
+			if len(e.signIn.signed) != 0 || !slices.Equal(e.signIn.failed, []string{tc.refused}) {
+				t.Fatalf("signed %v, failed %q; want %q", e.signIn.signed, e.signIn.failed, tc.refused)
 			}
 		})
 	}
@@ -198,7 +211,7 @@ func TestLabGitHubWrongSecretIsUnavailable(t *testing.T) {
 	if _, err := e.svc.Update(t.Context(), raw, 1); err != nil {
 		t.Fatal(err)
 	}
-	if code, body := labLogin(t, e, stub, "octo-alice"); code != http.StatusServiceUnavailable {
-		t.Fatalf("%d %s", code, body)
+	if code, body := labLogin(t, e, stub, "octo-alice"); code != http.StatusFound || !slices.Equal(e.signIn.failed, []string{msgUnavailable}) || len(e.signIn.signed) != 0 {
+		t.Fatalf("%d %s, failed %q", code, body, e.signIn.failed)
 	}
 }

@@ -64,8 +64,8 @@ var (
 	stepExtras = []string{"execution", "recovered"}
 	// runExtras are the members of 3.4.3 a run carries in the answers
 	// only.
-	runExtras    = []string{"stoppable"}
-	targetExtras = []string{"waiting_for_session"}
+	runExtras    = []string{"stoppable", "stopping"}
+	targetExtras = []string{"waiting_for_session", "collection_attention"}
 )
 
 // Executions of a step (member "execution"): a job of a mechanism of
@@ -94,6 +94,10 @@ type Run struct {
 	// restarted) may still run on its host and no stop was asked for
 	// yet. Sent as "stoppable" in the answers, never stored.
 	Stoppable bool
+	// Stopping: such a step was stopped and the stop has not reached its
+	// host yet. The run cannot be deleted before. Sent as "stopping",
+	// never stored.
+	Stopping bool
 }
 
 // Target is one host of a run.
@@ -112,6 +116,10 @@ type Target struct {
 	// quota. Sent as "waiting_for_session" while the run is live, never
 	// stored.
 	Waiting bool
+	// Attention is the reason the host refused the last sign-in of the
+	// collection of an open step of this target (collectBlocks). Sent as
+	// "collection_attention", never stored.
+	Attention string
 }
 
 // StepResult is the outcome of one step on one host. Records of early
@@ -192,6 +200,9 @@ func (r *Run) render(extras bool) jsontext.Value {
 	if extras && r.Stoppable {
 		v["stoppable"] = jsonBool(true)
 	}
+	if extras && r.Stopping {
+		v["stopping"] = jsonBool(true)
+	}
 	return ordered(r.order, slices.Concat(runOrder, runExtras), v)
 }
 
@@ -208,6 +219,9 @@ func (t *Target) value(extras bool) jsontext.Value {
 	}
 	if extras && t.Waiting {
 		v["waiting_for_session"] = jsonBool(true)
+	}
+	if extras && t.Attention != "" {
+		v["collection_attention"] = pyjson.String(t.Attention)
 	}
 	return ordered(t.order, slices.Concat(targetOrder, targetExtras), v)
 }

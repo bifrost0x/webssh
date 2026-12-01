@@ -134,6 +134,13 @@ func TestLegacyMessages(t *testing.T) {
 	l.PasswordChange("a", true, "ip")
 	l.RateLimitExceeded("login", "ip", "")
 	l.RateLimitExceeded("login_username", "ip", "bob")
+	l.KeyUpload("a", "deploy|key", true, "10.0.0.2")
+	l.KeyUpload("a", "bad", false, "10.0.0.2")
+	l.KeyRename("a", "old", "new", "10.0.0.2")
+	l.KeyReplace("a", "deploy", true, "10.0.0.2")
+	l.KeyDelete("a", "k-1", "10.0.0.2")
+	l.TailscaleSSH("a", "node.tailnet", 22, "root", "10.0.0.3", true, "")
+	l.TailscaleSSH("a", "fd7a::1", 22, "root", "10.0.0.3", false, "Target not allowed")
 	if err := l.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -145,6 +152,13 @@ func TestLegacyMessages(t *testing.T) {
 		`PASSWORD_CHANGE_SUCCESS | user=a | ip=ip`,
 		`"level": "WARNING", "logger": "security_audit", "message": "RATE_LIMIT_EXCEEDED | endpoint=login | ip=ip"`,
 		`RATE_LIMIT_EXCEEDED | endpoint=login_username | ip=ip | user=bob`,
+		`KEY_UPLOAD_SUCCESS | user=a | key=deploy\\|key | ip=10.0.0.2`,
+		`KEY_UPLOAD_FAILED | user=a | key=bad | ip=10.0.0.2`,
+		`KEY_RENAME | user=a | old=old | new=new | ip=10.0.0.2`,
+		`KEY_REPLACE_SUCCESS | user=a | key=deploy | ip=10.0.0.2`,
+		`KEY_DELETE | user=a | key=k-1 | ip=10.0.0.2`,
+		`TAILSCALE_SSH_AUTHORIZED | user=a | target=node.tailnet:22 | remote_user=root | ip=10.0.0.3 | identity=shared-node"`,
+		`TAILSCALE_SSH_DENIED | user=a | target=fd7a::1:22 | remote_user=root | ip=10.0.0.3 | identity=shared-node | error=Target not allowed`,
 	}
 	for _, w := range want {
 		if !strings.Contains(string(raw), w) {

@@ -2,7 +2,7 @@
 // only use what a person sees and does; checks on socket events read the
 // browser's own connection object, which both servers provide.
 const {expect} = require('playwright/test');
-const {waitForInventory, openProfileManagement, openKeyManagement, openWorkspace} = require('../helpers');
+const {waitForInventory, openProfileManagement, openKeyManagement, openWorkspace, answerConfirm} = require('../helpers');
 const {freshTotp} = require('./totp');
 
 // Signs in through /login, answers the TOTP challenge when one is asked
@@ -67,8 +67,10 @@ async function signOut(page) {
     await expect(page.locator('#accountBtnHeader, #mobileMoreBtn').first()).toBeVisible();
     if (!await button.isVisible()) await page.locator('#mobileMoreBtn').click();
     await button.click();
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('#logoutBtn').click();
+    // The confirmation is the in-app dialog (js/confirm-dialog.js), not a
+    // browser confirm().
+    await answerConfirm(page);
     await expect(page).toHaveURL(/\/login$/);
 }
 

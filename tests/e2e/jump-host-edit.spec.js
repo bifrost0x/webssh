@@ -164,14 +164,15 @@ test('Quick SFTP connects saved hosts through their jump host', async ({page}) =
     expect(viaKey.emitted[0]).toMatchObject({host: 'jump-target.local', username: 'keyuser', jump_host_id: keyHost.jump_host_id});
     expect(viaKey.emitted[0].jump_saved_password).toBeUndefined();
 
-    // A jump host that signs in with a password needs its saved password.
+    // A jump host that signs in with a password needs its saved password
+    // or one typed for the connection.
     await page.evaluate(() => JumpHostManager.setJumpHosts([...JumpHostManager.jumpHosts,
         {id: 'e2e-password-jump', name: 'E2E password jump host', host: 'pw-jump.local', port: 22, username: 'jumpuser', auth_type: 'password'}]));
     const passwordHost = {...keyHost, id: 'e2e-password-jump-host', name: 'Password jump host', jump_host_id: 'e2e-password-jump'};
     const locked = await attempt(passwordHost);
     expect(locked.readiness).toBe('password-needed');
     expect(locked.emitted).toEqual([]);
-    await expect(page.locator('.notification').filter({hasText: /jump host/})).toBeVisible();
+    await expect(page.locator('.notification').filter({hasText: 'Enter the password of jump host E2E password jump host.'})).toBeVisible();
 
     await page.route('**/api/credentials/state', route => route.fulfill({json: {enabled: true,
         profiles: [{id: 'jump:e2e-password-jump', kind: 'jump', credential_status: 'ready'}], credentials: []}}));
@@ -182,3 +183,107 @@ test('Quick SFTP connects saved hosts through their jump host', async ({page}) =
     expect(saved.emitted).toHaveLength(1);
     expect(saved.emitted[0]).toMatchObject({host: 'jump-target.local', jump_host_id: 'e2e-password-jump', jump_saved_password: true});
 });
+
+// Quick SFTP to a saved host behind a jump host with password sign-in: the
+// form asks for the jump host password where no saved one can be used, the
+// pending attempt may ask to trust the host keys of both hops, and prompts
+// of any other request id are declined without a dialog.
+for (const secure of [false, true]) {
+    test(`Quick SFTP asks for the jump host password and the host keys of its own attempt (${secure ? 'HTTPS' : 'HTTP'})`, async ({page}) => {
+        // Plain HTTP on a LAN address: no secure context. HTTPS: the
+        // server saw the page over HTTPS.
+        if (secure) await setPageTransport(page, {reachedOverHttps: true});
+        else await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', {value: false}));
+        await login(page);
+        await expect.poll(() => page.evaluate(() => JumpHostManager.loaded && ProfileManager.keysLoaded === true)).toBe(true);
+        await page.evaluate(() => {
+            JumpHostManager.setJumpHosts([...JumpHostManager.jumpHosts,
+                {id: 'e2e-pw-jump', name: 'Bastion PW', host: 'pw-jump.local', port: 22, username: 'jumpuser', auth_type: 'password'}]);
+            const keyHost = ProfileManager.profiles.find(item => item.id === 'key-jump-host');
+            const profile = {...keyHost, id: 'e2e-pw-jump-host', name: 'Behind PW jump', jump_host_id: 'e2e-pw-jump'};
+            const manager = window.sftpFileManager;
+            manager.qcProfiles = [profile];
+            const select = document.getElementById('fmQcProfile');
+            select.replaceChildren(new Option(profile.name, profile.id));
+            select.value = profile.id;
+            document.getElementById('fmQcKeySelect').replaceChildren(new Option('key', profile.key_id));
+            manager.onProfileSelect(profile.id);
+            window.ModalManager.open(manager.qcModal);
+            const emit = manager.socket.emit.bind(manager.socket);
+            window.__quick = [];
+            window.__decisions = [];
+            manager.socket.emit = (event, payload, ...args) => {
+                if (event === 'quick_connect') { window.__quick.push(payload); return manager.socket; }
+                if (event === 'ssh_host_key_decision') { window.__decisions.push(payload); return manager.socket; }
+                return emit(event, payload, ...args);
+            };
+        });
+        const group = page.locator('#fmQcJumpGroup');
+        await expect(group).toBeVisible();
+        await expect(page.locator('#fmQcJumpLabel')).toHaveText('Password for jump host Bastion PW');
+        if (secure) {
+            await expect(page.locator('#fmQcJumpHint')).toHaveText('Used for this connection only and not stored.');
+            await expect(page.locator('#fmQcJumpSave')).toBeVisible();
+        } else {
+            await expect(page.locator('#fmQcJumpHint')).toContainText('Saved passwords need HTTPS');
+            await expect(page.locator('#fmQcJumpSave')).toBeHidden();
+        }
+
+        await page.locator('#fmQcConnectBtn').click();
+        await expect(page.locator('.notification').filter({hasText: 'Enter the password of jump host Bastion PW.'})).toBeVisible();
+        await expect(page.locator('#fmQcJumpPassword')).toBeFocused();
+        expect(await page.evaluate(() => window.__quick.length)).toBe(0);
+
+        await page.locator('#fmQcJumpPassword').fill('typed-jump-secret');
+        await page.locator('#fmQcConnectBtn').click();
+        await expect.poll(() => page.evaluate(() => window.__quick.length)).toBe(1);
+        const sent = await page.evaluate(() => window.__quick[0]);
+        expect(sent).toMatchObject({jump_host_id: 'e2e-pw-jump', jump_password: 'typed-jump-secret'});
+        expect(sent.jump_saved_password).toBeUndefined();
+        expect(sent.client_request_id).toMatch(/^quick_/);
+
+        const prompt = (id, promptId, context) => page.evaluate(({id, promptId, context}) => {
+            for (const handler of window.socket.listeners('ssh_host_key')) handler({
+                prompt_id: promptId, client_request_id: id, context,
+                host: context === 'jump_host' ? 'pw-jump.local' : 'jump-target.local', port: 22,
+                key_type: 'ssh-ed25519', fingerprint: `SHA256:${promptId}`,
+            });
+        }, {id, promptId, context});
+        // A foreign attempt, also one that looks like Quick SFTP, is declined.
+        await prompt('quick_foreign', 'foreign', 'target');
+        await expect.poll(() => page.evaluate(() => window.__decisions.length)).toBe(1);
+        expect(await page.evaluate(() => window.__decisions[0])).toMatchObject({prompt_id: 'foreign', accepted: false});
+        await expect(page.locator('#sshHostKeyModal')).not.toHaveClass(/show/);
+        // The own attempt asks for the jump host, then for the target.
+        await prompt(sent.client_request_id, 'jump-key', 'jump_host');
+        await expect(page.locator('#sshHostKeyModal')).toBeVisible();
+        await expect(page.locator('#sshHostKeyTarget')).toContainText('pw-jump.local:22');
+        await page.locator('#sshHostKeyAccept').click();
+        await prompt(sent.client_request_id, 'target-key', 'target');
+        await expect(page.locator('#sshHostKeyTarget')).toContainText('jump-target.local:22');
+        await page.locator('#sshHostKeyAccept').click();
+        await expect.poll(() => page.evaluate(() => window.__decisions.map(item => [item.prompt_id, item.accepted])))
+            .toEqual([['foreign', false], ['jump-key', true], ['target-key', true]]);
+        await expect(page.locator('#sshHostKeyModal')).not.toHaveClass(/show/);
+        await expect(page.locator('#fmQuickConnectModal')).toBeVisible();
+
+        // A refused forward names the jump host; afterwards the attempt is
+        // over and its prompts are declined.
+        await page.evaluate(id => {
+            for (const handler of window.socket.listeners('quick_connect_error')) handler({
+                client_request_id: id, code: 'jump_forwarding_refused', error: 'The jump host does not allow forwarding to this host.',
+            });
+        }, sent.client_request_id);
+        await expect(page.locator('.notification').filter({hasText: 'Jump host Bastion PW does not forward connections to this host.'})).toBeVisible();
+        await prompt(sent.client_request_id, 'late', 'target');
+        await expect.poll(() => page.evaluate(() => window.__decisions.at(-1))).toMatchObject({prompt_id: 'late', accepted: false});
+        await expect(page.locator('#sshHostKeyModal')).not.toHaveClass(/show/);
+
+        // Over HTTPS the form leads to the jump host to save its password.
+        if (secure) {
+            await page.locator('#fmQcJumpSave').click();
+            await expect(page.locator('#fmQuickConnectModal')).toBeHidden();
+            await expect(page.locator('#jhNameInput')).toHaveValue('Bastion PW');
+        }
+    });
+}

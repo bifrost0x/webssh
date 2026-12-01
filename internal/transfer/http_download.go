@@ -9,6 +9,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/files"
+	"github.com/bifrost0x/webssh/internal/principal"
 )
 
 // DownloadHTTP streams one file (GET /api/transfers/{token}/download).
@@ -35,7 +36,7 @@ func (m *Manager) DownloadHTTP(w http.ResponseWriter, req *http.Request) {
 			err = fault.New(fault.FileNotFound, "") // a folder or a link (FolderUnavailable)
 		}
 		f := endedBy(ctx, err, opDownload)
-		m.auditOp(r, p.Username, "download", string(f.Code), 0)
+		m.auditOp(r, p, "download", string(f.Code), 0)
 		writeFailure(w, f)
 		m.end(r, stateOf(f), &f)
 		return
@@ -44,7 +45,7 @@ func (m *Manager) DownloadHTTP(w http.ResponseWriter, req *http.Request) {
 	size := rd.Entry().Size
 	if size > m.o.Limits.MaxDownload {
 		f := limitFailure(LimitDownload, m.o.Limits.MaxDownload, size)
-		m.auditOp(r, p.Username, "download", string(f.Code), size)
+		m.auditOp(r, p, "download", string(f.Code), size)
 		writeFailure(w, f)
 		m.end(r, Failed, &f)
 		return
@@ -56,7 +57,7 @@ func (m *Manager) DownloadHTTP(w http.ResponseWriter, req *http.Request) {
 	if err == nil && n < size {
 		err = fault.New(fault.SourceChanged, "")
 	}
-	m.closeDownload(ctx, r, p.Username, "download", n, err)
+	m.closeDownload(ctx, r, p, "download", n, err)
 }
 
 // stream copies src to the response in chunks, extending the write
@@ -100,9 +101,9 @@ var errClientGone = fault.New(fault.FileCancelled, "")
 // closeDownload ends a download whose headers are sent. A failure aborts
 // the connection, so the browser never keeps a truncated file as
 // complete.
-func (m *Manager) closeDownload(ctx context.Context, r *record, user, op string, n int64, err error) {
+func (m *Manager) closeDownload(ctx context.Context, r *record, p principal.Principal, op string, n int64, err error) {
 	if err == nil {
-		m.auditOp(r, user, op, "COMPLETED", n)
+		m.auditOp(r, p, op, "COMPLETED", n)
 		m.end(r, Completed, nil)
 		return
 	}
@@ -111,7 +112,7 @@ func (m *Manager) closeDownload(ctx context.Context, r *record, user, op string,
 		f = newFailure(fault.FileCancelled, operation(op))
 	}
 	m.o.Logger.Info("download ended early", "user_id", r.owner.userID, "transfer_id", r.id, "code", string(f.Code))
-	m.auditOp(r, user, op, string(f.Code), n)
+	m.auditOp(r, p, op, string(f.Code), n)
 	m.end(r, stateOf(f), &f)
 	panic(http.ErrAbortHandler)
 }

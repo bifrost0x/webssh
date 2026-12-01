@@ -25,5 +25,13 @@ test('the Quick SFTP key list names the type the server sends for each key', () 
     m.socket = {emit() {}, once: (event, handler) => { handlers[event] = handler; }};
     m.openQuickConnect();
     handlers.keys_list({keys: [{id: 'k1', name: 'my-key', key_type: 'ed25519'}, {id: 'k2', name: 'old'}]});
-    assert.deepEqual(elements.fmQcKeySelect.options.map(option => option.textContent), ['my-key (ed25519)', 'old (unknown)']);
+    // The empty first choice is built in the page language, like the keys.
+    assert.deepEqual(elements.fmQcKeySelect.options.map(option => option.textContent),
+        ['-- Select Key --', 'my-key (ed25519)', 'old (unknown)']);
+    window.i18n = {t: key => ({'fm.qc.selectKey': '-- Schlüssel wählen --', 'fm.qc.unknownKeyType': 'unbekannt'})[key]};
+    elements.fmQcKeySelect.options = [];
+    m.openQuickConnect();
+    handlers.keys_list({keys: [{id: 'k2', name: 'old'}]});
+    delete window.i18n;
+    assert.deepEqual(elements.fmQcKeySelect.options.map(option => option.textContent), ['-- Schlüssel wählen --', 'old (unbekannt)']);
 });

@@ -153,7 +153,7 @@
     // is the credential the page picked, with the target token it
     // confirmed for a typed target.
     const QUICK_FIELDS = ['host', 'username', 'password', 'key_id', 'profile_id', 'jump_host_id', 'socks_proxy_id',
-        'credential_target_token', 'client_request_id'];
+        'jump_password', 'credential_target_token', 'client_request_id'];
     const quickTarget = data => {
         const out = pick(data, QUICK_FIELDS);
         for (const [name, value] of Object.entries(out)) if (typeof value !== 'string' || value === '') delete out[name];
@@ -161,8 +161,9 @@
         // The page answers the prompts of a gateway selector.
         if (data.gateway_interaction === 1) out.interactive = true;
         // A jump host or SOCKS5 proxy that signs in uses the password saved
-        // for it.
+        // for it; a jump host may instead use one typed for this attempt.
         if (out.jump_host_id && data.jump_saved_password === true) out.jump_saved_password = true;
+        if (!out.jump_host_id || out.jump_saved_password) delete out.jump_password;
         if (out.socks_proxy_id && data.socks_saved_password === true) out.socks_saved_password = true;
         const port = typeof data.port === 'string' && /^\d{1,5}$/.test(data.port) ? Number(data.port) : data.port;
         if (Number.isInteger(port) && port > 0) out.port = port;

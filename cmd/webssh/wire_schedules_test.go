@@ -39,6 +39,19 @@ func TestScheduleRoutesShareTheLoopbackException(t *testing.T) {
 	}
 }
 
+// With automation off, the schedule list over plain HTTP says so, as the
+// state route does, instead of asking for HTTPS.
+func TestScheduleListOverHTTPWhileAutomationIsOff(t *testing.T) {
+	_, ts := openTestSystem(t, map[string]string{"AUTOMATION_ENABLED": "false"})
+	c := signUp(t, ts.URL, "admin1", "first-password-1")
+	for _, path := range []string{"/api/automation/state", "/api/automation/schedules"} {
+		resp, body := get(t, c, ts.URL+path)
+		if resp.StatusCode != http.StatusForbidden || !strings.Contains(body, `"code":"disabled"`) {
+			t.Errorf("%s: %d %s", path, resp.StatusCode, body)
+		}
+	}
+}
+
 // The recovery checklist lists the account's schedules (
 // customer_workflows.py): id, name, enabled and the last status.
 func TestRecoveryCheckListsSchedules(t *testing.T) {

@@ -31,7 +31,9 @@
         return document.querySelector('meta[name="current-user-admin"]')?.content === 'true';
     }
 
-    function describeSSHError(data, translate, appRoot = '', { isAdmin = currentUserIsAdmin() } = {}) {
+    // jumpHostName names the jump host of the attempt where the page knows
+    // it; the jump host's own failures then name it.
+    function describeSSHError(data, translate, appRoot = '', { isAdmin = currentUserIsAdmin(), jumpHostName = '' } = {}) {
         const socksErrors = {
             socks_proxy_failure: ['socksProxyFailure', 'The SOCKS5 proxy reported a general failure.'],
             socks_not_allowed: ['socksNotAllowed', 'The SOCKS5 proxy does not allow this connection.'],
@@ -95,6 +97,30 @@
                     ),
                     url: `${safeAppRoot(appRoot)}/security#ssh-host-trust`,
                 },
+            };
+        }
+        if (data?.code === 'jump_forwarding_refused') {
+            const name = String(jumpHostName || '');
+            return {
+                message: name
+                    ? translated(translate, 'sshErrors.jumpForwardingRefusedNamed',
+                        'Jump host {name} does not forward connections to this host. Allow TCP forwarding on the jump host (AllowTcpForwarding in its sshd_config) or choose another jump host.',
+                        { name })
+                    : translated(translate, 'sshErrors.jumpForwardingRefused',
+                        'The jump host does not forward connections to this host. Allow TCP forwarding on the jump host (AllowTcpForwarding in its sshd_config) or choose another jump host.'),
+                type: 'error',
+                duration: 12000,
+            };
+        }
+        if (data?.code === 'host_key_not_accepted') {
+            return {
+                message: translated(
+                    translate,
+                    'sshErrors.hostKeyNotAccepted',
+                    'The host key was not confirmed, so WebSSH did not connect. Connect again and compare the fingerprint before you trust the key.',
+                ),
+                type: 'error',
+                duration: 12000,
             };
         }
         if (data?.code === 'no_common_algorithm') {

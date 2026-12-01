@@ -204,6 +204,29 @@ func TestWriteNewReplaceAndExclusive(t *testing.T) {
 	noStaging(t, root)
 }
 
+// A new file of create_file is owner-only, whatever the server's default
+// create mode; a replacement keeps the bits of the file it replaces.
+func TestWritePrivateNewFile(t *testing.T) {
+	b, root := newLocal(t, Options{})
+	p := root + "/secret.txt"
+	if _, err := b.Write(ctx(t), p, strings.NewReader(""), files.WriteOptions{Exclusive: true, Size: 0, MaxBytes: 1, Private: true}); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Stat(p); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("new private file: %v %v, want 0600", fi.Mode(), err)
+	}
+	if err := os.Chmod(p, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Write(ctx(t), p, strings.NewReader("x"), files.WriteOptions{Size: 1, Private: true}); err != nil {
+		t.Fatal(err)
+	}
+	if fi, _ := os.Stat(p); fi.Mode().Perm() != 0o640 {
+		t.Fatalf("replacement mode %v, want the original 0640", fi.Mode())
+	}
+	noStaging(t, root)
+}
+
 func noStaging(t *testing.T, dir string) {
 	t.Helper()
 	entries, _ := os.ReadDir(dir)

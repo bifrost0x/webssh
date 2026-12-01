@@ -115,7 +115,7 @@
         'key_unavailable', 'preview_changed', 'invalid_intent', 'confirmation_required', 'step_up_required',
         'invalid_schedule', 'storage_limit', 'storage_unavailable', 'not_found', 'acknowledgement_required', 'unavailable',
         'credentials_disabled', 'credential_target_changed', 'credential_unreadable', 'credential_unavailable',
-        'host_key_required', 'cancelled', 'run_active']);
+        'host_key_required', 'cancelled', 'run_active', 'not_running']);
     function notify(message, error = false) {
         const target = $(error ? 'automationError' : 'automationNotice');
         target.textContent = message;
@@ -772,10 +772,10 @@
         return child;
     }
     const diagnosticReasons = new Set(['nonzero_exit','timeout','cancelled','output_limit','channel_lost','acknowledgement_lost','dispatch_failed','run_interrupted']);
-    // How many hosts work at the same time, as the server runs them.
+    // How many hosts work at the same time, as the server runs them. With stop on error the first host runs alone (the canary).
     function appendHostOrder(content, review) {
-        const count = Number.isInteger(review.max_parallel_hosts) ? review.max_parallel_hosts : 1;
-        const order = node('p', count > 1 ? tr('hostsInParallel', {count}) : tr('hostsOneAtATime'), 'automation-warning automation-host-order');
+        const {key, count} = window.AutomationTools.hostOrder(review);
+        const order = node('p', tr(key, {count}), 'automation-warning automation-host-order');
         order.setAttribute('role', 'note');
         content.append(order);
     }
@@ -802,7 +802,7 @@
         notify(tr('runDeleted')); await loadRuns();
     }
     async function clearRuns() {
-        const finished = knownRuns.filter(run => !['queued','running'].includes(run.status)).length;
+        const finished = knownRuns.filter(window.AutomationTools.canDeleteRun).length;
         if (!finished) { notify(tr('noFinishedRuns')); return; }
         if (await question(tr('clearRuns'), tr('clearRunsHint', {count: finished}), {confirm:true}) !== '') return;
         const result = await api('/api/automation/runs/clear', {method:'POST', body:{}});
@@ -842,7 +842,7 @@
             browse.type = 'button'; browse.textContent = tr('browseWorkflows');
             browse.onclick = () => tab('library');
         }
-        $('clearRuns').disabled = !result.runs.some(run => !['queued','running'].includes(run.status));
+        $('clearRuns').disabled = !result.runs.some(window.AutomationTools.canDeleteRun);
         result.runs.forEach((run, index) => {
             const exists = [...history.children].some(item => item.dataset.resultKey === run.id);
             const details = runPart(history, run.id, 'details', 'automation-run'); details.dataset.runId = run.id;
@@ -865,7 +865,7 @@
             shown.forEach((target, i) => { runText(hosts, 'host-' + i, 'span', target.name, 'automation-run-host').dataset.state = target.status; });
             const more = runText(hosts, 'more', 'span', run.targets.length > 4 ? '+' + (run.targets.length - 4) : '', 'automation-run-host');
             more.hidden = run.targets.length <= 4;
-            const date = runText(summary, 'date', 'time', new Date(run.created_at).toLocaleString()); date.dateTime = run.created_at;
+            const date = runText(summary, 'date', 'time', new Date(run.created_at).toLocaleString(window.i18n?.getLanguage?.() || undefined)); date.dateTime = run.created_at;
             runText(summary, 'status', 'span', tr(`state.${run.status}`), 'automation-state automation-run-status').dataset.state = run.status;
             const remove = runPart(summary, 'delete', 'button', 'automation-icon-button automation-run-delete');
             if (!remove.firstChild) {
@@ -878,7 +878,7 @@
                 });
             }
             remove.title = tr('deleteRun'); remove.setAttribute('aria-label', tr('deleteRunLabel', {name: run.name}));
-            remove.hidden = active;
+            remove.hidden = !window.AutomationTools.canDeleteRun(run);
             const exports=runPart(details,'exports','div','automation-run-actions');
             ['json','csv'].forEach(format=>{
                 const link=runPart(exports,format,'a','btn btn-secondary');
@@ -888,8 +888,13 @@
             });
             // After a restart of WebSSH, a step may still run on its host; the server says so while it holds an open job not stopped yet.
             const onHost = run.stoppable === true;
+            // A stop that has not reached the host yet can be sent again, for example once its host key or password is fixed.
+            const stopping = run.stopping === true;
             const cancel = runPart(details, 'cancel', 'button', 'btn btn-secondary');
-            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active && !onHost;
+            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active && !onHost && !stopping;
+            // Such a run is deleted only after Stop: deleted, the step would run on unseen and could no longer be stopped.
+            runText(details, 'onHost', 'p', tr('runOnHostHint'), 'automation-hint').hidden = active || !onHost;
+            runText(details, 'stopping', 'p', tr('runStoppingHint'), 'automation-hint').hidden = active || onHost || !stopping;
             if (!exists) cancel.addEventListener('click', () => action(async () => {
                 await api('/api/automation/runs/' + encodeURIComponent(run.id) + '/cancel', {method:'POST',body:{}});
                 notify(tr('cancellationRequested')); await loadRuns();
@@ -945,7 +950,8 @@
                 runText(title, 'address', 'span', target.username + '@' + target.host, 'automation-run-target-address');
                 runText(title, 'status', 'span', tr(`state.${target.status}`), 'automation-state').dataset.state = target.status;
                 const waiting = target.waiting_for_session === true && !target.reason;
-                runText(section, 'reason', 'p', waiting ? tr('waitingForSession') : target.reason ? tr(errors.has(target.reason) ? 'error.' + target.reason : 'result.' + target.reason) : '', 'automation-hint').hidden = !target.reason && !waiting;
+                const notice = window.AutomationTools.targetNotice(target, errors).map(key => tr(key)).join(' ');
+                runText(section, 'reason', 'p', waiting ? tr('waitingForSession') : notice, 'automation-hint').hidden = !notice && !waiting;
                 target.steps.forEach((step, stepIndex) => {
                     const state = step.status === 'succeeded' && step.exit_code !== 0 ? 'unknown' : step.status;
                     const item = runPart(section, 'step-' + stepIndex, 'details', 'automation-run-diagnostic');
@@ -1070,13 +1076,25 @@
     async function loadSchedules() {
         if (!$('scheduleList')) return;
         const request = ++schedulesRequest;
-        const result = await api('/api/automation/schedules');
+        const off = () => $('automationApp')?.hidden === true;
+        let result;
+        try { result = await api('/api/automation/schedules'); } catch (error) {
+            // With automation off the notice above says all there is: no HTTPS error and no empty list.
+            if (off() && ['disabled', 'https_required'].includes(error.code)) {
+                if (request === schedulesRequest && $('auto-schedules')) $('auto-schedules').hidden = true;
+                return;
+            }
+            throw error;
+        }
         // An older answer must not bring back a schedule that was just paused or deleted.
         if (request !== schedulesRequest) return;
         knownSchedules = Array.isArray(result.schedules) ? result.schedules : [];
         publishRunSnapshot();
+        // While automation is off, existing schedules are listed only so they can be paused or deleted.
+        if ($('disabledSchedulesHint')) $('disabledSchedulesHint').hidden = !off();
+        if (off() && $('auto-schedules')) $('auto-schedules').hidden = !knownSchedules.length;
         $('scheduleList').replaceChildren();
-        if (!result.schedules.length) $('scheduleList').append(node('p',tr('noSchedules'),'automation-hint'));
+        if (!result.schedules.length && !off()) $('scheduleList').append(node('p',tr('noSchedules'),'automation-hint'));
         result.schedules.forEach(schedule => {
             const row = node('section',undefined,'automation-run');
             const heading = node('div',undefined,'automation-section-heading');

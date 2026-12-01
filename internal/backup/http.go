@@ -158,7 +158,7 @@ func (h *HTTP) limited(p principal.Principal, r *http.Request, kind string) bool
 	if h.Limit == nil || h.Limit(p.UserID, clientIP(r), kind) {
 		return false
 	}
-	h.audit("RATE_LIMIT_EXCEEDED", "endpoint", kind, "user", p.Username)
+	h.audit("RATE_LIMIT_EXCEEDED", "endpoint", kind, "ip", p.AuditIP(), "user", p.Username)
 	return true
 }
 
@@ -204,7 +204,7 @@ func (h *HTTP) create(ctx context.Context, p principal.Principal, r *http.Reques
 	if err != nil {
 		return reply{}, fault.Wrap(fault.Internal, err, "")
 	}
-	h.audit("BACKUP_CREATION_STARTED", "user", p.Username)
+	h.audit("BACKUP_CREATION_STARTED", "user", p.Username, "ip", p.AuditIP())
 	h.work.Go(func() {
 		h.Ops.Update(op.ID, StatusRunning, 0, nil, "")
 		v, err := h.Export(h.Background, op.Archive(), op.Dir())
@@ -212,7 +212,7 @@ func (h *HTTP) create(ctx context.Context, p principal.Principal, r *http.Reques
 			_ = os.Remove(op.Archive())
 			h.Ops.Update(op.ID, StatusFailed, 0, nil, msgCreateFailed)
 			h.logger().Error("online backup failed", "err", err)
-			h.audit("BACKUP_CREATION_FAILED", "user", p.Username)
+			h.audit("BACKUP_CREATION_FAILED", "user", p.Username, "ip", p.AuditIP())
 			return
 		}
 		info, err := os.Stat(op.Archive())
@@ -222,7 +222,7 @@ func (h *HTTP) create(ctx context.Context, p principal.Principal, r *http.Reques
 		}
 		s := goSummary(v)
 		h.Ops.Update(op.ID, StatusReady, info.Size(), &s, "")
-		h.audit("BACKUP_CREATION_SUCCEEDED", "user", p.Username, "size", info.Size(), "files", s.FileCount)
+		h.audit("BACKUP_CREATION_SUCCEEDED", "user", p.Username, "ip", p.AuditIP(), "size", info.Size(), "files", s.FileCount)
 	})
 	return reply{status: http.StatusAccepted, body: payload(op)}, nil
 }

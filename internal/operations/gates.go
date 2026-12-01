@@ -187,6 +187,15 @@ func (e errUnavailable) Error() string { return "operations: feature unavailable
 // set stores the administrator choice (set_feature_active). Enabling a
 // feature the deployment or its readiness does not allow is refused.
 func (g *Gates) set(ctx context.Context, p principal.Principal, name string, enabled bool) (Status, error) {
+	return g.setChecked(ctx, p, name, enabled, nil)
+}
+
+// setChecked is set with a guard that sees the current status and may
+// refuse the change. The guard runs inside the write transaction, which
+// holds the database write lock: whatever it reads, even through other
+// services, cannot change before the choice is stored (the BEGIN
+// IMMEDIATE transaction of set_feature_active).
+func (g *Gates) setChecked(ctx context.Context, p principal.Principal, name string, enabled bool, guard func(cur Status) error) (Status, error) {
 	var s Status
 	err := g.DB.Write(ctx, func(tx *store.Tx) error {
 		was, found, err := g.stored(ctx, tx, name)
@@ -194,6 +203,11 @@ func (g *Gates) set(ctx context.Context, p principal.Principal, name string, ena
 			return err
 		}
 		cur := g.status(name, was, found)
+		if guard != nil {
+			if err := guard(cur); err != nil {
+				return err
+			}
+		}
 		if enabled && (!cur.DeploymentAllowed || !cur.Ready) {
 			return errUnavailable{cur}
 		}
@@ -217,3 +231,16 @@ func (g *Gates) set(ctx context.Context, p principal.Principal, name string, ena
 	}
 	return s, nil
 }
+
+// Refusals of the disable guard.
+type errNeedsFallback struct{ status Status }
+
+func (errNeedsFallback) Error() string { return "operations: fallback confirmation required" }
+
+var errImpactChanged = errors.New("operations: feature impact changed")
+
+// errGuard carries a failure of the impact snapshot, answered as is.
+type errGuard struct{ err error }
+
+func (e errGuard) Error() string { return e.err.Error() }
+func (e errGuard) Unwrap() error { return e.err }

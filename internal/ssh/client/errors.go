@@ -92,3 +92,14 @@ func classify(ctx context.Context, timedOut bool, err error) (fault.Code, string
 	}
 	return fault.SSHProtocol, "", ""
 }
+
+// forwardingRefused gives a direct-tcpip channel that the jump host
+// refuses by policy its own code. A jump host that cannot reach the next
+// hop (connect failed) or lacks resources keeps channel_rejected.
+func forwardingRefused(err error) error {
+	oce, ok := errors.AsType[*ssh.OpenChannelError](err)
+	if !ok || (oce.Reason != ssh.Prohibited && oce.Reason != ssh.UnknownChannelType) {
+		return err
+	}
+	return fault.Wrap(fault.JumpForwardingRefused, err, "")
+}

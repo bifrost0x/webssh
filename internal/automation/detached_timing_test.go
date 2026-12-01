@@ -54,7 +54,7 @@ func TestReconcileCollectsHostsInParallel(t *testing.T) {
 	t.Parallel()
 	hw := newHostWorld(t, 3)
 	s1 := newHostService(t, hw, nil, 3, remotecmd.SelfMatch{})
-	r := startRun(t, s1, runbookJSON("Wide", true, "sleep 3; echo done"), "h1", "h2", "h3")
+	r := startRun(t, s1, runbookJSON("Wide", false, "sleep 3; echo done"), "h1", "h2", "h3")
 	waitFor(t, "the jobs", func() bool {
 		return len(hw.jobDirs("h1.test"))+len(hw.jobDirs("h2.test"))+len(hw.jobDirs("h3.test")) == 3
 	})

@@ -97,36 +97,54 @@ var _ client.Interaction = (*interaction)(nil)
 
 // HostKey asks whether to trust a host key seen for the first time.
 func (ix *interaction) HostKey(ctx context.Context, q client.HostKeyPrompt) (bool, error) {
-	return ix.ask(ctx, protocol.PromptKindHostKey, func(id string) (string, any) {
+	ok, _, err := ix.ask(ctx, protocol.PromptKindHostKey, func(id string) (string, any) {
 		return protocol.TypePromptHostKey, protocol.PromptHostKey{
 			PromptID: id, RequestID: ix.requestID, Context: string(q.Role),
 			Host: q.Host, Port: q.Port, KeyType: q.KeyType, Fingerprint: q.Fingerprint,
 		}
 	})
+	return ok, err
 }
 
 // Banner asks whether to accept the pre-authentication banner. The dialer
-// has bounded and sanitized the text.
+// has bounded and sanitized the text. The decision is recorded in the
+// security audit as SSH_AUTH_BANNER_DECISION: ACCEPTED, DECLINED, or
+// TIMED_OUT when no answer came.
 func (ix *interaction) Banner(ctx context.Context, q client.BannerPrompt) (bool, error) {
-	return ix.ask(ctx, protocol.PromptKindBanner, func(id string) (string, any) {
+	ok, answered, err := ix.ask(ctx, protocol.PromptKindBanner, func(id string) (string, any) {
 		return protocol.TypePromptBanner, protocol.PromptBanner{
 			PromptID: id, RequestID: ix.requestID, Context: string(q.Role),
 			Host: q.Host, Port: q.Port, Banner: q.Banner,
 		}
 	})
+	if ix.m.audit != nil {
+		result := "TIMED_OUT"
+		switch {
+		case ok:
+			result = "ACCEPTED"
+		case answered:
+			result = "DECLINED"
+		}
+		p := ix.peer.Principal()
+		ix.m.audit.Security("SSH_AUTH_BANNER_DECISION", "user", p.Username, "host", q.Host, "port", q.Port,
+			"context", string(q.Role), "result", result, "ip_address", p.AuditIP())
+	}
+	return ok, err
 }
 
 // ask sends the prompt and waits for the answer, the attempt's end or the
 // prompt timeout, which declines it. prompt.closed withdraws it in every
 // case. A full registry declines at once, as the Python release did.
-func (ix *interaction) ask(ctx context.Context, kind string, event func(id string) (string, any)) (bool, error) {
+// answered reports whether the user (or the end of the connection)
+// answered before the timeout or the attempt's end.
+func (ix *interaction) ask(ctx context.Context, kind string, event func(id string) (string, any)) (accepted, answered bool, err error) {
 	if err := ctx.Err(); err != nil {
-		return false, err
+		return false, false, err
 	}
 	q := &prompt{id: newPromptID(), kind: kind, peer: ix.peer.ID(), owner: ix.owner, requestID: ix.requestID, answer: make(chan bool, 1)}
 	if !ix.m.prompts.add(q) {
 		ix.m.log.Warn("terminal prompt refused: too many pending prompts")
-		return false, nil
+		return false, false, nil
 	}
 	defer func() {
 		ix.m.prompts.remove(q.id)
@@ -134,16 +152,16 @@ func (ix *interaction) ask(ctx context.Context, kind string, event func(id strin
 	}()
 	typ, payload := event(q.id)
 	if err := ix.peer.SendEvent(typ, payload); err != nil {
-		return false, errPeerGone
+		return false, false, errPeerGone
 	}
 	timer := time.NewTimer(ix.m.cfg.PromptTimeout)
 	defer timer.Stop()
 	select {
 	case ok := <-q.answer:
-		return ok && ctx.Err() == nil, nil
+		return ok && ctx.Err() == nil, true, nil
 	case <-ctx.Done():
-		return false, ctx.Err()
+		return false, false, ctx.Err()
 	case <-timer.C:
-		return false, nil
+		return false, false, nil
 	}
 }

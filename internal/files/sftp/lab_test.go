@@ -304,6 +304,23 @@ func TestLabQuickSFTP(t *testing.T) {
 }
 
 // exec runs a shell command as pwuser on ssh-modern through the dialer.
+// create_file on a real OpenSSH server (umask 022) publishes 0600, not the
+// server's default 0644.
+func TestLabPrivateCreate(t *testing.T) {
+	r := newRig(t, sftp.Options{})
+	b := r.open(t, r.modern(t))
+	dir := workdir(t, b)
+	c := context.Background()
+	write(t, b, dir+"/new.txt", nil, files.WriteOptions{Exclusive: true, Size: 0, MaxBytes: 1, Private: true})
+	if e, err := b.Stat(c, dir+"/new.txt", false); err != nil || e.Mode&0o777 != 0o600 {
+		t.Fatalf("create_file mode %o %v, want 0600", e.Mode&0o777, err)
+	}
+	write(t, b, dir+"/upload.bin", []byte("x"), files.WriteOptions{Exclusive: true})
+	if e, err := b.Stat(c, dir+"/upload.bin", false); err != nil || e.Mode&0o077 == 0 {
+		t.Fatalf("upload mode %o %v, want the server default", e.Mode&0o777, err)
+	}
+}
+
 func exec(t testing.TB, r *rig, cmd string) (string, error) {
 	t.Helper()
 	d := r.quick.Dialer.(*client.Dialer)

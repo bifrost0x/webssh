@@ -19,7 +19,7 @@ func (j *PermissionJobs) Routes() []protocol.Route {
 		return protocol.Spec{Async: true, Timeout: timeout, Mutates: mutates, MaxPayload: payload}
 	}
 	const small = 32 << 10
-	return []protocol.Route{
+	routes := []protocol.Route{
 		permRoute(protocol.TypePermissionsGet, spec(30*time.Second, false, small), j.getRoute),
 		permRoute(protocol.TypePermissionsSet, spec(60*time.Second, true, small), j.setRoute),
 		permRoute(protocol.TypePermissionsJobPrepare, spec(30*time.Second, true, maxPrepareBody), j.prepareRoute),
@@ -27,6 +27,27 @@ func (j *PermissionJobs) Routes() []protocol.Route {
 		permRoute(protocol.TypePermissionsJobApply, spec(30*time.Second, true, small), j.jobRoute(j.Apply)),
 		permRoute(protocol.TypePermissionsJobCancel, spec(30*time.Second, false, small), j.jobRoute(j.Cancel)),
 	}
+	for i := range routes {
+		routes[i] = j.charged(routes[i])
+	}
+	return routes
+}
+
+// charged takes every request, refused or not, from the file request
+// budget before it is decoded, as files.* requests are (at least 256
+// bytes).
+func (j *PermissionJobs) charged(r protocol.Route) protocol.Route {
+	if j.o.Charge == nil {
+		return r
+	}
+	run := r.Run
+	r.Run = func(ctx context.Context, peer protocol.Peer, p jsontext.Value) (any, error) {
+		if err := j.o.Charge(peer.Principal().UserID, max(len(p), 256)); err != nil {
+			return nil, err
+		}
+		return run(ctx, peer, p)
+	}
+	return r
 }
 
 func permRoute[Req any](typ string, spec protocol.Spec, h func(context.Context, PermCaller, Req) (jsontext.Value, error)) protocol.Route {

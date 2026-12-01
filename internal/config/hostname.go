@@ -127,6 +127,48 @@ func remoteDNSAllowlist(raw, name string) ([]string, error) {
 	return names, nil
 }
 
+// jumpRemoteDNSAllowlist reads PROXY_JUMP_REMOTE_DNS_ALLOWLIST as
+// remote_dns_allowed of the Python release matched it: every entry in its
+// canonical form (lower case, IDNA, without a final dot), and an entry
+// that is an IP address or no valid host name never matches. Such an
+// entry is left out with a warning; the Python release ignored it and
+// started.
+func jumpRemoteDNSAllowlist(p *parser, raw []string) []string {
+	var names []string
+	for _, entry := range raw {
+		canonical, err := canonicalHostname(entry)
+		if err != nil {
+			p.warn(WarnQuirk, "PROXY_JUMP_REMOTE_DNS_ALLOWLIST", "entry %q is not an exact DNS host name and is ignored", entry)
+			continue
+		}
+		if !slices.Contains(names, canonical) {
+			names = append(names, canonical)
+		}
+	}
+	return names
+}
+
+// canonicalHostname is canonicalize_hostname of app/network_policy.py for
+// a name; an IP address is refused.
+func canonicalHostname(raw string) (string, error) {
+	value := pyStrip(raw)
+	if strings.HasPrefix(value, "[") && strings.HasSuffix(value, "]") {
+		value = value[1 : len(value)-1]
+	}
+	value = strings.TrimRight(value, ".")
+	if value == "" {
+		return "", errHost
+	}
+	if _, err := pyIPAddress(value); err == nil {
+		return "", errHost
+	}
+	canonical, err := idnaASCII(value)
+	if err != nil || !validDNSName(canonical) {
+		return "", errHost
+	}
+	return canonical, nil
+}
+
 func exactDNSError(name string) error {
 	return configError(name, "CONFIGURATION ERROR: "+name+" accepts only exact DNS hostnames")
 }

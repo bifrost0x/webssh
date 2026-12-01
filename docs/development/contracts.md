@@ -99,6 +99,7 @@ the transports map errors only through `fault.Status`.
 | `invalid_layout` | 400 | The overview layout is invalid. |
 | `invalid_request` | 400 | The request is invalid. |
 | `invalid_value` | 400 | A value is not allowed. |
+| `jump_forwarding_refused` | 502 | The jump host does not allow forwarding to this host. |
 | `last_factor_required` | 409 | At least one second factor must remain. |
 | `maintenance` | 503 | The server is in maintenance mode. |
 | `mfa_restart` | 400 | The sign-in has expired. Start again. |

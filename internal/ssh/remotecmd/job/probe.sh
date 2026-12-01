@@ -1,7 +1,8 @@
 # probe: which mechanism can run a step detached from the SSH session, for
 # a plain and for a sudo step, and whether this host runs this WebSSH.
 # Arguments: boot id, container id, pid, start time of WebSSH ("-" when
-# unknown). It also removes finished or lost jobs older than seven days.
+# unknown). It also removes finished or lost jobs older than two days
+# (sweep).
 # Nothing of a step runs here.
 have() { command -v "$1" >/dev/null 2>&1; }
 user=none root=none
@@ -13,13 +14,7 @@ if [ -n "${HOME:-}" ] && [ -r /proc/self/cmdline ] && [ -r /proc/sys/kernel/rand
 		root=systemd
 		me=$(id -un 2>/dev/null) && [ -e "/var/lib/systemd/linger/$me" ] && user=systemd-user
 	fi
-	boot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
-	find "$base" -mindepth 1 -maxdepth 1 -type d -name 'webssh-job-*' -mtime +7 2>/dev/null |
-		while IFS= read -r old; do
-			if [ -n "$(cat "$old/rc" 2>/dev/null)" ] || [ "$(cat "$old/boot" 2>/dev/null)" != "$boot" ] || ! alive "$old"; then
-				rm -rf -- "$old"
-			fi
-		done
+	sweep
 fi
 self=no
 b=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)

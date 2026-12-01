@@ -114,3 +114,22 @@ test('no common SSH algorithm points to the legacy algorithm option', () => {
     );
     assert.equal(german.message, 'Kein gemeinsames Verfahren.');
 });
+
+
+test('a jump host that refuses forwarding is named with the next step', () => {
+    const values = {
+        'sshErrors.jumpForwardingRefusedNamed': 'Jump-Host {name} leitet nicht weiter.',
+        'sshErrors.jumpForwardingRefused': 'Der Jump-Host leitet nicht weiter.',
+    };
+    const named = describeSSHError({ code: 'jump_forwarding_refused', error: 'x' }, key => values[key] || key, '',
+        { jumpHostName: '<bastion>' });
+    assert.deepEqual(named, { message: 'Jump-Host <bastion> leitet nicht weiter.', type: 'error', duration: 12000 });
+    const unnamed = describeSSHError({ code: 'jump_forwarding_refused', error: 'x' }, () => null, '');
+    assert.match(unnamed.message, /^The jump host does not forward connections to this host\. Allow TCP forwarding/);
+});
+
+test('a host key that was not confirmed says how to continue', () => {
+    const result = describeSSHError({ code: 'host_key_not_accepted', error: 'The host key was not accepted.' }, () => null, '');
+    assert.match(result.message, /Connect again and compare the fingerprint/);
+    assert.equal(result.type, 'error');
+});

@@ -91,6 +91,14 @@ which 3.4.2 does not read. Check these before upgrading:
   applies to the whole instance.
 - Sudo steps still need passwordless sudo (`sudo -n`).
 
+[3.4.4](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.4.4.md)
+needs no migration and keeps the data and schemas of 3.4.3. Detached steps on
+BusyBox hosts end with their real status instead of unknown. With stop on
+error the first host of a run now runs alone and the others start only after
+it succeeded, also in workflows and schedules approved before the upgrade;
+such runs take longer. The way back to 3.4.3 stays possible by changing the
+image tag.
+
 ## v3.3.0 compatibility
 
 The [3.3 release notes](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.3.0.md)
@@ -224,6 +232,10 @@ data that 3.4.3 wrote, runs automation there and upgrades again
 (`tests/image/rollback.sh`). A step that was still on its host when 3.4.3
 stopped shows as interrupted in 3.4.2 and is collected after the next
 upgrade.
+
+From 3.4.4 back to 3.4.3 the image-only rollback works as well: 3.4.4 keeps
+the data and schemas of 3.4.3, and `tests/image/rollback.sh` now starts the
+released 3.4.3 image.
 
 From 3.4 back to 3.3 the image-only rollback works until `webssh legacy purge`
 has run, because 3.4 keeps the 3.3 data unchanged. Changes made in 3.4 are not

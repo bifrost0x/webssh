@@ -43,8 +43,24 @@ func goChecks(p *parser, c *Config, lookup LookupFunc) {
 	c.Listen = parseListen(p, lookup)
 	c.CABundle = caBundle(lookup)
 	usageWarnings(p, c)
+	archiveWarnings(p, c)
 	if w, ok := timeZoneWarning(lookup, loadZone); ok {
 		p.warns = append(p.warns, w)
+	}
+}
+
+// archiveWarnings names archive limits that make folder downloads fail or
+// shrink, as the Python release did at start-up
+// (_warn_about_folder_archive_limits). The limit itself is enforced when
+// an archive is built.
+func archiveWarnings(p *parser, c *Config) {
+	limit := c.Files.Transfers.MaxArchive
+	temp := c.Quotas["temp_bytes"].PerUser
+	switch {
+	case limit <= 0:
+		p.warn(WarnLimit, "MAX_ZIP_DOWNLOAD_SIZE", "is not positive (%d); every folder download will be rejected", limit)
+	case limit > temp:
+		p.warn(WarnLimit, "MAX_ZIP_DOWNLOAD_SIZE", "(%d) exceeds QUOTA_TEMP_BYTES_PER_USER (%d); folder archives built on this server are limited to the temporary storage quota", limit, temp)
 	}
 }
 

@@ -320,10 +320,13 @@ succeeded. Deletion is blocked while saved profiles still reference the Jump
 Host; update those profiles first.
 
 Standalone **Quick SFTP** opens a saved host through its jump host as the
-terminal does, with the host-key check and network policy for both hops. A
-jump host with password sign-in needs a password saved for it there, because
-Quick SFTP has no field to type it; until then the host shows **Password
-needed** in the file manager.
+terminal does, with the host-key check and network policy for both hops: on
+first contact it asks to trust the host key of the jump host and of the
+target. A jump host with password sign-in uses the password saved for it;
+without one, and always over plain HTTP where saved passwords are not used,
+the form asks for the jump host password for this connection only. A jump host
+that refuses to forward (for example `AllowTcpForwarding no` in its
+`sshd_config`) is named in the error.
 
 Use least privilege on the bastion and target. The presence of a jump host does
 not bypass target network policy, session ownership, or host-key verification.
@@ -527,6 +530,9 @@ not inserted through this active-session shortcut.
 When a profile is assigned a post-connect action, WebSSH waits for the SSH
 channel to become usable and then submits the selected command text or ordered
 set. Use this only for commands that are safe to repeat after reconnect.
+If the command text cannot be written to the shell, the connection fails with
+"Connection failed" and a tmux session created for it is ended; a reattached
+tmux session never receives the commands again.
 
 Avoid embedding secrets in commands, profile names, or parameters. Command text
 may appear in terminal output or session transcripts depending on remote shell
@@ -564,10 +570,18 @@ reported as skipped, making retries safe.
 
 OpenSSH import accepts explicit `Host` aliases, `HostName`, `User`, `Port`, and
 a single alias in `ProxyJump`. `IdentityFile` requests a stored-key mapping; its
-path is never opened. Wildcard defaults, `Include`, `Match`, `ProxyCommand`,
-multi-hop expressions and other unsupported directives block the document
-instead of silently changing its connection behavior. Resolve those rules in
-a copy before importing. Configuration is never executed.
+path is never opened. Configuration is never executed or evaluated.
+
+Each `Host` block with plain aliases becomes one row per alias. Settings that
+only tune a connection, such as `ServerAliveInterval`, `IdentitiesOnly` or
+`ForwardAgent`, are listed as not imported and do not block the host. A host
+whose block uses anything else (`ProxyCommand`, `Include`, forwardings,
+multi-hop expressions and other directives) is shown with the line and the
+keyword and cannot be selected. Wildcard blocks, `Match` blocks and settings
+before the first `Host` are skipped and listed under the warnings. If such a
+block contains more than connection tuning, every host it may apply to is
+blocked as well, so a host never silently loses a jump host, user or proxy
+from a shared rule. Fix those hosts in a copy or add them manually.
 
 Each import accepts up to 64 KiB and 100 hosts. **Export host metadata** excludes
 passwords, private keys, local key paths, internal IDs and startup commands.

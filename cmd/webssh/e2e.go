@@ -19,6 +19,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"sync/atomic"
@@ -30,6 +31,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/auth/oidc"
 	"github.com/bifrost0x/webssh/internal/auth/totp"
 	"github.com/bifrost0x/webssh/internal/e2eseed"
+	"github.com/bifrost0x/webssh/internal/files/smb"
 	"github.com/bifrost0x/webssh/internal/hostops"
 	"github.com/bifrost0x/webssh/internal/hosts"
 	"github.com/bifrost0x/webssh/internal/httpapi"
@@ -60,8 +62,20 @@ func init() {
 	if v := os.Getenv(envE2ESMBPort); v != "" {
 		if port, err := e2eseed.ParsePort(v); err == nil {
 			smbPort = uint16(port) // ParsePort bounds the port to 1..65535
+			smbNetwork = func(p *netpolicy.Policy) smb.Network { return e2eSMBNetwork{p} }
 		}
 	}
+}
+
+// e2eSMBNetwork admits the lab's Samba on 127.0.0.1; every other host
+// goes through the policy.
+type e2eSMBNetwork struct{ *netpolicy.Policy }
+
+func (n e2eSMBNetwork) Admit(ctx context.Context, role netpolicy.Role, host string, port int) (netpolicy.Admitted, error) {
+	if host == "127.0.0.1" {
+		return netpolicy.Admitted{Host: host, Addr: netip.AddrPortFrom(netip.MustParseAddr(host), uint16(port))}, nil // #nosec G115 -- port bounded by smb.Config
+	}
+	return n.Policy.Admit(ctx, role, host, port)
 }
 
 // runE2E starts the disposable backend of the browser suite:

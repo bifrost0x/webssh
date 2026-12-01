@@ -174,6 +174,18 @@ func labDetached(t *testing.T, host string, port int, user, pw string, legacy bo
 	db, dialer, newSvc, start, running := e.db, e.dialer, e.newSvc, e.start, e.running
 	s := newSvc()
 	ctx := t.Context()
+	// The job directories on the host before the test: a shared lab may
+	// keep those of other instances.
+	listing := `ls -A ~/.local/state/webssh-jobs 2>/dev/null || true`
+	jobsOnHost := func(name string) (Run, map[string]bool) {
+		r := finished(t, s, start(s, `{"name":"`+name+`","steps":[{"name":"ls","command":"`+listing+`"}]}`).ID, 60*time.Second)
+		out := map[string]bool{}
+		for f := range strings.FieldsSeq(r.Targets[0].Steps[0].Stdout) {
+			out[f] = true
+		}
+		return r, out
+	}
+	_, before := jobsOnHost("Before")
 
 	// A plain step: the login shell runs it detached, with its output.
 	r := finished(t, s, start(s, `{"name":"Plain","steps":[{"name":"who","command":"id -un; echo err >&2; exit 3"}]}`).ID, 60*time.Second)
@@ -237,10 +249,14 @@ func labDetached(t *testing.T, host string, port int, user, pw string, legacy bo
 	if found, err := s.selfHosts(ctx, owner); err != nil || len(found) != 0 {
 		t.Fatalf("lab taken for the host of WebSSH: %v %v", found, err)
 	}
-	// Nothing is left in the job directory.
-	left := finished(t, s, start(s, `{"name":"Left","steps":[{"name":"ls","command":"ls -A ~/.local/state/webssh-jobs | grep -c . || true"}]}`).ID, 60*time.Second)
-	if out := strings.TrimSpace(left.Targets[0].Steps[0].Stdout); out != "0" && out != "1" {
-		t.Fatalf("jobs left on the host: %q", out)
+	// Nothing of this test is left in the job directory but the job that
+	// lists it.
+	left, after := jobsOnHost("Left")
+	own := "webssh-job-" + strings.ReplaceAll(left.ID, "-", "")[:12]
+	for name := range after {
+		if !before[name] && !strings.HasPrefix(name, own) {
+			t.Errorf("job left on the host: %s", name)
+		}
 	}
 	_ = db.Read(ctx, func(tx *store.Tx) error { return nil })
 }

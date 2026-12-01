@@ -15,7 +15,14 @@ tests/lab/smoke.sh           # one real client per counterpart
 tests/lab/down.sh            # stop, remove containers, volumes and secrets
 tests/lab/up.sh --windows    # additionally start the Windows Server VM
 tests/lab/down.sh --purge-windows   # also delete the VM disk and ISO cache
+tests/lab/detached-steps.sh  # only ssh-modern and ssh-legacy, then TestLabDetachedSteps (CI)
 ```
+
+`detached-steps.sh` starts its own compose project on its own subnets and
+refuses to run while `tests/lab/runtime` exists, so it does not run beside a
+lab started by `up.sh` in the same checkout. Beside a lab in another
+checkout, give it free host ports:
+`LAB_PORT_SSH_MODERN=22201 LAB_PORT_SSH_LEGACY=22203 tests/lab/detached-steps.sh`.
 
 Requirements: Docker with Compose (rootless works), `/dev/kvm` for Windows.
 `smoke.sh` also needs `ssh`, `smbclient`, `curl`, `openssl` and `jq` on the
@@ -89,6 +96,21 @@ Limits of the stand-in:
 - The target accepts anyone on that network. There is no node identity, ACL
   or `check` mode; Tailscale's authorization decision is not exercised.
 - A real tailnet test needs a Tailscale account and stays a residual risk.
+
+## When lab tests fail
+
+The services have no restart policy. After a host restart or a stop, only
+the containers that were started again by hand run; the others stay
+exited, and their tests fail with "connection refused" on the published
+port (for example the LDAP tests when `ldap1`, `ldap2` or `toxiproxy`,
+which serves `ldap-slow` and `ldap-blackhole`, are not running).
+`docker ps -a --filter name=webssh-lab` shows which ones are down.
+
+A runtime directory written by a generator older than the pinned fixture
+accounts lacks `fixturepw` and `fixturekey`: `runtime/lab.json` lists no
+such users for `ssh-modern`, and the tests on the frozen 3.3 data
+directories (`TestLabMigrated*`) fail with `auth_failed`. `up.sh` from the
+current checkout writes them.
 
 ## Limits
 

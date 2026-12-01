@@ -41,12 +41,12 @@ networks:
   front:
     ipam:
       config:
-        - subnet: 172.31.240.0/24
+        - subnet: ${LAB_SUBNET_FRONT:-172.31.240.0/24}
   inner:
     internal: true
     ipam:
       config:
-        - subnet: 172.31.241.0/24
+        - subnet: ${LAB_SUBNET_INNER:-172.31.241.0/24}
   tailnet:
     internal: true
     ipam:

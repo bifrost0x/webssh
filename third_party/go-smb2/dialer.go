@@ -68,6 +68,10 @@ type Dialer struct {
 	// RequireEncryption encrypts all traffic after session setup regardless of
 	// server or share policy and fails Dial when encryption is unavailable.
 	RequireEncryption bool
+	// DisableChannelBinding keeps no reference to Credentials in the returned
+	// Session, so a password is not held for the lifetime of the session.
+	// BindChannel then fails.
+	DisableChannelBinding bool
 }
 
 // Dial establishes a new authenticated session and transfers ownership of its
@@ -120,5 +124,9 @@ func (d *Dialer) Dial(ctx context.Context, serverName string) (*Session, error) 
 	if err != nil {
 		return nil, err
 	}
-	return &Session{s: session, addr: serverName, credentials: d.Credentials, transportDialer: td, disableAAPLExtension: d.DisableAAPLExtension}, nil
+	credentials := d.Credentials
+	if d.DisableChannelBinding {
+		credentials = nil
+	}
+	return &Session{s: session, addr: serverName, credentials: credentials, transportDialer: td, disableAAPLExtension: d.DisableAAPLExtension}, nil
 }

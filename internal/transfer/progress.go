@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/files"
+	"github.com/bifrost0x/webssh/internal/principal"
 )
 
 // ProgressInterval is the least time between two progress events of one
@@ -41,13 +42,13 @@ func (t *throttle) flush() bool {
 
 // auditOp records one transfer as FILE_SOURCE_OPERATION with the target
 // fields of the Python release; never a path, only the base name.
-func (m *Manager) auditOp(r *record, username, op, result string, size int64, extra ...any) {
+func (m *Manager) auditOp(r *record, p principal.Principal, op, result string, size int64, extra ...any) {
 	if m.o.Audit == nil {
 		return
 	}
-	kv := []any{"user", username, "operation", op, "result", strings.ToUpper(result)}
+	kv := []any{"user", p.Username, "operation", op, "result", strings.ToUpper(result)}
 	kv = append(kv, m.target(r.owner, r.sourceID)...)
-	kv = append(kv, "filename", auditName(r), "size", size)
+	kv = append(kv, "filename", auditName(r), "size", size, "ip", p.AuditIP())
 	m.o.Audit.Security("FILE_SOURCE_OPERATION", append(kv, extra...)...)
 }
 

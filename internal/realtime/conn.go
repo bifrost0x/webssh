@@ -54,6 +54,10 @@ type Conn struct {
 
 	inflight chan struct{}
 	wg       sync.WaitGroup
+
+	// expires is the end of the session in Unix nanoseconds, 0 when the
+	// validator does not tell (SessionExpiry).
+	expires atomic.Int64
 }
 
 type outbound struct {
@@ -102,6 +106,14 @@ func (c *Conn) run(parent context.Context) {
 		c.closeWith(checkClose(err))
 		return
 	}
+	if e, ok := c.srv.deps.Sessions.(SessionExpiry); ok {
+		end, err := e.SessionExpiry(c.ctx, c.p)
+		if err != nil {
+			c.closeWith(checkClose(err))
+			return
+		}
+		c.expires.Store(end.UnixNano())
+	}
 	c.wg.Go(c.writeLoop)
 	c.wg.Go(c.keepalive)
 	if err := c.SendEvent(protocol.TypeHello, c.hello()); err != nil {
@@ -149,6 +161,13 @@ func (c *Conn) readLoop() {
 			if release != nil {
 				release()
 			}
+			return
+		}
+		if c.expired() {
+			// Neither a request nor terminal input outlives the session,
+			// whether or not the expiry timer has fired yet.
+			release()
+			c.closeWith(protocol.CloseUnauthenticated, "session_ended")
 			return
 		}
 		switch typ {
@@ -203,6 +222,12 @@ func (c *Conn) keepalive() {
 	defer ping.Stop()
 	recheck := time.NewTicker(c.srv.cfg.RecheckInterval)
 	defer recheck.Stop()
+	var end <-chan time.Time
+	if e := c.expires.Load(); e != 0 {
+		t := time.NewTimer(time.Until(time.Unix(0, e)))
+		defer t.Stop()
+		end = t.C
+	}
 	for {
 		select {
 		case <-c.ctx.Done():
@@ -220,6 +245,12 @@ func (c *Conn) keepalive() {
 				c.closeWith(checkClose(err))
 				return
 			}
+		case <-end:
+			// The check ends the expired session for its other
+			// connections too; this one closes either way.
+			_ = c.srv.deps.Sessions.Check(c.ctx, c.p)
+			c.closeWith(protocol.CloseUnauthenticated, "session_ended")
+			return
 		}
 	}
 }
@@ -306,6 +337,13 @@ func (c *Conn) finish() {
 	for _, f := range c.srv.onClose {
 		f(c)
 	}
+}
+
+// expired reports whether the session's end has passed; a clock read and
+// an atomic load, cheap enough for every frame.
+func (c *Conn) expired() bool {
+	e := c.expires.Load()
+	return e != 0 && time.Now().UnixNano() >= e
 }
 
 // QueuedBytes reports bytes waiting for the writer.

@@ -78,3 +78,46 @@ test('the target chooser labels a partly unsupported group with its count', () =
     const controller = fs.readFileSync(path.join(__dirname, '../../static/js/automation.js'), 'utf8');
     assert.match(controller, /tr\('groupUnsupported', \{count: support\.unsupported\}\)/);
 });
+
+test('the review names the canary that stop on error runs first', () => {
+    const review = (stop, count, targets) => ({runbook: {stop_on_error: stop}, max_parallel_hosts: count, targets: Array(targets).fill({})});
+    assert.deepEqual(Tools.hostOrder(review(true, 4, 3)), {key: 'hostsCanary', count: 4});
+    assert.deepEqual(Tools.hostOrder(review(false, 4, 3)), {key: 'hostsInParallel', count: 4});
+    assert.deepEqual(Tools.hostOrder(review(true, 4, 1)), {key: 'hostsInParallel', count: 4});
+    assert.deepEqual(Tools.hostOrder(review(true, 1, 3)), {key: 'hostsOneAtATime', count: 1});
+    assert.deepEqual(Tools.hostOrder({}), {key: 'hostsOneAtATime', count: 1});
+});
+
+test('a run with a step still on its host cannot be deleted before Stop', () => {
+    assert.equal(Tools.canDeleteRun({status: 'succeeded'}), true);
+    assert.equal(Tools.canDeleteRun({status: 'running'}), false);
+    assert.equal(Tools.canDeleteRun({status: 'unknown', stoppable: true}), false);
+    assert.equal(Tools.canDeleteRun({status: 'unknown', stoppable: false}), true);
+    // Stopped, but the stop has not reached the host: the server refuses the delete (run_active).
+    assert.equal(Tools.canDeleteRun({status: 'unknown', stopping: true}), false);
+});
+
+test('a host card explains a refused collection and a restart that left steps out', () => {
+    const errors = new Set(['host_key_required', 'key_unavailable', 'preview_changed']);
+    assert.deepEqual(Tools.targetNotice({status: 'unknown', collection_attention: 'authentication_failed', steps: []}, errors),
+        ['collectionAttention', 'result.authentication_failed']);
+    assert.deepEqual(Tools.targetNotice({status: 'unknown', collection_attention: 'key_unavailable', steps: []}, errors),
+        ['collectionAttention', 'error.key_unavailable']);
+    assert.deepEqual(Tools.targetNotice({status: 'unknown', collection_attention: '<b>x</b>', reason: null, steps: []}, errors), []);
+    const recovered = {status: 'unknown', reason: 'run_interrupted', steps: [{status: 'succeeded', recovered: true}, {status: 'skipped'}]};
+    assert.deepEqual(Tools.targetNotice(recovered, errors), ['result.restartInterrupted']);
+    assert.deepEqual(Tools.targetNotice({...recovered, steps: [{status: 'unknown'}]}, errors), ['result.run_interrupted']);
+    // A per-host reason uses the host text, not the review error with its host list.
+    assert.deepEqual(Tools.targetNotice({status: 'failed', reason: 'host_key_required', steps: []}, errors), ['result.host_key_required']);
+    assert.deepEqual(Tools.targetNotice({status: 'skipped', reason: 'preview_changed', steps: []}, errors), ['error.preview_changed']);
+    assert.deepEqual(Tools.targetNotice({status: 'succeeded', reason: null, steps: []}, errors), []);
+});
+
+test('every text the automation tools name exists in every language', () => {
+    const keys = ['hostsCanary', 'hostsInParallel', 'hostsOneAtATime', 'runOnHostHint', 'runStoppingHint', 'collectionAttention',
+        'result.restartInterrupted', 'error.not_running', 'disabledSchedulesHint'];
+    for (const language of ['de', 'en', 'es', 'fr', 'vi', 'zh']) {
+        const source = fs.readFileSync(path.join('static/js/i18n', language + '.js'), 'utf8');
+        for (const key of keys) assert.match(source, new RegExp(`"automation\\.${key.replace('.', '\\.')}":`), `${language}: ${key}`);
+    }
+});

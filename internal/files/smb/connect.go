@@ -119,6 +119,9 @@ func connect(ctx context.Context, cfg Config, t Target) (*Backend, error) {
 		Ciphers:               ciphers,
 		RequireEncryption:     true,
 		DisableAAPLExtension:  true,
+		// The session never binds another channel, so it keeps no
+		// reference to the password once authenticated.
+		DisableChannelBinding: true,
 	}
 	session, err := dialer.Dial(ctx, adm.Addr.Addr().String())
 	if err != nil {

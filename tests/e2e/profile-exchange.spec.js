@@ -19,7 +19,7 @@ test('known_hosts gets format guidance and repeated warnings stay collapsed', as
     await expect(dialog.getByRole('status')).toContainText('~/.ssh/config');
     await expect(dialog.locator('fieldset')).toHaveCount(0);
     await expect(dialog.getByRole('button', {name: 'Import selected hosts'})).toBeDisabled();
-    await dialog.getByLabel('Configuration text').fill('ForwardAgent yes\n'.repeat(12));
+    await dialog.getByLabel('Configuration text').fill(Array.from({length: 12}, (_, index) => `Host *.lan${index}\n ForwardAgent yes\n`).join(''));
     await expect(dialog.getByRole('status')).toBeEmpty();
     await dialog.getByRole('button', {name: 'Preview', exact: true}).click();
     await expect(dialog.getByRole('status')).toContainText('No supported hosts');
@@ -129,4 +129,44 @@ test('preview rows are laid out as separate records with their fields side by si
     expect(layout[1].top - layout[0].bottom).toBeGreaterThanOrEqual(8);
     // Rows without warnings show no empty paragraph.
     await expect(records.first().locator('p:not([hidden])')).toHaveCount(0);
+});
+
+test('OpenSSH import takes the supported hosts, names the skipped ones and speaks the interface language', async ({page}) => {
+    await login(page);
+    await page.evaluate(() => window.i18n.setLanguage('de'));
+    await openProfileManagement(page);
+    await page.locator('#importProfilesBtn').locator('xpath=ancestor::details').locator('summary').click();
+    await page.locator('#importProfilesBtn').click();
+    const dialog = page.getByRole('dialog', {name: 'Hosts importieren', exact: true});
+    const suffix = Date.now();
+    await dialog.locator('textarea').fill([
+        `Host block-ok-${suffix}`, ` HostName ok-${suffix}.example.test`, ' User deploy', ' ServerAliveInterval 30',
+        `Host block-cmd-${suffix}`, ` HostName cmd-${suffix}.example.test`, ' User deploy', ' ProxyCommand nc %h %p',
+        'Match exec "true"', ' ServerAliveInterval 5',
+        'Host *.internal', ' User root',
+    ].join('\n'));
+    await dialog.getByRole('button', {name: 'Vorschau', exact: true}).click();
+    const records = dialog.locator('fieldset');
+    await expect(records).toHaveCount(2);
+    const ok = records.filter({hasText: `block-ok-${suffix}`});
+    const blocked = records.filter({hasText: `block-cmd-${suffix}`});
+    await expect(ok.getByRole('checkbox')).toBeChecked();
+    await expect(ok).toContainText('Zeile 4: ServerAliveInterval wird nicht übernommen.');
+    await expect(blocked.getByRole('checkbox')).toBeDisabled();
+    await expect(blocked).toContainText('Zeile 8: ProxyCommand wird nicht unterstützt.');
+    await dialog.locator('.exchange-warnings summary').click();
+    await expect(dialog.locator('.exchange-warnings li')).toHaveText([
+        'Zeile 9: Match exec true wurde übersprungen, weil Match-Blöcke nicht importiert werden.',
+        'Zeile 11: Host *.internal wurde übersprungen, weil Muster nicht importiert werden.',
+    ]);
+    await dialog.getByRole('button', {name: 'Ausgewählte Hosts importieren'}).click();
+    await expect(dialog.getByRole('status')).toHaveText(`block-ok-${suffix}: Importiert`);
+    await dialog.getByRole('button', {name: 'Vorschau', exact: true}).click();
+    await dialog.getByRole('button', {name: 'Ausgewählte Hosts importieren'}).click();
+    await expect(dialog.getByRole('status')).toHaveText(`block-ok-${suffix}: Übersprungen (Ein Host mit diesem Namen oder dieser Verbindung existiert bereits)`);
+    await page.evaluate(async name => {
+        const profile = window.ProfileManager.profiles.find(item => item.name === name);
+        if (profile) await new Promise(resolve => window.socket.emit('delete_profile', {profile_id: profile.id}, resolve));
+        await window.i18n.setLanguage('en');
+    }, `block-ok-${suffix}`);
 });

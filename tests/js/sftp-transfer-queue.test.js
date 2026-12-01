@@ -5480,3 +5480,49 @@ test('late server-copy completion refreshes its sources instead of newly selecte
     listeners.s2s_transfer_complete({transfer_id:'transfer-a',request_id:'request-a',source_id:'sftp-session:a',destination_source_id:'sftp-session:b',filename:'file.txt'});
     assert.deepEqual(refreshed,['sftp-session:a','sftp-session:b']);
 });
+
+test('a quick source the server closed is dropped from the chooser', () => {
+    const manager = Object.create(SFTPFileManager.prototype);
+    manager.initializeWorkspaceState();
+    const listeners = {};
+    const emitted = [];
+    let listsUpdated = 0;
+    const source = fileSource('sftp-quick:quick-a', { label: 'deploy@stage.example' });
+    manager.workspace.openTab('left', source, filePane(manager, 'sftp-quick:quick-a'));
+    manager.syncPaneFromWorkspace('left');
+    Object.assign(manager, {
+        displayMode: 'modal', isOpen: false,
+        quickConnections: [
+            { connectionId: 'quick-a', username: 'deploy', host: 'stage.example' },
+            { connectionId: 'quick-b', username: 'deploy', host: 'prod.example' },
+        ],
+        smbSources: [fileSource('smb-quick:share-a', { kind: 'smb' })],
+        transferQueue: [], activeTransfers: new Map(),
+        socket: {
+            on(event, callback) { listeners[event] = callback; },
+            emit(event, payload) { emitted.push([event, payload]); },
+        },
+        updateSessionLists() { listsUpdated += 1; },
+        updatePathInput() {}, updatePaneBadge() {}, renderPane() {}, renderWorkspaceChrome() {},
+        renderTransferQueue() {}, showNotification() {},
+        t(_key, fallback) { return fallback; },
+    });
+    manager.setupSocketListeners();
+    const state = manager.panes.left;
+    Object.assign(state, {
+        loading: true, pendingDirectoryRequestId: 'r1', pendingDirectoryPath: '/srv', pendingDirectoryCursor: 0,
+    });
+    listeners.error({
+        operation: 'list_directory', code: 'SOURCE_UNAVAILABLE', error: 'File source unavailable',
+        source_id: 'sftp-quick:quick-a', request_id: 'r1', path: '/srv', cursor: 0,
+    });
+    assert.deepEqual(manager.quickConnections.map(c => c.connectionId), ['quick-b']);
+    assert.equal(listsUpdated, 1);
+    assert.equal(state.error, 'File source unavailable');
+    assert.deepEqual(emitted.filter(([event]) => event === 'quick_disconnect'), []);
+
+    assert.equal(manager.forgetLostQuickSource('smb-quick:share-a'), true);
+    assert.deepEqual(manager.smbSources, []);
+    assert.equal(manager.forgetLostQuickSource('sftp-session:term'), false);
+    assert.equal(manager.forgetLostQuickSource('sftp-quick:gone'), false);
+});

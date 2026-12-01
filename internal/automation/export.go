@@ -2,13 +2,18 @@ package automation
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 )
 
 // ExportJSON is the JSON export: json.dumps(run, ensure_ascii=True). It
 // describes the run, not whether it can be stopped right now.
 func ExportJSON(r Run) []byte {
-	r.Stoppable = false
+	r.Stoppable, r.Stopping = false, false
+	r.Targets = slices.Clone(r.Targets)
+	for i := range r.Targets {
+		r.Targets[i].Attention = ""
+	}
 	return []byte(pyDump(r.Value(), dumpOptions{}))
 }
 

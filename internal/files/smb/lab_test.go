@@ -6,9 +6,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
+	"net"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -313,5 +315,34 @@ func TestLabReadOnlyShare(t *testing.T) {
 				t.Errorf("reader on Secure: %v", err)
 			}
 		})
+	}
+}
+
+// The network policy itself never admits an SMB server on loopback: the
+// lab's Samba on 127.0.0.1 is refused before anything is dialled.
+func TestLabLoopbackRefusedByPolicy(t *testing.T) {
+	tg := labTargets(t)[0]
+	cfg := labConfig(t, tg.port, nil)
+	cfg.Network = cfg.Network.(labNetwork).Policy
+	dialled := false
+	cfg.Dial = func(context.Context, string, string) (net.Conn, error) { dialled = true; return nil, errTest }
+	_, err := Connect(t.Context(), cfg, tg.target())
+	if fault.CodeOf(err) != fault.SMBTargetNotAllowed || dialled {
+		t.Fatalf("loopback SMB: %v, dialled %v", err, dialled)
+	}
+}
+
+// An open source keeps no credentials: the session cannot authenticate a
+// further channel, and nothing is dialled for it.
+func TestLabSessionKeepsNoCredentials(t *testing.T) {
+	tg := labTargets(t)[0]
+	var dials atomic.Int32
+	cfg := labConfig(t, tg.port, func(ctx context.Context, network, addr string) (net.Conn, error) {
+		dials.Add(1)
+		return (&net.Dialer{}).DialContext(ctx, network, addr)
+	})
+	b := connectLab(t, tg, &cfg)
+	if err := b.session.BindChannel(t.Context(), "127.0.0.1"); err == nil || dials.Load() != 1 {
+		t.Fatalf("bind of a further channel: %v after %d dials", err, dials.Load())
 	}
 }

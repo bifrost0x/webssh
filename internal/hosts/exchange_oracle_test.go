@@ -64,6 +64,12 @@ var exchangeDeviations = map[string]string{
 	"json-deep":     "Invalid JSON document.",
 }
 
+// Deliberate deviations of the OpenSSH preview: 3.3 blocked the whole
+// document for one unsupported line. Go imports the supported Host blocks,
+// skips patterns, Match blocks and global settings with a warning that
+// names them, and blocks only the hosts they may change. The expected
+// answers are openSSHPerBlockAnswers (exchange_openssh_test.go).
+
 func readExchangeCorpus(t *testing.T) exchangeCorpus {
 	t.Helper()
 	raw, err := os.ReadFile("testdata/exchange_oracle.json")
@@ -141,6 +147,10 @@ func TestExchangePreviewMatchesPython(t *testing.T) {
 				body = *c.Raw
 			}
 			rec := call(t, mux, "POST", "/api/profiles/exchange/preview", body)
+			if want, deviates := openSSHPerBlockAnswers[c.Name]; deviates {
+				checkOpenSSHAnswer(t, rec, want)
+				return
+			}
 			if want, deviates := exchangeDeviations[c.Name]; deviates {
 				if rec.Code != 400 || !strings.Contains(rec.Body.String(), want) {
 					t.Fatalf("deviation: %d %s", rec.Code, rec.Body.String())

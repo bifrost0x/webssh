@@ -119,7 +119,7 @@ type Probe struct {
 
 // JobProbe builds the probe of a host: the job mechanisms it offers and
 // whether it runs the WebSSH described by self. It also removes jobs that
-// ended or were lost more than seven days ago. Nothing else is changed.
+// ended or were lost more than two days ago. Nothing else is changed.
 func JobProbe(self SelfMatch) (Command, error) {
 	pid := ""
 	if self.PID > 0 {
@@ -246,19 +246,23 @@ type JobState struct {
 }
 
 // hostTime reads a stamp of collect.sh: seconds since the epoch with an
-// optional fraction, or "-".
+// optional fraction, or "-". An empty fraction ("123.", BusyBox date
+// without %N) counts as whole seconds.
 func hostTime(v string) (time.Time, bool, bool) {
 	if v == "-" {
 		return time.Time{}, false, true
 	}
 	whole, frac, hasFrac := strings.Cut(v, ".")
+	if hasFrac && frac == "" {
+		hasFrac = false
+	}
 	sec, err := strconv.ParseInt(whole, 10, 64)
-	if err != nil || sec < 0 {
+	if err != nil || sec < 0 || whole == "" || whole[0] < '0' || whole[0] > '9' {
 		return time.Time{}, false, false
 	}
 	var ns int64
 	if hasFrac {
-		if frac == "" || len(frac) > 9 {
+		if len(frac) > 9 || frac[0] < '0' || frac[0] > '9' {
 			return time.Time{}, false, false
 		}
 		n, err := strconv.ParseInt((frac + "000000000")[:9], 10, 64)
@@ -349,7 +353,8 @@ func ParseJobCollect(r Result) (JobState, bool) {
 }
 
 // JobRemove builds the removal of a job's directory after its outcome was
-// collected.
+// collected or WebSSH gave it up. It also removes the directories of jobs
+// that ended or were lost more than two days ago, as the probe does.
 func JobRemove(name string) (Command, error) {
 	if !ValidJobName(name) {
 		return Command{}, errInvalid

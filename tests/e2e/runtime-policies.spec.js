@@ -32,3 +32,24 @@ test('runtime policies save through reauthentication and explain deployment lock
   await page.screenshot({path:testInfo.outputPath(`policies-${width}.png`),fullPage:true});
  }
 });
+
+test('runtime feature switches state their current value in the interface language',async({page})=>{
+ await login(page);
+ await page.route('**/admin/api/settings',async route=>{
+  if(route.request().method()!=='GET') return route.fallback();
+  const response=await route.fetch();const data=await response.json();
+  data.runtime_features.sftp_chmod_enabled={...data.runtime_features.sftp_chmod_enabled,enabled:false,locked:false};
+  data.runtime_features.server_operations_enabled={...data.runtime_features.server_operations_enabled,enabled:true,locked:false};
+  await route.fulfill({json:data});
+ });
+ await page.goto('/settings#integrations');
+ const label=name=>page.locator(`#runtime-${name}`).locator('..').locator('span:visible');
+ await expect(page.locator('#runtime-sftp_chmod_enabled')).not.toBeChecked();
+ await expect(label('sftp_chmod_enabled')).toHaveText('Disabled');
+ await expect(label('server_operations_enabled')).toHaveText('Enabled');
+ await page.evaluate(()=>window.i18n.setLanguage('fr'));
+ await expect(page.locator('#runtimeFeatureSettings')).toContainText('Modifier les permissions des fichiers');
+ await expect(page.locator('#runtimeFeatureSettings')).toContainText('Opérations serveur');
+ await expect(label('sftp_chmod_enabled')).toHaveText('Désactivé');
+ await page.evaluate(()=>window.i18n.setLanguage('en'));
+});

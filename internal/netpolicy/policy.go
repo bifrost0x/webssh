@@ -63,6 +63,14 @@ type Config struct {
 	Resolver Resolver
 	Dial     func(ctx context.Context, network, addr string) (net.Conn, error)
 	Logger   *slog.Logger
+	// Audit, when set, records every address that only AllowedInternal
+	// admitted in the security audit log as well.
+	Audit Auditor
+}
+
+// Auditor writes security events (provided by internal/audit).
+type Auditor interface {
+	Security(event string, kv ...any)
 }
 
 // Policy admits outbound targets and dials only admitted addresses. It is
@@ -127,13 +135,16 @@ func (p *Policy) Admit(ctx context.Context, role Role, host string, port int) (A
 	// authorizes the WebSSH node instead of the offered credential; SMB
 	// servers are not subject to it, as in the Python release
 	// (smb_network_policy.py).
-	adm, err := p.admit(ctx, canonical, port, role != RoleSMB)
+	adm, err := p.admit(ctx, canonical, port, role)
 	if err != nil {
 		return Admitted{}, err
 	}
 	if adm.ViaAllowance {
-		p.cfg.Logger.InfoContext(ctx, "target admitted by internal network allowance",
-			"role", string(role), "host", adm.Host, "ip", adm.Addr.Addr().String(), "port", port)
+		kv := []any{"role", admissionRole(ctx, role), "host", adm.Host, "ip", adm.Addr.Addr().String(), "port", port}
+		p.cfg.Logger.InfoContext(ctx, "SSH target admitted by internal network allowlist", kv...)
+		if p.cfg.Audit != nil {
+			p.cfg.Audit.Security("SSH_INTERNAL_ALLOWLIST_ADMITTED", kv...)
+		}
 	}
 	return adm, nil
 }
@@ -148,8 +159,12 @@ func (p *Policy) decide(addr netip.Addr) (allowed, viaAllowance bool) {
 	return false, false
 }
 
-func (p *Policy) admit(ctx context.Context, canonical string, port int, tailnetRule bool) (Admitted, error) {
+func (p *Policy) admit(ctx context.Context, canonical string, port int, role Role) (Admitted, error) {
+	tailnetRule := role != RoleSMB
 	if literal, ok := policyAddr(canonical); ok {
+		if role == RoleSMB && SMBRefused(literal) {
+			return Admitted{}, errBlocked
+		}
 		allowed, via := p.decide(literal)
 		if !allowed {
 			return Admitted{}, errBlocked
@@ -165,6 +180,15 @@ func (p *Policy) admit(ctx context.Context, canonical string, port int, tailnetR
 			return Admitted{}, ctxErr
 		}
 		return Admitted{}, fault.Wrap(errUnresolved.Code, err, errUnresolved.Message)
+	}
+	if role == RoleSMB && slices.ContainsFunc(candidates, func(a netip.Addr) bool {
+		allowed, _ := p.decide(a)
+		return a.IsValid() && (!allowed || SMBRefused(a))
+	}) {
+		// One refused answer refuses the name: a name on the SMB allowlist
+		// that also points at the WebSSH host or a metadata service is not
+		// trusted for its other answers either.
+		return Admitted{}, errBlocked
 	}
 	var seen []netip.Addr
 	tailnet := false

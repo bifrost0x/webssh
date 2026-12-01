@@ -9,7 +9,8 @@ import (
 // for every role (ADR 0010). With BLOCK_INTERNAL_SSH=true every class but
 // ClassPublic is refused; SSH_ALLOWED_INTERNAL_NETWORKS re-admits private
 // and shared networks, never loopback, link-local, multicast, unspecified
-// or reserved addresses. Without the setting no class is refused.
+// or reserved addresses. Without the setting no class is refused, except
+// for SMB (SMBRefused).
 type Class string
 
 // Address classes, from the most specific to public.
@@ -166,4 +167,23 @@ func allowlisted(addr netip.Addr, allowed []netip.Prefix) bool {
 		return false
 	}
 	return inAny(addr, allowed)
+}
+
+// SMBRefused reports whether an SMB server may never be at addr, whatever
+// BLOCK_INTERNAL_SSH says: loopback, link-local (cloud metadata services),
+// multicast, unspecified, reserved and the other blocks that are not
+// globally reachable. SMB_ALLOWED_TARGETS names file servers, so a listed
+// name must not reach the WebSSH host itself; shared addresses (tailnet
+// nodes) and private networks stay allowed. This is the address check of
+// app/smb_network_policy.py without its refusal of shared addresses.
+// An IPv4-mapped address must be public: a private network is named by
+// its IPv4 form.
+func SMBRefused(addr netip.Addr) bool {
+	switch c := Classify(addr); c {
+	case ClassPublic:
+		return false
+	case ClassPrivate, ClassShared:
+		return addr.WithZone("").Is4In6()
+	}
+	return true
 }

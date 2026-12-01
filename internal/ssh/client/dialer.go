@@ -234,7 +234,7 @@ func (d *Dialer) firstConn(ctx context.Context, t Target, hops []hop) (net.Conn,
 		if len(hops) > 1 {
 			dial = d.Net.DialRelay
 		}
-		conn, err := dial(tctx, netpolicy.RoleSSH, "tcp", joinHostPort(first.Host, first.Port))
+		conn, err := dial(netpolicy.WithHop(tctx, string(first.role)), netpolicy.RoleSSH, "tcp", joinHostPort(first.Host, first.Port))
 		if err != nil {
 			return nil, fail(tctx, first.role, false, err)
 		}
@@ -260,7 +260,7 @@ func (d *Dialer) channelConn(ctx context.Context, via *ssh.Client, h hop) (net.C
 	defer cancel()
 	conn, err := via.DialContext(tctx, "tcp", joinHostPort(h.dest, h.Port))
 	if err != nil {
-		return nil, fail(tctx, h.role, false, err)
+		return nil, fail(tctx, h.role, false, forwardingRefused(err))
 	}
 	return conn, nil
 }

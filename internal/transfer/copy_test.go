@@ -83,7 +83,7 @@ func TestCopyProgressAndAudit(t *testing.T) {
 	}
 	got := e.audit.events[0]
 	line := fmt.Sprint(got...)
-	for _, want := range []string{"FILE_SOURCE_OPERATION", "server_to_server_copy", "COMPLETED", "big.bin", "destination_filename"} {
+	for _, want := range []string{"FILE_SOURCE_OPERATION", "server_to_server_copy", "COMPLETED", "big.bin", "destination_filename", "ip198.51.100.4"} {
 		if !strings.Contains(line, want) {
 			t.Fatalf("audit %q lacks %s", line, want)
 		}

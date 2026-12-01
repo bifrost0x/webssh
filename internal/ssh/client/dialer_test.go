@@ -362,6 +362,39 @@ func TestJumpChain(t *testing.T) {
 	}
 }
 
+// A jump host that does not forward by policy gets its own code; one that
+// cannot reach the next hop keeps channel_rejected (TestJumpChain).
+func TestJumpForwardingRefused(t *testing.T) {
+	calls := 0
+	inner := startServer(t, passwordServer("in", "pw", &calls))
+	jump := startServer(t, passwordServer("jump", "pw", &calls))
+	d, _ := newDialer(trusting(jump, inner), nil)
+	tgt := Target{Owner: 1,
+		Jumps: []Hop{{Host: jump.host, Port: jump.port, User: "jump", Auth: Auth{Password: "pw"}}},
+		Hop:   Hop{Host: inner.host, Port: inner.port, User: "in", Auth: Auth{Password: "pw"}},
+	}
+	for _, tc := range []struct {
+		reason ssh.RejectionReason
+		code   fault.Code
+	}{
+		{ssh.Prohibited, fault.JumpForwardingRefused},
+		{ssh.UnknownChannelType, fault.JumpForwardingRefused},
+		{ssh.ConnectionFailed, fault.ChannelRejected},
+		{ssh.ResourceShortage, fault.ChannelRejected},
+	} {
+		jump.mu.Lock()
+		jump.refuse = tc.reason
+		jump.mu.Unlock()
+		_, err := d.Dial(t.Context(), tgt, nil)
+		if _, code := hopOf(t, err); code != tc.code {
+			t.Errorf("reason %v: code %s, want %s (%v)", tc.reason, code, tc.code, err)
+		}
+		if _, _, message := fault.Status(err); strings.Contains(message, "REMOTE-SUPPLIED-TEXT") {
+			t.Errorf("reason %v: remote text in %q", tc.reason, message)
+		}
+	}
+}
+
 func TestValidate(t *testing.T) {
 	d, n := newDialer(trusting(), nil)
 	hop := Hop{Host: "h.test", Port: 22, User: "u", Auth: Auth{Password: "x"}}

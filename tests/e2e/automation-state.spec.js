@@ -61,5 +61,5 @@ test('polling refreshes host availability while preserving search and draft', as
     await expect(page.locator('#saveState')).toHaveText('Unsaved changes');
     await page.locator('#targetSearch').fill('second');
     await page.locator('#target-second').check();
-    await expect(page.locator('#targetCount')).toHaveText('1 hosts');
+    await expect(page.locator('#targetCount')).toHaveText('Hosts: 1');
 });
