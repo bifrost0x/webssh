@@ -77,7 +77,38 @@
         return {total: members.length, unsupported, label};
     }
 
-    const api = Object.freeze({compareRun, pollPlan, isRunActive, animatePanelEntry, groupSupport, POLL});
+    // How the server orders the hosts of a review (internal/automation
+    // parallel.go): one at a time, in parallel, or with stop on error the
+    // first host alone before the others in parallel.
+    function hostOrder(review) {
+        const count = Number.isInteger(review?.max_parallel_hosts) ? review.max_parallel_hosts : 1;
+        if (count <= 1) return {key: 'hostsOneAtATime', count};
+        const canary = review?.runbook?.stop_on_error === true && (review?.targets?.length || 0) > 1;
+        return {key: canary ? 'hostsCanary' : 'hostsInParallel', count};
+    }
+
+    // A run is deleted only once nothing of it runs: not while it is active
+    // and not while a step may still run on a host after a restart.
+    const canDeleteRun = run => !isRunActive(run) && run?.stoppable !== true;
+
+    // The translation keys of what a host's card says beyond its status: a
+    // refused collection, a restart that left later steps out, or the
+    // recorded reason. errorCodes are the codes with an error text.
+    const resultReasons = new Set(['host_key_required', 'host_key_changed', 'host_key_revoked', 'authentication_failed',
+        'connect_timeout', 'connection_failed', 'run_interrupted']);
+    const reasonKey = (reason, errorCodes) => resultReasons.has(reason) || !errorCodes?.has(reason) ? 'result.' + reason : 'error.' + reason;
+    function targetNotice(target, errorCodes) {
+        if (!target) return [];
+        if (typeof target.collection_attention === 'string' && /^[a-z_]{1,64}$/.test(target.collection_attention)) {
+            return ['collectionAttention', reasonKey(target.collection_attention, errorCodes)];
+        }
+        if (target.status === 'unknown' && target.reason === 'run_interrupted' && target.steps?.some(step => step.recovered === true)) {
+            return ['result.restartInterrupted'];
+        }
+        return target.reason ? [reasonKey(target.reason, errorCodes)] : [];
+    }
+
+    const api = Object.freeze({compareRun, pollPlan, isRunActive, animatePanelEntry, groupSupport, hostOrder, canDeleteRun, targetNotice, POLL});
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.AutomationTools = api;
 })(typeof window !== 'undefined' ? window : globalThis);

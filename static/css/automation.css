@@ -46,6 +46,9 @@
 .automation-explanation h2 { color: var(--ws2-text); line-height: 1.35; font-size: 24px; margin: 0 0 24px; font-weight: 550; }
 .automation-explanation p { margin-bottom: 20px; }
 .automation-explanation a { color: var(--ws2-accent); }
+/* Schedules kept while automation is off sit below the notice, apart from its links. */
+.automation-explanation #auto-schedules { margin-top: 32px; }
+.automation-explanation .automation-section-heading h2 { margin: 0; font-size: 20px; }
 .automation-message, .automation-warning { padding: 14px 16px; background: var(--ws2-panel); border: 1px solid var(--ws2-border-strong); border-radius: 8px; color: var(--ws2-text); font-size: 13px; line-height: 1.65; margin-bottom: 20px; overflow-wrap: anywhere; }
 #automationError, #automationPreviewError { border-color: var(--error-color); }
 .automation-dialog { background: var(--ws2-surface, var(--bg-secondary)); color: var(--ws2-text, var(--text-primary)); border: 1px solid var(--ws2-border-strong); border-radius: 12px; padding: 28px; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto; margin: auto; box-shadow: var(--ws2-shadow); }
