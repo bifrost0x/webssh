@@ -775,7 +775,14 @@
             if (action === 'mfa-reset') {
                 const row = document.querySelector(`tr[data-user-id="${CSS.escape(String(userId))}"]`);
                 const username = row?.dataset.username || '';
-                const confirmation = window.prompt(`Type ${username} to reset every MFA factor`);
+                const confirmation = await window.WebSSHConfirm.promptText({
+                    title: t('admin.mfaResetTitle', 'Reset MFA for {username}?').replace('{username}', username),
+                    message: t('admin.mfaResetHint', 'Every MFA factor of this account is removed. Type the username to confirm.'),
+                    label: t('admin.username', 'Username'),
+                    expected: username,
+                    confirmLabel: t('admin.mfaReset', 'Reset MFA'),
+                    danger: true,
+                });
                 if (confirmation === null) { return; }
                 await stepUpApi('user.mfa_reset', userId, `/admin/api/users/${userId}/mfa`, {
                     method: 'DELETE', body: { confirm_username: confirmation }

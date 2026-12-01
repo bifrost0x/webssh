@@ -1648,6 +1648,8 @@ window.i18n.registerLocales({
         'admin.settingsSaved': 'Einstellungen gespeichert',
         'admin.recovery': 'Wiederherstellung',
         'admin.mfaReset': 'MFA zurücksetzen',
+        "admin.mfaResetTitle": "MFA für {username} zurücksetzen?",
+        "admin.mfaResetHint": "Alle MFA-Faktoren dieses Kontos werden entfernt. Gib zur Bestätigung den Benutzernamen ein.",
         'admin.additionalAuthentication': 'Zusätzliche Authentifizierung',
         'admin.stepUpHint': 'Bestätige diese sensible Administratoraktion. Die Freigabe gilt nur für genau diese Aktion.',
         'admin.stepUpCancelled': 'Zusätzliche Authentifizierung wurde abgebrochen',

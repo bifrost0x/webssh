@@ -1648,6 +1648,8 @@ window.i18n.registerLocales({
         'admin.settingsSaved': 'Settings saved',
         'admin.recovery': 'Recovery',
         'admin.mfaReset': 'Reset MFA',
+        "admin.mfaResetTitle": "Reset MFA for {username}?",
+        "admin.mfaResetHint": "Every MFA factor of this account is removed. Type the username to confirm.",
         'admin.additionalAuthentication': 'Additional authentication',
         'admin.stepUpHint': 'Confirm this sensitive administrator action. The authorization is valid for this action only.',
         'admin.stepUpCancelled': 'Additional authentication was cancelled',

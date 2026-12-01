@@ -62,3 +62,21 @@ test('a failed save does not keep the tour open when it is skipped', async ({pag
     await tour.getByRole('button', {name:'Skip tour',exact:true}).click();
     await expect(tour).toHaveCount(0);
 });
+
+test('a tour that cannot be loaded is reported in an in-app dialog', async ({page}) => {
+    const native = [];
+    page.on('dialog', async dialog => { native.push(dialog.type()); await dialog.dismiss(); });
+    await login(page, 'e2e_admin', {workspace: false});
+    await page.route('**/api/account/tour', route => route.request().method() === 'GET'
+        ? route.fulfill({status: 503, json: {error: 'unavailable'}})
+        : route.continue());
+    await page.locator('#accountBtnHeader').click();
+    await page.locator('#restartTour').click();
+    const dialog = page.getByRole('dialog', {name: 'Could not load tour. Please try again.'});
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', {name: 'Close', exact: true})).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.intro-tour')).toHaveCount(0);
+    expect(native).toEqual([]);
+});

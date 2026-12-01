@@ -1608,6 +1608,8 @@ window.i18n.registerLocales({
         'admin.users': 'Usuarios',
         'admin.recovery': 'Recuperación',
         'admin.mfaReset': 'Restablecer MFA',
+        "admin.mfaResetTitle": "¿Restablecer la MFA de {username}?",
+        "admin.mfaResetHint": "Se eliminan todos los factores MFA de esta cuenta. Escribe el nombre de usuario para confirmar.",
         'admin.additionalAuthentication': 'Autenticación adicional',
         'admin.stepUpHint': 'Confirma esta acción administrativa sensible. La autorización solo es válida para esta acción.',
         'admin.stepUpCancelled': 'Se canceló la autenticación adicional',

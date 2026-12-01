@@ -1607,6 +1607,8 @@ window.i18n.registerLocales({
         'admin.users': '用户',
         'admin.recovery': '恢复',
         'admin.mfaReset': '重置 MFA',
+        "admin.mfaResetTitle": "重置 {username} 的 MFA？",
+        "admin.mfaResetHint": "将移除此账户的所有 MFA 因素。请输入用户名以确认。",
         'admin.additionalAuthentication': '额外身份验证',
         'admin.stepUpHint': '确认此敏感管理员操作。该授权仅适用于此操作。',
         'admin.stepUpCancelled': '已取消额外身份验证',

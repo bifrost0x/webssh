@@ -1607,6 +1607,8 @@ window.i18n.registerLocales({
         'admin.users': 'Người dùng',
         'admin.recovery': 'Khôi phục',
         'admin.mfaReset': 'Đặt lại MFA',
+        "admin.mfaResetTitle": "Đặt lại MFA cho {username}?",
+        "admin.mfaResetHint": "Mọi yếu tố MFA của tài khoản này sẽ bị xóa. Nhập tên người dùng để xác nhận.",
         'admin.additionalAuthentication': 'Xác thực bổ sung',
         'admin.stepUpHint': 'Xác nhận thao tác quản trị nhạy cảm này. Quyền chỉ có hiệu lực cho thao tác này.',
         'admin.stepUpCancelled': 'Đã hủy xác thực bổ sung',
