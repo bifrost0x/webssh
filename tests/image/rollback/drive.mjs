@@ -312,14 +312,24 @@ async function upgradeOther() {
 }
 
 const interrupted = r => r?.status === 'unknown' && Boolean(r.finished_at);
+// A previous release with detached steps (3.4.3 and later) collects the
+// step left on the host; an older one records the run as interrupted.
+const collected = (r, out) => r?.status === 'succeeded' && step(r)?.recovered === true && step(r)?.stdout === out;
+
+// leftBehind ID OUT: waits until the previous release has settled the run
+// left on the host, and tells whether it collected the step.
+async function leftBehind(label, id, out) {
+    const r = await waitRun(id, x => interrupted(x) || collected(x, out), 150_000);
+    check(label, interrupted(r) || collected(r, out), JSON.stringify(r));
+    return collected(r, out);
+}
 
 // The previous release on the data of the candidate.
 async function rollback() {
     const { list } = await checkKept('after the way back');
     const nr = list.find(r => r.id === state.newRun);
     check('the detached run reads as a plain record', nr?.status === 'succeeded' && step(nr)?.stdout === 'detached\n', JSON.stringify(nr));
-    check('the run left on the host is recorded as interrupted', interrupted(list.find(r => r.id === state.longRun)),
-        JSON.stringify(list.find(r => r.id === state.longRun)));
+    state.leftCollected = await leftBehind('the run left on the host is recorded as interrupted or collected', state.longRun, 'late\n');
     // The answer is the record as stored, with the members the release
     // does not know.
     const edited = await editHost({ name: 'Rollback target (edited)' });
@@ -332,8 +342,8 @@ async function rollback() {
     const r = await waitRun(id, finished);
     check('the previous release runs automation on the data', r?.status === 'succeeded' && step(r)?.stdout === `${env('TARGET_USER')}\n`,
         JSON.stringify(r));
-    // It deletes the interrupted run whose job is still on the host, and
-    // the detached run.
+    // It deletes the run left on the host, whose job is still there unless
+    // the previous release collected it, and the detached run.
     for (const del of [state.longRun, state.newRun]) {
         await api(`/api/automation/runs/${encodeURIComponent(del)}`, { method: 'DELETE' });
     }
@@ -344,9 +354,8 @@ async function rollback() {
 }
 
 async function rollbackOther() {
-    const { list } = await checkKept('the second account after the way back');
-    check('its run left on the host is recorded as interrupted', interrupted(list.find(r => r.id === state.longRun)),
-        JSON.stringify(list.find(r => r.id === state.longRun)));
+    await checkKept('the second account after the way back');
+    await leftBehind('its run left on the host is recorded as interrupted or collected', state.longRun, 'other\n');
 }
 
 // The candidate again: what it added is still there, the job of the

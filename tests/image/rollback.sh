@@ -16,21 +16,24 @@
 #     restore with the previous release (on copies of the volumes), which
 #     then starts on them;
 #   3 the previous release again: it starts, shows hosts, runs and
-#     schedules, keeps the mark through its own edit of the host, exports
-#     the hosts, runs the due schedule and automation, deletes runs (also
-#     the interrupted one); its offline backup of that data restores with
-#     itself, and it starts on the result;
+#     schedules, records the steps left on the host as interrupted or,
+#     with detached steps (3.4.3 and later), collects them, keeps the mark
+#     through its own edit of the host, exports the hosts, runs the due
+#     schedule and automation, deletes runs (also the one left on the
+#     host); its offline backup of that data restores with itself, and it
+#     starts on the result;
 #   4 the candidate again: the mark is kept, it runs the due schedule, the
 #     job of the second account is collected, the job of the deleted run
-#     is removed from the host and audited.
+#     is removed from the host and, unless the previous release collected
+#     it, audited.
 # The target is the lab image tests/lab/images/ssh-sudo. Only containers,
 # volumes and the network named $P* are created, and removed again.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The release before the candidate, by digest (3.4.2).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.4.2@sha256:e8074b1b5516d3de53f0d246b868093472569219b535f4daf07e3c06f317529f}
+# The release before the candidate, by digest (3.4.3).
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.4.3@sha256:66682aada12c3e66c0876596a8a3d39da1c36ac482d08aa6b98b8dc6b5b79c9e}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=${P:-rb-rollback}
@@ -107,10 +110,20 @@ phase() {
 }
 
 # copy FROM TO: a copy of the data and recovery volumes of a stopped server.
+# The copy leaves out the open jobs (go/automation-jobs.db, which backups
+# leave out as well): it reaches the same SSH target, and a release with
+# detached steps would collect and remove the jobs of the original.
 copy() {
   docker volume rm -f "$2-data" "$2-recovery" >/dev/null 2>&1
   docker run --rm -v "$1-data:/from:ro" -v "$2-data:/to" -v "$1-recovery:/rfrom:ro" -v "$2-recovery:/rto" "$BUSYBOX" \
-    sh -c 'cp -a /from/. /to/ && cp -a /rfrom/. /rto/'
+    sh -c 'cp -a /from/. /to/ && cp -a /rfrom/. /rto/ && rm -f /to/go/automation-jobs.db /to/go/automation-jobs.db-*'
+}
+
+# left_collected: the previous release collected the step the candidate
+# left on the host, so no job was open when it deleted that run.
+left_collected() {
+  node -e 'const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); process.exit(s[process.argv[2]]?.leftCollected ? 0 : 1)' \
+    "$STATE" "$ADMIN"
 }
 
 # offline_restore NAME CREATE_IMG: an offline backup of CREATE_IMG on the
@@ -208,7 +221,11 @@ phase again-other other
 check "the job of the run the previous release deleted is removed from the host" bash -c \
   "for _ in \$(seq 90); do [ \"\$(docker exec '$P-target' sh -c 'ls ~sudouser/.local/state/webssh-jobs | grep -c webssh-job-')\" = 0 ] && exit 0; sleep 1; done; exit 1"
 check "the candidate stops with exit 0" stop
-check "the outcome without its run is audited" audited AUTOMATION_STEP_COLLECTED_WITHOUT_RUN
+if left_collected; then
+  ok "the previous release collected the step of the deleted run, nothing is left to audit"
+else
+  check "the outcome without its run is audited" audited AUTOMATION_STEP_COLLECTED_WITHOUT_RUN
+fi
 
 echo "== summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
