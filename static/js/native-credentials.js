@@ -249,6 +249,7 @@
                 })
             );
             ++loadGeneration;
+            announceState();
             if (!current()) throw new DOMException('Cancelled', 'AbortError');
             return state;
         } finally {
@@ -357,7 +358,10 @@
         const request = (async () => {
             try {
                 const data = await api('/api/credentials/state');
-                if (generation === loadGeneration) state = data;
+                if (generation === loadGeneration) {
+                    state = data;
+                    announceState();
+                }
                 return data;
             } finally {
                 if (pendingLoad?.generation === generation) pendingLoad = null;
@@ -365,6 +369,18 @@
         })();
         pendingLoad = { generation, promise: request };
         return request;
+    }
+    // Views that show whether a saved password is ready follow this event.
+    function announceState() {
+        window.dispatchEvent(new CustomEvent('webssh:credentials-state'));
+    }
+    // Whether the saved password assigned to a saved host ("<id>"), jump host
+    // ("jump:<id>") or SOCKS5 proxy ("socks:<id>") is usable as loaded last;
+    // null before the state was loaded.
+    function savedPasswordReady(resourceId) {
+        if (!state) return null;
+        return (state.profiles || []).some(item => String(item.id) === String(resourceId)
+            && item.credential_status === 'ready');
     }
     function assignmentReady(use, resource) {
         return use?.valid === true && (!resource?.credential_status || resource.credential_status === 'ready');
@@ -1443,6 +1459,7 @@
     }
     window.NativeCredentials = {
         passwordNameTaken,
+        savedPasswordReady,
         assignmentReady,
         reviewAssignment,
         api,

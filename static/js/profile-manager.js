@@ -265,6 +265,7 @@ const ProfileManager = {
             this.renderManagementList();
             this.renderKeysList();
         });
+        window.addEventListener('webssh:credentials-state', () => this.refreshEmptyPanes());
     },
 
     loadProfiles() {
@@ -375,6 +376,20 @@ const ProfileManager = {
         if (typeof SessionManager !== 'undefined') {
             SessionManager.refreshEmptyPanes();
         }
+    },
+
+    // Whether a saved password assigned to the host, jump host ("jump:<id>")
+    // or SOCKS5 proxy ("socks:<id>") is ready, so the host cards say "Saved"
+    // instead of "Password needed". The password state is loaded once, when a
+    // card first needs it; later loads and changes announce themselves.
+    savedPasswordReady(resourceId) {
+        const credentials = window.NativeCredentials;
+        const ready = credentials?.savedPasswordReady?.(resourceId);
+        if (ready === null && !this.credentialStateRequested && credentials?.load && window.isSecureContext === true) {
+            this.credentialStateRequested = true;
+            credentials.load().catch(() => {});
+        }
+        return ready === true;
     },
 
     getProfile(profileId) {
@@ -488,8 +503,9 @@ const ProfileManager = {
                     keysLoaded: this.keysLoaded || this.keysLoadFailed,
                     jumpHostsLoaded: window.JumpHostManager?.loaded,
                     jumpHosts: window.JumpHostManager?.jumpHosts || [],
-            socksProxies: window.SocksProxyManager?.socksProxies || [],
-            socksProxiesLoaded: window.SocksProxyManager?.loaded,
+                    socksProxies: window.SocksProxyManager?.socksProxies || [],
+                    socksProxiesLoaded: window.SocksProxyManager?.loaded,
+                    savedPasswordReady: id => this.savedPasswordReady(id),
                 });
                 const mode = readiness.launchMode;
                 const action = document.createElement('span');
