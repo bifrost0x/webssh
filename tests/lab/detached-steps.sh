@@ -42,6 +42,12 @@ compose --profile init build lab-init lab-init-legacy ssh-modern
 compose run --rm lab-init >/dev/null
 compose run --rm lab-init-legacy >/dev/null
 compose up -d --wait --wait-timeout 180 ssh-modern ssh-legacy
+# With rootful Docker (CI) the generators write the runtime as root and
+# the test cannot read it; hand it to the user running the test. Rootless
+# Docker already maps root in the container to that user.
+if [ ! -r "$runtime/lab.json" ]; then
+    compose run --rm --no-deps --entrypoint chown lab-init -R "$(id -u):$(id -g)" /lab-runtime
+fi
 
 cd "$repo"
 WEBSSH_LAB_JSON="$runtime/lab.json" go test -tags lab -count=1 -run '^TestLabDetachedSteps$' -v ./internal/automation/
