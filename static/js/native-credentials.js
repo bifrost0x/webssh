@@ -372,7 +372,8 @@
     }
     // Views that show whether a saved password is ready follow this event.
     function announceState() {
-        window.dispatchEvent(new CustomEvent('webssh:credentials-state'));
+        if (typeof window.dispatchEvent === 'function' && typeof window.CustomEvent === 'function')
+            window.dispatchEvent(new window.CustomEvent('webssh:credentials-state'));
     }
     // Whether the saved password assigned to a saved host ("<id>"), jump host
     // ("jump:<id>") or SOCKS5 proxy ("socks:<id>") is usable as loaded last;
