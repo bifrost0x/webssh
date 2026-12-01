@@ -84,7 +84,7 @@ func TestChmodAfterCheckUsesLstat(t *testing.T) {
 }
 
 // A server that reports the bits on FSTAT is never checked against LSTAT
-// (#345 changes nothing there): a handle with other bits than the
+// (the Windows handling changes nothing there): a handle with other bits than the
 // inspection, or than the target after the change, is refused even when
 // LSTAT shows what was expected.
 func TestFstatWithBitsIgnoresLstat(t *testing.T) {

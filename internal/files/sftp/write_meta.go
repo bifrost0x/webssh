@@ -49,7 +49,7 @@ func snapshotOfStat(st *pkgsftp.FileStat) (snapshot, bool) {
 
 // hidesPerm reports whether an FSTAT answer has the form Win32-OpenSSH
 // gives whatever the permission bits of the file are: 0666, or 0444 for a
-// read-only file, with no special bits (#345). Only such an answer is
+// read-only file, with no special bits. Only such an answer is
 // checked against LSTAT; any other answer stands as it is.
 func hidesPerm(s snapshot) bool {
 	return !s.dir && s.special == 0 && (s.perm == 0o666 || s.perm == 0o444)

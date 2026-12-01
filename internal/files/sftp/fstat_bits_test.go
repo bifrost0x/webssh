@@ -246,9 +246,9 @@ func perm(t *testing.T, p string) os.FileMode {
 	return fi.Mode().Perm()
 }
 
-// Win32-OpenSSH reports 0666 on FSTAT; LSTAT on the path reports the bits
-// (#345). create_file, replacements, editor saves and chmod read them
-// from LSTAT where FSTAT does not show them.
+// Win32-OpenSSH reports 0666 on FSTAT; LSTAT on the path reports the
+// bits. create_file, replacements, editor saves and chmod read them from
+// LSTAT where FSTAT does not show them.
 func TestFstatWithoutPermissionBits(t *testing.T) {
 	windows := func(t *testing.T) (*Backend, string, context.Context) {
 		b, root := newRuled(t, Options{ChmodEnabled: true}, statRules{fstat: windowsFstat})
