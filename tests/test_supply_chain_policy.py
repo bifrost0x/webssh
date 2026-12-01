@@ -2,6 +2,7 @@
 
 from datetime import date
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -374,7 +375,10 @@ def test_runtime_image_excludes_repository_only_tooling():
         for line in (ROOT / '.dockerignore').read_text(encoding='utf-8').splitlines()
         if line.strip() and not line.lstrip().startswith('#')
     ]
-    allowed = {line[1:].rstrip('/') for line in lines if line.startswith('!')}
+    # The allowlist directly follows '*'; later '!' lines re-include
+    # license notices that a denylist entry would drop.
+    first_exclusion = next(index for index, line in enumerate(lines[1:], 1) if not line.startswith('!'))
+    allowed = {line[1:].rstrip('/') for line in lines[1:first_exclusion]}
 
     assert lines[0] == '*'
     assert allowed == {
@@ -390,7 +394,7 @@ def test_runtime_image_excludes_repository_only_tooling():
         'THIRD-PARTY-NOTICES',
     }
     # Exclusions after the allowlist win over it.
-    last_include = max(index for index, line in enumerate(lines) if line.startswith('!'))
+    last_include = first_exclusion - 1
     # static/ is embedded and served without sign-in: the stray secrets
     # that 3.3 kept out of every image stay out at any depth.
     assert {
@@ -427,6 +431,82 @@ def test_runtime_image_excludes_repository_only_tooling():
         for source in arguments.split()[:-1]:
             source = source.removeprefix('./').rstrip('/')
             assert any(source == entry or source.startswith(entry + '/') for entry in allowed), source
+
+
+def _dockerignore_regex(pattern):
+    """The pattern syntax of moby/patternmatcher, which BuildKit applies."""
+    out, i = '^', 0
+    while i < len(pattern):
+        char = pattern[i]
+        if char == '*':
+            if pattern[i + 1:i + 2] == '*':
+                i += 1
+                if pattern[i + 1:i + 2] == '/':
+                    i += 1
+                    out += '(.*/)?'
+                else:
+                    out += '.*'
+            else:
+                out += '[^/]*'
+        elif char == '?':
+            out += '[^/]'
+        elif char == '[':
+            end = pattern.index(']', i)
+            out += pattern[i:end + 1]
+            i = end
+        else:
+            out += re.escape(char)
+        i += 1
+    return re.compile(out + '$')
+
+
+def _dockerignore_excludes(lines, name):
+    """Whether the build context leaves out name (patternmatcher.MatchesUsingParentResults)."""
+    patterns = []
+    for line in lines:
+        negate = line.startswith('!')
+        cleaned = os.path.normpath(line[1:] if negate else line).lstrip('/')
+        patterns.append((negate, _dockerignore_regex(cleaned)))
+    parts = name.split('/')
+    paths = ['/'.join(parts[:depth]) for depth in range(1, len(parts) + 1)]
+    excluded = False
+    # BuildKit walks the tree: a pattern that matches a directory matches
+    # everything below it, and the last matching pattern decides.
+    for negate, regex in patterns:
+        if any(regex.match(path) for path in paths):
+            excluded = not negate
+    return excluded
+
+
+def test_build_context_leaves_out_working_copy_files():
+    """static/ is embedded and served without sign-in; notes, agent files and
+    data directories of a working copy must not reach the image."""
+    lines = [
+        line.strip()
+        for line in (ROOT / '.dockerignore').read_text(encoding='utf-8').splitlines()
+        if line.strip() and not line.lstrip().startswith('#')
+    ]
+    planted = ['static/CLAUDE.md', 'static/AGENTS.md', 'static/js/CLAUDE.md', 'static/plans/p.md',
+               'static/plans/todo.txt', 'static/data/users.json', 'static/js/data/users.json',
+               'static/instance/config.json', 'static/.claude/settings.json', 'static/notes.md',
+               'static/vendor/notes.md', 'static/review-x.md', 'static/images/theme-backgrounds/source.png',
+               'internal/CLAUDE.md', 'internal/plans/p.md', 'cmd/webssh/data/users.json',
+               'static/.env', 'static/webssh.db', 'static/js/id_ed25519', 'static/debug.log',
+               'CLAUDE.md', 'AGENTS.md', 'plans/p.md', 'data/users.json', 'tests/e2e/seed.json']
+    for name in planted:
+        assert _dockerignore_excludes(lines, name), name
+
+    tracked = subprocess.run(
+        ['git', 'ls-files', 'static', 'cmd', 'internal', 'third_party/go-smb2'],
+        check=True, cwd=ROOT, capture_output=True, text=True,
+    ).stdout.split()
+    assert tracked
+    left_out = {'static/images/theme-backgrounds/README.md'}
+    for name in tracked:
+        if (name in left_out or name.endswith('_test.go') or '/testdata/' in name
+                or (name.endswith('.md') and not name.startswith('static/'))):
+            continue
+        assert not _dockerignore_excludes(lines, name), name
 
 
 def test_runtime_image_is_scratch_without_shell_or_package_manager():
@@ -988,7 +1068,13 @@ def test_staged_web_assets_leave_stray_secrets_out(tmp_path):
     kept = ['index.html', 'js/app.js', 'css/site.css', 'images/logo.svg']
     stray = ['.env', 'js/.env.local', 'known_hosts', 'js/id_ed25519', 'js/id_rsa.pub', 'css/site.css.orig',
              'webssh.db', 'data/app.sqlite3', 'certs/server.pem', 'certs/server.key', 'debug.log',
-             'js/app.js.swp', 'js/app.js~', '.DS_Store', 'secret_key', 'backup/old.bak']
+             'js/app.js.swp', 'js/app.js~', '.DS_Store', 'secret_key', 'backup/old.bak',
+             'CLAUDE.md', 'AGENTS.md', 'js/CLAUDE.md', 'plans/p.md', 'notes.md', 'data/users.json',
+             'js/data/users.json', 'instance/config.json', '.claude/settings.json', 'plans/todo.txt',
+             'images/theme-backgrounds/source.png', 'images/theme-backgrounds/README.md']
+    kept += ['vendor/UI-FONTS.md', 'vendor/terminal-fonts/README.md',
+             'vendor/terminal-fonts/licenses/Hack/LICENSE.md', 'icons/services/LICENSE.md',
+             'images/theme-backgrounds/dawn.webp']
     for name in kept + stray:
         path = static / name
         path.parent.mkdir(parents=True, exist_ok=True)

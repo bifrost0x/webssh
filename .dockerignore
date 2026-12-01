@@ -53,3 +53,61 @@ internal/httpapi/webassets/
 **/.DS_Store
 **/Thumbs.db
 **/__pycache__/
+**/*.py[cod]
+**/data
+**/instance
+
+# Planning notes, reviews and agent or editor files of a working copy, at
+# any depth (the 3.3 image excluded the same set).
+**/AGENTS.md
+**/CODEX.md
+**/GEMINI.md
+**/JULES.md
+**/QWEN.md
+**/COPILOT.md
+**/AI_INSTRUCTIONS.md
+**/agent-instructions.md
+**/CLAUDE.md
+**/.agent
+**/.agents
+**/.ai
+**/.amazonq
+**/.claude
+**/.codex
+**/.cursor
+**/.continue
+**/.gemini
+**/.junie
+**/.roo
+**/.windsurf
+**/.aider*
+**/.clinerules
+**/.roorules
+**/.windsurfrules
+**/.superpowers
+**/.impeccable
+**/.idea
+**/.vscode
+**/plans
+**/reviews
+**/review-artifacts
+**/qa-artifacts
+**/graphify-out
+**/node_modules
+**/test-results
+**/.venv*
+**/venv
+**/.pytest_cache
+**/.coverage
+**/htmlcov
+**/.worktrees
+
+# Markdown is documentation, except the license notices that ship next to
+# vendored assets (THIRD-PARTY-NOTICES). Editable image sources stay in Git;
+# only the WebP derivatives ship.
+**/*.md
+!static/vendor/UI-FONTS.md
+!static/vendor/terminal-fonts/README.md
+!static/vendor/terminal-fonts/licenses/**/*.md
+!static/icons/*/LICENSE.md
+static/images/theme-backgrounds/*.png

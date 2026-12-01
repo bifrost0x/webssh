@@ -26,15 +26,15 @@ type Assets struct {
 // skipped staging static/.
 var errNoAssets = errors.New("static assets are missing; stage static/ into internal/httpapi/webassets before building")
 
-// NewAssets indexes every regular file of files. Paths use forward
-// slashes and are relative to the root of files.
+// NewAssets indexes the servable regular files of files (see servable).
+// Paths use forward slashes and are relative to the root of files.
 func NewAssets(files fs.FS) (*Assets, error) {
 	a := &Assets{files: files, versions: map[string]string{}}
 	err := fs.WalkDir(files, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if !d.Type().IsRegular() {
+		if !d.Type().IsRegular() || !servable(name) {
 			return nil
 		}
 		version, err := contentVersion(files, name)
