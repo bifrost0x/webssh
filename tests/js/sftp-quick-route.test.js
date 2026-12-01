@@ -107,3 +107,42 @@ test('a SOCKS5 proxy that signs in names HTTPS as the reason on a plain HTTP pag
     assert.match(manager([]).quickSftpRoute(profile).error, /^Save a password/);
     assert.deepEqual(manager(['socks:p']).quickSftpRoute(profile).route, {socks_proxy_id: 'p', socks_saved_password: true});
 });
+
+test('a typed jump host password stays with the jump host it was typed for', () => {
+    const jumpHosts = {ja: {id: 'ja', name: 'A', auth_type: 'password'}, jb: {id: 'jb', name: 'B', auth_type: 'password'}};
+    window.JumpHostManager = {getById: id => jumpHosts[id] || null};
+    window.SocksProxyManager = {getById: () => null};
+    window.isSecureContext = false;
+    const element = () => ({value: '', textContent: '', classList: {toggle() {}, contains: () => false, add() {}, remove() {}}});
+    const elements = {fmQcJumpGroup: element(), fmQcJumpPassword: element(), fmQcJumpLabel: element(),
+        fmQcJumpHint: element(), fmQcJumpSave: element(), fmQcProfile: element()};
+    global.document = {getElementById: id => elements[id] || null, body: {dataset: {}}};
+    try {
+        const m = manager();
+        m.qcProfiles = [{id: 'a', jump_host_id: 'ja'}, {id: 'b', jump_host_id: 'jb'}, {id: 'c', jump_host_id: 'ja'}];
+        const pick = id => { elements.fmQcProfile.value = id; m.updateQuickJumpField(); };
+        pick('a');
+        elements.fmQcJumpPassword.value = 'secret-of-a';
+        // A refresh for the same jump host keeps it, also for another host behind it.
+        m.updateQuickJumpField();
+        pick('c');
+        assert.equal(elements.fmQcJumpPassword.value, 'secret-of-a');
+        // Another jump host never gets it.
+        pick('b');
+        assert.equal(elements.fmQcJumpPassword.value, '');
+        elements.fmQcJumpPassword.value = 'secret-of-a';
+        assert.equal(m.quickJumpPasswordOwner, 'jb');
+        pick('');
+        assert.equal(elements.fmQcJumpPassword.value, '');
+        assert.equal(m.quickJumpPasswordOwner, null);
+    } finally {
+        global.document = {};
+    }
+});
+
+test('Quick SFTP sends a typed jump password only to the jump host it was typed for', () => {
+    const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../static/js/sftp-file-manager.js'), 'utf8');
+    const submit = source.slice(source.indexOf('submitQuickConnect() {'), source.indexOf('const host = document.getElementById(\'fmQcHost\')'));
+    assert.match(submit, /jumpOwner === this\.quickJumpPasswordOwner/);
+    assert.match(submit, /this\.quickSftpRoute\(profile, typedJump\)/);
+});

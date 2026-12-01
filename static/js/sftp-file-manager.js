@@ -646,16 +646,20 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     // Shows the jump host password field when the picked host connects
     // through a jump host whose saved password cannot be used. Over plain
     // HTTP it explains why no password can be saved; over HTTPS it offers
-    // to save one.
+    // to save one. A typed password belongs to the jump host it was typed
+    // for: it is cleared when another one is picked, so it never goes to a
+    // different server.
     updateQuickJumpField() {
         const group = document.getElementById('fmQcJumpGroup');
         if (!group) return;
         const jumpHost = this.quickSftpJumpNeedingPassword(this.quickConnectProfile());
         group.classList.toggle('hidden', !jumpHost);
-        if (!jumpHost) {
+        const owner = jumpHost ? String(jumpHost.id) : null;
+        if (owner === null || owner !== this.quickJumpPasswordOwner) {
             document.getElementById('fmQcJumpPassword').value = '';
-            return;
         }
+        this.quickJumpPasswordOwner = owner;
+        if (!jumpHost) return;
         const secure = this.quickSftpSavedPasswordsUsable();
         document.getElementById('fmQcJumpLabel').textContent = this.t('fm.qc.jumpPassword', 'Password for jump host {name}')
             .replace('{name}', jumpHost.name || jumpHost.host || '');
@@ -3118,7 +3122,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     submitQuickConnect() {
         const profile = this.quickConnectProfile();
         const jumpPasswordInput = document.getElementById('fmQcJumpPassword');
-        const {route, error: routeError} = this.quickSftpRoute(profile, jumpPasswordInput?.value || '');
+        // Only a password typed for this host's jump host is sent with it.
+        const jumpOwner = profile?.jump_host_id == null ? null : String(profile.jump_host_id);
+        const typedJump = jumpOwner !== null && jumpOwner === this.quickJumpPasswordOwner ? jumpPasswordInput?.value || '' : '';
+        const {route, error: routeError} = this.quickSftpRoute(profile, typedJump);
         if (routeError) {
             this.showNotification(routeError, 'warning');
             if (jumpPasswordInput && !document.getElementById('fmQcJumpGroup')?.classList.contains('hidden')) jumpPasswordInput.focus();
