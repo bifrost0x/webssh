@@ -567,10 +567,18 @@ reported as skipped, making retries safe.
 
 OpenSSH import accepts explicit `Host` aliases, `HostName`, `User`, `Port`, and
 a single alias in `ProxyJump`. `IdentityFile` requests a stored-key mapping; its
-path is never opened. Wildcard defaults, `Include`, `Match`, `ProxyCommand`,
-multi-hop expressions and other unsupported directives block the document
-instead of silently changing its connection behavior. Resolve those rules in
-a copy before importing. Configuration is never executed.
+path is never opened. Configuration is never executed or evaluated.
+
+Each `Host` block with plain aliases becomes one row per alias. Settings that
+only tune a connection, such as `ServerAliveInterval`, `IdentitiesOnly` or
+`ForwardAgent`, are listed as not imported and do not block the host. A host
+whose block uses anything else (`ProxyCommand`, `Include`, forwardings,
+multi-hop expressions and other directives) is shown with the line and the
+keyword and cannot be selected. Wildcard blocks, `Match` blocks and settings
+before the first `Host` are skipped and listed under the warnings. If such a
+block contains more than connection tuning, every host it may apply to is
+blocked as well, so a host never silently loses a jump host, user or proxy
+from a shared rule. Fix those hosts in a copy or add them manually.
 
 Each import accepts up to 64 KiB and 100 hosts. **Export host metadata** excludes
 passwords, private keys, local key paths, internal IDs and startup commands.

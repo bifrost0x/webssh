@@ -265,6 +265,7 @@ const ProfileManager = {
             this.renderManagementList();
             this.renderKeysList();
         });
+        window.addEventListener('webssh:credentials-state', () => this.refreshEmptyPanes());
     },
 
     loadProfiles() {
@@ -375,6 +376,20 @@ const ProfileManager = {
         if (typeof SessionManager !== 'undefined') {
             SessionManager.refreshEmptyPanes();
         }
+    },
+
+    // Whether a saved password assigned to the host, jump host ("jump:<id>")
+    // or SOCKS5 proxy ("socks:<id>") is ready, so the host cards say "Saved"
+    // instead of "Password needed". The password state is loaded once, when a
+    // card first needs it; later loads and changes announce themselves.
+    savedPasswordReady(resourceId) {
+        const credentials = window.NativeCredentials;
+        const ready = credentials?.savedPasswordReady?.(resourceId);
+        if (ready === null && !this.credentialStateRequested && credentials?.load && window.isSecureContext === true) {
+            this.credentialStateRequested = true;
+            credentials.load().catch(() => {});
+        }
+        return ready === true;
     },
 
     getProfile(profileId) {
@@ -488,8 +503,9 @@ const ProfileManager = {
                     keysLoaded: this.keysLoaded || this.keysLoadFailed,
                     jumpHostsLoaded: window.JumpHostManager?.loaded,
                     jumpHosts: window.JumpHostManager?.jumpHosts || [],
-            socksProxies: window.SocksProxyManager?.socksProxies || [],
-            socksProxiesLoaded: window.SocksProxyManager?.loaded,
+                    socksProxies: window.SocksProxyManager?.socksProxies || [],
+                    socksProxiesLoaded: window.SocksProxyManager?.loaded,
+                    savedPasswordReady: id => this.savedPasswordReady(id),
                 });
                 const mode = readiness.launchMode;
                 const action = document.createElement('span');
@@ -1961,50 +1977,18 @@ const ProfileManager = {
     },
 
     // Resolves 'reload', 'overwrite' or null (Escape or Keep editing).
-    askSaveConflict() {
-        const previousFocus = document.activeElement;
-        const dialog = document.createElement('dialog');
-        dialog.className = 'command-set-confirm-dialog profile-save-conflict-dialog';
-        const content = document.createElement('div');
-        content.className = 'modal-content';
-        const heading = document.createElement('h3');
-        heading.id = 'profileSaveConflictTitle';
-        heading.textContent = this.t('profiles.changedTitle', 'Host changed in another window');
-        const body = document.createElement('p');
-        body.textContent = this.t('profiles.changedHint', 'This host was saved in another window or tab after you opened it. Reload it to see that version, or overwrite it with your changes.');
-        const footer = document.createElement('div');
-        footer.className = 'modal-footer';
-        const button = (choice, label, className) => {
-            const element = document.createElement('button');
-            element.type = 'button';
-            element.className = className;
-            element.textContent = label;
-            element.dataset.choice = choice;
-            return element;
-        };
-        const keep = button('', this.t('commandSets.keepEditing', 'Keep editing'), 'btn btn-secondary');
-        const reload = button('reload', this.t('profiles.changedReload', 'Reload'), 'btn btn-secondary');
-        const overwrite = button('overwrite', this.t('profiles.changedOverwrite', 'Overwrite'), 'btn btn-danger');
-        dialog.setAttribute('aria-labelledby', heading.id);
-        footer.append(keep, reload, overwrite);
-        content.append(heading, body, footer);
-        dialog.append(content);
-        document.body.append(dialog);
-        return new Promise(resolve => {
-            const finish = choice => {
-                dialog.close();
-                dialog.remove();
-                previousFocus?.focus?.({preventScroll: true});
-                resolve(choice || null);
-            };
-            for (const element of [keep, reload, overwrite]) {
-                element.addEventListener('click', () => finish(element.dataset.choice));
-            }
-            dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
-            dialog.addEventListener('keydown', event => event.stopPropagation());
-            dialog.showModal();
-            keep.focus();
+    async askSaveConflict() {
+        const choice = await window.WebSSHConfirm.choose({
+            title: this.t('profiles.changedTitle', 'Host changed in another window'),
+            message: this.t('profiles.changedHint', 'This host was saved in another window or tab after you opened it. Reload it to see that version, or overwrite it with your changes.'),
+            className: 'profile-save-conflict-dialog',
+            choices: [
+                {value: 'keep', label: this.t('commandSets.keepEditing', 'Keep editing')},
+                {value: 'reload', label: this.t('profiles.changedReload', 'Reload')},
+                {value: 'overwrite', label: this.t('profiles.changedOverwrite', 'Overwrite'), kind: 'danger'},
+            ],
         });
+        return choice === 'reload' || choice === 'overwrite' ? choice : null;
     },
 
     connect(profileId) {

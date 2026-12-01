@@ -47,3 +47,19 @@ test('Quick Connect retains the manual draft and submits a freshly authorized na
     expect(attempts[0].payload).not.toHaveProperty('password');
     await assertNoExternalRequests(page);
 });
+
+test('host cards in the workspace count an assigned saved password as saved', async ({page}) => {
+    await page.route('**/api/credentials/state', route => route.fulfill({json: {enabled: true,
+        credentials: [{id: 'named-test', name: 'Connection password', uses: []}],
+        profiles: [
+            {id: 'password-review', credential_id: 'named-test', credential_status: 'ready'},
+            {id: 'ops-first', credential_id: 'named-test', credential_status: 'review'},
+        ]}}));
+    await login(page);
+    const action = id => page.locator(`.terminal-pane.active .profile-launcher-card[data-profile-id="${id}"] .profile-launcher-action`);
+    await expect(action('password-review')).toHaveText('Saved · Connect');
+    // An assignment that needs review and a host without one still ask.
+    await expect(action('ops-first')).toHaveText('Password needed · Connect');
+    await expect(action('ops-second')).toHaveText('Password needed · Connect');
+    await assertNoExternalRequests(page);
+});

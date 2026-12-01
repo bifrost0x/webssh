@@ -25,6 +25,29 @@ async function storedPort(page,id){
   ack=>resolve(ack.profiles.find(item=>item.id===id)?.port))),id);
 }
 
+// Contrast between the darkest and lightest pixel of a rendered area, read
+// from a real screenshot, so unstyled text on a dark page fails.
+async function renderedContrast(page,locator){
+ const png=(await locator.screenshot()).toString('base64');
+ return page.evaluate(async data=>{
+  const image=new Image();
+  image.src=`data:image/png;base64,${data}`;
+  await image.decode();
+  const canvas=document.createElement('canvas');
+  canvas.width=image.width; canvas.height=image.height;
+  const context=canvas.getContext('2d');
+  context.drawImage(image,0,0);
+  const pixels=context.getImageData(0,0,image.width,image.height).data;
+  const channel=value=>{const c=value/255;return c<=0.03928?c/12.92:((c+0.055)/1.055)**2.4;};
+  let low=1,high=0;
+  for(let i=0;i<pixels.length;i+=4){
+   const l=0.2126*channel(pixels[i])+0.7152*channel(pixels[i+1])+0.0722*channel(pixels[i+2]);
+   low=Math.min(low,l); high=Math.max(high,l);
+  }
+  return (high+0.05)/(low+0.05);
+ },png);
+}
+
 async function removeHost(page,id){
  await page.evaluate(id=>new Promise(resolve=>window.socket.emit('delete_profile',{profile_id:id},resolve)),id);
 }
@@ -54,6 +77,17 @@ test('a save from a stale editor asks instead of undoing the other window',async
   await expect(dialog.getByRole('heading')).toHaveText('Host changed in another window');
   await expect(b.locator('.notification-error')).toHaveCount(0);
   if(shots) await b.screenshot({path:`${shots}/host-conflict-after.png`});
+  // A modal dialog in the middle of the page with a dimmed backdrop and
+  // readable text, keyboard focus on the safe choice.
+  await expect(dialog).toHaveJSProperty('open',true);
+  expect(await dialog.evaluate(element=>element.matches(':modal'))).toBe(true);
+  expect(await dialog.evaluate(element=>getComputedStyle(element,'::backdrop').backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  const box=await dialog.boundingBox();
+  expect(Math.abs(box.x+box.width/2-640)).toBeLessThanOrEqual(2);
+  expect(box.y).toBeGreaterThan(40);
+  await expect(dialog.getByRole('button',{name:'Keep editing',exact:true})).toBeFocused();
+  expect(await renderedContrast(b,dialog.getByRole('heading'))).toBeGreaterThanOrEqual(4.5);
+  expect(await renderedContrast(b,dialog.locator('p'))).toBeGreaterThanOrEqual(4.5);
   expect(await storedPort(b,id)).toBe(2201);
   await dialog.getByRole('button',{name:'Reload',exact:true}).click();
   await expect(dialog).toHaveCount(0);
@@ -74,6 +108,13 @@ test('overwrite stores the stale editor on purpose and keep editing changes noth
   await dialog.getByRole('button',{name:'Keep editing',exact:true}).click();
   await expect(dialog).toHaveCount(0);
   await expect(b.locator('#profileEditorUsername')).toHaveValue('changed-in-b');
+  // Escape keeps editing as well.
+  await b.locator('#profileEditorForm button[type="submit"]').first().click();
+  await expect(dialog).toBeVisible();
+  await b.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(b.locator('#profileEditorView')).toBeVisible();
+  expect(await storedPort(b,id)).toBe(2201);
   expect(await storedPort(b,id)).toBe(2201);
 
   await b.locator('#profileEditorForm button[type="submit"]').first().click();

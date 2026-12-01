@@ -336,6 +336,12 @@
         }
     }
 
+    // Dates follow the interface language, not the browser's.
+    function formatCreated(value) {
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? String(value || '') : date.toLocaleString(window.i18n?.getLanguage?.() || undefined);
+    }
+
     function factorRow(labelText, createdAt, deleteLabel, onDelete) {
         const row = document.createElement('div');
         row.className = 'security-factor-row';
@@ -345,7 +351,7 @@
         label.textContent = labelText;
         const created = document.createElement('time');
         created.dateTime = createdAt;
-        created.textContent = new Date(createdAt).toLocaleString();
+        created.textContent = formatCreated(createdAt);
         details.append(label, created);
         const button = document.createElement('button');
         button.className = 'btn btn-danger';
@@ -828,6 +834,11 @@
             changeGitHubIdentity().catch(error => notify(error.message, 'error'));
         });
         window.addEventListener('languageChanged', renderGitHubIdentity);
+        window.addEventListener('languageChanged', () => {
+            document.querySelectorAll('.security-factor-details time[datetime]').forEach(element => {
+                element.textContent = formatCreated(element.dateTime);
+            });
+        });
         loadGitHubIdentity().catch(error => notify(error.message, 'error'));
         document.getElementById('oidcIdentityAction')?.addEventListener('click', () => {
             linkOidcIdentity().catch(error => notify(error.message, 'error'));

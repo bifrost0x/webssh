@@ -7,6 +7,65 @@
         if (className) node.className = className;
         return node;
     };
+    // The server answers in English; its messages are fixed texts, some
+    // with a line number, a keyword or a block from the configuration.
+    const exactMessages = {
+        'This is known_hosts host-key data, not an OpenSSH config. Choose your SSH config file (usually ~/.ssh/config), or add hosts manually. Host keys are not imported or trusted by this tool.': 'exchange.knownHosts',
+        'Import supports at most 100 hosts.': 'exchange.tooMany',
+        'Import must contain text.': 'exchange.needsText',
+        'Import must contain valid UTF-8.': 'exchange.invalidUtf8',
+        'Import exceeds 64 KiB.': 'exchange.tooLarge',
+        'Unsupported import format.': 'exchange.unsupportedFormat',
+        'Invalid JSON document.': 'exchange.invalidJson',
+        'Unsupported host exchange document.': 'exchange.unsupportedDocument',
+        'Host document contains unsupported fields.': 'exchange.unsupportedFields',
+        'This jump-host expression is unsupported.': 'exchange.jumpUnsupported',
+        'Invalid connection metadata.': 'exchange.invalidMetadata',
+        'Tailscale cannot use a stored key or jump host.': 'exchange.tailscaleMapping',
+        'Choose an SSH username before importing.': 'exchange.needsUsername',
+        'Map an existing stored key before importing.': 'exchange.needsKey',
+        'Map an existing jump host before importing.': 'exchange.needsJump',
+        'Required mapping is missing.': 'exchange.mappingMissing',
+        'Choose up to 100 hosts.': 'exchange.selectionLimit',
+        'Invalid host selection.': 'exchange.invalidSelection',
+        'Unsupported configuration cannot be imported.': 'exchange.blockedImport',
+        'Invalid host mapping.': 'exchange.invalidMapping',
+        'Invalid import request.': 'exchange.invalidRequest',
+        'Duplicate profile': 'exchange.duplicate',
+        'Connection storage quota exceeded.': 'exchange.quota',
+        'This host is defined in more than one Host block.': 'exchange.duplicateBlock',
+        'SOCKS5 route not exported': 'connection.socksProxyNotExported',
+    };
+    // Order matters: the "may change this host" texts also end in "not imported".
+    const patternMessages = [
+        [/^Invalid quoting on line (\d+)\.$/, 'exchange.invalidQuoting', ['line']],
+        [/^Line (\d+): settings outside a Host block may change this host and are not imported\.$/, 'exchange.globalApplies', ['line']],
+        [/^Line (\d+): settings outside a Host block were skipped\.$/, 'exchange.globalSkipped', ['line']],
+        [/^Line (\d+): Host without a name was skipped\.$/, 'exchange.hostNoName', ['line']],
+        [/^Line (\d+): (.+) may change this host and is not imported\.$/, 'exchange.blockApplies', ['line', 'block']],
+        [/^Line (\d+): (.+) was skipped because Match blocks are not imported\.$/, 'exchange.matchSkipped', ['line', 'block']],
+        [/^Line (\d+): (.+) was skipped because the name is not supported\.$/, 'exchange.nameSkipped', ['line', 'block']],
+        [/^Line (\d+): (.+) was skipped because patterns are not imported\.$/, 'exchange.patternSkipped', ['line', 'block']],
+        [/^Line (\d+): ([^ ]+) needs exactly one value\.$/, 'exchange.oneValue', ['line', 'keyword']],
+        [/^Line (\d+): ([^ ]+) is not imported\.$/, 'exchange.notImported', ['line', 'keyword']],
+        [/^Line (\d+): ([^ ]+) is not supported\.$/, 'exchange.notSupported', ['line', 'keyword']],
+    ];
+    const translated = (key, fallback) => {
+        const value = window.i18n?.t(key);
+        return value && value !== key ? value : fallback;
+    };
+    const serverText = message => {
+        const text = String(message || '');
+        if (Object.hasOwn(exactMessages, text)) return translated(exactMessages[text], text);
+        for (const [pattern, key, names] of patternMessages) {
+            const match = pattern.exec(text);
+            if (!match) continue;
+            const template = translated(key, null);
+            if (!template) return text;
+            return names.reduce((out, name, index) => out.replaceAll(`{${name}}`, match[index + 1]), template);
+        }
+        return text;
+    };
     const api = async (path, body) => {
         const root = document.querySelector('meta[name="app-root"]')?.content || '';
         const response = await fetch(root + path, {
@@ -27,7 +86,7 @@
             if (response.ok) throw error;
             return {};
         });
-        if (!response.ok) throw new Error(data.error || t('exchange.failed'));
+        if (!response.ok) throw new Error(data.error ? serverText(data.error) : t('exchange.failed'));
         return data;
     };
     function download(documentData) {
@@ -161,7 +220,7 @@
                 if (result.warnings.length) {
                     warnings.append(element('summary', `${t('exchange.warnings')} (${result.warnings.length})`));
                     const list = element('ul');
-                    for (const warning of result.warnings) list.append(element('li', warning === 'SOCKS5 route not exported' ? t('connection.socksProxyNotExported') : warning));
+                    for (const warning of result.warnings) list.append(element('li', serverText(warning)));
                     warnings.append(list);
                     warnings.hidden = false;
                 }
@@ -174,7 +233,7 @@
                     selected.checked = !row.blocked;
                     selected.addEventListener('change', updateSubmit);
                     selectLabel.append(selected, document.createTextNode(` ${row.name}: ${row.username || '?'}@${row.host}:${row.port}`));
-                    const notes = element('p', row.warnings.map(warning => warning === 'SOCKS5 route not exported' ? t('connection.socksProxyNotExported') : warning).join(' '), 'exchange-record-notes');
+                    const notes = element('p', row.warnings.map(serverText).join(' '), 'exchange-record-notes');
                     notes.hidden = !notes.textContent;
                     section.append(selectLabel, notes);
                     const userLabel = element('label', t('exchange.username'), 'exchange-record-field');
@@ -198,7 +257,7 @@
                     fields.append(userLabel, key.label, jump.label);
                     section.append(fields);
                     rows.append(section);
-                    return {index, selected, username, key: key.select, jump: jump.select};
+                    return {index, name: row.name, selected, username, key: key.select, jump: jump.select};
                 });
             } catch (error) {
                 if (current === generation) status.textContent = error.message || t('exchange.failed');
@@ -222,8 +281,9 @@
                 const result = await api('/api/profiles/exchange', {...snapshot, selections});
                 window.socket?.emit('list_profiles');
                 if (current !== generation || !modal.isConnected) return;
+                const names = new Map(controls.map(item => [item.index, item.name]));
                 status.textContent = result.results.map(item =>
-                    `${item.index + 1}: ${t(`exchange.${item.status}`)}${item.error ? ` (${item.error})` : ''}`
+                    `${names.get(item.index) ?? item.index + 1}: ${t(`exchange.${item.status}`)}${item.error ? ` (${serverText(item.error)})` : ''}`
                 ).join('\n');
             } catch (error) {
                 if (current === generation) status.textContent = error.message || t('exchange.failed');

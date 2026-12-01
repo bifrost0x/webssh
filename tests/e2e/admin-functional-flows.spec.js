@@ -112,3 +112,87 @@ for (const width of [1536, 390, 3440]) {
         await assertNoExternalRequests(page);
     });
 }
+
+test('resetting MFA asks in an in-app dialog for the username and still requires step-up', async ({page}) => {
+    const native = [];
+    page.on('dialog', async dialog => { native.push(dialog.type()); await dialog.dismiss(); });
+    const username = 'mfa_reset_dialog_user';
+    // The action is offered for accounts with MFA; this fresh account is shown
+    // as one so the shared seeded MFA accounts stay untouched.
+    await page.route('**/admin/api/users', async route => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const response = await route.fetch();
+        const data = await response.json();
+        for (const user of data.users || []) if (user.username === username) user.mfa_enabled = true;
+        await route.fulfill({response, json: data});
+    });
+    await login(page);
+    await page.goto('/admin');
+    await page.locator('#adminAddUserBtn').click();
+    await page.locator('#newUsername').fill(username);
+    await page.locator('#newPassword').fill('Isolated-browser-test-42!');
+    await page.locator('#submitNewUser').click();
+    await reauthenticate(page);
+    const row = page.locator(`#adminUsersBody tr[data-username="${username}"]`);
+    await page.locator('#adminUserSearch').fill(username);
+    let resets = 0;
+    page.on('request', request => {
+        if (request.method() === 'DELETE' && /\/admin\/api\/users\/\d+\/mfa$/.test(new URL(request.url()).pathname)) resets++;
+    });
+
+    await row.locator('summary').click();
+    await row.locator('[data-act="mfa-reset"]').click();
+    const dialog = page.getByRole('dialog', {name: `Reset MFA for ${username}?`});
+    await expect(dialog).toBeVisible();
+    const field = dialog.getByLabel('Username');
+    await expect(field).toBeFocused();
+    const confirm = dialog.getByRole('button', {name: 'Reset MFA', exact: true});
+    await expect(confirm).toBeDisabled();
+    await field.fill(`${username}x`);
+    await expect(confirm).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#stepUpModal')).not.toBeVisible();
+    expect(resets).toBe(0);
+
+    await row.locator('summary').click();
+    await row.locator('[data-act="mfa-reset"]').click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Username').fill(username);
+    await dialog.getByRole('button', {name: 'Reset MFA', exact: true}).click();
+    await expect(dialog).toHaveCount(0);
+    await reauthenticate(page);
+    await expect.poll(() => resets).toBe(1);
+    await expect(page.locator('.notification-success').filter({hasText: 'Done'})).toBeVisible();
+    expect(native).toEqual([]);
+
+    await row.locator('summary').click();
+    await row.locator('[data-act="delete"]').click();
+    await answerConfirm(page);
+    await reauthenticate(page);
+    await expect(row).toHaveCount(0);
+});
+
+test('admin dates follow the interface language, not the browser locale', async ({page}) => {
+    await login(page);
+    await page.goto('/admin');
+    const created = page.locator('#adminUsersBody tr[data-username="e2e_admin"] td').nth(4);
+    // Playwright's browser runs in en-US.
+    await expect(created).toHaveText(/^\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2}:\d{2}\s?[AP]M$/);
+    await page.evaluate(() => window.i18n.setLanguage('de'));
+    await expect(created).toHaveText(/^\d{1,2}\.\d{1,2}\.\d{4}, \d{2}:\d{2}:\d{2}$/);
+    await page.evaluate(() => window.i18n.setLanguage('en'));
+});
+
+test('second-factor dates follow the interface language', async ({page}) => {
+    await page.route('**/api/totp/authenticators', route => route.request().method() === 'GET'
+        ? route.fulfill({json: {authenticators: [{id: 'totp-1', label: 'Phone', created_at: '2026-12-01T05:13:42Z'}]}})
+        : route.fallback());
+    await login(page);
+    await page.goto('/settings#factors');
+    const created = page.locator('#totpList time');
+    await expect(created).toHaveText(/[AP]M$/);
+    await page.evaluate(() => window.i18n.setLanguage('de'));
+    await expect(created).toHaveText(/^\d{1,2}\.\d{1,2}\.2026, \d{2}:\d{2}:42$/);
+    await page.evaluate(() => window.i18n.setLanguage('en'));
+});

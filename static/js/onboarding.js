@@ -192,7 +192,7 @@
         const label = () => { restart.lastElementChild.textContent = t('tour.productTour', 'Product tour'); };
         label();
         window.addEventListener('languageChanged', () => { label(); if (dialog && state) render(true); });
-        restart.addEventListener('click', async () => { try { state = await load(); start(); } catch { window.alert(t('tour.loadError', 'Could not load tour. Please try again.')); } });
+        restart.addEventListener('click', async () => { try { state = await load(); start(); } catch { await window.WebSSHConfirm.notice({title: t('tour.loadError', 'Could not load tour. Please try again.')}); } });
         // Both are requested at once; the tour starts only after the notice is closed.
         const tour = load().catch(() => null);
         if (await noticePending()) { await quiet(); await showUpgradeNotice(); }
