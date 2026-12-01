@@ -38,6 +38,13 @@ type SessionExpiry interface {
 	SessionExpiry(ctx context.Context, p principal.Principal) (time.Time, error)
 }
 
+// DataAccess admits the changes of an account (provided by
+// internal/accounts). Enter fails while the account is being deleted or
+// after it was; release ends the admission.
+type DataAccess interface {
+	Enter(userID int64) (release func(), err error)
+}
+
 // Revocations delivers session revocations as they happen.
 //
 // The provider calls fn once per ended session, after the change is

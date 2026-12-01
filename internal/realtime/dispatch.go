@@ -136,6 +136,17 @@ func (s *Server) invoke(ep endpoint, env protocol.Envelope, route protocol.Route
 	defer cancel()
 	p := ep.Principal()
 	if route.Spec.Mutates {
+		if s.deps.DataAccess != nil {
+			// Admitted before the check: a deletion of the account either
+			// waits for this handler or has ended the session the check
+			// then refuses.
+			release, err := s.deps.DataAccess.Enter(p.UserID)
+			if err != nil {
+				s.reply(ep, env, nil, err)
+				return
+			}
+			defer release()
+		}
 		if err := s.deps.Sessions.Check(ctx, p); err != nil {
 			// The session ended or the connection holds rights the account
 			// lost: the handler must not run (contract).

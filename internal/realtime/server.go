@@ -114,7 +114,10 @@ type Deps struct {
 	Revocations Revocations
 	Limiter     Limiter // optional: no rate limits
 	Auditor     Auditor // optional: no audit records
-	Log         *slog.Logger
+	// DataAccess holds every request whose Spec has Mutates set while its
+	// handler runs, so that an account deletion drains it (optional).
+	DataAccess DataAccess
+	Log        *slog.Logger
 	// Secure reports whether the upgrade request reached the server over
 	// HTTPS; it sets principal.Secure of the connection. Optional: without
 	// it no connection counts as secure.

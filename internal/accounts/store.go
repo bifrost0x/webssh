@@ -66,7 +66,10 @@ type Service struct {
 	Factors   Factors
 	Recovery  RecoveryCodes
 	LegacyDir LegacyUserDir
-	Logger    *slog.Logger
+	// Gate drains the operations of an account before its deletion
+	// removes its rows; nil deletes without waiting (tests).
+	Gate   *Gate
+	Logger *slog.Logger
 	// Now replaces the clock in tests.
 	Now func() time.Time
 }
