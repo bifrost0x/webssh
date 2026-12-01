@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
 	"strings"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/session"
 )
@@ -70,10 +70,16 @@ func (f *Flow) loginPage(w http.ResponseWriter, r *http.Request) {
 	f.Pages.Login(w, r, http.StatusOK, LoginView{Flashes: f.TakeFlashes(r)})
 }
 
-// usernameKey is the limiter key part for a submitted name: a digest of
-// the trimmed, case-folded name, kept whether or not an account exists.
-func usernameKey(name string) string {
-	sum := sha256.Sum256([]byte(accounts.FoldName(strings.TrimSpace(name))))
+// limiterDomain separates the limiter digest of a name from the other
+// keyed digests of the session-token purpose.
+const limiterDomain = "webssh-login-limiter-v1\x00"
+
+// usernameKey is the limiter key part for a submitted name: a keyed MAC
+// of the trimmed, case-folded name, kept whether or not an account
+// exists. An unkeyed hash would let anyone holding a memory image recover
+// recently tried names by dictionary.
+func (f *Flow) usernameKey(name string) string {
+	sum := f.MAC.MAC(keyring.SessionToken, []byte(limiterDomain+accounts.FoldName(strings.TrimSpace(name))))
 	return hex.EncodeToString(sum[:16])
 }
 
@@ -92,7 +98,7 @@ func (f *Flow) reserveUsername(ctx context.Context, endpoint, name, source, devi
 			perSource, global, prefix = a, b, c
 		}
 	}
-	key := endpoint + ":username:" + usernameKey(name)
+	key := endpoint + ":username:" + f.usernameKey(name)
 	src, ok, _ := f.Limiter.Reserve(key+":"+SourceBucket(source, prefix), Rule{Limit: perSource, Window: time.Minute})
 	if !ok {
 		return nil, false
