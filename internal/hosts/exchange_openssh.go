@@ -3,6 +3,7 @@ package hosts
 import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
+	"fmt"
 	"strings"
 )
 
@@ -44,14 +45,19 @@ func previewOpenSSH(source string, selector selectorCheck) (Preview, error) {
 		return Preview{}, err
 	}
 	var (
-		rows     []record
+		rows     []previewRow
 		warnings []string
+		omitted  int
 		skipped  []skippedBlock
 	)
 	for _, sec := range sections {
 		if !sec.literal() {
 			if w := sec.skippedWarning(); w != "" {
-				warnings = append(warnings, w)
+				if len(warnings) < openSSHMaxWarnings {
+					warnings = append(warnings, w)
+				} else {
+					omitted++
+				}
 			}
 			if sec.changesHosts() {
 				skipped = append(skipped, skippedBlock{sec, sec.appliesWarning()})
@@ -65,18 +71,19 @@ func previewOpenSSH(source string, selector selectorCheck) (Preview, error) {
 			for _, m := range values.members {
 				in.set(m.name, m.value)
 			}
-			row, err := exchangeRecord(in, selector)
+			rec, err := exchangeRecord(in, selector)
 			if err != nil {
 				return Preview{}, err
 			}
-			if jump := row.text("jump_alias"); jump != "" && !exchangeAlias.MatchString(jump) {
-				blockRow(&row, "This jump-host expression is unsupported.")
+			row := newPreviewRow(rec)
+			if jump := rec.text("jump_alias"); jump != "" && !exchangeAlias.MatchString(jump) {
+				row.block("This jump-host expression is unsupported.")
 			}
 			for _, note := range notes {
-				appendRowWarning(&row, note)
+				row.warn(note)
 			}
 			for _, note := range blocking {
-				blockRow(&row, note)
+				row.block(note)
 			}
 			rows = append(rows, row)
 			if len(rows) > exchangeMaxRecords {
@@ -84,12 +91,21 @@ func previewOpenSSH(source string, selector selectorCheck) (Preview, error) {
 			}
 		}
 	}
+	if omitted > 0 {
+		warnings = append(warnings, fmt.Sprintf("%d more skipped blocks are not listed.", omitted))
+	}
 	// OpenSSH applies a matching block wherever it stands in the file.
 	matcher := newHostMatcher()
 	for i := range rows {
+		name := rows[i].text("name")
 		for _, block := range skipped {
-			if matcher.mayApply(block.section, rows[i].text("name")) {
-				blockRow(&rows[i], block.warning)
+			// A blocked row that already says more were left out cannot
+			// change any further.
+			if rows[i].blocked && rows[i].omitted {
+				break
+			}
+			if matcher.mayApply(block.section, name) {
+				rows[i].block(block.warning)
 			}
 		}
 	}
@@ -97,12 +113,14 @@ func previewOpenSSH(source string, selector selectorCheck) (Preview, error) {
 	for _, row := range rows {
 		count[aliasKey(row.text("name"))]++
 	}
+	records := make([]record, len(rows))
 	for i := range rows {
 		if count[aliasKey(rows[i].text("name"))] > 1 {
-			blockRow(&rows[i], "This host is defined in more than one Host block.")
+			rows[i].block("This host is defined in more than one Host block.")
 		}
+		records[i] = rows[i].finish()
 	}
-	return newPreview(rows, warnings), nil
+	return newPreview(records, warnings), nil
 }
 
 // skippedBlock is a skipped block that may change the hosts it applies
@@ -112,19 +130,61 @@ type skippedBlock struct {
 	warning string
 }
 
-// appendRowWarning adds warning to a row without blocking it.
-func appendRowWarning(row *record, warning string) {
-	var list []string
-	if v, ok := row.get("warnings"); ok {
-		_ = json.Unmarshal(v, &list)
-	}
-	row.set("warnings", stringArray(append(list, warning)))
+// openSSHMaxRowWarnings and openSSHMaxWarnings bound the warnings of one
+// row and of the document. A config with thousands of blocks would
+// otherwise answer with one line per block and host.
+const (
+	openSSHMaxRowWarnings = 20
+	openSSHMaxWarnings    = 100
+)
+
+const openSSHMoreRowWarnings = "More settings or blocks may change this host and are not listed."
+
+// previewRow collects the warnings of one preview row; finish writes them
+// into the record once.
+type previewRow struct {
+	record
+	warnings []string
+	blocked  bool
+	omitted  bool
 }
 
-// blockRow marks a preview row blocked and appends warning.
-func blockRow(row *record, warning string) {
-	row.set("blocked", jsonTrue)
-	appendRowWarning(row, warning)
+func newPreviewRow(rec record) previewRow {
+	row := previewRow{record: rec}
+	if v, ok := rec.get("warnings"); ok {
+		_ = json.Unmarshal(v, &row.warnings)
+	}
+	if v, ok := rec.get("blocked"); ok {
+		row.blocked = isTrue(v)
+	}
+	return row
+}
+
+func (r *previewRow) full() bool { return len(r.warnings) >= openSSHMaxRowWarnings }
+
+// warn adds a warning without blocking the row.
+func (r *previewRow) warn(warning string) {
+	if r.full() {
+		r.omitted = true
+		return
+	}
+	r.warnings = append(r.warnings, warning)
+}
+
+// block marks the row blocked and adds warning.
+func (r *previewRow) block(warning string) {
+	r.blocked = true
+	r.warn(warning)
+}
+
+func (r *previewRow) finish() record {
+	warnings := r.warnings
+	if r.omitted {
+		warnings = append(warnings, openSSHMoreRowWarnings)
+	}
+	r.set("warnings", stringArray(warnings))
+	r.set("blocked", jsonBool(r.blocked))
+	return r.record
 }
 
 func newPreview(rows []record, warnings []string) Preview {

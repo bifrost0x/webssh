@@ -278,3 +278,81 @@ func TestOpenSSHPreviewNegationKeepsItsCase(t *testing.T) {
 		t.Fatalf("%+v", got.Rows)
 	}
 }
+
+// Many skipped blocks that apply to every host keep the preview linear and
+// its answer small: each row lists a bounded number of warnings and one
+// line that says more were left out, and the document lists a bounded
+// number of skipped blocks.
+func TestOpenSSHPreviewBoundsWarnings(t *testing.T) {
+	var b strings.Builder
+	for i := range exchangeMaxRecords {
+		fmt.Fprintf(&b, "Host h%03d\n User u\n", i)
+	}
+	for b.Len() < 512<<10 {
+		b.WriteString("Host *\nUser x\n")
+	}
+	start := time.Now()
+	p, err := previewOpenSSH(b.String(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("preview took %v", elapsed)
+	}
+	size := 0
+	for _, r := range p.Records {
+		size += len(r)
+	}
+	for _, w := range p.Warnings {
+		size += len(w)
+	}
+	if size > 512<<10 {
+		t.Fatalf("answer has %d bytes", size)
+	}
+	if len(p.Warnings) != openSSHMaxWarnings+1 || !strings.HasSuffix(p.Warnings[openSSHMaxWarnings], "more skipped blocks are not listed.") {
+		t.Fatalf("%d warnings, last %q", len(p.Warnings), p.Warnings[len(p.Warnings)-1])
+	}
+	got := previewAnswer(t, b.String())
+	for _, row := range got.Rows {
+		if !row.Blocked || len(row.Warnings) != openSSHMaxRowWarnings+1 || row.Warnings[openSSHMaxRowWarnings] != openSSHMoreRowWarnings {
+			t.Fatalf("%s: blocked %v, %d warnings", row.Name, row.Blocked, len(row.Warnings))
+		}
+	}
+}
+
+// A literal block with many unsupported keywords is bounded the same way
+// and stays blocked.
+func TestOpenSSHPreviewBoundsBlockNotes(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("Host a b c\n User u\n")
+	for b.Len() < 512<<10 {
+		b.WriteString(" ProxyCommand x\n")
+	}
+	start := time.Now()
+	got := previewAnswer(t, b.String())
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("preview took %v", elapsed)
+	}
+	if len(got.Rows) != 3 {
+		t.Fatalf("%d rows", len(got.Rows))
+	}
+	for _, row := range got.Rows {
+		if !row.Blocked || len(row.Warnings) != openSSHMaxRowWarnings+1 {
+			t.Fatalf("%s: blocked %v, %d warnings", row.Name, row.Blocked, len(row.Warnings))
+		}
+	}
+}
+
+// A row whose list is full is still blocked by a later skipped block.
+func TestOpenSSHPreviewBlocksAfterFullList(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("Host a\n User u\n")
+	for range openSSHMaxRowWarnings + 5 {
+		b.WriteString(" IdentitiesOnly yes\n")
+	}
+	b.WriteString("Host *\n ProxyJump bastion\n")
+	got := previewAnswer(t, b.String())
+	if len(got.Rows) != 1 || !got.Rows[0].Blocked || got.Rows[0].Warnings[openSSHMaxRowWarnings] != openSSHMoreRowWarnings {
+		t.Fatalf("%+v", got.Rows)
+	}
+}
