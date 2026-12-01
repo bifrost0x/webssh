@@ -65,7 +65,7 @@ var (
 	// runExtras are the members of 3.4.3 a run carries in the answers
 	// only.
 	runExtras    = []string{"stoppable"}
-	targetExtras = []string{"waiting_for_session"}
+	targetExtras = []string{"waiting_for_session", "collection_attention"}
 )
 
 // Executions of a step (member "execution"): a job of a mechanism of
@@ -112,6 +112,10 @@ type Target struct {
 	// quota. Sent as "waiting_for_session" while the run is live, never
 	// stored.
 	Waiting bool
+	// Attention is the reason the host refused the last sign-in of the
+	// collection of an open step of this target (collectBlocks). Sent as
+	// "collection_attention", never stored.
+	Attention string
 }
 
 // StepResult is the outcome of one step on one host. Records of early
@@ -208,6 +212,9 @@ func (t *Target) value(extras bool) jsontext.Value {
 	}
 	if extras && t.Waiting {
 		v["waiting_for_session"] = jsonBool(true)
+	}
+	if extras && t.Attention != "" {
+		v["collection_attention"] = pyjson.String(t.Attention)
 	}
 	return ordered(t.order, slices.Concat(targetOrder, targetExtras), v)
 }

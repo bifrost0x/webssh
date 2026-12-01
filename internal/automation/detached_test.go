@@ -44,6 +44,8 @@ type hostWorld struct {
 	dials    int
 	// onExec sees each program before the host runs it.
 	onExec func(program []byte)
+	// refuse, when set, is the error of every sign-in (a refused login).
+	refuse error
 }
 
 func newHostWorld(t *testing.T, hosts int) *hostWorld {
@@ -106,8 +108,11 @@ func (hw *hostWorld) Dial(_ context.Context, t client.Target, ix client.Interact
 	if hw.down {
 		return nil, fault.New(fault.Timeout, "")
 	}
-	hw.open++
 	hw.dials++
+	if hw.refuse != nil {
+		return nil, hw.refuse
+	}
+	hw.open++
 	hw.maxOpen = max(hw.maxOpen, hw.open)
 	return &hostConn{w: hw, home: hw.home(t.Hop.Host), cut: hw.cut}, nil
 }

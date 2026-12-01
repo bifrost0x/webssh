@@ -97,7 +97,7 @@ global proxy environment setting selects a route; hosts reference saved proxies.
 | `MAX_SOCKET_CONNECTIONS` | `48` | Global realtime connections (one per browser tab), `1` to `252` |
 | `MAX_SOCKET_CONNECTIONS_PER_USER` | `8` | Per-user realtime connections, `1` to `64`, at most `MAX_SOCKET_CONNECTIONS` |
 | `RUNTIME_SHUTDOWN_GRACE_SECONDS` | `5` | Graceful shutdown window; supported range `1` to `30` seconds |
-| `AUTOMATION_MAX_PARALLEL_HOSTS` | `4` | Hosts of one automation run that work at the same time; whole number from `1` to `16`, other values stop the start. `1` runs the hosts one after the other, as before 3.4.3. Each host needs one SSH session of `QUOTA_SSH_SESSION_PER_USER`; while the quota is used up, further hosts wait. New in 3.4.3; see the [automation guide](../automation.md#several-hosts) |
+| `AUTOMATION_MAX_PARALLEL_HOSTS` | `4` | Hosts of one automation run that work at the same time; whole number from `1` to `16`, other values stop the start. `1` runs the hosts one after the other, as before 3.4.3. With stop on error, the first host runs alone and the others start only after it succeeded (since 3.4.4). Each host needs one SSH session of `QUOTA_SSH_SESSION_PER_USER`; while the quota is used up, further hosts wait. New in 3.4.3; see the [automation guide](../automation.md#several-hosts) |
 | `AUTOMATION_DETACHED_STEPS` | `true` | Automation steps run as jobs on the host that survive a lost connection or a restart of WebSSH (files in `~/.local/state/webssh-jobs/`, transient systemd units where available). `false` runs every step in the SSH session, as before 3.4.3. New in 3.4.3; see the [automation guide](../automation.md#detached-steps) |
 
 Exactly one WebSSH process serves a data directory. Live SSH channels and part

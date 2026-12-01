@@ -76,7 +76,9 @@ func (s *Service) Run(ctx context.Context, userID int64, runID string) (Run, err
 
 // DeleteRuns is delete_runs: ids nil removes every finished run; a run
 // that is still queued or running is never removed, its record is the
-// only evidence of what reached the hosts.
+// only evidence of what reached the hosts. Neither is a run with a step
+// still open on a host (after a restart of WebSSH): it can only be
+// stopped from its record. It can be deleted once the step was collected.
 func (s *Service) DeleteRuns(ctx context.Context, userID int64, ids []string) (int, error) {
 	if ids != nil && (len(ids) < 1 || len(ids) > MaxRuns) {
 		return 0, Fail("invalid_request")
@@ -95,10 +97,22 @@ func (s *Service) DeleteRuns(ctx context.Context, userID int64, ids []string) (i
 	if slices.Contains(ids, activeID) {
 		return 0, Fail("run_active")
 	}
+	var onHost map[string]map[stepKey]bool
+	if s.o.Jobs != nil {
+		var err error
+		if onHost, _, err = s.openSteps(ctx, userID); err != nil {
+			return 0, storageErr(err)
+		}
+	}
+	for _, id := range ids {
+		if len(onHost[id]) > 0 {
+			return 0, Fail("run_active")
+		}
+	}
 	var removed int
 	err := s.o.DB.Write(ctx, func(tx *store.Tx) error {
 		var err error
-		removed, err = deleteRuns(ctx, tx, userID, ids, func(id string) bool { return id == activeID })
+		removed, err = deleteRuns(ctx, tx, userID, ids, func(id string) bool { return id == activeID || len(onHost[id]) > 0 })
 		return err
 	})
 	if err != nil {
@@ -114,7 +128,9 @@ func (s *Service) DeleteRuns(ctx context.Context, userID int64, ids []string) (i
 // A scheduled run that is not active here is handed to the schedules so
 // its claim settles. manualOnly leaves scheduled runs alone. Steps of a
 // run that no longer runs here (WebSSH restarted) that may still run on
-// their hosts are marked stopped: Reconcile ends them on the host.
+// their hosts are marked stopped: Reconcile ends them on the host. A run
+// that ended, with no step left on a host, is not_running and nothing is
+// changed.
 func (s *Service) Cancel(ctx context.Context, userID int64, runID string, manualOnly bool) error {
 	s.mu.Lock()
 	a := s.active[userID]
@@ -138,6 +154,17 @@ func (s *Service) Cancel(ctx context.Context, userID int64, runID string, manual
 			if runs[i].ID == runID {
 				record = &runs[i]
 			}
+		}
+	}
+	if a == nil && record != nil {
+		// Nothing of the run is left to stop: it is not active here and no
+		// step of it is open on a host.
+		open, err := s.runHasOpenJob(ctx, userID, runID)
+		if err != nil {
+			return storageErr(err)
+		}
+		if !open {
+			return Fail("not_running")
 		}
 	}
 	if a == nil && record != nil && !(manualOnly && record.ScheduleID != nil) {

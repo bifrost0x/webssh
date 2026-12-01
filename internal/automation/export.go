@@ -2,6 +2,7 @@ package automation
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 )
 
@@ -9,6 +10,10 @@ import (
 // describes the run, not whether it can be stopped right now.
 func ExportJSON(r Run) []byte {
 	r.Stoppable = false
+	r.Targets = slices.Clone(r.Targets)
+	for i := range r.Targets {
+		r.Targets[i].Attention = ""
+	}
 	return []byte(pyDump(r.Value(), dumpOptions{}))
 }
 

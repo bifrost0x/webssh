@@ -83,13 +83,19 @@ func (h *hostSession) mechanism(sudo bool) string {
 
 // exec runs a job command that may be repeated (collect, remove,
 // cancel). A failed channel or connection is opened again, with growing
-// pauses, until it works, ctx ends or the deadline passes.
+// pauses, until it works, ctx ends or the deadline passes. A refused
+// sign-in or an untrusted host key is not repeated: the outcome is left
+// to Reconcile, which waits longer after each refusal.
 func (h *hostSession) exec(ctx context.Context, c remotecmd.Command, deadline time.Time, cleanup bool) (remotecmd.Result, error) {
 	delay := time.Second
 	for {
 		var err error
 		if h.conn == nil {
 			h.conn, err = h.rs.connect(ctx, h.i, h.f, h.password, h.routePassword, cleanup)
+			if _, refused := refusal(err); refused {
+				h.rs.s.noteDial(endpoint{h.rs.j.userID, h.f.ResourceID, h.f.Host, h.f.Port, h.f.Username}, err)
+				return remotecmd.Result{}, err
+			}
 		}
 		if err == nil {
 			var res remotecmd.Result

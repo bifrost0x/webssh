@@ -63,6 +63,13 @@ func (h *SchedulesHTTP) begin(r *http.Request, enabled bool) (principal.Principa
 
 func (h *SchedulesHTTP) list(w http.ResponseWriter, r *http.Request) {
 	p, err := h.begin(r, false)
+	if fault.Is(err, fault.HTTPSRequired) {
+		// While automation is off, a page over plain HTTP learns that, as
+		// the other automation routes answer, not that it lacks HTTPS.
+		if _, off := h.Schedules.policy(r.Context()); fault.Is(off, fault.AutomationDisabled) {
+			err = off
+		}
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return

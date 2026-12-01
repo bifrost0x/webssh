@@ -167,6 +167,20 @@ func (s *Service) requestRunCancel(ctx context.Context, userID int64, runID stri
 	return n, err
 }
 
+// runHasOpenJob reports whether a step of the run is open on a host.
+// Without the jobs database there are none.
+func (s *Service) runHasOpenJob(ctx context.Context, userID int64, runID string) (bool, error) {
+	if s.o.Jobs == nil {
+		return false, nil
+	}
+	var open bool
+	err := s.jobsRead(ctx, func(tx *store.Tx) error {
+		err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM automation_jobs WHERE user_id = ? AND run_id = ?)`, userID, runID).Scan(&open)
+		return err
+	})
+	return open, err
+}
+
 func (s *Service) dropJob(ctx context.Context, name string) error {
 	ctx = context.WithoutCancel(ctx)
 	return s.jobsWrite(ctx, func(tx *store.Tx) error {
