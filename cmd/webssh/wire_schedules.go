@@ -84,6 +84,9 @@ func wireSchedules(sys *system) error {
 	perms, err := automation.NewPermissionJobs(automation.PermOptions{
 		Sources: permSources{reg: sys.fileSources, settings: sys.settings, maxPath: sys.cfg.Files.MaxPathBytes}, Quotas: sys.quotas,
 		Audit: permAudit{reg: sys.fileSources, log: sys.audit}, Draining: draining,
+		Charge: func(userID int64, n int) error {
+			return sys.files.ChargeRequest(files.Caller{P: principal.Principal{UserID: userID}}, n)
+		},
 	})
 	if err != nil {
 		return err

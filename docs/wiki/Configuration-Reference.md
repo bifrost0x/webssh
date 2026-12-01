@@ -237,7 +237,7 @@ one realtime connection for all its terminals.
 | `MAX_EDITOR_FILE_SIZE` | `5242880` (5 MiB) |
 | `EDITOR_SAVE_BYTES_PER_MINUTE` | `20971520` (20 MiB per user) |
 | `FILE_CONTROL_MAX_PATH_BYTES` | `4096` bytes |
-| `FILE_CONTROL_BYTES_PER_MINUTE` | `2097152` (2 MiB per user) |
+| `FILE_CONTROL_BYTES_PER_MINUTE` | `2097152` (2 MiB per user, shared by file, transfer and permission requests) |
 | `REMOTE_FILENAME_MAX_BYTES` | `4096` bytes |
 | `REMOTE_LISTING_MAX_METADATA_BYTES` | `4194304` (4 MiB) |
 | `REMOTE_LISTING_PAGE_SIZE` | `500` entries |

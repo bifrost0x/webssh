@@ -2,6 +2,7 @@ package automation
 
 import (
 	"encoding/json/jsontext"
+	"strings"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -51,4 +52,42 @@ func TestPermissionRoutesAnswerWithThePythonTexts(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.wait(t, jsonMember(out.(jsontext.Value), "job_id"), permReady)
+}
+
+// Every permissions.* request is taken from the file request budget before
+// it runs; a refused charge stops it.
+func TestPermissionRoutesChargeTheFileBudget(t *testing.T) {
+	t.Parallel()
+	e := newPermEnv(t)
+	peer := protocoltest.NewPeer(t, e.c.P)
+	var charged []int
+	refuse := false
+	e.j.o.Charge = func(userID int64, n int) error {
+		if userID != e.c.P.UserID {
+			t.Errorf("charged user %d", userID)
+		}
+		charged = append(charged, n)
+		if refuse {
+			return fault.New(fault.RateLimited, "Too many file requests. Try again in a moment.")
+		}
+		return nil
+	}
+	big := `{"source_id":"sftp-session:s1","request_id":"r1","path":"/work/` + strings.Repeat("a", 1000) + `"}`
+	for _, typ := range []string{protocol.TypePermissionsGet, protocol.TypePermissionsSet, protocol.TypePermissionsJobPrepare,
+		protocol.TypePermissionsJobGet, protocol.TypePermissionsJobApply, protocol.TypePermissionsJobCancel} {
+		charged = charged[:0]
+		_, _ = permissionRoute(t, e.j, typ).Run(t.Context(), peer, jsontext.Value(`{}`))
+		if len(charged) != 1 || charged[0] != 256 {
+			t.Fatalf("%s charged %v, want [256]", typ, charged)
+		}
+	}
+	charged = charged[:0]
+	_, _ = permissionRoute(t, e.j, protocol.TypePermissionsGet).Run(t.Context(), peer, jsontext.Value(big))
+	if len(charged) != 1 || charged[0] != len(big) {
+		t.Fatalf("charged %v, want [%d]", charged, len(big))
+	}
+	refuse = true
+	_, err := permissionRoute(t, e.j, protocol.TypePermissionsGet).Run(t.Context(), peer,
+		jsontext.Value(`{"source_id":"sftp-session:s1","request_id":"r1","path":"/work/a.txt"}`))
+	wantCode(t, err, fault.RateLimited)
 }
