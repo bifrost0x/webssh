@@ -4,6 +4,7 @@ import (
 	"bytes"
 	json "encoding/json/v2"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -206,9 +207,15 @@ func TestGlobalAddRefusesInvalidStore(t *testing.T) {
 	}
 }
 
-type recordingAudit struct{ events []string }
+type recordingAudit struct {
+	events []string
+	lines  []string
+}
 
-func (a *recordingAudit) Security(event string, kv ...any) { a.events = append(a.events, event) }
+func (a *recordingAudit) Security(event string, kv ...any) {
+	a.events = append(a.events, event)
+	a.lines = append(a.lines, fmt.Sprint(append([]any{event}, kv...)...))
+}
 
 type globalFixture struct {
 	mux    *http.ServeMux

@@ -28,7 +28,7 @@ func (m *Manager) runCopy(ctx context.Context, c files.Caller, r *record, src, d
 	extra := []any{"destination_target_host", dest[3], "destination_share", dest[5], "destination_filename", baseName(r.destPath)}
 	if err == nil {
 		if m.finish(r, Completed, nil, true) {
-			m.auditOp(r, c.P.Username, "server_to_server_copy", "COMPLETED", cp.bud.used, extra...)
+			m.auditOp(r, c.P, "server_to_server_copy", "COMPLETED", cp.bud.used, extra...)
 		}
 		return
 	}
@@ -39,6 +39,6 @@ func (m *Manager) runCopy(ctx context.Context, c files.Caller, r *record, src, d
 	}
 	if m.finish(r, state, &f, true) {
 		m.o.Logger.Info("host-to-host copy ended", "user_id", c.P.UserID, "transfer_id", r.id, "code", string(f.Code))
-		m.auditOp(r, c.P.Username, "server_to_server_copy", string(f.Code), cp.bud.used, extra...)
+		m.auditOp(r, c.P, "server_to_server_copy", string(f.Code), cp.bud.used, extra...)
 	}
 }

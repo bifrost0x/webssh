@@ -194,7 +194,7 @@ func (s *Service) auditResult(c Caller, r resolved, operation, result, file stri
 	}
 	kv := []any{
 		"user", c.P.Username, "operation", operation, "result", result, "source_kind", kind,
-		"target_host", host, "share", share, "filename", baseName(file), "size", size,
+		"target_host", host, "share", share, "filename", baseName(file), "size", size, "ip", c.P.AuditIP(),
 	}
 	s.opts.Audit.Security("FILE_SOURCE_OPERATION", append(kv, extra...)...)
 }

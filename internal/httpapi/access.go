@@ -55,6 +55,9 @@ func (h *Handler) authenticate(w http.ResponseWriter, r *http.Request, access Ac
 	signedIn := p.Valid()
 	ctx := h.csrfBegin(w, r, p.SessionID)
 	if signedIn {
+		if a := infoFrom(r).Client; a.IsValid() {
+			p.ClientIP = a.String()
+		}
 		ctx = principal.With(ctx, p)
 	}
 	r = r.WithContext(ctx)

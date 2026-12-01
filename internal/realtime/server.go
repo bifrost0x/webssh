@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -119,6 +120,11 @@ type Deps struct {
 	// HTTPS; it sets principal.Secure of the connection. Optional: without
 	// it no connection counts as secure.
 	Secure func(*http.Request) bool
+	// ClientAddr returns the client address of the upgrade request after
+	// the proxy rules of the HTTP edge; it sets principal.ClientIP of the
+	// connection once, for audit. Optional: without it the address stays
+	// empty.
+	ClientAddr func(*http.Request) netip.Addr
 }
 
 // Restorer lists the terminal sessions a new connection of p may attach
@@ -290,19 +296,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer s.conns.Done()
 	newConn(s, ws, raw, p).run(r.Context())
-}
-
-func (s *Server) authenticate(r *http.Request) (principal.Principal, bool) {
-	c, err := r.Cookie(s.cfg.CookieName)
-	if err != nil || c.Value == "" {
-		return principal.Principal{}, false
-	}
-	p, err := s.deps.Sessions.Authenticate(r.Context(), c.Value)
-	if err != nil || !p.Valid() {
-		return principal.Principal{}, false
-	}
-	p.Secure = s.deps.Secure != nil && s.deps.Secure(r)
-	return p, true
 }
 
 // acceptOptions is the one configuration of the WebSocket library.

@@ -1,11 +1,18 @@
 package terminal
 
 import (
+	"context"
+	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/realtime/protocol"
+	"github.com/bifrost0x/webssh/internal/ssh/client"
 )
 
 type recordingAudit struct {
@@ -65,5 +72,49 @@ func TestTmuxNotEndedIsAuditedBeforeAnAccountSweep(t *testing.T) {
 	events, kv := audit.snapshot()
 	if len(events) != 1 || events[0] != "TMUX_SESSION_NOT_ENDED" || !slices.Contains(kv[0], "webssh_detached") {
 		t.Fatalf("audit before the sweep: %v %v", events, kv)
+	}
+}
+
+// Every banner decision reaches the security audit with the user, the
+// target, the outcome and the client address, as SSH_AUTH_BANNER_DECISION
+// did in 3.3.
+func TestBannerDecisionAudited(t *testing.T) {
+	shells := &fakeShells{before: func(ctx context.Context, ix client.Interaction) error {
+		for _, role := range []client.Role{client.RoleJump, client.RoleTarget, client.RoleTarget} {
+			if _, err := ix.Banner(ctx, client.BannerPrompt{Role: role, Host: "h", Port: 2222, Banner: "legal"}); err != nil {
+				return err
+			}
+		}
+		return fault.New(fault.BannerDeclined, "")
+	}}
+	m := newManager(t, Config{PromptTimeout: 300 * time.Millisecond}, shells)
+	audit := &recordingAudit{}
+	m.audit = audit
+	peer := user(t, 1)
+	done := make(chan *protocol.Error, 1)
+	go func() { done <- call(t, m, peer, protocol.TypeTerminalOpen, openReq(1, "req-b"), nil) }()
+	for i, accept := range []bool{true, false} {
+		var ev []protocolEvent
+		eventually(t, "banner prompt", func() bool { ev = peer.Events(protocol.TypePromptBanner); return len(ev) > i })
+		b := decode[protocol.PromptBanner](t, ev[i])
+		if werr := call(t, m, peer, protocol.TypePromptAnswer, protocol.PromptAnswer{PromptID: b.PromptID, Kind: "banner", Accepted: accept}, nil); werr != nil {
+			t.Fatal(werr)
+		}
+	}
+	<-done
+	events, kv := audit.snapshot()
+	want := []string{"ACCEPTED", "DECLINED", "TIMED_OUT"}
+	if len(events) != len(want) {
+		t.Fatalf("audit %v %v", events, kv)
+	}
+	for i, ev := range events {
+		line := fmt.Sprint(kv[i]...)
+		if ev != "SSH_AUTH_BANNER_DECISION" || !strings.Contains(line, "result"+want[i]) || !strings.Contains(line, "port2222") ||
+			!strings.Contains(line, "ip_address") {
+			t.Fatalf("audit %d: %s %q", i, ev, line)
+		}
+	}
+	if line := fmt.Sprint(kv[0]...); !strings.Contains(line, "contextjump_host") {
+		t.Fatalf("jump host context missing: %q", line)
 	}
 }

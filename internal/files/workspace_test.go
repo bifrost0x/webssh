@@ -222,7 +222,7 @@ func TestImagePreviewBounded(t *testing.T) {
 	}
 	_, err := f.svc.Image(ctx, caller(alice), f.id, "/big.png")
 	wantCode(t, err, fault.FileTooLarge)
-	if a := f.audit.last(); a["operation"] != "binary_preview" || a["result"] != "FAILED" || a["filename"] != "big.png" {
+	if a := f.audit.last(); a["operation"] != "binary_preview" || a["result"] != "FAILED" || a["filename"] != "big.png" || a["ip"] != "192.0.2.10" {
 		t.Fatalf("audit %v", a)
 	}
 }

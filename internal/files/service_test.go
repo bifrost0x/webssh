@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	alice  = principal.Principal{UserID: 1, SessionID: "sa", Username: "alice"}
+	alice  = principal.Principal{UserID: 1, SessionID: "sa", Username: "alice", ClientIP: "192.0.2.10"}
 	alice2 = principal.Principal{UserID: 1, SessionID: "sa2", Username: "alice"}
 	bob    = principal.Principal{UserID: 2, SessionID: "sb", Username: "bob"}
 )
