@@ -61,7 +61,7 @@
             const described = window.WebSSHSecurityUI
                 ?.describeAuthenticationError?.(data, t);
             const msg = described
-                || ((data && data.error) ? data.error : ('Request failed (' + res.status + ')'));
+                || ((data && data.error) ? data.error : t('common.requestFailed', 'Request failed (HTTP {status}).').replace('{status}', res.status));
             const error = new Error(msg);
             error.status = res.status;
             error.code = data && data.code;
@@ -349,7 +349,8 @@
         if (!iso) { return '—'; }
         const d = new Date(iso);
         if (isNaN(d.getTime())) { return iso; }
-        return d.toLocaleString();
+        // Dates follow the interface language, not the browser's.
+        return d.toLocaleString(window.i18n?.getLanguage?.() || undefined);
     }
 
     // ---- Tabs ----
@@ -732,7 +733,10 @@
         }
     }
 
+    let renderedUsers = null;
+
     function renderUsers(users) {
+        renderedUsers = users;
         const body = document.getElementById('adminUsersBody');
         body.innerHTML = '';
         users.forEach(u => {
@@ -2271,6 +2275,7 @@
             renderOperationDetails();
             renderSecurityFeatures(securityFeatureSnapshot);
             if (runtimeFeatureSnapshot) renderRuntimeFeatures(runtimeFeatureSnapshot);
+            if (renderedUsers) renderUsers(renderedUsers);
             filterUsers();
             loadGitHubConfig();
         });

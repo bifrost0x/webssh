@@ -172,3 +172,27 @@ test('resetting MFA asks in an in-app dialog for the username and still requires
     await reauthenticate(page);
     await expect(row).toHaveCount(0);
 });
+
+test('admin dates follow the interface language, not the browser locale', async ({page}) => {
+    await login(page);
+    await page.goto('/admin');
+    const created = page.locator('#adminUsersBody tr[data-username="e2e_admin"] td').nth(4);
+    // Playwright's browser runs in en-US.
+    await expect(created).toHaveText(/^\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2}:\d{2}\s?[AP]M$/);
+    await page.evaluate(() => window.i18n.setLanguage('de'));
+    await expect(created).toHaveText(/^\d{1,2}\.\d{1,2}\.\d{4}, \d{2}:\d{2}:\d{2}$/);
+    await page.evaluate(() => window.i18n.setLanguage('en'));
+});
+
+test('second-factor dates follow the interface language', async ({page}) => {
+    await page.route('**/api/totp/authenticators', route => route.request().method() === 'GET'
+        ? route.fulfill({json: {authenticators: [{id: 'totp-1', label: 'Phone', created_at: '2026-12-01T05:13:42Z'}]}})
+        : route.fallback());
+    await login(page);
+    await page.goto('/settings#factors');
+    const created = page.locator('#totpList time');
+    await expect(created).toHaveText(/[AP]M$/);
+    await page.evaluate(() => window.i18n.setLanguage('de'));
+    await expect(created).toHaveText(/^\d{1,2}\.\d{1,2}\.2026, \d{2}:\d{2}:42$/);
+    await page.evaluate(() => window.i18n.setLanguage('en'));
+});
