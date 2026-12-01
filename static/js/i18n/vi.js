@@ -46,8 +46,8 @@ window.i18n.registerLocales({
         "connection.socksProxyPasswordRequired": "Cần nhập mật khẩu proxy SOCKS5",
         "connection.socksProxyMissing": "Thiếu proxy SOCKS5",
         "connection.socksProxyVia": "qua SOCKS5 {name}",
-        "connection.jumpHostQuickSftp": "Hãy lưu mật khẩu cho jump host này để dùng nó cho kết nối nhanh SFTP.",
-        "connection.jumpHostQuickSftpHttps": "Jump host này đăng nhập bằng mật khẩu đã lưu, và mật khẩu đã lưu yêu cầu HTTPS.",
+        "connection.jumpHostQuickSftp": "Hãy lưu mật khẩu cho máy chủ trung chuyển này để dùng nó cho kết nối nhanh SFTP.",
+        "connection.jumpHostQuickSftpHttps": "Máy chủ trung chuyển này đăng nhập bằng mật khẩu đã lưu, và mật khẩu đã lưu yêu cầu HTTPS.",
         "connection.socksProxyQuickSftp": "Hãy lưu mật khẩu cho proxy SOCKS5 này để dùng nó cho kết nối nhanh SFTP.",
         "connection.socksProxyQuickSftpHttps": "Proxy SOCKS5 này đăng nhập bằng mật khẩu đã lưu, và mật khẩu đã lưu yêu cầu HTTPS.",
         "connection.socksProxyProbeHint": "Chỉ kiểm tra điểm kết nối của proxy SOCKS5, không kiểm tra máy đích.",
@@ -158,7 +158,7 @@ window.i18n.registerLocales({
 
         "tour.step2Title": "Máy chủ và thông tin xác thực",
 
-        "tour.step2Body": "Lưu máy chủ, nhóm và jump host tại đây. Gắn khóa SSH hoặc mật khẩu đã lưu với một kết nối. Quản trị viên phải bật tính năng lưu mật khẩu trước.",
+        "tour.step2Body": "Lưu máy chủ, nhóm và máy chủ trung chuyển tại đây. Gắn khóa SSH hoặc mật khẩu đã lưu với một kết nối. Quản trị viên phải bật tính năng lưu mật khẩu trước.",
 
         "tour.step3Title": "Terminal là trung tâm",
 
@@ -192,7 +192,7 @@ window.i18n.registerLocales({
 
         "toast.hostUserRequired": "Cần nhập máy chủ và tên người dùng",
 
-        "toast.jumpPasswordRequired": "Cần mật khẩu cho jump host",
+        "toast.jumpPasswordRequired": "Cần mật khẩu cho máy chủ trung chuyển",
 
         "toast.keyNameContentRequired": "Cần nhập tên và nội dung khóa",
 
@@ -216,7 +216,7 @@ window.i18n.registerLocales({
 
         "toast.searchUnavailable": "Không thể tìm kiếm",
 
-        "toast.jumpNotFound": "Không tìm thấy jump host đã chọn",
+        "toast.jumpNotFound": "Không tìm thấy máy chủ trung chuyển đã chọn",
 
         "toast.transcriptEmpty": "Bản ghi đang trống",
 
@@ -828,6 +828,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.kpiSessionsNone": "Không có phiên nào mở trong trình duyệt này",
         "overviewWorkspace.kpiAutomation": "Tự động hóa, 14 ngày",
         "overviewWorkspace.kpiAutomationRuns": "{runs} lần chạy · {failed} thất bại",
+        "overviewWorkspace.kpiAutomationRunsOne": "1 lần chạy · {failed} thất bại",
         "overviewWorkspace.kpiAutomationNone": "Chưa có lần chạy nào",
         "overviewWorkspace.kpiAutomationOff": "Chưa bật trên phiên bản này",
         "overviewWorkspace.kpiOff": "Tắt",
@@ -932,12 +933,15 @@ window.i18n.registerLocales({
         "overviewWorkspace.maintenanceChecked": "Theo bộ nhớ đệm gói của máy chủ, kiểm tra lúc {time}",
         "overviewWorkspace.openUpgrade": "Mở quy trình nâng cấp cho {count} máy chủ",
         "overviewWorkspace.openRecheck": "Kiểm tra lại trạng thái khởi động lại cho {count} máy chủ",
+        "overviewWorkspace.openUpgradeOne": "Mở quy trình nâng cấp cho 1 máy chủ",
+        "overviewWorkspace.openRecheckOne": "Kiểm tra lại trạng thái khởi động lại cho 1 máy chủ",
         "overviewWorkspace.jumpMissing": "Thiếu máy chủ trung chuyển cho {name}",
         "overviewWorkspace.runFailed": "Lần chạy thất bại: {name}",
         "overviewWorkspace.scheduleReview": "Lịch cần xem lại: {name}",
         "overviewWorkspace.automationTitle": "Tự động hóa",
         "overviewWorkspace.automationOpen": "Mở Tự động hóa",
         "overviewWorkspace.chartLabel": "Số lần chạy mỗi ngày trong 14 ngày: {runs} lần, {failed} thất bại",
+        "overviewWorkspace.chartLabelOne": "Số lần chạy mỗi ngày trong 14 ngày: 1 lần, {failed} thất bại",
         "overviewWorkspace.nextRun": "Tiếp theo: {name}, {when}",
         "overviewWorkspace.platformsTitle": "Nền tảng",
         "overviewWorkspace.activityTitle": "Hoạt động",
@@ -1888,7 +1892,7 @@ window.i18n.registerLocales({
         'brand.tagline': 'Shell của bạn. Quy tắc của bạn.',
         'sshErrors.generic': 'Lỗi SSH: {message}',
         'sshErrors.hostKeyChanged': 'Máy chủ đã cung cấp một khóa máy chủ SSH khác. WebSSH đã chặn kết nối. Hãy xác minh thay đổi trước khi xóa mục tin cậy đã lưu.',
-        'sshErrors.noCommonAlgorithm': 'Máy chủ và WebSSH không có thuật toán SSH chung. Với thiết bị cũ, hãy bật “Cho phép thuật toán SSH cũ” trong cài đặt kết nối hoặc máy chủ.',
+        'sshErrors.noCommonAlgorithm': 'Máy chủ và WebSSH không có thuật toán SSH chung. Với máy chủ cũ, hãy bật “Cho phép thuật toán SSH cũ” trong cài đặt kết nối hoặc máy chủ.',
         'sshErrors.reviewTrust': 'Kiểm tra tin cậy máy chủ SSH',
         'navigation.primary': 'Điều hướng chính',
         'navigation.toggleMenu': 'Bật hoặc tắt menu',
@@ -2749,7 +2753,7 @@ window.i18n.registerLocales({
         "automation.settings": "Cài đặt",
         "automation.intro": "Tác vụ đã kiểm tra, các bước theo thứ tự và các máy chủ bạn chọn.",
         "automation.enableTitle": "Bật tự động hóa cho bản cài đặt này",
-        "automation.enableHint": "Quản trị viên của bạn phải bật tự động hóa. Máy chủ đã lưu và khóa SSH vẫn nằm trong WebSSH; không cần cài agent trên thiết bị của bạn.",
+        "automation.enableHint": "Quản trị viên của bạn phải bật tự động hóa. Máy chủ đã lưu và khóa SSH vẫn nằm trong WebSSH; không cần cài agent trên máy chủ của bạn.",
         "automation.operatorSetup": "Thiết lập cho quản trị viên",
         "automation.httpsHint": "Phục vụ WebSSH qua HTTPS. Chỉ dành cho phát triển cục bộ: DEBUG=true và AUTOMATION_ALLOW_INSECURE_LOOPBACK=true.",
         "automation.runbooks": "Quy trình",
@@ -2772,7 +2776,7 @@ window.i18n.registerLocales({
         "automation.reviewHint": "Kiểm tra chính xác các máy chủ và lệnh trước khi bất cứ thứ gì chạy.",
         "automation.review": "Lưu & kiểm tra lần chạy",
         "automation.refresh": "Làm mới",
-        "automation.resultsHint": "Trạng thái, mã thoát, thời gian và stdout/stderr có giới hạn được lưu lại, kể cả các lần chạy theo lịch. Đầu ra có thể chứa thông tin nhạy cảm. Không xác định nghĩa là một lệnh có thể vẫn đã có hiệu lực: hãy kiểm tra thiết bị trước lần chạy khác.",
+        "automation.resultsHint": "Trạng thái, mã thoát, thời gian và stdout/stderr có giới hạn được lưu lại, kể cả các lần chạy theo lịch. Đầu ra có thể chứa thông tin nhạy cảm. Không xác định nghĩa là một lệnh có thể vẫn đã có hiệu lực: hãy kiểm tra máy chủ trước lần chạy khác.",
         "automation.securitySettings": "Cài đặt bảo mật tài khoản",
         "automation.host": "Máy chủ",
         "automation.reviewTitle": "Kiểm tra lần chạy này",
@@ -2793,7 +2797,7 @@ window.i18n.registerLocales({
         "automation.editRunbook": "Sửa quy trình",
         "automation.stepCount": "{count} bước",
         "automation.oneStep": "1 bước",
-        "automation.hostCount": "{count} máy chủ",
+        "automation.hostCount": "Máy chủ: {count}",
         "automation.unsavedTitle": "Bỏ các thay đổi chưa lưu?",
         "automation.discardHint": "Các chỉnh sửa của bạn chưa được lưu.",
         "automation.saved": "Đã lưu",
@@ -2869,12 +2873,12 @@ window.i18n.registerLocales({
         "automation.error.acknowledgement_required": "Đọc và xác nhận ranh giới bảo mật của kho.",
         "automation.error.unavailable": "WebSSH đang tắt hoặc đang bảo trì. Hãy thử lại khi sẵn sàng.",
         "automation.result.host_key_required": "Xác minh khóa máy chủ này qua một kết nối WebSSH thông thường trước lần chạy khác.",
-        "automation.result.host_key_changed": "Khóa máy chủ đã thay đổi. Hãy xác minh danh tính thiết bị trong cài đặt tin cậy SSH của tài khoản.",
-        "automation.result.host_key_revoked": "Khóa máy chủ này đã bị thu hồi. Kiểm tra thiết bị và chính sách tin cậy SSH của bạn.",
+        "automation.result.host_key_changed": "Khóa máy chủ đã thay đổi. Hãy xác minh danh tính máy chủ trong cài đặt tin cậy SSH của tài khoản.",
+        "automation.result.host_key_revoked": "Khóa máy chủ này đã bị thu hồi. Kiểm tra máy chủ và chính sách tin cậy SSH của bạn.",
         "automation.result.authentication_failed": "Xác thực SSH thất bại. Kiểm tra mật khẩu đã lưu hoặc khóa SSH và tài khoản từ xa.",
-        "automation.result.connect_timeout": "Kết nối SSH đã hết thời gian chờ. Kiểm tra tình trạng sẵn sàng của thiết bị và truy cập mạng.",
+        "automation.result.connect_timeout": "Kết nối SSH đã hết thời gian chờ. Kiểm tra tình trạng sẵn sàng của máy chủ và truy cập mạng.",
         "automation.result.connection_failed": "Kết nối SSH thất bại. Kiểm tra địa chỉ, chính sách mạng và phương thức xác thực được hỗ trợ.",
-        "automation.result.run_interrupted": "Lần chạy bị gián đoạn sau khi gửi lệnh. Hãy kiểm tra thiết bị trước lần chạy khác.",
+        "automation.result.run_interrupted": "Lần chạy bị gián đoạn sau khi gửi lệnh. Hãy kiểm tra máy chủ trước lần chạy khác.",
         "automation.runTotals": "{hosts} máy chủ · {confirmed} trên {total} bước có mã thoát 0 đã xác nhận",
         "automation.stepMetrics": "Mã thoát: {exit} · Thời lượng: {duration}s",
         "automation.diagnostic.confirmed": "Đã xác nhận mã thoát 0. Hãy xem đầu ra để xác minh kết quả mong muốn.",

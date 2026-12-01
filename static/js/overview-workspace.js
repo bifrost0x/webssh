@@ -270,7 +270,8 @@
             kpi('odKpiAutomation', runInfo.enabled ? {
                 label: tw('kpiAutomation', 'Automation, 14 days'), iconName: 'smart_toy',
                 value: automation.rate === null ? '–' : automation.rate, suffix: automation.rate === null ? '' : ' %',
-                sub: automation.runs ? tw('kpiAutomationRuns', '{runs} runs · {failed} failed', {runs: automation.runs, failed: automation.failed})
+                sub: automation.runs === 1 ? tw('kpiAutomationRunsOne', '1 run · {failed} failed', {failed: automation.failed})
+                    : automation.runs ? tw('kpiAutomationRuns', '{runs} runs · {failed} failed', {runs: automation.runs, failed: automation.failed})
                     : tw('kpiAutomationNone', 'No runs yet'),
                 tone: !automation.runs ? 'neutral' : automation.failed ? 'warning' : 'success',
                 ringFraction: automation.runs ? automation.succeeded / automation.runs : 0,
@@ -805,7 +806,8 @@
                 entry.append(action);
                 const upgrade = item.kind === 'security-updates' ? upgradePlan(item.hostIds) : null;
                 if (upgrade) {
-                    const label = tw('openUpgrade', 'Open upgrade workflow for {count} hosts', {count: upgrade.hostIds.length});
+                    const label = upgrade.hostIds.length === 1 ? tw('openUpgradeOne', 'Open upgrade workflow for 1 host')
+                        : tw('openUpgrade', 'Open upgrade workflow for {count} hosts', {count: upgrade.hostIds.length});
                     const open = button('od-dismiss', label, () => win.WebSSHAutomation.openTemplate(upgrade.template, upgrade.hostIds));
                     open.title = label;
                     open.dataset.key = `upgrade:${item.key}`;
@@ -814,7 +816,8 @@
                 }
                 // A restart hint only changes when the host is asked again; this opens that check as a draft.
                 if (item.kind === 'reboot' && win.WebSSHAutomation?.openTemplate && state.automationEnabled) {
-                    const label = tw('openRecheck', 'Check restart status again for {count} hosts', {count: item.hostIds.length});
+                    const label = item.hostIds.length === 1 ? tw('openRecheckOne', 'Check restart status again for 1 host')
+                        : tw('openRecheck', 'Check restart status again for {count} hosts', {count: item.hostIds.length});
                     const recheck = button('od-dismiss', label, () => win.WebSSHAutomation.openTemplate('maintenance', item.hostIds));
                     recheck.title = label;
                     recheck.dataset.key = `recheck:${item.key}`;
@@ -912,7 +915,9 @@
             const dayLabel = bin => new Date(bin.start).toLocaleDateString(win.i18n?.getLanguage?.() || undefined, {day: 'numeric', month: 'short'});
             const chart = node('div', 'od-chart-bars');
             chart.setAttribute('role', 'img');
-            chart.setAttribute('aria-label', tw('chartLabel', 'Automation runs per day over 14 days: {runs} runs, {failed} failed', {runs: metrics.automation.runs, failed: metrics.automation.failed}));
+            chart.setAttribute('aria-label', metrics.automation.runs === 1
+                ? tw('chartLabelOne', 'Automation runs per day over 14 days: 1 run, {failed} failed', {failed: metrics.automation.failed})
+                : tw('chartLabel', 'Automation runs per day over 14 days: {runs} runs, {failed} failed', {runs: metrics.automation.runs, failed: metrics.automation.failed}));
             bins.forEach(bin => {
                 const total = bin.succeeded + bin.failed + bin.other;
                 const column = node('div', 'od-bar');

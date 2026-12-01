@@ -46,8 +46,8 @@ window.i18n.registerLocales({
         "connection.socksProxyPasswordRequired": "Se requiere la contraseña del proxy SOCKS5",
         "connection.socksProxyMissing": "Falta el proxy SOCKS5",
         "connection.socksProxyVia": "mediante SOCKS5 {name}",
-        "connection.jumpHostQuickSftp": "Guarda una contraseña para este jump host para usarlo en una conexión rápida SFTP.",
-        "connection.jumpHostQuickSftpHttps": "Este jump host inicia sesión con una contraseña guardada, y las contraseñas guardadas requieren HTTPS.",
+        "connection.jumpHostQuickSftp": "Guarda una contraseña para este host de salto para usarlo en una conexión rápida SFTP.",
+        "connection.jumpHostQuickSftpHttps": "Este host de salto inicia sesión con una contraseña guardada, y las contraseñas guardadas requieren HTTPS.",
         "connection.socksProxyQuickSftp": "Guarda una contraseña para este proxy SOCKS5 para usarlo en una conexión rápida SFTP.",
         "connection.socksProxyQuickSftpHttps": "Este proxy SOCKS5 inicia sesión con una contraseña guardada, y las contraseñas guardadas requieren HTTPS.",
         "connection.socksProxyProbeHint": "Solo se comprobó el extremo del proxy SOCKS5, no el destino.",
@@ -158,7 +158,7 @@ window.i18n.registerLocales({
 
         "tour.step2Title": "Hosts y credenciales",
 
-        "tour.step2Body": "Guarda aquí servidores, grupos y jump hosts. Asocia claves SSH o contraseñas guardadas a una conexión. Un administrador debe activar antes el almacenamiento de contraseñas.",
+        "tour.step2Body": "Guarda aquí servidores, grupos y hosts de salto. Asocia claves SSH o contraseñas guardadas a una conexión. Un administrador debe activar antes el almacenamiento de contraseñas.",
 
         "tour.step3Title": "Tu terminal en el centro",
 
@@ -192,7 +192,7 @@ window.i18n.registerLocales({
 
         "toast.hostUserRequired": "Se requieren host y nombre de usuario",
 
-        "toast.jumpPasswordRequired": "Se requiere la contraseña del jump host",
+        "toast.jumpPasswordRequired": "Se requiere la contraseña del host de salto",
 
         "toast.keyNameContentRequired": "Se requieren el nombre y el contenido de la clave",
 
@@ -216,7 +216,7 @@ window.i18n.registerLocales({
 
         "toast.searchUnavailable": "Búsqueda no disponible",
 
-        "toast.jumpNotFound": "No se encontró el jump host seleccionado",
+        "toast.jumpNotFound": "No se encontró el host de salto seleccionado",
 
         "toast.transcriptEmpty": "La transcripción está vacía",
 
@@ -829,6 +829,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.kpiSessionsNone": "Ninguna sesión abierta en este navegador",
         "overviewWorkspace.kpiAutomation": "Automatización, 14 días",
         "overviewWorkspace.kpiAutomationRuns": "{runs} ejecuciones · {failed} fallidas",
+        "overviewWorkspace.kpiAutomationRunsOne": "1 ejecución · {failed} fallidas",
         "overviewWorkspace.kpiAutomationNone": "Aún no hay ejecuciones",
         "overviewWorkspace.kpiAutomationOff": "No activada en esta instancia",
         "overviewWorkspace.kpiOff": "Desactivado",
@@ -933,12 +934,15 @@ window.i18n.registerLocales({
         "overviewWorkspace.maintenanceChecked": "Según la caché de paquetes del host, comprobado {time}",
         "overviewWorkspace.openUpgrade": "Abrir el flujo de actualización para {count} hosts",
         "overviewWorkspace.openRecheck": "Volver a comprobar el estado de reinicio de {count} hosts",
+        "overviewWorkspace.openUpgradeOne": "Abrir el flujo de actualización para 1 host",
+        "overviewWorkspace.openRecheckOne": "Volver a comprobar el estado de reinicio de 1 host",
         "overviewWorkspace.jumpMissing": "Falta el host de salto de {name}",
         "overviewWorkspace.runFailed": "Ejecución fallida: {name}",
         "overviewWorkspace.scheduleReview": "Revisa la programación: {name}",
         "overviewWorkspace.automationTitle": "Automatización",
         "overviewWorkspace.automationOpen": "Abrir automatización",
         "overviewWorkspace.chartLabel": "Ejecuciones por día en 14 días: {runs} ejecuciones, {failed} fallidas",
+        "overviewWorkspace.chartLabelOne": "Ejecuciones por día en 14 días: 1 ejecución, {failed} fallidas",
         "overviewWorkspace.nextRun": "Siguiente: {name}, {when}",
         "overviewWorkspace.platformsTitle": "Plataformas",
         "overviewWorkspace.activityTitle": "Actividad",
@@ -1889,7 +1893,7 @@ window.i18n.registerLocales({
         'brand.tagline': 'Tu shell. Tus reglas.',
         'sshErrors.generic': 'Error de SSH: {message}',
         'sshErrors.hostKeyChanged': 'El servidor presentó una clave de host SSH distinta. WebSSH bloqueó la conexión. Verifica el cambio antes de eliminar la entrada de confianza guardada.',
-        'sshErrors.noCommonAlgorithm': 'El host y WebSSH no tienen ningún algoritmo SSH en común. Para un dispositivo antiguo, activa «Permitir algoritmos SSH antiguos» en los ajustes de la conexión o del host.',
+        'sshErrors.noCommonAlgorithm': 'El host y WebSSH no tienen ningún algoritmo SSH en común. Para un host antiguo, activa «Permitir algoritmos SSH antiguos» en los ajustes de la conexión o del host.',
         'sshErrors.reviewTrust': 'Revisar la confianza del host SSH',
         'navigation.primary': 'Navegación principal',
         'navigation.toggleMenu': 'Mostrar u ocultar menú',
@@ -2749,7 +2753,7 @@ window.i18n.registerLocales({
         "automation.settings": "Ajustes",
         "automation.intro": "Tareas revisadas, pasos ordenados y los hosts que elijas.",
         "automation.enableTitle": "Activar la automatización en esta instalación",
-        "automation.enableHint": "Tu administrador debe activar la automatización. Los hosts guardados y las claves SSH permanecen en WebSSH; no se necesita ningún agente en tus dispositivos.",
+        "automation.enableHint": "Tu administrador debe activar la automatización. Los hosts guardados y las claves SSH permanecen en WebSSH; no se necesita ningún agente en tus hosts.",
         "automation.operatorSetup": "Configuración del administrador",
         "automation.httpsHint": "Sirve WebSSH mediante HTTPS. Solo para desarrollo local: DEBUG=true y AUTOMATION_ALLOW_INSECURE_LOOPBACK=true.",
         "automation.runbooks": "Flujos de trabajo",
@@ -2772,7 +2776,7 @@ window.i18n.registerLocales({
         "automation.reviewHint": "Revisa los hosts y comandos exactos antes de que se ejecute nada.",
         "automation.review": "Guardar y revisar ejecución",
         "automation.refresh": "Actualizar",
-        "automation.resultsHint": "Se guardan el estado, el código de salida, la duración y una salida stdout/stderr limitada, también de las ejecuciones programadas. La salida puede contener información confidencial. Desconocido significa que un comando aún pudo surtir efecto: inspecciona el dispositivo antes de otra ejecución.",
+        "automation.resultsHint": "Se guardan el estado, el código de salida, la duración y una salida stdout/stderr limitada, también de las ejecuciones programadas. La salida puede contener información confidencial. Desconocido significa que un comando aún pudo surtir efecto: inspecciona el host antes de otra ejecución.",
         "automation.securitySettings": "Ajustes de seguridad de la cuenta",
         "automation.host": "Host",
         "automation.reviewTitle": "Revisar esta ejecución",
@@ -2793,7 +2797,7 @@ window.i18n.registerLocales({
         "automation.editRunbook": "Editar flujo de trabajo",
         "automation.stepCount": "{count} pasos",
         "automation.oneStep": "1 paso",
-        "automation.hostCount": "{count} hosts",
+        "automation.hostCount": "Hosts: {count}",
         "automation.unsavedTitle": "¿Descartar los cambios sin guardar?",
         "automation.discardHint": "Tus cambios no se han guardado.",
         "automation.saved": "Guardado",
@@ -2869,12 +2873,12 @@ window.i18n.registerLocales({
         "automation.error.acknowledgement_required": "Lee y acepta el límite de seguridad de la bóveda.",
         "automation.error.unavailable": "WebSSH se está cerrando o está en mantenimiento. Inténtalo de nuevo cuando esté listo.",
         "automation.result.host_key_required": "Verifica esta clave de host mediante una conexión normal de WebSSH antes de otra ejecución.",
-        "automation.result.host_key_changed": "La clave de host cambió. Verifica la identidad del dispositivo en los ajustes de confianza SSH de la cuenta.",
-        "automation.result.host_key_revoked": "Esta clave de host está revocada. Revisa el dispositivo y tu política de confianza SSH.",
+        "automation.result.host_key_changed": "La clave de host cambió. Verifica la identidad del host en los ajustes de confianza SSH de la cuenta.",
+        "automation.result.host_key_revoked": "Esta clave de host está revocada. Revisa el host y tu política de confianza SSH.",
         "automation.result.authentication_failed": "Falló la autenticación SSH. Revisa la contraseña guardada o la clave SSH y la cuenta remota.",
-        "automation.result.connect_timeout": "Se agotó el tiempo de la conexión SSH. Comprueba la disponibilidad del dispositivo y el acceso a la red.",
+        "automation.result.connect_timeout": "Se agotó el tiempo de la conexión SSH. Comprueba la disponibilidad del host y el acceso a la red.",
         "automation.result.connection_failed": "Falló la conexión SSH. Revisa la dirección, la política de red y la autenticación admitida.",
-        "automation.result.run_interrupted": "La ejecución se interrumpió después del envío. Inspecciona el dispositivo antes de otra ejecución.",
+        "automation.result.run_interrupted": "La ejecución se interrumpió después del envío. Inspecciona el host antes de otra ejecución.",
         "automation.runTotals": "{hosts} hosts · {confirmed} de {total} pasos con código de salida 0 confirmado",
         "automation.stepMetrics": "Código de salida: {exit} · Duración: {duration} s",
         "automation.diagnostic.confirmed": "Código de salida 0 confirmado. Revisa la salida para verificar el resultado previsto.",
