@@ -301,7 +301,7 @@ func (i *writeDuringCheck) Accounts(ctx context.Context) ([]Account, error) {
 func TestDisableCheckAndStoreAreAtomic(t *testing.T) {
 	t.Parallel()
 	g := newGates(t)
-	inv := &writeDuringCheck{inventory: inventory{accounts: []Account{{ID: 1, Username: "admin", Admin: true, Password: true}}},
+	inv := &writeDuringCheck{accounts: []Account{{ID: 1, Username: "admin", Admin: true, Password: true}},
 		g: g, sawOff: make(chan bool, 2)}
 	step := &principaltest.StepUp{}
 	h := &HTTP{Gates: g, Inventory: inv, StepUp: step, MAC: mac(t), Enabled: true}

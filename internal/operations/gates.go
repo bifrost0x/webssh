@@ -231,3 +231,16 @@ func (g *Gates) setChecked(ctx context.Context, p principal.Principal, name stri
 	}
 	return s, nil
 }
+
+// Refusals of the disable guard.
+type errNeedsFallback struct{ status Status }
+
+func (errNeedsFallback) Error() string { return "operations: fallback confirmation required" }
+
+var errImpactChanged = errors.New("operations: feature impact changed")
+
+// errGuard carries a failure of the impact snapshot, answered as is.
+type errGuard struct{ err error }
+
+func (e errGuard) Error() string { return e.err.Error() }
+func (e errGuard) Unwrap() error { return e.err }

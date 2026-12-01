@@ -173,19 +173,6 @@ func (h *HTTP) set(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"feature": s})
 }
 
-// Refusals of the disable guard.
-type errNeedsFallback struct{ status Status }
-
-func (errNeedsFallback) Error() string { return "operations: fallback confirmation required" }
-
-var errImpactChanged = errors.New("operations: feature impact changed")
-
-// errGuard carries a failure of the impact snapshot, answered as is.
-type errGuard struct{ err error }
-
-func (e errGuard) Error() string { return e.err.Error() }
-func (e errGuard) Unwrap() error { return e.err }
-
 func (g *Gates) logger(l *slog.Logger) *slog.Logger {
 	if l != nil {
 		return l
