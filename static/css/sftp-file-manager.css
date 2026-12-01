@@ -2959,3 +2959,7 @@
 .fm-permission-access.is-unavailable:hover,
 .fm-permission-access.is-unavailable:focus-within { outline: 1px solid var(--error-color, #d96069); border-radius: 4px; }
 .fm-permission-access-help a { color: var(--accent-primary); text-decoration: underline; }
+
+#fmQuickConnectModal #fmQcJumpSave {
+    margin-top: 8px;
+}

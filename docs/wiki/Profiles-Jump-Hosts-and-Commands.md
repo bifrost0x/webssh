@@ -320,10 +320,13 @@ succeeded. Deletion is blocked while saved profiles still reference the Jump
 Host; update those profiles first.
 
 Standalone **Quick SFTP** opens a saved host through its jump host as the
-terminal does, with the host-key check and network policy for both hops. A
-jump host with password sign-in needs a password saved for it there, because
-Quick SFTP has no field to type it; until then the host shows **Password
-needed** in the file manager.
+terminal does, with the host-key check and network policy for both hops: on
+first contact it asks to trust the host key of the jump host and of the
+target. A jump host with password sign-in uses the password saved for it;
+without one, and always over plain HTTP where saved passwords are not used,
+the form asks for the jump host password for this connection only. A jump host
+that refuses to forward (for example `AllowTcpForwarding no` in its
+`sshd_config`) is named in the error.
 
 Use least privilege on the bastion and target. The presence of a jump host does
 not bypass target network policy, session ownership, or host-key verification.

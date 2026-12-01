@@ -833,10 +833,14 @@
         }
     }, 60000);
 
+    // Host-key prompts are shown only for attempts this page is waiting
+    // for: the terminal's, a reconnect, a gateway attempt or the pending
+    // Quick SFTP attempt. Every other prompt is declined.
     window.SSHHostTrust?.init(socket, requestId => Boolean(requestId)
         && !cancelledConnectRequestIds.has(requestId)
         && (requestId === currentConnectRequestId || requestId.startsWith('reconnect_')
-            || window.SSHGatewayDialog?.has(requestId)));
+            || window.SSHGatewayDialog?.has(requestId)
+            || window.sftpFileManager?.awaitsQuickConnect?.(requestId) === true));
 
     let pendingAuthBannerPrompt = null;
 

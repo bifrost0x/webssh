@@ -81,6 +81,9 @@ const (
 	BannerDeclined      Code = "auth_banner_declined"
 	SSHProtocol         Code = "ssh_protocol_error"
 	ChannelRejected     Code = "channel_rejected"
+	// A jump host refused to forward to the next hop (forwarding turned
+	// off there, for example AllowTcpForwarding no or a permitopen rule).
+	JumpForwardingRefused Code = "jump_forwarding_refused"
 
 	// The tailnet rule of the network policy refused the target or relay;
 	// the page shows its own hint (admins get a link to the setting).
@@ -181,6 +184,8 @@ var catalog = map[Code]entry{
 	BannerDeclined:      {statusBadRequest, "The login banner was declined."},
 	SSHProtocol:         {statusBadGateway, "The SSH connection failed."},
 	ChannelRejected:     {statusBadGateway, "The host refused the session."},
+
+	JumpForwardingRefused: {statusBadGateway, "The jump host does not allow forwarding to this host."},
 
 	TailnetRouteRestricted: {statusForbidden, "This target is on the tailnet and requires Tailscale SSH."},
 

@@ -35,7 +35,7 @@
             socket.on('ssh_host_key_closed', data => {
                 if (pending?.prompt_id === data?.prompt_id) close();
             });
-            for (const event of ['ssh_error', 'ssh_connected']) {
+            for (const event of ['ssh_error', 'ssh_connected', 'quick_connect_success', 'quick_connect_error']) {
                 socket.on(event, data => {
                     if (pending?.client_request_id === data?.client_request_id) close();
                 });

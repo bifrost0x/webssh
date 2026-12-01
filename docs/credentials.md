@@ -45,8 +45,8 @@ authentication only on trusted networks or over a separately secured transport.
 The tunneled SSH connection, including its target password and SFTP traffic,
 retains normal SSH encryption and host-key verification. SOCKS routes are not
 supported by Automation. Standalone Quick SFTP uses the proxy and the jump host
-of a saved host; a proxy or jump host that signs in with a password needs a
-password saved for it.
+of a saved host; a proxy that signs in with a password needs a password saved
+for it, a jump host takes its saved password or one typed in the form.
 
 ## Availability and encryption
 

@@ -260,7 +260,7 @@ func (d *Dialer) channelConn(ctx context.Context, via *ssh.Client, h hop) (net.C
 	defer cancel()
 	conn, err := via.DialContext(tctx, "tcp", joinHostPort(h.dest, h.Port))
 	if err != nil {
-		return nil, fail(tctx, h.role, false, err)
+		return nil, fail(tctx, h.role, false, forwardingRefused(err))
 	}
 	return conn, nil
 }
