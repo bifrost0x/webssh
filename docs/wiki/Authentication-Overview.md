@@ -93,7 +93,9 @@ authentication.
 
 The server-side authentication-session record is the authoritative per-user
 expiry. A shorter selection therefore cannot be extended
-by retaining or replaying the browser cookie.
+by retaining or replaying the browser cookie. When the sign-in expires, its open
+realtime connections close at that moment; no terminal input or request is
+accepted after it.
 
 Selecting **Remember me** at sign-in continues to use the separate seven-day
 remember duration. It is not changed by the personal normal-session setting.

@@ -30,6 +30,14 @@ type SessionValidator interface {
 	Check(ctx context.Context, p principal.Principal) error
 }
 
+// SessionExpiry is an optional part of a SessionValidator: the fixed time
+// at which p's session ends. A connection then refuses every frame read
+// after it, without a database round trip, and closes at that moment even
+// when idle; the periodic re-check stays the backstop for everything else.
+type SessionExpiry interface {
+	SessionExpiry(ctx context.Context, p principal.Principal) (time.Time, error)
+}
+
 // Revocations delivers session revocations as they happen.
 //
 // The provider calls fn once per ended session, after the change is
