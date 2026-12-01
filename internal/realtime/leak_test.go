@@ -3,6 +3,7 @@ package realtime
 import (
 	"context"
 	"net/http"
+	"net/netip"
 	"runtime"
 	"sync/atomic"
 	"testing"
@@ -100,5 +101,19 @@ func TestPrincipalSecureFromTheUpgrade(t *testing.T) {
 		if v := <-got; v != secure {
 			t.Fatalf("Secure = %v, want %v", v, secure)
 		}
+	}
+}
+
+// The connection's principal carries the client address of the upgrade
+// request, taken once from the ClientAddr dependency.
+func TestPrincipalClientIPFromTheUpgrade(t *testing.T) {
+	got := make(chan string, 1)
+	e := newEnv(t, Config{}, func(s *Server) {
+		s.deps.ClientAddr = func(*http.Request) netip.Addr { return netip.MustParseAddr("198.51.100.23") }
+		s.OnOpen(func(p protocol.Peer) { got <- p.Principal().ClientIP })
+	})
+	e.open(1, "a")
+	if v := <-got; v != "198.51.100.23" {
+		t.Fatalf("ClientIP = %q", v)
 	}
 }

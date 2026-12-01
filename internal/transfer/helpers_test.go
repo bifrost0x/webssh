@@ -178,7 +178,7 @@ type env struct {
 
 func newEnv(t *testing.T, mutate ...func(*transfer.Options)) *env {
 	t.Helper()
-	e := &env{t: t, src: newSources(), quota: newQuotas(), ev: newEvents(), audit: &auditLog{}, owner: principaltest.User(7),
+	e := &env{t: t, src: newSources(), quota: newQuotas(), ev: newEvents(), audit: &auditLog{}, owner: withIP(principaltest.User(7), "198.51.100.4"),
 		a: filestest.New(), b: filestest.New()}
 	e.src.add("sftp-session:a", e.owner, e.a)
 	e.src.add("smb-quick:b", e.owner, e.b)
@@ -253,3 +253,8 @@ func (e *env) idle() {
 }
 
 func body(b []byte) io.Reader { return bytes.NewReader(b) }
+
+func withIP(p principal.Principal, ip string) principal.Principal {
+	p.ClientIP = ip
+	return p
+}

@@ -267,6 +267,6 @@ func (a permAudit) PermissionChange(p principal.Principal, sourceID, operation, 
 		name = path[i+1:]
 	}
 	a.log.Security("FILE_SOURCE_OPERATION", "user", p.Username, "operation", operation, "result", result,
-		"source_kind", "sftp", "target_host", d.Endpoint, "share", nil, "filename", name, "size", 0,
+		"source_kind", "sftp", "target_host", d.Endpoint, "share", nil, "filename", name, "size", 0, "ip", p.AuditIP(),
 		"old_mode", oldMode, "new_mode", newMode)
 }

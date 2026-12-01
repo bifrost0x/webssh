@@ -25,6 +25,7 @@ func (s *system) buildEdges(in bootInput) error {
 		Sessions: s.gatedSessions(), Revocations: s.sessions,
 		Limiter: auth.Realtime{L: realtimeLimiter(cfg)}, Auditor: s.audit, Log: s.log,
 		Secure: httpapi.ReachedOverHTTPS, DataAccess: s.accounts.Gate,
+		ClientAddr: httpapi.ClientAddr,
 	}); err != nil {
 		return fmt.Errorf("realtime endpoint: %w", err)
 	}

@@ -41,7 +41,7 @@ func (m *Manager) FolderHTTP(w http.ResponseWriter, req *http.Request) {
 	m.conn(w).beforeWrite() // a long walk may have outlasted the edge's write deadline
 	if err != nil {
 		f := endedBy(ctx, err, opFolder)
-		m.auditOp(r, p.Username, "folder_download", string(f.Code), 0)
+		m.auditOp(r, p, "folder_download", string(f.Code), 0)
 		writeFailure(w, f)
 		m.end(r, stateOf(f), &f)
 		return
@@ -49,7 +49,7 @@ func (m *Manager) FolderHTTP(w http.ResponseWriter, req *http.Request) {
 	attachment(w, folderName(r.path)+".zip", "application/zip")
 	w.WriteHeader(http.StatusOK)
 	n, err := m.writeArchive(ctx, w, b, r, src, entries, total)
-	m.closeDownload(ctx, r, p.Username, "folder_download", n, err)
+	m.closeDownload(ctx, r, p, "folder_download", n, err)
 }
 
 // archiveLimit bounds one archive: MAX_ZIP_DOWNLOAD_SIZE, and the

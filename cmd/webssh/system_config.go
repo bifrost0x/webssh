@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -155,4 +157,20 @@ func processRoot() *bool {
 	}
 	root := uid == 0
 	return &root
+}
+
+// syncSettingsEnvironment applies the explicit environment to the stored
+// switches at every start (settings.SyncEnvironment).
+func (s *system) syncSettingsEnvironment(ctx context.Context) error {
+	sync, err := s.settings.SyncEnvironment(ctx)
+	if err != nil {
+		return fmt.Errorf("application settings from the environment: %w", err)
+	}
+	if len(sync.Followed) > 0 {
+		s.log.Info("stored switches follow the environment", "settings", strings.Join(sync.Followed, ","))
+	}
+	if sync.AutomationRevoked {
+		s.log.Warn("AUTOMATION_ENABLED changed since the last start; every approved schedule needs a new approval")
+	}
+	return nil
 }

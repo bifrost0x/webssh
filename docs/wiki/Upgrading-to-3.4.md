@@ -271,7 +271,7 @@ The `Kind` column says whether a change fixes a 3.3 problem (`fix`), is new
 
 | # | Change | Kind | What to do |
 |---|---|---|---|
-| U115 | 3.4 writes to the same `logs/security_audit.log` as 3.3, in the same line format. After a way back, the 3.3 log contains the 3.4 entries. | decided | Nothing. |
+| U115 | 3.4 writes to the same `logs/security_audit.log` as 3.3, in the same line format and with the client address where 3.3 had one. Entries 3.4 adds use the same format, for example `REALTIME_CALL` and `SSH_INTERNAL_ALLOWLIST_ADMITTED`. The outcome of an online restore is written by the start that completes it, so `RESTORE_SUCCEEDED` carries the `operation_id` of `RESTORE_STARTED` instead of the user and address. After a way back, the 3.3 log contains the 3.4 entries. | decided | Adjust log filters that expect user and address on `RESTORE_SUCCEEDED`. |
 | U116 | Entering maintenance (backup restore, rotation, a changed 3.3 source) closes every live connection with code 4503; `/ready` answers 503. | fix | Nothing. |
 | U117 | The operations view lists the background jobs of the new server and their state. Python worker threads and the HTTP thread reserve no longer exist; `http_reserve` is always 0. Disconnecting a live connection as an administrator closes it without automatic reconnect. | fix | Nothing. |
 | U118 | `connection-store list` and `delete` also work while the server runs; `--confirm-offline` is still required. | fix | Nothing. |
@@ -310,8 +310,7 @@ These limits apply to 3.3 and 3.4 alike or are open for a later release:
   until its owner signs out, because output counts as activity. Since 3.4.1
   it ends after `SESSION_DETACHED_TIMEOUT_SECONDS` (default one day); see
   [Capacity](Terminal-and-Persistent-tmux-Sessions#capacity).
-- Audit entries for Tailscale SSH do not include the client address yet,
-  and attempts through the SSH gateway count against the SSH session quota.
+- Attempts through the SSH gateway count against the SSH session quota.
 - Tailscale SSH has been tested against a stand-in for tailscaled, not
   against a real tailnet.
 

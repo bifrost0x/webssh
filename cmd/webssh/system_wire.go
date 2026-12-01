@@ -86,7 +86,7 @@ func (s *system) buildCapabilities(in bootInput) error {
 		ClientAddr: httpapi.ClientAddr, Logger: s.log}
 
 	var err error
-	s.vault, err = vault.New(vault.Options{DB: s.db, Sealer: s.ring, StepUp: s.stepup,
+	s.vault, err = vault.New(vault.Options{DB: s.db, Sealer: s.ring, StepUp: s.stepup, Audit: s.audit,
 		Limits: vault.Limits{MaxRecords: cfg.Stores.SSHKeyMaxRecords, MaxStoreBytes: int64(cfg.Stores.SSHKeyStoreMaxBytes)}})
 	if err != nil {
 		return fmt.Errorf("key vault: %w", err)
@@ -149,7 +149,7 @@ func (s *system) networkPolicy() (*netpolicy.Policy, error) {
 			InterfaceConfigured: s.cfg.Explicit("TAILSCALE_SSH_INTERFACE"),
 			FollowsSwitch:       s.tailnetFollowsSwitch,
 		},
-		Logger: s.log,
+		Logger: s.log, Audit: s.audit,
 	})
 }
 
@@ -212,7 +212,7 @@ func (s *system) registerHTTP(mux *http.ServeMux) {
 	(&hosts.HTTP{Service: s.hosts, Logger: s.log}).Register(mux)
 	(&hostops.OverviewHTTP{Inventory: overviewInventory{hosts: s.hosts, vault: s.vault}, Trust: hostTrust{s.hostkeys},
 		Reach: s.optional.reachability, Logger: s.log}).Register(mux)
-	(&hostkey.HTTP{Store: s.hostkeys, Targets: sshTargets{s.hosts}, StepUp: s.stepup, Enabled: cfg.Features.HostKeyManagement, Logger: s.log}).Register(mux)
+	(&hostkey.HTTP{Store: s.hostkeys, Targets: sshTargets{s.hosts}, StepUp: s.stepup, Enabled: cfg.Features.HostKeyManagement, Logger: s.log, Audit: s.audit}).Register(mux)
 	s.pages.register(mux)
 	mux.Handle("GET /ws", s.realtime)
 }

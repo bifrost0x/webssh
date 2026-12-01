@@ -63,6 +63,14 @@ type Config struct {
 	Resolver Resolver
 	Dial     func(ctx context.Context, network, addr string) (net.Conn, error)
 	Logger   *slog.Logger
+	// Audit, when set, records every address that only AllowedInternal
+	// admitted in the security audit log as well.
+	Audit Auditor
+}
+
+// Auditor writes security events (provided by internal/audit).
+type Auditor interface {
+	Security(event string, kv ...any)
 }
 
 // Policy admits outbound targets and dials only admitted addresses. It is
@@ -132,8 +140,11 @@ func (p *Policy) Admit(ctx context.Context, role Role, host string, port int) (A
 		return Admitted{}, err
 	}
 	if adm.ViaAllowance {
-		p.cfg.Logger.InfoContext(ctx, "target admitted by internal network allowance",
-			"role", string(role), "host", adm.Host, "ip", adm.Addr.Addr().String(), "port", port)
+		kv := []any{"role", admissionRole(ctx, role), "host", adm.Host, "ip", adm.Addr.Addr().String(), "port", port}
+		p.cfg.Logger.InfoContext(ctx, "SSH target admitted by internal network allowlist", kv...)
+		if p.cfg.Audit != nil {
+			p.cfg.Audit.Security("SSH_INTERNAL_ALLOWLIST_ADMITTED", kv...)
+		}
 	}
 	return adm, nil
 }

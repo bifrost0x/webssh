@@ -23,7 +23,7 @@ func (m *Manager) UploadHTTP(w http.ResponseWriter, req *http.Request) {
 	size := req.ContentLength
 	if size < 0 || size > m.o.Limits.MaxUpload {
 		f := limitFailure(LimitUpload, m.o.Limits.MaxUpload, size)
-		m.auditOp(r, p.Username, "upload", string(f.Code), 0)
+		m.auditOp(r, p, "upload", string(f.Code), 0)
 		w.Header().Set("Connection", "close")
 		writeFailure(w, f)
 		m.end(r, Failed, &f)
@@ -60,13 +60,13 @@ func (m *Manager) UploadHTTP(w http.ResponseWriter, req *http.Request) {
 		if f.Code == fault.LimitExceeded {
 			f = limitFailure(LimitUpload, m.o.Limits.MaxUpload, -1)
 		}
-		m.auditOp(r, p.Username, "upload", string(f.Code), body.n)
+		m.auditOp(r, p, "upload", string(f.Code), body.n)
 		w.Header().Set("Connection", "close")
 		writeFailure(w, f)
 		m.end(r, stateOf(f), &f)
 		return
 	}
-	m.auditOp(r, p.Username, "upload", "COMPLETED", body.n)
+	m.auditOp(r, p, "upload", "COMPLETED", body.n)
 	m.end(r, Completed, nil)
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")

@@ -4,7 +4,6 @@ import (
 	"context"
 	"net"
 	"net/netip"
-	"strconv"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/audit"
@@ -145,19 +144,11 @@ func (v *variantProvider) auditTailscale(p principal.Principal, t client.Target,
 	if v.sys.audit == nil {
 		return
 	}
-	status := "TAILSCALE_SSH_AUTHORIZED"
-	fields := []audit.Field{audit.F("user", p.Username), audit.F("target", netJoin(t.Hop.Host, t.Hop.Port)),
-		audit.F("remote_user", t.Hop.User), audit.F("identity", "shared-node")}
+	var msg string
 	if err != nil {
-		status = "TAILSCALE_SSH_DENIED"
-		_, _, msg := fault.Status(err)
-		fields = append(fields, audit.F("error", msg))
+		_, _, msg = fault.Status(err)
 	}
-	v.sys.audit.Event(audit.Info, status, fields...)
-}
-
-func netJoin(host string, port int) string {
-	return net.JoinHostPort(host, strconv.Itoa(port))
+	v.sys.audit.TailscaleSSH(p.Username, t.Hop.Host, t.Hop.Port, t.Hop.User, p.AuditIP(), err == nil, msg)
 }
 
 // GatewayEnabled implements hosts.Variants.

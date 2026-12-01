@@ -33,6 +33,7 @@ type fakeShell struct {
 	input  bytes.Buffer
 	sizes  [][2]int
 	block  chan struct{} // when set, Write waits for it
+	failW  error         // when set, Write fails with it
 }
 
 func newFakeShell() *fakeShell {
@@ -49,6 +50,9 @@ func (f *fakeShell) Read(p []byte) (int, error) {
 }
 
 func (f *fakeShell) Write(p []byte) (int, error) {
+	if f.failW != nil {
+		return 0, f.failW
+	}
 	if f.block != nil {
 		select {
 		case <-f.block:
