@@ -108,8 +108,59 @@ test('run with a step still on its host after a restart can be stopped', async (
     await expect(stop).toBeVisible();
     await stop.click();
     await expect.poll(() => cancelled).toContain('/api/automation/runs/open-run/cancel');
+    // Deleted, the step would run on unseen: the run is deleted only after Stop.
+    await expect(open.locator('.automation-run-delete')).toBeHidden();
+    await expect(open.locator('[data-result-key="onHost"]')).toContainText('Stop it before you delete the run');
     const done = page.locator('.automation-run').nth(1);
     await done.locator('summary').first().click();
     await expect(done.locator('[data-result-key="summary"] strong')).toBeVisible();
     await expect(done.locator('[data-result-key="cancel"]')).toBeHidden();
+    await expect(done.locator('.automation-run-delete')).toBeVisible();
+    await expect(done.locator('[data-result-key="onHost"]')).toBeHidden();
+});
+
+// A run interrupted by a restart of WebSSH says so instead of reading as
+// cancelled, and a host whose collection sign-in was refused needs
+// attention.
+test('run view explains a restart and a refused collection', async ({page}) => {
+    const step = (status, extra = {}) => ({name:'Upgrade', status, exit_code:status === 'succeeded' ? 0 : null, duration:1,
+        reason:null, stdout:'', stderr:'', output_truncated:false, ...extra});
+    const target = (name, status, reason, steps, extra = {}) => ({id:name, name, host:name + '.example', port:22, username:'ops', group:null,
+        status, reason, steps, ...extra});
+    const runs = [{id:'restart-run', runbook_id:'b1', name:'Apt upgrade', status:'unknown', created_at:new Date().toISOString(),
+        finished_at:new Date().toISOString(), stoppable:true, targets:[
+            target('alpha', 'unknown', 'run_interrupted', [step('succeeded', {recovered:true, execution:'setsid'}), step('skipped')]),
+            target('beta', 'unknown', null, [step('unknown', {reason:'channel_lost', execution:'setsid'})], {collection_attention:'authentication_failed'}),
+        ]}];
+    await page.route('**/api/automation/runs', route => route.fulfill({json:{runs}}));
+    await login(page, 'e2e_admin', {workspace:false});
+    await page.goto('/automation');
+    await page.locator('[data-auto-tab="runs"]').click();
+    const run = page.locator('.automation-run').first();
+    await expect(run.locator('.automation-run-target').nth(0).locator('> [data-result-key="reason"]')).toContainText('WebSSH restarted during this run');
+    const refused = run.locator('.automation-run-target').nth(1).locator('> [data-result-key="reason"]');
+    await expect(refused).toContainText('Needs attention');
+    await expect(refused).toContainText('SSH authentication failed');
+});
+
+// With stop on error, the review says that the first host runs alone.
+test('review names the canary of stop on error', async ({page}) => {
+    await login(page, 'e2e_user', {workspace:false});
+    await page.goto('/automation');
+    await page.locator('#newRunbook').click();
+    await page.locator('#runbookName').fill('Canary');
+    await page.locator('[data-field=name]').fill('Identity');
+    await page.locator('#automationStepDetail textarea').fill('id');
+    await page.locator('[data-workspace-view=targets]').click();
+    await page.locator('#targetGroups').getByLabel('Automation lab (1)', {exact:true}).check();
+    await page.route('**/api/automation/preview', async route => {
+        const response = await route.fetch();
+        const body = await response.json();
+        body.max_parallel_hosts = 4;
+        body.targets = [body.targets[0], {...body.targets[0], id:'second', name:'second'}];
+        await route.fulfill({response, json: body});
+    });
+    await page.locator('#reviewWorkspace').click();
+    await expect(page.locator('#automationPreviewContent .automation-host-order')).toContainText('the first host runs on its own');
+    await expect(page.locator('#automationPreviewContent .automation-host-order')).toContainText('up to 4 at the same time');
 });

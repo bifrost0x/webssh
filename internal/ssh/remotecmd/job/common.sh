@@ -32,3 +32,16 @@ private() {
 		owned "$x" || return 1
 	done
 }
+# sweep removes the job directories below base whose job ended, or was
+# lost with its runner or a restart of the host, more than two days ago:
+# WebSSH collects a job for at most a day. Only directories named like a
+# job are touched.
+sweep() {
+	sb=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
+	find "$base" -mindepth 1 -maxdepth 1 -type d -name 'webssh-job-*' -mtime +1 2>/dev/null |
+		while IFS= read -r old; do
+			if [ -n "$(cat "$old/rc" 2>/dev/null)" ] || [ "$(cat "$old/boot" 2>/dev/null)" != "$sb" ] || ! alive "$old"; then
+				rm -rf -- "$old"
+			fi
+		done
+}

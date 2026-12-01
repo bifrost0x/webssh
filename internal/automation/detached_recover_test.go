@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -457,8 +458,40 @@ func TestRecoveredStepKeepsItsRunTime(t *testing.T) {
 	if st.Status != StatusSucceeded || err != nil || d < 0.9 || d > 3 || !st.Recovered {
 		t.Fatalf("late step: %+v", st)
 	}
+	// The run ends with the step: its start on the clock of WebSSH plus
+	// the run time, not when it was collected two hours later.
 	end, err := time.Parse("2006-01-02T15:04:05.999999-07:00", *got.FinishedAt)
-	if err != nil || time.Since(end) > time.Minute || time.Since(end) < 0 {
-		t.Fatalf("finished_at %v %v, want the end of the step", *got.FinishedAt, err)
+	created, err2 := time.Parse("2006-01-02T15:04:05.999999-07:00", got.CreatedAt)
+	if err != nil || err2 != nil || end.Before(created) || end.Sub(created) > time.Minute {
+		t.Fatalf("finished_at %v (created %v) %v, want the end of the step", *got.FinishedAt, got.CreatedAt, err)
+	}
+}
+
+// The clock of the host may be ahead: the end of a collected run is still
+// on the clock of WebSSH, never in the future.
+func TestRecoveredRunEndsOnTheClockOfWebSSH(t *testing.T) {
+	t.Parallel()
+	hw := newHostWorld(t, 1)
+	real, err := exec.LookPath("date")
+	if err != nil {
+		t.Skip("no date")
+	}
+	// The host's date is a day ahead for the stamps of the runner.
+	shim := "#!/bin/sh\nif [ \"$1\" = +%s.%N ]; then echo $(($(" + real + " +%s) + 86400)).25; else exec " + real + " \"$@\"; fi\n"
+	if err := os.WriteFile(filepath.Join(hw.root, "bin", "date"), []byte(shim), 0o700); err != nil { // #nosec G306 -- test shim must be executable
+		t.Fatal(err)
+	}
+	s1 := newHostService(t, hw, nil, 1, remotecmd.SelfMatch{})
+	r := stopWithJob(t, hw, s1, "sleep 1; echo late")
+	s2 := newHostService(t, hw, s1.o.DB, 1, remotecmd.SelfMatch{})
+	time.Sleep(1500 * time.Millisecond)
+	reconcileAll(t, s2)
+	got, err := s2.Run(t.Context(), owner, r.ID)
+	if err != nil || got.FinishedAt == nil || got.Targets[0].Steps[0].Status != StatusSucceeded {
+		t.Fatalf("collected run: %+v %v", got, err)
+	}
+	end, err := time.Parse("2006-01-02T15:04:05.999999-07:00", *got.FinishedAt)
+	if err != nil || end.After(time.Now()) {
+		t.Fatalf("finished_at %v is in the future", *got.FinishedAt)
 	}
 }

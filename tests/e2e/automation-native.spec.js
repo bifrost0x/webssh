@@ -82,6 +82,23 @@ test('globally disabled Automation still permits pausing an owned schedule',asyn
  await expect.poll(()=>paused).toBe(true);
  await expect(page.locator('#scheduleList')).toContainText('Paused');
  await expect(page.locator('#scheduleList')).toContainText('Unknown - inspect host');
+ await expect(page.locator('#disabledSchedulesHint')).toContainText('do not run while automation is off');
+});
+
+test('globally disabled Automation shows no HTTPS error and no empty schedule list',async({page})=>{
+ await login(page,'e2e_admin',{workspace:false});
+ await page.route('**/api/automation/state',r=>r.fulfill({status:403,json:{code:'disabled'}}));
+ let answer={status:403,json:{code:'https_required'}};
+ await page.route('**/api/automation/schedules',r=>r.fulfill(answer));
+ await page.goto('/automation');
+ await expect(page.locator('#automationDisabled')).toBeVisible();
+ await expect(page.locator('#auto-schedules')).toBeHidden();
+ await expect(page.locator('#automationError')).toBeHidden();
+ answer={json:{schedules:[]}};
+ await page.evaluate(()=>window.WebSSHAutomation.activate());
+ await expect(page.locator('#auto-schedules')).toBeHidden();
+ await expect(page.locator('#automationError')).toBeHidden();
+ await expect(page.locator('#automationDisabled')).not.toContainText('Select a workflow and targets');
 });
 
 test('native main-shell navigation retains draft and document without reloading',async({page})=>{

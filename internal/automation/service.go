@@ -148,6 +148,8 @@ type Service struct {
 	sched    ScheduleRuns
 	work     sync.WaitGroup
 	rec      reconciler
+	// blocks are the endpoints whose collection sign-in was refused.
+	blocks collectBlocks
 	// life ends with Shutdown; a pass started by Kick ends with it.
 	life context.Context
 	end  context.CancelFunc

@@ -57,6 +57,11 @@ func (b *budget) spend(i, n int) {
 // Steps within a host stay sequential. A failed host of a runbook that
 // stops on errors, a review that no longer holds or a stop of the run end
 // the start of further hosts; hosts already working finish.
+//
+// A runbook that stops on errors runs the first host on its own (the
+// canary) and the others only after it succeeded, so a change that fails
+// reaches one host, not MaxParallelHosts. A host that runs this WebSSH is
+// never the canary: it still comes last, unless it is the only host.
 func (rs *runState) schedule() {
 	targets := rs.j.frozen.Targets
 	var normal, last []int
@@ -104,7 +109,9 @@ func (rs *runState) schedule() {
 		started[i] = true
 		return true
 	}
-	work := func(i int) {
+	// work runs host i; false when the host turned out to run this
+	// WebSSH and went back to the queue.
+	work := func(i int) bool {
 		out := rs.target(i)
 		switch {
 		case out.deferred:
@@ -121,16 +128,28 @@ func (rs *runState) schedule() {
 			})
 			mu.Unlock()
 			rs.persist()
+			return false
 		case out.global:
 			halt(out.skipped)
 		case !out.ok && rs.j.frozen.Runbook.StopOnError:
 			halt(out.skipped)
 		}
+		return true
+	}
+	pending := normal
+	if rs.j.frozen.Runbook.StopOnError {
+		for len(pending) > 1 && !stop() {
+			i := pending[0]
+			pending = pending[1:]
+			if !launch(i) || work(i) {
+				break
+			}
+		}
 	}
 	slots := make(chan struct{}, rs.s.o.MaxParallelHosts)
 	var wg sync.WaitGroup
 launching:
-	for _, i := range normal {
+	for _, i := range pending {
 		if stop() {
 			break
 		}
