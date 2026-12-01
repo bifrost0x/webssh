@@ -15,7 +15,12 @@ tests/lab/smoke.sh           # one real client per counterpart
 tests/lab/down.sh            # stop, remove containers, volumes and secrets
 tests/lab/up.sh --windows    # additionally start the Windows Server VM
 tests/lab/down.sh --purge-windows   # also delete the VM disk and ISO cache
+tests/lab/detached-steps.sh  # only ssh-modern and ssh-legacy, then TestLabDetachedSteps (CI)
 ```
+
+`detached-steps.sh` starts its own compose project and refuses to run while
+`tests/lab/runtime` exists, so it does not run beside a lab started by
+`up.sh` in the same checkout.
 
 Requirements: Docker with Compose (rootless works), `/dev/kvm` for Windows.
 `smoke.sh` also needs `ssh`, `smbclient`, `curl`, `openssl` and `jq` on the

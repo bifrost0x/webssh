@@ -373,7 +373,8 @@ jobs:
   # A data volume of the last Python release is upgraded in place
   # (tests/image/upgrade.sh), and the previous Go release starts and works
   # again on the data this checkout wrote (tests/image/rollback.sh): an
-  # image-only return must never break.
+  # image-only return must never break. Detached automation steps run
+  # against the lab's BusyBox and dash servers (tests/lab/detached-steps.sh).
   container-upgrade:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
@@ -415,6 +416,20 @@ jobs:
         env:
           IMG: webssh-upgrade:${{ github.sha }}
         run: tests/image/rollback.sh
+
+      - name: Set up Go
+        if: ${{ !cancelled() }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # The job programs run under BusyBox sh and date (Alpine) and dash
+      # (Debian) on real SSH servers: a stamp or a shell feature one of
+      # them lacks loses every detached step there.
+      - name: Detached steps on BusyBox and dash hosts
+        if: ${{ !cancelled() }}
+        run: tests/lab/detached-steps.sh
 
   release-contract:
     needs: dispatch-integrity
