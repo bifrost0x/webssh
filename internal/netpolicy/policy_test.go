@@ -59,11 +59,11 @@ func newTestPolicy(t *testing.T, cfg Config) (*Policy, *recordingDial, *counting
 var roles = []Role{RoleSSH, RoleSMB, RoleSOCKS, RoleProbe}
 
 // ADR 0010: without BLOCK_INTERNAL_SSH nothing is restricted by class, for
-// every role: remote hosts, the LAN, the WebSSH host itself and link-local
-// addresses are all reachable.
+// every role but SMB: remote hosts, the LAN, the WebSSH host itself and
+// link-local addresses are all reachable.
 func TestDefaultHasNoTargetRestriction(t *testing.T) {
 	p, _, _ := newTestPolicy(t, Config{})
-	for _, role := range roles {
+	for _, role := range []Role{RoleSSH, RoleSOCKS, RoleProbe} {
 		for _, host := range []string{"127.0.0.1", "::1", "169.254.169.254", "fe80::1%eth0", "10.0.0.1", "100.64.0.1", "0.0.0.0", "224.0.0.1", "8.8.8.8", "lan.example"} {
 			if _, err := p.Admit(t.Context(), role, host, 22); err != nil {
 				t.Errorf("%s %s: %v", role, host, err)
@@ -264,5 +264,51 @@ func TestJumpRelayDestination(t *testing.T) {
 	}
 	if got, err := p.JumpDestination(t.Context(), "fe80::1%eth0", 22, false); err != nil || got != "fe80::1" {
 		t.Errorf("zone must not be sent to a relay: %q %v", got, err)
+	}
+}
+
+// SMB never reaches loopback, link-local, multicast, unspecified, reserved
+// or other non-global special addresses, with or without
+// BLOCK_INTERNAL_SSH; private and shared (tailnet) addresses stay
+// reachable. One refused DNS answer refuses the whole name.
+func TestSMBRefusesHostClassesAlways(t *testing.T) {
+	for _, block := range []bool{false, true} {
+		cfg := Config{BlockInternal: block}
+		if block {
+			cfg.AllowedInternal = []netip.Prefix{netip.MustParsePrefix("192.168.0.0/16"), netip.MustParsePrefix("100.64.0.0/10")}
+		}
+		p, rec, res := newTestPolicy(t, cfg)
+		res.names["meta.example"] = []string{"8.8.8.8", "169.254.169.254"}
+		res.names["loop.example"] = []string{"::1", "8.8.8.8"}
+		res.names["v6.example"] = []string{"2606:4700::1111", "fe80::1"}
+		cases := map[string]bool{
+			"127.0.0.1": false, "::1": false, "169.254.169.254": false, "fe80::1%eth0": false,
+			"0.0.0.0": false, "::": false, "224.0.0.1": false, "ff02::1": false, "240.0.0.1": false,
+			"192.0.2.10": false, "198.18.0.1": false, "2001:db8::1": false, "::ffff:192.168.1.5": false,
+			"::ffff:127.0.0.1": false, "2130706433": false,
+			"mixed.example": false, "meta.example": false, "loop.example": false, "v6.example": false,
+			"192.168.1.5": true, "100.100.100.10": true, "8.8.8.8": true, "2606:4700::1111": true,
+			"lan.example": true, "public.example": true, "node.example": true,
+		}
+		if !block {
+			cases["10.0.0.1"], cases["fc00::1"] = true, true
+		}
+		for host, allowed := range cases {
+			adm, err := p.Admit(t.Context(), RoleSMB, host, 445)
+			if allowed != (err == nil) {
+				t.Errorf("block=%v %s: allowed=%v, admitted %v, err=%v", block, host, allowed, adm.Addr, err)
+			}
+			if err != nil && !fault.Is(err, fault.TargetBlocked) {
+				t.Errorf("block=%v %s: code %s", block, host, fault.CodeOf(err))
+			}
+		}
+		if _, err := p.DialContext(t.Context(), RoleSMB, "tcp", "meta.example:445"); !fault.Is(err, fault.TargetBlocked) || len(rec.addrs) != 0 {
+			t.Errorf("block=%v: dial of a name with a refused answer: %v, dialed %v", block, err, rec.addrs)
+		}
+	}
+	// SSH keeps the documented default: the first answer wins.
+	p, _, _ := newTestPolicy(t, Config{})
+	if adm, err := p.Admit(t.Context(), RoleSSH, "mixed.example", 22); err != nil || adm.Addr.Addr() != netip.MustParseAddr("127.0.0.1") {
+		t.Errorf("SSH mixed.example: %+v %v", adm, err)
 	}
 }

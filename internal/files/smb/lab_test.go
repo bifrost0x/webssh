@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
+	"net"
 	"slices"
 	"strings"
 	"sync"
@@ -313,5 +314,19 @@ func TestLabReadOnlyShare(t *testing.T) {
 				t.Errorf("reader on Secure: %v", err)
 			}
 		})
+	}
+}
+
+// The network policy itself never admits an SMB server on loopback: the
+// lab's Samba on 127.0.0.1 is refused before anything is dialled.
+func TestLabLoopbackRefusedByPolicy(t *testing.T) {
+	tg := labTargets(t)[0]
+	cfg := labConfig(t, tg.port, nil)
+	cfg.Network = cfg.Network.(labNetwork).Policy
+	dialled := false
+	cfg.Dial = func(context.Context, string, string) (net.Conn, error) { dialled = true; return nil, errTest }
+	_, err := Connect(t.Context(), cfg, tg.target())
+	if fault.CodeOf(err) != fault.SMBTargetNotAllowed || dialled {
+		t.Fatalf("loopback SMB: %v, dialled %v", err, dialled)
 	}
 }

@@ -13,6 +13,11 @@ import (
 // end-to-end build changes it (e2e.go), for the lab's Samba.
 var smbPort uint16
 
+// smbNetwork admits SMB servers. Only the end-to-end build replaces it
+// (e2e.go): the lab's Samba is published on loopback, which the network
+// policy never admits for SMB.
+var smbNetwork = func(p *netpolicy.Policy) smb.Network { return p }
+
 var (
 	_ smb.Network = (*netpolicy.Policy)(nil)
 	_ smb.Sources = (*files.Registry)(nil)
@@ -37,7 +42,7 @@ func smbArea() extension {
 			}
 			svc := &smb.Service{
 				Shares: &smb.Shares{DB: sys.db, Max: cfg.MaxSavedShares},
-				Config: smb.Config{Network: sys.policy, AllowedTargets: smbAllowedTargets(cfg),
+				Config: smb.Config{Network: smbNetwork(sys.policy), AllowedTargets: smbAllowedTargets(cfg),
 					ConnectTimeout: cfg.ConnectTimeout, IOIdleTimeout: cfg.IOIdleTimeout, Port: smbPort},
 				Sources:   sys.fileSources,
 				Passwords: savedPasswords{sys.vault},

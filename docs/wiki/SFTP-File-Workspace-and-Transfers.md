@@ -37,7 +37,12 @@ work. A source already open on the opposite side is not silently duplicated.
 SMB is opt-in and remains disabled with `SMB_ENABLED=false`. Enabling it
 requires a non-empty `SMB_ALLOWED_TARGETS` list containing exact server
 hostnames or IP addresses. The server field is resolved and checked against
-that allowlist before a connection is opened. SMB always uses TCP 445 and
+that allowlist before a connection is opened. Whatever `BLOCK_INTERNAL_SSH`
+says, an SMB server is never reached on loopback, link-local (including cloud
+metadata addresses), multicast, unspecified, reserved or other non-global
+special addresses; if any address a name resolves to is refused, the whole
+name is refused. Private networks and tailnet addresses stay reachable.
+SMB always uses TCP 445 and
 requires SMB 3.1.1, signing, encryption, and secure negotiation. The current
 authentication mode is NTLM. Guest or null sessions, DFS, Kerberos,
 administrative shares, reparse-point traversal, and automatic reconnect are

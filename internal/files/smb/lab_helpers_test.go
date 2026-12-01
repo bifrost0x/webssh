@@ -15,6 +15,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -105,15 +106,27 @@ func labTargets(t *testing.T) []labTarget {
 	return out
 }
 
-// labConfig admits 127.0.0.1 with the default network policy (no target
-// restriction) and dials port, or what dial returns.
+// labNetwork admits the lab's Samba, published on 127.0.0.1, which the
+// network policy never admits for SMB; every other host goes through the
+// policy.
+type labNetwork struct{ *netpolicy.Policy }
+
+func (n labNetwork) Admit(ctx context.Context, role netpolicy.Role, host string, port int) (netpolicy.Admitted, error) {
+	if host == "127.0.0.1" {
+		return netpolicy.Admitted{Host: host, Addr: netip.AddrPortFrom(netip.MustParseAddr(host), uint16(port))}, nil // #nosec G115 -- lab ports
+	}
+	return n.Policy.Admit(ctx, role, host, port)
+}
+
+// labConfig admits 127.0.0.1 (labNetwork) and dials port, or what dial
+// returns.
 func labConfig(t *testing.T, port int, dial func(ctx context.Context, network, addr string) (net.Conn, error)) Config {
 	t.Helper()
 	policy, err := netpolicy.New(netpolicy.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Config{Network: policy, AllowedTargets: []string{"127.0.0.1"}, ConnectTimeout: 15 * time.Second,
+	return Config{Network: labNetwork{policy}, AllowedTargets: []string{"127.0.0.1"}, ConnectTimeout: 15 * time.Second,
 		IOIdleTimeout: 15 * time.Second, Port: uint16(port), Dial: dial} // #nosec G115 -- lab ports
 }
 

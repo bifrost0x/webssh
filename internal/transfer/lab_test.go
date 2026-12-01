@@ -20,6 +20,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -113,6 +114,17 @@ func openSFTP(t *testing.T) files.Backend {
 	return b
 }
 
+// loopbackSMB admits the lab's Samba, published on 127.0.0.1, which the
+// network policy never admits for SMB.
+type loopbackSMB struct{ *netpolicy.Policy }
+
+func (n loopbackSMB) Admit(ctx context.Context, role netpolicy.Role, host string, port int) (netpolicy.Admitted, error) {
+	if host == "127.0.0.1" {
+		return netpolicy.Admitted{Host: host, Addr: netip.AddrPortFrom(netip.MustParseAddr(host), uint16(port))}, nil // #nosec G115 -- lab port
+	}
+	return n.Policy.Admit(ctx, role, host, port)
+}
+
 func openSMB(t *testing.T) files.Backend {
 	t.Helper()
 	policy, err := netpolicy.New(netpolicy.Config{})
@@ -120,7 +132,7 @@ func openSMB(t *testing.T) files.Backend {
 		t.Fatal(err)
 	}
 	s := lab(t).Services["samba"]
-	cfg := smb.Config{Network: policy, AllowedTargets: []string{"127.0.0.1"}, ConnectTimeout: 15 * time.Second,
+	cfg := smb.Config{Network: loopbackSMB{policy}, AllowedTargets: []string{"127.0.0.1"}, ConnectTimeout: 15 * time.Second,
 		IOIdleTimeout: 15 * time.Second, Port: uint16(s.Port)} // #nosec G115 -- lab port
 	b, err := smb.Connect(t.Context(), cfg, smb.Target{Host: "127.0.0.1", Share: "Secure", Domain: "LAB", Username: "smbuser",
 		Password: []byte(labSecret(t, "secrets/samba-smbuser"))})
