@@ -42,7 +42,7 @@ type openSSHSection struct {
 	kind       openSSHSectionKind
 	line       int
 	args       []string
-	patterns   []string // args in lower case, for matching
+	patterns   []string // args for matching (hostPatterns)
 	directives []openSSHDirective
 }
 
@@ -68,11 +68,7 @@ func scanOpenSSH(lines []string) ([]openSSHSection, error) {
 		}
 		switch lower := asciiLower(keyword); lower {
 		case "host":
-			patterns := make([]string, len(rest))
-			for i, arg := range rest {
-				patterns[i] = asciiLower(arg)
-			}
-			sections = append(sections, openSSHSection{kind: sectionHost, line: number, args: rest, patterns: patterns})
+			sections = append(sections, openSSHSection{kind: sectionHost, line: number, args: rest, patterns: hostPatterns(rest)})
 		case "match":
 			sections = append(sections, openSSHSection{kind: sectionMatch, line: number, args: rest})
 		default:

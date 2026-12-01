@@ -9,6 +9,24 @@ import "strings"
 // apply", which can only block rows, never import more.
 const hostMatchBudget = 1 << 22
 
+// hostPatterns prepares the patterns of a Host line for matchList.
+// OpenSSH matches the alias and the patterns as written, case-sensitive.
+// A pattern that includes is lowercased and matched against the lowercased
+// alias, which can only include more hosts and so block more; a negated
+// one keeps its case, because folding it could exclude a host OpenSSH does
+// not exclude ("Host * !PROD" applies to prod).
+func hostPatterns(args []string) []string {
+	patterns := make([]string, len(args))
+	for i, arg := range args {
+		if strings.HasPrefix(arg, "!") {
+			patterns[i] = arg
+		} else {
+			patterns[i] = asciiLower(arg)
+		}
+	}
+	return patterns
+}
+
 // hostMatcher decides which skipped blocks may apply to an imported alias.
 type hostMatcher struct {
 	budget int
@@ -25,18 +43,22 @@ func (m *hostMatcher) mayApply(s openSSHSection, alias string) bool {
 	if s.kind != sectionHost {
 		return true
 	}
-	return m.matchList(asciiLower(alias), s.patterns)
+	return m.matchList(alias, s.patterns)
 }
 
 // matchList is OpenSSH's pattern list for a Host line: a negated pattern
 // that matches excludes the host, otherwise any matching pattern includes
-// it. host and patterns are lower case; matching ignores case, which can
-// only include more hosts.
+// it. patterns come from hostPatterns.
 func (m *hostMatcher) matchList(host string, patterns []string) bool {
+	lower := asciiLower(host)
 	matched := false
 	for _, pattern := range patterns {
 		negated := strings.HasPrefix(pattern, "!")
-		hit, ok := m.glob(strings.TrimPrefix(pattern, "!"), host)
+		subject := lower
+		if negated {
+			subject = host
+		}
+		hit, ok := m.glob(strings.TrimPrefix(pattern, "!"), subject)
 		if !ok {
 			return true
 		}

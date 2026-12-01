@@ -215,12 +215,13 @@ func TestMatchHostPatterns(t *testing.T) {
 		{"axxbxxc", []string{"a*b*c"}, true},
 		{"axxbxx", []string{"a*b*c"}, false},
 		{"web", nil, false},
+		// A negated pattern excludes only in its own case, as in OpenSSH.
+		{"prod", []string{"*", "!PROD"}, true},
+		{"Prod", []string{"*", "!prod"}, true},
+		{"prod", []string{"*", "!prod"}, false},
+		{"Prod", []string{"*", "!Prod"}, false},
 	} {
-		patterns := make([]string, len(c.patterns))
-		for i, p := range c.patterns {
-			patterns[i] = asciiLower(p)
-		}
-		if got := newHostMatcher().matchList(c.host, patterns); got != c.want {
+		if got := newHostMatcher().matchList(c.host, hostPatterns(c.patterns)); got != c.want {
 			t.Errorf("%s %v: %v", c.host, c.patterns, got)
 		}
 	}
@@ -257,5 +258,23 @@ func TestHostMatcherFailsClosedWithoutBudget(t *testing.T) {
 	}
 	if newHostMatcher().mayApply(sec, "web") || newHostMatcher().mayApply(sec, "db") {
 		t.Fatal("a lone negated pattern applies to no host")
+	}
+}
+
+// A negated pattern in another case does not exclude a host: OpenSSH
+// still applies the block, so the host is blocked, not imported without
+// its routing.
+func TestOpenSSHPreviewNegationKeepsItsCase(t *testing.T) {
+	got := previewAnswer(t, "Host prod\n HostName prod.test\n User u\nHost * !PROD\n ProxyJump bastion\n")
+	if len(got.Rows) != 1 || !got.Rows[0].Blocked {
+		t.Fatalf("%+v", got.Rows)
+	}
+	got = previewAnswer(t, "Host prod\n HostName prod.test\n User u\nHost * !prod\n ProxyJump bastion\n")
+	if len(got.Rows) != 1 || got.Rows[0].Blocked {
+		t.Fatalf("%+v", got.Rows)
+	}
+	got = previewAnswer(t, "Host Prod\n HostName prod.test\n User u\nHost * !prod\n ProxyJump bastion\n")
+	if len(got.Rows) != 1 || !got.Rows[0].Blocked {
+		t.Fatalf("%+v", got.Rows)
 	}
 }
