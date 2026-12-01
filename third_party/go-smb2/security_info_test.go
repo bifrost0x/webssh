@@ -64,6 +64,62 @@ func TestDialRequireEncryptionFailsWithoutCipher(t *testing.T) {
 	}
 }
 
+// TestDialRequireEncryptionStopsBeforeSessionSetup: when NEGOTIATE selects
+// no cipher, Dial fails before SESSION_SETUP, so no NTLM response is sent
+// to a server that cannot encrypt.
+func TestDialRequireEncryptionStopsBeforeSessionSetup(t *testing.T) {
+	t.Parallel()
+	for _, required := range []bool{false, true} {
+		commands := make(chan wire.Command, 4)
+		dialer := &Dialer{
+			Credentials: testCredentialsFunc(func(context.Context, string) (auth.Initiator, error) {
+				return &singleRoundInitiator{key: []byte("0123456789abcdef")}, nil
+			}),
+			SpecifiedDialects: []Dialect{SMB210},
+			TransportDialer: transportDialerFunc(func(context.Context, string) (Transport, error) {
+				client, server := net.Pipe()
+				t.Cleanup(func() { _ = server.Close() })
+				go func() {
+					defer server.Close()
+					defer close(commands)
+					request, err := readMsg(server)
+					if err != nil {
+						return
+					}
+					commands <- wire.PacketCodec(request).Command()
+					neg := &wire.NegotiateResponse{Flags: wire.SMB2_FLAGS_SERVER_TO_REDIR, MessageId: wire.PacketCodec(request).MessageId(),
+						SecurityMode: 1, DialectRevision: wire.SMB210, MaxTransactSize: 65536, MaxReadSize: 65536, MaxWriteSize: 65536}
+					if err := testWriteResponse(server, request, neg, 0, 0, 0); err != nil {
+						return
+					}
+					if request, err = readMsg(server); err == nil {
+						commands <- wire.PacketCodec(request).Command()
+					}
+				}()
+				return NewTransport(client), nil
+			}),
+			RequireEncryption: required,
+		}
+		// Without RequireEncryption the fake server ends the exchange after
+		// the first SESSION_SETUP, so Dial fails either way.
+		session, err := dialer.Dial(context.Background(), "server")
+		require.Error(t, err)
+		require.Nil(t, session)
+		if required {
+			require.ErrorIs(t, err, ErrEncryptionUnavailable)
+		}
+		var seen []wire.Command
+		for c := range commands {
+			seen = append(seen, c)
+		}
+		if required {
+			require.Equal(t, []wire.Command{wire.SMB2_NEGOTIATE}, seen)
+		} else {
+			require.Equal(t, []wire.Command{wire.SMB2_NEGOTIATE, wire.SMB2_SESSION_SETUP}, seen)
+		}
+	}
+}
+
 // TestShareInfo covers the TREE_CONNECT properties of unencrypted trees; the
 // encryption flags are covered by TestTreeSecurityFlags in x/protocol, since
 // the fake server here cannot encrypt.

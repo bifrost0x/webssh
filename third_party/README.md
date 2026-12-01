@@ -29,9 +29,10 @@ plain diff against the base commit; it applies with `git apply` and its
 tests pass on an unchanged upstream checkout):
 
 - `Dialer.RequireEncryption`: every request after session setup is
-  encrypted and a plaintext response to it is refused. Setup fails with
-  `ErrEncryptionUnavailable` when no cipher was negotiated or the session is
-  guest or anonymous; anonymous credentials fail with
+  encrypted and a plaintext response to it is refused. Dial fails with
+  `ErrEncryptionUnavailable` right after NEGOTIATE when no cipher was
+  negotiated, before any authentication message is sent, and after session
+  setup when the session is guest or anonymous; anonymous credentials fail with
   `ErrCredentialsRequired` before a transport is opened.
 - `Session.SecurityInfo`, `Share.Info`: negotiated dialect, cipher, signing,
   session and tree flags, DFS.
