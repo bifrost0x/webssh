@@ -202,6 +202,22 @@ test('Quick SFTP through a saved jump host names the jump host and its saved pas
     socket.disconnect();
 });
 
+test('Quick SFTP through a saved jump host sends a password typed for it', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    socket.emit('quick_connect', {host: 'inner.example', port: 22, username: 'u', key_id: 'k', jump_host_id: 'jh',
+        jump_password: 'typed-jump-secret', client_request_id: 'quick_p'});
+    assert.deepEqual(plain(ws.lastRequest('files.quick.open').p), {host: 'inner.example', username: 'u', key_id: 'k',
+        jump_host_id: 'jh', jump_password: 'typed-jump-secret', client_request_id: 'quick_p', auth_type: 'key', port: 22});
+    // Without a jump host, or with its saved password, nothing typed is sent.
+    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', jump_password: 'typed-jump-secret', client_request_id: 'quick_q'});
+    assert.equal(ws.lastRequest('files.quick.open').p.jump_password, undefined);
+    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', jump_host_id: 'jh', jump_saved_password: true,
+        jump_password: 'typed-jump-secret', client_request_id: 'quick_r'});
+    assert.equal(ws.lastRequest('files.quick.open').p.jump_password, undefined);
+    socket.disconnect();
+});
+
 test('Quick SFTP through a saved SOCKS5 proxy names the proxy and its saved password', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);

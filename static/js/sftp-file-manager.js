@@ -551,6 +551,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         window.NativeCredentials.load().then(state => {
             this.credentialState = state;
             if (this.sourceLauncherPane) this.renderSourceLauncher();
+            this.updateQuickJumpField();
         }).catch(() => { this.credentialState = null; });
     }
 
@@ -580,20 +581,20 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     // The route of the saved host picked for Quick SFTP, which connects
-    // through its jump host or SOCKS5 proxy like the terminal. A hop that
-    // signs in with a password uses the password saved for it; the server
-    // checks the route either way, also a host that names both.
-    quickSftpRoute(profile) {
+    // through its jump host or SOCKS5 proxy like the terminal. A jump host
+    // that signs in with a password uses the password saved for it when
+    // that one is usable, otherwise the one typed for this connection; the
+    // server checks the route either way, also a host that names both.
+    quickSftpRoute(profile, jumpPassword = '') {
         const route = {};
         if (profile?.jump_host_id) {
             route.jump_host_id = profile.jump_host_id;
             const jumpHost = window.JumpHostManager?.getById?.(profile.jump_host_id);
             if (jumpHost?.auth_type === 'password') {
-                const error = this.quickSftpSavedPassword(`jump:${profile.jump_host_id}`,
-                    ['connection.jumpHostQuickSftpHttps', 'This jump host signs in with a saved password, and saved passwords require HTTPS.'],
-                    ['connection.jumpHostQuickSftp', 'Save a password for this jump host to use it for an SFTP quick connection.']);
-                if (error) return {error};
-                route.jump_saved_password = true;
+                if (this.quickSftpJumpSaved(jumpHost)) route.jump_saved_password = true;
+                else if (jumpPassword) route.jump_password = jumpPassword;
+                else return {error: this.t('fm.qc.jumpPasswordRequired', 'Enter the password of jump host {name}.')
+                    .replace('{name}', jumpHost.name || jumpHost.host || '')};
             }
         }
         if (profile?.socks_proxy_id) {
@@ -610,11 +611,87 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         return {route};
     }
 
+    // Whether saved passwords can be used on this page: the browser has a
+    // secure context and the server saw the page over HTTPS (a plain HTTP
+    // page on localhost is a secure context, yet the server refuses saved
+    // passwords there, U98).
+    quickSftpSavedPasswordsUsable() {
+        return window.isSecureContext === true
+            && !(document.body?.dataset?.reachedOverHttps === 'false' && window.location?.protocol !== 'https:');
+    }
+
+    // Whether Quick SFTP signs in to jumpHost with its saved password.
+    quickSftpJumpSaved(jumpHost) {
+        return this.quickSftpSavedPasswordsUsable() && this.savedPasswordReady(`jump:${jumpHost.id}`);
+    }
+
+    // The jump host of the saved host picked for Quick SFTP that needs a
+    // password typed for this connection, or null.
+    quickSftpJumpNeedingPassword(profile) {
+        if (!profile?.jump_host_id) return null;
+        const jumpHost = window.JumpHostManager?.getById?.(profile.jump_host_id);
+        if (jumpHost?.auth_type !== 'password' || this.quickSftpJumpSaved(jumpHost)) return null;
+        return jumpHost;
+    }
+
+    // The saved host picked in the Quick SFTP form, or null.
+    quickConnectProfile() {
+        const selectedId = document.getElementById('fmQcProfile')?.value || this.pendingQuickConnectProfileId;
+        if (selectedId === null || selectedId === undefined || selectedId === '') return null;
+        return (this.qcProfiles || []).find(item => String(item.id) === String(selectedId))
+            || (window.ProfileManager?.profiles || []).find(item => String(item.id) === String(selectedId))
+            || null;
+    }
+
+    // Shows the jump host password field when the picked host connects
+    // through a jump host whose saved password cannot be used. Over plain
+    // HTTP it explains why no password can be saved; over HTTPS it offers
+    // to save one.
+    updateQuickJumpField() {
+        const group = document.getElementById('fmQcJumpGroup');
+        if (!group) return;
+        const jumpHost = this.quickSftpJumpNeedingPassword(this.quickConnectProfile());
+        group.classList.toggle('hidden', !jumpHost);
+        if (!jumpHost) {
+            document.getElementById('fmQcJumpPassword').value = '';
+            return;
+        }
+        const secure = this.quickSftpSavedPasswordsUsable();
+        document.getElementById('fmQcJumpLabel').textContent = this.t('fm.qc.jumpPassword', 'Password for jump host {name}')
+            .replace('{name}', jumpHost.name || jumpHost.host || '');
+        document.getElementById('fmQcJumpHint').textContent = secure
+            ? this.t('fm.qc.jumpPasswordHint', 'Used for this connection only and not stored.')
+            : this.t('fm.qc.jumpPasswordHttp', 'Saved passwords need HTTPS: over plain HTTP anyone on the network can read your WebSSH session and connect with every saved password. That is why this page neither saves nor uses them. The password typed here is used for this connection only and not stored.');
+        document.getElementById('fmQcJumpSave').classList.toggle('hidden', !secure);
+    }
+
+    // Opens the jump host of the picked host to save a password for it.
+    saveQuickJumpPassword() {
+        const jumpHost = this.quickSftpJumpNeedingPassword(this.quickConnectProfile());
+        if (!jumpHost) return;
+        this.closeQuickConnect();
+        window.dispatchEvent(new CustomEvent('webssh:credential-resource', {detail: {resource_id: `jump:${jumpHost.id}`}}));
+    }
+
+    // The empty first choice of a Quick SFTP list, in the page language.
+    quickConnectPlaceholder(key, fallback) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = this.t(key, fallback);
+        return option;
+    }
+
+    // Whether requestId is the Quick SFTP attempt this page is waiting for.
+    // Only that attempt may ask the user to trust a host key.
+    awaitsQuickConnect(requestId) {
+        return typeof requestId === 'string' && requestId !== '' && requestId === this.quickConnectRequestId;
+    }
+
     // Why the saved password of a route hop cannot be used now, or null.
     // Over plain HTTP no saved password is loaded or used (U98); saving one
     // would not help.
     quickSftpSavedPassword(resourceId, httpsText, missingText) {
-        if (window.isSecureContext !== true) return this.t(...httpsText);
+        if (!this.quickSftpSavedPasswordsUsable()) return this.t(...httpsText);
         if (!this.savedPasswordReady(resourceId)) return this.t(...missingText);
         return null;
     }
@@ -1542,7 +1619,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         <div class="form-row">
                             <div class="form-group flex-2">
                                 <label for="fmQcHost" data-i18n="fm.qc.host">Host</label>
-                                <input type="text" id="fmQcHost" class="form-control" placeholder="hostname or IP" required>
+                                <input type="text" id="fmQcHost" class="form-control" placeholder="Hostname or IP" data-i18n-placeholder="fm.qc.hostPlaceholder" required>
                             </div>
                             <div class="form-group flex-1">
                                 <label for="fmQcPort" data-i18n="fm.qc.port">Port</label>
@@ -1586,6 +1663,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                             </select>
                         </div>
 
+                        <div class="form-group hidden" id="fmQcJumpGroup">
+                            <label for="fmQcJumpPassword" id="fmQcJumpLabel">Password for jump host</label>
+                            <input type="password" id="fmQcJumpPassword" class="form-control" autocomplete="off">
+                            <div class="field-hint" id="fmQcJumpHint"></div>
+                            <button type="button" class="btn btn-secondary btn-sm hidden" id="fmQcJumpSave" data-i18n="fm.qc.jumpSavePassword">Save a password for this jump host</button>
+                        </div>
+
                         <div class="form-actions">
                             <button type="button" class="btn btn-secondary" id="fmQcCancel" data-i18n="common.cancel">Cancel</button>
                             <button type="submit" class="btn btn-primary" id="fmQcConnectBtn">
@@ -1611,6 +1695,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         document.getElementById('fmQcProfile').addEventListener('change', (e) => {
             this.onProfileSelect(e.target.value);
         });
+        document.getElementById('fmQcJumpSave').addEventListener('click', () => this.saveQuickJumpPassword());
 
         document.getElementById('fmQcPwToggle').addEventListener('click', () => {
             const pwInput = document.getElementById('fmQcPassword');
@@ -2084,6 +2169,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 data,
                 key => this.t(key, key),
                 window.APP_ROOT || '',
+                {jumpHostName: this.quickConnectJumpName || ''},
             );
             this.showNotification(
                 presentation || `${this.t('fm.qc.connectionFailed', 'Connection failed')}: ${data.error}`,
@@ -2913,7 +2999,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             this.socket.emit('list_profiles');
             this.socket.once('profiles_list', (data) => {
                 const select = document.getElementById('fmQcProfile');
-                select.innerHTML = '<option value="">-- Enter manually --</option>';
+                select.innerHTML = '';
+                select.appendChild(this.quickConnectPlaceholder('fm.qc.enterManually', '-- Enter manually --'));
                 this.qcProfiles = data.profiles || [];
                 this.qcProfiles.forEach(profile => {
                     const option = document.createElement('option');
@@ -2933,12 +3020,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 const selectedProfileId = document.getElementById('fmQcProfile').value;
                 const profile = (this.qcProfiles || []).find(item => String(item.id) === selectedProfileId);
                 const selectedKeyId = select.value || profile?.key_id || '';
-                select.innerHTML = '<option value="">-- Select Key --</option>';
+                select.innerHTML = '';
+                select.appendChild(this.quickConnectPlaceholder('fm.qc.selectKey', '-- Select Key --'));
                 this.qcKeys = data.keys || [];
                 this.qcKeys.forEach(key => {
                     const option = document.createElement('option');
                     option.value = key.id;
-                    option.textContent = `${key.name} (${key.key_type || 'unknown'})`;
+                    option.textContent = `${key.name} (${key.key_type || this.t('fm.qc.unknownKeyType', 'unknown')})`;
                     select.appendChild(option);
                 });
                 // Populate keys without replaying the profile over an edited form.
@@ -2963,10 +3051,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             document.getElementById('fmQcPort').value = '22';
             document.getElementById('fmQcUsername').value = '';
             document.getElementById('fmQcPassword').value = '';
+            this.updateQuickJumpField();
             return;
         }
 
         const profile = (this.qcProfiles || []).find(p => String(p.id) === String(profileId));
+        this.updateQuickJumpField();
         if (!profile) return;
         document.getElementById('fmQcHost').value = profile.host || '';
         document.getElementById('fmQcPort').value = profile.port || 22;
@@ -3012,6 +3102,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         document.getElementById('fmQcProfile').value = '';
         document.getElementById('fmQcPasswordGroup').classList.remove('hidden');
         document.getElementById('fmQcKeyGroup').classList.add('hidden');
+        this.updateQuickJumpField();
         const focused = document.activeElement;
         if (this.modal.getClientRects().length > 0
                 && (!focused || focused === document.body
@@ -3025,12 +3116,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     submitQuickConnect() {
-        const selectedId = document.getElementById('fmQcProfile')?.value || this.pendingQuickConnectProfileId;
-        const profile = (this.qcProfiles || []).find(item => String(item.id) === String(selectedId))
-            || (window.ProfileManager?.profiles || []).find(item => String(item.id) === String(selectedId));
-        const {route, error: routeError} = this.quickSftpRoute(profile);
+        const profile = this.quickConnectProfile();
+        const jumpPasswordInput = document.getElementById('fmQcJumpPassword');
+        const {route, error: routeError} = this.quickSftpRoute(profile, jumpPasswordInput?.value || '');
         if (routeError) {
             this.showNotification(routeError, 'warning');
+            if (jumpPasswordInput && !document.getElementById('fmQcJumpGroup')?.classList.contains('hidden')) jumpPasswordInput.focus();
             return;
         }
         const host = document.getElementById('fmQcHost').value.trim();
@@ -3068,6 +3159,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (this.quickConnectRequestId || this.gatewayQuickRequestId) return;
         data.client_request_id = 'quick_' + window.crypto.randomUUID();
         this.quickConnectRequestId = data.client_request_id;
+        const jumpHost = route.jump_host_id ? window.JumpHostManager?.getById?.(route.jump_host_id) : null;
+        this.quickConnectJumpName = jumpHost ? (jumpHost.name || jumpHost.host || '') : '';
         window.SSHGatewayDialog?.prepare(data, true, () => {
             if (this.gatewayQuickRequestId === data.client_request_id) {
                 this.gatewayQuickRequestId = null;
