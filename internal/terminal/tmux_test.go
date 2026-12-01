@@ -38,6 +38,7 @@ type fakeHost struct {
 	noHerdr    bool // the Herdr lookup fails
 	route      client.Route
 	routed     bool
+	failWrite  error // every shell's writes fail with it
 }
 
 func (h *fakeHost) run(_ context.Context, line string, _ time.Duration) (int, []byte, error) {
@@ -65,6 +66,7 @@ func (h *fakeHost) open(line string) (client.Shell, error) {
 	defer h.mu.Unlock()
 	h.started = append(h.started, line)
 	h.pty = newFakeShell()
+	h.pty.failW = h.failWrite
 	return h.pty, nil
 }
 

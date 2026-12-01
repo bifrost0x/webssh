@@ -60,6 +60,7 @@ type Session struct {
 	size       [2]int
 
 	stdin   chan []byte
+	startup chan error // delivery of the startup commands; see queueStartup
 	resized chan struct{}
 	done    chan struct{}
 }
@@ -228,7 +229,11 @@ func (s *Session) writeLoop() {
 			s.mu.Lock()
 			s.queued -= len(b)
 			s.mu.Unlock()
-			if _, err := s.shell.Write(b); err != nil {
+			_, err := s.shell.Write(b)
+			if s.startupFailed(err) {
+				return // the opener discards the session (awaitStartup)
+			}
+			if err != nil {
 				s.terminateAs(reasonClosed, nil, endProbe)
 				return
 			}
@@ -240,20 +245,6 @@ func (s *Session) writeLoop() {
 				s.m.log.Debug("terminal resize failed", "session", s.id, "err", err)
 			}
 		}
-	}
-}
-
-// queueStartup puts the startup commands in front of all input. It runs
-// before start, so the queue is empty; text that does not fit the queue
-// is refused by the protocol bound before it gets here.
-func (s *Session) queueStartup(b []byte) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	select {
-	case s.stdin <- b:
-		s.queued += len(b)
-		s.prompt.input(b)
-	default:
 	}
 }
 

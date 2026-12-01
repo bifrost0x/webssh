@@ -171,8 +171,9 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	}
 	// Startup commands run after a connect, never on a tmux reattach. They
 	// are queued before the writer starts, so they are the first input.
+	var delivered <-chan error
 	if startup != "" && !plan.reattach {
-		s.queueStartup(terminalInput(startup))
+		delivered = s.queueStartup(terminalInput(startup))
 	}
 	// Bind before the loops start: nothing is read yet, so the first
 	// output goes live to the channel without a replay.
@@ -181,6 +182,12 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	if attachErr != nil {
 		s.terminateAs(reasonClosed, nil, endDiscard)
 		return protocol.TerminalOpened{}, attachErr
+	}
+	if delivered != nil {
+		if err := s.awaitStartup(delivered); err != nil {
+			s.terminateAs(reasonClosed, nil, endDiscard)
+			return protocol.TerminalOpened{}, err
+		}
 	}
 	info, _ = s.snapshot()
 	return protocol.TerminalOpened{SessionID: s.id, Info: m.withFileSource(p, info)}, nil
