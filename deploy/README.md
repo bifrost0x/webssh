@@ -1,4 +1,4 @@
-# Container image and release binaries
+# Container image, release binaries and systemd service
 
 ## Image
 
@@ -78,3 +78,27 @@ builds from a clean checkout into `dist/`: one reproducible
 `webssh-<version>-linux-<arch>.tar.gz` per architecture with the binary,
 `LICENSE`, `NOTICE` and `THIRD-PARTY-NOTICES`, and `SHA256SUMS`. The binary
 reports `<version> (<commit>)` with `webssh version`.
+
+From 3.5.0 on, a tag `v<version>` attaches the archives to the release
+(`release-binaries` in `.github/workflows/docker-publish.yml`), after the
+image was promoted: the job builds them twice and compares the bytes,
+attests their build provenance
+(`gh attestation verify <archive> -R bifrost0x/webssh`) and runs
+`scripts/publish-release-binaries.sh`. Releases of this repository are
+immutable once published, so the job creates the release as a draft with
+`docs/releases/v<version>.md` when none exists; publish the draft after the
+job has attached the archives, not before. A release that is already
+published without them fails the job.
+
+## systemd service
+
+`deploy/systemd/webssh.service` and `deploy/systemd/webssh.env.example` run
+the release binary as a native service with the account `webssh`,
+`DATA_DIR=/var/lib/webssh` and `BACKUP_TEMP_DIR=/var/lib/webssh-recovery`,
+in a sandbox without capabilities. Installation, update, the way back and
+the drop-ins for cases that need more:
+[Install in LXC, Incus or Proxmox](../docs/wiki/Install-in-LXC-Incus-Proxmox.md).
+`tests/native/check.sh` (CI job `native-service`) installs the release build
+that way in a container with systemd, checks sign-in, SSH, SFTP, restart,
+crash and stop, and requires an exposure level of at most 1.5 from
+`systemd-analyze security`.

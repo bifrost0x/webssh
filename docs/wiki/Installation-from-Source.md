@@ -4,7 +4,10 @@ WebSSH is a single Go program. Building it from source gives the same
 binary the container runs, for operators who do not use containers and for
 development. The supported source platform is Linux on `amd64` or `arm64`.
 The container image remains the simplest deployment: it supplies a
-non-root runtime, the persisted secret and a health check.
+non-root runtime, the persisted secret and a health check. To run WebSSH
+without Docker, use the release binaries and the systemd unit described in
+[Install in LXC, Incus or Proxmox](Install-in-LXC-Incus-Proxmox); they
+need no build.
 
 ## Requirements
 
@@ -83,7 +86,9 @@ trusted reverse proxy; the bind address, `TRUSTED_PROXIES` and
 process under a supervisor that restarts it, and stop it with SIGTERM: the
 server stops accepting work, reports not ready and finishes within
 `RUNTIME_SHUTDOWN_GRACE_SECONDS` (5 by default, at most 30); a second signal
-ends it at once.
+ends it at once. `deploy/systemd/webssh.service` is such a supervisor, with
+a dedicated account and a sandbox; its use is described in
+[Install in LXC, Incus or Proxmox](Install-in-LXC-Incus-Proxmox).
 
 The first administrator comes from the command line:
 

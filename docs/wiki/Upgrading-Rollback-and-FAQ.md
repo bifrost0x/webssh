@@ -105,6 +105,12 @@ fixes the SFTP file manager on Windows servers. 3.4.4 was not published;
 from 3.4.3. No migration runs, and the way back to 3.4.3 stays possible by
 changing the image tag.
 
+[3.5.0](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.5.0.md)
+adds release binaries and a systemd unit for installations without Docker
+([Install in LXC, Incus or Proxmox](Install-in-LXC-Incus-Proxmox)). The
+server, its data and its configuration are those of 3.4.5: no migration
+runs, and the way back to 3.4.5 stays possible by changing the image tag.
+
 ## v3.3.0 compatibility
 
 The [3.3 release notes](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.3.0.md)
@@ -243,6 +249,10 @@ From 3.4.4 back to 3.4.3 the image-only rollback works as well: 3.4.4 keeps
 the data and schemas of 3.4.3, and `tests/image/rollback.sh` now starts the
 released 3.4.3 image. The same holds for 3.4.5, the first published release
 after 3.4.3.
+
+From 3.5.0 back to 3.4.5 the image-only rollback works: 3.5.0 runs the
+server of 3.4.5 on the same data, and `tests/image/rollback.sh` starts the
+released 3.4.5 image.
 
 From 3.4 back to 3.3 the image-only rollback works until `webssh legacy purge`
 has run, because 3.4 keeps the 3.3 data unchanged. Changes made in 3.4 are not

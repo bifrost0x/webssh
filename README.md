@@ -250,6 +250,9 @@ changes and keeps factors and SSH trust in one account-owned view.
 ## Quick Start
 
 Requires Docker with the Compose plugin on `linux/amd64` or `linux/arm64`.
+Without Docker, for example in an unprivileged LXC, Incus or Proxmox
+container, run the release binary as a systemd service instead:
+[Install in LXC, Incus or Proxmox](https://github.com/bifrost0x/webssh/wiki/Install-in-LXC-Incus-Proxmox).
 
 ```bash
 mkdir webssh-deployment
@@ -327,6 +330,7 @@ its [versioned source](docs/wiki/Home.md) is reviewed with the code.
 |---|---|
 | Install with Docker | [Docker and Docker Compose](https://github.com/bifrost0x/webssh/wiki/Docker-and-Docker-Compose) |
 | Install on Unraid | [Install on Unraid](https://github.com/bifrost0x/webssh/wiki/Install-on-Unraid) |
+| Install without Docker (LXC, Incus, Proxmox) | [Install in LXC, Incus or Proxmox](https://github.com/bifrost0x/webssh/wiki/Install-in-LXC-Incus-Proxmox) |
 | Upgrade from 3.3 | [Upgrading to 3.4](https://github.com/bifrost0x/webssh/wiki/Upgrading-to-3.4) |
 | Deploy behind HTTPS | [Production Deployment](https://github.com/bifrost0x/webssh/wiki/Production-Deployment) |
 | Configure every setting | [Configuration Reference](https://github.com/bifrost0x/webssh/wiki/Configuration-Reference) |

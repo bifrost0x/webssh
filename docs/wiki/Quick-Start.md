@@ -3,7 +3,9 @@
 This guide starts a persistent WebSSH instance for evaluation or homelab use.
 For an Internet-facing installation, continue with
 [Production Deployment](Production-Deployment) before accepting users.
-On Unraid, use [Install on Unraid](Install-on-Unraid) instead.
+On Unraid, use [Install on Unraid](Install-on-Unraid) instead; without
+Docker, for example in an LXC, Incus or Proxmox container, use
+[Install in LXC, Incus or Proxmox](Install-in-LXC-Incus-Proxmox).
 
 ## Prerequisites
 

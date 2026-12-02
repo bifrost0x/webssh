@@ -36,6 +36,7 @@ WIKI_PAGE_NAMES = {
     "Installation-from-Source.md",
     "Docker-and-Docker-Compose.md",
     "Install-on-Unraid.md",
+    "Install-in-LXC-Incus-Proxmox.md",
     "Production-Deployment.md",
     "Reverse-Proxy-and-Subfolder-Deployment.md",
     "Upgrading-to-3.4.md",
