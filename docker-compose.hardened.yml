@@ -1,4 +1,5 @@
-# Optional container restrictions. Append after docker-compose.production.yml.
+# Optional container restrictions. Append as the last -f file, after
+# docker-compose.yml or docker-compose.production.yml.
 # Check custom mounts, runtime identity and resource needs before opting in.
 services:
   webssh:

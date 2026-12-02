@@ -431,6 +431,48 @@ jobs:
         if: ${{ !cancelled() }}
         run: tests/lab/detached-steps.sh
 
+  # The release archives of this checkout, built twice and compared, and
+  # the binary for this runner installed as the native guide describes it,
+  # under deploy/systemd/webssh.service in a container with systemd: start,
+  # readiness, create-admin, sign-in, SSH terminal, SFTP file mode, restart,
+  # crash, SIGTERM stop and the exposure level of the sandbox
+  # (tests/native/check.sh).
+  native-service:
+    needs: dispatch-integrity
+    if: needs.dispatch-integrity.outputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Build the release archives twice and compare them
+        run: |
+          version="$(sed -n 's/^ARG VERSION=//p' Dockerfile | sort -u)"
+          scripts/build-release-binaries.sh "$version"
+          cp dist/SHA256SUMS "$RUNNER_TEMP/SHA256SUMS.first"
+          go clean -cache
+          scripts/build-release-binaries.sh "$version"
+          cmp "$RUNNER_TEMP/SHA256SUMS.first" dist/SHA256SUMS
+
+      - name: Run the binary under the systemd unit
+        run: tests/native/check.sh
+
   release-contract:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
@@ -459,7 +501,7 @@ jobs:
     uses: ./.github/workflows/go.yml
 
   all-tests:
-    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, browser-e2e, container-image, container-upgrade, release-contract, go-gates]
+    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, browser-e2e, container-image, container-upgrade, native-service, release-contract, go-gates]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

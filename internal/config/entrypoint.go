@@ -120,7 +120,7 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 		return res, warns, configError("SECRET_KEY", fmt.Sprintf("could not write %s -- mount a writable volume on %s.", file, dataDir))
 	}
 	res.Key, res.Generated = NewSecret([]byte(key)), true
-	warns = append(warns, Warning{Kind: WarnSecret, Message: "Generated a new SECRET_KEY and persisted it to " + file + ". Keep " + dataDir + " on a volume so it survives container re-creation."})
+	warns = append(warns, Warning{Kind: WarnSecret, Message: "Generated a new SECRET_KEY and persisted it to " + file + ". Keep " + dataDir + " persistent (a volume under Docker) and in every backup; the stored keys and passwords need this file."})
 	if existing := existingData(fsys, dataDir); existing != "" {
 		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "a new secret was generated although " + existing + " exists; data encrypted with the previous secret cannot be read"})
 	}

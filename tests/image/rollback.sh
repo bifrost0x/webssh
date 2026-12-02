@@ -22,25 +22,30 @@
 #     host, exports the hosts, runs the due schedule and automation, deletes
 #     runs (also the one left on the host); with detached steps it also
 #     stops while a step of its own runs on the host and, after a restart,
-#     deletes that run while the job is open; its offline backup of that
+#     deletes that run while the job is open (EXPECT_OLD_DELETES_OPEN=1,
+#     3.4.3) or is refused with run_active (3.4.4 and later); its offline
+#     backup of that
 #     data restores with itself, and it starts on the result;
 #   4 the candidate again: the mark is kept, it runs the due schedule, the
 #     job of the second account is collected, the job of the previous
 #     release whose run was deleted is collected, removed from the host and
 #     audited (with EXPECT_OLD_COLLECTS=0: the job of the deleted run,
-#     unless the previous release collected it).
+#     unless the previous release collected it); a job whose run was kept
+#     is collected with that run, and nothing is audited without a run.
 # The target is the lab image tests/lab/images/ssh-sudo. Only containers,
 # volumes and the network named $P* are created, and removed again.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.4.3;
-# 3.4.4 was never published).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.4.3@sha256:66682aada12c3e66c0876596a8a3d39da1c36ac482d08aa6b98b8dc6b5b79c9e}
+# The newest published release before the candidate, by digest (3.4.5).
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.4.5@sha256:632a9bcc2acc94a12295dcc591967186285730119a2b6f62d4f9cb4f34da220e}
 # 1: the previous release has detached steps (3.4.3 and later) and must
 # collect the jobs the candidate left; 0 for an older one.
 EXPECT_OLD_COLLECTS=${EXPECT_OLD_COLLECTS:-1}
+# 1: the previous release deletes a run while its job is open on the host
+# (3.4.3); 0 when it refuses with run_active (3.4.4 and later).
+EXPECT_OLD_DELETES_OPEN=${EXPECT_OLD_DELETES_OPEN:-0}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=${P:-rb-rollback}
@@ -102,7 +107,7 @@ stop() {
 drive() {
   local user=$ADMIN pw=$password
   [ "${2:-}" = other ] && user=$OTHER pw=$password-other
-  EXPECT_OLD_COLLECTS=$EXPECT_OLD_COLLECTS BASE=$BASE ADMIN=$user PASSWORD=$pw TARGET_HOST=$P-target TARGET_USER=sudouser BACKUP_FILE=$WORK/web-backup.tar \
+  EXPECT_OLD_COLLECTS=$EXPECT_OLD_COLLECTS EXPECT_OLD_DELETES_OPEN=$EXPECT_OLD_DELETES_OPEN BASE=$BASE ADMIN=$user PASSWORD=$pw TARGET_HOST=$P-target TARGET_USER=sudouser BACKUP_FILE=$WORK/web-backup.tar \
     TARGET_PASSWORD=$target_password TARGET_KEY=$target_key node tests/image/rollback/drive.mjs "$1" "$STATE"
 }
 
@@ -225,7 +230,8 @@ if [ "$EXPECT_OLD_COLLECTS" = 1 ]; then
 fi
 check "the previous release stops with exit 0" stop
 if [ "$EXPECT_OLD_COLLECTS" = 1 ]; then
-  check "the job of the deleted run is still open when the previous release stops" test "$(jobs_on_host)" -ge 1
+  [ "$EXPECT_OLD_DELETES_OPEN" = 1 ] &&
+    check "the job of the deleted run is still open when the previous release stops" test "$(jobs_on_host)" -ge 1
   check "no outcome without a run is audited before the candidate returns" not_audited AUTOMATION_STEP_COLLECTED_WITHOUT_RUN
 fi
 check "the second account still exists for the previous release" bash -c \
@@ -242,10 +248,12 @@ echo "== 4 the candidate again ($IMG)"
 check "the candidate starts healthy again" start "$IMG"
 phase again
 phase again-other other
-check "the job of the run the previous release deleted is removed from the host" bash -c \
+check "the job the previous release left is removed from the host" bash -c \
   "for _ in \$(seq 180); do [ \"\$(docker exec '$P-target' sh -c 'ls ~sudouser/.local/state/webssh-jobs | grep -c webssh-job-')\" = 0 ] && exit 0; sleep 1; done; exit 1"
 check "the candidate stops with exit 0" stop
-if [ "$EXPECT_OLD_COLLECTS" = 1 ]; then
+if [ "$EXPECT_OLD_COLLECTS" = 1 ] && [ "$EXPECT_OLD_DELETES_OPEN" = 0 ]; then
+  check "no outcome without a run is audited, the run was kept" not_audited AUTOMATION_STEP_COLLECTED_WITHOUT_RUN
+elif [ "$EXPECT_OLD_COLLECTS" = 1 ]; then
   check "the candidate audits the outcome of the job whose run the previous release deleted" audited AUTOMATION_STEP_COLLECTED_WITHOUT_RUN
 elif left_collected; then
   ok "the previous release collected the step of the deleted run, nothing is left to audit"

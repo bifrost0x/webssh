@@ -1,4 +1,4 @@
-# Container image and release binaries
+# Container image, release binaries and systemd service
 
 ## Image
 
@@ -76,5 +76,40 @@ scripts/build-release-binaries.sh 3.4.0
 
 builds from a clean checkout into `dist/`: one reproducible
 `webssh-<version>-linux-<arch>.tar.gz` per architecture with the binary,
-`LICENSE`, `NOTICE` and `THIRD-PARTY-NOTICES`, and `SHA256SUMS`. The binary
+`LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES` and the files of `deploy/systemd`
+below `systemd/`, and `SHA256SUMS`. The binary
 reports `<version> (<commit>)` with `webssh version`.
+
+From 3.5.0 on, a tag `v<version>` attaches the archives to the release
+(`.github/workflows/docker-publish.yml`), after the image was promoted:
+`release-binaries-build` builds them twice with a read-only token and
+compares the bytes; `release-binaries`, which compiles nothing, checks
+them against `SHA256SUMS`, attests their build provenance
+(`gh attestation verify <archive> -R bifrost0x/webssh --signer-workflow
+bifrost0x/webssh/.github/workflows/docker-publish.yml --source-ref
+refs/tags/v<version>`) and runs `scripts/publish-release-binaries.sh`. Releases of this repository are
+immutable once published, so the job creates the release as a draft with
+`docs/releases/v<version>.md` when none exists; publish the draft after the
+job has attached the archives, not before. A release that is already
+published without them fails the job.
+
+## systemd service
+
+`deploy/systemd/webssh.service` and `deploy/systemd/webssh.env.example` run
+the release binary as a native service with the account `webssh`,
+`DATA_DIR=/var/lib/webssh` and `BACKUP_TEMP_DIR=/var/lib/webssh-recovery`,
+in a sandbox without capabilities.
+`deploy/systemd/webssh.service.d/zzzz-webssh-sandbox.conf` is optional: it
+restores the four sandbox options of the unit that the drop-in of
+`images:` containers (Incus, LXC) switches off for every service; Proxmox
+VE templates do not need it. In an unprivileged container the unit requires
+nesting.
+Installation, update, the way back and the drop-ins for cases that need
+more:
+[Install in LXC, Incus or Proxmox](../docs/wiki/Install-in-LXC-Incus-Proxmox.md).
+`tests/native/check.sh` (CI job `native-service`) installs the release build
+that way in a container with systemd, checks sign-in, SSH, SFTP, restart,
+crash and stop, requires an exposure level of at most 1.5 from
+`systemd-analyze security`, checks in the process that `/proc`, `/proc/sys`
+and the cgroup tree are restricted, and repeats that with a copy of the
+LXC drop-in and the sandbox drop-in.

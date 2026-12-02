@@ -4,7 +4,10 @@
 #   scripts/build-release-binaries.sh 3.4.0
 #
 # Writes dist/webssh-<version>-linux-<arch>.tar.gz, each with the binary,
-# LICENSE, NOTICE and THIRD-PARTY-NOTICES, and dist/SHA256SUMS. The binary
+# LICENSE, NOTICE, THIRD-PARTY-NOTICES and the systemd files of
+# deploy/systemd (unit, example environment file, optional drop-in), and
+# dist/SHA256SUMS. The systemd files ship in the archive so that SHA256SUMS
+# and the build provenance also cover the sandbox they define. The binary
 # carries the version and the full commit id (internal/buildinfo); the
 # archives are reproducible: same commit and toolchain, same bytes. The
 # build runs in an export of HEAD (git archive), so untracked, ignored or
@@ -49,8 +52,13 @@ for arch in amd64 arm64; do
         -ldflags "-s -w -buildid= -X $pkg.version=$version -X $pkg.revision=$revision" \
         -o "$work/$name/webssh" ./cmd/webssh)
     cp "$src/LICENSE" "$src/NOTICE" "$src/THIRD-PARTY-NOTICES" "$work/$name/"
-    chmod 0755 "$work/$name/webssh"
-    chmod 0644 "$work/$name/LICENSE" "$work/$name/NOTICE" "$work/$name/THIRD-PARTY-NOTICES"
+    mkdir -p "$work/$name/systemd/webssh.service.d"
+    cp "$src/deploy/systemd/webssh.service" "$src/deploy/systemd/webssh.env.example" "$work/$name/systemd/"
+    cp "$src/deploy/systemd/webssh.service.d/zzzz-webssh-sandbox.conf" "$work/$name/systemd/webssh.service.d/"
+    chmod 0755 "$work/$name" "$work/$name/systemd" "$work/$name/systemd/webssh.service.d" "$work/$name/webssh"
+    chmod 0644 "$work/$name/LICENSE" "$work/$name/NOTICE" "$work/$name/THIRD-PARTY-NOTICES" \
+        "$work/$name/systemd/webssh.service" "$work/$name/systemd/webssh.env.example" \
+        "$work/$name/systemd/webssh.service.d/zzzz-webssh-sandbox.conf"
     tar -C "$work" --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner \
         --format=gnu -cf - "$name" | gzip -n -9 >"$dist/$name.tar.gz"
 done

@@ -53,9 +53,17 @@ WebSSH would read the client's value. `ALLOWED_HOSTS` and the first-account
 rule check both `Host` and `X-Forwarded-Host`, so a proxy that rewrites
 `Host` to its upstream name needs that name in `ALLOWED_HOSTS` too.
 
+Each uploaded file is one request. nginx refuses bodies above 1 MiB with
+`413` unless `client_max_body_size` allows them; keep it at least at
+`MAX_UPLOAD_SIZE`. `proxy_request_buffering off` passes the upload on while
+it arrives instead of storing it on the proxy first.
+
 ```nginx
 location / {
     proxy_pass http://webssh:5000;
+    # Uploads up to MAX_UPLOAD_SIZE (100 MiB by default), streamed.
+    client_max_body_size 100m;
+    proxy_request_buffering off;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
@@ -130,6 +138,9 @@ the original prefix as `X-Forwarded-Prefix`.
 ```nginx
 location /webssh/ {
     proxy_pass http://webssh:5000/;
+    # Uploads up to MAX_UPLOAD_SIZE (100 MiB by default), streamed.
+    client_max_body_size 100m;
+    proxy_request_buffering off;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";

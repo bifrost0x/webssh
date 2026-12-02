@@ -8,6 +8,7 @@
 - [Installation from Source](Installation-from-Source)
 - [Docker and Docker Compose](Docker-and-Docker-Compose)
 - [Install on Unraid](Install-on-Unraid)
+- [Install in LXC, Incus or Proxmox](Install-in-LXC-Incus-Proxmox)
 - [Production Deployment](Production-Deployment)
 - [Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment)
 - [Upgrading to 3.4](Upgrading-to-3.4)

@@ -54,6 +54,15 @@ Review the settings and select **Apply**:
 | Trusted proxies | `0` | Number of reverse proxies in front of WebSSH. |
 | Secure cookies | `false` | Set `true` when WebSSH is only reached over HTTPS. |
 
+Over plain HTTP, as the template runs by default, WebSSH refuses saved
+passwords and automation with `https_required`; connections with a password
+typed for each connection work. Both need HTTPS through a
+reverse proxy with `Trusted proxies` set to `1`, see
+[Production Deployment](Production-Deployment). Automation is also off until
+an administrator enables it. SMB shares need the added variables
+`SMB_ENABLED=true` and `SMB_ALLOWED_TARGETS` with the addresses of the
+servers ([Configuration Reference](Configuration-Reference)).
+
 Advanced settings mirror the remaining homelab variables. The template sets no
 secret: WebSSH generates its application secret on first start and keeps it in
 the data folder. All other settings are described in the
@@ -71,9 +80,10 @@ as described in [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys).
 ## Container user and appdata permissions
 
 The template sets **Extra Parameters** to
-`--user 99:100 --cap-drop ALL --security-opt no-new-privileges:true`, so
-WebSSH runs as `nobody:users`, never as root, without Linux capabilities and
-without privilege gains through setuid programs. When you apply a template,
+`--user 99:100 --cap-drop ALL --security-opt no-new-privileges:true --stop-timeout 40`,
+so WebSSH runs as `nobody:users`, never as root, without Linux capabilities
+and without privilege gains through setuid programs, and `docker stop` gives
+it 40 seconds to shut down, as the Compose files do. When you apply a template,
 Unraid creates missing appdata folders and gives them to `nobody:users`, so the
 first start can write them. WebSSH then restricts the folders to mode `0700`.
 
@@ -128,7 +138,7 @@ chown -R 10000:10000 /mnt/user/appdata/webssh
 ```
 
 ```text
---user 10000:10000 --cap-drop ALL --security-opt no-new-privileges:true
+--user 10000:10000 --cap-drop ALL --security-opt no-new-privileges:true --stop-timeout 40
 ```
 
 Do not use `0:0`. If you later change the folder paths, create and `chown` the
@@ -177,9 +187,12 @@ docker start WebSSH
 Use the same image tag as the container and add the variables you changed in
 the template.
 
-WebSSH's graceful shutdown takes up to `RUNTIME_SHUTDOWN_GRACE_SECONDS` (5 by default, at most 30). Unraid stops containers
-with its own timeout, which may be shorter; an early stop ends open SSH sessions
-and transfers.
+WebSSH's graceful shutdown takes up to `RUNTIME_SHUTDOWN_GRACE_SECONDS` (5
+by default, at most 30). `--stop-timeout 40` in **Extra Parameters** covers
+the maximum for `docker stop`; templates installed before it was added use
+Docker's 10 seconds, enough for the default. When Unraid stops containers
+with a shorter timeout of its own, open SSH sessions and transfers end
+early.
 
 ## Remove or reinstall
 

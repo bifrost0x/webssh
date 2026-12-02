@@ -20,7 +20,9 @@ IMAGE = 'ghcr.io/bifrost0x/webssh:latest'
 # exactly that identity to write them (dynamix.docker.manager xmlToCommand).
 UNRAID_USER = '--user 99:100'
 # Running without capabilities and setuid gains costs nothing as a non-root user.
-EXTRA_PARAMS = f'{UNRAID_USER} --cap-drop ALL --security-opt no-new-privileges:true'
+# The stop timeout matches stop_grace_period of docker-compose.yml.
+STOP_TIMEOUT = '--stop-timeout 40'
+EXTRA_PARAMS = f'{UNRAID_USER} --cap-drop ALL --security-opt no-new-privileges:true {STOP_TIMEOUT}'
 CONFIG_ATTRIBUTES = {
     'Name', 'Target', 'Default', 'Mode', 'Description', 'Type', 'Display', 'Required', 'Mask',
 }
