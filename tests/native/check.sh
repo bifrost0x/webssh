@@ -145,9 +145,12 @@ sandbox_applies() {
     grep -Eq '(^|,)hidepid=(invisible|4)(,|$)' <<<"$(mount_opts "$p" /proc | tr ' ' ',')"
   check "$1: /proc carries only the process files" grep -Eq '(^|,)subset=pid(,|$)' <<<"$(mount_opts "$p" /proc | tr ' ' ',')"
   # Seen from the mount namespace of the service; an absent /proc/sys
-  # (subset=pid) counts as protected as well.
-  check "$1: /proc/sys is not writable" bash -c "! docker exec '$P-sys' nsenter -t '$p' -m test -w /proc/sys/kernel/hostname"
-  check "$1: the cgroup tree is read-only" bash -c "! docker exec '$P-sys' nsenter -t '$p' -m test -w /sys/fs/cgroup"
+  # (subset=pid) counts as protected as well. The mount flags count, not
+  # access(2), which root of a rootless container fails anyway.
+  check "$1: /proc/sys is read-only" sys nsenter -t "$p" -m sh -c \
+    'test ! -e /proc/sys/kernel || findmnt -n -o OPTIONS -T /proc/sys/kernel | grep -Eq "^ro(,|$)"'
+  check "$1: the cgroup tree is read-only" sys nsenter -t "$p" -m sh -c \
+    'findmnt -n -o OPTIONS -T /sys/fs/cgroup | grep -Eq "^ro(,|$)"'
 }
 
 sys systemctl daemon-reload

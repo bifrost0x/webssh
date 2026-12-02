@@ -317,6 +317,9 @@ const interrupted = r => r?.status === 'unknown' && Boolean(r.finished_at);
 // rollback.sh sets EXPECT_OLD_COLLECTS=0 for such an older one.
 const collected = (r, out) => r?.status === 'succeeded' && step(r)?.recovered === true && step(r)?.stdout === out;
 const oldCollects = process.env.EXPECT_OLD_COLLECTS !== '0';
+// 3.4.3 deletes a run while its job is still open on the host; from 3.4.4
+// on the run stays until the job is collected (run_active).
+const oldDeletesOpen = process.env.EXPECT_OLD_DELETES_OPEN === '1';
 
 // leftBehind ID OUT: waits until the previous release has settled the run
 // left on the host, and tells whether it collected the step. The candidate
@@ -335,7 +338,9 @@ async function leftBehind(label, id, out) {
 
 // The previous release leaves a step of its own on the host: the server
 // stops while it runs (rollback.sh), and hold-delete deletes the run before
-// the step ends. The candidate collects the job without its run.
+// the step ends. The candidate collects the job without its run. A
+// previous release that keeps such runs refuses the deletion instead, and
+// the job is collected with its run.
 async function hold() {
     const book = await saveRunbook('Held by the previous release', 'sleep 90; echo held', 150);
     const { id } = await startRun(book);
@@ -348,6 +353,18 @@ async function hold() {
 async function holdDelete() {
     const r = await waitRun(state.heldRun, finished, 30_000);
     check('the held run reads as ended after the restart', Boolean(r && finished(r)) && !collected(r, 'held\n'), JSON.stringify(r));
+    if (!oldDeletesOpen) {
+        let refused;
+        try {
+            await api(`/api/automation/runs/${encodeURIComponent(state.heldRun)}`, { method: 'DELETE' });
+        } catch (e) {
+            refused = e;
+        }
+        check('the previous release keeps the held run while its job is open', refused?.status === 409 && refused?.code === 'run_active',
+            refused ? refused.message : 'deleted');
+        check('the held run stays in the history', (await runs()).some(x => x.id === state.heldRun));
+        return;
+    }
     await api(`/api/automation/runs/${encodeURIComponent(state.heldRun)}`, { method: 'DELETE' });
     state.runs = state.runs.filter(x => x !== state.heldRun);
     check('the previous release deletes the held run while its job is open', !(await runs()).some(x => x.id === state.heldRun));
@@ -398,6 +415,10 @@ async function again() {
     const r = await waitRun(id, finished);
     check('the candidate runs again', r?.status === 'succeeded', JSON.stringify(r));
     state.runs.push(id);
+    if (state.heldRun && !oldDeletesOpen) {
+        const hr = await waitRun(state.heldRun, x => collected(x, 'held\n'), 150_000);
+        check('the job of the held run is collected with its run', collected(hr, 'held\n'), JSON.stringify(step(hr)));
+    }
 }
 
 async function againOther() {
