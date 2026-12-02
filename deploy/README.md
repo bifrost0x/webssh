@@ -101,7 +101,8 @@ the release binary as a native service with the account `webssh`,
 in a sandbox without capabilities.
 `deploy/systemd/webssh.service.d/zzzz-webssh-sandbox.conf` is optional: it
 restores the four sandbox options of the unit that the drop-in of
-`images:` containers (Incus, LXC) switches off for every service, and needs
+`images:` containers (Incus, LXC) switches off for every service; Proxmox
+VE templates do not need it. In an unprivileged container the unit requires
 nesting.
 Installation, update, the way back and the drop-ins for cases that need
 more:

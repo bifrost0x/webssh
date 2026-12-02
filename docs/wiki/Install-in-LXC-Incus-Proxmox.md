@@ -33,57 +33,69 @@ restart and stop under this sandbox.
 
 ### Container settings
 
-The full sandbox uses mount namespaces and its own `/proc`. In an
-unprivileged container that needs nesting:
+The sandbox uses mount and user namespaces and its own `/proc`. In an
+unprivileged container that needs nesting, and the native service requires
+it:
 
 | Platform | Setting |
 |---|---|
-| Proxmox VE | `pct set <id> --features nesting=1` (the default for new unprivileged containers created in the web interface) |
+| Proxmox VE | `pct set <id> --features nesting=1`, or `--features nesting=1` with `pct create`. The web interface sets it for new unprivileged containers; `pct create` does not and only warns `You may need to enable nesting`. |
 | Incus | `incus config set <name> security.nesting=true` |
 | LXC | `lxc.include = /usr/share/lxc/config/nesting.conf` in the container's configuration |
+
+Restart the container after the change. Without nesting the service does
+not start, the container's AppArmor profile denies the `/proc` mount and
+user namespaces, and `journalctl -u webssh` shows a restart loop with
+`status=226/NAMESPACE` (`Failed to set up mount namespacing`) on Debian 12
+or `status=217/USER` (`Failed to set up user namespacing`) on
+Ubuntu 24.04.
 
 Container images of the `images:` remote (Incus and LXC, built with
 distrobuilder) switch five sandbox options off for every service: a
 generator writes `/run/systemd/system/service.d/zzz-lxc-service.conf` with
 `NoNewPrivileges=no`, `ProtectProc=default`, `ProcSubset=all`,
 `ProtectKernelTunables=no` and `ProtectControlGroups=no`.
-`systemctl cat webssh` shows it after the unit. In such a container the
-service starts even without nesting, but four options of the unit no longer
-apply: the service then sees all processes of the container, and
+`systemctl cat webssh` shows it after the unit. Four options of the unit
+then no longer apply: the service sees all processes of the container,
 `/proc/sys` and the cgroup tree are no longer read-only for it, and
 `systemd-analyze security webssh` rates it about 1.8 instead of 1.1. The
 other options of the sandbox (no capabilities, a read-only system, no home
 directories, the system call filter) still apply.
 
-With nesting enabled, the drop-in `systemd/webssh.service.d/zzzz-webssh-sandbox.conf`
-from the archive restores the four options of the unit; its name sorts after
-the image's drop-in. `ProcSubset` stays at its default in the unit, because
-automation reads the boot id below `/proc/sys` to recognise the host WebSSH
-runs on:
+In these containers install the drop-in
+`systemd/webssh.service.d/zzzz-webssh-sandbox.conf` from the archive. It
+restores the four options of the unit; its name sorts after the image's
+drop-in. `ProcSubset` stays at its default in the unit, because automation
+reads the boot id below `/proc/sys` to recognise the host WebSSH runs on:
 
 ```bash
 install -d -m 0755 /etc/systemd/system/webssh.service.d
-install -m 0644 "webssh-$VERSION-linux-$ARCH/systemd/webssh.service.d/zzzz-webssh-sandbox.conf" \
+install -m 0644 "/root/webssh-$VERSION-linux-$ARCH/systemd/webssh.service.d/zzzz-webssh-sandbox.conf" \
   /etc/systemd/system/webssh.service.d/
 systemctl daemon-reload && systemctl restart webssh
 ```
 
-Install it only with nesting. Without nesting, systemd 252 (Debian 12)
-refuses to start the service with these options and the journal shows
-`status=226/NAMESPACE`; systemd 255 (Ubuntu 24.04) starts it but cannot
-apply `ProtectProc`. Tested with unprivileged Incus
-containers from `images:ubuntu/24.04` and `images:debian/12`; whether a
-Proxmox template carries the same generator, `systemctl cat webssh` shows.
+The templates of Proxmox VE (`pveam`) do not carry this generator. There
+the unit applies in full and rates 1.1 without the drop-in; it is not
+needed, and installing it changes nothing.
+
+Tested with unprivileged containers on Proxmox VE 9.3 (templates
+`debian-12-standard` and `ubuntu-24.04-standard`) and Incus 7.7
+(`images:debian/12` and `images:ubuntu/24.04`), on `amd64`; `arm64` was
+tested in an emulated Ubuntu 24.04 system.
 
 ### Install
 
-Run as root in the container. Set the version and the architecture
-(`amd64` or `arm64`, `dpkg --print-architecture` shows it):
+Run as root in the container. A shell from `pct enter` or `pct exec` on
+Proxmox VE has no `/usr/local/bin` in `PATH`, so the commands call the
+binary by its full path. The archive is unpacked in `/root`, because `/tmp`
+is empty after a restart of the container. Set the version and the
+architecture (`amd64` or `arm64`, `dpkg --print-architecture` shows it):
 
 ```bash
 VERSION=3.5.0
 ARCH=amd64
-cd /tmp
+cd /root
 curl -fLO "https://github.com/bifrost0x/webssh/releases/download/v$VERSION/webssh-$VERSION-linux-$ARCH.tar.gz"
 curl -fLO "https://github.com/bifrost0x/webssh/releases/download/v$VERSION/SHA256SUMS"
 sha256sum --check --ignore-missing SHA256SUMS
@@ -108,7 +120,7 @@ the attestation cover the sandbox as well:
 tar -xzf "webssh-$VERSION-linux-$ARCH.tar.gz"
 cd "webssh-$VERSION-linux-$ARCH"
 install -m 0755 webssh /usr/local/bin/webssh
-webssh version
+/usr/local/bin/webssh version
 
 useradd --system --user-group --home-dir /var/lib/webssh --no-create-home \
   --shell /usr/sbin/nologin webssh
@@ -119,8 +131,8 @@ install -m 0644 systemd/webssh.service /etc/systemd/system/webssh.service
 cd ..
 ```
 
-In a container of the `images:` remote with nesting, add the sandbox drop-in
-as described under [Container settings](#container-settings).
+In a container of the `images:` remote, add the sandbox drop-in as
+described under [Container settings](#container-settings).
 
 Edit `/etc/webssh/webssh.env`: at least `CORS_ORIGINS` and `ALLOWED_HOSTS`
 with your public HTTPS address, and `SSH_ALLOWED_INTERNAL_NETWORKS` with the
@@ -134,12 +146,12 @@ for the `webssh` account.
 ```bash
 systemctl daemon-reload
 systemctl enable --now webssh
-webssh healthcheck && echo ready
+/usr/local/bin/webssh healthcheck && echo ready
 journalctl -u webssh -n 20
 ```
 
 The server does not report readiness to systemd, so `systemctl start`
-returns once the process runs; `webssh healthcheck` (or
+returns once the process runs; `/usr/local/bin/webssh healthcheck` (or
 `curl -fsS http://127.0.0.1:5000/ready`) answers whether it serves. A
 monitoring system can use either.
 
@@ -184,17 +196,18 @@ binary for the way back:
 
 ```bash
 VERSION=3.5.1   # the new version
+cd /root
 # download and check the archive as under Install
 tar -xzf "webssh-$VERSION-linux-$ARCH.tar.gz"
 cp /usr/local/bin/webssh /usr/local/bin/webssh.previous
 systemctl stop webssh
 install -m 0755 "webssh-$VERSION-linux-$ARCH/webssh" /usr/local/bin/webssh
 systemctl start webssh
-webssh healthcheck && webssh version
+/usr/local/bin/webssh healthcheck && /usr/local/bin/webssh version
 ```
 
 When the release notes mention a changed unit or environment file, compare
-yours with the files in `webssh-$VERSION-linux-$ARCH/systemd` before the
+yours with the files in `/root/webssh-$VERSION-linux-$ARCH/systemd` before the
 start; local changes belong in a drop-in (below), which an update leaves
 alone.
 
@@ -279,6 +292,8 @@ tailnet rule use netlink sockets, which the unit allows.
 1.5 or lower and checks that the options take effect in the process. In a
 container of the `images:` remote it rates about 1.8 until the sandbox
 drop-in is installed (see [Container settings](#container-settings)).
+Nesting stays required; there is no drop-in that loosens the sandbox for
+containers without it.
 
 ### Remove
 
@@ -299,10 +314,13 @@ nested containers:
 
 | Platform | Setting |
 |---|---|
-| Proxmox VE | `pct set <id> --features nesting=1,keyctl=1` |
+| Proxmox VE | `pct set <id> --features nesting=1` |
 | Incus | `incus config set <name> security.nesting=true` |
 
-On Incus 7.7 `security.nesting=true` is enough for WebSSH with
+On Proxmox VE 9.3 `nesting=1` is enough for WebSSH with
+`docker-compose.yml`, also together with `docker-compose.hardened.yml`;
+`keyctl=1` is not needed (tested with Docker CE 29.10.1 in a Debian 12
+container). On Incus 7.7 `security.nesting=true` is enough for WebSSH with
 `docker-compose.yml`, also together with `docker-compose.hardened.yml`.
 `security.syscalls.intercept.mknod=true` and
 `security.syscalls.intercept.setxattr=true` are optional; some other images

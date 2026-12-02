@@ -95,9 +95,10 @@ tar -xzf "$dist/$archive" -C "$WORK/archive"
 check "the archive carries deploy/systemd unchanged" diff -r deploy/systemd "$WORK/archive/$pkg/systemd"
 # The steps of the guide, section "Install", without the download.
 sys sh -euc "
-  cd /tmp && tar -xzf /dist/$archive
+  cd /root && tar -xzf /dist/$archive
   cd $pkg
   install -m 0755 webssh /usr/local/bin/webssh
+  /usr/local/bin/webssh version
   useradd --system --user-group --home-dir /var/lib/webssh --no-create-home --shell /usr/sbin/nologin webssh
   install -d -m 0755 /etc/webssh
   install -m 0600 systemd/webssh.env.example /etc/webssh/webssh.env
@@ -245,7 +246,7 @@ check "the drop-in of LXC images switches the options off" test \
   "$(sys systemctl show -p NoNewPrivileges -p ProtectProc --value webssh | tr '\n' ' ')" = "no default "
 sys sh -euc "
   install -d -m 0755 /etc/systemd/system/webssh.service.d
-  install -m 0644 /tmp/$pkg/systemd/webssh.service.d/zzzz-webssh-sandbox.conf /etc/systemd/system/webssh.service.d/
+  install -m 0644 /root/$pkg/systemd/webssh.service.d/zzzz-webssh-sandbox.conf /etc/systemd/system/webssh.service.d/
   systemctl daemon-reload
   systemctl restart webssh
 "
