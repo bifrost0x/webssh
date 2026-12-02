@@ -17,7 +17,8 @@ type fakeAccess struct {
 	mu      sync.Mutex
 	active  int
 	refuse  error
-	release func() // runs on every release, before the count drops
+	release func()        // runs on every release, before the count drops
+	left    chan struct{} // notified on every release, after the count dropped
 }
 
 func (f *fakeAccess) Enter(int64) (func(), error) {
@@ -38,7 +39,11 @@ func (f *fakeAccess) Enter(int64) (func(), error) {
 			}
 			f.mu.Lock()
 			f.active--
+			left := f.left
 			f.mu.Unlock()
+			if left != nil {
+				left <- struct{}{}
+			}
 		})
 	}, nil
 }
@@ -56,7 +61,7 @@ func (f *fakeAccess) count() int {
 func TestRunHoldsDataAccessUntilItsOutcomeIsStored(t *testing.T) {
 	w := newWorld()
 	svc, _ := newService(t, w)
-	access := &fakeAccess{}
+	access := &fakeAccess{left: make(chan struct{}, 1)}
 	svc.o.DataAccess = access
 	ctx := t.Context()
 	b, err := svc.SaveRunbook(ctx, owner, jsontext.Value(`{"name":"W","steps":[{"name":"a","command":"wait","timeout":60}]}`))
@@ -108,6 +113,12 @@ func TestRunHoldsDataAccessUntilItsOutcomeIsStored(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("the admission was not released")
 	}
+	// The hook above runs inside the release, before the count drops.
+	select {
+	case <-access.left:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the release did not complete")
+	}
 	waitQuota(t, w)
 	if n := access.count(); n != 0 {
 		t.Fatalf("%d admissions left after the run", n)
@@ -116,6 +127,7 @@ func TestRunHoldsDataAccessUntilItsOutcomeIsStored(t *testing.T) {
 	// An account that is being deleted starts nothing and stores nothing.
 	access.mu.Lock()
 	access.release = nil
+	access.left = nil
 	access.refuse = fault.New(fault.Unavailable, "")
 	access.mu.Unlock()
 	run.ClaimID = "claim-2"

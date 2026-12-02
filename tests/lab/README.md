@@ -36,6 +36,22 @@ LAB_WINDOWS_STORAGE=~/.cache/webssh-lab/windows \
 docker compose -f tests/lab/compose.yml --env-file tests/lab/lab.env ps
 ```
 
+## Before every release: Windows lab
+
+CI has no Windows server, so the SFTP write paths (create file, uploads new
+and replacing, editor save, rename, chmod) against the Windows VM run by
+hand before every release, together with the two Linux OpenSSH servers:
+
+```bash
+tests/lab/up.sh --windows
+WEBSSH_LAB_WINDOWS_REQUIRED=1 go test -tags lab -count=1 -v \
+  -run TestLabWriteOperations ./internal/files/sftp
+```
+
+Without `WEBSSH_LAB_WINDOWS_REQUIRED=1` the Windows part is skipped when the
+VM is not listed or does not answer; for a release it must pass, not skip.
+Record the result in the release-readiness issue.
+
 ## Secrets and inventory
 
 `up.sh` regenerates every secret on each start (lab CA, server certificates,

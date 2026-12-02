@@ -135,6 +135,14 @@ The action appears for SFTP sources after a successful handshake advertises
 servers fail closed; WebSSH does not fall back to ordinary path-based chmod,
 shell commands, or sudo.
 
+The OpenSSH server of Windows keeps only a read-only attribute. Files show as
+`0600`, or `0400` when read-only; only these two modes can be set. Any other
+mode fails with "The server reported different permissions.", but Windows has
+already set or cleared the read-only attribute by the owner write bit of that
+mode: `0444` leaves the file at `0400`, `0644` at `0600`. Windows refuses to
+replace a read-only file, so uploads and editor saves onto it fail until it is
+set to `0600`.
+
 Select one or more regular files and/or directories in one pane and choose
 **Permissions** from its toolbar, context menu or mobile actions. Set separate
 three-digit modes for **files** and **folders**, for example `644` and `755`.
