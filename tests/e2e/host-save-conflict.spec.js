@@ -4,14 +4,17 @@ const {login,openProfileManagement}=require('./helpers');
 const shots=process.env.WEBSSH_E2E_SHOTS_DIR;
 
 // Two windows of the same account edit one saved host.
-async function editor(browser,id){
+async function signedIn(browser){
  const context=await browser.newContext({viewport:{width:1280,height:900}});
  const page=await context.newPage();
  await login(page);
+ return page;
+}
+
+async function openEditor(page,id){
  await openProfileManagement(page);
  await page.evaluate(id=>window.ProfileManager.openEditor(id),id);
  await expect(page.locator('#profileEditorView')).toBeVisible();
- return page;
 }
 
 async function createHost(page,name){
@@ -52,14 +55,16 @@ async function removeHost(page,id){
  await page.evaluate(id=>new Promise(resolve=>window.socket.emit('delete_profile',{profile_id:id},resolve)),id);
 }
 
+// Window a creates the host and both windows open it before either saves.
+// Every sign-in costs seconds on a loaded runner, so the test signs in
+// twice, not three times, and stays within its time limit.
 async function saveInBothWindows(browser,name){
- const setup=await browser.newContext();
- const first=await setup.newPage();
- await login(first);
- const id=await createHost(first,name);
- await setup.close();
- const a=await editor(browser,id);
- const b=await editor(browser,id);
+ const a=await signedIn(browser);
+ const id=await createHost(a,name);
+ await expect.poll(()=>a.evaluate(id=>window.ProfileManager.profiles.some(item=>item.id===id),id)).toBe(true);
+ await openEditor(a,id);
+ const b=await signedIn(browser);
+ await openEditor(b,id);
  await a.locator('#profileEditorPort').fill('2201');
  await a.locator('#profileEditorForm button[type="submit"]').first().click();
  await expect(a.locator('#profileEditorView')).toBeHidden();

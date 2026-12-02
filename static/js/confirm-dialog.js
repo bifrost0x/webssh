@@ -88,19 +88,26 @@
         syncSubmit();
         return new Promise(resolve => {
             let done = false;
+            // An Escape that asked for the dialog (closing an editor, say) would
+            // also cancel it at once; only a later close request cancels. A key
+            // pressed after the dialog opened is such a request even when the
+            // timer below has not run yet, which happens on a busy page: input
+            // runs ahead of timers there. The key that opened the dialog is
+            // already past this listener.
+            let armed = false;
+            const arm = () => { armed = true; };
+            root.setTimeout(arm, 0);
+            root.addEventListener('keydown', arm, {capture: true});
             const finish = result => {
                 if (done) return;
                 done = true;
+                root.removeEventListener('keydown', arm, {capture: true});
                 dialog.close();
                 dialog.remove();
                 previousFocus?.focus?.({preventScroll: true});
                 resolve(result);
             };
             const valueOf = spec => spec.submit && input ? input.value : spec.value;
-            // An Escape that asked for the dialog (closing an editor, say) would
-            // also cancel it at once; only a later close request cancels.
-            let armed = false;
-            root.setTimeout(() => { armed = true; }, 0);
             for (const {spec, button} of elements) {
                 button.addEventListener('click', () => finish(valueOf(spec)));
             }

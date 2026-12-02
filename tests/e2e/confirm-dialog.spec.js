@@ -89,3 +89,26 @@ test('the sign-out confirmation follows the interface language', async ({page}) 
     await page.evaluate(() => window.i18n.setLanguage('en'));
     expect(native).toEqual([]);
 });
+
+// An Escape pressed after the dialog opened cancels it, even when the page's
+// timers have not caught up yet, as on a busy machine. The timers the dialog
+// queues while it opens are held back to make that lag certain.
+test('Escape cancels a dialog whose opening timers have not run yet', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await page.evaluate(() => {
+        const setTimer = window.setTimeout;
+        window.setTimeout = () => 0;
+        try {
+            window.__choice = 'pending';
+            window.WebSSHConfirm.choose({title: 'Lagging timers', choices: [{value: 'keep', label: 'Keep'}]})
+                .then(choice => { window.__choice = choice; });
+        } finally {
+            window.setTimeout = setTimer;
+        }
+    });
+    const dialog = page.getByRole('dialog', {name: 'Lagging timers'});
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__choice)).toBeNull();
+});
