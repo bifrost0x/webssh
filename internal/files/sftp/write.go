@@ -242,54 +242,20 @@ func (j *writeJob) stage(ctx context.Context, f *pkgsftp.File) error {
 	if !ok || staged.dir || staged.special != 0 || staged.size != 0 {
 		return fault.New(fault.OperationFailed, msgStagingUnsafe)
 	}
-	if private && staged.perm&0o077 != 0 {
-		return fault.New(fault.OperationFailed, msgStagingUnsafe)
+	unsafe := func(s snapshot) bool {
+		return s.special != 0 || private && s.perm&0o077 != 0 || j.exists && s.perm&^j.original.perm&0o077 != 0
 	}
-	if j.exists && staged.perm&^j.original.perm&0o077 != 0 {
-		return fault.New(fault.OperationFailed, msgStagingUnsafe)
+	if !unsafe(staged) {
+		return nil
 	}
-	return nil
-}
-
-// keepMetadata gives the staged file the owner and permission bits of the
-// file it replaces and checks them on the handle (FSTAT).
-func (j *writeJob) keepMetadata(ctx context.Context, f *pkgsftp.File) error {
-	b := j.b
-	rctx, cancel := b.request(ctx, true)
-	defer cancel()
-	if err := j.unchanged(rctx); err != nil {
-		return err
-	}
-	st, err := b.fstat(rctx, f)
+	// FSTAT may not report the bits (Win32-OpenSSH): the staging file's
+	// own name, created exclusively, decides.
+	lst, ok, err := b.pathPerm(rctx, j.tmp, staged)
 	if err != nil {
 		return b.mapErr(err, false)
 	}
-	staged, _ := snapshotOfStat(st)
-	orig := j.original
-	if orig.owner && staged.uid != orig.uid {
-		return j.fails(fault.EditMetadataUnsupported, fault.AtomicReplaceUnavailable, msgOwnerKept)
-	}
-	if orig.owner && staged.gid != orig.gid {
-		if j.editor {
-			return fault.New(fault.EditMetadataUnsupported, msgOwnerKept)
-		}
-		// Shared directories often give new files the user's primary
-		// group; an owner who belongs to the original group may restore it.
-		if _, err := await(rctx, func() (struct{}, error) {
-			return struct{}{}, f.Chown(int(orig.uid), int(orig.gid))
-		}, nil); err != nil {
-			return fault.Wrap(fault.AtomicReplaceUnavailable, err, "")
-		}
-	}
-	if _, err := await(rctx, func() (struct{}, error) { return struct{}{}, f.Chmod(os.FileMode(orig.perm)) }, nil); err != nil {
-		return j.fails(fault.EditMetadataUnsupported, fault.AtomicReplaceUnavailable, msgOwnerKept)
-	}
-	if st, err = b.fstat(rctx, f); err != nil {
-		return b.mapErr(err, false)
-	}
-	got, _ := snapshotOfStat(st)
-	if got.perm != orig.perm || got.special != 0 || orig.owner && (got.uid != orig.uid || got.gid != orig.gid) {
-		return j.fails(fault.EditMetadataUnsupported, fault.AtomicReplaceUnavailable, msgOwnerKept)
+	if !ok || unsafe(lst) {
+		return fault.New(fault.OperationFailed, msgStagingUnsafe)
 	}
 	return nil
 }

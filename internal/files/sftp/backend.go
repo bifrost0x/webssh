@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"net/netip"
+	"os"
 	"path"
 	"sync"
 	"time"
@@ -195,7 +196,40 @@ func (b *Backend) removeOwnTemp(ctx context.Context, p string) bool {
 		return true
 	}
 	err = b.w.remove(ctx, p)
+	if isStatus(err, fxPermissionDenied) && a.has(attrPermissions) && a.mode&0o200 == 0 && b.makeWritable(ctx, p, a) {
+		err = b.w.remove(ctx, p)
+	}
 	return err == nil || isStatus(err, fxNoSuchFile)
+}
+
+// makeWritable gives the read-only temporary file p the bits 0600, so
+// that it can be deleted: Windows refuses to delete a read-only file, and
+// a staging file that took the bits of a read-only original is one.
+// Win32-OpenSSH refuses lsetstat on it too, so the change goes through a
+// handle whose FSTAT must show the regular file that LSTAT saw (a).
+func (b *Backend) makeWritable(ctx context.Context, p string, a attrs) bool {
+	f, err := b.openFile(ctx, p, os.O_RDONLY)
+	if err != nil {
+		return false
+	}
+	defer closeFile(f)
+	st, err := b.fstat(ctx, f)
+	if err != nil {
+		return false
+	}
+	seen, _ := snapshotOf(a)
+	got, ok := snapshotOfStat(st)
+	if !ok || !hidesPerm(got) || got.perm == seen.perm {
+		// Only where FSTAT hides the bits: a server that reports them
+		// does not refuse to delete a file for being read-only.
+		return false
+	}
+	got.perm, got.special = seen.perm, seen.special
+	if got != seen {
+		return false
+	}
+	_, err = await(ctx, func() (struct{}, error) { return struct{}{}, f.Chmod(0o600) }, nil)
+	return err == nil
 }
 
 // Leftovers implements files.LeftoverReporter: the temporary files that

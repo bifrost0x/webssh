@@ -7,6 +7,11 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# Versions whose release notes exist but that were never tagged or
+# published; their changes ship with the next release.
+UNPUBLISHED = {'3.4.4'}
+
+
 def _release_key(path):
     return tuple(int(part) for part in path.stem[1:].split('.'))
 
@@ -35,11 +40,19 @@ def test_tag_build_refuses_a_tag_that_differs_from_the_version():
     assert '"$GITHUB_REF_NAME" != "v$version"' in workflow
 
 
+def test_unpublished_versions_have_release_notes():
+    for version in UNPUBLISHED:
+        assert (ROOT / f'docs/releases/v{version}.md').is_file(), version
+        assert version != dockerfile_version()
+
+
 def test_rollback_check_starts_the_release_before_this_one():
-    # tests/image/rollback.sh returns to the release before the version of
-    # this checkout; a new release moves the pin with it, by digest.
+    # tests/image/rollback.sh returns to the newest published release before
+    # the version of this checkout; a new release moves the pin with it, by
+    # digest. Unpublished versions have no image to return to.
     notes = sorted((ROOT / 'docs/releases').glob('v*.*.*.md'), key=_release_key)
-    previous = notes[-2].stem[1:]
+    published = [n.stem[1:] for n in notes[:-1] if n.stem[1:] not in UNPUBLISHED]
+    previous = published[-1]
     script = (ROOT / 'tests/image/rollback.sh').read_text(encoding='utf-8')
     pin = re.search(r'^OLD_IMG=\$\{OLD_IMG:-(\S+)\}$', script, re.MULTILINE)
     assert pin, 'rollback.sh has no default OLD_IMG'
