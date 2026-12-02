@@ -25,6 +25,9 @@ Group=webssh
 # DATA_DIR and BACKUP_TEMP_DIR (outside DATA_DIR), created with mode 0700
 # for the service account. The environment file repeats both, so commands
 # started with systemd-run and the same file find the same directories.
+# Values from EnvironmentFile replace these: another DATA_DIR there also
+# needs ReadWritePaths= in a drop-in, since ProtectSystem=strict keeps every
+# other path read-only.
 StateDirectory=webssh webssh-recovery
 StateDirectoryMode=0700
 Environment=DATA_DIR=/var/lib/webssh

@@ -985,22 +985,63 @@ def test_publish_attests_both_indexes_before_promotion_with_scoped_rights():
 
 def test_release_binaries_follow_the_promotion_with_scoped_rights():
     publish = (WORKFLOWS / 'docker-publish.yml').read_text(encoding='utf-8')
+    # The build compiles with a read-only token; the job that attests and
+    # attaches the archives compiles nothing.
+    build_job = _job(publish, 'release-binaries-build')
+    rights = build_job.split('    permissions:\n', 1)[1].split('\n\n', 1)[0].split()
+    assert rights == ['contents:', 'read']
+    assert 'needs: build-and-push\n' in build_job
+    assert "if: github.ref_type == 'tag'\n" in build_job
+    assert '"$GITHUB_REF_NAME" != "v$version"' in build_job
+    build = build_job.index('scripts/build-release-binaries.sh "$VERSION"')
+    compare = build_job.index('cmp "$RUNNER_TEMP/SHA256SUMS.first" dist/SHA256SUMS')
+    upload_artifact = build_job.index('actions/upload-artifact@')
+    assert build < compare < upload_artifact
+    assert 'GH_TOKEN' not in build_job
+
     job = _job(publish, 'release-binaries')
     rights = job.split('    permissions:\n', 1)[1].split('\n\n', 1)[0].split()
     assert rights == [
         'contents:', 'write', 'id-token:', 'write', 'attestations:', 'write',
     ]
-    assert 'needs: build-and-push\n' in job
+    assert 'needs: release-binaries-build\n' in job
     assert "if: github.ref_type == 'tag'\n" in job
     assert '"$GITHUB_REF_NAME" != "v$version"' in job
-    build = job.index('scripts/build-release-binaries.sh "$VERSION"')
-    compare = job.index('cmp "$RUNNER_TEMP/SHA256SUMS.first" dist/SHA256SUMS')
+    assert 'build-release-binaries.sh' not in job
+    assert 'actions/setup-go@' not in job
+    name = 'release-binaries-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}'
+    assert f'name: {name}' in build_job and f'name: {name}' in job
+    download = job.index('actions/download-artifact@')
+    check = job.index('sha256sum --check --strict SHA256SUMS')
     attest = job.index('subject-checksums: dist/SHA256SUMS')
     upload = job.index('scripts/publish-release-binaries.sh "$GITHUB_REF_NAME" dist')
-    assert build < compare < attest < upload
+    assert download < check < attest < upload
     assert 'actions/attest-build-provenance@' in job
     # Only this job can write to the repository.
     assert len(re.findall(r'^ +contents: write$', publish, re.MULTILINE)) == 1
+
+
+def test_release_archives_carry_the_systemd_files():
+    script = (ROOT / 'scripts' / 'build-release-binaries.sh').read_text(encoding='utf-8')
+    for path in (
+        'deploy/systemd/webssh.service',
+        'deploy/systemd/webssh.env.example',
+        'deploy/systemd/webssh.service.d/zzzz-webssh-sandbox.conf',
+    ):
+        assert (ROOT / path).is_file()
+        assert f'"$src/{path}"' in script
+    # The drop-in must sort after zzz-lxc-service.conf of LXC images.
+    assert 'zzzz-webssh-sandbox.conf' > 'zzz-lxc-service.conf'
+    unit = (ROOT / 'deploy' / 'systemd' / 'webssh.service').read_text(encoding='utf-8')
+    dropin = (ROOT / 'deploy' / 'systemd' / 'webssh.service.d' / 'zzzz-webssh-sandbox.conf').read_text(encoding='utf-8')
+    restored = [line for line in dropin.splitlines() if '=' in line and not line.startswith('#')]
+    assert sorted(restored) == sorted([
+        'NoNewPrivileges=yes', 'ProtectProc=invisible', 'ProcSubset=pid',
+        'ProtectKernelTunables=yes', 'ProtectControlGroups=yes',
+    ])
+    # The drop-in restores the values of the unit and loosens nothing.
+    for line in restored:
+        assert f'\n{line}\n' in unit
 
 
 def test_native_service_runs_the_release_build_under_the_systemd_unit():
@@ -1011,7 +1052,9 @@ def test_native_service_runs_the_release_build_under_the_systemd_unit():
     assert 'scripts/build-release-binaries.sh "$version"' in job
     assert 'run: tests/native/check.sh' in job
     script = (ROOT / 'tests' / 'native' / 'check.sh').read_text(encoding='utf-8')
-    assert '/deploy/webssh.service /etc/systemd/system/webssh.service' in script
+    assert 'systemd/webssh.service /etc/systemd/system/webssh.service' in script
+    assert 'diff -r deploy/systemd' in script
+    assert 'zzz-lxc-service.conf' in script and 'sandbox_applies' in script
     assert 'MAX_EXPOSURE=${MAX_EXPOSURE:-' in script
 
 

@@ -18,11 +18,12 @@ per data directory.
 ## A: native service
 
 Release archives exist from 3.5.0 on, for Linux on `amd64` and `arm64`:
-`webssh-<version>-linux-<arch>.tar.gz` with the binary and the license files,
-and `SHA256SUMS`. The binaries are reproducible from the tagged source with
+`webssh-<version>-linux-<arch>.tar.gz` with the binary, the license files and
+the systemd files of `deploy/systemd`, and `SHA256SUMS`. The archives are
+reproducible from the tagged source with
 `scripts/build-release-binaries.sh <version>`.
 
-The service file `deploy/systemd/webssh.service` runs WebSSH as the system
+The service file `systemd/webssh.service` runs WebSSH as the system
 account `webssh` in a systemd sandbox: no capabilities, a read-only system,
 no access to home directories, its own `/tmp`, no devices, a system call
 filter and write access only to `/var/lib/webssh` (`DATA_DIR`) and
@@ -32,8 +33,8 @@ restart and stop under this sandbox.
 
 ### Container settings
 
-The sandbox uses mount namespaces. In an unprivileged container they need
-nesting:
+The full sandbox uses mount namespaces and its own `/proc`. In an
+unprivileged container that needs nesting:
 
 | Platform | Setting |
 |---|---|
@@ -41,8 +42,35 @@ nesting:
 | Incus | `incus config set <name> security.nesting=true` |
 | LXC | `lxc.include = /usr/share/lxc/config/nesting.conf` in the container's configuration |
 
-Without nesting the service can fail to start; the journal then shows
-`status=226/NAMESPACE`.
+Container images of the `images:` remote (Incus and LXC, built with
+distrobuilder) switch five sandbox options off for every service: a
+generator writes `/run/systemd/system/service.d/zzz-lxc-service.conf` with
+`NoNewPrivileges=no`, `ProtectProc=default`, `ProcSubset=all`,
+`ProtectKernelTunables=no` and `ProtectControlGroups=no`.
+`systemctl cat webssh` shows it after the unit. In such a container the
+service starts even without nesting, but the service then sees all
+processes of the container, `/proc/sys` and the cgroup tree, and
+`systemd-analyze security webssh` rates it about 1.8 instead of 1.1. The
+other options of the sandbox (no capabilities, a read-only system, no home
+directories, the system call filter) still apply.
+
+With nesting enabled, the drop-in `systemd/webssh.service.d/zzzz-webssh-sandbox.conf`
+from the archive restores the five options; its name sorts after the
+image's drop-in:
+
+```bash
+install -d -m 0755 /etc/systemd/system/webssh.service.d
+install -m 0644 "webssh-$VERSION-linux-$ARCH/systemd/webssh.service.d/zzzz-webssh-sandbox.conf" \
+  /etc/systemd/system/webssh.service.d/
+systemctl daemon-reload && systemctl restart webssh
+```
+
+Install it only with nesting. Without nesting, systemd 252 (Debian 12)
+refuses to start the service with these options and the journal shows
+`status=226/NAMESPACE`; systemd 255 (Ubuntu 24.04) starts it but cannot
+apply `ProtectProc` and `ProcSubset`. Tested with unprivileged Incus
+containers from `images:ubuntu/24.04` and `images:debian/12`; whether a
+Proxmox template carries the same generator, `systemctl cat webssh` shows.
 
 ### Install
 
@@ -60,30 +88,36 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 `sha256sum` must print `OK` for the archive. The archives carry a GitHub
 build provenance attestation; with the GitHub CLI, on any machine, check
-that the archive was built by the release workflow of this repository:
+that the archive was built from the tag by the release workflow of this
+repository:
 
 ```bash
-gh attestation verify "webssh-$VERSION-linux-$ARCH.tar.gz" -R bifrost0x/webssh
+gh attestation verify "webssh-$VERSION-linux-$ARCH.tar.gz" -R bifrost0x/webssh \
+  --signer-workflow bifrost0x/webssh/.github/workflows/docker-publish.yml \
+  --source-ref "refs/tags/v$VERSION"
 ```
 
 Install the binary, the account, the settings and the service. The unit
-file comes from the source of the same version:
+and the example settings come from the checked archive, so the checksum and
+the attestation cover the sandbox as well:
 
 ```bash
 tar -xzf "webssh-$VERSION-linux-$ARCH.tar.gz"
-install -m 0755 "webssh-$VERSION-linux-$ARCH/webssh" /usr/local/bin/webssh
+cd "webssh-$VERSION-linux-$ARCH"
+install -m 0755 webssh /usr/local/bin/webssh
 webssh version
 
 useradd --system --user-group --home-dir /var/lib/webssh --no-create-home \
   --shell /usr/sbin/nologin webssh
 
-base="https://raw.githubusercontent.com/bifrost0x/webssh/v$VERSION/deploy/systemd"
-curl -fsSL -o webssh.service "$base/webssh.service"
-curl -fsSL -o webssh.env.example "$base/webssh.env.example"
 install -d -m 0755 /etc/webssh
-install -m 0600 webssh.env.example /etc/webssh/webssh.env
-install -m 0644 webssh.service /etc/systemd/system/webssh.service
+install -m 0600 systemd/webssh.env.example /etc/webssh/webssh.env
+install -m 0644 systemd/webssh.service /etc/systemd/system/webssh.service
+cd ..
 ```
+
+In a container of the `images:` remote with nesting, add the sandbox drop-in
+as described under [Container settings](#container-settings).
 
 Edit `/etc/webssh/webssh.env`: at least `CORS_ORIGINS` and `ALLOWED_HOSTS`
 with your public HTTPS address, and `SSH_ALLOWED_INTERNAL_NETWORKS` with the
@@ -129,6 +163,11 @@ root, and the service cannot use them.
 Terminate HTTPS in a reverse proxy and forward to `127.0.0.1:5000`, with the
 WebSocket upgrade, as in
 [Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment).
+The proxy must accept request bodies up to `MAX_UPLOAD_SIZE` (100 MiB by
+default): nginx refuses anything above 1 MiB with `413` unless the
+`location` sets `client_max_body_size 100m;`. Add
+`proxy_request_buffering off;` as well, so uploads stream to WebSSH instead
+of being stored by nginx first.
 The environment file trusts one proxy at `127.0.0.1`
 (`TRUSTED_PROXIES=1`, `TRUSTED_PROXY_CIDRS=127.0.0.1/32`). If the proxy runs
 elsewhere, set `HOST` to the container's address, `TRUSTED_PROXY_CIDRS` to
@@ -152,8 +191,9 @@ webssh healthcheck && webssh version
 ```
 
 When the release notes mention a changed unit or environment file, compare
-yours with the files of the new version before the start; local changes
-belong in a drop-in (below), which an update leaves alone.
+yours with the files in `webssh-$VERSION-linux-$ARCH/systemd` before the
+start; local changes belong in a drop-in (below), which an update leaves
+alone.
 
 ### Way back
 
@@ -169,13 +209,37 @@ systemctl start webssh
 Otherwise restore the backup taken before the update with the previous
 binary. Versions before 3.5.0 have no release archives; build one from its
 tag with `scripts/build-release-binaries.sh <version>`
-([Installation from Source](Installation-from-Source)).
+([Installation from Source](Installation-from-Source)), or take the static
+binary from the image of that version on any machine with Docker:
+
+```bash
+docker create --name webssh-old ghcr.io/bifrost0x/webssh:3.4.5
+docker cp webssh-old:/app/webssh ./webssh-3.4.5
+docker rm webssh-old
+```
+
+3.4.5 starts on the data of 3.5.0.
 
 ### Backup
 
 `/var/lib/webssh` holds the database, the keys and the generated
-`secret_key`; `/var/lib/webssh-recovery` holds backup archives. An offline
-backup with the program:
+`secret_key`; `/var/lib/webssh-recovery` holds backup archives.
+
+A complete backup, with saved passwords and SSH keys, is a copy of the
+whole container (Proxmox `vzdump`, an Incus snapshot) or of both
+directories, taken while the service is stopped:
+
+```bash
+systemctl stop webssh
+tar --numeric-owner -czf /root/webssh-data.tar.gz /var/lib/webssh /var/lib/webssh-recovery
+systemctl start webssh
+```
+
+Restore it with the service stopped, keeping the owner `webssh`
+(`tar --numeric-owner -xzf … -C /`, or `chown -R webssh:webssh` on both
+directories afterwards).
+
+The program also creates an export:
 
 ```bash
 systemctl stop webssh
@@ -185,12 +249,12 @@ systemd-run --pipe --wait --collect --quiet -p User=webssh -p Group=webssh \
 systemctl start webssh
 ```
 
-It prints the path of the archive below `/var/lib/webssh-recovery`. Copy
-archives off the container and store them encrypted: they contain the
-`secret_key` unless `--without-secret-key` is given. Backups of the whole
-container (Proxmox `vzdump`, Incus snapshots) or a copy of both directories,
-taken while the service is stopped, work as well; restore them with the
-owner `webssh` (`tar --numeric-owner`, or `chown -R webssh:webssh`). See
+It prints the path of the archive below `/var/lib/webssh-recovery`. The
+export leaves out saved passwords and SSH keys: after `backup restore` the
+accounts, hosts and settings are back, but connections and automation that
+used a saved credential answer `credential_missing` until it is saved
+again. Copy archives off the container and store them encrypted: they
+contain the `secret_key` unless `--without-secret-key` is given. See
 [Backup, Restore and Secret Rotation](Backup-Restore-and-Secret-Rotation).
 
 ### Adjusting the sandbox
@@ -209,13 +273,16 @@ itself. What WebSSH needs is allowed; these cases need an addition:
 [Tailscale SSH](Tailscale-SSH) needs no change: the route checks of the
 tailnet rule use netlink sockets, which the unit allows.
 `systemd-analyze security webssh` rates the supplied unit; CI keeps it at
-1.5 or lower.
+1.5 or lower and checks that the options take effect in the process. In a
+container of the `images:` remote it rates about 1.8 until the sandbox
+drop-in is installed (see [Container settings](#container-settings)).
 
 ### Remove
 
 ```bash
 systemctl disable --now webssh
-rm /etc/systemd/system/webssh.service /usr/local/bin/webssh
+rm -f /etc/systemd/system/webssh.service /usr/local/bin/webssh
+rm -rf /etc/systemd/system/webssh.service.d
 systemctl daemon-reload
 ```
 
@@ -230,7 +297,16 @@ nested containers:
 | Platform | Setting |
 |---|---|
 | Proxmox VE | `pct set <id> --features nesting=1,keyctl=1` |
-| Incus | `incus config set <name> security.nesting=true security.syscalls.intercept.mknod=true security.syscalls.intercept.setxattr=true` |
+| Incus | `incus config set <name> security.nesting=true` |
+
+On Incus 7.7 `security.nesting=true` is enough for WebSSH with
+`docker-compose.yml`, also together with `docker-compose.hardened.yml`.
+`security.syscalls.intercept.mknod=true` and
+`security.syscalls.intercept.setxattr=true` are optional; some other images
+need them. Incus 6.0.0 from the Ubuntu 24.04 archive cannot start any Docker
+container on a bridge network (`runc create failed: … open sysctl
+net.ipv4.ip_unprivileged_port_start file: … permission denied`); use a
+current Incus release there.
 
 Then install Docker in the container and follow
 [Docker and Docker Compose](Docker-and-Docker-Compose) and, for HTTPS,

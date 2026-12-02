@@ -4,7 +4,8 @@
   with the homelab profile in docker-compose.yml; tests/test_unraid_template.py
   enforces this. ExtraParams runs the image as nobody:users, the owner Unraid
   gives to appdata folders it creates for a template, without capabilities
-  and without setuid privilege gains. There is no Shell entry: the image has
+  and without setuid privilege gains; docker stop waits 40 s, as
+  stop_grace_period in docker-compose.yml does. There is no Shell entry: the image has
   no shell, and administrator commands run as "/app/webssh <command>".
 -->
 <Container version="2">
@@ -27,7 +28,7 @@ The container runs as nobody:users (99:100) without Linux capabilities, never as
   <WebUI>http://[IP]:[PORT:5000]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/bifrost0x/webssh/main/unraid/webssh.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/bifrost0x/webssh/main/assets/webssh-icon.png</Icon>
-  <ExtraParams>--user 99:100 --cap-drop ALL --security-opt no-new-privileges:true</ExtraParams>
+  <ExtraParams>--user 99:100 --cap-drop ALL --security-opt no-new-privileges:true --stop-timeout 40</ExtraParams>
   <PostArgs/>
   <License>Apache-2.0</License>
   <Requires>Keep the appdata folders private. Their contents include the application secret and encrypted SSH keys.</Requires>

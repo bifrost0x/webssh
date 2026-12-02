@@ -6,13 +6,16 @@
 #   scripts/build-release-binaries.sh 3.5.0 && tests/native/check.sh
 #
 # DIST names the directory with the archives (default dist); the archive
-# of this machine's architecture is installed. The checks: the unit file
-# verifies, the service starts as the webssh account in its sandbox and
+# of this machine's architecture is installed, with the systemd files it
+# carries. The checks: the archive carries deploy/systemd unchanged, the
+# unit file verifies, the service starts as the webssh account in its sandbox and
 # becomes ready, create-admin works through systemd-run, a browser-like
 # client signs in, opens an SSH terminal and creates a file over SFTP with
 # mode 0600 on a separate OpenSSH server, the service survives a restart
-# and a crash, stops with SIGTERM and exit 0, and systemd-analyze security
-# rates the unit at most MAX_EXPOSURE. Needs Docker that can run systemd
+# and a crash, stops with SIGTERM and exit 0, the sandbox options take
+# effect in the process (not only in systemd-analyze security, which rates
+# the unit at most MAX_EXPOSURE), and with the drop-in that LXC images
+# install for every service, the optional sandbox drop-in restores them. Needs Docker that can run systemd
 # in a container (rootful, or rootless with cgroup v2) and Node.js. Only
 # containers and the network named $P* are created, and removed again.
 set -uo pipefail
@@ -50,6 +53,7 @@ if [ "${#archives[@]}" != 1 ] || [ ! -f "${archives[0]}" ]; then
   echo "expected exactly one $DIST/webssh-<version>-linux-$arch.tar.gz"; exit 1
 fi
 archive=$(basename "${archives[0]}")
+pkg=${archive%.tar.gz}
 dist=$(cd "$DIST" && pwd)
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/webssh-native.XXXXXX")
@@ -76,7 +80,7 @@ check "the SSH target runs" test -n "$fingerprint" -a -n "$target_ip"
 # its own sandbox.
 docker run -d --name "$P-sys" --network "$NET" --privileged --cgroupns=private \
   --tmpfs /run --tmpfs /run/lock -p 127.0.0.1::5000 \
-  -v "$dist:/dist:ro" -v "$PWD/deploy/systemd:/deploy:ro" "$IMG" >/dev/null || exit 1
+  -v "$dist:/dist:ro" "$IMG" >/dev/null || exit 1
 sys() { docker exec "$P-sys" "$@"; }
 for _ in $(seq 120); do
   state=$(sys systemctl is-system-running 2>/dev/null)
@@ -86,14 +90,18 @@ done
 check "systemd runs in the container" test "$state" = running
 
 echo "== installation as the guide describes it ($archive)"
+mkdir "$WORK/archive"
+tar -xzf "$dist/$archive" -C "$WORK/archive"
+check "the archive carries deploy/systemd unchanged" diff -r deploy/systemd "$WORK/archive/$pkg/systemd"
 # The steps of the guide, section "Install", without the download.
 sys sh -euc "
   cd /tmp && tar -xzf /dist/$archive
-  install -m 0755 ${archive%.tar.gz}/webssh /usr/local/bin/webssh
+  cd $pkg
+  install -m 0755 webssh /usr/local/bin/webssh
   useradd --system --user-group --home-dir /var/lib/webssh --no-create-home --shell /usr/sbin/nologin webssh
   install -d -m 0755 /etc/webssh
-  install -m 0600 /deploy/webssh.env.example /etc/webssh/webssh.env
-  install -m 0644 /deploy/webssh.service /etc/systemd/system/webssh.service
+  install -m 0600 systemd/webssh.env.example /etc/webssh/webssh.env
+  install -m 0644 systemd/webssh.service /etc/systemd/system/webssh.service
 " || bad "the installation steps"
 # Test only: the client reaches the service through the published port,
 # from the gateway of the network, and the target is on that network.
@@ -118,6 +126,29 @@ ready() {
   return 1
 }
 main_pid() { sys systemctl show -p MainPID --value webssh; }
+# mount_opts PID PATH: the mount options and the file system options of the
+# topmost mount at PATH in the mount namespace of PID.
+mount_opts() {
+  sys awk -v m="$2" '$5 == m { split($0, s, " - "); last = $6 " " s[2] } END { print last }' "/proc/$1/mountinfo"
+}
+# sandbox_applies LABEL: the options that LXC images switch off take effect
+# in the running service, as systemd reports them and as the process sees
+# its mounts.
+sandbox_applies() {
+  local p show
+  p=$(main_pid)
+  show=$(sys systemctl show -p NoNewPrivileges -p ProtectProc -p ProcSubset \
+    -p ProtectKernelTunables -p ProtectControlGroups webssh | sort | tr '\n' ' ')
+  check "$1: the unit keeps the sandbox options" test "$show" = \
+    "NoNewPrivileges=yes ProcSubset=pid ProtectControlGroups=yes ProtectKernelTunables=yes ProtectProc=invisible "
+  check "$1: /proc hides the processes of other accounts" \
+    grep -Eq '(^|,)hidepid=(invisible|4)(,|$)' <<<"$(mount_opts "$p" /proc | tr ' ' ',')"
+  check "$1: /proc carries only the process files" grep -Eq '(^|,)subset=pid(,|$)' <<<"$(mount_opts "$p" /proc | tr ' ' ',')"
+  # Seen from the mount namespace of the service; an absent /proc/sys
+  # (subset=pid) counts as protected as well.
+  check "$1: /proc/sys is not writable" bash -c "! docker exec '$P-sys' nsenter -t '$p' -m test -w /proc/sys/kernel/hostname"
+  check "$1: the cgroup tree is read-only" bash -c "! docker exec '$P-sys' nsenter -t '$p' -m test -w /sys/fs/cgroup"
+}
 
 sys systemctl daemon-reload
 check "the service starts" sys systemctl enable --now webssh
@@ -134,6 +165,7 @@ check "BACKUP_TEMP_DIR belongs to webssh with mode 0700" test "$(sys stat -c '%a
 check "the generated secret_key has mode 0600" test "$(sys stat -c '%a %U' /var/lib/webssh/secret_key)" = "600 webssh"
 check "the service has its own mount namespace" test "$(sys readlink "/proc/$pid/ns/mnt")" != "$(sys readlink /proc/1/ns/mnt)"
 check "home directories are hidden from the service" sys grep -q ' /home ' "/proc/$pid/mountinfo"
+sandbox_applies "the shipped unit"
 
 echo "== administration through systemd-run"
 check "create-admin as the service account" bash -c "printf '%s\n%s\n' '$password' '$password' | docker exec -i '$P-sys' \
@@ -183,15 +215,38 @@ echo "== offline backup as the guide describes it"
 out=$(sys systemd-run --pipe --wait --collect --quiet -p User=webssh -p Group=webssh -p UMask=0077 \
   -p EnvironmentFile=/etc/webssh/webssh.env /usr/local/bin/webssh backup create --confirm-offline 2>&1)
 echo "$out" | head -3
-archive=$(sed -n 's/^Backup created and verified: \(.*\) (.*/\1/p' <<<"$out")
-check "the backup lands below BACKUP_TEMP_DIR" test -n "$archive" -a "${archive#/var/lib/webssh-recovery/}" != "$archive"
-check "the backup belongs to webssh with mode 0600" test "$(sys stat -c '%a %U' "$archive" 2>&1)" = "600 webssh"
+backup=$(sed -n 's/^Backup created and verified: \(.*\) (.*/\1/p' <<<"$out")
+check "the backup lands below BACKUP_TEMP_DIR" test -n "$backup" -a "${backup#/var/lib/webssh-recovery/}" != "$backup"
+check "the backup belongs to webssh with mode 0600" test "$(sys stat -c '%a %U' "$backup" 2>&1)" = "600 webssh"
 
 echo "== systemd-analyze security"
 security=$(sys systemd-analyze security --no-pager webssh.service)
 echo "$security" | grep -v '✓'
 exposure=$(sed -n 's/.*Overall exposure level for webssh.service: \([0-9.]*\).*/\1/p' <<<"$security")
 check "the exposure level $exposure is at most $MAX_EXPOSURE" awk -v e="$exposure" -v m="$MAX_EXPOSURE" 'BEGIN { exit !(e != "" && e + 0 <= m + 0) }'
+
+echo "== the drop-in of LXC images and the optional sandbox drop-in"
+# The images of the images: remote (distrobuilder) generate this drop-in
+# for every service (/etc/systemd/system-generators/lxc).
+sys sh -euc '
+  mkdir -p /run/systemd/system/service.d
+  printf "%s\n" "[Service]" ProcSubset=all ProtectProc=default ProtectControlGroups=no \
+    ProtectKernelTunables=no NoNewPrivileges=no LoadCredential= \
+    >/run/systemd/system/service.d/zzz-lxc-service.conf
+  systemctl daemon-reload
+  systemctl start webssh
+'
+check "the service starts with the drop-in of LXC images" ready
+check "the drop-in of LXC images switches the options off" test \
+  "$(sys systemctl show -p NoNewPrivileges -p ProtectProc --value webssh | tr '\n' ' ')" = "no default "
+sys sh -euc "
+  install -d -m 0755 /etc/systemd/system/webssh.service.d
+  install -m 0644 /tmp/$pkg/systemd/webssh.service.d/zzzz-webssh-sandbox.conf /etc/systemd/system/webssh.service.d/
+  systemctl daemon-reload
+  systemctl restart webssh
+"
+check "the service is ready with the sandbox drop-in" ready
+sandbox_applies "the sandbox drop-in after the LXC drop-in"
 
 echo "== summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
