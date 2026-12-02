@@ -296,8 +296,8 @@ read -r -a EXTRA <<<"$extra"
 mapfile -t TVARS < <(sed -n 's/.*<Config [^>]*Target="\([A-Z0-9_]*\)" Default="\([^"]*\)"[^>]*Type="Variable".*/\1=\2/p' unraid/webssh.xml)
 mapfile -t TPATHS < <(sed -n 's/.*<Config [^>]*Target="\(\/[^"]*\)"[^>]*Type="Path".*/\1/p' unraid/webssh.xml)
 echo "ExtraParams: $extra; paths: ${TPATHS[*]}; variables: ${#TVARS[@]}"
-check "the template switches only the identity and restrictions and persists data and recovery" bash -c \
-  "[[ \"\$1\" =~ ^--user\ [1-9][0-9]*:[1-9][0-9]*\ --cap-drop\ ALL\ --security-opt\ no-new-privileges:true\$ ]] &&
+check "the template switches only the identity, restrictions and stop timeout and persists data and recovery" bash -c \
+  "[[ \"\$1\" =~ ^--user\ [1-9][0-9]*:[1-9][0-9]*\ --cap-drop\ ALL\ --security-opt\ no-new-privileges:true\ --stop-timeout\ [1-9][0-9]*\$ ]] &&
    printf '%s\\n' \"\${@:2}\" | grep -qx /app/data && printf '%s\\n' \"\${@:2}\" | grep -qx /app/recovery" _ "$extra" "${TPATHS[@]}"
 ident=${EXTRA[1]}
 UMOUNTS=() TENV=()
