@@ -205,6 +205,7 @@ def test_container_build_inputs_and_ci_services_are_digest_pinned():
     dockerfiles = [
         ROOT / 'Dockerfile',
         ROOT / 'tests' / 'integration' / 'herdr' / 'Dockerfile',
+        ROOT / 'tests' / 'native' / 'Dockerfile',
         *sorted((ROOT / 'tests' / 'lab' / 'images').glob('*/Dockerfile')),
     ]
     for dockerfile in dockerfiles:
@@ -969,7 +970,8 @@ def test_publish_attests_both_indexes_before_promotion_with_scoped_rights():
     assert rights == [
         'contents:', 'read', 'packages:', 'write', 'id-token:', 'write', 'attestations:', 'write',
     ]
-    assert publish.count('id-token:') == publish.count('attestations:') == 1
+    # The other job with these rights is release-binaries.
+    assert publish.count('id-token:') == publish.count('attestations:') == 2
     promote = publisher.index('- name: Promote the verified index without rebuilding')
     for digest in ('IMAGE_DIGEST', 'DEBUG_DIGEST'):
         step = publisher.split(f'subject-digest: ${{{{ env.{digest} }}}}', 1)
@@ -979,6 +981,38 @@ def test_publish_attests_both_indexes_before_promotion_with_scoped_rights():
         assert len(step[0]) < promote, digest
     assert publisher.count('push-to-registry: false') == 2
     assert publisher.count('create-storage-record: false') == 2
+
+
+def test_release_binaries_follow_the_promotion_with_scoped_rights():
+    publish = (WORKFLOWS / 'docker-publish.yml').read_text(encoding='utf-8')
+    job = _job(publish, 'release-binaries')
+    rights = job.split('    permissions:\n', 1)[1].split('\n\n', 1)[0].split()
+    assert rights == [
+        'contents:', 'write', 'id-token:', 'write', 'attestations:', 'write',
+    ]
+    assert 'needs: build-and-push\n' in job
+    assert "if: github.ref_type == 'tag'\n" in job
+    assert '"$GITHUB_REF_NAME" != "v$version"' in job
+    build = job.index('scripts/build-release-binaries.sh "$VERSION"')
+    compare = job.index('cmp "$RUNNER_TEMP/SHA256SUMS.first" dist/SHA256SUMS')
+    attest = job.index('subject-checksums: dist/SHA256SUMS')
+    upload = job.index('scripts/publish-release-binaries.sh "$GITHUB_REF_NAME" dist')
+    assert build < compare < attest < upload
+    assert 'actions/attest-build-provenance@' in job
+    # Only this job can write to the repository.
+    assert len(re.findall(r'^ +contents: write$', publish, re.MULTILINE)) == 1
+
+
+def test_native_service_runs_the_release_build_under_the_systemd_unit():
+    tests = (WORKFLOWS / 'tests.yml').read_text(encoding='utf-8')
+    job = _job(tests, 'native-service')
+    assert 'needs: dispatch-integrity' in job
+    assert "if: needs.dispatch-integrity.outputs.mode == 'full'" in job
+    assert 'scripts/build-release-binaries.sh "$version"' in job
+    assert 'run: tests/native/check.sh' in job
+    script = (ROOT / 'tests' / 'native' / 'check.sh').read_text(encoding='utf-8')
+    assert '/deploy/webssh.service /etc/systemd/system/webssh.service' in script
+    assert 'MAX_EXPOSURE=${MAX_EXPOSURE:-' in script
 
 
 def test_debug_image_follows_release_tags_without_latest():

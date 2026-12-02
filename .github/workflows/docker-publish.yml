@@ -376,3 +376,68 @@ jobs:
             image-release-debug.json
           if-no-files-found: error
           retention-days: 90
+
+  # A tag also ships the native binaries for systems without Docker
+  # (unprivileged LXC, Incus or Proxmox containers): the archives of
+  # scripts/build-release-binaries.sh and SHA256SUMS, attached to the
+  # release of the tag only after the image was promoted. The job builds
+  # them twice and compares the bytes, since users may rebuild and compare
+  # them; tests.yml (native-service) ran the same build under the systemd
+  # unit before. A missing release is created as a draft for review
+  # (scripts/publish-release-binaries.sh).
+  release-binaries:
+    needs: build-and-push
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: release-binaries-${{ github.repository }}-${{ github.ref_name }}
+      cancel-in-progress: false
+    # contents: write attaches the archives to the release; id-token and
+    # attestations sign and store their build provenance.
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Checkout tagged revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify source identity
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          version="$(sed -n 's/^ARG VERSION=//p' Dockerfile | sort -u)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match ARG VERSION of the Dockerfile ($version)" >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build the release archives twice and compare them
+        run: |
+          scripts/build-release-binaries.sh "$VERSION"
+          cp dist/SHA256SUMS "$RUNNER_TEMP/SHA256SUMS.first"
+          go clean -cache
+          scripts/build-release-binaries.sh "$VERSION"
+          cmp "$RUNNER_TEMP/SHA256SUMS.first" dist/SHA256SUMS
+
+      - name: Attest build provenance of the archives
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS
+
+      - name: Attach the archives to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publish-release-binaries.sh "$GITHUB_REF_NAME" dist

@@ -1,0 +1,84 @@
+# WebSSH as a native systemd service, for Linux systems and unprivileged
+# LXC, Incus or Proxmox containers without Docker.
+#
+#   install -m 0644 webssh.service /etc/systemd/system/webssh.service
+#
+# Installation, update and the way back: docs/wiki/Install-in-LXC-Incus-Proxmox.md.
+# Change settings in /etc/webssh/webssh.env, not here. To loosen or extend
+# the sandbox, add a drop-in (systemctl edit webssh) instead of editing
+# this file, so an update of the file keeps your changes.
+
+[Unit]
+Description=WebSSH browser SSH, SFTP and SMB client
+Documentation=https://github.com/bifrost0x/webssh/wiki/Install-in-LXC-Incus-Proxmox
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# The server does not report readiness to systemd; "webssh healthcheck"
+# answers whether /ready does.
+Type=exec
+# A fixed account, so DATA_DIR keeps one owner across restarts, backups,
+# restores and the administration commands, which run as the same account.
+User=webssh
+Group=webssh
+# DATA_DIR and BACKUP_TEMP_DIR (outside DATA_DIR), created with mode 0700
+# for the service account. The environment file repeats both, so commands
+# started with systemd-run and the same file find the same directories.
+StateDirectory=webssh webssh-recovery
+StateDirectoryMode=0700
+Environment=DATA_DIR=/var/lib/webssh
+Environment=BACKUP_TEMP_DIR=/var/lib/webssh-recovery
+# Mode 0600, owned by root; systemd reads it before dropping privileges.
+EnvironmentFile=/etc/webssh/webssh.env
+WorkingDirectory=/var/lib/webssh
+# Listens on HOST:PORT from the environment file (default 127.0.0.1:5000).
+# Run exactly one server per DATA_DIR: WebSSH keeps the SSH sessions in
+# this one process.
+ExecStart=/usr/local/bin/webssh serve
+Restart=on-failure
+RestartSec=5s
+# SIGTERM starts the graceful shutdown, which ends within
+# RUNTIME_SHUTDOWN_GRACE_SECONDS (5 by default, at most 30). 40 s leaves
+# room for the largest value, as the Compose files do.
+KillSignal=SIGTERM
+TimeoutStopSec=40s
+UMask=0077
+
+# Sandbox. WebSSH needs no privileges: port 5000 is above 1024, it writes
+# only to DATA_DIR and BACKUP_TEMP_DIR, and it reads nothing from home
+# directories. AF_NETLINK is the route lookup of the network policy
+# (BLOCK_INTERNAL_SSH, the tailnet rule); without it those checks fail
+# closed and refuse connections.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+DevicePolicy=closed
+KeyringMode=private
+
+[Install]
+WantedBy=multi-user.target
