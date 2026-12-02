@@ -48,15 +48,18 @@ generator writes `/run/systemd/system/service.d/zzz-lxc-service.conf` with
 `NoNewPrivileges=no`, `ProtectProc=default`, `ProcSubset=all`,
 `ProtectKernelTunables=no` and `ProtectControlGroups=no`.
 `systemctl cat webssh` shows it after the unit. In such a container the
-service starts even without nesting, but the service then sees all
-processes of the container, `/proc/sys` and the cgroup tree, and
+service starts even without nesting, but four options of the unit no longer
+apply: the service then sees all processes of the container, and
+`/proc/sys` and the cgroup tree are no longer read-only for it, and
 `systemd-analyze security webssh` rates it about 1.8 instead of 1.1. The
 other options of the sandbox (no capabilities, a read-only system, no home
 directories, the system call filter) still apply.
 
 With nesting enabled, the drop-in `systemd/webssh.service.d/zzzz-webssh-sandbox.conf`
-from the archive restores the five options; its name sorts after the
-image's drop-in:
+from the archive restores the four options of the unit; its name sorts after
+the image's drop-in. `ProcSubset` stays at its default in the unit, because
+automation reads the boot id below `/proc/sys` to recognise the host WebSSH
+runs on:
 
 ```bash
 install -d -m 0755 /etc/systemd/system/webssh.service.d
@@ -68,7 +71,7 @@ systemctl daemon-reload && systemctl restart webssh
 Install it only with nesting. Without nesting, systemd 252 (Debian 12)
 refuses to start the service with these options and the journal shows
 `status=226/NAMESPACE`; systemd 255 (Ubuntu 24.04) starts it but cannot
-apply `ProtectProc` and `ProcSubset`. Tested with unprivileged Incus
+apply `ProtectProc`. Tested with unprivileged Incus
 containers from `images:ubuntu/24.04` and `images:debian/12`; whether a
 Proxmox template carries the same generator, `systemctl cat webssh` shows.
 

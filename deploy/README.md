@@ -100,8 +100,9 @@ the release binary as a native service with the account `webssh`,
 `DATA_DIR=/var/lib/webssh` and `BACKUP_TEMP_DIR=/var/lib/webssh-recovery`,
 in a sandbox without capabilities.
 `deploy/systemd/webssh.service.d/zzzz-webssh-sandbox.conf` is optional: it
-restores the five sandbox options that the drop-in of `images:` containers
-(Incus, LXC) switches off for every service, and needs nesting.
+restores the four sandbox options of the unit that the drop-in of
+`images:` containers (Incus, LXC) switches off for every service, and needs
+nesting.
 Installation, update, the way back and the drop-ins for cases that need
 more:
 [Install in LXC, Incus or Proxmox](../docs/wiki/Install-in-LXC-Incus-Proxmox.md).
