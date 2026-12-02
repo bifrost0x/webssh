@@ -1009,8 +1009,12 @@ def test_release_binaries_follow_the_promotion_with_scoped_rights():
     assert '"$GITHUB_REF_NAME" != "v$version"' in job
     assert 'build-release-binaries.sh' not in job
     assert 'actions/setup-go@' not in job
-    name = 'release-binaries-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}'
-    assert f'name: {name}' in build_job and f'name: {name}' in job
+    # The publication downloads the artifact by the name the build job
+    # reports, so a rerun of only the publication finds it.
+    assert 'name=release-binaries-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT' in build_job
+    assert 'artifact: ${{ steps.artifact.outputs.name }}' in build_job
+    assert 'name: ${{ steps.artifact.outputs.name }}' in build_job
+    assert 'name: ${{ needs.release-binaries-build.outputs.artifact }}' in job
     download = job.index('actions/download-artifact@')
     check = job.index('sha256sum --check --strict SHA256SUMS')
     attest = job.index('subject-checksums: dist/SHA256SUMS')
@@ -1036,9 +1040,11 @@ def test_release_archives_carry_the_systemd_files():
     dropin = (ROOT / 'deploy' / 'systemd' / 'webssh.service.d' / 'zzzz-webssh-sandbox.conf').read_text(encoding='utf-8')
     restored = [line for line in dropin.splitlines() if '=' in line and not line.startswith('#')]
     assert sorted(restored) == sorted([
-        'NoNewPrivileges=yes', 'ProtectProc=invisible', 'ProcSubset=pid',
+        'NoNewPrivileges=yes', 'ProtectProc=invisible',
         'ProtectKernelTunables=yes', 'ProtectControlGroups=yes',
     ])
+    # Automation reads the boot id below /proc/sys to recognise its own host.
+    assert 'ProcSubset=' not in unit
     # The drop-in restores the values of the unit and loosens nothing.
     for line in restored:
         assert f'\n{line}\n' in unit

@@ -52,7 +52,10 @@ UMask=0077
 # only to DATA_DIR and BACKUP_TEMP_DIR, and it reads nothing from home
 # directories. AF_NETLINK is the route lookup of the network policy
 # (BLOCK_INTERNAL_SSH, the tailnet rule); without it those checks fail
-# closed and refuse connections.
+# closed and refuse connections. ProcSubset stays at its default: automation
+# reads /proc/sys/kernel/random/boot_id to recognise the host WebSSH runs
+# on and runs that host last; ProtectKernelTunables keeps /proc/sys
+# read-only.
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=
@@ -62,7 +65,6 @@ PrivateTmp=yes
 PrivateDevices=yes
 PrivateUsers=yes
 ProtectProc=invisible
-ProcSubset=pid
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes

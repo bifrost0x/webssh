@@ -137,18 +137,19 @@ mount_opts() {
 sandbox_applies() {
   local p show
   p=$(main_pid)
-  show=$(sys systemctl show -p NoNewPrivileges -p ProtectProc -p ProcSubset \
+  show=$(sys systemctl show -p NoNewPrivileges -p ProtectProc \
     -p ProtectKernelTunables -p ProtectControlGroups webssh | sort | tr '\n' ' ')
   check "$1: the unit keeps the sandbox options" test "$show" = \
-    "NoNewPrivileges=yes ProcSubset=pid ProtectControlGroups=yes ProtectKernelTunables=yes ProtectProc=invisible "
+    "NoNewPrivileges=yes ProtectControlGroups=yes ProtectKernelTunables=yes ProtectProc=invisible "
   check "$1: /proc hides the processes of other accounts" \
     grep -Eq '(^|,)hidepid=(invisible|4)(,|$)' <<<"$(mount_opts "$p" /proc | tr ' ' ',')"
-  check "$1: /proc carries only the process files" grep -Eq '(^|,)subset=pid(,|$)' <<<"$(mount_opts "$p" /proc | tr ' ' ',')"
-  # Seen from the mount namespace of the service; an absent /proc/sys
-  # (subset=pid) counts as protected as well. The mount flags count, not
-  # access(2), which root of a rootless container fails anyway.
+  # Automation recognises its own host by the boot id.
+  check "$1: the service reads the boot id" sys nsenter -t "$p" -m sh -c \
+    'grep -Eqx "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" /proc/sys/kernel/random/boot_id'
+  # Seen from the mount namespace of the service. The mount flags count,
+  # not access(2), which root of a rootless container fails anyway.
   check "$1: /proc/sys is read-only" sys nsenter -t "$p" -m sh -c \
-    'test ! -e /proc/sys/kernel || findmnt -n -o OPTIONS -T /proc/sys/kernel | grep -Eq "^ro(,|$)"'
+    'findmnt -n -o OPTIONS -T /proc/sys/kernel | grep -Eq "^ro(,|$)"'
   check "$1: the cgroup tree is read-only" sys nsenter -t "$p" -m sh -c \
     'findmnt -n -o OPTIONS -T /sys/fs/cgroup | grep -Eq "^ro(,|$)"'
 }
