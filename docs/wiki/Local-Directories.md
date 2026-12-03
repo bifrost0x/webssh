@@ -266,8 +266,12 @@ give up instead of waiting forever:
   `hard` keeps waiting.
 
 File systems without `RENAME_NOREPLACE` (NFS, SSHFS and other FUSE file
-systems) still never have a name replaced by a rename: WebSSH first takes the
-new name with an empty placeholder and renames over it.
+systems) still never have a name replaced by a rename: WebSSH links a file
+under the new name, which fails if the name exists, and then removes the old
+name; a folder first takes the new name with an empty placeholder folder and
+is renamed over it. Where a file system has no hard links either, files take
+the placeholder route as well; a file another program writes to that
+placeholder in the moment before the rename is then replaced.
 
 ## Operation
 
