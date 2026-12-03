@@ -123,7 +123,7 @@ test('the host key prompt explains how to check the fingerprint', async ({page})
     await expect(howto.locator('summary')).toHaveText('¿Cómo compruebo la huella digital?');
 });
 
-test('stay signed in extends the sign-in on the server', async ({page}) => {
+test('stay signed in reaches the server, which extends only near the end', async ({page}) => {
     await login(page);
     const current = async () => (await (await page.request.get('/api/account/sessions')).json()).sessions.find(s => s.current).expires_at;
     const before = await current();
@@ -145,11 +145,14 @@ test('stay signed in extends the sign-in on the server', async ({page}) => {
         window.__guard = window.AuthSessionGuard.create({expiresAt: now + 4 * 60 * 1000, serverNow: now});
         window.__guard.schedule();
     });
+    const extended = page.waitForResponse(response => response.url().endsWith('/api/account/session/extend'));
     await page.locator('#notificationContainer').getByRole('button', {name: 'Angemeldet bleiben', exact: true}).first().click();
-    await expect(page.locator('#notificationContainer')).toContainText('Du bleibst angemeldet.');
+    // The real sign-in has just started: the server keeps its end, because
+    // only the last minutes before the end may be extended.
+    expect(await (await extended).json()).toMatchObject({extended: false});
     expect(requests).toEqual(['POST']);
-    await expect.poll(current).not.toBe(before);
-    expect(Date.parse(await current())).toBeGreaterThan(Date.parse(before));
+    await expect(page.locator('#notificationContainer')).toContainText('Diese Anmeldung lässt sich nicht weiter verlängern.');
+    expect(await current()).toBe(before);
 });
 
 test('Files offers the open SSH session first', async ({page}) => {

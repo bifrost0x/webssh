@@ -11,10 +11,17 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
+// ExtendWindow is how close to its end a session must be before Extend
+// moves it. The browser offers "stay signed in" five minutes before the
+// end; the extra half minute absorbs timer and transit delays.
+const ExtendWindow = 5*time.Minute + 30*time.Second
+
 // Extend moves the end of p's session to one account lifetime from now
-// ("stay signed in", a deliberate click before the end). No session ends
-// later than RememberLifetime after its sign-in, the longest lifetime a
-// sign-in can ask for, so a session cannot be kept alive indefinitely.
+// ("stay signed in", a deliberate click before the end). Only a session
+// within ExtendWindow of its end moves, so a script cannot keep a sign-in
+// open by calling it in a loop. No session ends later than
+// RememberLifetime after its sign-in, the longest lifetime a sign-in can
+// ask for, so a session cannot be kept alive indefinitely.
 // It returns the new end and whether it moved; a session that is gone,
 // expired or no longer eligible is fault.AuthenticationNeeded.
 func (s *Service) Extend(ctx context.Context, p principal.Principal) (time.Time, bool, error) {
@@ -34,7 +41,11 @@ func (s *Service) Extend(ctx context.Context, p principal.Principal) (time.Time,
 	if _, err := s.verify(ctx, sess, epoch); err != nil {
 		return time.Time{}, false, err
 	}
-	end := s.now().Add(s.lifetime(ctx, IssueRequest{UserID: sess.UserID, Remember: sess.Remember}))
+	now := s.now()
+	if sess.ExpiresAt.Sub(now) > ExtendWindow {
+		return sess.ExpiresAt, false, nil
+	}
+	end := now.Add(s.lifetime(ctx, IssueRequest{UserID: sess.UserID, Remember: sess.Remember}))
 	if limit := sess.AuthenticatedAt.Add(RememberLifetime); end.After(limit) {
 		end = limit
 	}

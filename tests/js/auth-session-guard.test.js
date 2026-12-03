@@ -149,13 +149,29 @@ test('a refused extension keeps the deadline and says so', async () => {
 });
 
 test('a forbidden extension does not claim the limit was reached', async () => {
-    const f = extendFixture({ok: false, status: 403, json: async () => ({error: 'forbidden'})});
+    const f = extendFixture({ok: false, status: 403, json: async () => ({success: false, code: 'recovery_required', error: 'forbidden'})});
     f.guard.schedule();
     const timers = f.timers.length;
     assert.equal(await f.guard.extend(), false);
     assert.equal(f.timers.length, timers);
     assert.equal(f.notices.at(-1).message, 'This sign-in cannot be extended. Sign in again when it ends.');
     assert.deepEqual(f.redirects, []);
+});
+
+test('an expired page token asks for a reload, not a new sign-in', async () => {
+    const f = extendFixture({ok: false, status: 400, json: async () => ({success: false, code: 'csrf_expired', error: 'expired'})});
+    f.guard.schedule();
+    assert.equal(await f.guard.extend(), false);
+    assert.equal(f.notices.at(-1).message, 'This page expired. Reload it and try again.');
+    assert.deepEqual(f.redirects, []);
+});
+
+test('another refusal does not blame the kind of sign-in', async () => {
+    const f = extendFixture({ok: false, status: 403, json: async () => ({success: false, code: 'forbidden', error: 'other site'})});
+    f.guard.schedule();
+    assert.equal(await f.guard.extend(), false);
+    assert.match(f.notices.at(-1).message, /try again/);
+    assert.doesNotMatch(f.notices.at(-1).message, /cannot be extended/);
 });
 
 test('a server error asks to try again', async () => {

@@ -278,6 +278,15 @@
             return true;
         }
 
+        async function faultCode(response) {
+            try {
+                const body = await response.json();
+                return typeof body?.code === 'string' ? body.code : '';
+            } catch {
+                return '';
+            }
+        }
+
         async function extend() {
             if (extending || typeof request !== 'function') return false;
             extending = true;
@@ -294,16 +303,19 @@
                     expire();
                     return false;
                 }
-                if (response.status === 403) {
+                if (!response.ok) {
+                    const code = await faultCode(response);
                     // A sign-in that may not be extended at all, such as a
                     // recovery session: not "any further".
-                    browserWindow.showNotification?.({
-                        message: text('authSession.extendNotAllowed', 'This sign-in cannot be extended. Sign in again when it ends.'),
-                        type: 'warning', persistent: true,
-                    });
-                    return false;
-                }
-                if (!response.ok) {
+                    const notice = code === 'recovery_required'
+                        ? text('authSession.extendNotAllowed', 'This sign-in cannot be extended. Sign in again when it ends.')
+                        : code === 'csrf_expired'
+                            ? text('common.pageExpired', 'This page expired. Reload it and try again.')
+                            : null;
+                    if (notice) {
+                        browserWindow.showNotification?.({message: notice, type: 'warning', persistent: true});
+                        return false;
+                    }
                     throw new Error(`extend failed: ${response.status}`);
                 }
                 const data = await response.json();

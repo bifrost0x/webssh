@@ -37,8 +37,9 @@ func TestExtend(t *testing.T) {
 	long, longTok := g.issue(t, 2, false)
 	lp, _ := g.svc.Authenticate(t.Context(), longTok)
 	limit := long.AuthenticatedAt.Add(RememberLifetime)
-	for g.clock.now().Add(7 * time.Hour).Before(limit) {
-		g.clock.add(7 * time.Hour)
+	step := 8*time.Hour - 4*time.Minute // inside the window before each end
+	for g.clock.now().Add(step).Before(limit) {
+		g.clock.add(step)
 		if end, _, err = g.svc.Extend(t.Context(), lp); err != nil {
 			t.Fatalf("extend after %v: %v", g.clock.now().Sub(long.AuthenticatedAt), err)
 		}
@@ -51,6 +52,14 @@ func TestExtend(t *testing.T) {
 	}
 	if _, moved, err := g.svc.Extend(t.Context(), lp); err != nil || moved {
 		t.Fatalf("a session at the cap was extended: %v %v", moved, err)
+	}
+
+	// Outside the last minutes before the end nothing moves: a script that
+	// calls the endpoint in a loop does not keep a sign-in open.
+	f.clock.add(10 * time.Minute)
+	before, _ := f.svc.SessionExpiry(t.Context(), p)
+	if got, moved, err := f.svc.Extend(t.Context(), p); err != nil || moved || !got.Equal(before) {
+		t.Fatalf("extend outside the window: %v %v %v", got, moved, err)
 	}
 
 	// An ended session is not brought back.
@@ -83,6 +92,16 @@ func TestExtendHTTP(t *testing.T) {
 	}
 	if len(audit) != 1 || audit[0] != "SESSION_EXTENDED" {
 		t.Fatalf("audit %v", audit)
+	}
+	// Right after an extension the session is far from its end: the
+	// request is answered without moving it and without an audit entry.
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, withPrincipal(httptest.NewRequest("POST", "/api/account/session/extend", nil), p))
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"extended":false`) {
+		t.Fatalf("repeat: %d %s", rec.Code, rec.Body)
+	}
+	if len(audit) != 1 {
+		t.Fatalf("a refused extension was audited: %v", audit)
 	}
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/api/account/session/extend", nil))
