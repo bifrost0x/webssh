@@ -52,6 +52,10 @@ func newBackend(s *Source, o opened) *Backend {
 	return &Backend{src: s, root: o.root, set: o.set, rootID: o.id, caps: caps, open: map[io.Closer]struct{}{}}
 }
 
+// withoutChmod takes permission changes away from a backend that is not
+// shared yet: the admin switch sftp_chmod_enabled is off.
+func (b *Backend) withoutChmod() { b.caps.Ops &^= files.CapChmod }
+
 // Capabilities implements files.Backend. A read-only source offers
 // listing, reading and copying out; every mutating method also refuses
 // on its own.

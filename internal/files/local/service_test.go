@@ -204,3 +204,23 @@ func TestStatusesAreBounded(t *testing.T) {
 		}
 	}
 }
+
+// With the admin switch sftp_chmod_enabled off, a read-write source
+// offers no permission changes and refuses them on the server, as an
+// SFTP source does.
+func TestChmodFollowsTheAdminSwitch(t *testing.T) {
+	svc, reg, _, _, f := newService(t)
+	svc.Chmod = func(context.Context) bool { return false }
+	ctx := context.Background()
+	writeFile(t, f.root+"/f", "x")
+	b, release, err := reg.Resolve(ctx, who(1), "local:share", files.CapWrite)
+	must(t, err)
+	defer release()
+	if b.Capabilities().Ops.Has(files.CapChmod) {
+		t.Fatal("chmod offered with the switch off")
+	}
+	wantCode(t, b.(*Backend).Chmod(ctx, "/f", 0o600), fault.UnsupportedOperation)
+	if _, _, err := reg.Resolve(ctx, who(1), "local:share", files.CapChmod); err == nil {
+		t.Fatal("resolved for chmod with the switch off")
+	}
+}

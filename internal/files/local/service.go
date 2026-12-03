@@ -42,6 +42,10 @@ type Service struct {
 	Registry Sources
 	Audit    Auditor
 	Logger   *slog.Logger
+	// Chmod reads the admin switch sftp_chmod_enabled when a source is
+	// opened, as for SFTP; off, the source offers no permission changes.
+	// Nil leaves them on.
+	Chmod func(context.Context) bool
 }
 
 // NewService prepares the definitions; nothing is opened.
@@ -97,6 +101,9 @@ func (s *Service) open(ctx context.Context, p principal.Principal, handle string
 		return files.Descriptor{}, nil, errUnavailable
 	}
 	b, err := src.Open(ctx)
+	if err == nil && s.Chmod != nil && !s.Chmod(ctx) {
+		b.withoutChmod()
+	}
 	if err != nil {
 		st := src.Status().State
 		s.audit("LOCAL_SOURCE_REFUSED", "user", p.Username, "source", handle, "reason", string(st), "ip", p.AuditIP())

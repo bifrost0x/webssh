@@ -38,6 +38,7 @@ func prepareLocal(sys *system) error {
 	}
 	svc := local.NewService(defs, protected)
 	svc.Accounts, svc.Registry, svc.Audit, svc.Logger = sys.accounts, sys.fileSources, sys.audit, sys.log
+	svc.Chmod = sftpChmod(sys)
 	svc.Register()
 	if len(defs) > 0 {
 		sys.accounts.Reserved = func(name string) (string, bool) {
