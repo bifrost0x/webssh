@@ -129,7 +129,6 @@
         byPriority.slice(0, excess).forEach(entry => evicted.add(entry));
         return evicted;
     }
-    window.WebSSHNotificationPolicy = { selectTimedEvictions };
 
     function visibleTimedNotificationCount(container) {
         return Array.from(container.children).filter(item => (

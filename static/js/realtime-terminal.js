@@ -460,7 +460,6 @@
                 for (const channel of [...channels.values()]) release(channel, 'disconnected');
                 prompts.clear();
             },
-            channelOf: sessionId => sessions.get(sessionId)?.id,
         };
     }
 

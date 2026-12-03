@@ -17,7 +17,6 @@
     );
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (typeof window !== 'undefined' && root === window) {
-        root.WebSSHRealtimeShim = api;
         root.io = api.io;
     }
 })(typeof window !== 'undefined' ? window : globalThis, function (root, emitter, acks, wire, catalog, terminal) {
