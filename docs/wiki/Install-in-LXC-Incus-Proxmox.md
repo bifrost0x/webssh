@@ -99,7 +99,7 @@ is empty after a restart of the container. Set the version and the
 architecture (`amd64` or `arm64`, `dpkg --print-architecture` shows it):
 
 ```bash
-VERSION=3.6.0
+VERSION=3.5.2
 ARCH=amd64
 cd /root
 curl -fLO "https://github.com/bifrost0x/webssh/releases/download/v$VERSION/webssh-$VERSION-linux-$ARCH.tar.gz"
