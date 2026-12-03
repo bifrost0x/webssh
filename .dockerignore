@@ -102,8 +102,8 @@ internal/httpapi/webassets/
 **/.worktrees
 
 # Markdown is documentation, except the license notices that ship next to
-# vendored assets (THIRD-PARTY-NOTICES). Editable image sources stay in Git;
-# only the WebP derivatives ship.
+# vendored assets (THIRD-PARTY-NOTICES). Editable PNG sources of the theme
+# backgrounds in a working copy never ship; only the WebP files do.
 **/*.md
 !static/vendor/UI-FONTS.md
 !static/vendor/terminal-fonts/README.md
