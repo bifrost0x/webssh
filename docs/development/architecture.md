@@ -107,7 +107,6 @@ fails when it differs from the package map in
 | `internal/admincli` | edge | Administrator subcommands of `webssh` | – |
 | `internal/idna2003` | foundation | IDNA 2003 host name conversion as 3.3 applied it, so the network policy sees one canonical form of every host | – |
 | `internal/files/filestest` | capability | Test double: an in-memory file backend; imported by test files only | – |
-| `internal/vault/vaulttest` | capability | Test double of the saved-password provider; imported by test files only | – |
 | `internal/e2eseed` | edge | Applies the end-to-end seed to the Go stores and provides the test-only hooks; imported only by `cmd/webssh/e2e.go` (build tag `e2e`), never part of the release binary | – |
 | `internal/oracletest` | foundation | Replays the recorded answers of the frozen 3.3 release for the differential tests; imported by test files only | – |
 

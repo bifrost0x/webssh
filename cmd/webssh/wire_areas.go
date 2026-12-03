@@ -9,7 +9,6 @@ var areaExtensions = []func() extension{
 	oidcArea,
 	githubArea,
 	accountsArea,
-	sshextArea,
 	gatewayArea,
 	jobsArea,
 	terminalArea,
@@ -27,7 +26,6 @@ var areaExtensions = []func() extension{
 	backupArea,
 	rotationArea,
 	operationsArea,
-	platformArea,
 }
 
 func init() {

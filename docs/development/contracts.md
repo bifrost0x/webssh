@@ -18,8 +18,7 @@ does a different HTTP status or message direction.
   provider satisfies them structurally and never imports the consumer;
   `cmd/webssh` connects the two.
 - Test doubles live in packages whose name ends in `test` (`principaltest`,
-  `protocoltest`, `storetest`, `backuptest`, `filestest`,
-  `vaulttest`).
+  `protocoltest`, `storetest`, `backuptest`, `filestest`).
 - A change to a contract updates this page in the same commit.
 
 ## Principal
