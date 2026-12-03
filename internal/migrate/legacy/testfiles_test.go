@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/bifrost0x/webssh/internal/pyjson"
 )
 
 // OpenBackup opens a Python backup archive file and verifies it with
@@ -41,4 +43,24 @@ func SecretFromFile(dir string) (string, error) {
 		return "", err
 	}
 	return strings.TrimRight(string(data), "\n"), nil
+}
+
+// AddSingleUserStores registers the step of E35.
+func AddSingleUserStores(r *Registry) error {
+	return r.Add(GroupInventory, func() Step { return &singleUserStores{} })
+}
+
+// records counts the records under the store's list key (or of the bare
+// array) without decoding them: the items of a list, the members of a
+// map.
+func (d Document) records(listKey string) int {
+	list := d.Raw
+	if listKey != "" {
+		v, ok := pyjson.Get(d.Raw, listKey)
+		if !ok {
+			return 0
+		}
+		list = v
+	}
+	return pyjson.Len(list)
 }
