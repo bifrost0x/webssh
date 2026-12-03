@@ -35,7 +35,7 @@ func TestCanonicalSubjectMatchesPython(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := CanonicalSubject(raw)
+		got, _, err := canonicalSubject(raw)
 		switch {
 		case v.Rejected && !errors.Is(err, ErrInvalidSubject):
 			t.Errorf("raw %s: want rejection, got %q (%v)", v.Raw, got, err)
@@ -50,14 +50,14 @@ func FuzzCanonicalSubject(f *testing.F) {
 		f.Add([]byte(seed))
 	}
 	f.Fuzz(func(t *testing.T, raw []byte) {
-		s, err := CanonicalSubject(raw)
+		s, _, err := canonicalSubject(raw)
 		if err != nil {
 			return
 		}
 		if s == "" || len([]rune(s)) > maxSubjectRunes {
 			t.Fatalf("accepted invalid subject %q", s)
 		}
-		again, err := CanonicalSubject(raw)
+		again, _, err := canonicalSubject(raw)
 		if err != nil || again != s {
 			t.Fatal("not deterministic")
 		}

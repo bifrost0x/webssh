@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests}=require('./helpers');
+const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 async function open(page){await login(page,'e2e_admin',{workspace:false});await page.evaluate(()=>ProfileManager.setProfiles(Array.from({length:40},(_,i)=>({id:`lab-${i}`,name:`Lab ${String(i).padStart(2,'0')}`,host:`lab-${i}.example`,username:'admin'}))));await page.keyboard.press('Control+k');await page.locator('#commandPaletteInput').fill('Lab');}
 test.afterEach(async({page})=>assertNoExternalRequests(page));
 for(const width of [390,1280])test(`palette keyboard selection stays visible at ${width}px`,async({page},testInfo)=>{
@@ -11,7 +11,7 @@ for(const width of [390,1280])test(`palette keyboard selection stays visible at 
  await expect(active).toBeInViewport();
  const inside=await active.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return a.top>=b.top&&a.bottom<=b.bottom;});expect(inside).toBe(true);
  await expect(input).toBeFocused();
- await page.screenshot({path:testInfo.outputPath('palette-selected.png'),animations:'disabled'});
+ await reviewScreenshot(page, {path:testInfo.outputPath('palette-selected.png'),animations:'disabled'});
  await expect(input).toHaveAttribute('aria-activedescendant',await active.getAttribute('id'));
  await input.fill('no such host');await expect(page.locator('.palette-empty')).toBeVisible();
  await expect(input).not.toHaveAttribute('aria-activedescendant',/.+/);

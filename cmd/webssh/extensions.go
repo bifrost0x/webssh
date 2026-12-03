@@ -46,7 +46,7 @@ func capabilitySchemas() []store.Schema {
 //     periodic work with sys.background.Go and returns. The work ends with
 //     ctx, which ends when the server closes.
 //   - migrate adds the extension's migration steps after those of the
-//     release (migrationRegistrar), one per entity it takes over.
+//     release (registerMigrationSteps), one per entity it takes over.
 type extension struct {
 	name       string
 	schemas    []store.Schema
@@ -72,22 +72,12 @@ func register(e extension) {
 	extensions = append(extensions, e)
 }
 
-// migrationRegistrar registers the migration steps of this build. The
-// migration steps of a release replace it from their own file (init), so
-// that they plug in without changes here. Until every entity of the
-// migration is covered, the server refuses to migrate legacy data
-// (legacy.Options.RequireCoverage) instead of activating a database
-// without it.
-var migrationRegistrar = func(r *legacy.Registry, _ config.Config, _ config.LookupFunc) error {
-	return legacy.AddSingleUserStores(r)
-}
-
 // migrationRegistry builds the registry of this build's migration steps.
 // The staging database gets every schema the steps may write to.
 func migrationRegistry(cfg config.Config, lookup config.LookupFunc) (*legacy.Registry, error) {
 	r := legacy.NewRegistry()
 	r.Schemas(schemas()...)
-	if err := migrationRegistrar(r, cfg, lookup); err != nil {
+	if err := registerMigrationSteps(r, cfg, lookup); err != nil {
 		return nil, err
 	}
 	for _, e := range extensions {

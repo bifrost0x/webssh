@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, reviewScreenshot} = require('./helpers');
 
 async function setup(page) {
     await login(page);
@@ -160,14 +160,14 @@ for (const viewport of [{width:1440, height:960}, {width:390, height:844}]) {
         const labels = await dialog.locator('.terminal-recipient').allTextContents();
         expect(labels[0]).toContain('safe-one');
         expect(labels[1]).toContain('safe-two');
-        await page.screenshot({path:test.info().outputPath(`broadcast-${viewport.width}.png`), animations:'disabled'});
+        await reviewScreenshot(page, {path:test.info().outputPath(`broadcast-${viewport.width}.png`), animations:'disabled'});
         let rect = await dialog.boundingBox();
         expect(rect.x).toBeGreaterThanOrEqual(0);
         expect(rect.x + rect.width).toBeLessThanOrEqual(viewport.width);
         await page.locator('#broadcastRecipientCancel').click();
         await nativePaste(page, 'printf "Example output"\nwhoami\u001b[31m\n');
         await expect(page.locator('#terminalPasteDialog')).toBeVisible();
-        await page.screenshot({path:test.info().outputPath(`paste-${viewport.width}.png`), animations:'disabled'});
+        await reviewScreenshot(page, {path:test.info().outputPath(`paste-${viewport.width}.png`), animations:'disabled'});
         rect = await page.locator('#terminalPasteDialog').boundingBox();
         expect(rect.x).toBeGreaterThanOrEqual(0);
         expect(rect.x + rect.width).toBeLessThanOrEqual(viewport.width);
@@ -176,6 +176,15 @@ for (const viewport of [{width:1440, height:960}, {width:390, height:844}]) {
         await expect(page.locator('#terminalPasteDialog')).not.toBeVisible();
         expect(await inputs(page)).toEqual([]);
     });
+}
+
+async function closeNotifications(page) {
+    const notices = page.locator('#notificationContainer .notification');
+    for (let round = 0; round < 10 && await notices.count(); round += 1) {
+        // A timed notice may vanish between the count and the click.
+        await notices.first().locator('.notification-close').click({timeout: 2000}).catch(() => {});
+    }
+    await expect(notices).toHaveCount(0);
 }
 
 async function selectBroadcastRecipients(page) {
@@ -230,6 +239,9 @@ test('broadcast control paste and recipient changes cancel without sending or cl
     await expect(page.locator('#terminalPasteDialog')).not.toBeVisible();
     expect(await inputs(page)).toEqual([]);
     await expect(page.locator('#broadcastInput')).toHaveValue('printf test\u001b[31m');
+    // The notices about the cancelled send can cover the send button.
+    await expect(page.locator('#notificationContainer .notification').filter({hasText: 'Recipients changed'})).toBeVisible();
+    await closeNotifications(page);
     await page.locator('#broadcastSendBtn').click();
     await expect(page.locator('#terminalPasteDialog')).toBeVisible();
     await page.evaluate(() => {

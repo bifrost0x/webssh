@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts}=require('./helpers');
+const {login,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 for(const width of [360,768,1280,1920])test(`mixed access routes have one group and complete host identities at ${width}`,async({page})=>{
  await page.setViewportSize({width,height:900});await login(page,'e2e_admin',{workspace:false});await installSshConnectTrap(page);
  await page.evaluate(()=>{
@@ -14,7 +14,7 @@ for(const width of [360,768,1280,1920])test(`mixed access routes have one group 
  await expect(page.getByRole('button',{name:'Connect Node 01',exact:true})).toBeVisible();
  expect(await page.locator('#overviewHostList').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
  expect(await page.locator('#connectionOverview').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
- await page.screenshot({path:test.info().outputPath(`mixed-${width}.png`),animations:'disabled'});
+ await reviewScreenshot(page, {path:test.info().outputPath(`mixed-${width}.png`),animations:'disabled'});
  await page.locator('#overviewSearch').fill('Homelab');
  await expect(hosts).toHaveCount(12);
  await page.locator('#overviewSearch').fill('Bastion B');

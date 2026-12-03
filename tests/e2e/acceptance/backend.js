@@ -114,6 +114,9 @@ async function waitForLogin(url, child, out, timeoutMs) {
         try {
             const response = await fetch(url, {redirect: 'manual', signal: AbortSignal.timeout(2000)});
             if (response.status === 200) return;
+            // An installation without an account sends the sign-in to the
+            // first-account registration.
+            if (response.status === 302 && /\/register$/.test(response.headers.get('location') || '')) return;
         } catch {
             // Not listening yet.
         }

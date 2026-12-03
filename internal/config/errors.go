@@ -52,12 +52,33 @@ const (
 	WarnLimit WarningKind = "limit"
 )
 
+// Routine marks a startup message that describes an expected state
+// rather than a fault, so the start log does not report it as a warning.
+type Routine uint8
+
+const (
+	// NotRoutine is a warning the operator should act on.
+	NotRoutine Routine = iota
+	// RoutineInfo is an expected state, for example a persisted secret
+	// that was loaded.
+	RoutineInfo
+	// RoutineHomelab is a value the homelab profile sets on purpose
+	// (wildcard origins, cookies over HTTP, internal SSH targets). The
+	// start log folds these into one line.
+	RoutineHomelab
+	// RoutineHomelabUnset is a protection the homelab profile leaves off
+	// only because its variable is not set (ALLOWED_HOSTS). It shares the
+	// homelab line but is named there separately, since nobody chose it.
+	RoutineHomelabUnset
+)
+
 // Warning is one startup message for the log. It never contains secret
 // values.
 type Warning struct {
 	Kind     WarningKind
 	Variable string
 	Message  string
+	Routine  Routine
 }
 
 func (w Warning) String() string {

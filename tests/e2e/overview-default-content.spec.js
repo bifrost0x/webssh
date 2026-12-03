@@ -1,8 +1,8 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, openWorkspace} = require('./helpers');
+const {login, assertNoExternalRequests, openWorkspace, csrfToken} = require('./helpers');
 
 async function overviewLayout(page, layout) {
-    const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
+    const token = await csrfToken(page);
     const response = await page.request.post('/api/account/preferences', {data: {overview_layout: layout}, headers: {'X-CSRFToken': token}});
     expect(response.ok()).toBe(true);
 }

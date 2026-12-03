@@ -5,6 +5,8 @@ import (
 	"math"
 	"math/big"
 	"slices"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // parser reads variables in the order config.py does. The first error
@@ -33,6 +35,18 @@ func (p *parser) fail(err error) {
 
 func (p *parser) warn(kind WarningKind, variable, format string, args ...any) {
 	p.warns = append(p.warns, Warning{Kind: kind, Variable: variable, Message: fmt.Sprintf(format, args...)})
+}
+
+// homelab records a warning on a value the homelab profile sets on
+// purpose; see RoutineHomelab.
+func (p *parser) homelab(kind WarningKind, variable, message string) {
+	p.warns = append(p.warns, Warning{Kind: kind, Variable: variable, Message: message, Routine: RoutineHomelab})
+}
+
+// homelabUnset records a protection the homelab profile leaves off because
+// its variable is not set; see RoutineHomelabUnset.
+func (p *parser) homelabUnset(kind WarningKind, variable, message string) {
+	p.warns = append(p.warns, Warning{Kind: kind, Variable: variable, Message: message, Routine: RoutineHomelabUnset})
 }
 
 func (p *parser) record(constant string, v any) {
@@ -80,7 +94,7 @@ func (p *parser) adminSwitch(name string, def bool) Switch {
 	if p.failed() {
 		return Switch{}
 	}
-	v := pyStrip(p.raw(name, ""))
+	v := pystr.Strip(p.raw(name, ""))
 	s := Switch{Value: def}
 	if v != "" {
 		s = Switch{Value: pyLower(v) == "true", Locked: true}
@@ -99,7 +113,7 @@ func (p *parser) str(constant, name, def string, strip bool) string {
 	}
 	v := p.raw(name, def)
 	if strip {
-		v = pyStrip(v)
+		v = pystr.Strip(v)
 	}
 	p.record(constant, v)
 	return v

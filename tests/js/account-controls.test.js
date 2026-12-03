@@ -45,12 +45,10 @@ test('a throttled login update shows the wait time instead of the generic failur
 });
 
 test('account controls provide the same complete keys and placeholders in six locales', () => {
-    const fs = require('node:fs');
-    const vm = require('node:vm');
-    const dictionaries = {};
-    vm.runInNewContext(fs.readFileSync(require.resolve('../../static/js/account-controls-i18n.js'), 'utf8'), {
-        window:{i18n:{addTranslations:(language, values) => { dictionaries[language] = values; }}},
-    });
+    const {localeTable} = require('./i18n-locales.js');
+    const dictionaries = Object.fromEntries(Object.entries(localeTable()).map(([language, values]) => [language,
+        Object.fromEntries(Object.entries(values).filter(([key]) => key.startsWith('accountControls.')))]));
+    assert.ok(Object.keys(dictionaries.en).length > 0);
     assert.deepEqual(Object.keys(dictionaries).sort(), ['de', 'en', 'es', 'fr', 'vi', 'zh']);
     for (const values of Object.values(dictionaries)) {
         assert.deepEqual(Object.keys(values).sort(), Object.keys(dictionaries.en).sort());

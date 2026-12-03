@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login}=require('./helpers');
+const {login,reviewScreenshot}=require('./helpers');
 test('native workflow shares step and target inspector and preserves hidden selections',async({page},testInfo)=>{
  await login(page,'e2e_admin',{workspace:false});
  await page.route('**/api/automation/state',route=>route.fulfill({json:{enabled:true,runbooks:[{id:'native',name:'Inventory',steps:[{name:'Identity',command:'uname -a',timeout:30},{name:'Disk',command:'df -hP',timeout:30}]}],profiles:[{id:'a',name:'Alpha',host:'alpha.invalid',username:'op',supported:true,auth_type:'password',credential_status:'ready'},{id:'b',name:'Beta',host:'beta.invalid',username:'op',supported:true,auth_type:'key'}]}}));
@@ -29,7 +29,7 @@ test('native workflow shares step and target inspector and preserves hidden sele
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
   await page.evaluate(()=>{document.getElementById('automationNativeView').scrollTop=0;document.querySelector('.automation-main').scrollTop=0;});
-  await page.screenshot({path:testInfo.outputPath(`native-${width}.png`),fullPage:true});
+  await reviewScreenshot(page, {path:testInfo.outputPath(`native-${width}.png`),fullPage:true});
  }
 });
 
@@ -60,7 +60,7 @@ test('command library copies are independent and schedule review uses exact targ
  await expect(page.locator('#scheduleReview')).toBeVisible();expect(review.profile_ids).toEqual(['a']);expect(saved.steps[1].command).toBe('df -hP');
  await expect(page.locator('#scheduleReviewContent')).toContainText('Europe/Berlin');
  await page.setViewportSize({width:360,height:560});
- await page.screenshot({path:testInfo.outputPath('schedule-review-360.png'),fullPage:true});
+ await reviewScreenshot(page, {path:testInfo.outputPath('schedule-review-360.png'),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.locator('#scheduleConfirmation').fill('2');await page.locator('#scheduleStartForm button[type="submit"]').click();
  await expect(page.locator('#scheduleReviewError')).toBeVisible();expect(creation).toBeUndefined();
@@ -170,7 +170,7 @@ test('calendar controls describe and review exact schedules, preserving advanced
   await expect(page.locator('#scheduleFrequency')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.evaluate(()=>{document.getElementById('automationNativeView').scrollTop=0;document.querySelector('.automation-main').scrollTop=0;});
-  await page.screenshot({path:testInfo.outputPath(`schedule-builder-${width}.png`),fullPage:true});
+  await reviewScreenshot(page, {path:testInfo.outputPath(`schedule-builder-${width}.png`),fullPage:true});
  }
  await page.locator('[data-auto-tab=library]').click();await page.locator('#newRunbook').click();await page.locator('#runbookName').fill('New schedule context');
  await page.locator('.automation-step [data-field="name"]').fill('Identity');await page.locator('#automationStepDetail textarea').fill('uname -a');
@@ -221,7 +221,7 @@ test('focused stages preserve drafts on interrupted navigation and isolate saved
    }
   }
   await page.evaluate(()=>Promise.all(document.getElementById('automationScheduleInspector').getAnimations().map(animation=>animation.finished)));
-  await page.screenshot({path:info.outputPath(`focused-schedule-${width}.png`),fullPage:true});
+  await reviewScreenshot(page, {path:info.outputPath(`focused-schedule-${width}.png`),fullPage:true});
  }
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.locator('[data-auto-tab=library]').click();await page.locator('.automation-library-item').filter({hasText:'Two'}).getByRole('button',{name:'Execute now',exact:true}).click();

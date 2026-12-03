@@ -101,39 +101,6 @@ func (l *Library) SetExists(ctx context.Context, userID int64, setID string) (bo
 	return setID != "" && s.find(setID) >= 0, nil
 }
 
-// SetInfo describes one set of the user for a consumer that lists or
-// checks sets (the automation shows them as steps).
-type SetInfo struct {
-	ID, Name string
-	// Parameters are the declared names; a set with parameters runs only
-	// with values (Resolve with values).
-	Parameters []string
-}
-
-// SetInfo returns the set, or not_found.
-func (l *Library) SetInfo(ctx context.Context, userID int64, setID string) (SetInfo, error) {
-	s, err := l.snapshot(ctx, userID)
-	if err != nil {
-		return SetInfo{}, err
-	}
-	index := s.find(setID)
-	if setID == "" || index < 0 {
-		return SetInfo{}, errSetNotFound
-	}
-	set := s.decoded[index]
-	info := SetInfo{ID: setID}
-	info.Name, _ = set["name"].(string)
-	params, _ := set["parameters"].([]any)
-	for _, p := range params {
-		if m, ok := p.(map[string]any); ok {
-			if n, ok := m["name"].(string); ok {
-				info.Parameters = append(info.Parameters, n)
-			}
-		}
-	}
-	return info, nil
-}
-
 // Command returns the text and the stored parameters of one command the
 // user can use: one of the built-in templates or an own command
 // (_get_owned_command).

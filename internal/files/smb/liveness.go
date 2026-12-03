@@ -13,12 +13,25 @@ type watchedConn struct {
 	net.Conn
 	once sync.Once
 	lost chan struct{}
+
+	// mu guards the framing of what the server sent so far, which tells
+	// a status on NEGOTIATE from one on SESSION_SETUP.
+	mu    sync.Mutex
+	head  [4]byte
+	nhead int
+	read  int64
 }
 
 func watch(c net.Conn) *watchedConn { return &watchedConn{Conn: c, lost: make(chan struct{})} }
 
 func (c *watchedConn) Read(p []byte) (int, error) {
 	n, err := c.Conn.Read(p)
+	if n > 0 {
+		c.mu.Lock()
+		c.nhead += copy(c.head[c.nhead:], p[:n])
+		c.read += int64(n)
+		c.mu.Unlock()
+	}
 	if err != nil {
 		c.once.Do(func() { close(c.lost) })
 	}
@@ -52,3 +65,17 @@ func (b *Backend) leftover(p string) { b.left.Add(p) }
 
 // Leftovers implements files.LeftoverReporter.
 func (b *Backend) Leftovers() []string { return b.left.List() }
+
+// pastFirstFrame reports whether the server sent more than its first
+// Direct TCP frame, the NEGOTIATE response: it cannot answer
+// SESSION_SETUP before the client sent it, so a status in the first frame
+// refused the negotiation.
+func (c *watchedConn) pastFirstFrame() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.nhead < len(c.head) {
+		return false
+	}
+	first := int64(c.head[1])<<16 | int64(c.head[2])<<8 | int64(c.head[3])
+	return c.read > int64(len(c.head))+first
+}

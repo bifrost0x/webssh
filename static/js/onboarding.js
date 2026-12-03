@@ -3,7 +3,7 @@
 (() => {
     'use strict';
     // English text is the fallback when the translator or a key is missing.
-    const t = (key, fallback) => { const value = window.i18n?.t?.(key); return value && value !== key ? value : fallback; };
+    const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback;
     // [anchor element, wiki page, English title, English body]; keys are tour.stepNTitle / tour.stepNBody.
     const steps = [
         ['overviewNavBtn', 'Home', 'Your WebSSH', 'Eight steps introduce the workspaces and enabled features of this instance. The tour does not connect to servers or change configuration.'],
@@ -11,24 +11,19 @@
         ['workspaceNavBtn', 'Terminal-and-Persistent-tmux-Sessions', 'Your terminal at the center', 'Open a host to work in a workspace. Files, notes and diagnostics on the right belong to the selected session. SSH permissions are granted by the destination server, not WebSSH.'],
         ['fileTransferBtn', 'SFTP-File-Workspace-and-Transfers', 'Files in the right context', 'Choose a connected session before editing or transferring files. SFTP uses its SSH permissions. SMB is a separate, optional source.'],
         ['commandLibraryBtn', 'Profiles-Jump-Hosts-and-Commands', 'Reuse commands', 'The library contains commands and your command sets. Review the destination and parameters before execution. Saving a command does not execute it.'],
-        ['automationNavBtn', 'Administration-Audit-and-Diagnostics', 'Automate workflows', 'Build a workflow from templates, commands or command sets. Select hosts, then run it explicitly or create a schedule. Find results and logs under Runs. Automation remains disabled until an administrator enables it.'],
+        ['automationNavBtn', 'Automation', 'Automate workflows', 'Build a workflow from templates, commands or command sets. Select hosts, then run it explicitly or create a schedule. Find results and logs under Runs. Automation remains disabled until an administrator enables it.'],
         ['overviewNavBtn', 'Configuration-Reference', 'What is enabled here?', 'These are the effective values. Deployment options come from the environment, often Compose. Passwords, automation and registration are managed in Administration. The Compose file itself is not inspected.'],
         ['overviewNavBtn', 'Security-Model-and-Hardening', 'Permissions and security boundaries', 'WebSSH knows your role and active authentication features. Host mounts, Docker privileges and remote sudo rights cannot reliably be inferred from these values. Verify them in your deployment and on the destination. Backup exports omit saved passwords and SSH keys.'],
     ];
     const wiki = 'https://github.com/bifrost0x/webssh/wiki/';
-    const featureDocs = {SMB_ENABLED:'SFTP-File-Workspace-and-Transfers', SFTP_CHMOD_ENABLED:'SFTP-File-Workspace-and-Transfers#unix-permissions', SERVER_OPERATIONS_ENABLED:'Administration-Audit-and-Diagnostics', TMUX_ENABLED:'Terminal-and-Persistent-tmux-Sessions', TAILSCALE_SSH_ENABLED:'Tailscale-SSH', credentials_enabled:'Profiles-Jump-Hosts-and-Commands', automation_enabled:'Administration-Audit-and-Diagnostics', registration_enabled:'Users-and-Account-Management', OIDC_ENABLED:'OpenID-Connect', LDAP_ENABLED:'LDAP-and-Active-Directory', TOTP_ENABLED:'Authentication-Overview', WEBAUTHN_ENABLED:'Passkeys-and-Recovery-Codes', SESSION_COOKIE_SECURE:'Production-Deployment', BOOTSTRAP_REGISTRATION_ENABLED:'Quick-Start'};
-    // Same prefix source as the other modules: document.baseURI breaks under a
-    // URL prefix opened without a trailing slash.
-    const appRoot = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-    const api = new URL(appRoot + '/api/account/tour', window.location.origin);
-    const noticesApi = new URL(appRoot + '/api/account/notices', window.location.origin);
-    const acknowledgeApi = new URL(appRoot + '/api/account/notices/acknowledge', window.location.origin);
+    const featureDocs = {SMB_ENABLED:'SFTP-File-Workspace-and-Transfers', SFTP_CHMOD_ENABLED:'SFTP-File-Workspace-and-Transfers#unix-permissions', SERVER_OPERATIONS_ENABLED:'Administration-Audit-and-Diagnostics', TMUX_ENABLED:'Terminal-and-Persistent-tmux-Sessions', TAILSCALE_SSH_ENABLED:'Tailscale-SSH', credentials_enabled:'Saved-Passwords', automation_enabled:'Automation', registration_enabled:'Users-and-Account-Management', OIDC_ENABLED:'OpenID-Connect', LDAP_ENABLED:'LDAP-and-Active-Directory', TOTP_ENABLED:'Authentication-Overview', WEBAUTHN_ENABLED:'Passkeys-and-Recovery-Codes', SESSION_COOKIE_SECURE:'Production-Deployment', BOOTSTRAP_REGISTRATION_ENABLED:'Quick-Start'};
+    const http = window.WebSSHHttp;
+    const api = '/api/account/tour';
     const upgradeNotice = 'upgrade-3.4';
-    const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
     let state, index = 0, dialog, target;
     const node = (tag, text, className) => { const el = document.createElement(tag); if (text) el.textContent = text; if (className) el.className = className; return el; };
     const button = (text, handler, primary = false) => { const el = node('button', text, `btn ${primary ? 'btn-primary' : 'btn-secondary'}`); el.type = 'button'; el.addEventListener('click', handler); return el; };
-    async function load() { const r = await fetch(api, {credentials: 'same-origin'}); if (!r.ok) throw Error('tour'); return r.json(); }
+    async function load() { const r = await http.send(api); if (!r.ok) throw Error('tour'); return r.json(); }
     function focusHome() {
         const next = [document.getElementById('overviewNavBtn'), document.getElementById('overviewTitle')].find(element => element?.offsetParent);
         next?.focus();
@@ -41,7 +36,8 @@
     async function finish(value) {
         const buttons = [...dialog.querySelectorAll('button')]; buttons.forEach(b => { b.disabled = true; });
         try {
-            const r = await fetch(api, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify({state: value, acknowledged: value === 'completed' && dialog.querySelector('#introAcknowledge')?.checked === true})});
+            // "Get started" on the last step is the acknowledgement the server asks for.
+            const r = await http.send(api, {body: {state: value, acknowledged: value === 'completed'}});
             if (!r.ok) throw Error('save');
             close();
         } catch {
@@ -58,7 +54,7 @@
     const quiet = () => new Promise(resolve => { const check = () => { if (modalOpen()) setTimeout(check, 400); else resolve(); }; check(); });
     async function noticePending() {
         try {
-            const r = await fetch(noticesApi, {credentials: 'same-origin'});
+            const r = await http.send('/api/account/notices');
             return r.ok && (await r.json()).notices?.includes(upgradeNotice) === true;
         } catch { return false; }
     }
@@ -81,8 +77,7 @@
                 if (saving) return;
                 saving = true; notice.querySelectorAll('button').forEach(b => { b.disabled = true; });
                 try {
-                    await fetch(acknowledgeApi, {method: 'POST', credentials: 'same-origin', signal: AbortSignal.timeout?.(10000),
-                        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify({notice: upgradeNotice})});
+                    await http.send('/api/account/notices/acknowledge', {signal: AbortSignal.timeout?.(10000), body: {notice: upgradeNotice}});
                 } catch { /* Closing always works; without a saved acknowledgement the notice returns on the next page load. */ }
                 notice.close();
             }
@@ -95,7 +90,7 @@
                     ['upgradeNotice.image', 'A smaller image without operating system packages, and so without their known vulnerabilities.']]
                     .forEach(([key, fallback]) => list.append(node('li', t(key, fallback))));
                 const links = node('div', '', 'upgrade-notice-links');
-                links.append(external(t('upgradeNotice.changes', 'What has changed'), wiki + 'Upgrading-to-3.4'),
+                links.append(external(t('upgradeNotice.changes', 'What has changed'), wiki + 'Upgrading-from-3.3'),
                     external(t('upgradeNotice.issues', 'Report an issue'), 'https://github.com/bifrost0x/webssh/issues'));
                 const footer = node('footer'); const done = button(t('upgradeNotice.confirm', 'Got it'), acknowledge, true); done.disabled = saving;
                 footer.append(done);
@@ -133,9 +128,9 @@
             const done = draw(); document.body.append(notice); notice.showModal(); done.focus();
         });
     }
-    // A language switch redraws the open dialog without re-clicking the anchor or losing the acknowledgement.
+    // A language switch redraws the open dialog without re-clicking the anchor.
     function render(refresh = false) {
-        const acknowledged = dialog.querySelector('#introAcknowledge')?.checked === true;
+        const detailsOpen = refresh && dialog.querySelector('.intro-admin-details')?.open === true;
         target?.classList.remove('intro-target');
         const [id, docPage, titleFallback, bodyFallback] = steps[index];
         const doc = docPage;
@@ -161,24 +156,33 @@
                 OIDC_ENABLED: 'OpenID Connect', LDAP_ENABLED: 'LDAP', TOTP_ENABLED: 'TOTP', WEBAUTHN_ENABLED: 'Passkeys',
                 SESSION_COOKIE_SECURE: t('tour.feature.secureCookies', 'HTTPS session cookies'), BOOTSTRAP_REGISTRATION_ENABLED: t('tour.feature.bootstrapRegistration', 'First-account registration'),
             };
+            // Plain names for everyone; the variable names behind them are for administrators.
+            const facts = state.facts.filter(f => (index === 7) === auth.includes(f.key));
+            // Registering the first account closes the bootstrap, and whoever sees the tour has an account.
+            const value = f => f.key === 'BOOTSTRAP_REGISTRATION_ENABLED' && f.enabled ? t('tour.bootstrapClosed', 'Closed, the first account exists')
+                : f.enabled ? t('tour.enabled', 'Enabled') : f.configured ? t('tour.availableNotEnabled', 'Available, not enabled') : t('tour.disabled', 'Disabled');
             const list = node('dl');
-            state.facts.filter(f => (index === 7) === auth.includes(f.key)).forEach(f => {
+            facts.forEach(f => {
                 const row = node('div'); const term = node('dt'); const link = node('a', names[f.key] || f.key);
-                link.href = wiki + (featureDocs[f.key] || doc); link.target = '_blank'; link.rel = 'noopener noreferrer'; term.append(link, node('small', f.key));
-                row.append(term, node('dd', f.enabled ? t('tour.enabled', 'Enabled') : f.configured ? t('tour.availableNotEnabled', 'Available, not enabled') : t('tour.disabled', 'Disabled'))); list.append(row);
+                link.href = wiki + (featureDocs[f.key] || doc); link.target = '_blank'; link.rel = 'noopener noreferrer'; term.append(link);
+                row.append(term, node('dd', value(f))); list.append(row);
             }); dialog.append(list);
+            if (state.administrator) {
+                const details = node('details', '', 'intro-admin-details'); details.open = detailsOpen;
+                const variables = node('dl');
+                // The variable keeps its configured value; a closed bootstrap says so beside it.
+                const raw = f => f.key === 'BOOTSTRAP_REGISTRATION_ENABLED' && f.enabled ? `true (${value(f)})` : f.enabled ? 'true' : 'false';
+                facts.forEach(f => { const row = node('div'); row.append(node('dt', f.key), node('dd', raw(f))); variables.append(row); });
+                details.append(node('summary', t('tour.adminDetails', 'Details for administrators')),
+                    node('p', t('tour.adminDetailsHint', 'Effective values by variable or setting name, as used in Compose and Administration.')), variables);
+                dialog.append(details);
+            }
         }
         const links = node('div', '', 'intro-links'); const help = node('a', t('tour.openDocs', 'Open documentation')); help.href = wiki + doc; help.target = '_blank'; help.rel = 'noopener noreferrer'; links.append(help);
         if (state.admin_url && index >= 6) { const admin = node('a', t('tour.openAdmin', 'Open Administration')); admin.href = state.admin_url; admin.target = '_blank'; admin.rel = 'noopener noreferrer'; links.append(admin); }
         const footer = node('footer'); const back = button(t('tour.back', 'Back'), () => { index--; render(); }); back.disabled = index === 0;
         footer.append(back, button(index === 7 ? t('tour.getStarted', 'Get started') : t('tour.next', 'Next'), () => { if (index === 7) finish('completed'); else { index++; render(); } }, true));
         dialog.append(links);
-        if (index === 7) {
-            const label = node('label'); const check = node('input'); check.type = 'checkbox'; check.id = 'introAcknowledge'; check.checked = acknowledged;
-            label.append(check, document.createTextNode(` ${t('tour.acknowledge', 'I have read the introduction and reviewed the settings shown.')}`));
-            // The acknowledgement sits in the sticky footer next to the button it unlocks, so it is visible on small screens.
-            label.className = 'intro-acknowledge'; const done = footer.lastElementChild; done.disabled = !check.checked; check.addEventListener('change', () => { done.disabled = !check.checked; }); footer.prepend(label);
-        }
         dialog.append(footer); heading.focus(); dialog.scrollTop = 0;
     }
     function start() {

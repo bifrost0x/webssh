@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 const path = require('node:path');
 const fs = require('node:fs');
 const run = (id, status) => ({id, name: status === 'failed' ? 'Check backup storage' : 'Inspect system health', status,
@@ -24,13 +24,13 @@ for (const width of [1440,390]) {
         await expect(page.locator('.automation-run').first().getByRole('link',{name:'Export JSON'})).toHaveAttribute('href',/failed-fixture\/export\?format=json$/);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
         const folder=test.info().outputPath(); fs.mkdirSync(folder,{recursive:true});
-        await page.screenshot({path:path.join(folder,`results-detail-${width}.png`),fullPage:true});
+        await reviewScreenshot(page, {path:path.join(folder,`results-detail-${width}.png`),fullPage:true});
         if (width < 600) {
             await page.locator('.automation-run').first().locator(':scope > summary').click();
             await page.locator('.automation-main').evaluate(element => { element.scrollTop = 0; });
             await page.evaluate(() => window.scrollTo(0, 0));
         }
-        await page.screenshot({path:path.join(folder,`results-populated-${width}.png`),fullPage:true});
+        await reviewScreenshot(page, {path:path.join(folder,`results-populated-${width}.png`),fullPage:true});
         await page.locator('#runStatusFilter').selectOption('succeeded');
         await expect(page.locator('.automation-run:visible')).toHaveCount(1);
         await expect(page.locator('.automation-run:visible')).toContainText('Inspect system health');
@@ -44,7 +44,7 @@ for (const width of [1440,390]) {
         runs=[]; await page.locator('#refreshRuns').click();
         await expect(page.getByRole('heading',{name:'No results yet'})).toBeVisible();
         await expect(page.locator('#clearRuns')).toBeDisabled();
-        await page.screenshot({path:path.join(folder,`results-empty-${width}.png`),fullPage:true});
+        await reviewScreenshot(page, {path:path.join(folder,`results-empty-${width}.png`),fullPage:true});
         await page.getByRole('button',{name:'Choose a workflow',exact:true}).click();
         await expect(page.locator('#auto-library')).toBeVisible();
     });

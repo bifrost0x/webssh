@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts}=require('./helpers');
+const {login,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 async function seedHosts(page){
  await page.evaluate(()=>{const base=ProfileManager.profiles[0];JumpHostManager.setJumpHosts([{id:'bastion',name:'Gateway'}]);ProfileManager.setProfiles(Array.from({length:120},(_,i)=>({...base,id:'topo-'+i,name:'Server '+String(i).padStart(3,'0'),group:'Group '+Math.floor(i/20),favorite:false,jump_host_id:i%3?'bastion':null})));});
 }
@@ -22,9 +22,9 @@ test('compact inventory and route topology support large inventories and fullscr
  await expect(page.getByRole('button',{name:'Connect Server 119',exact:true})).toBeFocused();
  await page.locator('#overviewSearch').fill('');await expect(hosts).toHaveCount(120);
  await page.locator('#overviewOpenMap').click();await map.getByRole('searchbox').fill('');await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();
- await page.setViewportSize({width:1440,height:1000});await page.locator('#overviewSearch').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('topology-1440.png')});
- await page.locator('#overviewOpenMap').click();await map.getByRole('button',{name:'Fit map',exact:true}).click();await page.screenshot({path:info.outputPath('topology-expanded.png')});
- await page.setViewportSize({width:390,height:800});await expect(map.getByRole('button',{name:'Close map',exact:true})).toBeInViewport();await expect(map.locator('.ssh-map-server')).toBeInViewport();await page.screenshot({path:info.outputPath('topology-mobile.png')});
+ await page.setViewportSize({width:1440,height:1000});await page.locator('#overviewSearch').scrollIntoViewIfNeeded();await reviewScreenshot(page, {path:info.outputPath('topology-1440.png')});
+ await page.locator('#overviewOpenMap').click();await map.getByRole('button',{name:'Fit map',exact:true}).click();await reviewScreenshot(page, {path:info.outputPath('topology-expanded.png')});
+ await page.setViewportSize({width:390,height:800});await expect(map.getByRole('button',{name:'Close map',exact:true})).toBeInViewport();await expect(map.locator('.ssh-map-server')).toBeInViewport();await reviewScreenshot(page, {path:info.outputPath('topology-mobile.png')});
  await map.getByRole('button',{name:'Close map',exact:true}).click();await expect(dialog).not.toBeVisible();
  expect(await sshAttempts(page)).toEqual([]);expect(errors).toEqual([]);
 });

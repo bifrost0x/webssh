@@ -18,9 +18,6 @@ func NewSecret(b []byte) Secret { return Secret{value: append([]byte(nil), b...)
 // Bytes returns a copy of the secret.
 func (s Secret) Bytes() []byte { return append([]byte(nil), s.value...) }
 
-// Empty reports whether no secret is set.
-func (s Secret) Empty() bool { return len(s.value) == 0 }
-
 // Format writes "[redacted]" for every verb, so no fmt verb (%d, %x on
 // the bytes, ...) reveals the value.
 func (s Secret) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, "[redacted]") }

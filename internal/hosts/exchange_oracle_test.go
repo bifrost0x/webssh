@@ -19,6 +19,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/store/storetest"
@@ -225,7 +226,7 @@ func TestExchangeExportMatchesPython(t *testing.T) {
 			omitted := 0
 			for _, b := range batches {
 				for _, row := range b {
-					if v, _ := row.get("socks_route_omitted"); truthy(v) {
+					if v, _ := row.get("socks_route_omitted"); pyjson.Truthy(v) {
 						omitted++
 					}
 				}

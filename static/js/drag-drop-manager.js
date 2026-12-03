@@ -158,7 +158,7 @@ class DragDropManager {
   }
 
   t(key, fallback) {
-    return window.i18n?.t(key, fallback) || fallback;
+    return window.i18n?.t(key, fallback) ?? fallback;
   }
 
   setupUploadDialog() {

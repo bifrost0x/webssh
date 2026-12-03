@@ -1,5 +1,5 @@
 const {test, expect}=require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts}=require('./helpers');
+const {login, installSshConnectTrap, sshAttempts, reviewScreenshot}=require('./helpers');
 for(const width of [360,768,1280,1920,3440]) {
  test(`clear access map keeps 28 hosts reachable at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});
@@ -20,7 +20,7 @@ for(const width of [360,768,1280,1920,3440]) {
    expect(await page.locator('#overviewHostList').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
    expect(await page.locator('#connectionOverview').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   }
-  await page.screenshot({path:test.info().outputPath(`map-${width}.png`),animations:'disabled'});
+  await reviewScreenshot(page, {path:test.info().outputPath(`map-${width}.png`),animations:'disabled'});
   await page.locator('#overviewSearch').fill('Storage replica');
   const ids=new Set(await page.locator('#overviewHostList .od-host').evaluateAll(nodes=>nodes.map(n=>n.dataset.hostId)));
   expect(ids.size).toBe(28);

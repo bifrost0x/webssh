@@ -14,8 +14,8 @@ import "github.com/bifrost0x/webssh/internal/store"
 // settings_user holds one row per account and key. Keys without a row
 // take the default of this release. Rows are not tied to the accounts
 // table by a foreign key: the stores of two capabilities stay
-// independent, and removing an account removes its rows through
-// DeleteUser.
+// independent, and removing an account removes its rows with every other
+// table that has a user_id column (accounts.TableSweep).
 //
 // settings_notices holds the one-time notices of an account (notice.go),
 // one row per account and notice; acknowledged_us is NULL while the

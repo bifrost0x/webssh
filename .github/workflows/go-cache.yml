@@ -74,7 +74,7 @@ jobs:
           go mod download
           # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
           go vet $GO_PACKAGES
-          go vet -tags e2e ./cmd/...
+          go vet -tags e2e ./cmd/... ./internal/e2eseed ./internal/terminal ./internal/files/sftp
           python3 scripts/go_test_shards.py check
 
       - name: Save Go caches

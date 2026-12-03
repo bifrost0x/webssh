@@ -4,10 +4,10 @@ import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The requests and the stored records are read as Python's dict and list
@@ -58,26 +58,13 @@ func rawValue(v any) jsontext.Value {
 	return out
 }
 
-// pyPrintable is str.isprintable for one code point: not a control,
-// format, surrogate, private-use or unassigned character and no separator
-// other than the space.
-func pyPrintable(r rune) bool {
-	if r == ' ' {
-		return true
-	}
-	if unicode.In(r, unicode.Cc, unicode.Cf, unicode.Cs, unicode.Co, unicode.Zs, unicode.Zl, unicode.Zp) {
-		return false
-	}
-	return unicode.IsPrint(r) || unicode.In(r, unicode.L, unicode.M, unicode.N, unicode.P, unicode.S)
-}
-
 // safeReferenceName is safe_reference_name: printable text within 128
 // bytes of UTF-8, cut at a character boundary.
 func safeReferenceName(v any) string {
 	s, _ := v.(string)
 	var b strings.Builder
 	for _, r := range s {
-		if !pyPrintable(r) {
+		if !pystr.IsPrintable(r) {
 			r = utf8.RuneError
 		}
 		if b.Len()+utf8.RuneLen(r) > 128 {

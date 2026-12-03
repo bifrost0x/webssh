@@ -247,6 +247,28 @@ func TestTriggersAndViewsAreReported(t *testing.T) {
 	}
 }
 
+// Virtual and shadow tables cannot be created in a test: the SQLite build
+// has no virtual table modules, and an archive that declares one fails
+// when its schema is read. The check itself is exercised on the recorded
+// schema so the rule holds once a module is present.
+func TestBackupCheckRefusesOtherSchemaObjects(t *testing.T) {
+	t.Parallel()
+	src := openLegacy(t, copyGolden(t))
+	if err := src.CheckBackupDatabase(t.Context()); err != nil {
+		t.Fatalf("clean golden database: %v", err)
+	}
+	for _, other := range [][]string{{"virtual planted"}, {"shadow planted_data"}, {"virtual planted", "shadow planted_idx"}} {
+		src.schema.Other = other
+		if err := src.CheckBackupDatabase(t.Context()); !errors.Is(err, ErrBackup) {
+			t.Errorf("%v: %v", other, err)
+		}
+		// The live source tolerates them and reports them instead.
+		if err := src.CheckIntegrity(t.Context()); err != nil {
+			t.Errorf("%v live: %v", other, err)
+		}
+	}
+}
+
 func TestUnknownOrMissingColumnsStop(t *testing.T) {
 	t.Parallel()
 	tests := []struct{ name, sql string }{

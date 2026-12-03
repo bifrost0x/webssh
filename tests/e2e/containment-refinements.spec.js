@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, reviewScreenshot} = require('./helpers');
 for (const width of [390, 768, 1024, 1440]) {
     test(`host cards, group labels and workspace controls fit at ${width}px`, async ({page}) => {
         await page.setViewportSize({width, height:900});
@@ -28,7 +28,7 @@ for (const width of [390, 768, 1024, 1440]) {
             expect(await page.locator('#connectionOverview').evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
         }
         await expect(page.locator('#overviewHostList [data-host-id="long-a"] .od-host-name')).toContainText('long-host-');
-        await page.screenshot({path:test.info().outputPath(`overview-${width}.png`)});
+        await reviewScreenshot(page, {path:test.info().outputPath(`overview-${width}.png`)});
         await (width < 768 ? page.locator('[data-mobile-view="workspaces"]') : page.locator('#workspaceNavBtn')).click();
         if (width >= 768) { await page.locator("#workspaceLayoutPicker > summary").click(); await page.locator('[data-layout="windows"]').click(); }
         const escaped = await page.locator('.session-tabs-row').evaluate(row => {
@@ -39,6 +39,6 @@ for (const width of [390, 768, 1024, 1440]) {
             }).map(button => button.id || button.className);
         });
         expect(escaped).toEqual([]);
-        await page.screenshot({path:test.info().outputPath(`workspace-${width}.png`)});
+        await reviewScreenshot(page, {path:test.info().outputPath(`workspace-${width}.png`)});
     });
 }

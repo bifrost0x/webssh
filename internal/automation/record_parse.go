@@ -205,7 +205,7 @@ func parseStep(v jsontext.Value) (StepResult, error) {
 	if d.Kind() != '0' || err != nil || math.IsInf(f, 0) || f < 0 || f > maxDuration {
 		return StepResult{}, errInvalidRecord
 	}
-	s.Duration = pyNumber(string(d))
+	s.Duration = pyjson.NumberRepr(string(d))
 	if !s.Detailed {
 		return s, nil
 	}
@@ -253,5 +253,5 @@ func Trim(runs []Run) []Run { return trim(runs) }
 // SameValue reports whether two JSON values are equal as Python
 // compares the dicts it loaded: members in any order.
 func SameValue(a, b jsontext.Value) bool {
-	return pyDump(a, dumpOptions{sortKeys: true}) == pyDump(b, dumpOptions{sortKeys: true})
+	return pyDump(a, digestDump) == pyDump(b, digestDump)
 }

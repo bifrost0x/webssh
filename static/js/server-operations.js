@@ -1,9 +1,6 @@
 (function () {
     'use strict';
-    const t = (key, fallback) => {
-        const value = window.i18n?.t(key);
-        return value && value !== key ? value : fallback;
-    };
+    const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
     const el = (tag, text, className) => {
         const node = document.createElement(tag);
         if (text !== undefined) node.textContent = text;
@@ -25,16 +22,7 @@
         window.dispatchEvent(new CustomEvent('server-management-snapshot', {detail: {sessionId}}));
     }
     async function api(path, options = {}) {
-        const root = document.querySelector('meta[name="app-root"]')?.content || '';
-        const response = await fetch(root + path, {
-            credentials: 'same-origin', ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                ...options.headers
-            },
-            ...(options.body ? {body: JSON.stringify(options.body)} : {})
-        });
+        const response = await window.WebSSHHttp.send(path, options);
         // A gateway error page is not JSON; fall through to the generic text.
         const data = await response.json().catch(error => {
             if (response.ok) throw error;

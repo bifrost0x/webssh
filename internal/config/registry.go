@@ -3,6 +3,8 @@ package config
 import (
 	"slices"
 	"strings"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // usage says what the Go release does with a variable.
@@ -128,7 +130,7 @@ var variables = map[string]usage{
 func explicitKeys(lookup LookupFunc) map[string]bool {
 	out := map[string]bool{}
 	for name := range variables {
-		if v, ok := lookup(name); ok && pyStrip(v) != "" {
+		if v, ok := lookup(name); ok && pystr.Strip(v) != "" {
 			out[name] = true
 		}
 	}
@@ -161,7 +163,7 @@ func usageWarnings(p *parser, c *Config) {
 		if variables[name] != obsolete {
 			continue
 		}
-		if quiet, ok := quietValues[name]; ok && strings.EqualFold(pyStrip(p.raw(name, "")), quiet) {
+		if quiet, ok := quietValues[name]; ok && strings.EqualFold(pystr.Strip(p.raw(name, "")), quiet) {
 			continue
 		}
 		if reason, ok := obsoleteReasons[name]; ok {

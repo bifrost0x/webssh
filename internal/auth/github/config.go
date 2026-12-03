@@ -11,6 +11,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/keyring"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -245,7 +246,7 @@ func (s *Service) apply(c *configRow, data map[string]jsontext.Value) error {
 	if id, ok, err := stringMember(data, "client_id"); err != nil {
 		return err
 	} else if ok {
-		id = pyStrip(id)
+		id = pystr.Strip(id)
 		if id != "" && !clientIDPattern.MatchString(id) {
 			return errInvalidConfig
 		}
@@ -254,7 +255,7 @@ func (s *Service) apply(c *configRow, data map[string]jsontext.Value) error {
 	if uri, ok, err := stringMember(data, "redirect_uri"); err != nil {
 		return err
 	} else if ok {
-		uri = pyStrip(uri)
+		uri = pystr.Strip(uri)
 		if uri != "" && validateRedirect(uri, s.Root) != nil {
 			return errInvalidConfig
 		}

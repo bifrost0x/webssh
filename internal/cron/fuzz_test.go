@@ -23,7 +23,7 @@ func FuzzParse(f *testing.F) {
 		if err != nil {
 			return
 		}
-		if !next.After(at) || next.Sub(at) > Horizon+48*time.Hour {
+		if !next.After(at) || next.Sub(at) > days*24*time.Hour+48*time.Hour {
 			t.Fatalf("Next(%s) = %s", at, next)
 		}
 		local := next.In(loc)

@@ -5,7 +5,8 @@ Bug reports, feature ideas, documentation fixes and code are welcome.
 ## Links
 
 - [Report a bug](https://github.com/bifrost0x/webssh/issues/new?template=bug_report.md)
-- [Propose a feature](https://github.com/bifrost0x/webssh/discussions)
+- [Propose a feature](https://github.com/bifrost0x/webssh/issues/new?template=feature_request.md)
+- [Ask a question or discuss an idea](https://github.com/bifrost0x/webssh/discussions)
 - [Security issues](SECURITY.md): report vulnerabilities privately, not as public issues
 - [Roadmap](ROADMAP.md) and [planning workflow](docs/project-planning.md)
 
@@ -42,13 +43,17 @@ into the binary before `go build ./cmd/webssh`.
 
 Search the existing issues and try the latest release first. A report needs
 the expected and the actual behaviour, the steps to reproduce, the WebSSH
-version, the browser and how WebSSH runs (image tag, Compose or Unraid), plus
-relevant log lines with secrets removed.
+version, the browser and how WebSSH runs (image tag, Compose, Unraid, or the
+release binary with systemd), plus relevant log lines with secrets removed:
+`docker compose logs webssh` for the container, `journalctl -u webssh` for the
+systemd service.
 
 ## Feature ideas
 
-Start a [discussion](https://github.com/bifrost0x/webssh/discussions) with the
-use case. An implementation idea is optional.
+Open a [feature request](https://github.com/bifrost0x/webssh/issues/new?template=feature_request.md)
+with the use case. An implementation idea is optional. Ideas that are not yet
+a concrete proposal can start in
+[Discussions](https://github.com/bifrost0x/webssh/discussions).
 
 ## Pull requests
 

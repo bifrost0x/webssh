@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openWorkspace, assertNoExternalRequests} = require('./helpers');
+const {login, openWorkspace, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 const {captureOutputPath} = require('./capture-output');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
@@ -16,7 +16,7 @@ test('Quick Connect accepts IPv6 and dotted usernames with localized validation'
     await expect(page.locator('#hostHint')).toHaveText('Hostname oder IPv4-/IPv6-Adresse eingeben.');
 });
 
-test('German settings navigation stays within the sidebar at intermediate widths', async ({page}, testInfo) => {
+test('German settings navigation stays within the sidebar at intermediate widths', async ({page}) => {
     await login(page);
     await page.goto('/settings#preferences');
     await page.locator('#settingsLanguageSelect').selectOption('de');
@@ -30,7 +30,7 @@ test('German settings navigation stays within the sidebar at intermediate widths
                     scroll: button.scrollWidth, width: button.clientWidth}));
         });
         if (width === 900 && process.env.WEBSSH_CAPTURE_ASSETS === '1') {
-            await page.screenshot({
+            await reviewScreenshot(page, {
                 path: captureOutputPath('settings-de-900.png'),
             });
         }

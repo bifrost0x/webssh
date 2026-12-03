@@ -2,6 +2,8 @@ package config
 
 import (
 	"strings"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // validateSecurity is validate_security_config of config.py, which the
@@ -65,10 +67,10 @@ func validateSecurity(p *parser, c *Config, in *pending) {
 func homelabWarnings(p *parser, c *Config, in *pending, pairs int, malformed bool) {
 	w := func(variable, msg string) { p.warn(WarnSecurity, variable, "%s", msg) }
 	if c.Origins.AllowAny || in.allowCORSWildcard {
-		w("CORS_ORIGINS", "CORS_ORIGINS wildcard compatibility is enabled for the homelab profile")
+		p.homelab(WarnSecurity, "CORS_ORIGINS", "CORS_ORIGINS wildcard compatibility is enabled for the homelab profile")
 	}
 	if !c.Cookies.Secure {
-		w("SESSION_COOKIE_SECURE", "SESSION_COOKIE_SECURE is disabled for the homelab profile")
+		p.homelab(WarnSecurity, "SESSION_COOKIE_SECURE", "SESSION_COOKIE_SECURE is disabled for the homelab profile")
 	} else if !c.Debug && in.sessionSecureRaw != "true" && in.sessionSecureRaw != "false" {
 		w("SESSION_COOKIE_SECURE", `SESSION_COOKIE_SECURE defaults to true: browsers drop the session cookie on plain HTTP addresses other than localhost, and every sign-in then fails with "The form expired". Serve WebSSH over HTTPS, or set SESSION_COOKIE_SECURE=false on a trusted network; set it to true to silence this warning`)
 	}
@@ -79,7 +81,7 @@ func homelabWarnings(p *parser, c *Config, in *pending, pairs int, malformed boo
 		w("BOOTSTRAP_REGISTRATION_ENABLED", "BOOTSTRAP_REGISTRATION_ENABLED permits one browser-created administrator while no user account exists")
 	}
 	if !c.Network.BlockInternalSSH {
-		w("BLOCK_INTERNAL_SSH", "BLOCK_INTERNAL_SSH is disabled for the homelab profile")
+		p.homelab(WarnSecurity, "BLOCK_INTERNAL_SSH", "BLOCK_INTERNAL_SSH is disabled for the homelab profile")
 		if len(c.Network.AllowedInternalNetworks) > 0 {
 			w("SSH_ALLOWED_INTERNAL_NETWORKS", "SSH_ALLOWED_INTERNAL_NETWORKS has no effect while BLOCK_INTERNAL_SSH is disabled")
 		}
@@ -106,7 +108,7 @@ func productionViolations(c *Config, in *pending, pairs int, malformed bool) str
 	}
 	valid := true
 	for part := range strings.SplitSeq(in.rawCORSOrigins, ",") {
-		origin := pyStrip(part)
+		origin := pystr.Strip(part)
 		u, err := pyURLSplit(origin)
 		if origin == "" || err != nil || u.scheme != "https" || u.netloc == "" || u.hasCredentials() || u.path != "" || u.query != "" || u.fragment != "" {
 			valid = false

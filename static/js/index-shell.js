@@ -110,7 +110,7 @@ window.addEventListener('click', (e) => {
 document.addEventListener('DOMContentLoaded', () => {
     initThemeSelectorHeader();
     initLanguageSelectorHeader();
-    window.webssh2Shell = window.WebSSH2Shell?.init({
+    window.WebSSH2Shell?.init({
         sessionManager: SessionManager,
         document,
     });

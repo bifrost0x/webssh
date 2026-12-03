@@ -15,6 +15,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 )
 
 // FileName is the audit log in DATA_DIR/logs.
@@ -211,11 +212,11 @@ func timestamp(t time.Time) string {
 func (l *Logger) line(level Level, message string) string {
 	var b strings.Builder
 	b.WriteString(`{"timestamp": `)
-	pyString(&b, timestamp(l.opts.Now()))
+	b.WriteString(pyjson.Quote(timestamp(l.opts.Now())))
 	b.WriteString(`, "level": `)
-	pyString(&b, string(level))
+	b.WriteString(pyjson.Quote(string(level)))
 	b.WriteString(`, "logger": "` + loggerName + `", "message": `)
-	pyString(&b, message)
+	b.WriteString(pyjson.Quote(message))
 	b.WriteString("}\n")
 	return b.String()
 }

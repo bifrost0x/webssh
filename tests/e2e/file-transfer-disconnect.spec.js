@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login, reviewScreenshot } = require('./helpers');
 
 test.use({ viewport: { width: 1536, height: 960 } });
 
@@ -42,7 +42,7 @@ for (const acknowledged of [true, false]) test(`interrupted copy releases file a
     await expect(page.locator('#fmQueueList .fm-transfer-status').first()).toHaveText('Unconfirmed');
     await expect(page.locator('#fmQueueSummary')).toContainText('1 Unconfirmed');
     await expect(page.locator('#fmQueueSummary')).not.toContainText('failed');
-    await page.screenshot({path: test.info().outputPath(`interrupted-copy-${acknowledged}.png`)});
+    await reviewScreenshot(page, {path: test.info().outputPath(`interrupted-copy-${acknowledged}.png`)});
 });
 
 async function chooseSource(page, pane) {

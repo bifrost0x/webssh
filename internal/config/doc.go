@@ -10,7 +10,7 @@
 // settings, are validated and reported as obsolete.
 //
 // The container start follows entrypoint.sh: ResolveDataDir canonicalizes
-// DATA_DIR like os.path.realpath, ResolveSecretKey picks SECRET_KEY or
+// DATA_DIR like os.path.realpath, resolveSecretKey picks SECRET_KEY or
 // DATA_DIR/secret_key or creates the file, and Load applies config.py to
 // the result. Bootstrap runs the three in order.
 //

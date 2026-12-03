@@ -11,6 +11,7 @@
     const LEGACY_STORAGE_KEY = 'webssh:auth-session-return';
     const STORAGE_KEY_PREFIX = `${LEGACY_STORAGE_KEY}:`;
     const SIGNED_OUT_KEY = 'webssh:signed-out';
+    const EXTENDED_KEY = 'webssh:session-extended';
     let started = null;
     let dismissWarning = null;
 
@@ -216,6 +217,8 @@
         const scope = String(options.accountScope
             ?? accountScope(browserDocument)).trim();
         const setTimer = options.setTimeout || browserWindow.setTimeout.bind(browserWindow);
+        const clearTimer = options.clearTimeout || browserWindow.clearTimeout?.bind(browserWindow) || (() => {});
+        const request = options.fetch || browserWindow.fetch?.bind(browserWindow);
         const expiresAt = Number(options.expiresAt
             ?? browserDocument.body?.dataset?.authSessionExpiresAt);
         const initialNow = now();
@@ -224,9 +227,10 @@
         const serverNow = Number.isFinite(suppliedServerNow)
             ? suppliedServerNow
             : initialNow;
-        const deadline = initialNow + Math.max(0, expiresAt - serverNow);
+        let deadline = initialNow + Math.max(0, expiresAt - serverNow);
         let warningLevel = 0;
         let timer = null;
+        let extending = false;
 
         function message(level) {
             const key = level === 2 ? 'authSession.expiringOne' : 'authSession.expiringFive';
@@ -237,23 +241,118 @@
             return translated && translated !== key ? translated : fallback;
         }
 
+        function text(key, fallback) {
+            const translated = browserWindow.i18n?.t?.(key);
+            return translated && translated !== key ? translated : fallback;
+        }
+
         function showWarning(level) {
             if (warningLevel >= level) return;
             warningLevel = level;
             dismissWarning?.();
-            const closeLabel = browserWindow.i18n?.t?.('common.close');
+            // Closing the notice keeps the expiry; only the button asks the
+            // server for more time. Terminal activity never extends a sign-in.
             dismissWarning = browserWindow.showNotification?.({
                 message: message(level),
                 type: level === 2 ? 'warning' : 'info',
                 persistent: true,
                 action: {
-                    label: closeLabel && closeLabel !== 'common.close' ? closeLabel : 'Close',
-                    onClick() {
-                        // The notification dismisses itself; the expiry timer keeps running.
-                    },
+                    label: text('authSession.staySignedIn', 'Stay signed in'),
+                    onClick() { extend(); },
                 },
             }) || null;
         }
+
+        // A new end from the server (this tab or another one) replaces the
+        // deadline and starts the warnings over.
+        function adopt(expiresAtMs, serverNowMs) {
+            if (!Number.isFinite(expiresAtMs) || !Number.isFinite(serverNowMs)) return false;
+            const next = now() + Math.max(0, expiresAtMs - serverNowMs);
+            if (next <= deadline) return false;
+            deadline = next;
+            warningLevel = 0;
+            dismissWarning?.();
+            dismissWarning = null;
+            if (timer !== null) clearTimer(timer);
+            schedule();
+            return true;
+        }
+
+        async function faultCode(response) {
+            try {
+                const body = await response.json();
+                return typeof body?.code === 'string' ? body.code : '';
+            } catch {
+                return '';
+            }
+        }
+
+        async function extend() {
+            if (extending || typeof request !== 'function') return false;
+            extending = true;
+            try {
+                const appRoot = String(browserWindow.APP_ROOT || '');
+                const csrf = browserDocument.querySelector?.('meta[name="csrf-token"]')?.content || '';
+                const response = await request(`${appRoot}/api/account/session/extend`, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                    body: '{}',
+                });
+                if (response.status === 401) {
+                    expire();
+                    return false;
+                }
+                if (!response.ok) {
+                    const code = await faultCode(response);
+                    // A sign-in that may not be extended at all, such as a
+                    // recovery session: not "any further".
+                    const notice = code === 'recovery_required'
+                        ? text('authSession.extendNotAllowed', 'This sign-in cannot be extended. Sign in again when it ends.')
+                        : code === 'csrf_expired'
+                            ? text('common.pageExpired', 'This page expired. Reload it and try again.')
+                            : null;
+                    if (notice) {
+                        browserWindow.showNotification?.({message: notice, type: 'warning', persistent: true});
+                        return false;
+                    }
+                    throw new Error(`extend failed: ${response.status}`);
+                }
+                const data = await response.json();
+                if (!data?.extended) {
+                    browserWindow.showNotification?.({
+                        message: text('authSession.extendRefused', 'This sign-in cannot be extended any further. Sign in again when it ends.'),
+                        type: 'warning', persistent: true,
+                    });
+                    return false;
+                }
+                adopt(Number(data.expires_at_ms), Number(data.server_now_ms));
+                try {
+                    browserWindow.localStorage?.setItem(EXTENDED_KEY, JSON.stringify({
+                        expiresAt: data.expires_at_ms, serverNow: data.server_now_ms, scope,
+                    }));
+                } catch { /* optional storage: other tabs then sign in again */ }
+                browserWindow.showNotification?.(text('authSession.extended', 'You stay signed in.'), 'success');
+                return true;
+            } catch {
+                browserWindow.showNotification?.({
+                    message: text('authSession.extendFailed', 'The sign-in could not be extended. Check the connection and try again.'),
+                    type: 'warning', persistent: true,
+                });
+                return false;
+            } finally {
+                extending = false;
+            }
+        }
+
+        // Every tab of this account follows an extension made in one of them.
+        browserWindow.addEventListener?.('storage', event => {
+            if (event.key !== EXTENDED_KEY || !event.newValue) return;
+            try {
+                const value = JSON.parse(event.newValue);
+                if (value?.scope === scope) adopt(Number(value.expiresAt), Number(value.serverNow));
+            } catch { /* ignore malformed entries */ }
+        });
 
         function expire() {
             saveRestore(browserWindow, browserDocument, storage, now(), scope);
@@ -279,6 +378,7 @@
         return {
             schedule,
             expire,
+            extend,
             restore: () => restore(browserWindow, browserDocument, storage, scope),
         };
     }

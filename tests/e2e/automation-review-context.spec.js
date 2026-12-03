@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, reviewScreenshot} = require('./helpers');
 
 for (const change of ['schedule', 'navigation', 'command']) {
     test(`delayed review rejects changed ${change} context`, async ({page}) => {
@@ -97,5 +97,5 @@ test('existing schedule edits persist in place and can be paused after reapprova
     expect(after[0].enabled).toBe(true);
     await row.getByRole('button', {name:'Pause schedule',exact:true}).click();
     await expect(row).toContainText('Paused');
-    await page.screenshot({path:info.outputPath('edited-paused-schedule.png'),fullPage:true});
+    await reviewScreenshot(page, {path:info.outputPath('edited-paused-schedule.png'),fullPage:true});
 });

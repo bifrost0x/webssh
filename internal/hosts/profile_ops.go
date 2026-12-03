@@ -6,6 +6,8 @@ import (
 	"slices"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -32,7 +34,7 @@ func (s *Service) Profiles(ctx context.Context, owner int64) ([]jsontext.Value, 
 
 // DeleteProfile removes a saved host (delete_profile).
 func (s *Service) DeleteProfile(ctx context.Context, owner int64, profileID jsontext.Value) error {
-	if !truthy(profileID) {
+	if !pyjson.Truthy(profileID) {
 		return invalid("Profile ID required")
 	}
 	err := s.DB.Write(ctx, func(tx *store.Tx) error {
@@ -70,7 +72,7 @@ func (s *Service) OrganizeProfile(ctx context.Context, owner int64, req protocol
 		if !ok {
 			return nil, invalid("Invalid group")
 		}
-		if group = pyStrip(g); pyLen(group) > maxGroupLength {
+		if group = pystr.Strip(g); pyLen(group) > maxGroupLength {
 			return nil, invalid("Group must not exceed 64 characters")
 		}
 	}
@@ -104,7 +106,7 @@ func (s *Service) OrganizeProfile(ctx context.Context, owner int64, req protocol
 				r.del("favorite")
 			}
 		}
-		r.set("updated_at", jsonString(isoUTC(s.now())))
+		r.set("updated_at", jsonString(pystr.IsoformatUTC(s.now())))
 		if err := checkBudgets(&r, &previous, profileBudgets, true); err != nil {
 			return err
 		}
@@ -137,7 +139,7 @@ func (s *Service) MoveProfile(ctx context.Context, owner int64, req protocol.Hos
 	if !ok {
 		return protocol.HostsMoved{}, invalid("Invalid target group")
 	}
-	source, target = pyStrip(source), pyStrip(target)
+	source, target = pystr.Strip(source), pystr.Strip(target)
 	if pyLen(source) > maxGroupLength || pyLen(target) > maxGroupLength {
 		return protocol.HostsMoved{}, invalid("Group must not exceed 64 characters")
 	}
@@ -161,7 +163,7 @@ func (s *Service) MoveProfile(ctx context.Context, owner int64, req protocol.Hos
 		if err != nil {
 			return err
 		}
-		next, err := moveProfile(all["profiles"], id, source, target, targetIndex, confirmed, jsonString(isoUTC(s.now())))
+		next, err := moveProfile(all["profiles"], id, source, target, targetIndex, confirmed, jsonString(pystr.IsoformatUTC(s.now())))
 		if err != nil {
 			return err
 		}

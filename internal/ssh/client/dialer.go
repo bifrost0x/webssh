@@ -243,7 +243,7 @@ func (d *Dialer) firstConn(ctx context.Context, t Target, hops []hop) (net.Conn,
 	conn, err := d.Net.DialRelay(tctx, netpolicy.RoleSOCKS, "tcp", joinHostPort(proxy.Host, proxy.Port))
 	if err != nil {
 		if _, ok := fault.From(err); !ok && tctx.Err() == nil {
-			err = socksFail("socks_proxy_unreachable")
+			err = socksFail(fault.SOCKSProxyUnreachable)
 		}
 		return nil, fail(tctx, RoleSOCKS, false, err)
 	}

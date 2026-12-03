@@ -42,6 +42,31 @@ def test_every_build_tag_is_vetted():
     assert tags <= vetted_tags(), sorted(tags - vetted_tags())
 
 
+def _covered(directory, patterns):
+    for pattern in patterns:
+        path = pattern.removeprefix('./')
+        if path.endswith('/...'):
+            if directory == path[:-4] or directory.startswith(path[:-3]):
+                return True
+        elif directory == path:
+            return True
+    return False
+
+
+def test_every_package_with_e2e_tests_runs_and_is_vetted_in_the_e2e_build():
+    directories = set()
+    for source in [*ROOT.glob('cmd/**/*_test.go'), *ROOT.glob('internal/**/*_test.go')]:
+        for expression in BUILD_LINE.findall(source.read_text(encoding='utf-8')):
+            if re.search(r'(?<![!\w])e2e\b', expression):
+                directories.add(source.parent.relative_to(ROOT).as_posix())
+    assert {'internal/terminal', 'internal/files/sftp'} <= directories
+    missing = sorted(d for d in directories if not _covered(d, shards.PATTERNS['e2e']))
+    assert not missing, missing
+    for workflow in (GO_WORKFLOW, GO_WORKFLOW.with_name('go-cache.yml')):
+        vet = re.findall(r'go vet -tags e2e (.+)', workflow.read_text(encoding='utf-8'))
+        assert [tuple(line.split()) for line in vet] == [shards.PATTERNS['e2e']], workflow.name
+
+
 # The test shards of go.yml (scripts/go_test_shards.py).
 
 

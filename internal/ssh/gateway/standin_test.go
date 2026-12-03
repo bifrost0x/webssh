@@ -33,6 +33,12 @@ type standIn struct {
 	noMarker    bool // print something else instead of the marker
 	exitStatus  uint32
 	floodOutput int // bytes to print before the marker
+	// trustOnPTY asks on a PTY whether to trust the target's host key, as
+	// Warpgate does for an unknown target; until the answer "y", the SFTP
+	// subsystem waits and ends without a reply when no PTY asks.
+	trustOnPTY bool
+	trustOnce  sync.Once
+	trusted    chan struct{}
 
 	mu       sync.Mutex
 	attempts []string
@@ -162,8 +168,14 @@ func (g *standIn) session(ch ssh.Channel, reqs <-chan *ssh.Request) {
 		switch req.Type {
 		case "pty-req":
 			_ = req.Reply(true, nil)
+			if g.trustOnPTY {
+				go g.askTrust(ch)
+			}
 		case "subsystem":
 			_ = req.Reply(true, nil)
+			if g.trustOnPTY && !g.waitTrusted() {
+				return
+			}
 			if g.askHostKey {
 				_, _ = fmt.Fprint(ch.Stderr(), "")
 			}
@@ -213,4 +225,35 @@ func (g *standIn) run(ch ssh.Channel, marker string) {
 	}
 	_, _ = ch.Write([]byte("\r\n" + marker + "\r\n"))
 	_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ S uint32 }{g.exitStatus}))
+}
+
+func (g *standIn) trust() chan struct{} {
+	g.trustOnce.Do(func() { g.trusted = make(chan struct{}) })
+	return g.trusted
+}
+
+func (g *standIn) askTrust(ch ssh.Channel) {
+	select {
+	case <-g.trust():
+		return
+	default:
+	}
+	_, _ = ch.Write([]byte("Host key (ssh-ed25519): AAAAsynthetic\r\nThere is no trusted ssh-ed25519 key for this host.\r\nTrust this key? (y/n)"))
+	buf := make([]byte, 16)
+	if n, _ := ch.Read(buf); n > 0 && buf[0] == 'y' {
+		select {
+		case <-g.trust():
+		default:
+			close(g.trust())
+		}
+	}
+}
+
+func (g *standIn) waitTrusted() bool {
+	select {
+	case <-g.trust():
+		return true
+	case <-time.After(2 * time.Second):
+		return false
+	}
 }

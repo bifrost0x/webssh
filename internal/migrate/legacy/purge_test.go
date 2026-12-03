@@ -144,16 +144,28 @@ func TestPurge(t *testing.T) {
 	}
 }
 
-// Legacy data kept for a later release is never purged.
+// A migration record that names legacy data kept for a later release
+// (written by a build that left entities in place) is never purged.
 func TestPurgeRefusesPending(t *testing.T) {
 	t.Parallel()
 	o := testOptions(t, copyGolden(t))
 	if _, err := startClosed(o); err != nil {
 		t.Fatal(err)
 	}
+	db, err := store.Open(t.Context(), filepath.Join(o.DataDir, "go", "webssh.db"), store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = db.Write(t.Context(), func(tx *store.Tx) error {
+		_, err := tx.ExecContext(t.Context(), `UPDATE migrate_record SET pending = '[{"entity":"E29","phase":"automation","count":2}]' WHERE id = 1`)
+		return err
+	})
+	if err := errors.Join(err, db.Close()); err != nil {
+		t.Fatal(err)
+	}
 	before := legacySnapshot(t, o.DataDir)
 	dest := t.TempDir()
-	_, err := Purge(t.Context(), PurgeOptions{Options: o, BackupDir: dest, Backup: backupWriter})
+	_, err = Purge(t.Context(), PurgeOptions{Options: o, BackupDir: dest, Backup: backupWriter})
 	if stopCode(err) != CodePurgeRefused {
 		t.Fatalf("got %v", err)
 	}
@@ -265,8 +277,7 @@ func TestRemoveLegacyFilesStaysInside(t *testing.T) {
 }
 
 // migratedWithKept returns a migrated golden data directory whose record keeps a
-// deleted account's directory in place (E33) and lists a pending entity
-// without data (E29, count 0), and the kept file.
+// deleted account's directory in place (E33), and the kept file.
 func migratedWithKept(t *testing.T) (Options, string) {
 	t.Helper()
 	dir := copyGolden(t)
@@ -277,7 +288,6 @@ func migratedWithKept(t *testing.T) (Options, string) {
 	r.Schemas(accounts.Schema())
 	for _, err := range []error{
 		r.Add(GroupAccounts, func() Step { return &quarantineStep{} }),
-		r.KeepInPlace("E29", "automation", func(context.Context, *Source) (int, error) { return 0, nil }),
 	} {
 		if err != nil {
 			t.Fatal(err)
@@ -290,9 +300,8 @@ func migratedWithKept(t *testing.T) (Options, string) {
 	return o, file
 }
 
-// A pending entity without data does not block the purge; the paths the
-// migration kept in place are shown before the confirmation and go into
-// the verified backup.
+// The paths the migration kept in place are shown before the
+// confirmation and go into the verified backup.
 func TestPurgeKeepsKeptInPlaceInTheBackup(t *testing.T) {
 	t.Parallel()
 	o, file := migratedWithKept(t)

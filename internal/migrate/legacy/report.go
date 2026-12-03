@@ -86,11 +86,8 @@ type Coverage struct {
 	Kind    string `json:"kind"`
 }
 
-// Coverage kinds.
-const (
-	CoverStep    = "step"
-	CoverPending = "keep_in_place_pending"
-)
+// CoverStep is the coverage kind of an entity migrated by a step.
+const CoverStep = "step"
 
 // ReportError is the error of a failed migration.
 type ReportError struct {

@@ -8,9 +8,9 @@ import (
 	"sync"
 	"unicode"
 
-	"golang.org/x/crypto/ssh"
-
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
+	"golang.org/x/crypto/ssh"
 )
 
 // Banner limits: the Python release showed at most 16 Ki characters.
@@ -182,16 +182,5 @@ func sanitizeBanner(raw string) string {
 			n++
 		}
 	}
-	return pyStrip(b.String())
-}
-
-// pyStrip mirrors Python's str.strip() without arguments.
-func pyStrip(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool {
-		switch r {
-		case 0x1c, 0x1d, 0x1e, 0x1f:
-			return true
-		}
-		return unicode.IsSpace(r) || unicode.Is(unicode.Zs, r)
-	})
+	return pystr.Strip(b.String())
 }

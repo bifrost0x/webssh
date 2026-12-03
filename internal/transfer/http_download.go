@@ -108,6 +108,9 @@ func (m *Manager) closeDownload(ctx context.Context, r *record, p principal.Prin
 		return
 	}
 	f := endedBy(ctx, err, operation(op))
+	if operation(op) == opFolder {
+		f = budgetLimit(f, err, LimitArchive, m.archiveLimit())
+	}
 	if errors.Is(err, errClientGone) {
 		f = newFailure(fault.FileCancelled, operation(op))
 	}

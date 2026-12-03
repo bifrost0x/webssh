@@ -30,11 +30,16 @@ func (a Assurance) Rank() int {
 
 // Lifetimes of the Python release: the account setting
 // authentication_session_duration_minutes (30 min to 8 h, default 30 min)
-// and REMEMBER_COOKIE_DURATION (7 days) for "stay signed in".
+// and REMEMBER_COOKIE_DURATION (7 days) for "remember me".
 const (
 	DefaultMinutes   = 30
 	RememberLifetime = 7 * 24 * time.Hour
 )
+
+// ExtendLimit caps "stay signed in": however often a normal sign-in is
+// extended, it ends no later than this after it started. A remembered
+// sign-in keeps its own RememberLifetime and is not extended.
+const ExtendLimit = 12 * time.Hour
 
 // AllowedMinutes are the values of the account setting.
 var AllowedMinutes = []int{30, 60, 120, 240, 480}

@@ -46,10 +46,7 @@
     }
 
     function t(key, fallback) {
-        const translated = typeof window !== 'undefined'
-            ? window.i18n?.t?.(key)
-            : null;
-        return translated && translated !== key ? translated : (fallback || key);
+        return (typeof window !== 'undefined' ? window.i18n?.t?.(key, fallback) : null) ?? fallback ?? key;
     }
 
     function createAuthenticationSourceController(elements) {

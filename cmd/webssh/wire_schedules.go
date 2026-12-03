@@ -32,6 +32,16 @@ func schedulesArea() extension {
 	return extension{
 		name: "schedules",
 		wire: wireSchedules,
+		// Expired schedule intents leave memory in the same rhythm as the
+		// automation intents (wire_automation.go).
+		background: func(ctx context.Context, sys *system) {
+			sys.background.Go(func() {
+				sys.every(ctx, 5*time.Second, func(context.Context) bool {
+					sys.schedules.Sweep()
+					return true
+				})
+			})
+		},
 		migrate: func(r *legacy.Registry, _ config.Config, _ config.LookupFunc) error {
 			return legacy.AddSchedules(r)
 		},
@@ -76,7 +86,7 @@ func wireSchedules(sys *system) error {
 		sys.automation.SetSchedules(scheduleCancel{sched})
 	}
 	if sched.Runs() {
-		if err := sys.jobs.Register("automation.schedules", jobs.Spec{Every: automation.ScheduleTickInterval, Singleton: true,
+		if err := sys.jobs.Register("automation.schedules", jobs.Spec{Every: automation.ScheduleTickInterval,
 			Timeout: time.Minute}, sched.Tick); err != nil {
 			return err
 		}

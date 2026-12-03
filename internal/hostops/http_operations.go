@@ -98,36 +98,22 @@ func (o *Operations) serve(fn opHandler) http.HandlerFunc {
 		} else {
 			var body any
 			if body, err = fn(r.Context(), p, r); err == nil {
-				writeOpJSON(w, http.StatusOK, body)
+				writeJSON(w, http.StatusOK, body)
 				return
 			}
 		}
 		var oe *opError
 		switch {
 		case errors.As(err, &oe):
-			writeOpJSON(w, opStatus(oe.code), map[string]string{"error": "Server operation could not be completed.", "code": oe.code})
+			writeJSON(w, opStatus(oe.code), map[string]string{"error": "Server operation could not be completed.", "code": oe.code})
 		case fault.Is(err, fault.StepUpRequired):
-			writeOpJSON(w, http.StatusForbidden, map[string]string{"error": "Reauthentication is required.", "code": "step_up_required"})
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Reauthentication is required.", "code": "step_up_required"})
 		default:
-			o.logger().ErrorContext(r.Context(), "server operation failed", "path", r.URL.Path, "error", err)
+			logger(o.Logger).ErrorContext(r.Context(), "server operation failed", "path", r.URL.Path, "error", err)
 			status, code, message := fault.Status(err)
-			writeOpJSON(w, status, map[string]any{"success": false, "code": string(code), "error": message})
+			writeJSON(w, status, map[string]any{"success": false, "code": string(code), "error": message})
 		}
 	}
-}
-
-func (o *Operations) logger() *slog.Logger {
-	if o.Logger != nil {
-		return o.Logger
-	}
-	return slog.Default()
-}
-
-func writeOpJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	_ = json.MarshalWrite(w, body)
 }
 
 // opRequest is the JSON object of a POST; any other body is

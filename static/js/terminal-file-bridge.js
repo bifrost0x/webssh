@@ -30,8 +30,7 @@
         return typeof TerminalManager !== 'undefined' ? TerminalManager : root.TerminalManager;
     }
     function t(key, fallback) {
-        const value = root.i18n?.t(key);
-        return value && value !== key ? value : fallback;
+        return root.i18n?.t(key, fallback) ?? fallback;
     }
     let pending = null;
     function openSelection(sessionId) {

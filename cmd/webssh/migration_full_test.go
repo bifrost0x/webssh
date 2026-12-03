@@ -189,7 +189,7 @@ func storedRecord(t *testing.T, db *store.DB) (coverage []legacy.Coverage, pendi
 }
 
 // The build's registry migrates every entity of the migration as a
-// step: nothing is left pending (KEEP-IN-PLACE), so the legacy purge is
+// step: nothing is left for a later release, so the legacy purge is
 // possible for every installation.
 func TestBuildRegistryLeavesNothingPending(t *testing.T) {
 	_, lookup := migrationEnv(t, t.TempDir())
@@ -203,9 +203,6 @@ func TestBuildRegistryLeavesNothingPending(t *testing.T) {
 	}
 	if missing := reg.Uncovered(); len(missing) > 0 {
 		t.Fatalf("uncovered entities %v", missing)
-	}
-	if p := reg.PendingEntities(); len(p) > 0 {
-		t.Fatalf("pending entities %v", p)
 	}
 	steps := reg.StepEntities()
 	want := slices.Clone(legacy.Entities)

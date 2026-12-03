@@ -218,7 +218,7 @@ test('split file toolbars expose every action without horizontal scrolling', asy
         await expect(toolbar.locator('[data-pane-action="delete"]')).toBeInViewport();
         await toolbar.locator('.fm-action-menu-more > summary').click();
     }
-    await page.screenshot({path:testInfo.outputPath('files-split-1280.png'), animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath('files-split-1280.png'), animations:'disabled'});
 });
 
 test.describe('touch file workspace', () => {
@@ -1020,7 +1020,7 @@ test('unavailable file permissions explain the prerequisite with a wiki link',as
  const wrapper=action.locator('..');await wrapper.focus();
  await expect(wrapper.locator('.fm-permission-access-help')).toBeVisible();
  await expect(wrapper.getByRole('link',{name:'Wiki'})).toHaveAttribute('href',/SFTP-File-Workspace-and-Transfers#unix-permissions$/);
- await page.screenshot({path:testInfo.outputPath('permissions-help.png')});
+ await reviewScreenshot(page, {path:testInfo.outputPath('permissions-help.png')});
 });
 
 test('the source chooser counts an assigned saved password as ready', async ({ page }) => {

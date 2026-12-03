@@ -1,7 +1,6 @@
 package httpapi
 
 // Routes of the area "automation": automation runbooks and runs.
-// No other package edits this file.
 
 var automationBuilt = []route{
 	{"GET /automation", AccessUser},

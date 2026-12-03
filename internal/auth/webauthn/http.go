@@ -9,6 +9,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // StepUp consumes a step-up grant for one action on one target (provided
@@ -98,9 +100,9 @@ func (h *HTTP) list(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]credentialJSONOut, 0, len(rows))
 	for _, c := range rows {
-		j := credentialJSONOut{ID: c.ID, Name: c.Name, CreatedAt: isoformat(c.CreatedAt)}
+		j := credentialJSONOut{ID: c.ID, Name: c.Name, CreatedAt: pystr.Isoformat(c.CreatedAt)}
 		if !c.LastUsedAt.IsZero() {
-			used := isoformat(c.LastUsedAt)
+			used := pystr.Isoformat(c.LastUsedAt)
 			j.LastUsedAt = &used
 		}
 		out = append(out, j)

@@ -1,11 +1,10 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
+const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, csrfToken, THEMES, reviewScreenshot} = require('./helpers');
 
 // The host cards of the overview form an even grid: the cards of a row are
 // equally tall, status and actions sit at the bottom on one line, the
 // machine badge keeps off the platform tile, the panel heading never covers
 // a card, and details open outside the card.
-const THEMES = ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
 const WIDTHS = [1440, 1280, 1024, 390];
 
 // Hosts of a homelab: facts of different length, so the cards differ in content.
@@ -39,7 +38,7 @@ async function openOverview(page, width, {panels} = {}) {
     await page.setViewportSize({width, height: 900});
     await login(page, 'e2e_admin', {workspace: false});
     if (panels !== undefined) {
-        const csrf = await page.locator('meta[name="csrf-token"]').getAttribute('content');
+        const csrf = await csrfToken(page);
         expect((await page.request.put('/api/overview/preferences', {data: {panels}, headers: {'X-CSRFToken': csrf}})).ok()).toBe(true);
         await page.reload();
         await waitForInventory(page);
@@ -116,7 +115,7 @@ for (const width of WIDTHS) {
             expect(await gridProblems(page), `${theme} at ${width}px`).toEqual([]);
         }
         await page.evaluate(() => { document.body.dataset.theme = 'glass'; });
-        await page.locator('section[data-panel="hosts"]').screenshot({path: testInfo.outputPath(`hosts-${width}.png`), animations: 'disabled'});
+        await reviewScreenshot(page.locator('section[data-panel="hosts"]'), {path: testInfo.outputPath(`hosts-${width}.png`), animations: 'disabled'});
         // Rows of the same grid keep the same gap.
         const gaps = await page.locator('#overviewHostList').evaluate(list => {
             const cards = [...list.querySelectorAll('.od-host[data-host-id]')].map(card => card.getBoundingClientRect());
@@ -207,7 +206,7 @@ test('the heading of a scrolling hosts panel never covers a card', async ({page}
         await body.evaluate(element => { element.scrollTop = 0; });
         await expect.poll(async () => (await covered()).separated).toBe(false);
     } finally {
-        const csrf = await page.locator('meta[name="csrf-token"]').getAttribute('content');
+        const csrf = await csrfToken(page);
         expect((await page.request.put('/api/overview/preferences', {data: {panels: null}, headers: {'X-CSRFToken': csrf}})).ok()).toBe(true);
     }
     await assertNoExternalRequests(page);

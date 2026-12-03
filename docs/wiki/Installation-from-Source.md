@@ -113,7 +113,7 @@ as a whole directory while the server is stopped. See
 
 Point the binary at the `DATA_DIR` and the `SECRET_KEY` of the 3.3
 installation; the first start migrates the data as described in
-[Upgrading to 3.4](Upgrading-to-3.4). The runtime environment of 3.3 is not
+[Upgrading from 3.3](Upgrading-from-3.3). The runtime environment of 3.3 is not
 needed afterwards.
 
 ## Frontend assets

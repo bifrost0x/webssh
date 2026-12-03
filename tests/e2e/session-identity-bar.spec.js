@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login, assertNoExternalRequests, THEMES } = require('./helpers');
 
 // Sessions are simulated: requests that name an "idbar-" session never reach
 // the server, and the connection itself is announced by a synthetic event.
@@ -325,7 +325,6 @@ test('a focused window keeps its focus tint under the role tint', async ({ page 
     expect(await surface('paper')).not.toBe(await surface('pve'));
 });
 
-const THEMES = ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
 
 test('the identity line stays legible for every role in every theme', async ({ page }) => {
     await page.setViewportSize({width: 1440, height: 900});

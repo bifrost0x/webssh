@@ -9,7 +9,7 @@ class NoSkippedReporter {
         }
     }
 
-    onEnd(result) {
+    onEnd() {
         if (this.skipped.length === 0) {
             return;
         }

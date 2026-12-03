@@ -6,6 +6,7 @@ const {
     installSshConnectTrap,
     login,
     openKeyManagement,
+    THEMES,
 } = require('./helpers');
 const { applyCaptureTheme, captureOutputPath: repositoryCaptureOutputPath } = require('./capture-output');
 
@@ -1184,8 +1185,7 @@ test('captures WebSSH 3 dashboard and every supported theme', async ({page}, inf
     await page.evaluate(()=>{document.querySelector('#connectionOverview').dataset.username='operator';window.dispatchEvent(new Event('languageChanged'));});
     await expect(page.locator('#overviewTitle')).toContainText('operator');
     await expect(page.locator('#connectionOverview')).toHaveAttribute('data-settled', /.*/);
-    const themes = ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian'];
-    for (const [index, theme] of themes.entries()) {
+    for (const [index, theme] of THEMES.entries()) {
         await page.evaluate(t => { ThemePreference.store(t); document.body.dataset.theme=t; }, theme);
         await expect(page.locator('body')).toHaveAttribute('data-theme', theme);
         if (captureAssetsEnabled()) {

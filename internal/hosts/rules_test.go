@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 func TestSortOrderIsNumeric(t *testing.T) {
@@ -64,7 +65,7 @@ func TestPythonIntAndStrip(t *testing.T) {
 			t.Errorf("int(%q) accepted", in)
 		}
 	}
-	if got := pyStrip("\x1c　 x  \x1f"); got != "x" {
+	if got := pystr.Strip("\x1c　 x  \x1f"); got != "x" {
 		t.Errorf("strip %q", got)
 	}
 }

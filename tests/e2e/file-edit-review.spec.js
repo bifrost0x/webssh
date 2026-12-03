@@ -1,6 +1,6 @@
 const { test, expect } = require('playwright/test');
 const fs = require('node:fs/promises');
-const { login, assertNoExternalRequests, answerConfirm } = require('./helpers');
+const { login, assertNoExternalRequests, answerConfirm, reviewScreenshot } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
     await login(page);
@@ -176,7 +176,7 @@ for (const width of [390, 1536]) {
         expect(await page.evaluate(() => window.__reviewInjected)).toBeUndefined();
         expect(await page.locator('#editorReview').evaluate(el => el.getBoundingClientRect().right <= innerWidth)).toBe(true);
         await expect(page.locator('#editorCommitBtn')).toBeVisible();
-        await page.screenshot({ path: test.info().outputPath('review-confirmation.png') });
+        await reviewScreenshot(page, { path: test.info().outputPath('review-confirmation.png') });
         await page.locator('#editorBackBtn').click();
         await expect(page.locator('#editorSaveBtn')).toBeVisible();
         expect(await page.evaluate(() => window.__reviewSaves.length)).toBe(0);

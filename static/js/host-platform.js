@@ -151,7 +151,7 @@
             family: 'detected; derived from its family', greeting: 'SSH greeting; unverified', hint: 'name hint; unverified',
             pending: 'not detected yet', unavailable: 'detection not possible on this host',
             unlisted: 'detected; platform not recognised'};
-        const translate = (key, fallback) => globalThis.i18n?.t(key) || fallback;
+        const translate = (key, fallback) => globalThis.i18n?.t(key, fallback) ?? fallback;
         const label = identity.id === 'server' ? translate('platform.server', 'Server') : labels[identity.id];
         element.title = `${label} — ${translate(`platform.${identity.source}`, sources[identity.source])}`;
         element.setAttribute('role', 'img');

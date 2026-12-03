@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"errors"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -263,16 +264,74 @@ func TestQuickSFTPTwoChannels(t *testing.T) {
 	b := newBrowser()
 	b.answer = answerOTP(g.otp)
 	a, ctx := begin(t, t.Context(), b, true)
-	var version byte
+	var version uint32
 	_, err := dialVia(ctx, t, g, "alice:prod", client.Auth{}, nil, a, false, func(ctx context.Context, c *ssh.Client) error {
 		var err error
-		version, err = OpenWithPrompts(ctx, SSHSessions(c), a, func(ctx context.Context) (byte, error) {
-			return sftpHandshake(ctx, c)
+		version, err = OpenWithPrompts(ctx, SSHSessions(c), a, func(ctx context.Context) (uint32, error) {
+			return sftpVersion(ctx, c)
 		})
 		return err
 	})
 	if err != nil || version != 3 {
 		t.Fatalf("sftp version %d, %v", version, err)
+	}
+}
+
+// Warpgate asks on a PTY whether to trust an unknown target; the SFTP
+// channel alone never gets an answer. The file variant keeps a prompt
+// channel open until SFTP answers, and the source's own channel works.
+func TestQuickSFTPFileVariantAnswersInBandTrust(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	g, _ := newStandIn(t, "otp")
+	g.trustOnPTY = true
+	b := newBrowser()
+	b.answer = answerOTP(g.otp)
+	b.onText = func(text string) string {
+		if strings.HasSuffix(strings.TrimSpace(text), "(y/n)") {
+			return "y"
+		}
+		return ""
+	}
+	a, actx := begin(t, ctx, b, true)
+	d := &client.Dialer{Net: openNet{}, HostKeys: pinnedKeys{[]ssh.PublicKey{g.hostKey}}, Keys: keySource{}, Keepalive: -1}
+	c, err := d.Dial(actx, client.Target{Owner: 7, Hop: client.Hop{Host: "127.0.0.1", Port: g.port, User: "alice:prod"},
+		Variant: a.FileVariant()}, nil)
+	if err != nil {
+		t.Fatalf("dial: %v (output %q)", err, b.text())
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	if !strings.Contains(b.text(), "Trust this key?") {
+		t.Fatalf("trust question not shown: %q", b.text())
+	}
+	ch, err := c.Subsystem(ctx, client.SubsystemSFTP)
+	if err != nil {
+		t.Fatalf("sftp after setup: %v", err)
+	}
+	defer ch.Close()
+	var hdr [9]byte
+	if _, err := ch.Write([]byte{0, 0, 0, 5, 1, 0, 0, 0, 3}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.ReadFull(ch, hdr[:]); err != nil || hdr[4] != 2 {
+		t.Fatalf("sftp version after setup: %v %v", hdr, err)
+	}
+}
+
+func TestQuickSFTPWithoutPromptChannelFailsOnInBandTrust(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	g, _ := newStandIn(t, "otp")
+	g.trustOnPTY = true
+	b := newBrowser()
+	b.answer = answerOTP(g.otp)
+	a, actx := begin(t, ctx, b, true)
+	_, err := dialVia(actx, t, g, "alice:prod", client.Auth{}, nil, a, false, func(ctx context.Context, c *ssh.Client) error {
+		_, err := sftpVersion(ctx, c)
+		return err
+	})
+	if err == nil {
+		t.Fatal("SFTP without a prompt channel passed an in-band trust question")
 	}
 }
 

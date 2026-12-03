@@ -6,6 +6,7 @@ import argparse
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -14,6 +15,7 @@ import tempfile
 
 REQUIRED_PAGES = {"Home.md", "_Sidebar.md", "_Footer.md"}
 PUBLISHED_PAGE_SUFFIXES = {".md", ".markdown", ".mdown", ".mkdn"}
+MARKDOWN_LINK = re.compile(r"\]\(([^)\s]+)")
 
 
 @dataclass(frozen=True)
@@ -66,7 +68,34 @@ def _canonical_pages(source: Path) -> dict[str, Path]:
             "The canonical Wiki source is missing required pages: "
             + ", ".join(missing)
         )
+    broken = [
+        f"{name}: {target}"
+        for name, page in sorted(pages.items())
+        for target in _repository_links(page.read_text(encoding="utf-8"))
+    ]
+    if broken:
+        raise ValueError(
+            "Wiki links must name a page without .md and must not leave the "
+            "Wiki with ../; use the page name or a full URL: " + ", ".join(broken)
+        )
     return pages
+
+
+def _repository_links(text: str) -> list[str]:
+    """Return links that work in the repository but break in the Wiki.
+
+    The Wiki resolves `Page` to a page; `Page.md` opens the raw file and
+    `../file.md` points outside the Wiki.
+    """
+    found = []
+    for match in MARKDOWN_LINK.finditer(text):
+        target = match.group(1)
+        if "://" in target or target.startswith(("mailto:", "#")):
+            continue
+        path = target.split("#", 1)[0].split("?", 1)[0]
+        if path.startswith("../") or path.lower().endswith(".md"):
+            found.append(target)
+    return found
 
 
 def _require_git_toplevel(destination: Path) -> None:

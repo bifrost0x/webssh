@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/ldapproto"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 var (
@@ -190,7 +191,7 @@ func (c *Client) connect(ctx context.Context, url ldapproto.ServerURL, dn, passw
 // (LDAPDirectory.lookup). The name is stripped like Python's str.strip;
 // an empty name or one longer than 256 characters is ErrRejected.
 func (c *Client) Lookup(ctx context.Context, username string) (Entry, error) {
-	username = strings.TrimFunc(username, pyIsSpace)
+	username = pystr.Strip(username)
 	if username == "" || !utf8.ValidString(username) || utf8.RuneCountInString(username) > maxUsernameRunes {
 		return Entry{}, fmt.Errorf("%w: username is invalid", ErrRejected)
 	}
@@ -264,7 +265,7 @@ func (c *Client) entry(e ldapproto.Entry) (Entry, error) {
 	if err != nil {
 		return Entry{}, fmt.Errorf("%w: %w", ErrRejected, err)
 	}
-	dn := strings.TrimFunc(e.DN, pyIsSpace)
+	dn := pystr.Strip(e.DN)
 	if dn == "" || utf8.RuneCountInString(dn) > maxDNRunes || strings.ContainsRune(dn, 0) {
 		return Entry{}, fmt.Errorf("%w: distinguished name is invalid", ErrRejected)
 	}

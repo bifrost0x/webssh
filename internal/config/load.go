@@ -3,6 +3,8 @@ package config
 import (
 	"strings"
 	"time"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // pending holds raw values validate_security_config needs beside the
@@ -24,7 +26,7 @@ type ldapSettings struct {
 
 // Load reads the configuration from the environment as config.py of the
 // Python release sees it, that is after ResolveDataDir and
-// ResolveSecretKey (Bootstrap runs all three). It fails where the Python
+// resolveSecretKey (Bootstrap runs all three). It fails where the Python
 // release fails to start, with the same message, and where the Go release
 // refuses a value it adds (TRUSTED_PROXY_CIDRS). The warnings are meant for the startup log.
 func Load(lookup LookupFunc) (Config, []Warning, error) {
@@ -63,7 +65,7 @@ func seconds(v int64) time.Duration { return time.Duration(v) * time.Second }
 // loadCore follows config.py from DEPLOYMENT_PROFILE to the feature
 // switches.
 func loadCore(p *parser, c *Config, in *pending) {
-	profile := pyLower(pyStrip(p.raw("DEPLOYMENT_PROFILE", "homelab")))
+	profile := pyLower(pystr.Strip(p.raw("DEPLOYMENT_PROFILE", "homelab")))
 	if profile != string(ProfileHomelab) && profile != string(ProfileProduction) {
 		p.fail(configError("DEPLOYMENT_PROFILE", `CONFIGURATION ERROR: DEPLOYMENT_PROFILE must be either "homelab" or "production"`))
 		return

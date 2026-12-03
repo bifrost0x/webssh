@@ -1,8 +1,8 @@
 const {test, expect} = require('playwright/test');
+const {THEMES} = require('./helpers');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const THEMES = ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
 
 test('every role keeps its accent and pill text readable on every theme surface', async ({page}) => {
     const root = path.resolve(__dirname, '../..');

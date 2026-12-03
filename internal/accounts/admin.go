@@ -89,6 +89,9 @@ var (
 	ErrDemoteSelf    = fault.New(fault.InvalidValue, "You cannot remove your own admin rights")
 	ErrDemoteLast    = fault.New(fault.InvalidValue, "Cannot demote the last administrator")
 	ErrDemoteManaged = fault.New(fault.Conflict, "This account is an administrator through the ADMIN_USERS setting; remove it from ADMIN_USERS and restart before demoting it")
+	// ErrConversion refuses to turn an LDAP or GitHub account listed in
+	// ADMIN_USERS into a local one (auth/ldap, auth/github): the start-up
+	// rule would promote it on the next start.
 	ErrConversion    = fault.New(fault.Conflict, "This account is listed in ADMIN_USERS. Remove it from ADMIN_USERS before converting it to a local account.")
 	ErrPromoteLDAP   = fault.New(fault.InvalidValue, "LDAP accounts cannot be administrators; keep a local break-glass administrator")
 	ErrPromoteGitHub = fault.New(fault.InvalidValue, "GitHub-managed accounts cannot be administrators; keep a local break-glass administrator")
@@ -116,15 +119,6 @@ func CheckPromote(target Account) error {
 		return ErrPromoteLDAP
 	case ManagedGitHub:
 		return ErrPromoteGitHub
-	}
-	return nil
-}
-
-// CheckLocalConversion refuses to turn a listed LDAP or GitHub account
-// into a local one: the start-up rule would promote it on the next start.
-func (s *Service) CheckLocalConversion(target Account) error {
-	if target.Managed != ManagedLocal && s.Admins.Reserves(target.Username) {
-		return ErrConversion
 	}
 	return nil
 }

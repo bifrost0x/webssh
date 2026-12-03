@@ -41,8 +41,8 @@
         const kib = nonNegativeNumber(value);
         if (kib === null) return '—';
         const mib = kib / 1024;
-        if (mib < 1024) return `${mib.toFixed(1)} MB`;
-        return `${(mib / 1024).toFixed(1)} GB`;
+        if (mib < 1024) return `${mib.toFixed(1)} MiB`;
+        return `${(mib / 1024).toFixed(1)} GiB`;
     }
 
     function severityForPercent(value) {

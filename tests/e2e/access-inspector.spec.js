@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts} = require('./helpers');
+const {login, installSshConnectTrap, sshAttempts, THEMES, reviewScreenshot} = require('./helpers');
 
 test('network overview remains contained across sizes and themes with screenshots', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
@@ -16,12 +16,12 @@ test('network overview remains contained across sizes and themes with screenshot
     });
     await page.setViewportSize({width:1920,height:1080});
     await expect(page.locator('#overviewHostList .od-host')).toHaveCount(6);
-    await page.screenshot({path:test.info().outputPath('access-network-desktop.png'),animations:'disabled'});
+    await reviewScreenshot(page, {path:test.info().outputPath('access-network-desktop.png'),animations:'disabled'});
     await page.locator('#overviewSearch').fill('bastion');
     await expect(page.locator('#overviewHostList .od-host')).toHaveCount(3);
     await expect(page.locator('#overviewHostList [data-host-id="preview-4"]')).toContainText('bastion');
-    await page.screenshot({path:test.info().outputPath('access-details-desktop.png'),animations:'disabled'});
-    const themes = ['glass','werkbank','retro','noir','paper','solar','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian'];
+    await reviewScreenshot(page, {path:test.info().outputPath('access-details-desktop.png'),animations:'disabled'});
+    const themes = THEMES;
     for (const width of [3440,1920,1280,1024,768,390]) {
         await page.setViewportSize({width,height:900});
         // All themes of one width in a single synchronous pass: reading the
@@ -72,7 +72,7 @@ test('network overview remains contained across sizes and themes with screenshot
     await page.evaluate(() => {document.body.dataset.theme='glass';});
     await page.locator('#overviewHostList [data-host-id="preview-4"] .od-connect').scrollIntoViewIfNeeded();
     await page.locator('#overviewHostList [data-host-id="preview-4"] .od-connect').focus();
-    await page.screenshot({path:test.info().outputPath('access-details-mobile.png'),animations:'disabled'});
+    await reviewScreenshot(page, {path:test.info().outputPath('access-details-mobile.png'),animations:'disabled'});
     await page.locator('#overviewSearch').press('Escape');
     await expect(page.locator('#overviewHostList .od-host')).toHaveCount(6);
     expect(await sshAttempts(page)).toEqual([]);

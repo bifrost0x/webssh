@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/hostops"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 )
@@ -19,14 +20,12 @@ type HerdrGrants interface {
 	SessionMode(ctx context.Context, owner int64, profileID string) bool
 }
 
-// The fixed Herdr commands of the Python release (app/herdr.py). The
-// lookup appends the installer's directories to the account's PATH, so
-// the overview and the session mode always resolve the same binary; the
-// single-quoted script reaches sh unchanged whatever the login shell is.
+// The fixed Herdr commands of the Python release (app/herdr.py) are
+// those of the overview (internal/hostops), so both resolve the same
+// binary: a contract with the hosts.
 const (
-	herdrPathPrefix       = `PATH="$PATH:$HOME/.local/bin:/usr/local/bin:/opt/homebrew/bin"`
-	herdrAvailableCommand = `sh -c '` + herdrPathPrefix + `; command -v herdr >/dev/null 2>&1'`
-	herdrSessionCommand   = `sh -c '` + herdrPathPrefix + `; exec herdr'`
+	herdrAvailableCommand = hostops.HerdrProbeCommand
+	herdrSessionCommand   = hostops.HerdrSessionCommand
 	herdrProbeTimeout     = 3 * time.Second
 )
 

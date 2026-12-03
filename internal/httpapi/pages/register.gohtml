@@ -42,9 +42,15 @@
             <section class="auth-access-dock">
                 <div class="auth-context-panel">
                     <div class="auth-brand-lockup">
+                        {{if $.FirstAccount}}
+                        <span class="auth-product-brand">
+                            {{template "brand_logo" ($.Logo "auth-product-logo" false)}}
+                        </span>
+                        {{else}}
                         <a class="auth-product-brand" href="{{$.URL "/login"}}" aria-label="WebSSH sign in" data-i18n-aria-label="auth.websshSignIn">
                             {{template "brand_logo" ($.Logo "auth-product-logo" false)}}
                         </a>
+                        {{end}}
                         <p class="auth-context-footer" data-i18n="brand.tagline">Your shell. Your rules.</p>
                     </div>
                     <div class="auth-context-copy">
@@ -74,9 +80,15 @@
             <div class="auth-container">
         <div class="auth-card">
             <div class="auth-header">
+                {{if $.FirstAccount}}
+                <span class="auth-form-eyebrow" data-i18n="auth.firstAccountEyebrow">First start</span>
+                <h1 data-i18n="auth.firstAccountTitle">Create the administrator account</h1>
+                <p data-i18n="auth.firstAccountHint">This is the first account of this instance. It becomes the administrator, and registration closes once it exists.</p>
+                {{else}}
                 <span class="auth-form-eyebrow" data-i18n="auth.registration">Registration</span>
                 <h1 data-i18n="auth.registerPrompt">Create a local WebSSH account</h1>
                 <p data-i18n="auth.registrationHint">Choose credentials for this instance. You can add stronger factors after sign-in.</p>
+                {{end}}
             </div>
 
             
@@ -125,10 +137,12 @@
             </form>
             </div>
 
+            {{if not $.FirstAccount}}
             <div class="auth-footer">
                 <span data-i18n="auth.haveAccount">Already have an account?</span>
                 <a href="{{$.URL "/login"}}" data-i18n="auth.loginHere">Sign in here</a>
             </div>
+            {{end}}
         </div>
             </div>
                 </div>

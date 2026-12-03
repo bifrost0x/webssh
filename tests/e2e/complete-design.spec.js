@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login: baseLogin, openWorkspace, openProfileManagement, assertNoExternalRequests, installExternalRequestGuard} = require('./helpers');
+const {login: baseLogin, openWorkspace, openProfileManagement, assertNoExternalRequests, installExternalRequestGuard, reviewScreenshot} = require('./helpers');
 
 async function login(page) {
     await baseLogin(page);
@@ -29,7 +29,7 @@ async function capture(page, name, width) {
     }));
     expect(geometry.styleLoaded).toBe(true);
     expect(geometry.scroll).toBeLessThanOrEqual(geometry.width);
-    await page.screenshot({path: test.info().outputPath(`${name}-${width}.png`), animations: 'disabled'});
+    await reviewScreenshot(page, {path: test.info().outputPath(`${name}-${width}.png`), animations: 'disabled'});
 }
 
 for (const width of [1440, 1024, 390]) {

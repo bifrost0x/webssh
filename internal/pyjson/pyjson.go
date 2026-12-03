@@ -303,7 +303,10 @@ func String(s string) jsontext.Value {
 // every character outside printable ASCII as a \uXXXX escape, astral
 // characters as a surrogate pair. Secrets of the Python release are bound
 // to such text (AES-GCM additional data), so the bytes must match.
-func Quote(s string) string {
+func Quote(s string) string { return quote(s, false) }
+
+// quote is Quote, with <, >, & and ' escaped as well when htmlSafe is set.
+func quote(s string, htmlSafe bool) string {
 	var b strings.Builder
 	b.WriteByte('"')
 	for _, r := range s {
@@ -322,6 +325,12 @@ func Quote(s string) string {
 			b.WriteString(`\b`)
 		case '\f':
 			b.WriteString(`\f`)
+		case '<', '>', '&', '\'':
+			if htmlSafe {
+				writeEscape(&b, r)
+			} else {
+				b.WriteRune(r)
+			}
 		default:
 			switch {
 			case r < 0x20 || (r >= 0x7f && r <= 0xffff):
@@ -360,4 +369,23 @@ func EqualsOne(v jsontext.Value) bool {
 		return err == nil && f == 1
 	}
 	return false
+}
+
+// Truthy is Python's bool() of a decoded JSON value: false for null,
+// false, 0, 0.0, "", [] and {} (white space inside the brackets
+// included), true for everything else. A number that overflows is true,
+// like the huge int or inf Python reads; one that underflows is 0.0.
+func Truthy(v jsontext.Value) bool {
+	switch v.Kind() {
+	case 0, 'n', 'f':
+		return false
+	case '"':
+		return string(v) != `""`
+	case '0':
+		f, err := strconv.ParseFloat(string(v), 64)
+		return err != nil || f != 0
+	case '[', '{':
+		return Len(v) > 0
+	}
+	return true
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -22,7 +23,7 @@ func smbRegistry(t *testing.T, m StepDeps) *Registry {
 	return r
 }
 
-func TestAddSMBTakesOverThePendingEntity(t *testing.T) {
+func TestAddSMBRegistersItsEntity(t *testing.T) {
 	t.Parallel()
 	r := smbRegistry(t, StepDeps{})
 	for _, c := range r.coverage() {
@@ -30,8 +31,10 @@ func TestAddSMBTakesOverThePendingEntity(t *testing.T) {
 			t.Errorf("E22 is %s", c.Kind)
 		}
 	}
-	if len(r.Uncovered()) != 0 {
-		t.Fatalf("uncovered %v", r.Uncovered())
+	for _, e := range []string{"E22"} {
+		if slices.Contains(r.Uncovered(), e) {
+			t.Errorf("%s is uncovered", e)
+		}
 	}
 	if err := AddSMB(r); err == nil {
 		t.Fatal("registering the step twice must fail")

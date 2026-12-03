@@ -46,25 +46,25 @@ var (
 </head>
 <body>
 <h1>WebSSH is not started</h1>
-{{if .Unreadable}}<p>WebSSH 3.4 cannot read the 3.3 data in the data directory, so it cannot check whether the data changed after
+{{if .Unreadable}}<p>WebSSH cannot read the 3.3 data in the data directory, so it cannot check whether the data changed after
 it was migrated. It does not start until it can. Nothing has been changed.</p>
 <h2>Check the owner and the permissions</h2>
 <p>The data directory and every file in it must be readable by the user WebSSH runs as, the <code>PUID</code> and
 <code>PGID</code> of the container (for example 99:100 on Unraid). The server log names the file that could not be read.
 Correct the owner or the permissions, then start WebSSH again:</p>
 <pre><code>docker compose restart webssh</code></pre>
-{{else}}<p>The 3.3 data in the data directory changed after it was migrated to 3.4, most likely because WebSSH 3.3 ran on it again.
-WebSSH 3.4 does not start on it, so that neither the 3.3 changes nor the 3.4 data are lost. Nothing has been changed.</p>
+{{else}}<p>The 3.3 data in the data directory changed after it was migrated, most likely because WebSSH 3.3 ran on it again.
+WebSSH does not start on it, so that neither the 3.3 changes nor the migrated data are lost. Nothing has been changed.</p>
 <h2>Take over the 3.3 data again</h2>
-<p>This migrates the 3.3 data once more. The current 3.4 database is kept as a verified backup in <code>DATA_DIR/go/</code>;
-changes made in 3.4 before the way back are replaced.</p>
+<p>This migrates the 3.3 data once more. The current database is kept as a verified backup in <code>DATA_DIR/go/</code>;
+changes made after the migration and before the way back are replaced.</p>
 <pre><code>docker compose stop webssh
 docker compose run --rm webssh migrate --replace
 docker compose up -d</code></pre>
 <p>Without Docker Compose: stop WebSSH, run <code>webssh migrate --replace</code> with the same configuration, and start it again.</p>
 <h2>Or stay on 3.3</h2>
 <p>Start the 3.3 image (<code>ghcr.io/bifrost0x/webssh:3.3</code> or a pinned 3.3.x tag) with the same volumes.</p>
-<p>The guide "Upgrading to 3.4", section "Starting 3.4 again after the way back", describes both ways. {{end}}The server log names the state as <code>{{.Code}}</code>.</p>
+<p>The guide "Upgrading from 3.3" in the WebSSH Wiki, section on starting again after the way back, describes both ways. {{end}}The server log names the state as <code>{{.Code}}</code>.</p>
 </body>
 </html>
 `))
@@ -106,11 +106,11 @@ func blockedHandler(stop *legacy.StopError, log *slog.Logger) http.Handler {
 			}
 		case stop.Code == legacy.CodeUnreadable:
 			writeBlockedJSON(w, http.StatusServiceUnavailable, `{"success":false,"code":"`+stop.Code+`",`+
-				`"error":"WebSSH 3.4 cannot read the 3.3 data in the data directory and is not started. `+
+				`"error":"WebSSH cannot read the 3.3 data in the data directory and is not started. `+
 				`Make the data directory readable by the user WebSSH runs as (PUID/PGID), then start it again."}`)
 		default:
 			writeBlockedJSON(w, http.StatusServiceUnavailable, `{"success":false,"code":"`+stop.Code+`",`+
-				`"error":"The 3.3 data changed after the migration to 3.4; WebSSH 3.4 is not started. `+
+				`"error":"The 3.3 data changed after the migration; WebSSH is not started. `+
 				`Run 'webssh migrate --replace' (docker compose run --rm webssh migrate --replace) or go back to 3.3."}`)
 		}
 	})

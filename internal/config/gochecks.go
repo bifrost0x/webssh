@@ -6,6 +6,8 @@ import (
 	"net/netip"
 	"strings"
 	"time"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // goChecks adds what the Go release reads beyond config.py.
@@ -37,7 +39,12 @@ func goChecks(p *parser, c *Config, lookup LookupFunc) {
 		if c.Origins.SkipSameOrigin {
 			p.warn(WarnOrigin, "SOCKETIO_ALLOW_ANY_ORIGIN", "realtime connections from any web page are accepted; list the trusted origins in CORS_ORIGINS instead")
 		} else {
-			p.warn(WarnOrigin, "CORS_ORIGINS", "with the wildcard, realtime connections are accepted only from the address WebSSH itself is served from")
+			const msg = "with the wildcard, realtime connections are accepted only from the address WebSSH itself is served from"
+			if c.Profile == ProfileHomelab && !c.Debug {
+				p.homelab(WarnOrigin, "CORS_ORIGINS", msg)
+			} else {
+				p.warn(WarnOrigin, "CORS_ORIGINS", "%s", msg)
+			}
 		}
 	}
 	c.Listen = parseListen(p, lookup)
@@ -70,7 +77,7 @@ func archiveWarnings(p *parser, c *Config) {
 func parseProxyCIDRs(raw string) ([]netip.Prefix, error) {
 	var out []netip.Prefix
 	for part := range strings.SplitSeq(raw, ",") {
-		entry := pyStrip(part)
+		entry := pystr.Strip(part)
 		if entry == "" {
 			continue
 		}

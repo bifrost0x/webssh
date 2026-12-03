@@ -27,6 +27,9 @@ const translations = {
   "auth.deviceAuthentication": "Device authentication",
   "auth.directoryUsername": "Directory username",
   "auth.enterAuthenticatorCode": "Enter the six-digit code from your authenticator app.",
+  "auth.firstAccountEyebrow": "First start",
+  "auth.firstAccountHint": "This is the first account of this instance. It becomes the administrator, and registration closes once it exists.",
+  "auth.firstAccountTitle": "Create the administrator account",
   "auth.formExpired": "The form expired. Please try again.",
   "auth.githubPrompt": "Continue with GitHub",
   "auth.githubPromptHint": "WebSSH uses GitHub only to verify your identity and configured organization membership.",
@@ -194,7 +197,8 @@ const translations = {
   "security.passkeysUnsupported": "Passkeys are not supported by this browser.",
   "security.removeRevocation": "Remove revocation",
   "security.replacementPasskey": "Replacement passkey",
-  "security.storeRecoveryCodes": "Store these recovery codes securely. They will not be shown again."
+  "security.storeRecoveryCodes": "Store these recovery codes securely. They will not be shown again.",
+  "trustFiles.loadFailed": "Effective trust could not be loaded. Refresh to try again."
  },
  "vi": {
   "admin.auditExportFailed": "Xuất nhật ký kiểm tra thất bại (HTTP {status}).",
@@ -223,6 +227,9 @@ const translations = {
   "auth.deviceAuthentication": "Xác thực bằng thiết bị",
   "auth.directoryUsername": "Tên người dùng thư mục",
   "auth.enterAuthenticatorCode": "Nhập mã sáu chữ số từ ứng dụng xác thực.",
+  "auth.firstAccountEyebrow": "Lần khởi động đầu tiên",
+  "auth.firstAccountHint": "Đây là tài khoản đầu tiên của phiên bản này. Tài khoản này trở thành quản trị viên và việc đăng ký sẽ đóng lại khi nó được tạo.",
+  "auth.firstAccountTitle": "Tạo tài khoản quản trị viên",
   "auth.formExpired": "Biểu mẫu đã hết hạn. Vui lòng thử lại.",
   "auth.githubPrompt": "Tiếp tục với GitHub",
   "auth.githubPromptHint": "WebSSH chỉ dùng GitHub để xác minh danh tính và tư cách thành viên tổ chức đã cấu hình.",
@@ -390,7 +397,8 @@ const translations = {
   "security.passkeysUnsupported": "Trình duyệt này không hỗ trợ passkey.",
   "security.removeRevocation": "Gỡ thu hồi",
   "security.replacementPasskey": "Passkey thay thế",
-  "security.storeRecoveryCodes": "Lưu các mã khôi phục này ở nơi an toàn. Chúng sẽ không được hiển thị lại."
+  "security.storeRecoveryCodes": "Lưu các mã khôi phục này ở nơi an toàn. Chúng sẽ không được hiển thị lại.",
+  "trustFiles.loadFailed": "Không thể tải tin cậy có hiệu lực. Hãy làm mới."
  },
  "de": {
   "admin.auditExportFailed": "Audit-Export fehlgeschlagen (HTTP {status}).",
@@ -419,6 +427,9 @@ const translations = {
   "auth.deviceAuthentication": "Geräteauthentifizierung",
   "auth.directoryUsername": "Verzeichnisbenutzername",
   "auth.enterAuthenticatorCode": "Gib den sechsstelligen Code aus deiner Authenticator-App ein.",
+  "auth.firstAccountEyebrow": "Erster Start",
+  "auth.firstAccountHint": "Dies ist das erste Konto dieser Instanz. Es wird Administrator, und die Registrierung schließt sich, sobald es existiert.",
+  "auth.firstAccountTitle": "Administratorkonto erstellen",
   "auth.formExpired": "Das Formular ist abgelaufen. Bitte versuche es erneut.",
   "auth.githubPrompt": "Mit GitHub fortfahren",
   "auth.githubPromptHint": "WebSSH verwendet GitHub nur zur Prüfung deiner Identität und der konfigurierten Organisationsmitgliedschaft.",
@@ -586,7 +597,8 @@ const translations = {
   "security.passkeysUnsupported": "Dieser Browser unterstützt keine Passkeys.",
   "security.removeRevocation": "Sperre entfernen",
   "security.replacementPasskey": "Ersatz-Passkey",
-  "security.storeRecoveryCodes": "Bewahre diese Wiederherstellungscodes sicher auf. Sie werden nicht erneut angezeigt."
+  "security.storeRecoveryCodes": "Bewahre diese Wiederherstellungscodes sicher auf. Sie werden nicht erneut angezeigt.",
+  "trustFiles.loadFailed": "Wirksames Vertrauen konnte nicht geladen werden. Bitte aktualisieren."
  },
  "fr": {
   "admin.auditExportFailed": "Échec de l’export de l’audit (HTTP {status}).",
@@ -615,6 +627,9 @@ const translations = {
   "auth.deviceAuthentication": "Authentification de l'appareil",
   "auth.directoryUsername": "Nom d'utilisateur de l'annuaire",
   "auth.enterAuthenticatorCode": "Saisissez le code à six chiffres de votre application d'authentification.",
+  "auth.firstAccountEyebrow": "Premier démarrage",
+  "auth.firstAccountHint": "Il s’agit du premier compte de cette instance. Il devient administrateur et l’inscription se ferme dès qu’il existe.",
+  "auth.firstAccountTitle": "Créer le compte administrateur",
   "auth.formExpired": "Le formulaire a expiré. Veuillez réessayer.",
   "auth.githubPrompt": "Continuer avec GitHub",
   "auth.githubPromptHint": "WebSSH utilise GitHub uniquement pour vérifier votre identité et l’appartenance aux organisations configurées.",
@@ -782,7 +797,8 @@ const translations = {
   "security.passkeysUnsupported": "Ce navigateur ne prend pas en charge les clés d’accès.",
   "security.removeRevocation": "Retirer la révocation",
   "security.replacementPasskey": "Clé d’accès de remplacement",
-  "security.storeRecoveryCodes": "Conservez ces codes de récupération en lieu sûr. Ils ne seront plus affichés."
+  "security.storeRecoveryCodes": "Conservez ces codes de récupération en lieu sûr. Ils ne seront plus affichés.",
+  "trustFiles.loadFailed": "Impossible de charger la confiance effective. Actualisez pour réessayer."
  },
  "es": {
   "admin.auditExportFailed": "Error al exportar la auditoría (HTTP {status}).",
@@ -811,6 +827,9 @@ const translations = {
   "auth.deviceAuthentication": "Autenticación del dispositivo",
   "auth.directoryUsername": "Nombre de usuario del directorio",
   "auth.enterAuthenticatorCode": "Introduce el código de seis dígitos de tu aplicación de autenticación.",
+  "auth.firstAccountEyebrow": "Primer inicio",
+  "auth.firstAccountHint": "Esta es la primera cuenta de esta instancia. Se convierte en administrador y el registro se cierra en cuanto existe.",
+  "auth.firstAccountTitle": "Crear la cuenta de administrador",
   "auth.formExpired": "El formulario ha caducado. Inténtalo de nuevo.",
   "auth.githubPrompt": "Continuar con GitHub",
   "auth.githubPromptHint": "WebSSH solo usa GitHub para verificar tu identidad y la pertenencia a las organizaciones configuradas.",
@@ -978,7 +997,8 @@ const translations = {
   "security.passkeysUnsupported": "Este navegador no admite passkeys.",
   "security.removeRevocation": "Quitar revocación",
   "security.replacementPasskey": "Passkey de reemplazo",
-  "security.storeRecoveryCodes": "Guarda estos códigos de recuperación de forma segura. No volverán a mostrarse."
+  "security.storeRecoveryCodes": "Guarda estos códigos de recuperación de forma segura. No volverán a mostrarse.",
+  "trustFiles.loadFailed": "No se pudo cargar la confianza efectiva. Actualice para reintentar."
  },
  "zh": {
   "admin.auditExportFailed": "审计导出失败（HTTP {status}）。",
@@ -1007,6 +1027,9 @@ const translations = {
   "auth.deviceAuthentication": "设备身份验证",
   "auth.directoryUsername": "目录用户名",
   "auth.enterAuthenticatorCode": "请输入身份验证器应用中的六位代码。",
+  "auth.firstAccountEyebrow": "首次启动",
+  "auth.firstAccountHint": "这是此实例的第一个帐户。它将成为管理员，创建后注册即关闭。",
+  "auth.firstAccountTitle": "创建管理员帐户",
   "auth.formExpired": "表单已过期，请重试。",
   "auth.githubPrompt": "使用 GitHub 继续",
   "auth.githubPromptHint": "WebSSH 仅使用 GitHub 验证身份及已配置的组织成员资格。",
@@ -1174,7 +1197,8 @@ const translations = {
   "security.passkeysUnsupported": "此浏览器不支持通行密钥。",
   "security.removeRevocation": "撤销吊销状态",
   "security.replacementPasskey": "替代通行密钥",
-  "security.storeRecoveryCodes": "请安全保存这些恢复代码。之后不会再次显示。"
+  "security.storeRecoveryCodes": "请安全保存这些恢复代码。之后不会再次显示。",
+  "trustFiles.loadFailed": "无法加载有效信任。请刷新重试。"
  }
 };
 
@@ -1284,8 +1308,7 @@ const i18n = {
         for (const [lang, values] of Object.entries(bundle)) {
             if (!Object.hasOwn(translations, lang) || !values || typeof values !== 'object') continue;
             for (const [key, value] of Object.entries(values)) {
-                // Feature bundles may have registered first; their entries win,
-                // matching the order in which pages load them.
+                // The first registration of a key wins.
                 if (typeof value === 'string' && !Object.hasOwn(translations[lang], key)
                     && !['__proto__', 'constructor', 'prototype'].includes(key)) {
                     translations[lang][key] = value;
@@ -1296,17 +1319,14 @@ const i18n = {
         return true;
     },
 
-    addTranslations(lang, values) {
-        if (!Object.hasOwn(translations, lang) || !values || typeof values !== 'object' || Array.isArray(values)) return false;
-        for (const [key, value] of Object.entries(values)) {
-            if (typeof value === 'string' && !['__proto__', 'constructor', 'prototype'].includes(key)) translations[lang][key] = value;
-        }
-        return true;
-    },
-
-    t(key) {
+    // The text of key in the active language, else in English. A missing key
+    // yields fallback when one is given, else the key itself. values fill the
+    // {name} placeholders of the text; unknown placeholders stay as they are.
+    t(key, fallback, values) {
         const activeTranslations = translations[this.currentLang] || translations.en;
-        return activeTranslations[key] || translations.en[key] || key;
+        const text = activeTranslations[key] || translations.en[key] || (typeof fallback === 'string' ? fallback : key);
+        if (!values || typeof values !== 'object') return text;
+        return text.replace(/\{(\w+)\}/g, (placeholder, name) => (Object.hasOwn(values, name) ? String(values[name]) : placeholder));
     },
 
     isLocaleLoaded(lang) {

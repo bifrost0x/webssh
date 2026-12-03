@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Key is name trimmed as Python's str.strip() trims and case-folded as
@@ -15,7 +17,7 @@ import (
 // case folding plus ß and ẞ to "ss").
 func Key(name string) string {
 	var b strings.Builder
-	for _, r := range strings.TrimFunc(name, isSpace) {
+	for _, r := range pystr.Strip(name) {
 		switch r {
 		case 'ß', 'ẞ':
 			b.WriteString("ss")
@@ -24,15 +26,6 @@ func Key(name string) string {
 		}
 	}
 	return b.String()
-}
-
-// isSpace is str.isspace() for one code point.
-func isSpace(r rune) bool {
-	switch r {
-	case 0x1c, 0x1d, 0x1e, 0x1f:
-		return true
-	}
-	return unicode.IsSpace(r) || unicode.Is(unicode.Zs, r)
 }
 
 // Taken reports whether name is in use among names by a record other than

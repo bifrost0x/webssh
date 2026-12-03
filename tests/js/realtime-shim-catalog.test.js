@@ -240,7 +240,7 @@ test('command changes push the Python events, refresh the list and repeat failur
 
 test('volatile emits are dropped offline like any other emit', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     assert.equal(typeof socket.volatile.emit, 'function');
     socket.volatile.emit('smb_quick_connect', {request_id: 'r'});
     assert.deepEqual(plain(socket.flags), {});

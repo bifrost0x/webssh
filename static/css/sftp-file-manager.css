@@ -2224,18 +2224,6 @@
     text-align: center;
 }
 
-.fm-empty-icon-shell {
-    display: grid;
-    width: 54px;
-    height: 54px;
-    place-items: center;
-    margin: 0 auto 14px;
-    border: 1px solid color-mix(in srgb, var(--accent-primary) 34%, var(--border-color));
-    border-radius: 14px;
-    color: var(--accent-primary);
-    background: color-mix(in srgb, var(--accent-primary) 9%, var(--bg-tertiary));
-}
-
 .fm-source-empty-state .fm-empty-icon {
     margin: 0;
     color: inherit;
@@ -2696,10 +2684,6 @@
         padding: 10px;
         border: 0;
         background: transparent;
-    }
-
-    .fm-source-empty-state .fm-empty-icon-shell {
-        display: none;
     }
 
     .fm-source-empty-state strong,

@@ -22,15 +22,15 @@ type SOCKSError struct{ Code string }
 func (e *SOCKSError) Error() string { return "socks5: " + e.Code }
 
 // socksReplyCodes maps the reply field of RFC 1928 to the codes.
-var socksReplyCodes = map[byte]string{
-	1: "socks_proxy_failure",
-	2: "socks_not_allowed",
-	3: "socks_network_unreachable",
-	4: "socks_host_unreachable",
-	5: "socks_connection_refused",
-	6: "socks_ttl_expired",
-	7: "socks_unsupported",
-	8: "socks_unsupported",
+var socksReplyCodes = map[byte]fault.Code{
+	1: fault.SOCKSProxyFailure,
+	2: fault.SOCKSNotAllowed,
+	3: fault.SOCKSNetworkUnreachable,
+	4: fault.SOCKSHostUnreachable,
+	5: fault.SOCKSConnectionRefused,
+	6: fault.SOCKSTTLExpired,
+	7: fault.SOCKSUnsupported,
+	8: fault.SOCKSUnsupported,
 }
 
 // fault returns the catalog code of the failure; the socks_* codes are
@@ -42,7 +42,7 @@ func (e *SOCKSError) fault() fault.Code {
 	return fault.SOCKSProtocolError
 }
 
-func socksFail(code string) error { return &SOCKSError{Code: code} }
+func socksFail(code fault.Code) error { return &SOCKSError{Code: string(code)} }
 
 // socksConnect runs the CONNECT handshake (RFC 1928) on conn, with the
 // username and password login of RFC 1929 when the proxy has one. dest is
@@ -95,13 +95,13 @@ func socksHandshake(rw io.ReadWriter, username, password string, guard func() er
 	}
 	switch {
 	case reply[0] != 5:
-		return socksFail("socks_protocol_error")
+		return socksFail(fault.SOCKSProtocolError)
 	case reply[1] == methodRefused && login == nil:
-		return socksFail("socks_auth_required")
+		return socksFail(fault.SOCKSAuthRequired)
 	case reply[1] == methodRefused:
-		return socksFail("socks_auth_rejected")
+		return socksFail(fault.SOCKSAuthRejected)
 	case reply[1] != method:
-		return socksFail("socks_protocol_error")
+		return socksFail(fault.SOCKSProtocolError)
 	}
 	if login != nil {
 		if guard != nil {
@@ -132,7 +132,7 @@ func loginRequest(username, password string) ([]byte, error) {
 	}
 	for _, v := range []string{username, password} {
 		if v == "" || len(v) > maxCredential || !utf8.ValidString(v) {
-			return nil, socksFail("socks_auth_failed")
+			return nil, socksFail(fault.SOCKSAuthFailed)
 		}
 	}
 	req := make([]byte, 0, 3+len(username)+len(password))
@@ -153,22 +153,22 @@ func socksLogin(rw io.ReadWriter, login []byte) error {
 		return socksIO(err)
 	}
 	if status[0] != 1 && status[0] != 5 {
-		return socksFail("socks_protocol_error")
+		return socksFail(fault.SOCKSProtocolError)
 	}
 	if status[1] != 0 {
-		return socksFail("socks_auth_failed")
+		return socksFail(fault.SOCKSAuthFailed)
 	}
 	return nil
 }
 
 func connectRequest(host string, port int) ([]byte, error) {
 	if port < 1 || port > 65535 {
-		return nil, socksFail("socks_protocol_error")
+		return nil, socksFail(fault.SOCKSProtocolError)
 	}
 	req := []byte{5, 1, 0}
 	if addr, err := netip.ParseAddr(host); err == nil {
 		if addr.Zone() != "" {
-			return nil, socksFail("socks_protocol_error")
+			return nil, socksFail(fault.SOCKSProtocolError)
 		}
 		if addr.Is4() {
 			req = append(req, 1)
@@ -178,7 +178,7 @@ func connectRequest(host string, port int) ([]byte, error) {
 		req = append(req, addr.AsSlice()...)
 	} else {
 		if len(host) == 0 || len(host) > 255 {
-			return nil, socksFail("socks_protocol_error")
+			return nil, socksFail(fault.SOCKSProtocolError)
 		}
 		req = append(req, 3, byte(len(host))) // #nosec G115 -- at most 255, checked above
 		req = append(req, host...)
@@ -194,13 +194,13 @@ func readConnectReply(r io.Reader) error {
 		return socksIO(err)
 	}
 	if head[0] != 5 || head[2] != 0 {
-		return socksFail("socks_protocol_error")
+		return socksFail(fault.SOCKSProtocolError)
 	}
 	if head[1] != 0 {
 		if code, ok := socksReplyCodes[head[1]]; ok {
 			return socksFail(code)
 		}
-		return socksFail("socks_protocol_error")
+		return socksFail(fault.SOCKSProtocolError)
 	}
 	var skip int
 	switch head[3] {
@@ -214,11 +214,11 @@ func readConnectReply(r io.Reader) error {
 			return socksIO(err)
 		}
 		if n[0] == 0 {
-			return socksFail("socks_protocol_error")
+			return socksFail(fault.SOCKSProtocolError)
 		}
 		skip = int(n[0])
 	default:
-		return socksFail("socks_protocol_error")
+		return socksFail(fault.SOCKSProtocolError)
 	}
 	if _, err := io.ReadFull(r, make([]byte, skip+2)); err != nil {
 		return socksIO(err)
@@ -228,9 +228,9 @@ func readConnectReply(r io.Reader) error {
 
 func socksIO(err error) error {
 	if ne, ok := errors.AsType[net.Error](err); ok && ne.Timeout() {
-		return fmt.Errorf("%w: %w", socksFail("socks_timeout"), err)
+		return fmt.Errorf("%w: %w", socksFail(fault.SOCKSTimeout), err)
 	}
-	return fmt.Errorf("%w: %w", socksFail("socks_protocol_error"), err)
+	return fmt.Errorf("%w: %w", socksFail(fault.SOCKSProtocolError), err)
 }
 
 // joinHostPort joins host and port for net dialers.

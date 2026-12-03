@@ -2,6 +2,8 @@ package config
 
 import (
 	"testing"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 type primitiveCase struct {
@@ -20,7 +22,7 @@ func goPrimitive(fn, arg string) (result any, skip bool) {
 		}
 		return nil, false
 	case "strip":
-		return pyStrip(arg), false
+		return pystr.Strip(arg), false
 	case "lower":
 		return pyLower(arg), false
 	case "ip_address":

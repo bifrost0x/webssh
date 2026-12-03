@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -37,7 +38,7 @@ type Listed struct {
 func List(raw []byte, scope Scope, owner string) ([]Listed, error) {
 	var out []Listed
 	for _, rawLine := range pySplitByteLines(raw) {
-		line := pyStrip(string(rawLine))
+		line := pystr.Strip(string(rawLine))
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}

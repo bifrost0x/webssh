@@ -167,7 +167,15 @@ func (r *tmuxRig) rows(t *testing.T, owner int64) []PersistentRow {
 
 func (r *tmuxRig) seed(t *testing.T, rows ...PersistentRow) {
 	t.Helper()
-	err := r.m.store.db.Write(t.Context(), func(tx *storeTx) error { return ImportPersistent(t.Context(), tx, rows) })
+	err := r.m.store.db.Write(t.Context(), func(tx *storeTx) error {
+		for _, row := range rows {
+			row.Connected = false
+			if err := insertRow(t.Context(), tx, row); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -562,7 +570,7 @@ func TestImportPersistentKeepsValuesAsRead(t *testing.T) {
 		t.Fatalf("bytes changed: %+v", got)
 	}
 	err = r.m.store.db.Write(t.Context(), func(tx *storeTx) error {
-		return ImportPersistent(t.Context(), tx, []PersistentRow{detachedRow("legacy-1", "dup")})
+		return insertRow(t.Context(), tx, detachedRow("legacy-1", "dup"))
 	})
 	if err == nil {
 		t.Fatal("duplicate session id imported")

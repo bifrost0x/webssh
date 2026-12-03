@@ -71,8 +71,9 @@ host trust, and the generated application secret across container updates;
 
 ## Create the first administrator
 
-A fresh homelab instance with an empty database redirects to `/register`.
-Exactly the first browser-created account becomes administrator. The one-time
+A fresh homelab instance with an empty database redirects to `/register`,
+which asks you to **Create the administrator account**. Exactly the first
+browser-created account becomes administrator. The one-time
 bootstrap path closes atomically once that account exists. Open WebSSH by its
 IP address or `localhost` for this step: through a DNS name the first account
 is refused unless the name is listed in `ALLOWED_HOSTS`, so that a foreign
@@ -117,8 +118,9 @@ Then sign in and perform a small functional check:
 
 1. Open **Quick Connect**.
 2. Enter the SSH hostname, port, remote username, and one authentication method.
-3. Review and accept the host key only after checking the fingerprint when that
-   assurance is available.
+3. Review and accept the host key only after checking the fingerprint. On the
+   SSH server, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints it;
+   the dialog names the file for the key type the server offered.
 4. Open a terminal and run a harmless command such as `uname -a`.
 5. Open the SFTP workspace and list the remote home directory.
 6. Disconnect the session.
@@ -135,7 +137,19 @@ The base Compose file intentionally configures:
 - persistent state in the `webssh_data` volume.
 
 These defaults are convenient on a trusted LAN but are not a production
-security profile.
+security profile. The start log lists them in one `homelab profile` line; until
+the first account exists it also warns that the instance is unclaimed.
+
+**Saved passwords and automation need HTTPS.** Over plain HTTP, SSH
+password sign-in works and asks for the password at each connection, but
+passwords cannot be saved and automation runs are refused; Administration marks
+both switches as needing HTTPS. See [Saved Passwords](Saved-Passwords),
+[Automation](Automation) and [Production Deployment](Production-Deployment).
+
+A sign-in lasts 30 minutes by default, also while a terminal is open. Five
+minutes before the end a notice offers **Stay signed in**; the duration is set
+per account under **Settings → Preferences**. See
+[Account Access Controls](Account-Access-Controls#sign-in-duration).
 
 ## Common first-start problems
 

@@ -13,13 +13,6 @@ func slicesDelete(books []Runbook, id string) []Runbook {
 	return slices.DeleteFunc(books, func(b Runbook) bool { return b.ID == id })
 }
 
-// emptyVault is the state of the passphrase vault, which runs no longer
-// use: saved passwords replace it.
-var emptyVault = pyjson.Object([]pyjson.Member{
-	{Name: "exists", Value: jsonBool(false)}, {Name: "unlocked", Value: jsonBool(false)},
-	{Name: "expires_in", Value: jsontext.Value("0")}, {Name: "credentials", Value: jsontext.Value("[]")},
-})
-
 // credentialStatus is credential_status of a password hop; key hops are
 // ready.
 func (s *Service) credentialStatus(ctx context.Context, userID int64, h *hop, credentials bool) string {
@@ -87,7 +80,6 @@ func (s *Service) State(ctx context.Context, userID int64) (jsontext.Value, erro
 		{Name: "credentials_enabled", Value: jsonBool(credentials)},
 		{Name: "runbooks", Value: pyjson.Array(bookValues)},
 		{Name: "profiles", Value: pyjson.Array(profiles)},
-		{Name: "vault", Value: emptyVault},
 	}), nil
 }
 

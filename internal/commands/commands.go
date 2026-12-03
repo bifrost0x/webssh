@@ -9,6 +9,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Byte limits of one command (app/command_storage_policy.py).
@@ -158,7 +160,7 @@ func (l *Library) validateCommand(rec, legacy map[string]any) error {
 	values, _ := rec["os"].([]any)
 	old, _ := legacy["os"].([]any)
 	if len(values) > l.Limits.withDefaults().MaxOSEntries && len(values) > len(old) {
-		return quota("too many command operating systems")
+		return quotaError("too many command operating systems")
 	}
 	for i, v := range values {
 		var previous any
@@ -206,7 +208,7 @@ func (l *Library) Add(ctx context.Context, userID int64, req protocol.CommandSav
 		member("category", rawString(in.category)),
 		member("isSystem", jsontext.Value("false")),
 		member("userId", jsontext.Value(fmt.Sprint(userID))),
-		member("createdAt", rawString(isoNaive(l.now()))),
+		member("createdAt", rawString(pystr.Isoformat(l.now()))),
 	)
 	decoded, _ := decode(rec)
 	if err := l.validateCommand(decoded.(map[string]any), nil); err != nil {

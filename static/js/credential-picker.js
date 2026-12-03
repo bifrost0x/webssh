@@ -1,12 +1,11 @@
 (function () {
     'use strict';
     const bindings = new Map();
-    const t = (key, fallback) => { const value = window.i18n?.t(key); return value && value !== key ? value : fallback; };
+    const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
     function available(state, id, target) {
         const resource = state?.profiles?.find(item => String(item.id) === String(id));
-        const native = state?.enabled && state.credentials?.some(item => item.uses?.some(use => String(use.resource_id || use.id) === String(id) && use.valid !== false));
-        const legacy = state?.enabled !== false && state?.vault?.unlocked && state.vault.credentials?.some(item => String(item.profile_id) === String(id) && item.valid === true);
-        return Boolean(id && resource && (native || legacy)
+        const assigned = state?.enabled && state.credentials?.some(item => item.uses?.some(use => String(use.resource_id || use.id) === String(id) && use.valid !== false));
+        return Boolean(id && resource && assigned
             && String(resource.socks_proxy_id || '') === String(target.socks_proxy_id || '')
             && Object.entries(target).every(([key, value]) => key === 'port'
                 ? Number(resource[key] || 22) === Number(value || 22)

@@ -1,7 +1,6 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, THEMES, reviewScreenshot} = require('./helpers');
 
-const themes = ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
 for (const width of [360, 768, 1366, 3440]) {
@@ -13,7 +12,7 @@ for (const width of [360, 768, 1366, 3440]) {
         await page.locator('#automationNavBtn').click();
         await expect(page.locator('#automationNativeView')).toBeVisible();
         await expect(page.locator('#newRunbook')).toBeVisible();
-        for (const theme of themes) {
+        for (const theme of THEMES) {
             await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
             for (const tab of ['library', 'runbooks', 'schedules', 'runs']) {
                 await page.locator(`[data-auto-tab="${tab}"]`).click();
@@ -25,7 +24,7 @@ for (const width of [360, 768, 1366, 3440]) {
         }
         await page.locator('[data-auto-tab="runbooks"]').click();
         await page.locator('.automation-main').evaluate(element => { element.scrollTop = 0; });
-        await page.screenshot({path: testInfo.outputPath(`automation-${width}.png`), animations: 'disabled'});
+        await reviewScreenshot(page, {path: testInfo.outputPath(`automation-${width}.png`), animations: 'disabled'});
         await page.goto('/credentials');
         await expect(page).toHaveURL(/#passwords/);
         await expect(page.locator('#credentialManagementView')).toBeVisible();

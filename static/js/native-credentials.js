@@ -1,10 +1,6 @@
 (function () {
     'use strict';
-    const t = (key, fallback) => {
-        const value = window.i18n?.t(key);
-        return value && value !== key ? value : fallback;
-    };
-    const root = () => (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
+    const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
     const el = (tag, text, cls) => {
         const node = document.createElement(tag);
         if (text) node.textContent = text;
@@ -25,30 +21,12 @@
             error.code = 'https_required';
             throw error;
         }
-        const response = await fetch(root() + path, {
-            credentials: 'same-origin',
-            cache: 'no-store',
-            ...options,
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                ...options.headers,
-            },
-            body: options.body ? JSON.stringify(options.body) : undefined,
-        });
+        const response = await window.WebSSHHttp.send(path, {cache: 'no-store', ...options});
         if (response.status === 401 || (response.redirected && /\/login(?:[?#]|$)/.test(response.url || '')))
             throw new Error(
                 t('credentials.sessionExpired', 'Your sign-in session expired. Sign in again before saving.')
             );
-        let data;
-        try {
-            data = await response.json();
-        } catch {
-            throw new Error(
-                t('credentials.failed', 'Passwords could not be saved. Check your authorization and try again.')
-            );
-        }
+        const data = await window.WebSSHHttp.json(response);
         if (!data || typeof data !== 'object' || Array.isArray(data))
             throw new Error(
                 t('credentials.failed', 'Passwords could not be saved. Check your authorization and try again.')
@@ -1253,7 +1231,16 @@
                     select.append(manual);
                     label.hidden = true;
                     inline.hidden = true;
-                    status.textContent = error.message;
+                    // Password sign-in works over HTTP; only storing the
+                    // password needs HTTPS.
+                    const more = el('a', t('credentials.httpsLink', 'How to set up HTTPS'));
+                    more.href = 'https://github.com/bifrost0x/webssh/wiki/Saved-Passwords';
+                    more.target = '_blank';
+                    more.rel = 'noopener noreferrer';
+                    status.replaceChildren(
+                        t('credentials.hostPasswordOverHttp', 'The password is asked for when you connect. Saving passwords requires HTTPS.') + ' ',
+                        more,
+                    );
                     retry.hidden = true;
                     if (baseline === window.ProfileManager?.editorSnapshot?.() && window.ProfileManager)
                         window.ProfileManager.editorBaseline = window.ProfileManager.editorSnapshot();

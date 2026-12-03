@@ -10,19 +10,11 @@ const outputDir = process.env.WEBSSH_E2E_OUTPUT_DIR || (process.env.CI ? 'test-r
 const timingOutput = process.env.WEBSSH_E2E_TIMING_FILE
     || path.join(outputDir, 'e2e-timing-full.json');
 
-// Tests that go-suite.json leaves out by a decision (an ADR) check
-// behaviour the Go server dropped for good, such as long polling (ADR 0005).
-const escapeTitle = title => title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const droppedTitles = require('./tests/e2e/go-suite.json').specs
-    .flatMap(spec => spec.exclude.filter(entry => entry.decision).map(entry => entry.title));
-const grepInvert = droppedTitles.length ? new RegExp(droppedTitles.map(escapeTitle).join('|')) : undefined;
-
 module.exports = {
     testDir: './tests/e2e',
     // The acceptance and lab specs start their own backends and need the
     // test lab (tests/e2e/acceptance, tests/e2e/lab).
     testIgnore: ['acceptance/**', 'lab/**'],
-    grepInvert,
     // Test-level sharding keeps independent CI servers evenly loaded.
     fullyParallel: true,
     workers: 1,
@@ -33,8 +25,6 @@ module.exports = {
         ['line'],
         ['./tests/e2e/no-skipped-reporter.js'],
         ['./tests/e2e/timing-reporter.js', { outputFile: timingOutput }],
-        // run-go-suite.js merges these reports of its shards into one summary.
-        ...(process.env.WEBSSH_E2E_JSON_REPORT ? [['json', { outputFile: process.env.WEBSSH_E2E_JSON_REPORT }]] : []),
     ],
     use: {
         baseURL: e2eBaseUrl,

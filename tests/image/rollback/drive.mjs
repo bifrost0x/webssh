@@ -311,36 +311,22 @@ async function upgradeOther() {
     check('the second account\'s long step runs as a job on the host', Boolean(running), JSON.stringify(step(running)));
 }
 
-const interrupted = r => r?.status === 'unknown' && Boolean(r.finished_at);
-// A previous release with detached steps (3.4.3 and later) collects the
-// step left on the host; an older one records the run as interrupted.
-// rollback.sh sets EXPECT_OLD_COLLECTS=0 for such an older one.
+// The previous release collects the step left on the host.
 const collected = (r, out) => r?.status === 'succeeded' && step(r)?.recovered === true && step(r)?.stdout === out;
-const oldCollects = process.env.EXPECT_OLD_COLLECTS !== '0';
-// 3.4.3 deletes a run while its job is still open on the host; from 3.4.4
-// on the run stays until the job is collected (run_active).
-const oldDeletesOpen = process.env.EXPECT_OLD_DELETES_OPEN === '1';
 
-// leftBehind ID OUT: waits until the previous release has settled the run
-// left on the host, and tells whether it collected the step. The candidate
-// already records the run as interrupted when it stops, so only a
-// collected step shows that the previous release read the job.
+// leftBehind ID OUT: waits until the previous release has collected the
+// step of the run left on the host. The candidate already records the run
+// as interrupted when it stops, so only a collected step shows that the
+// previous release read the job.
 async function leftBehind(label, id, out) {
-    if (oldCollects) {
-        const r = await waitRun(id, x => collected(x, out), 150_000);
-        check(`${label} is collected`, collected(r, out), JSON.stringify(r));
-        return collected(r, out);
-    }
-    const r = await waitRun(id, x => interrupted(x) || collected(x, out), 150_000);
-    check(`${label} is recorded as interrupted or collected`, interrupted(r) || collected(r, out), JSON.stringify(r));
-    return collected(r, out);
+    const r = await waitRun(id, x => collected(x, out), 150_000);
+    check(`${label} is collected`, collected(r, out), JSON.stringify(r));
 }
 
 // The previous release leaves a step of its own on the host: the server
-// stops while it runs (rollback.sh), and hold-delete deletes the run before
-// the step ends. The candidate collects the job without its run. A
-// previous release that keeps such runs refuses the deletion instead, and
-// the job is collected with its run.
+// stops while it runs (rollback.sh), and hold-delete tries to delete the
+// run before the step ends. The previous release refuses (run_active), and
+// the candidate collects the job with its run.
 async function hold() {
     const book = await saveRunbook('Held by the previous release', 'sleep 90; echo held', 150);
     const { id } = await startRun(book);
@@ -353,21 +339,15 @@ async function hold() {
 async function holdDelete() {
     const r = await waitRun(state.heldRun, finished, 30_000);
     check('the held run reads as ended after the restart', Boolean(r && finished(r)) && !collected(r, 'held\n'), JSON.stringify(r));
-    if (!oldDeletesOpen) {
-        let refused;
-        try {
-            await api(`/api/automation/runs/${encodeURIComponent(state.heldRun)}`, { method: 'DELETE' });
-        } catch (e) {
-            refused = e;
-        }
-        check('the previous release keeps the held run while its job is open', refused?.status === 409 && refused?.code === 'run_active',
-            refused ? refused.message : 'deleted');
-        check('the held run stays in the history', (await runs()).some(x => x.id === state.heldRun));
-        return;
+    let refused;
+    try {
+        await api(`/api/automation/runs/${encodeURIComponent(state.heldRun)}`, { method: 'DELETE' });
+    } catch (e) {
+        refused = e;
     }
-    await api(`/api/automation/runs/${encodeURIComponent(state.heldRun)}`, { method: 'DELETE' });
-    state.runs = state.runs.filter(x => x !== state.heldRun);
-    check('the previous release deletes the held run while its job is open', !(await runs()).some(x => x.id === state.heldRun));
+    check('the previous release keeps the held run while its job is open', refused?.status === 409 && refused?.code === 'run_active',
+        refused ? refused.message : 'deleted');
+    check('the held run stays in the history', (await runs()).some(x => x.id === state.heldRun));
 }
 
 // The previous release on the data of the candidate.
@@ -375,7 +355,7 @@ async function rollback() {
     const { list } = await checkKept('after the way back');
     const nr = list.find(r => r.id === state.newRun);
     check('the detached run reads as a plain record', nr?.status === 'succeeded' && step(nr)?.stdout === 'detached\n', JSON.stringify(nr));
-    state.leftCollected = await leftBehind('the run left on the host', state.longRun, 'late\n');
+    await leftBehind('the run left on the host', state.longRun, 'late\n');
     // The answer is the record as stored, with the members the release
     // does not know.
     const edited = await editHost({ name: 'Rollback target (edited)' });
@@ -388,8 +368,8 @@ async function rollback() {
     const r = await waitRun(id, finished);
     check('the previous release runs automation on the data', r?.status === 'succeeded' && step(r)?.stdout === `${env('TARGET_USER')}\n`,
         JSON.stringify(r));
-    // It deletes the run left on the host, whose job is still there unless
-    // the previous release collected it, and the detached run.
+    // It deletes the run left on the host, whose step it collected, and the
+    // detached run.
     for (const del of [state.longRun, state.newRun]) {
         await api(`/api/automation/runs/${encodeURIComponent(del)}`, { method: 'DELETE' });
     }
@@ -415,7 +395,7 @@ async function again() {
     const r = await waitRun(id, finished);
     check('the candidate runs again', r?.status === 'succeeded', JSON.stringify(r));
     state.runs.push(id);
-    if (state.heldRun && !oldDeletesOpen) {
+    if (state.heldRun) {
         const hr = await waitRun(state.heldRun, x => collected(x, 'held\n'), 150_000);
         check('the job of the held run is collected with its run', collected(hr, 'held\n'), JSON.stringify(step(hr)));
     }

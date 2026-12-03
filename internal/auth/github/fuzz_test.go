@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The redirect check reads administrator input and stored rows; it must
@@ -17,7 +19,7 @@ func FuzzValidateRedirect(f *testing.F) {
 		if validateRedirect(uri, root) != nil {
 			return
 		}
-		u, err := pysplit(pyStrip(uri))
+		u, err := pysplit(pystr.Strip(uri))
 		if err != nil || u.path != strings.TrimRight(root, "/")+"/auth/github/callback" || u.hostname() == "" {
 			t.Fatalf("accepted %q (root %q): %+v %v", uri, root, u, err)
 		}

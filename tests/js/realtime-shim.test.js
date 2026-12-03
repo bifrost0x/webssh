@@ -7,7 +7,7 @@ const {FakeWebSocket, loadShim, connected, tick, ROOT} = require('./support/real
 
 test('io() opens the native endpoint under the application root with the v1 subprotocol', () => {
     const window = loadShim();
-    const socket = window.io({path: '/webssh/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '/webssh', autoConnect: false});
     assert.equal(FakeWebSocket.instances.length, 0, 'autoConnect false must not connect');
     socket.connect();
     const [ws] = FakeWebSocket.instances;
@@ -17,14 +17,14 @@ test('io() opens the native endpoint under the application root with the v1 subp
     socket.disconnect();
 
     const secure = loadShim({location: {protocol: 'https:', host: 'h.test:8443'}});
-    const secureSocket = secure.io({path: '/socket.io'});
+    const secureSocket = secure.io({appRoot: ''});
     assert.equal(FakeWebSocket.instances[0].url, 'wss://h.test:8443/ws');
     secureSocket.disconnect();
 });
 
 test('hello emits connect and then connected with the frontend wire revision', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const order = [];
     socket.on('connect', () => order.push(['connect', socket.connected]));
     socket.on('connected', data => order.push(['connected', data]));
@@ -43,7 +43,7 @@ test('hello emits connect and then connected with the frontend wire revision', a
 
 test('a message before hello or a malformed envelope is a protocol violation', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', reconnection: false});
+    const socket = window.io({appRoot: '', reconnection: false});
     const errors = [];
     socket.on('connect_error', error => errors.push(error.message));
     const ws = FakeWebSocket.instances[0];
@@ -61,7 +61,7 @@ test('a message before hello or a malformed envelope is a protocol violation', a
 
 test('emits while disconnected are never buffered and fail at once', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const results = [];
     socket.emit('save_notepad', {text: 'x'}, result => results.push(['plain', result]));
     socket.timeout(1000).emit('save_jump_host', {}, (error, result) => results.push(['timed', error, result]));
@@ -78,7 +78,7 @@ test('emits while disconnected are never buffered and fail at once', async () =>
 test('ssh-input.js sends nothing through a disconnected shim', async () => {
     const window = loadShim({showNotification() {}});
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'static/js/ssh-input.js'), 'utf8'), window);
-    window.socket = window.io({path: '/socket.io', autoConnect: false});
+    window.socket = window.io({appRoot: '', autoConnect: false});
     assert.equal(await window.SSHInput.send('session-1', 'echo offline\r'), false);
     window.socket.connect();
     const ws = FakeWebSocket.instances[0];
@@ -136,7 +136,7 @@ test('an ended session closes with io server disconnect and does not reconnect',
     assert.equal(FakeWebSocket.instances.length, 1);
 
     const before = loadShim();
-    const pending = before.io({path: '/socket.io', reconnectionDelay: 1});
+    const pending = before.io({appRoot: '', reconnectionDelay: 1});
     const errors = [];
     pending.on('connect_error', error => errors.push(error.data?.code));
     FakeWebSocket.instances[0].serverClose(4003);
@@ -147,7 +147,7 @@ test('an ended session closes with io server disconnect and does not reconnect',
 
 test('a connection limit and a maintenance close reconnect with backoff', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', reconnectionDelay: 1, reconnectionDelayMax: 1});
+    const socket = window.io({appRoot: '', reconnectionDelay: 1, reconnectionDelayMax: 1});
     const errors = [];
     socket.on('connect_error', error => errors.push([error.message, error.data]));
     FakeWebSocket.instances[0].serverClose(1013, 'connection_limit_user: at most 32 realtime connections per user are open');
@@ -171,7 +171,7 @@ test('a connection limit and a maintenance close reconnect with backoff', async 
 
 test('an unsupported version reaches the existing mismatch handling', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', reconnectionDelay: 1});
+    const socket = window.io({appRoot: '', reconnectionDelay: 1});
     const errors = [];
     socket.on('connect_error', error => errors.push(error.data));
     FakeWebSocket.instances[0].serverClose(4001, 'supported: webssh.v2');
@@ -190,7 +190,7 @@ test('an unsupported version reaches the existing mismatch handling', async () =
 
 test('listeners, once and off follow the Socket.IO emitter', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const calls = [];
     const first = data => calls.push(['first', data]);
     socket.on('profiles_list', first);
@@ -258,7 +258,7 @@ test('a server error still reaches a timed ack as its response', async () => {
 
 test('connected waits for restores only for a bounded time', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false, restoreTimeout: 20});
+    const socket = window.io({appRoot: '', autoConnect: false, restoreTimeout: 20});
     const order = [];
     socket.on('connected', () => order.push('connected'));
     socket.on('ssh_session_restored', data => order.push(`restored ${data.session_id}`));
@@ -276,7 +276,7 @@ test('connected waits for restores only for a bounded time', async () => {
 
 test('an upgrade without the v1 subprotocol is treated as a version mismatch', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', reconnectionDelay: 1});
+    const socket = window.io({appRoot: '', reconnectionDelay: 1});
     const errors = [];
     socket.on('connect_error', error => errors.push(error.data?.code));
     const ws = FakeWebSocket.instances[0];
@@ -348,8 +348,8 @@ function statusWindow(status, body) {
     return {window, calls, navigation};
 }
 
-async function failConnects(window, count, path = '/socket.io') {
-    const socket = window.io({path, reconnectionDelay: 1, reconnectionDelayMax: 1, randomizationFactor: 0});
+async function failConnects(window, count, appRoot = '') {
+    const socket = window.io({appRoot, reconnectionDelay: 1, reconnectionDelayMax: 1, randomizationFactor: 0});
     for (let i = 0; i < count; i += 1) {
         FakeWebSocket.instances.at(-1).serverClose(1006);
         await tick(20);
@@ -359,7 +359,7 @@ async function failConnects(window, count, path = '/socket.io') {
 
 test('repeated failures ask the session status and go to the sign-in on 401', async () => {
     const {window, calls, navigation} = statusWindow(401, {success: false, code: 'authentication_required', schema: 1});
-    const socket = await failConnects(window, 2, '/webssh/socket.io');
+    const socket = await failConnects(window, 2, '/webssh');
     assert.equal(calls.length, 0, 'no status check before the third failure');
     FakeWebSocket.instances.at(-1).serverClose(1006);
     await tick(20);
@@ -391,7 +391,7 @@ test('a valid session keeps retrying; another schema or a recovery session reloa
 
 test('a session ended before hello checks the status at once', async () => {
     const {window, calls, navigation} = statusWindow(401, {schema: 1});
-    window.io({path: '/socket.io', reconnectionDelay: 1});
+    window.io({appRoot: '', reconnectionDelay: 1});
     FakeWebSocket.instances[0].serverClose(4003, 'session_ended');
     await tick(20);
     assert.equal(calls.length, 1);
@@ -402,7 +402,7 @@ test('a session ended before hello checks the status at once', async () => {
 // persistent_session_available before connected.
 test('hello.persistent offers detached sessions before connected', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const order = [];
     socket.on('persistent_session_available', data => order.push(['persistent', data]));
     socket.on('connected', () => order.push(['connected']));
@@ -480,4 +480,11 @@ test('a live connection ended with 4003 does not navigate on its own', async () 
         await tick(20);
         assert.deepEqual(calls, [], reason);
     }
+});
+
+test('the page opens its socket under the application root it was served from', () => {
+    const source = fs.readFileSync(path.join(ROOT, 'static/js/app.js'), 'utf8');
+    const call = source.slice(source.indexOf('window.socket = io({'), source.indexOf('});', source.indexOf('window.socket = io({')));
+    assert.match(call, /appRoot: APP_ROOT,/);
+    assert.doesNotMatch(call, /path:/);
 });

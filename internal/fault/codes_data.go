@@ -1,7 +1,5 @@
 package fault
 
-import "fmt"
-
 // Codes of the file workspace and the transfers. The spelling is that of
 // the Python release (app/file_mutations.py, app/file_backend.py,
 // app/transfer_errors.py, app/smb_protocol.py): the file pages and
@@ -39,7 +37,6 @@ const (
 	SMBOperationUnavailable   Code = "OPERATION_UNAVAILABLE"
 	SMBIdentityUnavailable    Code = "IDENTITY_UNAVAILABLE"
 	SMBReparsePointRejected   Code = "REPARSE_POINT_REJECTED"
-	SMBMutationGuardRequired  Code = "MUTATION_GUARD_REQUIRED"
 	SMBConnectCancelled       Code = "CONNECT_CANCELLED"
 	SMBConnectionFailed       Code = "CONNECTION_FAILED"
 	SMBQuotaExceeded          Code = "QUOTA_EXCEEDED"
@@ -115,7 +112,6 @@ var dataCatalog = map[Code]entry{
 	SMBOperationUnavailable:   {statusBadGateway, "The SMB server does not support this operation."},
 	SMBIdentityUnavailable:    {statusBadGateway, "SMB object identity is unavailable."},
 	SMBReparsePointRejected:   {statusForbidden, "Reparse points are not supported."},
-	SMBMutationGuardRequired:  {statusConflict, "SMB mutation safety check failed."},
 	SMBConnectCancelled:       {statusBadRequest, "The SMB connection was cancelled."},
 	SMBConnectionFailed:       {statusBadGateway, "The SMB connection failed."},
 	SMBQuotaExceeded:          {statusConflict, "Too many SMB connections are open."},
@@ -143,13 +139,4 @@ var dataCatalog = map[Code]entry{
 	VaultUnlockFailed:               {statusBadRequest, "The passphrase is wrong."},
 	InvalidPassphrase:               {statusBadRequest, "The passphrase is invalid."},
 	InvalidSchedule:                 {statusBadRequest, "The schedule is invalid."},
-}
-
-func init() {
-	for c, e := range dataCatalog {
-		if _, dup := catalog[c]; dup {
-			panic(fmt.Sprintf("fault: code %q is in two catalogs", c))
-		}
-		catalog[c] = e
-	}
 }

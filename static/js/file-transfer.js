@@ -3,8 +3,7 @@ const FileTransferManager = {
     ownedTransfers: new Set(),
 
     t(key, fallback) {
-        const translated = window.i18n && i18n.t ? i18n.t(key) : null;
-        return translated && translated !== key ? translated : fallback;
+        return window.i18n?.t(key, fallback) ?? fallback;
     },
 
     getTransferClient() {

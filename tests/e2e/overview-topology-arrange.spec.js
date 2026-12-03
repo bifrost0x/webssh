@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts}=require('./helpers');
+const {login,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 test('expanded topology preserves dragged nodes and edges through collapse, reload and responsive changes',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:1440,height:1000});
  await login(page,'e2e_admin',{workspace:false});await installSshConnectTrap(page);
@@ -23,7 +23,7 @@ test('expanded topology preserves dragged nodes and edges through collapse, relo
  await open.click();await expect(target).toHaveAttribute('style',`transform: ${moved};`);
  await page.setViewportSize({width:390,height:800});await expect(pane.locator('.ssh-map-server')).toBeInViewport();await expect(target).toHaveCSS('transform','none');
  await page.setViewportSize({width:1440,height:1000});await expect(target).toHaveAttribute('style',`transform: ${moved};`);
- await pane.getByRole('button',{name:'Fit map',exact:true}).click();await page.screenshot({path:info.outputPath('arranged-map.png')});
+ await pane.getByRole('button',{name:'Fit map',exact:true}).click();await reviewScreenshot(page, {path:info.outputPath('arranged-map.png')});
  await page.reload();await page.waitForFunction(()=>ProfileManager.profilesLoaded&&JumpHostManager.loaded);await seed();await open.click();await expect(target).toHaveAttribute('style',`transform: ${moved};`);
  await handle.focus();await page.keyboard.press('ArrowRight');expect(await target.evaluate(e=>e.style.transform)).not.toBe(moved);
  await pane.getByRole('button',{name:'Reset arrangement',exact:true}).click();await expect(target).toHaveCSS('transform','none');expect((await read()).positions.filter(([id])=>id.startsWith('wide:'))).toEqual([]);

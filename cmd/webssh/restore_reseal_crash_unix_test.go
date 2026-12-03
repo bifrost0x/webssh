@@ -16,6 +16,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
 	"github.com/bifrost0x/webssh/internal/store"
+	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
 // resealCrashEnv tells the helper process what to restore:
@@ -88,7 +89,7 @@ func TestResealCrash(t *testing.T) {
 
 	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestResealCrashHelper$", "-test.count=1")
 	cmd.Env = append(os.Environ(), resealCrashEnv+"="+strings.Join([]string{archive, hostB, t.TempDir()}, "|"))
-	cmd.Env = append(cmd.Env, helperTempDir(t)...)
+	cmd.Env = append(cmd.Env, storetest.HelperTempDir(t)...)
 	out, err := cmd.CombinedOutput()
 	exit, ok := errors.AsType[*exec.ExitError](err)
 	if !ok {

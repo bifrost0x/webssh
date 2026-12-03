@@ -285,11 +285,7 @@
             document.getElementById('terminalAppearanceReset').disabled = true;
             status.textContent = t('terminalAppearance.saving');
             try {
-                const appRoot = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-                const response = await fetch(`${appRoot}/api/account/preferences`, {
-                    method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''},
-                    body: JSON.stringify({terminal_appearance: submitted}),
-                });
+                const response = await window.WebSSHHttp.send('/api/account/preferences', {body: {terminal_appearance: submitted}});
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok || !result.settings?.terminal_appearance) throw Object.assign(new Error('Save failed'), {code: result.code});
                 setPreferences(result.settings.terminal_appearance);

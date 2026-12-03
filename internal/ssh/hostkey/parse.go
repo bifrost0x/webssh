@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -91,7 +92,7 @@ func Parse(raw []byte) (*File, error) {
 	// one line and usually rejected.
 	for index, rawLine := range pySplitByteLines(raw) {
 		lineNumber := index + 1
-		line := pyStrip(string(rawLine))
+		line := pystr.Strip(string(rawLine))
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}

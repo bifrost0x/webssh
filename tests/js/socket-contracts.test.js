@@ -219,3 +219,77 @@ test('the profile launcher preserves command-set post-connect payloads', () => {
         command_set_id: 'bootstrap',
     });
 });
+
+// The server half: the realtime shim answers the page events through its area
+// tables (realtime-shim-*.js), which map each request event to a v1 request and
+// rebuild the response events, and realtime-terminal.js answers the terminal
+// events.
+function serverInventory() {
+    const areas = fs.readdirSync(JS_DIRECTORY).filter(name => /^realtime-shim-.+\.js$/.test(name)).sort();
+    assert.ok(areas.length > 0, 'no realtime shim areas found');
+    const source = areas.map(name => fs.readFileSync(path.join(JS_DIRECTORY, name), 'utf8')).join('\n');
+    const terminal = fs.readFileSync(path.join(JS_DIRECTORY, 'realtime-terminal.js'), 'utf8');
+    const handlers = new Set([
+        ...[...source.matchAll(/^\s+([a-z0-9_]+): \{/gm)].map(match => match[1]),
+        ...[...terminal.matchAll(/^\s+([a-z0-9_]+): \(/gm)].map(match => match[1]),
+    ]);
+    const emitted = new Set([...source.matchAll(/\[\s*'([a-z0-9_]+)',/g)].map(match => match[1]));
+    return {handlers, emitted, terminal};
+}
+
+const readPage = name => fs.readFileSync(path.join(ROOT, 'internal', 'httpapi', 'pages', name), 'utf8');
+
+test('the shim answers the profile, command-set and disconnect events', () => {
+    const {handlers, emitted} = serverInventory();
+    for (const event of ['quick_disconnect', 'list_profiles', 'save_profile', 'delete_profile', 'update_profile_organization',
+        'list_command_sets', 'save_command_set', 'duplicate_command_set', 'delete_command_set', 'convert_legacy_command_set']) {
+        assert.ok(handlers.has(event), event);
+    }
+    for (const event of ['profiles_list', 'profile_saved', 'profile_deleted', 'command_sets_list', 'command_set_saved',
+        'command_set_deleted', 'command_set_converted', 'quick_disconnect_success']) {
+        assert.ok(emitted.has(event), event);
+    }
+    // Answered by the acknowledgement alone: no page may wait for this push.
+    const pages = fs.readdirSync(JS_DIRECTORY).filter(name => name.endsWith('.js'))
+        .map(name => fs.readFileSync(path.join(JS_DIRECTORY, name), 'utf8')).join('\n');
+    assert.equal(pages.includes("'profile_organization_updated'"), false);
+});
+
+test('the Herdr snapshot is answered by its acknowledgement only', () => {
+    const {handlers, emitted} = serverInventory();
+    assert.ok(handlers.has('request_herdr_snapshot'));
+    assert.equal([...emitted].some(event => event.startsWith('herdr')), false);
+});
+
+test('transfer control events have a client and a server half', () => {
+    const {handlers} = serverInventory();
+    const client = fs.readFileSync(path.join(JS_DIRECTORY, 'binary-transfer-client.js'), 'utf8');
+    for (const event of ['prepare_transfer', 'cancel_transfer']) {
+        assert.ok(handlers.has(event), event);
+        assert.ok(client.includes(`this.socket.emit('${event}'`), event);
+    }
+});
+
+test('passwords change in the security center, never from the sign-in page', () => {
+    const security = readPage('security.gohtml');
+    assert.equal(readPage('login.gohtml').includes('/change-password'), false);
+    assert.ok(security.includes('id="password"'));
+    assert.ok(security.includes('id="securityChangePasswordBtn"'));
+    assert.ok(security.includes('{{$.URL "/change-password"}}'));
+    assert.ok(fs.readFileSync(path.join(JS_DIRECTORY, 'app.js'), 'utf8').includes("APP_ROOT + '/security#password'"));
+});
+
+test('the SSH authentication banner has a mandatory, text-only client contract', () => {
+    const {handlers, terminal} = serverInventory();
+    const template = require('./support/source-text').indexPage();
+    const app = fs.readFileSync(path.join(JS_DIRECTORY, 'app.js'), 'utf8');
+    assert.ok(handlers.has('ssh_auth_banner_decision'));
+    assert.ok(terminal.includes("host.dispatch('ssh_auth_banner'"));
+    for (const fragment of ['id="sshAuthBannerModal" role="alertdialog"', 'id="sshAuthBannerCancel"', 'id="sshAuthBannerContinue"']) {
+        assert.ok(template.includes(fragment), fragment);
+    }
+    for (const fragment of ["socket.on('ssh_auth_banner'", "socket.emit('ssh_auth_banner_decision'",
+        "getElementById('sshAuthBannerText').textContent", "e.target.id === 'sshAuthBannerModal'"]) {
+        assert.ok(app.includes(fragment), fragment);
+    }
+});

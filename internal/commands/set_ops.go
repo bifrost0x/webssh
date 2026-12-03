@@ -8,6 +8,8 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/store"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // DuplicateSet is duplicate_command_set: a copy named "<name> Copy" (or
@@ -43,7 +45,7 @@ func (l *Library) DuplicateSet(ctx context.Context, userID int64, setID jsontext
 				break
 			}
 		}
-		now := rawString(isoUTC(l.now()))
+		now := rawString(pystr.IsoformatUTC(l.now()))
 		description, ok := source["description"]
 		if !ok {
 			description = ""

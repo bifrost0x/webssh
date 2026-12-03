@@ -3,7 +3,6 @@ package gateway
 import (
 	"bytes"
 	"context"
-	"encoding/binary"
 	"fmt"
 	"io"
 	"net"
@@ -207,38 +206,4 @@ func (k keySource) Signer(_ context.Context, _ int64, id string) (ssh.Signer, er
 		return nil, fmt.Errorf("no key %s", id)
 	}
 	return s, nil
-}
-
-// sftpHandshake opens the SFTP subsystem and returns the server's version
-// (SSH_FXP_INIT / SSH_FXP_VERSION, draft-ietf-secsh-filexfer-02).
-func sftpHandshake(ctx context.Context, c *ssh.Client) (byte, error) {
-	s, err := c.NewSession()
-	if err != nil {
-		return 0, err
-	}
-	stop := context.AfterFunc(ctx, func() { _ = s.Close() })
-	defer stop()
-	defer func() { _ = s.Close() }()
-	in, err := s.StdinPipe()
-	if err != nil {
-		return 0, err
-	}
-	out, err := s.StdoutPipe()
-	if err != nil {
-		return 0, err
-	}
-	if err := s.RequestSubsystem("sftp"); err != nil {
-		return 0, err
-	}
-	if _, err := in.Write([]byte{0, 0, 0, 5, 1, 0, 0, 0, 3}); err != nil {
-		return 0, err
-	}
-	var hdr [9]byte
-	if _, err := io.ReadFull(out, hdr[:]); err != nil {
-		return 0, err
-	}
-	if hdr[4] != 2 {
-		return 0, fmt.Errorf("sftp: unexpected packet type %d", hdr[4])
-	}
-	return byte(binary.BigEndian.Uint32(hdr[5:])), nil
 }

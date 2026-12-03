@@ -4,15 +4,18 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { assignTests, parseShard } = require('./e2e-sharding');
 const { validateResourceInventory, isExclusiveTest } = require('./e2e-resources');
+const { tierSpecs } = require('./e2e-tiers');
 
 function parseArguments(argv) {
     const group = argv.find(argument => /^--group=\d+\/\d+$/.test(argument));
     const lanes = argv.find(argument => /^--lanes=\d+$/.test(argument));
-    if (!group || !lanes || argv.length !== 2) {
-        throw new Error('Usage: node scripts/run-e2e-ci-parallel.js --group=<current>/<total> --lanes=<count>');
+    const tier = argv.find(argument => /^--tier=[\w-]+$/.test(argument));
+    if (!group || !lanes || argv.length !== (tier ? 3 : 2)) {
+        throw new Error('Usage: node scripts/run-e2e-ci-parallel.js --group=<current>/<total> --lanes=<count> [--tier=<name>]');
     }
     const [current, total] = group.slice(8).split('/').map(Number);
     const config = { group: current, groups: total, lanes: Number(lanes.slice(8)), portBase: Number(process.env.WEBSSH_E2E_PORT || 4173) };
+    if (tier) config.tier = tier.slice('--tier='.length);
     planGroup(config);
     return config;
 }
@@ -171,7 +174,8 @@ async function runGroup(config, options = {}) {
                 const phaseName = phase === 'all' ? lane.name : `${lane.name}-${phase}`;
                 const temporaryDirectory = path.join(temporaryRoot, phaseName);
                 fs.mkdirSync(temporaryDirectory);
-                child = spawnChild(process.execPath, [runner, `--shard=${lane.shard}`, ...(phase === 'all' ? [] : [`--phase=${phase}`])], {
+                child = spawnChild(process.execPath, [runner, `--shard=${lane.shard}`, ...(phase === 'all' ? [] : [`--phase=${phase}`]),
+                    ...(config.tier ? [`--tier=${config.tier}`] : [])], {
                     cwd: process.cwd(),
                     env: {
                         ...process.env,
@@ -229,7 +233,13 @@ async function main(argv, options = {}) {
     const config = parseArguments(argv);
     const discover = options.discover || require('./run-e2e-ci').discover;
     const baseline = require('../tests/e2e/timing-baseline.json');
-    const exclusiveShards = classifyExclusiveShards(discover(), config.groups * config.lanes, baseline);
+    // A tier is a quick local signal: its specs share the lanes without the
+    // exclusive resource phase of the full suite. An unknown tier fails here,
+    // before any lane starts.
+    if (config.tier) tierSpecs(config.tier);
+    const exclusiveShards = config.tier
+        ? []
+        : classifyExclusiveShards(discover(), config.groups * config.lanes, baseline);
     return (options.runGroup || runGroup)(config, { exclusiveShards });
 }
 

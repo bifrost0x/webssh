@@ -2,8 +2,8 @@
 
 | Path | What it checks | How it runs |
 |---|---|---|
-| `tests/test_*.py` | CI scripts, workflows, dependency and supply-chain policy, licences, frontend sources | `python -m pytest tests` with `requirements-test.txt` (CI job `lint`) |
-| `tests/js/` | frontend units | `npm run test:js` |
+| `tests/test_*.py` | CI scripts, workflows, dependency and supply-chain policy, licences | `python -m pytest tests` with `requirements-test.txt` (CI job `lint`) |
+| `tests/js/` | frontend units and source contracts of markup, stylesheets and scripts | `npm run test:js` |
 | `tests/e2e/` | browser suite against the Go server's e2e build | `npx playwright test` (README there) |
 | `tests/e2e/acceptance/`, `tests/e2e/lab/` | acceptance journeys against the release build and the test lab | `npx playwright test -c tests/e2e/acceptance/playwright.config.js` (or `-c tests/e2e/lab/playwright.config.js`) |
 | `tests/image/` | the image of the root Dockerfile, the 3.3 and 3.4 Compose files, the upgrade from 3.3, the way back to the previous release | `tests/image/check.sh`, `tests/image/upgrade.sh`, `tests/image/rollback.sh` |

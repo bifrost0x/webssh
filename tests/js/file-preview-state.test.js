@@ -26,7 +26,7 @@ function setup() {
     fields.editorReviewDiff.replaceChildren = fragment => { fields.editorReviewDiff.children = fragment.children; };
     fields.editorContent = { value: 'one', classList: classes() };
     const events = [];
-    const context = { setTimeout: fn => { context.timeout = fn; return 1; }, clearTimeout() {}, window: { WebSSHConfirm: { ask: async () => true }, removeEventListener() {}, addEventListener() {}, ModalManager: { open() {} } }, document: { getElementById: id => fields[id] || null }, socket: { connected: true, emit: (event, data) => events.push({event, data}) }, showNotification() {}, console };
+    const context = { setTimeout: fn => { context.timeout = fn; return 1; }, clearTimeout() {}, window: { ByteSize: require('../../static/js/byte-size'), WebSSHConfirm: { ask: async () => true }, removeEventListener() {}, addEventListener() {}, ModalManager: { open() {} } }, document: { getElementById: id => fields[id] || null }, socket: { connected: true, emit: (event, data) => events.push({event, data}) }, showNotification() {}, console };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/file-edit-diff.js'), 'utf8'), context);
     vm.runInNewContext(part + '\nglobalThis.preview = FilePreview;', context);
     const preview = context.preview;
@@ -430,12 +430,12 @@ test('oversized pasted draft is retained without generating a review or a save',
     assert.equal(fields.editorContent.value.length, 5 * 1024 * 1024 + 1);
 });
 
-test('preview file sizes use the same units and rounding as the file manager', () => {
+test('preview file sizes use the shared byte formatter', () => {
     const { preview } = setup();
     const cases = [
         [0, '0 B'], [undefined, '0 B'], [null, '0 B'], [NaN, '0 B'],
-        [1, '1 B'], [1023, '1023 B'], [1024, '1 KB'], [1536, '1.5 KB'],
-        [1024 ** 2, '1 MB'], [5 * 1024 ** 3, '5 GB'], [2 ** 40, '1 TB'],
+        [1, '1 B'], [1023, '1023 B'], [1024, '1 KiB'], [1536, '1.5 KiB'],
+        [1024 ** 2, '1 MiB'], [5 * 1024 ** 3, '5 GiB'], [2 ** 40, '1 TiB'],
     ];
     for (const [input, expected] of cases) {
         assert.equal(preview.formatFileSize(input), expected, String(input));

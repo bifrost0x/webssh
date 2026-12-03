@@ -36,7 +36,7 @@ WebSSH includes:
 - an optional Herdr integration that is off by default, runs only fixed
   commands in the user's own connected session and treats everything the
   remote host reports as untrusted text (see the
-  [Herdr integration guide](https://github.com/bifrost0x/webssh/blob/main/docs/herdr.md));
+  [Herdr integration guide](Herdr-Integration));
 - bounded maintenance, shutdown, backup, and restore workflows;
 - a container image without a shell or operating system packages that runs
   as a non-root user; the program is root-owned and read-only for that user,

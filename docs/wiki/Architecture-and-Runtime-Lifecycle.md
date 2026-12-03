@@ -5,7 +5,7 @@ HTTP, carries terminal and control traffic over one WebSocket per browser
 tab, opens SSH, SFTP and SMB connections on the server side and keeps its
 state in one SQLite database in `DATA_DIR/go/` (automation keeps its open
 steps on the hosts in a second one beside it, `automation-jobs.db`). An installation of 3.3 is
-migrated once at the first start ([Upgrading to 3.4](Upgrading-to-3.4)).
+migrated once at the first start ([Upgrading from 3.3](Upgrading-from-3.3)).
 
 ## Request and connection flow
 

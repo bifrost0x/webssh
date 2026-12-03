@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const launcher = require('../../static/js/session-command-launcher.js');
 const catalog = require('../../internal/commands/system_commands.json');
-const {runI18n} = require('./i18n-locales.js');
+const {localeTable, runI18n} = require('./i18n-locales.js');
 
 test('only the exact known template receives an impact label; custom and edited text stays unclassified', () => {
     const original = catalog.find(item => item.id === 'sys-016');
@@ -12,29 +12,9 @@ test('only the exact known template receives an impact label; custom and edited 
     assert.equal(entries[2].safety, null);
 });
 
-test('focused translation bundles merge supported languages and retain fallback and language switching', async () => {
-    const window = {dispatchEvent() {}};
-    const document = {addEventListener() {}, documentElement:{}, querySelectorAll:()=>[], querySelector:()=>null, title:''};
-    runI18n({window, document, CustomEvent:function() {}}, ['en', 'de']);
-    assert.equal(typeof window.i18n.addTranslations, 'function');
-    assert.equal(window.i18n.addTranslations('en', {'test.bundle':'English', 'test.fallback':'Fallback'}), true);
-    assert.equal(window.i18n.addTranslations('de', {'test.bundle':'Deutsch'}), true);
-    assert.equal(window.i18n.addTranslations('__proto__', {'test.bundle':'Invalid'}), false);
-    assert.equal(window.i18n.addTranslations('xx', {'test.bundle':'Invalid'}), false);
-    assert.equal(await window.i18n.setLanguage('de'), true);
-    assert.equal(window.i18n.t('test.bundle'), 'Deutsch');
-    assert.equal(window.i18n.t('test.fallback'), 'Fallback');
-    assert.equal(window.i18n.t('commands.noCommands'), 'Keine Befehle gefunden');
-    assert.equal(await window.i18n.setLanguage('en'), true);
-    assert.equal(window.i18n.t('test.bundle'), 'English');
-});
-
 test('impact guidance and template mutability remain distinct in all six languages', () => {
-    const fs = require('node:fs');
-    const vm = require('node:vm');
     const window = {};
     runI18n({window, document:{addEventListener() {}}});
-    vm.runInNewContext(fs.readFileSync('static/js/command-safety-i18n.js', 'utf8'), {window});
     for (const language of ['en','de','fr','es','vi','zh']) {
         window.i18n.currentLang = language;
         const keys = ['recommended', 'all', 'read-only','changes-system','deletes-data','network-load','unknown','requires','prerequisites','scope'];
@@ -45,11 +25,8 @@ test('impact guidance and template mutability remain distinct in all six languag
 
 test('customer recovery guidance covers dynamic and visible states in every language', () => {
     const fs = require('node:fs');
-    const vm = require('node:vm');
-    const file = 'static/js/customer-workflows-i18n.js';
-    assert.equal(fs.existsSync(file), true, 'Customer workflow dictionary must be shipped');
-    const dictionaries = {};
-    vm.runInNewContext(fs.readFileSync(file, 'utf8'), {window:{i18n:{addTranslations(language, values) {dictionaries[language]=values;}}}});
+    const dictionaries = Object.fromEntries(Object.entries(localeTable()).map(([language, values]) => [language,
+        Object.fromEntries(Object.entries(values).filter(([key]) => key.startsWith('customer.')))]));
     const required = ['permission','unknown','conflict','source','failure','extraWindowLayout','key_required','password_required','interactive','nextSteps'];
     const controller = fs.readFileSync('static/js/customer-workflows.js','utf8');
     for (const match of controller.matchAll(/\bt\('([a-zA-Z]+)'\)/g)) required.push(match[1]);

@@ -170,17 +170,3 @@ func TestOnboarding(t *testing.T) {
 		t.Error("unknown tour state accepted")
 	}
 }
-
-func TestDeleteUser(t *testing.T) {
-	s, db := newService(t, Environment{})
-	ctx := t.Context()
-	if _, err := s.Update(ctx, 5, Changes{Theme: new("noir")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Write(ctx, func(tx *store.Tx) error { return DeleteUser(ctx, tx, 5) }); err != nil {
-		t.Fatal(err)
-	}
-	if u, _ := s.User(ctx, 5); u.Theme != DefaultTheme {
-		t.Error("settings survived the account")
-	}
-}

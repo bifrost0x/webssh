@@ -96,8 +96,8 @@ def add_search_metadata(output: Path) -> None:
                  'name': 'WebSSH', 'url': SITE_URL, 'description': description,
                  'codeRepository': 'https://github.com/bifrost0x/webssh',
                  'license': 'https://github.com/bifrost0x/webssh/blob/main/LICENSE',
-                 'programmingLanguage': ['Python', 'JavaScript'],
-                 'runtimePlatform': 'Python 3.11+',
+                 'programmingLanguage': ['Go', 'JavaScript'],
+                 'runtimePlatform': 'Linux (container image or release binary)',
                  'author': {'@id': SITE_URL + '#maintainer'},
                  'image': SITE_URL + 'assets/session-workspace.png'},
                 {'@type': 'Person', '@id': SITE_URL + '#maintainer',
@@ -264,7 +264,6 @@ def prepare_pages(root: Path, graph_source: Path, output: Path) -> None:
     shutil.copytree(root / 'assets', output / 'assets', dirs_exist_ok=True)
     resources = {
         'static/images/theme-backgrounds/carbon-glass.webp': 'carbon-glass.webp',
-        'static/vendor/material-icons/material-icons.woff2': 'material-icons.woff2',
         'static/vendor/material-icons/LICENSE': 'material-icons-LICENSE',
     }
     for source, target in resources.items():

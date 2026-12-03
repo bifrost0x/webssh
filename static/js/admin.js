@@ -2,16 +2,12 @@
     'use strict';
 
     const APP_ROOT = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-    const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const CURRENT_USER = document.querySelector('meta[name="current-user"]')?.content || '';
     const OIDC_ENABLED = document.querySelector('meta[name="oidc-enabled"]')?.content === 'true';
     const LDAP_ENABLED = document.querySelector('meta[name="ldap-enabled"]')?.content === 'true';
     const RECOVERY_ENABLED = document.querySelector('meta[name="recovery-enabled"]')?.content === 'true';
 
-    const t = (key, fallback) => {
-        const translated = window.i18n && i18n.t ? i18n.t(key) : null;
-        return translated && translated !== key ? translated : (fallback || key);
-    };
+    const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback ?? key;
 
     function escapeHtml(s) {
         return String(s == null ? '' : s)
@@ -45,18 +41,8 @@
     }
 
     async function api(path, options) {
-        const opts = Object.assign({ headers: {} }, options || {});
-        opts.headers = Object.assign({
-            'Accept': 'application/json',
-            'X-CSRFToken': CSRF
-        }, opts.headers);
-        if (opts.body && typeof opts.body === 'object') {
-            opts.headers['Content-Type'] = 'application/json';
-            opts.body = JSON.stringify(opts.body);
-        }
-        const res = await fetch(APP_ROOT + path, opts);
-        let data = null;
-        try { data = await res.json(); } catch { /* ignore */ }
+        const res = await window.WebSSHHttp.send(path, options);
+        const data = await window.WebSSHHttp.json(res);
         if (!res.ok) {
             const described = window.WebSSHSecurityUI
                 ?.describeAuthenticationError?.(data, t);
@@ -268,9 +254,7 @@
         while (Date.now() < deadline && generation === stepUpGeneration) {
             await new Promise(resolve => setTimeout(resolve, 500));
             if (generation !== stepUpGeneration) { break; }
-            const response = await fetch(APP_ROOT + '/api/step-up/oidc/result', {
-                headers: { 'Accept': 'application/json', 'X-CSRFToken': CSRF }
-            });
+            const response = await window.WebSSHHttp.send('/api/step-up/oidc/result');
             if (response.ok) {
                 const result = await response.json();
                 popup.close();
@@ -1880,16 +1864,6 @@
         target.classList.toggle('error', !!error);
     }
 
-    function formatBytes(value) {
-        const size = Number(value) || 0;
-        if (size < 1024) { return `${size} B`; }
-        if (size < 1024 * 1024) { return `${(size / 1024).toFixed(1)} KiB`; }
-        if (size < 1024 * 1024 * 1024) {
-            return `${(size / (1024 * 1024)).toFixed(1)} MiB`;
-        }
-        return `${(size / (1024 * 1024 * 1024)).toFixed(1)} GiB`;
-    }
-
     async function pollBackupOperation(operationId, generation, generationKey, onComplete) {
         if (!operationId || generation !== backupState[generationKey]) { return; }
         try {
@@ -1957,11 +1931,10 @@
         button.disabled = true;
         try {
             const grant = await acquireStepUp('backup.download', operationId);
-            const response = await fetch(`${APP_ROOT}/admin/api/backups/${operationId}/download`, {
+            const response = await window.WebSSHHttp.send(`/admin/api/backups/${operationId}/download`, {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/x-tar',
-                    'X-CSRFToken': CSRF,
                     'X-WebSSH-Step-Up': grant
                 }
             });
@@ -1996,7 +1969,7 @@
             ? t('common.yes', 'Yes')
             : t('common.no', 'No');
         document.getElementById('backupFileCount').textContent = summary.file_count;
-        document.getElementById('backupTotalSize').textContent = formatBytes(summary.total_uncompressed_size);
+        document.getElementById('backupTotalSize').textContent = window.ByteSize.formatBytes(summary.total_uncompressed_size);
         document.getElementById('backupCompatible').textContent = summary.compatible
             ? t('common.yes', 'Yes')
             : t('common.no', 'No');
@@ -2028,12 +2001,10 @@
         setBackupStatus('backupUploadStatus', t('backup.verifying', 'Uploading and verifying backup...'));
         try {
             const grant = await acquireStepUp('backup.upload', 'upload');
-            const response = await fetch(`${APP_ROOT}/admin/api/backups/upload`, {
+            const response = await window.WebSSHHttp.send('/admin/api/backups/upload', {
                 method: 'POST',
                 headers: {
-                    'Accept': 'application/json',
                     'Content-Type': 'application/zip',
-                    'X-CSRFToken': CSRF,
                     'X-WebSSH-Step-Up': grant
                 },
                 body: file

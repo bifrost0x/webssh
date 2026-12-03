@@ -1,7 +1,6 @@
 const {test, expect} = require('playwright/test');
-const {assertNoExternalRequests, installExternalRequestGuard, login} = require('./helpers');
+const {assertNoExternalRequests, installExternalRequestGuard, login, THEMES} = require('./helpers');
 
-const themes = ['glass','werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
 const scenes = {
     solar: 'solar-observatory.webp', paper: 'paper-pavilion.webp', noir: 'noir-retreat.webp',
     'arctic-ice': 'arctic-fjord.webp', 'rose-gold': 'rose-desert.webp', obsidian: 'obsidian-coast.webp',
@@ -15,7 +14,7 @@ test.afterEach(async ({page}) => {
 test('every theme background decodes at its expected resolution', async ({page}) => {
     installExternalRequestGuard(page);
     await page.goto('/login');
-    for (const theme of themes) {
+    for (const theme of THEMES) {
         const dimensions = await page.evaluate(async value => {
             document.body.dataset.theme = value;
             const source = getComputedStyle(document.body, '::before').backgroundImage;

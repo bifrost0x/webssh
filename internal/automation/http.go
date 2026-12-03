@@ -188,14 +188,35 @@ func (h *HTTP) logger() *slog.Logger {
 	return slog.Default()
 }
 
-// body reads a JSON object as Flask's get_json(silent=True) did.
-func body(w http.ResponseWriter, r *http.Request) (jsontext.Value, error) {
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+// errBodyTooLarge reports a request body beyond the limit of readObject.
+var errBodyTooLarge = errors.New("automation: request body too large")
+
+// readObject reads a JSON object of at most limit bytes as Flask's
+// get_json(silent=True) did; anything else is an error, errBodyTooLarge
+// for a body beyond the limit.
+func readObject(w http.ResponseWriter, r *http.Request, limit int64) (jsontext.Value, pyjson.Report, error) {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
-		return nil, Fail("invalid_request")
+		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
+			return nil, pyjson.Report{}, errBodyTooLarge
+		}
+		return nil, pyjson.Report{}, err
 	}
 	v, rep, err := pyjson.Load(raw)
-	if err != nil || v.Kind() != '{' || rep.LoneSurrogates {
+	if err != nil {
+		return nil, rep, err
+	}
+	if v.Kind() != '{' {
+		return nil, rep, pyjson.ErrSyntax
+	}
+	return v, rep, nil
+}
+
+// body is the request body of the runbook routes: every refusal,
+// including an escaped lone surrogate, is invalid_request.
+func body(w http.ResponseWriter, r *http.Request) (jsontext.Value, error) {
+	v, rep, err := readObject(w, r, maxBody)
+	if err != nil || rep.LoneSurrogates {
 		return nil, Fail("invalid_request")
 	}
 	return v, nil

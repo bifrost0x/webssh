@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login, setPageTransport, answerConfirm}=require('./helpers');
+const {login, setPageTransport, answerConfirm, reviewScreenshot}=require('./helpers');
 // The specs answer the password endpoints themselves, as over HTTPS.
 test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 const fs=require('node:fs');
@@ -35,7 +35,7 @@ test('native password resource provides write-only editing in every user theme',
  for(const [width,height]of [[360,560],[768,720],[1280,720],[1920,1080],[3200,1200],[3440,1440],[3840,1600]]){
   await page.setViewportSize({width,height});
   // Every theme is checked for overflow at every size; full-page screenshots are kept for a phone and a desktop.
-  for(const theme of themes){await page.evaluate(theme=>document.body.dataset.theme=theme,theme);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${theme} ${width}`).toBe(true);if(width===360||width===1920)await page.screenshot({path:testInfo.outputPath(`credentials-${theme}-${width}.png`),fullPage:true,animations:'disabled'});}
+  for(const theme of themes){await page.evaluate(theme=>document.body.dataset.theme=theme,theme);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${theme} ${width}`).toBe(true);if(width===360||width===1920)await reviewScreenshot(page, {path:testInfo.outputPath(`credentials-${theme}-${width}.png`),fullPage:true,animations:'disabled'});}
  }
  await page.locator('#automationNavBtn').click();
  await expect(page.locator('#automationNativeView')).toBeVisible();
@@ -65,7 +65,7 @@ test('mobile New password enters detail navigation and Back returns to the list'
 });
 test('jump editor refresh preserves a new draft and never carries another resource credential',async({page})=>{
  const state={enabled:true,legacy_vault:false,credentials:[{id:'a',name:'Password A',uses:[]},{id:'b',name:'Password B',uses:[]}],profiles:[{id:'jump:x',credential_id:'a',credential_status:'ready'},{id:'jump:y',credential_id:'b',credential_status:'ready'}]};
- let hold=false,pending=[];await page.route('**/api/credentials/state',route=>{if(hold){pending.push(route);return;}return route.fulfill({json:state});});await login(page,'e2e_admin',{workspace:false});
+ let hold=false;const pending=[];await page.route('**/api/credentials/state',route=>{if(hold){pending.push(route);return;}return route.fulfill({json:state});});await login(page,'e2e_admin',{workspace:false});
  await page.evaluate(()=>{window.JumpHostManager.load=()=>{};for(const id of ['x','y'])window.JumpHostManager.upsertJumpHost({id,name:'Jump '+id,host:id+'.invalid',port:22,username:'operator',auth_type:'password'});window.openConnectionAssetManager('jump-hosts');window.JumpHostManager.edit('x');});
  await expect(page.locator('#jhCredentialExisting')).toHaveValue('a');await page.locator('#jhCredentialSavePassword').check();await page.locator('#jhCredentialName').fill('old draft');await page.locator('#jhCredentialPassword').fill('old-secret');
  hold=true;await page.evaluate(()=>{window.JumpHostManager.edit('y');});await answerConfirm(page);await expect.poll(()=>pending.length).toBeGreaterThan(0);await expect(page.locator('#jhCredentialPassword')).toHaveValue('');await expect(page.locator('#jhCredentialExisting')).toHaveValue('');
@@ -84,7 +84,7 @@ test('direct jump-host selection restores its assigned password reference',async
  await login(page,'e2e_admin',{workspace:false});const id=await page.evaluate(()=>{window.ModalManager.open(document.getElementById('connectionModal'));window.setConnectionAdvancedExpanded(true);window.__restored=[];window.CredentialPicker.restore=input=>window.__restored.push(input);return window.JumpHostManager.jumpHosts[0].id;});await page.locator('#jumpHostSelect').selectOption(id);expect(await page.evaluate(()=>window.__restored)).toContain('jumpHostPasswordInput');
 });
 test('SSH credential metadata ignores stale editor responses and preserves missing assigned references',async({page})=>{
- await login(page,'e2e_admin',{workspace:false});let pending=[];
+ await login(page,'e2e_admin',{workspace:false});const pending=[];
  await page.route('**/api/credentials/state',route=>{pending.push(route);});
  await page.locator('#manageProfilesBtn').click();const buttons=page.locator('.profile-inspect-button');await buttons.first().click();await expect.poll(()=>pending.length).toBe(1);
  // The second editor joins the request that is still in flight; each editor applies the shared

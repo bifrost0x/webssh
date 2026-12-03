@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, assertNoExternalRequests, installSshConnectTrap} = require('./helpers');
+const {login, waitForInventory, assertNoExternalRequests, installSshConnectTrap, csrfToken, reviewScreenshot} = require('./helpers');
 
 // A document fulfilled through page.route has no address space, so
 // Chromium's local network access checks block its WebSocket to the
@@ -9,7 +9,7 @@ test.use({launchOptions: {args: ['--disable-features=LocalNetworkAccessChecks']}
 
 // Group arrangement lives in the classic overview layout.
 const setLayout = async (page, value) => {
-    const response = await page.request.post('/api/account/preferences', {data:{overview_layout:value}, headers:{'X-CSRFToken':await page.locator('meta[name="csrf-token"]').getAttribute('content')}});
+    const response = await page.request.post('/api/account/preferences', {data:{overview_layout:value}, headers:{'X-CSRFToken':await csrfToken(page)}});
     expect(response.ok()).toBe(true);
 };
 let classic = false;
@@ -54,7 +54,7 @@ for (const width of [1440, 870, 390]) {
         await arrange(page);
         await expect(page.locator('#overviewArrangePanel')).toBeVisible();
         await card(page,'Alpha').scrollIntoViewIfNeeded();
-        await page.screenshot({path:testInfo.outputPath(`arrange-${width}.png`),animations:'disabled'});
+        await reviewScreenshot(page, {path:testInfo.outputPath(`arrange-${width}.png`),animations:'disabled'});
         expect(await card(page,'Alpha').evaluate(row => {
             const bounds=row.getBoundingClientRect();
             return [...row.querySelectorAll('input,button')].every(control=>{

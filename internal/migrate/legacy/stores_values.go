@@ -3,8 +3,6 @@ package legacy
 import (
 	json "encoding/json/v2"
 	"fmt"
-
-	"github.com/bifrost0x/webssh/internal/pyjson"
 )
 
 // withValues fills Object, Items and Entries of a document that
@@ -35,19 +33,4 @@ func (d Document) withValues(spec storeSpec) (Document, error) {
 		}
 	}
 	return d, nil
-}
-
-// records counts the records under the store's list key (or of the bare
-// array) without decoding them: the items of a list, the members of a
-// map.
-func (d Document) records(listKey string) int {
-	list := d.Raw
-	if listKey != "" {
-		v, ok := pyjson.Get(d.Raw, listKey)
-		if !ok {
-			return 0
-		}
-		list = v
-	}
-	return pyjson.Len(list)
 }

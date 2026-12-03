@@ -26,7 +26,7 @@ func RecordFingerprint(v jsontext.Value) (string, bool) {
 	for _, name := range []string{"id", "host", "port", "username", "auth_type", "key_id", "jump_host_id"} {
 		fields = append(fields, pyjson.Member{Name: name, Value: member(name)})
 	}
-	if s, ok := pyjson.Get(v, "socks_proxy_id"); ok && truthy(s) {
+	if s, ok := pyjson.Get(v, "socks_proxy_id"); ok && pyjson.Truthy(s) {
 		fields = append(fields, pyjson.Member{Name: "socks_proxy_id", Value: s})
 	}
 	kind, _ := stringMember(v, "kind")
@@ -48,7 +48,7 @@ func RecordFingerprint(v jsontext.Value) (string, bool) {
 		}
 		fields = append(fields, pyjson.Member{Name: "domain", Value: domain}, pyjson.Member{Name: "share", Value: member("share")})
 	}
-	if r, ok := pyjson.Get(v, "route_fingerprint"); ok && truthy(r) {
+	if r, ok := pyjson.Get(v, "route_fingerprint"); ok && pyjson.Truthy(r) {
 		fields = append(fields, pyjson.Member{Name: "route_fingerprint", Value: r})
 	}
 	return pythonDigest(pyjson.Object(fields))

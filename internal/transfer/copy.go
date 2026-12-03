@@ -3,6 +3,7 @@ package transfer
 import (
 	"context"
 	"io"
+	"math"
 	"path"
 	"slices"
 	"strings"
@@ -22,12 +23,31 @@ type budget struct {
 
 var errLimit = fault.New(fault.LimitExceeded, "")
 
+// overBudget is errLimit with the bytes the copy or archive would have
+// needed, for the page's explanation of the limit.
+type overBudget struct{ need int64 }
+
+func (e *overBudget) Error() string { return errLimit.Error() }
+func (e *overBudget) Unwrap() error { return errLimit }
+
 // declare checks that n more bytes fit before they are read.
 func (b *budget) declare(n int64) error {
-	if n < 0 || b.used+n > b.maxBytes {
+	if n < 0 {
 		return errLimit
 	}
+	if n > b.maxBytes-b.used {
+		return &overBudget{need: addCapped(b.used, n)}
+	}
 	return nil
+}
+
+// addCapped is a+b for non-negative a and b, capped at math.MaxInt64: a
+// server can declare any size, and an overflow must not pass the limit.
+func addCapped(a, b int64) int64 {
+	if b > math.MaxInt64-a {
+		return math.MaxInt64
+	}
+	return a + b
 }
 
 // tree walks dir within the budget and returns the entries below it
@@ -49,9 +69,12 @@ func (b *budget) tree(ctx context.Context, src files.Backend, dir string) ([]fil
 			return &linkError{rel: strings.TrimPrefix(e.Path, strings.TrimSuffix(dir, "/")+"/")}
 		}
 		if !e.IsDir {
-			declared += e.Size
-			if e.Size < 0 || b.used+declared > b.maxBytes {
+			if e.Size < 0 {
 				return errLimit
+			}
+			declared = addCapped(declared, e.Size)
+			if declared > b.maxBytes-b.used {
+				return &overBudget{need: addCapped(b.used, declared)}
 			}
 		}
 		out = append(out, e)

@@ -8,11 +8,15 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
-// Limits of one scan (discovery_routes.py).
+// Limits of one scan (discovery_routes.py): at most 2^maxScanHostBits
+// addresses, a /24 for IPv4.
 const (
-	MaxScanAddresses = 256
+	maxScanHostBits  = 8
+	MaxScanAddresses = 1 << maxScanHostBits
 	MaxScanPorts     = 3
 	maxNetworkInput  = 64
 )
@@ -30,7 +34,7 @@ func (e scanInputError) Error() string { return scanInputMessages[e] }
 
 var scanInputMessages = map[scanInputError]string{
 	errScanNetwork:     "Enter a network such as 192.168.1.0/24.",
-	errScanNetworkSize: "Choose a range of at most 256 addresses (for example a /24).",
+	errScanNetworkSize: "Choose a range of at most " + strconv.Itoa(MaxScanAddresses) + " addresses (for example a /24).",
 	errScanPorts:       "Choose up to three ports between 1 and 65535.",
 }
 
@@ -46,7 +50,7 @@ func parseNetwork(value string) (netip.Prefix, []netip.Addr, error) {
 	if utf8.RuneCountInString(value) > maxNetworkInput {
 		return netip.Prefix{}, nil, errScanNetwork
 	}
-	value = pyStrip(value)
+	value = pystr.Strip(value)
 	if value == "" {
 		return netip.Prefix{}, nil, errScanNetwork
 	}
@@ -62,7 +66,7 @@ func parseNetwork(value string) (netip.Prefix, []netip.Addr, error) {
 		}
 	}
 	prefix := netip.PrefixFrom(addr, bits).Masked()
-	if hostBits := addr.BitLen() - bits; hostBits > 8 {
+	if hostBits := addr.BitLen() - bits; hostBits > maxScanHostBits {
 		return netip.Prefix{}, nil, errScanNetworkSize
 	}
 	var all []netip.Addr

@@ -102,15 +102,14 @@ func (rs *Restorer) RestoreLegacy(ctx context.Context, req backup.LegacyRestore)
 	if err := r.migrate(ctx); err != nil {
 		return out, err
 	}
-	if err := refuseActiveObjects(r.src.Schema()); err != nil {
+	if err := r.src.CheckBackupDatabase(ctx); err != nil {
 		return out, errors.Join(invalid(err), r.discard())
 	}
-	// A migration keeps pending entities in the legacy data for a later
-	// release. A restore has no legacy data that stays: the extraction is
-	// removed, so whatever this build does not migrate would be lost.
-	if names := pendingWithRecords(r.pending); len(names) > 0 {
+	// A restore has no legacy data that stays: the extraction is removed,
+	// so whatever this build does not migrate would be lost.
+	if missing := o.Registry.Uncovered(); len(missing) > 0 {
 		return out, errors.Join(stop("", CodeRestoreIncomplete, "this release does not migrate every entity of the archive, "+
-			"so the restore would lose "+strings.Join(names, ", ")+"; restore it with the release that migrates them", nil), r.discard())
+			"so the restore would lose "+strings.Join(missing, ", ")+"; restore it with a release that migrates them", nil), r.discard())
 	}
 	db := filepath.Join(r.staging, stagedDBName)
 	err = errors.Join(r.src.Close(), r.db.CloseForActivation(ctx))
@@ -186,18 +185,9 @@ func readLimitedFile(path string, limit int64) ([]byte, error) {
 	return raw, err
 }
 
-// refuseActiveObjects is the backup rule of inventory 4.6: an archived
-// app.db with triggers or views was not written by WebSSH.
-func refuseActiveObjects(s Schema) error {
-	if len(s.Triggers) > 0 || len(s.Views) > 0 {
-		return errors.New("legacy: the archived app.db contains triggers or views")
-	}
-	return nil
-}
-
 // InspectLegacy verifies a Python backup without restoring it: the
 // reading rules of the restore and the archived database (quick_check,
-// the users table, no triggers or views). It returns the summary the
+// the users table, no triggers, views or virtual tables). It returns the summary the
 // administration shows.
 func (rs *Restorer) InspectLegacy(ctx context.Context, archive io.ReaderAt, size int64, l backup.Limits) (backup.Summary, error) {
 	limits := backupLimits(l)
@@ -218,7 +208,7 @@ func (rs *Restorer) InspectLegacy(ctx context.Context, archive io.ReaderAt, size
 		return backup.Summary{}, invalid(err)
 	}
 	defer src.Close()
-	if err := errors.Join(src.CheckIntegrity(ctx), refuseActiveObjects(src.Schema())); err != nil {
+	if err := src.CheckBackupDatabase(ctx); err != nil {
 		return backup.Summary{}, invalid(err)
 	}
 	m := b.Manifest

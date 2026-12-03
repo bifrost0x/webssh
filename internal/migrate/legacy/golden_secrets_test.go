@@ -149,33 +149,14 @@ func TestGoldenNamedCredentials(t *testing.T) {
 	}
 }
 
+// The envelope of the golden vault is read here; its records are
+// decrypted on the import path of internal/vault
+// (TestCredentialsMigrateGolden).
 func TestGoldenVault(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
 	owner := goldenUserByName(t, "local_user").ID
 	vault, err := golden.source.Vault(owner)
 	if err != nil || vault == nil || vault.Version != 2 {
 		t.Fatalf("Vault = %+v, %v", vault, err)
-	}
-	records, err := golden.source.VaultRecords(ctx, owner, vault, golden.manifest.Values.VaultPassphrase)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := map[string]string{}
-	for _, e := range golden.manifest.Values.Vault {
-		want[e.ProfileID] = e.Password
-	}
-	long := golden.manifest.Values.EdgeCases.VaultLongPassword
-	want[long.ProfileID] = long.Password
-	if len(records) != len(want) {
-		t.Fatalf("%d records, want %d", len(records), len(want))
-	}
-	for id, password := range want {
-		if records[id].Password != password {
-			t.Errorf("profile %s: password differs", id)
-		}
-	}
-	if _, err := golden.source.VaultRecords(ctx, owner, vault, "a wrong but long passphrase"); !errors.Is(err, ErrVaultPassphrase) {
-		t.Fatalf("wrong passphrase: %v", err)
 	}
 }
