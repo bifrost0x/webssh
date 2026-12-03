@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
@@ -32,6 +33,27 @@ type HTTP struct {
 func (h *HTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/account/sessions", h.list)
 	mux.HandleFunc("POST /api/account/sessions/revoke", h.revoke)
+	mux.HandleFunc("POST /api/account/session/extend", h.extend)
+}
+
+// extend is "stay signed in": the signed-in user moves the end of the
+// current session (Service.Extend). Only this explicit request extends a
+// session; terminal or page activity does not.
+func (h *HTTP) extend(w http.ResponseWriter, r *http.Request) {
+	p, err := principal.Require(r.Context())
+	if err == nil {
+		var end time.Time
+		var moved bool
+		if end, moved, err = h.Service.Extend(r.Context(), p); err == nil {
+			if moved && h.Audit != nil {
+				h.Audit.Security("SESSION_EXTENDED", "user", p.Username, "expires_at", pyISO(end)+"Z")
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"extended": moved, "expires_at": pyISO(end) + "Z",
+				"expires_at_ms": end.UnixMilli(), "server_now_ms": h.Service.now().UnixMilli()})
+			return
+		}
+	}
+	writeError(w, r, h.Logger, err)
 }
 
 type sessionJSON struct {

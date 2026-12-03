@@ -40,26 +40,28 @@ test('warns before web authentication expiry and distinguishes it from SSH idle'
     assert.equal(timers[0].delay, 3 * 60 * 1000);
 });
 
-test('acknowledging warnings does not repeat or postpone authentication expiry', () => {
+test('dismissing warnings does not repeat or postpone authentication expiry', () => {
     let currentTime = 1000;
     const notices = [];
     const timers = [];
     const redirects = [];
+    const requests = [];
     const browserWindow = {
         document: {body: {dataset: {}}, getElementById() { return null; }},
         sessionStorage: storage(),
         location: {pathname: '/', search: '', hash: '', assign: value => redirects.push(value)},
-        i18n: {t: key => key === 'common.close' ? 'Schließen' : key},
+        i18n: {t: key => key === 'authSession.staySignedIn' ? 'Angemeldet bleiben' : key},
         showNotification(value) { notices.push(value); return () => {}; },
         setTimeout(callback, delay) { timers.push({callback, delay}); return timers.length; },
+        fetch: (...args) => { requests.push(args); return new Promise(() => {}); },
     };
     const guard = guardModule.create({
         window: browserWindow, expiresAt: 301000, serverNow: 1000,
         now: () => currentTime,
     });
     guard.schedule();
-    assert.equal(notices[0].action.label, 'Schließen');
-    notices[0].action.onClick();
+    assert.equal(notices[0].action.label, 'Angemeldet bleiben');
+    assert.equal(notices[0].persistent, true);
     assert.equal(timers[0].delay, 240000);
     guard.schedule();
     assert.equal(notices.length, 1);
@@ -68,13 +70,89 @@ test('acknowledging warnings does not repeat or postpone authentication expiry',
     timers[0].callback();
     assert.equal(notices.length, 2);
     assert.equal(notices[1].type, 'warning');
-    notices[1].action.onClick();
     assert.equal(timers.at(-1).delay, 60000);
     assert.deepEqual(redirects, []);
     currentTime += 60000;
     timers.at(-1).callback();
     assert.deepEqual(redirects, ['/login?next=%2F']);
     assert.equal(browserWindow.authSessionRedirectPending, true);
+    // Nothing but the button asks the server for more time.
+    assert.deepEqual(requests, []);
+});
+
+function extendFixture(response) {
+    let currentTime = 1000;
+    const notices = [];
+    const timers = [];
+    const cleared = [];
+    const redirects = [];
+    const requests = [];
+    const listeners = {};
+    const local = storage();
+    const browserWindow = {
+        APP_ROOT: '/webssh',
+        document: {
+            body: {dataset: {connectionHistoryScope: 'u1'}},
+            getElementById() { return null; },
+            querySelector: selector => selector === 'meta[name="csrf-token"]' ? {content: 'csrf-1'} : null,
+        },
+        sessionStorage: storage(),
+        localStorage: local,
+        location: {pathname: '/', search: '', hash: '', assign: value => redirects.push(value)},
+        i18n: {t: key => key},
+        addEventListener: (name, fn) => { listeners[name] = fn; },
+        showNotification(value, type) { notices.push(typeof value === 'object' ? value : {message: value, type}); return () => {}; },
+        setTimeout(callback, delay) { timers.push({callback, delay}); return timers.length; },
+        clearTimeout: id => cleared.push(id),
+        fetch: async (...args) => { requests.push(args); return response; },
+    };
+    const guard = guardModule.create({window: browserWindow, expiresAt: 301000, serverNow: 1000, now: () => currentTime});
+    return {guard, notices, timers, cleared, redirects, requests, listeners, local, browserWindow,
+        advance: ms => { currentTime += ms; }};
+}
+
+test('stay signed in asks the server and moves the deadline', async () => {
+    const f = extendFixture({ok: true, status: 200, json: async () => ({extended: true, expires_at_ms: 5_000_000, server_now_ms: 2_000_000})});
+    f.guard.schedule();
+    await f.notices[0].action.onClick();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.requests.length, 1);
+    const [url, init] = f.requests[0];
+    assert.equal(url, '/webssh/api/account/session/extend');
+    assert.equal(init.method, 'POST');
+    assert.equal(init.headers['X-CSRFToken'], 'csrf-1');
+    // 3 000 000 ms left: the next timer waits until five minutes before the new end.
+    assert.equal(f.timers.at(-1).delay, 3_000_000 - 5 * 60 * 1000);
+    assert.equal(f.notices.at(-1).message, 'You stay signed in.');
+    assert.equal(JSON.parse(f.local.getItem('webssh:session-extended')).expiresAt, 5_000_000);
+    assert.deepEqual(f.redirects, []);
+});
+
+test('another tab adopts an extension of the same account only', () => {
+    const f = extendFixture(null);
+    f.guard.schedule();
+    const before = f.timers.length;
+    f.listeners.storage({key: 'webssh:session-extended', newValue: JSON.stringify({expiresAt: 9_000_000, serverNow: 1000, scope: 'u2'})});
+    assert.equal(f.timers.length, before);
+    f.listeners.storage({key: 'webssh:session-extended', newValue: JSON.stringify({expiresAt: 9_000_000, serverNow: 1000, scope: 'u1'})});
+    assert.equal(f.timers.length, before + 1);
+    assert.equal(f.timers.at(-1).delay, 9_000_000 - 1000 - 5 * 60 * 1000);
+});
+
+test('a refused extension keeps the deadline and says so', async () => {
+    const f = extendFixture({ok: true, status: 200, json: async () => ({extended: false, expires_at_ms: 301000, server_now_ms: 1000})});
+    f.guard.schedule();
+    const timers = f.timers.length;
+    assert.equal(await f.guard.extend(), false);
+    assert.equal(f.timers.length, timers);
+    assert.match(f.notices.at(-1).message, /cannot be extended/);
+});
+
+test('an ended session returns to the sign-in instead of extending', async () => {
+    const f = extendFixture({ok: false, status: 401, json: async () => ({})});
+    f.guard.schedule();
+    assert.equal(await f.guard.extend(), false);
+    assert.deepEqual(f.redirects, ['/webssh/login?next=%2F']);
 });
 
 test('expiry stores workspace context before returning to login', () => {

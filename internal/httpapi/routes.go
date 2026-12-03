@@ -115,6 +115,7 @@ var coreRoutes = []route{
 	{"GET /api/account/security-state", AccessRepair},
 	{"GET /api/account/sessions", AccessUser},
 	{"POST /api/account/sessions/revoke", AccessUser},
+	{"POST /api/account/session/extend", AccessUser},
 
 	// Step-up for the account and for administrators; one service.
 	{"POST /api/account/step-up/intents", AccessUser},

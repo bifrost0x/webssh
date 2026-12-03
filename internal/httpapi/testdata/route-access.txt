@@ -98,6 +98,7 @@ POST /api/account/notices/acknowledge	user
 POST /api/account/oidc/link/start	user
 POST /api/account/preferences	user
 POST /api/account/recovery-check	user
+POST /api/account/session/extend	user
 POST /api/account/sessions/revoke	user
 POST /api/account/step-up/bootstrap	user
 POST /api/account/step-up/github/start	user

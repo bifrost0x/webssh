@@ -136,3 +136,22 @@ func TestConnExpired(t *testing.T) {
 		t.Fatal("an unknown end counts as expired")
 	}
 }
+
+// A session extended before its end keeps its connections: at the old
+// end the connection reads the new one and closes only then.
+func TestExtendedSessionKeepsItsConnection(t *testing.T) {
+	t.Parallel()
+	e, x := newExpiringEnv(t, nil)
+	first := time.Now().Add(300 * time.Millisecond)
+	x.ends["s1"] = first
+	c := e.open(1, "s1")
+	x.mu.Lock()
+	x.ends["s1"] = time.Now().Add(1500 * time.Millisecond)
+	x.mu.Unlock()
+	if code, reason := c.closeStatus(); code != protocol.CloseUnauthenticated || reason != "session_ended" {
+		t.Fatalf("close %d %q", code, reason)
+	}
+	if time.Now().Before(first.Add(time.Second)) {
+		t.Fatal("the connection closed at the old end")
+	}
+}

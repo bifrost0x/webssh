@@ -53,9 +53,10 @@ func loadPythonRoutes(t *testing.T) []pythonRoute {
 // goOnlyRoutes are catalog routes without a Python counterpart.
 // The handoff of large editor and image answers (internal/files) keeps
 // them out of the realtime queue; the notices are the one-time notices of
-// accounts taken over from the Python release (internal/settings).
+// accounts taken over from the Python release (internal/settings); the
+// extension is "stay signed in" before a sign-in ends (internal/session).
 var goOnlyRoutes = []string{"GET /ws", "GET /api/realtime/status", "GET /api/files/handoff/{}",
-	"GET /api/account/notices", "POST /api/account/notices/acknowledge"}
+	"GET /api/account/notices", "POST /api/account/notices/acknowledge", "POST /api/account/session/extend"}
 
 // TestRouteCatalogCoversPython: every route of the Python release is a
 // route of the catalog or dropped by a decision, never both, and the
