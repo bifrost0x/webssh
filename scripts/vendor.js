@@ -32,10 +32,9 @@ const files = [
   ['@highlightjs/cdn-assets/highlight.min.js', 'highlight/highlight.min.js'],
   ['@highlightjs/cdn-assets/styles/github-dark.min.css', 'highlight/github-dark.min.css'],
   // Material Icons: every page uses the Outlined face (see materialIconsCss).
-  // The filled woff2 is kept only for the public Pages site (prepare_pages.py).
+  // The filled face of the public Pages site is site/assets/material-icons.woff2.
   ['material-icons/iconfont/material-icons.css', 'material-icons/material-icons.css'],
   ['material-icons/iconfont/material-icons-outlined.woff2', 'material-icons/material-icons-outlined.woff2'],
-  ['material-icons/iconfont/material-icons.woff2', 'material-icons/material-icons.woff2'],
 ];
 
 // The upstream stylesheet declares five faces, but only the Outlined woff2 is
