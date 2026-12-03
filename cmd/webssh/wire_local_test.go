@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"os"
@@ -12,6 +13,8 @@ import (
 	json "encoding/json/v2"
 
 	"github.com/bifrost0x/webssh/internal/accounts"
+	"github.com/bifrost0x/webssh/internal/files"
+	"github.com/bifrost0x/webssh/internal/files/filestest"
 	"github.com/bifrost0x/webssh/internal/files/local"
 )
 
@@ -119,3 +122,20 @@ func TestPermissionJobsOnLocalSource(t *testing.T) {
 		t.Fatal("changed an object that is no longer the inspected one")
 	}
 }
+
+// A local source has no login account: the permission jobs take the
+// process as the owner, whoever owns the directory the source shares (a
+// root-owned share with folders of the WebSSH account in it).
+func TestLocalPermissionJobsLoginIsTheProcess(t *testing.T) {
+	pb := permBackend{processOwned{filestest.New()}}
+	uid, err := pb.LoginUID(t.Context())
+	if err != nil || uid != 4242 {
+		t.Fatalf("login uid %d, %v", uid, err)
+	}
+}
+
+// processOwned is a backend that names its login account itself, as a
+// local source does.
+type processOwned struct{ files.Backend }
+
+func (processOwned) LoginUID(context.Context) (uint32, error) { return 4242, nil }

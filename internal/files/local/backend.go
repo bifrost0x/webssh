@@ -66,6 +66,14 @@ func (b *Backend) Home(context.Context) (string, error) {
 	return "/", nil
 }
 
+// LoginUID is the account the files of the source are changed as: the
+// WebSSH process. The permission jobs compare the owners of the folders
+// on a path with it; the owner of the shared directory may be another
+// account (root).
+func (b *Backend) LoginUID(context.Context) (uint32, error) {
+	return uint32(os.Geteuid()), nil // #nosec G115 -- a user id is not negative
+}
+
 // Close implements files.Backend.
 func (b *Backend) Close() error {
 	b.mu.Lock()
