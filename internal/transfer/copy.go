@@ -3,6 +3,7 @@ package transfer
 import (
 	"context"
 	"io"
+	"math"
 	"path"
 	"slices"
 	"strings"
@@ -34,10 +35,19 @@ func (b *budget) declare(n int64) error {
 	if n < 0 {
 		return errLimit
 	}
-	if b.used+n > b.maxBytes {
-		return &overBudget{need: b.used + n}
+	if n > b.maxBytes-b.used {
+		return &overBudget{need: addCapped(b.used, n)}
 	}
 	return nil
+}
+
+// addCapped is a+b for non-negative a and b, capped at math.MaxInt64: a
+// server can declare any size, and an overflow must not pass the limit.
+func addCapped(a, b int64) int64 {
+	if b > math.MaxInt64-a {
+		return math.MaxInt64
+	}
+	return a + b
 }
 
 // tree walks dir within the budget and returns the entries below it
@@ -59,12 +69,12 @@ func (b *budget) tree(ctx context.Context, src files.Backend, dir string) ([]fil
 			return &linkError{rel: strings.TrimPrefix(e.Path, strings.TrimSuffix(dir, "/")+"/")}
 		}
 		if !e.IsDir {
-			declared += e.Size
 			if e.Size < 0 {
 				return errLimit
 			}
-			if b.used+declared > b.maxBytes {
-				return &overBudget{need: b.used + declared}
+			declared = addCapped(declared, e.Size)
+			if declared > b.maxBytes-b.used {
+				return &overBudget{need: addCapped(b.used, declared)}
 			}
 		}
 		out = append(out, e)
