@@ -47,7 +47,6 @@ type SessionInfo struct {
 	UseTmux             bool   `json:"use_tmux"`
 	TmuxSessionName     string `json:"tmux_session_name"`
 	DisplayName         string `json:"display_name"`
-	DetectedPlatform    string `json:"detected_platform"`
 	// Herdr says the saved host grants the Herdr overview to this session
 	// and the integration is on; UseHerdr that the session runs Herdr as
 	// its program (herdr.session_flags of the Python release).

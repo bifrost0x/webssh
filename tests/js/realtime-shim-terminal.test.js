@@ -11,7 +11,7 @@ const INFO = {
     session_id: 'sess-1', host: 'h.test', port: 22, username: 'u', auth_type: 'password',
     key_id: '', profile_id: '', via_jump: '', jump_host_id: '', socks_proxy_id: '', via_socks: false,
     reconnect_route_known: true, use_tmux: false, tmux_session_name: '', display_name: '',
-    detected_platform: '', last_seq: 0,
+    last_seq: 0,
 };
 
 // Opens one terminal through ssh_connect and returns its channel.
