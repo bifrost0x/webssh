@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/store"
@@ -61,10 +62,10 @@ func resolve(all stores, owner int64, profileID string, variants bool) (client.T
 	if err != nil {
 		return client.Target{}, err
 	}
-	if jump, _ := p.get("jump_host_id"); tailscale && truthy(jump) {
+	if jump, _ := p.get("jump_host_id"); tailscale && pyjson.Truthy(jump) {
 		return client.Target{}, invalid("Tailscale SSH cannot be used with a jump host")
 	}
-	if socks, _ := p.get("socks_proxy_id"); tailscale && truthy(socks) {
+	if socks, _ := p.get("socks_proxy_id"); tailscale && pyjson.Truthy(socks) {
 		return client.Target{}, invalid("Tailscale SSH cannot be used with a SOCKS5 proxy")
 	}
 	mode, _ := startupMode(p.get)
@@ -204,7 +205,7 @@ func (s *Service) SSHTargets(ctx context.Context, owner int64) ([]Endpoint, erro
 			for i := range all[c.key] {
 				r := &all[c.key][i]
 				port := 22
-				if v, ok := r.get("port"); ok && truthy(v) {
+				if v, ok := r.get("port"); ok && pyjson.Truthy(v) {
 					if n, ok := asInt(v); ok && n >= 1 && n <= 65535 {
 						port = int(n)
 					}

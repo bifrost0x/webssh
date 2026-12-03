@@ -370,3 +370,22 @@ func EqualsOne(v jsontext.Value) bool {
 	}
 	return false
 }
+
+// Truthy is Python's bool() of a decoded JSON value: false for null,
+// false, 0, 0.0, "", [] and {} (white space inside the brackets
+// included), true for everything else. A number that overflows is true,
+// like the huge int or inf Python reads; one that underflows is 0.0.
+func Truthy(v jsontext.Value) bool {
+	switch v.Kind() {
+	case 0, 'n', 'f':
+		return false
+	case '"':
+		return string(v) != `""`
+	case '0':
+		f, err := strconv.ParseFloat(string(v), 64)
+		return err != nil || f != 0
+	case '[', '{':
+		return Len(v) > 0
+	}
+	return true
+}

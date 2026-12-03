@@ -52,7 +52,7 @@ func exportProfiles(profiles, jumpHosts []record) []record {
 		}
 		auth, _ := p.str("auth_type")
 		row.set("requires_key", jsonBool(auth == "key"))
-		if v, _ := p.get("jump_host_id"); truthy(v) {
+		if v, _ := p.get("jump_host_id"); pyjson.Truthy(v) {
 			name := jsonString("Unresolved jump host")
 			if id, ok := asString(v); ok {
 				if n, found := jumps[id]; found {
@@ -61,7 +61,7 @@ func exportProfiles(profiles, jumpHosts []record) []record {
 			}
 			row.set("jump_alias", name)
 		}
-		if v, _ := p.get("socks_proxy_id"); truthy(v) {
+		if v, _ := p.get("socks_proxy_id"); pyjson.Truthy(v) {
 			row.set("socks_route_omitted", jsonTrue)
 			row.set("warnings", stringArray([]string{socksRouteWarning}))
 		}

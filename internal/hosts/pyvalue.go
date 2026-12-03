@@ -16,29 +16,6 @@ import (
 // eyes: truthiness, str.strip(), int(), isprintable(). These helpers give
 // the same answers for the values a decoded payload can hold.
 
-// truthy is Python's bool() of a decoded JSON value.
-func truthy(v jsontext.Value) bool {
-	switch v.Kind() {
-	case 0, 'n', 'f':
-		return false
-	case 't':
-		return true
-	case '"':
-		s, _ := asString(v)
-		return s != ""
-	case '0':
-		// Out of range gives ±Inf (not zero, like a huge Python int) or
-		// 0 for an underflow (0.0 in Python).
-		f, _ := strconv.ParseFloat(string(v), 64)
-		return f != 0
-	case '[':
-		return string(v) != "[]"
-	case '{':
-		return string(v) != "{}"
-	}
-	return true
-}
-
 // pyLen is len() of a Python str: code points.
 func pyLen(s string) int { return utf8.RuneCountInString(s) }
 

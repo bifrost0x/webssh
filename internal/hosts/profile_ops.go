@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
@@ -33,7 +34,7 @@ func (s *Service) Profiles(ctx context.Context, owner int64) ([]jsontext.Value, 
 
 // DeleteProfile removes a saved host (delete_profile).
 func (s *Service) DeleteProfile(ctx context.Context, owner int64, profileID jsontext.Value) error {
-	if !truthy(profileID) {
+	if !pyjson.Truthy(profileID) {
 		return invalid("Profile ID required")
 	}
 	err := s.DB.Write(ctx, func(tx *store.Tx) error {

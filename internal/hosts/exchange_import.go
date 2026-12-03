@@ -144,7 +144,7 @@ func missingMapping(row *record, sel importSelection) bool {
 	requiresJump, _ := row.get("requires_jump")
 	noKey := sel.KeyID == nil || *sel.KeyID == ""
 	noJump := sel.JumpHostID == nil || *sel.JumpHostID == ""
-	return (truthy(requiresKey) && noKey) || (truthy(requiresJump) && noJump)
+	return (pyjson.Truthy(requiresKey) && noKey) || (pyjson.Truthy(requiresJump) && noJump)
 }
 
 var (

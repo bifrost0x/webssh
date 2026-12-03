@@ -101,7 +101,7 @@ func exchangeRecord(values record, selector selectorCheck) (record, error) {
 	}
 	var warnings []string
 	blocked := false
-	if v, _ := row.get("socks_route_omitted"); truthy(v) {
+	if v, _ := row.get("socks_route_omitted"); pyjson.Truthy(v) {
 		blocked = true
 		warnings = append(warnings, socksRouteWarning)
 	}
@@ -113,9 +113,9 @@ func exchangeRecord(values record, selector selectorCheck) (record, error) {
 	if !hasJump {
 		jump = jsonString("")
 	}
-	requiresJump := truthy(jump)
+	requiresJump := pyjson.Truthy(jump)
 	requiresKey, _ := row.get("requires_key")
-	if a, _ := row.str("auth_type"); a == "tailscale" && (truthy(requiresKey) || requiresJump) {
+	if a, _ := row.str("auth_type"); a == "tailscale" && (pyjson.Truthy(requiresKey) || requiresJump) {
 		blocked = true
 		warnings = append(warnings, "Tailscale cannot use a stored key or jump host.")
 	}
@@ -123,10 +123,10 @@ func exchangeRecord(values record, selector selectorCheck) (record, error) {
 		blocked = true
 		warnings = append(warnings, "This jump-host expression is unsupported.")
 	}
-	if username, _ := row.get("username"); !truthy(username) {
+	if username, _ := row.get("username"); !pyjson.Truthy(username) {
 		warnings = append(warnings, "Choose an SSH username before importing.")
 	}
-	if truthy(requiresKey) {
+	if pyjson.Truthy(requiresKey) {
 		warnings = append(warnings, "Map an existing stored key before importing.")
 	}
 	if requiresJump {

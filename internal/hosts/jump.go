@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
@@ -49,7 +50,7 @@ func (s *Service) saveJumpHost(ctx context.Context, owner int64, req protocol.Ho
 	if len(port) == 0 {
 		port = jsonInt(22) // the handler's default
 	}
-	if !truthy(req.Name) || !truthy(req.Host) || !truthy(req.Username) || !truthy(req.AuthType) {
+	if !pyjson.Truthy(req.Name) || !pyjson.Truthy(req.Host) || !pyjson.Truthy(req.Username) || !pyjson.Truthy(req.AuthType) {
 		return nil, invalid("Missing required fields")
 	}
 	name, ok := asString(req.Name)
@@ -81,7 +82,7 @@ func (s *Service) saveJumpHost(ctx context.Context, owner int64, req protocol.Ho
 	if authType != "password" && authType != "key" {
 		return nil, invalid("Invalid auth_type")
 	}
-	if authType == "key" && !truthy(req.KeyID) {
+	if authType == "key" && !pyjson.Truthy(req.KeyID) {
 		return nil, invalid("key_id required for key authentication")
 	}
 	keyID, keyIsText := asString(req.KeyID)
@@ -176,7 +177,7 @@ func upsertRecord(records []record, r *record, update bool, requested jsontext.V
 // DeleteJumpHost removes a jump host no saved host uses
 // (delete_jump_host).
 func (s *Service) DeleteJumpHost(ctx context.Context, owner int64, jumpHostID jsontext.Value) error {
-	if !truthy(jumpHostID) {
+	if !pyjson.Truthy(jumpHostID) {
 		return invalid("Jump host ID required")
 	}
 	err := s.DB.Write(ctx, func(tx *store.Tx) error {

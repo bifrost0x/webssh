@@ -89,7 +89,7 @@ func normalizeTarget(v jsontext.Value) (string, error) {
 		return jsonNull
 	}
 	share := get("share")
-	isSMB := truthy(share)
+	isSMB := pyjson.Truthy(share)
 	kind, _ := asString(get("kind"))
 	isSOCKS := kind == "socks"
 	jump := get("jump_host_id")
@@ -102,7 +102,7 @@ func normalizeTarget(v jsontext.Value) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if truthy(jump) && !sameJSON(jump, saved) {
+		if pyjson.Truthy(jump) && !sameJSON(jump, saved) {
 			return "", changed
 		}
 		jump = saved
@@ -112,19 +112,19 @@ func normalizeTarget(v jsontext.Value) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if isSOCKS || (truthy(socks) && !sameJSON(socks, saved)) {
+		if isSOCKS || (pyjson.Truthy(socks) && !sameJSON(socks, saved)) {
 			return "", changed
 		}
 		socks = saved
 	}
 	auth, _ := asString(get("auth_type"))
-	if (truthy(socks) && (truthy(jump) || isSMB || auth == "tailscale")) ||
-		(isSOCKS && (truthy(jump) || isSMB)) ||
+	if (pyjson.Truthy(socks) && (pyjson.Truthy(jump) || isSMB || auth == "tailscale")) ||
+		(isSOCKS && (pyjson.Truthy(jump) || isSMB)) ||
 		(jump.Kind() != 'n' && jump.Kind() != '"') || (socks.Kind() != 'n' && socks.Kind() != '"') {
 		return "", changed
 	}
 	port := get("port")
-	if !truthy(port) {
+	if !pyjson.Truthy(port) {
 		port = jsontext.Value("22")
 		switch {
 		case isSMB:
@@ -134,13 +134,13 @@ func normalizeTarget(v jsontext.Value) (string, error) {
 		}
 	}
 	authType := get("auth_type")
-	if !truthy(authType) {
+	if !pyjson.Truthy(authType) {
 		authType = pyjson.String("password")
 	}
 	domain, shareOut := jsonNull, jsonNull
 	if isSMB {
 		domain, shareOut = get("domain"), share
-		if !truthy(domain) {
+		if !pyjson.Truthy(domain) {
 			domain = pyjson.String("")
 		}
 	}
@@ -149,7 +149,7 @@ func normalizeTarget(v jsontext.Value) (string, error) {
 		{Name: "auth_type", Value: authType}, {Name: "key_id", Value: get("key_id")}, {Name: "jump_host_id", Value: jump},
 		{Name: "domain", Value: domain}, {Name: "share", Value: shareOut},
 	}
-	if truthy(socks) {
+	if pyjson.Truthy(socks) {
 		members = append(members, pyjson.Member{Name: "socks_proxy_id", Value: socks})
 	}
 	if isSOCKS {

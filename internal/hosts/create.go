@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 
+	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -22,7 +23,7 @@ var (
 // CreateProfile creates a saved host as SaveProfile does and runs then in
 // the same transaction.
 func (s *Service) CreateProfile(ctx context.Context, owner int64, req protocol.HostsProfileSave, then Stored) (jsontext.Value, error) {
-	if truthy(req.ID) {
+	if pyjson.Truthy(req.ID) {
 		return nil, errCreateOnly
 	}
 	return s.saveProfile(ctx, owner, req, false, then)

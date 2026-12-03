@@ -157,3 +157,16 @@ func TestEqualsOne(t *testing.T) {
 		}
 	}
 }
+
+func TestTruthy(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]bool{
+		"": false, "null": false, "false": false, "0": false, "-0": false, "0.0": false, "1e-400": false,
+		`""`: false, "[]": false, "[ ]": false, "{}": false, "{\n}": false,
+		"true": true, "1": true, "1e400": true, `" "`: true, `"0"`: true, "[0]": true, `{"a":null}`: true,
+	} {
+		if got := Truthy(jsontext.Value(in)); got != want {
+			t.Errorf("Truthy(%q) = %v, want %v", in, got, want)
+		}
+	}
+}
