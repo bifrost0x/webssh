@@ -106,7 +106,7 @@ func (s *Service) OrganizeProfile(ctx context.Context, owner int64, req protocol
 				r.del("favorite")
 			}
 		}
-		r.set("updated_at", jsonString(isoUTC(s.now())))
+		r.set("updated_at", jsonString(pystr.IsoformatUTC(s.now())))
 		if err := checkBudgets(&r, &previous, profileBudgets, true); err != nil {
 			return err
 		}
@@ -163,7 +163,7 @@ func (s *Service) MoveProfile(ctx context.Context, owner int64, req protocol.Hos
 		if err != nil {
 			return err
 		}
-		next, err := moveProfile(all["profiles"], id, source, target, targetIndex, confirmed, jsonString(isoUTC(s.now())))
+		next, err := moveProfile(all["profiles"], id, source, target, targetIndex, confirmed, jsonString(pystr.IsoformatUTC(s.now())))
 		if err != nil {
 			return err
 		}

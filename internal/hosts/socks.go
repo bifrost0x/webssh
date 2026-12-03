@@ -82,7 +82,7 @@ func (s *Service) saveSOCKSProxy(ctx context.Context, owner int64, req protocol.
 	r.set("username", jsonString(username))
 	r.set("auth_type", jsonString(authType))
 	r.set("remote_dns", remoteDNS)
-	r.set("created_at", jsonString(isoNaive(s.now())))
+	r.set("created_at", jsonString(pystr.Isoformat(s.now())))
 	if err := checkBudgets(&r, nil, socksBudgets, false); err != nil {
 		return nil, err
 	}

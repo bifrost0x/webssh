@@ -2,6 +2,7 @@ package pystr
 
 import (
 	"testing"
+	"time"
 	"unicode"
 )
 
@@ -45,5 +46,24 @@ func TestTextPredicates(t *testing.T) {
 	}
 	if got := RStrip(" a "); got != " a" {
 		t.Errorf("RStrip = %q", got)
+	}
+}
+
+func TestIsoformat(t *testing.T) {
+	t.Parallel()
+	berlin := time.FixedZone("CET", 3600)
+	for in, want := range map[time.Time]string{
+		time.Date(2026, 12, 3, 10, 4, 5, 0, time.UTC):         "2026-12-03T10:04:05",
+		time.Date(2026, 12, 3, 10, 4, 5, 999, time.UTC):       "2026-12-03T10:04:05",
+		time.Date(2026, 12, 3, 10, 4, 5, 1000, time.UTC):      "2026-12-03T10:04:05.000001",
+		time.Date(2026, 12, 3, 10, 4, 5, 123456789, time.UTC): "2026-12-03T10:04:05.123456",
+		time.Date(2026, 12, 3, 11, 4, 5, 0, berlin):           "2026-12-03T10:04:05",
+	} {
+		if got := Isoformat(in); got != want {
+			t.Errorf("Isoformat(%v) = %q, want %q", in, got, want)
+		}
+	}
+	if got := IsoformatUTC(time.Date(2026, 1, 2, 3, 4, 5, 6000, time.UTC)); got != "2026-01-02T03:04:05.000006+00:00" {
+		t.Errorf("IsoformatUTC = %q", got)
 	}
 }

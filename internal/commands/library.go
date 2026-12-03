@@ -102,19 +102,6 @@ func storageError(err error, msg string) error {
 	return fault.Wrap(fault.StorageError, err, msg)
 }
 
-// isoNaive is datetime.now(timezone.utc).replace(tzinfo=None).isoformat().
-func isoNaive(t time.Time) string {
-	t = t.UTC()
-	s := t.Format("2006-01-02T15:04:05")
-	if us := t.Nanosecond() / 1000; us != 0 {
-		s += fmt.Sprintf(".%06d", us)
-	}
-	return s
-}
-
-// isoUTC is datetime.now(timezone.utc).isoformat().
-func isoUTC(t time.Time) string { return isoNaive(t) + "+00:00" }
-
 // index is _command_index: the built-in templates and the user's
 // commands by id; a later record with the same id wins.
 type commandIndex map[string]map[string]any

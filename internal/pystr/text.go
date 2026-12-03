@@ -1,6 +1,6 @@
 // Package pystr reproduces the text rules of the Python release that its
 // stored data and its answers depend on: str.isspace() and str.strip(),
-// str.isprintable() and canonicalize_hostname().
+// str.isprintable(), datetime.isoformat() and canonicalize_hostname().
 // Values Python accepted must stay accepted after the update, and values
 // it refused must stay refused, so the rules match Python exactly, quirks
 // included. The tests compare them with the recorded answers of the

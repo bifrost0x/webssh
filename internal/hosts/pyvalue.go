@@ -5,7 +5,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -136,17 +135,4 @@ func compareSortOrder(a, b jsontext.Value) int {
 		return len(as) - len(bs)
 	}
 	return strings.Compare(as, bs)
-}
-
-// isoUTC is datetime.now(timezone.utc).isoformat().
-func isoUTC(t time.Time) string { return isoNaive(t) + "+00:00" }
-
-// isoNaive is datetime.now(timezone.utc).replace(tzinfo=None).isoformat():
-// the fraction appears only when there are microseconds.
-func isoNaive(t time.Time) string {
-	t = t.UTC().Truncate(time.Microsecond)
-	if t.Nanosecond() == 0 {
-		return t.Format("2006-01-02T15:04:05")
-	}
-	return t.Format("2006-01-02T15:04:05.000000")
 }

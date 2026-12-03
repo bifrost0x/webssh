@@ -227,7 +227,7 @@ func (l *Library) saveSetTx(ctx context.Context, tx *store.Tx, userID int64, p m
 	if err != nil {
 		return nil, err
 	}
-	now := rawString(isoUTC(l.now()))
+	now := rawString(pystr.IsoformatUTC(l.now()))
 	next := slices.Clone(s.sets)
 	var result jsontext.Value
 	if v.id != nil {

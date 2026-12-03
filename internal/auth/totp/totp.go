@@ -139,13 +139,3 @@ func acceptedStep(key []byte, code string, now time.Time) (uint64, bool) {
 	}
 	return 0, false
 }
-
-// isoformat renders t as Python's datetime.isoformat() of the naive UTC
-// value the Python release returned.
-func isoformat(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05")
-	}
-	return t.Format("2006-01-02T15:04:05.000000")
-}

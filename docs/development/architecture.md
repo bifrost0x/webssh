@@ -76,7 +76,7 @@ fails when it differs from the package map in
 | `internal/cron` | foundation | Cron expressions and schedules (tier C) | – |
 | `internal/platform` | foundation | Data directory owner and mode, time zone check, the identity of the running process for the own-host probe of automation (Linux only) | – |
 | `internal/pyjson` | foundation | JSON text as the 3.3 release read and wrote it: duplicate member names (last wins), escaped lone surrogates, exact number texts, `ensure_ascii` strings; shared by the legacy migration and the settings import | – |
-| `internal/pystr` | foundation | Text rules of the 3.3 release its data depends on: `str.strip`, `isspace`, `isprintable`, `canonicalize_hostname` (with the narrower IPv6 scope rule for dialing and host-key identity) | – |
+| `internal/pystr` | foundation | Text rules of the 3.3 release its data depends on: `str.strip`, `isspace`, `isprintable`, `datetime.isoformat`, `canonicalize_hostname` (with the narrower IPv6 scope rule for dialing and host-key identity) | – |
 | `internal/naming` | foundation | Comparison form of the names users give saved hosts, jump hosts, SOCKS5 proxies, SSH keys and saved passwords (trimmed, case-folded); unique per user | – |
 | `internal/session` | capability | Browser sessions: issue, validate, expire, revoke | – |
 | `internal/accounts` | capability | Users, administrators (`ADMIN_USERS`), roles and permissions (including host discovery), account lifecycle | `internal/session` |

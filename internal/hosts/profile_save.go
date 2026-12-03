@@ -9,6 +9,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 var (
@@ -114,7 +116,7 @@ func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.Hos
 			}
 		}
 		next := slices.Clone(profiles)
-		now := jsonString(isoUTC(s.now()))
+		now := jsonString(pystr.IsoformatUTC(s.now()))
 		switch {
 		case pyjson.Truthy(p.get("id")) && index < 0:
 			return errProfileNotFound
