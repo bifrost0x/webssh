@@ -309,7 +309,8 @@ access control profile can restrict WebSSH further; WebSSH ships no profile
 file, because one that is not tested with every release goes stale without
 anyone noticing. The checklist and the example below were checked with
 WebSSH 3.6.0 on Ubuntu 24.04, natively and in an unprivileged Incus
-container, with the unit unchanged and the profile enforced. They are a
+container, with the unit unchanged and the profile enforced, including a
+read-only and a read-write local directory source. They are a
 starting point, not a maintained artifact: after every update run the
 profile in complain mode first and look for denials.
 
@@ -343,9 +344,12 @@ profile in complain mode first and look for denials.
 3. **Paths you choose** must be in the profile when they lie outside the
    two directories: password files of `create-admin` and `reset-password`,
    `LDAP_BIND_PASSWORD_FILE`, `LDAP_CA_FILE`, `OIDC_CLIENT_SECRET_FILE`,
-   backup targets and archives to restore. The same holds for the paths of
-   local directory sources: read access for a read-only source, read and
-   write for a read-write one.
+   backup targets and archives to restore. The same holds for
+   [local directory sources](Local-Directories): the file
+   `LOCAL_SOURCES_FILE` names needs read access, each read-only source
+   `r` on the directory and below it, each read-write source `rw`. A source
+   the profile leaves out is shown as *No access for the WebSSH account*
+   and the kernel log has a denied `open` of its directory.
 
 4. **In a container** the profile needs the flag `attach_disconnected`;
    without it the service does not start there, because the sandbox's
@@ -411,6 +415,14 @@ profile webssh /usr/local/bin/webssh flags=(attach_disconnected, complain) {
   # LDAP_BIND_PASSWORD_FILE, LDAP_CA_FILE, OIDC_CLIENT_SECRET_FILE,
   # and password files of create-admin outside the two directories.
   # /etc/webssh/ldap/* r,
+
+  # Local directory sources: LOCAL_SOURCES_FILE, then r for a read-only
+  # source and rw for a read-write one, with the paths of that file.
+  # /etc/webssh/local-sources.json r,
+  # /srv/media/ r,
+  # /srv/media/** r,
+  # /srv/dropbox/ rw,
+  # /srv/dropbox/** rw,
 
   # Interactive prompts of create-admin and reset-password (systemd-run --pty).
   /dev/tty rw,

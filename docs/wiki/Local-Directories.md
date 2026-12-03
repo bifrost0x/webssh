@@ -193,6 +193,16 @@ echo 'LOCAL_SOURCES_FILE=/etc/webssh/local-sources.json' >> /etc/webssh/webssh.e
 systemctl daemon-reload && systemctl restart webssh
 ```
 
+A path in `ReadOnlyPaths=` or `ReadWritePaths=` that does not exist stops
+the service at the start (`status=226/NAMESPACE`). When a source is a mount
+that may be missing, prefix the path with `-` (`ReadOnlyPaths=-/srv/media`):
+the service then starts without it, the source shows *Directory missing*,
+and a restart after the mount is back makes it available again.
+
+With an AppArmor profile on top of the unit, add the configuration file and
+each directory to the profile as described in
+[AppArmor or SELinux on top of the unit](Install-in-LXC-Incus-Proxmox#apparmor-or-selinux-on-top-of-the-unit).
+
 A directory below `/home` also needs `BindReadOnlyPaths=` or `BindPaths=`,
 because `ProtectHome=yes` hides `/home`. The unit runs with
 `PrivateUsers=yes`: files of other accounts appear as owned by `nobody`, and
