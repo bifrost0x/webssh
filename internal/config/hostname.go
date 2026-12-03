@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/idna2003"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 var errHost = errors.New("invalid host")
@@ -42,7 +43,7 @@ func validDNSName(canonical string) bool {
 // tailscaleTarget is parse_tailscale_ssh_target of config.py: one
 // canonical host and port.
 func tailscaleTarget(raw string) (host string, port int, err error) {
-	value := pyStrip(raw)
+	value := pystr.Strip(raw)
 	if value == "" || runeLen(value) > 261 || strings.Contains(value, "%") {
 		return "", 0, errHost
 	}
@@ -106,7 +107,7 @@ func tailscaleTarget(raw string) (host string, port int, err error) {
 func remoteDNSAllowlist(raw, name string) ([]string, error) {
 	var names []string
 	for part := range strings.SplitSeq(raw, ",") {
-		entry := pyStrip(part)
+		entry := pystr.Strip(part)
 		if entry == "" {
 			continue
 		}
@@ -151,19 +152,8 @@ func jumpRemoteDNSAllowlist(p *parser, raw []string) []string {
 // canonicalHostname is canonicalize_hostname of app/network_policy.py for
 // a name; an IP address is refused.
 func canonicalHostname(raw string) (string, error) {
-	value := pyStrip(raw)
-	if strings.HasPrefix(value, "[") && strings.HasSuffix(value, "]") {
-		value = value[1 : len(value)-1]
-	}
-	value = strings.TrimRight(value, ".")
-	if value == "" {
-		return "", errHost
-	}
-	if _, err := pyIPAddress(value); err == nil {
-		return "", errHost
-	}
-	canonical, err := idnaASCII(value)
-	if err != nil || !validDNSName(canonical) {
+	canonical, addr, err := pystr.CanonicalHost(raw)
+	if err != nil || addr.IsValid() {
 		return "", errHost
 	}
 	return canonical, nil
@@ -175,7 +165,7 @@ func exactDNSError(name string) error {
 
 // smbTarget is _canonical_smb_target of validate_security_config.
 func smbTarget(raw string) (string, error) {
-	value := pyStrip(raw)
+	value := pystr.Strip(raw)
 	if value == "" || strings.ContainsAny(value, "/\\@*?#") {
 		return "", errHost
 	}

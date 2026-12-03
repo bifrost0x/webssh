@@ -1,11 +1,10 @@
 package hosts
 
 import (
-	"net/netip"
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/fault"
-	"github.com/bifrost0x/webssh/internal/idna2003"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Host names are validated as in app/profile_manager.py: an IP address as
@@ -16,11 +15,11 @@ import (
 // as canonicalize_hostname does.
 
 func validHost(raw string) bool {
-	host := pyStrip(raw)
+	host := pystr.Strip(raw)
 	if host == "" {
 		return false
 	}
-	if _, ok := pythonAddr(host); ok {
+	if _, ok := pystr.IPAddress(host); ok {
 		return true
 	}
 	return validHostname(host)
@@ -32,46 +31,11 @@ func validHost(raw string) bool {
 // because netpolicy refuses any other zone when connecting and the zone
 // is part of the host-key identity.
 func validInputHost(raw string) bool {
-	host := pyStrip(raw)
-	if addr, ok := pythonAddr(host); ok {
-		return zoneAllowed(addr)
+	host := pystr.Strip(raw)
+	if addr, ok := pystr.IPAddress(host); ok {
+		return pystr.ScopeAllowed(addr)
 	}
 	return validHost(host)
-}
-
-// zoneAllowed is the zone rule of netpolicy (hostname.go), which this
-// package may not import.
-func zoneAllowed(addr netip.Addr) bool {
-	zone := addr.Zone()
-	if zone == "" {
-		return true
-	}
-	if addr.Is4In6() || !(addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast() || addr.IsInterfaceLocalMulticast()) || len(zone) > 15 {
-		return false
-	}
-	for i := range len(zone) {
-		if c := zone[i]; !isASCIIAlnum(c) && c != '_' && c != '-' && c != '.' {
-			return false
-		}
-	}
-	return true
-}
-
-// pythonAddr parses what ipaddress.ip_address accepts for a string: dotted
-// IPv4 without leading zeros and IPv6 with an optional scope that holds
-// neither '%' nor '/'.
-func pythonAddr(s string) (netip.Addr, bool) {
-	if strings.Contains(s, "/") {
-		return netip.Addr{}, false
-	}
-	addr, err := netip.ParseAddr(s)
-	if err != nil {
-		return netip.Addr{}, false
-	}
-	if zone := addr.Zone(); zone != "" && strings.Contains(zone, "%") {
-		return netip.Addr{}, false
-	}
-	return addr, true
 }
 
 // validHostname is _HOSTNAME_PATTERN: dot-separated ASCII labels of 1 to 63
@@ -109,41 +73,12 @@ func validUsername(s string) bool {
 	return true
 }
 
-// canonicalHost is canonicalize_hostname of app/network_policy.py:
-// stripped, one pair of brackets and the trailing dots removed, an IP
-// address in its string form, a name converted with IDNA 2003 and in lower
-// case. ok is false where Python raises.
+// canonicalHost is canonicalize_hostname of app/network_policy.py with
+// the scope rule of Python, so a profile saved by the Python release with
+// any IPv6 scope stays valid. ok is false where Python raises.
 func canonicalHost(raw string) (string, bool) {
-	value := pyStrip(raw)
-	if strings.HasPrefix(value, "[") && strings.HasSuffix(value, "]") && len(value) >= 2 {
-		value = value[1 : len(value)-1]
-	}
-	value = strings.TrimRight(value, ".")
-	if value == "" {
-		return "", false
-	}
-	if addr, ok := pythonAddr(value); ok {
-		return addr.String(), true
-	}
-	encoded, err := idna2003.Encode(value)
-	if err != nil {
-		return "", false
-	}
-	canonical := strings.ToLower(encoded)
-	if len(canonical) > 253 {
-		return "", false
-	}
-	for label := range strings.SplitSeq(canonical, ".") {
-		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
-			return "", false
-		}
-		for i := range len(label) {
-			if c := label[i]; c != '-' && !isASCIIAlnum(c) {
-				return "", false
-			}
-		}
-	}
-	return canonical, true
+	canonical, _, err := pystr.CanonicalHost(raw)
+	return canonical, err == nil
 }
 
 // UTF-8 budgets of app/connection_storage_policy.py.
