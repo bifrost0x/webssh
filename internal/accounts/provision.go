@@ -30,7 +30,7 @@ var (
 // and is not locked. A name that equals an existing one under case
 // folding is ErrProvisionTaken. A name listed in ADMIN_USERS may be
 // provisioned: the start-up rule never promotes a managed account, and
-// converting it to a local one is refused (CheckLocalConversion). A
+// converting it to a local one is refused (ErrConversion). A
 // GitHub name must also satisfy the rules of new accounts.
 func (s *Service) ProvisionTx(ctx context.Context, tx *store.Tx, username, manager string) (int64, error) {
 	m := Manager(manager)

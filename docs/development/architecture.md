@@ -83,9 +83,9 @@ fails when it differs from the package map in
 | `internal/auth` | capability | Sign-in flow, provider and factor registries, known devices, assurance, recovery, in-process rate limits, one way to turn off a second factor | `internal/session`, `internal/accounts` |
 | `internal/auth/stepup` | capability | Action-bound step-up: action catalog, grants bound to user, session and action ([ADR 0011](../adr/0011-http-api-and-cli-surface.md)) | `internal/session` |
 | `internal/auth/local` | capability | Password sign-in, Argon2id hashing, bcrypt verification and rehash ([ADR 0009](../adr/0009-password-hashing.md)) | – |
-| `internal/auth/ldap` | capability | LDAP and Active Directory sign-in | – |
+| `internal/auth/ldap` | capability | LDAP and Active Directory sign-in | `internal/accounts` |
 | `internal/auth/oidc` | capability | OpenID Connect sign-in | – |
-| `internal/auth/github` | capability | GitHub sign-in | – |
+| `internal/auth/github` | capability | GitHub sign-in | `internal/accounts` |
 | `internal/auth/totp` | capability | TOTP second factor | – |
 | `internal/auth/webauthn` | capability | Passkeys | – |
 | `internal/audit` | capability | Audit events, retention and export | – |
