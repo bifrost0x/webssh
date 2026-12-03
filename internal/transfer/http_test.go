@@ -264,8 +264,16 @@ func TestFolderDownloadRefusesBeforeSending(t *testing.T) {
 	} {
 		pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Download, Path: c.path, Archive: true})
 		r := e.do(e.owner, http.MethodGet, pr.URL, nil, 0)
-		if got := failureBody(t, r); r.Code != c.status || got["error_code"] != c.code {
+		got := failureBody(t, r)
+		if r.Code != c.status || got["error_code"] != c.code {
 			t.Errorf("%s: %d %v", c.path, r.Code, got)
+		}
+		// The byte limit is named; the member limit has no size to show.
+		if c.path == "/big" && (got["limit_kind"] != "archive" || got["limit_bytes"] != 100.0 || got["actual_bytes"] != 101.0) {
+			t.Errorf("%s: limit %v", c.path, got)
+		}
+		if c.path == "/many" && got["limit_kind"] != nil {
+			t.Errorf("%s: limit %v", c.path, got)
 		}
 	}
 	e.idle()

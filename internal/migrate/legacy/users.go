@@ -87,33 +87,6 @@ func (s *Source) user(ctx context.Context, id int64) (User, error) {
 	return User{}, fmt.Errorf("%w: user %d", ErrNotFound, id)
 }
 
-// bcryptMaxPassword is the input limit of bcrypt. The Python release
-// rejects longer passwords before hashing (app/auth.py
-// password_exceeds_bcrypt_limit), so no stored hash covers a longer one.
-const bcryptMaxPassword = 72
-
-// ErrPasswordMismatch reports a password that does not match its hash.
-var ErrPasswordMismatch = errors.New("legacy: password does not match")
-
-// VerifyPassword checks password against a stored bcrypt hash
-// ("$2b$<cost>$..."). Hashes of other formats are rejected.
-func VerifyPassword(hash, password string) error {
-	if !strings.HasPrefix(hash, "$2b$") && !strings.HasPrefix(hash, "$2a$") && !strings.HasPrefix(hash, "$2y$") {
-		return errors.New("legacy: password hash is not bcrypt")
-	}
-	if len(password) > bcryptMaxPassword {
-		return ErrPasswordMismatch
-	}
-	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
-	if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
-		return ErrPasswordMismatch
-	}
-	if err != nil {
-		return fmt.Errorf("legacy: invalid bcrypt hash: %w", err)
-	}
-	return nil
-}
-
 // BcryptCost returns the cost factor of a stored hash.
 func BcryptCost(hash string) (int, error) {
 	return bcrypt.Cost([]byte(hash))

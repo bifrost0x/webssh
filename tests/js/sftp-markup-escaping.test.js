@@ -92,6 +92,8 @@ const REVIEWED = new Set([
     'paneIdPrefix',
     'paneSide',
     'sourcesLabel',
+    'suggestionButtons',
+    "suggestions.length ? 'btn-secondary' : 'btn-primary'",
 ]);
 
 function isEscaped(expression) {

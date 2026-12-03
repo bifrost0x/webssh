@@ -45,14 +45,9 @@
         const el = (tag, text, className) => { const item = document.createElement(tag); if (text) item.textContent = text; if (className) item.className = className; return item; };
         const button = (text, action) => { const item = el('button', text, 'btn btn-secondary'); item.type='button'; item.addEventListener('click', action); return item; };
         const api = async (path, body, method = 'PUT') => {
-            const prefix = document.querySelector('meta[name="app-root"]')?.content || '';
-            const response = await root.fetch(prefix + '/api/account/' + path, {
-                method: body ? method : 'GET', credentials:'same-origin',
-                headers:{'Content-Type':'application/json', 'X-CSRFToken':document.querySelector('meta[name="csrf-token"]')?.content || ''},
-                ...(body ? {body:JSON.stringify(body)} : {})
-            });
+            const response = await root.WebSSHHttp.send('/api/account/' + path, body ? {method, body} : {});
             if (!response.ok) {
-                const code = (await response.json().catch(() => ({}))).code;
+                const code = (await root.WebSSHHttp.json(response))?.code;
                 const error = Error(code === 'csrf_expired' ? root.i18n?.t('common.pageExpired') || 'common.pageExpired' : t('requestFailed'));
                 error.status = response.status;
                 throw error;

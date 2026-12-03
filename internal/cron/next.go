@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// days is the number of local dates Next inspects (Horizon).
+// days is the number of local dates Next inspects: the search horizon of
+// the next run.
 const days = 366*5 + 1
 
 const (

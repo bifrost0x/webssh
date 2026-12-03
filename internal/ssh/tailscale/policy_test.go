@@ -12,6 +12,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/netpolicy"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // testdata/python_vectors.json is recorded from the unchanged modules of
@@ -180,8 +181,8 @@ func TestAuthorizeWithoutResolverRefusesNames(t *testing.T) {
 
 func TestPyStrip(t *testing.T) {
 	for in, want := range map[string]string{" a ": "a", "\u3000a\u2028": "a", "\x1ca\u0085": "a", "a\u200b": "a\u200b", "\ufeffa": "\ufeffa"} {
-		if got := pyStrip(in); got != want {
-			t.Errorf("pyStrip(%q) = %q, want %q", in, got, want)
+		if got := pystr.Strip(in); got != want {
+			t.Errorf("pystr.Strip(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

@@ -9,6 +9,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // StepUp consumes a step-up grant for one action on one target (provided
@@ -90,9 +92,9 @@ func (h *HTTP) list(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]authenticatorJSON, 0, len(rows))
 	for _, a := range rows {
-		j := authenticatorJSON{ID: a.ID, Label: a.Label, CreatedAt: isoformat(a.CreatedAt)}
+		j := authenticatorJSON{ID: a.ID, Label: a.Label, CreatedAt: pystr.Isoformat(a.CreatedAt)}
 		if !a.LastUsedAt.IsZero() {
-			used := isoformat(a.LastUsedAt)
+			used := pystr.Isoformat(a.LastUsedAt)
 			j.LastUsedAt = &used
 		}
 		out = append(out, j)
@@ -167,7 +169,7 @@ func (h *HTTP) enroll(w http.ResponseWriter, r *http.Request) {
 		"secret":           e.Secret,
 		"provisioning_uri": e.ProvisioningURI,
 		"qr_svg":           e.QRSVG,
-		"expires_at":       isoformat(e.ExpiresAt),
+		"expires_at":       pystr.Isoformat(e.ExpiresAt),
 	})
 }
 

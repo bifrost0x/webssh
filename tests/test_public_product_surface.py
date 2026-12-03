@@ -164,11 +164,37 @@ def test_public_site_avoids_tracking_and_browser_storage():
             assert forbidden not in text
 
 
-def test_local_quickstart_binds_only_loopback():
+def test_site_quickstart_is_the_compose_quickstart_of_readme_and_wiki():
+    """One quick start: the site shows the Compose download the README and Wiki use."""
     text = LANDING_PAGE.read_text(encoding='utf-8')
-    assert '-p 127.0.0.1:5000:5000' in text
-    assert '-e CORS_ORIGINS=http://localhost:5000' in text
+    download = 'curl -O https://raw.githubusercontent.com/bifrost0x/webssh/main/docker-compose.yml'
+    assert download in text
+    assert 'docker compose up -d' in text
+    assert download in (ROOT / 'README.md').read_text(encoding='utf-8')
+    assert download in (ROOT / 'docs/wiki/Quick-Start.md').read_text(encoding='utf-8')
+    assert 'trusted network' in text
+    assert 'saved passwords and automation need HTTPS' in text
+    assert 'https://github.com/bifrost0x/webssh/wiki/Quick-Start' in text
+    assert 'docker run' not in text
     assert 'mailto:hi@getwebssh.com' in text
+
+
+def test_site_links_the_published_wiki_not_its_source_files():
+    """Wiki pages link each other by name; the source files on GitHub break those links."""
+    for path in [*(ROOT / 'site').glob('*.html'), ROOT / 'unraid/webssh.xml', ROOT / 'ca_profile.xml']:
+        assert 'blob/main/docs/wiki/' not in path.read_text(encoding='utf-8'), path.name
+
+
+def test_site_names_every_installation_path():
+    for name in ('index.html', 'self-hosting.html'):
+        text = (ROOT / 'site' / name).read_text(encoding='utf-8')
+        assert 'Unraid' in text and 'LXC' in text, name
+
+
+def test_structured_data_names_the_go_server(built_site):
+    page = (built_site / 'index.html').read_text(encoding='utf-8')
+    assert '"programmingLanguage": ["Go", "JavaScript"]' in page or '"programmingLanguage":["Go","JavaScript"]' in page
+    assert 'Python' not in page.split('application/ld+json', 1)[1].split('</script>', 1)[0]
 
 
 def test_privacy_notice_distinguishes_hosting_from_self_hosted_product():

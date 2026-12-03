@@ -40,7 +40,9 @@ func TestSystemWiresQuotasAndJobs(t *testing.T) {
 	if err := sys.drain(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := sys.jobs.RunNow(t.Context(), "any"); !fault.Is(err, fault.NotFound) {
-		t.Fatalf("RunNow after drain: %v", err)
+	for _, i := range sys.jobs.List() {
+		if i.State != jobs.Stopped || i.Runs != 0 {
+			t.Fatalf("job after drain: %+v", i)
+		}
 	}
 }

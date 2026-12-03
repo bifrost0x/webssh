@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -52,7 +53,7 @@ func (s *Service) LegacyStartup(ctx context.Context, owner int64, profileID stri
 		}
 		p := &profiles[i]
 		set, _ := p.get("command_set_id")
-		usesSet = truthy(set)
+		usesSet = pyjson.Truthy(set)
 		text, ok = p.str("startup_commands")
 		return nil
 	})

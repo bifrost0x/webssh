@@ -1,4 +1,4 @@
-# Passkeys, Authenticator Apps, and Recovery Codes
+# Passkeys, Authenticator Apps and Recovery Codes
 
 Passkeys and authenticator apps are optional account factors. Recovery Codes
 provide second-factor recovery after a valid primary login. LDAP-managed users

@@ -16,10 +16,10 @@
   <Privileged>false</Privileged>
   <Support>https://forums.unraid.net/topic/201292-support-bifrost0x-webssh/</Support>
   <Project>https://github.com/bifrost0x/webssh</Project>
-  <ReadMe>https://github.com/bifrost0x/webssh/blob/main/docs/wiki/Install-on-Unraid.md</ReadMe>
+  <ReadMe>https://github.com/bifrost0x/webssh/wiki/Install-on-Unraid</ReadMe>
   <Overview>WebSSH is a self-hosted, multi-user SSH and SFTP client in the browser: terminals with optional persistent tmux sessions, a file workspace, saved hosts, jump hosts and SOCKS5 routes, encrypted keys, host-key verification, commands, backup and restore.
 
-Security: WebSSH is an SSH gateway. Anyone who can sign in can reach the SSH targets its network allows. This template uses the homelab profile for a trusted LAN. Do not publish it to the internet; for remote access use a VPN, or a reverse proxy with HTTPS and the production profile described in the production deployment guide: https://github.com/bifrost0x/webssh/blob/main/docs/wiki/Production-Deployment.md
+Security: WebSSH is an SSH gateway. Anyone who can sign in can reach the SSH targets its network allows. This template uses the homelab profile for a trusted LAN. Do not publish it to the internet; for remote access use a VPN, or a reverse proxy with HTTPS and the production profile described in the production deployment guide: https://github.com/bifrost0x/webssh/wiki/Production-Deployment
 
 First start: the first account created in the browser becomes the administrator. Open the WebUI and create it right after installation, before anyone else can reach the instance.
 
@@ -52,5 +52,5 @@ The container runs as nobody:users (99:100) without Linux capabilities, never as
   <Config Name="Step-up maximum age" Target="STEP_UP_MAX_AGE_SECONDS" Default="300" Mode="" Description="Seconds a step-up authentication stays valid for sensitive administrator actions." Type="Variable" Display="advanced" Required="false" Mask="false">300</Config>
   <Config Name="Upload size limit" Target="MAX_UPLOAD_SIZE" Default="5368709120" Mode="" Description="Largest file one upload may carry, in bytes (5368709120 is 5 GiB). Plain numbers only. A reverse proxy in front of WebSSH must accept request bodies this large." Type="Variable" Display="advanced" Required="false" Mask="false">5368709120</Config>
   <Config Name="Backup staging directory" Target="BACKUP_TEMP_DIR" Default="/app/recovery" Mode="" Description="Container path for backup and restore staging. Keep the default so it uses the Recovery folder." Type="Variable" Display="advanced" Required="true" Mask="false">/app/recovery</Config>
-  <Config Name="Durable recovery" Target="BACKUP_RECOVERY_DURABLE" Default="true" Mode="" Description="Only 3.3 needs it, for online restore; 3.4 does not. Keep it while a return to 3.3 is possible." Type="Variable" Display="advanced" Required="true" Mask="false">true</Config>
+  <Config Name="Durable recovery" Target="BACKUP_RECOVERY_DURABLE" Default="true" Mode="" Description="Only 3.3 uses it, for online restore; keep it while you may return to 3.3. No effect on 3.4 and later." Type="Variable" Display="advanced" Required="true" Mask="false">true</Config>
 </Container>

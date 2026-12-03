@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, assertNoExternalRequests} = require('./helpers');
+const {login, openProfileManagement, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 for (const width of [360, 390, 870, 1440, 3043]) {
     test(`Hosts keeps search and grouped actions reachable at ${width}px`, async ({page}, testInfo) => {
@@ -26,7 +26,7 @@ for (const width of [360, 390, 870, 1440, 3043]) {
         await expect(menus.nth(0).locator('summary')).toBeInViewport();
         await expect(menus.nth(1).locator('summary')).toBeInViewport();
         await expect(page.locator('#newProfileBtn')).toBeInViewport();
-        await page.screenshot({path: testInfo.outputPath(`hosts-toolbar-${width}-default.png`)});
+        await reviewScreenshot(page, {path: testInfo.outputPath(`hosts-toolbar-${width}-default.png`)});
         const downloaded = page.waitForEvent('download');
         await menus.nth(1).locator('summary').click();
         await expect(page.locator('#importProfilesBtn')).toBeInViewport();
@@ -64,7 +64,7 @@ for (const width of [360, 390, 870, 1440, 3043]) {
         });
         expect(await page.locator('#profileManagementView').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
         await expect(page.locator('#newProfileBtn')).toBeInViewport();
-        await page.screenshot({path: testInfo.outputPath(`hosts-toolbar-${width}.png`)});
+        await reviewScreenshot(page, {path: testInfo.outputPath(`hosts-toolbar-${width}.png`)});
         await assertNoExternalRequests(page);
     });
 }

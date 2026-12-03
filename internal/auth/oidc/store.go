@@ -94,13 +94,9 @@ func (l *Links) Link(ctx context.Context, userID int64, id auth.Identity) (auth.
 	return out, err
 }
 
-// Unlink removes one identity of the account; another account's or an
-// unknown identity is fault.NotFound.
-func (l *Links) Unlink(ctx context.Context, userID, identityID int64) error {
-	return l.DB.Write(ctx, func(tx *store.Tx) error { return l.UnlinkTx(ctx, tx, userID, identityID) })
-}
-
-// UnlinkTx is Unlink in the caller's transaction.
+// UnlinkTx removes one identity of the account in the caller's
+// transaction; another account's or an unknown identity is
+// fault.NotFound.
 func (l *Links) UnlinkTx(ctx context.Context, tx *store.Tx, userID, identityID int64) error {
 	res, err := tx.ExecContext(ctx, `DELETE FROM authoidc_identities WHERE id = ? AND user_id = ?`, identityID, userID)
 	if err != nil {

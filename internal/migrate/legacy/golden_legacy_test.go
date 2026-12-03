@@ -193,7 +193,7 @@ func TestLegacyReleaseDataDirs(t *testing.T) {
 			}
 			for uname, u := range want.Users {
 				got := byID[u.ID]
-				if got.Username != uname || VerifyPassword(got.PasswordHash, u.Password) != nil {
+				if got.Username != uname || !verifyBcrypt(t, got.PasswordHash, u.Password) {
 					t.Errorf("user %s: %+v", uname, got)
 				}
 				if got.IsAdmin != (u.ID == users[0].ID) || got.IsLocked || got.AuthGeneration != 0 || got.MFAEnabled {
@@ -304,7 +304,7 @@ func TestLegacyExtendedDataDir(t *testing.T) {
 	}
 	for name, c := range ext.CreatedAt {
 		i := slices.IndexFunc(users, func(u User) bool { return u.ID == c.UserID })
-		if i < 0 || VerifyPassword(users[i].PasswordHash, c.Password) != nil {
+		if i < 0 || !verifyBcrypt(t, users[i].PasswordHash, c.Password) {
 			t.Fatalf("%s: user %d", name, c.UserID)
 		}
 		inc, err := users[i].Incarnation()
@@ -395,10 +395,8 @@ func checkLegacyStores(t *testing.T, src *Source, ext extendedValues) {
 	if err != nil || vault == nil || vault.Version != 1 {
 		t.Fatalf("vault v1: %+v, %v", vault, err)
 	}
-	records, err := src.VaultRecords(t.Context(), ext.VaultV1.UserID, vault, ext.VaultV1.Passphrase)
-	if err != nil || records[ext.VaultV1.ProfileID].Password != ext.VaultV1.Password {
-		t.Fatalf("vault v1 records: %v", err)
-	}
+	// Its records are decrypted on the import path of internal/vault
+	// (TestCredentialsMigrateVaultV1).
 	owner, err := src.UserDocuments(3)
 	if err != nil {
 		t.Fatal(err)
@@ -424,7 +422,6 @@ func TestLegacyBackups(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer backup.Close()
 			if want, ok := b.Values["format_version"].(float64); ok && backup.Manifest.FormatVersion != int(want) {
 				t.Fatalf("format %d, want %v", backup.Manifest.FormatVersion, want)
 			}

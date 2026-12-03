@@ -1,0 +1,225 @@
+{{/* Diagnostics overlay of the active session. */}}
+{{define "index_session_diagnostics"}}
+    <div class="session-diagnostics-overlay hidden" id="sessionDiagnosticsOverlay" aria-hidden="true">
+        <div class="session-diagnostics-backdrop" id="sessionDiagnosticsBackdrop"></div>
+        <section class="session-diagnostics-drawer session-diagnostics-compact" role="dialog" aria-modal="true" aria-labelledby="sessionDiagnosticsTitle">
+            <div class="session-diagnostics-header">
+                <div>
+                    <h2 id="sessionDiagnosticsTitle" data-i18n="diagnostics.title">Session diagnostics</h2>
+                    <div class="session-diagnostics-hostline">
+                        <span id="sessionDiagnosticsHost" data-i18n="workspace.noActiveSession">No active session</span>
+                        <span id="sessionDiagnosticsOs" hidden></span>
+                    </div>
+                </div>
+                <div class="session-diagnostics-header-actions">
+                    <div class="session-diagnostics-refresh-meta">
+                        <span class="session-insights-state disconnected" id="sessionDiagnosticsState" data-i18n="diagnostics.statusOffline">Offline</span>
+                        <span id="sessionDiagnosticsMetricsUpdated"></span>
+                    </div>
+                    <button class="session-diagnostics-expand" id="sessionDiagnosticsExpand" type="button" aria-label="Expand diagnostics" title="Expand diagnostics" aria-pressed="false" data-i18n-aria-label="diagnostics.expand" data-i18n-title="diagnostics.expand">
+                        <span class="material-icons" aria-hidden="true">open_in_full</span>
+                    </button>
+                    <button class="btn btn-secondary" id="sessionServerManagement" type="button" aria-label="Server management" title="Server management" data-i18n-aria-label="serverOps.title" data-i18n-title="serverOps.title"><span class="material-icons" aria-hidden="true">dns</span></button>
+                    <button class="session-diagnostics-refresh" id="sessionDiagnosticsRefresh" type="button" aria-label="Refresh runtime inventory" title="Refresh runtime inventory" data-i18n-aria-label="diagnostics.refreshInventory" data-i18n-title="diagnostics.refreshInventory">
+                        <span class="material-icons" aria-hidden="true">refresh</span>
+                        <span data-i18n="admin.refresh">Refresh</span>
+                    </button>
+                    <button class="session-diagnostics-close material-icons" id="sessionDiagnosticsClose" type="button" aria-label="Close server diagnostics" title="Close server diagnostics" data-i18n-aria-label="diagnostics.close" data-i18n-title="diagnostics.close">close</button>
+                </div>
+            </div>
+
+            <div class="session-diagnostics-content">
+                <aside class="session-diagnostics-permissions" id="sessionDiagnosticsPermissions" aria-live="polite" hidden>
+                    <span class="material-icons" aria-hidden="true">lock</span>
+                    <div>
+                        <strong data-i18n="diagnostics.limitedPermissions">Limited by permissions</strong>
+                        <ul id="sessionDiagnosticsPermissionList"></ul>
+                    </div>
+                </aside>
+
+                <div class="session-diagnostics-primary-grid">
+                    <article class="session-diagnostics-metric-row" id="sessionDiagnosticsCpuMetric" hidden>
+                        <div class="session-diagnostics-card-heading"><span data-i18n="diagnostics.cpu">CPU</span></div>
+                        <strong id="sessionDiagnosticsCpuValue">--</strong>
+                        <small id="sessionDiagnosticsCpuDetail" data-i18n="diagnostics.currentUtilization">Current utilization</small>
+                    </article>
+                    <article class="session-diagnostics-metric-row" id="sessionDiagnosticsMemoryMetric" hidden>
+                        <div class="session-diagnostics-card-heading"><span data-i18n="diagnostics.memory">Memory</span></div>
+                        <strong id="sessionDiagnosticsMemoryValue">--</strong>
+                        <small id="sessionDiagnosticsMemoryDetail"></small>
+                    </article>
+                    <article class="session-diagnostics-metric-row" id="sessionDiagnosticsDiskMetric" hidden>
+                        <div class="session-diagnostics-card-heading"><span data-i18n="diagnostics.rootDisk">Root disk</span></div>
+                        <strong id="sessionDiagnosticsDiskValue">--</strong>
+                        <small id="sessionDiagnosticsDiskDetail"></small>
+                    </article>
+                    <article class="session-diagnostics-metric-row" id="sessionDiagnosticsLoadMetric" hidden>
+                        <div class="session-diagnostics-card-heading"><span data-i18n="diagnostics.normalizedLoad">Normalized load</span></div>
+                        <strong id="sessionDiagnosticsLoadValue">--</strong>
+                        <small id="sessionDiagnosticsLoadDetail"></small>
+                    </article>
+                </div>
+
+                <details class="session-diagnostics-assessment" id="sessionDiagnosticsAssessment">
+                    <summary id="sessionDiagnosticsAssessmentTitle" data-i18n="diagnostics.assessmentTitle">Reading these measurements</summary>
+                    <ul id="sessionDiagnosticsFindings"></ul>
+                </details>
+
+                <div class="session-resource-cards">
+                    <button type="button" class="session-resource-card" id="sessionDiagnosticsServiceCard" data-resource-kind="service">
+                        <span class="material-icons" aria-hidden="true">settings_suggest</span>
+                        <span class="session-resource-card-copy"><strong data-i18n="serverOps.services">Services</strong><small id="sessionDiagnosticsServiceSummary">—</small></span>
+                        <span class="session-resource-card-action" data-i18n="diagnostics.viewManage">View / manage</span><span class="material-icons" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" class="session-resource-card" id="sessionDiagnosticsContainerCard" data-resource-kind="container">
+                        <span class="material-icons" aria-hidden="true">view_in_ar</span>
+                        <span class="session-resource-card-copy"><strong data-i18n="serverOps.containers">Containers</strong><small id="sessionDiagnosticsContainerSummary">—</small></span>
+                        <span class="session-resource-card-action" data-i18n="diagnostics.viewManage">View / manage</span><span class="material-icons" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" class="session-resource-card" id="sessionDiagnosticsProcessCard" data-resource-kind="process">
+                        <span class="material-icons" aria-hidden="true">memory</span>
+                        <span class="session-resource-card-copy"><strong data-i18n="serverOps.processes">Processes</strong><small id="sessionDiagnosticsProcessSummary">—</small></span>
+                        <span class="session-resource-card-action" data-i18n="diagnostics.viewManage">View / manage</span><span class="material-icons" aria-hidden="true">chevron_right</span>
+                    </button>
+                </div>
+                <details class="session-diagnostics-details" id="sessionDiagnosticsHistory" open>
+                    <summary data-i18n="diagnostics.historyDetails">Resource history</summary>
+                <div class="session-diagnostics-chart-grid">
+                    <section class="session-diagnostics-section session-diagnostics-chart-panel" id="sessionDiagnosticsPressureSection" hidden>
+                        <div class="session-chart-legend" aria-hidden="true">
+                            <span class="cpu" data-i18n="diagnostics.cpu">CPU</span><span class="memory" data-i18n="diagnostics.memory">Memory</span><span class="load" data-i18n="diagnostics.normalizedLoad">Normalized load</span><span class="disk" data-i18n="diagnostics.rootDisk">Root disk</span>
+                        </div>
+                        <div class="session-diagnostics-chart-frame">
+                            <div class="session-diagnostics-axis"><span id="sessionDiagnosticsPressureScale"></span><span>0</span></div>
+                            <canvas id="sessionDiagnosticsPressureChart" width="560" height="220" aria-label="Resource history for CPU, memory, normalized load, and root disk" data-i18n-aria-label="diagnostics.systemPressureTrend"></canvas>
+                        </div>
+                    </section>
+                    <p class="session-diagnostics-chart-caption" id="sessionDiagnosticsHistoryCaption"></p>
+                    <details class="session-diagnostics-section session-diagnostics-chart-panel" id="sessionDiagnosticsNetworkSection" hidden>
+                        <summary class="session-diagnostics-network-summary">
+                            <span data-i18n="diagnostics.networkThroughput">Network throughput</span>
+                            <span>↓ <strong id="sessionDiagnosticsNetworkReceived">--</strong> · ↑ <strong id="sessionDiagnosticsNetworkTransmitted">--</strong></span>
+                        </summary>
+                        <div class="session-chart-legend session-network-legend" aria-hidden="true">
+                            <span class="received" data-i18n="diagnostics.received">Received</span>
+                            <span class="transmitted" data-i18n="diagnostics.sent">Sent</span>
+                        </div>
+                        <div class="session-diagnostics-chart-frame">
+                            <div class="session-diagnostics-axis"><span id="sessionDiagnosticsNetworkScale"></span><span>0</span></div>
+                            <canvas id="sessionDiagnosticsNetworkChart" width="560" height="220" aria-label="Network throughput history for received and transmitted bytes per second" data-i18n-aria-label="diagnostics.networkTrend"></canvas>
+                        </div>
+                        <p class="session-diagnostics-chart-caption" data-i18n="diagnostics.networkBasis">Network rates sum all non-loopback interfaces; bridges and virtual interfaces can count traffic more than once.</p>
+                    </details>
+                </div>
+
+                </details>
+                <details class="session-diagnostics-details" id="sessionDiagnosticsTechnical">
+                    <summary data-i18n="diagnostics.technicalDetails">Technical details</summary>
+                <div class="session-diagnostics-inventory-meta"><span id="sessionDiagnosticsLastUpdated" data-i18n="diagnostics.inventoryNotLoaded">Inventory not loaded</span></div>
+                <div class="session-diagnostics-views" role="tablist" aria-label="Diagnostics" data-i18n-aria-label="workspaceContext.diagnostics">
+                    <button id="sessionDiagnosticsProcessesTab" type="button" role="tab" aria-controls="sessionDiagnosticsProcessesSection" aria-selected="true" data-diagnostics-view="processes" data-i18n="diagnostics.processes">Processes</button>
+                    <button id="sessionDiagnosticsSystemdTab" type="button" role="tab" aria-controls="sessionDiagnosticsSystemdSection" aria-selected="false" tabindex="-1" data-diagnostics-view="systemd" data-i18n="diagnostics.systemdServices">systemd services</button>
+                    <button id="sessionDiagnosticsDockerTab" type="button" role="tab" aria-controls="sessionDiagnosticsDockerSection" aria-selected="false" tabindex="-1" data-diagnostics-view="docker">Docker</button>
+                </div>
+                <section class="session-diagnostics-section" id="sessionDiagnosticsProcessesSection" role="tabpanel" aria-labelledby="sessionDiagnosticsProcessesTab" hidden>
+                    <details class="session-diagnostics-process-help"><summary data-i18n="diagnostics.cpuUsage">CPU usage</summary><p class="session-diagnostics-chart-caption" data-i18n="diagnostics.processBasis">Process CPU is the lifetime average reported by ps, not the current sampling interval. Values can exceed 100% across CPUs.</p></details>
+                    <div class="session-diagnostics-section-heading">
+                        <div>
+                            <span class="material-icons" aria-hidden="true">memory</span>
+                            <h3 data-i18n="diagnostics.topProcesses">What is using this server?</h3>
+                        </div>
+                        <span data-i18n="diagnostics.topFive">Top 5 per view</span>
+                    </div>
+                    <div class="session-process-grids">
+                        <div class="session-process-panel" id="sessionDiagnosticsCpuProcessesPanel">
+                            <h4 data-i18n="diagnostics.topCpu">Top CPU</h4>
+                            <table>
+                                <thead><tr><th data-i18n="commands.command">Command</th><th data-i18n="diagnostics.user">User</th><th>PID</th><th data-i18n="diagnostics.cpuUsage">CPU usage</th></tr></thead>
+                                <tbody id="sessionDiagnosticsCpuProcesses"></tbody>
+                            </table>
+                        </div>
+                        <div class="session-process-panel" id="sessionDiagnosticsMemoryProcessesPanel">
+                            <h4 data-i18n="diagnostics.topMemory">Top memory</h4>
+                            <table>
+                                <thead><tr><th data-i18n="commands.command">Command</th><th data-i18n="diagnostics.user">User</th><th>PID</th><th data-i18n="diagnostics.memoryUsage">Memory usage</th></tr></thead>
+                                <tbody id="sessionDiagnosticsMemoryProcesses"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="session-diagnostics-section session-inventory-section" id="sessionDiagnosticsSystemdSection" role="tabpanel" aria-labelledby="sessionDiagnosticsSystemdTab" hidden>
+                    <div class="session-diagnostics-section-heading">
+                        <div><span class="material-icons" aria-hidden="true">settings_suggest</span><h3 data-i18n="diagnostics.systemdServices">systemd services</h3></div>
+                        <span id="sessionDiagnosticsSystemdState"></span>
+                    </div>
+                    <div class="session-inventory-toolbar">
+                        <label class="session-inventory-search" for="sessionDiagnosticsSystemdSearch">
+                            <span class="material-icons" aria-hidden="true">search</span>
+                            <input id="sessionDiagnosticsSystemdSearch" type="search" placeholder="Search services" data-i18n-placeholder="diagnostics.searchServices" autocomplete="off">
+                        </label>
+                        <div class="session-inventory-filters" aria-label="Filter services by state" data-i18n-aria-label="diagnostics.filterServices">
+                            <button type="button" data-systemd-filter="all" aria-pressed="true" data-i18n="diagnostics.all">All</button>
+                            <button type="button" data-systemd-filter="active" aria-pressed="false" data-i18n="diagnostics.active">Active</button>
+                            <button type="button" data-systemd-filter="failed" aria-pressed="false" data-i18n="diagnostics.failed">Failed</button>
+                            <button type="button" data-systemd-filter="inactive" aria-pressed="false" data-i18n="diagnostics.inactive">Inactive</button>
+                        </div>
+                    </div>
+                    <div class="session-inventory-summary">
+                        <strong id="sessionDiagnosticsSystemdCounts"></strong>
+                        <span id="sessionDiagnosticsSystemdTruncation"></span>
+                        <div class="session-inventory-distribution" id="sessionDiagnosticsSystemdDistribution" aria-label="systemd service state distribution" data-i18n-aria-label="diagnostics.serviceDistribution">
+                            <span class="active"></span><span class="failed"></span><span class="inactive"></span>
+                        </div>
+                    </div>
+                    <div class="session-inventory-table-wrap">
+                        <table class="session-inventory-table">
+                            <thead><tr><th data-i18n="diagnostics.unit">Unit</th><th data-i18n="diagnostics.load">Load</th><th data-i18n="diagnostics.stateSubstate">State / substate</th><th data-i18n="commands.description">Description</th><th data-i18n="diagnostics.copyCommand">Copy command</th></tr></thead>
+                            <tbody id="sessionDiagnosticsSystemdServices"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="session-diagnostics-section session-inventory-section" id="sessionDiagnosticsDockerSection" role="tabpanel" aria-labelledby="sessionDiagnosticsDockerTab" hidden>
+                    <div class="session-diagnostics-section-heading">
+                        <div><span class="material-icons" aria-hidden="true">view_in_ar</span><h3 id="sessionDiagnosticsDockerVersion">Docker</h3></div>
+                        <span id="sessionDiagnosticsDockerCounts"></span>
+                    </div>
+                    <div class="session-inventory-toolbar">
+                        <label class="session-inventory-search" for="sessionDiagnosticsDockerSearch">
+                            <span class="material-icons" aria-hidden="true">search</span>
+                            <input id="sessionDiagnosticsDockerSearch" type="search" placeholder="Search containers" data-i18n-placeholder="diagnostics.searchContainers" autocomplete="off">
+                        </label>
+                    </div>
+                    <div class="session-inventory-summary">
+                        <span id="sessionDiagnosticsDockerTruncation"></span>
+                        <div class="session-inventory-distribution" id="sessionDiagnosticsDockerDistribution" aria-label="Docker container state distribution" data-i18n-aria-label="diagnostics.containerDistribution">
+                            <span class="running"></span><span class="stopped"></span>
+                        </div>
+                    </div>
+                    <div class="session-inventory-table-wrap">
+                        <table class="session-inventory-table">
+                            <thead><tr><th data-i18n="diagnostics.container">Container</th><th data-i18n="diagnostics.status">Status</th></tr></thead>
+                            <tbody id="sessionDiagnosticsDockerContainers"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <details class="session-diagnostics-facts">
+                    <summary data-i18n="diagnostics.secondaryFacts">Secondary server facts</summary>
+                <section class="session-diagnostics-secondary" aria-label="Secondary server facts" data-i18n-aria-label="diagnostics.secondaryFacts">
+                    <article id="sessionDiagnosticsSwapMetric" hidden>
+                        <span data-i18n="diagnostics.swap">Swap</span><strong id="sessionDiagnosticsSwapValue">--</strong><small id="sessionDiagnosticsSwapDetail"></small>
+                        <div class="session-diagnostics-bar" role="presentation"><span id="sessionDiagnosticsSwapBar"></span></div>
+                    </article>
+                    <article id="sessionDiagnosticsUptimeMetric" hidden><span data-i18n="diagnostics.uptime">Uptime</span><strong id="sessionDiagnosticsUptimeValue">--</strong></article>
+                    <article id="sessionDiagnosticsProcessMetric" hidden><span data-i18n="diagnostics.processes">Processes</span><strong id="sessionDiagnosticsProcessValue">--</strong><small id="sessionDiagnosticsProcessDetail"></small></article>
+                </section>
+
+                </details>
+                </details>
+                <p class="sr-only" id="sessionDiagnosticsClipboardFeedback" aria-live="polite"></p>
+            </div>
+        </section>
+    </div>
+{{end}}

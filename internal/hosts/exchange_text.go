@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The host exchange reads untrusted text with the rules of the Python
@@ -127,7 +129,7 @@ func shlexSplit(line string) ([]string, error) {
 // space, an optional sign, and decimal digits of any script with single
 // underscores between them. The value keeps every digit, as a Python int.
 func pyIntText(s string) (jsontext.Value, bool) {
-	s = pyStrip(s)
+	s = pystr.Strip(s)
 	neg := false
 	if s != "" && (s[0] == '+' || s[0] == '-') {
 		neg, s = s[0] == '-', s[1:]
@@ -186,7 +188,7 @@ var (
 
 // pyTextValue is _text: a str of at most maximum characters, all printable.
 func pyTextValue(s string, maximum int) bool {
-	return pyLen(s) <= maximum && strings.IndexFunc(s, func(r rune) bool { return !pyPrintable(r) }) < 0
+	return pyLen(s) <= maximum && strings.IndexFunc(s, func(r rune) bool { return !pystr.IsPrintable(r) }) < 0
 }
 
 // aliasKey is str.casefold() of an alias. Aliases match exchangeAlias,

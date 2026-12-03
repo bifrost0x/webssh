@@ -8,6 +8,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/store/storetest"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 func TestLinksRules(t *testing.T) {
@@ -37,10 +39,13 @@ func TestLinksRules(t *testing.T) {
 	if list, err := l.List(ctx, 1); err != nil || len(list) != 2 || list[0].ID != a.ID {
 		t.Fatalf("list %+v %v", list, err)
 	}
-	if err := l.Unlink(ctx, 2, a.ID); !fault.Is(err, fault.NotFound) {
+	unlink := func(userID, identityID int64) error {
+		return l.DB.Write(ctx, func(tx *store.Tx) error { return l.UnlinkTx(ctx, tx, userID, identityID) })
+	}
+	if err := unlink(2, a.ID); !fault.Is(err, fault.NotFound) {
 		t.Fatalf("unlink of another account's identity: %v", err)
 	}
-	if err := l.Unlink(ctx, 1, a.ID); err != nil {
+	if err := unlink(1, a.ID); err != nil {
 		t.Fatal(err)
 	}
 	if ok, err := l.HasIdentity(ctx, 2); err != nil || ok {
@@ -75,7 +80,7 @@ func TestImportKeepsRows(t *testing.T) {
 	if id, err := (&Links{DB: db}).Account(ctx, auth.Identity{Issuer: "https://idp.example", Subject: "ü-subject"}); err != nil || id != 3 {
 		t.Fatalf("imported identity resolves to %d: %v", id, err)
 	}
-	if isoformat(created) != "2025-03-01T08:00:00.123456" || isoformat(created.Truncate(time.Second)) != "2025-03-01T08:00:00" {
-		t.Fatal("isoformat")
+	if pystr.Isoformat(created) != "2025-03-01T08:00:00.123456" || pystr.Isoformat(created.Truncate(time.Second)) != "2025-03-01T08:00:00" {
+		t.Fatal("pystr.Isoformat")
 	}
 }

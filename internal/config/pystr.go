@@ -5,24 +5,14 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The helpers in this file reproduce the Python string operations that the
 // Python release applies to environment values. They exist so that every
 // value keeps the meaning it has today; the tests compare
 // them with CPython.
-
-// pyIsSpace reports whether Python's str.isspace() is true for r. Python
-// also counts the information separators U+001C to U+001F, which Go's
-// unicode.IsSpace does not.
-func pyIsSpace(r rune) bool {
-	return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1f
-}
-
-// pyStrip is Python's str.strip() without arguments.
-func pyStrip(s string) string {
-	return strings.TrimFunc(s, pyIsSpace)
-}
 
 // pyLower is Python's str.lower(). Python applies the full lower-case
 // mapping, which differs from the simple mapping for U+0130 (capital I
@@ -133,7 +123,7 @@ func pyInt(s string) (v *big.Int, ok bool) {
 		switch {
 		case r < 127:
 			b.WriteRune(r)
-		case pyIsSpace(r):
+		case pystr.IsSpace(r):
 			b.WriteByte(' ')
 		default:
 			d, isDigit := decimalValue(r)
@@ -201,7 +191,7 @@ func decimalValue(r rune) (int, bool) {
 func pyCSV(raw string) []string {
 	var out []string
 	for part := range strings.SplitSeq(raw, ",") {
-		if v := pyStrip(part); v != "" {
+		if v := pystr.Strip(part); v != "" {
 			out = append(out, v)
 		}
 	}

@@ -2,22 +2,15 @@ package hostops
 
 import (
 	"strings"
-	"unicode"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The helpers in this file reproduce the Python string operations the
 // parsers of the Python release apply to remote output, so a sample keeps
 // its meaning; the differential tests compare them with CPython. Numbers
 // are the exception: only plain ASCII decimals are accepted (numbers.go).
-
-// pyIsSpace is str.isspace() for one character.
-func pyIsSpace(r rune) bool {
-	return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1f
-}
-
-// pyStrip is str.strip() without arguments.
-func pyStrip(s string) string { return strings.TrimFunc(s, pyIsSpace) }
 
 // pyLineBreak reports the characters str.splitlines() splits on, except
 // "\r\n", which splitLines handles.
@@ -57,24 +50,20 @@ func splitLines(s string) []string {
 // space.
 func splitFields(s string, maxsplit int) []string {
 	var out []string
-	s = strings.TrimLeftFunc(s, pyIsSpace)
+	s = pystr.LStrip(s)
 	for s != "" {
 		if len(out) == maxsplit {
 			return append(out, s)
 		}
-		end := strings.IndexFunc(s, pyIsSpace)
+		end := strings.IndexFunc(s, pystr.IsSpace)
 		if end < 0 {
 			return append(out, s)
 		}
 		out = append(out, s[:end])
-		s = strings.TrimLeftFunc(s[end:], pyIsSpace)
+		s = pystr.LStrip(s[end:])
 	}
 	return out
 }
-
-// pyPrintable is str.isprintable() for one character: letters, marks,
-// numbers, punctuation, symbols and the ASCII space.
-func pyPrintable(r rune) bool { return unicode.IsPrint(r) }
 
 // hasControl reports a character below U+0020 or U+007F, which the
 // parsers refuse in remote text.
@@ -148,7 +137,7 @@ func invalidPrefix(b []byte) int {
 func displayText(b []byte) string {
 	s := decodeReplace(b)
 	return strings.Map(func(r rune) rune {
-		if pyPrintable(r) || r == '\n' || r == '\t' {
+		if pystr.IsPrintable(r) || r == '\n' || r == '\t' {
 			return r
 		}
 		return -1

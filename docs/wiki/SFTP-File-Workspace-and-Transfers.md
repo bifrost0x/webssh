@@ -53,7 +53,7 @@ not supported.
 
 The SMB dialog sends the password only for the requested temporary connection;
 manually entered passwords are transient. Optional saved passwords are encrypted
-separately and can be assigned to saved shares; see [Credentials](../credentials.md). Users may save
+separately and can be assigned to saved shares; see [Saved Passwords](Saved-Passwords). Users may save
 non-secret, per-user share definitions containing a display name, host, share,
 domain, and username. Closing a source's final tab closes the connection after
 any dependent transfer finishes. An application restart also removes all active
@@ -364,6 +364,8 @@ modification time; a backslash in a name becomes `_`.
 
 ## Preview and editor safety
 
+![File editor showing the destination, a coloured line diff, the original-file backup and the explicit save confirmation](https://github.com/bifrost0x/webssh/blob/main/assets/file-edit-review.png?raw=true)
+
 Preview loads only bounded content. Tail mode limits requested line count. The
 editor refuses files above its size cap and saves through the resolved, owned
 file source.
@@ -531,7 +533,7 @@ inside the active tmux pane. A confirmed directory change from a sync-generated
 provided no user input or shell change occurred meanwhile. Unknown or replayed
 prompts and unfinished manual input remain guarded.
 For managed tmux, sending a folder change requires the explicit Bash primary-prompt
-integration described in [Terminal and Persistent tmux Sessions](Terminal-and-Persistent-tmux-Sessions.md).
+integration described in [Terminal and Persistent tmux Sessions](Terminal-and-Persistent-tmux-Sessions).
 Directory following can work without it, but an Enter or Ctrl+C, terminal output,
 or `bracket_paste_flag` alone does not authorize sending `cd`. The prompt marker
 must match the current shell and generation, with an empty input state and

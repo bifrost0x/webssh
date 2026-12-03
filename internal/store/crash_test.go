@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/store"
+	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
 const crashEnv = "WEBSSH_STORE_CRASH_DB"
@@ -60,7 +61,7 @@ func TestCrashRecovery(t *testing.T) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestCrashChild$", "-test.count=1")
 	cmd.Env = append(os.Environ(), crashEnv+"="+path)
-	cmd.Env = append(cmd.Env, helperTempDir(t)...)
+	cmd.Env = append(cmd.Env, storetest.HelperTempDir(t)...)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)

@@ -36,7 +36,6 @@
 .overview-row-copy strong { font-weight: 500; }
 .overview-row-copy small { color: var(--ws2-text-muted); font-size: 11px; }
 .overview-row .overview-favorite { color: var(--ws2-text-secondary); font-size: 16px; }
-.overview-group-badge { max-width: 35%; padding: 3px 6px; border-radius: 3px; background: var(--ws2-panel); color: var(--ws2-text-secondary); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .overview-sessions, .overview-history { max-height: 300px; overflow: auto; scrollbar-width: thin; }
 .overview-history .overview-row, .overview-sessions .overview-row { padding-inline: 0; border-bottom-color: color-mix(in srgb, var(--ws2-border) 60%, transparent); }
 .overview-empty { display: flex; align-items: center; gap: 10px; min-height: 72px; margin: 0; padding: 12px 0; color: var(--ws2-text-muted); font-size: 12px; line-height: 1.6; }
@@ -110,7 +109,6 @@
 .connection-overview:not(.overview-graph) .overview-host-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
 .connection-overview:not(.overview-graph) .overview-host-entry .overview-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 10px; min-height: 100px; padding: 20px; border: 1px solid var(--ws2-border-strong); border-radius: 12px; background: var(--ws2-surface); }
 .connection-overview:not(.overview-graph) .overview-host-entry .overview-row-title { font-size: 15px; font-weight: 600; }
-.connection-overview:not(.overview-graph) .overview-host-entry .overview-group-badge { grid-column: 2; grid-row: 2; justify-self: start; }
 .connection-overview:not(.overview-graph) .overview-host-entry .overview-row > .material-icons:last-child { grid-column: 3; grid-row: 2; }
 .connection-overview:not(.overview-graph) .overview-host-entry .overview-favorite { grid-column: 3; grid-row: 1; }
 .connection-overview:not(.overview-graph) :is(.overview-recents-card, .overview-sessions-card) { padding: 20px; background: var(--ws2-surface); border: 1px solid var(--ws2-border); border-radius: 12px; }

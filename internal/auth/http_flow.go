@@ -57,6 +57,9 @@ type LoginView struct {
 // FormView is what the registration and change-password pages show.
 type FormView struct {
 	Flashes []Flash
+	// FirstAccount says the registration creates the first account of
+	// the instance, which becomes the administrator.
+	FirstAccount bool
 }
 
 // Pages renders the server-side pages (internal/httpapi through
@@ -84,7 +87,7 @@ type Limits struct {
 
 // Flow runs the browser sign-in: password form, pending second factor,
 // cancel, registration, sign-out and password change. Second factors
-// finish a pending sign-in through PendingUser and CompletePending.
+// finish a pending sign-in through CompletePending.
 type Flow struct {
 	DB       *store.DB
 	MAC      MAC
@@ -272,16 +275,6 @@ func (f *Flow) confirm(ctx context.Context, userID int64) error {
 		return nil
 	}
 	return f.Standing(ctx, userID)
-}
-
-// PendingUser returns the account of this browser's pending sign-in; a
-// missing or expired one is fault.MFARestart.
-func (f *Flow) PendingUser(r *http.Request) (int64, error) {
-	p, err := f.pending().peek(r.Context(), f.binding(r))
-	if err != nil {
-		return 0, err
-	}
-	return p.UserID, nil
 }
 
 // CompletePending finishes this browser's pending sign-in after the

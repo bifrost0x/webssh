@@ -3,6 +3,8 @@ package config
 import (
 	"regexp"
 	"strings"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 var defaultCORSOrigins = []string{"http://localhost:5000", "http://127.0.0.1:5000"}
@@ -10,7 +12,6 @@ var defaultCORSOrigins = []string{"http://localhost:5000", "http://127.0.0.1:500
 // loadWeb follows config.py from ALLOW_CORS_WILDCARD to APPLICATION_ROOT.
 func loadWeb(p *parser, c *Config, in *pending) {
 	in.allowCORSWildcard = p.flag("ALLOW_CORS_WILDCARD", "ALLOW_CORS_WILDCARD", "false")
-	c.Origins.AllowWildcard = in.allowCORSWildcard
 	if !p.failed() {
 		loadCORS(p, c, in)
 	}
@@ -19,7 +20,7 @@ func loadWeb(p *parser, c *Config, in *pending) {
 		loadAllowedHosts(p, c)
 	}
 
-	discovery := pyStrip(p.raw("HOST_DISCOVERY_ENABLED", ""))
+	discovery := pystr.Strip(p.raw("HOST_DISCOVERY_ENABLED", ""))
 	if discovery == "" {
 		discovery = "true"
 		if c.Profile == ProfileProduction {
@@ -76,16 +77,19 @@ func loadCORS(p *parser, c *Config, in *pending) {
 			p.fail(configError("CORS_ORIGINS", "SECURITY ERROR: CORS_ORIGINS cannot be wildcard (*) in production. Set it to your specific domain(s), e.g., CORS_ORIGINS=https://ssh.example.com Or set ALLOW_CORS_WILDCARD=true if you understand the risks (e.g., homelab use)."))
 			return
 		}
-		if !c.Debug {
+		switch {
+		case !c.Debug && c.Profile == ProfileHomelab:
+			p.homelab(WarnPython, "CORS_ORIGINS", "CORS wildcard (*) enabled via ALLOW_CORS_WILDCARD - use only in trusted networks!")
+		case !c.Debug:
 			p.warn(WarnPython, "CORS_ORIGINS", "CORS wildcard (*) enabled via ALLOW_CORS_WILDCARD - use only in trusted networks!")
-		} else {
+		default:
 			p.warn(WarnPython, "CORS_ORIGINS", "DEBUG MODE: CORS set to wildcard (*) - not for production!")
 		}
 		c.Origins.AllowAny = true
 		p.record("CORS_ORIGINS", "*")
 	case raw != "" && !isOriginPlaceholder(raw):
 		for part := range strings.SplitSeq(raw, ",") {
-			origin := pyStrip(part)
+			origin := pystr.Strip(part)
 			c.Origins.List = append(c.Origins.List, origin)
 			switch {
 			case origin == "":
@@ -111,12 +115,13 @@ var allowedHostName = regexp.MustCompile(`^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a
 // loadAllowedHosts reads ALLOWED_HOSTS, which the Go release adds: the
 // DNS names the server answers to (DNS rebinding). IP literals and
 // localhost are always served and need no entry. It is optional in every
-// profile; unset, the start warns, and the browser registration of the
+// profile; unset, the start warns (in the homelab profile as a named part
+// of the homelab line), and the browser registration of the
 // first account works only through an IP literal or localhost
 // (httpapi.FirstAccountHost).
 func loadAllowedHosts(p *parser, c *Config) {
 	for part := range strings.SplitSeq(p.raw("ALLOWED_HOSTS", ""), ",") {
-		name := strings.TrimSuffix(strings.ToLower(pyStrip(part)), ".")
+		name := strings.TrimSuffix(strings.ToLower(pystr.Strip(part)), ".")
 		if name == "" {
 			continue
 		}
@@ -127,13 +132,18 @@ func loadAllowedHosts(p *parser, c *Config) {
 		c.Origins.AllowedHosts = append(c.Origins.AllowedHosts, name)
 	}
 	if c.Origins.AllowedHosts == nil {
-		p.warn(WarnOrigin, "ALLOWED_HOSTS", "ALLOWED_HOSTS is not set, so every host name is served and the first account can only be registered "+
-			"through an IP address or localhost; list the names you open WebSSH with to refuse pages that rebind their name to this server")
+		const msg = "ALLOWED_HOSTS is not set, so every host name is served and the first account can only be registered " +
+			"through an IP address or localhost; list the names you open WebSSH with to refuse pages that rebind their name to this server"
+		if c.Profile == ProfileHomelab {
+			p.homelabUnset(WarnOrigin, "ALLOWED_HOSTS", msg)
+		} else {
+			p.warn(WarnOrigin, "ALLOWED_HOSTS", "%s", msg)
+		}
 	}
 }
 
 func isOriginPlaceholder(raw string) bool {
-	v := strings.Trim(pyStrip(raw), "<>")
+	v := strings.Trim(pystr.Strip(raw), "<>")
 	return v == "YOUR-DOMAIN" || v == "YOUR-ORIGIN"
 }
 
@@ -142,7 +152,7 @@ var tmuxPrefixUnsafe = regexp.MustCompile(`[^A-Za-z0-9_]`)
 // loadTmux follows config.py's tmux settings.
 func loadTmux(p *parser, c *Config) {
 	c.Features.Tmux = p.adminSwitch("TMUX_ENABLED", true)
-	prefix := truncateRunes(tmuxPrefixUnsafe.ReplaceAllString(pyStrip(p.raw("TMUX_SESSION_PREFIX", "")), "_"), 80)
+	prefix := truncateRunes(tmuxPrefixUnsafe.ReplaceAllString(pystr.Strip(p.raw("TMUX_SESSION_PREFIX", "")), "_"), 80)
 	if prefix == "" {
 		prefix = "webssh"
 	}

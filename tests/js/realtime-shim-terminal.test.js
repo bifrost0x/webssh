@@ -11,7 +11,7 @@ const INFO = {
     session_id: 'sess-1', host: 'h.test', port: 22, username: 'u', auth_type: 'password',
     key_id: '', profile_id: '', via_jump: '', jump_host_id: '', socks_proxy_id: '', via_socks: false,
     reconnect_route_known: true, use_tmux: false, tmux_session_name: '', display_name: '',
-    detected_platform: '', last_seq: 0,
+    last_seq: 0,
 };
 
 // Opens one terminal through ssh_connect and returns its channel.
@@ -256,7 +256,7 @@ test('a chunk that decodes to nothing is acknowledged without an event', async (
 
 test('restorable sessions are attached and restored before connected', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const order = [];
     socket.on('ssh_session_restored', data => order.push(['restored', data.session_id, data.buffered_output, data.output_sequence, data.profile_id]));
     socket.on('ssh_output', (data, ack) => {
@@ -291,7 +291,7 @@ test('the session file source reaches ssh_connected and ssh_session_restored', a
         capabilities: ['list', 'read'], ephemeral: false, security: {host_key_verified: true}, access: {},
     };
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const seen = [];
     socket.on('ssh_session_restored', data => seen.push(['restored', plain(data.file_source)]));
     socket.on('ssh_connected', data => seen.push(['connected', plain(data.file_source)]));
@@ -313,7 +313,7 @@ test('the session file source reaches ssh_connected and ssh_session_restored', a
 
 test('an attach under backpressure is retried and a lost session is skipped', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const restored = [];
     let isConnected = false;
     socket.on('ssh_session_restored', data => restored.push(data.session_id));

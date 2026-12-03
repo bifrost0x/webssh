@@ -31,7 +31,7 @@ DATA_DIR/
 An installation upgraded from 3.3 also holds the 3.3 data next to `go/`:
 `app.db`, `app_settings.json`, `session_epoch`, `known_hosts`, `users/`,
 `deleted_users/` and older single-user files. 3.4 reads it once, never
-changes it, and keeps it for the [way back to 3.3](Upgrading-to-3.4#way-back-to-33)
+changes it, and keeps it for the [way back to 3.3](Upgrading-from-3.3#way-back-to-33)
 until `webssh legacy purge` removes it.
 
 WebSSH creates `DATA_DIR`, `logs/`, `keys/`, `go/` and `logs/.webssh-go/`
@@ -102,7 +102,7 @@ start of 3.4, into the database. Every record is checked after it is
 copied, the result is activated in one step, and the 3.3 files stay as
 they were. Data from releases older than what 3.3 can read is not a
 supported direct upgrade; upgrade to 3.3 first. See
-[Upgrading to 3.4](Upgrading-to-3.4).
+[Upgrading from 3.3](Upgrading-from-3.3).
 
 Later schema changes of the database are applied by WebSSH at start.
 Always take a verified backup before upgrading across versions.
@@ -132,4 +132,4 @@ SQLite.
 Use WebSSH's backup for a live instance. For an offline filesystem backup,
 stop WebSSH and copy the complete directory, including the hidden
 `logs/.webssh-go/`. See
-[Backup, Restore, and Secret Rotation](Backup-Restore-and-Secret-Rotation).
+[Backup, Restore and Secret Rotation](Backup-Restore-and-Secret-Rotation).

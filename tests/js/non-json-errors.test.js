@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const {withHttpClient} = require('./support/http-client');
 
 // Permissive stand-in for a DOM node: unknown members are callable no-ops
 // returning another node, assigned properties are remembered.
@@ -52,7 +53,8 @@ function loadModule(file, extra = {}) {
         CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
         fetch: async () => htmlGatewayResponse(),
         window: {
-            i18n: { t: key => key },
+            // Like static/js/i18n.js for a key without a translation.
+            i18n: { t: (key, fallback) => (typeof fallback === 'string' ? fallback : key) },
             dispatchEvent() {},
             addEventListener() {},
             removeEventListener() {},
@@ -74,7 +76,7 @@ function loadModule(file, extra = {}) {
     context.window.window = context.window;
     vm.runInNewContext(
         fs.readFileSync(path.join(__dirname, '../../static/js', file), 'utf8'),
-        context,
+        withHttpClient(context),
     );
     return { context, nodes, documentListeners };
 }

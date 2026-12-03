@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openWorkspace, assertNoExternalRequests} = require('./helpers');
+const {login, openWorkspace, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 test('overview defers terminal fonts until the appearance preview opens', async ({page}) => {
     const fonts = [];
@@ -83,7 +83,7 @@ test('appearance fonts survive preview rebuilds, resizing and reopening without 
             ), family)).toBe(true);
             await expect(page.locator('#terminalAppearancePreview .xterm-rows')).toHaveCSS('font-family', new RegExp(family));
             await expect(page.locator('#terminalAppearancePreview .xterm-rows')).toContainText('projects/');
-            if (width !== 1440) await page.screenshot({path: test.info().outputPath(`font-preview-${width}.png`)});
+            if (width !== 1440) await reviewScreenshot(page, {path: test.info().outputPath(`font-preview-${width}.png`)});
         }
         await modal.locator('[data-close-terminal-appearance]').first().click();
         await expect(modal).not.toBeVisible();

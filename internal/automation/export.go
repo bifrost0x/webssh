@@ -14,7 +14,7 @@ func ExportJSON(r Run) []byte {
 	for i := range r.Targets {
 		r.Targets[i].Attention = ""
 	}
-	return []byte(pyDump(r.Value(), dumpOptions{}))
+	return []byte(pyDump(r.Value(), exportDump))
 }
 
 // csvHeader is the header row of the CSV export.

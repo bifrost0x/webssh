@@ -410,20 +410,3 @@ the directory cannot verify it. Do not add a password fallback.
 
 Restore the original `LDAP_PROVIDER_ID`. It is part of every mapping and must
 remain stable for the lifetime of that directory integration.
-
-## Disposable OpenLDAP laboratory
-
-The repository's test lab (`tests/lab/up.sh`, see
-[tests/lab/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/lab/README.md))
-runs OpenLDAP with StartTLS, LDAPS, a referral and slow and unresponsive
-endpoints, using secrets generated for each run:
-
-```bash
-tests/lab/up.sh
-WEBSSH_LAB_JSON=$PWD/tests/lab/runtime/lab.json go test -tags lab -run Lab ./internal/auth/ldap
-tests/lab/down.sh
-```
-
-It is a test fixture, not production infrastructure, and does not
-replace AD-specific testing of `objectGUID`, disabled-account filters,
-certificate enrollment or domain-controller policy.

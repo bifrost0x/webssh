@@ -11,6 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
@@ -84,11 +85,11 @@ func herdrText(v any, limit int) string {
 			b.WriteRune(r)
 		}
 	}
-	t := []rune(pyStrip(b.String()))
+	t := []rune(pystr.Strip(b.String()))
 	if len(t) > limit {
 		t = t[:limit]
 	}
-	return strings.TrimRightFunc(string(t), pyIsSpace)
+	return pystr.RStrip(string(t))
 }
 
 func herdrID(v any) (string, bool) {

@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const {withHttpClient} = require('./support/http-client');
 
 function node(tag) {
     const listeners = new Map();
@@ -41,7 +42,7 @@ function openDialog(previewResult) {
         },
     };
     context.window.window = context.window;
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/profile-exchange.js'), 'utf8'), context);
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/profile-exchange.js'), 'utf8'), withHttpClient(context));
     documentListeners.get('DOMContentLoaded')();
     buttons.importProfilesBtn.listeners.get('click')();
     const selects = nodes.filter(item => item.tagName === 'select');

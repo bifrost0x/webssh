@@ -9,7 +9,7 @@ WebSSH writes only to `/app/data`, `/app/recovery` and temporary directories.
 Keep custom write paths such as `DATA_DIR` or `BACKUP_TEMP_DIR` on a mounted
 volume.
 
-Upgrading from 3.3? Read [Upgrading to 3.4](Upgrading-to-3.4) first. The 3.3
+Upgrading from 3.3? Read [Upgrading from 3.3](Upgrading-from-3.3) first. The 3.3
 Compose file keeps working with 3.4; the 3.4 file drops the health check
 override and the options only 3.3 used.
 

@@ -4,7 +4,7 @@ WebSSH 3.4 replaces the Python release. Its first start on a `DATA_DIR`
 written by 3.3 takes over all user data once, verifies it and then serves
 from its own database. This page explains how that works and what it
 guarantees. The steps for operators (before the update, the way back,
-removing the 3.3 data) are in [Upgrading to 3.4](../wiki/Upgrading-to-3.4.md);
+removing the 3.3 data) are in [Upgrading from 3.3](../wiki/Upgrading-from-3.3.md);
 the decision behind the design is
 [ADR 0007](../adr/0007-legacy-data-migration.md).
 

@@ -82,6 +82,35 @@ class WikiSyncTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Markdown files"):
                 sync_wiki(source, destination)
 
+    def test_sync_rejects_links_that_only_work_in_the_repository(self):
+        for link in ("../automation.md", "Quick-Start.md", "Quick-Start.md#verify", "../docs/x"):
+            with self.subTest(link=link), TemporaryDirectory() as directory:
+                root = Path(directory)
+                source = self.make_wiki_source(root)
+                destination = self.make_wiki_checkout(root)
+                (source / "Home.md").write_text(f"# Home\n\nSee [it]({link}).\n", encoding="utf-8")
+                (destination / "Home.md").write_text("# Published\n", encoding="utf-8")
+
+                with self.assertRaisesRegex(ValueError, "Home.md"):
+                    sync_wiki(source, destination)
+                self.assertEqual(
+                    (destination / "Home.md").read_text(encoding="utf-8"), "# Published\n"
+                )
+
+    def test_sync_accepts_page_names_anchors_and_full_urls(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = self.make_wiki_source(root)
+            destination = self.make_wiki_checkout(root)
+            (source / "Home.md").write_text(
+                "[a](Quick-Start) [b](Quick-Start#verify) [c](#top) "
+                "[d](https://github.com/bifrost0x/webssh/blob/main/README.md) "
+                "![e](https://example.com/x.png)\n",
+                encoding="utf-8",
+            )
+
+            sync_wiki(source, destination)
+
     def test_sync_requires_the_navigation_pages(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

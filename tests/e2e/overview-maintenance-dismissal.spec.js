@@ -1,7 +1,7 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,assertNoExternalRequests}=require('./helpers');
+const {login,installSshConnectTrap,assertNoExternalRequests,csrfToken}=require('./helpers');
 async function preferences(page,dismissed) {
-    const response=await page.request.put('/api/overview/preferences',{data:{dismissed},headers:{'X-CSRFToken':await page.locator('meta[name="csrf-token"]').getAttribute('content')}});
+    const response=await page.request.put('/api/overview/preferences',{data:{dismissed},headers:{'X-CSRFToken':await csrfToken(page)}});
     expect(response.ok()).toBe(true);
 }
 async function maintenance(page) {

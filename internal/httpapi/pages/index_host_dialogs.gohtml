@@ -1,0 +1,328 @@
+{{/* Saved host management and the confirmation of a moved host. */}}
+{{define "index_host_dialogs"}}
+    <div class="modal modal-large" id="profileManagementModal" role="dialog" aria-modal="true" aria-labelledby="profileManagementTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="profileManagementTitle" data-i18n="connectionAssets.hosts">Hosts</h2>
+                <button type="button" class="close material-icons" id="closeProfileManagementModal" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body profile-management-modal-body">
+                <nav class="connection-asset-nav" aria-label="Connection assets" data-i18n-aria-label="connectionAssets.navigation">
+                    <div class="management-resource-title management-page-title"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></div>
+                    <p class="connection-asset-nav-label" data-i18n="connectionAssets.navigation">Connection resources</p>
+                    <button type="button" class="connection-asset-nav-item active" data-connection-asset="hosts" aria-current="page"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="jump-hosts"><span class="material-icons" aria-hidden="true">alt_route</span><span data-i18n="connectionAssets.jumpHosts">Jump Hosts</span></button>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="socks-proxies"><span class="material-icons" aria-hidden="true">lan</span><span data-i18n="socksproxies.title">SOCKS5 Proxies</span></button>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="keys"><span class="material-icons" aria-hidden="true">key</span><span data-i18n="connectionAssets.keys">SSH Keys</span></button>
+                <button type="button" class="connection-asset-nav-item" data-connection-asset="passwords"><span class="material-icons" aria-hidden="true">password</span><span data-i18n="credentials.title">Passwords</span></button></nav>
+                <section id="profileManagementView">
+                    <div class="management-panel-heading">
+                        <h3 data-i18n="profiles.savedConnections">Saved Connections</h3>
+                        <p data-i18n="profiles.manageHint">Create, review, update, and launch saved connections.</p>
+                    </div>
+                    <div class="profile-management-toolbar management-panel-toolbar">
+                        <label class="management-search-control" for="profileSearchInput">
+                            <span class="material-icons" aria-hidden="true">search</span>
+                            <span class="sr-only" data-i18n="profiles.search">Search saved connections</span>
+                            <input type="search" id="profileSearchInput" class="form-control profile-management-search" data-i18n-placeholder="profiles.searchPlaceholder" placeholder="Search by name, host, user, or group">
+                        </label>
+                        <div class="management-panel-actions">
+                            <details class="management-toolbar-menu"><summary><span data-i18n="profiles.view">View</span><span class="material-icons" aria-hidden="true">expand_more</span></summary><div class="management-toolbar-dropdown">
+                                <button type="button" id="profileDensityBtn" class="btn btn-secondary" aria-pressed="false" data-i18n="profiles.compact">Compact view</button>
+                                <button type="button" id="collapseAllProfilesBtn" class="btn btn-secondary" data-i18n="profiles.collapseAll">Collapse all</button>
+                            </div></details>
+                            <details class="management-toolbar-menu"><summary><span class="material-icons" aria-hidden="true">import_export</span><span data-i18n="exchange.importExport">Import / Export</span><span class="material-icons" aria-hidden="true">expand_more</span></summary><div class="management-toolbar-dropdown">
+                                <button type="button" id="importProfilesBtn" class="btn btn-secondary" data-i18n="exchange.import">Import hosts</button>
+                                <button type="button" id="exportProfilesBtn" class="btn btn-secondary" data-i18n="exchange.export">Export host metadata</button>
+                            </div></details>
+                            <button type="button" id="findHostsBtn" class="btn btn-secondary" data-host-discovery hidden><span class="material-icons" aria-hidden="true">radar</span><span data-i18n="discovery.open">Find hosts</span></button>
+                            <button type="button" id="newProfileBtn" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="profiles.newHost">New host</span></button>
+                        </div>
+                    </div>
+                    <div id="profileManagementList" class="profile-management-list"></div>
+                </section>
+
+                <section id="profileEditorView" class="hidden">
+                    <form id="profileEditorForm" class="profile-editor-form">
+                        <input type="hidden" id="profileEditorId">
+                        <div class="profile-editor-scroll-region">
+                            <div class="profile-editor-grid">
+                                <section id="profileConnectionDetailsCard" class="manager-card" aria-labelledby="profileConnectionDetailsTitle">
+                                    <div class="manager-card-header">
+                                        <span class="material-icons" aria-hidden="true">terminal</span>
+                                        <div>
+                                            <h3 id="profileConnectionDetailsTitle" data-i18n="connection.details">Connection Details</h3>
+                                        </div>
+                                    </div>
+                        <div class="form-group">
+                            <label for="profileEditorName" data-i18n="connection.profileName">Connection Name *</label>
+                            <input type="text" id="profileEditorName" class="form-control" maxlength="128" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="profileEditorGroup" data-i18n="profiles.group">Group</label>
+                            <input type="text" id="profileEditorGroup" class="form-control" maxlength="64" data-i18n-placeholder="profiles.groupPlaceholder" placeholder="For example: Production">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group flex-2">
+                                <label for="profileEditorHost" data-i18n="connection.host">Host *</label>
+                                <input type="text" id="profileEditorHost" class="form-control" required spellcheck="false" autocapitalize="none">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="profileEditorPort" data-i18n="connection.port">Port *</label>
+                                <input type="number" id="profileEditorPort" class="form-control" min="1" max="65535" value="22" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="profileEditorUsername" data-i18n="auth.username">Username *</label>
+                            <input type="text" id="profileEditorUsername" class="form-control" required spellcheck="false" autocapitalize="none">
+                        </div>
+                        <div class="form-group">
+                            <label for="profileEditorAuthType" data-i18n="connection.authMethod">Authentication Method</label>
+                            <select id="profileEditorAuthType" class="form-control">
+                                <option value="password" data-i18n="auth.password">Password</option>
+                                <option value="key" data-i18n="fm.qc.sshKey">SSH Key</option>
+                                {{if $.TailscaleSSHAllowed}}<option value="tailscale" data-i18n="connection.tailscaleSSH">Tailscale SSH</option>{{end}}
+                            </select>
+                        </div>
+                        <div class="form-group hidden" id="profileEditorKeyGroup">
+                            <label for="profileEditorKeySelect" data-i18n="connection.sshKey">SSH Key</label>
+                            <select id="profileEditorKeySelect" class="form-control"></select>
+                            <div class="profile-inline-key">
+                                <button type="button" id="profileEditorAddKeyBtn" class="btn btn-secondary btn-sm" data-i18n="keys.addNew" aria-controls="profileEditorAddKeyPanel" aria-expanded="false">Add new key</button>
+                                <div id="profileEditorAddKeyPanel" class="profile-inline-key-panel hidden">
+                                    <div class="form-group">
+                                        <label for="profileEditorNewKeyName" data-i18n="keys.keyName">Key Name</label>
+                                        <input type="text" id="profileEditorNewKeyName" class="form-control" maxlength="128" data-i18n-placeholder="keys.keyNamePlaceholder">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="profileEditorNewKeyContent" data-i18n="keys.privateKey">Private Key</label>
+                                        <textarea id="profileEditorNewKeyContent" class="form-control" rows="6" maxlength="65536" spellcheck="false"></textarea>
+                                    </div>
+                                    <div class="profile-inline-key-actions">
+                                        <button type="button" id="profileEditorCancelKeyBtn" class="btn btn-secondary" data-i18n="common.cancel">Cancel</button>
+                                        <button type="button" id="profileEditorUploadKeyBtn" class="btn btn-primary" data-i18n="keys.add">Add key</button>
+                                    </div>
+                                </div>
+                                <p id="profileEditorKeyUploadStatus" class="profile-inline-key-status" role="status" aria-live="polite"></p>
+                            </div>
+                        </div>
+                                </section>
+
+                                <details id="profileAdvancedSettingsCard" class="manager-card profile-advanced-settings" aria-labelledby="profileAdvancedSettingsTitle">
+                                    <summary class="manager-card-header">
+                                        <span class="material-icons" aria-hidden="true">tune</span>
+                                        <div>
+                                            <h3 id="profileAdvancedSettingsTitle" data-i18n="connection.advancedSettings">Advanced Settings</h3>
+                                            <p data-i18n="connection.advancedSettingsHint">Route, post-connect actions, persistence, and automation.</p>
+                                        </div>
+                                        <span class="material-icons profile-advanced-chevron" aria-hidden="true">expand_more</span>
+                                    </summary>                        <div class="form-group"><label for="profileEditorPlatformIcon" data-i18n="platform.label">Platform icon</label>
+                            <select id="profileEditorPlatformIcon" class="form-control" aria-describedby="profileEditorPlatformIconHelp">
+                                <option value="auto" data-i18n="platform.auto">Automatic</option>
+                                <option value="server" data-i18n="platform.neutral">Neutral server</option>
+                                <option value="docker">Docker</option>
+                                <option value="proxmox">Proxmox</option>
+                                <option value="raspberrypi">Raspberry Pi</option>
+                                <option value="homeassistant">Home Assistant</option>
+                                <option value="truenas">TrueNAS</option>
+                                <option value="opnsense">OPNsense</option>
+                                <option value="ubuntu">Ubuntu</option>
+                                <option value="debian">Debian</option>
+                                <option value="fedora">Fedora</option>
+                                <option value="archlinux">Arch Linux</option>
+                                <option value="alpinelinux">Alpine Linux</option>
+                                <option value="linux">Linux</option>
+                                <option value="apple">macOS</option>
+                                <option value="freebsd">FreeBSD</option>
+                                <option value="proxmoxbackup">Proxmox Backup Server</option>
+                                <option value="rockylinux">Rocky Linux</option>
+                                <option value="almalinux">AlmaLinux</option>
+                                <option value="redhat">Red Hat Enterprise Linux</option>
+                                <option value="centos">CentOS</option>
+                                <option value="opensuse">openSUSE</option>
+                                <option value="nixos">NixOS</option>
+                                <option value="manjaro">Manjaro</option>
+                                <option value="endeavouros">EndeavourOS</option>
+                                <option value="linuxmint">Linux Mint</option>
+                                <option value="popos">Pop!_OS</option>
+                                <option value="kalilinux">Kali Linux</option>
+                                <option value="gentoo">Gentoo</option>
+                                <option value="voidlinux">Void Linux</option>
+                                <option value="unraid">Unraid</option>
+                                <option value="synology">Synology DSM</option>
+                                <option value="qnap">QNAP QTS</option>
+                                <option value="openwrt">OpenWrt</option>
+                                <option value="pfsense">pfSense</option>
+                                <option value="windows">Windows</option>
+                                <option value="mikrotik">MikroTik RouterOS</option>
+                                <option value="cisco">Cisco IOS</option>
+                                <option value="ubiquiti">Ubiquiti</option>
+                                <option value="embedded">Embedded / BusyBox</option>
+                            </select>
+                            <small id="profileEditorPlatformIconHelp" data-i18n="platform.help">Automatic checks platform facts after connecting over SSH. Choose an icon to override detection.</small>
+                        </div>
+                        <div class="form-group"><label for="profileEditorRole" data-i18n="role.label">Role</label>
+                            <select id="profileEditorRole" class="form-control" aria-describedby="profileEditorRoleHelp">
+                                <option value="auto" data-i18n="role.auto">Automatic</option>
+                                <option value="hypervisor" data-i18n="role.hypervisor">Hypervisor</option>
+                                <option value="backup" data-i18n="role.backup">Backup</option>
+                                <option value="storage" data-i18n="role.storage">Storage</option>
+                                <option value="container" data-i18n="role.container">Container host</option>
+                                <option value="docs" data-i18n="role.docs">Documents</option>
+                                <option value="photos" data-i18n="role.photos">Photos</option>
+                                <option value="media" data-i18n="role.media">Media</option>
+                                <option value="cloud" data-i18n="role.cloud">Cloud</option>
+                                <option value="smarthome" data-i18n="role.smarthome">Smart home</option>
+                                <option value="network" data-i18n="role.network">Network</option>
+                                <option value="monitoring" data-i18n="role.monitoring">Monitoring</option>
+                                <option value="dev" data-i18n="role.dev">Development</option>
+                                <option value="passwords" data-i18n="role.passwords">Passwords</option>
+                                <option value="database" data-i18n="role.database">Database</option>
+                                <option value="web" data-i18n="role.web">Web</option>
+                                <option value="workstation" data-i18n="role.workstation">Workstation</option>
+                                <option value="server" data-i18n="role.server">Server</option>
+                            </select>
+                            <small id="profileEditorRoleHelp" data-i18n="role.help">Detection keeps running; the role only changes how the host is shown.</small>
+                        </div>
+
+                        <fieldset class="connection-route-fields"><legend data-i18n="connection.route">Route</legend>
+                        <div class="form-group">
+                            <label for="profileEditorJumpHostSelect" data-i18n="connection.jumpHost">Jump Host</label>
+                            <select id="profileEditorJumpHostSelect" class="form-control"></select>
+                            <button type="button" class="btn btn-secondary btn-sm" data-connection-asset="jump-hosts" data-i18n="connection.jumpHostManage">Manage jump hosts</button>
+                        </div>
+                        <div class="form-group"><label for="profileEditorSocksProxySelect" data-i18n="connection.socksProxy">SOCKS5 Proxy</label><select id="profileEditorSocksProxySelect" class="form-control"><option value="" data-i18n="connection.socksProxyNone">None</option></select>
+                        <button type="button" class="btn btn-secondary btn-sm" data-connection-asset="socks-proxies" data-i18n="connection.socksProxyManage">Manage SOCKS5 proxies</button></div>
+                        <p id="profileEditorRouteHint" class="field-hint" role="status" hidden></p>
+                        </fieldset>
+                        <div class="form-group">
+                            <label for="profileEditorPostConnectMode" data-i18n="connection.runAfterConnect">Run after connecting</label>
+                            <select id="profileEditorPostConnectMode" class="form-control">
+                                <option value="none" data-i18n="commandModes.none">None</option>
+                                <option value="command_set" data-i18n="commandModes.commandSet">Command Set</option>
+                                <option value="command" data-i18n="commandModes.command">Command</option>
+                                <option value="free_text" data-i18n="commandModes.freeText">Free text</option>
+                            </select>
+                        </div>
+                        <div id="profileEditorCommandSetGroup" class="form-group hidden">
+                            <label for="profileEditorCommandSetSelect" data-i18n="connection.commandSet">Command Set</label>
+                            <select id="profileEditorCommandSetSelect" class="form-control"></select>
+                        </div>
+                        <div id="profileEditorCommandGroup" class="hidden">
+                            <div class="form-group">
+                                <label for="profileEditorCommandSelect" data-i18n="commandModes.selectCommand">Saved Command</label>
+                                <select id="profileEditorCommandSelect" class="form-control"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="profileEditorCommandParameters" data-i18n="commands.parameters">Parameters</label>
+                                <input type="text" id="profileEditorCommandParameters" class="form-control" maxlength="4096">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="profileEditorUseDefaultParameters" checked>
+                                    <span data-i18n="commandModes.useSavedParameters">Use saved default parameters</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div id="profileEditorFreeTextGroup" class="form-group hidden">
+                            <label for="profileEditorStartupCommands" data-i18n="commandModes.freeText">Free text</label>
+                            <textarea id="profileEditorStartupCommands" class="form-control" rows="5" maxlength="4096" spellcheck="false"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="profileEditorCommandPreview" data-i18n="commandModes.exactPreview">Exact command preview</label>
+                            <pre id="profileEditorCommandPreview" class="command-set-preview empty" aria-live="polite"></pre>
+                        </div>
+                        {{if $.TmuxEnabled}}
+                        <div class="form-group" id="profileEditorTmuxGroup">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="profileEditorUseTmux" data-default="{{if $.TmuxDefault}}true{{else}}false{{end}}" {{if $.TmuxDefault}}checked{{end}}>
+                                <span data-i18n="session.persistentTmux">Persistent session (tmux)</span>
+                            </label>
+                            <div class="field-hint" data-i18n="session.persistentTmuxHint">Keeps terminal alive on the remote host even when you close the browser or server restarts. Reattaches to existing tmux session automatically.</div>
+                        </div>
+                        {{end}}
+                        {{if $.LegacySSHOptIn}}
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="profileEditorLegacyAlgorithms" aria-describedby="profileEditorLegacyAlgorithmsHint">
+                                <span data-i18n="connection.legacyAlgorithms">Allow legacy SSH algorithms</span>
+                            </label>
+                            <div id="profileEditorLegacyAlgorithmsHint" class="field-hint" data-i18n="connection.legacyAlgorithmsHint">For old servers only: also offers ssh-rsa with SHA-1, SHA-1 key exchange and CBC ciphers, with the lowest priority.</div>
+                        </div>
+                        {{end}}
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="profileEditorRunsWebSSH" aria-describedby="profileEditorRunsWebSSHHint">
+                                <span data-i18n="connection.runsWebSSH">This host runs WebSSH</span>
+                            </label>
+                            <div id="profileEditorRunsWebSSHHint" class="field-hint" data-i18n="connection.runsWebSSHHint">Automation runs this host last and on its own and warns before the start. Set it when WebSSH runs on this host, for example in Docker.</div>
+                        </div>
+                        <div id="profileEditorHerdrBlock" class="hidden">
+                            <p id="profileEditorHerdrDisabled" class="profile-herdr-notice hidden" role="note"><span class="material-icons" aria-hidden="true">block</span><span data-i18n="herdr.profileDisabled">Herdr is turned off for this WebSSH instance. The Herdr settings of this host are kept and apply again once an administrator turns the integration on. Until then no agents are read and the host connects with a standard shell.</span></p>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="profileEditorHerdr" aria-describedby="profileEditorHerdrHint">
+                                    <span data-i18n="herdr.profileOption">Herdr on this host</span>
+                                </label>
+                                <div id="profileEditorHerdrHint" class="field-hint" data-i18n="herdr.profileOptionHint">While a session of yours is connected, WebSSH asks Herdr on this host which agents are running and lists them under Agents on the Overview. Nothing is installed, started or changed on the host.</div>
+                            </div>
+                            <fieldset class="connection-route-fields session-mode-fields"><legend data-i18n="session.mode">Terminal session</legend>
+                                <label class="radio-label session-mode-option">
+                                    <input type="radio" name="profileEditorSessionMode" id="profileEditorModeShell" value="shell">
+                                    <span><span data-i18n="session.modeShell">Standard shell</span><small data-i18n="session.modeShellHint">Ends when the connection closes.</small></span>
+                                </label>
+                                {{if $.TmuxEnabled}}
+                                <label class="radio-label session-mode-option">
+                                    <input type="radio" name="profileEditorSessionMode" id="profileEditorModeTmux" value="tmux">
+                                    <span><span data-i18n="session.persistentTmux">Persistent session (tmux)</span><small data-i18n="session.persistentTmuxHint">Keeps terminal alive on the remote host even when you close the browser or server restarts. Reattaches to existing tmux session automatically.</small></span>
+                                </label>
+                                {{end}}
+                                <label class="radio-label session-mode-option">
+                                    <input type="radio" name="profileEditorSessionMode" id="profileEditorModeHerdr" value="herdr" aria-describedby="profileEditorHerdrModeReason">
+                                    <span><span data-i18n="herdr.sessionMode">Herdr</span><small data-i18n="herdr.sessionModeHint">Opens Herdr's default session and reattaches to it when you reconnect. If Herdr is not installed, a standard shell starts instead.</small></span>
+                                </label>
+                                <p id="profileEditorHerdrModeReason" class="field-hint hidden" role="status" aria-live="polite"></p>
+                            </fieldset>
+                        </div>
+                                </details>
+                            </div>
+                        </div>
+                        <div class="form-actions profile-editor-actions">
+                            <button type="button" id="cancelProfileEditorBtn" class="btn btn-secondary" data-i18n="common.cancel">Cancel</button>
+                            <button type="submit" class="btn btn-secondary" data-i18n="common.save">Save</button>
+                            <button type="submit" id="saveConnectProfileBtn" class="btn btn-primary" data-i18n="profiles.saveConnect">Save &amp; connect</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-small" id="profileMoveConfirmationModal" role="alertdialog" aria-modal="true" aria-labelledby="profileMoveConfirmationTitle" aria-describedby="profileMoveConfirmationDescription" aria-hidden="true">
+        <div class="modal-content profile-move-confirmation-content">
+            <div class="modal-header">
+                <div class="profile-confirmation-heading">
+                    <span class="material-icons" aria-hidden="true">folder_off</span>
+                    <h2 id="profileMoveConfirmationTitle" data-i18n="profiles.groupRemovalTitle">Remove empty group?</h2>
+                </div>
+                <button type="button" class="close profile-confirmation-close material-icons" id="closeProfileMoveConfirmation" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <p id="profileMoveConfirmationDescription" class="profile-confirmation-lead" data-i18n="profiles.groupRemovalLead">This is the last connection in the group.</p>
+                <dl class="profile-confirmation-summary">
+                    <div>
+                        <dt data-i18n="profiles.connectionLabel">Connection</dt>
+                        <dd id="profileMoveProfileName"></dd>
+                    </div>
+                    <div>
+                        <dt data-i18n="profiles.group">Group</dt>
+                        <dd id="profileMoveSourceGroup"></dd>
+                    </div>
+                </dl>
+                <p class="profile-confirmation-hint" data-i18n="profiles.groupRemovalHint">Moving it will remove the empty group. The connection itself is not deleted.</p>
+                <div class="form-actions profile-confirmation-actions">
+                    <button type="button" id="cancelProfileMoveBtn" class="btn btn-secondary" data-i18n="common.cancel">Cancel</button>
+                    <button type="button" id="confirmProfileMoveBtn" class="btn btn-primary" data-i18n="profiles.moveAndRemoveGroup">Move connection</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{{end}}

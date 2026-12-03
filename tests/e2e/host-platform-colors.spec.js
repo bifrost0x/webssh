@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login}=require('./helpers');
+const {login,reviewScreenshot}=require('./helpers');
 
 test('Hosts management preserves platform colors in the actual host rows',async({page},info)=>{
  await login(page,'e2e_admin',{workspace:false});
@@ -14,7 +14,7 @@ test('Hosts management preserves platform colors in the actual host rows',async(
   for(const color of colors)expect(color.actual).toBe(color.expected);
   expect(new Set(colors.map(c=>c.actual)).size).toBe(4);
  }
- await page.screenshot({path:info.outputPath('hosts-colored.png')});
+ await reviewScreenshot(page, {path:info.outputPath('hosts-colored.png')});
 });
 
 test('every platform retains contrast on every theme surface, including small session icons', async ({page}) => {

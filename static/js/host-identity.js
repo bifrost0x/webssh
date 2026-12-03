@@ -114,7 +114,7 @@
     function facts(profile, now = Date.now() / 1000) {
         const source = profile && typeof profile === 'object' ? profile : {};
         const resolved = platformCatalog().resolve(source);
-        const translate = (key, fallback) => globalThis.i18n?.t(key) || fallback;
+        const translate = (key, fallback) => globalThis.i18n?.t(key, fallback) ?? fallback;
         const label = resolved.id === 'server' ? translate('platform.server', 'Server') : platformCatalog().labels[resolved.id];
         const services = platformCatalog().services(source);
         const current = role(source);
@@ -152,10 +152,7 @@
     /** Role, facts and the system and machine texts a host is shown with. */
     function describe(profile) {
         const source = profile && typeof profile === 'object' ? profile : {};
-        const translate = (key, fallback, values = {}) => {
-            const text = globalThis.i18n?.t(key);
-            return format(text && text !== key ? text : fallback, values);
-        };
+        const translate = (key, fallback, values = {}) => globalThis.i18n?.t(key, fallback, values) ?? format(fallback, values);
         const current = role(source);
         const details = facts(source);
         const {platform, version} = details;

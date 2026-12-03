@@ -3,9 +3,7 @@
 WebSSH ships an Unraid template next to its source code:
 [`unraid/webssh.xml`](https://github.com/bifrost0x/webssh/blob/main/unraid/webssh.xml).
 It runs the official image `ghcr.io/bifrost0x/webssh:latest` with the same
-homelab settings as the supplied `docker-compose.yml`. A test keeps both in
-sync, so a new port, path or setting always reaches the template in the same
-change.
+homelab settings as the supplied `docker-compose.yml`.
 
 ## Before you install
 
@@ -31,10 +29,11 @@ registration for the first account.
 
 ## Install the template
 
-From **Apps**, search for **WebSSH** and select **Install**.
+From **Apps** (Community Applications), search for **WebSSH** and select
+**Install**.
 
-Until the Community Apps listing is available, copy the template into
-Unraid's user templates from the Unraid terminal:
+Without Community Applications, copy the template into Unraid's user
+templates from the Unraid terminal:
 
 ```bash
 curl -fsSL -o /boot/config/plugins/dockerMan/templates-user/my-WebSSH.xml \
@@ -129,7 +128,7 @@ read WebSSH's data.
   **New Permissions**.
 - Back up the data and recovery folders encrypted and off the server.
 - Use the built-in backup described in
-  [Backup, Restore, and Secret Rotation](Backup-Restore-and-Secret-Rotation)
+  [Backup, Restore and Secret Rotation](Backup-Restore-and-Secret-Rotation)
   before major updates.
 
 ### Run as a dedicated user
@@ -165,11 +164,11 @@ updates, set **Repository** to a published version tag from the
 [releases](https://github.com/bifrost0x/webssh/releases) instead of `latest`
 and change it deliberately. Read the release notes before upgrading across
 versions; see
-[Upgrading, Rollback, and FAQ](Upgrading-Rollback-and-FAQ).
+[Upgrading, Rollback and FAQ](Upgrading-Rollback-and-FAQ).
 
 The update to 3.4 migrates the appdata once at the first start; the old data
 stays unchanged for a way back.
-Read [Upgrading to 3.4](Upgrading-to-3.4) first. Paths, port and the container
+Read [Upgrading from 3.3](Upgrading-from-3.3) first. Paths, port and the container
 user stay the same.
 
 ## Commands and console

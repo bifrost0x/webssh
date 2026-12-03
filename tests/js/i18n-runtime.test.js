@@ -91,6 +91,18 @@ test('missing dictionaries fall back to English and then to the key', () => {
     assert.equal(window.i18n.t('missing.key'), 'missing.key');
 });
 
+test('a missing key yields the fallback and placeholders are filled from values', () => {
+    const {window, register} = page({stored: 'en'});
+    register('en');
+    assert.equal(window.i18n.t('missing.key', 'Fallback'), 'Fallback');
+    assert.equal(window.i18n.t('missing.key', ''), '');
+    assert.equal(window.i18n.t('missing.key', undefined), 'missing.key');
+    assert.equal(window.i18n.t('common.actions', 'Fallback'), 'Actions');
+    assert.equal(window.i18n.t('missing.key', '{count} of {total} {count}', {count: 2, total: 5}), '2 of 5 2');
+    assert.equal(window.i18n.t('missing.key', '{count} {unknown} {constructor}', {count: 0}), '0 {unknown} {constructor}');
+    assert.equal(window.i18n.t('missing.key', 'A {b}', null), 'A {b}');
+});
+
 test('switching to a loaded language applies synchronously and dispatches languageChanged once', async () => {
     const {window, events, register} = page();
     register('en');
@@ -199,14 +211,3 @@ test('unsupported languages are rejected without loading anything', async () => 
     await assert.rejects(window.i18n.loadLocale('xx'));
 });
 
-test('feature bundle entries survive a dictionary that registers later', async () => {
-    const {window, appended, register, finish} = page();
-    register('en');
-    window.i18n.addTranslations('de', {'feature.only': 'Funktion', 'common.actions': 'Bundle wins'});
-    const result = window.i18n.setLanguage('de');
-    finish(appended[0], 'de');
-    assert.equal(await result, true);
-    assert.equal(window.i18n.t('feature.only'), 'Funktion');
-    assert.equal(window.i18n.t('common.actions'), 'Bundle wins');
-    assert.equal(window.i18n.t('common.cancel'), 'Abbrechen');
-});

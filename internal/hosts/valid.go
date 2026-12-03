@@ -3,6 +3,9 @@ package hosts
 import (
 	"encoding/json/jsontext"
 	"slices"
+
+	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The record validators of the Python stores. A stored record always
@@ -57,10 +60,10 @@ func validProfile(r *record) bool {
 			return false
 		}
 	}
-	if socks, _ := r.get("socks_proxy_id"); truthy(socks) {
+	if socks, _ := r.get("socks_proxy_id"); pyjson.Truthy(socks) {
 		s, _ := asString(socks)
 		jump, _ := r.get("jump_host_id")
-		if pyLen(s) > 64 || truthy(jump) || r.text("auth_type") == "tailscale" {
+		if pyLen(s) > 64 || pyjson.Truthy(jump) || r.text("auth_type") == "tailscale" {
 			return false
 		}
 	}
@@ -139,7 +142,7 @@ func validSOCKSProxy(r *record) bool {
 		}
 	}
 	id, name, host := r.text("id"), r.text("name"), r.text("host")
-	if id == "" || pyLen(id) > 64 || pyStrip(name) == "" || !validHost(host) {
+	if id == "" || pyLen(id) > 64 || pystr.Strip(name) == "" || !validHost(host) {
 		return false
 	}
 	port, _ := r.get("port")

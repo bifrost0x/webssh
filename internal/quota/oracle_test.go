@@ -108,11 +108,16 @@ func roundTrip(t testing.TB, req request) request {
 	return out
 }
 
+// defaults are the limits the Python vectors were recorded with: the
+// defaults of the Python release. Since 3.6.0 the temporary storage
+// limits of Go default higher (config.DefaultQuotas); the recorded cases
+// keep the earlier numbers.
 func defaults() map[string][2]int64 {
 	out := map[string][2]int64{}
 	for k, l := range DefaultLimits {
 		out[k] = [2]int64{l.Global, l.PerUser}
 	}
+	out[TempBytes] = [2]int64{1 << 30, 512 << 20}
 	return out
 }
 

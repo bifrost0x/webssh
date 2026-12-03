@@ -5,7 +5,10 @@ import (
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
+	"github.com/bifrost0x/webssh/internal/ssh/tailscale"
 )
 
 // payload is a decoded request as Python's dict: the members present.
@@ -75,21 +78,21 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 	if p.has("role_override") && !validStoredFact("role_override", p.get("role_override")) {
 		return draft{}, invalid("Invalid role")
 	}
-	if !truthy(p.get("name")) || !truthy(p.get("host")) || !truthy(p.get("username")) || !truthy(p.get("auth_type")) {
+	if !pyjson.Truthy(p.get("name")) || !pyjson.Truthy(p.get("host")) || !pyjson.Truthy(p.get("username")) || !pyjson.Truthy(p.get("auth_type")) {
 		return draft{}, invalid("Missing required fields")
 	}
 	name, ok := asString(p.get("name"))
-	if !ok || pyStrip(name) == "" {
+	if !ok || pystr.Strip(name) == "" {
 		return draft{}, invalid("Invalid profile name")
 	}
-	name = pyPrefix(pyStrip(name), 128)
+	name = pyPrefix(pystr.Strip(name), 128)
 	host, ok := asString(p.get("host"))
-	host = pyStrip(host)
+	host = pystr.Strip(host)
 	if !ok || !validInputHost(host) {
 		return draft{}, invalid("Invalid host format")
 	}
 	port := int64(22)
-	if truthy(p.get("port")) {
+	if pyjson.Truthy(p.get("port")) {
 		n, ok := pyInt(p.get("port"))
 		if !ok {
 			return draft{}, invalid("Invalid port number")
@@ -110,13 +113,13 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 			return draft{}, err
 		}
 		if authType == "tailscale" {
-			return draft{}, invalid("Gateway selectors cannot use Tailscale SSH")
+			return draft{}, invalid(tailscale.ErrGatewaySelector.Message)
 		}
 		if err := rules.v.GatewaySelector(username); err != nil {
 			return draft{}, err
 		}
 	} else {
-		username = pyStrip(username)
+		username = pystr.Strip(username)
 		if !ok || !validUsername(username) {
 			return draft{}, invalid("Invalid username format")
 		}
@@ -124,8 +127,8 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 	if authType != "password" && authType != "key" && authType != "tailscale" {
 		return draft{}, invalid("Invalid auth_type")
 	}
-	if authType == "tailscale" && truthy(p.get("jump_host_id")) {
-		return draft{}, invalid("Tailscale SSH cannot be used with a jump host")
+	if authType == "tailscale" && pyjson.Truthy(p.get("jump_host_id")) {
+		return draft{}, invalid(tailscale.ErrJumpHost.Message)
 	}
 	socks := p.get("socks_proxy_id")
 	if p.has("socks_proxy_id") && !isNull(socks) {
@@ -133,11 +136,11 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 			return draft{}, invalid("Invalid SOCKS proxy reference")
 		}
 	}
-	if truthy(socks) && truthy(p.get("jump_host_id")) {
+	if pyjson.Truthy(socks) && pyjson.Truthy(p.get("jump_host_id")) {
 		return draft{}, invalid("A host can use either a jump host or a SOCKS5 proxy, not both")
 	}
-	if truthy(socks) && authType == "tailscale" {
-		return draft{}, invalid("Tailscale SSH cannot be used with a SOCKS5 proxy")
+	if pyjson.Truthy(socks) && authType == "tailscale" {
+		return draft{}, invalid(tailscale.ErrSOCKS.Message)
 	}
 	d := draft{hasGroup: p.has("group")}
 	if d.hasGroup {
@@ -145,7 +148,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 		if !ok {
 			return draft{}, invalid("Invalid group")
 		}
-		if d.group = pyStrip(g); pyLen(d.group) > maxGroupLength {
+		if d.group = pystr.Strip(g); pyLen(d.group) > maxGroupLength {
 			return draft{}, invalid("Group must not exceed 64 characters")
 		}
 	}
@@ -161,7 +164,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 		}
 	}
 	keyID := p.get("key_id")
-	if authType == "key" && !truthy(keyID) {
+	if authType == "key" && !pyjson.Truthy(keyID) {
 		return draft{}, invalid("key_id required for key authentication")
 	}
 	if p.has("key_id") && !isNull(keyID) {
@@ -205,10 +208,10 @@ func finishProfile(d *draft, p payload) {
 			r.set(field, p.get(field))
 		}
 	}
-	if v := p.get("jump_host_id"); truthy(v) {
+	if v := p.get("jump_host_id"); pyjson.Truthy(v) {
 		r.set("jump_host_id", jsonString(pyPrefix(pyText(v), 64)))
 	}
-	if v := p.get("socks_proxy_id"); truthy(v) {
+	if v := p.get("socks_proxy_id"); pyjson.Truthy(v) {
 		r.set("socks_proxy_id", v)
 	}
 }
@@ -235,7 +238,7 @@ func startupMode(get func(string) (jsontext.Value, bool)) (jsontext.Value, bool)
 	for _, c := range []struct{ field, mode string }{
 		{"command_set_id", "command_set"}, {"command_id", "command"}, {"startup_commands", "free_text"},
 	} {
-		if v, ok := get(c.field); ok && truthy(v) {
+		if v, ok := get(c.field); ok && pyjson.Truthy(v) {
 			return jsonString(c.mode), false
 		}
 	}
@@ -271,7 +274,7 @@ func postConnect(r *record, p payload, existing *record, refsChecked bool) error
 	if !ok || (mode != "none" && mode != "free_text" && mode != "command" && mode != "command_set") {
 		return invalid("Invalid post-connect command mode")
 	}
-	commandID, setID := truthy(p.get("command_id")), truthy(p.get("command_set_id"))
+	commandID, setID := pyjson.Truthy(p.get("command_id")), pyjson.Truthy(p.get("command_set_id"))
 	if (mode == "command" && setID) || (mode == "command_set" && commandID) || (mode == "free_text" && (commandID || setID)) {
 		return invalid("Conflicting post-connect command configuration")
 	}

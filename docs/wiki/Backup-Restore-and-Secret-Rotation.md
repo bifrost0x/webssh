@@ -1,4 +1,4 @@
-# Backup, Restore, and Secret Rotation
+# Backup, Restore and Secret Rotation
 
 WebSSH provides administrator and command-line workflows for backing up
 persistent state, checking archives, restoring an installation and rotating
@@ -14,7 +14,7 @@ Store downloaded archives encrypted and off the host with restricted access.
 so before the download and after the export.
 
 Upgrading from 3.3? Backups made with 3.3 restore on 3.4; 3.4 backups do
-not restore on 3.3. See [Upgrading to 3.4](Upgrading-to-3.4).
+not restore on 3.3. See [Upgrading from 3.3](Upgrading-from-3.3).
 
 ## What a backup contains
 
@@ -229,7 +229,7 @@ docker compose up -d
 - It refuses while a WebSSH server uses the data directory, while
   `SECRET_KEY` comes from the environment (the next start would load that
   value instead) and while the 3.3 data still exists. Run
-  [`legacy purge`](Upgrading-to-3.4#removing-the-33-data) first after an
+  [`legacy purge`](Upgrading-from-3.3#removing-the-33-data) first after an
   upgrade from 3.3.
 - Before it changes anything it writes a recovery archive
   (`webssh-backup-<UTC>.tar`) next to `DATA_DIR` or below

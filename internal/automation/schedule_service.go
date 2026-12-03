@@ -207,7 +207,7 @@ func (s *Schedules) Prepare(ctx context.Context, p principal.Principal, body jso
 		return nil, err
 	}
 	in := scheduleIntent{Cron: expr, Zone: zone}
-	if sid, ok := pyjson.Get(body, "schedule_id"); ok && truthyJSON(sid) {
+	if sid, ok := pyjson.Get(body, "schedule_id"); ok && pyjson.Truthy(sid) {
 		id, _ := jsonText(sid)
 		err := s.o.DB.Read(ctx, func(tx *store.Tx) error {
 			r, err := s.ownedOne(ctx, tx, p.UserID, id)

@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
+const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 // The overview names what runs on a host: apps as chips with their name
 // (and logo where one is bundled) in at most two lines, then "+N"; what the
@@ -92,7 +92,7 @@ for (const width of WIDTHS) {
             await page.evaluate(theme => { document.body.dataset.theme = theme; }, theme);
             await settle(page);
             await expect.poll(() => problems(page), {message: `${theme} at ${width}px`}).toEqual([]);
-            await page.locator('section[data-panel="hosts"]').screenshot({path: testInfo.outputPath(`apps-${theme}-${width}.png`), animations: 'disabled'});
+            await reviewScreenshot(page.locator('section[data-panel="hosts"]'), {path: testInfo.outputPath(`apps-${theme}-${width}.png`), animations: 'disabled'});
         }
         await assertNoExternalRequests(page);
     });

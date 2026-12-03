@@ -4,9 +4,7 @@ WebSSH is one Go program (`cmd/webssh`, packages in `internal/`). The
 frontend is vanilla JavaScript and CSS with locally vendored dependencies,
 embedded into the binary. Python is used only for the repository tools in
 `scripts/` and their tests in `tests/`. The last Python release, 3.3.1, stays
-available as the tag `v3.3.1` and receives no further updates; a worktree of
-that tag is the reference for re-recording the difference tests and for the
-lab migration tests.
+available as the tag `v3.3.1` and receives no further updates.
 
 ## Go server
 
@@ -56,18 +54,14 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
   browser suite; see [JavaScript and E2E tests](#javascript-and-e2e-tests).
 - Browser suite against Go (details and the build in
   [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)),
-  with `WEBSSH_E2E_SERVER_COMMAND` pointing at the e2e build:
-  - while developing, `node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --tier smoke`
-    (about 5 minutes), optionally with `--changed origin/main...HEAD` for the
-    specs of the changed areas;
-  - before a merge, the full suite on isolated shards,
-    `node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --shards 4`
-    (more shards on machines with more cores; every shard runs its own
+  with `WEBSSH_E2E_GO_BINARY` pointing at the e2e build:
+  - while developing, `npm run test:e2e:smoke` (the smoke tier of
+    `tests/e2e/tiers.json`);
+  - before a merge, the full suite on isolated lanes,
+    `node scripts/run-e2e-ci-parallel.js --group=1/1 --lanes=4`
+    (more lanes on machines with more cores; every lane runs its own
     backend and browser);
-  - for a job matrix, `--shard i/N` runs part `i` of the same split, so
-    `--shard 1/8` to `--shard 8/8` together run the full suite.
-  Every run ends with a summary of passed and failed tests per shard in
-  `summary.txt` of its output directory.
+  - CI runs the same runner in eight groups, `--group=1/8` to `--group=8/8`.
 - `go run -tags devfs ./cmd/webssh serve` serves `static/` directly while
   working on the frontend.
 
@@ -133,16 +127,13 @@ the run, and removes it afterwards:
 ```bash
 go build -o .test-run.tmp/webssh ./cmd/webssh
 tests/integration/herdr/run-go-lab.sh                 # Go lab tests, build tag herdr
-PYTHON=/path/to/python-with-paramiko \
 WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND='.test-run.tmp/webssh serve' \
 WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND='.test-run.tmp/webssh' \
 tests/integration/herdr/run-go-browser.sh             # browser spec
 ```
 
-The spec's probe (`tests/integration/herdr_lab_probe.py`) needs paramiko,
-which is not part of `requirements-test.txt`; `PYTHON` names an
-interpreter that has it, for example a separate virtual environment with
-`pip install paramiko`.
+The spec reads the Herdr state of the lab with the system `ssh` client
+(`tests/integration/herdr-lab-probe.js`, OpenSSH 8.4 or later).
 
 ## Frontend dependencies
 
@@ -162,14 +153,13 @@ Do not add runtime CDN scripts, fonts, or styles. The application must remain of
 npm run lint:js
 npm run test:js
 npm run test:e2e
-node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks
+npm run test:e2e:smoke
 ```
 
 Playwright starts the seeded Go test backend (build tag `e2e`) for every run;
 [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)
 describes the backend contract, the seed and the variables.
-`run-go-suite.js` runs the specs listed in `tests/e2e/go-suite.json`; every
-test it leaves out names its reason. CI uses eight runner groups with four
+CI uses eight runner groups with four
 isolated WebSSH servers per group. Each server keeps one worker and receives one of
 32 disjoint partitions, assigned by recorded duration:
 
@@ -446,6 +436,27 @@ When changing SSH/SFTP or transfers:
 
 ## Contributions
 
-Keep changes focused and match the surrounding module's style and error contracts. Feature proposals belong in GitHub Discussions. Security vulnerabilities must follow the private process in `SECURITY.md`, not a public issue.
+Keep changes focused and match the surrounding module's style and error contracts. Propose a feature with the feature request issue template; open questions and ideas that are not yet a concrete proposal fit GitHub Discussions. Security vulnerabilities must follow the private process in `SECURITY.md`, not a public issue.
 
 Before submitting a change, run the checks that cover what it touches and say in the pull request which gate you could not run.
+
+## Real tmux checks for folder synchronization
+
+Run `node tests/integration/tmux_sync.cjs` after installing the project Node dependencies and Playwright Chromium. On Linux it uses Python 3 and tmux; on Windows it uses Ubuntu under WSL. The test creates its own tmux server and synthetic shell configuration, checks actual xterm/controller behavior, and removes only those test resources. It verifies continuation blocking, repeated folder changes, Unicode/quoted paths, checkbox recovery, prompt/exit-status preservation, configuration hashes, pane identity and detach/reattach.
+
+## OpenLDAP test lab
+
+The repository's test lab (`tests/lab/up.sh`, see
+[tests/lab/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/lab/README.md))
+runs OpenLDAP with StartTLS, LDAPS, a referral and slow and unresponsive
+endpoints, using secrets generated for each run:
+
+```bash
+tests/lab/up.sh
+WEBSSH_LAB_JSON=$PWD/tests/lab/runtime/lab.json go test -tags lab -run Lab ./internal/auth/ldap
+tests/lab/down.sh
+```
+
+It is a test fixture, not production infrastructure, and does not
+replace AD-specific testing of `objectGUID`, disabled-account filters,
+certificate enrollment or domain-controller policy.

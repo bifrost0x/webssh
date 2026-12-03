@@ -51,7 +51,7 @@ IDNA = MODULE + '/internal/idna2003'
 # local npm install puts under node_modules (see go.yml).
 PATTERNS = {
     'plain': ('./cmd/...', './internal/...'),
-    'e2e': ('./cmd/...', './internal/e2eseed'),
+    'e2e': ('./cmd/...', './internal/e2eseed', './internal/terminal', './internal/files/sftp'),
 }
 TAGS = {'plain': '', 'e2e': 'e2e'}
 

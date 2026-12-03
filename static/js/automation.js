@@ -46,8 +46,7 @@
         && window.location.protocol !== 'https:'
         && document.querySelector('main[data-native-automation]')?.dataset.automationEnabled === 'true';
     const stepDetails = new WeakMap();
-    const tr = (key, values = {}) => Object.entries(values).reduce(
-        (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), window.i18n.t(`automation.${key}`));
+    const tr = (key, values) => window.i18n.t(`automation.${key}`, undefined, values);
     // Built-in templates are translated by id; command sets and library commands carry their own text.
     const templateText = (template, field) => typeof template?.[field] === 'string' ? template[field] : tr(`template.${template.id}.${field}`);
     // Built-in step names are stored in English and translated when a template is opened,
@@ -67,7 +66,7 @@
         if (className) element.className = className;
         return element;
     };
-    let model = {runbooks: [], profiles: [], vault: {exists: false, unlocked: false, credentials: []}};
+    let model = {runbooks: [], profiles: []};
     let selectedId = null;
     let dirty = false;
     let editRevision = 0;
@@ -138,13 +137,9 @@
             error.code = 'https_required';
             throw error;
         }
-        const root = document.querySelector('meta[name="app-root"]')?.content || '';
-        const response = await fetch(root + path, {credentials: 'same-origin', cache: 'no-store', ...options,
-            headers: {'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '', ...options.headers},
-            ...(options.body ? {body: JSON.stringify(options.body)} : {})});
-        let data;
-        try { data = await response.json(); } catch { throw new Error(tr('requestFailed')); }
+        const response = await window.WebSSHHttp.send(path, {cache: 'no-store', ...options});
+        const data = await window.WebSSHHttp.json(response);
+        if (data === null) throw new Error(tr('requestFailed'));
         if (!response.ok) {
             if (data.code === 'disabled') availability(false);
             if (['disabled', 'authentication_required'].includes(data.code)) {
@@ -154,7 +149,7 @@
                 currentAuthorization?.popup?.close();
                 preview = null;
                 schedulePreview = null;
-                model = {...model, profiles: [], vault: {credentials: [], unlocked: false}};
+                model = {...model, profiles: []};
                 renderTargets();
                 $('runPreview').close();
                 $('scheduleReview')?.close();
@@ -593,19 +588,18 @@
             input.indeterminate = selected > 0 && selected < members.length;
         });
     }
-    function hopCredentialStatus(id, authType, status, available) {
+    function hopCredentialStatus(authType, status, available) {
         if (authType === 'key') return 'sshKey';
         if (status === 'ready' || available === true) return 'storedUnverified';
         if (status === 'changed') return 'credentialChanged';
-        const stored = model.vault.credentials.find(item => item.profile_id === id);
-        return stored?.valid ? 'storedUnverified' : 'missingPassword';
+        return 'missingPassword';
     }
     function targetCredentialStatus(profile) {
         if (!profile.supported) return 'unsupported';
-        const own = hopCredentialStatus(profile.id, profile.auth_type, profile.credential_status, profile.credential_available);
+        const own = hopCredentialStatus(profile.auth_type, profile.credential_status, profile.credential_available);
         if (!profile.route_id || ['missingPassword', 'credentialChanged'].includes(own)) return own;
         // A run needs both hops; name the jump host when only its password is missing.
-        const route = hopCredentialStatus(profile.route_id, profile.route_auth_type, profile.route_credential_status);
+        const route = hopCredentialStatus(profile.route_auth_type, profile.route_credential_status);
         return route === 'missingPassword' ? 'jumpPasswordMissing' : route === 'credentialChanged' ? 'jumpCredentialChanged' : own;
     }
 
@@ -657,7 +651,7 @@
         availability(true);
         const targetsChanged = JSON.stringify(model.profiles) !== JSON.stringify(result.profiles);
         const booksChanged = JSON.stringify(model.runbooks) !== JSON.stringify(result.runbooks);
-        model = {...result, runbooks: result.runbooks || [], vault:result.vault || {credentials:[],unlocked:false}};
+        model = {...result, runbooks: result.runbooks || []};
         lastStateRefresh = Date.now();
         if (initial || targetsChanged) renderTargets();
         if (initial) edit(model.runbooks[0]);

@@ -16,7 +16,7 @@
         throw new Error('Socket protocol module is unavailable');
     }
     window.socket = io({
-        path: APP_ROOT + '/socket.io',
+        appRoot: APP_ROOT,
         autoConnect: false,
         auth: { wire_revision: socketProtocol.WIRE_REVISION },
     });
@@ -129,7 +129,6 @@
         byPriority.slice(0, excess).forEach(entry => evicted.add(entry));
         return evicted;
     }
-    window.WebSSHNotificationPolicy = { selectTimedEvictions };
 
     function visibleTimedNotificationCount(container) {
         return Array.from(container.children).filter(item => (
@@ -660,7 +659,36 @@
         if (directConfirm) directConfirm.checked = false;
         document.getElementById('connectionProfileJumpResolution')?.classList.add('hidden');
         document.getElementById('connectionProfileKeyResolution')?.classList.add('hidden');
+        showAllConnectionFields();
     };
+
+    // A saved host that only lacks its password asks for nothing else; the
+    // other fields stay filled in and one click shows them again.
+    function showAllConnectionFields() {
+        document.getElementById('connectionForm')?.classList.remove('quick-connect-password-only');
+        document.getElementById('connectionReviewHint')?.classList.remove('hidden');
+        document.getElementById('connectionPasswordOnlyHint')?.classList.add('hidden');
+        document.getElementById('connectionShowAllFields')?.classList.add('hidden');
+    }
+
+    function askForPasswordOnly(profile) {
+        const hint = document.getElementById('connectionPasswordOnlyHint');
+        if (!hint || !profile?.host || !profile?.username) return;
+        const target = `${profile.username}@${profile.host}${Number(profile.port || 22) === 22 ? '' : `:${profile.port}`}`;
+        const text = window.i18n?.t('connection.passwordOnlyHint');
+        hint.textContent = (text && text !== 'connection.passwordOnlyHint' ? text : 'Enter the password for {target}.').replace('{target}', () => target);
+        hint.classList.remove('hidden');
+        document.getElementById('connectionReviewHint')?.classList.add('hidden');
+        const showAll = document.getElementById('connectionShowAllFields');
+        if (showAll) {
+            showAll.classList.remove('hidden');
+            showAll.onclick = () => {
+                showAllConnectionFields();
+                document.getElementById('hostInput')?.focus();
+            };
+        }
+        document.getElementById('connectionForm')?.classList.add('quick-connect-password-only');
+    }
 
     window.prepareSessionReconnectJump = (session, {applyToForm = false} = {}) => {
         if (session.socksProxyId || session.viaSocks) {
@@ -1454,6 +1482,11 @@
 
         let focusTarget = document.getElementById('connectBtn');
         if (mode === 'password') {
+            // A jump host or SOCKS5 proxy that needs its own password keeps
+            // the whole form: its password field is part of what is hidden.
+            const jump = selected.jump_host_id ? window.JumpHostManager?.getById(selected.jump_host_id) : null;
+            const proxy = selected.socks_proxy_id ? window.SocksProxyManager?.getById(selected.socks_proxy_id) : null;
+            if (jump?.auth_type !== 'password' && proxy?.auth_type !== 'password') askForPasswordOnly(selected);
             focusTarget = document.getElementById('passwordInput');
         } else if (mode === 'socks-proxy-password') {
             focusTarget = document.getElementById('socksProxyPasswordInput');
@@ -2144,7 +2177,7 @@
         let activeIndex = 0;
 
         function translate(key, fallback) {
-            return window.i18n ? i18n.t(key) : fallback;
+            return window.i18n?.t(key, fallback) ?? fallback;
         }
 
         function buildItems() {
@@ -2399,16 +2432,10 @@
         window.overviewWorkspace?.init();
         window.hostDiscovery = window.HostDiscovery?.create({
             win: window, doc: document,
-            t: (key, fallback, values = {}) => {
-                let text = window.i18n?.t(key);
-                if (!text || text === key) text = fallback;
-                return Object.entries(values).reduce((value, [name, replacement]) => value.replaceAll(`{${name}}`, String(replacement)), text);
-            },
+            t: (key, fallback, values) => window.i18n?.t(key, fallback, values) ?? fallback,
             request: async (path, options = {}) => {
-                const appRoot = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-                const response = await fetch(appRoot + path, {credentials: 'same-origin', cache: 'no-store', ...options,
-                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''}});
-                const data = await response.json().catch(() => ({}));
+                const response = await window.WebSSHHttp.send(path, {cache: 'no-store', ...options});
+                const data = await window.WebSSHHttp.json(response) || {};
                 if (!response.ok) throw new Error(data.error || 'The request failed.');
                 return data;
             },

@@ -175,7 +175,7 @@
             if (!network) { showError(t('discovery.networkRequired', 'Enter the network to scan.')); $('hostDiscoveryNetwork').focus(); return; }
             if (!ports) { showError(t('discovery.portsInvalid', 'Enter up to three ports between 1 and 65535.')); $('hostDiscoveryPorts').focus(); return; }
             try {
-                scan = await request('/api/discovery/scans', {method: 'POST', body: JSON.stringify({network, ports})});
+                scan = await request('/api/discovery/scans', {method: 'POST', body: {network, ports}});
                 resultSignature = '';
                 announced = '';
                 pollFailures = 0;

@@ -6,8 +6,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Epoch returns the installation's sign-out generation, which RevokeAll
-// replaces. Approved schedules are bound to it: a global sign-out ends
+// Epoch returns the installation's sign-out generation, which a restore
+// replaces (ResetTx). Approved schedules are bound to it: replacing it ends
 // their approval, as rotating session_epoch did in the Python release.
 func (s *Service) Epoch(ctx context.Context) (string, error) {
 	var epoch string

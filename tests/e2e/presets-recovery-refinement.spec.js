@@ -1,5 +1,5 @@
 const {test, expect}=require('playwright/test');
-const {login, installSshConnectTrap, assertNoExternalRequests}=require('./helpers');
+const {login, installSshConnectTrap, assertNoExternalRequests, reviewScreenshot}=require('./helpers');
 const path=require('node:path');
 const fs=require('node:fs');
 test.afterEach(async({page})=>assertNoExternalRequests(page));
@@ -19,7 +19,7 @@ for(const width of [1440,390]) {
     await expect(entry).toHaveAccessibleName('Workspace presets');
     const entryBounds=await entry.boundingBox();
     expect(entryBounds.x).toBeGreaterThanOrEqual(0);expect(entryBounds.x+entryBounds.width).toBeLessThanOrEqual(width);
-    await page.screenshot({path:path.join(folder,`workspace-entry-${width}.png`),fullPage:true});
+    await reviewScreenshot(page, {path:path.join(folder,`workspace-entry-${width}.png`),fullPage:true});
     await entry.click();
     let dialog=page.getByRole('dialog');
     await expect(dialog.getByText('No presets yet. Save a layout and host selection below.')).toBeVisible();
@@ -33,7 +33,7 @@ for(const width of [1440,390]) {
     await expect(dialog.getByRole('button',{name:'Connect Password review',exact:true})).toBeVisible();
     expect(await page.evaluate(()=>window.__sshConnectAttempts.length)).toBe(0);
     expect(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
-    await page.screenshot({path:path.join(folder,`presets-${width}.png`),fullPage:true});
+    await reviewScreenshot(page, {path:path.join(folder,`presets-${width}.png`),fullPage:true});
     await dialog.getByLabel('Preset name',{exact:true}).fill('Too many hosts');
     await dialog.getByLabel('Panes',{exact:true}).selectOption('1');
     await dialog.getByLabel('Ops first',{exact:true}).check();
@@ -59,10 +59,10 @@ for(const width of [1440,390]) {
     await expect(ack).toBeVisible();
     await expect(ack).toHaveAttribute('aria-describedby','recoveryReviewHint');
     expect(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
-    await page.screenshot({path:path.join(folder,`recovery-${width}.png`),fullPage:true});
+    await reviewScreenshot(page, {path:path.join(folder,`recovery-${width}.png`),fullPage:true});
     await dialog.getByText('Backup coverage',{exact:true}).click();
     await expect(dialog.getByText(/Portable backups exclude/)).toBeVisible();
-    await page.screenshot({path:path.join(folder,`recovery-details-${width}.png`),fullPage:true});
+    await reviewScreenshot(page, {path:path.join(folder,`recovery-details-${width}.png`),fullPage:true});
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     expect(await page.evaluate(()=>window.__sshConnectAttempts.length)).toBe(0);

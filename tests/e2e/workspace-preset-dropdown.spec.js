@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openWorkspace, installSshConnectTrap, assertNoExternalRequests} = require('./helpers');
+const {login, openWorkspace, installSshConnectTrap, assertNoExternalRequests, csrfToken, reviewScreenshot} = require('./helpers');
 
 // Every test rewrites the presets of e2e_admin; they run one after the other.
 test.describe.configure({mode: 'default'});
@@ -8,7 +8,7 @@ test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
 async function savePresets(page, presets) {
     const response = await page.request.put('/api/account/workspace-presets', {
-        headers: {'X-CSRFToken': await page.locator('meta[name="csrf-token"]').getAttribute('content')},
+        headers: {'X-CSRFToken': await csrfToken(page)},
         data: {presets}
     });
     expect(response.ok()).toBe(true);
@@ -63,7 +63,7 @@ for (const width of [1440, 390]) {
         expect(bounds.x).toBeGreaterThanOrEqual(0);
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
         expect(await preset.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-        await page.screenshot({path: test.info().outputPath(`dropdown-${width}.png`)});
+        await reviewScreenshot(page, {path: test.info().outputPath(`dropdown-${width}.png`)});
         await page.keyboard.press('Enter');
         await expect(picker).not.toHaveAttribute('open', '');
         await expect(summary).toBeFocused();

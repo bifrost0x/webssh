@@ -3,7 +3,7 @@ const {login, assertNoExternalRequests} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 const host = (id, supported = true) => ({id, name: id, host: `${id}.invalid`, port: 22, username: 'operator', group: 'Lab', auth_type: 'password', supported});
-const state = profiles => ({enabled: true, runbooks: [], profiles, vault: {exists: true, unlocked: true, expires_in: 600, credentials: []}});
+const state = profiles => ({enabled: true, runbooks: [], profiles});
 
 test('a stale polling response cannot restore targets after authorization expires', async ({page}) => {
     test.setTimeout(45000);

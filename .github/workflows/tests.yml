@@ -144,6 +144,28 @@ jobs:
       - name: Run JavaScript unit tests
         run: npm run test:js
 
+      # The acceptance and lab specs run only against a release build and
+      # the test lab; listing them catches import and syntax errors.
+      - name: List the acceptance and lab browser specs
+        run: |
+          npx playwright test --list -c tests/e2e/acceptance/playwright.config.js
+          npx playwright test --list -c tests/e2e/lab/playwright.config.js
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # Uses the runner's shellcheck for the run scripts; configuration in
+      # .github/actionlint.yaml.
+      - name: Lint workflows
+        env:
+          ACTIONLINT_VERSION: v1.7.12
+        run: |
+          go install "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION"
+          "$(go env GOPATH)/bin/actionlint"
+
   browser-e2e-shards:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
@@ -158,6 +180,8 @@ jobs:
         group: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       WEBSSH_E2E_PORT: '4173'
+      # Review screenshots are only looked at by people; CI never compares them.
+      WEBSSH_E2E_REVIEW_SCREENSHOTS: '0'
 
     steps:
       - name: Checkout repository
@@ -290,13 +314,13 @@ jobs:
         run: |
           WEBSSH_E2E_PORT=4173 \
             WEBSSH_E2E_TIMING_FILE="test-results/e2e-fonts-firefox.json" \
-              npm run test:e2e -- tests/e2e/session-workspace.spec.js tests/e2e/terminal-appearance.spec.js \
+              npm run test:e2e -- tests/e2e/session-workspace-fonts.spec.js tests/e2e/terminal-appearance.spec.js \
             --browser=firefox --output="test-results/font-firefox" \
               --grep='font changes preserve|failed font downloads|overview defers terminal fonts|restored terminals load their saved fonts' &
           firefox_pid=$!
           WEBSSH_E2E_PORT=4174 \
             WEBSSH_E2E_TIMING_FILE="test-results/e2e-fonts-webkit.json" \
-              npm run test:e2e -- tests/e2e/session-workspace.spec.js tests/e2e/terminal-appearance.spec.js \
+              npm run test:e2e -- tests/e2e/session-workspace-fonts.spec.js tests/e2e/terminal-appearance.spec.js \
             --browser=webkit --output="test-results/font-webkit" \
               --grep='font changes preserve|failed font downloads|overview defers terminal fonts|restored terminals load their saved fonts' &
           webkit_pid=$!
@@ -406,6 +430,7 @@ jobs:
       - name: Check the pinned previous release
         if: ${{ !cancelled() }}
         run: |
+          # shellcheck disable=SC2016 # the pattern matches the literal ${OLD_IMG:-...} line
           pin=$(sed -n 's/^OLD_IMG=${OLD_IMG:-\(.*\)}$/\1/p' tests/image/rollback.sh)
           tag=${pin%@*}
           test "$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')" = "${pin#*@}"

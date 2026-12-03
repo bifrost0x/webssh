@@ -1,6 +1,6 @@
 const path = require('node:path');
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
+const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 for (const width of [390, 1440]) {
     test(`work-first access and observed setup preserve explicit connection at ${width}px`, async ({page}) => {
@@ -25,12 +25,12 @@ for (const width of [390, 1440]) {
             .every(panel => element.getBoundingClientRect().top >= panel.getBoundingClientRect().bottom))).toBe(true);
         await first.scrollIntoViewIfNeeded();
         await expect(page.locator('#overviewSetupCount')).toHaveText('1 / 5');
-        await page.screenshot({path:path.join(process.env.WEBSSH_E2E_OUTPUT_DIR || 'test-results', `home-${width}-collapsed.png`)});
+        await reviewScreenshot(page, {path:path.join(process.env.WEBSSH_E2E_OUTPUT_DIR || 'test-results', `home-${width}-collapsed.png`)});
         await first.locator('summary').click();
         await page.locator('#overviewSetupHost').selectOption('wf-favorite');
         await expect(page.locator('[data-step="host"]')).toHaveAttribute('data-complete','true');
         for (const step of ['auth','trust','terminal','files']) await expect(page.locator(`[data-step="${step}"]`)).toHaveAttribute('data-complete','false');
-        await page.screenshot({path:path.join(process.env.WEBSSH_E2E_OUTPUT_DIR || 'test-results', `home-${width}-guide.png`)});
+        await reviewScreenshot(page, {path:path.join(process.env.WEBSSH_E2E_OUTPUT_DIR || 'test-results', `home-${width}-guide.png`)});
         // Merely opening the guide, changing its target, or searching never connects.
         await page.locator('#overviewSetupHost').selectOption('wf-recent');
         await page.locator('#overviewSearch').fill('Recent task host');

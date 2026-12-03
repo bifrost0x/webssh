@@ -41,10 +41,13 @@ func stagingFiles(t *testing.T, dir string) []string {
 	return m
 }
 
-func waitStaging(t *testing.T, dir string) string {
+// waitStaging waits until the write's temporary file exists and b has
+// registered it. The file appears on the server before the registration,
+// and a Close in between would not know the file yet.
+func waitStaging(t *testing.T, b *Backend, dir string) string {
 	t.Helper()
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		if m := stagingFiles(t, dir); len(m) == 1 {
+		if m := stagingFiles(t, dir); len(m) == 1 && len(b.staging.List()) == 1 {
 			return m[0]
 		}
 	}
@@ -68,7 +71,7 @@ func startWrite(b *Backend, p string) (chan error, *gatedReader) {
 func TestCloseRemovesStagingOfRunningWrite(t *testing.T) {
 	b, root := newLocal(t, Options{})
 	done, src := startWrite(b, root+"/up.bin")
-	waitStaging(t, root)
+	waitStaging(t, b, root)
 	_ = b.Close()
 	close(src.release)
 	if err := <-done; err == nil {
@@ -101,7 +104,7 @@ func TestLostChannelReportsStaging(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = b.Close() })
 	done, src := startWrite(b, root+"/up.bin")
-	tmp := waitStaging(t, root)
+	tmp := waitStaging(t, b, root)
 	_ = srv.Close()
 	<-b.Done()
 	close(src.release)
@@ -156,7 +159,7 @@ func TestCloseCleanupBoundedWhenServerStopsReading(t *testing.T) {
 		t.Fatal(err)
 	}
 	done, src := startWrite(b, root+"/up.bin")
-	waitStaging(t, root)
+	waitStaging(t, b, root)
 	conn.stalled.Store(true)
 	start := time.Now()
 	_ = b.Close()
@@ -177,7 +180,7 @@ func TestCloseCleanupBoundedWhenServerStopsReading(t *testing.T) {
 func TestCloseKeepsSpecialFileUnderStagingName(t *testing.T) {
 	b, root := newLocal(t, Options{})
 	done, src := startWrite(b, root+"/up.bin")
-	tmp := waitStaging(t, root)
+	tmp := waitStaging(t, b, root)
 	if err := os.Remove(tmp); err != nil {
 		t.Fatal(err)
 	}

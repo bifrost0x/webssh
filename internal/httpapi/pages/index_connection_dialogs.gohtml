@@ -1,0 +1,275 @@
+{{/* Host key and banner prompts and the Quick Connect dialog. */}}
+{{define "index_connection_dialogs"}}
+    <div class="modal modal-small ssh-auth-banner-modal" id="sshHostKeyModal" role="alertdialog" aria-modal="true" aria-labelledby="sshHostKeyTitle" aria-describedby="sshHostKeyHint" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="sshHostKeyTitle" data-i18n="connection.hostKeyTitle">Trust SSH host key?</h2>
+            </div>
+            <div class="modal-body ssh-auth-banner-body">
+                <p id="sshHostKeyHint" data-i18n="connection.hostKeyHint">Verify this fingerprint through a trusted channel before sending credentials. Accepting saves this key for your account.</p>
+                <p class="ssh-auth-banner-target" id="sshHostKeyTarget"></p>
+                <pre class="ssh-auth-banner-text" id="sshHostKeyFingerprint" tabindex="0"></pre>
+                <details class="ssh-host-key-howto" id="sshHostKeyHowto">
+                    <summary data-i18n="connection.hostKeyHowtoTitle">How do I check the fingerprint?</summary>
+                    <p data-i18n="connection.hostKeyHowto">On the server itself, or through a console you already trust, run this command. The SHA256 value it prints must match the one above.</p>
+                    <pre class="ssh-auth-banner-text"><code id="sshHostKeyHowtoCommand">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code></pre>
+                </details>
+                <div class="ssh-auth-banner-actions">
+                    <button type="button" class="btn btn-secondary" id="sshHostKeyCancel" data-i18n="connection.authBannerCancel">Cancel connection</button>
+                    <button type="button" class="btn btn-primary" id="sshHostKeyAccept" data-i18n="connection.hostKeyAccept">Trust and connect</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-small ssh-auth-banner-modal" id="sshAuthBannerModal" role="alertdialog" aria-modal="true" aria-labelledby="sshAuthBannerTitle" aria-describedby="sshAuthBannerHint" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="sshAuthBannerTitle" data-i18n="connection.authBannerTitle">SSH Authentication Banner</h2>
+            </div>
+            <div class="modal-body ssh-auth-banner-body">
+                <p id="sshAuthBannerHint" data-i18n="connection.authBannerHint">The SSH server displayed this banner after authentication. Review it before WebSSH opens a shell or runs startup commands.</p>
+                <p class="ssh-auth-banner-target" id="sshAuthBannerTarget"></p>
+                <pre class="ssh-auth-banner-text" id="sshAuthBannerText" tabindex="0"></pre>
+                <div class="ssh-auth-banner-actions">
+                    <button type="button" class="btn btn-secondary" id="sshAuthBannerCancel" data-i18n="connection.authBannerCancel">Cancel connection</button>
+                    <button type="button" class="btn btn-primary" id="sshAuthBannerContinue" data-i18n="connection.authBannerContinue">Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-wide" id="connectionModal" role="dialog" aria-modal="true" aria-labelledby="connectionModalTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="connectionModalTitle" data-i18n="connection.newSSHConnection">Quick Connect</h2>
+                <button type="button" class="close material-icons" id="closeConnectionModal" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <form id="connectionForm" class="quick-connect-form">
+                    <div class="quick-connect-scroll-region">
+                        <div class="quick-connect-grid">
+                        <section id="connectionDetailsCard" class="quick-connect-card quick-connect-details-card" aria-labelledby="connectionDetailsTitle">
+                            <div class="quick-connect-card-header">
+                                <span class="material-icons" aria-hidden="true">terminal</span>
+                                <div>
+                                    <h3 id="connectionDetailsTitle" data-i18n="connection.details">Connection Details</h3>
+                                    <p data-i18n="connection.detailsHint">Enter the destination and choose how to authenticate.</p>
+                                </div>
+                            </div>
+
+                            <div class="quick-connect-details-content">
+                                <div id="connectionProfileContext" class="connection-profile-context hidden" role="status">
+                                    <span class="material-icons" aria-hidden="true">bookmark</span>
+                                    <div>
+                                        <small data-i18n="connection.savedContext">Saved connection</small>
+                                        <strong id="connectionProfileContextName"></strong>
+                                        <span id="connectionReviewHint" data-i18n="connection.reviewBeforeConnect">Review the settings and provide any required credentials.</span>
+                                        <span id="connectionPasswordOnlyHint" class="hidden"></span>
+                                        <button type="button" id="connectionShowAllFields" class="btn btn-secondary btn-sm hidden" data-i18n="connection.showAllFields">Show all settings</button>
+                                        <div id="connectionProfileKeyResolution" class="connection-profile-key-resolution hidden" data-i18n="connection.savedKeyUnavailable">This saved connection has no available SSH key. Select a key before connecting.</div>
+                                        <div id="connectionProfileJumpResolution" class="connection-profile-jump-resolution hidden">
+                                            <span data-i18n="connection.jumpHostUnavailable">The saved jump host is unavailable. Choose a replacement below or confirm a direct connection.</span>
+                                            <label for="connectionProfileDirectConfirm" class="checkbox-label">
+                                                <input type="checkbox" id="connectionProfileDirectConfirm">
+                                                <span data-i18n="connection.connectDirectlyInstead">Connect directly instead</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="quick-connect-core-fields">
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="hostInput" data-i18n="connection.host">Host *</label>
+                            <input type="text" id="hostInput" aria-describedby="hostHint" class="form-control" placeholder="192.168.1.100" required spellcheck="false" autocapitalize="none">
+                            <div class="field-hint" id="hostHint"></div>
+                        </div>
+                        <div class="form-group flex-1">
+                            <label for="portInput" data-i18n="connection.port">Port *</label>
+                            <input type="number" id="portInput" aria-describedby="portHint" class="form-control" min="1" max="65535" value="22" required>
+                            <div class="field-hint" id="portHint"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group quick-connect-username">
+                        <label for="usernameInput" data-i18n="auth.username">Username *</label>
+                        <input type="text" id="usernameInput" aria-describedby="usernameHint" class="form-control" placeholder="root" required spellcheck="false" autocapitalize="none">
+                        <div class="field-hint" id="usernameHint"></div>
+                    </div>
+
+                    <div class="form-group quick-connect-auth-method">
+                                    <label for="authTypeSelect" data-i18n="connection.authMethod">Authentication Method</label>
+                                    <select id="authTypeSelect" class="form-control">
+                                        <option value="password" data-i18n="auth.password">Password</option>
+                                        <option value="saved-password" data-i18n="credentials.savedPassword">Saved password</option>
+                                        <option value="key" data-i18n="connection.sshKey">SSH Key</option>
+                                        {{if $.TailscaleSSHAllowed}}
+                                        <option value="tailscale" data-i18n="connection.tailscaleSSH">Tailscale SSH</option>
+                                        {{end}}
+                                    </select>
+                                </div>
+
+                    <div class="form-group" id="passwordGroup">
+                        <label for="passwordInput" data-i18n="auth.password">Password *</label>
+                        <div class="input-wrapper with-toggle">
+                            <input type="password" id="passwordInput" aria-describedby="passwordHint" class="form-control" data-i18n-placeholder="auth.password" placeholder="Password">
+                            <button type="button" class="password-toggle material-icons" data-target="passwordInput" aria-label="Toggle password visibility" data-i18n-aria-label="auth.togglePasswordVisibility">visibility</button>
+                        </div>
+                        <div class="field-hint" id="passwordHint"></div>
+                    </div>
+
+                    <div class="form-group hidden" id="keyGroup">
+                        <label for="keySelect" data-i18n="connection.sshKey">SSH Key *</label>
+                        <select id="keySelect" aria-describedby="keyHint" class="form-control">
+                            <option value="" data-i18n="connection.selectSSHKey">-- Select SSH Key --</option>
+                        </select>
+                        <div class="field-hint" id="keyHint"></div>
+                    </div>
+
+                                </div>
+                            </div>
+                        </section>
+
+                        <div class="quick-connect-secondary">
+                            <details id="recentConnectionsCard" class="quick-connect-card recent-connections-card" aria-labelledby="recentConnectionsTitle" open>
+                                <summary>
+                                    <span class="material-icons" aria-hidden="true">history</span>
+                                    <span>
+                                        <strong id="recentConnectionsTitle" data-i18n="connection.recentConnections">Recent Connections</strong>
+                                        <small data-i18n="connection.recentConnectionsHint">Stored only in this browser for your account.</small>
+                                    </span>
+                                    <span class="material-icons connection-advanced-chevron" aria-hidden="true">expand_more</span>
+                                </summary>
+                                <div class="recent-connections-content">
+                                    <div id="recentConnectionsList" class="recent-connections-list"></div>
+                                    <p id="recentConnectionsEmpty" class="recent-connections-empty" data-i18n="connection.noRecentConnections">Your recent connections will appear here.</p>
+                                </div>
+                            </details>
+
+                            <details id="connectionAdvancedSettings" class="connection-advanced-settings quick-connect-card">
+                                <summary>
+                                    <span class="material-icons" aria-hidden="true">tune</span>
+                                    <span>
+                                        <strong data-i18n="connection.advancedSettings">Advanced Settings</strong>
+                                        <small data-i18n="connection.advancedSettingsHint">Route, post-connect actions, persistence, and automation.</small>
+                                    </span>
+                                    <span class="material-icons connection-advanced-chevron" aria-hidden="true">expand_more</span>
+                                </summary>
+                                <div class="connection-advanced-content">
+
+                    <fieldset class="connection-route-fields"><legend data-i18n="connection.route">Route</legend>
+                    <div class="form-group">
+                        <label for="jumpHostSelect" data-i18n="connection.jumpHost">Jump Host</label>
+                        <select id="jumpHostSelect" class="form-control">
+                            <option value="" data-i18n="connection.noJumpHost">None (direct connection)</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary btn-sm" data-connection-asset="jump-hosts" data-i18n="connection.jumpHostManage">Manage jump hosts</button>
+                    </div>
+
+                    <div class="form-group hidden" id="jumpHostPasswordGroup">
+                        <label for="jumpHostPasswordInput" data-i18n="connection.jumpHostPassword">Jump Host Password</label>
+                        <div class="input-wrapper with-toggle">
+                            <input type="password" id="jumpHostPasswordInput" class="form-control" data-i18n-placeholder="auth.password" placeholder="Password">
+                            <button type="button" class="password-toggle material-icons" data-target="jumpHostPasswordInput" aria-label="Toggle password visibility" data-i18n-aria-label="auth.togglePasswordVisibility">visibility</button>
+                        </div>
+                        <div class="field-hint" data-i18n="connection.jumpHostPasswordHint">This bastion uses password auth — enter its password (never stored).</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="socksProxySelect" data-i18n="connection.socksProxy">SOCKS5 Proxy</label>
+                        <select id="socksProxySelect" class="form-control"><option value="" data-i18n="connection.socksProxyNone">None</option></select>
+                        <button type="button" class="btn btn-secondary btn-sm" data-connection-asset="socks-proxies" data-i18n="connection.socksProxyManage">Manage SOCKS5 proxies</button>
+                    </div>
+                    <p id="connectionRouteHint" class="field-hint" role="status" hidden></p>
+                    <div class="form-group hidden" id="socksProxyPasswordGroup">
+                        <label for="socksProxyPasswordInput" data-i18n="connection.socksProxyPassword">SOCKS5 Proxy Password</label>
+                        <div class="input-wrapper with-toggle">
+                            <input type="password" id="socksProxyPasswordInput" class="form-control" autocomplete="current-password">
+                            <button type="button" class="password-toggle material-icons" data-target="socksProxyPasswordInput" aria-label="Toggle password visibility" data-i18n-aria-label="auth.togglePasswordVisibility">visibility</button>
+                        </div>
+                        <div class="field-hint" data-i18n="connection.socksProxyPasswordHint">This proxy uses password login. Enter its password; it is not stored unless you save it.</div>
+                    </div>
+                    </fieldset>
+
+                    <div class="form-group post-connect-config">
+                        <div class="post-connect-label">
+                            <span data-i18n="connection.runAfterConnect">Run after connecting (optional)</span>
+                            <button type="button" class="info-tooltip-trigger" aria-label="About post-connect modes" data-i18n-aria-label="accessibility.aboutPostConnectModes" aria-describedby="postConnectModeTooltip">?</button>
+                            <span id="postConnectModeTooltip" class="info-tooltip" role="tooltip" data-i18n="connection.runAfterConnectTooltip">Choose one source. The exact command is shown before connecting.</span>
+                        </div>
+                        <div class="post-connect-mode-selector" role="group" aria-label="Post-connect command source" data-i18n-aria-label="accessibility.postConnectSource">
+                            <button type="button" id="connectionCommandModeNone" class="post-connect-mode active" data-command-mode="none" aria-pressed="true" data-i18n="commandModes.none">None</button>
+                            <button type="button" id="connectionCommandModeSet" class="post-connect-mode" data-command-mode="command_set" aria-pressed="false" data-i18n="commandModes.commandSet">Command Set</button>
+                            <button type="button" id="connectionCommandModeCommand" class="post-connect-mode" data-command-mode="command" aria-pressed="false" data-i18n="commandModes.command">Command</button>
+                            <button type="button" id="connectionCommandModeFreeText" class="post-connect-mode" data-command-mode="free_text" aria-pressed="false" data-i18n="commandModes.freeText">Free text</button>
+                        </div>
+
+                        <div id="connectionCommandSetPanel" class="post-connect-panel hidden">
+                            <label for="commandSetSelect" data-i18n="connection.commandSet">Command Set</label>
+                            <div class="command-set-selector-row">
+                                <select id="commandSetSelect" class="form-control">
+                                    <option value="" data-i18n="commandSets.none">Select a command set</option>
+                                </select>
+                                <button type="button" id="editSelectedCommandSetBtn" class="btn btn-secondary btn-sm" data-i18n="common.edit">Edit</button>
+                                <button type="button" id="manageCommandSetsBtn" class="btn btn-secondary btn-sm" data-i18n="commands.workspace">Commands</button>
+                            </div>
+                        </div>
+
+                        <div id="connectionSingleCommandPanel" class="post-connect-panel hidden">
+                            <label for="connectionCommandSelect" data-i18n="commandModes.selectCommand">Saved Command</label>
+                            <div class="command-set-selector-row">
+                                <select id="connectionCommandSelect" class="form-control"></select>
+                                <button type="button" id="editSelectedCommandBtn" class="btn btn-secondary btn-sm" data-i18n="common.edit">Edit</button>
+                            </div>
+                            <label for="connectionCommandParameters" class="post-connect-parameters-label">
+                                <span data-i18n="commands.parameters">Parameters</span>
+                                <button type="button" class="info-tooltip-trigger" aria-label="About parameter overrides" data-i18n-aria-label="accessibility.aboutParameterOverrides" aria-describedby="commandParametersTooltip">?</button>
+                                <span id="commandParametersTooltip" class="info-tooltip" role="tooltip" data-i18n="commandModes.parametersTooltip">Leave unchanged to use the saved default. Editing parameters does not modify the saved Command.</span>
+                            </label>
+                            <input type="text" id="connectionCommandParameters" class="form-control" maxlength="4096">
+                        </div>
+
+                        <div id="connectionFreeTextPanel" class="post-connect-panel hidden">
+                            <label for="startupCommandsInput" data-i18n="commandModes.freeText">Free text</label>
+                            <textarea id="startupCommandsInput" class="form-control" rows="4" maxlength="4096" spellcheck="false"></textarea>
+                        </div>
+
+                        <div class="post-connect-preview-header">
+                            <span data-i18n="commandModes.exactPreview">Exact command preview</span>
+                        </div>
+                        <pre id="connectionCommandPreview" class="command-set-preview empty" aria-live="polite"></pre>
+                        <div id="legacyCommandsNotice" class="legacy-command-notice hidden">
+                            <span data-i18n="commandSets.legacyNotice">This saved connection still uses legacy free-text commands.</span>
+                            <button type="button" id="convertLegacyCommandsBtn" class="btn btn-secondary btn-sm" data-i18n="commandSets.convert">Convert</button>
+                        </div>
+                        <div class="field-hint" data-i18n="connection.commandSetHint">Runs on the remote host after a successful connection, not in WebSSH. Not run again when reconnecting to an existing tmux session.</div>
+                    </div>
+
+                    {{if $.TmuxEnabled}}
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="useTmuxCheck" {{if $.TmuxDefault}}checked{{end}}>
+                            <span data-i18n="session.persistentTmux">Persistent session (tmux)</span>
+                        </label>
+                        <div class="field-hint" data-i18n="session.persistentTmuxHint">Keeps terminal alive on the remote host even when you close the browser or server restarts. Reattaches to existing tmux session automatically.</div>
+                    </div>
+                    {{end}}
+
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                    </div>
+
+                    <div class="form-actions quick-connect-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelConnectionBtn" data-i18n="common.cancel">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="connectBtn">
+                            <span class="btn-label" data-i18n="connection.connect">Connect</span>
+                            <span class="btn-spinner hidden" id="connectSpinner"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{{end}}

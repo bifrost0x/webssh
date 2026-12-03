@@ -7,6 +7,7 @@ const baseline = require('../tests/e2e/timing-baseline.json');
 const { resolvePlaywrightCli } = require('./e2e-process');
 const { assignTests, parsePlaywrightList, parseShard } = require('./e2e-sharding');
 const { validateResourceInventory, selectPhase } = require('./e2e-resources');
+const { tierSpecs } = require('./e2e-tiers');
 
 const playwrightCli = resolvePlaywrightCli();
 
@@ -68,13 +69,17 @@ function assertNoSharedExecutionGroups() {
 function parseArguments(argv) {
     const shardArgs = argv.filter(argument => argument.startsWith('--shard='));
     const phaseArgs = argv.filter(argument => argument.startsWith('--phase='));
-    if (shardArgs.length !== 1 || phaseArgs.length > 1 || argv.length !== 1 + phaseArgs.length) {
-        throw new Error('Usage: npm run test:e2e:ci -- --shard=<current>/<total> [--phase=all|exclusive|shared]');
+    const tierArgs = argv.filter(argument => argument.startsWith('--tier='));
+    if (shardArgs.length !== 1 || phaseArgs.length > 1 || tierArgs.length > 1
+        || argv.length !== 1 + phaseArgs.length + tierArgs.length) {
+        throw new Error('Usage: npm run test:e2e:ci -- --shard=<current>/<total> [--phase=all|exclusive|shared] [--tier=<name>]');
     }
     const shard = parseShard(shardArgs[0].slice('--shard='.length));
     const phase = phaseArgs.length ? phaseArgs[0].slice('--phase='.length) : 'all';
     if (!['all', 'exclusive', 'shared'].includes(phase)) throw new Error(`Unknown E2E phase: ${phase}`);
-    return { shard, phase };
+    const tier = tierArgs.length ? tierArgs[0].slice('--tier='.length) : null;
+    if (tier !== null && phase !== 'all') throw new Error('A tier runs without resource phases.');
+    return { shard, phase, tier };
 }
 
 function selectAssignedTests(discovered, shard, phase, timingBaseline = baseline) {
@@ -88,9 +93,9 @@ function selectAssignedTests(discovered, shard, phase, timingBaseline = baseline
 }
 
 function main(argv) {
-    const { shard, phase } = parseArguments(argv);
+    const { shard, phase, tier } = parseArguments(argv);
     assertNoSharedExecutionGroups();
-    const discovered = discover();
+    const discovered = discover(tier ? tierSpecs(tier) : []);
     const { assignment, selected } = selectAssignedTests(discovered, shard, phase);
 
     const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'webssh-e2e-shard-'));
@@ -141,4 +146,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { assertNoSharedExecutionGroups, discover, main, parseArguments, selectAssignedTests };
+module.exports = { discover, main, parseArguments, selectAssignedTests };

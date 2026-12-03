@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts}=require('./helpers');
+const {login,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 
 // UI state transitions use a bounded fake recovery response; real account
 // persistence, stale markers and CSRF are covered by test_recovery_review.py.
@@ -26,7 +26,7 @@ for(const width of [390,1440]) {
         await installSshConnectTrap(page);
         const notice=page.locator('#restoreRecoveryNotice');
         await expect(notice).toBeVisible();
-        await page.screenshot({path:info.outputPath(`recovery-notice-${width}.png`),animations:'disabled'});
+        await reviewScreenshot(page, {path:info.outputPath(`recovery-notice-${width}.png`),animations:'disabled'});
         await notice.getByRole('button',{name:'Open recovery checklist'}).click();
         const dialog=page.locator('dialog.customer-dialog');
         await expect(dialog).toBeVisible();
@@ -36,7 +36,7 @@ for(const width of [390,1440]) {
         expect(Math.abs(box.x+box.width/2-width/2)).toBeLessThan(3);
         expect(Math.abs(box.y+box.height/2-450)).toBeLessThan(3);
         expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-        await page.screenshot({path:info.outputPath(`recovery-dialog-${width}.png`),animations:'disabled'});
+        await reviewScreenshot(page, {path:info.outputPath(`recovery-dialog-${width}.png`),animations:'disabled'});
         expect(state.posts).toEqual([]);
         expect(await sshAttempts(page)).toEqual([]);
         await dialog.getByRole('button',{name:'Mark recovery steps reviewed'}).click();

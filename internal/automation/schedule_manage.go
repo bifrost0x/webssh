@@ -3,7 +3,6 @@ package automation
 import (
 	"context"
 	"encoding/json/jsontext"
-	"strconv"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
@@ -21,7 +20,7 @@ func (s *Schedules) Pause(ctx context.Context, userID int64, id string) (jsontex
 			return err
 		}
 		_, err = execOne(ctx, tx, `UPDATE automation_schedules SET enabled = 0, revision = revision + 1,
-			last_status = CASE WHEN last_status = 'unknown' THEN 'unknown' ELSE 'paused' END WHERE id = ? AND user_id = ?`, r.ID, userID)
+			last_status = CASE WHEN last_status = ? THEN last_status ELSE ? END WHERE id = ? AND user_id = ?`, StatusUnknown, StatusPaused, r.ID, userID)
 		return err
 	})
 	if err != nil {
@@ -118,17 +117,4 @@ func field(v jsontext.Value, name string) jsontext.Value {
 func isText(v jsontext.Value, name string) bool {
 	m, ok := pyjson.Get(v, name)
 	return ok && m.Kind() == '"'
-}
-
-func truthyJSON(v jsontext.Value) bool {
-	switch v.Kind() {
-	case 'n', 'f', 0:
-		return false
-	case '"':
-		return string(v) != `""`
-	case '0':
-		f, err := strconv.ParseFloat(string(v), 64)
-		return err != nil || f != 0
-	}
-	return pyjson.Len(v) != 0
 }

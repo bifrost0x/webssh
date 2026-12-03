@@ -1,9 +1,9 @@
 package legacy
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bifrost0x/webssh/internal/auth"
+	"github.com/bifrost0x/webssh/internal/auth/local"
 	"github.com/bifrost0x/webssh/internal/otp"
 )
 
@@ -127,11 +129,11 @@ func TestGoldenUsers(t *testing.T) {
 			if want.Password == nil {
 				return // directory- and GitHub-managed: random unknown password
 			}
-			if err := VerifyPassword(u.PasswordHash, *want.Password); err != nil {
-				t.Fatalf("VerifyPassword: %v", err)
+			if !verifyBcrypt(t, u.PasswordHash, *want.Password) {
+				t.Fatal("the password does not verify")
 			}
-			if err := VerifyPassword(u.PasswordHash, *want.Password+"x"); !errors.Is(err, ErrPasswordMismatch) {
-				t.Fatalf("wrong password: %v", err)
+			if verifyBcrypt(t, u.PasswordHash, *want.Password+"x") {
+				t.Fatal("a wrong password verifies")
 			}
 		})
 	}
@@ -145,12 +147,12 @@ func TestGoldenPasswordAtBcryptLimit(t *testing.T) {
 	}
 	users, _ := golden.source.Users(t.Context())
 	i := slices.IndexFunc(users, func(u User) bool { return u.ID == want.ID })
-	if err := VerifyPassword(users[i].PasswordHash, *want.Password); err != nil {
-		t.Fatal(err)
+	if !verifyBcrypt(t, users[i].PasswordHash, *want.Password) {
+		t.Fatal("the password does not verify")
 	}
 	// One byte more than bcrypt reads: Python refuses it before hashing.
-	if err := VerifyPassword(users[i].PasswordHash, *want.Password+"x"); !errors.Is(err, ErrPasswordMismatch) {
-		t.Fatalf("73 bytes: %v", err)
+	if verifyBcrypt(t, users[i].PasswordHash, *want.Password+"x") {
+		t.Fatal("73 bytes verify")
 	}
 }
 
@@ -189,6 +191,28 @@ func TestGoldenTOTP(t *testing.T) {
 	}
 }
 
+// verifyBcrypt checks a stored password hash on the sign-in path of the
+// Go release (internal/auth/local).
+func verifyBcrypt(t *testing.T, hash, password string) bool {
+	t.Helper()
+	h, err := local.NewHasher(local.DefaultParams, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ok, _, err := h.Verify(t.Context(), local.AlgorithmBcrypt, hash, password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ok
+}
+
+// matchRecoveryCode checks a code against the stored hashes on the
+// sign-in path of the Go release (auth.HashRecoveryCode).
+func matchRecoveryCode(hashes [][]byte, code string) bool {
+	want := auth.HashRecoveryCode(code)
+	return slices.ContainsFunc(hashes, func(h []byte) bool { return bytes.Equal(h, want) })
+}
+
 func TestGoldenRecoveryCodes(t *testing.T) {
 	t.Parallel()
 	hashes, err := golden.source.RecoveryCodeHashes(t.Context())
@@ -213,11 +237,11 @@ func TestGoldenRecoveryCodes(t *testing.T) {
 				t.Fatalf("%d stored, %d expected", len(stored), len(tt.remaining))
 			}
 			for _, code := range tt.remaining {
-				if !MatchRecoveryCode(stored, code) || !MatchRecoveryCode(stored, " "+strings.ToLower(code)+"\n") {
+				if !matchRecoveryCode(stored, code) || !matchRecoveryCode(stored, " "+strings.ToLower(code)+"\n") {
 					t.Errorf("code %s does not match", code)
 				}
 			}
-			if tt.consumed != "" && MatchRecoveryCode(stored, tt.consumed) {
+			if tt.consumed != "" && matchRecoveryCode(stored, tt.consumed) {
 				t.Error("consumed code still matches")
 			}
 		})

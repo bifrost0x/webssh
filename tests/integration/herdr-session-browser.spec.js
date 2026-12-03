@@ -1,26 +1,17 @@
-const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 const { test, expect } = require('playwright/test');
 const { login } = require('../e2e/helpers');
+// The lab's Herdr state, read over its own SSH connection.
+const { lab } = require('./herdr-lab-probe');
 
 // Requires the disposable OpenSSH host with Herdr 0.9.5 and the Go server
 // that herdr/run-go-browser.sh starts.
 const PASSWORD = process.env.WEBSSH_HERDR_PASSWORD || 'Paramiko5-Test-Only!';
-const PYTHON = process.env.PYTHON || 'python';
 const MOBILE = {
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
 };
 // Terminal replies that would show up as pane text if they were echoed back.
 const LEAKED_REPLY = /(\[\?[0-9;]*c|\d+;\d+R|rgb:[0-9a-f]{2,4}\/|\]1[01];|\[\?\d+;\d\$y|\[\?\d*u)/i;
-
-/** The lab's Herdr state, read over its own SSH connection. */
-function lab(action, ...args) {
-    const output = execFileSync(PYTHON, [path.join(__dirname, 'herdr_lab_probe.py'), action, ...args], {
-        encoding: 'utf8', env: process.env, timeout: 30_000,
-    });
-    return JSON.parse(output);
-}
 
 function profileId(page, name) {
     return page.evaluate(label => window.ProfileManager.profiles.find(profile => profile.name === label).id, name);

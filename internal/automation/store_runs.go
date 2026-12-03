@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -105,7 +106,9 @@ ON CONFLICT (user_id, id) DO UPDATE SET seq = excluded.seq, document = excluded.
 }
 
 // runBytes is the size of a record inside the indented history file.
-func runBytes(doc jsontext.Value) int { return len(pyDumpAt(doc, dumpOptions{indent: 2}, 2)) }
+func runBytes(doc jsontext.Value) int {
+	return len(pyDump(doc, pyjson.DumpOptions{Indent: 2, Depth: 2}))
+}
 
 // Framing of automation-runs.json written with indent 2: the members
 // before the list, the separator and indentation before each record,

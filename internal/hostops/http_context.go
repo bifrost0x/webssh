@@ -45,7 +45,7 @@ var contextStatus = map[string]int{"not_found": http.StatusNotFound, "conflict":
 func (h *ContextHTTP) serve(w http.ResponseWriter, r *http.Request) {
 	p, err := principal.Require(r.Context())
 	if err != nil {
-		writeContextJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required"})
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required"})
 		return
 	}
 	profileID := r.PathValue("profile_id")
@@ -63,28 +63,21 @@ func (h *ContextHTTP) serve(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	writeContextJSON(w, http.StatusOK, contextJSON{CommandSets: nonNil(hc.CommandSets), Directories: nonNil(hc.Directories), Notes: hc.Notes, Revision: hc.Revision})
+	writeJSON(w, http.StatusOK, contextJSON{CommandSets: nonNil(hc.CommandSets), Directories: nonNil(hc.Directories), Notes: hc.Notes, Revision: hc.Revision})
 }
 
 func (h *ContextHTTP) fail(w http.ResponseWriter, r *http.Request, err error) {
 	ce, ok := errors.AsType[*ContextError](err)
 	if !ok {
-		h.logger().ErrorContext(r.Context(), "host context request failed", "error", err)
-		writeContextJSON(w, http.StatusInternalServerError, map[string]string{"error": contextErrorText, "code": "storage"})
+		logger(h.Logger).ErrorContext(r.Context(), "host context request failed", "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": contextErrorText, "code": "storage"})
 		return
 	}
 	status, known := contextStatus[ce.Code]
 	if !known {
 		status = http.StatusBadRequest
 	}
-	writeContextJSON(w, status, map[string]string{"error": contextErrorText, "code": ce.Code})
-}
-
-func (h *ContextHTTP) logger() *slog.Logger {
-	if h.Logger != nil {
-		return h.Logger
-	}
-	return slog.Default()
+	writeJSON(w, status, map[string]string{"error": contextErrorText, "code": ce.Code})
 }
 
 // readContext accepts what the Python route accepted: a JSON object with
@@ -148,11 +141,4 @@ func integer(v jsontext.Value) (int64, bool) {
 func hasJSONSuffix(mediaType string) bool {
 	const suffix = "+json"
 	return len(mediaType) > len(suffix) && mediaType[len(mediaType)-len(suffix):] == suffix
-}
-
-func writeContextJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	_ = json.MarshalWrite(w, body)
 }

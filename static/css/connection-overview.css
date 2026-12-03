@@ -132,12 +132,11 @@ body.webssh-shell {
 .webssh-shell .session-tab.active { background: var(--ws2-panel); border-color: var(--overview-line); color: var(--ws2-text); }
 .webssh-shell .terminal-pane { border-color: var(--ws2-border); }
 .webssh-shell .terminal-pane.active { border-color: var(--ws2-accent); box-shadow: none; }
-.webssh-shell :is(.terminal-pane-header, .pane-header, .context-workspace-header, .fm-header, .fm-toolbar, .fm-pane-header) { background: var(--ws2-surface); border-color: var(--ws2-border); }
+.webssh-shell .context-workspace-header { background: var(--ws2-surface); border-color: var(--ws2-border); }
 .webssh-shell .context-workspace { background: var(--ws2-canvas); border-color: var(--ws2-border); }
 .webssh-shell .context-workspace-tab { font-size: 11px; }
 .webssh-shell .context-workspace-tab.active { background: var(--overview-tint); color: var(--ws2-accent); }
-.webssh-shell :is(.fm-pane, .fm-table-header, .fm-status-bar, .workspace-status-bar) { background-color: var(--ws2-surface); border-color: var(--ws2-border); }
-.webssh-shell :is(.fm-file-list, .fm-content, .fm-body) { background-color: var(--ws2-canvas); }
+.webssh-shell .workspace-status-bar { background-color: var(--ws2-surface); border-color: var(--ws2-border); }
 .webssh-shell .context-workspace-launcher { border-color: var(--overview-line); color: var(--ws2-accent); }
 
 @media (max-width: 1100px) and (min-width: 768px) and (not ((max-height: 520px) and (pointer: coarse))) {
@@ -166,29 +165,12 @@ body.webssh-shell {
 }
 /* Connection launch board: visible records become compact launch tiles; history
  * and existing browser sessions stay in a distinct secondary activity column. */
-/* Welcome atlas: an origin, a configured route, and a bounded group inventory. */
-.overview-inventory-origin { display: flex; align-items: center; gap: 12px; padding: 12px 10px; border: 1px solid var(--ws2-border-strong); border-radius: 8px; background: var(--ws2-canvas); color: var(--ws2-text); }
-.overview-inventory-origin > .material-icons { color: var(--ws2-accent); font-size: 32px; }
-.overview-inventory-origin > strong { font-size: 20px; font-weight: 550; }
 .overview-sessions > .overview-row > .host-platform-icon { width: 32px; height: 32px; flex-basis: 32px; }
 .overview-sessions .overview-row-copy { flex: 1; min-width: 0; }
 .overview-sessions .overview-row-copy strong { font-size: 16px; font-weight: 550; }
 .overview-sessions .overview-row-copy small { margin-top: 3px; color: var(--ws2-text-secondary); font-size: 14px; }
-@media (max-width: 1250px) {
-    .overview-inventory-origin { gap: 8px; padding: 10px 8px; }
-    .overview-inventory-origin > strong { font-size: 17px; }
-    .overview-inventory-origin > .material-icons { font-size: 25px; }
-}
-@media (max-width: 767px), (max-height: 520px) and (pointer: coarse) {
-    .overview-inventory-origin { justify-self: center; padding: 10px 18px; }
-}
 
 /* An empty session strip remains a compact footer, not a second welcome panel. */
-
-/* Overview composition: the resource strip and the atlas share one grid. */
-@media (max-width: 767px) {
-    .overview-inventory-origin { display: none; }
-}
 
 /* Host actions use the same guarded launcher and editor as host management. */
 .overview-host-actions { display: flex; align-items: center; gap: 6px; }
@@ -199,27 +181,13 @@ body.webssh-shell {
 @media (max-width: 650px) {
     .overview-host-actions button { min-height: 44px; }
 }
-body.webssh-ui[data-theme="glass"] .overview-inventory-origin { background: var(--ws2-panel); border-color: var(--ws2-border-strong); }
 
 /* On smaller desktops the connection map owns the width. News follows the
    actionable inventory instead of squeezing route labels and group controls. */
-/* Faithful Werkbank composition: stock at left, route rows, flat news footer. */
-.overview-inventory-origin { flex-direction: column; gap: 6px; padding: 16px 8px; text-align: center; }
-.overview-inventory-origin > strong { font-size: 17px; }
-.overview-inventory-origin small { font-size: 13px; color: var(--ws2-text-secondary); }
-
-@media(max-width:1000px){
- .overview-inventory-sidebar > h2,.overview-inventory-sidebar > h3 { display: none; }
-}
-@media(max-width:767px){
- .overview-inventory-origin { display: none; }
-}
 
 /* Keep inventory beside the network and continuation below it. */
 #connectionOverview .overview-view-switch[hidden] { display: none; }
 
-/* Keep the connection origin in the first screen, even for large inventories. */
-#connectionOverview .overview-inventory-origin { align-self: start; margin-top: 44px; }
 body.webssh-ui #connectionOverview select {
     -webkit-appearance: none;
     appearance: none;

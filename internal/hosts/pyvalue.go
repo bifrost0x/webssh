@@ -5,50 +5,15 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The rules of the Python release look at JSON values through Python's
 // eyes: truthiness, str.strip(), int(), isprintable(). These helpers give
 // the same answers for the values a decoded payload can hold.
-
-// truthy is Python's bool() of a decoded JSON value.
-func truthy(v jsontext.Value) bool {
-	switch v.Kind() {
-	case 0, 'n', 'f':
-		return false
-	case 't':
-		return true
-	case '"':
-		s, _ := asString(v)
-		return s != ""
-	case '0':
-		// Out of range gives ±Inf (not zero, like a huge Python int) or
-		// 0 for an underflow (0.0 in Python).
-		f, _ := strconv.ParseFloat(string(v), 64)
-		return f != 0
-	case '[':
-		return string(v) != "[]"
-	case '{':
-		return string(v) != "{}"
-	}
-	return true
-}
-
-// pyIsSpace is str.isspace() for one character: Unicode white space plus
-// the four ASCII separators Python counts as space.
-func pyIsSpace(r rune) bool {
-	switch r {
-	case 0x1c, 0x1d, 0x1e, 0x1f:
-		return true
-	}
-	return unicode.IsSpace(r) || unicode.Is(unicode.Zs, r)
-}
-
-// pyStrip is str.strip() without arguments.
-func pyStrip(s string) string { return strings.TrimFunc(s, pyIsSpace) }
 
 // pyLen is len() of a Python str: code points.
 func pyLen(s string) int { return utf8.RuneCountInString(s) }
@@ -63,12 +28,6 @@ func pyPrefix(s string, n int) string {
 	return s[:i]
 }
 
-// pyPrintable is str.isprintable() for one character. Go's IsPrint has the
-// same definition (letters, marks, numbers, punctuation, symbols and the
-// ASCII space); the Unicode versions of the two runtimes may differ for
-// characters assigned recently.
-func pyPrintable(r rune) bool { return unicode.IsPrint(r) }
-
 // safeReferenceMaxBytes is SAFE_REFERENCE_MAX_BYTES of app/storage_utils.py.
 const safeReferenceMaxBytes = 128
 
@@ -77,7 +36,7 @@ const safeReferenceMaxBytes = 128
 func safeReferenceName(value string) string {
 	var b strings.Builder
 	for _, r := range value {
-		if !pyPrintable(r) {
+		if !pystr.IsPrintable(r) {
 			r = unicode.ReplacementChar
 		}
 		b.WriteRune(r)
@@ -128,7 +87,7 @@ func pyInt(v jsontext.Value) (n int64, ok bool) {
 // pyIntString is int(str) for base 10 with ASCII digits: surrounding white
 // space, an optional sign and single underscores between digits.
 func pyIntString(s string) (int64, bool) {
-	s = pyStrip(s)
+	s = pystr.Strip(s)
 	neg := false
 	if s != "" && (s[0] == '+' || s[0] == '-') {
 		neg = s[0] == '-'
@@ -176,17 +135,4 @@ func compareSortOrder(a, b jsontext.Value) int {
 		return len(as) - len(bs)
 	}
 	return strings.Compare(as, bs)
-}
-
-// isoUTC is datetime.now(timezone.utc).isoformat().
-func isoUTC(t time.Time) string { return isoNaive(t) + "+00:00" }
-
-// isoNaive is datetime.now(timezone.utc).replace(tzinfo=None).isoformat():
-// the fraction appears only when there are microseconds.
-func isoNaive(t time.Time) string {
-	t = t.UTC().Truncate(time.Microsecond)
-	if t.Nanosecond() == 0 {
-		return t.Format("2006-01-02T15:04:05")
-	}
-	return t.Format("2006-01-02T15:04:05.000000")
 }

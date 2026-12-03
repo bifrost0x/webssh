@@ -130,7 +130,11 @@ type HostsPlacement struct {
 }
 
 // HostsMoved is the result of hosts.profile.move. The member names are
-// those the page reads from the move acknowledgement.
+// those the page reads from the move acknowledgement. RequiresConfirmation
+// is false in every result: a move that needs confirmation is refused, and
+// the refusal's fault details carry requires_confirmation true. The member
+// stays because the acknowledgement is pinned byte for byte by the hosts
+// oracle.
 type HostsMoved struct {
 	RequiresConfirmation bool             `json:"requires_confirmation"`
 	Organization         []HostsPlacement `json:"organization"`

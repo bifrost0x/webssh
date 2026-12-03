@@ -162,7 +162,7 @@ function connectedSocket(emit) {
 test('a disconnected realtime socket never buffers interactive input', async () => {
     const {FakeWebSocket, loadShim} = require('./support/realtime-harness.js');
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false, reconnection: false});
+    const socket = window.io({appRoot: '', autoConnect: false, reconnection: false});
     const transport = loadSSHInput(socket);
     assert.equal(await transport.send('session-1', 'echo offline\r'), false);
     assert.deepEqual(FakeWebSocket.instances.flatMap(ws => ws.sent), []);

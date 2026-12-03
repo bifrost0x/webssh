@@ -116,25 +116,6 @@ func (s *Service) RevokeSessionsTx(ctx context.Context, tx *store.Tx, userID int
 	return revs, nil
 }
 
-// RevokeAll raises the installation's epoch and ends every session
-// (the Go counterpart of rotating session_epoch).
-func (s *Service) RevokeAll(ctx context.Context, reason principal.Reason) (int, error) {
-	var revs []principal.Revocation
-	err := s.db.Write(ctx, func(tx *store.Tx) error {
-		if _, err := tx.ExecContext(ctx, `UPDATE session_epoch SET value = ? WHERE singleton = 1`, randomHex(32)); err != nil {
-			return fmt.Errorf("session: rotate epoch: %w", err)
-		}
-		var err error
-		revs, err = s.deleteWhere(ctx, tx, reason, `1 = 1`)
-		return err
-	})
-	if err != nil {
-		return 0, storageErr(err)
-	}
-	s.Publish(revs)
-	return len(revs), nil
-}
-
 // Sweep removes expired sessions and publishes their end. The composition
 // root runs it periodically; validation catches expiry on its own.
 func (s *Service) Sweep(ctx context.Context) (int, error) {
@@ -182,27 +163,12 @@ func deleteSessions(ctx context.Context, tx *store.Tx, reason principal.Reason, 
 	return revs, nil
 }
 
-// ClearRecovery lifts the recovery restriction of a session after the
-// factor repair (clear_recovery_restriction): the recovery method is
-// removed, replacement (a factor kind, may be empty) is added, and with
-// mfaOff the assurance drops to Basic. It reports whether the session was
-// restricted.
-func (s *Service) ClearRecovery(ctx context.Context, id, replacement string, mfaOff bool) (bool, error) {
-	var cleared bool
-	err := s.db.Write(ctx, func(tx *store.Tx) error {
-		var err error
-		cleared, err = clearRecoveryTx(ctx, tx, id, replacement, mfaOff)
-		return err
-	})
-	if err != nil {
-		return false, storageErr(err)
-	}
-	return cleared, nil
-}
-
-// EndRecovery is ClearRecovery inside the caller's write transaction
-// (auth.RecoverySessions): the factor change and the end of the recovery
-// restriction commit together.
+// EndRecovery lifts the recovery restriction of a session after the factor
+// repair (clear_recovery_restriction) inside the caller's write
+// transaction (auth.RecoverySessions), so the factor change and the end of
+// the restriction commit together: the recovery method is removed,
+// replacement (a factor kind, may be empty) is added, and with basic the
+// assurance drops to Basic.
 func (s *Service) EndRecovery(ctx context.Context, tx *store.Tx, sessionID, replacement string, basic bool) error {
 	if _, err := clearRecoveryTx(ctx, tx, sessionID, replacement, basic); err != nil {
 		return storageErr(err)

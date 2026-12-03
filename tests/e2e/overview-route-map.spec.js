@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts}=require('./helpers');
+const {login,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 test('SSH route pane handles mixed routes, large inventories, themes and saved camera',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await login(page,'e2e_admin',{workspace:false});await installSshConnectTrap(page);
@@ -45,7 +45,7 @@ test('SSH route pane handles mixed routes, large inventories, themes and saved c
  await page.evaluate(()=>document.body.dataset.theme='werkbank');
  await page.setViewportSize({width:1440,height:900});await pane.scrollIntoViewIfNeeded();
  await pane.getByRole('button',{name:'Fit map',exact:true}).click();
- await page.screenshot({path:info.outputPath('routes-1440.png'),animations:'disabled'});
+ await reviewScreenshot(page, {path:info.outputPath('routes-1440.png'),animations:'disabled'});
  await page.emulateMedia({reducedMotion:'reduce'});
  await expect(pane.locator('.ssh-route-branch').first()).toHaveCSS('animation-name','none');
  expect(await sshAttempts(page)).toEqual([]);

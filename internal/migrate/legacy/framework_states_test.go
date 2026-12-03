@@ -41,10 +41,10 @@ func TestStartMigratesGoldenDataSet(t *testing.T) {
 	if rep.Result != ResultCompleted || !rep.LegacyUntouched.Equal || !rep.Source.SecretChecked {
 		t.Errorf("report: result %s, untouched %+v, secret checked %v", rep.Result, rep.LegacyUntouched, rep.Source.SecretChecked)
 	}
-	if len(rep.Pending) != 1 || rep.Pending[0] != (Pending{Entity: "E29", Phase: "automation", Count: 12}) {
+	if rep.Pending == nil || len(rep.Pending) != 0 {
 		t.Errorf("pending %+v", rep.Pending)
 	}
-	wantCoverage := []Coverage{{"E23", 1, CoverStep}, {"A01", 1, CoverStep}, {"E35", 1, CoverStep}, {"E29", 0, CoverPending}}
+	wantCoverage := []Coverage{{"E23", 1, CoverStep}, {"A01", 1, CoverStep}, {"E35", 1, CoverStep}}
 	if !slices.Equal(rep.Coverage, wantCoverage) {
 		t.Errorf("coverage %+v", rep.Coverage)
 	}

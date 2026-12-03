@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, reviewScreenshot} = require('./helpers');
 test('workspace retains draft, searches and targets across mobile views and tabs', async ({page}) => {
     await page.setViewportSize({width:360,height:800});
     await login(page, 'e2e_admin', {workspace:false});
@@ -36,18 +36,18 @@ test('workspace sequence and target inventory fit narrow and wide themes', async
         for(const theme of ['werkbank','paper','glass']) {
             await page.evaluate(theme=>{document.body.dataset.theme=theme;},theme);
             expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-            if(theme==='werkbank') await page.screenshot({path:testInfo.outputPath(`workspace-${width}.png`),animations:'disabled'});
+            if(theme==='werkbank') await reviewScreenshot(page, {path:testInfo.outputPath(`workspace-${width}.png`),animations:'disabled'});
         }
     }
     await page.setViewportSize({width:360,height:800});
     await page.locator('[data-workspace-view="targets"]').click();
     await expect(page.locator('#targetSearch')).toBeFocused();
     await expect(page.locator('#reviewWorkspace')).toBeVisible();
-    await page.screenshot({path:testInfo.outputPath('targets-360.png'),animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath('targets-360.png'),animations:'disabled'});
     expect((await page.locator('#workspaceViews').boundingBox()).y + (await page.locator('#workspaceViews').boundingBox()).height).toBeLessThanOrEqual(240);
     await page.setViewportSize({width:360,height:560});
-    await page.screenshot({path:testInfo.outputPath('targets-360x560.png'),animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath('targets-360x560.png'),animations:'disabled'});
     await page.evaluate(() => window.i18n.setLanguage('de'));
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    await page.screenshot({path:testInfo.outputPath('targets-de-360x560.png'),animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath('targets-de-360x560.png'),animations:'disabled'});
 });

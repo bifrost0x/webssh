@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Limits of the runtime inventory (app/runtime_inventory.py).
@@ -78,7 +80,7 @@ func inventoryText(v string, max int) (string, bool) {
 	if hasControl(v) {
 		return "", false
 	}
-	v = pyStrip(v)
+	v = pystr.Strip(v)
 	if v == "" || runeLen(v) > max {
 		return "", false
 	}
@@ -117,7 +119,7 @@ func ParseInventory(text string) (RuntimeInventory, error) {
 		case key == "docker_container":
 			containers = append(containers, value)
 		case key == "permission_denied":
-			scope := pyStrip(value)
+			scope := pystr.Strip(value)
 			if (scope == "systemd" || scope == "docker") && !slices.Contains(inv.PermissionDenied, scope) {
 				inv.PermissionDenied = append(inv.PermissionDenied, scope)
 			}
@@ -138,7 +140,7 @@ func counter(values map[string]string, key string) (uint64, bool) {
 }
 
 func parseSystemd(values map[string]string, rows []string) *SystemdInventory {
-	state := pyStrip(values["systemd_state"])
+	state := pystr.Strip(values["systemd_state"])
 	total, ok1 := counter(values, "systemd_total")
 	active, ok2 := counter(values, "systemd_active")
 	failed, ok3 := counter(values, "systemd_failed")

@@ -9,6 +9,7 @@ import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"strconv"
@@ -171,6 +172,7 @@ type herdrSystem struct {
 	lab    herdrLab
 	owner  principal.Principal
 	routes map[string]protocol.Route
+	saved  int // hosts saved so far; each gets its own name
 }
 
 func newHerdrSystem(t *testing.T, lab herdrLab) *herdrSystem {
@@ -190,7 +192,9 @@ func newHerdrSystem(t *testing.T, lab herdrLab) *herdrSystem {
 func (h *herdrSystem) saveHost(user string, overview, session bool) string {
 	h.t.Helper()
 	v := func(s string) jsontext.Value { return jsontext.Value(s) }
-	save := protocol.HostsProfileSave{Name: v(`"lab ` + user + `"`), Host: v(strconv.Quote(h.lab.host)),
+	h.saved++
+	name := fmt.Sprintf("lab %s %d", user, h.saved)
+	save := protocol.HostsProfileSave{Name: v(strconv.Quote(name)), Host: v(strconv.Quote(h.lab.host)),
 		Port: v(strconv.Itoa(h.lab.port)), Username: v(strconv.Quote(user)), AuthType: v(`"password"`),
 		Herdr: v(strconv.FormatBool(overview)), UseHerdr: v(strconv.FormatBool(session))}
 	out, err := h.sys.hosts.SaveProfile(h.t.Context(), h.owner.UserID, save)

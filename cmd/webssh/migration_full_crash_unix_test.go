@@ -14,6 +14,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
 	"github.com/bifrost0x/webssh/internal/store"
+	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
 const fullCrashEnv = "WEBSSH_MIGRATION_CRASH_IN"
@@ -84,7 +85,7 @@ func TestBuildCrashInEveryStep(t *testing.T) {
 			before := legacyState(t, dir)
 			cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestFullMigrationCrashHelper$", "-test.count=1")
 			cmd.Env = append(os.Environ(), fullCrashEnv+"="+entity+"|"+dir)
-			cmd.Env = append(cmd.Env, helperTempDir(t)...)
+			cmd.Env = append(cmd.Env, storetest.HelperTempDir(t)...)
 			out, err := cmd.CombinedOutput()
 			var exit *exec.ExitError
 			if !errors.As(err, &exit) {

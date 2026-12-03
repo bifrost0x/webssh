@@ -180,14 +180,15 @@ func TestDBTime(t *testing.T) {
 	}
 }
 
-// The full registry covers every entity of the migration, with or
-// without the optional stores.
+// The core steps and the steps of the areas together cover every entity
+// of the migration; without the terminal store A01 stays uncovered, so
+// such a build refuses to migrate.
 func TestRegisterStepsCoversEverything(t *testing.T) {
 	t.Parallel()
-	for _, m := range []StepDeps{{}, {Persistent: &testPersistent{}}} {
-		r := stepsRegistry(t, m)
-		if u := r.Uncovered(); len(u) != 0 {
-			t.Fatalf("uncovered %v", u)
-		}
+	if u := restoreRegistry(t).Uncovered(); len(u) != 0 {
+		t.Fatalf("uncovered %v", u)
+	}
+	if u := stepsRegistry(t, StepDeps{}).Uncovered(); !slices.Contains(u, "A01") {
+		t.Fatalf("without the terminal store: uncovered %v", u)
 	}
 }

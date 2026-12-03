@@ -149,7 +149,7 @@
             <div class="admin-settings-surface settings-preferences-surface">
                 <div class="admin-settings-intro"><h3 data-i18n="settings.signInSession">Sign-in session</h3><p class="admin-muted" data-i18n="settings.signInSessionHint">Control how long a normal WebSSH sign-in remains valid.</p></div>
                 <div class="admin-settings-row">
-                    <div><label for="authenticationSessionDurationSelect"><strong data-i18n="settings.signInDuration">Sign-in duration</strong></label><p class="admin-muted" data-i18n="settings.signInDurationHint">A normal WebSSH sign-in expires after this time, even while an SSH session is active. This is separate from the SSH idle timeout. Changes apply to the next sign-in; Remember me continues to use seven days.</p></div>
+                    <div><label for="authenticationSessionDurationSelect"><strong data-i18n="settings.signInDuration">Sign-in duration</strong></label><p class="admin-muted" data-i18n="settings.signInDurationHint">A normal WebSSH sign-in expires after this time, even while an SSH session is active. This is separate from the SSH idle timeout. Changes apply to the next sign-in; Remember me continues to use seven days. Five minutes before the end, a notice offers to stay signed in.</p></div>
                     <select id="authenticationSessionDurationSelect" class="form-control settings-preference-control">
                         <option value="30" data-i18n="settings.duration30Minutes">30 minutes (default)</option>
                         <option value="60" data-i18n="settings.duration1Hour">1 hour</option>
@@ -479,22 +479,20 @@
     </div>
     <div id="notificationContainer" class="notification-container" role="status" aria-live="polite" aria-atomic="true"></div>
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
+    <script src="{{$.Asset "js/http-client.js"}}"></script>
     <script src="{{$.Asset "js/i18n.js"}}" data-locales='{{json $.TranslationAssets}}'></script>
     <script src="{{$.Asset "js/confirm-dialog.js"}}"></script>
     <script src="{{$.Asset "js/i18n/en.js"}}"></script>
-    <script src="{{$.Asset "js/account-controls-i18n.js"}}"></script>
-    <script src="{{$.Asset "js/trust-files-i18n.js"}}"></script>
     <script src="{{$.Asset "js/account-controls.js"}}"></script>
-    <script src="{{$.Asset "js/support-report-i18n.js"}}"></script>
     <script src="{{$.Asset "js/support-report.js"}}"></script>
     <script src="{{$.Asset "js/settings-center.js"}}"></script>
     <script src="{{$.Asset "js/security-ui.js"}}"></script>
     <script src="{{$.Asset "js/effective-host-trust.js"}}"></script>
     <script src="{{$.Asset "js/webauthn.js"}}"></script>
     {{if and (and $.AdminPanelEnabled $.User.IsAdmin) (not $.RecoveryMode)}}
-    <script src="{{$.Asset "js/customer-workflows-i18n.js"}}"></script>
     <script src="{{$.Asset "js/customer-workflows.js"}}"></script>
     <script src="{{$.Asset "js/restore-status-flow.js"}}"></script>
+    <script src="{{$.Asset "js/byte-size.js"}}"></script>
     <script src="{{$.Asset "js/admin.js"}}"></script>
     {{end}}
 </body>

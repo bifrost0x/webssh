@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/pyjson"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Commands stores the seeded commands and command sets of an account as
@@ -32,7 +34,7 @@ func applyCommands(ctx context.Context, s *Seed, st Commands, users map[string]i
 		}
 		return r
 	}
-	stamp := pyjson.String(isoUTC(now))
+	stamp := pyjson.String(pystr.IsoformatUTC(now))
 	for _, e := range s.Commands {
 		rec, err := ownedRecord(e)
 		if err != nil {
@@ -74,14 +76,4 @@ func ownedRecord(e OwnedEntry) ([]pyjson.Member, error) {
 		return nil, fmt.Errorf("entry of %s is not an object", e.Account)
 	}
 	return pyjson.Delete(members, "account"), nil
-}
-
-// isoUTC is datetime.now(timezone.utc).isoformat().
-func isoUTC(t time.Time) string {
-	t = t.UTC()
-	s := t.Format("2006-01-02T15:04:05")
-	if us := t.Nanosecond() / 1000; us != 0 {
-		s += fmt.Sprintf(".%06d", us)
-	}
-	return s + "+00:00"
 }

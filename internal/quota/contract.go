@@ -1,6 +1,10 @@
 package quota
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/bifrost0x/webssh/internal/config"
+)
 
 // Kinds of runtime quota. The names are those of the Python release
 // (QuotaKind in app/quota_manager.py); consumers pass them as plain
@@ -24,17 +28,15 @@ type Limit struct {
 	Global, PerUser int64
 }
 
-// DefaultLimits are the limits of an unconfigured installation of the
-// Python release, which the recorded Python vectors use. The defaults of
-// this release are those of internal/config (QUOTA_TEMP_BYTES_* default
-// to 10 GiB and 5 GiB since 3.6.0).
-var DefaultLimits = map[string]Limit{
-	SSHSession:      {Global: 10, PerUser: 5},
-	QuickConnection: {Global: 12, PerUser: 3},
-	Transfer:        {Global: 8, PerUser: 2},
-	TempBytes:       {Global: 1 << 30, PerUser: 512 << 20},
-	BackgroundJob:   {Global: 4, PerUser: 1},
-}
+// DefaultLimits are the limits of an unconfigured installation
+// (config.DefaultQuotas).
+var DefaultLimits = func() map[string]Limit {
+	limits := map[string]Limit{}
+	for kind, l := range config.DefaultQuotas() {
+		limits[kind] = Limit{Global: l.Global, PerUser: l.PerUser}
+	}
+	return limits
+}()
 
 // fairSlots are the kinds whose per-user limit must stay below the global
 // one, so one user cannot take every slot.

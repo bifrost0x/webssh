@@ -59,7 +59,7 @@ const (
 	UnknownType        Code = "unknown_type"        // no handler for the message type
 	VersionUnsupported Code = "version_unsupported" // no common schema version
 	Backpressure       Code = "backpressure"        // the client did not keep up
-	InputTooLarge      Code = "ssh_input_too_large"
+	InputTooLarge      Code = "ssh_input_too_large" // written by the page only (static/js/realtime-terminal.js)
 	InputBackpressure  Code = "ssh_input_backpressure"
 	ChannelInUse       Code = "channel_in_use" // the client reused a channel number
 )

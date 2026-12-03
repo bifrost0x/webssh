@@ -4,10 +4,10 @@ import (
 	"context"
 	"regexp"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 )
@@ -169,7 +169,7 @@ const maxDisplayName = 128
 // U+FFFD, so the stored name is valid text.
 func displayName(name string) string {
 	name = strings.ToValidUTF8(name, "�")
-	name = strings.TrimFunc(name, func(r rune) bool { return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1f })
+	name = pystr.Strip(name)
 	if utf8.RuneCountInString(name) > maxDisplayName {
 		name = string([]rune(name)[:maxDisplayName])
 	}

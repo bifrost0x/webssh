@@ -5,6 +5,8 @@ import (
 	"math/big"
 	"regexp"
 	"strconv"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Numbers in remote output are plain ASCII decimals. The Python release
@@ -20,7 +22,7 @@ var (
 // parseCount parses a non-negative integer of at most limit; ok is false
 // for anything else. limit may be the maximum of uint64.
 func parseCount(s string, limit uint64) (uint64, bool) {
-	s = pyStrip(s)
+	s = pystr.Strip(s)
 	if !intSyntax.MatchString(s) {
 		return 0, false
 	}
@@ -33,7 +35,7 @@ func parseCount(s string, limit uint64) (uint64, bool) {
 
 // parseFloat parses a finite number from 0 to limit.
 func parseFloat(s string, limit float64) (float64, bool) {
-	s = pyStrip(s)
+	s = pystr.Strip(s)
 	if !floatSyntax.MatchString(s) {
 		return 0, false
 	}

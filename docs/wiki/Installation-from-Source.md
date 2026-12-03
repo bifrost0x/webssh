@@ -115,7 +115,7 @@ Releases 3.0 to 3.3 ran from a Git checkout with a Python virtual
 environment under Gunicorn. 3.4 and later are one binary; the release
 archive brings a systemd unit with a sandbox. The first start migrates the
 3.x data in place and leaves it readable for the way back, as described in
-[Upgrading to 3.4](Upgrading-to-3.4). The move was tested from 3.0.0 to
+[Upgrading from 3.3](Upgrading-from-3.3). The move was tested from 3.0.0 to
 3.5.0 in an unprivileged Incus container.
 
 ### Before you start
@@ -215,7 +215,7 @@ systemctl start webssh
 
 Once the way back is not needed, remove the 3.x data with `webssh legacy
 purge` (same prefix, see
-[Removing the 3.3 data](Upgrading-to-3.4#removing-the-33-data)), then the
+[Removing the 3.3 data](Upgrading-from-3.3#removing-the-33-data)), then the
 checkout, the virtual environment and the old unit.
 
 ## Frontend assets

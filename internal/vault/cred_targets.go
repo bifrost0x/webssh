@@ -46,7 +46,7 @@ func (s *Service) createForResource(ctx context.Context, c *credentials, p princ
 	default:
 		return nil, fault.New(fault.InvalidRequest, "")
 	}
-	if payload.Kind() != '{' || truthy(id) {
+	if payload.Kind() != '{' || pyjson.Truthy(id) {
 		return nil, fault.New(fault.InvalidRequest, "")
 	}
 	if confirm, _ := field(data, "confirm_target"); confirm.Kind() != 't' {
@@ -123,7 +123,7 @@ func (s *Service) assignNew(ctx context.Context, tx *store.Tx, p principal.Princ
 // target, "" without one (_target_route): the typed SOCKS proxy, or the
 // untyped jump host record as a saved host binds it.
 func liveRoute(all []Resource, normalized jsontext.Value) (string, error) {
-	if socks, _ := field(normalized, "socks_proxy_id"); truthy(socks) {
+	if socks, _ := field(normalized, "socks_proxy_id"); pyjson.Truthy(socks) {
 		id, _ := asString(socks)
 		r, err := resolve(all, ResourceID(ResourceSOCKS, id))
 		if err != nil {
@@ -131,7 +131,7 @@ func liveRoute(all []Resource, normalized jsontext.Value) (string, error) {
 		}
 		return r.Fingerprint, nil
 	}
-	if jump, _ := field(normalized, "jump_host_id"); truthy(jump) {
+	if jump, _ := field(normalized, "jump_host_id"); pyjson.Truthy(jump) {
 		id, _ := asString(jump)
 		r, err := resolve(all, ResourceID(ResourceJump, id))
 		if err != nil {

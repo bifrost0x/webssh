@@ -118,6 +118,10 @@ func TestSchedulePrepareRefusals(t *testing.T) {
 	}
 	_, err := e.s.Prepare(t.Context(), e.p, jsontext.Value(`{"runbook_id":"b1","cron":"* * * * *","timezone":"UTC","schedule_id":"nope"}`))
 	wantCode(t, err, fault.NotFound)
+	// A schedule_id of true names no schedule; it is not taken as absent,
+	// which would review a new schedule instead of a replacement.
+	_, err = e.s.Prepare(t.Context(), e.p, jsontext.Value(`{"runbook_id":"b1","cron":"* * * * *","timezone":"UTC","schedule_id":true}`))
+	wantCode(t, err, fault.NotFound)
 	// A password hop without an assigned password cannot be scheduled.
 	e.passwords.set("p2", "")
 	delete(e.passwords.versions, "p2")

@@ -1,7 +1,6 @@
 package httpapi
 
 // Routes of the area "ldap": LDAP and Active Directory sign-in, links and step-up.
-// No other package edits this file.
 
 var ldapBuilt = []route{
 	{"GET /admin/api/ldap/status", AccessAdmin},

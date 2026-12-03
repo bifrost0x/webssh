@@ -51,8 +51,10 @@ test('every advice key has a text in every language', () => {
     const fs = require('node:fs');
     const vm = require('node:vm');
     const added = {};
-    const window = {i18n: {addTranslations: (language, values) => { added[language] = values; }}};
-    vm.runInNewContext(fs.readFileSync(require.resolve('../../static/js/customer-workflows-i18n.js'), 'utf8'), {window});
+    const window = {i18n: {registerLocales: locales => Object.assign(added, locales)}};
+    for (const language of ['de', 'en', 'es', 'fr', 'vi', 'zh']) {
+        vm.runInNewContext(fs.readFileSync(require.resolve(`../../static/js/i18n/${language}.js`), 'utf8'), {window});
+    }
     const keys = ['readOnly', 'noSpace', 'writeRefused', 'proxySize', 'proxySizeAdmin', 'proxyUnavailable', 'proxyUnavailableAdmin',
         'interrupted', 'interruptedAdmin', 'transferQuota', 'transferQuotaAdmin', 'lengthRequired', 'lengthRequiredAdmin', 'limit', 'limitAdmin'];
     assert.deepEqual(Object.keys(added).sort(), ['de', 'en', 'es', 'fr', 'vi', 'zh']);

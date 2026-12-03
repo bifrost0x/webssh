@@ -34,7 +34,6 @@ func openExtracted(t *testing.T, archive string) (*Backup, *Source) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { b.Close() })
 	dest := t.TempDir()
 	if _, err := ExtractBackup(b, dest, DefaultBackupLimits, RestoreRecoverySnapshot); err != nil {
 		t.Fatal(err)
@@ -220,10 +219,7 @@ func TestBackupRejections(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			archive := craftRejection(t, tt)
-			if b, err := OpenBackup(archive, DefaultBackupLimits); !errors.Is(err, ErrBackup) {
-				if b != nil {
-					b.Close()
-				}
+			if _, err := OpenBackup(archive, DefaultBackupLimits); !errors.Is(err, ErrBackup) {
 				t.Fatalf("err = %v, want ErrBackup", err)
 			}
 		})
@@ -277,7 +273,6 @@ func TestExtractBackupNeedsEmptyDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
 	dest := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dest, "present"), nil, 0o600); err != nil {
 		t.Fatal(err)

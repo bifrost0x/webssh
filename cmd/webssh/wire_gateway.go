@@ -119,8 +119,13 @@ func (v *variantProvider) Prepare(ctx context.Context, a terminal.VariantAttempt
 	if err != nil {
 		return client.Target{}, nil, nil, err
 	}
-	// A file connection has no temporary terminal to prepare.
-	t.Variant = attempt.Variant(!a.Files)
+	// A file connection has no temporary terminal to prepare, but the
+	// gateway can still ask in-band while its SFTP channel opens.
+	if a.Files {
+		t.Variant = attempt.FileVariant()
+	} else {
+		t.Variant = attempt.Variant(true)
+	}
 	return t, actx, end, nil
 }
 

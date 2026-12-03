@@ -143,7 +143,7 @@ const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 
 // Opens a socket and completes the handshake.
 async function connected(window, options = {}, restorable = []) {
-    const socket = window.io({path: '/socket.io', autoConnect: false, reconnectionDelay: 1, randomizationFactor: 0, ...options});
+    const socket = window.io({appRoot: '', autoConnect: false, reconnectionDelay: 1, randomizationFactor: 0, ...options});
     socket.connect();
     const ws = FakeWebSocket.instances.at(-1);
     ws.hello(restorable);

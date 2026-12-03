@@ -27,10 +27,10 @@ body.webssh-ui {
     box-shadow: none;
 }
 .webssh-ui :is(input, select, textarea) { accent-color: var(--ws2-accent); }
-.webssh-ui :is(.form-group > label, .form-label) { color: var(--ws2-text-secondary); font-weight: 550; }
-.webssh-ui :is(.form-hint, .field-hint, .admin-muted) { color: var(--ws2-text-muted); line-height: 1.55; }
+.webssh-ui :is(.form-group > label) { color: var(--ws2-text-secondary); font-weight: 550; }
+.webssh-ui :is(.field-hint, .admin-muted) { color: var(--ws2-text-muted); line-height: 1.55; }
 .webssh-ui :is(button, input, select, textarea):disabled { cursor: not-allowed; }
-.webssh-ui :is(.account-dropdown, .lang-dropdown, .context-menu, .fm-context-menu) {
+.webssh-ui :is(.lang-dropdown, .fm-context-menu) {
     background: var(--ws2-surface);
     border-color: var(--ws2-border-strong);
     border-radius: 8px;
@@ -98,8 +98,7 @@ body.webssh-ui {
     box-shadow: none;
 }
 .webssh-ui :is(.key-item, .command-set-management-item):hover { background: var(--ws2-row-hover); border-color: var(--ws2-border-strong); }
-.webssh-ui :is(.key-name, .jump-host-name) { color: var(--ws2-text); }
-.webssh-ui :is(.key-info, .jump-host-info) { color: var(--ws2-text-secondary); }
+.webssh-ui :is(.key-info) { color: var(--ws2-text-secondary); }
 .webssh-ui :is(.command-set-preview, .command-set-sudo-option, .command-help) { background: var(--ws2-panel); border-color: var(--ws2-border); }
 .webssh-ui .command-row { background: var(--ws2-surface); border-color: var(--ws2-border); border-radius: 5px; box-shadow: none; }
 .webssh-ui .command-row:hover { background: var(--ws2-row-hover); border-color: var(--ws2-border-strong); }
@@ -119,16 +118,16 @@ body.webssh-ui {
 .webssh-ui .primary-workspace-surface .profile-management-section-toggle { background: var(--ws2-panel); }
 
 /* File and session tools: preserve existing pane sizes and terminal colors. */
-.webssh-ui :is(.fm-breadcrumb, .fm-queue-header, .fm-preview-header) {
+.webssh-ui :is(.fm-breadcrumb, .fm-queue-header) {
     background: var(--ws2-surface);
     border-color: var(--ws2-border);
 }
 .webssh-ui :is(.fm-file-item, .fm-transfer-item) { border-color: var(--ws2-border); }
 .webssh-ui :is(.fm-file-item, .fm-transfer-item):hover { background: var(--ws2-row-hover); }
-.webssh-ui :is(.fm-file-item.selected, .fm-sidebar-item.active) { background: var(--ui-selected); }
+.webssh-ui :is(.fm-file-item.selected) { background: var(--ui-selected); }
 .webssh-ui :is(.notepad-input, .terminal-search-bar, .session-command-search) { background: var(--ws2-canvas); border-color: var(--ws2-border); color: var(--ws2-text); }
-.webssh-ui :is(.diagnostic-card, .session-diagnostics-card, .session-command-popover) { background: var(--ws2-surface); border-color: var(--ws2-border); }
-.webssh-ui :is(.session-diagnostics-header, .session-diagnostics-footer) { background: var(--ws2-surface); border-color: var(--ws2-border); }
+.webssh-ui :is(.session-command-popover) { background: var(--ws2-surface); border-color: var(--ws2-border); }
+.webssh-ui :is(.session-diagnostics-header) { background: var(--ws2-surface); border-color: var(--ws2-border); }
 
 /* Settings and administration use the same rail / content hierarchy. */
 .webssh-account .header-content { padding-inline: 24px; }
@@ -204,7 +203,6 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 .webssh-auth .auth-form-panel .form-group { margin-bottom: 16px; }
 .webssh-auth .auth-form-panel :is(.form-control, .btn-primary) { min-height: 46px; border-radius: 7px; }
 .webssh-auth .auth-form-panel .auth-footer { color: var(--ws2-text-muted); border-color: var(--ws2-border); margin-top: 24px; }
-.webssh-auth .auth-status-dot { background: var(--ws2-text-muted); box-shadow: none; }
 @media (max-height: 800px) and (min-width: 768px) {
     .webssh-auth .auth-shell-content { margin-block: 12px; }
     .webssh-auth .auth-context-panel { padding: 8px 28px; }

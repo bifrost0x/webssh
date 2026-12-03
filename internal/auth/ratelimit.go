@@ -43,7 +43,6 @@ func ParseRule(s string, def Rule) Rule {
 
 // Default rules of parse_rate_limit.
 var (
-	DefaultRule         = Rule{Limit: 5, Window: time.Minute}
 	DefaultUsernameRule = Rule{Limit: 10, Window: time.Minute}
 	DefaultGlobalRule   = Rule{Limit: 100, Window: time.Minute}
 )

@@ -60,7 +60,7 @@ func (s *Service) Prepare(ctx context.Context, data jsontext.Value) (jsontext.Va
 		return nil, fault.New(fault.InvalidRequest, "")
 	}
 	in := intent{kind: intentNative}
-	if resID, _ := field(mutation, "resource_id"); (method == MethodCreate || method == MethodAssign) && truthy(resID) {
+	if resID, _ := field(mutation, "resource_id"); (method == MethodCreate || method == MethodAssign) && pyjson.Truthy(resID) {
 		if err := s.freeze(ctx, c, p, mutation, resID, method, &in); err != nil {
 			return nil, err
 		}
@@ -121,7 +121,7 @@ func (s *Service) freeze(ctx context.Context, c *credentials, p principal.Princi
 func bindsSavedSecret(method string, data jsontext.Value) bool {
 	if method == MethodAssign || method == MethodCreateForResource {
 		v, _ := field(data, "credential_id")
-		return truthy(v)
+		return pyjson.Truthy(v)
 	}
 	return method == MethodImport || method == MethodAuthorizeTarget
 }
@@ -148,7 +148,7 @@ func (s *Service) Apply(ctx context.Context, method, rid string, data jsontext.V
 	token, _ := asString(tokenV)
 	members = pyjson.Delete(members, "intent")
 	body := pyjson.Object(members)
-	if resID, _ := field(body, "resource_id"); method == MethodAssign && !truthy(resID) {
+	if resID, _ := field(body, "resource_id"); method == MethodAssign && !pyjson.Truthy(resID) {
 		return nil, fault.New(fault.InvalidTargets, "")
 	}
 	members = pyjson.Set(slices.Clone(members), "method", pyjson.String(method))
@@ -185,9 +185,9 @@ func (s *Service) Apply(ctx context.Context, method, rid string, data jsontext.V
 			c.audit(ctx, p.UserID, method)
 		}
 		return out, err
-	case (method == MethodCreate || method == MethodAssign) && truthy(resID) && withResource(body):
+	case (method == MethodCreate || method == MethodAssign) && pyjson.Truthy(resID) && withResource(body):
 		result, err = s.applyWithResource(ctx, c, p, revision, token, mutation)
-	case (method == MethodCreate || method == MethodAssign) && truthy(resID):
+	case (method == MethodCreate || method == MethodAssign) && pyjson.Truthy(resID):
 		err = s.applyAssignment(ctx, c, p, revision, token, mutation)
 	default:
 		if _, err := c.intents.lookup(p, revision, token, true); err != nil {

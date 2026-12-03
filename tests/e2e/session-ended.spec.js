@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, csrfToken} = require('./helpers');
 
 // Ending this browser's login elsewhere closes its realtime connection
 // with 4003 and a reason that the session is gone for good. The workspace
@@ -11,7 +11,7 @@ test.describe.configure({mode: 'default'});
 async function revokeFrom(other, current) {
     const handle = (await (await other.request.get('/api/account/sessions')).json())
         .sessions.find(row => !row.current && row.handle !== current).handle;
-    const csrf = await other.locator('meta[name="csrf-token"]').getAttribute('content');
+    const csrf = await csrfToken(other);
     const response = await other.request.post('/api/account/sessions/revoke', {
         data: {session: handle}, headers: {'X-CSRFToken': csrf},
     });

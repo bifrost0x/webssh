@@ -5,6 +5,8 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // allowlistableNetworks are ALLOWLISTABLE_INTERNAL_NETWORKS of config.py.
@@ -80,7 +82,7 @@ func containsPrefix(list []netip.Prefix, p netip.Prefix) bool { return slices.Co
 func internalNetworkAllowlist(raw string) ([]pyNetwork, error) {
 	var out []pyNetwork
 	for part := range strings.SplitSeq(raw, ",") {
-		entry := pyStrip(part)
+		entry := pystr.Strip(part)
 		if entry == "" {
 			continue
 		}

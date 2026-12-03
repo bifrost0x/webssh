@@ -8,6 +8,15 @@ under `internal/`. The decisions behind this layout are in the
 the packages and with the browser in [contracts.md](contracts.md), and the
 upgrade from 3.3 in [data-migration.md](data-migration.md).
 
+## References to the Python release
+
+Comments, tests and documents in this repository refer to "the Python
+release", "3.3", `config.py` or paths such as `app/…`. All of them mean the
+last Python release, 3.3.1, as tagged `v3.3.1`
+(<https://github.com/bifrost0x/webssh/tree/v3.3.1>); its source is not part
+of the current tree. The tag is frozen, so these references stay valid and
+are not rewritten in bulk.
+
 ## Capabilities
 
 | Capability (user view) | Go packages |
@@ -67,15 +76,16 @@ fails when it differs from the package map in
 | `internal/cron` | foundation | Cron expressions and schedules (tier C) | – |
 | `internal/platform` | foundation | Data directory owner and mode, time zone check, the identity of the running process for the own-host probe of automation (Linux only) | – |
 | `internal/pyjson` | foundation | JSON text as the 3.3 release read and wrote it: duplicate member names (last wins), escaped lone surrogates, exact number texts, `ensure_ascii` strings; shared by the legacy migration and the settings import | – |
+| `internal/pystr` | foundation | Text rules of the 3.3 release its data depends on: `str.strip`, `isspace`, `isprintable`, `datetime.isoformat`, `canonicalize_hostname` (with the narrower IPv6 scope rule for dialing and host-key identity) | – |
 | `internal/naming` | foundation | Comparison form of the names users give saved hosts, jump hosts, SOCKS5 proxies, SSH keys and saved passwords (trimmed, case-folded); unique per user | – |
 | `internal/session` | capability | Browser sessions: issue, validate, expire, revoke | – |
 | `internal/accounts` | capability | Users, administrators (`ADMIN_USERS`), roles and permissions (including host discovery), account lifecycle | `internal/session` |
 | `internal/auth` | capability | Sign-in flow, provider and factor registries, known devices, assurance, recovery, in-process rate limits, one way to turn off a second factor | `internal/session`, `internal/accounts` |
 | `internal/auth/stepup` | capability | Action-bound step-up: action catalog, grants bound to user, session and action ([ADR 0011](../adr/0011-http-api-and-cli-surface.md)) | `internal/session` |
 | `internal/auth/local` | capability | Password sign-in, Argon2id hashing, bcrypt verification and rehash ([ADR 0009](../adr/0009-password-hashing.md)) | – |
-| `internal/auth/ldap` | capability | LDAP and Active Directory sign-in | – |
+| `internal/auth/ldap` | capability | LDAP and Active Directory sign-in | `internal/accounts` |
 | `internal/auth/oidc` | capability | OpenID Connect sign-in | – |
-| `internal/auth/github` | capability | GitHub sign-in | – |
+| `internal/auth/github` | capability | GitHub sign-in | `internal/accounts` |
 | `internal/auth/totp` | capability | TOTP second factor | – |
 | `internal/auth/webauthn` | capability | Passkeys | – |
 | `internal/audit` | capability | Audit events, retention and export | – |
@@ -84,8 +94,8 @@ fails when it differs from the package map in
 | `internal/ssh/client` | capability | The only SSH dialer (terminal, Quick SFTP, automation, gateway, reachability probe): authentication, keys, jump hosts, SOCKS5, host key check | `internal/netpolicy` |
 | `internal/ssh/hostkey` | capability | Known host keys and fingerprints | – |
 | `internal/ssh/remotecmd` | capability | Run one command on a connected host with time, output and input limits; automation steps as jobs detached from the SSH session ([ADR 0012](../adr/0012-detached-automation-steps.md)) | `internal/ssh/client` |
-| `internal/terminal` | capability | Interactive shells: output flow, input budget, startup and post-connect commands, persistent tmux session names | `internal/ssh/client`, `internal/ssh/hostkey`, `internal/ssh/remotecmd` |
-| `internal/hosts` | capability | Saved hosts and profiles, host catalog and identity, platform facts, profile exchange, workspace presets | `internal/ssh/client`, `internal/ssh/remotecmd` |
+| `internal/terminal` | capability | Interactive shells: output flow, input budget, startup and post-connect commands, persistent tmux session names | `internal/ssh/client`, `internal/ssh/hostkey`, `internal/ssh/remotecmd`, `internal/hostops`, `internal/ssh/tailscale` |
+| `internal/hosts` | capability | Saved hosts and profiles, host catalog and identity, platform facts, profile exchange, workspace presets | `internal/ssh/client`, `internal/ssh/remotecmd`, `internal/quota`, `internal/ssh/tailscale` |
 | `internal/hostops` | capability | Server operations, discovery and reachability check behind their permission, runtime inventory, host context, notes (one model: saved host or none), session insights, overview status | `internal/ssh/client`, `internal/ssh/remotecmd` |
 | `internal/ssh/gateway` | capability | Connections through an SSH gateway such as Warpgate (WebSSH is the client): selector, authentication strategy, browser prompts and readiness probe as a variant of the shared dialer | `internal/ssh/client`, `internal/ssh/hostkey` |
 | `internal/ssh/tailscale` | capability | Tailscale SSH targets and shared-identity policy | `internal/ssh/client`, `internal/netpolicy` |
@@ -95,7 +105,7 @@ fails when it differs from the package map in
 | `internal/files/local` | capability | Local directory file backend: administrator-defined directories of the server, shared with accounts or roles | `internal/accounts` |
 | `internal/transfer` | capability | Uploads, downloads, progress, host-to-host copies | `internal/files` |
 | `internal/vault` | capability | Credentials, SSH keys, import of the legacy automation vault with the user's passphrase | – |
-| `internal/commands` | capability | Commands and command sets | `internal/ssh/remotecmd` |
+| `internal/commands` | capability | Commands and command sets | `internal/ssh/remotecmd`, `internal/quota` |
 | `internal/automation` | capability | Automations and permission jobs | `internal/ssh/client`, `internal/ssh/remotecmd`, `internal/vault` |
 | `internal/settings` | capability | Application and user settings, terminal appearance, onboarding | – |
 | `internal/backup/backuptest` | capability | Test doubles of the maintenance switch and the restorer of 3.3 backups; imported by test files only | – |
@@ -108,7 +118,6 @@ fails when it differs from the package map in
 | `internal/admincli` | edge | Administrator subcommands of `webssh` | – |
 | `internal/idna2003` | foundation | IDNA 2003 host name conversion as 3.3 applied it, so the network policy sees one canonical form of every host | – |
 | `internal/files/filestest` | capability | Test double: an in-memory file backend; imported by test files only | – |
-| `internal/vault/vaulttest` | capability | Test double of the saved-password provider; imported by test files only | – |
 | `internal/e2eseed` | edge | Applies the end-to-end seed to the Go stores and provides the test-only hooks; imported only by `cmd/webssh/e2e.go` (build tag `e2e`), never part of the release binary | – |
 | `internal/oracletest` | foundation | Replays the recorded answers of the frozen 3.3 release for the differential tests; imported by test files only | – |
 

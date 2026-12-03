@@ -459,7 +459,7 @@ func TestBootstrapReadOnly(t *testing.T) {
 func TestSecretGeneratedBesideExistingData(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "app.db"), "", 0o600)
-	_, warns, err := ResolveSecretKey(dir, lookupMap(nil))
+	_, warns, err := resolveSecretKey(osFS{}, createSecretFile, legacySecretKeyFile, dir, lookupMap(nil))
 	if err != nil || !hasWarning(warns, WarnSecret, "SECRET_KEY", "cannot be read") {
 		t.Errorf("err %v warns %v", err, warns)
 	}
@@ -469,7 +469,7 @@ func TestSecretFileNeverFollowsLinks(t *testing.T) {
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target")
 	symlink(t, target, filepath.Join(dir, "secret_key"))
-	if _, _, err := ResolveSecretKey(dir, lookupMap(nil)); err == nil {
+	if _, _, err := resolveSecretKey(osFS{}, createSecretFile, legacySecretKeyFile, dir, lookupMap(nil)); err == nil {
 		t.Fatal("wrote through a dangling link")
 	}
 	if _, err := os.Lstat(target); !errors.Is(err, os.ErrNotExist) {
@@ -480,11 +480,11 @@ func TestSecretFileNeverFollowsLinks(t *testing.T) {
 func TestSecretFileTooLarge(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "secret_key"), strings.Repeat("k", maxExportedSecret+1), 0o600)
-	if _, _, err := ResolveSecretKey(dir, lookupMap(nil)); err == nil {
+	if _, _, err := resolveSecretKey(osFS{}, createSecretFile, legacySecretKeyFile, dir, lookupMap(nil)); err == nil {
 		t.Error("oversized secret accepted")
 	}
 	writeFile(t, filepath.Join(dir, "secret_key"), strings.Repeat("k", maxExportedSecret)+"\n", 0o600)
-	if _, _, err := ResolveSecretKey(dir, lookupMap(nil)); err != nil {
+	if _, _, err := resolveSecretKey(osFS{}, createSecretFile, legacySecretKeyFile, dir, lookupMap(nil)); err != nil {
 		t.Errorf("largest secret refused: %v", err)
 	}
 }
@@ -492,7 +492,7 @@ func TestSecretFileTooLarge(t *testing.T) {
 func TestPlaceholderSecretWarning(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "secret_key"), "k\n", 0o600)
-	res, warns, err := ResolveSecretKey(dir, lookupMap(map[string]string{"SECRET_KEY": "Change Me"}))
+	res, warns, err := resolveSecretKey(osFS{}, createSecretFile, legacySecretKeyFile, dir, lookupMap(map[string]string{"SECRET_KEY": "Change Me"}))
 	if err != nil || res.Source != SecretFromFile || !hasWarning(warns, WarnSecret, "SECRET_KEY", "placeholder") {
 		t.Errorf("res %+v warns %v err %v", res, warns, err)
 	}
@@ -596,7 +596,9 @@ func TestAllowedHosts(t *testing.T) {
 	if c.Origins.AllowedHosts != nil {
 		t.Fatalf("unset ALLOWED_HOSTS: %q", c.Origins.AllowedHosts)
 	}
-	if c.Profile == ProfileHomelab && !slices.ContainsFunc(warns, func(w Warning) bool { return w.Variable == "ALLOWED_HOSTS" && w.Kind == WarnOrigin }) {
+	if c.Profile == ProfileHomelab && !slices.ContainsFunc(warns, func(w Warning) bool {
+		return w.Variable == "ALLOWED_HOSTS" && w.Kind == WarnOrigin && w.Routine == RoutineHomelabUnset
+	}) {
 		t.Fatalf("no hint for an unset ALLOWED_HOSTS in the homelab profile: %v", warns)
 	}
 	if e := loadErr(t, map[string]string{"ALLOWED_HOSTS": "ssh.example.com:443"}); e == nil || e.Variable != "ALLOWED_HOSTS" {
@@ -609,7 +611,7 @@ func TestAllowedHosts(t *testing.T) {
 		"BLOCK_INTERNAL_SSH": "true", "TRUSTED_PROXIES": "1", "TRUSTED_PROXY_CIDRS": "172.31.250.10",
 	})
 	if c.Profile != ProfileProduction || c.Origins.AllowedHosts != nil || !slices.ContainsFunc(warns, func(w Warning) bool {
-		return w.Variable == "ALLOWED_HOSTS" && w.Kind == WarnOrigin && strings.Contains(w.Message, "first account")
+		return w.Variable == "ALLOWED_HOSTS" && w.Kind == WarnOrigin && w.Routine == NotRoutine && strings.Contains(w.Message, "first account")
 	}) {
 		t.Fatalf("production without ALLOWED_HOSTS: %v %v", c.Profile, warns)
 	}

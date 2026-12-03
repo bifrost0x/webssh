@@ -50,29 +50,3 @@ func (m *Maintenance) Active() (backup.MaintenanceReason, bool) {
 	defer m.mu.Unlock()
 	return m.reason, m.on
 }
-
-// Restorer is a backup.LegacyRestorer that returns Outcome or Err and
-// records the requests.
-type Restorer struct {
-	Outcome backup.LegacyOutcome
-	Err     error
-
-	mu       sync.Mutex
-	Requests []backup.LegacyRestore
-}
-
-var _ backup.LegacyRestorer = (*Restorer)(nil)
-
-// RestoreLegacy implements backup.LegacyRestorer.
-func (r *Restorer) RestoreLegacy(ctx context.Context, req backup.LegacyRestore) (backup.LegacyOutcome, error) {
-	if err := ctx.Err(); err != nil {
-		return backup.LegacyOutcome{}, err
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.Requests = append(r.Requests, req)
-	if r.Err != nil {
-		return backup.LegacyOutcome{}, r.Err
-	}
-	return r.Outcome, nil
-}

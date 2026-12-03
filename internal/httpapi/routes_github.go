@@ -1,7 +1,6 @@
 package httpapi
 
 // Routes of the area "github": GitHub sign-in, its configuration and the factor bootstrap.
-// No other package edits this file.
 
 var githubBuilt = []route{
 	// The redirect and its callback run before sign-in; a link callback

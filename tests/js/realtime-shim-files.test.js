@@ -123,7 +123,7 @@ test('a gateway Quick SFTP attempt is cancelled with the acknowledgement of the 
     const {socket, ws} = await connected(window);
     const acks = [];
     socket.emit('ssh_gateway_quick_cancel', {client_request_id: 'quick_1'}, ack => acks.push(ack));
-    let request = ws.lastRequest('files.quick.cancel');
+    const request = ws.lastRequest('files.quick.cancel');
     assert.deepEqual(plain(request.p), {client_request_id: 'quick_1'});
     ws.reply(request.id, {});
     socket.emit('ssh_gateway_quick_cancel', {client_request_id: 'quick_1'}, ack => acks.push(ack));
@@ -172,7 +172,7 @@ test('a large editor answer is fetched once over HTTP and then pushed as edit_da
         if (url.endsWith('/gone')) return Promise.resolve({ok: false, json: () => Promise.resolve({code: 'SOURCE_UNAVAILABLE', error: 'expired'})});
         return Promise.resolve({ok: true, json: () => Promise.resolve({source_id: 's:a', request_id: 'r1', path: '/big', content: 'x'.repeat(10), revision: 'v'})});
     }});
-    const {socket, ws} = await connected(window, {path: '/root/socket.io'});
+    const {socket, ws} = await connected(window, {appRoot: '/root'});
     const seen = [];
     socket.on('edit_data', data => seen.push(['data', data]));
     socket.on('edit_error', data => seen.push(['error', data.code, data.error]));

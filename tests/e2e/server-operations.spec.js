@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 async function setup(page, {enabled = true, password = false} = {}) {
     const calls = [];
@@ -151,7 +151,7 @@ test('workspace opens on metrics, searches inventories and retains read-only nav
     await page.evaluate(() => window.ServerOperations.open('ops', 'system'));
     const dialog = page.getByRole('dialog', {name: 'Server management', exact: true});
     await expect(dialog.locator('.server-management-card').getByText('12.0%', {exact: true})).toBeVisible();
-    await dialog.screenshot({animations: 'disabled', path: testInfo.outputPath('overview.png')});
+    await reviewScreenshot(dialog, {animations: 'disabled', path: testInfo.outputPath('overview.png')});
     expect(calls.filter(call => call.endpoint === 'read')).toHaveLength(0);
     await dialog.getByRole('tab', {name: 'Services', exact: true}).click();
     await dialog.getByRole('searchbox').fill('backup');
@@ -160,17 +160,17 @@ test('workspace opens on metrics, searches inventories and retains read-only nav
     await dialog.getByRole('button', {name: /backup.service/}).click();
     await expect(dialog.getByRole('heading', {name: 'backup.service'})).toBeVisible();
     await expect(dialog.getByRole('button', {name: /^restart$/i})).toHaveCount(0);
-    await dialog.screenshot({animations: 'disabled', path: testInfo.outputPath('services.png')});
+    await reviewScreenshot(dialog, {animations: 'disabled', path: testInfo.outputPath('services.png')});
     await dialog.getByRole('tab', {name: 'Containers', exact: true}).click();
     await expect(dialog.getByRole('button', {name: /database/})).toBeVisible();
     await dialog.getByRole('button', {name: /database/}).click();
     await expect(dialog.getByText('Immutable ID', {exact: true})).toBeVisible();
-    await dialog.screenshot({animations: 'disabled', path: testInfo.outputPath('container.png')});
+    await reviewScreenshot(dialog, {animations: 'disabled', path: testInfo.outputPath('container.png')});
     await page.setViewportSize({width: 390, height: 844});
     await dialog.getByRole('button', {name: /database/}).click();
     await expect(dialog.getByRole('button', {name: 'Logs', exact: true})).toBeVisible();
     expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-    await dialog.screenshot({animations: 'disabled', path: testInfo.outputPath('mobile.png')});
+    await reviewScreenshot(dialog, {animations: 'disabled', path: testInfo.outputPath('mobile.png')});
     await dialog.getByRole('tab', {name: 'Processes', exact: true}).click();
     await expect(dialog.getByRole('button', {name: /123.*worker/})).toBeVisible();
 });
@@ -244,7 +244,7 @@ test('overview resource navigation preserves filters and separates inspection fr
     const dialog = page.getByRole('dialog', {name: 'Server management', exact: true});
     await expect(dialog.locator('.server-management-resource-count')).toHaveText(['2', '2', '25']);
     await expect(dialog.getByRole('button', {name: 'Reboot', exact: true})).toBeVisible();
-    await dialog.screenshot({animations: 'disabled', path: testInfo.outputPath('overview.png')});
+    await reviewScreenshot(dialog, {animations: 'disabled', path: testInfo.outputPath('overview.png')});
     await dialog.locator('.server-management-resources').getByRole('button', {name: 'Services', exact: true}).click();
     await expect(dialog.getByRole('checkbox')).toBeHidden();
     await dialog.getByRole('searchbox').fill('backup');
@@ -256,7 +256,7 @@ test('overview resource navigation preserves filters and separates inspection fr
     await expect(dialog.locator('.server-management-output')).toContainText('Server output');
     await expect(dialog.locator('.server-management-facts')).toContainText('failed');
     expect(calls.filter(call => ['execute', 'intents'].includes(call.endpoint))).toHaveLength(0);
-    await dialog.screenshot({animations: 'disabled', path: testInfo.outputPath('service-detail.png')});
+    await reviewScreenshot(dialog, {animations: 'disabled', path: testInfo.outputPath('service-detail.png')});
     const tabs = dialog.getByRole('tablist');
     await expect(tabs).toHaveAttribute('aria-orientation', 'vertical');
     await dialog.getByRole('tab', {name: 'Services', exact: true}).focus();
@@ -265,7 +265,7 @@ test('overview resource navigation preserves filters and separates inspection fr
     await page.setViewportSize({width: 390, height: 844});
     await expect(tabs).toHaveAttribute('aria-orientation', 'horizontal');
     expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-    await dialog.screenshot({animations: 'disabled', path: testInfo.outputPath('mobile.png')});
+    await reviewScreenshot(dialog, {animations: 'disabled', path: testInfo.outputPath('mobile.png')});
     await dialog.locator('.close').click();
     await page.setViewportSize({width: 320, height: 844});
     await page.evaluate(async () => {
@@ -275,7 +275,7 @@ test('overview resource navigation preserves filters and separates inspection fr
     const german = page.locator('.server-management');
     await expect(german.locator('.server-management-resources')).toContainText('Dienste');
     expect(await german.locator('.server-management-main').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-    await german.screenshot({animations: 'disabled', path: testInfo.outputPath('german-320.png')});
+    await reviewScreenshot(german, {animations: 'disabled', path: testInfo.outputPath('german-320.png')});
 });
 
 

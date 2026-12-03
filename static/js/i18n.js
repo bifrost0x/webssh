@@ -108,8 +108,7 @@ const i18n = {
         for (const [lang, values] of Object.entries(bundle)) {
             if (!Object.hasOwn(translations, lang) || !values || typeof values !== 'object') continue;
             for (const [key, value] of Object.entries(values)) {
-                // Feature bundles may have registered first; their entries win,
-                // matching the order in which pages load them.
+                // The first registration of a key wins.
                 if (typeof value === 'string' && !Object.hasOwn(translations[lang], key)
                     && !['__proto__', 'constructor', 'prototype'].includes(key)) {
                     translations[lang][key] = value;
@@ -120,17 +119,14 @@ const i18n = {
         return true;
     },
 
-    addTranslations(lang, values) {
-        if (!Object.hasOwn(translations, lang) || !values || typeof values !== 'object' || Array.isArray(values)) return false;
-        for (const [key, value] of Object.entries(values)) {
-            if (typeof value === 'string' && !['__proto__', 'constructor', 'prototype'].includes(key)) translations[lang][key] = value;
-        }
-        return true;
-    },
-
-    t(key) {
+    // The text of key in the active language, else in English. A missing key
+    // yields fallback when one is given, else the key itself. values fill the
+    // {name} placeholders of the text; unknown placeholders stay as they are.
+    t(key, fallback, values) {
         const activeTranslations = translations[this.currentLang] || translations.en;
-        return activeTranslations[key] || translations.en[key] || key;
+        const text = activeTranslations[key] || translations.en[key] || (typeof fallback === 'string' ? fallback : key);
+        if (!values || typeof values !== 'object') return text;
+        return text.replace(/\{(\w+)\}/g, (placeholder, name) => (Object.hasOwn(values, name) ? String(values[name]) : placeholder));
     },
 
     isLocaleLoaded(lang) {

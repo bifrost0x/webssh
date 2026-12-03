@@ -93,18 +93,6 @@
     min-width: 180px;
 }
 
-.admin-host-key-import {
-    align-items: stretch;
-}
-
-.admin-host-key-import .form-control {
-    flex: 1 1 520px;
-    width: 100%;
-    min-width: min(100%, 280px);
-    resize: vertical;
-    font-family: var(--font-mono, monospace);
-}
-
 .admin-table-wrap {
     width: 100%;
     min-width: 0;
@@ -251,6 +239,31 @@
     border: 1px solid #f59e0b;
     border-radius: 10px;
     background: color-mix(in srgb, #f59e0b 12%, var(--bg-secondary));
+}
+
+/* A switch that is on but cannot take effect over plain HTTP. */
+.admin-setting-https {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 8px 12px;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    background: color-mix(in srgb, #f59e0b 12%, var(--bg-secondary));
+    line-height: 1.5;
+}
+
+.admin-setting-https a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.admin-setting-https .material-icons {
+    font-size: 18px;
+    color: #f59e0b;
 }
 
 .admin-backup-warning p,
@@ -418,11 +431,6 @@
 
 .settings-mobile-navigation {
     display: none;
-}
-
-.settings-center-nav-link {
-    background: transparent;
-    text-decoration: none;
 }
 
 .admin-tab .material-icons {
@@ -603,23 +611,6 @@
 .settings-support-links .settings-quick-link:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 1px;
-}
-
-.settings-context-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    color: var(--text-muted);
-}
-
-.settings-context-note .material-icons {
-    color: var(--accent-primary);
-}
-
-.settings-context-note p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
 }
 
 @media (min-width: 1500px) {

@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "frozen": "This mapping ends at v3.4.2 and is no longer updated; later releases are listed at https://github.com/bifrost0x/webssh/releases and in docs/releases/.",
   "repository": "bifrost0x/webssh",
   "reconstructed_on": "2026-10-03",
   "baseline_commit": "dc3d9bf26f57cbeb440227afe13f9635c4d9f258",

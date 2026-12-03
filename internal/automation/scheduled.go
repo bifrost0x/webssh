@@ -61,8 +61,3 @@ func (s *Service) StartScheduled(ctx context.Context, sc Scheduled) (Run, error)
 	}
 	return run, nil
 }
-
-// Runbook returns one runbook of the user (not_found).
-func (s *Service) Runbook(ctx context.Context, userID int64, id string) (Runbook, error) {
-	return s.runbook(ctx, userID, id)
-}

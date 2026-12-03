@@ -9,6 +9,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // FactorBootstrap issues factor bootstrap codes (auth.Bootstrap).
@@ -81,20 +82,9 @@ func (b *BootstrapAdmin) issue(ctx context.Context, p parsed, o IO) error {
 		return err
 	}
 	if b.Audit != nil {
-		b.Audit.Security("FACTOR_BOOTSTRAP_ISSUED", "user", acc.Username, "action", name, "expires_at", isoUTC(expires, "+00:00"))
+		b.Audit.Security("FACTOR_BOOTSTRAP_ISSUED", "user", acc.Username, "action", name, "expires_at", pystr.IsoformatUTC(expires))
 	}
 	writeLine(o.Stdout, "Enrollment code: "+code)
-	writeLine(o.Stdout, "Expires at: "+isoUTC(expires, "Z")+". This code is single-use and bound to "+acc.Username+" and "+name+".")
+	writeLine(o.Stdout, "Expires at: "+pystr.Isoformat(expires)+"Z"+". This code is single-use and bound to "+acc.Username+" and "+name+".")
 	return nil
-}
-
-// isoUTC is datetime.isoformat() of an aware UTC time with the offset
-// written as zone; microseconds appear only when they are not zero.
-func isoUTC(t time.Time, zone string) string {
-	t = t.UTC()
-	layout := "2006-01-02T15:04:05"
-	if t.Nanosecond()/1000 != 0 {
-		layout += ".000000"
-	}
-	return t.Format(layout) + zone
 }

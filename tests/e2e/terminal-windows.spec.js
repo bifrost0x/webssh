@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login, assertNoExternalRequests, reviewScreenshot } = require('./helpers');
 
 test.use({ viewport: { width: 1600, height: 960 } });
 
@@ -126,7 +126,7 @@ test('window mode opens one window per session from the tab rail', async ({ page
     await expect(page.locator('.split-btn[data-layout="windows"]')).toHaveClass(/active/);
     await page.locator('#workspaceLayoutPicker > summary').click();
     await expect(page.locator('#windowArrangeControls')).toBeVisible();
-    await page.screenshot({animations: 'disabled', path: test.info().outputPath('layout-picker.png')});
+    await reviewScreenshot(page, {animations: 'disabled', path: test.info().outputPath('layout-picker.png')});
     await page.locator('#workspaceLayoutPicker > summary').press('Escape');
     await expect(page.locator('#workspaceLayoutPicker > summary')).toBeFocused();
     await expect(page.locator('#windowArrangeControls')).toBeHidden();
@@ -430,7 +430,7 @@ for (const theme of ['glass', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold
         expect(await page.evaluate(() => document.querySelectorAll('#terminal-win-alpha').length)).toBe(1);
         await expect(page.locator('.ws-window .xterm')).toHaveCount(2);
         if (['glass', 'paper', 'cyberpunk-neon'].includes(theme)) {
-            await page.screenshot({path: testInfo.outputPath(`${theme}-windows.png`)});
+            await reviewScreenshot(page, {path: testInfo.outputPath(`${theme}-windows.png`)});
         }
         await assertNoExternalRequests(page);
     });
@@ -484,7 +484,7 @@ test('dragging beyond an edge and resizing the workspace keep complete windows v
                 && r.right <= bounds.right + 1 && r.bottom <= bounds.bottom + 1;
         });
     })).toBe(true);
-    await page.screenshot({path: test.info().outputPath('contained-windows.png')});
+    await reviewScreenshot(page, {path: test.info().outputPath('contained-windows.png')});
 });
 
 for (const zones of [['left', 'right'], ['top-left', 'top-right', 'bottom-left', 'bottom-right']]) {

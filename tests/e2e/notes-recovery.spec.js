@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests}=require('./helpers');
+const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 
 for (const width of [360,1280]) test(`failed notes can retry unchanged text at ${width}px`,async({page},testInfo)=>{
     await page.setViewportSize({width,height:800});
@@ -34,7 +34,7 @@ for (const width of [360,1280]) test(`failed notes can retry unchanged text at $
         }
         expect((await retry.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
-    await page.screenshot({path:testInfo.outputPath(`notes-retry-${width}.png`),animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath(`notes-retry-${width}.png`),animations:'disabled'});
     await retry.click();
     await expect(retry).toBeHidden();
     expect(await page.evaluate(()=>window.__noteWrites)).toEqual(['Keep this exact note','Keep this exact note']);

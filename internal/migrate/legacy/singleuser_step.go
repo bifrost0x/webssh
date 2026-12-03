@@ -16,11 +16,6 @@ type singleUserStores struct {
 	paths []SingleUserPath
 }
 
-// AddSingleUserStores registers the step of E35.
-func AddSingleUserStores(r *Registry) error {
-	return r.Add(GroupInventory, func() Step { return &singleUserStores{} })
-}
-
 func (*singleUserStores) Entity() string { return "E35" }
 
 func (*singleUserStores) Version() int { return 1 }

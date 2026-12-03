@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strings"
 	"sync"
 	"time"
 
@@ -137,6 +136,3 @@ func (s *Service) IdentityOf(ctx context.Context, userID int64) (Identity, bool,
 	}
 	return id, true, nil
 }
-
-// pyStrip is Python's str.strip().
-func pyStrip(s string) string { return strings.TrimFunc(s, pyIsSpace) }

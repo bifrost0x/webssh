@@ -230,9 +230,6 @@ func TestDiscoveryHTTP(t *testing.T) {
 	if status, body := discoveryRequest(t, h, &user, "POST", "/api/discovery/scans", `{"network":"10.0.0.1"}`); status != 404 || body["code"] != "unavailable" {
 		t.Fatalf("disabled: %d %v", status, body)
 	}
-	if h.Available(t.Context(), user) {
-		t.Fatal("available while HOST_DISCOVERY_ENABLED is off")
-	}
 	if err := h.Scanner.Shutdown(t.Context()); err != nil {
 		t.Fatal(err)
 	}

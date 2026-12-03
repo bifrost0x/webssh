@@ -333,11 +333,6 @@ func TestAdminRules(t *testing.T) {
 	if s.Admins.Manages(Account{Username: "CFG", IsAdmin: true}) {
 		t.Fatal("Manages ignores case")
 	}
-	if s.CheckLocalConversion(Account{Username: "DirListed", Managed: ManagedLDAP}) != ErrConversion ||
-		s.CheckLocalConversion(Account{Username: "other", Managed: ManagedGitHub}) != nil ||
-		s.CheckLocalConversion(Account{Username: "cfg"}) != nil {
-		t.Fatal("conversion rule")
-	}
 	if CheckPromote(Account{Managed: ManagedLDAP}) != ErrPromoteLDAP || CheckPromote(Account{Managed: ManagedGitHub}) != ErrPromoteGitHub || CheckPromote(Account{}) != nil {
 		t.Fatal("promote rule")
 	}

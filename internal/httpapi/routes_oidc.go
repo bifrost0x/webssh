@@ -1,7 +1,6 @@
 package httpapi
 
 // Routes of the area "oidc": OpenID Connect sign-in, links and step-up at the provider.
-// No other package edits this file.
 
 var oidcBuilt = []route{
 	{"GET /oidc/login", AccessPublic},

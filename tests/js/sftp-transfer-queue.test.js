@@ -3,7 +3,7 @@ const test = require('node:test');
 
 const { loadEscapeHtml } = require('./support/escape-html');
 
-global.window = { escapeHtml: loadEscapeHtml() };
+global.window = { escapeHtml: loadEscapeHtml(), ByteSize: require('../../static/js/byte-size') };
 global.document = { getElementById: () => null };
 require('../../static/js/file-workspace-state.js');
 require('../../static/js/profile-launcher-utils.js');
@@ -4929,8 +4929,7 @@ test('server copy conflict cancellation reports a batch cancellation', async () 
         batchId: 'batch-a',
         sourceIds: ['sftp-session:source', 'sftp-session:target'],
     };
-    let manager;
-    manager = Object.create(SFTPFileManager.prototype);
+    const manager = Object.create(SFTPFileManager.prototype);
     Object.assign(manager, {
         transferQueue: [queuedTransfer],
         activeTransfers: new Map(),
@@ -5176,8 +5175,7 @@ test('server copy retries a conflict only after explicit replace consent', async
 });
 
 test('an S2S terminal event received before its acknowledgement cannot strand the selection', async () => {
-    let manager;
-    manager = Object.create(SFTPFileManager.prototype);
+    const manager = Object.create(SFTPFileManager.prototype);
     Object.assign(manager, {
         transferQueue: [],
         activeTransfers: new Map(),

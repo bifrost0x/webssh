@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/bifrost0x/webssh/internal/pyjson"
 )
 
 // encoding is one set of json.dumps options.
@@ -35,7 +37,7 @@ func (e encoding) encode(b *strings.Builder, v value) {
 	case kindInt:
 		b.WriteString(v.num)
 	case kindFloat:
-		s := floatRepr(v.f)
+		s := pyjson.FloatRepr(v.f)
 		if e.nanAsNull && (math.IsNaN(v.f) || math.IsInf(v.f, 0)) {
 			s = "null"
 		}
@@ -116,49 +118,11 @@ func (e encoding) str(b *strings.Builder, rs []rune) {
 	b.WriteByte('"')
 }
 
-// floatRepr is Python's repr(float) as json.dumps writes it: the
-// shortest round-trip digits, positional between 1e-4 and 1e16 with at
-// least one fractional digit, otherwise scientific with a two-digit
-// exponent.
-func floatRepr(f float64) string {
-	switch {
-	case math.IsNaN(f):
-		return "NaN"
-	case math.IsInf(f, 1):
-		return "Infinity"
-	case math.IsInf(f, -1):
-		return "-Infinity"
-	}
-	s := strconv.FormatFloat(f, 'e', -1, 64) // d.ddde±XX
-	sign := ""
-	if s[0] == '-' {
-		sign, s = "-", s[1:]
-	}
-	mant, expText, _ := strings.Cut(s, "e")
-	exp, _ := strconv.Atoi(expText)
-	ds := strings.Replace(mant, ".", "", 1)
-	if exp < -4 || exp >= 16 {
-		m := ds[:1]
-		if len(ds) > 1 {
-			m += "." + ds[1:]
-		}
-		es := "+"
-		if exp < 0 {
-			es, exp = "-", -exp
-		}
-		e := strconv.Itoa(exp)
-		if len(e) < 2 {
-			e = "0" + e
-		}
-		return sign + m + "e" + es + e
-	}
-	if exp < 0 {
-		return sign + "0." + strings.Repeat("0", -exp-1) + ds
-	}
-	if len(ds) <= exp+1 {
-		return sign + ds + strings.Repeat("0", exp+1-len(ds)) + ".0"
-	}
-	return sign + ds[:exp+1] + "." + ds[exp+1:]
+func writeU(b *strings.Builder, r rune) {
+	hex := strconv.FormatInt(int64(r), 16)
+	b.WriteString(`\u`)
+	b.WriteString(strings.Repeat("0", 4-len(hex)))
+	b.WriteString(hex)
 }
 
 // pyLower is Python's str.lower for matching: the full lower-case
@@ -218,7 +182,7 @@ func pyStrOf(v value) (string, bool) {
 	case kindInt:
 		return v.num, true
 	case kindFloat:
-		s := floatRepr(v.f)
+		s := pyjson.FloatRepr(v.f)
 		switch s {
 		case "NaN":
 			s = "nan"

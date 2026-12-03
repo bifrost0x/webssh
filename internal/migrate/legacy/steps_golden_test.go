@@ -96,31 +96,22 @@ func (m migrated) entity(t *testing.T, id string) StepReport {
 	return StepReport{}
 }
 
-// The whole registry migrates the golden data set; every entity is a
-// step or pending, the legacy data stays unchanged, and a second
-// start changes nothing.
+// The core steps migrate the golden data set; the report names every
+// step, the legacy data stays unchanged, and a second start changes
+// nothing.
 func TestMigrationMigratesGolden(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	m := migrateSteps(t, dir, golden.manifest.SecretKey.Value, StepDeps{AdminUsers: []string{"cfg_admin"}})
-	covered := map[string]bool{}
+	var reported []string
 	for _, e := range m.report.Entities {
-		covered[e.Entity] = true
+		reported = append(reported, e.Entity)
 	}
-	for _, p := range m.report.Pending {
-		covered[p.Entity] = true
-	}
-	if len(covered) != len(Entities) {
-		t.Fatalf("report covers %d of %d entities", len(covered), len(Entities))
-	}
-	pending := map[string]Pending{}
-	for _, p := range m.report.Pending {
-		pending[p.Entity] = p
-	}
-	for entity, count := range map[string]int{"E15": 2, "E22": 2, "E26": 2, "E27": 3, "E29": 2, "E30": 1, "E31": 1, "E32": 2} {
-		if pending[entity].Count != count || pending[entity].Phase == "" {
-			t.Errorf("pending %s: %+v, want count %d", entity, pending[entity], count)
-		}
+	steps := stepsOptions(t, t.TempDir(), StepDeps{}).Registry.StepEntities()
+	slices.Sort(reported)
+	slices.Sort(steps)
+	if !slices.Equal(slices.Compact(reported), steps) || len(m.report.Pending) != 0 {
+		t.Fatalf("report entities %v, steps %v, pending %v", reported, steps, m.report.Pending)
 	}
 	settingsSeen := map[string]bool{}
 	for _, s := range m.report.MaterialisedSettings {
@@ -279,7 +270,7 @@ func checkGoldenFactors(t *testing.T, m migrated) {
 // recoveryOwner finds the account whose stored hashes hold code.
 func recoveryOwner(t *testing.T, m migrated, code string) int64 {
 	t.Helper()
-	want := RecoveryCodeHash(code)
+	want := auth.HashRecoveryCode(code)
 	for _, u := range golden.manifest.Values.Users {
 		var found bool
 		_ = m.db.Read(t.Context(), func(tx *store.Tx) error {

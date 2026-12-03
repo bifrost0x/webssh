@@ -11,6 +11,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -117,7 +118,7 @@ func TestAutoProvisionRefusals(t *testing.T) {
 			t.Parallel()
 			f := newFixture(t)
 			f.svc.AutoProvision = true
-			f.dir.add(pyStrip(tc.presented), "uuid-e", "pw-e")
+			f.dir.add(pystr.Strip(tc.presented), "uuid-e", "pw-e")
 			if tc.setup != nil {
 				tc.setup(f)
 			}
@@ -366,15 +367,6 @@ func TestIdentityLinks(t *testing.T) {
 	list, err := f.svc.List(ctx, 7)
 	if err != nil || len(list) != 1 || list[0].Subject != "uuid-a" || list[0].Issuer != "corp" {
 		t.Fatalf("list %+v %v", list, err)
-	}
-	if err := f.svc.Unlink(ctx, 7, list[0].ID); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.svc.Unlink(ctx, 7, list[0].ID); !fault.Is(err, fault.NotFound) {
-		t.Fatalf("second unlink: %v", err)
-	}
-	if _, err := f.svc.Provision(ctx, id); !fault.Is(err, fault.Forbidden) {
-		t.Fatalf("provision without LDAP_AUTO_PROVISION: %v", err)
 	}
 }
 

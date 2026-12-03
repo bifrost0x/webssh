@@ -128,7 +128,7 @@ explicitly invoked `ldap-tools` helper writes them, and the limits apply to the
 WebSSH service only. A Tailscale sidecar keeps its TUN device and networking
 capabilities in its own service; see [Tailscale SSH](Tailscale-SSH).
 
-`tests/image/check.sh` runs the image under these restrictions; see
+Every release image is started and checked under these restrictions; see
 [Development and Testing](Development-and-Testing). These are functional smoke
 tests, not proof for every custom image or workload.
 

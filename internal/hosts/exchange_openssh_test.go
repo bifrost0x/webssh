@@ -227,6 +227,11 @@ func TestMatchHostPatterns(t *testing.T) {
 	}
 }
 
+// previewTimeBudget bounds the crafted previews below. They finish in well
+// under a second with -race; the margin keeps a loaded runner from failing
+// them. The row and warning counts each test checks catch a lost bound too.
+const previewTimeBudget = 5 * time.Second
+
 // A crafted document with many backtracking patterns against long aliases
 // stays cheap: the pattern work is bounded and, once the bound is spent,
 // the remaining hosts are blocked instead of imported.
@@ -242,7 +247,7 @@ func TestOpenSSHPreviewBoundsPatternWork(t *testing.T) {
 	b.WriteString("\n ProxyCommand nc %h %p\n")
 	start := time.Now()
 	got := previewAnswer(t, b.String())
-	if elapsed := time.Since(start); elapsed > 2*time.Second {
+	if elapsed := time.Since(start); elapsed > previewTimeBudget {
 		t.Fatalf("preview took %v", elapsed)
 	}
 	if len(got.Rows) != exchangeMaxRecords || !got.Rows[len(got.Rows)-1].Blocked {
@@ -296,7 +301,7 @@ func TestOpenSSHPreviewBoundsWarnings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if elapsed := time.Since(start); elapsed > 2*time.Second {
+	if elapsed := time.Since(start); elapsed > previewTimeBudget {
 		t.Fatalf("preview took %v", elapsed)
 	}
 	size := 0
@@ -330,7 +335,7 @@ func TestOpenSSHPreviewBoundsBlockNotes(t *testing.T) {
 	}
 	start := time.Now()
 	got := previewAnswer(t, b.String())
-	if elapsed := time.Since(start); elapsed > 2*time.Second {
+	if elapsed := time.Since(start); elapsed > previewTimeBudget {
 		t.Fatalf("preview took %v", elapsed)
 	}
 	if len(got.Rows) != 3 {

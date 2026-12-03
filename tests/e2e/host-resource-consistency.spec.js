@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login, setPageTransport}=require('./helpers');
+const {login, setPageTransport, reviewScreenshot}=require('./helpers');
 // The specs answer the password endpoints themselves, as over HTTPS.
 test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 for(const width of [390,1440,3440]) test(`connection resources share list-first layout at ${width}`,async({page},info)=>{
@@ -14,7 +14,7 @@ for(const width of [390,1440,3440]) test(`connection resources share list-first 
    await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
    expect(await view.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   }
-  await page.screenshot({path:info.outputPath(kind+'-list.png'),animations:'disabled'});
+  await reviewScreenshot(page, {path:info.outputPath(kind+'-list.png'),animations:'disabled'});
   if(newId){await page.locator('#'+newId).click();await expect(page.locator('#'+field)).toBeVisible();}
   else {await view.locator('[data-credential-new]').click();await expect(view.locator('[data-credential-detail] input').first()).toBeVisible();}
   expect(await view.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
@@ -23,7 +23,7 @@ for(const width of [390,1440,3440]) test(`connection resources share list-first 
    expect(await view.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   }
   if(width>1000){const editor=await view.locator(kind==='passwords'?'[data-credential-detail]':'.host-resource-editor').boundingBox();expect(editor.width).toBeGreaterThan(width===3440?1100:800);}
-  await page.screenshot({path:info.outputPath(kind+'-editor.png'),animations:'disabled'});
+  await reviewScreenshot(page, {path:info.outputPath(kind+'-editor.png'),animations:'disabled'});
  }
  expect(errors).toEqual([]);
 });

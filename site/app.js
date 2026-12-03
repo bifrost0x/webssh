@@ -38,7 +38,7 @@ async function copyQuickStart() {
   try {
     await navigator.clipboard.writeText(command.textContent.trim());
     copyLabel.textContent = 'Copied';
-    copyStatus.textContent = 'Docker command copied to the clipboard.';
+    copyStatus.textContent = 'Quick start commands copied to the clipboard.';
   } catch {
     copyLabel.textContent = 'Copy';
     copyStatus.textContent = 'Copy unavailable. Select the command and copy it manually.';

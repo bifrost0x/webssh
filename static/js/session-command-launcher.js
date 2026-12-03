@@ -333,8 +333,7 @@
         },
 
         t(key, fallback) {
-            const translated = root.i18n?.t(key);
-            return translated && translated !== key ? translated : fallback;
+            return root.i18n?.t(key, fallback) ?? fallback;
         },
 
         init() {

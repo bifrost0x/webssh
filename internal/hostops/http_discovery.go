@@ -92,15 +92,6 @@ func (h *DiscoveryHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/discovery/scans/{scan_id}", serveAPI(h.Logger, h.cancel))
 }
 
-// Available is host_discovery_available of the pages for p.
-func (h *DiscoveryHTTP) Available(ctx context.Context, p principal.Principal) bool {
-	if !h.Enabled || h.Permitted == nil {
-		return false
-	}
-	ok, err := h.Permitted(ctx, p)
-	return err == nil && ok
-}
-
 type scanRequest struct {
 	Network jsontext.Value `json:"network"`
 	Ports   jsontext.Value `json:"ports"`
@@ -210,12 +201,12 @@ func serveAPI(log *slog.Logger, fn func(*http.Request, principal.Principal) (int
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, err := principal.Require(r.Context())
 		if err != nil {
-			writeAPI(w, errAuthRequired.status, map[string]string{"error": errAuthRequired.message})
+			writeJSON(w, errAuthRequired.status, map[string]string{"error": errAuthRequired.message})
 			return
 		}
 		status, body, err := fn(r, p)
 		if err == nil {
-			writeAPI(w, status, body)
+			writeJSON(w, status, body)
 			return
 		}
 		var e *apiError
@@ -226,13 +217,23 @@ func serveAPI(log *slog.Logger, fn func(*http.Request, principal.Principal) (int
 			log.ErrorContext(r.Context(), "host operations request failed", "path", r.URL.Path, "error", err)
 			e = errInternalCheck
 		}
-		writeAPI(w, e.status, map[string]string{"error": e.message, "code": e.code})
+		writeJSON(w, e.status, map[string]string{"error": e.message, "code": e.code})
 	}
 }
 
-func writeAPI(w http.ResponseWriter, status int, body any) {
+// writeJSON writes the JSON answer of every hostops route; map members
+// are sorted, so equal answers are equal bytes.
+func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.MarshalWrite(w, body, json.Deterministic(true))
+}
+
+// logger is l, or the default logger when the route has none.
+func logger(l *slog.Logger) *slog.Logger {
+	if l != nil {
+		return l
+	}
+	return slog.Default()
 }

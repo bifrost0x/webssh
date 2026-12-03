@@ -52,7 +52,7 @@ func exportProfiles(profiles, jumpHosts []record) []record {
 		}
 		auth, _ := p.str("auth_type")
 		row.set("requires_key", jsonBool(auth == "key"))
-		if v, _ := p.get("jump_host_id"); truthy(v) {
+		if v, _ := p.get("jump_host_id"); pyjson.Truthy(v) {
 			name := jsonString("Unresolved jump host")
 			if id, ok := asString(v); ok {
 				if n, found := jumps[id]; found {
@@ -61,7 +61,7 @@ func exportProfiles(profiles, jumpHosts []record) []record {
 			}
 			row.set("jump_alias", name)
 		}
-		if v, _ := p.get("socks_proxy_id"); truthy(v) {
+		if v, _ := p.get("socks_proxy_id"); pyjson.Truthy(v) {
 			row.set("socks_route_omitted", jsonTrue)
 			row.set("warnings", stringArray([]string{socksRouteWarning}))
 		}
@@ -118,97 +118,20 @@ func exportBatches(profiles, jumpHosts []record) [][]record {
 // pyDumps writes v as Python's json.dumps does with its defaults:
 // ensure_ascii, ", " and ": " as separators, members in order. Numbers
 // keep their stored text.
-func pyDumps(v jsontext.Value) []byte {
-	var b bytes.Buffer
-	writePy(&b, v)
-	return b.Bytes()
-}
-
-func writePy(b *bytes.Buffer, v jsontext.Value) {
-	switch v.Kind() {
-	case '{':
-		members, _ := pyjson.Members(v)
-		b.WriteByte('{')
-		for i, m := range members {
-			if i > 0 {
-				b.WriteString(", ")
-			}
-			b.WriteString(pyjson.Quote(m.Name))
-			b.WriteString(": ")
-			writePy(b, m.Value)
-		}
-		b.WriteByte('}')
-	case '[':
-		items, _ := pyjson.Items(v)
-		b.WriteByte('[')
-		for i, item := range items {
-			if i > 0 {
-				b.WriteString(", ")
-			}
-			writePy(b, item)
-		}
-		b.WriteByte(']')
-	case '"':
-		s, _ := asString(v)
-		b.WriteString(pyjson.Quote(s))
-	default:
-		b.Write(v)
-	}
-}
+func pyDumps(v jsontext.Value) []byte { return dump(v, pyjson.DumpOptions{RawNumbers: true}) }
 
 // flaskJSON writes v as Flask's jsonify did: keys sorted at every level,
 // no spaces, ensure_ascii. The page turns the single document into the
 // downloaded file with JSON.stringify, which keeps that member order.
 func flaskJSON(v jsontext.Value) []byte {
-	var b bytes.Buffer
-	writeSorted(&b, v)
-	return b.Bytes()
+	return dump(v, pyjson.DumpOptions{RawNumbers: true, SortKeys: true, Compact: true})
 }
 
-func writeSorted(b *bytes.Buffer, v jsontext.Value) {
-	switch v.Kind() {
-	case '{':
-		members, _ := pyjson.Members(v)
-		members = slices.Clone(members)
-		slices.SortFunc(members, func(x, y pyjson.Member) int { return compareCodePoints(x.Name, y.Name) })
-		b.WriteByte('{')
-		for i, m := range members {
-			if i > 0 {
-				b.WriteByte(',')
-			}
-			b.WriteString(pyjson.Quote(m.Name))
-			b.WriteByte(':')
-			writeSorted(b, m.Value)
-		}
-		b.WriteByte('}')
-	case '[':
-		items, _ := pyjson.Items(v)
-		b.WriteByte('[')
-		for i, item := range items {
-			if i > 0 {
-				b.WriteByte(',')
-			}
-			writeSorted(b, item)
-		}
-		b.WriteByte(']')
-	case '"':
-		s, _ := asString(v)
-		b.WriteString(pyjson.Quote(s))
-	default:
-		b.Write(v)
-	}
-}
-
-// compareCodePoints orders strings like Python: by code point. UTF-8
-// byte order is code point order.
-func compareCodePoints(a, b string) int {
-	switch {
-	case a < b:
-		return -1
-	case a > b:
-		return 1
-	}
-	return 0
+// dump encodes a strict JSON value built by this package, which Dump
+// encodes without error under these options.
+func dump(v jsontext.Value, o pyjson.DumpOptions) []byte {
+	s, _ := pyjson.Dump(v, o)
+	return []byte(s)
 }
 
 // exportArchive writes one stored (uncompressed) document per batch,

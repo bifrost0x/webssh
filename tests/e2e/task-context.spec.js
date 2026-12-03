@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -17,7 +17,7 @@ test('returning from another view preserves the overview search and Escape clear
     await expect(page.locator('#overviewHostTotal')).not.toContainText('/');
     await expect(page.locator('.od-hero')).toBeVisible();
     await page.setViewportSize({width:360,height:529});
-    await page.screenshot({path:testInfo.outputPath('overview-short.png'),animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath('overview-short.png'),animations:'disabled'});
 });
 
 test('ultrawide header keeps navigation and connection within a readable working span', async ({page}) => {

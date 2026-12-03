@@ -1,14 +1,12 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
+const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, csrfToken} = require('./helpers');
 
 // The hosts pane keeps the order an account gives its cards: a flat list
 // across groups, stored on the server in the overview preferences.
 // Favourites always come first; the order applies inside the favourites
 // and inside the other hosts.
-// Go only (go_only in go-suite.json): the Python route refuses host_order,
-// so the default Python run leaves this file out.
 
-const csrf = page => page.locator('meta[name="csrf-token"]').getAttribute('content');
+const csrf = page => csrfToken(page);
 const resetOrder = async page => {
     const response = await page.request.put('/api/overview/preferences', {data: {host_order: null}, headers: {'X-CSRFToken': await csrf(page)}});
     expect(response.ok()).toBe(true);

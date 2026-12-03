@@ -433,8 +433,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         return layout;
     }
 
-    buildSourceCatalog() {
-        const active = (this.availableSessions || [])
+    activeSessionSources() {
+        return (this.availableSessions || [])
             .filter(session => session.connected !== false)
             .map(session => {
                 const source = this.sourceDescriptorForSession(session);
@@ -447,6 +447,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 };
             })
             .filter(Boolean);
+    }
+
+    buildSourceCatalog() {
+        const active = this.activeSessionSources();
         const saved = (this.qcProfiles || []).map(profile => {
             const readiness = this.quickSftpReadiness(profile);
             return {
@@ -3032,6 +3036,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 group.appendChild(option);
             });
         });
+        // An empty pane offers the open sessions; keep that offer current.
+        if (this.displayMode !== 'embedded') {
+            ['left', 'right'].forEach(pane => {
+                const state = this.panes?.[pane];
+                if (state && !state.loading && !state.error && !this.getPaneSourceId(state)
+                    && document.getElementById(`fm${this.capitalize(pane)}List`)) this.renderPane(pane);
+            });
+        }
     }
 
     async onSourceChange(pane, sourceId, options = {}) {
@@ -3584,17 +3596,33 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             const chooseLabel = this.workspace.layout === 'split'
                 ? `${openSourceLabel}: ${paneLabel}`
                 : openSourceLabel;
+            // Open SSH sessions come first: their files are one click away.
+            const otherSourceId = this.getPaneSourceId(this.panes?.[pane === 'left' ? 'right' : 'left']);
+            const suggestions = this.displayMode === 'embedded' ? [] : this.activeSessionSources()
+                .filter(source => source.sourceId !== otherSourceId)
+                .slice(0, 3);
+            const openLabel = this.t('fm.workspace.openSession', 'Open {label}');
+            const suggestionButtons = suggestions.map(source => `
+                    <button type="button" class="btn btn-primary fm-empty-session" data-session-source="${this.escapeHtml(source.sourceId)}">
+                        <span class="material-icons" aria-hidden="true">terminal</span>
+                        <span>${this.escapeHtml(openLabel.replace('{label}', () => source.label || source.endpoint || ''))}</span>
+                    </button>`).join('');
             container.innerHTML = `
                 <div class="fm-empty fm-source-empty-state">
                     <strong>${this.escapeHtml(this.t('fm.workspace.emptyTitle', 'Choose a connection to browse files'))}</strong>
                     <p>${this.escapeHtml(this.t('fm.workspace.sourceHint', 'Choose an active SSH session or a saved host.'))}</p>
-                    <button type="button" class="btn btn-primary fm-empty-source-cta" aria-label="${this.escapeHtml(chooseLabel)}">
+                    ${suggestionButtons}
+                    <button type="button" class="btn ${suggestions.length ? 'btn-secondary' : 'btn-primary'} fm-empty-source-cta" aria-label="${this.escapeHtml(chooseLabel)}">
                         <span class="material-icons" aria-hidden="true">folder_open</span>
                         <span>${this.escapeHtml(openSourceLabel)}</span>
                     </button>
                 </div>
             `;
             container.querySelector('.fm-empty-source-cta')?.addEventListener('click', () => this.openSourceLauncher(pane));
+            container.querySelectorAll('[data-session-source]').forEach(button => button.addEventListener('click', () => {
+                const source = this.activeSessionSources().find(item => item.sourceId === button.dataset.sessionSource);
+                if (source) this.openWorkspaceSource(pane, source);
+            }));
             this.updatePaneStatus(pane);
             return;
         }
@@ -6706,10 +6734,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     t(key, fallback = '') {
-        if (window.i18n && typeof window.i18n.t === 'function') {
-            return window.i18n.t(key) || fallback;
-        }
-        return fallback;
+        return window.i18n?.t(key, fallback) ?? fallback;
     }
 
     applyTranslations() {
@@ -6773,11 +6798,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     formatSize(bytes) {
-        if (!bytes || bytes === 0) return '0 B';
-        const k = 1024;
-        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        return window.ByteSize.formatBytes(bytes);
     }
 
     formatModified(value) {

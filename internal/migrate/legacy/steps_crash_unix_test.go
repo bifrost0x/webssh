@@ -7,6 +7,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
 const stepsCrashEnv = "WEBSSH_STEPS_CRASH_IN"
@@ -40,7 +42,7 @@ func TestMigrationCrashInEveryStep(t *testing.T) {
 			before := legacySnapshot(t, dir)
 			cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestMigrationCrashHelper$", "-test.count=1")
 			cmd.Env = append(os.Environ(), stepsCrashEnv+"="+entity+"|"+dir)
-			cmd.Env = append(cmd.Env, helperTempDir(t)...)
+			cmd.Env = append(cmd.Env, storetest.HelperTempDir(t)...)
 			out, err := cmd.CombinedOutput()
 			var exit *exec.ExitError
 			if !errors.As(err, &exit) {

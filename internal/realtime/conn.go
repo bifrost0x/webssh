@@ -163,7 +163,7 @@ func (c *Conn) readLoop() {
 			}
 			return
 		}
-		if c.expired() {
+		if c.expired() && !c.extended() {
 			// Neither a request nor terminal input outlives the session,
 			// whether or not the expiry timer has fired yet.
 			release()
@@ -223,10 +223,11 @@ func (c *Conn) keepalive() {
 	recheck := time.NewTicker(c.srv.cfg.RecheckInterval)
 	defer recheck.Stop()
 	var end <-chan time.Time
+	var endTimer *time.Timer
 	if e := c.expires.Load(); e != 0 {
-		t := time.NewTimer(time.Until(time.Unix(0, e)))
-		defer t.Stop()
-		end = t.C
+		endTimer = time.NewTimer(time.Until(time.Unix(0, e)))
+		defer endTimer.Stop()
+		end = endTimer.C
 	}
 	for {
 		select {
@@ -246,6 +247,10 @@ func (c *Conn) keepalive() {
 				return
 			}
 		case <-end:
+			if c.extended() {
+				endTimer.Reset(time.Until(time.Unix(0, c.expires.Load())))
+				continue
+			}
 			// The check ends the expired session for its other
 			// connections too; this one closes either way.
 			_ = c.srv.deps.Sessions.Check(c.ctx, c.p)
@@ -344,6 +349,23 @@ func (c *Conn) finish() {
 func (c *Conn) expired() bool {
 	e := c.expires.Load()
 	return e != 0 && time.Now().UnixNano() >= e
+}
+
+// extended reads the end of the session again once the known end has
+// passed: a deliberate "stay signed in" moves it. It reports whether the
+// session still runs and keeps the new end. Only this point asks; the
+// end is never read on every frame.
+func (c *Conn) extended() bool {
+	e, ok := c.srv.deps.Sessions.(SessionExpiry)
+	if !ok || c.ctx.Err() != nil {
+		return false
+	}
+	end, err := e.SessionExpiry(c.ctx, c.p)
+	if err != nil || !time.Now().Before(end) {
+		return false
+	}
+	c.expires.Store(end.UnixNano())
+	return true
 }
 
 // QueuedBytes reports bytes waiting for the writer.

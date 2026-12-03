@@ -6,11 +6,11 @@ async function setup(page){
  let intents=0;await page.route('**/api/credentials/intents',r=>r.fulfill({json:{intent:'target-intent-'+(++intents)}}));
  await page.goto('/inline-fixture');
  await page.evaluate(()=>{window.ProfileManager={selectedProfileId:null};});
- for(const name of ['native-credentials.js','credential-picker.js']) await page.addScriptTag({path:path.resolve(__dirname,'../../static/js',name)});
+ for(const name of ['http-client.js','native-credentials.js','credential-picker.js']) await page.addScriptTag({path:path.resolve(__dirname,'../../static/js',name)});
  await page.evaluate(()=>window.CredentialPicker.install());
 }
 test('inline saved mode preserves manual draft and authorizes exact destination at submission',async({page})=>{
- await setup(page);let requests=[];
+ await setup(page);const requests=[];
  await page.route('**/api/credentials/authorize-target',r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:{credential_target_token:'token-'+requests.length}});});
  await page.locator('#passwordInput').fill('manual-draft');await page.locator('#authTypeSelect').selectOption('saved-password');await page.locator('#savedPasswordSelect').selectOption('named');
  await expect(page.getByRole('button',{name:'Use saved password'})).toHaveCount(0);expect(requests).toHaveLength(0);

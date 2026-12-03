@@ -164,3 +164,16 @@ test('classic rows still build when the identity catalog is not loaded', () => {
     assert.deepEqual(host.services, []);
     assert.equal(host.virt, '');
 });
+
+test('both layouts take their model helpers from the shared module', () => {
+    const shared = require('../../static/js/connection-overview-model');
+    for (const name of ['groupTone', 'orderedGroups', 'readGroupOrder']) {
+        assert.equal(Overview[name], shared[name], name);
+        assert.equal(Classic[name], shared[name], name);
+    }
+    const rows = (layout, ...args) => layout.buildAccessModel(...args).map(host => [host.id, host.route, host.jump, host.socks]);
+    const args = [[{id: 'b', name: 'B', socks_proxy_id: 'p'}, {id: 'a', name: 'A', jump_host_id: 'j'}, {id: 'a'}],
+        [{id: 'j', name: 'Jump', host: 'private'}], true, [{id: 'p', name: 'Proxy'}], true];
+    assert.deepEqual(rows(Overview, ...args), rows(Classic, ...args));
+    assert.deepEqual(rows(Overview, ...args), [['a', 'configured', {id: 'j', name: 'Jump'}, undefined], ['b', 'configured', null, {id: 'p', name: 'Proxy'}]]);
+});
