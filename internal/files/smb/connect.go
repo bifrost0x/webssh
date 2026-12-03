@@ -138,11 +138,11 @@ func connect(ctx context.Context, cfg Config, t Target) (*Backend, error) {
 	return b, nil
 }
 
-// dialPhase is the diagnostic phase of a failed dial. Until the server
-// answers with an SMB status, opening TCP 445 and the negotiation failed
-// (transport_negotiate); a status answers the session setup.
+// dialPhase is the diagnostic phase of a failed dial. Opening TCP 445 and
+// the negotiation, a status on NEGOTIATE included, are transport_negotiate;
+// a status after the NEGOTIATE response answers the session setup.
 func dialPhase(td *admitted, err error) Phase {
-	if _, ok := errors.AsType[*protocol.ResponseError](err); ok && td.conn != nil {
+	if _, ok := errors.AsType[*protocol.ResponseError](err); ok && td.conn != nil && td.conn.pastFirstFrame() {
 		return PhaseSessionAuthentication
 	}
 	return PhaseTransportNegotiate

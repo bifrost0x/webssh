@@ -2,12 +2,17 @@ package smb
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
+	"io"
 	"net"
 	"strings"
 	"sync"
 	"testing"
+	"testing/iotest"
 	"time"
+
+	"github.com/hirochachacha/go-smb2/v2/x/protocol"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/files"
@@ -178,6 +183,75 @@ func TestUnansweredDecidesOutcome(t *testing.T) {
 	wantCode(t, err, fault.OutcomeUnknown)
 	if err := b.reconcile(classify(&responseError, PhaseFileOperation), func() (bool, bool) { t.Fatal("asked"); return false, false }); fault.CodeOf(err) != fault.FileConflict {
 		t.Errorf("status passes: %v", err)
+	}
+}
+
+// A server that answers NEGOTIATE with a status (an SMB 2 server without
+// 3.1.1, for example) refused the negotiation, not the session setup.
+func TestConnectNegotiateStatusHasTheTransportPhase(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		var head [4]byte
+		if _, err := io.ReadFull(c, head[:]); err != nil {
+			return
+		}
+		req := make([]byte, int(head[1])<<16|int(head[2])<<8|int(head[3]))
+		if _, err := io.ReadFull(c, req); err != nil || len(req) < 64 {
+			return
+		}
+		resp := make([]byte, 64+9)
+		copy(resp, "\xfeSMB")
+		binary.LittleEndian.PutUint16(resp[4:], 64)
+		binary.LittleEndian.PutUint32(resp[8:], 0xC00000BB) // STATUS_NOT_SUPPORTED
+		binary.LittleEndian.PutUint16(resp[14:], 1)         // credits granted
+		binary.LittleEndian.PutUint32(resp[16:], 1)         // SMB2_FLAGS_SERVER_TO_REDIR
+		copy(resp[24:32], req[24:32])                       // MessageId
+		binary.LittleEndian.PutUint16(resp[64:], 9)         // ERROR response
+		frame := append([]byte{0, 0, 0, byte(len(resp))}, resp...)
+		_, _ = c.Write(frame)
+		_, _ = io.Copy(io.Discard, c)
+	}()
+	dial := func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, "tcp", ln.Addr().String())
+	}
+	tg := Target{Host: "nas.example", Share: "Data", Username: "alice", Password: []byte("pw")}
+	_, err = Connect(t.Context(), unitConfig(&countingNetwork{}, dial), tg)
+	if _, ok := errors.AsType[*protocol.ResponseError](err); !ok {
+		t.Fatalf("not a status answer: %v", err)
+	}
+	if d := DiagnosticOf(err); d.Phase != PhaseTransportNegotiate {
+		t.Errorf("status on NEGOTIATE: %+v", d)
+	}
+}
+
+func TestPastFirstFrame(t *testing.T) {
+	tests := []struct {
+		name string
+		in   []byte
+		want bool
+	}{
+		{"nothing", nil, false},
+		{"split header", []byte{0, 0}, false},
+		{"first frame", []byte{0, 0, 0, 2, 'a', 'b'}, false},
+		{"second frame", []byte{0, 0, 0, 2, 'a', 'b', 0}, true},
+	}
+	for _, tt := range tests {
+		server, client := net.Pipe()
+		w := watch(client)
+		go func() { _, _ = server.Write(tt.in); _ = server.Close() }()
+		_, _ = io.Copy(io.Discard, iotest.OneByteReader(w))
+		if got := w.pastFirstFrame(); got != tt.want {
+			t.Errorf("%s: %v", tt.name, got)
+		}
 	}
 }
 
