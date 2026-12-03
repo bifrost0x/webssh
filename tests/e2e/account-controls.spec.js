@@ -28,12 +28,9 @@ for (const width of [1536, 768, 390]) {
             expect(await answerConfirm(page)).toContain('All other logins');
             await expect(page.locator('#accountLoginStatus')).toHaveText('Selected login access revoked.');
             await expect(list.locator('li')).toHaveCount(1);
-            // The revoked browser loses access. The Python server answers
-            // the JSON API with a redirect to the sign-in page, the Go
-            // server with 401; both deny the request.
+            // The revoked browser loses access: the JSON API answers 401.
             const after = await other.request.get('/api/account/sessions', {maxRedirects:0});
-            expect([302, 401]).toContain(after.status());
-            if (after.status() === 302) expect(new URL(after.headers().location, page.url()).pathname).toMatch(/\/login$/);
+            expect(after.status()).toBe(401);
             const current = await page.request.get('/api/account/sessions');
             expect(current.ok()).toBe(true);
             expect((await current.json()).sessions.some(row => row.handle === selected.handle)).toBe(false);
