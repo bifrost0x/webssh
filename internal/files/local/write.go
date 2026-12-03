@@ -270,8 +270,11 @@ func (j *writeJob) publish(ctx context.Context) error {
 		err := do(ctx, j.b.src.lim, func() error { return renameNoReplace(j.dir, j.tmp, j.dir, j.name) })
 		return mapWriteErr(err)
 	}
+	// The replacement takes over the bits and owner seen at the start, so
+	// a change of them meanwhile counts like a change of the content.
 	st, err := j.b.lstatAt(ctx, j.dir, j.name)
-	if err != nil || !sameObject(&st, &j.orig) || st.Size != j.orig.Size || st.Mtim != j.orig.Mtim {
+	if err != nil || !sameObject(&st, &j.orig) || st.Size != j.orig.Size || st.Mtim != j.orig.Mtim ||
+		st.Mode != j.orig.Mode || st.Uid != j.orig.Uid || st.Gid != j.orig.Gid {
 		return j.fails(fault.EditConflict, fault.FileConflict, msgFileChanged)
 	}
 	if j.editor {

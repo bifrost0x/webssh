@@ -476,3 +476,32 @@ func TestCloseEndsRunningWrite(t *testing.T) {
 		t.Fatalf("staging left: %v", left)
 	}
 }
+
+// A replacement keeps the bits and owner the file had when the write
+// began. If they change during the upload, the replacement is refused
+// instead of undoing the change.
+func TestReplaceRefusesChangedMetadata(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	target := filepath.Join(f.root, "f")
+	writeFile(t, target, "old")
+	must(t, os.Chmod(target, 0o644))
+	g := &gatedReader{first: []byte("new"), rest: []byte("content"), gate: make(chan struct{}), read: make(chan struct{})}
+	done := make(chan error, 1)
+	go func() {
+		_, err := b.Write(context.Background(), "/f", g, files.WriteOptions{Size: int64(len("newcontent"))})
+		done <- err
+	}()
+	<-g.read
+	must(t, os.Chmod(target, 0o600))
+	close(g.gate)
+	wantCode(t, <-done, fault.FileConflict)
+	info, err := os.Stat(target)
+	must(t, err)
+	if info.Mode().Perm() != 0o600 || readFile(t, target) != "old" {
+		t.Fatalf("replaced despite the change: %v %q", info.Mode(), readFile(t, target))
+	}
+	if left := stagingLeft(t, f.root); len(left) != 0 {
+		t.Fatalf("staging left: %v", left)
+	}
+}
