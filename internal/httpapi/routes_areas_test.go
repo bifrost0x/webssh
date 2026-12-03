@@ -27,7 +27,7 @@ func TestAreasAreWellFormed(t *testing.T) {
 }
 
 // The callback and sign-in paths of the external providers are invariant
-// They are in the catalog.
+// and in the catalog.
 func TestExternalSignInPathsAreInTheCatalog(t *testing.T) {
 	t.Parallel()
 	var all []string

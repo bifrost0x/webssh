@@ -1,7 +1,6 @@
 package httpapi
 
 // Routes of the area "schedules": automation schedules.
-// No other package edits this file.
 
 var schedulesBuilt = []route{
 	{"GET /api/automation/schedules", AccessUser},
