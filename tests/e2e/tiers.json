@@ -1,0 +1,27 @@
+{
+  "description": "Curated selections of the browser suite for quick local runs (npm run test:e2e:smoke). smoke covers one journey per core area and names why each spec is in it; it is a quick signal during development, never a replacement for the full suite before a merge.",
+  "smoke": [
+    {"file": "auth-submit.spec.js", "reason": "sign-in form submits once and reports refusals"},
+    {"file": "mfa.spec.js", "reason": "TOTP enrolment and sign-in with password plus code"},
+    {"file": "webauthn.spec.js", "reason": "passkey sign-in"},
+    {"file": "admin-step-up-cancel.spec.js", "reason": "step-up for a protected action, cancelled and late answers"},
+    {"file": "post-connect-profiles.spec.js", "reason": "a saved host is created and edited, references are checked before the SSH layer"},
+    {"file": "credential-connection.spec.js", "reason": "Quick Connect submits a freshly authorized password"},
+    {"file": "host-terminal-journey.spec.js", "reason": "host search and connection attempt keep the terminal tool"},
+    {"file": "automation.spec.js", "reason": "a real SSH connection to the loopback fixture runs, reports and cancels commands"},
+    {"file": "terminal-scroll.spec.js", "reason": "terminal input and scrolling in a live session"},
+    {"file": "terminal-parser-bounds.spec.js", "reason": "terminal output parser limits"},
+    {"file": "workspace-restore.spec.js", "reason": "connected sessions survive resize and reload over WebSocket"},
+    {"file": "file-edit-review.spec.js", "reason": "file editing over SFTP and SMB with review, encoding refusals and save"},
+    {"file": "upload-destination-switch.spec.js", "reason": "upload target follows the selected file source"},
+    {"file": "file-transfer-disconnect.spec.js", "reason": "a transfer ends cleanly when the session drops"},
+    {"file": "overview-default-content.spec.js", "reason": "sign-in opens the Overview with the instance identity"},
+    {"file": "overview-navigation.spec.js", "reason": "Overview to workspace navigation with a pending connection"},
+    {"file": "primary-workspace-navigation.spec.js", "reason": "Hosts, Files, Commands, Workspaces and Settings share the main surface"},
+    {"file": "admin-functional-flows.spec.js", "reason": "user administration and backup flows of the admin settings"},
+    {"file": "admin-config-draft.spec.js", "reason": "admin configuration drafts survive switching and failed saves"},
+    {"file": "runtime-policies.spec.js", "reason": "installation-wide policies apply at runtime"},
+    {"file": "upgrade-notice.spec.js", "reason": "one-time notice for accounts taken over by the migration"},
+    {"file": "recovery-review-notice.spec.js", "reason": "notice and checklist after a restore"}
+  ]
+}

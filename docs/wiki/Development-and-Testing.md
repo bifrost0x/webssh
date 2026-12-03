@@ -54,18 +54,14 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
   browser suite; see [JavaScript and E2E tests](#javascript-and-e2e-tests).
 - Browser suite against Go (details and the build in
   [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)),
-  with `WEBSSH_E2E_SERVER_COMMAND` pointing at the e2e build:
-  - while developing, `node tests/e2e/run-go-suite.js --tier smoke`
-    (about 5 minutes), optionally with `--changed origin/main...HEAD` for the
-    specs of the changed areas;
-  - before a merge, the full suite on isolated shards,
-    `node tests/e2e/run-go-suite.js --shards 4`
-    (more shards on machines with more cores; every shard runs its own
+  with `WEBSSH_E2E_GO_BINARY` pointing at the e2e build:
+  - while developing, `npm run test:e2e:smoke` (the smoke tier of
+    `tests/e2e/tiers.json`);
+  - before a merge, the full suite on isolated lanes,
+    `node scripts/run-e2e-ci-parallel.js --group=1/1 --lanes=4`
+    (more lanes on machines with more cores; every lane runs its own
     backend and browser);
-  - for a job matrix, `--shard i/N` runs part `i` of the same split, so
-    `--shard 1/8` to `--shard 8/8` together run the full suite.
-  Every run ends with a summary of passed and failed tests per shard in
-  `summary.txt` of its output directory.
+  - CI runs the same runner in eight groups, `--group=1/8` to `--group=8/8`.
 - `go run -tags devfs ./cmd/webssh serve` serves `static/` directly while
   working on the frontend.
 
@@ -160,13 +156,13 @@ Do not add runtime CDN scripts, fonts, or styles. The application must remain of
 npm run lint:js
 npm run test:js
 npm run test:e2e
-node tests/e2e/run-go-suite.js
+npm run test:e2e:smoke
 ```
 
 Playwright starts the seeded Go test backend (build tag `e2e`) for every run;
 [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)
 describes the backend contract, the seed and the variables.
-`run-go-suite.js` runs the specs listed in `tests/e2e/go-suite.json`. CI uses eight runner groups with four
+CI uses eight runner groups with four
 isolated WebSSH servers per group. Each server keeps one worker and receives one of
 32 disjoint partitions, assigned by recorded duration:
 

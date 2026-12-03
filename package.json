@@ -13,6 +13,7 @@
     "test:js": "npm run i18n:auth:check && node --test tests/js/*.test.js",
     "test:e2e": "playwright test --forbid-only",
     "test:e2e:ci": "node scripts/run-e2e-ci.js",
+    "test:e2e:smoke": "node scripts/run-e2e-ci-parallel.js --group=1/1 --lanes=2 --tier=smoke",
     "test:e2e:timings:refresh": "node scripts/refresh-e2e-timing.js",
     "test:captures": "node scripts/run-e2e-captures.js"
   },
