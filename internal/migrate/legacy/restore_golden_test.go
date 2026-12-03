@@ -412,8 +412,9 @@ func TestRestoreRefusesForeignSchemaObjects(t *testing.T) {
 	cases := map[string][]string{
 		"trigger and view": append([]string{"CREATE TABLE operator_notes (id INTEGER PRIMARY KEY, note TEXT)"},
 			legacyFixture(t).Variants["database_trigger_and_view"].SQL...),
-		// The SQLite build has no virtual table modules; the schema row
-		// alone is what an archive carries.
+		// The SQLite build has no virtual table modules, so this archive
+		// already fails when its schema is read, before the backup rule
+		// runs. TestBackupCheckRefusesOtherSchemaObjects covers the rule.
 		"virtual table": {"PRAGMA writable_schema = ON",
 			"INSERT INTO sqlite_schema (type, name, tbl_name, rootpage, sql) " +
 				"VALUES ('table', 'planted', 'planted', 0, 'CREATE VIRTUAL TABLE planted USING fts5(note)')"},
