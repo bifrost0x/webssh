@@ -52,6 +52,8 @@ func TestParseRefuses(t *testing.T) {
 		"marker but off":    `{"sources": [{"id": "a", "path": "/a", "marker": "m", "require_marker": false, "roles": ["user"]}]}`,
 		"setgid mode":       `{"sources": [{"id": "a", "path": "/a", "dir_mode": "2770", "roles": ["user"]}]}`,
 		"decimal mode":      `{"sources": [{"id": "a", "path": "/a", "file_mode": "0698", "roles": ["user"]}]}`,
+		"zero file mode":    `{"sources": [{"id": "a", "path": "/a", "file_mode": "0000", "roles": ["user"]}]}`,
+		"zero dir mode":     `{"sources": [{"id": "a", "path": "/a", "dir_mode": "0", "roles": ["user"]}]}`,
 		"too many ops":      `{"sources": [{"id": "a", "path": "/a", "max_operations": 65, "roles": ["user"]}]}`,
 		"timeout":           `{"sources": [{"id": "a", "path": "/a", "operation_timeout_seconds": 601, "roles": ["user"]}]}`,
 		"control in name":   `{"sources": [{"id": "a", "name": "a\u0007", "path": "/a", "roles": ["user"]}]}`,

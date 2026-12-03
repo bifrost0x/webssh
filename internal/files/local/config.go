@@ -217,14 +217,15 @@ func (s fileSource) definition() (Definition, error) {
 
 // parseMode reads an octal permission string such as "0640". Only the
 // nine permission bits are allowed: set-user-ID, set-group-ID and sticky
-// are never set by WebSSH.
+// are never set by WebSSH. Zero stands for an omitted mode (the umask
+// decides), so "0000" is refused instead of being taken for it.
 func parseMode(name, raw string) (fs.FileMode, error) {
 	if raw == "" {
 		return 0, nil
 	}
 	v, err := strconv.ParseUint(raw, 8, 32)
-	if err != nil || v > 0o777 || len(raw) > 4 {
-		return 0, fmt.Errorf(`%q must be octal permission bits between 0000 and 0777, such as "0640"`, name)
+	if err != nil || v == 0 || v > 0o777 || len(raw) > 4 {
+		return 0, fmt.Errorf(`%q must be octal permission bits between 0001 and 0777, such as "0640"`, name)
 	}
 	return fs.FileMode(v), nil
 }

@@ -118,7 +118,7 @@ user.
 | `require_marker` | `true` | `false` turns the marker check off. Only when the directory can never be an empty mount point. |
 | `max_operations` | `8` | File system calls that may run at the same time on this source, across all users (1–64). |
 | `operation_timeout_seconds` | `30` | How long one call may take before the request fails (1–600). The final flush of an upload gets one more second per 8 MiB written. |
-| `file_mode`, `dir_mode` | process umask | Permission bits of new files and folders, such as `"0640"`. Only the nine permission bits; set-user-ID, set-group-ID and sticky are refused. |
+| `file_mode`, `dir_mode` | process umask | Permission bits of new files and folders, such as `"0640"`. Only the nine permission bits; set-user-ID, set-group-ID, sticky and `"0000"` are refused. |
 
 Up to 64 sources. Unknown members are an error, so a typo never turns a
 setting off silently.
