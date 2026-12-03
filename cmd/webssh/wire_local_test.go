@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"log/slog"
 	"net/http"
@@ -139,3 +140,39 @@ func TestLocalPermissionJobsLoginIsTheProcess(t *testing.T) {
 type processOwned struct{ files.Backend }
 
 func (processOwned) LoginUID(context.Context) (uint32, error) { return 4242, nil }
+
+// A source shared with the role "user" while registration is open is
+// named in a warning at the start; with registration closed, or with
+// named accounts only, nothing is logged.
+func TestLocalSourcesOpenGrantWarning(t *testing.T) {
+	share := t.TempDir()
+	if err := os.WriteFile(filepath.Join(share, local.DefaultMarker), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, roles, registration string
+		warn                      bool
+	}{
+		{"everyone, registration open", `"user"`, "true", true},
+		{"everyone, registration closed", `"user"`, "false", false},
+		{"admins, registration open", `"admin"`, "true", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := writeLocalSources(t, `{"sources": [{"id": "share", "path": "`+share+`", "roles": [`+tc.roles+`]}]}`)
+			var logs bytes.Buffer
+			sys, err := openSystem(t.Context(), bootInput{lookup: lookupMap(map[string]string{
+				"DATA_DIR": filepath.Join(t.TempDir(), "data"), "SECRET_KEY": "system-test-secret-0123456789abcdef",
+				"LOCAL_SOURCES_FILE": p, "REGISTRATION_ENABLED": tc.registration,
+			}), log: slog.New(slog.NewTextHandler(&logs, nil)), stopping: func() bool { return false }, fastHashing: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer sys.close()
+			warnOpenGrants(t.Context(), sys)
+			got := strings.Contains(logs.String(), "registration is open") && strings.Contains(logs.String(), "source=share")
+			if got != tc.warn {
+				t.Fatalf("warning %v, want %v:\n%s", got, tc.warn, logs.String())
+			}
+		})
+	}
+}

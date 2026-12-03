@@ -61,6 +61,7 @@ func wireLocal(sys *system) error {
 // meets it. The check runs in the background: a hanging network mount
 // delays nothing.
 func probeLocal(ctx context.Context, sys *system) {
+	warnOpenGrants(ctx, sys)
 	sys.background.Go(func() {
 		for _, st := range sys.localSources.Statuses(ctx) {
 			if st.State != local.StateReady {
@@ -68,6 +69,23 @@ func probeLocal(ctx context.Context, sys *system) {
 			}
 		}
 	})
+}
+
+// warnOpenGrants warns about sources shared with every account while
+// anyone may register one: a visitor who signs up gets the files.
+func warnOpenGrants(ctx context.Context, sys *system) {
+	ids := sys.localSources.SharedWithEveryAccount()
+	if len(ids) == 0 {
+		return
+	}
+	app, err := sys.settings.App(ctx)
+	if err != nil || !app.RegistrationEnabled {
+		return
+	}
+	for _, id := range ids {
+		sys.log.Warn("local source shared with every account while registration is open: anyone who registers can use it",
+			"source", id)
+	}
 }
 
 var (

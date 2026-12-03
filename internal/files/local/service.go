@@ -3,6 +3,7 @@ package local
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -141,6 +142,19 @@ func (s *Service) Available(ctx context.Context, p principal.Principal) []Listed
 		}
 	}
 	return out
+}
+
+// SharedWithEveryAccount returns the ids of the sources shared with the
+// role "user", which every account holds, including accounts created by
+// self-registration or provisioned by an LDAP, GitHub or OIDC sign-in.
+func (s *Service) SharedWithEveryAccount() []string {
+	var ids []string
+	for _, src := range s.sources {
+		if slices.Contains(src.Def.Grants.roles, RoleUser) {
+			ids = append(ids, src.Def.ID)
+		}
+	}
+	return ids
 }
 
 // statusBudget bounds the probes of the administration page, well below
