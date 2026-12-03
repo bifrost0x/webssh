@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	json "encoding/json/v2"
 
@@ -78,5 +79,43 @@ func TestLocalSourcesWired(t *testing.T) {
 	alice := signIn(t, ts.URL, "alice", "password1")
 	if status, _ := apiCall(t, alice, ts.URL, http.MethodGet, "/admin/api/local-sources", nil, ""); status != http.StatusForbidden && status != http.StatusNotFound {
 		t.Fatalf("non-admin status %d", status)
+	}
+}
+
+// The permission jobs work on a read-write local source: the owner of the
+// root is the login account, and a change is tied to the inspected object.
+func TestPermissionJobsOnLocalSource(t *testing.T) {
+	root, data := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, local.DefaultMarker), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "f.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	src := local.NewSource(local.Definition{ID: "s", Name: "S", Path: root, Marker: local.DefaultMarker, MaxOperations: 2,
+		OperationTimeout: 10 * time.Second}, local.Protected{Trees: []string{data}})
+	b, err := src.Open(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	pb := permBackend{b}
+	uid, err := pb.LoginUID(t.Context())
+	if err != nil || int(uid) != os.Geteuid() {
+		t.Fatalf("login uid %d, %v", uid, err)
+	}
+	want, err := pb.Lstat(t.Context(), "/f.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := pb.Chmod(t.Context(), "/f.txt", 0o600, want); err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := os.Stat(filepath.Join(root, "f.txt")); info.Mode().Perm() != 0o600 {
+		t.Fatalf("mode %v", info.Mode())
+	}
+	// The object changed since it was inspected: refused.
+	if err := pb.Chmod(t.Context(), "/f.txt", 0o644, want); err == nil {
+		t.Fatal("changed an object that is no longer the inspected one")
 	}
 }
