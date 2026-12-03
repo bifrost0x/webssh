@@ -18,7 +18,7 @@ SMB 2/3 client for the SMB file backend (`internal/files/smb`).
 | Base | commit `7f69f65878329522ceb556435bdeb3cde6552656`, pseudo-version `v2.0.0-20261011164520-7f69f6587832`, module hash `h1:3YBr27iWTBRKqCbXCSFA7MQrgFOpzZr+Y0ffmErN6CA=` |
 | License | BSD-2-Clause, `go-smb2/LICENSE`; notice repeated in `THIRD-PARTY-NOTICES` |
 | Linked modules | `github.com/geoffgarside/ber`, `golang.org/x/crypto` (MD4 for NTLM) |
-| Not imported by WebSSH | `client`, `dfs` (follow DFS referrals), `user` (LSA lookups) |
+| Removed | `client`, `dfs` (follow DFS referrals), `user` (LSA lookups), with `internal/dfsc` |
 
 The first commit of the fork copies the module zip of the base commit
 unchanged, without upstream CI files, contributor tooling and bug-report
@@ -43,6 +43,10 @@ tests pass on an unchanged upstream checkout):
 client offers no compression in NEGOTIATE, refuses a server that selects an
 algorithm, and refuses compressed packets before decoding them. This takes
 quic-go, go-krb5, go-crypt/x, google/uuid, lz4 and x/net out of the build.
+The packages `client` and `dfs`, which follow DFS referrals to other
+servers (the SMB backend refuses DFS), and `user` (LSA identity lookups
+over RPC) are removed with `internal/dfsc` and the integration tests that
+use them; the upstream `README.md` in `go-smb2` still describes them.
 
 **Lab tests for WebSSH:** `go-smb2/lab_test.go` checks the patch against
 the WebSSH test lab (`WEBSSH_SMB_LAB=<lab.json>`): encryption of every
