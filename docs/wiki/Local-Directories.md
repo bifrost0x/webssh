@@ -53,15 +53,18 @@ Read this before you share a directory.
   `DATA_DIR`, `BACKUP_TEMP_DIR` or one of `/proc`, `/sys`, `/dev`, `/etc` and
   `/boot`, and may not be `/` or `/run`. The comparison uses device and inode
   numbers, so a bind mount that shows `DATA_DIR` or a part of it under another
-  path is found as well. A source whose root overlaps one of them is shown as
-  blocked. When `DATA_DIR` appears somewhere *below* the root of a source,
-  for example because the source is a whole array and `DATA_DIR` is one of
-  its folders mounted into the container, the source opens, but every folder
-  it enters is compared too: `DATA_DIR` and everything in it cannot be read,
-  listed, changed, renamed or deleted through the source, and deleting a
-  folder that contains it is refused before anything is deleted. Renaming a
-  folder that contains it is not refused; on the host it moves `DATA_DIR`
-  along.
+  path is found as well. For the system directories only the directories
+  themselves are compared: a part of `/etc` that you bind-mount into a source,
+  such as `/etc/ssh` at `/srv/shared/ssh`, is shared like any other folder, so
+  do not mount system files into a source. A source whose root overlaps one of
+  them is shown as blocked. When `DATA_DIR` appears somewhere *below* the root
+  of a source, for example because the source is a whole array and `DATA_DIR`
+  is one of its folders mounted into the container, the source opens, but
+  every folder it enters is compared too: `DATA_DIR` and everything in it
+  cannot be read, listed, changed, renamed or deleted through the source, and
+  deleting a folder that contains it is refused before anything is deleted.
+  Renaming a folder that contains it is not refused; on the host it moves
+  `DATA_DIR` along.
 
 > **Do not share a directory that contains `DATA_DIR`.** The protection
 > above works by device and inode. It cannot see `DATA_DIR` when it reaches
