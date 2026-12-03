@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/store"
+	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
 const automationCrashEnv = "WEBSSH_E29_E31_CRASH_IN"
@@ -37,7 +38,7 @@ func TestAutomationCrashInStep(t *testing.T) {
 		before := legacySnapshot(t, dir)
 		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestAutomationCrashHelper$", "-test.count=1")
 		cmd.Env = append(os.Environ(), automationCrashEnv+"="+entity+":"+dir)
-		cmd.Env = append(cmd.Env, helperTempDir(t)...)
+		cmd.Env = append(cmd.Env, storetest.HelperTempDir(t)...)
 		out, err := cmd.CombinedOutput()
 		var exit *exec.ExitError
 		if !errors.As(err, &exit) {
