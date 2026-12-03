@@ -310,7 +310,8 @@ file, because one that is not tested with every release goes stale without
 anyone noticing. The checklist and the example below were checked with
 WebSSH 3.6.0 on Ubuntu 24.04, natively and in an unprivileged Incus
 container, with the unit unchanged and the profile enforced, including a
-read-only and a read-write local directory source. They are a
+read-only and a read-write local directory source and a read-write source
+on an SSHFS share. They are a
 starting point, not a maintained artifact: after every update run the
 profile in complain mode first and look for denials.
 
