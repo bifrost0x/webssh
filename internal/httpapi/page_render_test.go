@@ -433,3 +433,38 @@ func TestRenderWorkspaceTransport(t *testing.T) {
 		}
 	}
 }
+
+// TestRegisterFirstAccount covers the first start: the registration of the
+// first account says it creates the administrator and offers no sign-in
+// link, since no account exists yet; a later registration keeps both.
+func TestRegisterFirstAccount(t *testing.T) {
+	r := testRenderer(t)
+	render := func(first bool) string {
+		var buf bytes.Buffer
+		if err := r.Render(&buf, PageRegister, PageData{BasePath: "/w", CSRFToken: "t", FirstAccount: first}); err != nil {
+			t.Fatal(err)
+		}
+		checkPolicy(t, "register", buf.Bytes())
+		return buf.String()
+	}
+	first := render(true)
+	for _, want := range []string{`data-i18n="auth.firstAccountTitle"`, `data-i18n="auth.firstAccountHint"`, `id="registerForm"`} {
+		if !strings.Contains(first, want) {
+			t.Errorf("first account page lacks %s", want)
+		}
+	}
+	for _, unwanted := range []string{`class="auth-footer"`, `data-i18n="auth.registerPrompt"`} {
+		if strings.Contains(first, unwanted) {
+			t.Errorf("first account page contains %s", unwanted)
+		}
+	}
+	later := render(false)
+	for _, want := range []string{`data-i18n="auth.registerPrompt"`, `class="auth-footer"`, `href="/w/login"`} {
+		if !strings.Contains(later, want) {
+			t.Errorf("registration page lacks %s", want)
+		}
+	}
+	if strings.Contains(later, "auth.firstAccountTitle") {
+		t.Error("a later registration claims to create the administrator")
+	}
+}
