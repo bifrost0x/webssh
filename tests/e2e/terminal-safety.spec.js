@@ -178,6 +178,15 @@ for (const viewport of [{width:1440, height:960}, {width:390, height:844}]) {
     });
 }
 
+async function closeNotifications(page) {
+    const notices = page.locator('#notificationContainer .notification');
+    for (let round = 0; round < 10 && await notices.count(); round += 1) {
+        // A timed notice may vanish between the count and the click.
+        await notices.first().locator('.notification-close').click({timeout: 2000}).catch(() => {});
+    }
+    await expect(notices).toHaveCount(0);
+}
+
 async function selectBroadcastRecipients(page) {
     await page.locator('#broadcastToggleBtn').click();
     for (const checkbox of await page.locator('#broadcastRecipientList input').all()) await checkbox.check();
@@ -230,11 +239,9 @@ test('broadcast control paste and recipient changes cancel without sending or cl
     await expect(page.locator('#terminalPasteDialog')).not.toBeVisible();
     expect(await inputs(page)).toEqual([]);
     await expect(page.locator('#broadcastInput')).toHaveValue('printf test\u001b[31m');
-    // The "recipients changed" notice can cover the send button; close it.
-    const changed = page.locator('#notificationContainer .notification').filter({hasText: 'Recipients changed'});
-    await expect(changed).toBeVisible();
-    await changed.locator('.notification-close').click();
-    await expect(changed).toHaveCount(0);
+    // The notices about the cancelled send can cover the send button.
+    await expect(page.locator('#notificationContainer .notification').filter({hasText: 'Recipients changed'})).toBeVisible();
+    await closeNotifications(page);
     await page.locator('#broadcastSendBtn').click();
     await expect(page.locator('#terminalPasteDialog')).toBeVisible();
     await page.evaluate(() => {
