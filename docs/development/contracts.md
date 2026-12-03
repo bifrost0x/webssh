@@ -123,7 +123,7 @@ the transports map errors only through `fault.Status`.
 | `socks_ttl_expired` | 504 | The connection through the SOCKS5 proxy timed out. |
 | `socks_unsupported` | 502 | The SOCKS5 proxy does not support this request. |
 | `ssh_input_backpressure` | 503 | The terminal is not accepting input right now. |
-| `ssh_input_too_large` | 413 | The input is too large. |
+| `ssh_input_too_large` | 413 | The input is too large. Written by the page only, before it sends terminal input above the limit; the server never answers it. |
 | `ssh_protocol_error` | 502 | The SSH connection failed. |
 | `step_up_failed` | 403 | The confirmation failed. |
 | `step_up_required` | 403 | Confirm your identity to continue. |
@@ -174,7 +174,6 @@ the transports map errors only through `fault.Status`.
 | `OPERATION_UNAVAILABLE` | 502 | The SMB server does not support this operation. |
 | `IDENTITY_UNAVAILABLE` | 502 | SMB object identity is unavailable. |
 | `REPARSE_POINT_REJECTED` | 403 | Reparse points are not supported. |
-| `MUTATION_GUARD_REQUIRED` | 409 | SMB mutation safety check failed. |
 | `CONNECT_CANCELLED` | 400 | The SMB connection was cancelled. |
 | `CONNECTION_FAILED` | 502 | The SMB connection failed. |
 | `QUOTA_EXCEEDED` | 409 | Too many SMB connections are open. |
