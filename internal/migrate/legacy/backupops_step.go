@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -58,4 +60,39 @@ func (s *backupStateStep) Report() StepReport {
 		r.Notes = []string{s.note}
 	}
 	return r
+}
+
+// backupOperations counts the entries of this installation's namespace
+// below BACKUP_TEMP_DIR (operations, snapshots, restore leftovers).
+func backupOperations(backupTempDir string, src *Source) (int, error) {
+	ns, ok := backupNamespace(backupTempDir, src)
+	if !ok {
+		return 0, nil
+	}
+	entries, err := os.ReadDir(ns)
+	if err != nil {
+		return 0, nil //nolint:nilerr // a missing or unreadable namespace holds nothing to count
+	}
+	return len(entries), nil
+}
+
+// restoreStatusFiles is 1 when the namespace holds a restore status file.
+// An unfinished restore has already stopped the migration (A10).
+func restoreStatusFiles(backupTempDir string, src *Source) (int, error) {
+	ns, ok := backupNamespace(backupTempDir, src)
+	if !ok {
+		return 0, nil
+	}
+	if _, err := os.Lstat(filepath.Join(ns, "restore-status.json")); err == nil {
+		return 1, nil
+	}
+	return 0, nil
+}
+
+func backupNamespace(backupTempDir string, src *Source) (string, bool) {
+	if backupTempDir == "" {
+		return "", false
+	}
+	ns, err := BackupNamespace(backupTempDir, src.root.Name())
+	return ns, err == nil
 }

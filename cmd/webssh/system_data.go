@@ -112,11 +112,6 @@ func startMigration(ctx context.Context, cfg config.Config, lookup config.Lookup
 	log.Info("data state", "state", string(st.State), "migrated", st.Migrated)
 	if st.Migrated {
 		log.Info("migration completed", "report", st.ReportPath)
-		if r := st.Report; r != nil {
-			for _, p := range r.Pending {
-				log.Info("kept in place until a later release", "pending", fmt.Sprintf("%+v", p))
-			}
-		}
 	}
 	for _, w := range st.Warnings {
 		log.Warn("migration", "code", w.Code, "user_id", w.UserID, "count", w.Count, "message", w.Message)

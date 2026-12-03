@@ -278,7 +278,6 @@ func TestExtractIgnoresGoAndLogsInAnyCase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
 	dest := t.TempDir()
 	res, err := ExtractBackup(b, dest, DefaultBackupLimits, RestoreRecoverySnapshot)
 	if err != nil {
@@ -343,10 +342,10 @@ func TestInspectGoldenBackups(t *testing.T) {
 	}
 }
 
-// A build that leaves entities pending cannot restore a Python archive
-// that holds records of them: the extraction is removed afterwards, so
-// the records would be lost. The restore stops instead.
-func TestRestoreRefusesPendingRecords(t *testing.T) {
+// A build whose registry leaves entities without a step cannot restore a
+// Python archive: the extraction is removed afterwards, so their records
+// would be lost. The restore stops instead.
+func TestRestoreRefusesUncoveredEntities(t *testing.T) {
 	t.Parallel()
 	material := bytes.Repeat([]byte{0x42}, keyring.MaterialSize)
 	ring, err := keyring.Open([]byte(golden.manifest.SecretKey.Value), material)
@@ -369,6 +368,72 @@ func TestRestoreRefusesPendingRecords(t *testing.T) {
 		SecretKey: []byte("the active secret of the new installation"), Ring: ring, RestoredAt: restoredAt})
 	stopErr, ok := errors.AsType[*StopError](err)
 	if !ok || stopErr.Code != CodeRestoreIncomplete || !strings.Contains(stopErr.Message, "E26") {
-		t.Fatalf("restore with pending commands: %v", err)
+		t.Fatalf("restore with uncovered commands: %v", err)
+	}
+}
+
+// plantInArchive returns a copy of the golden export whose app.db has the
+// statements applied, with the manifest updated to match.
+func plantInArchive(t *testing.T, statements ...string) []byte {
+	t.Helper()
+	archive := rewriteArchive(t, backupPath("export"), func(m map[string]any, ms map[string][]byte) {
+		path := filepath.Join(t.TempDir(), "app.db")
+		if err := os.WriteFile(path, ms[backupDataPrefix+"app.db"], 0o600); err != nil {
+			t.Fatal(err)
+		}
+		execSQL(t, path, statements...)
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ms[backupDataPrefix+"app.db"] = data
+		for _, f := range m["files"].([]any) {
+			if entry := f.(map[string]any); entry["path"] == "app.db" {
+				entry["sha256"], entry["size"] = sha256Hex(string(data)), len(data)
+			}
+		}
+	})
+	raw, err := os.ReadFile(archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+// An archived app.db with triggers, views or virtual tables was not
+// written by WebSSH. Restore and inspection refuse it with the backup
+// rule, as the Python restore did (harden_imported_database).
+func TestRestoreRefusesForeignSchemaObjects(t *testing.T) {
+	t.Parallel()
+	ring, err := keyring.Open([]byte(golden.manifest.SecretKey.Value), bytes.Repeat([]byte{0x42}, keyring.MaterialSize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string][]string{
+		"trigger and view": append([]string{"CREATE TABLE operator_notes (id INTEGER PRIMARY KEY, note TEXT)"},
+			legacyFixture(t).Variants["database_trigger_and_view"].SQL...),
+		// The SQLite build has no virtual table modules, so this archive
+		// already fails when its schema is read, before the backup rule
+		// runs. TestBackupCheckRefusesOtherSchemaObjects covers the rule.
+		"virtual table": {"PRAGMA writable_schema = ON",
+			"INSERT INTO sqlite_schema (type, name, tbl_name, rootpage, sql) " +
+				"VALUES ('table', 'planted', 'planted', 0, 'CREATE VIRTUAL TABLE planted USING fts5(note)')"},
+	}
+	for name, statements := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			raw := plantInArchive(t, statements...)
+			rs := &Restorer{Options: Options{Registry: restoreRegistry(t), Release: "test", RequireCoverage: true,
+				Now: func() time.Time { return restoredAt }}, Work: t.TempDir()}
+			_, restoreErr := rs.RestoreLegacy(t.Context(), backup.LegacyRestore{Archive: bytes.NewReader(raw), Size: int64(len(raw)),
+				Staging: t.TempDir(), SecretKey: []byte(golden.manifest.SecretKey.Value), Ring: ring, RestoredAt: restoredAt})
+			_, inspectErr := rs.InspectLegacy(t.Context(), bytes.NewReader(raw), int64(len(raw)), backup.Limits{})
+			if restoreErr == nil || !errors.Is(inspectErr, backup.ErrInvalid) {
+				t.Fatalf("restore: %v; inspect: %v", restoreErr, inspectErr)
+			}
+			if name == "trigger and view" && (!errors.Is(restoreErr, ErrBackup) || !errors.Is(inspectErr, ErrBackup)) {
+				t.Fatalf("not refused by the backup rule: restore: %v; inspect: %v", restoreErr, inspectErr)
+			}
+		})
 	}
 }

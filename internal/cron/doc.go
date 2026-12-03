@@ -3,12 +3,8 @@
 // grammar and the time rules are those of app/automation_cron.py.
 package cron
 
-import "time"
-
-// Limits of an expression and a zone name, and the search horizon of the
-// next run.
+// Limits of an expression and a zone name.
 const (
 	MaxExprBytes = 128
 	MaxZoneBytes = 128
-	Horizon      = (366*5 + 1) * 24 * time.Hour
 )

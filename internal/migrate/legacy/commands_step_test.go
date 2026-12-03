@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -26,7 +27,7 @@ func commandsRegistry(t *testing.T, m StepDeps) *Registry {
 	return r
 }
 
-func TestAddCommandsTakesOverThePendingEntities(t *testing.T) {
+func TestAddCommandsRegistersItsEntities(t *testing.T) {
 	t.Parallel()
 	r := commandsRegistry(t, StepDeps{})
 	for _, c := range r.coverage() {
@@ -34,8 +35,10 @@ func TestAddCommandsTakesOverThePendingEntities(t *testing.T) {
 			t.Errorf("%s is %s", c.Entity, c.Kind)
 		}
 	}
-	if len(r.Uncovered()) != 0 {
-		t.Fatalf("uncovered %v", r.Uncovered())
+	for _, e := range []string{"E26", "E27"} {
+		if slices.Contains(r.Uncovered(), e) {
+			t.Errorf("%s is uncovered", e)
+		}
 	}
 	if err := AddCommands(r); err == nil {
 		t.Fatal("registering the steps twice must fail")

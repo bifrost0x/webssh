@@ -26,15 +26,16 @@ func TestLabStuckCommandEndsOnlyItsChannel(t *testing.T) {
 	tgt := client.Target{Owner: 1, Hop: hop(t, "ssh-modern", "pwuser", client.Auth{Password: secret(t, "secrets/ssh-pwuser")})}
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
-	sh, err := r.dialer.OpenShell(ctx, tgt, r.ix, 24, 80)
+	conn, err := r.dialer.Dial(ctx, tgt, r.ix)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer func() { _ = conn.Close() }()
+	sh, err := conn.Shell(ctx, 24, 80)
 	if err != nil {
 		t.Fatalf("open shell: %v", err)
 	}
 	defer func() { _ = sh.Close() }()
-	conn := client.ConnOf(sh)
-	if conn == nil {
-		t.Fatal("the shell has no connection")
-	}
 	out := bufio.NewReader(sh)
 	roundtrip := func(marker string) {
 		t.Helper()

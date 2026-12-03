@@ -129,7 +129,7 @@ jobs:
             # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
             go vet -tags "$tags" $GO_PACKAGES
           done
-          go vet -tags e2e ./cmd/...
+          go vet -tags e2e ./cmd/... ./internal/e2eseed ./internal/terminal ./internal/files/sftp
 
       - name: Check for pending go fix rewrites
         run: |

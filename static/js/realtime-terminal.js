@@ -18,7 +18,7 @@
     const ATTACH_RETRIES = 3;
     // Fields of SessionInfo that use "" for the null of the Python events.
     const NULLABLE = ['key_id', 'profile_id', 'via_jump', 'jump_host_id', 'socks_proxy_id',
-        'tmux_session_name', 'display_name', 'detected_platform'];
+        'tmux_session_name', 'display_name'];
     const STARTUP_FIELDS = ['startup_mode', 'startup_commands', 'command_id', 'command_set_id', 'parameters_override'];
     const TARGET_FIELDS = ['profile_id', 'host', 'username', 'password', 'key_id', 'jump_host_id', 'socks_proxy_id'];
 

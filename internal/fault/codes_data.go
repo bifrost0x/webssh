@@ -39,7 +39,6 @@ const (
 	SMBOperationUnavailable   Code = "OPERATION_UNAVAILABLE"
 	SMBIdentityUnavailable    Code = "IDENTITY_UNAVAILABLE"
 	SMBReparsePointRejected   Code = "REPARSE_POINT_REJECTED"
-	SMBMutationGuardRequired  Code = "MUTATION_GUARD_REQUIRED"
 	SMBConnectCancelled       Code = "CONNECT_CANCELLED"
 	SMBConnectionFailed       Code = "CONNECTION_FAILED"
 	SMBQuotaExceeded          Code = "QUOTA_EXCEEDED"
@@ -115,7 +114,6 @@ var dataCatalog = map[Code]entry{
 	SMBOperationUnavailable:   {statusBadGateway, "The SMB server does not support this operation."},
 	SMBIdentityUnavailable:    {statusBadGateway, "SMB object identity is unavailable."},
 	SMBReparsePointRejected:   {statusForbidden, "Reparse points are not supported."},
-	SMBMutationGuardRequired:  {statusConflict, "SMB mutation safety check failed."},
 	SMBConnectCancelled:       {statusBadRequest, "The SMB connection was cancelled."},
 	SMBConnectionFailed:       {statusBadGateway, "The SMB connection failed."},
 	SMBQuotaExceeded:          {statusConflict, "Too many SMB connections are open."},

@@ -2,12 +2,6 @@ package protocol
 
 import "errors"
 
-// Prompt contexts: which hop of the connection asks.
-const (
-	PromptTarget   = "target"
-	PromptJumpHost = "jump_host"
-)
-
 // Prompt kinds of prompt.answer.
 const (
 	PromptKindHostKey = "host_key"

@@ -17,6 +17,7 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -206,21 +207,34 @@ func TestWarpgateKeyAndTOTPTerminal(t *testing.T) {
 	}
 }
 
+// Quick SFTP takes the production path: the file variant answers
+// Warpgate's in-band trust question for the target on its prompt channel,
+// then the source opens SFTP on the connection Dial returned.
 func TestWarpgatePasswordAndTOTPQuickSFTP(t *testing.T) {
 	w := loadWarpgate(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	defer cancel()
 	b := warpgateBrowser(t, w.code(t), "")
-	var version byte
-	_, _, err := w.dial(ctx, t, "bob:modern", client.Auth{Password: w.read(t, "bob.password")}, nil, b, false,
-		func(ctx context.Context, c *ssh.Client) error {
-			a := b.attempt
-			var err error
-			version, err = OpenWithPrompts(ctx, SSHSessions(c), a, func(ctx context.Context) (byte, error) { return sftpHandshake(ctx, c) })
-			return err
-		})
-	if err != nil || version != 3 {
-		t.Fatalf("Quick SFTP through Warpgate: %d %v; prompts %+v output %q", version, err, b.challenges(), lastLines(b.text(), 4))
+	a, actx := begin(t, ctx, b, true)
+	trust := &tofu{}
+	d := &client.Dialer{Net: openNet{}, HostKeys: trust, Keys: keySource{}}
+	c, err := d.Dial(actx, client.Target{Owner: 7, Hop: client.Hop{Host: "127.0.0.1", Port: 12222, User: "bob:modern",
+		Auth: client.Auth{Password: w.read(t, "bob.password")}}, Variant: a.FileVariant()}, trust)
+	if err != nil {
+		t.Fatalf("Quick SFTP through Warpgate: %v; prompts %+v output %q", err, b.challenges(), lastLines(b.text(), 4))
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	ch, err := c.Subsystem(ctx, client.SubsystemSFTP)
+	if err != nil {
+		t.Fatalf("sftp: %v", err)
+	}
+	defer ch.Close()
+	var hdr [9]byte
+	if _, err := ch.Write([]byte{0, 0, 0, 5, 1, 0, 0, 0, 3}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.ReadFull(ch, hdr[:]); err != nil || hdr[4] != 2 || hdr[8] != 3 {
+		t.Fatalf("sftp version: %v %v", hdr, err)
 	}
 	t.Logf("prompts: %+v", b.challenges())
 }

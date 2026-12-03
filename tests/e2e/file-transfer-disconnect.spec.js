@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login } = require('./helpers');
 
 test.use({ viewport: { width: 1536, height: 960 } });
 

@@ -1,7 +1,7 @@
 // Runs the main-suite specs selected for the Go server (go-suite.json)
 // with the main configuration. The backend comes from
 // WEBSSH_E2E_SERVER_COMMAND as for every other run of the main suite.
-//   node tests/e2e/run-go-suite.js [--with passkeys,e2e_hooks] [--spec a.spec.js,b.spec.js]
+//   node tests/e2e/run-go-suite.js [--spec a.spec.js,b.spec.js]
 //       [--tier smoke] [--changed <git range>] [--shards N | --shard i/N] [--workers N] [--screenshots] [--list]
 //       [playwright options]
 // --shards N splits the specs by their measured duration
@@ -34,49 +34,31 @@ const report = require('./go-suite-report');
 const ROOT = path.resolve(__dirname, '../..');
 
 const SERIAL_ACCOUNTS = new Set(['e2e_admin']);
-// A decision that drops what a test checks (an ADR under docs/adr); such a
-// test stays out of the Go suite for good.
-const DECISION = /^ADR \d{4}$/;
+const SPEC_KEYS = new Set(['file', 'serial']);
 
-// Checks the file and returns the Playwright file lists and the titles to
-// leave out. Exported for tests/js.
-function plan(suite, enabled, specExists) {
-    const unknown = [...enabled].filter(name => !(name in suite.requires));
-    if (unknown.length) throw new Error(`unknown requirement: ${unknown.join(', ')}`);
-    const available = entry => !entry.requires || enabled.has(entry.requires);
+// Checks the file and returns the Playwright file lists. Exported for
+// tests/js.
+function plan(suite, specExists) {
     const all = [];
     const parallel = [];
     const serial = [];
-    const excluded = [];
     const seen = new Set();
     for (const spec of suite.specs) {
         if (seen.has(spec.file)) throw new Error(`spec listed twice: ${spec.file}`);
         seen.add(spec.file);
-        if (spec.requires && !(spec.requires in suite.requires)) throw new Error(`${spec.file}: unknown requirement ${spec.requires}`);
+        const unknown = Object.keys(spec).filter(key => !SPEC_KEYS.has(key));
+        if (unknown.length) throw new Error(`${spec.file}: unknown keys ${unknown.join(', ')}`);
         if (spec.serial !== undefined && !SERIAL_ACCOUNTS.has(spec.serial)) throw new Error(`${spec.file}: unknown serial account ${spec.serial}`);
-        if (spec.go_only !== undefined && (typeof spec.go_only !== 'string' || !spec.go_only.trim())) throw new Error(`${spec.file}: go_only needs a reason`);
-        for (const entry of spec.exclude) {
-            if (!entry.title || !entry.reason) throw new Error(`${spec.file}: an excluded test needs a title and a reason`);
-            const unlocked = entry.requires !== undefined && entry.requires in suite.requires;
-            const decided = entry.decision !== undefined && DECISION.test(entry.decision) && !entry.requires;
-            if (!(entry.decision === undefined ? unlocked : decided)) {
-                throw new Error(`${spec.file}: "${entry.title}" names neither a decision nor what unlocks it`);
-            }
-        }
-        if (!available(spec)) continue;
         if (!specExists(spec.file)) throw new Error(`missing spec ${spec.file}`);
         const file = path.join('tests', 'e2e', spec.file);
         all.push(file);
         (spec.serial ? serial : parallel).push(file);
-        for (const entry of spec.exclude) {
-            if (!entry.requires || !available(entry)) excluded.push(entry.title);
-        }
     }
-    return {all, parallel, serial, excluded};
+    return {all, parallel, serial};
 }
 
-// Narrows the planned files to the named specs. A name outside the plan
-// (unknown, or left out by a missing --with) is an error, not an empty run.
+// Narrows the planned files to the named specs. A name outside the plan is
+// an error, not an empty run.
 function select(planned, names) {
     if (!names) return planned;
     const wanted = names.split(',').filter(Boolean).map(name => path.join('tests', 'e2e', name));
@@ -181,7 +163,6 @@ function choose(planned, {spec, tier, changed}, {tierFile, suiteNames, changedFi
 async function main() {
     const suite = JSON.parse(fs.readFileSync(path.join(__dirname, 'go-suite.json'), 'utf8'));
     const args = process.argv.slice(2);
-    const enabled = new Set((take(args, '--with') || '').split(',').filter(Boolean));
     const workers = count(take(args, '--workers'), '--workers');
     const {count: shardCount, current} = shardOptions(count(take(args, '--shards'), '--shards'), take(args, '--shard'));
     if (args.some(arg => arg.startsWith('--shard'))) throw new Error('use --shards N or --shard i/N; Playwright sharding would bypass the isolated backends');
@@ -190,7 +171,7 @@ async function main() {
     const options = {spec: take(args, '--spec'), tier: take(args, '--tier'), changed: take(args, '--changed')};
     if (options.spec === '') throw new Error('--spec needs at least one spec file');
     const tierFile = JSON.parse(fs.readFileSync(path.join(__dirname, 'go-suite-tiers.json'), 'utf8'));
-    const full = plan(suite, enabled, file => fs.existsSync(path.join(__dirname, file)));
+    const full = plan(suite, file => fs.existsSync(path.join(__dirname, file)));
     const {planned, notes} = choose(full, options, {tierFile, suiteNames: suite.specs.map(spec => spec.file)});
     if (!planned.all.length) throw new Error('the selection is empty');
     const timing = JSON.parse(fs.readFileSync(path.join(__dirname, 'go-suite-timing.json'), 'utf8'));
@@ -207,7 +188,6 @@ async function main() {
 
     const outputRoot = path.resolve(ensureOutputDir());
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'webssh-go-suite-'));
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     let interrupted = false;
     const stop = () => { interrupted = true; };
     process.on('SIGINT', stop);
@@ -231,7 +211,6 @@ async function main() {
             const jsonReport = path.join(dir, `report${suffix}.json`);
             result.reports.push(jsonReport);
             const command = ['playwright', 'test', ...phase.files, `--workers=${phase.workers}`];
-            if (planned.excluded.length) command.push('--grep-invert', planned.excluded.map(escape).join('|'));
             command.push(...args);
             const fd = own ? fs.openSync(log, 'a') : null;
             try {

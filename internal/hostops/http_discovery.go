@@ -92,15 +92,6 @@ func (h *DiscoveryHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/discovery/scans/{scan_id}", serveAPI(h.Logger, h.cancel))
 }
 
-// Available is host_discovery_available of the pages for p.
-func (h *DiscoveryHTTP) Available(ctx context.Context, p principal.Principal) bool {
-	if !h.Enabled || h.Permitted == nil {
-		return false
-	}
-	ok, err := h.Permitted(ctx, p)
-	return err == nil && ok
-}
-
 type scanRequest struct {
 	Network jsontext.Value `json:"network"`
 	Ports   jsontext.Value `json:"ports"`

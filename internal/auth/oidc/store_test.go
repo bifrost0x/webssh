@@ -37,10 +37,13 @@ func TestLinksRules(t *testing.T) {
 	if list, err := l.List(ctx, 1); err != nil || len(list) != 2 || list[0].ID != a.ID {
 		t.Fatalf("list %+v %v", list, err)
 	}
-	if err := l.Unlink(ctx, 2, a.ID); !fault.Is(err, fault.NotFound) {
+	unlink := func(userID, identityID int64) error {
+		return l.DB.Write(ctx, func(tx *store.Tx) error { return l.UnlinkTx(ctx, tx, userID, identityID) })
+	}
+	if err := unlink(2, a.ID); !fault.Is(err, fault.NotFound) {
 		t.Fatalf("unlink of another account's identity: %v", err)
 	}
-	if err := l.Unlink(ctx, 1, a.ID); err != nil {
+	if err := unlink(1, a.ID); err != nil {
 		t.Fatal(err)
 	}
 	if ok, err := l.HasIdentity(ctx, 2); err != nil || ok {

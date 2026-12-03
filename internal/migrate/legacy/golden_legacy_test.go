@@ -424,7 +424,6 @@ func TestLegacyBackups(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer backup.Close()
 			if want, ok := b.Values["format_version"].(float64); ok && backup.Manifest.FormatVersion != int(want) {
 				t.Fatalf("format %d, want %v", backup.Manifest.FormatVersion, want)
 			}

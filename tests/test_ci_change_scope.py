@@ -230,7 +230,23 @@ def test_allowlist_without_documentation_allows_documentation_ci(repo):
     assert classify(repo)['mode'] == 'docs'
 
 
-@pytest.mark.parametrize('reinclude', ['!docs/guide.md', '!README.md', '!*.md', '!docs', '!**', '!./docs/'])
+def test_wildcard_reinclude_below_a_literal_directory_allows_documentation_ci(repo):
+    commit(repo, {'.dockerignore': '*\n!static/\n**/*.md\n!static/vendor/licenses/**/*.md\n!static/icons/*/LICENSE.md\n'})
+    commit(repo, {'README.md': 'Updated\n'})
+    assert classify(repo)['mode'] == 'docs'
+
+
+def test_repository_container_context_allows_documentation_ci(repo):
+    dockerignore = (SCRIPT.parents[1] / '.dockerignore').read_text(encoding='utf-8')
+    commit(repo, {'.dockerignore': dockerignore})
+    commit(repo, {'docs/guide.md': 'Updated\n'})
+    assert classify(repo)['mode'] == 'docs'
+
+
+@pytest.mark.parametrize('reinclude', [
+    '!docs/guide.md', '!README.md', '!*.md', '!docs', '!**', '!./docs/',
+    '!**/*.md', '!*/guide.md', '!do?s/guide.md', '!d[o]cs/', '!docs/**/*.md', '!/docs/*.md', '!static/../docs/', '!static//../README.md',
+])
 def test_allowlist_that_may_reinclude_documentation_requires_full_ci(repo, reinclude):
     commit(repo, {'.dockerignore': f'*\n!go.mod\n{reinclude}\n'})
     commit(repo, {'README.md': 'Updated\n'})

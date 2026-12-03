@@ -283,10 +283,10 @@ func TestRevocationPublishing(t *testing.T) {
 	if len(revs) != 2 || revs[0] != want[0] || revs[1] != want[1] {
 		t.Fatalf("revocations %+v", revs)
 	}
-	// Revoke-all raises the epoch: every session ends, also ones issued
-	// before by a copy of the old state.
-	if n, err := f.svc.RevokeAll(t.Context(), principal.ReasonAccountLocked); err != nil || n != 2 {
-		t.Fatalf("RevokeAll %d %v", n, err)
+	// Ending every session raises the epoch: every session ends, also
+	// ones issued before by a copy of the old state.
+	if err := f.svc.db.Write(t.Context(), func(tx *store.Tx) error { return ResetTx(t.Context(), tx) }); err != nil {
+		t.Fatalf("ResetTx: %v", err)
 	}
 	_, err = f.svc.Authenticate(t.Context(), otherTok)
 	wantAuthNeeded(t, err, "after revoke-all")
@@ -315,19 +315,18 @@ func TestRecoverySessions(t *testing.T) {
 	if _, err := principal.Require(principal.With(t.Context(), p)); fault.CodeOf(err) != fault.Forbidden {
 		t.Fatal("recovery principal passes Require")
 	}
-	ok, err := f.svc.ClearRecovery(t.Context(), s.ID, "totp", false)
-	if err != nil || !ok {
-		t.Fatalf("clear %v %v", ok, err)
+	end := func(id, replacement string, mfaOff bool) error {
+		return f.svc.db.Write(t.Context(), func(tx *store.Tx) error { return f.svc.EndRecovery(t.Context(), tx, id, replacement, mfaOff) })
+	}
+	if err := end(s.ID, "totp", false); err != nil {
+		t.Fatalf("end recovery: %v", err)
 	}
 	p, _ = f.svc.Authenticate(t.Context(), tok)
 	got, _ := f.svc.Lookup(t.Context(), s.ID)
 	if p.Recovery || strings.Join(got.Methods, ",") != "password,totp" {
 		t.Fatalf("after clear: %+v %v", p, got.Methods)
 	}
-	if ok, _ := f.svc.ClearRecovery(t.Context(), s.ID, "", true); ok {
-		t.Fatal("cleared twice")
-	}
-	if _, err := f.svc.ClearRecovery(t.Context(), "missing", "", false); fault.CodeOf(err) != fault.AuthenticationNeeded {
+	if err := end("missing", "", false); fault.CodeOf(err) != fault.AuthenticationNeeded {
 		t.Fatalf("missing: %v", err)
 	}
 }

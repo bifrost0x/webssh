@@ -52,11 +52,6 @@ condition = "AND"
 paths = ['''(^|/)internal/migrate/legacy/steps_negative_test\.go$''']
 regexes = ['''^(9971eb1e-92db-4b73-93dd-b5c5d5d8387c|168716ca-55b4-4155-8827-f5d378fe0ad0)\.pem$''']
 
-[[rules.allowlists]]
-condition = "AND"
-paths = ['''(^|/)internal/hosts/testdata/oracle\.py$''']
-regexes = ['''^9971eb1e-92db-4b73-93dd-b5c5d5d8387c$''']
-
 # The sample nonce of RFC 6455, section 1.3 ("the sample nonce").
 [[rules.allowlists]]
 condition = "AND"

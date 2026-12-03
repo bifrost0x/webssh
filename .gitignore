@@ -2,14 +2,10 @@
 venv/
 env/
 ENV/
-.venv/
 
-# Python cache
+# Python cache of the repository tools and tests
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
 
 # Test tooling
 .pytest_cache/
@@ -58,13 +54,9 @@ known_hosts
 *.orig
 *.tmp
 
-# Go: frontend assets copied from static/ for embedding at build time
-internal/httpapi/webassets/
-
-# Distribution / packaging
+# Build output and local data
 build/
 dist/
-*.egg-info/
 data/
 
 node_modules/

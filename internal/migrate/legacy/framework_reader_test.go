@@ -158,7 +158,6 @@ func TestRestoreSemantics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
 	at := time.Date(2026, 11, 26, 9, 30, 0, 0, time.UTC)
 	for _, mode := range []RestoreMode{RestoreExport, RestoreRecoverySnapshot} {
 		dest := t.TempDir()

@@ -1,9 +1,6 @@
 const {test,expect}=require('playwright/test');
 const {login,openProfileManagement}=require('./helpers');
 
-// The Go server loads the realtime shim; the Python release uses Socket.IO.
-const goBackend=page=>page.evaluate(()=>Boolean(window.WebSSHRealtimeAreas));
-
 async function openNewHost(page){
  await page.setViewportSize({width:1280,height:900});
  await login(page);
@@ -59,9 +56,6 @@ test('rapid clicks on Save and Save & connect store the host once',async({page})
 
 test('a name another saved host has is refused at the name field',async({page})=>{
  await openNewHost(page);
- // Intended change in 3.4: the Python release stored a second host with
- // the same name.
- test.fail(!(await goBackend(page)),'the Python release allows duplicate host names');
  const before=await page.evaluate(()=>window.ProfileManager.profiles.length);
  const seeded=await page.evaluate(()=>window.ProfileManager.profiles.map(profile=>profile.id));
  try {
@@ -84,7 +78,7 @@ test('a name another saved host has is refused at the name field',async({page})=
   await expect(page.locator('#profileEditorView')).toBeHidden();
   await removeHosts(page,free);
  } finally {
-  // Python stores the duplicate; the shared seed account must not keep it.
+  // A stored duplicate would stay in the shared seed account.
   await removeDuplicates(page,'usable key',seeded);
  }
 });

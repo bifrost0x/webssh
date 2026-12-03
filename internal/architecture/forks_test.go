@@ -32,7 +32,8 @@ var forks = map[string]fork{
 		module: "github.com/hirochachacha/go-smb2/v2",
 		deps:   []string{"github.com/geoffgarside/ber", "golang.org/x/crypto"},
 		// client and dfs follow DFS referrals to other servers, which the
-		// SMB backend refuses; user is LSA identity lookup over RPC.
+		// SMB backend refuses; user is LSA identity lookup over RPC. The
+		// fork removed them; a rebase that brings them back stays unusable.
 		forbidden: []string{"client", "dfs", "user"},
 	},
 }

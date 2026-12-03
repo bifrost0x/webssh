@@ -141,4 +141,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { assertNoSharedExecutionGroups, discover, main, parseArguments, selectAssignedTests };
+module.exports = { discover, main, parseArguments, selectAssignedTests };

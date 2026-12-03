@@ -10,7 +10,6 @@ var defaultCORSOrigins = []string{"http://localhost:5000", "http://127.0.0.1:500
 // loadWeb follows config.py from ALLOW_CORS_WILDCARD to APPLICATION_ROOT.
 func loadWeb(p *parser, c *Config, in *pending) {
 	in.allowCORSWildcard = p.flag("ALLOW_CORS_WILDCARD", "ALLOW_CORS_WILDCARD", "false")
-	c.Origins.AllowWildcard = in.allowCORSWildcard
 	if !p.failed() {
 		loadCORS(p, c, in)
 	}

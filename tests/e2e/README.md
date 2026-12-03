@@ -8,7 +8,7 @@ replaces it.
 
 ```sh
 npm run test:e2e                      # every spec against the Go test backend
-node tests/e2e/run-go-suite.js        # the specs of go-suite.json, with their exclusions
+node tests/e2e/run-go-suite.js        # the specs of go-suite.json
 npx playwright test --trace off       # without traces
 ```
 
@@ -59,24 +59,20 @@ scripts/stage-webassets.sh
 go build -tags e2e -o .test-run.tmp/webssh-e2e \
   -ldflags "-X github.com/bifrost0x/webssh/internal/buildinfo.version=3.4.0 -X github.com/bifrost0x/webssh/internal/buildinfo.revision=$(git rev-parse HEAD)" \
   ./cmd/webssh
-WEBSSH_E2E_SERVER_COMMAND='.test-run.tmp/webssh-e2e e2e' node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks
+WEBSSH_E2E_SERVER_COMMAND='.test-run.tmp/webssh-e2e e2e' node tests/e2e/run-go-suite.js
 ```
 
 Setting `WEBSSH_E2E_SERVER_COMMAND` this way reuses one build across runs.
 Without the version in `-ldflags` the binary reports `dev`, and the
 account menu spec, which expects a release version, fails.
 `run-go-suite.js` runs the specs the Go server has to pass
-(`go-suite.json`). Every left-out test names its reason and either the
-capability of the build it needs (`--with`) or the decision that drops
-what it checks (`"decision": "ADR 0005"`, such as long polling).
-`--spec a.spec.js,b.spec.js` runs only those files of the plan (a file the
-plan leaves out is an error). A run stopped by SIGINT or SIGTERM, for
+(`go-suite.json`), every spec of the main suite.
+`--spec a.spec.js,b.spec.js` runs only those files of the plan (a file
+outside the plan is an error). A run stopped by SIGINT or SIGTERM, for
 example by `timeout`, stops Playwright and its backend, so the port is free
 afterwards. `--workers N` runs the specs in parallel; specs marked `serial` change the
 stored settings of a seed account (`e2e_admin`) that other specs read and
 run afterwards on one worker. A new spec is added to `go-suite.json`.
-A spec marked `"go_only": "<reason>"` checks behaviour that 3.3 did not
-have (`overview-host-order`, `record-unique-names`).
 
 ### Shorter runs: shards and the smoke tier
 
@@ -86,13 +82,13 @@ the same verdict faster, or a quick signal while working:
 ```sh
 export WEBSSH_E2E_SERVER_COMMAND='.test-run.tmp/webssh-e2e e2e' WEBSSH_E2E_FAST_HASHING=1
 # while developing: one journey per core area, about 5 minutes
-node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --tier smoke
+node tests/e2e/run-go-suite.js --tier smoke
 # ... plus the specs of the areas a branch changed
-node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --changed origin/go...HEAD
+node tests/e2e/run-go-suite.js --changed origin/go...HEAD
 # before a merge: the full suite on 4 isolated shards
-node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --shards 4
+node tests/e2e/run-go-suite.js --shards 4
 # CI: one job per shard; the jobs 1/8 to 8/8 together are the full suite
-node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --shard 3/8
+node tests/e2e/run-go-suite.js --shard 3/8
 ```
 
 `--shards N` splits the specs into N groups of about the same measured

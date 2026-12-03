@@ -24,7 +24,7 @@ type ldapSettings struct {
 
 // Load reads the configuration from the environment as config.py of the
 // Python release sees it, that is after ResolveDataDir and
-// ResolveSecretKey (Bootstrap runs all three). It fails where the Python
+// resolveSecretKey (Bootstrap runs all three). It fails where the Python
 // release fails to start, with the same message, and where the Go release
 // refuses a value it adds (TRUSTED_PROXY_CIDRS). The warnings are meant for the startup log.
 func Load(lookup LookupFunc) (Config, []Warning, error) {

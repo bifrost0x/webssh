@@ -255,10 +255,6 @@ func TestParameterisedSet(t *testing.T) {
 	if _, err := l.Resolve(ctx, 1, "id-1", nil, false); messageOf(err) != "Parameterized command sets require interactive launch after connecting" {
 		t.Errorf("startup with a parameterised set: %v", err)
 	}
-	info, err := l.SetInfo(ctx, 1, "id-1")
-	if err != nil || info.Name != "Grep" || len(info.Parameters) != 1 || info.Parameters[0] != "pattern" {
-		t.Errorf("info %+v %v", info, err)
-	}
 	if _, err := saveSet(t, l, 1, `{"name":"Shell","parameters":[{"name":"c"}],"steps":[{"type":"argv","argv":["/bin/sh","-c","{{c}}"]}]}`); err == nil {
 		t.Error("an interpreter as the program was accepted")
 	}

@@ -144,6 +144,28 @@ jobs:
       - name: Run JavaScript unit tests
         run: npm run test:js
 
+      # The acceptance and lab specs run only against a release build and
+      # the test lab; listing them catches import and syntax errors.
+      - name: List the acceptance and lab browser specs
+        run: |
+          npx playwright test --list -c tests/e2e/acceptance/playwright.config.js
+          npx playwright test --list -c tests/e2e/lab/playwright.config.js
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # Uses the runner's shellcheck for the run scripts; configuration in
+      # .github/actionlint.yaml.
+      - name: Lint workflows
+        env:
+          ACTIONLINT_VERSION: v1.7.12
+        run: |
+          go install "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION"
+          "$(go env GOPATH)/bin/actionlint"
+
   browser-e2e-shards:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
@@ -406,6 +428,7 @@ jobs:
       - name: Check the pinned previous release
         if: ${{ !cancelled() }}
         run: |
+          # shellcheck disable=SC2016 # the pattern matches the literal ${OLD_IMG:-...} line
           pin=$(sed -n 's/^OLD_IMG=${OLD_IMG:-\(.*\)}$/\1/p' tests/image/rollback.sh)
           tag=${pin%@*}
           test "$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')" = "${pin#*@}"

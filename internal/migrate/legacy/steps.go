@@ -34,17 +34,17 @@ type StepDeps struct {
 	// left in place (E39); empty counts none.
 	BackupTempDir string
 	// Persistent stores the persistent tmux sessions (internal/terminal).
-	// Without it they stay in place and are pending (A01).
+	// Without it the registry leaves A01 uncovered.
 	Persistent PersistentSessionStore
 
 	// wrap lets tests decorate every step (crash injection).
 	wrap func(Step) Step
 }
 
-// RegisterSteps registers every entity of the migration: a step for
-// each entity the core build migrates, discards or only
-// accounts for, and the others as pending with the area that migrates
-// them. The registry then covers every entity.
+// RegisterSteps registers a step for each entity the core build migrates,
+// discards or only accounts for. The areas register the steps of the
+// other entities (AddLDAP, AddCommands and the others); the composition
+// root checks that the registry then covers every entity.
 func RegisterSteps(r *Registry, m StepDeps) error {
 	if m.HostLimits == (hosts.Limits{}) {
 		m.HostLimits = hosts.DefaultLimits
@@ -104,19 +104,8 @@ func RegisterSteps(r *Registry, m StepDeps) error {
 	if m.Persistent != nil {
 		r.Schemas(m.Persistent.Schema())
 		errs = append(errs, add(GroupTerminal, func() Step { return &persistentSessionsStep{store: m.Persistent} }))
-	} else {
-		errs = append(errs, r.KeepInPlace("A01", "terminal", countPersistentSessions))
 	}
-	for _, p := range pendingEntities(m.BackupTempDir) {
-		errs = append(errs, r.KeepInPlace(p.entity, p.phase, p.count))
-	}
-	if err := errors.Join(errs...); err != nil {
-		return err
-	}
-	if missing := r.Uncovered(); len(missing) > 0 {
-		return fmt.Errorf("legacy: entities without a step or phase: %v", missing)
-	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // ringOf returns the keyring behind the Sealer or Opener the framework

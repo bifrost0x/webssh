@@ -5,10 +5,8 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"io"
 	"math"
-	"os"
 	"slices"
 	"strings"
 )
@@ -32,26 +30,6 @@ var DefaultBackupLimits = BackupLimits{
 type Backup struct {
 	Manifest BackupManifest
 	files    map[string]*zip.File
-	closer   io.Closer
-}
-
-// OpenBackup opens a Python backup archive file and verifies it; see
-// OpenBackupReader.
-func OpenBackup(path string, limits BackupLimits) (*Backup, error) {
-	f, err := os.Open(path) // #nosec G304 -- the caller names the archive to restore
-	if err != nil {
-		return nil, backupError("archive is unreadable")
-	}
-	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() {
-		return nil, errors.Join(backupError("archive is not a regular file"), f.Close())
-	}
-	b, err := OpenBackupReader(f, info.Size(), limits)
-	if err != nil {
-		return nil, errors.Join(err, f.Close())
-	}
-	b.closer = f
-	return b, nil
 }
 
 // OpenBackupReader verifies an archive completely: member names and
@@ -69,14 +47,6 @@ func OpenBackupReader(r io.ReaderAt, size int64, limits BackupLimits) (*Backup, 
 		return nil, err
 	}
 	return b, nil
-}
-
-// Close releases the archive file, if OpenBackup opened it.
-func (b *Backup) Close() error {
-	if b.closer == nil {
-		return nil
-	}
-	return b.closer.Close()
 }
 
 // zipSymlink reports a member whose Unix mode bits mark a symbolic link,

@@ -2,7 +2,6 @@ const { test, expect } = require('playwright/test');
 const {
     assertNoExternalRequests,
     login,
-    openKeyManagement,
     openProfileManagement,
 } = require('./helpers');
 

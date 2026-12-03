@@ -18,7 +18,7 @@ const suiteNames = suite.specs.map(spec => spec.file);
 const file = name => path.join('tests', 'e2e', name);
 
 test('every planned spec lands in exactly one shard and the shards are balanced', () => {
-    const planned = plan(suite, new Set(Object.keys(suite.requires)), exists);
+    const planned = plan(suite, exists);
     for (const count of [1, 2, 4, 6, 8]) {
         const shards = assign(planned.all, count, timing);
         assert.equal(shards.length, count);
@@ -103,16 +103,11 @@ test('globs keep * inside one path segment', () => {
     assert.ok(!tiers.matches('a.b', 'aXb'));
 });
 
-test('the smoke tier is the curated list, narrowed to what the run enables', () => {
-    const all = plan(suite, new Set(Object.keys(suite.requires)), exists);
+test('the smoke tier is the curated list', () => {
+    const all = plan(suite, exists);
     const smoke = choose(all, {tier: 'smoke'}, {tierFile, suiteNames}).planned;
     assert.deepEqual(smoke.all.map(name => path.basename(name)).sort(), tierFile.smoke.map(entry => entry.file).sort());
     assert.equal(smoke.parallel.length + smoke.serial.length, smoke.all.length);
-    assert.deepEqual(smoke.excluded, all.excluded);
-    // Without passkeys the passkey spec drops out instead of failing.
-    const none = plan(suite, new Set(), exists);
-    const reduced = choose(none, {tier: 'smoke'}, {tierFile, suiteNames}).planned;
-    assert.ok(!reduced.all.includes(file('webauthn.spec.js')));
     assert.equal(choose(all, {}, {tierFile, suiteNames}).planned, all);
     assert.equal(choose(all, {tier: 'full'}, {tierFile, suiteNames}).planned, all);
     assert.throws(() => choose(all, {tier: 'quick'}, {tierFile, suiteNames}), /smoke or full/);
@@ -120,7 +115,7 @@ test('the smoke tier is the curated list, narrowed to what the run enables', () 
 });
 
 test('--changed adds the specs of the touched areas to the smoke tier', () => {
-    const all = plan(suite, new Set(Object.keys(suite.requires)), exists);
+    const all = plan(suite, exists);
     const changedFiles = () => ['static/js/sftp-file-manager.js', 'tests/e2e/herdr.spec.js', 'internal/files/list_test.go', 'README.md'];
     const {planned, notes} = choose(all, {changed: 'origin/go...HEAD'}, {tierFile, suiteNames, changedFiles});
     const names = planned.all.map(name => path.basename(name));

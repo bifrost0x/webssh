@@ -30,7 +30,10 @@ func loadLimits(p *parser, c *Config) {
 		c.BackupTempDir = pyPath(p.raw("BACKUP_TEMP_DIR", pyTempDir(p.get)+"/webssh-backup-operations"))
 		p.record("BACKUP_TEMP_DIR", c.BackupTempDir)
 	}
-	b.RecoveryDurable = p.flag("BACKUP_RECOVERY_DURABLE", "BACKUP_RECOVERY_DURABLE", "false")
+	// BACKUP_RECOVERY_DURABLE is validated for the way back to 3.3; the Go
+	// restore keeps its rollback state in the Go directory and does not
+	// need it.
+	p.flag("BACKUP_RECOVERY_DURABLE", "BACKUP_RECOVERY_DURABLE", "false")
 
 	loadQuotas(p, c)
 
@@ -103,7 +106,6 @@ func loadQuotas(p *parser, c *Config) {
 	if p.failed() {
 		return
 	}
-	c.Terminal.SessionsGlobal, c.Terminal.SessionsPerUser = int(saturate(sshGlobal)), int(saturate(sshUser))
 	c.Quotas = map[string]QuotaLimit{
 		"ssh_session":      quotaLimit(sshGlobal, sshUser),
 		"quick_connection": quotaLimit(quickGlobal, quickUser),

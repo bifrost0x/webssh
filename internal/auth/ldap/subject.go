@@ -19,26 +19,6 @@ const (
 	pyMaxStrDigits = 4300
 )
 
-// CanonicalSubject maps a raw unique-ID attribute value to the subject
-// string that the Python release stored for the LDAP identity binding. The stored
-// bindings are a compatibility contract, so this reproduces the Python chain
-// exactly: Bonsai's value conversion (bonsai 1.5.5, src/_bonsai/utils.c,
-// berval2PyObject with keepbytes=0) followed by _canonical_subject in
-// app/ldap_service.py.
-//
-//  1. The value as C string (up to the first NUL) equal to "TRUE" or
-//     "FALSE" becomes Python's "True" or "False".
-//  2. The C string accepted by PyLong_FromString(s, NULL, 0) becomes the
-//     decimal form of that integer.
-//  3. Otherwise valid UTF-8 is kept as text, anything else becomes
-//     "b64:" plus unpadded URL-safe base64 of the raw bytes.
-//  4. Python str.strip(); empty, longer than 512 code points or containing
-//     NUL is rejected.
-func CanonicalSubject(raw []byte) (string, error) {
-	s, _, err := canonicalSubject(raw)
-	return s, err
-}
-
 // Subjects returns the subject of a new identity binding for raw and,
 // when it differs, the subject the Python release stored for it. The
 // Python form of a value with a NUL byte is read from the C string before
@@ -53,8 +33,24 @@ func Subjects(raw []byte) (subject, legacy string, err error) {
 	return "b64:" + base64.RawURLEncoding.EncodeToString(raw), s, nil
 }
 
-// canonicalSubject is CanonicalSubject; truncated reports that the
-// subject was read from the C string of a value with a NUL byte.
+// canonicalSubject maps a raw unique-ID attribute value to the subject
+// string that the Python release stored for the LDAP identity binding. The stored
+// bindings are a compatibility contract, so this reproduces the Python chain
+// exactly: Bonsai's value conversion (bonsai 1.5.5, src/_bonsai/utils.c,
+// berval2PyObject with keepbytes=0) followed by _canonical_subject in
+// app/ldap_service.py.
+//
+//  1. The value as C string (up to the first NUL) equal to "TRUE" or
+//     "FALSE" becomes Python's "True" or "False".
+//  2. The C string accepted by PyLong_FromString(s, NULL, 0) becomes the
+//     decimal form of that integer.
+//  3. Otherwise valid UTF-8 is kept as text, anything else becomes
+//     "b64:" plus unpadded URL-safe base64 of the raw bytes.
+//  4. Python str.strip(); empty, longer than 512 code points or containing
+//     NUL is rejected.
+//
+// truncated reports that the subject was read from the C string of a
+// value with a NUL byte.
 func canonicalSubject(raw []byte) (string, bool, error) {
 	cstr := raw
 	if before, _, ok := bytes.Cut(raw, []byte{0}); ok {

@@ -32,7 +32,7 @@ func (m *Manager) runCopy(ctx context.Context, c files.Caller, r *record, src, d
 		}
 		return
 	}
-	f := endedBy(ctx, err, opCopy)
+	f := budgetLimit(endedBy(ctx, err, opCopy), err, LimitRemoteTransfer, m.o.Limits.MaxArchive)
 	state := Failed
 	if f.Code == errCancelled.Code {
 		state = Cancelled

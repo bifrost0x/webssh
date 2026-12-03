@@ -11,18 +11,16 @@ import (
 	"github.com/bifrost0x/webssh/internal/terminal"
 )
 
-// The migration steps: every entity of the migration is a step or
-// pending with the area that migrates it.
-func init() {
-	migrationRegistrar = func(r *legacy.Registry, cfg config.Config, lookup config.LookupFunc) error {
-		return legacy.RegisterSteps(r, legacy.StepDeps{
-			AdminUsers:    cfg.Accounts.AdminUsers,
-			Environment:   settingsEnvironment(cfg, lookup),
-			HostLimits:    hostLimits(cfg),
-			BackupTempDir: cfg.BackupTempDir,
-			Persistent:    persistentSessions{},
-		})
-	}
+// registerMigrationSteps registers the migration steps of this build:
+// every entity of the migration is a step.
+func registerMigrationSteps(r *legacy.Registry, cfg config.Config, lookup config.LookupFunc) error {
+	return legacy.RegisterSteps(r, legacy.StepDeps{
+		AdminUsers:    cfg.Accounts.AdminUsers,
+		Environment:   settingsEnvironment(cfg, lookup),
+		HostLimits:    hostLimits(cfg),
+		BackupTempDir: cfg.BackupTempDir,
+		Persistent:    persistentSessions{},
+	})
 }
 
 func hostLimits(cfg config.Config) hosts.Limits {
