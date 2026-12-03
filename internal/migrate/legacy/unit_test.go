@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pyjson"
 )
 
 // Vectors of the incarnation rule, and
@@ -115,7 +117,7 @@ func FuzzPythonJSONString(f *testing.F) {
 		if !utf8.ValidString(s) {
 			return
 		}
-		enc := pythonJSONString(s)
+		enc := pyjson.Quote(s)
 		for i := range len(enc) {
 			if enc[i] >= 0x80 {
 				t.Fatalf("non-ASCII output %q", enc)

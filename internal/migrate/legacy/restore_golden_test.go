@@ -278,7 +278,6 @@ func TestExtractIgnoresGoAndLogsInAnyCase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
 	dest := t.TempDir()
 	res, err := ExtractBackup(b, dest, DefaultBackupLimits, RestoreRecoverySnapshot)
 	if err != nil {

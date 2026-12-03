@@ -3,7 +3,6 @@ package terminal
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/store"
@@ -101,20 +100,6 @@ func scanRows(rows *sql.Rows) ([]PersistentRow, error) {
 		out = append(out, r)
 	}
 	return out, rows.Err()
-}
-
-// ImportPersistent writes the persistent tmux sessions read from the
-// Python database in the given order (ssh_sessions by row id) as
-// detached sessions. Names and every other value are kept as read. The
-// migration calls it inside its write transaction.
-func ImportPersistent(ctx context.Context, tx *store.Tx, rows []PersistentRow) error {
-	for i, r := range rows {
-		r.Connected = false
-		if err := insertRow(ctx, tx, r); err != nil {
-			return fmt.Errorf("terminal: import persistent session %d of %d: %w", i+1, len(rows), err)
-		}
-	}
-	return nil
 }
 
 // persistent is the table of persistent tmux sessions.

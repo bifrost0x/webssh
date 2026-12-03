@@ -21,7 +21,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 	"sync"
 )
 
@@ -65,8 +64,7 @@ type options struct {
 func PrivateCopy() Option { return func(o *options) { o.private = true } }
 
 // Open opens the legacy data directory dir. secret is the SECRET_KEY the
-// Python release ran with, resolved as entrypoint.sh does (see
-// SecretFromFile).
+// Python release ran with, resolved as entrypoint.sh does.
 //
 // Open fails (STOP) when the legacy source
 // contains a symbolic link or a special file, when app.db
@@ -107,21 +105,6 @@ func (s *Source) open(ctx context.Context, o options) error {
 		return errors.Join(err, db.Close())
 	}
 	return nil
-}
-
-// SecretFromFile reads DATA_DIR/secret_key the way entrypoint.sh does with
-// "$(cat file)": the content without trailing newlines.
-func SecretFromFile(dir string) (string, error) {
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return "", fmt.Errorf("legacy: open data directory: %w", err)
-	}
-	defer root.Close()
-	data, err := readLimited(root, "secret_key", maxFileBytes)
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimRight(string(data), "\n"), nil
 }
 
 // Close releases the database and the directory handle.
