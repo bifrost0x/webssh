@@ -436,7 +436,8 @@ func TestRenderWorkspaceTransport(t *testing.T) {
 
 // TestRegisterFirstAccount covers the first start: the registration of the
 // first account says it creates the administrator and offers no sign-in
-// link, since no account exists yet; a later registration keeps both.
+// link, not even behind the logo, since no account exists yet; a later
+// registration keeps both.
 func TestRegisterFirstAccount(t *testing.T) {
 	r := testRenderer(t)
 	render := func(first bool) string {
@@ -453,7 +454,7 @@ func TestRegisterFirstAccount(t *testing.T) {
 			t.Errorf("first account page lacks %s", want)
 		}
 	}
-	for _, unwanted := range []string{`class="auth-footer"`, `data-i18n="auth.registerPrompt"`} {
+	for _, unwanted := range []string{`class="auth-footer"`, `data-i18n="auth.registerPrompt"`, `href="/w/login"`, `auth.websshSignIn`} {
 		if strings.Contains(first, unwanted) {
 			t.Errorf("first account page contains %s", unwanted)
 		}

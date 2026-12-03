@@ -42,9 +42,15 @@
             <section class="auth-access-dock">
                 <div class="auth-context-panel">
                     <div class="auth-brand-lockup">
+                        {{if $.FirstAccount}}
+                        <span class="auth-product-brand">
+                            {{template "brand_logo" ($.Logo "auth-product-logo" false)}}
+                        </span>
+                        {{else}}
                         <a class="auth-product-brand" href="{{$.URL "/login"}}" aria-label="WebSSH sign in" data-i18n-aria-label="auth.websshSignIn">
                             {{template "brand_logo" ($.Logo "auth-product-logo" false)}}
                         </a>
+                        {{end}}
                         <p class="auth-context-footer" data-i18n="brand.tagline">Your shell. Your rules.</p>
                     </div>
                     <div class="auth-context-copy">
