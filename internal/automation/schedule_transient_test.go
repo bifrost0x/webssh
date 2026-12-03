@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/bifrost0x/webssh/internal/principal"
 )
 
 // A check that fails because the tick ran out of time or storage failed
@@ -46,5 +48,26 @@ func TestScheduleTransientCheckFailureKeepsTheSchedule(t *testing.T) {
 				t.Fatalf("%d runs after the retry, want one", len(e.wf.runs()))
 			}
 		})
+	}
+}
+
+// Sweep, run by the server every five seconds, drops intents that have
+// expired and keeps the others.
+func TestScheduleSweepDropsExpiredIntents(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	s := &Schedules{intents: newScheduleIntents(func() time.Time { return now })}
+	p := principal.Principal{UserID: 1, SessionID: "s1"}
+	if _, err := s.intents.remember(p, scheduleIntent{Cron: "0 * * * *"}); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(IntentTTL / 2)
+	if _, err := s.intents.remember(p, scheduleIntent{Cron: "5 * * * *"}); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(IntentTTL / 2)
+	s.Sweep()
+	if len(s.intents.m) != 1 {
+		t.Fatalf("intents after the sweep: %d", len(s.intents.m))
 	}
 }
