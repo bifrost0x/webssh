@@ -2,7 +2,6 @@ package hostops
 
 import (
 	"context"
-	json "encoding/json/v2"
 	"log/slog"
 	"net/http"
 	"time"
@@ -73,28 +72,14 @@ func (h *OverviewHTTP) serve(fn func(context.Context, principal.Principal) (any,
 		if err == nil {
 			var body any
 			if body, err = fn(r.Context(), p); err == nil {
-				writeOverviewJSON(w, http.StatusOK, body)
+				writeJSON(w, http.StatusOK, body)
 				return
 			}
 		}
 		status, code, message := fault.Status(err)
 		if code == fault.Internal || code == fault.StorageError || code == fault.Unavailable {
-			h.logger().ErrorContext(r.Context(), "overview request failed", "path", r.URL.Path, "error", err)
+			logger(h.Logger).ErrorContext(r.Context(), "overview request failed", "path", r.URL.Path, "error", err)
 		}
-		writeOverviewJSON(w, status, map[string]any{"success": false, "code": string(code), "error": message})
+		writeJSON(w, status, map[string]any{"success": false, "code": string(code), "error": message})
 	}
-}
-
-func (h *OverviewHTTP) logger() *slog.Logger {
-	if h.Logger != nil {
-		return h.Logger
-	}
-	return slog.Default()
-}
-
-func writeOverviewJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	_ = json.MarshalWrite(w, body, json.Deterministic(true))
 }
