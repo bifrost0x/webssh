@@ -342,10 +342,10 @@ func TestInspectGoldenBackups(t *testing.T) {
 	}
 }
 
-// A build that leaves entities pending cannot restore a Python archive
-// that holds records of them: the extraction is removed afterwards, so
-// the records would be lost. The restore stops instead.
-func TestRestoreRefusesPendingRecords(t *testing.T) {
+// A build whose registry leaves entities without a step cannot restore a
+// Python archive: the extraction is removed afterwards, so their records
+// would be lost. The restore stops instead.
+func TestRestoreRefusesUncoveredEntities(t *testing.T) {
 	t.Parallel()
 	material := bytes.Repeat([]byte{0x42}, keyring.MaterialSize)
 	ring, err := keyring.Open([]byte(golden.manifest.SecretKey.Value), material)
@@ -368,7 +368,7 @@ func TestRestoreRefusesPendingRecords(t *testing.T) {
 		SecretKey: []byte("the active secret of the new installation"), Ring: ring, RestoredAt: restoredAt})
 	stopErr, ok := errors.AsType[*StopError](err)
 	if !ok || stopErr.Code != CodeRestoreIncomplete || !strings.Contains(stopErr.Message, "E26") {
-		t.Fatalf("restore with pending commands: %v", err)
+		t.Fatalf("restore with uncovered commands: %v", err)
 	}
 }
 

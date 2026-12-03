@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -46,7 +47,7 @@ func migrateWithLDAP(t *testing.T, dataDir, secret string) migrated {
 	return openMigrated(t, dataDir, secret, st.Report)
 }
 
-func TestAddLDAPTakesOverThePendingEntities(t *testing.T) {
+func TestAddLDAPRegistersItsEntities(t *testing.T) {
 	t.Parallel()
 	r := ldapRegistry(t, StepDeps{})
 	for _, c := range r.coverage() {
@@ -54,8 +55,10 @@ func TestAddLDAPTakesOverThePendingEntities(t *testing.T) {
 			t.Errorf("%s is %s", c.Entity, c.Kind)
 		}
 	}
-	if len(r.Uncovered()) != 0 {
-		t.Fatalf("uncovered %v", r.Uncovered())
+	for _, e := range []string{"E03", "E37"} {
+		if slices.Contains(r.Uncovered(), e) {
+			t.Errorf("%s is uncovered", e)
+		}
 	}
 	if err := AddLDAP(r); err == nil {
 		t.Fatal("registering the steps twice must fail")

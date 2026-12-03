@@ -105,12 +105,11 @@ func (rs *Restorer) RestoreLegacy(ctx context.Context, req backup.LegacyRestore)
 	if err := r.src.CheckBackupDatabase(ctx); err != nil {
 		return out, errors.Join(invalid(err), r.discard())
 	}
-	// A migration keeps pending entities in the legacy data for a later
-	// release. A restore has no legacy data that stays: the extraction is
-	// removed, so whatever this build does not migrate would be lost.
-	if names := pendingWithRecords(r.pending); len(names) > 0 {
+	// A restore has no legacy data that stays: the extraction is removed,
+	// so whatever this build does not migrate would be lost.
+	if missing := o.Registry.Uncovered(); len(missing) > 0 {
 		return out, errors.Join(stop("", CodeRestoreIncomplete, "this release does not migrate every entity of the archive, "+
-			"so the restore would lose "+strings.Join(names, ", ")+"; restore it with the release that migrates them", nil), r.discard())
+			"so the restore would lose "+strings.Join(missing, ", ")+"; restore it with a release that migrates them", nil), r.discard())
 	}
 	db := filepath.Join(r.staging, stagedDBName)
 	err = errors.Join(r.src.Close(), r.db.CloseForActivation(ctx))

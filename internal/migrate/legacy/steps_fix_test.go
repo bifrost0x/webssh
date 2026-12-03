@@ -90,27 +90,6 @@ type staticProfiles []string
 
 func (s staticProfiles) ProfileIDs(context.Context, int64) ([]string, error) { return s, nil }
 
-func TestRegistryPartlyPending(t *testing.T) {
-	t.Parallel()
-	count := func(context.Context, *Source) (int, error) { return 0, nil }
-	r := NewRegistry()
-	if err := r.PartlyPending("E28", "hostcontext", count); err == nil {
-		t.Fatal("partly pending without a step")
-	}
-	if err := r.Add(GroupHostContext, func() Step { return &hostNotesStep{} }); err != nil {
-		t.Fatal(err)
-	}
-	if err := r.PartlyPending("E28", "", count); err == nil {
-		t.Fatal("no phase accepted")
-	}
-	if err := r.PartlyPending("E28", "hostcontext", count); err != nil {
-		t.Fatal(err)
-	}
-	if err := r.PartlyPending("E28", "hostcontext", count); err == nil {
-		t.Fatal("pending twice")
-	}
-}
-
 // The id floor lies above every id of a deleted account and of a
 // user directory without an account, so Go never hands out an id for
 // which legacy data exists.

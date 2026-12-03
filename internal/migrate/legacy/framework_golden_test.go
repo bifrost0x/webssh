@@ -119,9 +119,9 @@ func withDB(t *testing.T, dir string, fn func(*store.Tx) error) {
 	}
 }
 
-// The report names every pending entity with its
-// count, and a failed migration leaves a report with the cause.
-func TestReportNamesPendingAndFailures(t *testing.T) {
+// The report names the materialised settings and an empty pending list,
+// and a failed migration leaves a report with the cause.
+func TestReportNamesSettingsAndFailures(t *testing.T) {
 	t.Parallel()
 	dir := copyGolden(t)
 	o := testOptions(t, dir)
@@ -130,7 +130,7 @@ func TestReportNamesPendingAndFailures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(st.Report.Pending) != 1 || st.Report.Pending[0].Count == 0 {
+	if st.Report.Pending == nil || len(st.Report.Pending) != 0 {
 		t.Errorf("pending: %+v", st.Report.Pending)
 	}
 	if !slices.ContainsFunc(st.Report.MaterialisedSettings, func(s MaterialisedSetting) bool {
@@ -183,14 +183,8 @@ func TestRegistryRules(t *testing.T) {
 	if err := AddSingleUserStores(r); err == nil {
 		t.Error("an entity registered twice")
 	}
-	if err := r.KeepInPlace("E35", "accounts", func(context.Context, *Source) (int, error) { return 0, nil }); err == nil {
-		t.Error("a step entity registered as pending")
-	}
-	if err := r.KeepInPlace("E99", "accounts", func(context.Context, *Source) (int, error) { return 0, nil }); err == nil {
+	if err := r.Add(GroupInventory, func() Step { return &backupStateStep{entity: "E99"} }); err == nil {
 		t.Error("an unknown entity registered")
-	}
-	if err := r.KeepInPlace("E22", "", nil); err == nil {
-		t.Error("pending without phase")
 	}
 	if len(Entities) != 54 || len(r.Uncovered()) != 53 {
 		t.Errorf("entities %d, uncovered %d", len(Entities), len(r.Uncovered()))
@@ -207,8 +201,7 @@ func (s versionedStep) Read(ctx context.Context, src *Source) error {
 	return s.Step.Read(ctx, src)
 }
 
-// StepEntities, PendingEntities and WrapSteps describe and instrument a
-// build's registry; a wrapped step still runs, and a wrapper that changes
+// StepEntities and WrapSteps describe and instrument a build's registry; a wrapped step still runs, and a wrapper that changes
 // the entity is refused by the run.
 func TestRegistryListsAndWrapsSteps(t *testing.T) {
 	t.Parallel()
@@ -216,14 +209,8 @@ func TestRegistryListsAndWrapsSteps(t *testing.T) {
 	if err := AddSingleUserStores(r); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.KeepInPlace("E22", "smb", func(context.Context, *Source) (int, error) { return 0, nil }); err != nil {
-		t.Fatal(err)
-	}
 	if got := r.StepEntities(); len(got) != 1 || got[0] != "E35" {
 		t.Errorf("steps %v", got)
-	}
-	if got := r.PendingEntities(); len(got) != 1 || got[0] != "E22" {
-		t.Errorf("pending %v", got)
 	}
 	n := 0
 	r.WrapSteps(func(s Step) Step { return versionedStep{Step: s, wrapped: &n} })

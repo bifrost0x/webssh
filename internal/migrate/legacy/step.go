@@ -99,8 +99,11 @@ type UserAction struct {
 	Action string `json:"action"`
 }
 
-// Pending is an entity a build leaves in place (KEEP-IN-PLACE), with the
-// area that migrates it and the number of records found.
+// Pending is an entity a build left in place for a later release, with the
+// area that migrates it and the number of records found. Release builds
+// migrate every entity: the report and the record keep the empty list for
+// their format, and a purge still refuses a record that names one with
+// records.
 type Pending struct {
 	Entity string `json:"entity"`
 	Phase  string `json:"phase"`

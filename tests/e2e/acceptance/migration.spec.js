@@ -119,7 +119,7 @@ test('the previous password and TOTP sign in, and hosts, key and host key are th
     await context.close();
 });
 
-test('the migration report records the taken-over data and what stays in place', async () => {
+test('the migration report records the taken-over data', async () => {
     const goDirectory = path.join(backend.dataDir, 'go');
     const reports = fs.readdirSync(goDirectory).filter(name => /^migration-report-.+\.json$/.test(name));
     expect(reports).toHaveLength(1);
@@ -140,17 +140,9 @@ test('the migration report records the taken-over data and what stays in place',
 
     const kinds = entity => report.coverage.filter(entry => entry.entity === entity).map(entry => entry.kind);
     for (const entity of ['E01', 'E08', 'E19', 'E23']) expect(kinds(entity), entity).toContain('step');
-    // Pending entities are entities (E..) or additions (A..) of the
-    // specification. An entity migrated in part (a step that leaves the
-    // rest for a later phase) is a step and pending at once; one that is
-    // only pending writes nothing.
-    for (const pending of report.pending) {
-        expect(pending.entity).toMatch(/^[EA]\d+$/);
-        expect(pending.phase).toMatch(/\S/);
-        expect(pending.count).toBeGreaterThanOrEqual(0);
-        expect(kinds(pending.entity), pending.entity).toContain('keep_in_place_pending');
-        if (!kinds(pending.entity).includes('step')) expect(written[pending.entity] ?? 0, pending.entity).toBe(0);
-    }
+    // Every entity is migrated by a step; nothing is left for a later release.
+    expect(report.coverage.every(entry => entry.kind === 'step')).toBe(true);
+    expect(report.pending).toEqual([]);
     // The report never carries secrets of the fixture account.
     const text = fs.readFileSync(file, 'utf8');
     for (const secret of [facts.password, facts.totp_secret]) expect(text).not.toContain(secret);

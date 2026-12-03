@@ -130,8 +130,7 @@ func (s *testSessionsStep) Report() StepReport {
 	return StepReport{Entity: "A01", Version: 1, Read: len(s.sessions), Written: len(s.sessions), Discarded: s.discarded}
 }
 
-// testRegistry is a registry with E35, the two test steps and pending
-// entities.
+// testRegistry is a registry with E35 and the two test steps.
 func testRegistry(t *testing.T) *Registry {
 	t.Helper()
 	r := NewRegistry()
@@ -140,10 +139,6 @@ func testRegistry(t *testing.T) *Registry {
 		AddSingleUserStores(r),
 		r.Add(GroupKeys, func() Step { return &testKeysStep{} }),
 		r.Add(GroupTerminal, func() Step { return &testSessionsStep{} }),
-		r.KeepInPlace("E29", "automation", func(_ context.Context, src *Source) (int, error) {
-			dirs, err := src.UserDirectories()
-			return len(dirs), err
-		}),
 	} {
 		if err != nil {
 			t.Fatal(err)

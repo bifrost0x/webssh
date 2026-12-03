@@ -31,7 +31,6 @@ type run struct {
 	src      *Source
 	segments []segment
 	accounts []AccountRow // every account, for the account steps
-	pending  []Pending
 	ring     *keyring.Ring
 	staging  string
 	db       *store.DB
@@ -198,9 +197,6 @@ func (r *run) read(ctx context.Context) error {
 			return stepStop(seg.step.Entity(), "the legacy data could not be read", err)
 		}
 	}
-	if r.pending, err = r.o.Registry.countPending(ctx, src); err != nil {
-		return err
-	}
 	return nil
 }
 
@@ -275,7 +271,6 @@ func (r *run) recheckAndRecord(ctx context.Context, tx *store.Tx) error {
 	r.report.LegacyUntouched = Untouched{DigestBefore: r.listing.Digest(), DigestAfter: after.Digest(), Equal: true}
 	r.listing = after
 	r.report.Coverage = r.o.Registry.coverage()
-	r.report.Pending = r.pending
 	r.report.ReplacedDatabase = r.replaced
 	r.report.Result = ResultCompleted
 	if r.dryRun {
@@ -285,7 +280,7 @@ func (r *run) recheckAndRecord(ctx context.Context, tx *store.Tx) error {
 	return writeRecord(ctx, tx, Record{
 		DatabaseID: r.dbID, GoRelease: r.o.Release, StartedAt: r.report.StartedAt, CompletedAt: r.report.FinishedAt,
 		SourceDigest: after.Digest(), Listing: after.Files, ScannedAt: after.ScannedAt, SchemaShape: r.report.Source.SchemaShape,
-		Coverage: r.report.Coverage, Pending: r.pending, Report: r.report, ReplacedDatabase: r.replaced,
+		Coverage: r.report.Coverage, Pending: []Pending{}, Report: r.report, ReplacedDatabase: r.replaced,
 	})
 }
 

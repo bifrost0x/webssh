@@ -80,10 +80,3 @@ func (s *persistentSessionsStep) Report() StepReport {
 	}
 	return r
 }
-
-// countPersistentSessions counts the sessions left in place when the
-// build has no terminal store.
-func countPersistentSessions(ctx context.Context, src *Source) (int, error) {
-	sessions, _, err := src.PersistentSessions(ctx)
-	return len(sessions), err
-}
