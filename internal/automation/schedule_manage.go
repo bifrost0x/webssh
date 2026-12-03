@@ -3,7 +3,6 @@ package automation
 import (
 	"context"
 	"encoding/json/jsontext"
-	"strconv"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
@@ -118,17 +117,4 @@ func field(v jsontext.Value, name string) jsontext.Value {
 func isText(v jsontext.Value, name string) bool {
 	m, ok := pyjson.Get(v, name)
 	return ok && m.Kind() == '"'
-}
-
-func truthyJSON(v jsontext.Value) bool {
-	switch v.Kind() {
-	case 'n', 'f', 0:
-		return false
-	case '"':
-		return string(v) != `""`
-	case '0':
-		f, err := strconv.ParseFloat(string(v), 64)
-		return err != nil || f != 0
-	}
-	return pyjson.Len(v) != 0
 }
