@@ -1108,7 +1108,7 @@ window.i18n.registerLocales({
         'admin.localStateBlocked': 'Bloqué : chevauche un répertoire protégé',
         'admin.localStateHanging': 'Ne répond pas',
         'admin.localStateError': 'Erreur, voir le journal du serveur',
-        'admin.localGrantUsers': '{count} comptes',
+        'admin.localGrantUsers': 'Comptes nommés : {count}',
         'admin.localGrantAdmins': 'tous les administrateurs',
         'admin.localGrantEveryone': 'tous les comptes',
         'admin.localReadWrite': 'Lecture et écriture',

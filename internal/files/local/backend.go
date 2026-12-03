@@ -175,6 +175,15 @@ func (b *Backend) lstatAt(ctx context.Context, dir *os.File, name string) (unix.
 	}, nil)
 }
 
+// fstat describes an open file or directory.
+func (b *Backend) fstat(ctx context.Context, f *os.File) (unix.Stat_t, error) {
+	return call(ctx, b.src.lim, func() (unix.Stat_t, error) {
+		var st unix.Stat_t
+		err := unix.Fstat(fd(f), &st)
+		return st, err
+	}, nil)
+}
+
 // fd is the descriptor of an open directory or file.
 func fd(f *os.File) int { return int(f.Fd()) } // #nosec G115 -- a file descriptor fits in int
 
@@ -186,8 +195,8 @@ func (b *Backend) Stat(ctx context.Context, p string, follow bool) (files.Entry,
 			return files.Entry{}, err
 		}
 		defer b.closeFile(d)
-		var st unix.Stat_t
-		if err := unix.Fstat(fd(d), &st); err != nil {
+		st, err := b.fstat(ctx, d)
+		if err != nil {
 			return files.Entry{}, mapErr(err)
 		}
 		return entryOf("/", "/", &st), nil

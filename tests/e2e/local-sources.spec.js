@@ -45,6 +45,20 @@ test('a read-write local directory supports the file workflow', async ({ page })
         await manager.uploadDesktopFilesToSSH([new File(['hello from e2e\n'], 'hello.txt', { type: 'text/plain' })], manager.panes.left);
     });
     await expect(listed(page).filter({ hasText: 'hello.txt' })).toHaveCount(1, { timeout: 15000 });
+    // A second upload of the same name asks, as for SFTP; Overwrite replaces it.
+    await page.evaluate(async () => {
+        const manager = window.sftpFileManager;
+        await manager.uploadDesktopFilesToSSH([new File(['replaced by e2e\n'], 'hello.txt', { type: 'text/plain' })], manager.panes.left);
+    });
+    const dialog = page.locator('.fm-conflict-dialog');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+    await dialog.locator('[data-conflict-action="replace"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => new Promise(resolve => {
+        const manager = window.sftpFileManager;
+        window.socket.emit('preview_file', { source_id: manager.getPaneSourceId('left'), path: '/hello.txt', request_id: `p${Date.now()}` },
+            reply => resolve(reply?.content || ''));
+    })), { timeout: 15000 }).toContain('replaced by e2e');
     // Create a folder through the server.
     const created = await page.evaluate(() => new Promise(resolve => {
         const manager = window.sftpFileManager;
@@ -79,7 +93,7 @@ test('a read-write local directory supports the file workflow', async ({ page })
             source_id: manager.getPaneSourceId('left'), path: '/reports/hello.txt', request_id: 'edit-1',
         }, resolve);
     }));
-    expect(opened?.content ?? opened?.file_content ?? '').toContain('hello from e2e');
+    expect(opened?.content ?? opened?.file_content ?? '').toContain('replaced by e2e');
     // A path that climbs out is refused.
     const escape = await page.evaluate(() => new Promise(resolve => {
         const manager = window.sftpFileManager;

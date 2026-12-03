@@ -1107,7 +1107,7 @@ window.i18n.registerLocales({
         'admin.localStateBlocked': 'Bị chặn: trùng với một thư mục được bảo vệ',
         'admin.localStateHanging': 'Không phản hồi',
         'admin.localStateError': 'Lỗi, xem nhật ký máy chủ',
-        'admin.localGrantUsers': '{count} tài khoản',
+        'admin.localGrantUsers': 'Tài khoản được chỉ định: {count}',
         'admin.localGrantAdmins': 'tất cả quản trị viên',
         'admin.localGrantEveryone': 'mọi tài khoản',
         'admin.localReadWrite': 'Đọc và ghi',

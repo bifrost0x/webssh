@@ -1107,7 +1107,7 @@ window.i18n.registerLocales({
         'admin.localStateBlocked': '已阻止：与受保护目录重叠',
         'admin.localStateHanging': '无响应',
         'admin.localStateError': '错误，请查看服务器日志',
-        'admin.localGrantUsers': '{count} 个账户',
+        'admin.localGrantUsers': '指定账户：{count}',
         'admin.localGrantAdmins': '所有管理员',
         'admin.localGrantEveryone': '所有账户',
         'admin.localReadWrite': '读写',

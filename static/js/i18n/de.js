@@ -1112,7 +1112,7 @@ window.i18n.registerLocales({
         'admin.localStateBlocked': 'Gesperrt: überschneidet sich mit einem geschützten Verzeichnis',
         'admin.localStateHanging': 'Antwortet nicht',
         'admin.localStateError': 'Fehler, siehe Serverprotokoll',
-        'admin.localGrantUsers': '{count} Konten',
+        'admin.localGrantUsers': 'Benannte Konten: {count}',
         'admin.localGrantAdmins': 'alle Administratoren',
         'admin.localGrantEveryone': 'alle Konten',
         'admin.localReadWrite': 'Lesen und schreiben',

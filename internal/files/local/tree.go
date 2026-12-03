@@ -50,10 +50,7 @@ func (b *Backend) Walk(ctx context.Context, p string, bud files.Budget, fn func(
 			return err
 		}
 		defer b.closeFile(d)
-		st, err := call(ctx, b.src.lim, func() (unix.Stat_t, error) {
-			var st unix.Stat_t
-			return st, unix.Fstat(fd(d), &st)
-		}, nil)
+		st, err := b.fstat(ctx, d)
 		if err != nil {
 			return mapErr(err)
 		}

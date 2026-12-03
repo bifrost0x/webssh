@@ -1108,7 +1108,7 @@ window.i18n.registerLocales({
         'admin.localStateBlocked': 'Bloqueado: se solapa con un directorio protegido',
         'admin.localStateHanging': 'No responde',
         'admin.localStateError': 'Error, consulte el registro del servidor',
-        'admin.localGrantUsers': '{count} cuentas',
+        'admin.localGrantUsers': 'Cuentas indicadas: {count}',
         'admin.localGrantAdmins': 'todos los administradores',
         'admin.localGrantEveryone': 'todas las cuentas',
         'admin.localReadWrite': 'Lectura y escritura',

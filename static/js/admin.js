@@ -876,7 +876,7 @@
             const state = LOCAL_SOURCE_STATES[source.state] || LOCAL_SOURCE_STATES.error;
             const grants = [];
             if (source.granted_users > 0) {
-                grants.push(t('admin.localGrantUsers', '{count} accounts').replace('{count}', source.granted_users));
+                grants.push(t('admin.localGrantUsers', 'Named accounts: {count}').replace('{count}', source.granted_users));
             }
             for (const role of source.roles || []) {
                 grants.push(role === 'admin'

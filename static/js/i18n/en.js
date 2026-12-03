@@ -1112,7 +1112,7 @@ window.i18n.registerLocales({
         'admin.localStateBlocked': 'Blocked: overlaps a protected directory',
         'admin.localStateHanging': 'Not responding',
         'admin.localStateError': 'Error, see the server log',
-        'admin.localGrantUsers': '{count} accounts',
+        'admin.localGrantUsers': 'Named accounts: {count}',
         'admin.localGrantAdmins': 'all administrators',
         'admin.localGrantEveryone': 'every account',
         'admin.localReadWrite': 'Read and write',
