@@ -135,17 +135,27 @@ func (b *Backend) atRoot(ctx context.Context, d *os.File) (bool, error) {
 	return identOf(&st) == b.rootID, nil
 }
 
-// markerAt refuses a change of the marker file: the name in the root,
-// reached by any path.
+// markerAt refuses a change of the marker file: the marker name in the
+// root, reached by any path, and any other name in the root that is the
+// marker file (a case-insensitive share answers ".WEBSSH-SOURCE" with it).
 func (b *Backend) markerAt(ctx context.Context, d *os.File, name string) error {
-	if b.src.Def.Marker == "" || name != b.src.Def.Marker {
+	marker := b.src.Def.Marker
+	if marker == "" {
 		return nil
 	}
 	root, err := b.atRoot(ctx, d)
-	if err != nil {
+	if err != nil || !root {
 		return err
 	}
-	if root {
+	if name == marker {
+		return errMarker
+	}
+	st, err := b.lstatAt(ctx, d, name)
+	if err != nil {
+		return nil // nothing there yet: it cannot be the marker
+	}
+	m, err := b.lstatAt(ctx, d, marker)
+	if err == nil && sameObject(&st, &m) {
 		return errMarker
 	}
 	return nil

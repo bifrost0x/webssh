@@ -368,6 +368,13 @@ func TestMarkerIsProtected(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(f.root, DefaultMarker)); err != nil {
 		t.Fatalf("marker gone: %v", err)
 	}
+	// Another name for the same file, as a case-insensitive share or a
+	// hard link gives it, is the marker too.
+	must(t, os.Link(filepath.Join(f.root, DefaultMarker), filepath.Join(f.root, ".WEBSSH-SOURCE")))
+	wantCode(t, b.Remove(ctx, "/.WEBSSH-SOURCE", false, files.Budget{}), fault.FilePermissionDenied)
+	wantCode(t, b.Rename(ctx, "/.WEBSSH-SOURCE", "/moved"), fault.FilePermissionDenied)
+	_, err = write(b, "/.WEBSSH-SOURCE", "x", files.WriteOptions{})
+	wantCode(t, err, fault.FilePermissionDenied)
 	// A file of that name below the root is an ordinary file.
 	must(t, b.Mkdir(ctx, "/sub"))
 	if _, err := write(b, "/sub/"+DefaultMarker, "x", files.WriteOptions{}); err != nil {
