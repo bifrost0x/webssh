@@ -54,9 +54,11 @@ def _container_excludes_documentation(repo: Path, sha: str) -> bool:
     ]
     if lines and lines[0] == '*':
         # An allowlist: everything is excluded unless a later pattern names
-        # it. Only literal re-includes outside the documentation are safe.
+        # it. A re-include is safe when its first segment is a literal
+        # directory or file outside the documentation; wildcards below it
+        # cannot reach README.md or docs/.
         return all(
-            _literal_non_documentation(pattern[1:])
+            _non_documentation_reinclude(pattern[1:])
             for pattern in lines if pattern.startswith('!')
         )
     patterns = set(lines)
@@ -65,11 +67,17 @@ def _container_excludes_documentation(repo: Path, sha: str) -> bool:
     )
 
 
-def _literal_non_documentation(pattern: str) -> bool:
+def _non_documentation_reinclude(pattern: str) -> bool:
     path = pattern.strip().strip('/')
-    if not path or any(char in path for char in '*?[\\'):
+    if not path or '\\' in path:
         return False
-    return path.split('/')[0] not in {'docs', 'README.md', '.', '..'}
+    parts = path.split('/')
+    if any(part in {'', '.', '..'} for part in parts):
+        return False
+    first = parts[0]
+    if any(char in first for char in '*?['):
+        return False
+    return first not in {'docs', 'README.md'}
 
 
 def classify_changes(
