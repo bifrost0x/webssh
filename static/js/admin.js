@@ -1880,16 +1880,6 @@
         target.classList.toggle('error', !!error);
     }
 
-    function formatBytes(value) {
-        const size = Number(value) || 0;
-        if (size < 1024) { return `${size} B`; }
-        if (size < 1024 * 1024) { return `${(size / 1024).toFixed(1)} KiB`; }
-        if (size < 1024 * 1024 * 1024) {
-            return `${(size / (1024 * 1024)).toFixed(1)} MiB`;
-        }
-        return `${(size / (1024 * 1024 * 1024)).toFixed(1)} GiB`;
-    }
-
     async function pollBackupOperation(operationId, generation, generationKey, onComplete) {
         if (!operationId || generation !== backupState[generationKey]) { return; }
         try {
@@ -1996,7 +1986,7 @@
             ? t('common.yes', 'Yes')
             : t('common.no', 'No');
         document.getElementById('backupFileCount').textContent = summary.file_count;
-        document.getElementById('backupTotalSize').textContent = formatBytes(summary.total_uncompressed_size);
+        document.getElementById('backupTotalSize').textContent = window.ByteSize.formatBytes(summary.total_uncompressed_size);
         document.getElementById('backupCompatible').textContent = summary.compatible
             ? t('common.yes', 'Yes')
             : t('common.no', 'No');

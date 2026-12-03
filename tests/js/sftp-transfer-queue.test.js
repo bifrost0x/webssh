@@ -3,7 +3,7 @@ const test = require('node:test');
 
 const { loadEscapeHtml } = require('./support/escape-html');
 
-global.window = { escapeHtml: loadEscapeHtml() };
+global.window = { escapeHtml: loadEscapeHtml(), ByteSize: require('../../static/js/byte-size') };
 global.document = { getElementById: () => null };
 require('../../static/js/file-workspace-state.js');
 require('../../static/js/profile-launcher-utils.js');
