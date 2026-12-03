@@ -3,9 +3,10 @@
 WebSSH is one Go program (`cmd/webssh`, packages in `internal/`). The
 frontend is vanilla JavaScript and CSS with locally vendored dependencies,
 embedded into the binary. Python is used only for the repository tools in
-`scripts/` and their tests in `tests/`. The last Python release (3.3) is
-maintained on the branch `release/3.3`; a worktree of it is the reference for
-re-recording the difference tests and for the lab migration tests.
+`scripts/` and their tests in `tests/`. The last Python release, 3.3.1, stays
+available as the tag `v3.3.1` and receives no further updates; a worktree of
+that tag is the reference for re-recording the difference tests and for the
+lab migration tests.
 
 ## Go server
 
