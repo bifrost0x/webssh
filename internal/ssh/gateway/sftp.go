@@ -74,7 +74,7 @@ func OpenWithPrompts[T any](ctx context.Context, newSession func() (Session, err
 // sftpVersion opens the SFTP subsystem on its own channel and returns the
 // server's version (SSH_FXP_INIT / SSH_FXP_VERSION,
 // draft-ietf-secsh-filexfer-02). The channel is closed before returning.
-func sftpVersion(ctx context.Context, c *ssh.Client) (byte, error) {
+func sftpVersion(ctx context.Context, c *ssh.Client) (uint32, error) {
 	s, err := c.NewSession()
 	if err != nil {
 		return 0, fmt.Errorf("gateway: open sftp channel: %w", err)
@@ -103,5 +103,5 @@ func sftpVersion(ctx context.Context, c *ssh.Client) (byte, error) {
 	if hdr[4] != 2 {
 		return 0, fmt.Errorf("gateway: sftp: unexpected packet type %d", hdr[4])
 	}
-	return byte(binary.BigEndian.Uint32(hdr[5:])), nil
+	return binary.BigEndian.Uint32(hdr[5:]), nil
 }

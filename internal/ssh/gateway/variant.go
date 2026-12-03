@@ -37,7 +37,7 @@ func (a *Attempt) Variant(ready bool) *client.Variant {
 func (a *Attempt) FileVariant() *client.Variant {
 	v := a.Variant(false)
 	v.Ready = func(ctx context.Context, target *ssh.Client) error {
-		_, err := OpenWithPrompts(ctx, SSHSessions(target), a, func(ctx context.Context) (byte, error) {
+		_, err := OpenWithPrompts(ctx, SSHSessions(target), a, func(ctx context.Context) (uint32, error) {
 			return sftpVersion(ctx, target)
 		})
 		return err

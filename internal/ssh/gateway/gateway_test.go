@@ -264,10 +264,10 @@ func TestQuickSFTPTwoChannels(t *testing.T) {
 	b := newBrowser()
 	b.answer = answerOTP(g.otp)
 	a, ctx := begin(t, t.Context(), b, true)
-	var version byte
+	var version uint32
 	_, err := dialVia(ctx, t, g, "alice:prod", client.Auth{}, nil, a, false, func(ctx context.Context, c *ssh.Client) error {
 		var err error
-		version, err = OpenWithPrompts(ctx, SSHSessions(c), a, func(ctx context.Context) (byte, error) {
+		version, err = OpenWithPrompts(ctx, SSHSessions(c), a, func(ctx context.Context) (uint32, error) {
 			return sftpVersion(ctx, c)
 		})
 		return err
