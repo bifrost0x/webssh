@@ -63,6 +63,9 @@ func (l *listing) Next(ctx context.Context, n int) ([]files.Entry, bool, error) 
 	}
 	out := make([]files.Entry, 0, len(names))
 	for _, raw := range names {
+		if l.b.hidden(l.path, raw) {
+			continue
+		}
 		st, err := l.b.lstatAt(ctx, l.dir, raw)
 		if err != nil {
 			if errors.Is(err, unix.ENOENT) {

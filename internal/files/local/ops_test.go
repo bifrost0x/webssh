@@ -232,7 +232,7 @@ func TestWalkAndListing(t *testing.T) {
 	wantCode(t, b.Walk(context.Background(), "/w", files.Budget{MaxBytes: 2}, func(files.Entry) error { return nil }), fault.LimitExceeded)
 	names := listNames(t, b, "/")
 	slices.Sort(names)
-	if !slices.Equal(names, []string{DefaultMarker, "w"}) {
+	if !slices.Equal(names, []string{"w"}) { // the marker is not listed
 		t.Fatalf("listing = %v", names)
 	}
 }
@@ -274,6 +274,27 @@ func TestMarkerIsProtected(t *testing.T) {
 	wantCode(t, b.Rename(ctx, "/x", m), fault.FilePermissionDenied)
 	_, err := write(b, m, "x", files.WriteOptions{})
 	wantCode(t, err, fault.FilePermissionDenied)
+	// It is not offered in a listing or a folder download either: the
+	// page cannot do anything with it.
+	for _, n := range listNames(t, b, "/") {
+		if n == DefaultMarker {
+			t.Fatal("marker listed")
+		}
+	}
+	must(t, b.Walk(ctx, "/", files.Budget{}, func(e files.Entry) error {
+		if e.Path == m {
+			t.Fatal("marker walked")
+		}
+		return nil
+	}))
+	// A file of that name below the root is an ordinary file.
+	must(t, b.Mkdir(ctx, "/sub"))
+	if _, err := write(b, "/sub/"+DefaultMarker, "x", files.WriteOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if names := listNames(t, b, "/sub"); len(names) != 1 {
+		t.Fatalf("sub: %v", names)
+	}
 }
 
 func TestClosedBackendFails(t *testing.T) {

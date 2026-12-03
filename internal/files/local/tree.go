@@ -98,6 +98,9 @@ func (w *walk) children(ctx context.Context, d *os.File, p string, depth int) er
 			return mapErr(err)
 		}
 		for _, raw := range names {
+			if w.b.hidden(p, raw) {
+				continue
+			}
 			st, err := w.b.lstatAt(ctx, d, raw)
 			if errors.Is(err, unix.ENOENT) {
 				continue

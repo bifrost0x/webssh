@@ -121,8 +121,8 @@ the wrong place. WebSSH opens the directory first and looks for the marker
 inside the directory it holds open; a mount that appears or disappears
 afterwards does not change what an open source refers to. An open source is
 closed after five minutes without use and checks the marker again when it is
-opened next. The marker itself cannot be changed, renamed or deleted through
-WebSSH.
+opened next. The marker itself is not listed or included in folder
+downloads, and cannot be changed, renamed or deleted through WebSSH.
 
 ### Permissions of new files
 

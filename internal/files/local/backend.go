@@ -122,6 +122,12 @@ func (b *Backend) writable(paths ...string) error {
 	return nil
 }
 
+// hidden reports the marker file in the root: it is never listed or
+// walked, since nothing can be done with it through the source.
+func (b *Backend) hidden(dir, raw string) bool {
+	return dir == "/" && b.src.Def.Marker != "" && raw == b.src.Def.Marker
+}
+
 // rel turns a canonical path of the page into a name relative to the
 // root, in the bytes the file system uses (files.UnescapeRaw).
 func rel(p string) string {
