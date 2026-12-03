@@ -135,3 +135,17 @@ func bindMount(from, to string) error { return unix.Mount(from, to, "", unix.MS_
 func unmount(p string) { _ = unix.Unmount(p, unix.MNT_DETACH) }
 
 func removeMarker(f *fixture) error { return os.Remove(filepath.Join(f.root, DefaultMarker)) }
+
+// requireMount skips a test that needs a mount namespace when the first
+// mount fails, unless WEBSSH_TEST_MOUNTS=require (CI runs these tests as
+// root): then the skip is a failure.
+func requireMount(t *testing.T, err error) {
+	t.Helper()
+	if err == nil {
+		return
+	}
+	if os.Getenv("WEBSSH_TEST_MOUNTS") == "require" {
+		t.Fatalf("bind mount: %v", err)
+	}
+	t.Skipf("bind mount needs privileges (unshare -rm or root): %v", err)
+}

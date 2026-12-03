@@ -46,8 +46,10 @@ type Service struct {
 // NewService prepares the definitions; nothing is opened.
 func NewService(defs []Definition, p Protected) *Service {
 	s := &Service{byID: map[string]*Source{}}
+	g := newGuard(p) // one scan of the protected directories for all sources
 	for _, d := range defs {
 		src := NewSource(d, p)
+		src.guard = g
 		s.sources = append(s.sources, src)
 		s.byID[d.ID] = src
 	}

@@ -31,9 +31,9 @@ const (
 // Source is one configured local source and its limits, shared by every
 // session that opens it.
 type Source struct {
-	Def       Definition
-	protected Protected
-	lim       *limiter
+	Def   Definition
+	guard *guard
+	lim   *limiter
 
 	mu      sync.Mutex
 	state   State
@@ -42,7 +42,7 @@ type Source struct {
 
 // NewSource prepares a definition; nothing is opened yet.
 func NewSource(d Definition, p Protected) *Source {
-	return &Source{Def: d, protected: p, lim: newLimiter(d.MaxOperations, d.OperationTimeout), state: StateUnknown}
+	return &Source{Def: d, guard: newGuard(p), lim: newLimiter(d.MaxOperations, d.OperationTimeout), state: StateUnknown}
 }
 
 // Status is what the administration page shows about a source.
@@ -85,87 +85,105 @@ func (e *openError) Unwrap() error { return e.err }
 
 var errUnavailable = fault.New(fault.SourceUnavailable, "")
 
+// opened is a root that passed the checks, with what the backend keeps
+// comparing against.
+type opened struct {
+	root *os.Root
+	set  *protectedSet
+	id   ident // the root directory
+}
+
 // openRoot opens the directory and checks it in this order, on the
 // directory actually held open: first the directory is opened (os.Root
 // pins it), then the protected directories are compared by device and
 // inode, then the marker is looked for inside the pinned directory. A
 // mount that appears or disappears after the open does not change what
 // the open root refers to.
-func (s *Source) openRoot(ctx context.Context) (*os.Root, error) {
-	root, err := call(ctx, s.lim, func() (*os.Root, error) {
+func (s *Source) openRoot(ctx context.Context) (opened, error) {
+	o, err := call(ctx, s.lim, func() (opened, error) {
 		root, err := os.OpenRoot(s.Def.Path)
 		if errors.Is(err, fs.ErrPermission) {
-			return nil, &openError{StateNoAccess, err}
+			return opened{}, &openError{StateNoAccess, err}
 		}
 		if err != nil {
-			return nil, &openError{StateMissing, err}
+			return opened{}, &openError{StateMissing, err}
 		}
-		if err := s.verify(root); err != nil {
+		o, err := s.verify(root)
+		if err != nil {
 			_ = root.Close()
-			return nil, err
+			return opened{}, err
 		}
-		return root, nil
-	}, func(r *os.Root) { _ = r.Close() })
+		return o, nil
+	}, func(o opened) { _ = o.root.Close() })
 	switch oe := (*openError)(nil); {
 	case err == nil:
 		s.record(StateReady)
-		return root, nil
+		return o, nil
 	case errors.As(err, &oe):
 		s.record(oe.state)
-		return nil, fault.Wrap(fault.SourceUnavailable, err, "")
+		return opened{}, fault.Wrap(fault.SourceUnavailable, err, "")
 	case fault.CodeOf(err) == fault.FileTimeout:
 		s.record(StateNotResponding)
-		return nil, fault.Wrap(fault.SourceUnavailable, err, msgNotResponding)
+		return opened{}, fault.Wrap(fault.SourceUnavailable, err, msgNotResponding)
 	case fault.CodeOf(err) == fault.FileCancelled:
-		return nil, err
+		return opened{}, err
 	}
 	s.record(StateError)
-	return nil, fault.Wrap(fault.SourceUnavailable, err, "")
+	return opened{}, fault.Wrap(fault.SourceUnavailable, err, "")
 }
 
-func (s *Source) verify(root *os.Root) error {
+func (s *Source) verify(root *os.Root) (opened, error) {
 	dir, err := root.OpenFile(".", os.O_RDONLY|unix.O_DIRECTORY, 0)
 	if err != nil {
-		return &openError{StateMissing, err}
+		return opened{}, &openError{StateMissing, err}
 	}
 	defer dir.Close()
-	if err := s.protected.check(int(dir.Fd())); err != nil { // #nosec G115 -- a file descriptor fits in int
-		if errors.Is(err, errBlocked) {
-			return &openError{StateBlocked, err}
-		}
-		return &openError{StateError, err}
+	set, err := s.guard.current()
+	if err != nil {
+		return opened{}, &openError{StateError, err}
 	}
+	var st unix.Stat_t
+	if err := unix.Fstat(fd(dir), &st); err != nil {
+		return opened{}, &openError{StateError, err}
+	}
+	if err := set.checkRoot(fd(dir)); err != nil {
+		if errors.Is(err, errBlocked) {
+			return opened{}, &openError{StateBlocked, err}
+		}
+		return opened{}, &openError{StateError, err}
+	}
+	o := opened{root: root, set: set, id: identOf(&st)}
 	if s.Def.Marker == "" {
-		return nil
+		return o, nil
 	}
 	info, err := root.Lstat(s.Def.Marker)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return &openError{StateMarkerMissing, err}
+			return opened{}, &openError{StateMarkerMissing, err}
 		}
-		return &openError{StateError, err}
+		return opened{}, &openError{StateError, err}
 	}
 	if !info.Mode().IsRegular() {
-		return &openError{StateMarkerMissing, errors.New("the marker is not a regular file")}
+		return opened{}, &openError{StateMarkerMissing, errors.New("the marker is not a regular file")}
 	}
-	return nil
+	return o, nil
 }
 
 // Probe opens and checks the source once for the administration page.
 func (s *Source) Probe(ctx context.Context) Status {
-	if root, err := s.openRoot(ctx); err == nil {
-		_ = root.Close()
+	if o, err := s.openRoot(ctx); err == nil {
+		_ = o.root.Close()
 	}
 	return s.Status()
 }
 
 // Open opens the source as a file backend.
 func (s *Source) Open(ctx context.Context) (*Backend, error) {
-	root, err := s.openRoot(ctx)
+	o, err := s.openRoot(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return newBackend(s, root), nil
+	return newBackend(s, o), nil
 }
 
 // Descriptor is the public description of an open local source: the

@@ -70,6 +70,9 @@ func (b *Backend) Rename(ctx context.Context, from, to string) error {
 		return err
 	}
 	defer b.closeFile(dst)
+	if st, err := b.lstatAt(ctx, src, fromName); err == nil && b.set.protects(&st) {
+		return errProtected
+	}
 	return mapWriteErr(do(ctx, b.src.lim, func() error { return renameNoReplace(src, fromName, dst, toName) }))
 }
 
@@ -158,6 +161,9 @@ func (b *Backend) Remove(ctx context.Context, p string, recursive bool, bud file
 	if err != nil {
 		return mapErr(err)
 	}
+	if b.set.protects(&st) {
+		return errProtected
+	}
 	if !isType(&st, unix.S_IFDIR) {
 		return mapWriteErr(do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(d), name, 0) }))
 	}
@@ -233,6 +239,12 @@ func (b *Backend) openDirAt(ctx context.Context, parent *os.File, name string, w
 			}
 			return nil, errChanged
 		}
+		// One level below a directory already checked: only this one is
+		// new on the way from the root.
+		if b.set.inside[identOf(&st)] {
+			_ = unix.Close(n)
+			return nil, errProtected
+		}
 		return os.NewFile(uintptr(n), name), nil // #nosec G115 -- a descriptor from openat is not negative
 	}, func(f *os.File) { _ = f.Close() })
 	if err != nil {
@@ -284,6 +296,8 @@ func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *f
 		return fault.New(fault.UnsupportedOperation, "")
 	case !isType(&before, unix.S_IFREG) && !isType(&before, unix.S_IFDIR):
 		return errSpecialFile
+	case b.set.protects(&before):
+		return errProtected
 	}
 	if want != nil && !matches(&before, want) {
 		return fault.New(fault.MetadataChanged, "")

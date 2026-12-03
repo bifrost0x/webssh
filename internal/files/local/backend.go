@@ -14,6 +14,7 @@ package local
 
 import (
 	"context"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -30,9 +31,11 @@ import (
 
 // Backend is one open local source of one browser session.
 type Backend struct {
-	src  *Source
-	root *os.Root
-	caps files.Capabilities
+	src    *Source
+	root   *os.Root
+	set    *protectedSet // the protected directories, as the open found them
+	rootID ident
+	caps   files.Capabilities
 
 	mu     sync.Mutex
 	closed bool
@@ -41,13 +44,13 @@ type Backend struct {
 
 var _ files.Backend = (*Backend)(nil)
 
-func newBackend(s *Source, root *os.Root) *Backend {
+func newBackend(s *Source, o opened) *Backend {
 	caps := files.Capabilities{Ops: files.CapList | files.CapRead | files.CapPreview | files.CapRecursive | files.CapRemoteTransfer}
 	if !s.Def.ReadOnly {
 		caps = files.Capabilities{Ops: files.CapAll | files.CapChmod, Replace: []files.Strategy{files.StrategyAtomic},
 			RootWritable: true}
 	}
-	return &Backend{src: s, root: root, caps: caps, open: map[io.Closer]struct{}{}}
+	return &Backend{src: s, root: o.root, set: o.set, rootID: o.id, caps: caps, open: map[io.Closer]struct{}{}}
 }
 
 // Capabilities implements files.Backend. A read-only source offers
@@ -152,13 +155,26 @@ func leaf(p string) (dir, name string, err error) {
 }
 
 // dir opens the directory p inside the root. Links in p are followed
-// inside the root only (os.Root).
+// inside the root only (os.Root). os.Root crosses mount points, so the
+// directory reached is compared with the protected directories, together
+// with every directory between it and the root (protectedSet.confine).
 func (b *Backend) dir(ctx context.Context, p string) (*os.File, error) {
 	if b.isClosed() {
 		return nil, errClosed
 	}
 	f, err := call(ctx, b.src.lim, func() (*os.File, error) {
-		return b.root.OpenFile(rel(p), os.O_RDONLY|unix.O_DIRECTORY, 0)
+		f, err := b.root.OpenFile(rel(p), os.O_RDONLY|unix.O_DIRECTORY, 0)
+		if err != nil {
+			return nil, err
+		}
+		if err := b.set.confine(fd(f), b.rootID); err != nil {
+			_ = f.Close()
+			if errors.Is(err, errMoved) {
+				return nil, errChanged
+			}
+			return nil, err
+		}
+		return f, nil
 	}, func(f *os.File) { _ = f.Close() })
 	if err != nil {
 		return nil, mapErr(err)
@@ -208,6 +224,11 @@ func (b *Backend) Stat(ctx context.Context, p string, follow bool) (files.Entry,
 		return entryOf("/", "/", &st), nil
 	}
 	if follow {
+		d, err := b.dir(ctx, path.Dir(p))
+		if err != nil {
+			return files.Entry{}, err
+		}
+		b.closeFile(d)
 		info, err := call(ctx, b.src.lim, func() (fs.FileInfo, error) { return b.root.Stat(rel(p)) }, nil)
 		if err != nil {
 			return files.Entry{}, mapErr(err)

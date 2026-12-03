@@ -5,8 +5,12 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"sync"
+	"time"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/bifrost0x/webssh/internal/fault"
 )
 
 // ident is a directory by device and inode. A bind mount shows the same
@@ -17,15 +21,17 @@ type ident struct{ dev, ino uint64 }
 func identOf(st *unix.Stat_t) ident { return ident{dev: st.Dev, ino: st.Ino} }
 
 // Protected names the directories a local source must never reach. The
-// check runs on every open of a source, on the directory the source
-// actually holds open.
+// root of a source is checked when it is opened; every directory a source
+// enters afterwards is checked too, so a protected directory mounted
+// somewhere below the root is refused as well.
 type Protected struct {
 	// Trees are the directories of WebSSH's own state (DATA_DIR,
 	// BACKUP_TEMP_DIR): a source may neither be one of them, lie inside
-	// one, nor contain one. Their subdirectories are compared by ident
-	// too, so a bind mount of a part of DATA_DIR is found.
+	// one, contain one, nor enter one. Their subdirectories are compared
+	// by ident too, so a bind mount of a part of DATA_DIR is found.
 	Trees []string
-	// System are directories a source may neither be nor lie inside.
+	// System are directories a source may neither be, lie inside, nor
+	// enter.
 	System []string
 	// Exact are directories a source may not be.
 	Exact []string
@@ -38,30 +44,73 @@ var (
 	DefaultExact  = []string{"/", "/run"}
 )
 
-// maxProtectedEntries bounds the scan of a protected tree. DATA_DIR holds
-// a database, keys and a few folders; far more means a wrong DATA_DIR,
-// and the check fails closed.
-const maxProtectedEntries = 100000
+// maxProtectedDirs bounds the scan of a protected tree. DATA_DIR holds a
+// database, keys and a few folders; far more means a wrong DATA_DIR, and
+// the check fails closed.
+const maxProtectedDirs = 100000
 
 // maxAncestors bounds the walk to the file system root.
 const maxAncestors = 4096
 
-var errBlocked = errors.New("the directory is or overlaps a directory WebSSH protects")
+// guardRefresh is how long a scan of the protected directories is used
+// before it is repeated. A scan walks every directory of DATA_DIR, so it
+// does not run on every open of a source.
+const guardRefresh = time.Minute
 
-// check fails when the directory open as fd is, lies in or contains a
-// protected directory. A protected directory that does not exist is
-// skipped, except for the first tree (DATA_DIR), whose absence is an
-// error: then nothing can be compared.
-func (p Protected) check(fd int) error {
-	chain, err := ancestors(fd)
-	if err != nil {
-		return err
+var (
+	errBlocked = errors.New("the directory is or overlaps a directory WebSSH protects")
+	errMoved   = errors.New("the directory left the source while it was opened")
+	// errProtected answers an access to a protected directory found
+	// below the root of a source.
+	errProtected = fault.New(fault.FilePermissionDenied, msgProtected)
+)
+
+// protectedSet is Protected as idents.
+type protectedSet struct {
+	// inside may never be entered: the trees, every directory below
+	// them, and the system directories.
+	inside map[ident]bool
+	// above may not be the root of a source and may not be renamed,
+	// removed or changed through one: the directories that contain a
+	// tree, and the exact directories.
+	above map[ident]bool
+}
+
+// guard keeps the scan of the protected directories that the sources of
+// one service share.
+type guard struct {
+	p  Protected
+	mu sync.Mutex
+	// set is the last scan, taken at.
+	set *protectedSet
+	at  time.Time
+}
+
+func newGuard(p Protected) *guard { return &guard{p: p} }
+
+// current returns a scan no older than guardRefresh. A failed scan is
+// never kept: the next open tries again.
+func (g *guard) current() (*protectedSet, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.set != nil && time.Since(g.at) < guardRefresh {
+		return g.set, nil
 	}
-	inside := map[ident]bool{}
-	contains := map[ident]bool{}
+	set, err := g.p.gather()
+	if err != nil {
+		return nil, err
+	}
+	g.set, g.at = set, time.Now()
+	return set, nil
+}
+
+// gather scans the protected directories. A protected directory that does
+// not exist is skipped, except for the first tree (DATA_DIR), whose
+// absence is an error: then nothing can be compared.
+func (p Protected) gather() (*protectedSet, error) {
+	set := &protectedSet{inside: map[ident]bool{}, above: map[ident]bool{}}
 	for i, tree := range p.Trees {
-		real, err := filepath.EvalSymlinks(tree)
-		if err == nil {
+		if real, err := filepath.EvalSymlinks(tree); err == nil {
 			tree = real
 		}
 		dirs, err := treeIdents(tree)
@@ -69,38 +118,81 @@ func (p Protected) check(fd int) error {
 			if i > 0 && errors.Is(err, fs.ErrNotExist) {
 				continue
 			}
-			return fmt.Errorf("protected directory %d: %w", i+1, err)
+			return nil, fmt.Errorf("protected directory %d: %w", i+1, err)
 		}
 		for id := range dirs {
-			inside[id] = true
+			set.inside[id] = true
 		}
 		up, err := pathAncestors(tree)
 		if err != nil {
-			return fmt.Errorf("protected directory %d: %w", i+1, err)
+			return nil, fmt.Errorf("protected directory %d: %w", i+1, err)
 		}
 		for _, id := range up {
-			contains[id] = true
+			set.above[id] = true
 		}
 	}
 	for _, dir := range p.System {
 		if id, ok := statIdent(dir); ok {
-			inside[id] = true
+			set.inside[id] = true
 		}
 	}
 	for _, dir := range p.Exact {
 		if id, ok := statIdent(dir); ok {
-			contains[id] = true
+			set.above[id] = true
 		}
 	}
-	if contains[chain[0]] {
+	return set, nil
+}
+
+// checkRoot fails when the directory open as fd, the root of a source,
+// is, lies in or contains a protected directory.
+func (s *protectedSet) checkRoot(fd int) error {
+	var chain []ident
+	if err := walkUp(fd, func(id ident) bool { chain = append(chain, id); return false }); err != nil {
+		return err
+	}
+	if s.above[chain[0]] {
 		return errBlocked
 	}
 	for _, id := range chain {
-		if inside[id] {
+		if s.inside[id] {
 			return errBlocked
 		}
 	}
 	return nil
+}
+
+// confine fails when the directory open as fd, reached from the root of
+// a source, is or lies in a protected directory: it walks up from fd to
+// the root and compares every directory on the way. The way up passes
+// through the directories that are really there, the root of a bind
+// mount included, whatever links the path took.
+func (s *protectedSet) confine(fd int, root ident) error {
+	blocked, reached := false, false
+	err := walkUp(fd, func(id ident) bool {
+		if id == root {
+			reached = true
+			return true
+		}
+		blocked = s.inside[id]
+		return blocked
+	})
+	switch {
+	case err != nil:
+		return err
+	case blocked:
+		return errProtected
+	case !reached:
+		return errMoved
+	}
+	return nil
+}
+
+// protects reports whether a directory may not be renamed, removed or
+// changed through a source.
+func (s *protectedSet) protects(st *unix.Stat_t) bool {
+	id := identOf(st)
+	return isType(st, unix.S_IFDIR) && (s.inside[id] || s.above[id])
 }
 
 func statIdent(path string) (ident, bool) {
@@ -111,14 +203,18 @@ func statIdent(path string) (ident, bool) {
 	return identOf(&st), true
 }
 
-// ancestors returns the ident of the directory fd and of every directory
-// above it, up to the root of the mount namespace.
-func ancestors(fd int) ([]ident, error) {
+// walkUp calls visit with the ident of the directory fd and of every
+// directory above it, until visit returns true or the root of the mount
+// namespace is reached.
+func walkUp(fd int, visit func(ident) bool) error {
 	var st unix.Stat_t
 	if err := unix.Fstat(fd, &st); err != nil {
-		return nil, err
+		return err
 	}
-	chain := []ident{identOf(&st)}
+	last := identOf(&st)
+	if visit(last) {
+		return nil
+	}
 	cur := fd
 	defer func() {
 		if cur != fd {
@@ -128,22 +224,25 @@ func ancestors(fd int) ([]ident, error) {
 	for range maxAncestors {
 		up, err := unix.Openat(cur, "..", unix.O_PATH|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if cur != fd {
 			_ = unix.Close(cur)
 		}
 		cur = up
 		if err := unix.Fstat(cur, &st); err != nil {
-			return nil, err
+			return err
 		}
 		id := identOf(&st)
-		if id == chain[len(chain)-1] {
-			return chain, nil
+		if id == last {
+			return nil
 		}
-		chain = append(chain, id)
+		if visit(id) {
+			return nil
+		}
+		last = id
 	}
-	return nil, errors.New("directory nesting too deep")
+	return errors.New("directory nesting too deep")
 }
 
 func pathAncestors(path string) ([]ident, error) {
@@ -152,19 +251,23 @@ func pathAncestors(path string) ([]ident, error) {
 		return nil, &fs.PathError{Op: "open", Path: path, Err: err}
 	}
 	defer unix.Close(fd)
-	return ancestors(fd)
+	var chain []ident
+	err = walkUp(fd, func(id ident) bool { chain = append(chain, id); return false })
+	return chain, err
 }
 
 // treeIdents returns the idents of path and of every directory below it,
 // without following links.
 func treeIdents(path string) (map[ident]bool, error) {
 	out := map[ident]bool{}
-	n := 0
 	err := filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
 		if d != nil && d.IsDir() {
 			var st unix.Stat_t
 			if unix.Lstat(p, &st) == nil {
 				out[identOf(&st)] = true
+			}
+			if len(out) > maxProtectedDirs {
+				return errors.New("protected directory has too many folders")
 			}
 		}
 		if err != nil {
@@ -174,9 +277,6 @@ func treeIdents(path string) (map[ident]bool, error) {
 			// An unreadable directory inside the tree: its own ident is
 			// recorded, its children cannot be.
 			return nil
-		}
-		if n++; n > maxProtectedEntries {
-			return errors.New("protected directory has too many entries")
 		}
 		return nil
 	})

@@ -25,6 +25,7 @@ const (
 	msgFileChanged     = "The file changed in the local directory. Reopen it before saving."
 	msgSpecialBits     = "Editing files with special permission bits is not supported."
 	msgNotEmpty        = "The folder is not empty."
+	msgProtected       = "This folder belongs to WebSSH itself and cannot be used through a local directory."
 )
 
 var (

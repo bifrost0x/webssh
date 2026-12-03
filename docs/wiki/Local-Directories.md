@@ -52,8 +52,25 @@ Read this before you share a directory.
 - **Protected directories.** A source may not be, contain or lie inside
   `DATA_DIR`, `BACKUP_TEMP_DIR` or one of `/proc`, `/sys`, `/dev`, `/etc` and
   `/boot`, and may not be `/` or `/run`. The comparison uses device and inode
-  numbers on every open, so a bind mount that shows `DATA_DIR` or a part of it
-  under another path is found as well. Such a source is shown as blocked.
+  numbers, so a bind mount that shows `DATA_DIR` or a part of it under another
+  path is found as well. A source whose root overlaps one of them is shown as
+  blocked. When `DATA_DIR` appears somewhere *below* the root of a source,
+  for example because the source is a whole array and `DATA_DIR` is one of
+  its folders mounted into the container, the source opens, but every folder
+  it enters is compared too: `DATA_DIR` and everything in it cannot be read,
+  listed, changed, renamed or deleted through the source, and deleting a
+  folder that contains it is refused before anything is deleted. Renaming a
+  folder that contains it is not refused; on the host it moves `DATA_DIR`
+  along.
+
+> **Do not share a directory that contains `DATA_DIR`.** The protection
+> above works by device and inode. It cannot see `DATA_DIR` when it reaches
+> the source through another file system: on Unraid, `/mnt/cache/appdata`
+> and `/mnt/user/appdata` are the same files on two file systems. With
+> `DATA_DIR` on `/mnt/cache/appdata/webssh` and `/mnt/user` as a read-write
+> source, every account the source is shared with could change WebSSH's
+> database and keys. Share the folders the accounts need (`/mnt/user/media`,
+> `/mnt/user/downloads`) instead of the whole array, and never `appdata`.
 - **Hard links** are files: a hard link inside a source to a file elsewhere on
   the same file system can be read through the source. Only someone who can
   already write into the source and read the other file can make one; WebSSH
@@ -178,6 +195,10 @@ the container as `99:100` (`nobody:users`), which can read the shares of the
 array by default. For a read-write source the share needs write access for
 `users`.
 
+Share single folders of the array, never `/mnt/user` as a whole: it contains
+`appdata`, and with it the data directory of WebSSH and of every other
+container (see *Protected directories* above).
+
 ### Native service (LXC, Incus, Proxmox, systemd)
 
 The unit makes the file system read-only for the service
@@ -266,6 +287,12 @@ new name with an empty placeholder and renames over it.
   (`QUOTA_QUICK_CONNECTION_PER_USER`, `QUOTA_QUICK_CONNECTION_GLOBAL`) and is
   closed after five minutes without use. The upload, download, archive and
   member limits of the transfers apply unchanged.
+- **Free space.** WebSSH keeps no reserve on a read-write source: with the
+  default upload limit of 5 GiB and several transfers at once, an account can
+  fill the file system. When `DATA_DIR` lies on the same file system, as is
+  common with Docker and Unraid, WebSSH can then no longer write its database.
+  Put read-write sources on another file system, give the share a quota, or
+  lower `MAX_UPLOAD_SIZE`.
 - **Backup and restore.** The files of a local source are never part of a
   WebSSH backup, and neither is the configuration file. After a restore or a
   move to another host, put the configuration file back, set
@@ -286,5 +313,6 @@ new name with an empty placeholder and renames over it.
 | *No access for the WebSSH account* | the process account may not enter the directory; in a container, the owner is not mapped (shown as `nobody`) | give the account read and search permission; Incus: add the disk with `shift=true` |
 | *Marker file missing* | the share is not mounted, or the marker was never created | mount the share; create `.webssh-source` on the mounted file system |
 | *Blocked* | the path is, contains or lies in a protected directory | share another directory |
+| *This folder belongs to WebSSH itself* when opening a folder | `DATA_DIR`, `BACKUP_TEMP_DIR` or a system directory is mounted below the source | share a directory that does not contain it |
 | *Not responding* | a network share hangs | check the server of the share and the mount options above |
 | Uploads fail with *permission denied* | the process account may not write there, or the mount is read-only | Docker: owner `1000:1000`; native: `ReadWritePaths=` and owner `webssh` |

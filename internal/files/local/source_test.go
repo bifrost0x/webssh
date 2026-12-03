@@ -134,9 +134,7 @@ func TestBindAliasOfDataDir(t *testing.T) {
 	for _, target := range []string{"whole", "part"} {
 		must(t, os.Mkdir(filepath.Join(base, target), 0o755))
 	}
-	if err := bindMount(data, filepath.Join(base, "whole")); err != nil {
-		t.Skipf("bind mount needs privileges: %v", err)
-	}
+	requireMount(t, bindMount(data, filepath.Join(base, "whole")))
 	defer unmount(filepath.Join(base, "whole"))
 	must(t, bindMount(filepath.Join(data, "keys"), filepath.Join(base, "part")))
 	defer unmount(filepath.Join(base, "part"))

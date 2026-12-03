@@ -341,6 +341,31 @@ jobs:
           NETNS_TOOLS_IMAGE: webssh-netns-tools
         run: internal/netpolicy/testdata/netns-test.sh crafted
 
+  # The bind mount tests of the local directory sources: a source must not
+  # reach DATA_DIR through a mount below or around it. They need a mount
+  # namespace, so the test binary runs as root here; elsewhere they skip,
+  # and WEBSSH_TEST_MOUNTS=require turns that skip into a failure.
+  local-mounts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build the test binary
+        run: CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/local.test" ./internal/files/local
+
+      - name: Bind mount tests as root
+        run: sudo WEBSSH_TEST_MOUNTS=require "$RUNNER_TEMP/local.test" -test.v -test.count=1 -test.run 'BindAlias|DataDirBelow'
+
   # TestBannerServer (tag lab) against a throwaway OpenSSH server with a
   # pre-authentication banner, built from the lab's SSH image (base pinned
   # by digest in its Dockerfile). The script removes its container on exit.
