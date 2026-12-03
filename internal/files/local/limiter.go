@@ -73,17 +73,22 @@ func callFor[T any](ctx context.Context, l *limiter, limit time.Duration, fn fun
 	)
 	go func() {
 		v, err := fn()
-		<-l.slots
 		mu.Lock()
-		defer mu.Unlock()
 		if !abandoned {
+			<-l.slots
 			done <- result{v, err}
+			mu.Unlock()
 			return
 		}
-		l.stuck.Add(-1)
+		mu.Unlock()
+		// The cleanup of a late result (a close, an unlink) can hang on
+		// the same mount: it keeps the slot and counts as hanging until
+		// it returns.
 		if err == nil && discard != nil {
 			discard(v)
 		}
+		l.stuck.Add(-1)
+		<-l.slots
 	}()
 	select {
 	case r := <-done:

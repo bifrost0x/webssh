@@ -93,3 +93,33 @@ func TestAbandonedMutationHasUnknownOutcome(t *testing.T) {
 	// A read that timed out stays a timeout.
 	wantCode(t, mapErr(started), fault.FileTimeout)
 }
+
+// A late result of an abandoned call is cleaned up within the call's
+// slot: a close or unlink that hangs as well keeps the slot and counts as
+// hanging, so the source never runs more than max calls at a time.
+func TestLateCleanupKeepsTheSlot(t *testing.T) {
+	l := newLimiter(1, 50*time.Millisecond)
+	finish, cleanup := make(chan struct{}), make(chan struct{})
+	var cleaned atomic.Int32
+	_, err := call(context.Background(), l, func() (int, error) { <-finish; return 1, nil },
+		func(int) { <-cleanup; cleaned.Add(1) })
+	wantCode(t, err, fault.FileTimeout)
+	close(finish) // the call returns late; its cleanup hangs
+	time.Sleep(20 * time.Millisecond)
+	if l.stuck.Load() != 1 {
+		t.Fatalf("stuck = %d while the cleanup hangs", l.stuck.Load())
+	}
+	var ran atomic.Bool
+	wantCode(t, do(context.Background(), l, func() error { ran.Store(true); return nil }), fault.FileTimeout)
+	if ran.Load() {
+		t.Fatal("a second call ran while the cleanup of the first hangs")
+	}
+	close(cleanup)
+	deadline := time.Now().Add(2 * time.Second)
+	for l.stuck.Load() != 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if err := do(context.Background(), l, func() error { return nil }); err != nil || cleaned.Load() != 1 {
+		t.Fatalf("after the cleanup: %v, cleaned %d", err, cleaned.Load())
+	}
+}
