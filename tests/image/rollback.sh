@@ -38,8 +38,8 @@ set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.4.5).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.4.5@sha256:632a9bcc2acc94a12295dcc591967186285730119a2b6f62d4f9cb4f34da220e}
+# The newest published release before the candidate, by digest (3.5.0).
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.0@sha256:d391f34704c24826fd323b5c082abf13f720b3178decfeba73a0de884d9ae9a2}
 # 1: the previous release has detached steps (3.4.3 and later) and must
 # collect the jobs the candidate left; 0 for an older one.
 EXPECT_OLD_COLLECTS=${EXPECT_OLD_COLLECTS:-1}

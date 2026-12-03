@@ -111,6 +111,12 @@ adds release binaries and a systemd unit for installations without Docker
 server, its data and its configuration are those of 3.4.5: no migration
 runs, and the way back to 3.4.5 stays possible by changing the image tag.
 
+[3.6.0](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.6.0.md)
+raises the default transfer limits to 5 GiB (`MAX_UPLOAD_SIZE` was 100 MiB):
+check that the reverse proxy accepts uploads of that size, or set
+`MAX_UPLOAD_SIZE=104857600` to keep the earlier limit. No migration runs, and
+the way back to 3.5.0 stays possible by changing the image tag.
+
 ## v3.3.0 compatibility
 
 The [3.3 release notes](https://github.com/bifrost0x/webssh/blob/main/docs/releases/v3.3.0.md)
@@ -251,8 +257,13 @@ released 3.4.3 image. The same holds for 3.4.5, the first published release
 after 3.4.3.
 
 From 3.5.0 back to 3.4.5 the image-only rollback works: 3.5.0 runs the
-server of 3.4.5 on the same data, and `tests/image/rollback.sh` starts the
-released 3.4.5 image.
+server of 3.4.5 on the same data.
+
+From 3.6.0 back to 3.5.0 the image-only rollback works: 3.6.0 changes no
+schema and writes no data that 3.5.0 cannot read, and
+`tests/image/rollback.sh` starts the released 3.5.0 image. 3.5.0 keeps an
+explicit `MAX_UPLOAD_SIZE` and uses its own defaults of 100 MiB for files and
+500 MiB for folder archives where none is set.
 
 From 3.4 back to 3.3 the image-only rollback works until `webssh legacy purge`
 has run, because 3.4 keeps the 3.3 data unchanged. Changes made in 3.4 are not
