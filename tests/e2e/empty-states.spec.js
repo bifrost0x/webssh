@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, openProfileManagement} = require('./helpers');
+const {login, assertNoExternalRequests, openProfileManagement, reviewScreenshot} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -39,7 +39,7 @@ for (const width of [360, 733, 1440, 3043]) {
         });
         await expectEmptyRegion(page, '#profileManagementList .no-items');
         await expect(page.locator('#profileManagementList')).toContainText('Create');
-        await page.screenshot({path: testInfo.outputPath(`empty-hosts-${width}.png`)});
+        await reviewScreenshot(page, {path: testInfo.outputPath(`empty-hosts-${width}.png`)});
         await page.locator('#newProfileBtn').click();
         await expect(page.locator('#profileEditorView')).toBeVisible();
         await page.locator('#cancelProfileEditorBtn').click();
@@ -57,7 +57,7 @@ for (const width of [360, 733, 1440, 3043]) {
         await page.locator('#commandFavoritesTab').click();
         const emptyFavorites = await expectEmptyRegion(page, '.command-favorites-empty');
         await expect(emptyFavorites).toContainText('star');
-        await page.screenshot({path: testInfo.outputPath(`empty-favorites-${width}.png`)});
+        await reviewScreenshot(page, {path: testInfo.outputPath(`empty-favorites-${width}.png`)});
         await page.locator('#commandFavoritesSearch').fill('does-not-exist');
         await expect(emptyFavorites).toContainText('No matching entries');
         await page.locator('#commandSetsTab').click();
@@ -73,7 +73,7 @@ for (const width of [360, 733, 1440, 3043]) {
         if (await page.locator('#fileTransferBtn').isVisible()) await page.locator('#fileTransferBtn').click();
         else await page.locator('[data-mobile-view="files"]').click();
         await expect(page.locator('.fm-source-empty-state p').first()).toBeVisible();
-        await page.screenshot({path: testInfo.outputPath(`empty-files-${width}.png`)});
+        await reviewScreenshot(page, {path: testInfo.outputPath(`empty-files-${width}.png`)});
         await page.locator('.fm-empty-source-cta').first().click();
         await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
     });
@@ -86,7 +86,7 @@ for (const width of [390, 1440]) {
         await page.goto('/settings#factors');
         await expectEmptyRegion(page, '#totpList .security-factor-empty');
         await expect(page.locator('#totpAddBtn')).toBeEnabled();
-        await page.screenshot({path: testInfo.outputPath(`empty-factors-${width}.png`)});
+        await reviewScreenshot(page, {path: testInfo.outputPath(`empty-factors-${width}.png`)});
         await page.goto('/admin');
         await expect(page.locator('#adminUsersBody tr[data-user-id]').first()).toBeVisible();
         const userIds = await page.locator('#adminUsersBody tr[data-user-id]').evaluateAll(rows => rows.map(row => row.dataset.userId));
@@ -105,7 +105,7 @@ for (const width of [390, 1440]) {
         // Existing responsive tables deliberately become stacked blocks on mobile.
         expect(await empty.evaluate(element => getComputedStyle(element).display)).toBe(width < 768 ? 'block' : 'table-cell');
         expect(await empty.evaluate(element => getComputedStyle(element).textAlign)).toBe('center');
-        await page.screenshot({path: testInfo.outputPath(`empty-global-keys-${width}.png`)});
+        await reviewScreenshot(page, {path: testInfo.outputPath(`empty-global-keys-${width}.png`)});
     });
 }
 

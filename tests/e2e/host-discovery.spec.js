@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
+const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 // The browser suite never scans a real network: the scan API is stubbed.
 async function stubScans(page, {found}) {
@@ -42,7 +42,7 @@ test('discovery finds SSH endpoints and opens a prefilled new host', async ({pag
     await expect(page.locator('#hostDiscoveryBar')).toHaveAttribute('aria-valuenow', '100');
     await expect(page.locator('#hostDiscoveryResults > li').nth(1)).toContainText('Saved');
     expect(requests.find(item => item.method === 'POST').body).toEqual({network: '10.20.0.0/24', ports: [22, 2222]});
-    await dialog.screenshot({path: info.outputPath('discovery.png'), animations: 'disabled'});
+    await reviewScreenshot(dialog, {path: info.outputPath('discovery.png'), animations: 'disabled'});
 
     await page.getByRole('button', {name: 'Add nas.home.arpa as a host'}).click();
     await expect(dialog).toBeHidden();

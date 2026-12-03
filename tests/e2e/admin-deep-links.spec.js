@@ -1,9 +1,9 @@
 const {test,expect}=require('playwright/test');
-const {login}=require('./helpers');
+const {login,csrfToken}=require('./helpers');
 test('administration redirects preserve deep links and the default Users entry',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});
  // Complete acknowledgement so page loads are not obscured by the tour.
- await page.request.post('/api/account/tour',{data:{state:'completed',acknowledged:true},headers:{'X-CSRFToken':await page.locator('meta[name="csrf-token"]').getAttribute('content')}});
+ await page.request.post('/api/account/tour',{data:{state:'completed',acknowledged:true},headers:{'X-CSRFToken':await csrfToken(page)}});
  for(const width of [390,1440]){
   await page.setViewportSize({width,height:850});
   for(const section of ['integrations','authentication','backup','operations','registration']){

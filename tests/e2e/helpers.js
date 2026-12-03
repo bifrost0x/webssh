@@ -1,3 +1,5 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const { expect } = require('playwright/test');
 const e2ePort = process.env.WEBSSH_E2E_PORT || '4173';
 const allowedLocalHost = new URL(`http://127.0.0.1:${e2ePort}`).host;
@@ -263,7 +265,23 @@ async function assertRouteGeometry(page) {
     }), {message:'Every route arrow must end on its destination after layout changes'}).toBeLessThan(2);
 }
 
+// Every theme a user can pick, in the order static/js/theme-preference.js
+// lists them.
+const THEMES = Object.freeze((() => {
+    const source = fs.readFileSync(path.join(__dirname, '../../static/js/theme-preference.js'), 'utf8');
+    const list = source.match(/const THEMES = new Set\(\[([^\]]*)\]\)/);
+    if (!list) throw new Error('theme-preference.js: THEMES not found');
+    return [...list[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+})());
+
+// The CSRF token of the page as the server rendered it.
+async function csrfToken(page) {
+    return page.locator('meta[name="csrf-token"]').getAttribute('content');
+}
+
 module.exports = {
+    THEMES,
+    csrfToken,
     assertRouteGeometry,
     openWorkspace,
     assertNoExternalRequests,

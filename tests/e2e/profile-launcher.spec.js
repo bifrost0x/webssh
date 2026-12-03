@@ -11,6 +11,7 @@ const {
     observeConnectionModal,
     sshAttempts,
     answerConfirm,
+    reviewScreenshot,
 } = require('./helpers');
 
 async function expectReviewDialogState(page, expected) {
@@ -806,7 +807,7 @@ test('inline key upload and rename actions stay touchable at 375px', async ({ pa
     expect(inlineLayout.documentWidth).toBeLessThanOrEqual(inlineLayout.viewportWidth);
     await page.locator('#profileEditorUploadKeyBtn').scrollIntoViewIfNeeded();
     await expect(page.locator('#profileEditorUploadKeyBtn')).toBeInViewport();
-    await page.screenshot({path:testInfo.outputPath('inline-key-mobile.png'),animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath('inline-key-mobile.png'),animations:'disabled'});
 
     await page.locator('#mobileMoreBtn').click();
     await page.locator('#workspaceNavBtn').click();

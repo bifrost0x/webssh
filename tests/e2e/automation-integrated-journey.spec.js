@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login}=require('./helpers');
+const {login,reviewScreenshot}=require('./helpers');
 test('workflow command-set copies, overview log links and reachable stage actions',async({page},info)=>{
  await login(page,'e2e_admin',{workspace:false});
  const book={id:'b',name:'Check',steps:[{name:'Identity',command:'id',timeout:30,sudo:false}]};
@@ -22,7 +22,7 @@ test('workflow command-set copies, overview log links and reachable stage action
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
    await expect(button).toBeInViewport();
   }
-  await page.screenshot({path:info.outputPath('targets-'+size.width+'.png'),animations:'disabled'});
+  await reviewScreenshot(page, {path:info.outputPath('targets-'+size.width+'.png'),animations:'disabled'});
  }
  await page.locator('#overviewNavBtn').click();await expect(page.locator('#odAutomation')).toBeVisible();await expect(page.locator('#odActivity')).toContainText('Latest check');await expect(page.locator('#odKpiAutomation')).toContainText('1 run · 0 failed');await page.locator('#odAutomation').screenshot({path:info.outputPath('overview-runs.png')});
  run.status='failed';run.targets[0].steps[0]={name:'Identity',status:'failed',exit_code:1,duration:1,stdout:'diagnostic text',stderr:'failure detail'};

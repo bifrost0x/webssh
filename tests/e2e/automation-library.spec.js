@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests}=require('./helpers');
+const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 test('workflow library exposes actions and preserves drafts without executing on selection',async({page},info)=>{
  await login(page,'e2e_admin',{workspace:false});
  let books=Array.from({length:22},(_,i)=>({id:'book-'+i,name:'Maintenance '+i,steps:[{name:'Identity',command:'id',timeout:30}],stop_on_error:true}));
@@ -42,7 +42,7 @@ test('workflow library exposes actions and preserves drafts without executing on
    await page.evaluate(t=>document.body.dataset.theme=t,theme);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
-  await page.screenshot({path:info.outputPath('workflows-'+width+'.png'),animations:'disabled'});
+  await reviewScreenshot(page, {path:info.outputPath('workflows-'+width+'.png'),animations:'disabled'});
  }
  await page.locator('#newRunbook').click();await expect(page.locator('#runbookName')).toHaveValue('');
  expect(starts).toBe(0);await assertNoExternalRequests(page);

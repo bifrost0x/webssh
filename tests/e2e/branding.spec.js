@@ -1,7 +1,6 @@
 const {test, expect} = require('playwright/test');
-const {login, installExternalRequestGuard, assertNoExternalRequests} = require('./helpers');
+const {login, installExternalRequestGuard, assertNoExternalRequests, THEMES} = require('./helpers');
 
-const themes = ['glass','werkbank', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'obsidian', 'retro', 'cyberpunk-neon', 'emerald-matrix'];
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -20,7 +19,7 @@ test('the shared SVG actually inherits colors, without reloading its artwork', a
     await logo.evaluate(el => el.style.removeProperty('--brand-accent'));
 
     const identity = await logo.getAttribute('viewBox');
-    for (const theme of themes) {
+    for (const theme of THEMES) {
         await page.evaluate(theme => { document.body.dataset.theme = theme; }, theme);
         const state = await logo.evaluate(el => {
             const style = getComputedStyle(el);

@@ -1,7 +1,6 @@
 const {test, expect} = require('playwright/test');
-const {login, installExternalRequestGuard, assertNoExternalRequests} = require('./helpers');
+const {login, installExternalRequestGuard, assertNoExternalRequests, THEMES} = require('./helpers');
 
-const themes = ['glass','werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
 
 async function sceneDetails(page, selector, pseudo) {
     return page.locator(selector).evaluate(async (element, layer) => {
@@ -26,7 +25,7 @@ test('each mobile login theme keeps a visible scene band and the primary action 
     installExternalRequestGuard(page);
     await page.setViewportSize({width: 390, height: 844});
     await page.goto('/login');
-    for (const theme of themes) {
+    for (const theme of THEMES) {
         await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
         const scene = await sceneDetails(page, 'body', '::before');
         expect(scene.display, theme).toBe('block');
@@ -50,7 +49,7 @@ test('each mobile login theme keeps a visible scene band and the primary action 
 test('mobile overview integrates the scene inside the welcome without covering inventory controls', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     await login(page, 'e2e_admin', {workspace: false});
-    for (const theme of themes) {
+    for (const theme of THEMES) {
         await page.evaluate(value => {document.body.dataset.theme = value;}, theme);
         const scene = await sceneDetails(page, '.od-scene');
         expect(scene.width, theme).toBeGreaterThanOrEqual(1500);
@@ -103,7 +102,7 @@ test('large screens decode local scene sources and keep the login form concentra
     installExternalRequestGuard(page);
     await page.setViewportSize({width: 3840, height: 2160});
     await page.goto('/login');
-    for (const theme of themes) {
+    for (const theme of THEMES) {
         await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
         const scene = await sceneDetails(page, 'body', '::before');
         expect(new URL(scene.source).origin, theme).toBe(new URL(page.url()).origin);
@@ -123,7 +122,7 @@ test('high density desktops keep the bundled login scene within its physical pix
     installExternalRequestGuard(page);
     try {
         await page.goto('/login');
-        for (const theme of themes) {
+        for (const theme of THEMES) {
             await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
             const scene = await sceneDetails(page, 'body', '::before');
             expect(scene.layerWidth * 2, theme).toBeLessThanOrEqual(scene.width);

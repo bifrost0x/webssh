@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {assertNoExternalRequests, login, openProfileManagement} = require('./helpers');
+const {assertNoExternalRequests, login, openProfileManagement, csrfToken} = require('./helpers');
 
 /** Serve the global settings from memory and record what the page writes. */
 async function mockSettings(page, values, answer = body => body) {
@@ -209,7 +209,7 @@ async function herdrHosts(page, names, {useHerdr = false, sessions = names} = {}
 async function cleanUpHerdr(page, names) {
     await emitAck(page, 'e2e_herdr_sessions', {profile_ids: []}).catch(() => {});
     await deleteHosts(page, names);
-    const token = await page.locator('meta[name="csrf-token"]').getAttribute('content').catch(() => null);
+    const token = await csrfToken(page).catch(() => null);
     if (token) {
         await page.request.put('/api/overview/preferences', {data: {panels: null}, headers: {'X-CSRFToken': token}});
     }

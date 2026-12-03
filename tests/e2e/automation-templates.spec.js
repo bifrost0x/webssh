@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests}=require('./helpers');
+const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 test('workflow examples explain scope and load independent editable drafts without execution',async({page},info)=>{
  // Opens all 23 templates and captures three widths in four themes.
  test.slow();
@@ -35,7 +35,7 @@ test('workflow examples explain scope and load independent editable drafts witho
    await page.evaluate(t=>document.body.dataset.theme=t,theme);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
-  await page.screenshot({path:info.outputPath('workflow-start-'+width+'.png'),animations:'disabled'});
+  await reviewScreenshot(page, {path:info.outputPath('workflow-start-'+width+'.png'),animations:'disabled'});
  }
  await page.evaluate(()=>window.i18n.setLanguage('de'));
  await expect(page.locator('#useWorkflowTemplate')).toHaveText('Vorlage im Editor öffnen');

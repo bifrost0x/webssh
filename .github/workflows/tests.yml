@@ -180,6 +180,8 @@ jobs:
         group: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       WEBSSH_E2E_PORT: '4173'
+      # Review screenshots are only looked at by people; CI never compares them.
+      WEBSSH_E2E_REVIEW_SCREENSHOTS: '0'
 
     steps:
       - name: Checkout repository

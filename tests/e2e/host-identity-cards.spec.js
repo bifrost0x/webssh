@@ -1,7 +1,6 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
+const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, THEMES} = require('./helpers');
 
-const THEMES = ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
 const IDENTITY = ['detected_platform', 'detected_family', 'detected_os_id', 'detected_os_version', 'detected_virt',
     'detected_container_access', 'detected_guests', 'detected_graphical', 'detected_services', 'detection_state',
     'platform_checked_at', 'services_checked_at', 'role_override', 'platform_icon', 'greeting_platform'];

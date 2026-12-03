@@ -1,6 +1,6 @@
 const { createHash } = require('node:crypto');
 const { test, expect } = require('playwright/test');
-const { login, answerConfirm } = require('./helpers');
+const { login, answerConfirm, reviewScreenshot } = require('./helpers');
 
 test('administrator disconnects one browser after confirmation and reauthentication', async ({ page, browser }) => {
     const otherContext = await browser.newContext({ baseURL: 'http://127.0.0.1:' + (process.env.WEBSSH_E2E_PORT || '4173') });
@@ -78,7 +78,7 @@ test('admin operations refreshes aggregate state and leaves personal settings us
     await page.locator('#operationsRefresh').click();
     expect((await response).status()).toBe(200);
     await expect(page.locator('#operationsRefresh')).toBeEnabled();
-    await page.screenshot({ path: testInfo.outputPath('operations-desktop.png'), fullPage: true });
+    await reviewScreenshot(page, { path: testInfo.outputPath('operations-desktop.png'), fullPage: true });
     await page.locator('[data-account-section="preferences"]').click();
     await expect(page.locator('#tab-operations')).toBeHidden();
     await expect(page.locator('[data-account-panel="preferences"]')).toBeVisible();
@@ -93,7 +93,7 @@ test('instance status works in German on a narrow screen', async ({ page }, test
     await expect(page.locator('#operationsTitle')).toHaveText('Instanzstatus');
     await expect(page.locator('#operationsStatus')).toContainText('Aktualisiert');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    await page.screenshot({ path: testInfo.outputPath('operations-mobile-de.png'), fullPage: true });
+    await reviewScreenshot(page, { path: testInfo.outputPath('operations-mobile-de.png'), fullPage: true });
     await page.locator('[data-operation="transfers.cancelling"]').scrollIntoViewIfNeeded();
     await expect(page.locator('[data-operation="transfers.cancelling"]')).toBeVisible();
 });
@@ -210,14 +210,14 @@ test('same-tab Settings keeps SSH sessions visible while another browser stays c
         expect(await page.evaluate(() => window.socket?.connected === true)).toBe(false);
         expect(await other.evaluate(() => window.socket.connected)).toBe(true);
         await expect(page.locator('#operationsTransportDiagnostics')).not.toHaveAttribute('open');
-        await page.screenshot({ path: testInfo.outputPath('instance-status-sessions.png'), fullPage: true });
+        await reviewScreenshot(page, { path: testInfo.outputPath('instance-status-sessions.png'), fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
         await page.locator('#operationsDetailRows').getByRole('button', { name: 'Details', exact: true }).click();
         await expect(page.locator('.operations-entry-details')).toBeVisible();
         await page.locator('#operationsDetailRows').getByRole('button', { name: 'Details', exact: true }).click();
         await expect(page.locator('.operations-entry-details')).toBeHidden();
-        await page.screenshot({ path: testInfo.outputPath('instance-status-sessions-mobile.png'), fullPage: true });
+        await reviewScreenshot(page, { path: testInfo.outputPath('instance-status-sessions-mobile.png'), fullPage: true });
     } finally {
         await otherContext.close();
     }

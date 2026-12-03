@@ -1,6 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installExternalRequestGuard, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
-const themes = ['werkbank', 'glass', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'obsidian', 'retro', 'cyberpunk-neon', 'emerald-matrix'];
+const {login, installExternalRequestGuard, assertNoExternalRequests, reviewScreenshot, THEMES} = require('./helpers');
 const languages = ['en', 'vi', 'de', 'fr', 'es', 'zh'];
 
 async function navigate(page, selector) {
@@ -50,7 +49,7 @@ async function contrast(page, selector, backgroundSelector) {
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
-for (const theme of themes) {
+for (const theme of THEMES) {
     test(`presentation contrast and route accents in ${theme}`, async ({page}) => {
         await page.setViewportSize({width: 1440, height: 1024});
         await login(page);

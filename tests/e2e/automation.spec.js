@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 test.afterEach(async ({page}) => { await assertNoExternalRequests(page); });
 async function authenticate(page) {
@@ -38,7 +38,7 @@ test('automation runbook, group review, execution and cancellation', async ({pag
     await authenticate(page);
     await expect(page.locator('#runHistory .automation-run').first()).toContainText('Succeeded', {timeout:20000});
     await expect(page.locator('#runHistory')).not.toContainText('BEGIN RSA PRIVATE KEY');
-    await page.screenshot({path:testInfo.outputPath('automation-runs-desktop.png'), fullPage:true});
+    await reviewScreenshot(page, {path:testInfo.outputPath('automation-runs-desktop.png'), fullPage:true});
     await page.locator('[data-auto-tab="runbooks"]').click();
     await page.locator('[data-workspace-view=editor]').click();
     await page.locator('#automationStepDetail textarea').fill('wait');
@@ -74,7 +74,7 @@ test('automation editor fits mobile, translates and keeps keyboard labels', asyn
     await expect(page.locator('[data-field="name"]').first()).toHaveValue('Second');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     await page.locator('.automation-main').evaluate(element => { element.scrollTop = 0; });
-    await page.screenshot({path:testInfo.outputPath('automation-editor-mobile.png')});
+    await reviewScreenshot(page, {path:testInfo.outputPath('automation-editor-mobile.png')});
 });
 
 test('editing during a delayed save keeps unsaved changes visible', async ({page}) => {

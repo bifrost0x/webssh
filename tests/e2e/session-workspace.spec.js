@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { test, expect } = require('playwright/test');
-const { openWorkspace, login, assertNoExternalRequests, reviewScreenshot } = require('./helpers');
+const { openWorkspace, login, assertNoExternalRequests, reviewScreenshot, THEMES } = require('./helpers');
 const { applyCaptureTheme, captureOutputPath } = require('./capture-output');
 
 for (const width of [390, 1920]) {
@@ -907,7 +907,7 @@ test.describe('Werkbank reference capture', () => {
         expect(dimensions.font).toBe(16);
         expect(dimensions.cols).toBeGreaterThan(100);
         expect(dimensions.rows).toBeGreaterThan(30);
-        await page.screenshot({path:testInfo.outputPath('workspace-reference.png'),animations:'disabled'});
+        await reviewScreenshot(page, {path:testInfo.outputPath('workspace-reference.png'),animations:'disabled'});
         fs.writeFileSync(testInfo.outputPath('terminal-budget.json'),JSON.stringify(dimensions,null,2));
         await assertNoExternalRequests(page);
     });
@@ -930,12 +930,12 @@ test('compact desktop retains terminal geometry and every context tool', async (
         await expect(page.locator('#contextWorkspaceClose')).toBeInViewport();
         await expect.poll(terminal).toEqual(before);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        await page.screenshot({path:testInfo.outputPath(`tool-${tab}.png`), animations:'disabled'});
+        await reviewScreenshot(page, {path:testInfo.outputPath(`tool-${tab}.png`), animations:'disabled'});
     }
-    await page.screenshot({path:testInfo.outputPath('workspace-1280.png'), animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath('workspace-1280.png'), animations:'disabled'});
     await page.locator('#fileTransferBtn').click();
     await expect(page.locator('#sftpFileManager')).toBeVisible();
-    await page.screenshot({path:testInfo.outputPath('files-1280.png'), animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath('files-1280.png'), animations:'disabled'});
     await assertNoExternalRequests(page);
 });
 
@@ -994,7 +994,7 @@ test('single-session workspace keeps terminal primary with on-demand Files, Diag
     await page.locator('.terminal-pane.active .xterm-helper-textarea').focus();
     await expect.poll(() => page.evaluate(() => TerminalManager.terminals['workspace-linux']?.cols || 0)).toBeGreaterThanOrEqual(80);
     const referenceTerminal = await page.evaluate(() => { const term = TerminalManager.terminals['workspace-linux']; return {cols: term.cols, rows: term.rows, fontSize: term.options.fontSize}; });
-    await page.screenshot({path: test.info().outputPath('workspace-reference-render.png'), scale: 'css'});
+    await reviewScreenshot(page, {path: test.info().outputPath('workspace-reference-render.png'), scale: 'css'});
     await page.setViewportSize({width: 1280, height: 720});
     const overlayTerminalWidth = await page.locator('#terminalGrid').evaluate(element => element.getBoundingClientRect().width);
     await filesTab.click();
@@ -1007,7 +1007,7 @@ test('single-session workspace keeps terminal primary with on-demand Files, Diag
     const laptopTerminal = await page.evaluate(() => { const term = TerminalManager.terminals['workspace-linux']; return {cols: term.cols, rows: term.rows, fontSize: term.options.fontSize}; });
     await testInfo.attach('terminal-geometry', {body: JSON.stringify({reference1586: referenceTerminal, laptop1280: laptopTerminal}, null, 2), contentType: 'application/json'});
     console.log('Terminal geometry:', JSON.stringify({reference1586: referenceTerminal, laptop1280: laptopTerminal}));
-    await page.screenshot({path: test.info().outputPath('workspace-1280-render.png'), scale: 'css'});
+    await reviewScreenshot(page, {path: test.info().outputPath('workspace-1280-render.png'), scale: 'css'});
     await page.setViewportSize({width: 1920, height: 1080});
 
     await page.locator('#sessionFilesOpenManager').click();
@@ -1023,7 +1023,7 @@ test('single-session workspace keeps terminal primary with on-demand Files, Diag
     await page.locator('#fmLeftList .fm-file-item').filter({hasText: 'compose.yaml'}).click();
     await expect(page.locator('#fmLeftPane [data-pane-action="preview"]')).toBeEnabled();
     await page.setViewportSize({width: 1586, height: 991});
-    await page.screenshot({path: test.info().outputPath('files-reference-render.png'), scale: 'css'});
+    await reviewScreenshot(page, {path: test.info().outputPath('files-reference-render.png'), scale: 'css'});
     await page.setViewportSize({width: 1920, height: 1080});
     await page.locator('#workspaceNavBtn').click();
     await expect(page.locator('#sessionFilesPanel')).toBeVisible();
@@ -1117,7 +1117,7 @@ test('single-session workspace keeps terminal primary with on-demand Files, Diag
     if (captureAssetsEnabled()) {
         await applyCaptureTheme(page);
         const screenshotPath = capturePath('session-workspace.png');
-        await page.screenshot({
+        await reviewScreenshot(page, {
             path: screenshotPath,
             animations: 'disabled',
             caret: 'hide',
@@ -1135,7 +1135,7 @@ test('single-session workspace keeps terminal primary with on-demand Files, Diag
     await expect(page.locator('.session-command-item')).not.toHaveCount(0);
     if (captureAssetsEnabled()) {
         const commandsScreenshotPath = capturePath('session-commands-context.png');
-        await page.screenshot({
+        await reviewScreenshot(page, {
             path: commandsScreenshotPath,
             animations: 'disabled',
             caret: 'hide',
@@ -1517,7 +1517,7 @@ test('360px mobile workspace keeps tools available and preserves context across 
         window.__workspaceResizeContinuity = 'preserved-without-reload';
     });
     if (captureAssetsEnabled()) {
-        await page.screenshot({
+        await reviewScreenshot(page, {
             path: capturePath('session-mobile-commands-context.png'),
             animations: 'disabled',
             caret: 'hide',
@@ -1665,7 +1665,7 @@ test('host context shares the notes header without taking an editor column', asy
             return outer.width - inner.width;
         }).toBeLessThan(4);
     }
-    await page.screenshot({path: testInfo.outputPath('notes-header.png')});
+    await reviewScreenshot(page, {path: testInfo.outputPath('notes-header.png')});
 });
 
 test('account settings navigation still protects unsaved notes', async ({ page }) => {
@@ -3087,7 +3087,7 @@ test('diagnostics canvas renders correlated inventory and keeps controls clipboa
 
     if (captureAssetsEnabled()) {
         const screenshotPath = capturePath('session-diagnostics.png');
-        await page.screenshot({
+        await reviewScreenshot(page, {
             path: screenshotPath,
             animations: 'disabled',
             caret: 'hide',
@@ -3391,7 +3391,7 @@ test('diagnostics explains high load and keeps metric and inventory timestamps d
     await page.locator('#sessionDiagnosticsCpuProcesses').scrollIntoViewIfNeeded();
     await expect(page.locator('#sessionDiagnosticsCpuProcesses')).toBeInViewport();
     await expect.poll(() => page.evaluate(() => window.__workspaceChartSamples?.pressure || 0), { timeout: 6500 }).toBeGreaterThan(2);
-    await page.screenshot({ path: testInfo.outputPath('diagnostics-high-load.png') });
+    await reviewScreenshot(page, { path: testInfo.outputPath('diagnostics-high-load.png') });
     await page.locator('#contextWorkspace').screenshot({ path: testInfo.outputPath('diagnostics-panel.png') });
     await page.locator('[data-diagnostics-view="systemd"]').click();
     await expect(page.locator('#sessionDiagnosticsSystemdSection')).toBeVisible();
@@ -3408,7 +3408,7 @@ test('diagnostics explains high load and keeps metric and inventory timestamps d
     await expect(page.locator('#sessionDiagnosticsCpuMetric')).toBeVisible({ timeout: 6500 });
     const headerHeight = await page.locator('.session-diagnostics-header').evaluate(el => el.getBoundingClientRect().height);
     expect(headerHeight).toBeLessThan(190);
-    await page.screenshot({ path: testInfo.outputPath('diagnostics-mobile.png') });
+    await reviewScreenshot(page, { path: testInfo.outputPath('diagnostics-mobile.png') });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -3697,7 +3697,7 @@ test('expanded diagnostics opens one usable management dialog and returns on clo
     await page.locator('#sessionServerManagement').click();
     const dialog = page.getByRole('dialog', {name: 'Server management', exact: true});
     await expect(dialog).toHaveCount(1);
-    await dialog.screenshot({path: testInfo.outputPath('management-overview.png')});
+    await reviewScreenshot(dialog, {path: testInfo.outputPath('management-overview.png')});
     expect(await dialog.evaluate(node => {
         const rect = node.querySelector('.modal-header').getBoundingClientRect();
         return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
@@ -3808,7 +3808,6 @@ test('hidden page layouts keep the terminal size and never report a shrunk PTY s
     for (const size of await reportedSizes()) expect(size).toEqual(fullSize);
 });
 
-const IDENTITY_THEMES = ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
 
 // Saved hosts with distinct roles, each with a session on its exact endpoint, and
 // one session whose user differs from its saved host.
@@ -3899,7 +3898,7 @@ test('the role edge of a workspace tab stays visible in every theme, active or n
     await page.mouse.move(0, 0);
     // Measure each theme's settled colours, not a transition from the previous one.
     await page.addStyleTag({content: '*, *::before, *::after { transition: none !important; }'});
-    for (const theme of IDENTITY_THEMES) {
+    for (const theme of THEMES) {
         const results = await page.evaluate(theme => {
             document.body.dataset.theme = theme;
             const parse = value => {

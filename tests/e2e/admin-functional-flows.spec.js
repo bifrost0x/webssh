@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, answerConfirm} = require('./helpers');
+const {login, assertNoExternalRequests, answerConfirm, reviewScreenshot} = require('./helpers');
 
 async function reauthenticate(page) {
     await expect(page.locator('#stepUpModal')).toBeVisible();
@@ -100,7 +100,7 @@ for (const width of [1536, 390, 3440]) {
         await expect(page.locator('#restoreFirstConfirmModal')).toBeVisible();
         await expect(page.locator('#restoreFirstConfirmModal')).toContainText('SSH keys');
         await expect(page.locator('#restoreFirstConfirmModal')).toHaveCSS('opacity', '1');
-        await page.screenshot({path: testInfo.outputPath(`restore-policy-${width}.png`)});
+        await reviewScreenshot(page, {path: testInfo.outputPath(`restore-policy-${width}.png`)});
         await page.locator('#restoreFirstAcknowledge').check();
         await page.locator('#restoreFirstContinue').click();
         await reauthenticate(page);

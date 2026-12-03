@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login}=require('./helpers');
+const {login,reviewScreenshot}=require('./helpers');
 test('original authentication layout retains responsive forms and authentication',async({page},info)=>{
  test.setTimeout(120000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  for(const route of ['/login','/register','/change-password']) {
@@ -17,7 +17,7 @@ test('original authentication layout retains responsive forms and authentication
     for(const field of await page.locator('input:not([type=hidden]):visible').all()) {
      expect(await field.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;})).toBe(true);
     }
-    if(theme==='glass'&&width!==1440)await page.screenshot({path:info.outputPath(route.slice(1)+'-'+width+'.png'),animations:'disabled'});
+    if(theme==='glass'&&width!==1440)await reviewScreenshot(page, {path:info.outputPath(route.slice(1)+'-'+width+'.png'),animations:'disabled'});
    }
   }
   if(route==='/register') {

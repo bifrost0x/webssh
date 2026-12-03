@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -93,7 +93,7 @@ for (const width of [360, 733, 1440, 3043]) {
         await seedCommands(page);
         await expect(page.locator('#commandWorkspaceModal')).toHaveAttribute('role', 'region');
         await assertContained(page, '#commandLibraryPanel');
-        await page.screenshot({path: testInfo.outputPath('command-library.png'), animations: 'disabled'});
+        await reviewScreenshot(page, {path: testInfo.outputPath('command-library.png'), animations: 'disabled'});
         if (width === 3043) {
             const geometry = await page.locator('#commandLibraryPanel').evaluate(panel => ({
                 panelWidth: panel.getBoundingClientRect().width,

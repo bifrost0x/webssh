@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openWorkspace, assertNoExternalRequests} = require('./helpers');
+const {login, openWorkspace, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 const {captureOutputPath} = require('./capture-output');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
@@ -30,7 +30,7 @@ test('German settings navigation stays within the sidebar at intermediate widths
                     scroll: button.scrollWidth, width: button.clientWidth}));
         });
         if (width === 900 && process.env.WEBSSH_CAPTURE_ASSETS === '1') {
-            await page.screenshot({
+            await reviewScreenshot(page, {
                 path: captureOutputPath('settings-de-900.png'),
             });
         }

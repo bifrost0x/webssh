@@ -1,8 +1,8 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, assertRouteGeometry} = require('./helpers');
+const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, assertRouteGeometry, csrfToken, reviewScreenshot} = require('./helpers');
 
 async function overviewLayout(page, layout) {
-    const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
+    const token = await csrfToken(page);
     const response = await page.request.post('/api/account/preferences', {data: {overview_layout: layout}, headers: {'X-CSRFToken': token}});
     expect(response.ok()).toBe(true);
 }
@@ -172,25 +172,25 @@ for (const width of [1440, 1024, 390]) {
         await expect(page.locator('#overviewHostList .od-host')).toHaveCount(5);
         await expect(page.locator('#odActivity .od-event').first()).toBeVisible();
         await expect(page.locator('#connectionOverview progress')).toHaveCount(0);
-        await page.screenshot({path: test.info().outputPath( `dashboard-${width}.png`)});
+        await reviewScreenshot(page, {path: test.info().outputPath( `dashboard-${width}.png`)});
         await expect(page.locator('#odTopology svg, #odTopology .od-route-list').first()).toBeVisible();
         await expect(page.locator('#odTopology')).toContainText('bastion-01');
         await expect(page.locator('#odTopology')).toContainText('db-jump');
         await page.locator('.od-topology').scrollIntoViewIfNeeded();
-        await page.screenshot({path: test.info().outputPath( `graph-${width}.png`)});
+        await reviewScreenshot(page, {path: test.info().outputPath( `graph-${width}.png`)});
         if (await page.locator('#workspaceNavBtn').isVisible()) await page.locator('#workspaceNavBtn').click();
         else await page.locator('[data-mobile-view=workspaces]').click();
         await page.evaluate(() => window.workspaceLayoutController.openContext('files', 'user'));
         await expect(page.locator('#contextFilesPanel')).toBeVisible();
         await expect(page.locator('#sessionFilesMount')).toContainText('README.md');
-        await page.screenshot({path: test.info().outputPath( `workspace-${width}.png`)});
+        await reviewScreenshot(page, {path: test.info().outputPath( `workspace-${width}.png`)});
         if (width === 1440) {
             await page.locator('#fileTransferBtn').click();
             await expect(page.locator('#sftpFileManager')).toBeVisible();
-            await page.screenshot({path: test.info().outputPath( 'files-1440.png')});
+            await reviewScreenshot(page, {path: test.info().outputPath( 'files-1440.png')});
             await page.evaluate(() => { document.body.dataset.theme = 'paper'; });
             await overview(page);
-            await page.screenshot({path: test.info().outputPath( 'dashboard-paper-1440.png')});
+            await reviewScreenshot(page, {path: test.info().outputPath( 'dashboard-paper-1440.png')});
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
@@ -218,13 +218,13 @@ test('empty overview exposes one search and no invented sessions, routes or tran
     await expect(page.locator('#odActivityEmpty')).toBeVisible();
     await expect(page.locator('#overviewHostList [data-host-id]')).toHaveCount(0);
     await expect(page.locator('#overviewHostsEmpty')).toBeVisible();
-    await page.screenshot({path: test.info().outputPath('empty-overview.png')});
+    await reviewScreenshot(page, {path: test.info().outputPath('empty-overview.png')});
     await expect(page.locator('.od-topology')).toBeHidden();
     await expect(page.locator('#odTopology .od-edge')).toHaveCount(0);
     await expect(page.locator('#overviewOpenMap')).toBeHidden();
     await page.setViewportSize({width: 390, height: 844});
     await expect(page.locator('#mobileSessionSummary')).toBeVisible();
-    await page.screenshot({path: test.info().outputPath('empty-mobile.png')});
+    await reviewScreenshot(page, {path: test.info().outputPath('empty-mobile.png')});
     await page.locator('#mobileSessionSummary').click();
     await expect(page.locator('#connectionModal')).toHaveClass(/show/);
     expect(await sshAttempts(page)).toEqual([]);

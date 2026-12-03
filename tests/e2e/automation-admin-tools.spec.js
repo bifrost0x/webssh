@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
 const step = (stdout, exit_code = 0, status = 'succeeded') => ({name: 'OpenSSL version', status, exit_code, duration: 0.2,
@@ -32,7 +32,7 @@ test('a finished run compares hosts per step and renders remote output only as t
     for (const width of [390, 1440]) {
         await page.setViewportSize({width, height: 900});
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        await compare.screenshot({path: testInfo.outputPath(`compare-${width}.png`), animations: 'disabled'});
+        await reviewScreenshot(compare, {path: testInfo.outputPath(`compare-${width}.png`), animations: 'disabled'});
     }
 });
 

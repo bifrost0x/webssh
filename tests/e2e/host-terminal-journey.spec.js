@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests}=require('./helpers');
+const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 test.afterEach(async({page})=>assertNoExternalRequests(page));
 
 for (const view of ['overviewNavBtn', 'manageProfilesBtn', 'commandLibraryBtn']) {
@@ -47,7 +47,7 @@ for(const width of [390,820,1280,1920])test(`closing tools returns input to the 
  await expect(page.locator('#contextNotesPanel')).toBeVisible();
  if(width<768) await expect(page.locator('#mobileCommandToggle')).toBeHidden();
  await page.locator('#sessionNotepad').fill('Remember this note');
- await page.screenshot({path:testInfo.outputPath('notes-open.png'),animations:'disabled'});
+ await reviewScreenshot(page, {path:testInfo.outputPath('notes-open.png'),animations:'disabled'});
  if(width>=1024){
   await page.locator('#terminal-journey-terminal .xterm-helper-textarea').focus();
   await page.keyboard.press('Escape');

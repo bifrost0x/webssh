@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login}=require('./helpers');
+const {login,reviewScreenshot}=require('./helpers');
 
 test('editor adds commands, sets and templates without replacing the draft or executing',async({page},info)=>{
  await login(page,'e2e_admin',{workspace:false});
@@ -40,7 +40,7 @@ test('editor adds commands, sets and templates without replacing the draft or ex
   await page.setViewportSize({width,height:900});await page.locator('#editorSourceTitle').scrollIntoViewIfNeeded();
   await expect(page.locator('#editorSource')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:info.outputPath('editor-sources-'+width+'.png')});
+  await reviewScreenshot(page, {path:info.outputPath('editor-sources-'+width+'.png')});
  }
  for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian']){
   await page.evaluate(t=>document.body.dataset.theme=t,theme);
@@ -77,6 +77,6 @@ test('compact editor has a clear sequence and reachable library on small screens
   await expect(page.locator('#editorSourceTitle')).toBeVisible();
   await expect(page.locator('#editorSource')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:info.outputPath('compact-editor-'+width+'.png')});
+  await reviewScreenshot(page, {path:info.outputPath('compact-editor-'+width+'.png')});
  }
 });

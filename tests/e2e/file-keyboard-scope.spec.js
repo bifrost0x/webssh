@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, reviewScreenshot} = require('./helpers');
 for (const width of [390, 1536]) test(`file shortcuts stay inside the focused file area at ${width}`, async ({page}) => {
     await page.setViewportSize({width,height:900});
     await login(page);
@@ -48,6 +48,6 @@ test('resizing the right notes tool preserves text and returns focus to its laun
     await expect(page.locator('#sessionNotepad')).toBeVisible();
     await expect(page.locator('#sessionNotepad')).toHaveValue('Retain this note across the breakpoint');
     await expect(page.locator('#notepadSaveStatus')).toHaveText('Saved');
-    await page.screenshot({path:testInfo.outputPath('notes-reopened-mobile.png'), animations:'disabled'});
+    await reviewScreenshot(page, {path:testInfo.outputPath('notes-reopened-mobile.png'), animations:'disabled'});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
