@@ -51,11 +51,19 @@ func TestLimiterBoundsHangingCalls(t *testing.T) {
 	}
 }
 
+// A cancelled caller never runs its call, even when a slot is free: a
+// select between a free slot and a done context would pick either.
 func TestLimiterCancel(t *testing.T) {
 	l := newLimiter(1, time.Minute)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	wantCode(t, do(ctx, l, func() error { return nil }), fault.FileCancelled)
+	var ran atomic.Int32
+	for range 2000 {
+		wantCode(t, do(ctx, l, func() error { ran.Add(1); return nil }), fault.FileCancelled)
+	}
+	if ran.Load() != 0 {
+		t.Fatalf("a cancelled call ran %d times", ran.Load())
+	}
 }
 
 func TestHangingSourceShowsNotResponding(t *testing.T) {

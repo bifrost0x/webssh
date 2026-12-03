@@ -47,9 +47,19 @@ func callFor[T any](ctx context.Context, l *limiter, limit time.Duration, fn fun
 	var zero T
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
+	// A select picks at random among ready cases, so a caller that is
+	// already gone is turned away before it competes for a slot, and once
+	// more after it got one.
+	if ctx.Err() != nil {
+		return zero, waitErr(ctx)
+	}
 	select {
 	case l.slots <- struct{}{}:
 	case <-ctx.Done():
+		return zero, waitErr(ctx)
+	}
+	if ctx.Err() != nil {
+		<-l.slots
 		return zero, waitErr(ctx)
 	}
 	type result struct {
