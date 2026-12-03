@@ -5,10 +5,7 @@
     const recoveryMode = document.body?.dataset.recoveryMode === 'true';
     let accountMfaEnabled = document.body?.dataset.accountMfaEnabled === 'true';
     let accountSecurityState = null;
-    const t = (key, fallback) => {
-        const translated = window.i18n && i18n.t ? i18n.t(key) : null;
-        return translated && translated !== key ? translated : (fallback || key);
-    };
+    const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback ?? key;
 
     async function api(path, options) {
         const response = await window.WebSSHHttp.send(path, options);

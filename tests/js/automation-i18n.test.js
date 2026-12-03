@@ -32,7 +32,7 @@ for (const lang of LOCALES) {
 }
 
 test('the automation controller uses the shared translation runtime', () => {
-    assert.match(controller, /window\.i18n\.t\(`automation\.\$\{key\}`\)/);
+    assert.match(controller, /window\.i18n\.t\(`automation\.\$\{key\}`, undefined, values\)/);
     assert.doesNotMatch(controller, /AutomationText|getLanguage\(\) === 'de'/);
     const window = {dispatchEvent() {}};
     runI18n({window, document: {addEventListener() {}}, CustomEvent: class {}});

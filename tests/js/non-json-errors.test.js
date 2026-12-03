@@ -53,7 +53,8 @@ function loadModule(file, extra = {}) {
         CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
         fetch: async () => htmlGatewayResponse(),
         window: {
-            i18n: { t: key => key },
+            // Like static/js/i18n.js for a key without a translation.
+            i18n: { t: (key, fallback) => (typeof fallback === 'string' ? fallback : key) },
             dispatchEvent() {},
             addEventListener() {},
             removeEventListener() {},

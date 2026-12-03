@@ -113,10 +113,7 @@
         return controller;
     }
 
-    const text = (key, fallback) => {
-        const value = root.i18n?.t(`hostContext.${key}`);
-        return value && value !== `hostContext.${key}` ? value : fallback;
-    };
+    const text = (key, fallback) => root.i18n?.t(`hostContext.${key}`, fallback) ?? fallback;
     let controller;
     let modal;
     let heading;

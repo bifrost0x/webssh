@@ -72,8 +72,7 @@
         }
 
         function translate(key, fallback) {
-            const value = windowRef.i18n?.t?.(key);
-            return value && value !== key ? value : fallback;
+            return windowRef.i18n?.t?.(key, fallback) ?? fallback;
         }
 
         function scheduleTerminalFit() {

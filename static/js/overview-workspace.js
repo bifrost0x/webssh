@@ -14,11 +14,7 @@
         if (!view || !view.hasAttribute('data-overview-workspace') || !Model) return null;
         const $ = id => doc.getElementById(id);
         const motion = () => !win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        const t = (key, fallback, values = {}) => {
-            let text = win.i18n?.t(key);
-            if (!text || text === key) text = fallback;
-            return Object.entries(values).reduce((value, [name, replacement]) => value.replaceAll(`{${name}}`, () => String(replacement)), text);
-        };
+        const t = (key, fallback, values) => win.i18n?.t(key, fallback, values) ?? fallback;
         const tw = (key, fallback, values) => t(`overviewWorkspace.${key}`, fallback, values);
         const node = (tag, className, text) => {
             const element = doc.createElement(tag);

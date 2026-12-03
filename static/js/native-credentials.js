@@ -1,9 +1,6 @@
 (function () {
     'use strict';
-    const t = (key, fallback) => {
-        const value = window.i18n?.t(key);
-        return value && value !== key ? value : fallback;
-    };
+    const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
     const el = (tag, text, cls) => {
         const node = document.createElement(tag);
         if (text) node.textContent = text;

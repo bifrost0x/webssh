@@ -11,7 +11,7 @@ window.JumpHostManager = {
     unknownOutcome: false,
     baseline: null,
 
-    t(key, fallback) { return window.i18n ? window.i18n.t(key) : fallback; },
+    t(key, fallback) { return window.i18n?.t(key, fallback) ?? fallback; },
 
     draft() {
         const form = document.getElementById('jumpHostForm');

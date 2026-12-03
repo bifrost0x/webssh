@@ -18,8 +18,7 @@
     let sequence = 0;
 
     function translate(key, fallback) {
-        const value = root.i18n?.t?.(key);
-        return value && value !== key ? value : fallback;
+        return root.i18n?.t?.(key, fallback) ?? fallback;
     }
 
     // Builds and shows the dialog. buttons: [{value, label, kind}] in footer

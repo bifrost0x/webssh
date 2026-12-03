@@ -1,7 +1,7 @@
 /* Shared list-first layout for connection resources. Existing managers own writes. */
 (function () {
     'use strict';
-    const t = (key, fallback) => window.i18n?.t(key) || fallback;
+    const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
     function install(id, kind, formId, listId, titleKey, fallback) {
         const root = document.getElementById(id);
         const layout = root?.querySelector('.connection-asset-layout');

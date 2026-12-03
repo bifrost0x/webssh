@@ -1,10 +1,7 @@
 (function () {
     'use strict';
 
-    const t = (key, fallback) => {
-        const translated = window.i18n?.t?.(key);
-        return translated && translated !== key ? translated : (fallback || key);
-    };
+    const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback ?? key;
 
     function setPreferenceStatus(message, isError) {
         const status = document.getElementById('settingsPreferenceStatus');

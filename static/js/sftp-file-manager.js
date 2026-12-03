@@ -6556,10 +6556,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     t(key, fallback = '') {
-        if (window.i18n && typeof window.i18n.t === 'function') {
-            return window.i18n.t(key) || fallback;
-        }
-        return fallback;
+        return window.i18n?.t(key, fallback) ?? fallback;
     }
 
     applyTranslations() {

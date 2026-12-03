@@ -2173,7 +2173,7 @@
         let activeIndex = 0;
 
         function translate(key, fallback) {
-            return window.i18n ? i18n.t(key) : fallback;
+            return window.i18n?.t(key, fallback) ?? fallback;
         }
 
         function buildItems() {
@@ -2428,11 +2428,7 @@
         window.overviewWorkspace?.init();
         window.hostDiscovery = window.HostDiscovery?.create({
             win: window, doc: document,
-            t: (key, fallback, values = {}) => {
-                let text = window.i18n?.t(key);
-                if (!text || text === key) text = fallback;
-                return Object.entries(values).reduce((value, [name, replacement]) => value.replaceAll(`{${name}}`, String(replacement)), text);
-            },
+            t: (key, fallback, values) => window.i18n?.t(key, fallback, values) ?? fallback,
             request: async (path, options = {}) => {
                 const response = await window.WebSSHHttp.send(path, {cache: 'no-store', ...options});
                 const data = await window.WebSSHHttp.json(response) || {};

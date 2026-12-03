@@ -10,10 +10,7 @@
 })(typeof window === 'undefined' ? null : window, function () {
     'use strict';
     const defaultT = (_key, fallback) => fallback;
-    const translate = (key, fallback) => {
-        const value = window.i18n?.t(key);
-        return value && value !== key ? value : fallback;
-    };
+    const translate = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
     function format(text, values) {
         return text.replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
     }

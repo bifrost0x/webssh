@@ -101,7 +101,7 @@
         try { storage = win.localStorage; } catch { /* Optional browser preference. */ }
         grouping = readGrouping(storage);
         const groupOrder = readGroupOrder(storage, orderKey);
-        const t = (key, fallback = key) => { const value = win.i18n?.t(key); return value && value !== key ? value : fallback; };
+        const t = (key, fallback = key) => win.i18n?.t(key, fallback) ?? fallback;
         const node = (tag, className, text) => {
             const element = doc.createElement(tag);
             if (className) element.className = className;

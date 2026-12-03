@@ -172,7 +172,7 @@
             container: elements.filesMount,
             status: elements.filesStatus,
             translate(key, fallback) {
-                return root.i18n?.t?.(key) || fallback;
+                return root.i18n?.t?.(key, fallback) ?? fallback;
             },
         });
         diagnosticsController = diagnosticsModule.createController({

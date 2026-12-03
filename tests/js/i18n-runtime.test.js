@@ -91,6 +91,18 @@ test('missing dictionaries fall back to English and then to the key', () => {
     assert.equal(window.i18n.t('missing.key'), 'missing.key');
 });
 
+test('a missing key yields the fallback and placeholders are filled from values', () => {
+    const {window, register} = page({stored: 'en'});
+    register('en');
+    assert.equal(window.i18n.t('missing.key', 'Fallback'), 'Fallback');
+    assert.equal(window.i18n.t('missing.key', ''), '');
+    assert.equal(window.i18n.t('missing.key', undefined), 'missing.key');
+    assert.equal(window.i18n.t('common.actions', 'Fallback'), 'Actions');
+    assert.equal(window.i18n.t('missing.key', '{count} of {total} {count}', {count: 2, total: 5}), '2 of 5 2');
+    assert.equal(window.i18n.t('missing.key', '{count} {unknown} {constructor}', {count: 0}), '0 {unknown} {constructor}');
+    assert.equal(window.i18n.t('missing.key', 'A {b}', null), 'A {b}');
+});
+
 test('switching to a loaded language applies synchronously and dispatches languageChanged once', async () => {
     const {window, events, register} = page();
     register('en');

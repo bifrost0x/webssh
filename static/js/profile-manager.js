@@ -918,11 +918,7 @@ const ProfileManager = {
     },
 
     t(key, fallback) {
-        if (window.i18n) {
-            const translated = window.i18n.t(key);
-            if (translated && translated !== key) return translated;
-        }
-        return fallback;
+        return window.i18n?.t(key, fallback) ?? fallback;
     },
 
     inferPostConnectMode(profile) {

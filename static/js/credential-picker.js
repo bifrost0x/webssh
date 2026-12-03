@@ -1,7 +1,7 @@
 (function () {
     'use strict';
     const bindings = new Map();
-    const t = (key, fallback) => { const value = window.i18n?.t(key); return value && value !== key ? value : fallback; };
+    const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
     function available(state, id, target) {
         const resource = state?.profiles?.find(item => String(item.id) === String(id));
         const assigned = state?.enabled && state.credentials?.some(item => item.uses?.some(use => String(use.resource_id || use.id) === String(id) && use.valid !== false));

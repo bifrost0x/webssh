@@ -1319,9 +1319,14 @@ const i18n = {
         return true;
     },
 
-    t(key) {
+    // The text of key in the active language, else in English. A missing key
+    // yields fallback when one is given, else the key itself. values fill the
+    // {name} placeholders of the text; unknown placeholders stay as they are.
+    t(key, fallback, values) {
         const activeTranslations = translations[this.currentLang] || translations.en;
-        return activeTranslations[key] || translations.en[key] || key;
+        const text = activeTranslations[key] || translations.en[key] || (typeof fallback === 'string' ? fallback : key);
+        if (!values || typeof values !== 'object') return text;
+        return text.replace(/\{(\w+)\}/g, (placeholder, name) => (Object.hasOwn(values, name) ? String(values[name]) : placeholder));
     },
 
     isLocaleLoaded(lang) {

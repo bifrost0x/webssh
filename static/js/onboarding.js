@@ -3,7 +3,7 @@
 (() => {
     'use strict';
     // English text is the fallback when the translator or a key is missing.
-    const t = (key, fallback) => { const value = window.i18n?.t?.(key); return value && value !== key ? value : fallback; };
+    const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback;
     // [anchor element, wiki page, English title, English body]; keys are tour.stepNTitle / tour.stepNBody.
     const steps = [
         ['overviewNavBtn', 'Home', 'Your WebSSH', 'Eight steps introduce the workspaces and enabled features of this instance. The tour does not connect to servers or change configuration.'],
