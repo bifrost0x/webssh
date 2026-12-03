@@ -1,57 +1,15 @@
 package commands
 
-import (
-	"context"
-	"time"
-)
-
-// Command is a command of the library. Built-in templates have IDs
-// "sys-NNN" and System set; their names and descriptions are translated in
-// the page (static/i18n/commands).
-type Command struct {
-	ID          string
-	Name        string
-	Command     string
-	Parameters  string // appended to Command for library steps unless overridden
-	Description string
-	Category    string   // "custom" for new user commands
-	OS          []string // linux, macos, bsd, windows, all; empty means all
-	System      bool
-	CreatedAt   string // kept as stored (naive UTC ISO in the Python release)
-}
+import "context"
 
 // StepType is the kind of a command set step.
 type StepType string
 
 const (
-	StepInline  StepType = "inline"  // Command is the text
-	StepLibrary StepType = "library" // CommandID refers to a Command
-	StepArgv    StepType = "argv"    // Argv with {{name}} placeholders; parameterised sets only
+	StepInline  StepType = "inline"  // the step holds the command text
+	StepLibrary StepType = "library" // the step refers to a command of the library
+	StepArgv    StepType = "argv"    // argv with {{name}} placeholders; parameterised sets only
 )
-
-// Step is one step of a command set.
-type Step struct {
-	Type      StepType
-	Command   string
-	CommandID string
-	// Override replaces the command's Parameters for this step; nil keeps
-	// them.
-	Override *string
-	Argv     []string
-}
-
-// Set is a command set. A set with Parameters has only argv steps and is
-// resolved with values given at launch; it cannot be a startup command.
-type Set struct {
-	ID          string
-	Name        string // unique case-insensitively
-	Description string
-	UseSudo     bool
-	Steps       []Step
-	Parameters  []string // names, [A-Za-z_][A-Za-z0-9_]{0,31}
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-}
 
 // Limits of commands and sets (app/command_storage_policy.py,
 // app/command_parameters.py; configurable values are defaults).

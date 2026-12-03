@@ -38,7 +38,7 @@ type Config struct {
 	// DataDir is the canonical data directory (see ResolveDataDir).
 	DataDir string
 	// SecretKey is the application secret. It is resolved by
-	// ResolveSecretKey and checked by Load.
+	// resolveSecretKey and checked by Load.
 	SecretKey Secret
 	// SecretSource says where SecretKey came from.
 	SecretSource SecretSource
@@ -104,9 +104,6 @@ type Backup struct {
 	UploadMaxSize       int64
 	OperationTimeout    time.Duration
 	DownloadTTL         time.Duration
-	// RecoveryDurable is BACKUP_RECOVERY_DURABLE; the Go restore keeps its
-	// rollback state in the Go directory and does not need it.
-	RecoveryDurable bool
 	// RateCreate, RateUpload, RateDownload and RateRestore are the
 	// RATELIMIT_BACKUP_* strings.
 	RateCreate, RateUpload, RateDownload, RateRestore string
@@ -133,8 +130,6 @@ type Origins struct {
 	// List is the explicit origin allowlist. The Python release keeps
 	// entries as written after trimming, including empty ones.
 	List []string
-	// AllowWildcard is ALLOW_CORS_WILDCARD.
-	AllowWildcard bool
 	// SkipSameOrigin is SOCKETIO_ALLOW_ANY_ORIGIN: with AllowAny, accept
 	// any origin instead of the same origin.
 	SkipSameOrigin bool
@@ -263,9 +258,6 @@ type Terminal struct {
 	// DetachedTimeout ends a terminal without an attached browser after
 	// this long (SESSION_DETACHED_TIMEOUT_SECONDS); 0 turns it off.
 	DetachedTimeout time.Duration
-	// SessionsGlobal and SessionsPerUser are QUOTA_SSH_SESSION_*.
-	SessionsGlobal  int
-	SessionsPerUser int
 	// MaxConnections and MaxConnectionsPerUser limit realtime connections.
 	MaxConnections        int
 	MaxConnectionsPerUser int

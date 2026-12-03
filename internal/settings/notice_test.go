@@ -125,22 +125,6 @@ func TestVerifyNotice(t *testing.T) {
 	}
 }
 
-// Deleting an account removes its notices with its other settings.
-func TestDeleteUserRemovesNotices(t *testing.T) {
-	s, db := newService(t, Environment{})
-	grantNotice(t, db, 3)
-	grantNotice(t, db, 4)
-	if err := db.Write(t.Context(), func(tx *store.Tx) error { return DeleteUser(t.Context(), tx, 3) }); err != nil {
-		t.Fatal(err)
-	}
-	if got := pending(t, s, 3); len(got) != 0 {
-		t.Fatalf("notices of a deleted account: %v", got)
-	}
-	if got := pending(t, s, 4); len(got) != 1 {
-		t.Fatalf("notices of another account: %v", got)
-	}
-}
-
 // The routes read and acknowledge only the signed-in account's notices;
 // the body cannot name another account.
 func TestNoticeRoutes(t *testing.T) {

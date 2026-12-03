@@ -84,16 +84,6 @@ func (s *Service) SetOnboarding(ctx context.Context, userID int64, tour string, 
 	}))
 }
 
-// DeleteUser removes the settings and notices of an account; the account
-// lifecycle calls it in the transaction that removes the account.
-func DeleteUser(ctx context.Context, tx *store.Tx, userID int64) error {
-	if _, err := tx.ExecContext(ctx, `DELETE FROM settings_user WHERE user_id = ?`, userID); err != nil {
-		return err
-	}
-	_, err := tx.ExecContext(ctx, `DELETE FROM settings_notices WHERE user_id = ?`, userID)
-	return err
-}
-
 func readUser(ctx context.Context, tx *store.Tx, userID int64) (User, error) {
 	stored, err := storedUser(ctx, tx, userID)
 	if err != nil {

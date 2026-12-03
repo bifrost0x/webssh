@@ -46,16 +46,6 @@ type SecretResolution struct {
 	Source SecretSource
 	// File is DATA_DIR/secret_key.
 	File string
-	// Generated is true when the secret was created and written to File.
-	Generated bool
-}
-
-// ResolveSecretKey applies the SECRET_KEY rule of entrypoint.sh to the
-// prepared data directory: a SECRET_KEY that is not a placeholder wins;
-// otherwise DATA_DIR/secret_key is read, or created with a new random
-// secret. Load then applies the checks of config.py to the result.
-func ResolveSecretKey(dataDir string, lookup LookupFunc) (SecretResolution, []Warning, error) {
-	return resolveSecretKey(osFS{}, createSecretFile, legacySecretKeyFile, dataDir, lookup)
 }
 
 // entrypointPlaceholder is the placeholder test of entrypoint.sh: lower
@@ -74,6 +64,11 @@ func entrypointPlaceholder(v string) bool {
 	return norm == "" || secretPlaceholders[norm]
 }
 
+// resolveSecretKey applies the SECRET_KEY rule of entrypoint.sh to the
+// prepared data directory: a SECRET_KEY that is not a placeholder wins;
+// otherwise DATA_DIR/secret_key is read, or created with a new random
+// secret (legacy is the path of the Python release's key file). Load then
+// applies the checks of config.py to the result.
 func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) error, legacy, dataDir string, lookup LookupFunc) (SecretResolution, []Warning, error) {
 	var warns []Warning
 	env, _ := lookup("SECRET_KEY")
@@ -119,7 +114,7 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 	} else if err != nil {
 		return res, warns, configError("SECRET_KEY", fmt.Sprintf("could not write %s -- mount a writable volume on %s.", file, dataDir))
 	}
-	res.Key, res.Generated = NewSecret([]byte(key)), true
+	res.Key = NewSecret([]byte(key))
 	warns = append(warns, Warning{Kind: WarnSecret, Message: "Generated a new SECRET_KEY and persisted it to " + file + ". Keep " + dataDir + " persistent (a volume under Docker) and in every backup; the stored keys and passwords need this file."})
 	if existing := existingData(fsys, dataDir); existing != "" {
 		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "a new secret was generated although " + existing + " exists; data encrypted with the previous secret cannot be read"})

@@ -100,7 +100,7 @@ func loadSessions(p *parser, c *Config, in *pending) {
 }
 
 // loadSecret applies config.py's checks to the secret the process sees,
-// which ResolveSecretKey has already taken from the environment or the
+// which resolveSecretKey has already taken from the environment or the
 // data directory.
 func loadSecret(p *parser, c *Config) {
 	if p.failed() {

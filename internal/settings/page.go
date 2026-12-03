@@ -62,7 +62,6 @@ type Page struct {
 	AutomationEnabled   bool
 	TmuxEnabled         bool
 	TmuxDefault         bool
-	SFTPChmodEnabled    bool
 	// LegacySSHOptIn shows the per-host opt-in for the legacy SSH
 	// algorithms: only while the installation does not offer them to every
 	// host (ssh.legacy_algorithms).
@@ -105,7 +104,6 @@ func (pp PageProvider) Page(ctx context.Context, acct Account) (Page, error) {
 		AutomationEnabled: app.AutomationEnabled,
 		TmuxEnabled:       app.RuntimeFeature("tmux_enabled").Enabled,
 		TmuxDefault:       app.RuntimeFeature("tmux_default").Enabled,
-		SFTPChmodEnabled:  app.RuntimeFeature("sftp_chmod_enabled").Enabled,
 		LegacySSHOptIn:    !app.Policy.LegacySSHAlgorithms,
 	}
 	prefs, err := json.Marshal(u.overviewPreferences())
