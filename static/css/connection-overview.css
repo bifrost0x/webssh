@@ -132,12 +132,11 @@ body.webssh-shell {
 .webssh-shell .session-tab.active { background: var(--ws2-panel); border-color: var(--overview-line); color: var(--ws2-text); }
 .webssh-shell .terminal-pane { border-color: var(--ws2-border); }
 .webssh-shell .terminal-pane.active { border-color: var(--ws2-accent); box-shadow: none; }
-.webssh-shell :is(.context-workspace-header, .fm-toolbar, .fm-pane-header) { background: var(--ws2-surface); border-color: var(--ws2-border); }
+.webssh-shell .context-workspace-header { background: var(--ws2-surface); border-color: var(--ws2-border); }
 .webssh-shell .context-workspace { background: var(--ws2-canvas); border-color: var(--ws2-border); }
 .webssh-shell .context-workspace-tab { font-size: 11px; }
 .webssh-shell .context-workspace-tab.active { background: var(--overview-tint); color: var(--ws2-accent); }
-.webssh-shell :is(.fm-pane, .workspace-status-bar) { background-color: var(--ws2-surface); border-color: var(--ws2-border); }
-.webssh-shell :is(.fm-file-list) { background-color: var(--ws2-canvas); }
+.webssh-shell .workspace-status-bar { background-color: var(--ws2-surface); border-color: var(--ws2-border); }
 .webssh-shell .context-workspace-launcher { border-color: var(--overview-line); color: var(--ws2-accent); }
 
 @media (max-width: 1100px) and (min-width: 768px) and (not ((max-height: 520px) and (pointer: coarse))) {
