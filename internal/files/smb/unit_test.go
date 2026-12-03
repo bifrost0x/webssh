@@ -198,3 +198,41 @@ func TestBackendRefusesAfterClose(t *testing.T) {
 		t.Errorf("capabilities %+v", c)
 	}
 }
+
+// A failure before the server answers with an SMB status, opening TCP 445
+// or negotiating, is the phase transport_negotiate of the diagnostics.
+func TestConnectTransportFailuresHaveTheTransportPhase(t *testing.T) {
+	tg := Target{Host: "nas.example", Share: "Data", Username: "alice", Password: []byte("pw")}
+	_, err := Connect(t.Context(), unitConfig(&countingNetwork{}, func(context.Context, string, string) (net.Conn, error) {
+		return nil, errTest
+	}), tg)
+	wantCode(t, err, fault.SMBConnectionFailed)
+	if d := DiagnosticOf(err); d.Phase != PhaseTransportNegotiate {
+		t.Errorf("refused connection: %+v", d)
+	}
+
+	// A server that closes the connection instead of answering NEGOTIATE.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			_ = c.Close()
+		}
+	}()
+	dial := func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, "tcp", ln.Addr().String())
+	}
+	tg.Password = []byte("pw")
+	_, err = Connect(t.Context(), unitConfig(&countingNetwork{}, dial), tg)
+	wantCode(t, err, fault.SMBConnectionFailed)
+	if d := DiagnosticOf(err); d.Phase != PhaseTransportNegotiate {
+		t.Errorf("closed connection: %+v", d)
+	}
+}
