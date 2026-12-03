@@ -16,7 +16,7 @@
         throw new Error('Socket protocol module is unavailable');
     }
     window.socket = io({
-        path: APP_ROOT + '/socket.io',
+        appRoot: APP_ROOT,
         autoConnect: false,
         auth: { wire_revision: socketProtocol.WIRE_REVISION },
     });

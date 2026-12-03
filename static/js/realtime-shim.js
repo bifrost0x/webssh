@@ -39,10 +39,9 @@
         return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
     }
 
-    // The application root the page was served under, from the Socket.IO
-    // path option the frontend passes ("<root>/socket.io").
+    // The application root the page was served under (the appRoot option).
     function basePath(options) {
-        return String(options.path || '/socket.io').replace(/\/socket\.io\/?$/, '').replace(/\/+$/, '');
+        return String(options.appRoot || '').replace(/\/+$/, '');
     }
 
     function endpointUrl(options) {

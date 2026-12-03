@@ -256,7 +256,7 @@ test('a chunk that decodes to nothing is acknowledged without an event', async (
 
 test('restorable sessions are attached and restored before connected', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const order = [];
     socket.on('ssh_session_restored', data => order.push(['restored', data.session_id, data.buffered_output, data.output_sequence, data.profile_id]));
     socket.on('ssh_output', (data, ack) => {
@@ -291,7 +291,7 @@ test('the session file source reaches ssh_connected and ssh_session_restored', a
         capabilities: ['list', 'read'], ephemeral: false, security: {host_key_verified: true}, access: {},
     };
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const seen = [];
     socket.on('ssh_session_restored', data => seen.push(['restored', plain(data.file_source)]));
     socket.on('ssh_connected', data => seen.push(['connected', plain(data.file_source)]));
@@ -313,7 +313,7 @@ test('the session file source reaches ssh_connected and ssh_session_restored', a
 
 test('an attach under backpressure is retried and a lost session is skipped', async () => {
     const window = loadShim();
-    const socket = window.io({path: '/socket.io', autoConnect: false});
+    const socket = window.io({appRoot: '', autoConnect: false});
     const restored = [];
     let isConnected = false;
     socket.on('ssh_session_restored', data => restored.push(data.session_id));
