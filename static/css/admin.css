@@ -266,6 +266,13 @@
     line-height: 1.5;
 }
 
+.admin-setting-https a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 .admin-setting-https .material-icons {
     font-size: 18px;
     color: #f59e0b;
