@@ -62,6 +62,10 @@ type PageData struct {
 	ReachedOverHTTPS bool `json:"reached_over_https"`
 	AutomationSecure bool `json:"automation_secure"`
 
+	// FirstAccount marks the registration of the first account, which
+	// becomes the administrator.
+	FirstAccount bool `json:"first_account,omitzero"`
+
 	// User settings.
 	StartPage                            string               `json:"start_page"`
 	OverviewLayout                       string               `json:"overview_layout"`

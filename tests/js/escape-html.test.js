@@ -36,3 +36,11 @@ test('shortcut rows and file context menus escape their text', () => {
     assert.match(manager, /data-action="\$\{this\.escapeHtml\(item\.action\)\}"/);
     assert.match(manager, /aria-hidden="true">\$\{this\.escapeHtml\(item\.icon\)\}<\/span> \$\{this\.escapeHtml\(item\.text\)\}/);
 });
+
+test('host names fill their placeholder literally', () => {
+    // A string replacement would expand "$&" and similar patterns in a host
+    // name; a replacer function inserts the value as it is.
+    assert.equal('Open {label}'.replace('{label}', () => 'a$&b'), 'Open a$&b');
+    assert.match(read('app.js'), /\.replace\('\{target\}', \(\) => target\)/);
+    assert.match(read('sftp-file-manager.js'), /openLabel\.replace\('\{label\}', \(\) => source\.label/);
+});

@@ -26,6 +26,7 @@
     {"file": "connection-overview.spec.js"},
     {"file": "empty-states.spec.js"},
     {"file": "onboarding.spec.js", "serial": "e2e_admin"},
+    {"file": "first-run-experience.spec.js", "serial": "e2e_admin"},
     {"file": "management-dialogs-redesign.spec.js"},
     {"file": "management-persistence.spec.js"},
     {"file": "jump-host-edit.spec.js"},

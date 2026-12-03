@@ -75,9 +75,12 @@ func loadCORS(p *parser, c *Config, in *pending) {
 			p.fail(configError("CORS_ORIGINS", "SECURITY ERROR: CORS_ORIGINS cannot be wildcard (*) in production. Set it to your specific domain(s), e.g., CORS_ORIGINS=https://ssh.example.com Or set ALLOW_CORS_WILDCARD=true if you understand the risks (e.g., homelab use)."))
 			return
 		}
-		if !c.Debug {
+		switch {
+		case !c.Debug && c.Profile == ProfileHomelab:
+			p.homelab(WarnPython, "CORS_ORIGINS", "CORS wildcard (*) enabled via ALLOW_CORS_WILDCARD - use only in trusted networks!")
+		case !c.Debug:
 			p.warn(WarnPython, "CORS_ORIGINS", "CORS wildcard (*) enabled via ALLOW_CORS_WILDCARD - use only in trusted networks!")
-		} else {
+		default:
 			p.warn(WarnPython, "CORS_ORIGINS", "DEBUG MODE: CORS set to wildcard (*) - not for production!")
 		}
 		c.Origins.AllowAny = true
@@ -110,7 +113,8 @@ var allowedHostName = regexp.MustCompile(`^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a
 // loadAllowedHosts reads ALLOWED_HOSTS, which the Go release adds: the
 // DNS names the server answers to (DNS rebinding). IP literals and
 // localhost are always served and need no entry. It is optional in every
-// profile; unset, the start warns, and the browser registration of the
+// profile; unset, the start warns (in the homelab profile as a named part
+// of the homelab line), and the browser registration of the
 // first account works only through an IP literal or localhost
 // (httpapi.FirstAccountHost).
 func loadAllowedHosts(p *parser, c *Config) {
@@ -126,8 +130,13 @@ func loadAllowedHosts(p *parser, c *Config) {
 		c.Origins.AllowedHosts = append(c.Origins.AllowedHosts, name)
 	}
 	if c.Origins.AllowedHosts == nil {
-		p.warn(WarnOrigin, "ALLOWED_HOSTS", "ALLOWED_HOSTS is not set, so every host name is served and the first account can only be registered "+
-			"through an IP address or localhost; list the names you open WebSSH with to refuse pages that rebind their name to this server")
+		const msg = "ALLOWED_HOSTS is not set, so every host name is served and the first account can only be registered " +
+			"through an IP address or localhost; list the names you open WebSSH with to refuse pages that rebind their name to this server"
+		if c.Profile == ProfileHomelab {
+			p.homelabUnset(WarnOrigin, "ALLOWED_HOSTS", msg)
+		} else {
+			p.warn(WarnOrigin, "ALLOWED_HOSTS", "%s", msg)
+		}
 	}
 }
 

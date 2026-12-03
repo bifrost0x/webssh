@@ -294,7 +294,7 @@ connection. Use it only on a trusted network or over a separately protected
 transport. The target's SSH credentials and session remain encrypted end to
 end; the proxy can still observe the requested destination. Proxy passwords are
 entered for a connection or explicitly saved in the encrypted
-[password store](../credentials.md), never in profiles or proxy metadata.
+[password store](Saved-Passwords), never in profiles or proxy metadata.
 
 Terminal sessions and their SFTP channels share the tunnel. Reconnects resolve
 the saved proxy again from the current user's store. Failed or missing proxies

@@ -23,10 +23,10 @@ the empty data directories; there is no shell. Two targets:
 | `debug` | `<version>-debug`, `<major>.<minor>-debug`; `debug` from the default branch | the same image plus a static BusyBox, for inspecting volumes and the file system |
 
 ```sh
-docker build --build-arg VERSION=3.4.0 --build-arg VCS_REF="$(git rev-parse HEAD)" \
+docker build --build-arg VERSION=<version> --build-arg VCS_REF="$(git rev-parse HEAD)" \
   -t webssh:local .
 docker build --target debug \
-  --build-arg VERSION=3.4.0 --build-arg VCS_REF="$(git rev-parse HEAD)" -t webssh:local-debug .
+  --build-arg VERSION=<version> --build-arg VCS_REF="$(git rev-parse HEAD)" -t webssh:local-debug .
 ```
 
 `tests/image/check.sh` builds both targets and checks them, including the
@@ -71,7 +71,7 @@ every rebuild is a new patch version.
 Linux only (amd64, arm64); Windows and macOS have no release binaries.
 
 ```sh
-scripts/build-release-binaries.sh 3.4.0
+scripts/build-release-binaries.sh <version>
 ```
 
 builds from a clean checkout into `dist/`: one reproducible

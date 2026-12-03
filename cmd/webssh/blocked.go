@@ -64,7 +64,7 @@ docker compose up -d</code></pre>
 <p>Without Docker Compose: stop WebSSH, run <code>webssh migrate --replace</code> with the same configuration, and start it again.</p>
 <h2>Or stay on 3.3</h2>
 <p>Start the 3.3 image (<code>ghcr.io/bifrost0x/webssh:3.3</code> or a pinned 3.3.x tag) with the same volumes.</p>
-<p>The guide "Upgrading to 3.4", section on starting again after the way back, describes both ways. {{end}}The server log names the state as <code>{{.Code}}</code>.</p>
+<p>The guide "Upgrading from 3.3" in the WebSSH Wiki, section on starting again after the way back, describes both ways. {{end}}The server log names the state as <code>{{.Code}}</code>.</p>
 </body>
 </html>
 `))

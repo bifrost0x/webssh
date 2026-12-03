@@ -35,6 +35,18 @@ func (p *parser) warn(kind WarningKind, variable, format string, args ...any) {
 	p.warns = append(p.warns, Warning{Kind: kind, Variable: variable, Message: fmt.Sprintf(format, args...)})
 }
 
+// homelab records a warning on a value the homelab profile sets on
+// purpose; see RoutineHomelab.
+func (p *parser) homelab(kind WarningKind, variable, message string) {
+	p.warns = append(p.warns, Warning{Kind: kind, Variable: variable, Message: message, Routine: RoutineHomelab})
+}
+
+// homelabUnset records a protection the homelab profile leaves off because
+// its variable is not set; see RoutineHomelabUnset.
+func (p *parser) homelabUnset(kind WarningKind, variable, message string) {
+	p.warns = append(p.warns, Warning{Kind: kind, Variable: variable, Message: message, Routine: RoutineHomelabUnset})
+}
+
 func (p *parser) record(constant string, v any) {
 	if !p.failed() {
 		p.view[constant] = v

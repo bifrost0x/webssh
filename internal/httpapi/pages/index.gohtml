@@ -103,6 +103,7 @@
                     <button id="mobileToolsAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">edit_note</span><span data-i18n="workspaceContext.notes">Notes</span></button>
                     <button id="mobileBroadcastAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">cell_tower</span><span data-i18n="broadcast.toggle">Broadcast to all open sessions</span></button>
                     <button id="mobileTranscriptAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">save</span><span data-i18n="terminal.saveTranscript">Save Transcript</span></button>
+                    <a id="mobileDocsAction" class="mobile-more-action" href="https://github.com/bifrost0x/webssh/wiki" target="_blank" rel="noopener noreferrer"><span class="material-icons" aria-hidden="true">menu_book</span><span data-i18n="account.documentation">Documentation</span></a>
                 </div>
 
                 <span class="header-divider" aria-hidden="true"></span>
@@ -146,6 +147,7 @@
                         <a id="accountSettingsBtn" class="account-item account-action" href="{{$.URL "/settings"}}#preferences"><span class="account-item-icon material-icons" aria-hidden="true">settings</span> <span data-i18n="settings.title">Settings</span></a>
                         <button type="button" data-recovery-check class="account-item account-action"><span class="account-item-icon material-icons" aria-hidden="true">fact_check</span><span data-i18n="customer.recoveryTitle">Recovery check</span></button>
                         <button id="restartTour" class="account-item account-action" type="button"><span class="material-icons" aria-hidden="true">explore</span><span>Product tour</span></button>
+                        <a id="accountDocsLink" class="account-item account-action" href="https://github.com/bifrost0x/webssh/wiki" target="_blank" rel="noopener noreferrer"><span class="account-item-icon material-icons" aria-hidden="true">menu_book</span> <span data-i18n="account.documentation">Documentation</span><span class="account-item-icon material-icons account-item-external" aria-hidden="true">open_in_new</span></a>
                         <button id="accountShortcutsBtn" class="account-item account-action" type="button"><span class="account-item-icon material-icons" aria-hidden="true">keyboard</span> <span data-i18n="shortcuts.title">Keyboard Shortcuts</span></button>
                         {{if $.SupportLinksEnabled}}
                         <a id="accountSupportLink" class="account-item account-action" href="https://github.com/bifrost0x/webssh?sponsor=1" target="_blank" rel="noopener noreferrer"><span class="account-item-icon material-icons" aria-hidden="true">favorite</span> <span data-i18n="settings.supportProject">Support WebSSH</span><span class="account-item-icon material-icons account-item-external" aria-hidden="true">open_in_new</span></a>
@@ -621,6 +623,11 @@
                 <p id="sshHostKeyHint" data-i18n="connection.hostKeyHint">Verify this fingerprint through a trusted channel before sending credentials. Accepting saves this key for your account.</p>
                 <p class="ssh-auth-banner-target" id="sshHostKeyTarget"></p>
                 <pre class="ssh-auth-banner-text" id="sshHostKeyFingerprint" tabindex="0"></pre>
+                <details class="ssh-host-key-howto" id="sshHostKeyHowto">
+                    <summary data-i18n="connection.hostKeyHowtoTitle">How do I check the fingerprint?</summary>
+                    <p data-i18n="connection.hostKeyHowto">On the server itself, or through a console you already trust, run this command. The SHA256 value it prints must match the one above.</p>
+                    <pre class="ssh-auth-banner-text"><code id="sshHostKeyHowtoCommand">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code></pre>
+                </details>
                 <div class="ssh-auth-banner-actions">
                     <button type="button" class="btn btn-secondary" id="sshHostKeyCancel" data-i18n="connection.authBannerCancel">Cancel connection</button>
                     <button type="button" class="btn btn-primary" id="sshHostKeyAccept" data-i18n="connection.hostKeyAccept">Trust and connect</button>
@@ -671,7 +678,9 @@
                                     <div>
                                         <small data-i18n="connection.savedContext">Saved connection</small>
                                         <strong id="connectionProfileContextName"></strong>
-                                        <span data-i18n="connection.reviewBeforeConnect">Review the settings and provide any required credentials.</span>
+                                        <span id="connectionReviewHint" data-i18n="connection.reviewBeforeConnect">Review the settings and provide any required credentials.</span>
+                                        <span id="connectionPasswordOnlyHint" class="hidden"></span>
+                                        <button type="button" id="connectionShowAllFields" class="btn btn-secondary btn-sm hidden" data-i18n="connection.showAllFields">Show all settings</button>
                                         <div id="connectionProfileKeyResolution" class="connection-profile-key-resolution hidden" data-i18n="connection.savedKeyUnavailable">This saved connection has no available SSH key. Select a key before connecting.</div>
                                         <div id="connectionProfileJumpResolution" class="connection-profile-jump-resolution hidden">
                                             <span data-i18n="connection.jumpHostUnavailable">The saved jump host is unavailable. Choose a replacement below or confirm a direct connection.</span>
@@ -697,7 +706,7 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group quick-connect-username">
                         <label for="usernameInput" data-i18n="auth.username">Username *</label>
                         <input type="text" id="usernameInput" aria-describedby="usernameHint" class="form-control" placeholder="root" required spellcheck="false" autocapitalize="none">
                         <div class="field-hint" id="usernameHint"></div>

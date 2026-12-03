@@ -27,9 +27,9 @@ The service file `systemd/webssh.service` runs WebSSH as the system
 account `webssh` in a systemd sandbox: no capabilities, a read-only system,
 no access to home directories, its own `/tmp`, no devices, a system call
 filter and write access only to `/var/lib/webssh` (`DATA_DIR`) and
-`/var/lib/webssh-recovery` (`BACKUP_TEMP_DIR`). CI installs the release build
-exactly as below in a container with systemd and checks sign-in, SSH, SFTP,
-restart and stop under this sandbox.
+`/var/lib/webssh-recovery` (`BACKUP_TEMP_DIR`). Every release is installed
+exactly as below in a container with systemd and checked for sign-in, SSH,
+SFTP, restart and stop under this sandbox.
 
 ### Container settings
 
@@ -288,8 +288,8 @@ itself. What WebSSH needs is allowed; these cases need an addition:
 
 [Tailscale SSH](Tailscale-SSH) needs no change: the route checks of the
 tailnet rule use netlink sockets, which the unit allows.
-`systemd-analyze security webssh` rates the supplied unit; CI keeps it at
-1.5 or lower and checks that the options take effect in the process. In a
+`systemd-analyze security webssh` rates the supplied unit at 1.5 or lower,
+and the release checks confirm that the options take effect in the process. In a
 container of the `images:` remote it rates about 1.8 until the sandbox
 drop-in is installed (see [Container settings](#container-settings)).
 Nesting stays required; there is no drop-in that loosens the sandbox for

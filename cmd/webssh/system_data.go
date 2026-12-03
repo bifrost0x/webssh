@@ -109,7 +109,7 @@ func startMigration(ctx context.Context, cfg config.Config, lookup config.Lookup
 		}
 		return nil, fmt.Errorf("start-up check: %w", err)
 	}
-	log.Info("data state", "state", string(st.State), "migrated", st.Migrated)
+	log.Info("data state", "state", string(st.State), "meaning", dataStateMeaning(st.State), "migrated", st.Migrated)
 	if st.Migrated {
 		log.Info("migration completed", "report", st.ReportPath)
 	}
@@ -197,10 +197,9 @@ func auditMigration(a securityAuditor, st *legacy.Startup) {
 
 const bootstrapRegistrationVariable = "BOOTSTRAP_REGISTRATION_ENABLED"
 
-// warnAccountStart repeats the Python release's warning on
-// BOOTSTRAP_REGISTRATION_ENABLED only while it has an effect: while no
-// account exists, the first browser registration becomes the
-// administrator. With accounts (a migrated or restored installation) the
+// warnAccountStart warns about BOOTSTRAP_REGISTRATION_ENABLED only while
+// it has an effect: while no account exists, the first browser
+// registration becomes the administrator. With accounts (a migrated or restored installation) the
 // variable does nothing, and the warning would be misleading. Independent
 // of the variable, every start warns while no account holds
 // administrator rights (warn_if_no_admin), for instance after all
@@ -214,10 +213,6 @@ func warnAccountStart(ctx context.Context, cfg config.Config, acc interface {
 		return fmt.Errorf("accounts: %w", err)
 	}
 	bootstrap := cfg.Accounts.BootstrapRegistrationEnabled && !has
-	if bootstrap {
-		log.Warn("configuration", "kind", string(config.WarnSecurity), "variable", bootstrapRegistrationVariable,
-			"message", "BOOTSTRAP_REGISTRATION_ENABLED permits one browser-created administrator while no user account exists")
-	}
 	admin, err := acc.HasAdmin(ctx)
 	if err != nil {
 		return fmt.Errorf("accounts: %w", err)
@@ -225,9 +220,32 @@ func warnAccountStart(ctx context.Context, cfg config.Config, acc interface {
 	switch {
 	case admin:
 	case bootstrap:
-		log.Warn("No administrator account exists. One-time browser registration is available until the first account is created. Do not expose an unclaimed instance to untrusted networks.")
+		// One line for both facts: the open registration is the reason
+		// no administrator exists yet.
+		log.Warn("No administrator account exists. One-time browser registration is available until the first account is created. Do not expose an unclaimed instance to untrusted networks.",
+			"kind", string(config.WarnSecurity), "variable", bootstrapRegistrationVariable)
 	default:
 		log.Warn("No administrator account exists. Run webssh create-admin from a trusted host.")
 	}
 	return nil
+}
+
+// dataStateMeaning spells out a start-up state for the log; the state
+// code stays beside it because the documentation and reports use it.
+func dataStateMeaning(s legacy.State) string {
+	switch s {
+	case legacy.S0:
+		return "new data directory"
+	case legacy.S1:
+		return "data of 3.3 found, migrated now"
+	case legacy.S2:
+		return "existing data"
+	case legacy.S4:
+		return "existing data, 3.3 data removed"
+	case legacy.S5:
+		return "existing data, 3.3 data missing"
+	case legacy.S6:
+		return "interrupted migration cleaned up"
+	}
+	return "see the upgrade documentation"
 }

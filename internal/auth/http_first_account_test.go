@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"sync"
@@ -83,4 +84,31 @@ func (b *syncBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.String()
+}
+
+// The registration of the first account says that it creates the
+// administrator, and drops the sign-in request that sent a fresh
+// instance's first visitor there. Once an account exists, the page is
+// the ordinary registration again.
+func TestFirstAccountRegistrationPage(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, true)
+	b := e.browser()
+	r := httptest.NewRequest("GET", "/register", nil)
+	r.AddCookie(&http.Cookie{Name: "session_binding", Value: b.cookies["session_binding"]})
+	e.flow.SignInRequired(r)
+	e.flow.AddFlash(r, Flash{Category: "error", Message: "other"})
+	b.do("GET", "/register", nil)
+	if c := e.pages.last(); c.page != "register" || !c.form.FirstAccount || len(c.form.Flashes) != 1 || c.form.Flashes[0].Message != "other" {
+		t.Fatalf("first account page: %+v", c)
+	}
+	b.do("POST", "/register", url.Values{"username": {"admin"}, "password": {"password1"}, "confirm_password": {"password2"}})
+	if c := e.pages.last(); !c.form.FirstAccount {
+		t.Fatalf("a failed first registration loses the notice: %+v", c)
+	}
+	b.do("POST", "/register", url.Values{"username": {"admin"}, "password": {"password1"}, "confirm_password": {"password1"}})
+	e.browser().do("GET", "/register", nil)
+	if c := e.pages.last(); c.page != "register" || c.form.FirstAccount {
+		t.Fatalf("later registration page: %+v", c)
+	}
 }

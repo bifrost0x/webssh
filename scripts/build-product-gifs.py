@@ -2,9 +2,12 @@
 
 Run after WEBSSH_CAPTURE_ASSETS=1 product-captures.spec.js. No app data or
 network access is used. Each frame is a real capture; transitions only crossfade.
+ffmpeg then re-encodes every tour with one shared palette and only the changed
+rectangle per frame, which keeps the GIFs a third to a half smaller.
 """
 
 import argparse
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -39,6 +42,20 @@ def encode(paths, destination):
     print(f"{destination.name}: {len(frames)} frames, {sum(durations) / 1000:.1f}s")
 
 
+def compress(destination, colors):
+    """Re-encode a GIF with one palette for all frames and frame differences."""
+    with tempfile.TemporaryDirectory() as temporary:
+        output = Path(temporary) / destination.name
+        subprocess.run([
+            'ffmpeg', '-y', '-loglevel', 'error', '-i', str(destination),
+            '-vf', f'split[a][b];[a]palettegen=max_colors={colors}:stats_mode=diff[p];'
+                   '[b][p]paletteuse=dither=none:diff_mode=rectangle',
+            '-gifflags', '+transdiff', '-loop', '0', str(output),
+        ], check=True)
+        shutil.move(output, destination)
+    print(f"{destination.name}: {destination.stat().st_size // 1024} KiB")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--capture-root', type=Path, default=ROOT)
@@ -67,10 +84,14 @@ def main():
             raise ValueError(f"Missing captures for {name}; run product captures first")
     for name, sources in tours.items():
         encode(sources, assets / name)
+        compress(assets / name, 80)
     themes = sorted((frames / 'theme-frames').glob('*.png'))
     if len(themes) != 11:
         raise ValueError('Capture all eleven themes before encoding')
     encode(themes, assets / 'webssh-themes.gif')
+    # Eleven full-screen themes share few pixels between frames; fewer
+    # colours keep this tour below the repository's file size limit.
+    compress(assets / 'webssh-themes.gif', 64)
     if args.video:
         slides = [assets / name for name in (
             'dashboard.png', 'workspace-overview.png', 'sftp-workspace.png',

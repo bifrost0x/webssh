@@ -219,4 +219,4 @@ The configuration variables and provider registration stay the same. The
 migration keeps every linked issuer and subject. OIDC sign-ins and Step-up
 prompts that were in progress during the upgrade or a restart must be
 started again. 3.4 requires a signed ID token and does not fall back to the
-user-info endpoint; see [Upgrading to 3.4](Upgrading-to-3.4).
+user-info endpoint; see [Upgrading from 3.3](Upgrading-from-3.3).

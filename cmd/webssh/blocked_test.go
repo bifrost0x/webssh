@@ -167,11 +167,10 @@ func blockedGet(t *testing.T, url, accept string) (*http.Response, string) {
 }
 
 // checkVersionNeutral fails when a blocked answer names a Go release: the
-// page outlives the release it was written for. Only the title of the
-// upgrade guide names one.
+// page outlives the release it was written for.
 func checkVersionNeutral(t *testing.T, text string) {
 	t.Helper()
-	if strings.Contains(strings.ReplaceAll(text, `"Upgrading to 3.4"`, ""), "3.4") {
+	if strings.Contains(text, "3.4") {
 		t.Errorf("the answer names release 3.4: %s", text)
 	}
 }

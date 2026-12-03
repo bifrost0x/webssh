@@ -283,7 +283,7 @@ on the remote host and does not reconnect by itself; a manual reconnect attaches
 to Herdr again. If Herdr is not installed, WebSSH falls back to a regular
 shell. Folder synchronization and remote OSC 52 clipboard requests are
 unavailable in a Herdr session. See the
-[Herdr integration guide](https://github.com/bifrost0x/webssh/blob/main/docs/herdr.md)
+[Herdr integration guide](Herdr-Integration)
 for activation, the read-only Agents panel and the security boundaries.
 
 ## Idle timeout
@@ -356,10 +356,6 @@ The helper supports Bash 4.4 or newer with prompt expansion enabled and compatib
 Turning the checkbox off stops synchronization at once. The helper remains in that shell until it exits, including across tmux detach/reattach. Reconnection requires a fresh empty Enter after detection; transcript output cannot unlock synchronization. Other shells remain usable, but automatic Files-to-terminal navigation is unavailable without this integration.
 
 Open quotes, continuations, here-documents, running commands, copy mode and unfinished input keep navigation blocked. After input consumed by an interactive program (for example a normally completed `read`), multiline paste, or uncertain prompt counts, synchronization may remain paused. Finish or cancel the input, switch the checkbox off and on, wait for detection, and press Enter at the empty prompt. This conservative recovery avoids inserting commands into unfinished input. Prompt frameworks that later replace the hook-bearing prompt variables can also leave synchronization paused; WebSSH does not overwrite their configuration.
-
-### Repeating the real tmux checks
-
-Run `node tests/integration/tmux_sync.cjs` after installing the project Node dependencies and Playwright Chromium. On Linux it uses Python 3 and tmux; on Windows it uses Ubuntu under WSL. The test creates its own tmux server and synthetic shell configuration, checks actual xterm/controller behavior, and removes only those test resources. It verifies continuation blocking, repeated folder changes, Unicode/quoted paths, checkbox recovery, prompt/exit-status preservation, configuration hashes, pane identity and detach/reattach.
 
 ## Named workspace presets
 

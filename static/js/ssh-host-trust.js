@@ -30,6 +30,12 @@
                 const label = window.i18n ? window.i18n.t(contextKey) : (data.context === 'jump_host' ? 'Jump host' : 'Target host');
                 document.getElementById('sshHostKeyTarget').textContent = `${label}: ${data.host}:${data.port}`;
                 document.getElementById('sshHostKeyFingerprint').textContent = `${data.key_type}\n${data.fingerprint}`;
+                // OpenSSH keeps one host key file per algorithm family.
+                const family = /ed25519/.test(data.key_type || '') ? 'ed25519' : /ecdsa/.test(data.key_type || '') ? 'ecdsa' : /rsa/.test(data.key_type || '') ? 'rsa' : 'ed25519';
+                const command = document.getElementById('sshHostKeyHowtoCommand');
+                if (command) command.textContent = `ssh-keygen -lf /etc/ssh/ssh_host_${family}_key.pub`;
+                const howto = document.getElementById('sshHostKeyHowto');
+                if (howto) howto.open = false;
                 window.ModalManager.open(modal);
             });
             socket.on('ssh_host_key_closed', data => {

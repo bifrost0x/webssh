@@ -13,7 +13,9 @@ import (
 
 // The start warns about BOOTSTRAP_REGISTRATION_ENABLED only while no
 // account exists, when it lets the first browser registration become the
-// administrator; with accounts (a migrated installation) the variable has no effect and the start says nothing.
+// administrator, in one line together with the missing administrator;
+// with accounts (a migrated installation) the variable has no effect and
+// the start says nothing.
 func TestBootstrapRegistrationWarningOnlyWithoutAccounts(t *testing.T) {
 	env := backupEnv(t)
 	start := func() (*system, string) {
@@ -26,10 +28,15 @@ func TestBootstrapRegistrationWarningOnlyWithoutAccounts(t *testing.T) {
 		}
 		return sys, logs.String()
 	}
-	const warning = "BOOTSTRAP_REGISTRATION_ENABLED permits one browser-created administrator while no user account exists"
+	const warning = "variable=BOOTSTRAP_REGISTRATION_ENABLED"
 	sys, logs := start()
 	if strings.Count(logs, warning) != 1 {
 		t.Fatalf("a new installation does not warn once:\n%s", logs)
+	}
+	for line := range strings.SplitSeq(logs, "\n") {
+		if strings.Contains(line, warning) && (!strings.Contains(line, "level=WARN") || !strings.Contains(line, "One-time browser registration")) {
+			t.Fatalf("the bootstrap warning is not one line with the reason:\n%s", line)
+		}
 	}
 	if _, err := sys.accounts.Create(t.Context(), accounts.CreateRequest{Username: "admin1", Password: "password-admin1"}); err != nil {
 		t.Fatal(err)

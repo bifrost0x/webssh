@@ -4749,6 +4749,7 @@ body[data-theme="paper"]:has(.auth-access-dock) {
         cursor: pointer;
         font: 650 11px/1.25 var(--font-sans);
         text-align: left;
+        text-decoration: none;
     }
 
     .mobile-more-action .material-icons {

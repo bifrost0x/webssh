@@ -102,7 +102,7 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 			return res, warns, configError("SECRET_KEY", file+" is too large to be used as SECRET_KEY")
 		}
 		res.Key = NewSecret(key)
-		warns = append(warns, Warning{Kind: WarnSecret, Message: "Loaded persisted SECRET_KEY from " + file})
+		warns = append(warns, Warning{Kind: WarnSecret, Message: "Loaded persisted SECRET_KEY from " + file, Routine: RoutineInfo})
 		return res, warns, nil
 	}
 	key, err := randomSecret()
@@ -115,7 +115,7 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 		return res, warns, configError("SECRET_KEY", fmt.Sprintf("could not write %s -- mount a writable volume on %s.", file, dataDir))
 	}
 	res.Key = NewSecret([]byte(key))
-	warns = append(warns, Warning{Kind: WarnSecret, Message: "Generated a new SECRET_KEY and persisted it to " + file + ". Keep " + dataDir + " persistent (a volume under Docker) and in every backup; the stored keys and passwords need this file."})
+	warns = append(warns, Warning{Kind: WarnSecret, Message: "Generated a new SECRET_KEY and persisted it to " + file + ". Keep " + dataDir + " persistent (a volume under Docker) and in every backup; the stored keys and passwords need this file.", Routine: RoutineInfo})
 	if existing := existingData(fsys, dataDir); existing != "" {
 		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "a new secret was generated although " + existing + " exists; data encrypted with the previous secret cannot be read"})
 	}

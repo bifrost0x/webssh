@@ -57,6 +57,9 @@ type LoginView struct {
 // FormView is what the registration and change-password pages show.
 type FormView struct {
 	Flashes []Flash
+	// FirstAccount says the registration creates the first account of
+	// the instance, which becomes the administrator.
+	FirstAccount bool
 }
 
 // Pages renders the server-side pages (internal/httpapi through

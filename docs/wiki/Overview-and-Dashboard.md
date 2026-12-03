@@ -1,0 +1,125 @@
+# Overview and Dashboard
+
+The overview is the start page of WebSSH: what is connected, what needs
+attention and where to go next. Finding hosts in a network is described in
+[Profiles, Jump Hosts and Commands](Profiles-Jump-Hosts-and-Commands#find-hosts-in-a-network).
+
+## Start page and dashboard
+
+Under **Settings > Preferences**, choose **Overview** or **Workspaces** as your
+start page. The preference belongs to your account and survives sign-out.
+Overview remains the default. Direct links, such as Automation, keep their target.
+Choose the dashboard or the classic overview independently in the same settings.
+
+The dashboard shows the state of your saved hosts, open sessions and
+automation at a glance:
+
+- Status tiles for host readiness, open sessions, automation success over the
+  last 14 days and reachability.
+- A route summary from WebSSH through direct routes and jump hosts to each host.
+  **Open map** shows the complete topology; drag nodes there to arrange it.
+  Arrangements are stored per account in this browser, separately for wide and
+  narrow layouts, and are lost when browser storage is cleared.
+- Host cards with platform, route and a readiness badge. Readiness comes from
+  stored configuration only: unknown host keys, missing keys, changed saved
+  passwords and missing jump hosts. Loading it never opens an SSH connection.
+- A list of items that need attention, an automation chart with the next
+  scheduled run, a platform breakdown with detected services, and recent
+  activity. Selecting a service shows the hosts that run it.
+
+### Platform and service detection
+
+When a saved host connects, WebSSH reads a few fixed, read-only facts over a
+separate SSH channel, at most once a week per host and only at connect time:
+the platform and its family from `/etc/os-release` and similar markers (for
+example Proxmox VE and Backup Server, TrueNAS, Unraid, Synology, QNAP, OpenWrt,
+pfSense), the virtualization kind, and known services from active systemd
+units, fixed install paths and snaps. If the SSH user may already use Docker
+or Podman without sudo, it also lists the image names of running containers
+and maps known ones (for example Nextcloud, Home Assistant, Jellyfin, Immich,
+Paperless, Grafana). Nothing is installed or changed, no command is run with
+elevated rights, and only values that map to a fixed catalog or strict pattern
+are stored with the host in WebSSH. Windows, MikroTik and Cisco hosts are
+recognised from the SSH greeting of the connection only and are never probed. See
+[Platform and service detection](Profiles-Jump-Hosts-and-Commands#platform-and-service-detection)
+for the complete list of what is and is not collected.
+
+Whether a restart is required and how many package updates are pending is
+never checked automatically. Run the **Updates and restart status** workflow
+template, or approve a schedule for it; the overview then shows a required
+restart and pending security updates under **Needs attention** and on the host
+cards, with the time of the run. Facts older than a week are no longer shown.
+See [Automation](Automation#keep-restart-and-update-status-current).
+
+Choosing a manual icon for a host turns the platform and service probes off for
+it, which also suits keys restricted to a forced command. A role assigned to a
+host does not.
+
+![Overview in layout editing mode with move, width and hide controls on every panel](https://github.com/bifrost0x/webssh/blob/main/assets/dashboard-customize.png?raw=true)
+
+Select **Customize** to arrange the dashboard: drag a panel by its handle,
+resize it from its corner, change its width with the panel buttons, hide it or
+show it again from the edit bar. The arrow keys move a focused panel handle.
+**Reset layout** restores the default. The layout is stored per account; on
+narrow screens panels stack in the same order and follow their content height.
+
+Items under **Needs attention** can be dismissed one by one or all at once. A
+dismissed item stays hidden for this account until the situation changes, for
+example a new failed run or another host without a verified host key. **Show
+again** brings dismissed items back.
+
+Press <kbd>/</kbd> to search hosts, <kbd>Enter</kbd> to connect to the first
+match and the arrow keys to move between hosts.
+
+### Reachability checks
+
+Under **Settings > Preferences > Host reachability on Overview** each account chooses how
+the dashboard checks whether hosts answer:
+
+| Mode | Behavior |
+| --- | --- |
+| When I ask (default) | Checks run only when you select **Check now**. |
+| Automatically while Overview is open | Checks run when the dashboard opens and every five minutes while it is visible. |
+| Never | No checks are made. |
+
+A check opens a TCP connection to the SSH port, reads for at most one second
+the identification line the server sends by itself, and closes it. It sends
+nothing, starts no SSH handshake and uses no credentials. When that line names
+a platform (for example Debian or Ubuntu), a directly reached host shows it as
+an unverified hint until a connection detects the platform; a detection or a
+manual icon choice always takes precedence. Hosts behind a jump host are
+reported through the jump host, which is the only system WebSSH contacts
+directly, so they get no hint from it. Checks follow the same network policy as SSH connections
+(`BLOCK_INTERNAL_SSH`, `SSH_ALLOWED_INTERNAL_NETWORKS`); blocked destinations
+are reported as blocked, not probed. A check covers at most 50 hosts, results
+are reused for 60 seconds, and each account is rate limited. The last result
+stays visible for up to 30 minutes after leaving or reloading the overview, as
+long as the saved hosts are unchanged; showing it does not contact any host.
+
+## Product tour
+
+An optional eight-step tour introduces the overview, hosts, workspaces, files,
+commands and automation after the first sign-in. Back and Next move between
+the actual application views without connecting to hosts or executing
+commands. Skipping closes it and is remembered for the account; **Get
+started** on the last step completes it. Reopen it at any time from the
+account menu with **Product tour**; **Documentation** in the same menu opens
+this Wiki.
+
+The last two steps show what is enabled on this instance in plain words, each
+with a link to its documentation. The first-account registration shows as
+closed, since an account exists once anyone sees the tour. Administrators can
+expand **Details for administrators** for the variable and setting names
+behind each line (`SMB_ENABLED`, `credentials_enabled` and so on). Only an
+allowlisted set of yes/no values is shown: no environment secrets, host paths
+or Compose contents. Process root status is not a statement about Docker
+privileges, host mounts or remote SSH/sudo permissions. Administration links
+are shown only to administrators when the admin panel is available.
+
+## Recovery check and presets
+
+The dashboard offers active sessions, favorites and recent hosts before its detailed panels, falling back to saved hosts for new accounts. The first-connection checklist observes host configuration, authentication, host trust, terminal and Files progress without connecting automatically. Configuration readiness and TCP reachability remain separate; neither certifies remote login or permissions. Existing classic and customized dashboard layouts remain available.
+
+The command library distinguishes a fixed system template from its known effect. Inspection browsing keeps advanced commands available through search or All tasks. Exact-template impact hints do not validate custom arguments or guarantee a safe remote result.
+
+Workspace presets retain account-owned host references and pane choices without storing credentials or replaying commands. After a portable restore, an account-specific reminder opens Recovery check; marking the steps reviewed dismisses only that reminder and does not verify recovery or authorize any connection or schedule. See [Terminal and Persistent tmux Sessions](Terminal-and-Persistent-tmux-Sessions), [Saved Passwords](Saved-Passwords) and [Backup, Restore and Secret Rotation](Backup-Restore-and-Secret-Rotation) for details.

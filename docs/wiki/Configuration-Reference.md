@@ -17,7 +17,7 @@ Start from the repository's `.env.example`. The tables below describe the operat
 | `APPLICATION_ROOT` | URL prefix for subfolder deployments | Empty/root |
 | `TZ` | Time zone for schedules and log times; an IANA name such as `Europe/Berlin`. POSIX rules such as `CET-1CEST,M3.5.0,M10.5.0/3` are not supported; an unknown value logs a warning and uses UTC | UTC |
 
-Treat `SECRET_KEY` as long-lived installation state. Replacing it without the supported rotation workflow invalidates encrypted SSH keys and signed state. See [Backup, Restore, and Secret Rotation](Backup-Restore-and-Secret-Rotation).
+Treat `SECRET_KEY` as long-lived installation state. Replacing it without the supported rotation workflow invalidates encrypted SSH keys and signed state. See [Backup, Restore and Secret Rotation](Backup-Restore-and-Secret-Rotation).
 
 ## Browser origin, proxy, and cookies
 
@@ -97,8 +97,8 @@ global proxy environment setting selects a route; hosts reference saved proxies.
 | `MAX_SOCKET_CONNECTIONS` | `48` | Global realtime connections (one per browser tab), `1` to `252` |
 | `MAX_SOCKET_CONNECTIONS_PER_USER` | `8` | Per-user realtime connections, `1` to `64`, at most `MAX_SOCKET_CONNECTIONS` |
 | `RUNTIME_SHUTDOWN_GRACE_SECONDS` | `5` | Graceful shutdown window; supported range `1` to `30` seconds |
-| `AUTOMATION_MAX_PARALLEL_HOSTS` | `4` | Hosts of one automation run that work at the same time; whole number from `1` to `16`, other values stop the start. `1` runs the hosts one after the other, as before 3.4.3. With stop on error, the first host runs alone and the others start only after it succeeded (since 3.4.4). Each host needs one SSH session of `QUOTA_SSH_SESSION_PER_USER`; while the quota is used up, further hosts wait. New in 3.4.3; see the [automation guide](../automation.md#several-hosts) |
-| `AUTOMATION_DETACHED_STEPS` | `true` | Automation steps run as jobs on the host that survive a lost connection or a restart of WebSSH (files in `~/.local/state/webssh-jobs/`, transient systemd units where available). `false` runs every step in the SSH session, as before 3.4.3. New in 3.4.3; see the [automation guide](../automation.md#detached-steps) |
+| `AUTOMATION_MAX_PARALLEL_HOSTS` | `4` | Hosts of one automation run that work at the same time; whole number from `1` to `16`, other values stop the start. `1` runs the hosts one after the other, as before 3.4.3. With stop on error, the first host runs alone and the others start only after it succeeded (since 3.4.4). Each host needs one SSH session of `QUOTA_SSH_SESSION_PER_USER`; while the quota is used up, further hosts wait. New in 3.4.3; see the [automation guide](Automation#several-hosts) |
+| `AUTOMATION_DETACHED_STEPS` | `true` | Automation steps run as jobs on the host that survive a lost connection or a restart of WebSSH (files in `~/.local/state/webssh-jobs/`, transient systemd units where available). `false` runs every step in the SSH session, as before 3.4.3. New in 3.4.3; see the [automation guide](Automation#detached-steps) |
 
 Exactly one WebSSH process serves a data directory. Live SSH channels and part
 of the coordination state are process-local; a second server on the same
@@ -377,6 +377,17 @@ docker compose \
 
 Add `-f docker-compose.ldap.yml` when LDAP is enabled. Confirm the effective bind address, origins, cookie mode, registration state, proxy trust, volumes, and secret files before starting the service.
 
+At start, WebSSH logs every setting that needs attention as a `WARN`
+configuration line. The values the homelab profile sets on purpose (the
+wildcard `CORS_ORIGINS`, `SESSION_COOKIE_SECURE=false` and internal SSH
+targets) share one `INFO` line, `homelab profile`, with the individual
+messages in its `details`. An unset `ALLOWED_HOSTS` is not a choice of the
+profile: the same line names it under `not_set`, and its detail says how to
+turn on the DNS rebinding protection. A loaded or generated
+`SECRET_KEY` is logged at `INFO`, and the data state is logged with its
+meaning, for example `state=S0 meaning="new data directory"`. In the
+production profile each of these stays a warning or stops the start.
+
 
 ## Runtime settings and existing Compose files
 
@@ -418,7 +429,7 @@ provider trust, secrets, resource ceilings, mounts and backup recovery paths rem
 deployment configuration. Audit retention is already managed in Administration.
 
 **Herdr** in Administration → Integrations enables the optional
-[Herdr integration](https://github.com/bifrost0x/webssh/blob/main/docs/herdr.md)
+[Herdr integration](Herdr-Integration)
 for all users. It is off by default, has no environment variable and requires
 administrator reauthentication. Each saved host opts in separately. Disabling
 it stops further Herdr status requests and Herdr session starts without
@@ -450,8 +461,23 @@ feature overrides commented out so administrators can manage them immediately
 in Administration → Integrations. Product defaults apply until an Admin value
 is saved: tmux available but not preselected; file permissions and server
 operations off. The defaults match the previous example Compose, so replacing
-an old Compose file does not change tmux behavior. See the upgrade table in
-the WebSSH 3 notes for all upgrade paths.
+an old Compose file does not change tmux behavior. The table shows every
+upgrade path from 2.x:
+
+| Switch | New installation (new Compose) | Existing, old Compose unchanged | Existing, new Compose before the first 3.0 start | Existing, new Compose after the first 3.0 start |
+|---|---|---|---|---|
+| tmux available | on, editable | on, locked by Compose | on (default), editable | on (stored), editable |
+| tmux preselected | off, editable | off, locked by Compose | off (default), editable | off (stored), editable |
+| File permissions | off, editable | as in the Compose; locked if set | off (default) | as before (stored), editable |
+| Server operations | off, editable | as in the Compose; locked if set | off (default) | as before (stored), editable |
+| Registration | off, editable | as in 2.x, editable | as in 2.x, editable | as in 2.x, editable |
+| Automation | off, editable | off, editable | off, editable | off, editable |
+
+Behavior is identical to 2.x in every column, with one exception: if file
+permissions or server operations were explicitly enabled in the old Compose
+and that file is replaced before the first 3.0 start, the value cannot be
+recovered and the feature is off. Carry those lines over, or enable the
+features in Administration after the upgrade.
 Network, authentication and other advanced deployment examples remain present.
 
 Moving an existing deployment to Admin-managed settings is optional: start 3.0
