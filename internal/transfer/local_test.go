@@ -3,14 +3,17 @@ package transfer_test
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/files"
 	"github.com/bifrost0x/webssh/internal/files/local"
 	"github.com/bifrost0x/webssh/internal/transfer"
 )
@@ -124,4 +127,34 @@ func TestLocalSourceCopyBothWays(t *testing.T) {
 		t.Fatalf("copied back %q", got)
 	}
 	e.idle()
+}
+
+// A source that ends during a transfer (its mount went away, its SSH
+// connection dropped) is no longer described when the transfer is
+// audited. The record keeps the kind and target seen at preparation
+// instead of falling back to an empty SFTP target.
+func TestAuditKeepsTheTargetOfAnEndedSource(t *testing.T) {
+	t.Parallel()
+	var open atomic.Bool
+	open.Store(true)
+	e := newEnv(t, func(o *transfer.Options) {
+		o.Describe = func(int64, string, string) (files.Descriptor, bool) {
+			if !open.Load() {
+				return files.Descriptor{}, false
+			}
+			return files.Descriptor{Kind: files.KindLocal, Target: "local:l"}, true
+		}
+	})
+	pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Upload, Path: "/gone.txt"})
+	open.Store(false)
+	e.do(e.owner, http.MethodPost, pr.URL, strings.NewReader("x"), 1)
+	e.audit.mu.Lock()
+	defer e.audit.mu.Unlock()
+	if len(e.audit.events) == 0 {
+		t.Fatal("no audit record")
+	}
+	got := fmt.Sprint(e.audit.events[len(e.audit.events)-1])
+	if !strings.Contains(got, "source_kind local") || !strings.Contains(got, "share l") {
+		t.Fatalf("audit %s", got)
+	}
 }

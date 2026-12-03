@@ -77,6 +77,7 @@ func (m *Manager) Prepare(ctx context.Context, c files.Caller, rq PrepareRequest
 		owner: principalKey{c.P.UserID, c.P.SessionID}, peer: c.Peer, direction: rq.Direction,
 		archive: rq.Archive, sourceID: rq.SourceID, path: p, policy: policy,
 	}
+	r.audit = m.target(r.owner, r.sourceID)
 	token, err := m.create(ctx, r, []func(){hold})
 	if err != nil {
 		m.o.Logger.Debug("transfer preparation refused", "user_id", c.P.UserID, "code", fault.CodeOf(err))
@@ -157,6 +158,7 @@ func (m *Manager) Copy(ctx context.Context, c files.Caller, rq CopyRequest) (str
 		owner: principalKey{c.P.UserID, c.P.SessionID}, peer: c.Peer, direction: ServerToServer,
 		sourceID: rq.SourceID, path: from, destID: rq.DestID, destPath: to, policy: policy, copy: ref,
 	}
+	r.audit, r.destAudit = m.target(r.owner, r.sourceID), m.target(r.owner, r.destID)
 	runCtx, cancel := context.WithCancelCause(m.base)
 	r.cancel = cancel
 	if _, err := m.create(ctx, r, append(release, job)); err != nil {

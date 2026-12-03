@@ -71,6 +71,10 @@ type record struct {
 	copy      *CopyRef
 	destID    string
 	destPath  string
+	// audit are the audit target fields of the source and the destination,
+	// taken while the sources are open: a source that ends during the
+	// transfer (a lost mount or connection) is still recorded by its kind.
+	audit, destAudit []any
 
 	state   State
 	started time.Time

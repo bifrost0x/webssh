@@ -47,7 +47,7 @@ func (m *Manager) auditOp(r *record, p principal.Principal, op, result string, s
 		return
 	}
 	kv := []any{"user", p.Username, "operation", op, "result", strings.ToUpper(result)}
-	kv = append(kv, m.target(r.owner, r.sourceID)...)
+	kv = append(kv, r.targetFields(m, false)...)
 	kv = append(kv, "filename", auditName(r), "size", size, "ip", p.AuditIP())
 	m.o.Audit.Security("FILE_SOURCE_OPERATION", append(kv, extra...)...)
 }
@@ -57,6 +57,21 @@ func auditName(r *record) string {
 		return folderName(r.path) + ".zip"
 	}
 	return baseName(r.path)
+}
+
+// targetFields are the audit target fields of the source, or with dest of
+// the destination, as recorded at preparation.
+func (r *record) targetFields(m *Manager, dest bool) []any {
+	if dest {
+		if r.destAudit != nil {
+			return r.destAudit
+		}
+		return m.target(r.owner, r.destID)
+	}
+	if r.audit != nil {
+		return r.audit
+	}
+	return m.target(r.owner, r.sourceID)
 }
 
 // target are the audit fields of a source: kind, host and share.
