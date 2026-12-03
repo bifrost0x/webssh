@@ -3,6 +3,7 @@ package local
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/accounts"
@@ -135,12 +136,22 @@ func (s *Service) Available(ctx context.Context, p principal.Principal) []Listed
 	return out
 }
 
-// Statuses probes every source for the administration page.
+// statusBudget bounds the probes of the administration page, well below
+// the two-minute write deadline of the HTTP edge.
+var statusBudget = 20 * time.Second
+
+// Statuses probes every source for the administration page. The probes
+// run side by side within statusBudget; a probe that has not finished by
+// then (a hanging network mount) shows the source as not responding.
 func (s *Service) Statuses(ctx context.Context) []Status {
-	out := make([]Status, 0, len(s.sources))
-	for _, src := range s.sources {
-		out = append(out, src.Probe(ctx))
+	ctx, cancel := context.WithTimeout(ctx, statusBudget)
+	defer cancel()
+	out := make([]Status, len(s.sources))
+	var wg sync.WaitGroup
+	for i, src := range s.sources {
+		wg.Go(func() { out[i] = src.Probe(ctx) })
 	}
+	wg.Wait()
 	return out
 }
 

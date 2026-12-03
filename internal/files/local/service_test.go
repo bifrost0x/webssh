@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -169,5 +170,37 @@ func TestServiceRefusesMissingMarker(t *testing.T) {
 	defer audit.mu.Unlock()
 	if !slices.Contains(audit.events, "LOCAL_SOURCE_REFUSED source=share reason=marker_missing") {
 		t.Fatalf("audit %v", audit.events)
+	}
+}
+
+// The administration page gets the states of all sources within a time
+// below the write deadline of the HTTP edge, however many sources hang
+// and however long their operation timeout is: probes run side by side,
+// and one that has not finished in time shows as not responding.
+func TestStatusesAreBounded(t *testing.T) {
+	saved := statusBudget
+	statusBudget = 200 * time.Millisecond
+	defer func() { statusBudget = saved }()
+	f := newFixture(t, true)
+	var defs []Definition
+	for _, id := range []string{"a", "b", "c"} {
+		defs = append(defs, Definition{ID: id, Path: f.root, Marker: DefaultMarker, MaxOperations: 1, OperationTimeout: time.Hour})
+	}
+	svc := NewService(defs, f.protected())
+	hang := make(chan struct{})
+	defer close(hang)
+	for _, src := range svc.sources {
+		go func() { _ = do(context.Background(), src.lim, func() error { <-hang; return nil }) }()
+	}
+	time.Sleep(50 * time.Millisecond) // the hanging calls hold every slot
+	begin := time.Now()
+	out := svc.Statuses(context.Background())
+	if took := time.Since(begin); took > 2*time.Second {
+		t.Fatalf("statuses took %v", took)
+	}
+	for _, st := range out {
+		if st.State != StateNotResponding {
+			t.Errorf("%s: %s", st.ID, st.State)
+		}
 	}
 }
