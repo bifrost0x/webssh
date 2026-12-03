@@ -31,19 +31,6 @@ func (s *Service) Account(ctx context.Context, id auth.Identity) (int64, error) 
 	return row.UserID, nil
 }
 
-// Provision creates the account of id with the rules of
-// LDAP_AUTO_PROVISION; the identity must name the entry's DN.
-func (s *Service) Provision(ctx context.Context, id auth.Identity) (int64, error) {
-	if !s.AutoProvision || id.Provider != auth.ProviderLDAP || id.Issuer != s.Provider {
-		return 0, fault.New(fault.Forbidden, "")
-	}
-	row, err := s.provision(ctx, pyStrip(id.Username), id.Username, Entry{Subject: id.Subject, DN: id.DistinguishedName})
-	if err != nil {
-		return 0, err
-	}
-	return row.UserID, nil
-}
-
 // LinkTx links id to userID inside the caller's transaction;
 // the account's other state is the caller's (AdminLink does the whole
 // administrator flow).
@@ -65,22 +52,6 @@ func (s *Service) LinkTx(ctx context.Context, tx *store.Tx, userID int64, id aut
 		return auth.LinkedIdentity{}, err
 	}
 	return linked(row), nil
-}
-
-// Unlink removes the identity row only.
-// The administrator route uses Service.AdminUnlink, which also gives the
-// account a new local password.
-func (s *Service) Unlink(ctx context.Context, userID, identityID int64) error {
-	return s.DB.Write(ctx, func(tx *store.Tx) error {
-		res, err := tx.ExecContext(ctx, `DELETE FROM authldap_identities WHERE id = ? AND user_id = ?`, identityID, userID)
-		if err != nil {
-			return fault.Wrap(fault.StorageError, err, "")
-		}
-		if n, _ := res.RowsAffected(); n != 1 {
-			return fault.New(fault.NotFound, "")
-		}
-		return forgetTx(ctx, tx, userID)
-	})
 }
 
 // List returns the account's identity, if any.

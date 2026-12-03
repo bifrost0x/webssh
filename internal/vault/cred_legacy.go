@@ -13,7 +13,6 @@ import (
 	"golang.org/x/crypto/scrypt"
 
 	"github.com/bifrost0x/webssh/internal/fault"
-	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -171,29 +170,6 @@ func isLowerHex64(s string) bool {
 		}
 	}
 	return true
-}
-
-// ImportLegacy imports the legacy automation vault of the signed-in user
-// with the passphrase it was created with, after a step-up for
-// credentials.vault bound to grant (or a recent one of the session). It
-// returns the number of passwords created; a document imported before
-// creates none.
-func (s *Service) ImportLegacy(ctx context.Context, p principal.Principal, passphrase []byte, grant string) (int, error) {
-	c, err := s.credentials()
-	if err != nil {
-		return 0, err
-	}
-	_, revision, err := c.policy(ctx, false)
-	if err != nil {
-		return 0, err
-	}
-	if !c.intents.assured(p, revision) {
-		if err := s.stepUp.Consume(ctx, p, principal.ActionCredentialsVault, "import-legacy", grant); err != nil {
-			return 0, err
-		}
-		c.intents.assure(p, revision)
-	}
-	return s.importLegacy(ctx, c, p.UserID, pyjson.String(string(passphrase)))
 }
 
 // importLegacy creates one password per vault record, named after its

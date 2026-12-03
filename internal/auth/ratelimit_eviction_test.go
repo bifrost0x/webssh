@@ -9,6 +9,9 @@ import (
 // Filling the limiter with fresh source keys must not evict the
 // per-name ceiling of a user, so its attempts do not start over within
 // the same window.
+// defaultRule is the default rule of parse_rate_limit.
+var defaultRule = Rule{Limit: 5, Window: time.Minute}
+
 func TestLimiterSourceFloodKeepsNameCeiling(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
@@ -25,7 +28,7 @@ func TestLimiterSourceFloodKeepsNameCeiling(t *testing.T) {
 	}
 	now = now.Add(time.Second)
 	for i := range 2 * maxBuckets {
-		l.Allow("login:2001:db8::"+strconv.Itoa(i), DefaultRule)
+		l.Allow("login:2001:db8::"+strconv.Itoa(i), defaultRule)
 	}
 	if ok, _ := l.AllowAccount(key, DefaultGlobalRule); ok {
 		t.Fatal("per-name ceiling was evicted by a flood of fresh source keys within its window")
@@ -108,12 +111,12 @@ func BenchmarkLimiterAtCapacity(b *testing.B) {
 	l := NewLimiter()
 	l.Now = func() time.Time { return now }
 	for i := range maxBuckets {
-		l.Allow("fill:"+strconv.Itoa(i), DefaultRule)
+		l.Allow("fill:"+strconv.Itoa(i), defaultRule)
 	}
 	i := 0
 	for b.Loop() {
 		i++
-		l.Allow("new:"+strconv.Itoa(i), DefaultRule)
+		l.Allow("new:"+strconv.Itoa(i), defaultRule)
 	}
 }
 
@@ -124,6 +127,6 @@ func BenchmarkLimiterBelowCapacity(b *testing.B) {
 	i := 0
 	for b.Loop() {
 		i++
-		l.Allow("new:"+strconv.Itoa(i%1000), DefaultRule)
+		l.Allow("new:"+strconv.Itoa(i%1000), defaultRule)
 	}
 }
