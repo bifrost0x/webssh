@@ -63,7 +63,10 @@ func failureOf(err error, op operation) Failure {
 		code = fault.FileCancelled
 	}
 	f := newFailure(code, op)
-	if r := files.ReasonOf(err); r != "" && (code == fault.TransferUnavailable || code == fault.FilePermissionDenied) {
+	// A write reason explains a transfer that writes; a download only
+	// reads, whatever reason a backend attached.
+	writes := op == opUpload || op == opCopy
+	if r := files.ReasonOf(err); r != "" && writes && (code == fault.TransferUnavailable || code == fault.FilePermissionDenied) {
 		f.Reason = string(r)
 	}
 	if le, ok := errors.AsType[*linkError](err); ok && op == opFolder && code == fault.TransferUnavailable {

@@ -173,7 +173,7 @@ func (j *writeJob) run(ctx context.Context, src io.Reader) (files.WriteResult, e
 		return os.NewFile(uintptr(n), tmp), nil // #nosec G115 -- a descriptor from openat is not negative
 	}, func(f *os.File) { _ = f.Close(); _ = unix.Unlinkat(fd(j.dir), tmp, 0) })
 	if err != nil {
-		return files.WriteResult{}, mapErr(err)
+		return files.WriteResult{}, mapWriteErr(err)
 	}
 	j.tmp = tmp
 	defer b.closeFile(f)
@@ -204,7 +204,7 @@ func (j *writeJob) copy(ctx context.Context, f *os.File, s *counter) error {
 			// A write that timed out may still run on buf; the copy ends
 			// with the error, so buf is never reused.
 			if err := do(ctx, j.b.src.lim, func() error { _, err := f.Write(chunk); return err }); err != nil {
-				return mapErr(err)
+				return mapWriteErr(err)
 			}
 		}
 		if rerr == io.EOF {
@@ -225,7 +225,7 @@ const syncRate = 8 << 20 // bytes per second
 func (j *writeJob) finish(ctx context.Context, f *os.File, exact bool, size int64) error {
 	limit := j.b.src.lim.timeout + time.Duration(size/syncRate)*time.Second
 	_, err := callFor(ctx, j.b.src.lim, limit, func() (struct{}, error) { return struct{}{}, j.syncMeta(f, exact) }, nil)
-	return err
+	return mapWriteErr(err)
 }
 
 func (j *writeJob) syncMeta(f *os.File, exact bool) error {
@@ -256,7 +256,7 @@ func (j *writeJob) syncMeta(f *os.File, exact bool) error {
 func (j *writeJob) publish(ctx context.Context) error {
 	if !j.exists {
 		err := do(ctx, j.b.src.lim, func() error { return renameNoReplace(j.dir, j.tmp, j.dir, j.name) })
-		return mapErr(err)
+		return mapWriteErr(err)
 	}
 	st, err := j.b.lstatAt(ctx, j.dir, j.name)
 	if err != nil || !sameObject(&st, &j.orig) || st.Size != j.orig.Size || st.Mtim != j.orig.Mtim {
@@ -271,7 +271,7 @@ func (j *writeJob) publish(ctx context.Context) error {
 			return fault.New(fault.EditConflict, msgFileChanged)
 		}
 	}
-	return mapErr(do(ctx, j.b.src.lim, func() error { return unix.Renameat(fd(j.dir), j.tmp, fd(j.dir), j.name) }))
+	return mapWriteErr(do(ctx, j.b.src.lim, func() error { return unix.Renameat(fd(j.dir), j.tmp, fd(j.dir), j.name) }))
 }
 
 // counter counts, bounds and hashes the bytes of a write.

@@ -51,8 +51,7 @@ func mapErr(err error) error {
 		case unix.ENOTEMPTY:
 			return fault.Wrap(fault.FileConflict, err, msgNotEmpty)
 		case unix.EACCES, unix.EPERM:
-			e := fault.Wrap(fault.FilePermissionDenied, err, "")
-			return files.WithReason(e, files.ReasonWriteRefused)
+			return fault.Wrap(fault.FilePermissionDenied, err, "")
 		case unix.EROFS:
 			e := fault.Wrap(fault.FilePermissionDenied, err, msgFilesystemRO)
 			return files.WithReason(e, files.ReasonReadOnly)
@@ -89,6 +88,19 @@ func mapErr(err error) error {
 		return fault.Wrap(fault.FileNotFound, err, "")
 	}
 	return fault.Wrap(fault.OperationFailed, err, "")
+}
+
+// mapWriteErr classifies the error of a call that changes the local file
+// system: a refused permission there is a refused write. A refused read
+// or lookup (mapErr) names no write reason, so a download is never
+// explained as a destination that refused to write.
+func mapWriteErr(err error) error {
+	if errno, ok := errors.AsType[unix.Errno](err); ok && (errno == unix.EACCES || errno == unix.EPERM) {
+		if _, classified := fault.From(err); !classified {
+			return files.WithReason(fault.Wrap(fault.FilePermissionDenied, err, ""), files.ReasonWriteRefused)
+		}
+	}
+	return mapErr(err)
 }
 
 // isEscape reports the os.Root refusal of a path that leads outside the

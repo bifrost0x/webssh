@@ -29,7 +29,7 @@ func (b *Backend) Mkdir(ctx context.Context, p string) error {
 	}
 	defer b.closeFile(d)
 	mode := b.src.Def.DirMode.Perm()
-	return mapErr(do(ctx, b.src.lim, func() error {
+	return mapWriteErr(do(ctx, b.src.lim, func() error {
 		if mode == 0 {
 			return unix.Mkdirat(fd(d), name, 0o777)
 		}
@@ -70,7 +70,7 @@ func (b *Backend) Rename(ctx context.Context, from, to string) error {
 		return err
 	}
 	defer b.closeFile(dst)
-	return mapErr(do(ctx, b.src.lim, func() error { return renameNoReplace(src, fromName, dst, toName) }))
+	return mapWriteErr(do(ctx, b.src.lim, func() error { return renameNoReplace(src, fromName, dst, toName) }))
 }
 
 // renameNoReplace renames without ever replacing an existing name.
@@ -159,10 +159,10 @@ func (b *Backend) Remove(ctx context.Context, p string, recursive bool, bud file
 		return mapErr(err)
 	}
 	if !isType(&st, unix.S_IFDIR) {
-		return mapErr(do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(d), name, 0) }))
+		return mapWriteErr(do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(d), name, 0) }))
 	}
 	if !recursive {
-		return mapErr(do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(d), name, unix.AT_REMOVEDIR) }))
+		return mapWriteErr(do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(d), name, unix.AT_REMOVEDIR) }))
 	}
 	if err := b.Walk(ctx, p, bud, func(files.Entry) error { return nil }); err != nil {
 		return err
@@ -206,7 +206,7 @@ func (b *Backend) removeTree(ctx context.Context, parent *os.File, name string, 
 				continue
 			}
 			if err := do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(dir), n, 0) }); err != nil && !errors.Is(err, unix.ENOENT) {
-				return mapErr(err)
+				return mapWriteErr(err)
 			}
 		}
 		// Entries were removed: read the directory again from the start.
@@ -214,7 +214,7 @@ func (b *Backend) removeTree(ctx context.Context, parent *os.File, name string, 
 			return mapErr(err)
 		}
 	}
-	return mapErr(do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(parent), name, unix.AT_REMOVEDIR) }))
+	return mapWriteErr(do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(parent), name, unix.AT_REMOVEDIR) }))
 }
 
 // openDirAt opens the directory name in parent without following a link
@@ -288,7 +288,7 @@ func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *f
 	if want != nil && !matches(&before, want) {
 		return fault.New(fault.MetadataChanged, "")
 	}
-	return mapErr(do(ctx, b.src.lim, func() error {
+	return mapWriteErr(do(ctx, b.src.lim, func() error {
 		n, err := unix.Openat(fd(d), name, unix.O_RDONLY|openFlags, 0)
 		if err != nil {
 			return err

@@ -299,8 +299,24 @@ func TestRefusedWritesCarryTheSharedReason(t *testing.T) {
 		unix.EACCES: files.ReasonWriteRefused,
 		unix.EPERM:  files.ReasonWriteRefused,
 	} {
-		if got := files.ReasonOf(mapErr(errno)); got != want {
+		if got := files.ReasonOf(mapWriteErr(errno)); got != want {
 			t.Errorf("%v: reason %q, want %q", errno, got, want)
+		}
+	}
+	// A refused read is no refused write.
+	for _, errno := range []unix.Errno{unix.EACCES, unix.EPERM} {
+		if got := files.ReasonOf(mapErr(errno)); got != "" {
+			t.Errorf("read %v: reason %q", errno, got)
+		}
+	}
+	if os.Geteuid() != 0 {
+		rf := newFixture(t, false)
+		writeFile(t, filepath.Join(rf.root, "locked"), "x")
+		must(t, os.Chmod(filepath.Join(rf.root, "locked"), 0))
+		_, err := readAll(t, rf.open(t), "/locked")
+		wantCode(t, err, fault.FilePermissionDenied)
+		if got := files.ReasonOf(err); got != "" {
+			t.Fatalf("unreadable file: reason %q", got)
 		}
 	}
 	f := newFixture(t, true)
