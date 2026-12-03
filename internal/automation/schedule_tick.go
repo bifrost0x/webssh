@@ -27,9 +27,9 @@ func (s *Schedules) Tick(ctx context.Context) error {
 	now := s.o.Now()
 	nowSec := unixSeconds(now)
 	err := s.o.DB.Write(ctx, func(tx *store.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE automation_schedules SET enabled = 0, last_status = 'unknown',
+		_, err := tx.ExecContext(ctx, `UPDATE automation_schedules SET enabled = 0, last_status = ?,
 			claim_id = NULL, claimed_at = NULL, revision = revision + 1
-			WHERE claim_id IS NOT NULL AND (claimed_at IS NULL OR claimed_at < ?)`, nowSec-staleClaim.Seconds())
+			WHERE claim_id IS NOT NULL AND (claimed_at IS NULL OR claimed_at < ?)`, StatusUnknown, nowSec-staleClaim.Seconds())
 		return err
 	})
 	if err != nil {
@@ -122,16 +122,16 @@ func (s *Schedules) dispatch(ctx context.Context, r scheduleRow) {
 		switch {
 		case notDispatched && skip:
 			// Capacity only skips this slot.
-			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = 'skipped'
-				WHERE id = ? AND claim_id = ?`, r.ID, claim.String)
+			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = ?
+				WHERE id = ? AND claim_id = ?`, StatusSkipped, r.ID, claim.String)
 		case notDispatched:
-			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = 'needs_review',
-				enabled = 0, revision = ? WHERE id = ? AND claim_id = ?`, r.Revision+2, r.ID, claim.String)
+			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = ?,
+				enabled = 0, revision = ? WHERE id = ? AND claim_id = ?`, StatusNeedsReview, r.Revision+2, r.ID, claim.String)
 		default:
 			// An ambiguous dispatch is never retried; the claim stays until
 			// the stale-claim rule clears it.
-			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET enabled = 0, last_status = 'unknown'
-				WHERE id = ? AND claim_id = ?`, r.ID, claim.String)
+			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET enabled = 0, last_status = ?
+				WHERE id = ? AND claim_id = ?`, StatusUnknown, r.ID, claim.String)
 		}
 		return err
 	})
@@ -154,8 +154,8 @@ func transientFailure(ctx context.Context, err error) bool {
 func (s *Schedules) needsReview(ctx context.Context, r scheduleRow, revision, step int64) {
 	ctx = context.WithoutCancel(ctx)
 	_ = s.o.DB.Write(ctx, func(tx *store.Tx) error {
-		_, err := execOne(ctx, tx, `UPDATE automation_schedules SET enabled = 0, last_status = 'needs_review', revision = ?
-			WHERE id = ? AND revision = ?`, revision+step, r.ID, revision)
+		_, err := execOne(ctx, tx, `UPDATE automation_schedules SET enabled = 0, last_status = ?, revision = ?
+			WHERE id = ? AND revision = ?`, StatusNeedsReview, revision+step, r.ID, revision)
 		return err
 	})
 }
@@ -189,8 +189,8 @@ func (s *Schedules) finish(ctx context.Context, userID int64, id, claim, status 
 	ctx = context.WithoutCancel(ctx)
 	err := s.o.DB.Write(ctx, func(tx *store.Tx) error {
 		_, err := execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL,
-			last_status = CASE WHEN last_status = 'unknown' THEN 'unknown' WHEN enabled = 0 THEN last_status ELSE ? END
-			WHERE id = ? AND user_id = ? AND claim_id = ?`, status, id, userID, claim)
+			last_status = CASE WHEN last_status = ? OR enabled = 0 THEN last_status ELSE ? END
+			WHERE id = ? AND user_id = ? AND claim_id = ?`, StatusUnknown, status, id, userID, claim)
 		return err
 	})
 	if err != nil {
