@@ -2,8 +2,10 @@ package gateway
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 	"sync"
 
 	"golang.org/x/crypto/ssh"
@@ -67,4 +69,39 @@ func OpenWithPrompts[T any](ctx context.Context, newSession func() (Session, err
 		return zero, cancelled(ctx, openErr)
 	}
 	return result, nil
+}
+
+// sftpVersion opens the SFTP subsystem on its own channel and returns the
+// server's version (SSH_FXP_INIT / SSH_FXP_VERSION,
+// draft-ietf-secsh-filexfer-02). The channel is closed before returning.
+func sftpVersion(ctx context.Context, c *ssh.Client) (byte, error) {
+	s, err := c.NewSession()
+	if err != nil {
+		return 0, fmt.Errorf("gateway: open sftp channel: %w", err)
+	}
+	stop := context.AfterFunc(ctx, func() { _ = s.Close() })
+	defer stop()
+	defer func() { _ = s.Close() }()
+	in, err := s.StdinPipe()
+	if err != nil {
+		return 0, err
+	}
+	out, err := s.StdoutPipe()
+	if err != nil {
+		return 0, err
+	}
+	if err := s.RequestSubsystem("sftp"); err != nil {
+		return 0, fmt.Errorf("gateway: sftp subsystem: %w", err)
+	}
+	if _, err := in.Write([]byte{0, 0, 0, 5, 1, 0, 0, 0, 3}); err != nil {
+		return 0, fmt.Errorf("gateway: sftp init: %w", err)
+	}
+	var hdr [9]byte
+	if _, err := io.ReadFull(out, hdr[:]); err != nil {
+		return 0, fmt.Errorf("gateway: sftp version: %w", err)
+	}
+	if hdr[4] != 2 {
+		return 0, fmt.Errorf("gateway: sftp: unexpected packet type %d", hdr[4])
+	}
+	return byte(binary.BigEndian.Uint32(hdr[5:])), nil
 }

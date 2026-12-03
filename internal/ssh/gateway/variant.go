@@ -13,8 +13,7 @@ import (
 // front of the gateway included, authenticates with the gateway strategy
 // (Auth) and asks the browser through a. With ready set, the target must
 // pass the readiness probe before the connection is used, as a terminal
-// through a gateway selector does; Quick SFTP runs OpenWithPrompts on the
-// connection instead.
+// through a gateway selector does; Quick SFTP uses FileVariant.
 func (a *Attempt) Variant(ready bool) *client.Variant {
 	v := &client.Variant{Auth: func(r client.AuthRequest) ssh.ClientAuthCallback {
 		ask := hopChallenger{attempt: a, req: r}
@@ -24,6 +23,24 @@ func (a *Attempt) Variant(ready bool) *client.Variant {
 		v.Ready = func(ctx context.Context, target *ssh.Client) error {
 			return PrepareTerminal(ctx, SSHSessions(target), a)
 		}
+	}
+	return v
+}
+
+// FileVariant is the variant of a Quick SFTP attempt: Variant without the
+// temporary terminal, plus a check that the SFTP subsystem answers while
+// a prompt channel is open (OpenWithPrompts). Warpgate asks on that
+// channel whether to trust an unknown target host key; without it the
+// first SFTP channel to such a target ends before the server answers.
+// The check uses a short-lived SFTP channel of its own; the source opens
+// its channel after Dial returns.
+func (a *Attempt) FileVariant() *client.Variant {
+	v := a.Variant(false)
+	v.Ready = func(ctx context.Context, target *ssh.Client) error {
+		_, err := OpenWithPrompts(ctx, SSHSessions(target), a, func(ctx context.Context) (byte, error) {
+			return sftpVersion(ctx, target)
+		})
+		return err
 	}
 	return v
 }

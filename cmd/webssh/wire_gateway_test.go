@@ -133,8 +133,9 @@ func TestTailscaleVariantFollowsThePolicy(t *testing.T) {
 	}
 }
 
-// Quick SFTP through a gateway selector gets the gateway's prompts but no
-// temporary terminal; Tailscale SSH is no route for it.
+// Quick SFTP through a gateway selector gets the gateway's prompts and a
+// setup check with a prompt channel, but no temporary terminal; Tailscale
+// SSH is no route for it.
 func TestGatewayVariantForFiles(t *testing.T) {
 	sys, v := gatewaySystem(t)
 	setGateway(t, sys, true)
@@ -146,7 +147,7 @@ func TestGatewayVariantForFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Variant == nil || got.Variant.Auth == nil || got.Variant.Ready != nil {
+	if got.Variant == nil || got.Variant.Auth == nil || got.Variant.Ready == nil || got.Variant.Dial != nil {
 		t.Fatalf("file variant %+v", got.Variant)
 	}
 	end()
