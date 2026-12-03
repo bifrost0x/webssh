@@ -50,8 +50,13 @@ test('over HTTP the host form says the password is asked for when connecting', a
     await page.locator('#profileEditorAuthType').selectOption('password');
     const status = page.locator('.native-host-credentials [role="status"]');
     await expect(status).toContainText('The password is asked for when you connect. Saving passwords requires HTTPS.');
-    await expect(status.getByRole('link', {name: 'How to set up HTTPS'})).toHaveAttribute('href', `${wiki}/Saved-Passwords`);
+    const link = status.getByRole('link', {name: 'How to set up HTTPS'});
+    await expect(link).toHaveAttribute('href', `${wiki}/Saved-Passwords`);
     await expect(status).not.toContainText('Password management requires HTTPS.');
+    // The link takes the notice's colour instead of the browser's default
+    // blue, which is hard to read on the dark themes.
+    const colours = await link.evaluate(node => [getComputedStyle(node).color, getComputedStyle(node.parentElement).color]);
+    expect(colours[0]).toBe(colours[1]);
 });
 
 test('save and connect asks only for the password of the new host', async ({page}) => {
