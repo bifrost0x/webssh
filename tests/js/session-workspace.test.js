@@ -606,7 +606,7 @@ test('SFTP capability tracker keeps remote resource shortage retryable', () => {
             ['files.status', 'resource_shortage', 'capacity.example']
         );
         const retry = [...timers.entries()]
-            .find(([_id, timer]) => timer.delay === 60000);
+            .find(([, timer]) => timer.delay === 60000);
         assert.notEqual(retry, undefined);
         const emittedBeforeDuplicateProbe = emitted.length;
         tracker.probeIfNeeded(coordinator.getState());
@@ -770,7 +770,7 @@ test('SFTP capability tracker expires a lost request and ignores its late respon
 
     tracker.probeIfNeeded({ sessionId: 's1', sftpProbeNeeded: true });
     const [deadlineId, deadline] = [...timers.entries()]
-        .find(([_id, timer]) => timer.delay === 5000);
+        .find(([, timer]) => timer.delay === 5000);
     timers.delete(deadlineId);
     deadline.callback();
     handlers.session_sftp_capability({
@@ -835,7 +835,7 @@ test('SFTP capability tracker exposes manual fallback after bounded probe failur
             request_id: `probe-${attempt}`,
         });
         const retry = [...timers.entries()]
-            .find(([_id, timer]) => timer.delay === 10000);
+            .find(([, timer]) => timer.delay === 10000);
         if (retry) {
             timers.delete(retry[0]);
             retry[1].callback();

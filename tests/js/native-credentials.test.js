@@ -64,7 +64,7 @@ test('binding a saved password retries once with a grant for the exact intent',a
 test('cancelled reauthentication does not retry the binding',async()=>{
  const requests=[];
  const context={window:{},document:{addEventListener(){},querySelector(){return null;},activeElement:null},DOMException};
- context.fetch=async(path,options)=>{requests.push(path);if(path.endsWith('/intents'))return {ok:true,json:async()=>({intent:'bind-intent'})};return {ok:false,status:403,json:async()=>({code:'step_up_required'})};};
+ context.fetch=async(path)=>{requests.push(path);if(path.endsWith('/intents'))return {ok:true,json:async()=>({intent:'bind-intent'})};return {ok:false,status:403,json:async()=>({code:'step_up_required'})};};
  context.window.WebSSHSecurityUI={createAccountStepUpClient:()=>({authorize:async()=>null,header:grant=>({'X-WebSSH-Step-Up':grant})})};
  vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),context);
  await assert.rejects(context.window.NativeCredentials.mutate('assign',{resource_id:'p1',credential_id:'named'}),{name:'AbortError'});

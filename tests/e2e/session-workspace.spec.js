@@ -284,7 +284,7 @@ async function seedLinuxSession(page, options = {}) {
             let recordedPayload = payload;
             try {
                 recordedPayload = structuredClone(payload);
-            } catch (_error) {
+            } catch {
                 // Socket callbacks are not part of the observability requests under test.
             }
             window.__workspaceEvents.push({ event, payload: recordedPayload });
@@ -1245,7 +1245,7 @@ test('embedded Workspace SFTP keeps folder drag beside the Move picker', async (
     await assertNoExternalRequests(page);
 });
 
-test('360px mobile workspace keeps tools available and preserves context across live resizes', async ({ page, browserName }, testInfo) => {
+test('360px mobile workspace keeps tools available and preserves context across live resizes', async ({ page, browserName }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await login(page);
     await seedLinuxSession(page);
@@ -1547,7 +1547,7 @@ test('360px mobile workspace keeps tools available and preserves context across 
 });
 
 for (const width of [360, 1920]) {
-    test(`command management stays compact without session actions at ${width}px`, async ({ page }, testInfo) => {
+    test(`command management stays compact without session actions at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: width === 360 ? 640 : 1080 });
         await login(page);
         await seedLinuxSession(page);
@@ -2716,11 +2716,11 @@ test('failed and cancelled replacements preserve the current session until a suc
     await expect(page.locator('#connectionModal')).not.toHaveClass(/show/);
     await expect.poll(() => page.evaluate(() => SessionManager.getActiveSession()))
         .toBe('workspace-linux');
-    await expect.poll(() => page.evaluate(requestId => (
+    await expect.poll(() => page.evaluate(() => (
         window.__workspaceEvents
             .filter(entry => entry.event === 'ssh_connect_cancel')
             .map(entry => entry.payload?.client_request_id)
-    ), cancelledRequestId)).toEqual([cancelledRequestId]);
+    ))).toEqual([cancelledRequestId]);
 
     await page.locator('#newTabBtn').click();
     await page.locator('.terminal-pane.active .profile-launcher-new').click();
@@ -3039,7 +3039,7 @@ async function openDiagnosticDetails(page) {
     }
 }
 
-test('diagnostics canvas renders correlated inventory and keeps controls clipboard-only', async ({ page }, testInfo) => {
+test('diagnostics canvas renders correlated inventory and keeps controls clipboard-only', async ({ page }) => {
     await login(page);
     await seedLinuxSession(page);
     await expect(page.locator('header.header')).toHaveCount(1);
@@ -3262,7 +3262,7 @@ test('compact breakpoints close diagnostics until the user reopens session tools
 
 
 for (const width of [360, 1920]) {
-    test(`command drafts and scroll follow active session at ${width}px`, async ({ page }, testInfo) => {
+    test(`command drafts and scroll follow active session at ${width}px`, async ({ page }) => {
         await page.setViewportSize({width, height: width === 360 ? 740 : 1080});
         await login(page);
         await seedLinuxSession(page);
@@ -3305,7 +3305,7 @@ for (const width of [360, 1920]) {
 }
 
 
-test('Files retains stale rows through a failed refresh and retry', async ({ page }, testInfo) => {
+test('Files retains stale rows through a failed refresh and retry', async ({ page }) => {
     await login(page);
     await seedLinuxSession(page);
     if (!await page.locator('#sessionFilesPanel').isVisible()) await page.locator('#contextFilesTab').click();

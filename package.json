@@ -9,7 +9,7 @@
     "vendor:check": "node scripts/vendor.js --check",
     "i18n:auth": "node scripts/build-auth-i18n.js",
     "i18n:auth:check": "node scripts/build-auth-i18n.js --check",
-    "lint:js": "eslint static/js",
+    "lint:js": "eslint .",
     "test:js": "npm run i18n:auth:check && node --test tests/js/*.test.js",
     "test:e2e": "playwright test --forbid-only",
     "test:e2e:ci": "node scripts/run-e2e-ci.js",

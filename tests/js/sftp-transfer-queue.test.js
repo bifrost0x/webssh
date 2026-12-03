@@ -4904,8 +4904,7 @@ test('server copy conflict cancellation reports a batch cancellation', async () 
         batchId: 'batch-a',
         sourceIds: ['sftp-session:source', 'sftp-session:target'],
     };
-    let manager;
-    manager = Object.create(SFTPFileManager.prototype);
+    const manager = Object.create(SFTPFileManager.prototype);
     Object.assign(manager, {
         transferQueue: [queuedTransfer],
         activeTransfers: new Map(),
@@ -5151,8 +5150,7 @@ test('server copy retries a conflict only after explicit replace consent', async
 });
 
 test('an S2S terminal event received before its acknowledgement cannot strand the selection', async () => {
-    let manager;
-    manager = Object.create(SFTPFileManager.prototype);
+    const manager = Object.create(SFTPFileManager.prototype);
     Object.assign(manager, {
         transferQueue: [],
         activeTransfers: new Map(),

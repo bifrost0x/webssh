@@ -3,7 +3,7 @@ const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 test('workflow library exposes actions and preserves drafts without executing on selection',async({page},info)=>{
  await login(page,'e2e_admin',{workspace:false});
  let books=Array.from({length:22},(_,i)=>({id:'book-'+i,name:'Maintenance '+i,steps:[{name:'Identity',command:'id',timeout:30}],stop_on_error:true}));
- let starts=0,deleted=[];
+ let starts=0;const deleted=[];
  await page.route('**/api/automation/state',r=>r.fulfill({json:{enabled:true,runbooks:books,profiles:[]}}));
  await page.route('**/api/automation/runs',r=>r.fulfill({json:{runs:[]}}));
  await page.route('**/api/automation/schedules',r=>r.fulfill({json:{schedules:[]}}));

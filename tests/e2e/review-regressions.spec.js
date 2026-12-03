@@ -16,7 +16,7 @@ test('Quick Connect accepts IPv6 and dotted usernames with localized validation'
     await expect(page.locator('#hostHint')).toHaveText('Hostname oder IPv4-/IPv6-Adresse eingeben.');
 });
 
-test('German settings navigation stays within the sidebar at intermediate widths', async ({page}, testInfo) => {
+test('German settings navigation stays within the sidebar at intermediate widths', async ({page}) => {
     await login(page);
     await page.goto('/settings#preferences');
     await page.locator('#settingsLanguageSelect').selectOption('de');

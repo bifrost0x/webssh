@@ -6,7 +6,7 @@ function fixture() {
     const listeners = {}, storage = new Map(), elements = {};
     let document;
     class Element {
-        constructor(tag='div') { this.tagName=tag; this.children=[]; this.dataset={}; this.attributes={}; this.listeners={}; this.className=''; this.textContent=''; this.value=''; this.classList={toggle: (name, enabled) => {const names=new Set(this.className.split(' ').filter(Boolean)); enabled ? names.add(name) : names.delete(name); this.className=[...names].join(' ');}, add: name => this.classList.toggle(name,true), contains: name => this.className.split(' ').includes(name)}; }
+        constructor(tag='div') { this.tagName=tag; this.children=[]; this.dataset={}; this.attributes={}; this.listeners={}; this.className=''; this.textContent=''; this.value=''; this.classList={toggle: (name, enabled) => {const names=new Set(this.className.split(' ').filter(Boolean)); if (enabled) names.add(name); else names.delete(name); this.className=[...names].join(' ');}, add: name => this.classList.toggle(name,true), contains: name => this.className.split(' ').includes(name)}; }
         append(...children) {this.children.push(...children);}
         appendChild(child) {this.append(child);}
         replaceChildren(...children) {this.children=children;}
