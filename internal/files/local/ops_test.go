@@ -162,6 +162,70 @@ func TestRenamePlaceholder(t *testing.T) {
 	}
 }
 
+// Without RENAME_NOREPLACE a file is moved with a hard link, which fails
+// on an existing name in one step: no moment exists in which a file
+// another process put there could be replaced.
+func TestRenameFallbackLinksFiles(t *testing.T) {
+	dir := t.TempDir()
+	d, err := os.Open(dir)
+	must(t, err)
+	defer d.Close()
+	writeFile(t, filepath.Join(dir, "a"), "A")
+	writeFile(t, filepath.Join(dir, "taken"), "OTHER")
+	must(t, os.Symlink("a", filepath.Join(dir, "l")))
+	if err := renameFallback(d, "a", d, "taken"); err != unix.EEXIST {
+		t.Fatalf("onto an existing file: %v", err)
+	}
+	if readFile(t, filepath.Join(dir, "taken")) != "OTHER" || readFile(t, filepath.Join(dir, "a")) != "A" {
+		t.Fatal("a refused move changed a file")
+	}
+	must(t, renameFallback(d, "a", d, "b"))
+	must(t, renameFallback(d, "l", d, "l2"))
+	if readFile(t, filepath.Join(dir, "b")) != "A" {
+		t.Fatal("moved file lost its content")
+	}
+	if target, err := os.Readlink(filepath.Join(dir, "l2")); err != nil || target != "a" {
+		t.Fatalf("moved link: %q %v", target, err)
+	}
+	for _, gone := range []string{"a", "l"} {
+		if _, err := os.Lstat(filepath.Join(dir, gone)); !os.IsNotExist(err) {
+			t.Fatalf("old name %s still there", gone)
+		}
+	}
+	var st unix.Stat_t
+	must(t, unix.Stat(filepath.Join(dir, "b"), &st))
+	if st.Nlink != 1 {
+		t.Fatalf("link count %d", st.Nlink)
+	}
+}
+
+// The owner may change the bits of a file or folder it cannot read, so a
+// file set to 0000 can be given its bits back through the source.
+func TestChmodWithoutReadPermission(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads every file")
+	}
+	f := newFixture(t, false)
+	b := f.open(t)
+	ctx := context.Background()
+	writeFile(t, filepath.Join(f.root, "f"), "x")
+	must(t, os.Mkdir(filepath.Join(f.root, "d"), 0o755))
+	must(t, b.Chmod(ctx, "/f", 0))
+	must(t, b.Chmod(ctx, "/f", 0o640))
+	must(t, b.Chmod(ctx, "/d", 0))
+	must(t, b.Chmod(ctx, "/d", 0o750))
+	for name, want := range map[string]fs.FileMode{"f": 0o640, "d": 0o750} {
+		info, err := os.Stat(filepath.Join(f.root, name))
+		must(t, err)
+		if info.Mode().Perm() != want {
+			t.Fatalf("%s mode %v", name, info.Mode())
+		}
+	}
+	if readFile(t, filepath.Join(f.root, "f")) != "x" {
+		t.Fatal("content changed")
+	}
+}
+
 func TestRemoveRecursiveBudgetAndLinks(t *testing.T) {
 	f := newFixture(t, false)
 	b := f.open(t)

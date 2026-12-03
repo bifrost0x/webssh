@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"strconv"
 
 	"golang.org/x/sys/unix"
 
@@ -74,70 +75,6 @@ func (b *Backend) Rename(ctx context.Context, from, to string) error {
 		return errProtected
 	}
 	return mapWriteErr(do(ctx, b.src.lim, func() error { return renameNoReplace(src, fromName, dst, toName) }))
-}
-
-// renameNoReplace renames without ever replacing an existing name.
-// Where the file system has no RENAME_NOREPLACE (NFS, sshfs and other
-// FUSE file systems), the new name is first taken exclusively with an
-// empty placeholder of the same type (mkdir or O_EXCL), which the rename
-// then replaces: an existing name fails at the placeholder, and a
-// placeholder another process filled in the meantime makes the rename
-// fail rather than lose data.
-func renameNoReplace(srcDir *os.File, from string, dstDir *os.File, to string) error {
-	err := unix.Renameat2(fd(srcDir), from, fd(dstDir), to, unix.RENAME_NOREPLACE)
-	if !errors.Is(err, unix.EINVAL) && !errors.Is(err, unix.ENOSYS) && !errors.Is(err, unix.EOPNOTSUPP) {
-		return err
-	}
-	return renamePlaceholder(srcDir, from, dstDir, to)
-}
-
-// renamePlaceholder is renameNoReplace without RENAME_NOREPLACE.
-func renamePlaceholder(srcDir *os.File, from string, dstDir *os.File, to string) error {
-	var st unix.Stat_t
-	if err := unix.Fstatat(fd(srcDir), from, &st, unix.AT_SYMLINK_NOFOLLOW); err != nil {
-		return err
-	}
-	dir := isType(&st, unix.S_IFDIR)
-	var placeholder unix.Stat_t
-	if dir {
-		if err := unix.Mkdirat(fd(dstDir), to, 0o700); err != nil {
-			return err
-		}
-		if err := unix.Fstatat(fd(dstDir), to, &placeholder, unix.AT_SYMLINK_NOFOLLOW); err != nil {
-			return err
-		}
-	} else {
-		n, err := unix.Openat(fd(dstDir), to, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0o600)
-		if err != nil {
-			return err
-		}
-		err = unix.Fstat(n, &placeholder)
-		_ = unix.Close(n)
-		if err != nil {
-			return err
-		}
-	}
-	// The placeholder must still be the empty object just created.
-	var now unix.Stat_t
-	if err := unix.Fstatat(fd(dstDir), to, &now, unix.AT_SYMLINK_NOFOLLOW); err != nil || !sameObject(&now, &placeholder) ||
-		!dir && now.Size != 0 {
-		return unix.EEXIST
-	}
-	if err := unix.Renameat(fd(srcDir), from, fd(dstDir), to); err != nil {
-		flag := 0
-		if dir {
-			flag = unix.AT_REMOVEDIR
-		}
-		if unix.Fstatat(fd(dstDir), to, &now, unix.AT_SYMLINK_NOFOLLOW) == nil && sameObject(&now, &placeholder) &&
-			(dir || now.Size == 0) {
-			_ = unix.Unlinkat(fd(dstDir), to, flag)
-		}
-		if errors.Is(err, unix.ENOTEMPTY) || errors.Is(err, unix.ENOTDIR) || errors.Is(err, unix.EISDIR) {
-			return unix.EEXIST
-		}
-		return err
-	}
-	return nil
 }
 
 // Remove implements files.Backend. A recursive remove first walks the
@@ -303,7 +240,7 @@ func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *f
 		return fault.New(fault.MetadataChanged, "")
 	}
 	return mapWriteErr(do(ctx, b.src.lim, func() error {
-		n, err := unix.Openat(fd(d), name, unix.O_RDONLY|openFlags, 0)
+		n, viaPath, err := openForChmod(fd(d), name)
 		if err != nil {
 			return err
 		}
@@ -315,7 +252,7 @@ func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *f
 		if !sameObject(&st, &before) || st.Mode&unix.S_IFMT != before.Mode&unix.S_IFMT {
 			return errChanged
 		}
-		if err := unix.Fchmod(n, uint32(perm)); err != nil {
+		if err := fchmod(n, viaPath, uint32(perm)); err != nil {
 			return err
 		}
 		if err := unix.Fstat(n, &st); err != nil {
@@ -338,4 +275,27 @@ func matches(st *unix.Stat_t, e *files.Entry) bool {
 	}
 	sec, _ := st.Mtim.Unix()
 	return e.ModTime.IsZero() || sec == e.ModTime.Unix()
+}
+
+// openForChmod opens name in dir without following a link, for reading
+// where it can. The owner may change the bits of an object it cannot
+// read (a file set to 0000): then it is opened with O_PATH, which needs
+// no access to the object itself.
+func openForChmod(dir int, name string) (n int, viaPath bool, err error) {
+	n, err = unix.Openat(dir, name, unix.O_RDONLY|openFlags, 0)
+	if !errors.Is(err, unix.EACCES) {
+		return n, false, err
+	}
+	n, err = unix.Openat(dir, name, unix.O_PATH|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	return n, true, err
+}
+
+// fchmod changes the bits of the object open as n. A descriptor opened
+// with O_PATH cannot be passed to fchmod; its entry in /proc/self/fd
+// refers to exactly the open object, whatever its path is now.
+func fchmod(n int, viaPath bool, mode uint32) error {
+	if !viaPath {
+		return unix.Fchmod(n, mode)
+	}
+	return unix.Fchmodat(unix.AT_FDCWD, "/proc/self/fd/"+strconv.Itoa(n), mode, 0)
 }
