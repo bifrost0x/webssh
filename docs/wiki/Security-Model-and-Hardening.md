@@ -45,6 +45,11 @@ WebSSH includes:
 
 These are defense layers, not a reason to expose a default homelab configuration directly to the Internet.
 
+A native installation runs in the systemd sandbox of `deploy/systemd/webssh.service`.
+An AppArmor or SELinux profile can be added on top; the access checklist and an
+example profile are in
+[Install in LXC, Incus or Proxmox](Install-in-LXC-Incus-Proxmox#apparmor-or-selinux-on-top-of-the-unit).
+
 ## Production baseline
 
 For Internet exposure:
