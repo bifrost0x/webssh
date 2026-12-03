@@ -96,6 +96,32 @@ test('save and connect asks only for the password of the new host', async ({page
     await expect(page.locator('#hostInput')).toBeVisible();
 });
 
+test('save and connect keeps every field when a proxy password is missing too', async ({page}) => {
+    await login(page);
+    await page.evaluate(() => {
+        const emit = window.socket.emit.bind(window.socket);
+        window.socket.emit = (event, payload, ...args) => (event === 'ssh_connect' ? window.socket : emit(event, payload, ...args));
+    });
+    await openProfileManagement(page);
+    await page.locator('#newProfileBtn').click();
+    await page.locator('#profileEditorName').fill('Proxied first run host');
+    await page.locator('#profileEditorHost').fill('proxied.example');
+    await page.locator('#profileEditorUsername').fill('pwuser');
+    await page.locator('#profileEditorAuthType').selectOption('password');
+    await page.locator('#profileAdvancedSettingsCard').evaluate(element => { element.open = true; });
+    const proxyId = await page.evaluate(() => SocksProxyManager.socksProxies.find(item => item.auth_type === 'password').id);
+    await page.locator('#profileEditorSocksProxySelect').selectOption(proxyId);
+    await page.locator('#saveConnectProfileBtn').click();
+
+    await expect(page.locator('#connectionModal')).toHaveClass(/show/);
+    // The proxy password is asked for as well, so the form cannot shrink to
+    // the target password.
+    await expect(page.locator('#connectionForm')).not.toHaveClass(/quick-connect-password-only/);
+    await expect(page.locator('#connectionPasswordOnlyHint')).toBeHidden();
+    await expect(page.locator('#socksProxyPasswordInput')).toBeVisible();
+    await expect(page.locator('#passwordInput')).toBeFocused();
+});
+
 test('the host key prompt explains how to check the fingerprint', async ({page}) => {
     await login(page);
     await page.evaluate(() => {

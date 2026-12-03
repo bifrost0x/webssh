@@ -1482,7 +1482,11 @@
 
         let focusTarget = document.getElementById('connectBtn');
         if (mode === 'password') {
-            askForPasswordOnly(selected);
+            // A jump host or SOCKS5 proxy that needs its own password keeps
+            // the whole form: its password field is part of what is hidden.
+            const jump = selected.jump_host_id ? window.JumpHostManager?.getById(selected.jump_host_id) : null;
+            const proxy = selected.socks_proxy_id ? window.SocksProxyManager?.getById(selected.socks_proxy_id) : null;
+            if (jump?.auth_type !== 'password' && proxy?.auth_type !== 'password') askForPasswordOnly(selected);
             focusTarget = document.getElementById('passwordInput');
         } else if (mode === 'socks-proxy-password') {
             focusTarget = document.getElementById('socksProxyPasswordInput');
