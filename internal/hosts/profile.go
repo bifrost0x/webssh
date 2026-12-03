@@ -8,6 +8,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
+	"github.com/bifrost0x/webssh/internal/ssh/tailscale"
 )
 
 // payload is a decoded request as Python's dict: the members present.
@@ -112,7 +113,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 			return draft{}, err
 		}
 		if authType == "tailscale" {
-			return draft{}, invalid("Gateway selectors cannot use Tailscale SSH")
+			return draft{}, invalid(tailscale.ErrGatewaySelector.Message)
 		}
 		if err := rules.v.GatewaySelector(username); err != nil {
 			return draft{}, err
@@ -127,7 +128,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 		return draft{}, invalid("Invalid auth_type")
 	}
 	if authType == "tailscale" && pyjson.Truthy(p.get("jump_host_id")) {
-		return draft{}, invalid("Tailscale SSH cannot be used with a jump host")
+		return draft{}, invalid(tailscale.ErrJumpHost.Message)
 	}
 	socks := p.get("socks_proxy_id")
 	if p.has("socks_proxy_id") && !isNull(socks) {
@@ -139,7 +140,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 		return draft{}, invalid("A host can use either a jump host or a SOCKS5 proxy, not both")
 	}
 	if pyjson.Truthy(socks) && authType == "tailscale" {
-		return draft{}, invalid("Tailscale SSH cannot be used with a SOCKS5 proxy")
+		return draft{}, invalid(tailscale.ErrSOCKS.Message)
 	}
 	d := draft{hasGroup: p.has("group")}
 	if d.hasGroup {

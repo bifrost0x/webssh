@@ -16,7 +16,9 @@ import (
 )
 
 // Refusals with the texts of the Python release; the page and the audit
-// log show them.
+// log show them. The terminal returns ErrJumpHost, ErrSOCKS and
+// ErrGatewaySelector as they are; saved hosts answer with their texts
+// under the code of a profile validation.
 var (
 	ErrNotEnabled        = fault.New(fault.Forbidden, "Tailscale SSH is not enabled for this account")
 	ErrTargetNotAllowed  = fault.New(fault.Forbidden, "Tailscale SSH target is not allowed")
