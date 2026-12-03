@@ -57,6 +57,7 @@ func TestChangedLegacyDataServesTheExplanation(t *testing.T) {
 			t.Errorf("the page does not name %q", want)
 		}
 	}
+	checkVersionNeutral(t, page)
 	if csp := resp.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") || resp.Header.Get("Cache-Control") != "no-store" {
 		t.Errorf("page headers: %v", resp.Header)
 	}
@@ -64,6 +65,7 @@ func TestChangedLegacyDataServesTheExplanation(t *testing.T) {
 	if resp.StatusCode != http.StatusServiceUnavailable || !strings.Contains(api, `"code":"legacy_changed"`) || !strings.Contains(api, "migrate --replace") {
 		t.Fatalf("API: %d %s", resp.StatusCode, api)
 	}
+	checkVersionNeutral(t, api)
 	if err := r.stop(t); err != nil {
 		t.Fatalf("serve: %v", err)
 	}
@@ -126,6 +128,7 @@ func TestUnreadableLegacyDataServesItsOwnExplanation(t *testing.T) {
 			t.Errorf("the page does not name %q", want)
 		}
 	}
+	checkVersionNeutral(t, page)
 	for _, unwanted := range []string{"migrate --replace", "changed after it was migrated", "commands"} {
 		if strings.Contains(page, unwanted) {
 			t.Errorf("the page names %q", unwanted)
@@ -135,6 +138,7 @@ func TestUnreadableLegacyDataServesItsOwnExplanation(t *testing.T) {
 	if resp.StatusCode != http.StatusServiceUnavailable || !strings.Contains(api, `"code":"legacy_unreadable"`) || strings.Contains(api, "migrate --replace") {
 		t.Fatalf("API: %d %s", resp.StatusCode, api)
 	}
+	checkVersionNeutral(t, api)
 	if err := r.stop(t); err != nil {
 		t.Fatalf("serve: %v", err)
 	}
@@ -160,4 +164,14 @@ func blockedGet(t *testing.T, url, accept string) (*http.Response, string) {
 		t.Fatal(err)
 	}
 	return resp, string(raw)
+}
+
+// checkVersionNeutral fails when a blocked answer names a Go release: the
+// page outlives the release it was written for. Only the title of the
+// upgrade guide names one.
+func checkVersionNeutral(t *testing.T, text string) {
+	t.Helper()
+	if strings.Contains(strings.ReplaceAll(text, `"Upgrading to 3.4"`, ""), "3.4") {
+		t.Errorf("the answer names release 3.4: %s", text)
+	}
 }
