@@ -1107,6 +1107,7 @@ window.i18n.registerLocales({
         'admin.localStateReady': 'Ready',
         'admin.localStateUnknown': 'Not checked',
         'admin.localStateMissing': 'Directory missing',
+        'admin.localStateNoAccess': 'No access for the WebSSH account',
         'admin.localStateMarker': 'Marker file missing (mount missing?)',
         'admin.localStateBlocked': 'Blocked: overlaps a protected directory',
         'admin.localStateHanging': 'Not responding',

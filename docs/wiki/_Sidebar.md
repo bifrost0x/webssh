@@ -29,6 +29,7 @@
 - [Profiles, Jump Hosts, and Commands](Profiles-Jump-Hosts-and-Commands)
 - [Terminal and Persistent tmux Sessions](Terminal-and-Persistent-tmux-Sessions)
 - [SFTP File Workspace and Transfers](SFTP-File-Workspace-and-Transfers)
+- [Local Directories](Local-Directories)
 - [Tailscale SSH](Tailscale-SSH)
 
 **Reference and administration**

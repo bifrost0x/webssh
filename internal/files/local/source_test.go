@@ -148,3 +148,17 @@ func TestBindAliasOfDataDir(t *testing.T) {
 		}
 	}
 }
+
+func TestNoAccessDirectory(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root opens every directory")
+	}
+	f := newFixture(t, false)
+	must(t, os.Chmod(f.root, 0))
+	defer os.Chmod(f.root, 0o755)
+	_, err := f.src.Open(context.Background())
+	wantCode(t, err, fault.SourceUnavailable)
+	if st := f.src.Status().State; st != StateNoAccess {
+		t.Fatalf("state = %s", st)
+	}
+}

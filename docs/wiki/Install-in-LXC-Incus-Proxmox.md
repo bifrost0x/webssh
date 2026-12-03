@@ -285,6 +285,7 @@ itself. What WebSSH needs is allowed; these cases need an addition:
 | A memory limit for the service | `MemoryMax=1G`; WebSSH sets its Go memory limit below it |
 | LDAP secrets | none: create `/etc/webssh/ldap` with owner `webssh` and mode `0700`, run `webssh ldap-secret --secret-dir /etc/webssh/ldap …` with the `systemd-run` prefix, and set `LDAP_BIND_PASSWORD_FILE=/etc/webssh/ldap/ldap_bind_password` and `LDAP_CA_FILE=/etc/webssh/ldap/ldap_ca.pem` in `webssh.env` |
 | An own CA bundle | none, as long as it is outside `/home` and `/root`: `SSL_CERT_FILE=/path/bundle.pem` in `webssh.env` |
+| Directories shared as [local sources](Local-Directories) | `ReadOnlyPaths=` for read-only and `ReadWritePaths=` for read-write sources; pass host directories into an Incus container with `shift=true` |
 
 [Tailscale SSH](Tailscale-SSH) needs no change: the route checks of the
 tailnet rule use netlink sockets, which the unit allows.

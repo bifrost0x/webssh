@@ -97,6 +97,11 @@ services:
       # - SMB_IO_IDLE_TIMEOUT_SECONDS=30
       # - SMB_CONNECT_RATELIMIT=5 per minute
 
+      # Optional: share directories of the host as file sources. Mount the
+      # JSON file and each directory (":ro" for read-only ones) under
+      # volumes; see the wiki page Local Directories.
+      # - LOCAL_SOURCES_FILE=/etc/webssh-local/local-sources.json
+
       # Admin backup and restore is built in; these only tune its limits.
       # - BACKUP_UPLOAD_MAX_SIZE=1073741824
       # - BACKUP_OPERATION_TIMEOUT=1800

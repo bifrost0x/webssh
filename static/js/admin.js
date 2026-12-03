@@ -850,6 +850,7 @@
         ready: ['admin.localStateReady', 'Ready'],
         unknown: ['admin.localStateUnknown', 'Not checked'],
         missing: ['admin.localStateMissing', 'Directory missing'],
+        no_access: ['admin.localStateNoAccess', 'No access for the WebSSH account'],
         marker_missing: ['admin.localStateMarker', 'Marker file missing (mount missing?)'],
         blocked: ['admin.localStateBlocked', 'Blocked: overlaps a protected directory'],
         not_responding: ['admin.localStateHanging', 'Not responding'],

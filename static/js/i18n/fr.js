@@ -1103,6 +1103,7 @@ window.i18n.registerLocales({
         'admin.localStateReady': 'Prêt',
         'admin.localStateUnknown': 'Non vérifié',
         'admin.localStateMissing': 'Répertoire absent',
+        'admin.localStateNoAccess': 'Aucun accès pour le compte WebSSH',
         'admin.localStateMarker': 'Fichier marqueur absent (montage absent ?)',
         'admin.localStateBlocked': 'Bloqué : chevauche un répertoire protégé',
         'admin.localStateHanging': 'Ne répond pas',

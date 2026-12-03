@@ -21,6 +21,7 @@ const (
 	StateUnknown       State = "unknown"        // not opened since the start
 	StateReady         State = "ready"          // open, marker present, not blocked
 	StateMissing       State = "missing"        // the directory does not exist or is not a directory
+	StateNoAccess      State = "no_access"      // the process may not open the directory
 	StateMarkerMissing State = "marker_missing" // the marker file is absent: mount missing?
 	StateBlocked       State = "blocked"        // overlaps a protected directory
 	StateNotResponding State = "not_responding" // calls hang (network mount)
@@ -93,6 +94,9 @@ var errUnavailable = fault.New(fault.SourceUnavailable, "")
 func (s *Source) openRoot(ctx context.Context) (*os.Root, error) {
 	root, err := call(ctx, s.lim, func() (*os.Root, error) {
 		root, err := os.OpenRoot(s.Def.Path)
+		if errors.Is(err, fs.ErrPermission) {
+			return nil, &openError{StateNoAccess, err}
+		}
 		if err != nil {
 			return nil, &openError{StateMissing, err}
 		}

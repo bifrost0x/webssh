@@ -1102,6 +1102,7 @@ window.i18n.registerLocales({
         'admin.localStateReady': '就绪',
         'admin.localStateUnknown': '未检查',
         'admin.localStateMissing': '目录不存在',
+        'admin.localStateNoAccess': 'WebSSH 账户无权访问',
         'admin.localStateMarker': '缺少标记文件（挂载缺失？）',
         'admin.localStateBlocked': '已阻止：与受保护目录重叠',
         'admin.localStateHanging': '无响应',

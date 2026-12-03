@@ -59,7 +59,7 @@ test('go-suite.json lists every spec of the main suite', () => {
 
 test('the default run starts the Go server and leaves out only the tests dropped by a decision', () => {
     const goOnly = suite.specs.filter(spec => spec.go_only !== undefined);
-    assert.deepEqual(goOnly.map(spec => spec.file).sort(), ['overview-host-order.spec.js', 'record-unique-names.spec.js']);
+    assert.deepEqual(goOnly.map(spec => spec.file).sort(), ['local-sources.spec.js', 'overview-host-order.spec.js', 'record-unique-names.spec.js']);
     const configPath = require.resolve('../../playwright.config.js');
     const saved = process.env.WEBSSH_E2E_SERVER_COMMAND;
     delete require.cache[configPath];

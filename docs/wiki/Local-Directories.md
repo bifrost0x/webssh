@@ -238,13 +238,13 @@ new name with an empty placeholder and renames over it.
 
 - **Status.** **Administration → Integrations → Local directories** lists each
   source with path, access, who it is shared with and its state: *Ready*,
-  *Directory missing*, *Marker file missing (mount missing?)*, *Blocked:
+  *Directory missing*, *No access for the WebSSH account*, *Marker file missing (mount missing?)*, *Blocked:
   overlaps a protected directory*, *Not responding* or *Error, see the server
   log*. The page checks every source when it opens. At the start, WebSSH logs
   `local sources configured` with their number and a warning for each source
   that cannot be used.
 - **Audit.** Opening a source writes `LOCAL_SOURCE_OPENED`, a refusal
-  `LOCAL_SOURCE_REFUSED` with the reason (`not_shared`, `missing`,
+  `LOCAL_SOURCE_REFUSED` with the reason (`not_shared`, `missing`, `no_access`,
   `marker_missing`, `blocked`, `not_responding`, `error`). Every change is a
   `FILE_SOURCE_OPERATION` with `source_kind=local` and `share=<id>`; like for
   SFTP and SMB only the last element of a path is recorded.
@@ -269,6 +269,7 @@ new name with an empty placeholder and renames over it.
 | No **Local:** entry in the source list | the source is not shared with the account, or `LOCAL_SOURCES_FILE` is not set | check `users` and `roles`; LDAP and GitHub accounts need the `ldap:` or `github:` prefix |
 | WebSSH does not start, the log names `LOCAL_SOURCES_FILE` | the file is invalid or writable by every user | fix the entry the message names |
 | *Directory missing* | the path does not exist for the process | Docker: check the volume; native: check the path and the drop-in |
+| *No access for the WebSSH account* | the process account may not enter the directory; in a container, the owner is not mapped (shown as `nobody`) | give the account read and search permission; Incus: add the disk with `shift=true` |
 | *Marker file missing* | the share is not mounted, or the marker was never created | mount the share; create `.webssh-source` on the mounted file system |
 | *Blocked* | the path is, contains or lies in a protected directory | share another directory |
 | *Not responding* | a network share hangs | check the server of the share and the mount options above |

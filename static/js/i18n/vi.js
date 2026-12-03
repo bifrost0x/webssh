@@ -1102,6 +1102,7 @@ window.i18n.registerLocales({
         'admin.localStateReady': 'Sẵn sàng',
         'admin.localStateUnknown': 'Chưa kiểm tra',
         'admin.localStateMissing': 'Thiếu thư mục',
+        'admin.localStateNoAccess': 'Tài khoản WebSSH không có quyền truy cập',
         'admin.localStateMarker': 'Thiếu tệp đánh dấu (thiếu điểm gắn kết?)',
         'admin.localStateBlocked': 'Bị chặn: trùng với một thư mục được bảo vệ',
         'admin.localStateHanging': 'Không phản hồi',
