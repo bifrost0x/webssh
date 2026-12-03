@@ -125,10 +125,36 @@ func (b *Backend) writable(paths ...string) error {
 	return nil
 }
 
+// atRoot reports whether the open directory d is the root of the source,
+// whatever path reached it (a link such as "self -> ." included).
+func (b *Backend) atRoot(ctx context.Context, d *os.File) (bool, error) {
+	st, err := b.fstat(ctx, d)
+	if err != nil {
+		return false, mapErr(err)
+	}
+	return identOf(&st) == b.rootID, nil
+}
+
+// markerAt refuses a change of the marker file: the name in the root,
+// reached by any path.
+func (b *Backend) markerAt(ctx context.Context, d *os.File, name string) error {
+	if b.src.Def.Marker == "" || name != b.src.Def.Marker {
+		return nil
+	}
+	root, err := b.atRoot(ctx, d)
+	if err != nil {
+		return err
+	}
+	if root {
+		return errMarker
+	}
+	return nil
+}
+
 // hidden reports the marker file in the root: it is never listed or
 // walked, since nothing can be done with it through the source.
-func (b *Backend) hidden(dir, raw string) bool {
-	return dir == "/" && b.src.Def.Marker != "" && raw == b.src.Def.Marker
+func (b *Backend) hidden(atRoot bool, raw string) bool {
+	return atRoot && b.src.Def.Marker != "" && raw == b.src.Def.Marker
 }
 
 // rel turns a canonical path of the page into a name relative to the

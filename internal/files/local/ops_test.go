@@ -352,6 +352,22 @@ func TestMarkerIsProtected(t *testing.T) {
 		}
 		return nil
 	}))
+	// Reached through a link to the root, the marker is the same file.
+	must(t, os.Symlink(".", filepath.Join(f.root, "self")))
+	via := "/self/" + DefaultMarker
+	for _, n := range listNames(t, b, "/self") {
+		if n == DefaultMarker {
+			t.Fatal("marker listed through a link to the root")
+		}
+	}
+	wantCode(t, b.Remove(ctx, via, false, files.Budget{}), fault.FilePermissionDenied)
+	wantCode(t, b.Rename(ctx, via, "/moved"), fault.FilePermissionDenied)
+	wantCode(t, b.Chmod(ctx, via, 0), fault.FilePermissionDenied)
+	_, err = write(b, via, "x", files.WriteOptions{})
+	wantCode(t, err, fault.FilePermissionDenied)
+	if _, err := os.Stat(filepath.Join(f.root, DefaultMarker)); err != nil {
+		t.Fatalf("marker gone: %v", err)
+	}
 	// A file of that name below the root is an ordinary file.
 	must(t, b.Mkdir(ctx, "/sub"))
 	if _, err := write(b, "/sub/"+DefaultMarker, "x", files.WriteOptions{}); err != nil {

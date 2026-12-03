@@ -61,6 +61,9 @@ func (b *Backend) Write(ctx context.Context, p string, src io.Reader, o files.Wr
 		return files.WriteResult{}, err
 	}
 	defer b.closeFile(d)
+	if err := b.markerAt(ctx, d, name); err != nil {
+		return files.WriteResult{}, err
+	}
 	j := &writeJob{b: b, o: o, editor: o.ExpectedRevision != "", dir: d, name: name}
 	if err := j.inspect(ctx); err != nil {
 		return files.WriteResult{}, err

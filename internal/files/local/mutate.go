@@ -29,6 +29,9 @@ func (b *Backend) Mkdir(ctx context.Context, p string) error {
 		return err
 	}
 	defer b.closeFile(d)
+	if err := b.markerAt(ctx, d, name); err != nil {
+		return err
+	}
 	mode := b.src.Def.DirMode.Perm()
 	return mapWriteErr(do(ctx, b.src.lim, func() error {
 		if mode == 0 {
@@ -71,6 +74,12 @@ func (b *Backend) Rename(ctx context.Context, from, to string) error {
 		return err
 	}
 	defer b.closeFile(dst)
+	if err := b.markerAt(ctx, src, fromName); err != nil {
+		return err
+	}
+	if err := b.markerAt(ctx, dst, toName); err != nil {
+		return err
+	}
 	if st, err := b.lstatAt(ctx, src, fromName); err == nil && b.set.protects(&st) {
 		return errProtected
 	}
@@ -94,6 +103,9 @@ func (b *Backend) Remove(ctx context.Context, p string, recursive bool, bud file
 		return err
 	}
 	defer b.closeFile(d)
+	if err := b.markerAt(ctx, d, name); err != nil {
+		return err
+	}
 	st, err := b.lstatAt(ctx, d, name)
 	if err != nil {
 		return mapErr(err)
@@ -224,6 +236,9 @@ func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *f
 		return err
 	}
 	defer b.closeFile(d)
+	if err := b.markerAt(ctx, d, name); err != nil {
+		return err
+	}
 	before, err := b.lstatAt(ctx, d, name)
 	if err != nil {
 		return mapErr(err)

@@ -18,6 +18,7 @@ type listing struct {
 	b    *Backend
 	dir  *os.File
 	path string
+	root bool // dir is the root of the source
 
 	mu     sync.Mutex
 	done   bool // closed
@@ -30,7 +31,12 @@ func (b *Backend) OpenListing(ctx context.Context, p string) (files.Listing, err
 	if err != nil {
 		return nil, err
 	}
-	l := &listing{b: b, dir: d, path: p}
+	root, err := b.atRoot(ctx, d)
+	if err != nil {
+		b.closeFile(d)
+		return nil, err
+	}
+	l := &listing{b: b, dir: d, path: p, root: root}
 	if !b.track(l) {
 		b.closeFile(d)
 		return nil, errClosed
@@ -63,7 +69,7 @@ func (l *listing) Next(ctx context.Context, n int) ([]files.Entry, bool, error) 
 	}
 	out := make([]files.Entry, 0, len(names))
 	for _, raw := range names {
-		if l.b.hidden(l.path, raw) {
+		if l.b.hidden(l.root, raw) {
 			continue
 		}
 		st, err := l.b.lstatAt(ctx, l.dir, raw)

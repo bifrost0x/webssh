@@ -92,13 +92,17 @@ func (w *walk) enter(ctx context.Context, parent *os.File, name, p string, st *u
 }
 
 func (w *walk) children(ctx context.Context, d *os.File, p string, depth int) error {
+	root, err := w.b.atRoot(ctx, d)
+	if err != nil {
+		return err
+	}
 	for {
 		names, err := call(ctx, w.b.src.lim, func() ([]string, error) { return d.Readdirnames(512) }, nil)
 		if err != nil && !errors.Is(err, io.EOF) {
 			return mapErr(err)
 		}
 		for _, raw := range names {
-			if w.b.hidden(p, raw) {
+			if w.b.hidden(root, raw) {
 				continue
 			}
 			st, err := w.b.lstatAt(ctx, d, raw)
