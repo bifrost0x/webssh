@@ -181,7 +181,7 @@ def test_site_quickstart_is_the_compose_quickstart_of_readme_and_wiki():
 
 def test_site_links_the_published_wiki_not_its_source_files():
     """Wiki pages link each other by name; the source files on GitHub break those links."""
-    for path in [*(ROOT / 'site').glob('*.html'), ROOT / 'unraid/webssh.xml']:
+    for path in [*(ROOT / 'site').glob('*.html'), ROOT / 'unraid/webssh.xml', ROOT / 'ca_profile.xml']:
         assert 'blob/main/docs/wiki/' not in path.read_text(encoding='utf-8'), path.name
 
 
