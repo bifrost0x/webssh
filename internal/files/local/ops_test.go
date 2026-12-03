@@ -2,6 +2,7 @@ package local
 
 import (
 	"context"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -345,5 +346,53 @@ func TestRefusedWritesCarryTheSharedReason(t *testing.T) {
 	_, err := write(b, "/new", "x", files.WriteOptions{})
 	if got := files.ReasonOf(err); got != files.ReasonReadOnly {
 		t.Fatalf("read-only source: reason %q", got)
+	}
+}
+
+// gatedReader hands out its first chunk, then waits for the gate.
+type gatedReader struct {
+	first []byte
+	gate  chan struct{}
+	rest  []byte
+	read  chan struct{}
+	state int
+}
+
+func (g *gatedReader) Read(p []byte) (int, error) {
+	switch g.state {
+	case 0:
+		g.state = 1
+		close(g.read)
+		return copy(p, g.first), nil
+	case 1:
+		<-g.gate
+		g.state = 2
+		return copy(p, g.rest), io.EOF
+	}
+	return 0, io.EOF
+}
+
+// A source closed while a file is being written (the account lost its
+// rights) ends the write: nothing more is written and nothing is
+// published under the target name.
+func TestCloseEndsRunningWrite(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	g := &gatedReader{first: []byte("first"), rest: []byte("second"), gate: make(chan struct{}), read: make(chan struct{})}
+	done := make(chan error, 1)
+	go func() {
+		_, err := b.Write(context.Background(), "/up", g, files.WriteOptions{Size: int64(len("firstsecond"))})
+		done <- err
+	}()
+	<-g.read
+	must(t, b.Close())
+	close(g.gate)
+	err := <-done
+	wantCode(t, err, fault.SourceUnavailable)
+	if _, err := os.Stat(filepath.Join(f.root, "up")); !os.IsNotExist(err) {
+		t.Fatal("published after the source was closed")
+	}
+	if left := stagingLeft(t, f.root); len(left) != 0 {
+		t.Fatalf("staging left: %v", left)
 	}
 }

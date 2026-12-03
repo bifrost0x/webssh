@@ -199,6 +199,11 @@ func (j *writeJob) copy(ctx context.Context, f *os.File, s *counter) error {
 	buf := make([]byte, writeChunk)
 	for {
 		n, rerr := s.Read(ctx, buf)
+		// A source closed meanwhile (revoked, demoted, shut down) ends
+		// the write; Write removes the staging file.
+		if j.b.isClosed() {
+			return errClosed
+		}
 		if n > 0 {
 			chunk := buf[:n]
 			// A write that timed out may still run on buf; the copy ends
@@ -252,8 +257,12 @@ func (j *writeJob) syncMeta(f *os.File, exact bool) error {
 	return unix.Fsync(fd(f))
 }
 
-// publish installs the staging file under the target name.
+// publish installs the staging file under the target name, unless the
+// source was closed while the content was written.
 func (j *writeJob) publish(ctx context.Context) error {
+	if j.b.isClosed() {
+		return errClosed
+	}
 	if !j.exists {
 		err := do(ctx, j.b.src.lim, func() error { return renameNoReplace(j.dir, j.tmp, j.dir, j.name) })
 		return mapWriteErr(err)
