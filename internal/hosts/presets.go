@@ -9,6 +9,7 @@ import (
 	"regexp"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -47,7 +48,7 @@ func parsePresets(v jsontext.Value) ([]preset, bool) {
 		if !idOK || !nameOK || !layoutOK || !hostsOK || !r.has("layout") {
 			return nil, false
 		}
-		if !presetIdentifier.MatchString(id) || ids[id] || pyStrip(name) == "" || pyLen(name) > 80 || !printable(name) {
+		if !presetIdentifier.MatchString(id) || ids[id] || pystr.Strip(name) == "" || pyLen(name) > 80 || !printable(name) {
 			return nil, false
 		}
 		if layout != 1 && layout != 2 && layout != 4 {
@@ -80,7 +81,7 @@ func validPresets(v jsontext.Value) bool {
 
 func printable(s string) bool {
 	for _, r := range s {
-		if !pyPrintable(r) {
+		if !pystr.IsPrintable(r) {
 			return false
 		}
 	}

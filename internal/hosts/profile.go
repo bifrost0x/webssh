@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
@@ -79,12 +80,12 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 		return draft{}, invalid("Missing required fields")
 	}
 	name, ok := asString(p.get("name"))
-	if !ok || pyStrip(name) == "" {
+	if !ok || pystr.Strip(name) == "" {
 		return draft{}, invalid("Invalid profile name")
 	}
-	name = pyPrefix(pyStrip(name), 128)
+	name = pyPrefix(pystr.Strip(name), 128)
 	host, ok := asString(p.get("host"))
-	host = pyStrip(host)
+	host = pystr.Strip(host)
 	if !ok || !validInputHost(host) {
 		return draft{}, invalid("Invalid host format")
 	}
@@ -116,7 +117,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 			return draft{}, err
 		}
 	} else {
-		username = pyStrip(username)
+		username = pystr.Strip(username)
 		if !ok || !validUsername(username) {
 			return draft{}, invalid("Invalid username format")
 		}
@@ -145,7 +146,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 		if !ok {
 			return draft{}, invalid("Invalid group")
 		}
-		if d.group = pyStrip(g); pyLen(d.group) > maxGroupLength {
+		if d.group = pystr.Strip(g); pyLen(d.group) > maxGroupLength {
 			return draft{}, invalid("Group must not exceed 64 characters")
 		}
 	}

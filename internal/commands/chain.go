@@ -2,7 +2,8 @@ package commands
 
 import (
 	"strings"
-	"unicode"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The rules in this file turn the steps of a set into one startup text
@@ -15,26 +16,13 @@ import (
 // already starts with it (SUDO_TOKEN_BOUNDARIES).
 const sudoBoundaries = " \t;&|()<>"
 
-// pySpace is str.isspace for one code point.
-func pySpace(r rune) bool {
-	switch r {
-	case 0x1c, 0x1d, 0x1e, 0x1f:
-		return true
-	}
-	return unicode.IsSpace(r)
-}
-
-func pyStrip(s string) string  { return strings.TrimFunc(s, pySpace) }
-func pyLStrip(s string) string { return strings.TrimLeftFunc(s, pySpace) }
-func pyRStrip(s string) string { return strings.TrimRightFunc(s, pySpace) }
-
 // prefixSudo is _prefix_commands_with_sudo: every line that is not
 // blank, a comment or already a sudo command gets "sudo " after its
 // indentation.
 func prefixSudo(value string) string {
 	lines := strings.Split(value, "\n")
 	for i, line := range lines {
-		stripped := pyLStrip(line)
+		stripped := pystr.LStrip(line)
 		leading := line[:len(line)-len(stripped)]
 		already := stripped == "sudo" ||
 			(strings.HasPrefix(stripped, "sudo") && len(stripped) > 4 && strings.ContainsRune(sudoBoundaries, rune(stripped[4])))
@@ -87,7 +75,7 @@ func shellTokens(value string) (comments map[int]int, semicolons, ampersands map
 		case c == '"':
 			double = true
 			wordStart = false
-		case c == '\n' || pySpace(c):
+		case c == '\n' || pystr.IsSpace(c):
 			wordStart = true
 		case c == ';':
 			semicolons[position{line, column}] = true
@@ -118,7 +106,7 @@ func appendOperator(text []rune, line int, semicolons, ampersands map[position]b
 	end := position{line, len(text) - 1}
 	switch {
 	case semicolons[end]:
-		return pyRStrip(string(text[:len(text)-1])) + " &&"
+		return pystr.RStrip(string(text[:len(text)-1])) + " &&"
 	case ampersands[end]:
 		return string(text) + " : &&"
 	}
@@ -129,7 +117,7 @@ func appendOperator(text []rune, line int, semicolons, ampersands map[position]b
 // empty step is ":" and a comment-only step gets ":" before it.
 func prepareStep(value string) string {
 	lines := strings.Split(value, "\n")
-	for len(lines) > 0 && pyStrip(lines[len(lines)-1]) == "" {
+	for len(lines) > 0 && pystr.Strip(lines[len(lines)-1]) == "" {
 		lines = lines[:len(lines)-1]
 	}
 	if len(lines) == 0 {
@@ -137,7 +125,7 @@ func prepareStep(value string) string {
 	}
 	trimmed := strings.Join(lines, "\n")
 	for _, l := range lines {
-		if pyStrip(l) != "" && !strings.HasPrefix(pyLStrip(l), "#") {
+		if pystr.Strip(l) != "" && !strings.HasPrefix(pystr.LStrip(l), "#") {
 			return trimmed
 		}
 	}
@@ -165,9 +153,9 @@ func appendSeparator(value string) string {
 		if ok {
 			before = runes[:at]
 		}
-		if pyStrip(string(before)) != "" {
+		if pystr.Strip(string(before)) != "" {
 			commandLine = n
-			commandText = []rune(pyRStrip(string(before)))
+			commandText = []rune(pystr.RStrip(string(before)))
 			if ok {
 				commentText, hasComment = string(runes[at:]), true
 			}

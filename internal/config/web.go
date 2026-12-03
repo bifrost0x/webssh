@@ -3,6 +3,8 @@ package config
 import (
 	"regexp"
 	"strings"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 var defaultCORSOrigins = []string{"http://localhost:5000", "http://127.0.0.1:5000"}
@@ -18,7 +20,7 @@ func loadWeb(p *parser, c *Config, in *pending) {
 		loadAllowedHosts(p, c)
 	}
 
-	discovery := pyStrip(p.raw("HOST_DISCOVERY_ENABLED", ""))
+	discovery := pystr.Strip(p.raw("HOST_DISCOVERY_ENABLED", ""))
 	if discovery == "" {
 		discovery = "true"
 		if c.Profile == ProfileProduction {
@@ -87,7 +89,7 @@ func loadCORS(p *parser, c *Config, in *pending) {
 		p.record("CORS_ORIGINS", "*")
 	case raw != "" && !isOriginPlaceholder(raw):
 		for part := range strings.SplitSeq(raw, ",") {
-			origin := pyStrip(part)
+			origin := pystr.Strip(part)
 			c.Origins.List = append(c.Origins.List, origin)
 			switch {
 			case origin == "":
@@ -119,7 +121,7 @@ var allowedHostName = regexp.MustCompile(`^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a
 // (httpapi.FirstAccountHost).
 func loadAllowedHosts(p *parser, c *Config) {
 	for part := range strings.SplitSeq(p.raw("ALLOWED_HOSTS", ""), ",") {
-		name := strings.TrimSuffix(strings.ToLower(pyStrip(part)), ".")
+		name := strings.TrimSuffix(strings.ToLower(pystr.Strip(part)), ".")
 		if name == "" {
 			continue
 		}
@@ -141,7 +143,7 @@ func loadAllowedHosts(p *parser, c *Config) {
 }
 
 func isOriginPlaceholder(raw string) bool {
-	v := strings.Trim(pyStrip(raw), "<>")
+	v := strings.Trim(pystr.Strip(raw), "<>")
 	return v == "YOUR-DOMAIN" || v == "YOUR-ORIGIN"
 }
 
@@ -150,7 +152,7 @@ var tmuxPrefixUnsafe = regexp.MustCompile(`[^A-Za-z0-9_]`)
 // loadTmux follows config.py's tmux settings.
 func loadTmux(p *parser, c *Config) {
 	c.Features.Tmux = p.adminSwitch("TMUX_ENABLED", true)
-	prefix := truncateRunes(tmuxPrefixUnsafe.ReplaceAllString(pyStrip(p.raw("TMUX_SESSION_PREFIX", "")), "_"), 80)
+	prefix := truncateRunes(tmuxPrefixUnsafe.ReplaceAllString(pystr.Strip(p.raw("TMUX_SESSION_PREFIX", "")), "_"), 80)
 	if prefix == "" {
 		prefix = "webssh"
 	}

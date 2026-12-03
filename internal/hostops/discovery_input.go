@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Limits of one scan (discovery_routes.py).
@@ -46,7 +48,7 @@ func parseNetwork(value string) (netip.Prefix, []netip.Addr, error) {
 	if utf8.RuneCountInString(value) > maxNetworkInput {
 		return netip.Prefix{}, nil, errScanNetwork
 	}
-	value = pyStrip(value)
+	value = pystr.Strip(value)
 	if value == "" {
 		return netip.Prefix{}, nil, errScanNetwork
 	}

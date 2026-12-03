@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Process is one row of process.list.
@@ -30,7 +32,7 @@ func parseProcessList(output string) ([]Process, error) {
 	rows := []Process{}
 	seen := map[int]bool{}
 	for _, line := range splitLines(output) {
-		if pyStrip(line) == "" {
+		if pystr.Strip(line) == "" {
 			continue
 		}
 		f := splitFields(line, 4)
@@ -74,7 +76,7 @@ func dockerTimestamp(line string) (string, bool) {
 		i += size
 	}
 	r, size := utf8.DecodeRuneInString(line[i:])
-	if size == 0 || !pyIsSpace(r) {
+	if size == 0 || !pystr.IsSpace(r) {
 		return "", false
 	}
 	return line[:i], true

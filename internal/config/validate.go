@@ -2,6 +2,8 @@ package config
 
 import (
 	"strings"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // validateSecurity is validate_security_config of config.py, which the
@@ -106,7 +108,7 @@ func productionViolations(c *Config, in *pending, pairs int, malformed bool) str
 	}
 	valid := true
 	for part := range strings.SplitSeq(in.rawCORSOrigins, ",") {
-		origin := pyStrip(part)
+		origin := pystr.Strip(part)
 		u, err := pyURLSplit(origin)
 		if origin == "" || err != nil || u.scheme != "https" || u.netloc == "" || u.hasCredentials() || u.path != "" || u.query != "" || u.fragment != "" {
 			valid = false

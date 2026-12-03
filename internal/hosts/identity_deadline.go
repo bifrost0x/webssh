@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Answers of a probe that gave no facts.
@@ -62,7 +64,7 @@ func identityAtDeadline(output []byte) string {
 		}
 		return r
 	}, terminalSequence.ReplaceAllString(text, ""))
-	if pyStrip(rest) == "" {
+	if pystr.Strip(rest) == "" {
 		return answerSilent
 	}
 	return answerUnsupported

@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Catalogs of app/host_catalog.py that saved hosts are validated against.
@@ -111,7 +113,7 @@ var endpointFacts = []string{
 // multi-character folds only ß is mapped.
 func groupKey(group string) string {
 	var b strings.Builder
-	for _, r := range pyStrip(group) {
+	for _, r := range pystr.Strip(group) {
 		switch r {
 		case 'ß', 'ẞ':
 			b.WriteString("ss")

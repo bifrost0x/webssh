@@ -3,6 +3,8 @@ package hosts
 import (
 	"encoding/json/jsontext"
 	"slices"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The record validators of the Python stores. A stored record always
@@ -139,7 +141,7 @@ func validSOCKSProxy(r *record) bool {
 		}
 	}
 	id, name, host := r.text("id"), r.text("name"), r.text("host")
-	if id == "" || pyLen(id) > 64 || pyStrip(name) == "" || !validHost(host) {
+	if id == "" || pyLen(id) > 64 || pystr.Strip(name) == "" || !validHost(host) {
 		return false
 	}
 	port, _ := r.get("port")

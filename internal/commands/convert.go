@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
 
@@ -41,7 +42,7 @@ func (l *Library) Convert(ctx context.Context, userID int64, req protocol.Comman
 	if usesSet {
 		return nil, nil, invalid("Profile already uses a command set")
 	}
-	if !ok || pyStrip(text) == "" {
+	if !ok || pystr.Strip(text) == "" {
 		return nil, nil, invalid("Profile has no legacy startup commands")
 	}
 	description := req.Description

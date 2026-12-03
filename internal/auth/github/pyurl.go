@@ -228,15 +228,3 @@ func pyLower(s string) string {
 	}
 	return b.String()
 }
-
-// pyIsSpace is str.isspace() for one character.
-func pyIsSpace(r rune) bool {
-	switch r {
-	case 0x1c, 0x1d, 0x1e, 0x1f:
-		return true
-	}
-	return unicode.IsSpace(r) || unicode.Is(unicode.Zs, r)
-}
-
-// pyStrip is str.strip() without arguments.
-func pyStrip(s string) string { return strings.TrimFunc(s, pyIsSpace) }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Limits and texts of app/profile_exchange.py.
@@ -145,7 +146,7 @@ func validExchangeMetadata(row *record, selector selectorCheck) bool {
 	username, _ := row.get("username")
 	port, _ := row.get("port")
 	requiresKey, _ := row.get("requires_key")
-	if !textOf(name, 128) || pyStrip(row.text("name")) == "" {
+	if !textOf(name, 128) || pystr.Strip(row.text("name")) == "" {
 		return false
 	}
 	if !textOf(host, 253) || !validInputHost(row.text("host")) || !exchangeUsername(username, selector) {

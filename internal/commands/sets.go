@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -50,7 +51,7 @@ func (v validated) members(id jsontext.Value) []pyjson.Member {
 // validatePayload is _validate_payload against the user's stored sets.
 func (l *Library) validatePayload(p map[string]any, sets []map[string]any, idx commandIndex) (validated, error) {
 	rawName, _ := p["name"].(string)
-	name := pyStrip(rawName)
+	name := pystr.Strip(rawName)
 	if name == "" {
 		return validated{}, invalid("Command set name is required")
 	}
@@ -84,7 +85,7 @@ func (l *Library) validatePayload(p map[string]any, sets []map[string]any, idx c
 		}
 	}
 	idText, _ := id.(string)
-	if err := l.validateSetBytes(map[string]any{"id": idText, "name": name, "description": pyStrip(description),
+	if err := l.validateSetBytes(map[string]any{"id": idText, "name": name, "description": pystr.Strip(description),
 		"steps": p["steps"]}, legacy); err != nil {
 		return validated{}, err
 	}
@@ -96,7 +97,7 @@ func (l *Library) validatePayload(p map[string]any, sets []map[string]any, idx c
 	if !isList {
 		return validated{}, invalid("Command parameters must be a list")
 	}
-	out := validated{id: id, name: name, description: pyStrip(description), useSudo: useSudo, parameters: rawValue(list)}
+	out := validated{id: id, name: name, description: pystr.Strip(description), useSudo: useSudo, parameters: rawValue(list)}
 	if len(list) > 0 {
 		if msg := checkParameterSet(p); msg != "" {
 			return validated{}, invalid(msg)

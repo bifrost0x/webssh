@@ -5,6 +5,8 @@ import (
 	"math"
 	"math/big"
 	"slices"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // parser reads variables in the order config.py does. The first error
@@ -92,7 +94,7 @@ func (p *parser) adminSwitch(name string, def bool) Switch {
 	if p.failed() {
 		return Switch{}
 	}
-	v := pyStrip(p.raw(name, ""))
+	v := pystr.Strip(p.raw(name, ""))
 	s := Switch{Value: def}
 	if v != "" {
 		s = Switch{Value: pyLower(v) == "true", Locked: true}
@@ -111,7 +113,7 @@ func (p *parser) str(constant, name, def string, strip bool) string {
 	}
 	v := p.raw(name, def)
 	if strip {
-		v = pyStrip(v)
+		v = pystr.Strip(v)
 	}
 	p.record(constant, v)
 	return v

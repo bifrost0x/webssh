@@ -12,6 +12,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
@@ -54,7 +55,7 @@ func (d *fakeDirectory) Lookup(_ context.Context, username string) (Entry, error
 	if d.down {
 		return Entry{}, fmt.Errorf("%w: down", ErrUnavailable)
 	}
-	e, ok := d.entries[pyStrip(username)]
+	e, ok := d.entries[pystr.Strip(username)]
 	if !ok {
 		return Entry{}, fmt.Errorf("%w: no entry", ErrRejected)
 	}

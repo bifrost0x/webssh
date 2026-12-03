@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Identity is what the probe established about a host (parse_identity).
@@ -87,7 +89,7 @@ func ParseIdentity(text string) (Identity, error) {
 			continue
 		}
 		key, value, found := strings.Cut(line, "=")
-		value = pyStrip(value)
+		value = pystr.Strip(value)
 		if !found || pyLen(value) > maxFactLength {
 			continue
 		}
@@ -119,7 +121,7 @@ func ParseIdentity(text string) (Identity, error) {
 	if !osIDPattern.MatchString(osID) {
 		osID = ""
 	}
-	for _, token := range strings.FieldsFunc(facts("ID_LIKE"), pyIsSpace) {
+	for _, token := range strings.FieldsFunc(facts("ID_LIKE"), pystr.IsSpace) {
 		if f, ok := familyOf[token]; ok {
 			id.Family = f
 			break

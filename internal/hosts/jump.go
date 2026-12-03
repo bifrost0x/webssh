@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -52,11 +53,11 @@ func (s *Service) saveJumpHost(ctx context.Context, owner int64, req protocol.Ho
 		return nil, invalid("Missing required fields")
 	}
 	name, ok := asString(req.Name)
-	if !ok || pyStrip(name) == "" {
+	if !ok || pystr.Strip(name) == "" {
 		return nil, invalid("Invalid jump host name")
 	}
 	host, ok := asString(req.Host)
-	host = pyStrip(host)
+	host = pystr.Strip(host)
 	if !ok || !validInputHost(host) {
 		return nil, invalid("Invalid host format")
 	}
@@ -72,7 +73,7 @@ func (s *Service) saveJumpHost(ctx context.Context, owner int64, req protocol.Ho
 		return nil, invalid("Port must be between 1 and 65535")
 	}
 	username, ok := asString(req.Username)
-	username = pyStrip(username)
+	username = pystr.Strip(username)
 	if !ok || !validUsername(username) {
 		return nil, invalid("Invalid username format")
 	}
@@ -97,7 +98,7 @@ func (s *Service) saveJumpHost(ctx context.Context, owner int64, req protocol.Ho
 	}
 	var r record
 	r.set("id", jsonString(s.newID()))
-	r.set("name", jsonString(pyPrefix(pyStrip(name), 128)))
+	r.set("name", jsonString(pyPrefix(pystr.Strip(name), 128)))
 	r.set("host", jsonString(host))
 	r.set("port", jsonInt(number))
 	r.set("username", jsonString(username))

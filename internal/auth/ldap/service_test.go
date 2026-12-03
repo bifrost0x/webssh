@@ -11,6 +11,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -117,7 +118,7 @@ func TestAutoProvisionRefusals(t *testing.T) {
 			t.Parallel()
 			f := newFixture(t)
 			f.svc.AutoProvision = true
-			f.dir.add(pyStrip(tc.presented), "uuid-e", "pw-e")
+			f.dir.add(pystr.Strip(tc.presented), "uuid-e", "pw-e")
 			if tc.setup != nil {
 				tc.setup(f)
 			}

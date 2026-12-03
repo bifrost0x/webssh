@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -32,14 +33,14 @@ func (s *Service) saveSOCKSProxy(ctx context.Context, owner int64, req protocol.
 	remoteDNS := def(req.RemoteDNS, jsonTrue)
 
 	name, ok := asString(req.Name)
-	if !ok || pyStrip(name) == "" {
+	if !ok || pystr.Strip(name) == "" {
 		return nil, invalid("Invalid SOCKS proxy name")
 	}
 	host, ok := asString(req.Host)
 	if !ok || !validInputHost(host) {
 		return nil, invalid("Invalid host format")
 	}
-	host = pyStrip(host)
+	host = pystr.Strip(host)
 	number, ok := asInt(port)
 	if !ok {
 		if !isIntegerToken(port) {
@@ -75,7 +76,7 @@ func (s *Service) saveSOCKSProxy(ctx context.Context, owner int64, req protocol.
 	}
 	var r record
 	r.set("id", jsonString(s.newID()))
-	r.set("name", jsonString(pyStrip(name)))
+	r.set("name", jsonString(pystr.Strip(name)))
 	r.set("host", jsonString(host))
 	r.set("port", jsonInt(number))
 	r.set("username", jsonString(username))

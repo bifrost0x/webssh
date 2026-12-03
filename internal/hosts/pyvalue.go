@@ -8,6 +8,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The rules of the Python release look at JSON values through Python's
@@ -37,19 +39,6 @@ func truthy(v jsontext.Value) bool {
 	return true
 }
 
-// pyIsSpace is str.isspace() for one character: Unicode white space plus
-// the four ASCII separators Python counts as space.
-func pyIsSpace(r rune) bool {
-	switch r {
-	case 0x1c, 0x1d, 0x1e, 0x1f:
-		return true
-	}
-	return unicode.IsSpace(r) || unicode.Is(unicode.Zs, r)
-}
-
-// pyStrip is str.strip() without arguments.
-func pyStrip(s string) string { return strings.TrimFunc(s, pyIsSpace) }
-
 // pyLen is len() of a Python str: code points.
 func pyLen(s string) int { return utf8.RuneCountInString(s) }
 
@@ -63,12 +52,6 @@ func pyPrefix(s string, n int) string {
 	return s[:i]
 }
 
-// pyPrintable is str.isprintable() for one character. Go's IsPrint has the
-// same definition (letters, marks, numbers, punctuation, symbols and the
-// ASCII space); the Unicode versions of the two runtimes may differ for
-// characters assigned recently.
-func pyPrintable(r rune) bool { return unicode.IsPrint(r) }
-
 // safeReferenceMaxBytes is SAFE_REFERENCE_MAX_BYTES of app/storage_utils.py.
 const safeReferenceMaxBytes = 128
 
@@ -77,7 +60,7 @@ const safeReferenceMaxBytes = 128
 func safeReferenceName(value string) string {
 	var b strings.Builder
 	for _, r := range value {
-		if !pyPrintable(r) {
+		if !pystr.IsPrintable(r) {
 			r = unicode.ReplacementChar
 		}
 		b.WriteRune(r)
@@ -128,7 +111,7 @@ func pyInt(v jsontext.Value) (n int64, ok bool) {
 // pyIntString is int(str) for base 10 with ASCII digits: surrounding white
 // space, an optional sign and single underscores between digits.
 func pyIntString(s string) (int64, bool) {
-	s = pyStrip(s)
+	s = pystr.Strip(s)
 	neg := false
 	if s != "" && (s[0] == '+' || s[0] == '-') {
 		neg = s[0] == '-'

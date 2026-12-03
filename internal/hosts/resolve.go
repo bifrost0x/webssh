@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -173,7 +174,7 @@ func address(r *record) (string, int, error) {
 		}
 		port = n
 	}
-	return pyStrip(host), int(port), nil
+	return pystr.Strip(host), int(port), nil
 }
 
 // Endpoint is one SSH endpoint of a user, a saved host ("ssh") or a jump

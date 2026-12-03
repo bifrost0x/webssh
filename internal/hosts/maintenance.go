@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Maintenance is what MaintenanceScript reported (parse_maintenance):
@@ -43,7 +45,7 @@ func ParseMaintenance(text string) (Maintenance, error) {
 	for _, line := range pySplitLines(text) {
 		key, value, found := strings.Cut(line, "=")
 		if _, seen := facts[key]; found && !seen {
-			facts[key] = pyStrip(value)
+			facts[key] = pystr.Strip(value)
 		}
 	}
 	count := func(value string, present bool) *int {
@@ -82,7 +84,7 @@ func ParseRebootHint(text string) (bool, error) {
 	if len(text) > maxRebootHintOutput || !utf8.ValidString(text) {
 		return false, errRebootHint
 	}
-	switch pyStrip(text) {
+	switch pystr.Strip(text) {
 	case "reboot=yes":
 		return true, nil
 	case "reboot=no":

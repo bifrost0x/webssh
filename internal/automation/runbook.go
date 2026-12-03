@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Limits of the runbook library (automation_store.py).
@@ -173,13 +173,7 @@ func text(obj jsontext.Value, member string, maximum int) (string, error) {
 
 func validText(s string, maximum int, empty bool) bool {
 	return utf8.ValidString(s) && !strings.ContainsRune(s, 0) && len(s) <= maximum &&
-		(empty || strings.TrimFunc(s, pyIsSpace) != "")
-}
-
-// pyIsSpace is str.isspace(): Unicode white space and the separators
-// U+001C to U+001F.
-func pyIsSpace(r rune) bool {
-	return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x1f)
+		(empty || pystr.Strip(s) != "")
 }
 
 func pyString(v jsontext.Value) (string, bool) {

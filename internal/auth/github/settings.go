@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Limits and patterns of app/github_auth_service.py.
@@ -64,7 +66,7 @@ func normalizeOrgs(v any) ([]string, error) {
 		if !ok {
 			return nil, configErr("allowed_orgs must contain only organization names")
 		}
-		org := pyLower(pyStrip(s))
+		org := pyLower(pystr.Strip(s))
 		if org == "" {
 			continue
 		}
@@ -112,7 +114,7 @@ func encodeOrgs(orgs []string) string {
 
 // validateRedirect is _validate_redirect_uri; root is APPLICATION_ROOT.
 func validateRedirect(uri, root string) error {
-	uri = pyStrip(uri)
+	uri = pystr.Strip(uri)
 	u, err := pysplit(uri)
 	if err == nil {
 		err = u.checkPort()

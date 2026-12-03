@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // secretPlaceholders are the values config.py treats as "no secret" after
@@ -107,7 +109,7 @@ func loadSecret(p *parser, c *Config) {
 		return
 	}
 	key, ok := p.get("SECRET_KEY")
-	if !ok || key == "" || secretPlaceholders[pyLower(pyStrip(key))] {
+	if !ok || key == "" || secretPlaceholders[pyLower(pystr.Strip(key))] {
 		if !c.Debug {
 			p.fail(configError("SECRET_KEY", `SECURITY ERROR: SECRET_KEY environment variable is required in production. Generate one with: python -c "import secrets; print(secrets.token_hex(32))"`))
 			return

@@ -6,6 +6,8 @@ import (
 	"net/netip"
 	"strings"
 	"time"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // goChecks adds what the Go release reads beyond config.py.
@@ -75,7 +77,7 @@ func archiveWarnings(p *parser, c *Config) {
 func parseProxyCIDRs(raw string) ([]netip.Prefix, error) {
 	var out []netip.Prefix
 	for part := range strings.SplitSeq(raw, ",") {
-		entry := pyStrip(part)
+		entry := pystr.Strip(part)
 		if entry == "" {
 			continue
 		}

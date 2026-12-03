@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // The .env parser of python-dotenv (version in requirements.txt), which
@@ -65,7 +67,7 @@ func (r *dotenvReader) skip(match func(rune) bool) int {
 }
 
 // horizontalSpace is [^\S\r\n]: white space other than a line break.
-func horizontalSpace(c rune) bool { return c != '\n' && c != '\r' && pyIsSpace(c) }
+func horizontalSpace(c rune) bool { return c != '\n' && c != '\r' && pystr.IsSpace(c) }
 
 func notLineBreak(c rune) bool { return c != '\n' && c != '\r' }
 
@@ -98,7 +100,7 @@ func (r *dotenvReader) binding() dotenvBinding {
 }
 
 func (r *dotenvReader) statement() (b dotenvBinding, ok bool) {
-	r.skip(pyIsSpace)
+	r.skip(pystr.IsSpace)
 	if !r.hasNext() {
 		return b, true
 	}
@@ -153,7 +155,7 @@ func (r *dotenvReader) key() (key string, hasKey, ok bool) {
 	}
 	// ([^=\#\s]+)
 	start := r.pos
-	if r.skip(func(c rune) bool { return c != '=' && c != '#' && !pyIsSpace(c) }) == 0 {
+	if r.skip(func(c rune) bool { return c != '=' && c != '#' && !pystr.IsSpace(c) }) == 0 {
 		return "", false, false
 	}
 	return string(r.s[start:r.pos]), true, true
@@ -198,12 +200,12 @@ func (r *dotenvReader) value() (string, bool) {
 func unquotedDotenvValue(part []rune) string {
 	cut := len(part)
 	for i := 0; i < len(part); {
-		if !pyIsSpace(part[i]) {
+		if !pystr.IsSpace(part[i]) {
 			i++
 			continue
 		}
 		j := i
-		for j < len(part) && pyIsSpace(part[j]) {
+		for j < len(part) && pystr.IsSpace(part[j]) {
 			j++
 		}
 		if j < len(part) && part[j] == '#' {
@@ -212,7 +214,7 @@ func unquotedDotenvValue(part []rune) string {
 		}
 		i = j
 	}
-	return strings.TrimRightFunc(string(part[:cut]), pyIsSpace)
+	return pystr.RStrip(string(part[:cut]))
 }
 
 // decodeDotenvEscapes is decode_escapes with _double_quote_escapes or

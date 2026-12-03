@@ -12,6 +12,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/netpolicy"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Refusals with the texts of the Python release; the page and the audit
@@ -104,7 +105,7 @@ func (p *Policy) Check(u User, host string, port int, remoteUser string) error {
 	if !slices.Contains(p.cfg.AllowedTargets, Target{Host: canonical, Port: port}) {
 		return ErrTargetNotAllowed
 	}
-	remote := pyStrip(remoteUser)
+	remote := pystr.Strip(remoteUser)
 	if len(p.cfg.AllowedRemoteUsers) > 0 && !slices.Contains(p.cfg.AllowedRemoteUsers, remote) {
 		return ErrRemoteUserDenied
 	}
@@ -140,7 +141,7 @@ func (a Authorization) Matches(userID int64, host string, port int, remoteUser s
 	canonical, err := netpolicy.CanonicalHost(host)
 	return err == nil && a.addr.IsValid() &&
 		userID == a.userID && canonical == a.host && port == a.port &&
-		pyStrip(remoteUser) == a.remoteUser
+		pystr.Strip(remoteUser) == a.remoteUser
 }
 
 // Authorize is authorize_tailscale_ssh_access: Check, then the first
@@ -176,22 +177,10 @@ func (p *Policy) Authorize(ctx context.Context, u User, host string, port int, r
 		}
 		return Authorization{
 			userID: u.ID, host: canonical, port: port,
-			remoteUser: pyStrip(remoteUser),
+			remoteUser: pystr.Strip(remoteUser),
 			addr:       netip.AddrPortFrom(addr, uint16(port)), // #nosec G115 -- port range checked in Check
 			iface:      p.iface,
 		}, nil
 	}
 	return Authorization{}, ErrTargetNotAllowed
-}
-
-// pyStrip mirrors Python's str.strip() without arguments.
-func pyStrip(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool {
-		switch r {
-		case 0x1c, 0x1d, 0x1e, 0x1f, 0x85:
-			return true
-		}
-		return r == ' ' || r >= '\t' && r <= '\r' || r == 0xa0 || r == 0x1680 ||
-			r >= 0x2000 && r <= 0x200a || r == 0x2028 || r == 0x2029 || r == 0x202f || r == 0x205f || r == 0x3000
-	})
 }

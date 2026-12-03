@@ -8,11 +8,11 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // textValue is text() of app/automation_store.py: a string without NUL,
@@ -28,16 +28,7 @@ func textValue(v jsontext.Value, maximum int, empty bool) (string, error) {
 
 func validText(s string, maximum int, empty bool) bool {
 	return utf8.ValidString(s) && !strings.ContainsRune(s, 0) && len(s) <= maximum &&
-		(empty || strings.TrimFunc(s, pyIsSpace) != "")
-}
-
-// pyIsSpace is str.isspace() for one character.
-func pyIsSpace(r rune) bool {
-	switch r {
-	case 0x1c, 0x1d, 0x1e, 0x1f:
-		return true
-	}
-	return unicode.IsSpace(r) || unicode.Is(unicode.Zs, r)
+		(empty || pystr.Strip(s) != "")
 }
 
 // randomHex is secrets.token_hex(n).

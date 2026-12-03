@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -70,7 +71,7 @@ func (s *Service) OrganizeProfile(ctx context.Context, owner int64, req protocol
 		if !ok {
 			return nil, invalid("Invalid group")
 		}
-		if group = pyStrip(g); pyLen(group) > maxGroupLength {
+		if group = pystr.Strip(g); pyLen(group) > maxGroupLength {
 			return nil, invalid("Group must not exceed 64 characters")
 		}
 	}
@@ -137,7 +138,7 @@ func (s *Service) MoveProfile(ctx context.Context, owner int64, req protocol.Hos
 	if !ok {
 		return protocol.HostsMoved{}, invalid("Invalid target group")
 	}
-	source, target = pyStrip(source), pyStrip(target)
+	source, target = pystr.Strip(source), pystr.Strip(target)
 	if pyLen(source) > maxGroupLength || pyLen(target) > maxGroupLength {
 		return protocol.HostsMoved{}, invalid("Group must not exceed 64 characters")
 	}

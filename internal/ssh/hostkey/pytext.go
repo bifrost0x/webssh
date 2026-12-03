@@ -2,7 +2,6 @@ package hostkey
 
 import (
 	"strings"
-	"unicode"
 )
 
 // The stored known_hosts files were written and parsed by Python. These
@@ -27,20 +26,6 @@ func pySplitByteLines(raw []byte) [][]byte {
 		lines = append(lines, raw[start:])
 	}
 	return lines
-}
-
-// pyIsSpace mirrors str.isspace() for one code point.
-func pyIsSpace(r rune) bool {
-	switch r {
-	case 0x1c, 0x1d, 0x1e, 0x1f:
-		return true
-	}
-	return unicode.IsSpace(r) || unicode.Is(unicode.Zs, r)
-}
-
-// pyStrip mirrors str.strip() without arguments.
-func pyStrip(s string) string {
-	return strings.TrimFunc(s, pyIsSpace)
 }
 
 // pyFields mirrors re.split(r"[ \t]+", s) on an already stripped string.

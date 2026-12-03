@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/session"
 )
 
@@ -69,7 +69,7 @@ func (d *DirectorySignIn) login(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ip := f.clientIP(r)
 	presented, password := r.PostFormValue("username"), r.PostFormValue("password")
-	username := strings.TrimFunc(presented, isPythonSpace)
+	username := pystr.Strip(presented)
 	limited := func(endpoint, user string) {
 		if f.Audit != nil {
 			f.Audit.RateLimitExceeded(endpoint, ip, user)
@@ -174,10 +174,6 @@ func wantsJSON(r *http.Request) bool {
 	}
 	return best == "application/json"
 }
-
-// isPythonSpace is Python's str.isspace for strip(): Unicode White_Space
-// plus the separators U+001C to U+001F.
-func isPythonSpace(r rune) bool { return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x1f) }
 
 // knownDeviceKey marks the context of a directory sign-in from a browser
 // with a valid known-device cookie for the submitted name.

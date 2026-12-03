@@ -11,6 +11,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -66,7 +67,7 @@ func (s *Service) AdminLink(ctx context.Context, p principal.Principal, userID i
 	if err != nil {
 		return 0, err
 	}
-	name := pyStrip(req.DirectoryUsername)
+	name := pystr.Strip(req.DirectoryUsername)
 	switch {
 	case target.IsAdmin:
 		return 0, errAdminTarget
