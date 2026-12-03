@@ -230,6 +230,11 @@ test('broadcast control paste and recipient changes cancel without sending or cl
     await expect(page.locator('#terminalPasteDialog')).not.toBeVisible();
     expect(await inputs(page)).toEqual([]);
     await expect(page.locator('#broadcastInput')).toHaveValue('printf test\u001b[31m');
+    // The "recipients changed" notice can cover the send button; close it.
+    const changed = page.locator('#notificationContainer .notification').filter({hasText: 'Recipients changed'});
+    await expect(changed).toBeVisible();
+    await changed.locator('.notification-close').click();
+    await expect(changed).toHaveCount(0);
     await page.locator('#broadcastSendBtn').click();
     await expect(page.locator('#terminalPasteDialog')).toBeVisible();
     await page.evaluate(() => {
