@@ -31,7 +31,7 @@ type ExtractResult struct {
 // ExtractBackup writes the files of b that Python's restore in mode would
 // restore below dest, which must be an existing, empty directory owned by
 // the caller. data/go/ is never written. Every file is re-hashed while it
-// is written, so a change of the archive after OpenBackup is detected.
+// is written, so a change of the archive after OpenBackupReader is detected.
 // Files get mode 0600 and directories 0700; paths are normalised as Python
 // normalises them. The result is a legacy DATA_DIR that Open reads with
 // PrivateCopy and Restored(mode, ...).

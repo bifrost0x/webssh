@@ -61,4 +61,3 @@ func (s *Service) StartScheduled(ctx context.Context, sc Scheduled) (Run, error)
 	}
 	return run, nil
 }
-
