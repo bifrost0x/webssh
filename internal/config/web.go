@@ -114,7 +114,8 @@ var allowedHostName = regexp.MustCompile(`^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a
 // loadAllowedHosts reads ALLOWED_HOSTS, which the Go release adds: the
 // DNS names the server answers to (DNS rebinding). IP literals and
 // localhost are always served and need no entry. It is optional in every
-// profile; unset, the start warns, and the browser registration of the
+// profile; unset, the start warns (in the homelab profile as a named part
+// of the homelab line), and the browser registration of the
 // first account works only through an IP literal or localhost
 // (httpapi.FirstAccountHost).
 func loadAllowedHosts(p *parser, c *Config) {
@@ -133,7 +134,7 @@ func loadAllowedHosts(p *parser, c *Config) {
 		const msg = "ALLOWED_HOSTS is not set, so every host name is served and the first account can only be registered " +
 			"through an IP address or localhost; list the names you open WebSSH with to refuse pages that rebind their name to this server"
 		if c.Profile == ProfileHomelab {
-			p.homelab(WarnOrigin, "ALLOWED_HOSTS", msg)
+			p.homelabUnset(WarnOrigin, "ALLOWED_HOSTS", msg)
 		} else {
 			p.warn(WarnOrigin, "ALLOWED_HOSTS", "%s", msg)
 		}

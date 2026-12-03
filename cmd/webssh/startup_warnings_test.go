@@ -90,9 +90,34 @@ func TestHomelabComposeFirstStartLog(t *testing.T) {
 	if len(warnings) != 1 || !strings.Contains(warnings[0], "No administrator account exists") {
 		t.Fatalf("warnings on a first start:\n%s", strings.Join(warnings, "\n"))
 	}
-	for _, want := range []string{`msg="homelab profile"`, `meaning="new data directory"`, "Generated a new SECRET_KEY"} {
+	for _, want := range []string{`msg="homelab profile"`, `not_set=ALLOWED_HOSTS`, `meaning="new data directory"`, "Generated a new SECRET_KEY"} {
 		if !strings.Contains(logs.String(), want) {
 			t.Fatalf("missing %q:\n%s", want, logs.String())
 		}
+	}
+}
+
+// An unset protection shares the homelab line but is named apart from
+// the values the profile sets on purpose.
+func TestLogStartupWarningsNamesUnsetProtection(t *testing.T) {
+	var buf bytes.Buffer
+	log := slog.New(slog.NewTextHandler(&buf, nil))
+	logStartupWarnings(log, []config.Warning{
+		{Kind: config.WarnSecurity, Variable: "SESSION_COOKIE_SECURE", Message: "cookie", Routine: config.RoutineHomelab},
+		{Kind: config.WarnOrigin, Variable: "ALLOWED_HOSTS", Message: "rebinding", Routine: config.RoutineHomelabUnset},
+	})
+	out := strings.TrimSpace(buf.String())
+	if strings.Count(out, "\n") != 0 || !strings.Contains(out, "level=INFO") {
+		t.Fatalf("want one INFO line:\n%s", out)
+	}
+	for _, want := range []string{`settings=SESSION_COOKIE_SECURE`, `not_set=ALLOWED_HOSTS`, "not by choice", "ALLOWED_HOSTS: rebinding"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q: %s", want, out)
+		}
+	}
+	buf.Reset()
+	logStartupWarnings(log, []config.Warning{{Kind: config.WarnOrigin, Variable: "ALLOWED_HOSTS", Message: "rebinding", Routine: config.RoutineHomelabUnset}})
+	if !strings.Contains(buf.String(), `msg="homelab profile" settings="" not_set=ALLOWED_HOSTS`) {
+		t.Fatalf("unset only: %s", buf.String())
 	}
 }

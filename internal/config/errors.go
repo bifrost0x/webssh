@@ -66,6 +66,10 @@ const (
 	// (wildcard origins, cookies over HTTP, internal SSH targets). The
 	// start log folds these into one line.
 	RoutineHomelab
+	// RoutineHomelabUnset is a protection the homelab profile leaves off
+	// only because its variable is not set (ALLOWED_HOSTS). It shares the
+	// homelab line but is named there separately, since nobody chose it.
+	RoutineHomelabUnset
 )
 
 // Warning is one startup message for the log. It never contains secret

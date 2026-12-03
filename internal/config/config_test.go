@@ -596,7 +596,9 @@ func TestAllowedHosts(t *testing.T) {
 	if c.Origins.AllowedHosts != nil {
 		t.Fatalf("unset ALLOWED_HOSTS: %q", c.Origins.AllowedHosts)
 	}
-	if c.Profile == ProfileHomelab && !slices.ContainsFunc(warns, func(w Warning) bool { return w.Variable == "ALLOWED_HOSTS" && w.Kind == WarnOrigin }) {
+	if c.Profile == ProfileHomelab && !slices.ContainsFunc(warns, func(w Warning) bool {
+		return w.Variable == "ALLOWED_HOSTS" && w.Kind == WarnOrigin && w.Routine == RoutineHomelabUnset
+	}) {
 		t.Fatalf("no hint for an unset ALLOWED_HOSTS in the homelab profile: %v", warns)
 	}
 	if e := loadErr(t, map[string]string{"ALLOWED_HOSTS": "ssh.example.com:443"}); e == nil || e.Variable != "ALLOWED_HOSTS" {
@@ -609,7 +611,7 @@ func TestAllowedHosts(t *testing.T) {
 		"BLOCK_INTERNAL_SSH": "true", "TRUSTED_PROXIES": "1", "TRUSTED_PROXY_CIDRS": "172.31.250.10",
 	})
 	if c.Profile != ProfileProduction || c.Origins.AllowedHosts != nil || !slices.ContainsFunc(warns, func(w Warning) bool {
-		return w.Variable == "ALLOWED_HOSTS" && w.Kind == WarnOrigin && strings.Contains(w.Message, "first account")
+		return w.Variable == "ALLOWED_HOSTS" && w.Kind == WarnOrigin && w.Routine == NotRoutine && strings.Contains(w.Message, "first account")
 	}) {
 		t.Fatalf("production without ALLOWED_HOSTS: %v %v", c.Profile, warns)
 	}

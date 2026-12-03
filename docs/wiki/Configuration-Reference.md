@@ -379,9 +379,11 @@ Add `-f docker-compose.ldap.yml` when LDAP is enabled. Confirm the effective bin
 
 At start, WebSSH logs every setting that needs attention as a `WARN`
 configuration line. The values the homelab profile sets on purpose (the
-wildcard `CORS_ORIGINS`, `SESSION_COOKIE_SECURE=false`, internal SSH targets
-and an unset `ALLOWED_HOSTS`) share one `INFO` line, `homelab profile`, with
-the individual messages in its `details`. A loaded or generated
+wildcard `CORS_ORIGINS`, `SESSION_COOKIE_SECURE=false` and internal SSH
+targets) share one `INFO` line, `homelab profile`, with the individual
+messages in its `details`. An unset `ALLOWED_HOSTS` is not a choice of the
+profile: the same line names it under `not_set`, and its detail says how to
+turn on the DNS rebinding protection. A loaded or generated
 `SECRET_KEY` is logged at `INFO`, and the data state is logged with its
 meaning, for example `state=S0 meaning="new data directory"`. In the
 production profile each of these stays a warning or stops the start.
