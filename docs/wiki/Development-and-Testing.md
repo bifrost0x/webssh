@@ -127,16 +127,13 @@ the run, and removes it afterwards:
 ```bash
 go build -o .test-run.tmp/webssh ./cmd/webssh
 tests/integration/herdr/run-go-lab.sh                 # Go lab tests, build tag herdr
-PYTHON=/path/to/python-with-paramiko \
 WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND='.test-run.tmp/webssh serve' \
 WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND='.test-run.tmp/webssh' \
 tests/integration/herdr/run-go-browser.sh             # browser spec
 ```
 
-The spec's probe (`tests/integration/herdr_lab_probe.py`) needs paramiko,
-which is not part of `requirements-test.txt`; `PYTHON` names an
-interpreter that has it, for example a separate virtual environment with
-`pip install paramiko`.
+The spec reads the Herdr state of the lab with the system `ssh` client
+(`tests/integration/herdr-lab-probe.js`, OpenSSH 8.4 or later).
 
 ## Frontend dependencies
 
