@@ -149,6 +149,7 @@
     {"file": "file-transfer-disconnect.spec.js", "exclude": []},
     {"file": "upload-destination-switch.spec.js", "exclude": []},
     {"file": "local-upload-read-error.spec.js", "exclude": []},
+    {"file": "upload-failure-reasons.spec.js", "exclude": []},
     {"file": "trust-files-controls.spec.js", "exclude": []},
     {"file": "closed-issue-regressions.spec.js", "exclude": []},
     {"file": "primary-workspace-navigation.spec.js", "exclude": []},
