@@ -232,7 +232,7 @@ func (b *Backend) dir(ctx context.Context, p string) (*os.File, error) {
 // closeFile closes f within the limiter: closing a file on a network
 // mount can block too.
 func (b *Backend) closeFile(f *os.File) {
-	_ = do(context.Background(), b.src.lim, f.Close)
+	cleanup(b.src.lim, f.Close)
 }
 
 // lstatAt describes name in the directory dir without following a link.

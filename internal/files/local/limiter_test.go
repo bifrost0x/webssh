@@ -123,3 +123,25 @@ func TestLateCleanupKeepsTheSlot(t *testing.T) {
 		t.Fatalf("after the cleanup: %v, cleaned %d", err, cleaned.Load())
 	}
 }
+
+// A close or an unlink that finds every slot taken is not dropped: it
+// runs once a slot frees up, so a failed upload never leaves its staging
+// file or an open descriptor behind.
+func TestCleanupWaitsForASlot(t *testing.T) {
+	l := newLimiter(1, 50*time.Millisecond)
+	hang := make(chan struct{})
+	_ = do(context.Background(), l, func() error { <-hang; return nil })
+	var ran atomic.Bool
+	cleanup(l, func() error { ran.Store(true); return nil })
+	if ran.Load() {
+		t.Fatal("cleanup ran while every slot was taken")
+	}
+	close(hang)
+	deadline := time.Now().Add(2 * time.Second)
+	for !ran.Load() && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if !ran.Load() {
+		t.Fatal("cleanup dropped")
+	}
+}

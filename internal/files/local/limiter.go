@@ -120,6 +120,22 @@ func do(ctx context.Context, l *limiter, fn func() error) error {
 	return err
 }
 
+// cleanup runs fn, a close or an unlink that must not be dropped, within
+// a slot: now when one frees up within the operation timeout, otherwise
+// in the background as soon as one does. A call that started and timed
+// out goes on by itself.
+func cleanup(l *limiter, fn func() error) {
+	err := do(context.Background(), l, fn)
+	if _, started := errors.AsType[stillRunning](err); started || !errors.Is(err, errNotResponding) {
+		return
+	}
+	go func() {
+		l.slots <- struct{}{}
+		defer func() { <-l.slots }()
+		_ = fn()
+	}()
+}
+
 // waitErr classifies the end of a wait: the caller's cancellation, or a
 // file system that did not answer in time.
 func waitErr(ctx context.Context) error {

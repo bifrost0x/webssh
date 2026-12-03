@@ -60,7 +60,12 @@ func (b *Backend) Write(ctx context.Context, p string, src io.Reader, o files.Wr
 	if err != nil {
 		return files.WriteResult{}, err
 	}
-	defer b.closeFile(d)
+	closeDir := true
+	defer func() {
+		if closeDir {
+			b.closeFile(d)
+		}
+	}()
 	if err := b.markerAt(ctx, d, name); err != nil {
 		return files.WriteResult{}, err
 	}
@@ -70,7 +75,14 @@ func (b *Backend) Write(ctx context.Context, p string, src io.Reader, o files.Wr
 	}
 	res, err := j.run(ctx, src)
 	if err != nil && j.tmp != "" {
-		_ = do(context.WithoutCancel(ctx), b.src.lim, func() error { return unix.Unlinkat(fd(d), j.tmp, 0) })
+		// The staging file is removed, later if the source is busy; the
+		// directory stays open until then.
+		tmp := j.tmp
+		closeDir = false
+		cleanup(b.src.lim, func() error {
+			_ = unix.Unlinkat(fd(d), tmp, 0)
+			return d.Close()
+		})
 	}
 	return res, err
 }
