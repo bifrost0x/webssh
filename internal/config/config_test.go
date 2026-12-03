@@ -192,7 +192,7 @@ func TestArchiveLimitWarnings(t *testing.T) {
 		t.Errorf("default limits warn: %v", warns)
 	}
 	for value, fragment := range map[string]string{"0": "every folder download will be rejected",
-		"-1": "every folder download will be rejected", "600000000": "exceeds QUOTA_TEMP_BYTES_PER_USER"} {
+		"-1": "every folder download will be rejected", "6000000000": "exceeds QUOTA_TEMP_BYTES_PER_USER"} {
 		_, warns = mustLoad(t, map[string]string{"MAX_ZIP_DOWNLOAD_SIZE": value})
 		if !hasWarning(warns, WarnLimit, "MAX_ZIP_DOWNLOAD_SIZE", fragment) {
 			t.Errorf("MAX_ZIP_DOWNLOAD_SIZE=%s: warns %v", value, warns)

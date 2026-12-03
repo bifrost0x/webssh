@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/files/smb"
@@ -133,6 +134,16 @@ func TestCredentialsWiring(t *testing.T) {
 	p1 := principal.Principal{UserID: 1, SessionID: "s1", Secure: true}
 	if pw, err := saved.ConnectionPassword(conn, p1, smb.CredentialRequest{CredentialID: "smb:" + sr.ID, Target: share}); err != nil || string(pw) != "smb-secret" {
 		t.Fatalf("smb password: %q %v", pw, err)
+	}
+	// The SMB service takes the saved password from the vault and goes on
+	// to the network; the share is not an allowed target here, so the
+	// attempt ends there instead of being refused as invalid input.
+	svc := &smb.Service{Config: smb.Config{Network: smbNetwork(sys.policy), ConnectTimeout: time.Second, IOIdleTimeout: time.Second},
+		Sources: sys.fileSources, Passwords: saved}
+	_, _, err = svc.Connect(conn, p1, 1, smb.ConnectRequest{RequestID: "r1", CredentialID: "smb:" + sr.ID,
+		Target: smb.Target{Host: share.Host, Share: share.Share, Username: share.Username}}, func() bool { return true })
+	if fault.CodeOf(err) != fault.SMBTargetNotAllowed {
+		t.Errorf("smb connect with the saved password: %v", err)
 	}
 	moved := share
 	moved.Share = "Other"

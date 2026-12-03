@@ -20,7 +20,7 @@ const ADDED_REQUESTS = ['ssh_gateway_answer', 'ssh_gateway_input', 'ssh_gateway_
     'list_directory', 'cancel_directory_listing', 'get_home_directory', 'preview_file',
     'download_file_binary', 'open_file_for_edit', 'save_file', 'create_directory', 'create_file', 'rename_file',
     'delete_item', 'file_source_disconnect', 'quick_connect', 'ssh_gateway_quick_cancel', 'quick_disconnect', 'probe_session_sftp',
-    'request_session_directory', 'request_session_insights', 'request_session_runtime_inventory',
+    'request_session_directory', 'list_local_sources', 'open_local_source', 'request_session_insights', 'request_session_runtime_inventory',
     'request_herdr_snapshot',
     'list_smb_shares', 'save_smb_share', 'delete_smb_share', 'smb_quick_connect', 'smb_quick_connect_cancel',
     'list_commands', 'add_command', 'update_command', 'delete_command', 'list_command_sets',

@@ -13,6 +13,9 @@ import (
 const (
 	portPlaceholder    = "{port}"
 	dataDirPlaceholder = "{data_dir}/"
+	// localDirPlaceholder in a data file is the scratch directory of the
+	// local sources (Scratch.LocalDir).
+	localDirPlaceholder = "{local_dir}"
 )
 
 // DefaultPort is the loopback port when WEBSSH_E2E_PORT is unset, as in
@@ -33,9 +36,11 @@ func ParsePort(value string) (int, error) {
 
 // Scratch is the private, empty directory tree of one run: the data
 // directory and the separate scratch directories for backups and
-// transfers, as siblings under one temporary root.
+// transfers, as siblings under one temporary root. LocalDir holds the
+// directories "rw" and "ro" a seed can share as local sources, each with
+// the marker file.
 type Scratch struct {
-	Root, DataDir, BackupDir, TransferDir string
+	Root, DataDir, BackupDir, TransferDir, LocalDir string
 }
 
 // NewScratch creates a fresh tree under parent ("" for the system
@@ -50,9 +55,17 @@ func NewScratch(parent string) (*Scratch, error) {
 		DataDir:     filepath.Join(root, "data"),
 		BackupDir:   filepath.Join(root, "backups"),
 		TransferDir: filepath.Join(root, "transfers"),
+		LocalDir:    filepath.Join(root, "local"),
 	}
-	for _, dir := range []string{s.DataDir, s.BackupDir, s.TransferDir} {
+	for _, dir := range []string{s.DataDir, s.BackupDir, s.TransferDir, s.LocalDir,
+		filepath.Join(s.LocalDir, "rw"), filepath.Join(s.LocalDir, "ro")} {
 		if err := os.Mkdir(dir, 0o700); err != nil {
+			return nil, errors.Join(fmt.Errorf("e2e scratch: %w", err), s.Remove())
+		}
+	}
+	for name, content := range map[string]string{"rw/.webssh-source": "", "ro/.webssh-source": "",
+		"ro/readme.txt": "Shared read-only.\n"} {
+		if err := os.WriteFile(filepath.Join(s.LocalDir, name), []byte(content), 0o600); err != nil {
 			return nil, errors.Join(fmt.Errorf("e2e scratch: %w", err), s.Remove())
 		}
 	}
@@ -68,7 +81,7 @@ func (s *Scratch) Remove() error {
 }
 
 // WriteDataFiles writes the seed's data files into the data directory with
-// mode 0600. A file that already exists is an error, so a name can never
+// mode 0600, with {local_dir} replaced by the local sources directory. A file that already exists is an error, so a name can never
 // replace something the harness created.
 func (s *Scratch) WriteDataFiles(files map[string]string) error {
 	root, err := os.OpenRoot(s.DataDir)
@@ -84,7 +97,7 @@ func (s *Scratch) WriteDataFiles(files map[string]string) error {
 		if err != nil {
 			return fmt.Errorf("e2e data files: %w", err)
 		}
-		_, werr := f.WriteString(content)
+		_, werr := f.WriteString(strings.ReplaceAll(content, localDirPlaceholder, s.LocalDir))
 		if err := errors.Join(werr, f.Close()); err != nil {
 			return fmt.Errorf("e2e data files %s: %w", name, err)
 		}

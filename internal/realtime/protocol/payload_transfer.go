@@ -101,6 +101,7 @@ type TransferFinishedEvent struct {
 	LimitBytes  *int64           `json:"limit_bytes,omitzero"`
 	ActualBytes *int64           `json:"actual_bytes,omitzero"`
 	LinkPath    string           `json:"link_path,omitzero"`
+	Reason      string           `json:"reason,omitzero"`
 	Copy        *TransferCopyRef `json:"copy,omitzero"`
 	Filename    string           `json:"filename,omitzero"`
 	SourcePath  string           `json:"source_path,omitzero"`

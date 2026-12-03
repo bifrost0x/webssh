@@ -117,8 +117,8 @@ names the limit.
 | `QUOTA_QUICK_CONNECTION_PER_USER` | `3` |
 | `QUOTA_TRANSFER_GLOBAL` | `8` |
 | `QUOTA_TRANSFER_PER_USER` | `2` |
-| `QUOTA_TEMP_BYTES_GLOBAL` | `1073741824` |
-| `QUOTA_TEMP_BYTES_PER_USER` | `536870912` |
+| `QUOTA_TEMP_BYTES_GLOBAL` | `10737418240` (10 GiB) |
+| `QUOTA_TEMP_BYTES_PER_USER` | `5368709120` (5 GiB) |
 | `QUOTA_BACKGROUND_JOB_GLOBAL` | `4` |
 | `QUOTA_BACKGROUND_JOB_PER_USER` | `1` |
 
@@ -223,9 +223,9 @@ one realtime connection for all its terminals.
 
 | Variable | Default |
 |---|---:|
-| `MAX_UPLOAD_SIZE` | `104857600` (100 MiB) |
-| `MAX_DOWNLOAD_SIZE` | `104857600` (100 MiB) |
-| `MAX_ZIP_DOWNLOAD_SIZE` | `524288000` (500 MiB) |
+| `MAX_UPLOAD_SIZE` | `5368709120` (5 GiB) |
+| `MAX_DOWNLOAD_SIZE` | `5368709120` (5 GiB) |
+| `MAX_ZIP_DOWNLOAD_SIZE` | `5368709120` (5 GiB); also bounds host-to-host copies |
 | `MAX_TRANSFER_MEMBERS` | `10000` |
 | `MAX_PREVIEW_SIZE` | `512000` bytes |
 | `MAX_PREVIEW_TAIL_LINES` | `10000` |
@@ -247,6 +247,20 @@ one realtime connection for all its terminals.
 | `CONNECTION_STORE_RECOVERY_MAX_BYTES` | `16777216` (16 MiB) |
 | `CONNECTION_STORE_RECOVERY_MAX_RECORDS` | `10000` |
 
+The transfer limits are plain numbers of bytes without an upper bound;
+units such as `5G` are refused. They default to 5 GiB since 3.5.2 (100 MiB
+for files and 500 MiB for folder archives before). Uploads and downloads
+stream, so a higher limit does not raise WebSSH's memory use. Each uploaded
+file is one HTTP request: a reverse proxy in front of WebSSH must accept
+request bodies at least as large as `MAX_UPLOAD_SIZE` (nginx:
+`client_max_body_size 5g;`), see
+[Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment).
+To keep the earlier limits, set `MAX_UPLOAD_SIZE=104857600`,
+`MAX_DOWNLOAD_SIZE=104857600`, `MAX_ZIP_DOWNLOAD_SIZE=524288000`,
+`QUOTA_TEMP_BYTES_PER_USER=536870912` and `QUOTA_TEMP_BYTES_GLOBAL=1073741824`. A folder archive
+is also bounded by `QUOTA_TEMP_BYTES_PER_USER`. The start-up log names the
+limits in effect in one line, `msg="transfer limits"`.
+
 Bulk uploads and downloads are streamed over HTTP; the realtime connection carries control events and bounded editor content rather than entire files. Align proxy request-body and timeout limits with WebSSH when increasing an application limit.
 
 Enable file permission changes under **Settings → Administration → Integrations**.
@@ -257,6 +271,17 @@ SFTP directory responses are paged. Declared protocol packet and opaque handle
 size, raw entry count (including `.` and `..`), filename, longname, aggregate
 metadata, and file-control budgets are enforced before data is retained or
 reflected.
+
+## Local directories
+
+| Variable | Default |
+|---|---:|
+| `LOCAL_SOURCES_FILE` | unset (no local sources) |
+
+Absolute path of a JSON file that shares directories of the WebSSH server as
+file sources, read once at the start. An invalid file stops the start. The
+file format, the security model and the setup for Docker, Unraid and the
+native service are on [Local Directories](Local-Directories).
 
 ## Saved connection limits
 

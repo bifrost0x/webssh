@@ -24,6 +24,7 @@
 - [Profiles, Jump Hosts and Commands](Profiles-Jump-Hosts-and-Commands)
 - [Terminal and Persistent tmux Sessions](Terminal-and-Persistent-tmux-Sessions)
 - [SFTP and SMB File Workspace and Transfers](SFTP-File-Workspace-and-Transfers)
+- [Local Directories](Local-Directories)
 - [Automation](Automation)
 - [Saved Passwords](Saved-Passwords)
 - [Herdr Integration](Herdr-Integration)

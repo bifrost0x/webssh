@@ -19,6 +19,7 @@ var areaExtensions = []func() extension{
 	filesArea,
 	sftpArea,
 	smbArea,
+	localArea,
 	credentialsArea,
 	transfersArea,
 	commandsArea,

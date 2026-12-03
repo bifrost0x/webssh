@@ -62,6 +62,12 @@ an administrator enables it. SMB shares need the added variables
 `SMB_ENABLED=true` and `SMB_ALLOWED_TARGETS` with the addresses of the
 servers ([Configuration Reference](Configuration-Reference)).
 
+Under **Show more settings**, `Upload size limit` (`MAX_UPLOAD_SIZE`) sets the
+largest file one upload may carry, in bytes; the default `5368709120` is
+5 GiB. A reverse proxy in front of WebSSH must accept request bodies of that
+size. Templates installed before 3.5.2 do not have the entry; add the
+variable `MAX_UPLOAD_SIZE` yourself to change the limit there.
+
 Advanced settings mirror the remaining homelab variables. The template sets no
 secret: WebSSH generates its application secret on first start and keeps it in
 the data folder. All other settings are described in the
@@ -144,6 +150,12 @@ Do not use `0:0`. If you later change the folder paths, create and `chown` the
 new folders before the first start, because Unraid gives new folders to
 `nobody:users`.
 
+## Share folders of the array
+
+To use folders of the array in the file workspace, add a **Path** for each
+folder and one for a configuration file, and a **Variable**
+`LOCAL_SOURCES_FILE`. See [Local Directories](Local-Directories#unraid).
+
 ## Updates
 
 Unraid's update pulls the newest `latest` image and recreates the container
@@ -205,6 +217,8 @@ create a backup if you may need the data later, then delete
 - **Container stops right after start:** read the container log in the Docker
   tab. Permission errors name the required owner; see above.
 - **Unhealthy:** see [Health Checks and Troubleshooting](Health-Checks-and-Troubleshooting).
+- **An upload fails:** see
+  [An upload fails](Health-Checks-and-Troubleshooting#an-upload-fails).
 - **Cannot reach an SSH host:** the container uses Unraid's bridge network.
   Hosts must be reachable from Docker containers on the server.
 

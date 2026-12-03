@@ -48,15 +48,17 @@ type pyVectors struct {
 		OK  bool   `json:"ok"`
 		Out string `json:"out"`
 	} `json:"canonical"`
-	Cases []struct {
-		Mode       pyMode    `json:"mode"`
-		Host       string    `json:"host"`
-		Target     pyOutcome `json:"target"`
-		Relay      pyOutcome `json:"relay"`
-		Jump       pyOutcome `json:"jump"`
-		SOCKSTrue  pyOutcome `json:"socks_true"`
-		SOCKSFalse pyOutcome `json:"socks_false"`
-	} `json:"cases"`
+	Cases []pyCase `json:"cases"`
+}
+
+type pyCase struct {
+	Mode       pyMode    `json:"mode"`
+	Host       string    `json:"host"`
+	Target     pyOutcome `json:"target"`
+	Relay      pyOutcome `json:"relay"`
+	Jump       pyOutcome `json:"jump"`
+	SOCKSTrue  pyOutcome `json:"socks_true"`
+	SOCKSFalse pyOutcome `json:"socks_false"`
 }
 
 func loadVectors(t *testing.T) pyVectors {
@@ -194,6 +196,9 @@ func TestPolicyMatchesPython(t *testing.T) {
 	v := loadVectors(t)
 	ctx := t.Context()
 	for _, c := range v.Cases {
+		if mappedOnly(v.Names[c.Host]) {
+			c = decidedAsIPv4(c)
+		}
 		var dialed string
 		p := pythonModePolicy(t, v, c.Mode, &dialed)
 		label := func(kind string) string { return kind + " " + c.Host + " " + modeName(c.Mode) }
@@ -230,6 +235,38 @@ func TestPolicyMatchesPython(t *testing.T) {
 		got, err = p.SOCKSDestination(ctx, c.Host, 22, false)
 		compare(t, label("socks local dns"), c.SOCKSFalse, got, err)
 	}
+}
+
+// mappedOnly reports a name whose every answer is IPv4-mapped.
+func mappedOnly(answers []string) bool {
+	for _, a := range answers {
+		if !netip.MustParseAddr(a).Is4In6() {
+			return false
+		}
+	}
+	return len(answers) > 0
+}
+
+// decidedAsIPv4 is the deliberate difference for such a name (fix): Go
+// decides on the IPv4 address the answer connects to, because the
+// standard resolver answers every /etc/hosts entry in the mapped form.
+// An admitted address is reported in the IPv4 form, and where Python
+// refused the mapped form outright, the IPv4 address may instead meet
+// the tailnet rule; it is refused either way.
+func decidedAsIPv4(c pyCase) pyCase {
+	for _, o := range []*pyOutcome{&c.Target, &c.Jump, &c.SOCKSTrue, &c.SOCKSFalse} {
+		if o.IP != "" {
+			o.IP = netip.MustParseAddr(o.IP).Unmap().String()
+		}
+	}
+	if c.Mode.Tailnet && c.Mode.Block {
+		for _, o := range []*pyOutcome{&c.Target, &c.Relay, &c.Jump, &c.SOCKSTrue, &c.SOCKSFalse} {
+			if !o.OK && o.Error == "blocked" {
+				o.Error = "tailnet"
+			}
+		}
+	}
+	return c
 }
 
 func modeName(m pyMode) string {

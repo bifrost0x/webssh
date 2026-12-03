@@ -47,7 +47,10 @@ What an archive restores depends on its reason:
   does.
 
 Copies of deleted accounts (`go/deleted_users/`), logs, temporary uploads,
-transfers and live SSH sessions are never part of a backup.
+transfers and live SSH sessions are never part of a backup. Neither are the
+files of [local directories](Local-Directories) nor `LOCAL_SOURCES_FILE`
+itself: put the file back and set the variable after a restore on another
+host.
 
 These are fixed exclusions, not secret detection: commands, notes,
 profiles and run history can still contain secrets typed into them.

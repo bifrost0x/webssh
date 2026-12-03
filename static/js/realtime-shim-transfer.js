@@ -26,12 +26,16 @@
     const TRANSFER_CODES = new Set(['PERMISSION_DENIED', 'CONFLICT', 'NOT_FOUND', 'SHARE_UNAVAILABLE', 'TIMEOUT',
         'SOURCE_UNAVAILABLE', 'SOURCE_CHANGED', 'LIMIT_EXCEEDED', 'CANCELLED', 'ATOMIC_REPLACE_UNAVAILABLE',
         'TRANSFER_UNAVAILABLE']);
+    // Why a transfer was refused, where the code alone does not say; a
+    // fixed set, never text of the server.
+    const REASONS = new Set(['read_only', 'no_space', 'write_refused', 'transfer_quota', 'length_required']);
+    const reasonOf = source => (REASONS.has(source?.reason) ? {reason: source.reason} : {});
     const publicFailure = source => {
         const out = {};
         for (const name of ['error_code', 'error', 'retryable', 'limit_kind', 'limit_bytes', 'actual_bytes', 'link_path']) {
             if (source[name] !== undefined && source[name] !== null) out[name] = source[name];
         }
-        return out;
+        return {...out, ...reasonOf(source)};
     };
     const copyContext = data => ({
         source_id: data?.source_id ?? null,
@@ -64,9 +68,11 @@
                     return out;
                 },
                 ack: reply => ({success: true, ...reply}),
-                // Python answered every refusal with the same text.
+                // Python answered every refusal with the same text; a full
+                // transfer quota adds its reason.
                 failure: (failed, data) => ({
-                    success: false, error: 'Transfer unavailable', ...pick(data, ['source_id', 'request_id']),
+                    success: false, error: 'Transfer unavailable', ...reasonOf(failed),
+                    ...pick(data, ['source_id', 'request_id']),
                 }),
             },
             cancel_transfer: {

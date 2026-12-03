@@ -11,6 +11,7 @@ import (
 	"github.com/hirochachacha/go-smb2/v2/x/protocol"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/files"
 )
 
 // Phase is the diagnostic phase of a failure (SMB_DIAGNOSTIC_PHASES of
@@ -62,7 +63,17 @@ const (
 	statusNotSupported          uint32 = 0xC00000BB
 	statusInvalidDeviceRequest  uint32 = 0xC0000010
 	statusInsufficientResources uint32 = 0xC000009A
+	statusDiskFull              uint32 = 0xC000007F
+	statusQuotaExceeded         uint32 = 0xC0000044
 )
+
+// writeReasons name why a share refused a write; the code of the status
+// does not change (files.WriteReason).
+var writeReasons = map[uint32]files.WriteReason{
+	statusMediaWriteProtected: files.ReasonReadOnly,
+	statusDiskFull:            files.ReasonNoSpace,
+	statusQuotaExceeded:       files.ReasonNoSpace,
+}
 
 // pythonStatusCodes is _mapped_protocol_error of app/smb_protocol.py for
 // SMBOSError and the smbprotocol exception classes (vectors in
@@ -178,6 +189,9 @@ func classify(err error, phase Phase) error {
 	if re, ok := errors.AsType[*protocol.ResponseError](err); ok {
 		e := fail(StatusCode(re.Code), phase, "ResponseError", err)
 		e.Err.(*diagnostic).status = re.Code
+		if r, ok := writeReasons[re.Code]; ok {
+			return files.WithReason(e, r)
+		}
 		return e
 	}
 	connect := phase != PhaseFileOperation

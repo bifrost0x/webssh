@@ -201,10 +201,19 @@ func (p permBackend) Lstat(ctx context.Context, path string) (automation.PermEnt
 	return out, nil
 }
 
+// loginNamer is a backend that knows its login account itself: a local
+// source, whose files are changed by the WebSSH process.
+type loginNamer interface {
+	LoginUID(ctx context.Context) (uint32, error)
+}
+
 // LoginUID is the owner of the login directory: the account the source
 // signed in as. Without an owner the safe-path rule of the permission
 // jobs cannot hold, so the job is refused (UNSAFE_PATH).
 func (p permBackend) LoginUID(ctx context.Context) (uint32, error) {
+	if n, ok := p.b.(loginNamer); ok {
+		return n.LoginUID(ctx)
+	}
 	home, err := p.b.Home(ctx)
 	if err != nil {
 		return 0, err

@@ -5,6 +5,8 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
 )
 
@@ -83,12 +85,20 @@ func (mp materialPaths) check() error {
 
 // databaseExists reports whether a Go database, or a side file of one,
 // is in the Go directory. Staging databases and replaced databases do not
-// count.
+// count, and neither do empty files: a first start stopped while SQLite
+// created the database leaves an empty webssh.db that holds nothing to
+// decrypt.
 func (mp materialPaths) databaseExists() (bool, error) {
 	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
-		ok, err := exists(filepath.Join(mp.goDir, databaseName+suffix))
-		if ok || err != nil {
-			return ok, err
+		p := filepath.Join(mp.goDir, databaseName+suffix)
+		info, err := os.Lstat(p)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			continue
+		case err != nil:
+			return false, fmt.Errorf("keyring: %s: %w", p, err)
+		case !info.Mode().IsRegular() || info.Size() > 0:
+			return true, nil
 		}
 	}
 	return false, nil

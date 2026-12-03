@@ -2,6 +2,7 @@ package legacy
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -362,4 +363,63 @@ func TestMaterialInGoMovesToState(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(fresh, "logs", ".webssh-go", keyring.MaterialName)); string(got) != string(material) {
 		t.Error("the migration did not use the material it found")
 	}
+}
+
+// A first start stopped while SQLite was creating the database (systemd
+// restarting the unit right after "enable --now") leaves an empty
+// webssh.db. It holds nothing, so it counts as no database: the next
+// start completes the new installation, or the migration, instead of
+// refusing the data directory for good.
+func TestEmptyDatabaseOfAnInterruptedFirstStart(t *testing.T) {
+	t.Parallel()
+	interrupt := func(t *testing.T, dir string, keepMaterial bool) {
+		t.Helper()
+		if keepMaterial {
+			// The interrupted start had created the keyring material.
+			if _, err := startClosed(testOptions(t, dir)); err != nil {
+				t.Fatal(err)
+			}
+			for _, side := range []string{"", "-wal", "-shm", "-journal"} {
+				_ = os.Remove(filepath.Join(dir, "go", "webssh.db"+side))
+			}
+		}
+		if err := os.MkdirAll(filepath.Join(dir, "go"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "go", "webssh.db"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, keep := range []bool{false, true} {
+		t.Run(fmt.Sprintf("new installation, material %v", keep), func(t *testing.T) {
+			dir := t.TempDir()
+			interrupt(t, dir, keep)
+			st, err := startClosed(testOptions(t, dir))
+			if err != nil || st.State != S0 {
+				t.Fatalf("%+v, %v", st, err)
+			}
+			if _, err := startClosed(testOptions(t, dir)); err != nil {
+				t.Fatalf("second start: %v", err)
+			}
+		})
+	}
+	t.Run("migration", func(t *testing.T) {
+		dir := copyGolden(t)
+		interrupt(t, dir, false)
+		before := legacySnapshot(t, dir)
+		if _, err := startClosed(testOptions(t, dir)); err != nil {
+			t.Fatal(err)
+		}
+		assertUntouched(t, dir, before)
+	})
+	t.Run("a database with content still counts", func(t *testing.T) {
+		dir := t.TempDir()
+		interrupt(t, dir, false)
+		if err := os.WriteFile(filepath.Join(dir, "go", "webssh.db-wal"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := startClosed(testOptions(t, dir)); stopCode(err) != CodeGoDatabase {
+			t.Fatalf("err = %v", err)
+		}
+	})
 }

@@ -53,6 +53,7 @@ WIKI_PAGE_NAMES = {
     "Profiles-Jump-Hosts-and-Commands.md",
     "Terminal-and-Persistent-tmux-Sessions.md",
     "SFTP-File-Workspace-and-Transfers.md",
+    "Local-Directories.md",
     "Tailscale-SSH.md",
     "Overview-and-Dashboard.md",
     "Automation.md",

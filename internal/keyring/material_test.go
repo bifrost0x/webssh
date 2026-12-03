@@ -127,6 +127,19 @@ func TestNeverRecreatedWhileADatabaseExists(t *testing.T) {
 	}
 }
 
+// TestEmptyDatabaseFileIsNoDatabase: a first start stopped while SQLite
+// created the database leaves empty files. They hold nothing sealed, so
+// the material is created as for a new installation.
+func TestEmptyDatabaseFileIsNoDatabase(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	put(t, filepath.Join(dir, "go", "webssh.db"), nil)
+	put(t, filepath.Join(dir, "go", "webssh.db-wal"), nil)
+	if m, err := LoadOrCreateMaterial(dir, false); err != nil || len(m) != 32 {
+		t.Fatalf("material %d bytes, %v", len(m), err)
+	}
+}
+
 // TestRealDatabaseWithoutMaterial uses a database written by the store and
 // closed as at shutdown, then loses the material.
 func TestRealDatabaseWithoutMaterial(t *testing.T) {

@@ -123,5 +123,5 @@ func ProbeDataDir(dir string) (err error) {
 }
 
 func ownershipError(path, op string, err error) error {
-	return &DataDirError{Path: path, Op: op, Err: err, Hint: ownershipHint()}
+	return &DataDirError{Path: path, Op: op, Err: err, Hint: ownershipHint(err)}
 }

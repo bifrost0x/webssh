@@ -13,7 +13,7 @@ func TestFileLimits(t *testing.T) {
 		MaxTransferMembers: 10000, MaxPreviewBytes: 512000, MaxPreviewTailLines: 10000, MaxSupportedFileSize: 1 << 30, MaxPathBytes: 4096,
 		SFTP: SFTP{MaxPacketBytes: 1 << 20, MaxHandleBytes: 16 << 10, MaxNameBytes: 4096, MaxMetadataBytes: 4 << 20,
 			OperationTimeout: 30 * time.Second},
-		Transfers: Transfers{MaxUpload: 100 << 20, MaxDownload: 100 << 20, MaxArchive: 500 << 20},
+		Transfers: Transfers{MaxUpload: 5 << 30, MaxDownload: 5 << 30, MaxArchive: 5 << 30},
 	}
 	if c.Files != want {
 		t.Fatalf("defaults %+v", c.Files)

@@ -10,6 +10,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/hosts"
+	"github.com/bifrost0x/webssh/internal/netpolicy"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/ssh/gateway"
@@ -59,7 +60,7 @@ func newVariantProvider(sys *system) *variantProvider {
 	v := &variantProvider{sys: sys}
 	v.registry = &gateway.Registry{Enabled: v.gatewayOn}
 	v.policy = tailscale.New(tailscaleConfig(sys.cfg.Network), func(ctx context.Context, host string) ([]netip.Addr, error) {
-		return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+		return netpolicy.Lookup(ctx, net.DefaultResolver, host)
 	}, nil)
 	return v
 }

@@ -11,7 +11,10 @@ Protect all of the following as sensitive systems:
 - the reverse proxy and TLS private keys;
 - LDAP bind, OIDC client and other infrastructure credentials;
 - administrator browsers and accounts;
-- networks from WebSSH to SSH, SMB, LDAP, OIDC, and DNS endpoints.
+- networks from WebSSH to SSH, SMB, LDAP, OIDC, and DNS endpoints;
+- directories shared as local sources (`LOCAL_SOURCES_FILE`): every account
+  they are shared with acts on them as the WebSSH process, and WebSSH is the
+  only check between those accounts (see [Local Directories](Local-Directories)).
 
 A compromise of the WebSSH process or its host can expose active terminal/file data and credentials supplied to it.
 
@@ -44,6 +47,11 @@ WebSSH includes:
   run.
 
 These are defense layers, not a reason to expose a default homelab configuration directly to the Internet.
+
+A native installation runs in the systemd sandbox of `deploy/systemd/webssh.service`.
+An AppArmor or SELinux profile can be added on top; the access checklist and an
+example profile are in
+[Install in LXC, Incus or Proxmox](Install-in-LXC-Incus-Proxmox#apparmor-or-selinux-on-top-of-the-unit).
 
 ## Production baseline
 

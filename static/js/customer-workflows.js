@@ -17,7 +17,21 @@
         // Metadata identifiers carry no authority; HTTP homelabs lack randomUUID.
         return `preset_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
     }
-    function adviceKey(code) {
+    // Advice for a transfer failure with a reason: the key for users and,
+    // where the remedy is a setting, the key that names it for admins.
+    const REASON_ADVICE = Object.freeze({
+        read_only: ['readOnly', 'readOnly'],
+        no_space: ['noSpace', 'noSpace'],
+        write_refused: ['writeRefused', 'writeRefused'],
+        proxy_size: ['proxySize', 'proxySizeAdmin'],
+        proxy_unavailable: ['proxyUnavailable', 'proxyUnavailableAdmin'],
+        interrupted: ['interrupted', 'interruptedAdmin'],
+        transfer_quota: ['transferQuota', 'transferQuotaAdmin'],
+        length_required: ['lengthRequired', 'lengthRequiredAdmin'],
+    });
+    function adviceKey(code, reason = null, isAdmin = false) {
+        if (typeof reason === 'string' && Object.hasOwn(REASON_ADVICE, reason)) return REASON_ADVICE[reason][isAdmin ? 1 : 0];
+        if (code === 'LIMIT_EXCEEDED') return isAdmin ? 'limitAdmin' : 'limit';
         if (code === 'PERMISSION_DENIED') return 'permission';
         if (code === 'OUTCOME_UNKNOWN' || code === 'TIMEOUT') return 'unknown';
         if (code === 'CONFLICT' || code === 'SOURCE_CHANGED') return 'conflict';

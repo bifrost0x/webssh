@@ -41,6 +41,9 @@ func (r roleChanges) DemotedTx(ctx context.Context, tx *store.Tx, userID int64) 
 }
 
 func (r roleChanges) Demoted(userID int64) {
+	if r.sys.fileSources != nil {
+		r.sys.fileSources.RightsChanged(userID)
+	}
 	if r.sys.realtime != nil {
 		r.sys.realtime.RightsChanged(userID)
 	}

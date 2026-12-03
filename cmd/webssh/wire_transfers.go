@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/audit"
+	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/files"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/quota"
@@ -34,6 +36,7 @@ func wireTransfers(sys *system) error {
 	if q, ok := sys.cfg.Quotas[quota.TempBytes]; ok {
 		limits.TempBytesPerUse = q.PerUser
 	}
+	logTransferLimits(sys.log, limits, sys.cfg.Quotas[quota.Transfer])
 	reg := sys.fileSources
 	m := transfer.New(transfer.Options{
 		Sources: reg, Quotas: sys.quotas, Events: transfer.NotifyEvents(sys.realtime.NotifyUser),
@@ -65,6 +68,16 @@ func wireTransfers(sys *system) error {
 		return m.Shutdown(ctx)
 	})
 	return nil
+}
+
+// logTransferLimits names the transfer limits in effect at start-up. A
+// reverse proxy in front of WebSSH must accept request bodies up to
+// upload_bytes. A folder archive is bounded by MAX_ZIP_DOWNLOAD_SIZE and
+// QUOTA_TEMP_BYTES_PER_USER, a host-to-host copy by MAX_ZIP_DOWNLOAD_SIZE.
+func logTransferLimits(log *slog.Logger, l transfer.Limits, q config.QuotaLimit) {
+	log.Info("transfer limits", "upload_bytes", l.MaxUpload, "download_bytes", l.MaxDownload,
+		"folder_archive_bytes", min(l.MaxArchive, l.TempBytesPerUse), "copy_bytes", l.MaxArchive,
+		"transfers_per_user", q.PerUser, "transfers_global", q.Global)
 }
 
 // The providers that exist already satisfy the consumer interfaces of

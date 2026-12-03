@@ -370,3 +370,96 @@ func TestSourceThatEndsFreesItsQuota(t *testing.T) {
 		t.Fatalf("ended source still listed: %v", err)
 	}
 }
+
+// A local source is recorded by its configured id, never by a path.
+func TestAuditOfLocalSource(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, files.Options{})
+	b := filestest.New()
+	id, err := f.reg.Add(alice, files.SourceLocal, files.Descriptor{Kind: files.KindLocal, Label: "Local: Media", Protocol: "Local",
+		Target: "local:media"}, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.PutFile("/a.txt", []byte("x"))
+	ctx := context.Background()
+	if err := f.svc.Rename(ctx, caller(alice), id, "/a.txt", "/b.txt"); err != nil {
+		t.Fatal(err)
+	}
+	a := f.audit.last()
+	if a["source_kind"] != "local" || a["target_host"] != "local" || a["share"] != "media" || a["destination_target_host"] != "local" ||
+		a["filename"] != "a.txt" || a["destination_filename"] != "b.txt" {
+		t.Fatalf("audit %v", a)
+	}
+}
+
+// A demoted account loses its local sources at once, held ones too: a
+// source shared with administrators must not stay open until the last
+// connection of the browser closes. Its other sources stay.
+func TestRightsChangedClosesLocalSources(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, files.Options{})
+	ctx := context.Background()
+	lb := filestest.New()
+	localID, err := f.reg.Add(alice, files.SourceLocal, files.Descriptor{Kind: files.KindLocal, Target: "local:media"}, lb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held, release, err := f.reg.Resolve(ctx, alice, localID, files.CapRead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	f.reg.RightsChanged(alice.UserID)
+	if _, err := held.Home(ctx); !fault.Is(err, fault.SourceUnavailable) {
+		t.Fatalf("held local source still open: %v", err)
+	}
+	if _, err := f.svc.Home(ctx, caller(alice), localID); !fault.Is(err, fault.SourceUnavailable) {
+		t.Fatalf("local source resolves: %v", err)
+	}
+	if _, err := f.svc.Home(ctx, caller(alice), f.id); err != nil {
+		t.Fatalf("other source closed: %v", err)
+	}
+}
+
+// An open of a local source whose grant was checked before the user's
+// rights changed, and that registers after RightsChanged closed the
+// user's local sources, is refused instead of keeping the old grant.
+func TestRightsChangedDuringLocalOpen(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, files.Options{})
+	checked, proceed := make(chan struct{}), make(chan struct{})
+	lb := filestest.New()
+	calls := 0
+	f.reg.RegisterKind(files.SourceLocal, func(context.Context, principal.Principal, string) (files.Descriptor, files.Backend, error) {
+		calls++
+		if calls == 1 {
+			close(checked) // the grant was checked here
+			<-proceed
+		}
+		return files.Descriptor{Kind: files.KindLocal, Target: "local:media"}, lb, nil
+	})
+	done := make(chan error, 1)
+	go func() {
+		_, release, err := f.reg.Resolve(context.Background(), alice, "local:media", files.CapRead)
+		if err == nil {
+			release()
+		}
+		done <- err
+	}()
+	<-checked
+	f.reg.RightsChanged(alice.UserID)
+	close(proceed)
+	if err := <-done; !fault.Is(err, fault.SourceUnavailable) {
+		t.Fatalf("late open registered: %v", err)
+	}
+	if _, err := lb.Home(context.Background()); !fault.Is(err, fault.SourceUnavailable) {
+		t.Fatalf("refused backend still open: %v", err)
+	}
+	// A new open checks the grant again and registers.
+	_, release, err := f.reg.Resolve(context.Background(), alice, "local:media", files.CapRead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release()
+}

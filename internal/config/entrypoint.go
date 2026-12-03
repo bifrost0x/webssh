@@ -74,7 +74,10 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 	env, _ := lookup("SECRET_KEY")
 	file := dataDir + "/secret_key"
 	if !entrypointPlaceholder(env) {
-		return SecretResolution{Key: NewSecret([]byte(env)), Source: SecretFromEnvironment, File: file}, nil, nil
+		if conflictingSecretFile(fsys, file, env) {
+			warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "the secret in " + file + " differs from SECRET_KEY; SECRET_KEY is used, the file only once SECRET_KEY is removed. Remove the file while WebSSH is stopped if it does not belong to the data"})
+		}
+		return SecretResolution{Key: NewSecret([]byte(env)), Source: SecretFromEnvironment, File: file}, warns, nil
 	}
 	if env != "" {
 		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "the value is a placeholder and counts as not set; the secret in " + file + " is used"})
@@ -95,9 +98,7 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 		if err != nil {
 			return res, warns, fmt.Errorf("config: read %s: %w", file, err)
 		}
-		// $(cat file) drops NUL bytes and every trailing line feed; a
-		// carriage return stays part of the secret.
-		key := bytes.TrimRight(bytes.ReplaceAll(raw, []byte{0}, nil), "\n")
+		key := fileSecret(raw)
 		if len(key) > maxExportedSecret {
 			return res, warns, configError("SECRET_KEY", file+" is too large to be used as SECRET_KEY")
 		}
@@ -120,6 +121,23 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "a new secret was generated although " + existing + " exists; data encrypted with the previous secret cannot be read"})
 	}
 	return res, warns, nil
+}
+
+// fileSecret is the secret a secret file holds: $(cat file) drops NUL
+// bytes and every trailing line feed; a carriage return stays part of the
+// secret.
+func fileSecret(raw []byte) []byte {
+	return bytes.TrimRight(bytes.ReplaceAll(raw, []byte{0}, nil), "\n")
+}
+
+// conflictingSecretFile reports a readable secret file that holds another
+// secret than env. An unreadable file is left to the start that needs it.
+func conflictingSecretFile(fsys fileSystem, file, env string) bool {
+	if !isRegularFile(fsys, file) {
+		return false
+	}
+	raw, err := readSecretFile(fsys, file)
+	return err == nil && !bytes.Equal(fileSecret(raw), []byte(env))
 }
 
 // isRegularFile is the shell test [ -f path ]: the path, links followed,

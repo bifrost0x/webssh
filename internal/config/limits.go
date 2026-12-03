@@ -38,7 +38,7 @@ func loadLimits(p *parser, c *Config) {
 	loadQuotas(p, c)
 
 	c.Files.SFTP.OperationTimeout = time.Duration(p.positive("SFTP_OPERATION_TIMEOUT", 30)) * time.Second
-	c.Files.Transfers.MaxUpload = p.positive("MAX_UPLOAD_SIZE", 100*mib)
+	c.Files.Transfers.MaxUpload = p.positive("MAX_UPLOAD_SIZE", 5*gib)
 	editorMax := p.positiveBig("MAX_EDITOR_FILE_SIZE", big.NewInt(5*mib))
 	editorRate := p.boundedBig("EDITOR_SAVE_BYTES_PER_MINUTE", mul(editorMax, 4), editorMax, mul(editorMax, 64))
 	c.Files.MaxEditorBytes, c.Files.EditorBytesPerMinute = saturate(editorMax), saturate(editorRate)
@@ -91,7 +91,7 @@ func DefaultQuotas() map[string]QuotaLimit {
 		"ssh_session":      {Global: 10, PerUser: 5},
 		"quick_connection": {Global: 12, PerUser: 3},
 		"transfer":         {Global: 8, PerUser: 2},
-		"temp_bytes":       {Global: gib, PerUser: 512 * mib},
+		"temp_bytes":       {Global: 10 * gib, PerUser: 5 * gib},
 		"background_job":   {Global: 4, PerUser: 1},
 	}
 }

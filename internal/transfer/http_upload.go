@@ -23,6 +23,12 @@ func (m *Manager) UploadHTTP(w http.ResponseWriter, req *http.Request) {
 	size := req.ContentLength
 	if size < 0 || size > m.o.Limits.MaxUpload {
 		f := limitFailure(LimitUpload, m.o.Limits.MaxUpload, size)
+		if size < 0 {
+			// Browsers always send the length of a file; a proxy or a
+			// client that streams without one is not over the limit.
+			f = newFailure(fault.TransferUnavailable, opUpload)
+			f.Reason = ReasonLengthRequired
+		}
 		m.auditOp(r, p, "upload", string(f.Code), 0)
 		w.Header().Set("Connection", "close")
 		writeFailure(w, f)

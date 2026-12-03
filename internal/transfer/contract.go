@@ -86,20 +86,22 @@ func ValidToken(s string) bool {
 	return true
 }
 
-// Limits of transfers, with the defaults of the Python release.
+// Limits of transfers. The byte limits default to 5 GiB (3.5.2); the
+// Python release and Go up to 3.5.1 used 100 MiB for files and 500 MiB for
+// archives and copies.
 type Limits struct {
-	MaxUpload       int64 // MAX_UPLOAD_SIZE, 100 MiB
-	MaxDownload     int64 // MAX_DOWNLOAD_SIZE, 100 MiB
-	MaxArchive      int64 // MAX_ZIP_DOWNLOAD_SIZE, 500 MiB; also host-to-host copies
+	MaxUpload       int64 // MAX_UPLOAD_SIZE
+	MaxDownload     int64 // MAX_DOWNLOAD_SIZE
+	MaxArchive      int64 // MAX_ZIP_DOWNLOAD_SIZE; also host-to-host copies
 	MaxMembers      int   // MAX_TRANSFER_MEMBERS, 10000
 	MaxDepth        int   // 50
-	TempBytesPerUse int64 // QUOTA_TEMP_BYTES_PER_USER caps a ZIP being built, 512 MiB
+	TempBytesPerUse int64 // QUOTA_TEMP_BYTES_PER_USER caps a ZIP being built
 }
 
 // DefaultLimits are the limits of an unconfigured installation.
 var DefaultLimits = Limits{
-	MaxUpload: 100 << 20, MaxDownload: 100 << 20, MaxArchive: 500 << 20,
-	MaxMembers: files.DefaultMaxMembers, MaxDepth: files.DefaultMaxDepth, TempBytesPerUse: 512 << 20,
+	MaxUpload: 5 << 30, MaxDownload: 5 << 30, MaxArchive: 5 << 30,
+	MaxMembers: files.DefaultMaxMembers, MaxDepth: files.DefaultMaxDepth, TempBytesPerUse: 5 << 30,
 }
 
 // LimitKind names the limit a transfer exceeded.
@@ -124,7 +126,19 @@ type Failure struct {
 	// the folder (link_path); empty when there is none or it cannot be
 	// shown safely.
 	LinkPath string
+	// Reason tells why the destination or WebSSH refused a transfer when
+	// Code alone does not (reason): a files.WriteReason, ReasonQuota or
+	// ReasonLengthRequired; never text of a server.
+	Reason string
 }
+
+// Reasons of a transfer beside the files.WriteReason values.
+const (
+	// ReasonQuota: every transfer slot of the user is in use.
+	ReasonQuota = "transfer_quota"
+	// ReasonLengthRequired: an upload came without a Content-Length.
+	ReasonLengthRequired = "length_required"
+)
 
 // Retryable reports whether trying again may succeed (app/transfer_errors.py).
 func (f Failure) Retryable() bool {

@@ -27,7 +27,7 @@ are not rewritten in bulk.
 | Host operations: server operations, discovery, runtime inventory, host context and notes, session insights | `internal/hostops` |
 | Terminal: interactive SSH, startup and post-connect commands, persistent sessions | `internal/terminal`, `internal/ssh/client` |
 | Remote commands: one bounded way to run a command on a host | `internal/ssh/remotecmd` |
-| Files: one workspace over SFTP and SMB, editor | `internal/files`, `internal/files/sftp`, `internal/files/smb` |
+| Files: one workspace over SFTP, SMB and local directories, editor | `internal/files`, `internal/files/sftp`, `internal/files/smb`, `internal/files/local` |
 | Transfers: uploads, downloads, host-to-host copies | `internal/transfer` |
 | Secrets: credentials, keys, automation vault, encryption at rest | `internal/vault`, `internal/keyring` |
 | Commands and settings | `internal/commands`, `internal/settings` |
@@ -102,6 +102,7 @@ fails when it differs from the package map in
 | `internal/files` | capability | Protocol-neutral file workspace, editor, backend registry, one preview path with the editor's decoding rule for SFTP and SMB | – |
 | `internal/files/sftp` | capability | SFTP file backend | `internal/ssh/client`, `internal/ssh/remotecmd` |
 | `internal/files/smb` | capability | SMB file backend, pool and diagnostics | `internal/netpolicy` |
+| `internal/files/local` | capability | Local directory file backend: administrator-defined directories of the server, shared with accounts or roles | `internal/accounts` |
 | `internal/transfer` | capability | Uploads, downloads, progress, host-to-host copies | `internal/files` |
 | `internal/vault` | capability | Credentials, SSH keys, import of the legacy automation vault with the user's passphrase | – |
 | `internal/commands` | capability | Commands and command sets | `internal/ssh/remotecmd`, `internal/quota` |

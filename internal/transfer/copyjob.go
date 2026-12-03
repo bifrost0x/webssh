@@ -24,7 +24,7 @@ func (m *Manager) runCopy(ctx context.Context, c files.Caller, r *record, src, d
 	}
 	err := cp.run(ctx, r.path, r.destPath)
 	progress.done()
-	dest := m.target(r.owner, r.destID)
+	dest := r.targetFields(m, true)
 	extra := []any{"destination_target_host", dest[3], "destination_share", dest[5], "destination_filename", baseName(r.destPath)}
 	if err == nil {
 		if m.finish(r, Completed, nil, true) {

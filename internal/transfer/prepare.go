@@ -28,6 +28,24 @@ type Prepared struct {
 
 var errPrepare = fault.New(fault.TransferUnavailable, "Transfer unavailable")
 
+// busyFailure is the failure of a copy that could not start: with the
+// reason ReasonQuota when a quota was full.
+func busyFailure(err error) Failure {
+	f := newFailure(fault.TransferUnavailable, opCopy)
+	if fault.Is(err, fault.Busy) {
+		f.Reason = ReasonQuota
+	}
+	return f
+}
+
+// quotaRefusal is the refusal when every transfer slot of the user (or of
+// the server) is in use: the same code and text, and the reason in the
+// details, so the page can say to wait for a running transfer.
+func quotaRefusal() error {
+	return &fault.Error{Code: fault.TransferUnavailable, Message: errPrepare.Message,
+		Details: map[string]any{"reason": ReasonQuota}}
+}
+
 // Prepare checks the source, the path and the quota and returns the
 // one-use URL of the transfer. The source stays held until the transfer
 // ends. Every refusal is the same TRANSFER_UNAVAILABLE, as in Python.
@@ -59,9 +77,13 @@ func (m *Manager) Prepare(ctx context.Context, c files.Caller, rq PrepareRequest
 		owner: principalKey{c.P.UserID, c.P.SessionID}, peer: c.Peer, direction: rq.Direction,
 		archive: rq.Archive, sourceID: rq.SourceID, path: p, policy: policy,
 	}
+	r.audit = m.target(r.owner, r.sourceID)
 	token, err := m.create(ctx, r, []func(){hold})
 	if err != nil {
 		m.o.Logger.Debug("transfer preparation refused", "user_id", c.P.UserID, "code", fault.CodeOf(err))
+		if fault.Is(err, fault.Busy) {
+			return Prepared{}, quotaRefusal()
+		}
 		return Prepared{}, errPrepare
 	}
 	route := "download"
@@ -129,18 +151,19 @@ func (m *Manager) Copy(ctx context.Context, c files.Caller, rq CopyRequest) (str
 	job, err := m.o.Quotas.Reserve(ctx, quotaJob, c.P.UserID, 1)
 	if err != nil {
 		runAll(release)
-		return "", newFailure(fault.TransferUnavailable, opCopy).asFault()
+		return "", busyFailure(err).asFault()
 	}
 	ref := &CopyRef{SourceID: rq.SourceID, RequestID: rq.RequestID, DestinationSourceID: rq.DestID}
 	r := &record{
 		owner: principalKey{c.P.UserID, c.P.SessionID}, peer: c.Peer, direction: ServerToServer,
 		sourceID: rq.SourceID, path: from, destID: rq.DestID, destPath: to, policy: policy, copy: ref,
 	}
+	r.audit, r.destAudit = m.target(r.owner, r.sourceID), m.target(r.owner, r.destID)
 	runCtx, cancel := context.WithCancelCause(m.base)
 	r.cancel = cancel
 	if _, err := m.create(ctx, r, append(release, job)); err != nil {
 		cancel(nil)
-		return "", newFailure(fault.TransferUnavailable, opCopy).asFault()
+		return "", busyFailure(err).asFault()
 	}
 	m.mu.Lock()
 	if m.closed {

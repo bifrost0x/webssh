@@ -42,6 +42,20 @@ type Resolver interface {
 	LookupNetIP(ctx context.Context, network, host string) ([]netip.Addr, error)
 }
 
+// Lookup resolves host with r. An IPv4 answer comes back in its plain
+// form: the resolver of the standard library answers a name from
+// /etc/hosts with the IPv4-mapped form (::ffff:a.b.c.d), which connects
+// to the same IPv4 address, and the policy decides on that address. A
+// mapped literal the user enters is not touched by this; it stays
+// refused under BLOCK_INTERNAL_SSH.
+func Lookup(ctx context.Context, r Resolver, host string) ([]netip.Addr, error) {
+	addrs, err := r.LookupNetIP(ctx, "ip", host)
+	for i, a := range addrs {
+		addrs[i] = a.Unmap()
+	}
+	return addrs, err
+}
+
 // Config is the network policy. The zero value is the default of every
 // installation: no target restriction (ADR 0010) and the tailnet rule
 // with the interface named by Tailnet.Interface.
@@ -174,7 +188,7 @@ func (p *Policy) admit(ctx context.Context, canonical string, port int, role Rol
 		}
 		return Admitted{Host: canonical, Addr: netip.AddrPortFrom(literal, uint16(port)), ViaAllowance: via}, nil // #nosec G115 -- port checked by the caller
 	}
-	candidates, err := p.cfg.Resolver.LookupNetIP(ctx, "ip", canonical)
+	candidates, err := Lookup(ctx, p.cfg.Resolver, canonical)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return Admitted{}, ctxErr

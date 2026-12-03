@@ -47,6 +47,11 @@ services:
       - OIDC_STEP_UP_ACR_VALUES=${OIDC_STEP_UP_ACR_VALUES:-}
       - STEP_UP_MAX_AGE_SECONDS=${STEP_UP_MAX_AGE_SECONDS:-300}
 
+      # Largest file one upload may carry, in bytes (5 GiB); plain numbers
+      # only. A reverse proxy in front of WebSSH must accept request bodies
+      # this large (nginx: client_max_body_size).
+      - MAX_UPLOAD_SIZE=${MAX_UPLOAD_SIZE:-5368709120}
+
       # Optional configuration
 
       # Optional authoritative override for Unix permissions (default: disabled).
@@ -96,6 +101,11 @@ services:
       # - SMB_CONNECT_TIMEOUT_SECONDS=10
       # - SMB_IO_IDLE_TIMEOUT_SECONDS=30
       # - SMB_CONNECT_RATELIMIT=5 per minute
+
+      # Optional: share directories of the host as file sources. Mount the
+      # JSON file and each directory (":ro" for read-only ones) under
+      # volumes; see the wiki page Local Directories.
+      # - LOCAL_SOURCES_FILE=/etc/webssh-local/local-sources.json
 
       # Admin backup and restore is built in; these only tune its limits.
       # - BACKUP_UPLOAD_MAX_SIZE=1073741824

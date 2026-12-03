@@ -300,3 +300,34 @@ func TestEntrypointDifferential(t *testing.T) {
 		})
 	}
 }
+
+// A SECRET_KEY that differs from DATA_DIR/secret_key wins, as in
+// entrypoint.sh, but the start warns: the file takes over as soon as the
+// variable is removed, and a file left by a start without the right key
+// does not belong to the data.
+func TestSecretFromEnvironmentWarnsAboutADifferentFile(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "secret_key"), "file-secret\n", 0o600)
+	legacy := filepath.Join(t.TempDir(), "secret_key")
+	conflict := func(warns []Warning) bool {
+		for _, w := range warns {
+			if w.Kind == WarnSecret && strings.Contains(w.Message, "differs from SECRET_KEY") {
+				return true
+			}
+		}
+		return false
+	}
+	res, warns, err := resolveSecretKey(osFS{}, createSecretFile, legacy, dir, lookupMap(map[string]string{"SECRET_KEY": "env-secret"}))
+	if err != nil || res.Source != SecretFromEnvironment || !conflict(warns) {
+		t.Fatalf("source %q, warnings %v, err %v; want the environment and a conflict warning", res.Source, warns, err)
+	}
+	for _, w := range warns {
+		if strings.Contains(w.Message, "env-secret") || strings.Contains(w.Message, "file-secret") {
+			t.Fatalf("warning reveals a secret: %q", w.Message)
+		}
+	}
+	_, warns, _ = resolveSecretKey(osFS{}, createSecretFile, legacy, dir, lookupMap(map[string]string{"SECRET_KEY": "file-secret"}))
+	if conflict(warns) {
+		t.Fatalf("same secret warned: %v", warns)
+	}
+}

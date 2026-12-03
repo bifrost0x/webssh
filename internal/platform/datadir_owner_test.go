@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -156,5 +157,23 @@ func TestDescribeDataDir(t *testing.T) {
 	}
 	if want := "mode=0700 runtime_user=" + RuntimeIdentity(); desc != want {
 		t.Errorf("describe %q, want %q", desc, want)
+	}
+}
+
+// A read-only file system is not fixed by chown: outside a container it is
+// usually a service sandbox (ProtectSystem=strict), which needs the path in
+// ReadWritePaths=.
+func TestOwnershipErrorNamesTheSandboxForReadOnly(t *testing.T) {
+	t.Parallel()
+	err := ownershipError("/opt/webssh/data", "restrict access",
+		&os.PathError{Op: "chmod", Path: "/opt/webssh/data", Err: syscall.EROFS})
+	msg := err.Error()
+	if strings.Contains(msg, "chown") || !strings.Contains(msg, "ReadWritePaths=") {
+		t.Errorf("read-only hint = %q", msg)
+	}
+	denied := ownershipError("/opt/webssh/data", "create",
+		&os.PathError{Op: "mkdir", Path: "/opt/webssh/data", Err: syscall.EACCES}).Error()
+	if !strings.Contains(denied, "chown -R") || !strings.Contains(denied, "every directory above it") {
+		t.Errorf("permission hint = %q", denied)
 	}
 }

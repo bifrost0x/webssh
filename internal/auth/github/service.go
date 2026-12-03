@@ -19,7 +19,13 @@ type Service struct {
 	StepUp   StepUp
 	Passkeys Passkeys
 	Admins   AdminNames
-	Client   Client
+	// LocalReserved reports names the administrator reserved for local
+	// accounts elsewhere (a local directory shared with the name,
+	// LOCAL_SOURCES_FILE). An account GitHub created under such a name
+	// may not become that local account by unlinking GitHub. Nil
+	// reserves none.
+	LocalReserved func(name string) bool
+	Client        Client
 	// Binding is the browser binding of the HTTP edge
 	// (httpapi.BrowserBinding); flights are tied to it.
 	Binding BindingFunc

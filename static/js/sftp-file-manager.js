@@ -1,5 +1,25 @@
 
 class SFTPFileManager extends window.FileDirectoryRequests {
+    // Why a transfer failed where its code does not say (the reason of
+    // the server or of the transfer client): translation key and English.
+    static TRANSFER_REASON_TEXT = Object.freeze({
+        read_only: ['transfer.reason.read_only', 'The destination is read-only. Nothing was written.'],
+        no_space: ['transfer.reason.no_space', 'The destination has no free space left, or its quota is used up. Nothing was written.'],
+        write_refused: ['transfer.reason.write_refused', 'The destination server refused to write the file. Nothing was written.'],
+        transfer_quota: ['transfer.reason.transfer_quota', 'Too many transfers are running. Wait until one finishes, then try again.'],
+        length_required: ['transfer.reason.length_required', 'The upload arrived without its size. A proxy in front of WebSSH may have changed the request.'],
+        proxy_size: ['transfer.reason.proxy_size', 'A proxy in front of WebSSH refused the file size (HTTP 413). Nothing was uploaded.'],
+        proxy_unavailable: ['transfer.reason.proxy_unavailable', 'The proxy in front of WebSSH got no answer from WebSSH.'],
+        interrupted: ['transfer.reason.interrupted', 'The connection broke during the upload. A time limit of a proxy or the network may have ended it.'],
+    });
+    // A copy between sources publishes file by file: a folder copy that
+    // stops keeps what it copied, so its texts promise nothing about the
+    // destination.
+    static COPY_REASON_TEXT = Object.freeze({
+        read_only: ['transfer.reason.copy.read_only', 'The destination is read-only. A folder copy keeps the files it copied before it stopped.'],
+        no_space: ['transfer.reason.copy.no_space', 'The destination has no free space left, or its quota is used up. A folder copy keeps the files it copied before it stopped.'],
+        write_refused: ['transfer.reason.copy.write_refused', 'The destination server refused to write a file. A folder copy keeps the files it copied before it stopped.'],
+    });
     static TRANSFER_STATUS_CLASSES = new Set([
         'pending', 'active', 'cancelling', 'complete', 'error', 'cancelled', 'skipped',
     ]);
@@ -22,6 +42,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.quickConnections = [];
         this.smbSources = [];
         this.savedSmbShares = [];
+        // Local directories the administrator shares with this account
+        // (files.local.list) and the ones opened in this browser.
+        this.localSourceList = [];
+        this.localSources = [];
         this.smbEnabled = document.getElementById('smbSourceModal')?.dataset.enabled === 'true';
         this.smbSourceDialog = null;
 
@@ -84,7 +108,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     normalizeSourceDescriptor(payload = {}) {
         if (!payload || typeof payload !== 'object'
                 || typeof payload.source_id !== 'string'
-                || !/^(?:sftp-session|sftp-quick|smb-quick):[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(payload.source_id)
+                || !/^(?:sftp-session|sftp-quick|smb-quick|local):[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(payload.source_id)
                 || typeof payload.kind !== 'string'
                 || typeof payload.label !== 'string'
                 || typeof payload.endpoint !== 'string'
@@ -167,6 +191,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const de = window.i18n?.getLanguage?.() === 'de';
         const reason = !state?.source
             ? (de ? 'Zuerst eine Dateiquelle verbinden.' : 'Connect a file source first.')
+            : state.source.kind === 'local' && !state.source.capabilities?.includes('write')
+                ? this.t('fm.localReadOnlyChmod', 'This local directory is shared read-only.')
             : document.body.dataset.sftpChmodEnabled !== 'true'
                 ? (de ? 'In dieser Instanz deaktiviert. Unter Administration → Integrationen freigeben. Explizite Compose-Werte haben Vorrang.' : 'Disabled for this instance. Enable in Administration → Integrations. Explicit Compose values take precedence.')
                 : (de ? 'Diese Dateiquelle unterstützt keine sicheren Unix-Rechteänderungen. SFTP benötigt lsetstat@openssh.com; SMB wird nicht unterstützt.' : 'This source does not support safe Unix permission changes. SFTP requires lsetstat@openssh.com; SMB is not supported.');
@@ -203,6 +229,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     sourceSecurityLabel(source) {
+        if (source?.kind === 'local') {
+            return this.t('fm.workspace.localServer', 'On the WebSSH server');
+        }
         if (source?.security?.encrypted) {
             return this.t('fm.workspace.encrypted', 'Encrypted');
         }
@@ -213,6 +242,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     sourceAccessState(source) {
+        if (source?.kind === 'local') {
+            return source.capabilities?.includes('write') ? 'write' : 'readonly';
+        }
         if (source?.kind !== 'smb') return '';
         const createFile = source.access?.createFile;
         const createDirectory = source.access?.createDirectory;
@@ -222,6 +254,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     sourceAccessLabel(source) {
+        if (source?.kind === 'local') {
+            return this.sourceAccessState(source) === 'write'
+                ? this.t('fm.workspace.localReadWrite', 'Read and write')
+                : this.t('fm.workspace.localReadOnly', 'Read-only');
+        }
         return {
             write: this.t('fm.workspace.writeAccess', 'Write access at share root'),
             readonly: this.t('fm.workspace.readOnly', 'Read-only at share root'),
@@ -492,11 +529,48 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 items: smb,
             });
         }
+        const local = (this.localSourceList || []).map(entry => {
+            const open = (this.localSources || []).find(source => source.sourceId === entry.sourceId);
+            const access = entry.readOnly
+                ? this.t('fm.workspace.localReadOnly', 'Read-only')
+                : this.t('fm.workspace.localReadWrite', 'Read and write');
+            return {
+                key: `local-def:${entry.sourceId}`,
+                label: `Local: ${entry.name}`,
+                endpoint: '',
+                protocol: 'Local',
+                status: open
+                    ? this.t('fm.workspace.connected', 'Connected')
+                    : this.t('fm.workspace.localOpen', 'Open'),
+                readiness: open ? 'connected' : 'ready',
+                security: this.t('fm.workspace.localServer', 'On the WebSSH server'),
+                accessLabel: access,
+                localSourceId: entry.sourceId,
+            };
+        });
+        if (local.length > 0) {
+            groups.push({
+                id: 'local',
+                label: this.t('fm.workspace.localSources', 'Local directories'),
+                items: local,
+            });
+        }
         return groups;
     }
 
     async openWorkspaceSource(pane, source, options = {}) {
         if (!source || source.disabled) return null;
+        if (source.localSourceId) {
+            const open = (this.localSources || []).find(candidate => candidate.sourceId === source.localSourceId);
+            if (!open) return this.openLocalSource(source.localSourceId, pane);
+            source = {
+                ...open,
+                key: open.sourceId,
+                status: this.t('fm.workspace.connected', 'Connected'),
+                securityLabel: this.sourceSecurityLabel(open),
+                accessLabel: this.sourceAccessLabel(open),
+            };
+        }
         if (source.savedSmbShare) {
             return this.openSMBSourceDialog(source.savedSmbShare, pane);
         }
@@ -709,12 +783,71 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.socket.emit('list_smb_shares');
     }
 
+    // The local directories this account may open. The server decides;
+    // the list only offers them.
+    loadLocalSources() {
+        if (!this.socket) return;
+        this.socket.emit('list_local_sources');
+    }
+
+    handleLocalSourcesList(data = {}) {
+        const pattern = /^local:[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+        this.localSourceList = (Array.isArray(data.local_sources) ? data.local_sources : [])
+            .filter(entry => entry && typeof entry.source_id === 'string' && pattern.test(entry.source_id)
+                && typeof entry.name === 'string')
+            .map(entry => ({sourceId: entry.source_id, name: entry.name, readOnly: entry.read_only !== false}));
+        if (this.sourceLauncherPane) this.renderSourceLauncher();
+    }
+
+    openLocalSource(sourceId, pane) {
+        if (!this.socket) return null;
+        const requestId = `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        this.pendingLocalOpens = this.pendingLocalOpens || new Map();
+        this.pendingLocalOpens.set(requestId, pane);
+        this.socket.emit('open_local_source', {source_id: sourceId, request_id: requestId});
+        return null;
+    }
+
+    async handleLocalSourceOpened(data = {}) {
+        const pane = this.pendingLocalOpens?.get(data.request_id);
+        if (!pane) return false;
+        this.pendingLocalOpens.delete(data.request_id);
+        const source = this.normalizeSourceDescriptor(data.file_source);
+        if (!source || source.kind !== 'local' || !source.sourceId.startsWith('local:')) {
+            this.showNotification(this.t('fm.sourceUnavailable', 'File source unavailable'), 'error');
+            return false;
+        }
+        this.localSources = (this.localSources || []).filter(candidate => candidate.sourceId !== source.sourceId);
+        this.localSources.push(source);
+        await this.openWorkspaceSource(pane, {
+            ...source,
+            key: source.sourceId,
+            status: this.t('fm.workspace.connected', 'Connected'),
+            securityLabel: this.sourceSecurityLabel(source),
+            accessLabel: this.sourceAccessLabel(source),
+        });
+        return true;
+    }
+
+    handleLocalSourceError(data = {}) {
+        if (!this.pendingLocalOpens?.delete(data.request_id)) return false;
+        this.showNotification(
+            this.t(
+                'fm.localSourceUnavailable',
+                'The local directory is not available. An administrator can check its status in Administration.',
+            ),
+            'error',
+        );
+        return true;
+    }
+
     openSourceLauncher(pane = this.workspace.activePane) {
         if (this.displayMode === 'embedded') return false;
         this.sourceLauncherPane = pane;
         this.sourceLauncherReturnFocus = document.activeElement;
         this.loadWorkspaceProfiles();
         this.loadWorkspaceSmbShares();
+        this.loadLocalSources();
         this.renderSourceLauncher('');
 
         const launcher = document.getElementById('fmSourceLauncher');
@@ -834,7 +967,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             });
             if (items.length === 0) return null;
             const rows = items.map(source => {
-                const icon = source.favorite ? 'star' : source.profileId || source.savedSmbShare
+                const icon = source.localSourceId ? 'folder' : source.favorite ? 'star' : source.profileId || source.savedSmbShare
                     ? 'bookmark'
                     : 'terminal';
                 const disabled = source.disabled ? ' disabled aria-disabled="true"' : '';
@@ -1002,7 +1135,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const sourceId = source?.sourceId;
         const isSftpQuick = sourceId?.startsWith('sftp-quick:');
         const isSmbQuick = sourceId?.startsWith('smb-quick:');
-        if (!source?.ephemeral || (!isSftpQuick && !isSmbQuick)) return false;
+        const isLocal = sourceId?.startsWith('local:');
+        if (!isLocal && (!source?.ephemeral || (!isSftpQuick && !isSmbQuick))) return false;
 
         const stillInUse = ['left', 'right'].some(pane => (
             this.workspace.getTabs(pane).some(tab => tab.source.sourceId === sourceId)
@@ -1024,6 +1158,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             this.socket.emit('quick_disconnect', { connection_id: connectionId });
         } else {
             this.smbSources = (this.smbSources || []).filter(
+                candidate => candidate.sourceId !== sourceId
+            );
+            this.localSources = (this.localSources || []).filter(
                 candidate => candidate.sourceId !== sourceId
             );
             this.socket.emit('file_source_disconnect', { source_id: sourceId });
@@ -1050,6 +1187,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 candidate => candidate.sourceId !== sourceId
             );
             if (this.smbSources.length === before) return false;
+        } else if (sourceId.startsWith('local:')) {
+            const before = (this.localSources || []).length;
+            this.localSources = (this.localSources || []).filter(
+                candidate => candidate.sourceId !== sourceId
+            );
+            if (this.localSources.length === before) return false;
         } else {
             return false;
         }
@@ -1094,7 +1237,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         Array.from(this.pendingQuickDisconnects || []).forEach(sourceId => {
             this.releaseQuickConnectionIfUnused({
                 sourceId,
-                kind: sourceId.startsWith('smb-quick:') ? 'smb' : 'sftp',
+                kind: sourceId.startsWith('smb-quick:') ? 'smb' : sourceId.startsWith('local:') ? 'local' : 'sftp',
                 ephemeral: true,
             });
         });
@@ -1321,6 +1464,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.setupSocketListeners();
         this.setupKeyboardShortcuts();
         this.loadWorkspaceSmbShares();
+        this.loadLocalSources();
         window.addEventListener('languageChanged', () => {
             this.applyTranslations();
             if (this.workspace) { this.renderWorkspaceChrome(); }
@@ -2188,6 +2332,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.socket.on('quick_connect_success', (data) => {
             this.handleQuickConnectSuccess(data);
         });
+
+        this.socket.on('local_sources_list', data => this.handleLocalSourcesList(data));
+        this.socket.on('local_source_opened', data => { this.handleLocalSourceOpened(data); });
+        this.socket.on('local_source_error', data => this.handleLocalSourceError(data));
 
         this.socket.on('disconnect', () => {
             this.quickConnectRequestId = null;
@@ -5256,7 +5404,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             const message = this.transferFailureMessage(
                 acknowledgement?.error_code,
                 acknowledgement?.error,
-                acknowledgement,
+                { ...acknowledgement, copy: true },
             );
             if (queuedTransfer) {
                 this.finalizeTransferById(
@@ -5265,6 +5413,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     message,
                     acknowledgement?.error_code,
                     acknowledgement?.retryable,
+                    acknowledgement?.reason,
                 );
             } else {
                 this.releaseTransferSources(sourceIds);
@@ -5314,6 +5463,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 earlyTerminal.error,
                 earlyTerminal.errorCode,
                 earlyTerminal.retryable,
+                earlyTerminal.reason,
             );
         }
         if (queuedTransfer?.cancelRequested
@@ -5543,7 +5693,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         batch.completed++;
         if (status === 'complete') batch.succeeded++;
         else if (status === 'cancelled' || status === 'skipped') batch.cancelled++;
-        else batch.failed++;
+        else {
+            batch.failed++;
+            // The cause of the first failure goes into the summary, so it
+            // is seen without opening the transfer panel.
+            if (!batch.firstError && typeof transfer.error === 'string' && transfer.error) {
+                batch.firstError = transfer.error;
+            }
+        }
 
         if (this.currentUploadBatch?.id === batch.id) {
             this.showUploadProgress(batch);
@@ -5750,7 +5907,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const message = this.transferFailureMessage(
             data.error_code,
             data.error,
-            data,
+            { ...data, copy: true },
         );
         this.finalizeOrBufferS2STerminal(
             data.transfer_id,
@@ -5758,6 +5915,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             message,
             data.error_code,
             data.retryable,
+            data.reason,
         );
     }
 
@@ -5767,11 +5925,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         error = null,
         errorCode = null,
         retryable = false,
+        reason = null,
     ) {
         const transfer = this.transferQueue?.find(item => item.id === transferId);
         if (transfer) {
             this.finalizeTransferById(
-                transferId, status, error, errorCode, retryable
+                transferId, status, error, errorCode, retryable, reason
             );
             return;
         }
@@ -5781,6 +5940,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             error: error,
             errorCode: errorCode,
             retryable: retryable === true,
+            reason: reason,
         });
     }
 
@@ -5840,6 +6000,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.finalizeTransferById(transferId, 'complete');
     }
 
+    // A UI hint only; the server enforces every admin permission.
+    currentUserIsAdmin() {
+        return document.querySelector?.('meta[name="current-user-admin"]')?.content === 'true';
+    }
+
     transferFailureMessage(errorCode, fallback = null, details = {}) {
         const messages = {
             PERMISSION_DENIED: 'Permission denied for this file operation.',
@@ -5886,6 +6051,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 .replace('{actual}', this.formatTransferMiB(actualBytes))
                 .replace('{limit}', this.formatTransferMiB(limitBytes))
                 .replace('{kind}', kind);
+        }
+        const copyReasons = SFTPFileManager.COPY_REASON_TEXT;
+        const reasons = details?.copy === true && Object.hasOwn(copyReasons, details?.reason ?? '')
+            ? copyReasons
+            : SFTPFileManager.TRANSFER_REASON_TEXT;
+        const reason = Object.hasOwn(reasons, details?.reason ?? '') ? reasons[details.reason] : null;
+        if (reason && ['TRANSFER_UNAVAILABLE', 'PERMISSION_DENIED'].includes(code)) {
+            return this.t(reason[0], reason[1]);
         }
         const linkPath = details?.link_path ?? details?.linkPath;
         if (code === 'TRANSFER_UNAVAILABLE' && typeof linkPath === 'string' && linkPath) {
@@ -5939,10 +6112,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         limitBytes = null,
         actualBytes = null,
         linkPath = null,
+        reason = null,
     ) {
         const displayError = errorCode
             ? this.transferFailureMessage(errorCode, error, {
-                limitKind, limitBytes, actualBytes, linkPath,
+                limitKind, limitBytes, actualBytes, linkPath, reason,
             })
             : error === 'Transfer unavailable'
                 ? this.t('fm.transferUnavailable', 'Transfer unavailable')
@@ -5954,6 +6128,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 displayError,
                 errorCode,
                 retryable,
+                reason,
             );
         } else {
             this.finalizeTransferById(transferId, 'error', displayError);
@@ -6019,6 +6194,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         error = null,
         errorCode = null,
         retryable = false,
+        reason = null,
     ) {
         const transfer = this.transferQueue.find(t => t.id === transferId);
         if (!transfer) return;
@@ -6033,6 +6209,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             transfer.error = error;
             transfer.errorCode = errorCode;
             transfer.retryable = retryable === true;
+            transfer.reason = Object.hasOwn(SFTPFileManager.TRANSFER_REASON_TEXT, reason) ? reason : null;
         }
         this.activeTransfers.delete(transfer.id);
         this.recordUploadTerminal(transfer, status);
@@ -6130,6 +6307,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 data.limitBytes,
                 data.actualBytes,
                 data.linkPath,
+                data.reason,
             ));
             this.transferClient.on('cancelling', data => {
                 const transfer = this.transferQueue.find(t => t.id === data.transferId);
@@ -6290,7 +6468,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     <div class="fm-transfer-name">${this.escapeHtml(t.filename)}</div>
                     <div class="fm-transfer-endpoints">${this.escapeHtml(endpoints.source)} → ${this.escapeHtml(endpoints.destination)}</div>
                     ${reason ? `<div class="fm-transfer-error" role="status">${reason}</div>` : ''}
-                    ${t.status === 'error' && window.CustomerWorkflows ? `<details class="fm-recovery-guidance"><summary>${this.escapeHtml(this.t('customer.nextSteps', 'What can I do?'))}</summary><p>${this.escapeHtml(this.t('customer.' + window.CustomerWorkflows.adviceKey(t.errorCode), 'Inspect the destination before repeating this operation.'))}</p><p>${this.escapeHtml([t.sourcePath, t.targetPath].filter(Boolean).join(' → '))}</p></details>` : ''}
+                    ${t.status === 'error' && window.CustomerWorkflows ? `<details class="fm-recovery-guidance"><summary>${this.escapeHtml(this.t('customer.nextSteps', 'What can I do?'))}</summary><p>${this.escapeHtml(this.t('customer.' + window.CustomerWorkflows.adviceKey(t.errorCode, t.reason, this.currentUserIsAdmin()), 'Inspect the destination before repeating this operation.'))}</p><p>${this.escapeHtml([t.sourcePath, t.targetPath].filter(Boolean).join(' → '))}</p></details>` : ''}
                     ${retryHint ? `<div class="fm-transfer-error">${this.escapeHtml(retryHint)}</div>` : ''}
                     ${t.status === 'active' ? `
                         <div class="fm-transfer-progress-bar" role="progressbar" aria-label="${this.escapeHtml(t.filename)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${this.escapeHtml(progress)}">
@@ -6801,6 +6979,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         color: var(--text-secondary);
                         margin-bottom: 8px;
                     }
+                    .upload-progress-cause {
+                        font-size: 12px;
+                        color: var(--text-secondary);
+                        margin-top: 6px;
+                        overflow-wrap: anywhere;
+                    }
                     .upload-progress-bar {
                         height: 6px;
                         background: var(--bg-primary);
@@ -6872,12 +7056,16 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (cancelled > 0) {
             details.push(`${cancelled} ${this.t('fm.cancelled', 'Cancelled')}`);
         }
-        return {
+        const presentation = {
             state: complete ? 'success' : onlyCancelled ? 'warning' : 'error',
             icon: complete ? 'check_circle' : onlyCancelled ? 'cancel' : 'error',
             heading,
             details: details.join(' · '),
         };
+        if (failed > 0 && typeof batch?.firstError === 'string' && batch.firstError) {
+            presentation.cause = batch.firstError;
+        }
+        return presentation;
     }
 
     showUploadComplete(batch = this.currentUploadBatch) {
@@ -6896,10 +7084,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     <div class="upload-progress-stats">
                         <span>${this.escapeHtml(presentation.details)}</span>
                     </div>
+                    ${presentation.cause ? `<div class="upload-progress-cause">${this.escapeHtml(presentation.cause)}</div>` : ''}
                 </div>
             </div>
         `;
 
+        // A failure stays longer: its cause is meant to be read.
         setTimeout(() => {
             if (this.uploadProgressNotification) {
                 this.uploadProgressNotification.style.animation = 'slideOutRight 0.3s ease';
@@ -6910,7 +7100,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     }
                 }, 300);
             }
-        }, 3000);
+        }, presentation.cause ? 10000 : 3000);
     }
 
     showNotification(message, type = 'info') {

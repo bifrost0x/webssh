@@ -333,6 +333,9 @@ type Files struct {
 	MaxPathBytes int
 	SFTP         SFTP
 	Transfers    Transfers
+	// LocalSourcesFile is LOCAL_SOURCES_FILE: the JSON file that lists
+	// the local directories shared as file sources; "" turns them off.
+	LocalSourcesFile string
 }
 
 // SFTP are the protocol limits of the SFTP backend.

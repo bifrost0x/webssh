@@ -16,6 +16,9 @@ type Slot struct {
 	once    sync.Once
 	release func()
 	pass    uint64 // Registry.tailnetPass at Reserve
+	// rights is Registry.rights of the user before the grant check of a
+	// local source; nil for other kinds.
+	rights *uint64
 }
 
 // Reserve takes the quota of a new source of kind for p before it is
@@ -55,7 +58,7 @@ func (s *Slot) add(id string, d Descriptor, b Backend) error {
 	}
 	d.SourceID = id
 	for {
-		err := s.r.insert(s.p, s.kind, d, b, s.release, &s.pass)
+		err := s.r.insert(s.p, s.kind, d, b, s.release, &s.pass, s.rights)
 		if err == nil {
 			return nil
 		}

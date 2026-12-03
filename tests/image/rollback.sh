@@ -33,10 +33,10 @@ set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.5.0).
+# The newest published release before the candidate, by digest (3.5.1).
 # The checks assume a release with detached steps that keeps a run while
 # its job is open (3.4.4 and later).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.0@sha256:d391f34704c24826fd323b5c082abf13f720b3178decfeba73a0de884d9ae9a2}
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.1@sha256:a73e10fc7fbebebd3c4e0930124df5d0eec1a8a32ce1200e740c11994e4b2d35}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=${P:-rb-rollback}
@@ -82,10 +82,17 @@ wait_healthy() {
 cli() { docker run --rm -i --network none "${ENVS[@]}" "${MOUNTS[@]}" "$1" "${@:2}"; }
 
 # start IMAGE: the server on the data volume, reachable on a loopback port.
+# A free host port is picked by Docker; rootless Docker can hand out one
+# that is still taken (EADDRINUSE), so the run is tried a second time.
 start() {
-  docker rm -f "$P-web" >/dev/null 2>&1
-  docker run -d --name "$P-web" --network "$NET" "${ENVS[@]}" "${MOUNTS[@]}" -p 127.0.0.1::5000 \
-    --health-interval 1s "$1" >/dev/null || return 1
+  local try
+  for try in 1 2; do
+    docker rm -f "$P-web" >/dev/null 2>&1
+    docker run -d --name "$P-web" --network "$NET" "${ENVS[@]}" "${MOUNTS[@]}" -p 127.0.0.1::5000 \
+      --health-interval 1s "$1" >/dev/null && break
+    [ "$try" = 2 ] && return 1
+    sleep 1
+  done
   wait_healthy "$P-web" || { docker logs "$P-web" 2>&1 | tail -20; return 1; }
   BASE="http://$(docker port "$P-web" 5000/tcp | head -1)"
 }

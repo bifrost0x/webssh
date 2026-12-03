@@ -356,6 +356,7 @@
                 });
                 if (name === 'audit') { loadAudit(); }
                 if (name === 'settings') { loadSettings(); }
+                if (name === 'settings' && settingsSection === 'integrations') { loadLocalSources(); }
                 if (name === 'backup') { loadRestoreStatus(); }
                 if (name === 'operations') { loadOperations(); }
                 const target = name === 'settings' ? settingsSection : name;
@@ -826,6 +827,72 @@
         const oidcList = document.getElementById('securityActionOidcList');
         if (oidcList) { oidcList.textContent = ''; }
         currentLdapIdentityId = null;
+    }
+
+    // ---- Local directories (read-only view of LOCAL_SOURCES_FILE) ----
+    const LOCAL_SOURCE_STATES = {
+        ready: ['admin.localStateReady', 'Ready'],
+        unknown: ['admin.localStateUnknown', 'Not checked'],
+        missing: ['admin.localStateMissing', 'Directory missing'],
+        no_access: ['admin.localStateNoAccess', 'No access for the WebSSH account'],
+        marker_missing: ['admin.localStateMarker', 'Marker file missing (mount missing?)'],
+        blocked: ['admin.localStateBlocked', 'Blocked: overlaps a protected directory'],
+        not_responding: ['admin.localStateHanging', 'Not responding'],
+        error: ['admin.localStateError', 'Error, see the server log'],
+    };
+
+    // A read-write source on a file system mounted read-only can only be
+    // read; the admin sees that here instead of on the first refused upload.
+    function localSourceMode(source) {
+        if (source.mode !== 'read-write') { return t('admin.localReadOnly', 'Read-only'); }
+        if (source.mounted_read_only === true) {
+            return t('admin.localMountedReadOnly', 'Read and write configured, but mounted read-only');
+        }
+        return t('admin.localReadWrite', 'Read and write');
+    }
+
+    async function loadLocalSources() {
+        const body = document.getElementById('localSourcesList');
+        if (!body) { return; }
+        let data;
+        try {
+            data = await api('/admin/api/local-sources', { cache: 'no-store' });
+        } catch (e) {
+            notify(e.message, 'error');
+            return;
+        }
+        const sources = Array.isArray(data?.sources) ? data.sources : [];
+        document.getElementById('localSourcesEmpty')?.classList.toggle('hidden', sources.length > 0);
+        document.getElementById('localSourcesTableWrap')?.classList.toggle('hidden', sources.length === 0);
+        body.textContent = '';
+        for (const source of sources) {
+            const row = document.createElement('tr');
+            const state = LOCAL_SOURCE_STATES[source.state] || LOCAL_SOURCE_STATES.error;
+            const grants = [];
+            if (source.granted_users > 0) {
+                grants.push(t('admin.localGrantUsers', 'Named accounts: {count}').replace('{count}', source.granted_users));
+            }
+            for (const role of source.roles || []) {
+                grants.push(role === 'admin'
+                    ? t('admin.localGrantAdmins', 'all administrators')
+                    : t('admin.localGrantEveryone', 'every account'));
+            }
+            const cells = [
+                [source.name, 'admin.localSourceName'],
+                [source.path, 'admin.localSourcePath'],
+                [localSourceMode(source), 'admin.localSourceMode'],
+                [grants.join(', '), 'admin.localSourceGrants'],
+                [t(state[0], state[1]), 'admin.localSourceState'],
+            ];
+            for (const [text, label] of cells) {
+                const cell = document.createElement('td');
+                cell.dataset.label = t(label, '');
+                cell.textContent = String(text ?? '');
+                row.append(cell);
+            }
+            row.dataset.state = source.state;
+            body.append(row);
+        }
     }
 
     async function checkLdapStatus() {
@@ -1693,6 +1760,7 @@
                 input?.addEventListener('change', () => { githubDraftRevision += 1; });
             });
         document.getElementById('ldapStatusCheck')?.addEventListener('click', checkLdapStatus);
+        document.getElementById('localSourcesRefresh')?.addEventListener('click', loadLocalSources);
         document.getElementById('githubAuthSave')?.addEventListener('click', () => {
             saveGitHubConfig().catch(error => notify(error.message, 'error'));
         });
