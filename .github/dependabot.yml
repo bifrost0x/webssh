@@ -123,6 +123,37 @@ updates:
           - "minor"
           - "patch"
 
+  # Modules of the go-smb2 fork (third_party/README.md); the root go.mod
+  # replaces the module with this directory, so its go.mod pins what the
+  # fork links.
+  - package-ecosystem: "gomod"
+    directory: "/third_party/go-smb2"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:45"
+      timezone: "Europe/Berlin"
+
+    open-pull-requests-limit: 3
+
+    labels:
+      - "dependencies"
+      - "go"
+
+    commit-message:
+      prefix: "deps(go-smb2)"
+
+    cooldown:
+      default-days: 7
+
+    groups:
+      go-smb2-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
