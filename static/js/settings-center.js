@@ -1,13 +1,7 @@
 (function () {
     'use strict';
 
-    const APP_ROOT = (document.querySelector('meta[name="app-root"]')?.content || '')
-        .replace(/\/$/, '');
-    const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
-    const t = (key, fallback) => {
-        const translated = window.i18n?.t?.(key);
-        return translated && translated !== key ? translated : (fallback || key);
-    };
+    const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback ?? key;
 
     function setPreferenceStatus(message, isError) {
         const status = document.getElementById('settingsPreferenceStatus');
@@ -17,15 +11,7 @@
     }
 
     async function savePreference(payload) {
-        const response = await fetch(`${APP_ROOT}/api/account/preferences`, {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRFToken': CSRF,
-            },
-            body: JSON.stringify(payload),
-        });
+        const response = await window.WebSSHHttp.send('/api/account/preferences', {body: payload});
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
             throw new Error(data.error || t('common.requestFailed', 'Request failed (HTTP {status}).').replace('{status}', response.status));

@@ -197,7 +197,8 @@ const translations = {
   "security.passkeysUnsupported": "Passkeys are not supported by this browser.",
   "security.removeRevocation": "Remove revocation",
   "security.replacementPasskey": "Replacement passkey",
-  "security.storeRecoveryCodes": "Store these recovery codes securely. They will not be shown again."
+  "security.storeRecoveryCodes": "Store these recovery codes securely. They will not be shown again.",
+  "trustFiles.loadFailed": "Effective trust could not be loaded. Refresh to try again."
  },
  "vi": {
   "admin.auditExportFailed": "Xuất nhật ký kiểm tra thất bại (HTTP {status}).",
@@ -396,7 +397,8 @@ const translations = {
   "security.passkeysUnsupported": "Trình duyệt này không hỗ trợ passkey.",
   "security.removeRevocation": "Gỡ thu hồi",
   "security.replacementPasskey": "Passkey thay thế",
-  "security.storeRecoveryCodes": "Lưu các mã khôi phục này ở nơi an toàn. Chúng sẽ không được hiển thị lại."
+  "security.storeRecoveryCodes": "Lưu các mã khôi phục này ở nơi an toàn. Chúng sẽ không được hiển thị lại.",
+  "trustFiles.loadFailed": "Không thể tải tin cậy có hiệu lực. Hãy làm mới."
  },
  "de": {
   "admin.auditExportFailed": "Audit-Export fehlgeschlagen (HTTP {status}).",
@@ -595,7 +597,8 @@ const translations = {
   "security.passkeysUnsupported": "Dieser Browser unterstützt keine Passkeys.",
   "security.removeRevocation": "Sperre entfernen",
   "security.replacementPasskey": "Ersatz-Passkey",
-  "security.storeRecoveryCodes": "Bewahre diese Wiederherstellungscodes sicher auf. Sie werden nicht erneut angezeigt."
+  "security.storeRecoveryCodes": "Bewahre diese Wiederherstellungscodes sicher auf. Sie werden nicht erneut angezeigt.",
+  "trustFiles.loadFailed": "Wirksames Vertrauen konnte nicht geladen werden. Bitte aktualisieren."
  },
  "fr": {
   "admin.auditExportFailed": "Échec de l’export de l’audit (HTTP {status}).",
@@ -794,7 +797,8 @@ const translations = {
   "security.passkeysUnsupported": "Ce navigateur ne prend pas en charge les clés d’accès.",
   "security.removeRevocation": "Retirer la révocation",
   "security.replacementPasskey": "Clé d’accès de remplacement",
-  "security.storeRecoveryCodes": "Conservez ces codes de récupération en lieu sûr. Ils ne seront plus affichés."
+  "security.storeRecoveryCodes": "Conservez ces codes de récupération en lieu sûr. Ils ne seront plus affichés.",
+  "trustFiles.loadFailed": "Impossible de charger la confiance effective. Actualisez pour réessayer."
  },
  "es": {
   "admin.auditExportFailed": "Error al exportar la auditoría (HTTP {status}).",
@@ -993,7 +997,8 @@ const translations = {
   "security.passkeysUnsupported": "Este navegador no admite passkeys.",
   "security.removeRevocation": "Quitar revocación",
   "security.replacementPasskey": "Passkey de reemplazo",
-  "security.storeRecoveryCodes": "Guarda estos códigos de recuperación de forma segura. No volverán a mostrarse."
+  "security.storeRecoveryCodes": "Guarda estos códigos de recuperación de forma segura. No volverán a mostrarse.",
+  "trustFiles.loadFailed": "No se pudo cargar la confianza efectiva. Actualice para reintentar."
  },
  "zh": {
   "admin.auditExportFailed": "审计导出失败（HTTP {status}）。",
@@ -1192,7 +1197,8 @@ const translations = {
   "security.passkeysUnsupported": "此浏览器不支持通行密钥。",
   "security.removeRevocation": "撤销吊销状态",
   "security.replacementPasskey": "替代通行密钥",
-  "security.storeRecoveryCodes": "请安全保存这些恢复代码。之后不会再次显示。"
+  "security.storeRecoveryCodes": "请安全保存这些恢复代码。之后不会再次显示。",
+  "trustFiles.loadFailed": "无法加载有效信任。请刷新重试。"
  }
 };
 
@@ -1302,8 +1308,7 @@ const i18n = {
         for (const [lang, values] of Object.entries(bundle)) {
             if (!Object.hasOwn(translations, lang) || !values || typeof values !== 'object') continue;
             for (const [key, value] of Object.entries(values)) {
-                // Feature bundles may have registered first; their entries win,
-                // matching the order in which pages load them.
+                // The first registration of a key wins.
                 if (typeof value === 'string' && !Object.hasOwn(translations[lang], key)
                     && !['__proto__', 'constructor', 'prototype'].includes(key)) {
                     translations[lang][key] = value;
@@ -1314,17 +1319,14 @@ const i18n = {
         return true;
     },
 
-    addTranslations(lang, values) {
-        if (!Object.hasOwn(translations, lang) || !values || typeof values !== 'object' || Array.isArray(values)) return false;
-        for (const [key, value] of Object.entries(values)) {
-            if (typeof value === 'string' && !['__proto__', 'constructor', 'prototype'].includes(key)) translations[lang][key] = value;
-        }
-        return true;
-    },
-
-    t(key) {
+    // The text of key in the active language, else in English. A missing key
+    // yields fallback when one is given, else the key itself. values fill the
+    // {name} placeholders of the text; unknown placeholders stay as they are.
+    t(key, fallback, values) {
         const activeTranslations = translations[this.currentLang] || translations.en;
-        return activeTranslations[key] || translations.en[key] || key;
+        const text = activeTranslations[key] || translations.en[key] || (typeof fallback === 'string' ? fallback : key);
+        if (!values || typeof values !== 'object') return text;
+        return text.replace(/\{(\w+)\}/g, (placeholder, name) => (Object.hasOwn(values, name) ? String(values[name]) : placeholder));
     },
 
     isLocaleLoaded(lang) {

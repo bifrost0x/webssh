@@ -57,7 +57,6 @@
 .ssh-map-dialog::backdrop { background:rgba(0,0,0,.65); }
 .ssh-map-dialog #overviewRouteMap { height:100%; display:flex; flex-direction:column; }
 .ssh-map-dialog #overviewRouteMap .ssh-route-viewport { flex:1; min-height:0; }
-#connectionOverview .overview-module-handle { touch-action:none; }
 @media(max-width:600px) {
  #overviewRouteMap .ssh-map-toolbar input { flex-basis:100%; width:100%; }
  #overviewRouteMap .ssh-map-heading { flex-wrap:wrap; }

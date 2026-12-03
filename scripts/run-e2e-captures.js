@@ -4,7 +4,8 @@ const { resolvePlaywrightCli } = require('./e2e-process');
 const playwrightCli = resolvePlaywrightCli();
 const captureFiles = [
     'tests/e2e/product-captures.spec.js',
-    'tests/e2e/session-workspace.spec.js',
+    'tests/e2e/session-workspace-layout.spec.js',
+    'tests/e2e/session-workspace-diagnostics.spec.js',
     'tests/e2e/review-regressions.spec.js',
 ];
 const result = spawnSync(

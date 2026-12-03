@@ -136,48 +136,6 @@ body::after {
     font-weight: 500;
 }
 
-.login-mode-heading {
-    margin: 4px 0 28px;
-    text-align: center;
-}
-
-.login-mode-heading h2 {
-    margin-bottom: 6px;
-    color: var(--text-primary);
-    font-size: 20px;
-}
-
-.login-mode-heading p {
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
-.login-mode-back {
-    display: inline-flex;
-    width: 40px;
-    height: 40px;
-    align-items: center;
-    justify-content: center;
-    margin: -8px 0 4px;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--bg-primary) 45%, transparent);
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 22px;
-    line-height: 1;
-    transition: all 0.2s ease;
-}
-
-.login-mode-back:hover,
-.login-mode-back:focus-visible {
-    border-color: var(--accent-primary);
-    background: var(--bg-hover);
-    color: var(--accent-primary);
-    outline: none;
-    box-shadow: 0 0 0 3px var(--accent-primary-glow);
-}
-
 .alert {
     padding: 14px 18px;
     border-radius: 8px;
@@ -197,12 +155,6 @@ body::after {
     background: color-mix(in srgb, var(--error-color) 15%, transparent);
     color: var(--error-color);
     border: 1px solid color-mix(in srgb, var(--error-color) 30%, transparent);
-}
-
-.alert-success {
-    background: color-mix(in srgb, var(--success-color) 15%, transparent);
-    color: var(--success-color);
-    border: 1px solid color-mix(in srgb, var(--success-color) 30%, transparent);
 }
 
 .form-group {
@@ -437,19 +389,6 @@ body::after {
 .lang-option.active {
     background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
     color: var(--accent-on-text);
-}
-
-.password-match-indicator {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-    font-size: 12px;
-    font-weight: 500;
-}
-
-.password-match-indicator.match {
-    color: var(--success-color);
 }
 
 @media (max-width: 480px) {

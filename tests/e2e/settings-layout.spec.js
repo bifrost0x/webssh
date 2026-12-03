@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, reviewScreenshot} = require('./helpers');
 
 test('settings sections share their content track and user actions remain reachable', async ({page}, testInfo) => {
     test.setTimeout(120000);
@@ -32,7 +32,7 @@ test('settings sections share their content track and user actions remain reacha
                     const hit = document.elementFromPoint(a.left + a.width / 2, a.bottom - 10);
                     return a.bottom <= innerHeight && el.contains(hit);
                 })).toBe(true);
-                await page.screenshot({path: testInfo.outputPath(`users-${width}.png`)});
+                await reviewScreenshot(page, {path: testInfo.outputPath(`users-${width}.png`)});
                 await menu.locator('summary').click();
             }
         }

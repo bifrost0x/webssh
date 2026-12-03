@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,openWorkspace,installSshConnectTrap,sshAttempts}=require('./helpers');
+const {login,openWorkspace,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 // Switching to classic is per account on a shared server; never leave it behind.
 test.afterEach(async({page})=>{const token=await page.locator('meta[name="csrf-token"]').getAttribute('content',{timeout:1000}).catch(()=>null);if(token)await page.request.post('/api/account/preferences',{data:{overview_layout:'dashboard'},headers:{'X-CSRFToken':token}}).catch(()=>{});});
 test('account can switch classic overview and dashboard without losing layout',async({page},info)=>{
@@ -29,7 +29,7 @@ test('account can switch classic overview and dashboard without losing layout',a
    await expect(page.locator('#overviewHosts')).not.toContainText('Password review');
    await page.locator('#overviewGroupFilter').selectOption('');
    expect(await page.locator('#connectionOverview').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
-   await page.screenshot({path:info.outputPath(`classic-${mode}-${width}.png`),animations:'disabled'});
+   await reviewScreenshot(page, {path:info.outputPath(`classic-${mode}-${width}.png`),animations:'disabled'});
   }
  }
  expect(await sshAttempts(page)).toEqual([]);

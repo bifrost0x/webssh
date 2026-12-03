@@ -20,7 +20,7 @@ test('restored command IDs remain literal attributes and open the correct detail
     await row.locator('.command-inspect-button').click();
     await expect(page.locator('#commandLibraryDetails')).toContainText('Restored command');
 });
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 test.afterEach(async ({page}) => { await assertNoExternalRequests(page); });
 
@@ -43,7 +43,7 @@ test('command sets retain the compact library search position across themes and 
             await expect(page.locator('#commandSetsPanel')).toHaveAccessibleDescription('Build reusable command sequences and assign one to any saved connection.');
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
             if (theme === 'glass' && [360, 1440].includes(width)) {
-                await page.screenshot({path: test.info().outputPath(`compact-command-sets-${width}.png`)});
+                await reviewScreenshot(page, {path: test.info().outputPath(`compact-command-sets-${width}.png`)});
             }
         }
     }
@@ -75,7 +75,7 @@ test('system command details open a personal copy without running a session comm
     await expect(details.locator('.command-execution-hint')).toContainText('Run commands from the command tool in a session.');
     await expect(details.getByRole('button', {name: 'Edit', exact: true})).toHaveCount(0);
     await expect(details.getByRole('button', {name: 'Delete', exact: true})).toHaveCount(0);
-    await page.screenshot({path: test.info().outputPath('commands-reference-render.png')});
+    await reviewScreenshot(page, {path: test.info().outputPath('commands-reference-render.png')});
     await details.getByRole('button', {name: 'Add to my commands', exact: true}).click();
     await expect(page.locator('#commandFormName')).toHaveValue(command.name);
     await expect(page.locator('#commandFormCommand')).toHaveValue(command.command);
@@ -151,7 +151,7 @@ for (const width of [360, 390]) test(`mobile commands and builder remain usable 
     expect(overflow).toEqual([]);
     await page.emulateMedia({reducedMotion:'reduce'});
     await expect(page.locator('#commandSetSteps')).toBeVisible();
-    await page.screenshot({path:test.info().outputPath(`commands-builder-${width}.png`)});
+    await reviewScreenshot(page, {path:test.info().outputPath(`commands-builder-${width}.png`)});
 });
 
 test('hostile command names remain literal in library and favorites', async ({page}) => {
@@ -256,7 +256,7 @@ for (const width of [360, 390]) for (const language of ['en', 'de']) {
         expect(dimensions.labelScrollWidth).toBeLessThanOrEqual(dimensions.labelWidth + 1);
         expect(dimensions.height).toBeLessThanOrEqual(dimensions.lineHeight + 1);
         expect(dimensions.buttonWidth).toBeGreaterThan(dimensions.labelWidth + 28);
-        await page.screenshot({path:test.info().outputPath(`return-label-${width}-${language}.png`), animations:'disabled'});
+        await reviewScreenshot(page, {path:test.info().outputPath(`return-label-${width}-${language}.png`), animations:'disabled'});
         await back.click();
         await expect(page.locator('#commandSearchInput')).toHaveValue('apt upgrade');
     });
@@ -279,13 +279,13 @@ test('command inspector keeps the exact command and impact visible with keyboard
         await expect(details.locator('.command-impact-label')).toHaveText('Changes system or data');
         await expect(details.locator('.command-impact-label')).toBeInViewport();
         await expect(details.locator('.command-detail-guidance')).not.toHaveAttribute('open', '');
-        await page.screenshot({path: test.info().outputPath(`command-inspector-${width}.png`)});
+        await reviewScreenshot(page, {path: test.info().outputPath(`command-inspector-${width}.png`)});
         const summary = details.locator('summary');
         await summary.focus();
         await page.keyboard.press('Enter');
         await expect(details.locator('.command-detail-guidance')).toHaveAttribute('open', '');
         await expect(details.locator('.command-template-hint').filter({hasText: 'not a safety guarantee'})).toBeVisible();
-        await page.screenshot({path: test.info().outputPath(`command-inspector-expanded-${width}.png`)});
+        await reviewScreenshot(page, {path: test.info().outputPath(`command-inspector-expanded-${width}.png`)});
         await summary.click();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }

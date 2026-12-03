@@ -17,11 +17,7 @@
         selectedCommandSetId: '',
 
         t(key, fallback) {
-            if (root?.i18n) {
-                const value = root.i18n.t(key);
-                if (value && value !== key) return value;
-            }
-            return fallback;
+            return root?.i18n?.t(key, fallback) ?? fallback;
         },
 
         init() {

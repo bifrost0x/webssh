@@ -113,10 +113,7 @@
         return controller;
     }
 
-    const text = (key, fallback) => {
-        const value = root.i18n?.t(`hostContext.${key}`);
-        return value && value !== `hostContext.${key}` ? value : fallback;
-    };
+    const text = (key, fallback) => root.i18n?.t(`hostContext.${key}`, fallback) ?? fallback;
     let controller;
     let modal;
     let heading;
@@ -195,12 +192,7 @@
     }
 
     async function request(profileId, body) {
-        const appRoot = root.document.querySelector('meta[name="app-root"]')?.content || '';
-        const response = await root.fetch(`${appRoot}/api/profiles/${encodeURIComponent(profileId)}/context`, {
-            method: body ? 'PUT' : 'GET', credentials: 'same-origin',
-            headers: body ? {'Content-Type': 'application/json', 'X-CSRFToken': root.document.querySelector('meta[name="csrf-token"]')?.content || ''} : {},
-            ...(body ? {body: JSON.stringify(body)} : {}),
-        });
+        const response = await root.WebSSHHttp.send(`/api/profiles/${encodeURIComponent(profileId)}/context`, body ? {method: 'PUT', body} : {});
         const data = await response.json();
         if (!response.ok) throw Object.assign(new Error(), {code: data.code});
         return data;

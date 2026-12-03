@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, answerConfirm, setPageTransport} = require('./helpers');
+const {login, openProfileManagement, answerConfirm, setPageTransport, reviewScreenshot} = require('./helpers');
 async function openJumps(page) {
     await openProfileManagement(page);
     await page.locator('#profileManagementModal .connection-asset-nav [data-connection-asset="jump-hosts"]').click();
@@ -49,7 +49,7 @@ for (const width of [390, 1536]) {
         await expect(page.locator('#jhPortInput')).toHaveValue('2222');
         await page.locator('#cancelJumpHostEdit').click();
         await expect(page.locator('#jhNameInput')).toHaveValue('');
-        await page.screenshot({path:test.info().outputPath(`jumps-${width}.png`),fullPage:true});
+        await reviewScreenshot(page, {path:test.info().outputPath(`jumps-${width}.png`),fullPage:true});
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
         expect(overflow).toBe(false);
         await row.getByRole('button', {name:'Delete', exact:true}).click();

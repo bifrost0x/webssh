@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts}=require('./helpers');
+const {login,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 test('map supports large inventories, pan, zoom, group drilldown and responsive themes',async({page},info)=>{
  // 121 hosts across four themes and three widths: more work than the default budget allows on shared runners.
  test.slow();
@@ -42,10 +42,10 @@ test('map supports large inventories, pan, zoom, group drilldown and responsive 
  }
  await page.locator('#overviewOpenMap').click();
  await page.locator('.ssh-map-toolbar input').fill('');
- await page.locator('.ssh-map-dialog').screenshot({path:info.outputPath('map-large.png'),animations:'disabled'});
+ await reviewScreenshot(page.locator('.ssh-map-dialog'), {path:info.outputPath('map-large.png'),animations:'disabled'});
  await page.setViewportSize({width:390,height:760});
  await expect(page.getByRole('button',{name:'Close map',exact:true})).toBeInViewport();
  await expect(page.getByRole('button',{name:'Fit map',exact:true})).toBeInViewport();
- await page.locator('.ssh-map-dialog').screenshot({path:info.outputPath('map-small.png'),animations:'disabled'});
+ await reviewScreenshot(page.locator('.ssh-map-dialog'), {path:info.outputPath('map-small.png'),animations:'disabled'});
  expect(await sshAttempts(page)).toEqual([]);expect(errors).toEqual([]);
 });

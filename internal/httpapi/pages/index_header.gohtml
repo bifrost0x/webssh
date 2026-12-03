@@ -1,0 +1,131 @@
+{{/* Top bar: navigation, session tabs and the account menu of the workspace page. */}}
+{{define "index_header"}}
+    <header class="header">
+        <div class="header-content">
+            <div class="header-title-row">
+                <a class="app-brand" href="{{$.URL "/"}}" aria-label="WebSSH workspaces" data-i18n-aria-label="navigation.websshWorkspaces">
+                    {{template "brand_logo" ($.Logo "app-brand-logo" true)}}
+                    <strong class="brand-wordmark">WebSSH</strong>
+                </a>
+                <button id="mobileSessionSummary" class="mobile-session-summary" type="button">
+                    <span class="mobile-session-status" aria-hidden="true"></span>
+                    <span id="mobileSessionSummaryLabel">Quick Connect</span>
+                    <span id="mobileSessionSummaryIcon" class="material-icons" aria-hidden="true">add</span>
+                </button>
+                <button id="mobileMenuBtn" class="btn btn-secondary mobile-menu-btn" aria-label="Toggle menu" data-i18n-aria-label="navigation.toggleMenu" aria-expanded="false" aria-controls="headerButtons"><span class="material-icons" aria-hidden="true">more_vert</span></button>
+            </div>
+            <div class="shell-location" id="shellLocation" data-i18n="overview.title">Overview</div>
+            <div class="header-buttons" id="headerButtons">
+                <nav class="global-navigation" id="globalNavigation" aria-label="Primary navigation" data-i18n-aria-label="navigation.primary">
+                    <button id="overviewNavBtn" class="global-nav-item active" type="button" aria-current="page" aria-label="Overview" data-i18n-aria-label="overview.title" title="Overview" data-i18n-title="overview.title"><span class="material-icons" aria-hidden="true">home</span><span data-i18n="overview.title">Overview</span></button>
+                    <button id="workspaceNavBtn" class="global-nav-item" type="button" aria-label="Workspaces" data-i18n-aria-label="navigation.workspaces" title="Workspaces" data-i18n-title="navigation.workspaces"><span class="material-icons" aria-hidden="true">terminal</span><span data-i18n="navigation.workspaces">Workspaces</span></button>
+                    <button id="fileTransferBtn" class="global-nav-item" type="button" aria-label="File Manager" data-i18n-aria-label="files.fileManager" title="File Manager" data-i18n-title="files.fileManager"><span class="material-icons" aria-hidden="true">folder_open</span><span data-i18n="workspaceContext.files">Files</span></button>
+                    <a data-native-automation id="automationNavBtn" class="global-nav-item" href="{{$.URL "/automation"}}" aria-label="Automation" title="Automation" data-i18n-aria-label="automation.title" data-i18n-title="automation.title"><span class="material-icons" aria-hidden="true">playlist_play</span><span data-i18n="automation.title">Automation</span></a>
+                    <button id="commandLibraryBtn" class="global-nav-item" type="button" aria-label="Commands" data-i18n-aria-label="commands.workspace" title="Commands" data-i18n-title="commands.workspace"><span class="material-icons" aria-hidden="true">code</span><span data-i18n="commands.workspace">Commands</span></button>
+                    <button id="manageProfilesBtn" class="global-nav-item" type="button" title="Hosts" data-i18n-title="connectionAssets.hosts" aria-label="Hosts" data-i18n-aria-label="connectionAssets.hosts"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
+                </nav>
+
+                <div class="mobile-more-actions" aria-label="Session actions" data-i18n-aria-label="workspace.sessionActions">
+                    <button class="mobile-more-action" type="button" data-open-terminal-appearance><span class="material-icons" aria-hidden="true">palette</span><span data-i18n="terminalAppearance.title">Terminal appearance</span></button>
+                    <button id="mobileQuickConnectAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">add_link</span><span data-i18n="connection.newConnection">Quick Connect</span></button>
+                    <button id="mobileToolsAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">edit_note</span><span data-i18n="workspaceContext.notes">Notes</span></button>
+                    <button id="mobileBroadcastAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">cell_tower</span><span data-i18n="broadcast.toggle">Broadcast to all open sessions</span></button>
+                    <button id="mobileTranscriptAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">save</span><span data-i18n="terminal.saveTranscript">Save Transcript</span></button>
+                    <a id="mobileDocsAction" class="mobile-more-action" href="https://github.com/bifrost0x/webssh/wiki" target="_blank" rel="noopener noreferrer"><span class="material-icons" aria-hidden="true">menu_book</span><span data-i18n="account.documentation">Documentation</span></a>
+                </div>
+
+                <span class="header-divider" aria-hidden="true"></span>
+
+                <button id="shellSearchBtn" class="shell-search-button" type="button" aria-label="Search actions, hosts, and sessions..." data-i18n-aria-label="palette.searchPlaceholder" title="Search actions, hosts, and sessions..." data-i18n-title="palette.searchPlaceholder"><span class="material-icons" aria-hidden="true">search</span><span data-i18n="palette.search">Search</span><kbd>Ctrl K</kbd></button>
+                <button id="shellConnectBtn" class="btn btn-primary shell-connect-button" type="button" aria-label="Connection" data-i18n-aria-label="navigation.connect" title="Connection" data-i18n-title="navigation.connect"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="navigation.connect">Connection</span></button>
+                <div class="account-selector">
+                    <button class="btn btn-secondary account-btn-header" id="accountBtnHeader" aria-label="Account menu" data-i18n-aria-label="account.menu" aria-haspopup="true" aria-expanded="false" aria-controls="accountDropdownHeader">
+                        <span class="account-avatar material-icons" aria-hidden="true">person</span>
+                        <span class="account-name">{{$.User.Username}}</span>
+                        <span class="account-caret material-icons" aria-hidden="true">expand_more</span>
+                    </button>
+                    <div class="account-dropdown-header" id="accountDropdownHeader">
+                        <div class="account-profile-card" id="accountProfileCard">
+                            <span class="account-profile-avatar" aria-hidden="true">{{initial $.User.Username}}</span>
+                            <span class="account-profile-copy">
+                                <strong>{{$.User.Username}}</strong>
+                                {{if $.User.IsAdmin}}<span data-i18n="account.roleAdmin">Administrator</span>{{else}}<span data-i18n="account.roleUser">User</span>{{end}}
+                            </span>
+                        </div>
+
+                        <section class="account-workspace-pulse" id="accountWorkspacePulse" aria-labelledby="accountWorkspacePulseTitle">
+                            <div class="account-pulse-heading">
+                                <span id="accountWorkspacePulseTitle" data-i18n="account.workspacePulse">Workspace Pulse</span>
+                                <span class="account-pulse-live"><span aria-hidden="true"></span><span data-i18n="account.live">Live</span></span>
+                            </div>
+                            <div class="account-pulse-metrics">
+                                <span><strong id="accountPulseSessions">0</strong> <span data-i18n="account.sessions">Sessions</span></span>
+                                <span><strong id="accountPulsePanes">0</strong> <span data-i18n="account.panes">Panes</span></span>
+                            </div>
+                            <div class="account-pulse-current">
+                                <span class="account-pulse-status" id="accountPulseStatus" aria-hidden="true"></span>
+                                <span class="account-pulse-current-copy">
+                                    <span data-i18n="account.currentSession">Current session</span>
+                                    <strong id="accountPulseCurrent" data-i18n="account.noActiveSession">No active session</strong>
+                                </span>
+                            </div>
+                        </section>
+
+                        <div class="account-divider" role="separator"></div>
+                        <a id="accountSettingsBtn" class="account-item account-action" href="{{$.URL "/settings"}}#preferences"><span class="account-item-icon material-icons" aria-hidden="true">settings</span> <span data-i18n="settings.title">Settings</span></a>
+                        <button type="button" data-recovery-check class="account-item account-action"><span class="account-item-icon material-icons" aria-hidden="true">fact_check</span><span data-i18n="customer.recoveryTitle">Recovery check</span></button>
+                        <button id="restartTour" class="account-item account-action" type="button"><span class="material-icons" aria-hidden="true">explore</span><span>Product tour</span></button>
+                        <a id="accountDocsLink" class="account-item account-action" href="https://github.com/bifrost0x/webssh/wiki" target="_blank" rel="noopener noreferrer"><span class="account-item-icon material-icons" aria-hidden="true">menu_book</span> <span data-i18n="account.documentation">Documentation</span><span class="account-item-icon material-icons account-item-external" aria-hidden="true">open_in_new</span></a>
+                        <button id="accountShortcutsBtn" class="account-item account-action" type="button"><span class="account-item-icon material-icons" aria-hidden="true">keyboard</span> <span data-i18n="shortcuts.title">Keyboard Shortcuts</span></button>
+                        {{if $.SupportLinksEnabled}}
+                        <a id="accountSupportLink" class="account-item account-action" href="https://github.com/bifrost0x/webssh?sponsor=1" target="_blank" rel="noopener noreferrer"><span class="account-item-icon material-icons" aria-hidden="true">favorite</span> <span data-i18n="settings.supportProject">Support WebSSH</span><span class="account-item-icon material-icons account-item-external" aria-hidden="true">open_in_new</span></a>
+                        {{end}}
+
+                        <div class="account-divider" role="separator"></div>
+                        <button id="logoutBtn" class="account-item account-action" type="button"><span class="account-item-icon material-icons" aria-hidden="true">logout</span> <span data-i18n="auth.logout">Logout</span></button>
+                        <p class="account-version"><span data-i18n="settings.webSshVersion">WebSSH version</span> <span class="account-version-value" data-webssh-version>{{$.WebSSHVersion}}</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="session-tabs-row" hidden>
+            <div class="session-tabs" id="sessionTabs" role="tablist" aria-label="Sessions" data-i18n-aria-label="palette.sessions"></div>
+            <button class="btn-new-tab material-icons" id="newTabBtn" title="Select a session or use Quick Connect" data-i18n-title="panes.selectSession" aria-label="Select a session or use Quick Connect" data-i18n-aria-label="panes.selectSession">add</button>
+            <button class="context-workspace-launcher" id="contextWorkspaceLauncher" type="button" aria-expanded="false" aria-controls="contextWorkspace" aria-label="Open session tools" title="Open session tools" data-i18n-aria-label="workspace.openTools" data-i18n-title="workspace.openTools"><span class="material-icons" aria-hidden="true">tune</span><span data-i18n="workspace.tools">Tools</span></button>
+            <div class="tab-row-actions">
+                <button class="tab-row-icon-btn" id="terminalAppearanceBtn" type="button" data-open-terminal-appearance title="Terminal appearance" aria-label="Terminal appearance" data-i18n-title="terminalAppearance.title" data-i18n-aria-label="terminalAppearance.title"><span class="material-icons" aria-hidden="true">palette</span></button>
+                <details class="workspace-layout-picker" id="workspaceLayoutPicker">
+                    <summary aria-label="Layout" data-i18n-aria-label="panes.layout"><span class="material-icons" aria-hidden="true">dashboard</span><span data-i18n="panes.layout">Layout</span><span class="material-icons" aria-hidden="true">expand_more</span></summary>
+                    <div class="workspace-layout-options">
+                        <div class="split-controls" aria-label="Split layout" data-i18n-aria-label="panes.layout">
+                            <button class="split-btn active" data-layout="1" title="Single pane" aria-label="Single pane" data-i18n-title="panes.single" data-i18n-aria-label="panes.single"><span class="material-icons" aria-hidden="true">crop_square</span><span data-i18n="panes.single">Single pane</span></button>
+                            <button class="split-btn" data-layout="2" title="Split pane" aria-label="Split pane" data-i18n-title="panes.split" data-i18n-aria-label="panes.split"><span class="material-icons" aria-hidden="true">view_column</span><span data-i18n="panes.split">Split pane</span></button>
+                            <button class="split-btn" data-layout="4" title="Quad pane" aria-label="Quad pane" data-i18n-title="panes.quad" data-i18n-aria-label="panes.quad"><span class="material-icons" aria-hidden="true">grid_view</span><span data-i18n="panes.quad">Quad pane</span></button>
+                            <button class="split-btn split-btn-windows" data-layout="windows" title="Floating windows" aria-label="Floating windows" data-i18n-title="windows.mode" data-i18n-aria-label="windows.mode"><span class="material-icons" aria-hidden="true">filter_none</span><span data-i18n="windows.mode">Floating windows</span></button>
+                        </div>
+                        <div id="windowArrangeControls" class="window-arrange-controls" hidden>
+                            <button type="button" class="tab-row-icon-btn" data-window-arrange="tile" title="Tile windows" aria-label="Tile windows" data-i18n-title="windows.tile" data-i18n-aria-label="windows.tile"><span class="material-icons" aria-hidden="true">grid_view</span><span data-i18n="windows.tile">Tile windows</span></button>
+                            <button type="button" class="tab-row-icon-btn" data-window-arrange="cascade" title="Cascade windows" aria-label="Cascade windows" data-i18n-title="windows.cascade" data-i18n-aria-label="windows.cascade"><span class="material-icons" aria-hidden="true">filter_none</span><span data-i18n="windows.cascade">Cascade windows</span></button>
+                            <p class="workspace-layout-hint" data-i18n="windows.snapHint">Drag a title bar to an edge to snap; to a corner for a quarter.</p>
+                        </div>
+                        <div class="workspace-layout-presets">
+                            <div id="workspacePresetOptions" class="workspace-preset-options" role="group" aria-label="Workspace presets" data-i18n-aria-label="customer.presetsTitle"></div>
+                            <button id="workspacePresetsBtn" data-workspace-presets class="tab-row-icon-btn" type="button"><span class="material-icons" aria-hidden="true">view_quilt</span><span data-i18n="customer.presetsTitle">Workspace presets</span></button>
+                        </div>
+                    </div>
+                </details>
+                <button class="tab-row-icon-btn" id="herdrBarToggleBtn" type="button" aria-pressed="true" aria-controls="herdrControlBar" title="Herdr controls" aria-label="Herdr controls" hidden>
+                    <span class="material-icons" aria-hidden="true">keyboard</span>
+                </button>
+                <button class="tab-row-icon-btn" id="broadcastToggleBtn" type="button" aria-pressed="false" title="Broadcast to all sessions" aria-label="Broadcast to all sessions" data-i18n-title="broadcast.toggle" data-i18n-aria-label="broadcast.toggle">
+                    <span class="material-icons" aria-hidden="true">cell_tower</span>
+                </button>
+                <button class="tab-row-icon-btn" id="saveTranscriptBtn" title="Save Transcript" aria-label="Save transcript" data-i18n-title="terminal.saveTranscript" data-i18n-aria-label="terminal.saveTranscript">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"></path><rect x="8" y="4" width="8" height="5"></rect><rect x="8" y="15" width="8" height="4" rx="1"></rect></svg>
+                </button>
+                <div class="tab-row-divider"></div>
+            </div>
+        </div>
+    </header>
+{{end}}

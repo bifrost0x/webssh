@@ -18,8 +18,8 @@ body[data-theme] .terminal-grid > .terminal-pane { background-image: none; }
 .workspace .context-workspace { border: 1px solid var(--ws2-border); border-radius: 6px; box-shadow: none; background: var(--ws2-surface); }
 .context-workspace .context-workspace-header { background: var(--ws2-surface); padding: 4px 6px 0; }
 .context-workspace :is(.session-files-panel, .session-command-popover, .session-diagnostics-drawer, .notepad-panel) { background: var(--ws2-surface); background-image: none; box-shadow: none; }
-.context-workspace :is(.session-panel-header, .session-command-popover-header, .session-diagnostics-header, .notepad-header) { padding: 14px 16px; border-bottom: 1px solid var(--ws2-border); background: transparent; }
-.context-workspace :is(.session-panel-title, .session-command-popover-header h3, .session-diagnostics-header h2, .notepad-title) { font-size: 14px; font-weight: 650; }
+.context-workspace :is(.session-panel-header, .session-diagnostics-header) { padding: 14px 16px; border-bottom: 1px solid var(--ws2-border); background: transparent; }
+.context-workspace :is(.session-diagnostics-header h2) { font-size: 14px; font-weight: 650; }
 .context-workspace .session-panel-eyebrow { display: none; }
 .context-workspace .session-files-mount > .fm-embedded-mode { padding: 0; gap: 0; }
 .fm-session-folder-action { display: none !important; }
@@ -35,7 +35,7 @@ body[data-theme] .terminal-grid > .terminal-pane { background-image: none; }
 .context-workspace .fm-embedded-mode .btn { border-color: transparent; background: transparent; border-radius: 4px; }
 .context-workspace .fm-embedded-mode .btn:hover:not(:disabled) { border-color: var(--ws2-border); background: var(--ws2-panel); }
 .context-workspace .notepad-input { border: 0; border-radius: 0; padding: 16px; background: transparent; box-shadow: none; }
-.context-workspace :is(.session-diagnostics-primary-card, .session-diagnostics-secondary article, .session-diagnostics-chart-panel) { border: 1px solid var(--ws2-border); border-radius: 4px; box-shadow: none; background: var(--ws2-surface); }
+.context-workspace :is(.session-diagnostics-secondary article, .session-diagnostics-chart-panel) { border: 1px solid var(--ws2-border); border-radius: 4px; box-shadow: none; background: var(--ws2-surface); }
 @media (max-width: 680px) {
     #sftpFileManager.fm-embedded-mode .fm-toolbar { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
     #commandLibraryPanel { flex: 0 0 100%; width: 100%; align-self: flex-start; overflow: visible; }

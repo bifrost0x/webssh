@@ -7,7 +7,7 @@
     let modal;
     let content;
     let active = null;
-    const t = (key, fallback) => window.i18n?.t(key, fallback) || fallback;
+    const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
     function element(tag, text) {
         const node = document.createElement(tag);
         if (text !== undefined) node.textContent = text;

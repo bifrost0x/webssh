@@ -11,7 +11,7 @@ content versions, size budget, appearance, and saved-theme behavior.
 
 ## Theme scenes
 
-The separate `../theme-scenes/` directory contains nine landscape and
+The separate `../theme-scenes/` directory contains ten landscape and
 architecture scenes for authentication pages, the Overview list header,
 and the floating-window desktop. Midnight Homelab uses the matching 1672 x 941 alpine scene in
 `../redesign/midnight-lodge.webp` (WebP quality 82, below 220,000 bytes). Dense
@@ -19,6 +19,7 @@ data panels and settings keep the subtle textures from this directory.
 
 | Theme | Scene asset | Motif |
 | --- | --- | --- |
+| Werkbank / Sand | `werkbank-sand.webp` | Dark plaster wall and travertine entrance in low sun |
 | Solarized Dark | `solar-observatory.webp` | Coastal observatory at blue hour |
 | Paper | `paper-pavilion.webp` | Light stone pavilion beside a calm lake |
 | Noir | `noir-retreat.webp` | Dark architecture above a misty valley |
@@ -36,7 +37,7 @@ not an application dependency. The browser loads the selected scene, without
 external image services or preloading the other themes.
 
 After changing an asset, update its SHA-256 URL suffix in
-`static/css/midnight-ui.css`. Theme-colored overlays protect header readability;
+`static/css/midnight-ui.css` (Werkbank / Sand: `static/css/theme-scenes.css`). Theme-colored overlays protect header readability;
 custom account/browser backgrounds take precedence. Theme, asset-delivery and
 custom-background browser tests cover these contracts.
 

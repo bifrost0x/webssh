@@ -1,6 +1,6 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts,assertNoExternalRequests,assertRouteGeometry}=require('./helpers');
-const layout=async(page,value)=>{const response=await page.request.post('/api/account/preferences',{data:{overview_layout:value},headers:{'X-CSRFToken':await page.locator('meta[name="csrf-token"]').getAttribute('content')}});expect(response.ok()).toBe(true);};
+const {login,installSshConnectTrap,sshAttempts,assertNoExternalRequests,assertRouteGeometry,csrfToken,reviewScreenshot}=require('./helpers');
+const layout=async(page,value)=>{const response=await page.request.post('/api/account/preferences',{data:{overview_layout:value},headers:{'X-CSRFToken':await csrfToken(page)}});expect(response.ok()).toBe(true);};
 let classic=false;
 test.afterEach(async({page})=>{if(classic){classic=false;await layout(page,'dashboard');}await assertNoExternalRequests(page);});
 for(const width of [390,1440,3440])test(`group selection and route geometry remain consistent at ${width}`,async({page},info)=>{
@@ -22,7 +22,7 @@ for(const width of [390,1440,3440])test(`group selection and route geometry rema
  await page.locator('#overviewSearch').fill('Host 19');await expect(hosts).toHaveCount(1);
  await page.locator('#overviewSearch').fill('');await expect(hosts).toHaveCount(160);
  await page.emulateMedia({reducedMotion:'reduce'});await expect(page.locator('.od-scene')).toHaveCSS('animation-name','none');
- await page.screenshot({path:info.outputPath('journey-'+width+'.png'),animations:'disabled'});
+ await reviewScreenshot(page, {path:info.outputPath('journey-'+width+'.png'),animations:'disabled'});
  expect(await page.locator('#connectionOverview').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);expect(await sshAttempts(page)).toEqual([]);
 });
 

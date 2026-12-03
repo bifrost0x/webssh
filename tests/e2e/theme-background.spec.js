@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, csrfToken, reviewScreenshot} = require('./helpers');
 async function image(page, width = 1920, height = 1080) {
     const data = await page.evaluate(([w,h]) => {
         const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -38,7 +38,7 @@ test('custom backgrounds persist per theme and account in this browser, never on
     await page.locator("#workspaceLayoutPicker > summary").click();
     await page.locator('.split-btn[data-layout="windows"]').click();
     await expect(page.locator('#terminalGrid')).toHaveCSS('background-image', /data:image\/jpeg;base64,/);
-    await page.screenshot({path: test.info().outputPath('custom-background.png')});
+    await reviewScreenshot(page, {path: test.info().outputPath('custom-background.png')});
     // A different authenticated namespace must not inherit this image.
     await page.evaluate(() => document.querySelector('meta[name="background-scope"]').content = 'a'.repeat(64));
     await page.addScriptTag({url: '/static/js/theme-background.js'});
@@ -48,7 +48,7 @@ test('custom backgrounds persist per theme and account in this browser, never on
     await page.locator('#themeBackgroundRemove').click();
     await expect(page.locator('#themeBackgroundStatus')).toHaveText('Default theme background restored.');
     await expect(page.locator('body')).not.toHaveAttribute('data-custom-background');
-    const logout = await page.request.post('/logout', {headers: {'X-CSRFToken': await page.locator('meta[name="csrf-token"]').getAttribute('content')}});
+    const logout = await page.request.post('/logout', {headers: {'X-CSRFToken': await csrfToken(page)}});
     expect(logout.ok()).toBe(true);
     await page.goto('/login');
     await expect(page.locator('meta[name="background-scope"]')).toHaveCount(0);

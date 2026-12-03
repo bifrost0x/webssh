@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts}=require('./helpers');
+const {login,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 async function seedHosts(page) {
  await page.waitForFunction(()=>ProfileManager.profilesLoaded && JumpHostManager.loaded);
  await page.evaluate(() => {
@@ -54,7 +54,7 @@ for (const theme of ['glass','retro','paper','werkbank']) {
    expect(await topology.evaluate(element => element.scrollWidth <= element.clientWidth + 1), theme + ' ' + width).toBe(true);
    expect(await page.locator('#connectionOverview').evaluate(element => element.scrollWidth <= element.clientWidth + 1), theme + ' ' + width).toBe(true);
    await expect(page.locator('#overviewOpenMap')).toBeVisible();
-   if (theme === 'arctic-ice') await page.screenshot({path:info.outputPath('summary-' + width + '.png')});
+   if (theme === 'arctic-ice') await reviewScreenshot(page, {path:info.outputPath('summary-' + width + '.png')});
   }
   expect(errors).toEqual([]);
   expect(await sshAttempts(page)).toEqual([]);

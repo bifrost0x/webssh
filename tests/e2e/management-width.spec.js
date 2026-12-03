@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 test('management surfaces align with the header and give each automation stage the shared working width', async ({page}, info) => {
     await login(page, 'e2e_admin', {workspace:false});
@@ -17,7 +17,7 @@ test('management surfaces align with the header and give each automation stage t
             expect(Math.abs(box.x-header.x), name).toBeLessThanOrEqual(1);
             expect(Math.abs(box.width-header.width), name).toBeLessThanOrEqual(1);
             expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name).toBe(true);
-            await page.screenshot({path:info.outputPath(name+'-'+width+'.png'),animations:'disabled'});
+            await reviewScreenshot(page, {path:info.outputPath(name+'-'+width+'.png'),animations:'disabled'});
         }
         await page.locator('[data-auto-tab=runbooks]').click();
         for (const [selector,panel] of [['[data-workspace-view=editor]','.automation-editor'],['[data-workspace-view=targets]','.automation-target-section'],['#openSchedule','#automationScheduleInspector']]) {

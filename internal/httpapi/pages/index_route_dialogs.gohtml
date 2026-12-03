@@ -1,0 +1,150 @@
+{{/* Jump host and SOCKS5 proxy management. */}}
+{{define "index_route_dialogs"}}
+    <div class="modal modal-wide" id="jumpHostManagementModal" role="dialog" aria-modal="true" aria-labelledby="jumpHostManagementTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="jumpHostManagementTitle" data-i18n="jumphosts.manage">Manage Jump Hosts</h2>
+                <button type="button" class="close material-icons" id="closeJumpHostModal" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <nav class="connection-asset-nav" aria-label="Connection assets" data-i18n-aria-label="connectionAssets.navigation">
+                    <div class="management-resource-title"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></div>
+                    <p class="connection-asset-nav-label" data-i18n="connectionAssets.navigation">Connection resources</p>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="hosts"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
+                    <button type="button" class="connection-asset-nav-item active" data-connection-asset="jump-hosts" aria-current="page"><span class="material-icons" aria-hidden="true">alt_route</span><span data-i18n="connectionAssets.jumpHosts">Jump Hosts</span></button>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="socks-proxies"><span class="material-icons" aria-hidden="true">lan</span><span data-i18n="socksproxies.title">SOCKS5 Proxies</span></button>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="keys"><span class="material-icons" aria-hidden="true">key</span><span data-i18n="connectionAssets.keys">SSH Keys</span></button>
+                <button type="button" class="connection-asset-nav-item" data-connection-asset="passwords"><span class="material-icons" aria-hidden="true">password</span><span data-i18n="credentials.title">Passwords</span></button></nav>
+                <div class="connection-asset-layout">
+                <section class="key-upload-section manager-card">
+                    <div class="manager-card-header">
+                        <span class="material-icons" aria-hidden="true">add_link</span>
+                        <h3 id="jumpHostEditorTitle" data-i18n="jumphosts.addNew">Add Jump Host</h3>
+                    </div>
+                    <form id="jumpHostForm">
+                        <div class="form-group">
+                            <label for="jhNameInput" data-i18n="jumphosts.name">Name</label>
+                            <input type="text" id="jhNameInput" class="form-control" placeholder="Office Bastion" data-i18n-placeholder="jumpHosts.namePlaceholder" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group flex-2">
+                                <label for="jhHostInput" data-i18n="connection.host">Host</label>
+                                <input type="text" id="jhHostInput" class="form-control" placeholder="bastion.example.com" required spellcheck="false" autocapitalize="none">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="jhPortInput" data-i18n="connection.port">Port</label>
+                                <input type="number" id="jhPortInput" class="form-control" value="22" min="1" max="65535" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="jhUsernameInput" data-i18n="auth.username">Username</label>
+                            <input type="text" id="jhUsernameInput" class="form-control" placeholder="bastion_user" required spellcheck="false" autocapitalize="none">
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="connection.authMethod">Authentication Method</label>
+                            <div class="auth-type-selector" role="group" aria-label="Authentication Method" data-i18n-aria-label="connection.authMethod">
+                                <label class="radio-label"><input type="radio" name="jhAuthType" value="password" checked> <span data-i18n="auth.password">Password</span></label>
+                                <label class="radio-label"><input type="radio" name="jhAuthType" value="key"> <span data-i18n="fm.qc.sshKey">SSH Key</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group hidden" id="jhKeyGroup">
+                            <label for="jhKeySelect" data-i18n="connection.sshKey">SSH Key</label>
+                            <select id="jhKeySelect" class="form-control">
+                                <option value="" data-i18n="connection.selectSSHKey">-- Select SSH Key --</option>
+                            </select>
+                        </div>
+                        {{if $.LegacySSHOptIn}}
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="jhLegacyAlgorithms" aria-describedby="jhLegacyAlgorithmsHint">
+                                <span data-i18n="connection.legacyAlgorithms">Allow legacy SSH algorithms</span>
+                            </label>
+                            <div id="jhLegacyAlgorithmsHint" class="field-hint" data-i18n="connection.legacyAlgorithmsHint">For old servers only: also offers ssh-rsa with SHA-1, SHA-1 key exchange and CBC ciphers, with the lowest priority.</div>
+                        </div>
+                        {{end}}
+                        <p class="field-hint" data-i18n="credentials.jumpHint">Enter a password when connecting, or explicitly save a reusable password.</p>
+                        <p id="jhSaveStatus" class="field-hint" role="status" hidden></p>
+                        <div class="form-actions"><button type="button" id="cancelJumpHostEdit" class="btn btn-secondary" data-i18n="common.cancel" hidden>Cancel</button><button type="submit" id="saveJumpHostBtn" class="btn btn-primary"><span data-i18n="jumphosts.add">Add Jump Host</span></button></div>
+                    </form>
+                </section>
+                <section class="keys-list-section manager-card">
+                    <div class="manager-card-header">
+                        <span class="material-icons" aria-hidden="true">history</span>
+                        <h3 data-i18n="jumphosts.saved">Saved Jump Hosts</h3>
+                    </div>
+                    <div id="jumpHostsList" class="keys-list"></div>
+                </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-wide" id="socksProxyManagementModal" role="dialog" aria-modal="true" aria-labelledby="socksProxyManagementTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="socksProxyManagementTitle" data-i18n="socksproxies.manage">Manage SOCKS5 Proxys</h2>
+                <button type="button" class="close material-icons" id="closeSocksProxyModal" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <nav class="connection-asset-nav" aria-label="Connection assets" data-i18n-aria-label="connectionAssets.navigation">
+                    <div class="management-resource-title"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></div>
+                    <p class="connection-asset-nav-label" data-i18n="connectionAssets.navigation">Connection resources</p>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="hosts"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="jump-hosts"><span class="material-icons" aria-hidden="true">alt_route</span><span data-i18n="connectionAssets.jumpHosts">Jump Hosts</span></button>
+                    <button type="button" class="connection-asset-nav-item active" data-connection-asset="socks-proxies" aria-current="page"><span class="material-icons" aria-hidden="true">lan</span><span data-i18n="socksproxies.title">SOCKS5 Proxies</span></button>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="keys"><span class="material-icons" aria-hidden="true">key</span><span data-i18n="connectionAssets.keys">SSH Keys</span></button>
+                <button type="button" class="connection-asset-nav-item" data-connection-asset="passwords"><span class="material-icons" aria-hidden="true">password</span><span data-i18n="credentials.title">Passwords</span></button></nav>
+                <div class="connection-asset-layout">
+                <section class="key-upload-section manager-card">
+                    <div class="manager-card-header">
+                        <span class="material-icons" aria-hidden="true">add_link</span>
+                        <h3 id="socksProxyEditorTitle" data-i18n="socksproxies.addNew">Add SOCKS5 Proxy</h3>
+                    </div>
+                    <form id="socksProxyForm">
+                        <div class="form-group">
+                            <label for="spNameInput" data-i18n="socksproxies.name">Name</label>
+                            <input type="text" id="spNameInput" maxlength="128" class="form-control" placeholder="Office proxy" data-i18n-placeholder="socksproxies.namePlaceholder" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group flex-2">
+                                <label for="spHostInput" data-i18n="connection.host">Host</label>
+                                <input type="text" id="spHostInput" maxlength="253" class="form-control" placeholder="proxy.example.com" required spellcheck="false" autocapitalize="none">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="spPortInput" data-i18n="connection.port">Port</label>
+                                <input type="number" id="spPortInput" class="form-control" value="1080" min="1" max="65535" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="connection.authMethod">Authentication Method</label>
+                            <div class="auth-type-selector" role="group" aria-label="Authentication Method" data-i18n-aria-label="connection.authMethod">
+                                <label class="radio-label"><input type="radio" name="spAuthType" value="none" checked> <span data-i18n="socksproxies.noAuthentication">No authentication</span></label>
+                                <label class="radio-label"><input type="radio" name="spAuthType" value="password"> <span data-i18n="socksproxies.passwordAuthentication">Username and password</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group hidden" id="spUsernameGroup">
+                            <label for="spUsernameInput" data-i18n="auth.username">Username</label>
+                            <input type="text" id="spUsernameInput" class="form-control" maxlength="255" spellcheck="false" autocapitalize="none">
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label"><input type="checkbox" id="spRemoteDns" checked> <span data-i18n="socksproxies.remoteDns">Resolve host names through the proxy</span></label>
+                            <p class="field-hint" data-i18n="socksproxies.remoteDnsHint">Recommended. Names that only exist in the proxy's network keep working. When WebSSH blocks internal targets, only names your administrator allows are sent to the proxy.</p>
+                        </div>
+                        <p class="field-hint" data-socks-password-hint hidden data-i18n="socksproxies.passwordHint">Enter the proxy password when connecting, or explicitly save a reusable password.</p>
+                        <p class="field-hint" data-socks-password-hint hidden data-i18n="socksproxies.passwordWarning">SOCKS5 sends the proxy password unencrypted. Use password login only on networks you trust. Your SSH session itself stays encrypted.</p>
+                        <p id="spSaveStatus" class="field-hint" role="status" hidden></p>
+                        <div class="form-actions"><button type="button" id="cancelSocksProxyEdit" class="btn btn-secondary" data-i18n="common.cancel" hidden>Cancel</button><button type="submit" id="saveSocksProxyBtn" class="btn btn-primary"><span data-i18n="socksproxies.add">Add SOCKS5 Proxy</span></button></div>
+                    </form>
+                </section>
+                <section class="keys-list-section manager-card">
+                    <div class="manager-card-header">
+                        <span class="material-icons" aria-hidden="true">history</span>
+                        <h3 data-i18n="socksproxies.saved">Saved SOCKS5 Proxys</h3>
+                    </div>
+                    <div id="socksProxiesList" class="keys-list"></div>
+                </section>
+                </div>
+            </div>
+        </div>
+    </div>
+{{end}}

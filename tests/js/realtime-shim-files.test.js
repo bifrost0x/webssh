@@ -123,7 +123,7 @@ test('a gateway Quick SFTP attempt is cancelled with the acknowledgement of the 
     const {socket, ws} = await connected(window);
     const acks = [];
     socket.emit('ssh_gateway_quick_cancel', {client_request_id: 'quick_1'}, ack => acks.push(ack));
-    let request = ws.lastRequest('files.quick.cancel');
+    const request = ws.lastRequest('files.quick.cancel');
     assert.deepEqual(plain(request.p), {client_request_id: 'quick_1'});
     ws.reply(request.id, {});
     socket.emit('ssh_gateway_quick_cancel', {client_request_id: 'quick_1'}, ack => acks.push(ack));

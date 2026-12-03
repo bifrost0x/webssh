@@ -1,0 +1,173 @@
+{{/* Command form, host context, command palette, shortcuts, upload drop and pane assignment. */}}
+{{define "index_tool_dialogs"}}
+    <div class="modal" id="commandFormModal" role="dialog" aria-modal="true" aria-labelledby="commandFormTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="commandFormTitle" data-i18n="commands.addCommand">Add New Command</h2>
+                <button type="button" class="close material-icons" id="closeCommandFormModal" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <form id="commandForm">
+                    <div class="form-group">
+                        <label for="commandFormName"><span data-i18n="commands.name">Name</span> *</label>
+                        <input type="text" id="commandFormName" class="form-control" data-i18n-placeholder="commands.namePlaceholder" placeholder="e.g., Update System" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="commandFormCommand"><span data-i18n="commands.command">Command</span> *</label>
+                        <textarea id="commandFormCommand" class="form-control" rows="2" maxlength="4096" data-i18n-placeholder="commands.commandPlaceholder" placeholder="e.g., apt update" required spellcheck="false" autocapitalize="none"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="commandFormParams"><span data-i18n="commands.parameters">Parameters</span> (<span data-i18n="common.optional">Optional</span>)</label>
+                        <input type="text" id="commandFormParams" class="form-control" data-i18n-placeholder="commands.parametersPlaceholder" placeholder="e.g., -y" spellcheck="false" autocapitalize="none">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="commandFormDescription"><span data-i18n="commands.description">Description</span> *</label>
+                        <textarea id="commandFormDescription" class="form-control" rows="2" data-i18n-placeholder="commands.descriptionPlaceholder" placeholder="e.g., Update package repository lists" required></textarea>
+                    </div>
+
+                    <details class="command-editor-details" open><summary data-i18n="commands.classification">Category and operating systems</summary>
+                    <div class="form-group">
+                        <label for="commandFormCategory" data-i18n="commands.category">Category</label>
+                        <select id="commandFormCategory" class="form-control">
+                            <option value="custom" data-i18n="commands.categoryCustom">Custom</option>
+                            <option value="system" data-i18n="commands.categorySystem">System</option>
+                            <option value="network" data-i18n="commands.categoryNetwork">Network</option>
+                            <option value="files" data-i18n="commands.categoryFiles">Files</option>
+                            <option value="docker" data-i18n="commands.categoryDocker">Docker</option>
+                            <option value="database" data-i18n="commands.categoryDatabase">Database</option>
+                            <option value="git" data-i18n="commands.categoryGit">Git</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="commands.operatingSystems">Operating Systems *</label>
+                        <div class="checkbox-group" role="group" aria-label="Operating Systems *" data-i18n-aria-label="commands.operatingSystems">
+                            <label><input type="checkbox" name="commandOs" value="all" id="osAll"> <span data-i18n="commands.osAll">All</span></label>
+                            <label><input type="checkbox" name="commandOs" value="linux"> Linux</label>
+                            <label><input type="checkbox" name="commandOs" value="macos"> macOS</label>
+                            <label><input type="checkbox" name="commandOs" value="bsd"> BSD</label>
+                            <label><input type="checkbox" name="commandOs" value="windows"> Windows</label>
+                        </div>
+                    </div>
+
+                    </details>
+                    <section class="command-editor-preview"><h3 data-i18n="commands.commandPreview">Command preview</h3><pre id="commandFormPreview"></pre><p data-i18n="commands.noExecution">Saving does not execute commands.</p></section>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelCommandFormBtn">
+                            <span data-i18n="common.cancel">Cancel</span>
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <span class="material-icons" aria-hidden="true">save</span>
+                            <span data-i18n="common.save">Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal host-context-modal" id="hostContextModal" role="dialog" aria-modal="true" aria-labelledby="hostContextTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="hostContextTitle" data-i18n="hostContext.title">Host context</h2>
+                <button type="button" class="close material-icons" id="hostContextClose" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <p id="hostContextTarget" class="host-context-target"></p>
+                <p data-i18n="hostContext.hint">Private notes and shortcuts for this saved host. Opening context does not connect SSH.</p>
+                <p id="hostContextEmpty" data-i18n="hostContext.adHoc">This session has no saved host context. Select a saved host when connecting to use private host notes and shortcuts.</p>
+                <div id="hostContextFields" hidden>
+                    <label for="hostContextNotes" data-i18n="hostContext.notes">Host notes (up to 100000 characters)</label>
+                    <textarea id="hostContextNotes" class="form-control" rows="8" maxlength="100000"></textarea>
+                    <label for="hostContextDirectories" data-i18n="hostContext.directories">Favorite directories (up to 20 absolute paths, one per line)</label>
+                    <textarea id="hostContextDirectories" class="form-control" rows="4" maxlength="82000" spellcheck="false"></textarea>
+                    <div id="hostContextLaunchers" class="host-context-launchers"></div>
+                    <p id="hostContextSessionHint" data-i18n="hostContext.sessionHint">To open directories or command sets, select the connected SSH session for this saved host and open its host context again.</p>
+                    <h3 data-i18n="hostContext.commandSets">Assigned command sets (up to 20)</h3>
+                    <div id="hostContextSets"></div>
+                </div>
+                <p id="hostContextStatus" role="status" aria-live="polite"></p>
+                <div class="host-context-actions">
+                    <button id="hostContextReload" type="button" class="btn btn-secondary" data-i18n="hostContext.reload">Discard draft and reload</button>
+                    <button id="hostContextSave" type="button" class="btn btn-primary" data-i18n="common.save" disabled>Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-small" id="commandPaletteModal" role="dialog" aria-modal="true" aria-labelledby="commandPaletteTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="commandPaletteTitle" data-i18n="palette.title">Command Palette</h2>
+                <button type="button" class="close material-icons" id="closeCommandPaletteModal" aria-label="Close command palette" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="commandPaletteInput" role="combobox" aria-expanded="true" aria-controls="commandPaletteList" aria-autocomplete="list" aria-label="Search actions, hosts, and sessions" data-i18n-aria-label="palette.searchPlaceholder" class="form-control" data-i18n-placeholder="palette.searchPlaceholder" placeholder="Search actions, hosts, and sessions..." autocomplete="off">
+                <div class="palette-list" id="commandPaletteList" role="listbox"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-small" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="shortcutsTitle" data-i18n="shortcuts.title">Keyboard Shortcuts</h2>
+                <button type="button" class="close material-icons" id="closeShortcutsModal" aria-label="Close shortcuts" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <div class="shortcuts-list" id="shortcutsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="dropUploadModal" role="dialog" aria-modal="true" aria-labelledby="dropUploadTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="dropUploadTitle" data-i18n="dropUpload.title">Upload File</h2>
+                <button type="button" class="close material-icons" id="closeDropUploadModal" aria-label="Close upload dialog" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <form id="dropUploadForm">
+                    <p id="dropUploadTarget"></p>
+                    <div class="form-group">
+                        <label for="dropUploadFileName" data-i18n="files.localFile">File</label>
+                        <input type="text" id="dropUploadFileName" class="form-control" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="dropUploadPath" data-i18n="dropUpload.folder">Destination folder</label>
+                        <input type="text" id="dropUploadPath" class="form-control" value="." required aria-describedby="dropUploadPathHint">
+                        <p id="dropUploadPathHint" data-i18n="dropUpload.folderHint">Relative paths start in the SFTP home directory, not the terminal working directory.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelDropUploadBtn" data-i18n="common.cancel">Cancel</button>
+                        <button type="submit" class="btn btn-primary" data-i18n="files.upload">Upload</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="paneAssignmentModal" role="dialog" aria-modal="true" aria-labelledby="paneAssignmentTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="paneAssignmentTitle" data-i18n="panes.assignTitle">Assign Sessions to Panes</h2>
+                <button type="button" class="close material-icons" id="closePaneAssignmentModal" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <div class="pane-assignment-info">
+                    <p data-i18n="panes.assignInfo">Select which sessions to display in each pane. Assign an existing session or use Quick Connect.</p>
+                </div>
+                <div id="paneAssignmentList" class="pane-assignment-list">
+
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelPaneAssignment" data-i18n="common.cancel">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="applyPaneAssignment" data-i18n="common.apply">Apply</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{{end}}

@@ -65,8 +65,8 @@ test('calculates CPU percent from Linux counter deltas without counting idle tim
 });
 
 test('formats KiB values and maps visual thresholds', () => {
-    assert.equal(insights.formatKib(1024), '1.0 MB');
-    assert.equal(insights.formatKib(5 * 1024 * 1024), '5.0 GB');
+    assert.equal(insights.formatKib(1024), '1.0 MiB');
+    assert.equal(insights.formatKib(5 * 1024 * 1024), '5.0 GiB');
     assert.equal(insights.severityForPercent(74), 'normal');
     assert.equal(insights.severityForPercent(75), 'warning');
     assert.equal(insights.severityForPercent(90), 'critical');
@@ -638,5 +638,5 @@ test('unknown capacity does not display as zero capacity', () => {
     for (const missing of [null, undefined, '', '  ', false, [], {}]) {
         assert.equal(insights.formatKib(missing), '—');
     }
-    assert.equal(insights.formatKib(0), '0.0 MB');
+    assert.equal(insights.formatKib(0), '0.0 MiB');
 });

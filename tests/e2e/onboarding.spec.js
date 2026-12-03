@@ -1,9 +1,9 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, csrfToken} = require('./helpers');
 
 test('tour crosses workspaces, handles small screens and saves completion', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false, tour: 'new'});
-    await page.request.post('/api/account/tour', {data:{state:'new'},headers:{'X-CSRFToken':await page.locator('meta[name="csrf-token"]').getAttribute('content')}});
+    await page.request.post('/api/account/tour', {data:{state:'new'},headers:{'X-CSRFToken':await csrfToken(page)}});
     await page.reload();
     await expect(page.locator('.intro-tour')).toBeVisible();
     await page.locator('.intro-tour').getByRole('button', {name:'Skip tour',exact:true}).click();
@@ -61,7 +61,7 @@ test('tour crosses workspaces, handles small screens and saves completion', asyn
 
 test('a failed save does not keep the tour open when it is skipped', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false, tour: 'new'});
-    await page.request.post('/api/account/tour', {data:{state:'new'},headers:{'X-CSRFToken':await page.locator('meta[name="csrf-token"]').getAttribute('content')}});
+    await page.request.post('/api/account/tour', {data:{state:'new'},headers:{'X-CSRFToken':await csrfToken(page)}});
     await page.reload();
     const tour = page.locator('.intro-tour');
     await expect(tour).toBeVisible();

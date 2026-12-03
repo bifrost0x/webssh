@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests}=require('./helpers');
+const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 test('own command set through real backend SSH run and exact overview history link',async({page},info)=>{
  test.setTimeout(120000);
  await login(page,'e2e_user',{workspace:false});
@@ -25,7 +25,7 @@ test('own command set through real backend SSH run and exact overview history li
  await expect(page.locator('#odActivity')).toContainText(name+' succeeded');await expect(page.locator('#odActivity')).toContainText(name+' failed');
  await page.locator(`#odAttention button[data-key="attention:run-failed:${failure}"]`).click();
  const detail=page.locator(`#runHistory > details[data-run-id="${failure}"]`);await expect(detail).toHaveAttribute('open','');await expect(detail.locator('summary').first()).toContainText('Failed');await expect(detail.locator('pre').filter({hasText:'fixture command completed'})).toBeVisible();await expect(page.locator('#runSearch')).toHaveValue('');await expect(page.locator('#runStatusFilter')).toHaveValue('');
- await page.screenshot({path:info.outputPath('Failed-run.png')});
+ await reviewScreenshot(page, {path:info.outputPath('Failed-run.png')});
  expect(await page.evaluate(name=>window.CommandSetManager.commandSets.find(s=>s.name===name).resolved_command,name)).toBe('id');
  expect(errors).toEqual([]);await assertNoExternalRequests(page);
 });

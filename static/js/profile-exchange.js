@@ -67,16 +67,7 @@
         return text;
     };
     const api = async (path, body) => {
-        const root = document.querySelector('meta[name="app-root"]')?.content || '';
-        const response = await fetch(root + path, {
-            method: body ? 'POST' : 'GET',
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''
-            },
-            ...(body ? {body: JSON.stringify(body)} : {})
-        });
+        const response = await window.WebSSHHttp.send(path, body ? {body} : {});
         const omitted = Number(response.headers.get('X-WebSSH-SOCKS-Routes-Omitted'));
         if (response.ok && omitted > 0) window.showNotification?.(t('connection.socksProxyNotExported') + ' (' + omitted + ')', 'warning');
         if (response.ok && response.headers.get('Content-Type')?.includes('application/zip')) {

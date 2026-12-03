@@ -43,7 +43,7 @@ test('20 active TUIs retain state without reconnecting over websocket', async ({
         .filter(Boolean).length)).toBe(20);
     await page.evaluate(() => new Promise(resolve => window.socket.emit('e2e_output_load', resolve)));
     // Reproduce an ordinary main-thread pause followed by a burst of real ACKs.
-    await page.evaluate(() => { const until = performance.now() + 300; while (performance.now() < until) {} });
+    await page.evaluate(() => { const until = performance.now() + 300; while (performance.now() < until) { /* keep the main thread busy */ } });
     await expect.poll(() => page.evaluate(() => window.__loadDone), { timeout: 45000 }).not.toBeNull().catch(async error => {
         console.log('NETWORK DIAGNOSTICS', { networkFailures });
         console.log('LOAD DIAGNOSTICS', await page.evaluate(() => ({ acks: window.__loadAcks,

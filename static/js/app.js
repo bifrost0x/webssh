@@ -129,7 +129,6 @@
         byPriority.slice(0, excess).forEach(entry => evicted.add(entry));
         return evicted;
     }
-    window.WebSSHNotificationPolicy = { selectTimedEvictions };
 
     function visibleTimedNotificationCount(container) {
         return Array.from(container.children).filter(item => (
@@ -2174,7 +2173,7 @@
         let activeIndex = 0;
 
         function translate(key, fallback) {
-            return window.i18n ? i18n.t(key) : fallback;
+            return window.i18n?.t(key, fallback) ?? fallback;
         }
 
         function buildItems() {
@@ -2429,16 +2428,10 @@
         window.overviewWorkspace?.init();
         window.hostDiscovery = window.HostDiscovery?.create({
             win: window, doc: document,
-            t: (key, fallback, values = {}) => {
-                let text = window.i18n?.t(key);
-                if (!text || text === key) text = fallback;
-                return Object.entries(values).reduce((value, [name, replacement]) => value.replaceAll(`{${name}}`, String(replacement)), text);
-            },
+            t: (key, fallback, values) => window.i18n?.t(key, fallback, values) ?? fallback,
             request: async (path, options = {}) => {
-                const appRoot = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-                const response = await fetch(appRoot + path, {credentials: 'same-origin', cache: 'no-store', ...options,
-                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''}});
-                const data = await response.json().catch(() => ({}));
+                const response = await window.WebSSHHttp.send(path, {cache: 'no-store', ...options});
+                const data = await window.WebSSHHttp.json(response) || {};
                 if (!response.ok) throw new Error(data.error || 'The request failed.');
                 return data;
             },

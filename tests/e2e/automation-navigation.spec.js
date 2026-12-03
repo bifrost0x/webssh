@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const themes=['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian'];
+const {THEMES} = require('./helpers');
 test('navigation order, no redundant password shortcuts, resource access retained',async({page})=>{
  await page.goto('/login');await page.locator('#username').fill('e2e_admin');await page.locator('#password').fill('browser-password');await page.locator('form button[type=submit]').click();await page.waitForURL(/\/$/);
  await page.waitForFunction(()=>window.ProfileManager?.profilesLoaded&&window.JumpHostManager?.loaded);
@@ -8,7 +8,7 @@ test('navigation order, no redundant password shortcuts, resource access retaine
  for(const width of [360,1280,3440]){
   await page.setViewportSize({width,height:900});
   if(width===360) await page.locator('#mobileMoreBtn').click();
-  for(const theme of themes){
+  for(const theme of THEMES){
    await page.evaluate(value=>document.body.dataset.theme=value,theme);
    await expect(page.locator('#automationNavBtn')).toBeVisible();
    expect(await page.locator('#automationNavBtn').evaluate(n=>getComputedStyle(n).textDecorationLine)).toBe('none');

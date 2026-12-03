@@ -9,7 +9,7 @@ async function setup(page,{disabled=false}={}){
  await page.route('**/native-fixture',route=>route.fulfill({contentType:'text/html',body:'<meta name="app-root" content=""><div id="connectionModal" class="show"><form><input id="hostInput" value="host"><input id="portInput" value="22"><input id="usernameInput" value="alice"><input id="passwordInput" type="password" required></form></div>'}));
  await page.goto('/native-fixture');
  await page.evaluate(()=>{window.ProfileManager={selectedProfileId:'host-1'};});
- for(const file of ['security-ui.js','native-credentials.js','credential-picker.js'])await page.addScriptTag({path:path.resolve(__dirname,'../../static/js',file)});
+ for(const file of ['http-client.js','security-ui.js','native-credentials.js','credential-picker.js'])await page.addScriptTag({path:path.resolve(__dirname,'../../static/js',file)});
  await page.evaluate(()=>window.CredentialPicker.install());
 }
 test('native chooser preserves cancelled drafts and binds selected reference to exact destination',async({page})=>{

@@ -2,7 +2,7 @@
 (function () {
     'use strict';
     const byId = id => document.getElementById(id);
-    const t = (key, fallback) => window.i18n?.t(`terminalSafety.${key}`, fallback) || fallback;
+    const t = (key, fallback) => window.i18n?.t(`terminalSafety.${key}`, fallback) ?? fallback;
     const guard = () => window.TerminalPasteGuard;
     const connectedSessions = () => typeof SessionManager === 'undefined' ? [] : SessionManager.getAllSessions().filter(s => s?.connected);
     let selection = [];

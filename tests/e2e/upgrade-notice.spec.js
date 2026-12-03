@@ -3,7 +3,7 @@
 // such accounts as migrated, each used by one test only, because the
 // acknowledgement is stored for good.
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, csrfToken, THEMES} = require('./helpers');
 
 const wiki = 'https://github.com/bifrost0x/webssh/wiki/Upgrading-from-3.3';
 const issues = 'https://github.com/bifrost0x/webssh/issues';
@@ -13,7 +13,6 @@ const support = [
     ['Patreon', 'https://www.patreon.com/bifrost0x', 'volunteer_activism'],
     ['Buy Me a Coffee', 'https://buymeacoffee.com/bifrost0x', 'local_cafe'],
 ];
-const themes = ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
 const notice = page => page.locator('dialog.upgrade-notice');
 const noticesRead = page => page.waitForResponse(response => response.url().endsWith('/api/account/notices')
     && response.request().method() === 'GET');
@@ -42,7 +41,7 @@ test('a taken-over account sees the notice once, before the tour, and on no othe
     await expect(dialog).toContainText('All your data was carried over automatically');
 
     // With the tour not yet seen, the notice comes first and the tour waits.
-    const csrf = await page.locator('meta[name="csrf-token"]').getAttribute('content');
+    const csrf = await csrfToken(page);
     expect((await page.request.post('/api/account/tour', {data: {state: 'new'}, headers: {'X-CSRFToken': csrf}})).ok()).toBe(true);
     await page.reload();
     await expect(dialog).toBeVisible();
@@ -177,7 +176,7 @@ test('the support offer is quieter than the notice, readable in every theme and 
     });
     // Final colors only: transitions would report a value between two themes.
     await page.addStyleTag({content: '*, *::before, *::after { transition: none !important; animation: none !important; }'});
-    for (const theme of themes) {
+    for (const theme of THEMES) {
         await page.evaluate(name => { document.body.dataset.theme = name; }, theme);
         const [ratio, text] = await lowest();
         expect(ratio, `${theme}: "${text}"`).toBeGreaterThanOrEqual(4.5);

@@ -1,8 +1,6 @@
 (function () {
     'use strict';
     const t = key => window.i18n.t(`supportReport.${key}`);
-    const root = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     function node(tag, text, className) {
         const element = document.createElement(tag);
         if (text) element.textContent = text;
@@ -60,10 +58,9 @@
             generate.disabled = area.disabled = reference.disabled = true;
             status.textContent = t('loading');
             try {
-                const response = await fetch(`${root}/api/account/support-report`, {
-                    method: 'POST', cache: 'no-store', signal: controller.signal,
-                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
-                    body: JSON.stringify({area: area.value, reference: reference.value.trim()}),
+                const response = await window.WebSSHHttp.send('/api/account/support-report', {
+                    cache: 'no-store', signal: controller.signal,
+                    body: {area: area.value, reference: reference.value.trim()},
                 });
                 if (!response.ok) throw new Error('Report unavailable');
                 const data = await response.json();

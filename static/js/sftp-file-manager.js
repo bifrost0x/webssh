@@ -6556,10 +6556,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     t(key, fallback = '') {
-        if (window.i18n && typeof window.i18n.t === 'function') {
-            return window.i18n.t(key) || fallback;
-        }
-        return fallback;
+        return window.i18n?.t(key, fallback) ?? fallback;
     }
 
     applyTranslations() {
@@ -6623,11 +6620,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     formatSize(bytes) {
-        if (!bytes || bytes === 0) return '0 B';
-        const k = 1024;
-        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        return window.ByteSize.formatBytes(bytes);
     }
 
     formatModified(value) {

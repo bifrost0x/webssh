@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, reviewScreenshot} = require('./helpers');
 
 async function setup(page) {
     await login(page);
@@ -160,14 +160,14 @@ for (const viewport of [{width:1440, height:960}, {width:390, height:844}]) {
         const labels = await dialog.locator('.terminal-recipient').allTextContents();
         expect(labels[0]).toContain('safe-one');
         expect(labels[1]).toContain('safe-two');
-        await page.screenshot({path:test.info().outputPath(`broadcast-${viewport.width}.png`), animations:'disabled'});
+        await reviewScreenshot(page, {path:test.info().outputPath(`broadcast-${viewport.width}.png`), animations:'disabled'});
         let rect = await dialog.boundingBox();
         expect(rect.x).toBeGreaterThanOrEqual(0);
         expect(rect.x + rect.width).toBeLessThanOrEqual(viewport.width);
         await page.locator('#broadcastRecipientCancel').click();
         await nativePaste(page, 'printf "Example output"\nwhoami\u001b[31m\n');
         await expect(page.locator('#terminalPasteDialog')).toBeVisible();
-        await page.screenshot({path:test.info().outputPath(`paste-${viewport.width}.png`), animations:'disabled'});
+        await reviewScreenshot(page, {path:test.info().outputPath(`paste-${viewport.width}.png`), animations:'disabled'});
         rect = await page.locator('#terminalPasteDialog').boundingBox();
         expect(rect.x).toBeGreaterThanOrEqual(0);
         expect(rect.x + rect.width).toBeLessThanOrEqual(viewport.width);

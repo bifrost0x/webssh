@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, answerConfirm} = require('./helpers');
+const {login, answerConfirm, reviewScreenshot} = require('./helpers');
 
 // The login inventory runs share e2e_sessions; they run one after the other.
 test.describe.configure({mode: 'default'});
@@ -23,7 +23,7 @@ for (const width of [1536, 768, 390]) {
             // The revoke button keeps its whole label.
             for (const size of await list.locator('button').evaluateAll(buttons => buttons.map(button => [button.scrollWidth, button.clientWidth]))) expect(size[0]).toBeLessThanOrEqual(size[1]);
             if (width < 600) await list.scrollIntoViewIfNeeded();
-            await page.screenshot({path:test.info().outputPath(`logins-${width}.png`)});
+            await reviewScreenshot(page, {path:test.info().outputPath(`logins-${width}.png`)});
             await page.locator('#accountRevokeOthers').click();
             expect(await answerConfirm(page)).toContain('All other logins');
             await expect(page.locator('#accountLoginStatus')).toHaveText('Selected login access revoked.');
@@ -62,12 +62,12 @@ for (const width of [1536, 768, 390]) {
         await expect(dialog).toContainText('Configured, not tested');
         await expect(dialog.locator('.account-impact-warning')).toBeVisible();
         await expect(dialog.getByRole('button', {name:'Cancel', exact:true})).toBeFocused();
-        await page.screenshot({path:test.info().outputPath(`impact-${width}.png`)});
+        await reviewScreenshot(page, {path:test.info().outputPath(`impact-${width}.png`)});
         await dialog.locator('summary').click();
         await expect(dialog).toContainText('synthetic_admin_long_account_name');
         const footer = await dialog.getByRole('button', {name:'Continue to authentication'}).boundingBox();
         expect(footer.y + footer.height).toBeLessThan(960);
-        await page.screenshot({path:test.info().outputPath(`impact-details-${width}.png`)});
+        await reviewScreenshot(page, {path:test.info().outputPath(`impact-details-${width}.png`)});
         expect(writes).toEqual([]);
         await page.keyboard.press('Escape');
         await expect(dialog).toHaveCount(0);

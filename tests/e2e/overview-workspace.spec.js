@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot, csrfToken} = require('./helpers');
 
 // The e2e server is shared within a lane; restore the account's overview state even after a failure.
 test.afterEach(async ({page}) => {
@@ -11,7 +11,7 @@ test.afterEach(async ({page}) => {
 });
 
 async function csrf(page) {
-    return page.locator('meta[name="csrf-token"]').getAttribute('content');
+    return csrfToken(page);
 }
 
 // The page embeds the saved layout as JSON; compare the parsed value, not
@@ -65,7 +65,7 @@ test('dashboard shows inventory health without opening connections', async ({pag
     // Manual mode never probes on its own.
     await page.waitForTimeout(500);
     expect(probes).toEqual([]);
-    await page.screenshot({path: info.outputPath('dashboard-1440.png'), animations: 'disabled'});
+    await reviewScreenshot(page, {path: info.outputPath('dashboard-1440.png'), animations: 'disabled'});
 
     // Search narrows the list and reports the filtered count.
     await page.locator('#overviewSearch').fill('Ops first');

@@ -1,8 +1,8 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, csrfToken} = require('./helpers');
 
 async function setPanels(page, panels) {
-    const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
+    const token = await csrfToken(page);
     expect((await page.request.put('/api/overview/preferences', {data:{panels}, headers:{'X-CSRFToken':token}})).ok()).toBe(true);
 }
 

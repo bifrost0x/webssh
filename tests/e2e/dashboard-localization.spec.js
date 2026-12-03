@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 for (const width of [390, 1440]) {
     test(`dashboard and route map update every locale at ${width}px`, async ({page}, testInfo) => {
@@ -25,7 +25,7 @@ for (const width of [390, 1440]) {
             await expect(page.locator('.ssh-map-reset')).toHaveText(await page.evaluate(()=>i18n.t('overview.ui.reset_arrangement')));
             await expect(page.locator('[data-map-node="direct:hosts"] .ssh-destination-heading strong')).toHaveText(await page.evaluate(()=>i18n.t('overview.ui.direct_connections')));
             await expect(page.locator('.ssh-route-target').first()).toHaveAccessibleName(await page.evaluate(()=>i18n.t('overview.ui.inspect')+'Server One'));
-            await page.screenshot({path:testInfo.outputPath(`map-${language}.png`)});
+            await reviewScreenshot(page, {path:testInfo.outputPath(`map-${language}.png`)});
             await page.keyboard.press('Escape');
             await expect(page.locator('.ssh-map-dialog')).toBeHidden();
             expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

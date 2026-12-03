@@ -1047,7 +1047,6 @@
             refreshEmpty,
             isOpen: index => windows.has(index),
             isMinimized: index => Boolean(windows.get(index)?.minimized),
-            isMaximized: index => Boolean(windows.get(index)?.maximized),
             frame: index => windows.get(index)?.frame || null,
             topMost() {
                 const visible = visibleOrder();

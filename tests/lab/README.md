@@ -146,8 +146,3 @@ current checkout writes them.
   `LabShare`, then `enable-ssh.ps1` enables the built-in OpenSSH server
   (public key only, `AllowUsers labadmin`, fixed host key from the
   generator, listed in `lab.json`).
-- A VM installed before the SSH step gets it with
-  `tests/lab/windows/enable-ssh-existing.sh`: it re-renders only the Windows
-  files, copies the script into the guest with a one-shot Startup entry and
-  recreates only `lab-windows`. Other services and their secrets stay as
-  they are.

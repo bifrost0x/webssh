@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
 test('history filters preserve expanded diagnostics and find hosts without searching command output', async ({page}, testInfo) => {
@@ -23,7 +23,7 @@ test('history filters preserve expanded diagnostics and find hosts without searc
     for (const width of [390,1440]) {
         await page.setViewportSize({width,height:900});
         expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        await page.screenshot({path:testInfo.outputPath('history-'+width+'.png'),animations:'disabled'});
+        await reviewScreenshot(page, {path:testInfo.outputPath('history-'+width+'.png'),animations:'disabled'});
     }
 });
 
@@ -84,7 +84,7 @@ test('run diagnostics preserve disclosures, selection and scroll across polling 
             await page.evaluate(value => {document.body.dataset.theme=value;},theme);
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         }
-        await page.screenshot({path:testInfo.outputPath('diagnostics-'+width+'.png'),animations:'disabled'});
+        await reviewScreenshot(page, {path:testInfo.outputPath('diagnostics-'+width+'.png'),animations:'disabled'});
     }
 });
 
@@ -114,7 +114,7 @@ test('finished runs can be deleted one by one or together while running work sta
     for (const width of [390, 1440]) {
         await page.setViewportSize({width,height:900});
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        await page.screenshot({path:testInfo.outputPath('run-cards-'+width+'.png'),animations:'disabled',fullPage:true});
+        await reviewScreenshot(page, {path:testInfo.outputPath('run-cards-'+width+'.png'),animations:'disabled',fullPage:true});
     }
     await cards.nth(2).locator('.automation-run-delete').click();
     await expect(cards.nth(2)).not.toHaveAttribute('open', '');

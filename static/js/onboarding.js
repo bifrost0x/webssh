@@ -3,7 +3,7 @@
 (() => {
     'use strict';
     // English text is the fallback when the translator or a key is missing.
-    const t = (key, fallback) => { const value = window.i18n?.t?.(key); return value && value !== key ? value : fallback; };
+    const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback;
     // [anchor element, wiki page, English title, English body]; keys are tour.stepNTitle / tour.stepNBody.
     const steps = [
         ['overviewNavBtn', 'Home', 'Your WebSSH', 'Eight steps introduce the workspaces and enabled features of this instance. The tour does not connect to servers or change configuration.'],
@@ -17,18 +17,13 @@
     ];
     const wiki = 'https://github.com/bifrost0x/webssh/wiki/';
     const featureDocs = {SMB_ENABLED:'SFTP-File-Workspace-and-Transfers', SFTP_CHMOD_ENABLED:'SFTP-File-Workspace-and-Transfers#unix-permissions', SERVER_OPERATIONS_ENABLED:'Administration-Audit-and-Diagnostics', TMUX_ENABLED:'Terminal-and-Persistent-tmux-Sessions', TAILSCALE_SSH_ENABLED:'Tailscale-SSH', credentials_enabled:'Saved-Passwords', automation_enabled:'Automation', registration_enabled:'Users-and-Account-Management', OIDC_ENABLED:'OpenID-Connect', LDAP_ENABLED:'LDAP-and-Active-Directory', TOTP_ENABLED:'Authentication-Overview', WEBAUTHN_ENABLED:'Passkeys-and-Recovery-Codes', SESSION_COOKIE_SECURE:'Production-Deployment', BOOTSTRAP_REGISTRATION_ENABLED:'Quick-Start'};
-    // Same prefix source as the other modules: document.baseURI breaks under a
-    // URL prefix opened without a trailing slash.
-    const appRoot = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-    const api = new URL(appRoot + '/api/account/tour', window.location.origin);
-    const noticesApi = new URL(appRoot + '/api/account/notices', window.location.origin);
-    const acknowledgeApi = new URL(appRoot + '/api/account/notices/acknowledge', window.location.origin);
+    const http = window.WebSSHHttp;
+    const api = '/api/account/tour';
     const upgradeNotice = 'upgrade-3.4';
-    const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
     let state, index = 0, dialog, target;
     const node = (tag, text, className) => { const el = document.createElement(tag); if (text) el.textContent = text; if (className) el.className = className; return el; };
     const button = (text, handler, primary = false) => { const el = node('button', text, `btn ${primary ? 'btn-primary' : 'btn-secondary'}`); el.type = 'button'; el.addEventListener('click', handler); return el; };
-    async function load() { const r = await fetch(api, {credentials: 'same-origin'}); if (!r.ok) throw Error('tour'); return r.json(); }
+    async function load() { const r = await http.send(api); if (!r.ok) throw Error('tour'); return r.json(); }
     function focusHome() {
         const next = [document.getElementById('overviewNavBtn'), document.getElementById('overviewTitle')].find(element => element?.offsetParent);
         next?.focus();
@@ -42,7 +37,7 @@
         const buttons = [...dialog.querySelectorAll('button')]; buttons.forEach(b => { b.disabled = true; });
         try {
             // "Get started" on the last step is the acknowledgement the server asks for.
-            const r = await fetch(api, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify({state: value, acknowledged: value === 'completed'})});
+            const r = await http.send(api, {body: {state: value, acknowledged: value === 'completed'}});
             if (!r.ok) throw Error('save');
             close();
         } catch {
@@ -59,7 +54,7 @@
     const quiet = () => new Promise(resolve => { const check = () => { if (modalOpen()) setTimeout(check, 400); else resolve(); }; check(); });
     async function noticePending() {
         try {
-            const r = await fetch(noticesApi, {credentials: 'same-origin'});
+            const r = await http.send('/api/account/notices');
             return r.ok && (await r.json()).notices?.includes(upgradeNotice) === true;
         } catch { return false; }
     }
@@ -82,8 +77,7 @@
                 if (saving) return;
                 saving = true; notice.querySelectorAll('button').forEach(b => { b.disabled = true; });
                 try {
-                    await fetch(acknowledgeApi, {method: 'POST', credentials: 'same-origin', signal: AbortSignal.timeout?.(10000),
-                        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify({notice: upgradeNotice})});
+                    await http.send('/api/account/notices/acknowledge', {signal: AbortSignal.timeout?.(10000), body: {notice: upgradeNotice}});
                 } catch { /* Closing always works; without a saved acknowledgement the notice returns on the next page load. */ }
                 notice.close();
             }

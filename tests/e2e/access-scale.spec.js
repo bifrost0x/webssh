@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts}=require('./helpers');
+const {login,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 async function seed(page) {
  await login(page,'e2e_admin',{workspace:false});
  await installSshConnectTrap(page);
@@ -32,7 +32,7 @@ for(const width of [360,768,1280]) {
   await expect(last).toBeVisible();
   await last.focus();
   await expect(last).toBeInViewport();
-  await page.screenshot({path:test.info().outputPath(`scale-${width}.png`),animations:'disabled'});
+  await reviewScreenshot(page, {path:test.info().outputPath(`scale-${width}.png`),animations:'disabled'});
   const overflow=await page.locator('#connectionOverview').evaluate(el=>el.scrollWidth>el.clientWidth+1);
   expect(overflow).toBe(false);
   expect(await sshAttempts(page)).toEqual([]);

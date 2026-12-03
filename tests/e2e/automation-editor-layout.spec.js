@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests}=require('./helpers');
+const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 test('wide workflow editor keeps steps, destinations and schedule readable and preserves commands',async({page},info)=>{
  await login(page,'e2e_admin',{workspace:false});
  const book={id:'editor',name:'Inventory',steps:[{name:'Identity',command:'id',timeout:30},{name:'Storage',command:'df -h',timeout:60}]};
@@ -20,7 +20,7 @@ test('wide workflow editor keeps steps, destinations and schedule readable and p
    if(name==='steps')expect((await page.locator('.automation-step [data-field=name]').first().boundingBox()).width).toBeGreaterThan(120);
    if(name==='targets'){await page.locator('#target-h0').check();await expect(page.locator('#target-h0')).toBeChecked();}
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-   await page.screenshot({path:info.outputPath(name+'-'+width+'.png'),animations:'disabled'});
+   await reviewScreenshot(page, {path:info.outputPath(name+'-'+width+'.png'),animations:'disabled'});
   }
  }
  await page.locator('[data-workspace-view=editor]').click();

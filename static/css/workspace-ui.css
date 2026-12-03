@@ -503,3 +503,8 @@ body.webssh-ui .context-workspace .session-command-popover-footer > .btn { flex:
     .ws-window[data-role] > .ws-window-titlebar,
     .ws-window.is-focused[data-role] > .ws-window-titlebar { background: Canvas; }
 }
+
+/* File manager surfaces of the shell. */
+.webssh-shell :is(.fm-toolbar, .fm-pane-header) { background: var(--ws2-surface); border-color: var(--ws2-border); }
+.webssh-shell .fm-pane { background-color: var(--ws2-surface); border-color: var(--ws2-border); }
+.webssh-shell .fm-file-list { background-color: var(--ws2-canvas); }

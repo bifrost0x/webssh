@@ -8,10 +8,7 @@
 #
 # The server is built from this checkout unless WEBSSH_E2E_ACCEPTANCE_SERVER_COMMAND
 # and WEBSSH_E2E_ACCEPTANCE_ADMIN_COMMAND name another build (tests/e2e/acceptance/backend.js).
-# The probe of the spec (herdr_lab_probe.py) needs paramiko, which the
-# repository's requirements do not hold: set PYTHON to an interpreter that
-# has it, for example a separate virtual environment with
-# "pip install paramiko".
+# The probe of the spec (herdr-lab-probe.js) uses the system ssh client.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
@@ -25,6 +22,6 @@ trap 'exit 130' INT TERM
 compose up -d --build --wait --quiet-pull
 WEBSSH_HERDR_PORT=$(compose port herdr 22 | sed 's/.*://')
 cd "$root"
-PARAMIKO5_DISPOSABLE_LAB=1 WEBSSH_HERDR_PORT="$WEBSSH_HERDR_PORT" WEBSSH_HERDR_PASSWORD="$HERDR_LAB_PASSWORD" \
+WEBSSH_HERDR_DISPOSABLE_LAB=1 WEBSSH_HERDR_PORT="$WEBSSH_HERDR_PORT" WEBSSH_HERDR_PASSWORD="$HERDR_LAB_PASSWORD" \
 	WEBSSH_HERDR_COMPOSE_FILE="$here/compose.yml" WEBSSH_HERDR_COMPOSE_PROJECT="$project" \
 	npx playwright test -c tests/integration/playwright.herdr.config.js "$@"
