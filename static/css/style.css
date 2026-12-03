@@ -2346,6 +2346,19 @@ body.broadcast-active .terminal-wrapper:not(.unassigned) {
     overflow-wrap: anywhere;
 }
 
+.ssh-host-key-howto summary {
+    cursor: pointer;
+    color: var(--text-secondary);
+}
+
+.ssh-host-key-howto p {
+    margin: 8px 0;
+}
+
+.ssh-host-key-howto .ssh-auth-banner-text {
+    min-height: 0;
+}
+
 .ssh-auth-banner-actions {
     display: flex;
     justify-content: flex-end;
@@ -4805,6 +4818,15 @@ body.keyboard-open.notepad-focused .notepad-panel {
 
 .quick-connect-core-fields :is(.form-row, .form-group, .connection-profile-context) {
     margin-bottom: 0;
+}
+
+/* Only the password is missing: the saved destination stays filled in. */
+#connectionForm.quick-connect-password-only :is(.quick-connect-core-fields > .form-row, .quick-connect-username, .quick-connect-auth-method, .quick-connect-secondary) {
+    display: none !important;
+}
+
+#connectionShowAllFields {
+    margin-top: 8px;
 }
 
 .quick-connect-card-header.compact {

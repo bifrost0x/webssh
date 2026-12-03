@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 function setup() {
     const listeners = {}, sent = [], nodes = {};
-    for (const id of ['sshHostKeyModal', 'sshHostKeyTarget', 'sshHostKeyFingerprint', 'sshHostKeyCancel', 'sshHostKeyAccept']) {
+    for (const id of ['sshHostKeyModal', 'sshHostKeyTarget', 'sshHostKeyFingerprint', 'sshHostKeyCancel', 'sshHostKeyAccept', 'sshHostKeyHowto', 'sshHostKeyHowtoCommand']) {
         nodes[id] = {textContent: '', addEventListener(name, fn) { this[name] = fn; }};
     }
     const window = {ModalManager: {open() {}, close() {}}};
@@ -102,4 +102,14 @@ test('the Quick SFTP result closes its pending host-key prompt', () => {
     listeners.quick_connect_error({client_request_id: 'quick_mine', code: 'timeout'});
     nodes.sshHostKeyAccept.click();
     assert.equal(sent.length, 0);
+});
+
+test('the prompt names the host key file to check for the offered key type', () => {
+    for (const [type, file] of [['ssh-ed25519', 'ed25519'], ['ecdsa-sha2-nistp256', 'ecdsa'], ['rsa-sha2-512', 'rsa'], ['ssh-rsa', 'rsa']]) {
+        const {listeners, nodes} = setup();
+        nodes.sshHostKeyHowto.open = true;
+        listeners.ssh_host_key({prompt_id: 'p', client_request_id: 'current', fingerprint: 'SHA256:key', host: 'h', port: 22, key_type: type});
+        assert.equal(nodes.sshHostKeyHowtoCommand.textContent, `ssh-keygen -lf /etc/ssh/ssh_host_${file}_key.pub`);
+        assert.equal(nodes.sshHostKeyHowto.open, false);
+    }
 });

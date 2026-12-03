@@ -34,7 +34,22 @@ test('tour crosses workspaces, handles small screens and saves completion', asyn
             await expect(tour.locator('h2')).toHaveText('Hosts and credentials');
             await tour.getByRole('button', {name: 'Next', exact: true}).click();
         }
-        if (step === 7) { await expect(tour.getByRole('button', {name: 'Get started'})).toBeDisabled(); await tour.locator('#introAcknowledge').check(); }
+        if (step === 6) await expect(help).toHaveAttribute('href', /\/wiki\/Configuration-Reference$/);
+        if (step === 5) await expect(help).toHaveAttribute('href', /\/wiki\/Automation$/);
+        if (step >= 6) {
+            // Plain names; the variable names stay in the details for administrators.
+            await expect(tour.locator('dl').first()).not.toContainText(/_ENABLED|SESSION_COOKIE_SECURE|credentials_enabled/);
+            const details = tour.locator('.intro-admin-details');
+            await expect(details.locator('dl')).toBeHidden();
+            await details.locator('summary').click();
+            await expect(details.locator('dl')).toContainText(step === 6 ? 'credentials_enabled' : 'SESSION_COOKIE_SECURE');
+        }
+        if (step === 7) {
+            // Whoever sees the tour has an account, so the first-account registration is closed.
+            await expect(tour.locator('dl').first()).toContainText('Closed, the first account exists');
+            await expect(tour.locator('input[type="checkbox"]')).toHaveCount(0);
+            await expect(tour.getByRole('button', {name: 'Get started'})).toBeEnabled();
+        }
         await tour.getByRole('button', {name: step === 7 ? 'Get started' : 'Next', exact: true}).click();
     }
     await expect(tour).toHaveCount(0);

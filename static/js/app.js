@@ -660,7 +660,36 @@
         if (directConfirm) directConfirm.checked = false;
         document.getElementById('connectionProfileJumpResolution')?.classList.add('hidden');
         document.getElementById('connectionProfileKeyResolution')?.classList.add('hidden');
+        showAllConnectionFields();
     };
+
+    // A saved host that only lacks its password asks for nothing else; the
+    // other fields stay filled in and one click shows them again.
+    function showAllConnectionFields() {
+        document.getElementById('connectionForm')?.classList.remove('quick-connect-password-only');
+        document.getElementById('connectionReviewHint')?.classList.remove('hidden');
+        document.getElementById('connectionPasswordOnlyHint')?.classList.add('hidden');
+        document.getElementById('connectionShowAllFields')?.classList.add('hidden');
+    }
+
+    function askForPasswordOnly(profile) {
+        const hint = document.getElementById('connectionPasswordOnlyHint');
+        if (!hint || !profile?.host || !profile?.username) return;
+        const target = `${profile.username}@${profile.host}${Number(profile.port || 22) === 22 ? '' : `:${profile.port}`}`;
+        const text = window.i18n?.t('connection.passwordOnlyHint');
+        hint.textContent = (text && text !== 'connection.passwordOnlyHint' ? text : 'Enter the password for {target}.').replace('{target}', target);
+        hint.classList.remove('hidden');
+        document.getElementById('connectionReviewHint')?.classList.add('hidden');
+        const showAll = document.getElementById('connectionShowAllFields');
+        if (showAll) {
+            showAll.classList.remove('hidden');
+            showAll.onclick = () => {
+                showAllConnectionFields();
+                document.getElementById('hostInput')?.focus();
+            };
+        }
+        document.getElementById('connectionForm')?.classList.add('quick-connect-password-only');
+    }
 
     window.prepareSessionReconnectJump = (session, {applyToForm = false} = {}) => {
         if (session.socksProxyId || session.viaSocks) {
@@ -1454,6 +1483,7 @@
 
         let focusTarget = document.getElementById('connectBtn');
         if (mode === 'password') {
+            askForPasswordOnly(selected);
             focusTarget = document.getElementById('passwordInput');
         } else if (mode === 'socks-proxy-password') {
             focusTarget = document.getElementById('socksProxyPasswordInput');

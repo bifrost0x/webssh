@@ -160,6 +160,7 @@ func (pg *pages) security(w http.ResponseWriter, r *http.Request) {
 	}
 	d.AuthenticationPrimaryMethod = methods[0]
 	d.RecoveryMode = sess.Recovery()
+	pg.transport(&d, r)
 	acc, err := pg.accounts.Get(r.Context(), d.User.ID)
 	if err != nil {
 		pg.failed(w, r, err)

@@ -1253,7 +1253,16 @@
                     select.append(manual);
                     label.hidden = true;
                     inline.hidden = true;
-                    status.textContent = error.message;
+                    // Password sign-in works over HTTP; only storing the
+                    // password needs HTTPS.
+                    const more = el('a', t('credentials.httpsLink', 'How to set up HTTPS'));
+                    more.href = 'https://github.com/bifrost0x/webssh/wiki/Saved-Passwords';
+                    more.target = '_blank';
+                    more.rel = 'noopener noreferrer';
+                    status.replaceChildren(
+                        t('credentials.hostPasswordOverHttp', 'The password is asked for when you connect. Saving passwords requires HTTPS.') + ' ',
+                        more,
+                    );
                     retry.hidden = true;
                     if (baseline === window.ProfileManager?.editorSnapshot?.() && window.ProfileManager)
                         window.ProfileManager.editorBaseline = window.ProfileManager.editorSnapshot();

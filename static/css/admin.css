@@ -253,6 +253,24 @@
     background: color-mix(in srgb, #f59e0b 12%, var(--bg-secondary));
 }
 
+/* A switch that is on but cannot take effect over plain HTTP. */
+.admin-setting-https {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 8px 12px;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    background: color-mix(in srgb, #f59e0b 12%, var(--bg-secondary));
+    line-height: 1.5;
+}
+
+.admin-setting-https .material-icons {
+    font-size: 18px;
+    color: #f59e0b;
+}
+
 .admin-backup-warning p,
 .admin-backup-destructive {
     margin: 0;

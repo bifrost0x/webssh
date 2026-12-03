@@ -36,7 +36,13 @@ func (f *Flow) registerPage(w http.ResponseWriter, r *http.Request) {
 		f.redirect(w, r, f.url("/"))
 	case f.refuseFirstAccount(w, r, bootstrap, ""):
 	default:
-		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: f.TakeFlashes(r)})
+		flashes := f.TakeFlashes(r)
+		if bootstrap {
+			// A fresh instance sends every first visit here; the sign-in
+			// request that led to it has no meaning before an account exists.
+			flashes = slices.DeleteFunc(flashes, func(m Flash) bool { return m.Message == MsgSignInRequired })
+		}
+		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: flashes, FirstAccount: bootstrap})
 	}
 }
 
@@ -65,13 +71,13 @@ func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
 			if f.Audit != nil {
 				f.Audit.RateLimitExceeded("register", ip, "")
 			}
-			f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Too many registration attempts. Please try again later."}}})
+			f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Too many registration attempts. Please try again later."}}, FirstAccount: bootstrap})
 			return
 		}
 	}
 	username, password := r.PostFormValue("username"), r.PostFormValue("password")
 	if password != r.PostFormValue("confirm_password") {
-		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Passwords do not match"}}})
+		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Passwords do not match"}}, FirstAccount: bootstrap})
 		return
 	}
 	acc, err := f.Accounts.Create(ctx, accounts.CreateRequest{Username: username, Password: password, FirstOnly: !ongoing,
@@ -85,7 +91,7 @@ func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
 		if f.Audit != nil {
 			f.Audit.Registration(username, false, ip)
 		}
-		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", msg}}})
+		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", msg}}, FirstAccount: bootstrap})
 		return
 	}
 	p := Pending{UserID: acc.ID, Generation: acc.AuthGeneration, PrimaryMethod: f.Password.Name(), Assurance: session.Basic, Continuation: "/"}

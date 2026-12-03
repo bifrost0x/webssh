@@ -18,12 +18,14 @@
 
 .intro-tour footer { position: sticky; bottom: -24px; background: var(--ws2-surface, var(--bg-secondary)); padding: 12px 0; }
 
-.intro-tour dt small { display: block; margin-top: 3px; color: var(--ws2-text-secondary); font-size: 11px; }
 .intro-tour .btn-secondary { color: var(--ws2-text); background: var(--ws2-surface, var(--bg-secondary)); border-color: var(--ws2-border); }
 .intro-tour .btn-secondary:disabled { opacity: .5; }
 
-.intro-tour footer .intro-acknowledge { flex: 1 1 100%; display: flex; align-items: flex-start; gap: 8px; font-size: 14px; }
-.intro-tour footer .intro-acknowledge input { margin-top: 3px; }
+.intro-tour .intro-admin-details { margin: 8px 0 0; font-size: 13px; }
+.intro-tour .intro-admin-details summary { cursor: pointer; color: var(--ws2-text-secondary); }
+.intro-tour .intro-admin-details p { margin: 8px 0; font-size: 12px; color: var(--ws2-text-secondary); }
+.intro-tour .intro-admin-details dl { margin: 8px 0 0; }
+.intro-tour .intro-admin-details dt { font-family: var(--font-mono, monospace); }
 
 /* One-time notice for accounts taken over from 3.3. Centered: it is read once, before any work. */
 .upgrade-notice { margin: auto; inset: 0; box-sizing: border-box; width: min(36rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; padding: 28px 28px 0; border: 1px solid var(--ws2-border); border-radius: 14px; background: var(--ws2-surface, var(--bg-secondary)); color: var(--ws2-text); box-shadow: 0 18px 56px #0006; font: inherit; scrollbar-width: thin; }

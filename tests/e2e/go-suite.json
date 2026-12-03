@@ -32,6 +32,7 @@
     {"file": "connection-overview.spec.js", "exclude": []},
     {"file": "empty-states.spec.js", "exclude": []},
     {"file": "onboarding.spec.js", "serial": "e2e_admin", "exclude": []},
+    {"file": "first-run-experience.spec.js", "serial": "e2e_admin", "exclude": []},
     {"file": "management-dialogs-redesign.spec.js", "exclude": []},
     {"file": "management-persistence.spec.js", "exclude": []},
     {"file": "jump-host-edit.spec.js", "exclude": []},

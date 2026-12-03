@@ -202,6 +202,7 @@ func (pg *pages) form(w http.ResponseWriter, r *http.Request, status int, page h
 		return
 	}
 	d.Flashes = flashes(v.Flashes)
+	d.FirstAccount = v.FirstAccount
 	pg.write(w, r, status, page, d)
 }
 
