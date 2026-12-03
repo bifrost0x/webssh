@@ -38,6 +38,17 @@ func (b *Backend) anchored(ctx context.Context) error {
 	return errDetached
 }
 
+// inside checks that the open directory d still lies in the source: the
+// folder of an upload may have been moved out of it, by another process,
+// while the content was written.
+func (b *Backend) inside(ctx context.Context, d *os.File) error {
+	err := do(ctx, b.src.lim, func() error { return b.set.confine(fd(d), b.rootID) })
+	if errors.Is(err, errMoved) {
+		return errChanged
+	}
+	return mapErr(err)
+}
+
 // anchor compares the configured path with the open root id and looks
 // for the marker in the open root. It returns StateReady when both hold,
 // otherwise the state an open would roughly find now (StateUnknown when

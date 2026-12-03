@@ -159,3 +159,25 @@ func TestMountedReadOnlyIsShown(t *testing.T) {
 		t.Fatalf("writable directory: %+v", st)
 	}
 }
+
+// The folder of an upload is moved out of the source while the content
+// is written: nothing is published there, the outside stays unchanged.
+func TestUploadRefusedWhenItsFolderLeftTheSource(t *testing.T) {
+	f := newFixture(t, false)
+	must(t, os.Mkdir(filepath.Join(f.root, "dir"), 0o755))
+	b := f.open(t)
+	g := &gatedReader{first: []byte("first"), rest: []byte("second"), gate: make(chan struct{}), read: make(chan struct{})}
+	done := make(chan error, 1)
+	go func() {
+		_, err := b.Write(context.Background(), "/dir/up", g, files.WriteOptions{Size: int64(len("firstsecond"))})
+		done <- err
+	}()
+	<-g.read
+	moved := filepath.Join(f.outside, "dir")
+	must(t, os.Rename(filepath.Join(f.root, "dir"), moved))
+	close(g.gate)
+	wantCode(t, <-done, fault.SourceChanged)
+	if entries, _ := os.ReadDir(moved); len(entries) != 0 {
+		t.Fatalf("written outside the source: %v", entries)
+	}
+}

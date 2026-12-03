@@ -274,6 +274,9 @@ func (j *writeJob) publish(ctx context.Context) error {
 	if err := j.b.anchored(ctx); err != nil {
 		return err
 	}
+	if err := j.b.inside(ctx, j.dir); err != nil {
+		return err
+	}
 	if !j.exists {
 		err := do(ctx, j.b.src.lim, func() error { return renameNoReplace(j.dir, j.tmp, j.dir, j.name) })
 		return mapMutationErr(err)
