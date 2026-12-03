@@ -30,9 +30,13 @@ func specTime(t *testing.T, value string) time.Time {
 	return parsed
 }
 
-func specKey(t *testing.T) *Key {
+func specKey(t testing.TB) *Key {
 	t.Helper()
-	key, err := ParseKey(specSecret)
+	raw, err := base64.URLEncoding.Strict().DecodeString(specSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := NewKey(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,42 +77,34 @@ func TestGenerateVector(t *testing.T) {
 
 func TestVerifyVector(t *testing.T) {
 	t.Parallel()
-	key := specKey(t)
-	plain, err := key.DecryptWithTTL([]byte(specToken), 60*time.Second, specTime(t, "1985-10-26T01:20:01-07:00"))
+	plain, err := specKey(t).Decrypt([]byte(specToken))
 	if err != nil || string(plain) != "hello" {
-		t.Fatalf("DecryptWithTTL = %q, %v", plain, err)
-	}
-	issued, err := key.Timestamp([]byte(specToken))
-	if err != nil || !issued.Equal(specTime(t, "1985-10-26T01:20:00-07:00")) {
-		t.Fatalf("Timestamp = %v, %v", issued, err)
+		t.Fatalf("Decrypt = %q, %v", plain, err)
 	}
 }
 
+// The invalid vectors of the specification, without the two that only a
+// TTL check refuses (far-future timestamp, expired TTL): the Python release
+// decrypted its stored secrets without a TTL.
 func TestInvalidVectors(t *testing.T) {
 	t.Parallel()
-	const now = "1985-10-26T01:20:01-07:00"
 	tests := []struct {
 		name  string
 		token string
-		now   string
-		want  error
 	}{
-		{"incorrect mac", "gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPAl1-szkFVzXTuGb4hR8AKtwcaX1YdykQUFBQUFBQUFBQQ==", now, ErrInvalidToken},
-		{"too short", "gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPA==", now, ErrInvalidToken},
-		{"invalid base64", "%%%%%%%%%%%%%AECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPAl1-szkFVzXTuGb4hR8AKtwcaX1YdykRtfsH-p1YsUD2Q==", now, ErrInvalidToken},
-		{"payload size not multiple of block size", "gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPOm73QeoCk9uGib28Xe5vz6oxq5nmxbx_v7mrfyudzUm", now, ErrInvalidToken},
-		{"payload padding error", "gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0ODz4LEpdELGQAad7aNEHbf-JkLPIpuiYRLQ3RtXatOYREu2FWke6CnJNYIbkuKNqOhw==", now, ErrInvalidToken},
-		{"far-future TS (unacceptable clock skew)", "gAAAAAAdwStRAAECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPAnja1xKYyhd-Y6mSkTOyTGJmw2Xc2a6kBd-iX9b_qXQcw==", now, ErrExpired},
-		{"expired TTL", "gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPAl1-szkFVzXTuGb4hR8AKtwcaX1YdykRtfsH-p1YsUD2Q==", "1985-10-26T01:21:31-07:00", ErrExpired},
-		{"incorrect IV (causes padding error)", "gAAAAAAdwJ6xBQECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPAkLhFLHpGtDBRLRTZeUfWgHSv49TF2AUEZ1TIvcZjK1zQ==", now, ErrInvalidToken},
+		{"incorrect mac", "gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPAl1-szkFVzXTuGb4hR8AKtwcaX1YdykQUFBQUFBQUFBQQ=="},
+		{"too short", "gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPA=="},
+		{"invalid base64", "%%%%%%%%%%%%%AECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPAl1-szkFVzXTuGb4hR8AKtwcaX1YdykRtfsH-p1YsUD2Q=="},
+		{"payload size not multiple of block size", "gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPOm73QeoCk9uGib28Xe5vz6oxq5nmxbx_v7mrfyudzUm"},
+		{"payload padding error", "gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0ODz4LEpdELGQAad7aNEHbf-JkLPIpuiYRLQ3RtXatOYREu2FWke6CnJNYIbkuKNqOhw=="},
+		{"incorrect IV (causes padding error)", "gAAAAAAdwJ6xBQECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPAkLhFLHpGtDBRLRTZeUfWgHSv49TF2AUEZ1TIvcZjK1zQ=="},
 	}
 	key := specKey(t)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := key.DecryptWithTTL([]byte(tt.token), 60*time.Second, specTime(t, tt.now))
-			if !errors.Is(err, tt.want) {
-				t.Fatalf("err = %v, want %v", err, tt.want)
+			if _, err := key.Decrypt([]byte(tt.token)); !errors.Is(err, ErrInvalidToken) {
+				t.Fatalf("err = %v, want %v", err, ErrInvalidToken)
 			}
 		})
 	}
@@ -116,19 +112,10 @@ func TestInvalidVectors(t *testing.T) {
 
 func TestKeyErrors(t *testing.T) {
 	t.Parallel()
-	tests := []struct{ name, text string }{
-		{"short", base64.URLEncoding.EncodeToString(make([]byte, 31))},
-		{"long", base64.URLEncoding.EncodeToString(make([]byte, 33))},
-		{"standard alphabet", "cw/0x689RpI+jtRR7oE8h/eQsKImvJapLeSbXpwF4e4="},
-		{"unpadded", "cw_0x689RpI-jtRR7oE8h_eQsKImvJapLeSbXpwF4e4"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			if _, err := ParseKey(tt.text); err == nil {
-				t.Fatal("ParseKey accepted an invalid key")
-			}
-		})
+	for _, n := range []int{0, 31, 33} {
+		if _, err := NewKey(make([]byte, n)); err == nil {
+			t.Fatalf("NewKey accepted %d bytes", n)
+		}
 	}
 }
 
@@ -171,10 +158,7 @@ func TestRoundTripProperty(t *testing.T) {
 }
 
 func FuzzDecrypt(f *testing.F) {
-	key, err := ParseKey(specSecret)
-	if err != nil {
-		f.Fatal(err)
-	}
+	key := specKey(f)
 	f.Add([]byte(specToken))
 	f.Add([]byte("gAAAAAAdwJ6xAAECAwQFBgcICQoLDA0OD3HkMATM5lFqGaerZ-fWPA=="))
 	f.Add([]byte(""))
