@@ -837,7 +837,7 @@
             $('odAttentionError').hidden = true;
             schedule();
             try {
-                const data = await request('/api/overview/preferences', {method: 'PUT', body: JSON.stringify({dismissed: state.dismissed})});
+                const data = await request('/api/overview/preferences', {method: 'PUT', body: {dismissed: state.dismissed}});
                 if (sequence !== state.dismissSequence) return;
                 state.dismissed = Array.isArray(data.dismissed) ? data.dismissed : state.dismissed;
             } catch {
@@ -1063,10 +1063,8 @@
         }
 
         async function request(path, options = {}) {
-            const appRoot = (doc.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-            const response = await win.fetch(appRoot + path, {credentials: 'same-origin', cache: 'no-store', ...options,
-                headers: {'Content-Type': 'application/json', 'X-CSRFToken': doc.querySelector('meta[name="csrf-token"]')?.content || '', ...options.headers}});
-            const data = await response.json().catch(() => ({}));
+            const response = await win.WebSSHHttp.send(path, {cache: 'no-store', ...options, document: doc, fetch: win.fetch.bind(win)});
+            const data = await win.WebSSHHttp.json(response) || {};
             if (!response.ok) {
                 const error = new Error(data.error || 'request failed');
                 error.code = data.code;
@@ -1098,7 +1096,7 @@
             // Snapshot before the request: an address edited meanwhile must not inherit the result.
             const targets = reachTargets();
             try {
-                const data = await request('/api/overview/reachability', {method: 'POST', body: JSON.stringify({})});
+                const data = await request('/api/overview/reachability', {method: 'POST', body: {}});
                 state.reachability = data.results || {};
                 // The check read SSH greetings and stored new platform hints; show them.
                 if (data.platforms_updated) win.ProfileManager?.loadProfiles?.();
@@ -1236,7 +1234,7 @@
         }
         async function saveLayout(panels) {
             try {
-                await request('/api/overview/preferences', {method: 'PUT', body: JSON.stringify({panels})});
+                await request('/api/overview/preferences', {method: 'PUT', body: {panels}});
             } catch {
                 announce(tw('layoutSaveFailed', 'The layout could not be saved. Your changes apply until you reload.'));
             }
@@ -1270,7 +1268,7 @@
                 arrange = win.OverviewHostArrange.create({window: win, document: doc, panel: hostsPanel, list: hostList,
                     hosts: () => win.OverviewHostOrder.arranged(hostModel(), state.hostOrder), filtered,
                     order: {get: () => state.hostOrder, set: ids => { state.hostOrder = ids; }},
-                    save: hostOrder => request('/api/overview/preferences', {method: 'PUT', body: JSON.stringify({host_order: hostOrder})}).then(() => true, () => false),
+                    save: hostOrder => request('/api/overview/preferences', {method: 'PUT', body: {host_order: hostOrder}}).then(() => true, () => false),
                     tw, announce, rerender: schedule});
             }
             state.dismissed = preferences().dismissed;

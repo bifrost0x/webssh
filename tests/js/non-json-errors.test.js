@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const {withHttpClient} = require('./support/http-client');
 
 // Permissive stand-in for a DOM node: unknown members are callable no-ops
 // returning another node, assigned properties are remembered.
@@ -74,7 +75,7 @@ function loadModule(file, extra = {}) {
     context.window.window = context.window;
     vm.runInNewContext(
         fs.readFileSync(path.join(__dirname, '../../static/js', file), 'utf8'),
-        context,
+        withHttpClient(context),
     );
     return { context, nodes, documentListeners };
 }

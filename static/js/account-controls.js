@@ -135,15 +135,11 @@
         const status = document.getElementById('accountLoginStatus');
         const others = document.getElementById('accountRevokeOthers');
         const refresh = document.getElementById('accountRefreshLogins');
-        const appRoot = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
         let busy = false;
         let rows = [];
         async function api(path, body) {
-            const response = await fetch(appRoot + path, {method:body ? 'POST' : 'GET',
-                headers:{Accept:'application/json', 'Content-Type':'application/json', 'X-CSRFToken':csrf},
-                ...(body ? {body:JSON.stringify(body)} : {})});
-            const data = await response.json().catch(() => null);
+            const response = await window.WebSSHHttp.send(path, body ? {body} : {});
+            const data = await window.WebSSHHttp.json(response);
             if (!response.ok) throw new Error(requestErrorMessage(response.status, data, translate));
             return data;
         }

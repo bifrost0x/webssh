@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const {withHttpClient} = require('./support/http-client');
 
 global.window = {};
 global.document = {getElementById: () => null};
@@ -43,7 +44,7 @@ test('transfer endpoint snapshot distinguishes browser and remote sources after 
 
 test('credential assignment validity is explicit and fails closed for invalid uses', () => {
     const context = {window:{},document:{addEventListener(){}}};
-    vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),context);
+    vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),withHttpClient(context));
     const client = context.window.NativeCredentials;
     assert.equal(client.assignmentReady({valid:false},{credential_status:'ready'}),false);
     assert.equal(client.assignmentReady({valid:true},{credential_status:'needs_confirmation'}),false);
@@ -71,7 +72,7 @@ for (const scenario of ['reassigned', 'deleted', 'closed']) {
                 requests.push(path);
                 return {ok:true,json:async()=>({enabled:true,profiles:scenario === 'deleted' ? [] : [{id:'target',credential_id:scenario === 'reassigned' ? 'different' : 'original'}]})};
             }};
-        vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),context);
+        vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),withHttpClient(context));
         await assert.rejects(context.window.NativeCredentials.reviewAssignment('target','original',()=>scenario !== 'closed'),
             scenario === 'closed' ? {name:'AbortError'} : /destination or its password assignment changed/i);
         assert.deepEqual(requests,['/api/credentials/state']);

@@ -2323,20 +2323,12 @@ const ProfileManager = {
     },
 
     async stepUpRequest(path, options = {}) {
-        const root = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-        const response = await fetch(root + path, {
+        const response = await window.WebSSHHttp.send(path, {
             method: options.method || 'GET',
-            credentials: 'same-origin',
             cache: 'no-store',
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '',
-            },
-            body: options.body ? JSON.stringify(options.body) : undefined,
+            ...(options.body ? {body: options.body} : {}),
         });
-        let data = null;
-        try { data = await response.json(); } catch { /* Reported below. */ }
+        const data = await window.WebSSHHttp.json(response);
         if (!response.ok || !data || typeof data !== 'object') {
             const error = new Error(data?.error || this.t('credentials.identityFailed', 'Identity verification failed.'));
             error.code = data?.code;

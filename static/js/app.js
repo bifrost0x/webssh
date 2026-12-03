@@ -2434,10 +2434,8 @@
                 return Object.entries(values).reduce((value, [name, replacement]) => value.replaceAll(`{${name}}`, String(replacement)), text);
             },
             request: async (path, options = {}) => {
-                const appRoot = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-                const response = await fetch(appRoot + path, {credentials: 'same-origin', cache: 'no-store', ...options,
-                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''}});
-                const data = await response.json().catch(() => ({}));
+                const response = await window.WebSSHHttp.send(path, {cache: 'no-store', ...options});
+                const data = await window.WebSSHHttp.json(response) || {};
                 if (!response.ok) throw new Error(data.error || 'The request failed.');
                 return data;
             },

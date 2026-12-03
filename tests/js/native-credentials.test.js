@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const {withHttpClient} = require('./support/http-client');
 test('native password state uses enabled policy and exact confirmed destination without legacy unlock', () => {
  const context = {window:{},document:{addEventListener(){}}};
  vm.runInNewContext(fs.readFileSync('static/js/credential-picker.js','utf8'),context);
@@ -19,7 +20,7 @@ test('native resource is mounted with no credential iframe',()=>{
 });
 function nativeClient(fetch){
  const context={window:{},document:{addEventListener(){},querySelector(){return null;}},fetch,DOMException};
- vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),context);
+ vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),withHttpClient(context));
  return context.window.NativeCredentials;
 }
 test('native mutation consumes exact intent without account challenge and clears plaintext draft',async()=>{
@@ -52,7 +53,7 @@ test('binding a saved password retries once with a grant for the exact intent',a
  };
  const authorized=[];
  context.window.WebSSHSecurityUI={createAccountStepUpClient:()=>({authorize:async(action,target)=>{authorized.push([action,target]);return 'grant-value';},header:grant=>({'X-WebSSH-Step-Up':grant})})};
- vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),context);
+ vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),withHttpClient(context));
  const result=await context.window.NativeCredentials.authorizeTarget('named',{host:'server',port:22,username:'operator'});
  assert.equal(result.credential_target_token,'token');
  assert.deepEqual(authorized,[['credentials.vault','bind-intent']]);
@@ -66,7 +67,7 @@ test('cancelled reauthentication does not retry the binding',async()=>{
  const context={window:{},document:{addEventListener(){},querySelector(){return null;},activeElement:null},DOMException};
  context.fetch=async(path)=>{requests.push(path);if(path.endsWith('/intents'))return {ok:true,json:async()=>({intent:'bind-intent'})};return {ok:false,status:403,json:async()=>({code:'step_up_required'})};};
  context.window.WebSSHSecurityUI={createAccountStepUpClient:()=>({authorize:async()=>null,header:grant=>({'X-WebSSH-Step-Up':grant})})};
- vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),context);
+ vm.runInNewContext(fs.readFileSync('static/js/native-credentials.js','utf8'),withHttpClient(context));
  await assert.rejects(context.window.NativeCredentials.mutate('assign',{resource_id:'p1',credential_id:'named'}),{name:'AbortError'});
  assert.deepEqual(requests,['/api/credentials/intents','/api/credentials/assign']);
 });

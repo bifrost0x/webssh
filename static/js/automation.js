@@ -138,13 +138,9 @@
             error.code = 'https_required';
             throw error;
         }
-        const root = document.querySelector('meta[name="app-root"]')?.content || '';
-        const response = await fetch(root + path, {credentials: 'same-origin', cache: 'no-store', ...options,
-            headers: {'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '', ...options.headers},
-            ...(options.body ? {body: JSON.stringify(options.body)} : {})});
-        let data;
-        try { data = await response.json(); } catch { throw new Error(tr('requestFailed')); }
+        const response = await window.WebSSHHttp.send(path, {cache: 'no-store', ...options});
+        const data = await window.WebSSHHttp.json(response);
+        if (data === null) throw new Error(tr('requestFailed'));
         if (!response.ok) {
             if (data.code === 'disabled') availability(false);
             if (['disabled', 'authentication_required'].includes(data.code)) {

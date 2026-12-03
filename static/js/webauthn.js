@@ -2,7 +2,6 @@
     'use strict';
 
     const root = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '');
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const recoveryMode = document.body?.dataset.recoveryMode === 'true';
     let accountMfaEnabled = document.body?.dataset.accountMfaEnabled === 'true';
     let accountSecurityState = null;
@@ -12,17 +11,8 @@
     };
 
     async function api(path, options) {
-        const opts = Object.assign({ headers: {} }, options || {});
-        opts.headers = Object.assign({
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrf
-        }, opts.headers);
-        if (opts.body && typeof opts.body === 'object') {
-            opts.body = JSON.stringify(opts.body);
-        }
-        const response = await fetch(root + path, opts);
-        const data = await response.json().catch(() => ({}));
+        const response = await window.WebSSHHttp.send(path, options);
+        const data = await window.WebSSHHttp.json(response) || {};
         if (!response.ok) {
             const described = window.WebSSHSecurityUI
                 ?.describeAuthenticationError?.(data, t);

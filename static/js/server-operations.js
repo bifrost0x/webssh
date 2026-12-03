@@ -25,16 +25,7 @@
         window.dispatchEvent(new CustomEvent('server-management-snapshot', {detail: {sessionId}}));
     }
     async function api(path, options = {}) {
-        const root = document.querySelector('meta[name="app-root"]')?.content || '';
-        const response = await fetch(root + path, {
-            credentials: 'same-origin', ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                ...options.headers
-            },
-            ...(options.body ? {body: JSON.stringify(options.body)} : {})
-        });
+        const response = await window.WebSSHHttp.send(path, options);
         // A gateway error page is not JSON; fall through to the generic text.
         const data = await response.json().catch(error => {
             if (response.ok) throw error;
