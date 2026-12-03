@@ -91,10 +91,17 @@ wait_healthy() {
 cli() { docker run --rm -i --network none "${ENVS[@]}" "${MOUNTS[@]}" "$1" "${@:2}"; }
 
 # start IMAGE: the server on the data volume, reachable on a loopback port.
+# A free host port is picked by Docker; rootless Docker can hand out one
+# that is still taken (EADDRINUSE), so the run is tried a second time.
 start() {
-  docker rm -f "$P-web" >/dev/null 2>&1
-  docker run -d --name "$P-web" --network "$NET" "${ENVS[@]}" "${MOUNTS[@]}" -p 127.0.0.1::5000 \
-    --health-interval 1s "$1" >/dev/null || return 1
+  local try
+  for try in 1 2; do
+    docker rm -f "$P-web" >/dev/null 2>&1
+    docker run -d --name "$P-web" --network "$NET" "${ENVS[@]}" "${MOUNTS[@]}" -p 127.0.0.1::5000 \
+      --health-interval 1s "$1" >/dev/null && break
+    [ "$try" = 2 ] && return 1
+    sleep 1
+  done
   wait_healthy "$P-web" || { docker logs "$P-web" 2>&1 | tail -20; return 1; }
   BASE="http://$(docker port "$P-web" 5000/tcp | head -1)"
 }
