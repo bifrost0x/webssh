@@ -4528,6 +4528,31 @@ test('upload batch presentation never reports a failed batch as complete', () =>
         heading: 'Upload finished with issues',
         details: '2 / 3 files uploaded · 1 Failed',
     });
+    // The cause of the first failure is part of the summary.
+    assert.deepEqual(manager.uploadBatchPresentation({
+        total: 1, succeeded: 0, failed: 1, cancelled: 0,
+        firstError: 'The destination is read-only. Nothing was written.',
+    }), {
+        state: 'error',
+        icon: 'error',
+        heading: 'Upload failed',
+        details: '0 / 1 files uploaded · 1 Failed',
+        cause: 'The destination is read-only. Nothing was written.',
+    });
+});
+
+test('upload batch keeps the cause of its first failure', () => {
+    const manager = Object.create(SFTPFileManager.prototype);
+    manager.t = (_key, fallback) => fallback;
+    manager.showUploadProgress = () => {};
+    manager.showUploadComplete = () => {};
+    manager.scheduleUploadRefresh = () => {};
+    const batch = { id: 'b', total: 2, completed: 0, succeeded: 0, failed: 0, cancelled: 0 };
+    manager.uploadBatches = new Map([['b', batch]]);
+    manager.recordUploadTerminal({ type: 'upload', batchId: 'b', error: 'first cause' }, 'error');
+    manager.recordUploadTerminal({ type: 'upload', batchId: 'b', error: 'second cause' }, 'error');
+    assert.equal(batch.firstError, 'first cause');
+    assert.equal(manager.uploadBatchPresentation(batch).cause, 'first cause');
 });
 
 test('default transfer client uses the shared per-socket coordinator', () => {

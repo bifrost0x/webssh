@@ -5657,7 +5657,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         batch.completed++;
         if (status === 'complete') batch.succeeded++;
         else if (status === 'cancelled' || status === 'skipped') batch.cancelled++;
-        else batch.failed++;
+        else {
+            batch.failed++;
+            // The cause of the first failure goes into the summary, so it
+            // is seen without opening the transfer panel.
+            if (!batch.firstError && typeof transfer.error === 'string' && transfer.error) {
+                batch.firstError = transfer.error;
+            }
+        }
 
         if (this.currentUploadBatch?.id === batch.id) {
             this.showUploadProgress(batch);
@@ -6940,6 +6947,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         color: var(--text-secondary);
                         margin-bottom: 8px;
                     }
+                    .upload-progress-cause {
+                        font-size: 12px;
+                        color: var(--text-secondary);
+                        margin-top: 6px;
+                        overflow-wrap: anywhere;
+                    }
                     .upload-progress-bar {
                         height: 6px;
                         background: var(--bg-primary);
@@ -7011,12 +7024,16 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (cancelled > 0) {
             details.push(`${cancelled} ${this.t('fm.cancelled', 'Cancelled')}`);
         }
-        return {
+        const presentation = {
             state: complete ? 'success' : onlyCancelled ? 'warning' : 'error',
             icon: complete ? 'check_circle' : onlyCancelled ? 'cancel' : 'error',
             heading,
             details: details.join(' · '),
         };
+        if (failed > 0 && typeof batch?.firstError === 'string' && batch.firstError) {
+            presentation.cause = batch.firstError;
+        }
+        return presentation;
     }
 
     showUploadComplete(batch = this.currentUploadBatch) {
@@ -7035,10 +7052,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     <div class="upload-progress-stats">
                         <span>${this.escapeHtml(presentation.details)}</span>
                     </div>
+                    ${presentation.cause ? `<div class="upload-progress-cause">${this.escapeHtml(presentation.cause)}</div>` : ''}
                 </div>
             </div>
         `;
 
+        // A failure stays longer: its cause is meant to be read.
         setTimeout(() => {
             if (this.uploadProgressNotification) {
                 this.uploadProgressNotification.style.animation = 'slideOutRight 0.3s ease';
@@ -7049,7 +7068,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     }
                 }, 300);
             }
-        }, 3000);
+        }, presentation.cause ? 10000 : 3000);
     }
 
     showNotification(message, type = 'info') {
