@@ -49,13 +49,18 @@ def test_unpublished_versions_have_release_notes():
 def test_rollback_check_starts_the_release_before_this_one():
     # tests/image/rollback.sh returns to the newest published release before
     # the version of this checkout; a new release moves the pin with it, by
-    # digest. Unpublished versions have no image to return to.
+    # digest. Once the version of this checkout is published, the pin may
+    # name it (the workflow checks that the image of the tag exists).
+    # Unpublished versions have no image to return to.
     notes = sorted((ROOT / 'docs/releases').glob('v*.*.*.md'), key=_release_key)
     published = [n.stem[1:] for n in notes[:-1] if n.stem[1:] not in UNPUBLISHED]
-    previous = published[-1]
+    allowed = {published[-1]}
+    if notes[-1].stem[1:] == dockerfile_version():
+        allowed.add(dockerfile_version())
     script = (ROOT / 'tests/image/rollback.sh').read_text(encoding='utf-8')
     pin = re.search(r'^OLD_IMG=\$\{OLD_IMG:-(\S+)\}$', script, re.MULTILINE)
     assert pin, 'rollback.sh has no default OLD_IMG'
-    assert re.fullmatch(rf'ghcr\.io/bifrost0x/webssh:{re.escape(previous)}@sha256:[0-9a-f]{{64}}', pin.group(1)), pin.group(1)
+    match = re.fullmatch(r'ghcr\.io/bifrost0x/webssh:([0-9.]+)@sha256:[0-9a-f]{64}', pin.group(1))
+    assert match and match.group(1) in allowed, (pin.group(1), allowed)
     workflow = (ROOT / '.github/workflows/tests.yml').read_text(encoding='utf-8')
     assert 'run: tests/image/rollback.sh' in workflow
