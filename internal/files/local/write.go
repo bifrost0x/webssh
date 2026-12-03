@@ -201,11 +201,9 @@ func (j *writeJob) copy(ctx context.Context, f *os.File, s *counter) error {
 		n, rerr := s.Read(ctx, buf)
 		if n > 0 {
 			chunk := buf[:n]
+			// A write that timed out may still run on buf; the copy ends
+			// with the error, so buf is never reused.
 			if err := do(ctx, j.b.src.lim, func() error { _, err := f.Write(chunk); return err }); err != nil {
-				if _, ok := fault.From(err); ok {
-					// The write may still run on buf: never reuse it.
-					buf = make([]byte, writeChunk)
-				}
 				return mapErr(err)
 			}
 		}

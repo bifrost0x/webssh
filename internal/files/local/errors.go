@@ -53,8 +53,7 @@ func mapErr(err error) error {
 	if _, ok := fault.From(err); ok {
 		return err
 	}
-	var errno unix.Errno
-	if errors.As(err, &errno) {
+	if errno, ok := errors.AsType[unix.Errno](err); ok {
 		switch errno {
 		case unix.ENOENT, unix.ENOTDIR:
 			return fault.Wrap(fault.FileNotFound, err, "")
