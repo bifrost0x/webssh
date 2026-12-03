@@ -21,7 +21,7 @@ func ParseSourceID(id string) (SourceKind, string, error) {
 		return "", "", errSourceID
 	}
 	switch k := SourceKind(kind); k {
-	case SourceSFTPSession, SourceSFTPQuick, SourceSMBQuick:
+	case SourceSFTPSession, SourceSFTPQuick, SourceSMBQuick, SourceLocal:
 		return k, handle, nil
 	}
 	return "", "", errSourceID

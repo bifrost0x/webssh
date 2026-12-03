@@ -40,6 +40,11 @@ func goChecks(p *parser, c *Config, lookup LookupFunc) {
 			p.warn(WarnOrigin, "CORS_ORIGINS", "with the wildcard, realtime connections are accepted only from the address WebSSH itself is served from")
 		}
 	}
+	c.Files.LocalSourcesFile = pyStrip(p.raw("LOCAL_SOURCES_FILE", ""))
+	if f := c.Files.LocalSourcesFile; f != "" && !strings.HasPrefix(f, "/") {
+		p.fail(fmt.Errorf("LOCAL_SOURCES_FILE must be an absolute path, got %q", f))
+		return
+	}
 	c.Listen = parseListen(p, lookup)
 	c.CABundle = caBundle(lookup)
 	usageWarnings(p, c)

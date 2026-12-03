@@ -146,6 +146,7 @@
     {"file": "file-keyboard-scope.spec.js", "exclude": []},
     {"file": "file-connection-focus.spec.js", "exclude": []},
     {"file": "smb-file-workspace.spec.js", "exclude": []},
+    {"file": "local-sources.spec.js", "exclude": [], "go_only": "local directories as file sources are new in 3.6"},
     {"file": "file-transfer-disconnect.spec.js", "exclude": []},
     {"file": "upload-destination-switch.spec.js", "exclude": []},
     {"file": "local-upload-read-error.spec.js", "exclude": []},

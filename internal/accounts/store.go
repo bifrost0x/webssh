@@ -55,7 +55,11 @@ type Service struct {
 	DB          *store.DB
 	Credentials Credentials
 	Admins      Admins
-	Audit       Auditor
+	// Reserved reports other configured names that only an administrator
+	// may create, with the variable that lists them (LOCAL_SOURCES_FILE);
+	// nil reserves none.
+	Reserved func(name string) (by string, reserved bool)
+	Audit    Auditor
 	// Sessions ends the sessions and live resources of an account that is
 	// locked, reset or deleted; Data removes a deleted account's rows after
 	// Retain received their copy. They are set by the composition root.

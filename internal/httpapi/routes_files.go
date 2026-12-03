@@ -6,4 +6,5 @@ package httpapi
 
 var filesBuilt = []route{
 	{"GET /api/files/handoff/{token}", AccessUser},
+	{"GET /admin/api/local-sources", AccessAdmin},
 }

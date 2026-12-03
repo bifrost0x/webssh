@@ -339,13 +339,13 @@ func (r *Registry) LastConnectionClosed(userID int64) {
 	r.closeWhere(false, func(s *source) bool { return s.userID == userID && s.kind != SourceSFTPSession })
 }
 
-// Sweep closes Quick SFTP and SMB sources without a hold (a transfer)
-// that were unused for longer than the idle limit, which frees their
-// connection and quota. cmd/webssh calls it periodically.
+// Sweep closes Quick SFTP, SMB and local sources without a hold (a
+// transfer) unused for longer than the idle limit, which frees their
+// quota; a local source checks its marker again when it is reopened.
 func (r *Registry) Sweep() {
 	now := r.opts.Now()
 	r.closeWhere(false, func(s *source) bool {
-		return (s.kind == SourceSMBQuick || s.kind == SourceSFTPQuick) && s.holds == 0 && now.Sub(s.lastUsed) > r.opts.QuickIdle
+		return (s.kind == SourceSMBQuick || s.kind == SourceSFTPQuick || s.kind == SourceLocal) && s.holds == 0 && now.Sub(s.lastUsed) > r.opts.QuickIdle
 	})
 }
 

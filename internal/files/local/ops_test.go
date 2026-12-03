@@ -1,0 +1,290 @@
+package local
+
+import (
+	"context"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"golang.org/x/sys/unix"
+
+	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/files"
+)
+
+func TestWriteNewReplaceAndConflicts(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	res, err := write(b, "/a.txt", "hello", files.WriteOptions{})
+	must(t, err)
+	if res.Revision != files.Revision([]byte("hello")) || res.Size != 5 {
+		t.Fatalf("result = %+v", res)
+	}
+	if got := readFile(t, filepath.Join(f.root, "a.txt")); got != "hello" {
+		t.Fatalf("content = %q", got)
+	}
+	// Exclusive refuses an existing name and keeps the file.
+	_, err = write(b, "/a.txt", "other", files.WriteOptions{Exclusive: true})
+	wantCode(t, err, fault.FileConflict)
+	// A replacement keeps the permission bits.
+	must(t, os.Chmod(filepath.Join(f.root, "a.txt"), 0o640))
+	_, err = write(b, "/a.txt", "replaced", files.WriteOptions{})
+	must(t, err)
+	info, _ := os.Stat(filepath.Join(f.root, "a.txt"))
+	if info.Mode().Perm() != 0o640 || readFile(t, filepath.Join(f.root, "a.txt")) != "replaced" {
+		t.Fatalf("replacement: mode %v", info.Mode())
+	}
+	// A directory is never replaced by a file.
+	must(t, os.Mkdir(filepath.Join(f.root, "dir"), 0o755))
+	_, err = write(b, "/dir", "x", files.WriteOptions{})
+	wantCode(t, err, fault.AtomicReplaceUnavailable)
+	if left := stagingLeft(t, f.root); len(left) != 0 {
+		t.Fatalf("staging files left: %v", left)
+	}
+}
+
+func TestWriteBoundsLeaveTargetUnchanged(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	writeFile(t, filepath.Join(f.root, "keep"), "original")
+	// More bytes than declared.
+	_, err := b.Write(context.Background(), "/keep", strings.NewReader("too long"), files.WriteOptions{Size: 3})
+	wantCode(t, err, fault.SourceChanged)
+	// Fewer bytes than declared.
+	_, err = b.Write(context.Background(), "/keep", strings.NewReader("ab"), files.WriteOptions{Size: 10})
+	wantCode(t, err, fault.SourceChanged)
+	// Above MaxBytes.
+	_, err = b.Write(context.Background(), "/keep", strings.NewReader("abcdef"), files.WriteOptions{Size: -1, MaxBytes: 4})
+	wantCode(t, err, fault.LimitExceeded)
+	if got := readFile(t, filepath.Join(f.root, "keep")); got != "original" {
+		t.Fatalf("target changed: %q", got)
+	}
+	if left := stagingLeft(t, f.root); len(left) != 0 {
+		t.Fatalf("staging files left: %v", left)
+	}
+}
+
+func TestEditorRevision(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	writeFile(t, filepath.Join(f.root, "doc"), "v1")
+	_, err := write(b, "/doc", "v2", files.WriteOptions{ExpectedRevision: files.Revision([]byte("stale"))})
+	wantCode(t, err, fault.EditConflict)
+	_, err = write(b, "/doc", "v2", files.WriteOptions{ExpectedRevision: files.Revision([]byte("v1"))})
+	must(t, err)
+	_, err = write(b, "/gone", "v2", files.WriteOptions{ExpectedRevision: files.Revision([]byte("v1"))})
+	wantCode(t, err, fault.EditConflict)
+}
+
+func TestNewFileModes(t *testing.T) {
+	old := unix.Umask(0o022)
+	defer unix.Umask(old)
+	f := newFixture(t, false)
+	b := f.open(t)
+	_, err := write(b, "/umask", "x", files.WriteOptions{})
+	must(t, err)
+	_, err = write(b, "/private", "x", files.WriteOptions{Private: true})
+	must(t, err)
+	must(t, b.Mkdir(context.Background(), "/d"))
+	f.src.Def.FileMode, f.src.Def.DirMode = 0o660, 0o2770&0o777
+	_, err = write(b, "/exact", "x", files.WriteOptions{})
+	must(t, err)
+	must(t, b.Mkdir(context.Background(), "/d2"))
+	for name, want := range map[string]fs.FileMode{"umask": 0o644, "private": 0o600, "d": 0o755, "exact": 0o660, "d2": 0o770} {
+		info, err := os.Stat(filepath.Join(f.root, name))
+		must(t, err)
+		if info.Mode().Perm() != want {
+			t.Errorf("%s: mode %v, want %v", name, info.Mode().Perm(), want)
+		}
+	}
+}
+
+func TestRenameNeverReplaces(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	ctx := context.Background()
+	writeFile(t, filepath.Join(f.root, "a"), "A")
+	writeFile(t, filepath.Join(f.root, "b"), "B")
+	must(t, os.Mkdir(filepath.Join(f.root, "d1"), 0o755))
+	must(t, os.Mkdir(filepath.Join(f.root, "d2"), 0o755))
+	wantCode(t, b.Rename(ctx, "/a", "/b"), fault.FileConflict)
+	wantCode(t, b.Rename(ctx, "/d1", "/d2"), fault.FileConflict)
+	if readFile(t, filepath.Join(f.root, "b")) != "B" || readFile(t, filepath.Join(f.root, "a")) != "A" {
+		t.Fatal("rename replaced a file")
+	}
+	must(t, b.Rename(ctx, "/a", "/d1/a"))
+	must(t, b.Rename(ctx, "/d1", "/d3"))
+	if readFile(t, filepath.Join(f.root, "d3", "a")) != "A" {
+		t.Fatal("rename lost the file")
+	}
+}
+
+// TestRenamePlaceholder runs the fallback for file systems without
+// RENAME_NOREPLACE (NFS, sshfs) directly.
+func TestRenamePlaceholder(t *testing.T) {
+	dir := t.TempDir()
+	d, err := os.Open(dir)
+	must(t, err)
+	defer d.Close()
+	writeFile(t, filepath.Join(dir, "a"), "A")
+	writeFile(t, filepath.Join(dir, "b"), "B")
+	must(t, os.Mkdir(filepath.Join(dir, "x"), 0o755))
+	writeFile(t, filepath.Join(dir, "x", "in"), "IN")
+	must(t, os.Mkdir(filepath.Join(dir, "y"), 0o755))
+	if err := renamePlaceholder(d, "a", d, "b"); err != unix.EEXIST {
+		t.Fatalf("file onto file: %v", err)
+	}
+	if err := renamePlaceholder(d, "x", d, "y"); err != unix.EEXIST {
+		t.Fatalf("dir onto empty dir: %v", err)
+	}
+	if readFile(t, filepath.Join(dir, "b")) != "B" {
+		t.Fatal("placeholder replaced a file")
+	}
+	must(t, renamePlaceholder(d, "a", d, "c"))
+	must(t, renamePlaceholder(d, "x", d, "z"))
+	if readFile(t, filepath.Join(dir, "c")) != "A" || readFile(t, filepath.Join(dir, "z", "in")) != "IN" {
+		t.Fatal("fallback rename lost data")
+	}
+	names, _ := os.ReadDir(dir)
+	if len(names) != 4 {
+		t.Fatalf("entries after renames: %v", names)
+	}
+	// A folder into itself fails and leaves no placeholder.
+	if err := renamePlaceholder(d, "z", d, "z/sub"); err == nil {
+		t.Fatal("moved a folder into itself")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "z", "sub")); !os.IsNotExist(err) {
+		t.Fatal("placeholder left behind")
+	}
+}
+
+func TestRemoveRecursiveBudgetAndLinks(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	ctx := context.Background()
+	tree := filepath.Join(f.root, "tree")
+	must(t, os.MkdirAll(filepath.Join(tree, "a", "b"), 0o755))
+	writeFile(t, filepath.Join(tree, "a", "b", "f"), "x")
+	writeFile(t, filepath.Join(tree, "g"), "y")
+	must(t, os.Symlink(f.outside, filepath.Join(tree, "a", "out")))
+	// Beyond the budget nothing is deleted.
+	wantCode(t, b.Remove(ctx, "/tree", true, files.Budget{MaxMembers: 3}), fault.LimitExceeded)
+	if _, err := os.Stat(filepath.Join(tree, "a", "b", "f")); err != nil {
+		t.Fatal("budget refusal deleted something")
+	}
+	wantCode(t, b.Remove(ctx, "/tree", false, files.Budget{}), fault.FileConflict)
+	must(t, b.Remove(ctx, "/tree", true, files.Budget{}))
+	if _, err := os.Stat(tree); !os.IsNotExist(err) {
+		t.Fatal("tree not removed")
+	}
+	if readFile(t, filepath.Join(f.outside, "secret")) != "TOPSECRET" {
+		t.Fatal("outside changed")
+	}
+	if err := b.Remove(ctx, "/", true, files.Budget{}); err == nil {
+		t.Fatal("removed the root")
+	}
+}
+
+func TestChmod(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	ctx := context.Background()
+	writeFile(t, filepath.Join(f.root, "f"), "x")
+	must(t, os.Mkdir(filepath.Join(f.root, "d"), 0o755))
+	must(t, b.Chmod(ctx, "/f", 0o600))
+	must(t, b.Chmod(ctx, "/d", 0o700))
+	for name, want := range map[string]fs.FileMode{"f": 0o600, "d": 0o700} {
+		info, _ := os.Stat(filepath.Join(f.root, name))
+		if info.Mode().Perm() != want {
+			t.Fatalf("%s mode %v", name, info.Mode())
+		}
+	}
+	// Set-user-ID, set-group-ID and sticky are never set.
+	for _, m := range []fs.FileMode{fs.ModeSetuid | 0o755, fs.ModeSetgid | 0o755, fs.ModeSticky | 0o755} {
+		wantCode(t, b.Chmod(ctx, "/f", m), fault.UnsupportedOperation)
+	}
+	// ChmodExpect refuses an object that changed since it was inspected.
+	e, err := b.Stat(ctx, "/f", false)
+	must(t, err)
+	writeFile(t, filepath.Join(f.root, "f"), "longer content")
+	wantCode(t, b.ChmodExpect(ctx, "/f", 0o644, e), fault.MetadataChanged)
+}
+
+func TestWalkAndListing(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	must(t, os.MkdirAll(filepath.Join(f.root, "w", "sub"), 0o755))
+	writeFile(t, filepath.Join(f.root, "w", "sub", "f"), "12345")
+	must(t, os.Symlink(f.outside, filepath.Join(f.root, "w", "link")))
+	var seen []string
+	must(t, b.Walk(context.Background(), "/w", files.Budget{}, func(e files.Entry) error {
+		seen = append(seen, e.Path)
+		return nil
+	}))
+	slices.Sort(seen)
+	want := []string{"/w", "/w/link", "/w/sub", "/w/sub/f"}
+	if !slices.Equal(seen, want) {
+		t.Fatalf("walk = %v, want %v", seen, want)
+	}
+	wantCode(t, b.Walk(context.Background(), "/w", files.Budget{MaxBytes: 2}, func(files.Entry) error { return nil }), fault.LimitExceeded)
+	names := listNames(t, b, "/")
+	slices.Sort(names)
+	if !slices.Equal(names, []string{DefaultMarker, "w"}) {
+		t.Fatalf("listing = %v", names)
+	}
+}
+
+func TestReadOnlyRefusesEveryMutation(t *testing.T) {
+	f := newFixture(t, true)
+	writeFile(t, filepath.Join(f.root, "f"), "x")
+	must(t, os.Mkdir(filepath.Join(f.root, "d"), 0o755))
+	b := f.open(t)
+	ctx := context.Background()
+	if b.Capabilities().Ops.Has(files.CapWrite) || b.Capabilities().Ops.Has(files.CapDelete) {
+		t.Fatalf("read-only capabilities: %v", b.Capabilities().Ops)
+	}
+	_, err := write(b, "/new", "x", files.WriteOptions{})
+	wantCode(t, err, fault.FilePermissionDenied)
+	_, err = write(b, "/f", "y", files.WriteOptions{})
+	wantCode(t, err, fault.FilePermissionDenied)
+	wantCode(t, b.Mkdir(ctx, "/n"), fault.FilePermissionDenied)
+	wantCode(t, b.Rename(ctx, "/f", "/g"), fault.FilePermissionDenied)
+	wantCode(t, b.Remove(ctx, "/f", false, files.Budget{}), fault.FilePermissionDenied)
+	wantCode(t, b.Remove(ctx, "/d", true, files.Budget{}), fault.FilePermissionDenied)
+	wantCode(t, b.Chmod(ctx, "/f", 0o600), fault.FilePermissionDenied)
+	if readFile(t, filepath.Join(f.root, "f")) != "x" {
+		t.Fatal("read-only source changed")
+	}
+	if got, err := readAll(t, b, "/f"); err != nil || got != "x" {
+		t.Fatalf("read = %q, %v", got, err)
+	}
+}
+
+func TestMarkerIsProtected(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	ctx := context.Background()
+	m := "/" + DefaultMarker
+	wantCode(t, b.Remove(ctx, m, false, files.Budget{}), fault.FilePermissionDenied)
+	wantCode(t, b.Rename(ctx, m, "/x"), fault.FilePermissionDenied)
+	writeFile(t, filepath.Join(f.root, "x"), "x")
+	wantCode(t, b.Rename(ctx, "/x", m), fault.FilePermissionDenied)
+	_, err := write(b, m, "x", files.WriteOptions{})
+	wantCode(t, err, fault.FilePermissionDenied)
+}
+
+func TestClosedBackendFails(t *testing.T) {
+	f := newFixture(t, false)
+	b := f.open(t)
+	l, err := b.OpenListing(context.Background(), "/")
+	must(t, err)
+	must(t, b.Close())
+	if _, _, err := l.Next(context.Background(), 10); err == nil {
+		t.Fatal("listing survived Close")
+	}
+	_, err = b.OpenListing(context.Background(), "/")
+	wantCode(t, err, fault.SourceUnavailable)
+}

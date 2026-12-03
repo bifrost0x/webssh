@@ -73,6 +73,7 @@ var packageMap = map[string]role{
 	"internal/files":                          {kind: capability},
 	"internal/files/sftp":                     {kind: capability, uses: []string{"internal/ssh/client", "internal/ssh/remotecmd"}},
 	"internal/files/smb":                      {kind: capability, uses: []string{"internal/netpolicy"}},
+	"internal/files/local":                    {kind: capability, uses: []string{"internal/accounts"}},
 	"internal/transfer":                       {kind: capability, uses: []string{"internal/files"}},
 	"internal/ssh/gateway":                    {kind: capability, uses: []string{"internal/ssh/client", "internal/ssh/hostkey"}},
 	"internal/ssh/tailscale":                  {kind: capability, uses: []string{"internal/ssh/client", "internal/netpolicy"}},

@@ -24,11 +24,13 @@
     "OIDC_REDIRECT_URI": "http://127.0.0.1:{port}/oidc/callback",
     "TAILSCALE_SSH_ENABLED": "true",
     "TAILSCALE_SSH_ALLOWED_TARGETS": "tail-node",
-    "TAILSCALE_SSH_ALLOWED_REMOTE_USERS": "root"
+    "TAILSCALE_SSH_ALLOWED_REMOTE_USERS": "root",
+    "LOCAL_SOURCES_FILE": "{data_dir}/local-sources.json"
   },
   "unset_environment": ["AUTOMATION_ENABLED", "REGISTRATION_ENABLED"],
   "data_files": {
-    "oidc-client-secret": "e2e-only-oidc-secret"
+    "oidc-client-secret": "e2e-only-oidc-secret",
+    "local-sources.json": "{\"sources\": [{\"id\": \"e2e_rw\", \"name\": \"Team share\", \"path\": \"{local_dir}/rw\", \"mode\": \"read-write\", \"users\": [\"e2e_local\"]}, {\"id\": \"e2e_ro\", \"name\": \"Archive\", \"path\": \"{local_dir}/ro\", \"users\": [\"e2e_local\"]}]}"
   },
   "admin_settings": {
     "automation_enabled": true,
@@ -46,7 +48,8 @@
     {"ref": "ended", "username": "e2e_ended", "password": "browser-password", "admin": false},
     {"ref": "theme", "username": "e2e_theme", "password": "browser-password", "admin": false},
     {"ref": "upgraded", "username": "e2e_upgraded", "password": "browser-password", "admin": false, "migrated": true},
-    {"ref": "upgraded_keyboard", "username": "e2e_upgraded_keyboard", "password": "browser-password", "admin": false, "migrated": true}
+    {"ref": "upgraded_keyboard", "username": "e2e_upgraded_keyboard", "password": "browser-password", "admin": false, "migrated": true},
+    {"ref": "local", "username": "e2e_local", "password": "browser-password", "admin": false}
   ],
   "account_settings": {
     "intro_tour": "completed",

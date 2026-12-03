@@ -17,6 +17,7 @@ test('every mapped event targets a type of the v1 catalog', () => {
         'files.list', 'files.list.cancel', 'files.home', 'files.preview', 'files.preview.image', 'files.edit.open',
         'files.edit.save', 'files.mkdir', 'files.create', 'files.rename', 'files.delete', 'files.source.close',
         'files.quick.open', 'files.quick.cancel', 'files.quick.close', 'files.session.probe', 'files.session.directory',
+        'files.local.list', 'files.local.open',
         'smb.share.list', 'smb.share.save', 'smb.share.delete', 'smb.connect', 'smb.connect.cancel',
         'commands.list', 'commands.add', 'commands.update', 'commands.delete', 'commands.set.list',
         'commands.set.resolve', 'commands.set.save', 'commands.set.duplicate', 'commands.set.delete',

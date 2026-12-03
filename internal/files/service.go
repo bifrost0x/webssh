@@ -185,13 +185,7 @@ func (s *Service) auditResult(c Caller, r resolved, operation, result, file stri
 	if s.opts.Audit == nil {
 		return
 	}
-	kind, host, share := "sftp", r.desc.Endpoint, any(nil)
-	if r.desc.Kind == KindSMB {
-		kind = "smb"
-		if i := strings.LastIndexByte(r.desc.Endpoint, '/'); i > 0 {
-			host, share = r.desc.Endpoint[:i], r.desc.Endpoint[i+1:]
-		}
-	}
+	kind, host, share := r.desc.AuditTarget()
 	kv := []any{
 		"user", c.P.Username, "operation", operation, "result", result, "source_kind", kind,
 		"target_host", host, "share", share, "filename", baseName(file), "size", size, "ip", c.P.AuditIP(),
