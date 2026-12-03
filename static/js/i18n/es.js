@@ -1394,6 +1394,7 @@ window.i18n.registerLocales({
         "authSession.staySignedIn": "Mantener la sesión",
         "authSession.extended": "Sigues con la sesión iniciada.",
         "authSession.extendRefused": "Este inicio de sesión no se puede prolongar más. Vuelve a iniciar sesión cuando termine.",
+        "authSession.extendNotAllowed": "Este inicio de sesión no se puede prolongar. Vuelve a iniciar sesión cuando termine.",
         "authSession.extendFailed": "No se pudo prolongar el inicio de sesión. Comprueba la conexión e inténtalo de nuevo.",
         'workspaceContext.files': 'Archivos',
         'workspaceContext.commands': 'Comandos',

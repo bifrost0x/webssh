@@ -1393,6 +1393,7 @@ window.i18n.registerLocales({
         "authSession.staySignedIn": "保持登录",
         "authSession.extended": "你将保持登录。",
         "authSession.extendRefused": "此登录无法再延长。登录结束后请重新登录。",
+        "authSession.extendNotAllowed": "此登录无法延长。登录结束后请重新登录。",
         "authSession.extendFailed": "无法延长登录。请检查网络连接后重试。",
         'workspaceContext.files': '文件',
         'workspaceContext.commands': '命令',

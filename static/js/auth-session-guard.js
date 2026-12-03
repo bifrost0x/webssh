@@ -294,7 +294,19 @@
                     expire();
                     return false;
                 }
-                const data = response.ok ? await response.json() : null;
+                if (response.status === 403) {
+                    // A sign-in that may not be extended at all, such as a
+                    // recovery session: not "any further".
+                    browserWindow.showNotification?.({
+                        message: text('authSession.extendNotAllowed', 'This sign-in cannot be extended. Sign in again when it ends.'),
+                        type: 'warning', persistent: true,
+                    });
+                    return false;
+                }
+                if (!response.ok) {
+                    throw new Error(`extend failed: ${response.status}`);
+                }
+                const data = await response.json();
                 if (!data?.extended) {
                     browserWindow.showNotification?.({
                         message: text('authSession.extendRefused', 'This sign-in cannot be extended any further. Sign in again when it ends.'),

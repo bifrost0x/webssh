@@ -1398,6 +1398,7 @@ window.i18n.registerLocales({
         "authSession.staySignedIn": "Stay signed in",
         "authSession.extended": "You stay signed in.",
         "authSession.extendRefused": "This sign-in cannot be extended any further. Sign in again when it ends.",
+        "authSession.extendNotAllowed": "This sign-in cannot be extended. Sign in again when it ends.",
         "authSession.extendFailed": "The sign-in could not be extended. Check the connection and try again.",
         'workspaceContext.files': 'Files',
         'workspaceContext.commands': 'Commands',

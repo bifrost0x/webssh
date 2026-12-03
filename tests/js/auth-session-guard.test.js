@@ -148,6 +148,23 @@ test('a refused extension keeps the deadline and says so', async () => {
     assert.match(f.notices.at(-1).message, /cannot be extended/);
 });
 
+test('a forbidden extension does not claim the limit was reached', async () => {
+    const f = extendFixture({ok: false, status: 403, json: async () => ({error: 'forbidden'})});
+    f.guard.schedule();
+    const timers = f.timers.length;
+    assert.equal(await f.guard.extend(), false);
+    assert.equal(f.timers.length, timers);
+    assert.equal(f.notices.at(-1).message, 'This sign-in cannot be extended. Sign in again when it ends.');
+    assert.deepEqual(f.redirects, []);
+});
+
+test('a server error asks to try again', async () => {
+    const f = extendFixture({ok: false, status: 500, json: async () => ({})});
+    f.guard.schedule();
+    assert.equal(await f.guard.extend(), false);
+    assert.match(f.notices.at(-1).message, /try again/);
+});
+
 test('an ended session returns to the sign-in instead of extending', async () => {
     const f = extendFixture({ok: false, status: 401, json: async () => ({})});
     f.guard.schedule();

@@ -1393,6 +1393,7 @@ window.i18n.registerLocales({
         "authSession.staySignedIn": "Duy trì đăng nhập",
         "authSession.extended": "Bạn vẫn được duy trì đăng nhập.",
         "authSession.extendRefused": "Không thể gia hạn phiên đăng nhập này thêm nữa. Hãy đăng nhập lại khi phiên kết thúc.",
+        "authSession.extendNotAllowed": "Không thể gia hạn phiên đăng nhập này. Hãy đăng nhập lại khi phiên kết thúc.",
         "authSession.extendFailed": "Không thể gia hạn phiên đăng nhập. Hãy kiểm tra kết nối và thử lại.",
         'workspaceContext.files': 'Tệp',
         'workspaceContext.commands': 'Lệnh',

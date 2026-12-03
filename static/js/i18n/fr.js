@@ -1394,6 +1394,7 @@ window.i18n.registerLocales({
         "authSession.staySignedIn": "Rester connecté",
         "authSession.extended": "Vous restez connecté.",
         "authSession.extendRefused": "Cette connexion ne peut plus être prolongée. Reconnectez-vous lorsqu’elle prendra fin.",
+        "authSession.extendNotAllowed": "Cette connexion ne peut pas être prolongée. Reconnectez-vous lorsqu’elle prendra fin.",
         "authSession.extendFailed": "La connexion n’a pas pu être prolongée. Vérifiez la connexion réseau et réessayez.",
         'workspaceContext.files': 'Fichiers',
         'workspaceContext.commands': 'Commandes',

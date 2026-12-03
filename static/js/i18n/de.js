@@ -1398,6 +1398,7 @@ window.i18n.registerLocales({
         "authSession.staySignedIn": "Angemeldet bleiben",
         "authSession.extended": "Du bleibst angemeldet.",
         "authSession.extendRefused": "Diese Anmeldung lässt sich nicht weiter verlängern. Melde dich nach dem Ablauf erneut an.",
+        "authSession.extendNotAllowed": "Diese Anmeldung lässt sich nicht verlängern. Melde dich nach dem Ablauf erneut an.",
         "authSession.extendFailed": "Die Anmeldung konnte nicht verlängert werden. Prüfe die Verbindung und versuche es erneut.",
         'workspaceContext.files': 'Dateien',
         'workspaceContext.commands': "Befehle",
