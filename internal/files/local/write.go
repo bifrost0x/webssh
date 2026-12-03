@@ -180,13 +180,7 @@ func (j *writeJob) run(ctx context.Context, src io.Reader) (files.WriteResult, e
 	_, _ = rand.Read(rnd[:])
 	tmp := ".webssh-" + purpose + "-" + hex.EncodeToString(rnd[:]) + ".tmp"
 	mode, exact := j.createMode()
-	f, err := call(ctx, b.src.lim, func() (*os.File, error) {
-		n, err := unix.Openat(fd(j.dir), tmp, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_NOFOLLOW|unix.O_CLOEXEC, mode)
-		if err != nil {
-			return nil, err
-		}
-		return os.NewFile(uintptr(n), tmp), nil // #nosec G115 -- a descriptor from openat is not negative
-	}, func(f *os.File) { _ = f.Close(); _ = unix.Unlinkat(fd(j.dir), tmp, 0) })
+	f, err := createStaging(ctx, b.src.lim, fd(j.dir), tmp, mode, unix.Openat)
 	if err != nil {
 		return files.WriteResult{}, mapWriteErr(err)
 	}
@@ -332,4 +326,46 @@ func (c *counter) Read(ctx context.Context, p []byte) (int, error) {
 		return n, fault.Wrap(fault.SourceChanged, err, "")
 	}
 	return n, err
+}
+
+// openatFunc is unix.Openat.
+type openatFunc func(dirfd int, path string, flags int, mode uint32) (int, error)
+
+// created is the outcome of a staging create, handed over whole so that
+// a create the caller gave up on is cleaned up whatever its outcome.
+type created struct {
+	f   *os.File
+	err error
+}
+
+// createStaging creates the staging file tmp in the directory dir, on a
+// duplicate of its descriptor: a create that outlives its caller (a
+// hanging mount) still has the directory to remove the file from, and
+// the duplicate is closed once it is done.
+func createStaging(ctx context.Context, l *limiter, dir int, tmp string, mode uint32, open openatFunc) (*os.File, error) {
+	dup, err := unix.FcntlInt(uintptr(dir), unix.F_DUPFD_CLOEXEC, 0) // #nosec G115 -- a descriptor is not negative
+	if err != nil {
+		return nil, err
+	}
+	r, err := call(ctx, l, func() (created, error) {
+		n, err := open(dup, tmp, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_NOFOLLOW|unix.O_CLOEXEC, mode)
+		if err != nil {
+			return created{err: err}, nil
+		}
+		return created{f: os.NewFile(uintptr(n), tmp)}, nil // #nosec G115 -- a descriptor from openat is not negative
+	}, func(r created) {
+		if r.f != nil {
+			_ = r.f.Close()
+			_ = unix.Unlinkat(dup, tmp, 0)
+		}
+		_ = unix.Close(dup)
+	})
+	if _, running := errors.AsType[stillRunning](err); running {
+		return nil, err // the late outcome is cleaned up with the duplicate
+	}
+	_ = unix.Close(dup)
+	if err != nil {
+		return nil, err
+	}
+	return r.f, r.err
 }

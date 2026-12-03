@@ -2,9 +2,12 @@ package local
 
 import (
 	"context"
+	"os"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 )
@@ -143,5 +146,30 @@ func TestCleanupWaitsForASlot(t *testing.T) {
 	}
 	if !ran.Load() {
 		t.Fatal("cleanup dropped")
+	}
+}
+
+// A staging create that outlives its write is removed when it completes,
+// although the write has closed its directory by then.
+func TestLateStagingCreateIsRemoved(t *testing.T) {
+	dir := t.TempDir()
+	d, err := os.Open(dir)
+	must(t, err)
+	l := newLimiter(2, 50*time.Millisecond)
+	release := make(chan struct{})
+	slow := func(dirfd int, p string, flags int, mode uint32) (int, error) {
+		<-release
+		return unix.Openat(dirfd, p, flags, mode)
+	}
+	_, err = createStaging(context.Background(), l, int(d.Fd()), ".webssh-write-x.tmp", 0o600, slow)
+	wantCode(t, err, fault.FileTimeout)
+	must(t, d.Close()) // the write is over
+	close(release)
+	deadline := time.Now().Add(2 * time.Second)
+	for l.stuck.Load() != 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		t.Fatalf("late staging file left: %v", entries)
 	}
 }
