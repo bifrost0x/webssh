@@ -512,3 +512,36 @@ func TestReplaceRefusesChangedMetadata(t *testing.T) {
 		t.Fatalf("staging left: %v", left)
 	}
 }
+
+// A followed Stat names the canonical path of the target, so a copy that
+// pinned a folder sees when the folder became a link to another one.
+func TestFollowedStatNamesTheTarget(t *testing.T) {
+	f := newFixture(t, true)
+	b := f.open(t)
+	ctx := context.Background()
+	must(t, os.MkdirAll(filepath.Join(f.root, "a", "sub"), 0o755))
+	must(t, os.Mkdir(filepath.Join(f.root, "other"), 0o755))
+	must(t, os.Symlink("a/sub", filepath.Join(f.root, "l1")))
+	must(t, os.Symlink("../l1", filepath.Join(f.root, "other", "l2")))
+	for p, want := range map[string]string{"/a/sub": "/a/sub", "/l1": "/a/sub", "/other/l2": "/a/sub", "/other/l2/../sub": "/a/sub"} {
+		e, err := b.Stat(ctx, p, true)
+		if err != nil || e.Path != want || !e.IsDir || e.Name != "sub" {
+			t.Errorf("%s: %+v %v", p, e, err)
+		}
+	}
+	// The folder is swapped for a link to another folder of the source.
+	must(t, os.Rename(filepath.Join(f.root, "a", "sub"), filepath.Join(f.root, "a", "moved")))
+	must(t, os.Symlink("../other", filepath.Join(f.root, "a", "sub")))
+	if e, err := b.Stat(ctx, "/a/sub", true); err != nil || e.Path != "/other" {
+		t.Fatalf("swapped folder: %+v %v", e, err)
+	}
+	// Links out of the source, absolute links and loops are not followed.
+	must(t, os.Symlink("../../outside", filepath.Join(f.root, "out")))
+	must(t, os.Symlink(f.outside, filepath.Join(f.root, "abs")))
+	must(t, os.Symlink("loop", filepath.Join(f.root, "loop")))
+	for _, p := range []string{"/out", "/abs", "/loop"} {
+		if e, err := b.Stat(ctx, p, true); err == nil {
+			t.Errorf("%s followed: %+v", p, e)
+		}
+	}
+}

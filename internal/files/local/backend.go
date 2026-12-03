@@ -16,7 +16,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"io/fs"
 	"os"
 	"path"
 	"strings"
@@ -268,16 +267,13 @@ func (b *Backend) Stat(ctx context.Context, p string, follow bool) (files.Entry,
 		return entryOf("/", "/", &st), nil
 	}
 	if follow {
-		d, err := b.dir(ctx, path.Dir(p))
-		if err != nil {
-			return files.Entry{}, err
-		}
-		b.closeFile(d)
-		info, err := call(ctx, b.src.lim, func() (fs.FileInfo, error) { return b.root.Stat(rel(p)) }, nil)
+		// The target is described under its canonical path, as SFTP does
+		// with REALPATH, so a caller sees when a folder became a link.
+		target, err := b.resolve(ctx, p)
 		if err != nil {
 			return files.Entry{}, mapErr(err)
 		}
-		return entryOfInfo(p, info), nil
+		return b.Stat(ctx, target, false)
 	}
 	dirPath, name, err := leaf(p)
 	if err != nil {
@@ -302,47 +298,6 @@ func entryOf(p, name string, st *unix.Stat_t) files.Entry {
 		Name: name, Path: p, Size: st.Size, Mode: st.Mode, IsDir: t == unix.S_IFDIR, IsSymlink: t == unix.S_IFLNK,
 		ModTime: time.Unix(st.Mtim.Unix()).UTC(), Owner: &files.Owner{UID: st.Uid, GID: st.Gid},
 	}
-}
-
-// entryOfInfo describes the target of a followed link. The owner is not
-// reported: only the page's own Lstat needs it.
-func entryOfInfo(p string, info fs.FileInfo) files.Entry {
-	m := info.Mode()
-	return files.Entry{
-		Name: path.Base(p), Path: p, Size: info.Size(), Mode: posixMode(m), IsDir: m.IsDir(),
-		IsSymlink: m&fs.ModeSymlink != 0, ModTime: info.ModTime().UTC(),
-	}
-}
-
-// posixMode converts an fs.FileMode into st_mode bits.
-func posixMode(m fs.FileMode) uint32 {
-	v := uint32(m.Perm())
-	if m&fs.ModeSetuid != 0 {
-		v |= unix.S_ISUID
-	}
-	if m&fs.ModeSetgid != 0 {
-		v |= unix.S_ISGID
-	}
-	if m&fs.ModeSticky != 0 {
-		v |= unix.S_ISVTX
-	}
-	switch {
-	case m.IsDir():
-		v |= unix.S_IFDIR
-	case m&fs.ModeSymlink != 0:
-		v |= unix.S_IFLNK
-	case m&fs.ModeNamedPipe != 0:
-		v |= unix.S_IFIFO
-	case m&fs.ModeSocket != 0:
-		v |= unix.S_IFSOCK
-	case m&fs.ModeCharDevice != 0:
-		v |= unix.S_IFCHR
-	case m&fs.ModeDevice != 0:
-		v |= unix.S_IFBLK
-	default:
-		v |= unix.S_IFREG
-	}
-	return v
 }
 
 // sameObject reports whether two stats describe the same object.
