@@ -3,7 +3,7 @@ const {login}=require('./helpers');
 test('disabled automation blocks the editor and can recover after enablement',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});
  let enabled=false;
- await page.route('**/api/automation/state',route=>route.fulfill(enabled?{json:{enabled:true,runbooks:[],profiles:[],vault:{credentials:[]}}}:{status:403,json:{code:'disabled'}}));
+ await page.route('**/api/automation/state',route=>route.fulfill(enabled?{json:{enabled:true,runbooks:[],profiles:[]}}:{status:403,json:{code:'disabled'}}));
  await page.route('**/api/automation/schedules',route=>route.fulfill({json:{schedules:[]}}));
  await page.route('**/api/automation/runs',route=>route.fulfill({json:{runs:[]}}));
  for(const width of [390,1440]){
