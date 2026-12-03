@@ -392,3 +392,32 @@ func TestAuditOfLocalSource(t *testing.T) {
 		t.Fatalf("audit %v", a)
 	}
 }
+
+// A demoted account loses its local sources at once, held ones too: a
+// source shared with administrators must not stay open until the last
+// connection of the browser closes. Its other sources stay.
+func TestRightsChangedClosesLocalSources(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, files.Options{})
+	ctx := context.Background()
+	lb := filestest.New()
+	localID, err := f.reg.Add(alice, files.SourceLocal, files.Descriptor{Kind: files.KindLocal, Target: "local:media"}, lb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held, release, err := f.reg.Resolve(ctx, alice, localID, files.CapRead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	f.reg.RightsChanged(alice.UserID)
+	if _, err := held.Home(ctx); !fault.Is(err, fault.SourceUnavailable) {
+		t.Fatalf("held local source still open: %v", err)
+	}
+	if _, err := f.svc.Home(ctx, caller(alice), localID); !fault.Is(err, fault.SourceUnavailable) {
+		t.Fatalf("local source resolves: %v", err)
+	}
+	if _, err := f.svc.Home(ctx, caller(alice), f.id); err != nil {
+		t.Fatalf("other source closed: %v", err)
+	}
+}

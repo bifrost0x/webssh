@@ -38,7 +38,11 @@ Read this before you share a directory.
 - **Names are reserved.** A local account name listed in `users` cannot be
   registered by a visitor; only an administrator can create it, as with
   `ADMIN_USERS`. Otherwise the first person to register the name would get
-  the files.
+  the files. For the same reason an account GitHub created under such a
+  name cannot turn itself into the local account by unlinking GitHub.
+- **Rights are taken back at once.** When an administrator is demoted, the
+  local sources the account has open are closed, so a source shared with
+  `admin` is not kept until the browser reconnects.
 - **Confined to the directory.** Every access goes through the directory
   opened at the start of the session (Go's `os.Root`). `..` never leaves it,
   and a link that points outside, absolute or relative, is refused. The last
