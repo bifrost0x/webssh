@@ -57,8 +57,14 @@ var sideFiles = []string{"-wal", "-shm", "-journal"}
 // without a database are stale; activation moves them aside. Anything but
 // a regular file at either name is ErrUnsafePath: the Go directory holds
 // only regular files and directories.
+//
+// An empty database file without content in its side files is no
+// database either: SQLite creates the file before it writes the first
+// page, and a first start stopped in between (systemd restarting the
+// unit) leaves it behind. It holds no data, so the start that follows
+// creates the database, or migrates, as if it were missing.
 func (l layout) databasePresent() (bool, error) {
-	found := false
+	found, content := false, false
 	for _, suffix := range append([]string{""}, sideFiles...) {
 		info, err := os.Lstat(l.database + suffix)
 		if errors.Is(err, fs.ErrNotExist) {
@@ -71,8 +77,9 @@ func (l layout) databasePresent() (bool, error) {
 			return false, fmt.Errorf("%w: %s", ErrUnsafePath, l.database+suffix)
 		}
 		found = found || suffix == ""
+		content = content || info.Size() > 0
 	}
-	return found, nil
+	return found && content, nil
 }
 
 // ensureGoDir creates the Go directory, checks that it is a plain
