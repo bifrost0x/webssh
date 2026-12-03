@@ -178,9 +178,9 @@ root, and the service cannot use them.
 Terminate HTTPS in a reverse proxy and forward to `127.0.0.1:5000`, with the
 WebSocket upgrade, as in
 [Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment).
-The proxy must accept request bodies up to `MAX_UPLOAD_SIZE` (100 MiB by
-default): nginx refuses anything above 1 MiB with `413` unless the
-`location` sets `client_max_body_size 100m;`. Add
+The proxy must accept request bodies up to `MAX_UPLOAD_SIZE` (5 GiB by
+default, set in `/etc/webssh/webssh.env`): nginx refuses anything above
+1 MiB with `413` unless the `location` sets `client_max_body_size 5g;`. Add
 `proxy_request_buffering off;` as well, so uploads stream to WebSSH instead
 of being stored by nginx first.
 The environment file trusts one proxy at `127.0.0.1`

@@ -6,7 +6,7 @@ func TestQuotaLimits(t *testing.T) {
 	c, _ := mustLoad(t, nil)
 	want := map[string]QuotaLimit{
 		"ssh_session": {10, 5}, "quick_connection": {12, 3}, "transfer": {8, 2},
-		"temp_bytes": {1 << 30, 512 << 20}, "background_job": {4, 1},
+		"temp_bytes": {10 << 30, 5 << 30}, "background_job": {4, 1},
 	}
 	if len(c.Quotas) != len(want) {
 		t.Fatalf("quotas %v", c.Quotas)
