@@ -421,3 +421,45 @@ func TestRightsChangedClosesLocalSources(t *testing.T) {
 		t.Fatalf("other source closed: %v", err)
 	}
 }
+
+// An open of a local source whose grant was checked before the user's
+// rights changed, and that registers after RightsChanged closed the
+// user's local sources, is refused instead of keeping the old grant.
+func TestRightsChangedDuringLocalOpen(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, files.Options{})
+	checked, proceed := make(chan struct{}), make(chan struct{})
+	lb := filestest.New()
+	calls := 0
+	f.reg.RegisterKind(files.SourceLocal, func(context.Context, principal.Principal, string) (files.Descriptor, files.Backend, error) {
+		calls++
+		if calls == 1 {
+			close(checked) // the grant was checked here
+			<-proceed
+		}
+		return files.Descriptor{Kind: files.KindLocal, Target: "local:media"}, lb, nil
+	})
+	done := make(chan error, 1)
+	go func() {
+		_, release, err := f.reg.Resolve(context.Background(), alice, "local:media", files.CapRead)
+		if err == nil {
+			release()
+		}
+		done <- err
+	}()
+	<-checked
+	f.reg.RightsChanged(alice.UserID)
+	close(proceed)
+	if err := <-done; !fault.Is(err, fault.SourceUnavailable) {
+		t.Fatalf("late open registered: %v", err)
+	}
+	if _, err := lb.Home(context.Background()); !fault.Is(err, fault.SourceUnavailable) {
+		t.Fatalf("refused backend still open: %v", err)
+	}
+	// A new open checks the grant again and registers.
+	_, release, err := f.reg.Resolve(context.Background(), alice, "local:media", files.CapRead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release()
+}

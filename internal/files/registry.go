@@ -93,7 +93,11 @@ type Registry struct {
 	onClose []func(session, sourceID string)
 	// tailnetPass counts the CloseRestrictedRoutes passes.
 	tailnetPass uint64
-	cleanup     cleaner
+	// rights counts the RightsChanged calls per user, so that a local
+	// source whose grant was checked before a change is not registered
+	// after it.
+	rights  map[int64]uint64
+	cleanup cleaner
 }
 
 // NewRegistry returns an empty registry.
@@ -106,7 +110,7 @@ func NewRegistry(o RegistryOptions) *Registry {
 	}
 	return &Registry{
 		opts: o, kinds: map[SourceKind]Opener{}, sources: map[sourceKey]*source{},
-		opening: map[sourceKey]*opening{}, peers: map[int64]map[uint64]bool{},
+		opening: map[sourceKey]*opening{}, peers: map[int64]map[uint64]bool{}, rights: map[int64]uint64{},
 	}
 }
 
@@ -141,7 +145,7 @@ func (r *Registry) Add(p principal.Principal, kind SourceKind, d Descriptor, b B
 	return slot.Add(d, b)
 }
 
-func (r *Registry) insert(p principal.Principal, kind SourceKind, d Descriptor, b Backend, release func(), pass *uint64) error {
+func (r *Registry) insert(p principal.Principal, kind SourceKind, d Descriptor, b Backend, release func(), pass, rights *uint64) error {
 	if p.UserID == 0 || p.SessionID == "" {
 		return errUnavailable
 	}
@@ -153,6 +157,9 @@ func (r *Registry) insert(p principal.Principal, kind SourceKind, d Descriptor, 
 	}
 	if r.passMoved(kind, pass) {
 		return errPassMoved
+	}
+	if rights != nil && *rights != r.rights[p.UserID] {
+		return errUnavailable
 	}
 	s := &source{key: key, kind: kind, userID: p.UserID, desc: d, backend: b, quota: release, lastUsed: r.opts.Now(),
 		gone: make(chan struct{})}
@@ -226,6 +233,9 @@ func (r *Registry) Resolve(ctx context.Context, p principal.Principal, sourceID 
 }
 
 func (r *Registry) openKind(ctx context.Context, p principal.Principal, kind SourceKind, handle, sourceID string, open Opener) error {
+	r.mu.Lock()
+	rights := r.rights[p.UserID]
+	r.mu.Unlock()
 	d, b, err := open(ctx, p, handle)
 	if err != nil {
 		if _, classified := fault.From(err); !classified {
@@ -237,6 +247,9 @@ func (r *Registry) openKind(ctx context.Context, p principal.Principal, kind Sou
 	if err != nil {
 		_ = b.Close()
 		return err
+	}
+	if kind == SourceLocal {
+		slot.rights = &rights
 	}
 	return slot.add(sourceID, d, b)
 }

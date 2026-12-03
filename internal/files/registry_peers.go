@@ -36,7 +36,11 @@ func (r *Registry) LastConnectionClosed(userID int64) {
 
 // RightsChanged closes the local sources of the user at once, held ones
 // too: their grants can name a role the user just lost, and a source is
-// checked against its grants only when it is opened.
+// checked against its grants only when it is opened. An open whose grant
+// check ran before this call is refused when it registers.
 func (r *Registry) RightsChanged(userID int64) {
+	r.mu.Lock()
+	r.rights[userID]++
+	r.mu.Unlock()
 	r.closeWhere(true, func(s *source) bool { return s.userID == userID && s.kind == SourceLocal })
 }
