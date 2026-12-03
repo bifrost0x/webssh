@@ -1096,6 +1096,7 @@ window.i18n.registerLocales({
         'admin.localGrantAdmins': 'all administrators',
         'admin.localGrantEveryone': 'every account',
         'admin.localReadWrite': 'Read and write',
+        'admin.localMountedReadOnly': 'Read and write configured, but mounted read-only',
         'admin.localReadOnly': 'Read-only',
         'admin.sshGateway': "Warpgate / SSH gateway",
         'admin.supportLinks': "Project support links",

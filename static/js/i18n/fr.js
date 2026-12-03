@@ -1092,6 +1092,7 @@ window.i18n.registerLocales({
         'admin.localGrantAdmins': 'tous les administrateurs',
         'admin.localGrantEveryone': 'tous les comptes',
         'admin.localReadWrite': 'Lecture et écriture',
+        'admin.localMountedReadOnly': 'Lecture et écriture configurées, mais monté en lecture seule',
         'admin.localReadOnly': 'Lecture seule',
         'admin.sshGateway': "Warpgate / passerelle SSH",
         'admin.supportLinks': "Liens de soutien au projet",

@@ -17,7 +17,7 @@ import (
 // Mkdir implements files.Backend. A configured dir_mode is applied
 // exactly; otherwise the umask decides.
 func (b *Backend) Mkdir(ctx context.Context, p string) error {
-	if err := b.writable(p); err != nil {
+	if err := b.writable(ctx, p); err != nil {
 		return err
 	}
 	dirPath, name, err := leaf(p)
@@ -53,7 +53,7 @@ func (b *Backend) Mkdir(ctx context.Context, p string) error {
 // RENAME_NOREPLACE, or on a file system without it a safe equivalent
 // (renameNoReplace).
 func (b *Backend) Rename(ctx context.Context, from, to string) error {
-	if err := b.writable(from, to); err != nil {
+	if err := b.writable(ctx, from, to); err != nil {
 		return err
 	}
 	fromDir, fromName, err := leaf(from)
@@ -91,7 +91,7 @@ func (b *Backend) Rename(ctx context.Context, from, to string) error {
 // is deleted, then deletes it on open directories without following
 // links.
 func (b *Backend) Remove(ctx context.Context, p string, recursive bool, bud files.Budget) error {
-	if err := b.writable(p); err != nil {
+	if err := b.writable(ctx, p); err != nil {
 		return err
 	}
 	dirPath, name, err := leaf(p)
@@ -221,7 +221,7 @@ func (b *Backend) ChmodExpect(ctx context.Context, p string, perm fs.FileMode, w
 // path: a link swapped in is never changed through. Set-user-ID,
 // set-group-ID and sticky bits are never set.
 func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *files.Entry) error {
-	if err := b.writable(); err != nil {
+	if err := b.writable(ctx); err != nil {
 		return err
 	}
 	if !b.caps.Ops.Has(files.CapChmod) || perm&^fs.ModePerm != 0 {

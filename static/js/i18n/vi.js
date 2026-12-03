@@ -1091,6 +1091,7 @@ window.i18n.registerLocales({
         'admin.localGrantAdmins': 'tất cả quản trị viên',
         'admin.localGrantEveryone': 'mọi tài khoản',
         'admin.localReadWrite': 'Đọc và ghi',
+        'admin.localMountedReadOnly': 'Đã cấu hình đọc và ghi, nhưng được gắn ở chế độ chỉ đọc',
         'admin.localReadOnly': 'Chỉ đọc',
         'admin.sshGateway': "Warpgate / cổng SSH",
         'admin.supportLinks': "Liên kết ủng hộ dự án",

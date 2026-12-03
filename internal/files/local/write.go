@@ -46,7 +46,7 @@ type writeJob struct {
 // owner cannot be kept nothing is replaced. The staging file is removed
 // on every failure.
 func (b *Backend) Write(ctx context.Context, p string, src io.Reader, o files.WriteOptions) (files.WriteResult, error) {
-	if err := b.writable(p); err != nil {
+	if err := b.writable(ctx, p); err != nil {
 		return files.WriteResult{}, err
 	}
 	if o.Strategy != "" && o.Strategy != files.StrategyAtomic {
@@ -267,10 +267,12 @@ func (j *writeJob) syncMeta(f *os.File, exact bool) error {
 }
 
 // publish installs the staging file under the target name, unless the
-// source was closed while the content was written.
+// source was closed while the content was written or its directory is no
+// longer at the configured path (anchored): the mount went away during
+// the upload.
 func (j *writeJob) publish(ctx context.Context) error {
-	if j.b.isClosed() {
-		return errClosed
+	if err := j.b.anchored(ctx); err != nil {
+		return err
 	}
 	if !j.exists {
 		err := do(ctx, j.b.src.lim, func() error { return renameNoReplace(j.dir, j.tmp, j.dir, j.name) })

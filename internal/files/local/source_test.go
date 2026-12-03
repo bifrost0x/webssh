@@ -54,10 +54,15 @@ func TestOpenRootIsPinned(t *testing.T) {
 	moved := filepath.Join(f.base, "moved")
 	must(t, os.Rename(f.root, moved))
 	must(t, os.Mkdir(f.root, 0o755))
+	// Reading stays on the directory that was opened.
+	if _, err := b.Stat(context.Background(), "/", false); err != nil {
+		t.Fatal(err)
+	}
+	// A change is refused: the path leads somewhere else now.
 	_, err := write(b, "/after", "x", files.WriteOptions{})
-	must(t, err)
-	if _, err := os.Stat(filepath.Join(moved, "after")); err != nil {
-		t.Fatal("write did not reach the opened directory")
+	wantCode(t, err, fault.SourceUnavailable)
+	if _, err := os.Stat(filepath.Join(moved, "after")); !os.IsNotExist(err) {
+		t.Fatal("write reached the directory that is no longer at the path")
 	}
 	if entries, _ := os.ReadDir(f.root); len(entries) != 0 {
 		t.Fatalf("write fell through into the empty mount point: %v", entries)

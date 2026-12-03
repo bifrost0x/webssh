@@ -1091,6 +1091,7 @@ window.i18n.registerLocales({
         'admin.localGrantAdmins': '所有管理员',
         'admin.localGrantEveryone': '所有账户',
         'admin.localReadWrite': '读写',
+        'admin.localMountedReadOnly': '已配置为读写，但以只读方式挂载',
         'admin.localReadOnly': '只读',
         'admin.sshGateway': "Warpgate / SSH 网关",
         'admin.supportLinks': "项目支持链接",

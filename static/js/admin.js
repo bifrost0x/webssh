@@ -841,6 +841,16 @@
         error: ['admin.localStateError', 'Error, see the server log'],
     };
 
+    // A read-write source on a file system mounted read-only can only be
+    // read; the admin sees that here instead of on the first refused upload.
+    function localSourceMode(source) {
+        if (source.mode !== 'read-write') { return t('admin.localReadOnly', 'Read-only'); }
+        if (source.mounted_read_only === true) {
+            return t('admin.localMountedReadOnly', 'Read and write configured, but mounted read-only');
+        }
+        return t('admin.localReadWrite', 'Read and write');
+    }
+
     async function loadLocalSources() {
         const body = document.getElementById('localSourcesList');
         if (!body) { return; }
@@ -870,9 +880,7 @@
             const cells = [
                 [source.name, 'admin.localSourceName'],
                 [source.path, 'admin.localSourcePath'],
-                [source.mode === 'read-write'
-                    ? t('admin.localReadWrite', 'Read and write')
-                    : t('admin.localReadOnly', 'Read-only'), 'admin.localSourceMode'],
+                [localSourceMode(source), 'admin.localSourceMode'],
                 [grants.join(', '), 'admin.localSourceGrants'],
                 [t(state[0], state[1]), 'admin.localSourceState'],
             ];

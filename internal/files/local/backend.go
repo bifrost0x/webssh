@@ -36,6 +36,9 @@ type Backend struct {
 	rootID ident
 	caps   files.Capabilities
 
+	lost     chan struct{} // closed when the path no longer leads to root (anchored)
+	lostOnce sync.Once
+
 	mu     sync.Mutex
 	closed bool
 	open   map[io.Closer]struct{} // listings and readers, closed with the source
@@ -49,7 +52,8 @@ func newBackend(s *Source, o opened) *Backend {
 		caps = files.Capabilities{Ops: files.CapAll | files.CapChmod, Replace: []files.Strategy{files.StrategyAtomic},
 			RootWritable: true}
 	}
-	return &Backend{src: s, root: o.root, set: o.set, rootID: o.id, caps: caps, open: map[io.Closer]struct{}{}}
+	return &Backend{src: s, root: o.root, set: o.set, rootID: o.id, caps: caps, open: map[io.Closer]struct{}{},
+		lost: make(chan struct{})}
 }
 
 // withoutChmod takes permission changes away from a backend that is not
@@ -120,8 +124,9 @@ func (b *Backend) untrack(c io.Closer) {
 	delete(b.open, c)
 }
 
-// writable refuses a mutation of a read-only source and of the marker.
-func (b *Backend) writable(paths ...string) error {
+// writable refuses a mutation of a read-only source and of the marker,
+// and of a source whose directory went away (anchored).
+func (b *Backend) writable(ctx context.Context, paths ...string) error {
 	if b.isClosed() {
 		return errClosed
 	}
@@ -133,7 +138,7 @@ func (b *Backend) writable(paths ...string) error {
 			return errMarker
 		}
 	}
-	return nil
+	return b.anchored(ctx)
 }
 
 // atRoot reports whether the open directory d is the root of the source,

@@ -38,6 +38,7 @@ type Source struct {
 	mu      sync.Mutex
 	state   State
 	checked time.Time
+	mountRO bool // the last open found the file system mounted read-only
 }
 
 // NewSource prepares a definition; nothing is opened yet.
@@ -53,6 +54,9 @@ type Status struct {
 	State          State
 	Checked        time.Time
 	Stuck          int64 // calls still hanging in the kernel
+	// MountedReadOnly is a read-write source on a file system mounted
+	// read-only (a ":ro" bind, ReadOnlyPaths=): it can only be read.
+	MountedReadOnly bool
 }
 
 // Status reports the last known state.
@@ -65,7 +69,7 @@ func (s *Source) Status() Status {
 		st = StateNotResponding
 	}
 	return Status{ID: s.Def.ID, Name: s.Def.Name, Path: s.Def.Path, ReadOnly: s.Def.ReadOnly, Marker: s.Def.Marker,
-		State: st, Checked: s.checked, Stuck: stuck}
+		State: st, Checked: s.checked, Stuck: stuck, MountedReadOnly: !s.Def.ReadOnly && st == StateReady && s.mountRO}
 }
 
 func (s *Source) record(st State) {
@@ -91,6 +95,7 @@ type opened struct {
 	root *os.Root
 	set  *protectedSet
 	id   ident // the root directory
+	ro   bool  // mounted read-only
 }
 
 // openRoot opens the directory and checks it in this order, on the
@@ -117,6 +122,9 @@ func (s *Source) openRoot(ctx context.Context) (opened, error) {
 	}, func(o opened) { _ = o.root.Close() })
 	switch oe := (*openError)(nil); {
 	case err == nil:
+		s.mu.Lock()
+		s.mountRO = o.ro
+		s.mu.Unlock()
 		s.record(StateReady)
 		return o, nil
 	case errors.As(err, &oe):
@@ -152,7 +160,7 @@ func (s *Source) verify(root *os.Root) (opened, error) {
 		}
 		return opened{}, &openError{StateError, err}
 	}
-	o := opened{root: root, set: set, id: identOf(&st)}
+	o := opened{root: root, set: set, id: identOf(&st), ro: mountedReadOnly(fd(dir))}
 	if s.Def.Marker == "" {
 		return o, nil
 	}
@@ -190,4 +198,12 @@ func (s *Source) Open(ctx context.Context) (*Backend, error) {
 // configured name, never the path.
 func (s *Source) Descriptor() files.Descriptor {
 	return files.Descriptor{Kind: files.KindLocal, Label: "Local: " + s.Def.Name, Protocol: "Local", Target: "local:" + s.Def.ID}
+}
+
+// mountedReadOnly reports whether the file system of the open directory
+// is mounted read-only; an error counts as writable, the write itself
+// then tells.
+func mountedReadOnly(dir int) bool {
+	var sfs unix.Statfs_t
+	return unix.Fstatfs(dir, &sfs) == nil && sfs.Flags&unix.ST_RDONLY != 0
 }
