@@ -11,6 +11,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/idna2003"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -30,7 +31,7 @@ func (s *Service) Authenticate(ctx context.Context, presented, password string) 
 	if !s.active(ctx) {
 		return 0, errUnavailable
 	}
-	username := pyStrip(presented)
+	username := pystr.Strip(presented)
 	entry, err := s.Directory.Lookup(ctx, username)
 	if err != nil {
 		return 0, classify(err, errUnavailable)

@@ -6,8 +6,9 @@ import (
 	"errors"
 	"math/big"
 	"strings"
-	"unicode"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // ErrInvalidSubject reports a unique-ID value that cannot be an identity.
@@ -79,18 +80,12 @@ func canonicalSubject(raw []byte) (string, bool, error) {
 		}
 	}
 	if text {
-		s = strings.TrimFunc(s, pyIsSpace)
+		s = pystr.Strip(s)
 	}
 	if s == "" || utf8.RuneCountInString(s) > maxSubjectRunes || strings.ContainsRune(s, 0) {
 		return "", false, ErrInvalidSubject
 	}
 	return s, truncated, nil
-}
-
-// pyIsSpace matches Python's str.isspace: Unicode White_Space plus the
-// separators U+001C..U+001F, which Python counts and Go does not.
-func pyIsSpace(r rune) bool {
-	return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x1f)
 }
 
 // pyCSpace matches Py_ISSPACE, used by PyLong_FromString on bytes.

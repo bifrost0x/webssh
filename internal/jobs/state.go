@@ -18,7 +18,7 @@ type Record struct {
 	LastRun time.Time // start of the last run; zero when it never ran
 	LastEnd time.Time // end of the last run that ended
 	LastErr bool      // the last run ended with an error or was interrupted
-	Pending int       // on-demand runs requested and not started
+	Pending int       // kept as stored; the registry requests no on-demand runs
 	Running int       // runs claimed and not ended
 }
 

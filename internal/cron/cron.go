@@ -3,10 +3,10 @@ package cron
 import (
 	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Schedule is a parsed five-field expression. The zero value matches
@@ -37,7 +37,7 @@ func Parse(expr string) (Schedule, error) {
 	if !utf8.ValidString(expr) || utf8.RuneCountInString(expr) > MaxExprBytes {
 		return Schedule{}, errInvalid
 	}
-	fields := strings.FieldsFunc(expr, isSpace)
+	fields := strings.FieldsFunc(expr, pystr.IsSpace)
 	if len(fields) != 5 {
 		return Schedule{}, errInvalid
 	}
@@ -60,12 +60,6 @@ func Parse(expr string) (Schedule, error) {
 		minutes: sets[0], hours: uint32(sets[1]), days: uint32(sets[2]), months: uint16(sets[3]), weekdays: uint8(week), // #nosec G115 -- field bounds the bits
 		anyDay: strings.HasPrefix(fields[2], "*"), anyWeekday: strings.HasPrefix(fields[4], "*"),
 	}, nil
-}
-
-// isSpace is the whitespace of Python's str.split(): Unicode white space
-// and the separators U+001C to U+001F.
-func isSpace(r rune) bool {
-	return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1f
 }
 
 // field parses one comma-separated field into a bit set of its values.

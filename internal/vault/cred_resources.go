@@ -75,7 +75,7 @@ func ResourcesFromRecords(r Records) []Resource {
 	}
 	for _, p := range r.Profiles {
 		var route *string
-		if v, ok := pyjson.Get(p, "jump_host_id"); ok && truthy(v) {
+		if v, ok := pyjson.Get(p, "jump_host_id"); ok && pyjson.Truthy(v) {
 			fp := emptyFingerprint
 			if id, ok := asString(v); ok {
 				if j, found := jumps[id]; found {
@@ -84,7 +84,7 @@ func ResourcesFromRecords(r Records) []Resource {
 			}
 			route = &fp
 		}
-		if v, ok := pyjson.Get(p, "socks_proxy_id"); ok && truthy(v) {
+		if v, ok := pyjson.Get(p, "socks_proxy_id"); ok && pyjson.Truthy(v) {
 			fp := emptyFingerprint
 			if id, ok := asString(v); ok {
 				if proxy, found := proxyByID[id]; found {
@@ -171,7 +171,7 @@ func targetOf(v jsontext.Value, kind ResourceKind, route *string) (Target, bool)
 		ok = ok && err == nil && p.Kind() == '0'
 		t.Port = &n
 	}
-	if s, present := pyjson.Get(v, "socks_proxy_id"); present && truthy(s) {
+	if s, present := pyjson.Get(v, "socks_proxy_id"); present && pyjson.Truthy(s) {
 		id, good := asString(s)
 		ok = ok && good
 		t.SOCKSProxyID = &id
@@ -232,22 +232,4 @@ func asString(v jsontext.Value) (string, bool) {
 		return "", false
 	}
 	return s, true
-}
-
-// truthy is Python's bool() of a JSON value.
-func truthy(v jsontext.Value) bool {
-	switch v.Kind() {
-	case 'n', 'f', 0:
-		return false
-	case '"':
-		return string(v) != `""`
-	case '0':
-		f, err := strconv.ParseFloat(string(v), 64)
-		return err != nil || f != 0
-	case '[':
-		return pyjson.Len(v) > 0
-	case '{':
-		return pyjson.Len(v) > 0
-	}
-	return true
 }

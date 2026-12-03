@@ -11,6 +11,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // identityJSON is one identity as the account page and the
@@ -23,15 +25,6 @@ type identityJSON struct {
 	CreatedAt string `json:"created_at"`
 }
 
-// isoformat is Python's datetime.isoformat() of the naive UTC value.
-func isoformat(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05")
-	}
-	return t.Format("2006-01-02T15:04:05.000000")
-}
-
 func (h *HTTP) identities(w http.ResponseWriter, r *http.Request, userID int64, withSubject bool) {
 	list, err := h.Links.List(r.Context(), userID)
 	if err != nil {
@@ -40,7 +33,7 @@ func (h *HTTP) identities(w http.ResponseWriter, r *http.Request, userID int64, 
 	}
 	out := make([]identityJSON, 0, len(list))
 	for _, li := range list {
-		j := identityJSON{ID: li.ID, Issuer: li.Issuer, CreatedAt: isoformat(li.CreatedAt)}
+		j := identityJSON{ID: li.ID, Issuer: li.Issuer, CreatedAt: pystr.Isoformat(li.CreatedAt)}
 		if withSubject {
 			j.Subject = li.Subject
 		}

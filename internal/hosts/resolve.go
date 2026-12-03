@@ -5,7 +5,10 @@ import (
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
+	"github.com/bifrost0x/webssh/internal/ssh/tailscale"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -42,10 +45,10 @@ func resolve(all stores, owner int64, profileID string, variants bool) (client.T
 		return client.Target{}, errProfileNotFound
 	}
 	p := &profiles[index]
-	tailscale := false
+	isTailscale := false
 	switch p.text("auth_type") {
 	case "tailscale":
-		tailscale = true
+		isTailscale = true
 		if !variants {
 			return client.Target{}, errTailscaleConnect
 		}
@@ -60,11 +63,11 @@ func resolve(all stores, owner int64, profileID string, variants bool) (client.T
 	if err != nil {
 		return client.Target{}, err
 	}
-	if jump, _ := p.get("jump_host_id"); tailscale && truthy(jump) {
-		return client.Target{}, invalid("Tailscale SSH cannot be used with a jump host")
+	if jump, _ := p.get("jump_host_id"); isTailscale && pyjson.Truthy(jump) {
+		return client.Target{}, invalid(tailscale.ErrJumpHost.Message)
 	}
-	if socks, _ := p.get("socks_proxy_id"); tailscale && truthy(socks) {
-		return client.Target{}, invalid("Tailscale SSH cannot be used with a SOCKS5 proxy")
+	if socks, _ := p.get("socks_proxy_id"); isTailscale && pyjson.Truthy(socks) {
+		return client.Target{}, invalid(tailscale.ErrSOCKS.Message)
 	}
 	mode, _ := startupMode(p.get)
 	useTmux, _ := p.get("use_tmux")
@@ -80,7 +83,7 @@ func resolve(all stores, owner int64, profileID string, variants bool) (client.T
 			Herdr:          string(herdr) == "true",
 			UseHerdr:       string(useHerdr) == "true",
 			StartupCommand: string(mode) != `"none"`,
-			Tailscale:      tailscale,
+			Tailscale:      isTailscale,
 		},
 	}
 	if id, _ := p.str("jump_host_id"); id != "" {
@@ -173,7 +176,7 @@ func address(r *record) (string, int, error) {
 		}
 		port = n
 	}
-	return pyStrip(host), int(port), nil
+	return pystr.Strip(host), int(port), nil
 }
 
 // Endpoint is one SSH endpoint of a user, a saved host ("ssh") or a jump
@@ -203,7 +206,7 @@ func (s *Service) SSHTargets(ctx context.Context, owner int64) ([]Endpoint, erro
 			for i := range all[c.key] {
 				r := &all[c.key][i]
 				port := 22
-				if v, ok := r.get("port"); ok && truthy(v) {
+				if v, ok := r.get("port"); ok && pyjson.Truthy(v) {
 					if n, ok := asInt(v); ok && n >= 1 && n <= 65535 {
 						port = int(n)
 					}

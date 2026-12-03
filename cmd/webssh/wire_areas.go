@@ -5,6 +5,7 @@ package main
 // root. An area joins the
 // build as an extension; an area without hooks changes nothing.
 var areaExtensions = []func() extension{
+	passkeysArea,
 	ldapArea,
 	oidcArea,
 	githubArea,

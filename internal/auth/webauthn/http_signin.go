@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -89,16 +88,6 @@ func (h *HTTP) signIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.fail(w, r, ErrAssertion)
-}
-
-// isoformat renders t as Python's datetime.isoformat() of the naive UTC
-// value the Python release returned.
-func isoformat(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05")
-	}
-	return t.Format("2006-01-02T15:04:05.000000")
 }
 
 // stillOwned confirms at issue that the passkey that signed is still the

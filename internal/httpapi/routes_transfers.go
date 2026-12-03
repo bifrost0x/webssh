@@ -1,7 +1,6 @@
 package httpapi
 
 // Routes of the area "transfers": HTTP transfers.
-// No other package edits this file.
 
 // The upload streams its body to the file source (Handler.StreamBody).
 var transfersBuilt = []route{

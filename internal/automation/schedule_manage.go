@@ -21,7 +21,7 @@ func (s *Schedules) Pause(ctx context.Context, userID int64, id string) (jsontex
 			return err
 		}
 		_, err = execOne(ctx, tx, `UPDATE automation_schedules SET enabled = 0, revision = revision + 1,
-			last_status = CASE WHEN last_status = 'unknown' THEN 'unknown' ELSE 'paused' END WHERE id = ? AND user_id = ?`, r.ID, userID)
+			last_status = CASE WHEN last_status = ? THEN last_status ELSE ? END WHERE id = ? AND user_id = ?`, StatusUnknown, StatusPaused, r.ID, userID)
 		return err
 	})
 	if err != nil {

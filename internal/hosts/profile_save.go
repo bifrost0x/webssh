@@ -6,8 +6,11 @@ import (
 	"slices"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 var (
@@ -79,7 +82,7 @@ func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.Hos
 		}
 		profiles := all["profiles"]
 		index := -1
-		if truthy(p.get("id")) {
+		if pyjson.Truthy(p.get("id")) {
 			if id, ok := asString(p.get("id")); ok {
 				index = find(profiles, id)
 			}
@@ -105,7 +108,7 @@ func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.Hos
 			return err
 		}
 		if importing {
-			if truthy(p.get("id")) {
+			if pyjson.Truthy(p.get("id")) {
 				return errImportUpdate
 			}
 			if duplicateProfile(profiles, &d.rec) {
@@ -113,9 +116,9 @@ func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.Hos
 			}
 		}
 		next := slices.Clone(profiles)
-		now := jsonString(isoUTC(s.now()))
+		now := jsonString(pystr.IsoformatUTC(s.now()))
 		switch {
-		case truthy(p.get("id")) && index < 0:
+		case pyjson.Truthy(p.get("id")) && index < 0:
 			return errProfileNotFound
 		case index >= 0:
 			saved, err = mergeProfile(profiles, index, d, p, now)
@@ -259,7 +262,7 @@ func mergeProfile(profiles []record, index int, d draft, p payload, now jsontext
 		sameAddress(existing, &r) {
 		r.set("greeting_platform", v)
 	}
-	if v, ok := existing.get("group"); !p.has("group") && ok && truthy(v) {
+	if v, ok := existing.get("group"); !p.has("group") && ok && pyjson.Truthy(v) {
 		r.set("group", v)
 	}
 	if v, _ := existing.get("favorite"); !p.has("favorite") && string(v) == "true" {
@@ -307,7 +310,7 @@ func endpointOf(r *record) string {
 	}
 	route := func(field string) string {
 		v, _ := r.get(field)
-		if !truthy(v) {
+		if !pyjson.Truthy(v) {
 			return "null"
 		}
 		return string(v)

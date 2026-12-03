@@ -1,7 +1,6 @@
 package httpapi
 
 // Routes of the area "credentials": saved credentials.
-// No other package edits this file.
 
 var credentialsBuilt = []route{
 	{"GET /credentials", AccessUser},

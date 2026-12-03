@@ -21,6 +21,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
 // webssh starts the test binary as `webssh args...` in its own process.
@@ -29,7 +31,7 @@ func webssh(t *testing.T, env []string, args ...string) *exec.Cmd {
 	raw, _ := json.Marshal(args)
 	cmd := exec.CommandContext(t.Context(), os.Args[0])
 	cmd.Env = append(append(os.Environ(), env...), envProcessArgs+"="+string(raw))
-	cmd.Env = append(cmd.Env, helperTempDir(t)...)
+	cmd.Env = append(cmd.Env, storetest.HelperTempDir(t)...)
 	return cmd
 }
 

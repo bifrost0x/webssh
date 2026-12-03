@@ -6,11 +6,11 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 )
 
 // StepUpHeader carries the step-up grant of a request.
@@ -214,9 +214,7 @@ func writeError(w http.ResponseWriter, status int, message string) {
 }
 
 func appendJSONString(b []byte, s string) []byte {
-	var sb strings.Builder
-	pyString(&sb, s)
-	return append(b, sb.String()...)
+	return append(b, pyjson.Quote(s)...)
 }
 
 func writeRaw(w http.ResponseWriter, status int, body []byte) {

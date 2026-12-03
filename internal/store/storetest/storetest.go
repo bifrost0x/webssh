@@ -27,3 +27,14 @@ func Open(t testing.TB, schemas ...store.Schema) *store.DB {
 	}
 	return db
 }
+
+// HelperTempDir returns the environment that points the temporary
+// directories of a helper process at a directory of the calling test.
+// A helper killed with SIGKILL cannot remove its own temporary files;
+// below the caller's t.TempDir they are removed with it. t.TempDir
+// prefers GOTMPDIR, os.MkdirTemp uses TMPDIR: both point there.
+func HelperTempDir(t testing.TB) []string {
+	t.Helper()
+	dir := t.TempDir()
+	return []string{"TMPDIR=" + dir, "GOTMPDIR=" + dir}
+}

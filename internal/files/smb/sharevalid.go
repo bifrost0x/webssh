@@ -5,11 +5,11 @@ import (
 	json "encoding/json/v2"
 	"regexp"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/netpolicy"
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Rules of app/smb_share_manager.py.
@@ -39,10 +39,6 @@ func secretField(name string) bool {
 	return false
 }
 
-// pySpace is str.isspace: White_Space plus the information separators
-// U+001C to U+001F, which Python strips too.
-func pySpace(r rune) bool { return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1f }
-
 // cleanText is _clean_text: a string, stripped, required or not, at most
 // maximum characters, every character printable.
 func cleanText(v jsontext.Value, required bool, maximum int) (string, bool) {
@@ -50,22 +46,16 @@ func cleanText(v jsontext.Value, required bool, maximum int) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	s = strings.TrimFunc(s, pySpace)
+	s = pystr.Strip(s)
 	if required && s == "" || utf8.RuneCountInString(s) > maximum {
 		return "", false
 	}
 	for _, r := range s {
-		if !pyPrintable(r) {
+		if !pystr.IsPrintable(r) {
 			return "", false
 		}
 	}
 	return s, true
-}
-
-// pyPrintable is str.isprintable for one character: not in the
-// categories Other and Separator, except the ASCII space.
-func pyPrintable(r rune) bool {
-	return r == ' ' || unicode.In(r, unicode.L, unicode.M, unicode.N, unicode.P, unicode.S)
 }
 
 // jsonString decodes a JSON string value; anything else is false.

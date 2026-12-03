@@ -86,7 +86,7 @@ func wireSchedules(sys *system) error {
 		sys.automation.SetSchedules(scheduleCancel{sched})
 	}
 	if sched.Runs() {
-		if err := sys.jobs.Register("automation.schedules", jobs.Spec{Every: automation.ScheduleTickInterval, Singleton: true,
+		if err := sys.jobs.Register("automation.schedules", jobs.Spec{Every: automation.ScheduleTickInterval,
 			Timeout: time.Minute}, sched.Tick); err != nil {
 			return err
 		}

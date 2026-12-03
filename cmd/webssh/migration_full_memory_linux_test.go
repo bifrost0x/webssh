@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
 const fullMemoryEnv = "WEBSSH_MIGRATION_MEMORY_IN"
@@ -123,7 +125,7 @@ func TestBuildMigrationMemoryWithLargeStores(t *testing.T) {
 	}
 	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestFullMigrationMemoryHelper$", "-test.count=1", "-test.v")
 	cmd.Env = append(os.Environ(), fullMemoryEnv+"="+dir)
-	cmd.Env = append(cmd.Env, helperTempDir(t)...)
+	cmd.Env = append(cmd.Env, storetest.HelperTempDir(t)...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("helper: %v\n%s", err, out)

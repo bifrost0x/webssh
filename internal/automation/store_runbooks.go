@@ -90,7 +90,7 @@ func libraryBytes(books []Runbook) int {
 		{Name: "version", Value: jsontext.Value("1")},
 		{Name: "runbooks", Value: pyjson.Array(items)},
 	})
-	return len(pyDump(doc, dumpOptions{indent: 2}))
+	return len(pyDump(doc, storeDump))
 }
 
 // saveRunbook is save_runbook: a runbook with an id replaces the

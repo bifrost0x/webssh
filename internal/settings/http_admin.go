@@ -198,7 +198,7 @@ func (h *AdminHTTP) check(a App, data map[string]jsontext.Value) (map[string]any
 		policy := sources[name].(map[string]any)
 		if _, ok := data[name]; ok && policy["locked"] == true && policy["source"] != "production" {
 			return nil, http.StatusConflict, badRequest{"error": "Setting is controlled by deployment configuration",
-				"code": "deployment_locked", "setting": name, "policy": policy}
+				"code": fault.DeploymentLocked, "setting": name, "policy": policy}
 		}
 	}
 	changes := map[string]any{}
@@ -213,7 +213,7 @@ func (h *AdminHTTP) check(a App, data map[string]jsontext.Value) (map[string]any
 		}
 		if st := a.RuntimeFeature(name); st.Locked {
 			return nil, http.StatusConflict, badRequest{"error": "Setting is controlled by Compose/environment",
-				"code": "deployment_locked", "setting": name, "policy": h.view(a)["runtime_features"].(map[string]any)[name]}
+				"code": fault.DeploymentLocked, "setting": name, "policy": h.view(a)["runtime_features"].(map[string]any)[name]}
 		}
 		changes[name] = b
 	}
@@ -235,7 +235,7 @@ func (h *AdminHTTP) check(a App, data map[string]jsontext.Value) (map[string]any
 		n, isInt := asInt(v)
 		if !isInt || v.Kind() != '0' || n < int64(bound.Min) || n > int64(bound.Max) {
 			return nil, http.StatusBadRequest, badRequest{"error": bound.Name + " must be a whole number from " +
-				itoa(bound.Min) + " to " + itoa(bound.Max), "code": "out_of_range", "setting": bound.Name,
+				itoa(bound.Min) + " to " + itoa(bound.Max), "code": fault.OutOfRange, "setting": bound.Name,
 				"min": bound.Min, "max": bound.Max}
 		}
 		changes[bound.Name] = n

@@ -8,9 +8,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -28,7 +30,6 @@ var (
 	errStorage         = fault.New(fault.Unavailable, "LDAP identity storage is temporarily unavailable")
 	errIdentityMissing = fault.New(fault.NotFound, "LDAP identity not found")
 	errNewPassword     = fault.New(fault.InvalidRequest, "New password is required")
-	errConfigAdmin     = fault.New(fault.Conflict, "This account is listed in ADMIN_USERS. Remove it from ADMIN_USERS before converting it to a local account.")
 )
 
 // LinkRequest is the body of POST /admin/api/users/{id}/ldap-link.
@@ -66,7 +67,7 @@ func (s *Service) AdminLink(ctx context.Context, p principal.Principal, userID i
 	if err != nil {
 		return 0, err
 	}
-	name := pyStrip(req.DirectoryUsername)
+	name := pystr.Strip(req.DirectoryUsername)
 	switch {
 	case target.IsAdmin:
 		return 0, errAdminTarget
@@ -171,7 +172,7 @@ func (s *Service) AdminUnlink(ctx context.Context, p principal.Principal, userID
 	}
 	if s.Admins != nil && s.Admins(acc.Username) {
 		s.audit("LDAP_IDENTITY_UNLINK_REJECTED", "admin", p.Username, "user", acc.Username, "reason", "listed_in_admin_users")
-		return errConfigAdmin
+		return accounts.ErrConversion
 	}
 	if !req.HasPassword {
 		return errNewPassword

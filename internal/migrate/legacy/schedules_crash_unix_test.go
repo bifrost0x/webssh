@@ -10,6 +10,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/automation"
 	"github.com/bifrost0x/webssh/internal/session"
 	"github.com/bifrost0x/webssh/internal/store"
+	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
 const schedulesCrashEnv = "WEBSSH_E15_CRASH_IN"
@@ -50,7 +51,7 @@ func TestSchedulesCrashInStep(t *testing.T) {
 	before := legacySnapshot(t, dir)
 	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestSchedulesCrashHelper$", "-test.count=1")
 	cmd.Env = append(os.Environ(), schedulesCrashEnv+"="+dir)
-	cmd.Env = append(cmd.Env, helperTempDir(t)...)
+	cmd.Env = append(cmd.Env, storetest.HelperTempDir(t)...)
 	out, err := cmd.CombinedOutput()
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) {

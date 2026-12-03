@@ -1,7 +1,5 @@
 package fault
 
-import "fmt"
-
 // Codes of the file workspace and the transfers. The spelling is that of
 // the Python release (app/file_mutations.py, app/file_backend.py,
 // app/transfer_errors.py, app/smb_protocol.py): the file pages and
@@ -141,13 +139,4 @@ var dataCatalog = map[Code]entry{
 	VaultUnlockFailed:               {statusBadRequest, "The passphrase is wrong."},
 	InvalidPassphrase:               {statusBadRequest, "The passphrase is invalid."},
 	InvalidSchedule:                 {statusBadRequest, "The schedule is invalid."},
-}
-
-func init() {
-	for c, e := range dataCatalog {
-		if _, dup := catalog[c]; dup {
-			panic(fmt.Sprintf("fault: code %q is in two catalogs", c))
-		}
-		catalog[c] = e
-	}
 }

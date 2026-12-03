@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -67,7 +68,7 @@ func canonicalEntry(value string) (string, Entry, error) {
 	if !utf8.ValidString(value) {
 		return "", Entry{}, errEntryInvalid
 	}
-	fields := pyFields(pyStrip(value))
+	fields := pyFields(pystr.Strip(value))
 	marker := ""
 	if len(fields) > 0 && strings.HasPrefix(fields[0], "@") {
 		marker, fields = fields[0], fields[1:]

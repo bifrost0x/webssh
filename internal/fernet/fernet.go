@@ -10,8 +10,9 @@
 // encryption key (second half). The HMAC covers everything before it and is
 // checked in constant time before any decryption.
 //
-// The package only decrypts. WebSSH reads Fernet tokens written by the Python
-// release; new secrets use a different format.
+// The package only decrypts, without a TTL: the legacy migration reads the
+// Fernet tokens the Python release wrote, and new secrets use a different
+// format.
 package fernet
 
 import (
@@ -21,10 +22,8 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/binary"
 	"errors"
 	"fmt"
-	"time"
 )
 
 const (
@@ -35,17 +34,11 @@ const (
 	headerSize    = 1 + 8 + aes.BlockSize
 	macSize       = sha256.Size
 	minTokenBytes = headerSize + aes.BlockSize + macSize
-	// maxClockSkew is the tolerance for timestamps in the future when a TTL
-	// is enforced, as in the reference implementations.
-	maxClockSkew = 60 * time.Second
 )
 
 // ErrInvalidToken reports a token that is malformed, was not produced with
 // the key, or was altered. The cause is deliberately not distinguished.
 var ErrInvalidToken = errors.New("fernet: invalid token")
-
-// ErrExpired reports a token whose timestamp is outside the allowed window.
-var ErrExpired = errors.New("fernet: token expired or from the future")
 
 // Key holds the signing and encryption halves of a Fernet key.
 type Key struct {
@@ -64,79 +57,42 @@ func NewKey(raw []byte) (*Key, error) {
 	return &k, nil
 }
 
-// ParseKey returns a key from its URL-safe base64 text form with padding,
-// the form the Python library stores and exchanges.
-func ParseKey(text string) (*Key, error) {
-	raw, err := base64.URLEncoding.Strict().DecodeString(text)
-	if err != nil {
-		return nil, fmt.Errorf("fernet: key is not URL-safe base64: %w", err)
-	}
-	return NewKey(raw)
-}
-
 // Decrypt verifies the token and returns its plaintext. The timestamp is
 // not checked, as in the Python release, which decrypts stored secrets
 // without a TTL. Line breaks inside a token are ignored, as by
 // encoding/base64 and Python's decoder; any other byte outside the
 // URL-safe alphabet is rejected.
 func (k *Key) Decrypt(token []byte) ([]byte, error) {
-	plaintext, _, err := k.open(token)
-	return plaintext, err
-}
-
-// DecryptWithTTL verifies the token and additionally rejects it when it is
-// older than ttl or more than one minute in the future relative to now.
-func (k *Key) DecryptWithTTL(token []byte, ttl time.Duration, now time.Time) ([]byte, error) {
-	plaintext, issued, err := k.open(token)
-	if err != nil {
-		return nil, err
-	}
-	if issued.Add(ttl).Before(now) || now.Add(maxClockSkew).Before(issued) {
-		return nil, ErrExpired
-	}
-	return plaintext, nil
-}
-
-// Timestamp returns the issue time of a token after verifying its HMAC.
-func (k *Key) Timestamp(token []byte) (time.Time, error) {
-	_, issued, err := k.open(token)
-	return issued, err
-}
-
-func (k *Key) open(token []byte) ([]byte, time.Time, error) {
 	raw := make([]byte, base64.URLEncoding.DecodedLen(len(token)))
 	n, err := base64.URLEncoding.Strict().Decode(raw, token)
 	if err != nil {
-		return nil, time.Time{}, ErrInvalidToken
+		return nil, ErrInvalidToken
 	}
 	raw = raw[:n]
 	if len(raw) < minTokenBytes || raw[0] != version {
-		return nil, time.Time{}, ErrInvalidToken
+		return nil, ErrInvalidToken
 	}
 	body, tag := raw[:len(raw)-macSize], raw[len(raw)-macSize:]
 	mac := hmac.New(sha256.New, k.signing[:])
 	mac.Write(body)
 	if !hmac.Equal(mac.Sum(nil), tag) {
-		return nil, time.Time{}, ErrInvalidToken
+		return nil, ErrInvalidToken
 	}
 	ciphertext := body[headerSize:]
 	if len(ciphertext)%aes.BlockSize != 0 {
-		return nil, time.Time{}, ErrInvalidToken
+		return nil, ErrInvalidToken
 	}
 	block, err := aes.NewCipher(k.encryption[:])
 	if err != nil {
-		return nil, time.Time{}, fmt.Errorf("fernet: %w", err)
+		return nil, fmt.Errorf("fernet: %w", err)
 	}
 	plaintext := make([]byte, len(ciphertext))
 	cipher.NewCBCDecrypter(block, body[9:headerSize]).CryptBlocks(plaintext, ciphertext)
 	plaintext, ok := unpad(plaintext)
 	if !ok {
-		return nil, time.Time{}, ErrInvalidToken
+		return nil, ErrInvalidToken
 	}
-	// Python ignores the timestamp without a TTL, so an absurd value does
-	// not invalidate the token; it is clamped and fails any TTL check.
-	seconds := min(binary.BigEndian.Uint64(body[1:9]), 1<<62)
-	return plaintext, time.Unix(int64(seconds), 0), nil // clamped to 2^62 above
+	return plaintext, nil
 }
 
 // unpad removes PKCS#7 padding. The HMAC has already authenticated the

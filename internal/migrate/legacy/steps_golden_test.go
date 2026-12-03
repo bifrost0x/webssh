@@ -270,7 +270,7 @@ func checkGoldenFactors(t *testing.T, m migrated) {
 // recoveryOwner finds the account whose stored hashes hold code.
 func recoveryOwner(t *testing.T, m migrated, code string) int64 {
 	t.Helper()
-	want := RecoveryCodeHash(code)
+	want := auth.HashRecoveryCode(code)
 	for _, u := range golden.manifest.Values.Users {
 		var found bool
 		_ = m.db.Read(t.Context(), func(tx *store.Tx) error {

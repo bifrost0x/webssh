@@ -9,12 +9,12 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// Passkeys join the build as an extension: prepare makes them a factor of
-// MFA, step-up and the sign-in flow; wire hands the service the MFA and
-// recovery services, which exist only after prepare, and adds the routes.
-func init() {
+// passkeysArea makes passkeys a factor of MFA, step-up and the sign-in
+// flow in prepare; wire hands the service the MFA and recovery services,
+// which exist only after prepare, and adds the routes.
+func passkeysArea() extension {
 	var svc *webauthn.Service
-	register(extension{
+	return extension{
 		name:    "passkeys",
 		schemas: []store.Schema{webauthn.Schema()},
 		prepare: func(sys *system) error {
@@ -50,7 +50,7 @@ func init() {
 				Binding: httpapi.BrowserBinding, Limits: sys.factorLimits(), Audit: authAudit{sys.audit}, Logger: sys.log}).Register(sys.edge.Mux())
 			return nil
 		},
-	})
+	}
 }
 
 // passkeyPlaceholder builds the end-to-end seed's passkey store; nil

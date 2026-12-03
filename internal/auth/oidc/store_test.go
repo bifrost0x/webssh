@@ -8,6 +8,8 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/store/storetest"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 func TestLinksRules(t *testing.T) {
@@ -78,7 +80,7 @@ func TestImportKeepsRows(t *testing.T) {
 	if id, err := (&Links{DB: db}).Account(ctx, auth.Identity{Issuer: "https://idp.example", Subject: "ü-subject"}); err != nil || id != 3 {
 		t.Fatalf("imported identity resolves to %d: %v", id, err)
 	}
-	if isoformat(created) != "2025-03-01T08:00:00.123456" || isoformat(created.Truncate(time.Second)) != "2025-03-01T08:00:00" {
-		t.Fatal("isoformat")
+	if pystr.Isoformat(created) != "2025-03-01T08:00:00.123456" || pystr.Isoformat(created.Truncate(time.Second)) != "2025-03-01T08:00:00" {
+		t.Fatal("pystr.Isoformat")
 	}
 }

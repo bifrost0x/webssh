@@ -5,6 +5,8 @@ import (
 	json "encoding/json/v2"
 	"fmt"
 	"strings"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // knownHostsMessage is shown when an OpenSSH import is a known_hosts file.
@@ -36,7 +38,7 @@ var openSSHFields = map[string]string{"hostname": "host", "user": "username", "p
 func previewOpenSSH(source string, selector selectorCheck) (Preview, error) {
 	lines := pySplitLines(source)
 	for _, line := range lines {
-		if !strings.HasPrefix(strings.TrimLeftFunc(line, pyIsSpace), "#") && knownHostLine.MatchString(line) {
+		if !strings.HasPrefix(pystr.LStrip(line), "#") && knownHostLine.MatchString(line) {
 			return Preview{}, exchangeError(knownHostsMessage)
 		}
 	}

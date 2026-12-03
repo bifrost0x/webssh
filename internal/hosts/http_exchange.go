@@ -249,7 +249,7 @@ func (h *ExchangeHTTP) export(w http.ResponseWriter, r *http.Request) {
 	omitted := 0
 	for _, batch := range batches {
 		for _, row := range batch {
-			if v, _ := row.get("socks_route_omitted"); truthy(v) {
+			if v, _ := row.get("socks_route_omitted"); pyjson.Truthy(v) {
 				omitted++
 			}
 		}

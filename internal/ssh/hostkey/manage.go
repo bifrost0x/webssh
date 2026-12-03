@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -177,7 +178,7 @@ func splitKeep(raw []byte) [][]byte {
 // entryOfLine parses one raw line for management: nil for blank lines and
 // comments.
 func entryOfLine(line []byte) (*Entry, error) {
-	text := pyStrip(string(bytes.TrimRight(line, "\r\n")))
+	text := pystr.Strip(string(bytes.TrimRight(line, "\r\n")))
 	if text == "" || strings.HasPrefix(text, "#") {
 		return nil, nil
 	}

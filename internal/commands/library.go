@@ -9,6 +9,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/quota"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -87,7 +88,7 @@ func notFound(msg string) error { return fault.New(fault.NotFound, msg) }
 // (CommandStorageLimitError).
 const quotaPrefix = "Command storage quota exceeded: "
 
-func quota(msg string) error { return fault.New(fault.QuotaExceeded, quotaPrefix+msg) }
+func quotaError(msg string) error { return fault.New(fault.QuotaExceeded, quotaPrefix+msg) }
 
 var (
 	errCommandNotFound = notFound("Command not found")
@@ -101,19 +102,6 @@ func storageError(err error, msg string) error {
 	}
 	return fault.Wrap(fault.StorageError, err, msg)
 }
-
-// isoNaive is datetime.now(timezone.utc).replace(tzinfo=None).isoformat().
-func isoNaive(t time.Time) string {
-	t = t.UTC()
-	s := t.Format("2006-01-02T15:04:05")
-	if us := t.Nanosecond() / 1000; us != 0 {
-		s += fmt.Sprintf(".%06d", us)
-	}
-	return s
-}
-
-// isoUTC is datetime.now(timezone.utc).isoformat().
-func isoUTC(t time.Time) string { return isoNaive(t) + "+00:00" }
 
 // index is _command_index: the built-in templates and the user's
 // commands by id; a later record with the same id wins.
@@ -146,13 +134,13 @@ func buildIndex(user []jsontext.Value) (commandIndex, error) {
 func (l *Library) transition(prospective, current int64, count, currentCount, maxCount int, other int64) error {
 	lim := l.Limits.withDefaults()
 	if count > maxCount && count > currentCount {
-		return quota(fmt.Sprintf("more than %d records are not allowed", maxCount))
+		return quotaError(fmt.Sprintf("more than %d records are not allowed", maxCount))
 	}
 	if prospective > lim.StoreMaxBytes && prospective > current {
-		return quota("one command store would exceed its byte limit")
+		return quotaError("one command store would exceed its byte limit")
 	}
 	if prospective+other > lim.ConfigMaxBytes && prospective > current {
-		return quota("combined command data would exceed its byte limit")
+		return quotaError("combined command data would exceed its byte limit")
 	}
 	return nil
 }
@@ -171,15 +159,16 @@ func storedSize(records []jsontext.Value, size func([]jsontext.Value) int64) int
 func boundedText(v any, maximum int, label string, legacy any) error {
 	s, ok := v.(string)
 	if !ok {
-		return quota(label + " must be text")
+		return quotaError(label + " must be text")
 	}
-	if len(s) <= maximum {
+	stored := int64(-1)
+	if old, ok := legacy.(string); ok {
+		stored = int64(len(old))
+	}
+	if quota.WithinStorage(int64(len(s)), stored, int64(maximum)) {
 		return nil
 	}
-	if old, ok := legacy.(string); ok && len(s) <= len(old) {
-		return nil
-	}
-	return quota(label + " is too large")
+	return quotaError(label + " is too large")
 }
 
 // object rebuilds a record from members in order.

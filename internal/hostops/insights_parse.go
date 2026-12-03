@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Limits of a session insights sample (app/session_insights.py).
@@ -93,7 +95,7 @@ var insightsMultiKeys = map[string]bool{"process_cpu": true, "process_memory": t
 // insightsText is _safe_text of session_insights: stripped, 1 to max
 // characters, no control characters.
 func insightsText(v string, max int) (string, bool) {
-	v = pyStrip(v)
+	v = pystr.Strip(v)
 	if v == "" || runeLen(v) > max || hasControl(v) {
 		return "", false
 	}
@@ -119,9 +121,9 @@ func ParseStats(text string) (Stats, error) {
 		}
 		switch {
 		case insightsSingleKeys[key]:
-			values[key] = pyStrip(value)
+			values[key] = pystr.Strip(value)
 		case insightsMultiKeys[key] && len(repeated[key]) < 16:
-			repeated[key] = append(repeated[key], pyStrip(value))
+			repeated[key] = append(repeated[key], pystr.Strip(value))
 		}
 	}
 	count := func(key string, limit uint64) (uint64, bool) {

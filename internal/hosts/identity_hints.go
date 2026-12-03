@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -94,7 +95,7 @@ func (s *Service) SettleRebootHint(ctx context.Context, owner int64, id string, 
 		reboot, _ := facts.get("reboot_required")
 		stopped, _ := facts.get("recheck_stopped")
 		at, _ := facts.get("checked_at")
-		if string(reboot) != "true" || truthy(stopped) || string(at) != string(checkedAt) {
+		if string(reboot) != "true" || pyjson.Truthy(stopped) || string(at) != string(checkedAt) {
 			return false
 		}
 		if cleared {
@@ -139,12 +140,12 @@ func (s *Service) CacheGreetingPlatforms(ctx context.Context, owner int64, obser
 			}
 			jump, _ := r.get("jump_host_id")
 			socks, _ := r.get("socks_proxy_id")
-			if truthy(jump) || truthy(socks) {
+			if pyjson.Truthy(jump) || pyjson.Truthy(socks) {
 				continue
 			}
 			host, ok := canonicalHost(r.text("host"))
 			port := int64(22)
-			if v, has := r.get("port"); has && truthy(v) {
+			if v, has := r.get("port"); has && pyjson.Truthy(v) {
 				port, ok = pyInt(v)
 			}
 			current, _ := r.str("greeting_platform")
@@ -209,7 +210,7 @@ func rebootHintNeedsCheck(r *record, now time.Time) (checkedAt jsontext.Value, o
 	stopped, _ := facts.get("recheck_stopped")
 	at, _ := facts.get("checked_at")
 	checked, isNum := number(at)
-	if string(reboot) != "true" || truthy(stopped) || !isNum {
+	if string(reboot) != "true" || pyjson.Truthy(stopped) || !isNum {
 		return nil, false
 	}
 	age := float64(now.UnixMicro())/1e6 - checked

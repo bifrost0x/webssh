@@ -8,6 +8,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
+	"github.com/bifrost0x/webssh/internal/ssh/tailscale"
 )
 
 // Variants prepares the SSH gateway and Tailscale SSH forms of a
@@ -102,22 +103,22 @@ type challengingInteraction struct {
 // Tailscale SSH connection; the provider checks the rest. ok is false for
 // an ordinary connection.
 func (m *Manager) typedVariant(req protocol.OpenTarget, host, user string, port int, owner int64) (client.Target, bool, error) {
-	tailscale := req.AuthType == protocol.AuthTailscale
+	isTailscale := req.AuthType == protocol.AuthTailscale
 	gateway := strings.Contains(user, ":")
-	if !tailscale && !gateway {
+	if !isTailscale && !gateway {
 		return client.Target{}, false, nil
 	}
 	if m.variants == nil {
 		return client.Target{}, true, fault.New(fault.NotAvailable, "")
 	}
 	switch {
-	case tailscale && gateway:
-		return client.Target{}, true, invalid("Gateway selectors cannot use Tailscale SSH")
-	case tailscale && req.JumpHostID != "":
-		return client.Target{}, true, invalid("Tailscale SSH cannot be used with a jump host")
-	case tailscale && req.SOCKSProxyID != "":
-		return client.Target{}, true, invalid("Tailscale SSH cannot be used with a SOCKS5 proxy")
-	case tailscale && !usernamePattern.MatchString(user):
+	case isTailscale && gateway:
+		return client.Target{}, true, tailscale.ErrGatewaySelector
+	case isTailscale && req.JumpHostID != "":
+		return client.Target{}, true, tailscale.ErrJumpHost
+	case isTailscale && req.SOCKSProxyID != "":
+		return client.Target{}, true, tailscale.ErrSOCKS
+	case isTailscale && !usernamePattern.MatchString(user):
 		return client.Target{}, true, invalid("Invalid username format.")
 	case req.AuthType == protocol.AuthKey && req.KeyID == "":
 		return client.Target{}, true, invalid("Password or SSH key required.")

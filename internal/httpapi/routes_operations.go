@@ -1,7 +1,6 @@
 package httpapi
 
 // Routes of the area "operations": audit, instance operations, application settings and the support report.
-// No other package edits this file.
 
 var operationsBuilt = []route{
 	{"GET /admin/api/audit", AccessAdmin},

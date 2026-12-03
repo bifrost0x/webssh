@@ -276,5 +276,5 @@ func (r *Run) outputBytes() int {
 func durationText(seconds float64) string {
 	// A record holds at most maxDuration: a step collected long after its
 	// start (WebSSH was down) must not make the history unreadable.
-	return pyFloat(math.Round(min(seconds, maxDuration)*100) / 100)
+	return pyjson.FloatRepr(math.Round(min(seconds, maxDuration)*100) / 100)
 }
