@@ -86,6 +86,12 @@ tested in an emulated Ubuntu 24.04 system.
 
 ### Install
 
+A container that runs a 3.0 to 3.3 source installation under Gunicorn
+keeps its data: read
+[Moving a 3.x source installation to the native binary](Installation-from-Source#moving-a-3x-source-installation-to-the-native-binary)
+first, because the steps below replace an environment file and a unit
+named like the old ones.
+
 Run as root in the container. A shell from `pct enter` or `pct exec` on
 Proxmox VE has no `/usr/local/bin` in `PATH`, so the commands call the
 binary by its full path. The archive is unpacked in `/root`, because `/tmp`
