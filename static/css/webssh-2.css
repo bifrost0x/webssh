@@ -321,32 +321,6 @@ textarea {
     backdrop-filter: none;
 }
 
-.session-context-card {
-    flex: 0 0 auto;
-    padding: 16px;
-    border-bottom: 1px solid var(--ws2-border);
-    background-color: var(--ws2-surface);
-}
-
-.session-context-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.session-context-heading h2 {
-    max-width: 220px;
-    margin: 3px 0 0;
-    overflow: hidden;
-    color: var(--ws2-text);
-    font-size: 14px;
-    line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.session-context-state,
 .workspace-status-state {
     display: inline-flex;
     align-items: center;
@@ -358,7 +332,6 @@ textarea {
     text-transform: uppercase;
 }
 
-.session-context-state::before,
 .workspace-status-state::before {
     width: 7px;
     height: 7px;
@@ -367,84 +340,12 @@ textarea {
     content: "";
 }
 
-.session-context-state.connected,
 .workspace-status-state.connected {
     color: var(--ws2-success);
 }
 
-.session-context-state.connected::before,
 .workspace-status-state.connected::before {
     background: var(--ws2-success);
-}
-
-.session-context-details {
-    display: grid;
-    gap: 8px;
-    margin: 15px 0 0;
-}
-
-.session-context-details > div {
-    display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
-    gap: 10px;
-}
-
-.session-context-details dt {
-    color: var(--ws2-text-muted);
-    font-size: 11px;
-}
-
-.session-context-details dd {
-    margin: 0;
-    overflow: hidden;
-    color: var(--ws2-text-secondary);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    text-align: right;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.session-tool-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    flex: 0 0 auto;
-    border-bottom: 1px solid var(--ws2-border);
-    background: color-mix(in srgb, var(--ws2-canvas) 70%, var(--ws2-surface));
-}
-
-.session-tool-tabs button {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-    padding: 9px 3px 8px;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: var(--ws2-text-muted);
-    cursor: pointer;
-    font-size: 9px;
-    font-weight: 600;
-    place-items: center;
-}
-
-.session-tool-tabs button:hover {
-    color: var(--ws2-text-secondary);
-    background: var(--ws2-panel);
-}
-
-.session-tool-tabs button.active {
-    border-bottom-color: var(--ws2-accent);
-    color: var(--ws2-accent-strong);
-}
-
-.session-tool-tabs .material-icons {
-    font-size: 17px;
-}
-
-.session-insights-card {
-    border-bottom: 1px solid var(--ws2-border);
-    background: var(--ws2-panel);
 }
 
 .notepad-section {
@@ -655,27 +556,6 @@ body:has(.admin-main) .header-content {
     color: var(--ws2-text);
     font-size: 15px;
     font-weight: 650;
-}
-
-.admin-settings-grid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.admin-settings-grid > .admin-setting-row {
-    grid-column: span 6;
-    max-width: none;
-    margin-top: 0 !important;
-}
-
-.admin-settings-grid > .admin-auth-features {
-    grid-column: span 8;
-}
-
-.admin-settings-grid > .admin-audit-retention {
-    grid-column: span 4;
-    align-self: start;
 }
 
 .admin-toolbar-actions {
@@ -927,11 +807,6 @@ body:has(.auth-container) {
     letter-spacing: -0.02em;
 }
 
-.auth-source-selector {
-    border-color: var(--ws2-border);
-    background: color-mix(in srgb, var(--ws2-canvas) 70%, var(--ws2-surface));
-}
-
 .language-selector {
     top: 18px;
     right: 18px;
@@ -1045,12 +920,6 @@ body:has(.auth-container) {
 
     .terminal-area {
         padding-right: 8px;
-    }
-
-    .admin-settings-grid > .admin-setting-row,
-    .admin-settings-grid > .admin-auth-features,
-    .admin-settings-grid > .admin-audit-retention {
-        grid-column: 1 / -1;
     }
 
     .workspace-status-bar > span:nth-of-type(3),
@@ -1234,56 +1103,6 @@ body:has(.auth-container) {
     overflow: hidden;
 }
 
-.workspace.layout-desktop.notes-open,
-.workspace.layout-desktop.commands-open {
-    grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 420px);
-}
-
-.tab-row-actions .session-sftp-toggle,
-.tab-row-actions .session-commands-toggle,
-.tab-row-actions .session-diagnostics-toggle,
-.tab-row-actions .session-notes-toggle {
-    width: auto;
-    min-width: 32px;
-    margin: 0;
-    padding: 5px 8px;
-    gap: 6px;
-    border: 1px solid transparent;
-    background: transparent;
-    box-shadow: none;
-    color: var(--ws2-text-muted);
-}
-
-.tab-row-actions .session-sftp-toggle[aria-pressed="true"],
-.tab-row-actions .session-commands-toggle[aria-expanded="true"],
-.tab-row-actions .session-diagnostics-toggle[aria-expanded="true"],
-.tab-row-actions .session-notes-toggle[aria-expanded="true"] {
-    border-color: var(--ws2-border-strong);
-    background: var(--ws2-panel);
-    color: var(--ws2-accent-strong);
-}
-
-.session-action-label {
-    display: none;
-    color: inherit;
-    font-size: 11px;
-    font-weight: 650;
-    line-height: 1;
-}
-
-.workspace-drawer-backdrop {
-    display: none;
-    position: absolute;
-    inset: 0;
-    z-index: 38;
-    border: 0;
-    background: rgb(4 8 14 / 58%);
-}
-
-.workspace-drawer-backdrop.visible {
-    display: block;
-}
-
 .notepad-panel {
     display: none;
     min-width: 0;
@@ -1301,17 +1120,6 @@ body:has(.auth-container) {
     overflow: hidden;
     border-left: 1px solid var(--ws2-border);
     background: var(--ws2-surface);
-}
-
-.workspace.commands-open .session-commands-panel {
-    display: flex;
-    width: 100%;
-}
-
-.workspace.notes-open .notepad-panel {
-    display: flex;
-    width: 100% !important;
-    pointer-events: auto;
 }
 
 .workspace.layout-desktop .notepad-panel,
@@ -1340,11 +1148,6 @@ body:has(.auth-container) {
     background: transparent;
     box-shadow: none;
     backdrop-filter: none;
-}
-
-.session-commands-panel .session-command-popover-header {
-    padding: 18px 18px 12px;
-    border-bottom: 1px solid var(--ws2-border);
 }
 
 .session-commands-panel .session-command-search {
@@ -1385,27 +1188,6 @@ body:has(.auth-container) {
     line-height: 1.45;
 }
 
-.workspace-drawer-close {
-    display: inline-grid;
-    width: 32px;
-    height: 32px;
-    flex: 0 0 auto;
-    place-items: center;
-    border: 1px solid var(--ws2-border);
-    border-radius: var(--ws2-radius-sm);
-    background: transparent;
-    color: var(--ws2-text-muted);
-    cursor: pointer;
-    font-size: 18px;
-}
-
-.workspace-drawer-close:hover,
-.workspace-drawer-close:focus-visible {
-    border-color: var(--ws2-border-strong);
-    background: var(--ws2-panel);
-    color: var(--ws2-text-primary);
-}
-
 .notepad-section {
     min-height: 0;
     padding: 14px;
@@ -1423,12 +1205,6 @@ body:has(.auth-container) {
 
 .session-main-split {
     position: relative;
-}
-
-@media (min-width: 1180px) {
-    .session-action-label {
-        display: inline;
-    }
 }
 
 @media (max-width: 1023px) {
@@ -1533,14 +1309,6 @@ body:has(.auth-container) {
         overflow: visible;
         justify-content: flex-end;
         border-left: 1px solid var(--ws2-border);
-    }
-
-    .tab-row-actions .session-sftp-toggle,
-    .tab-row-actions .session-commands-toggle,
-    .tab-row-actions .session-diagnostics-toggle,
-    .tab-row-actions .session-notes-toggle {
-        min-width: 34px;
-        padding: 5px 7px;
     }
 
     .workspace-status-bar {
@@ -2077,43 +1845,6 @@ body:has(.auth-shell)::after {
     color: var(--ws2-text-primary);
 }
 
-.auth-shell-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--ws2-text-primary);
-    text-decoration: none;
-}
-
-.auth-shell-brand > .material-icons {
-    display: inline-grid;
-    width: 32px;
-    height: 32px;
-    place-items: center;
-    border: 1px solid var(--ws2-border-strong);
-    border-radius: var(--ws2-radius-sm);
-    background: var(--ws2-panel);
-    color: var(--ws2-accent-strong);
-    font-size: 17px;
-}
-
-.auth-shell-brand > span:last-child {
-    display: grid;
-    gap: 1px;
-}
-
-.auth-shell-brand strong {
-    font-size: 14px;
-    letter-spacing: -0.01em;
-}
-
-.auth-shell-brand small {
-    color: var(--ws2-text-muted);
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
 .auth-shell-return {
     display: inline-flex;
     min-height: 34px;
@@ -2229,50 +1960,6 @@ body:has(.auth-shell)::after {
     text-transform: uppercase;
 }
 
-.auth-capability-list {
-    display: grid;
-    gap: 14px;
-    margin: 28px 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.auth-capability-list li {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr);
-    align-items: start;
-    gap: 11px;
-}
-
-.auth-capability-list .material-icons {
-    display: inline-grid;
-    width: 34px;
-    height: 34px;
-    place-items: center;
-    border: 1px solid var(--ws2-border);
-    border-radius: var(--ws2-radius-sm);
-    background: var(--ws2-surface);
-    color: var(--ws2-text-secondary);
-    font-size: 17px;
-}
-
-.auth-capability-list li > span:last-child {
-    display: grid;
-    gap: 3px;
-}
-
-.auth-capability-list strong {
-    color: var(--ws2-text-primary);
-    font-size: 12px;
-    font-weight: 650;
-}
-
-.auth-capability-list small {
-    color: var(--ws2-text-muted);
-    font-size: 10px;
-    line-height: 1.45;
-}
-
 .auth-form-panel {
     overflow: hidden;
 }
@@ -2333,16 +2020,6 @@ body:has(.auth-shell)::after {
     font-weight: 650;
 }
 
-.auth-alternatives {
-    display: grid;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-.auth-alternatives:empty {
-    display: none;
-}
-
 .auth-provider-button {
     display: inline-flex;
     width: 100%;
@@ -2386,9 +2063,8 @@ body:has(.auth-shell)::after {
 }
 
 @media (max-width: 479px) {
-    .auth-shell-brand small,
     .auth-shell .lang-btn #currentLangName,
-    .auth-shell-return span:last-child {
+.auth-shell-return span:last-child {
         display: none;
     }
 
@@ -2464,15 +2140,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
     font-weight: 650;
 }
 
-.auth-status-dot {
-    width: 7px;
-    height: 7px;
-    flex: 0 0 auto;
-    border-radius: 50%;
-    background: var(--ws2-success);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ws2-success) 12%, transparent);
-}
-
 .auth-utility-bar .language-selector {
     position: relative;
     top: auto;
@@ -2523,7 +2190,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
     .login-mode,
     form,
     .form-group,
-    .auth-alternatives,
     .auth-footer,
     .notification,
     .notification-copy
@@ -3124,34 +2790,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
         font-size: 9px;
     }
 
-    .auth-dock-brand {
-        grid-template-columns: 40px auto;
-        grid-template-rows: auto auto;
-        justify-content: center;
-        justify-items: start;
-        column-gap: 12px;
-        padding: 10px 22px;
-        text-align: left;
-    }
-
-    .auth-dock-mark {
-        width: 40px;
-        height: 40px;
-        grid-row: 1 / span 2;
-        border-radius: 11px;
-        font-size: 20px;
-    }
-
-    .auth-dock-brand h1 {
-        margin: 0;
-        font-size: 21px;
-    }
-
-    .auth-dock-brand p {
-        margin-top: 1px;
-        font-size: 10px;
-    }
-
     .auth-access-dock .auth-card {
         padding: 12px 22px 14px;
     }
@@ -3190,11 +2828,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
     .auth-form-panel :is(.form-control, .btn-primary),
     .auth-provider-button {
         min-height: 38px;
-    }
-
-    .auth-alternatives {
-        gap: 6px;
-        margin-top: 8px;
     }
 
     .auth-form-panel .auth-footer {
@@ -3348,35 +2981,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 
     .auth-brand-lockup {
         gap: 2px;
-    }
-
-    .auth-dock-brand {
-        grid-template-columns: 40px minmax(0, 1fr);
-        grid-template-rows: auto auto;
-        justify-items: start;
-        column-gap: 12px;
-        padding: 10px 14px;
-        text-align: left;
-    }
-
-    .auth-dock-mark {
-        width: 40px;
-        height: 40px;
-        grid-row: 1 / span 2;
-        border-radius: 11px;
-        font-size: 20px;
-    }
-
-    .auth-dock-brand h1 {
-        margin: 0;
-        align-self: end;
-        font-size: 20px;
-    }
-
-    .auth-dock-brand p {
-        margin-top: 1px;
-        align-self: start;
-        font-size: 10px;
     }
 
     .auth-access-dock .auth-card {
@@ -3772,10 +3376,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
     overflow: hidden;
 }
 
-.context-workspace .session-command-popover-header {
-    padding: 16px 16px 12px;
-}
-
 .context-workspace .session-command-results {
     flex: 1 1 auto;
     max-width: 100%;
@@ -3924,7 +3524,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 }
 
 .context-workspace :is(
-    .session-diagnostics-primary-card,
     .session-diagnostics-secondary article,
     .session-diagnostics-chart-panel,
     .session-diagnostics-section-heading,
@@ -3934,10 +3533,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 ) {
     min-width: 0;
     max-width: 100%;
-}
-
-.context-workspace .session-diagnostics-primary-card {
-    overflow: hidden;
 }
 
 .context-workspace .session-diagnostics-card-heading,
@@ -3950,7 +3545,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 .context-workspace .session-diagnostics-card-heading > *,
 .context-workspace .session-diagnostics-section-heading > *,
 .context-workspace .session-diagnostics-header :is(h2, span),
-.context-workspace .session-diagnostics-primary-card > :is(strong, small),
 .context-workspace .session-diagnostics-secondary article > *,
 .context-workspace .workspace-drawer-header :is(h2, p, span) {
     min-width: 0;
@@ -3973,12 +3567,7 @@ body[data-theme="paper"]:has(.auth-access-dock) {
     overflow-wrap: anywhere;
 }
 
-.context-workspace .session-severity-label {
-    flex: 0 0 auto;
-}
-
 .context-workspace :is(
-    .session-diagnostics-primary-card canvas,
     .session-diagnostics-chart-panel canvas
 ) {
     display: block;
@@ -5094,13 +4683,6 @@ body[data-theme="paper"]:has(.auth-access-dock) {
         min-width: 0;
         grid-template-columns: minmax(0, 1fr) !important;
         gap: 4px;
-    }
-
-    .primary-workspace-surface .profile-management-endpoint {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .primary-workspace-surface .profile-management-actions {

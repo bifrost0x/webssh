@@ -93,18 +93,6 @@
     min-width: 180px;
 }
 
-.admin-host-key-import {
-    align-items: stretch;
-}
-
-.admin-host-key-import .form-control {
-    flex: 1 1 520px;
-    width: 100%;
-    min-width: min(100%, 280px);
-    resize: vertical;
-    font-family: var(--font-mono, monospace);
-}
-
 .admin-table-wrap {
     width: 100%;
     min-width: 0;
@@ -445,11 +433,6 @@
     display: none;
 }
 
-.settings-center-nav-link {
-    background: transparent;
-    text-decoration: none;
-}
-
 .admin-tab .material-icons {
     flex: 0 0 auto;
     font-size: 18px;
@@ -628,23 +611,6 @@
 .settings-support-links .settings-quick-link:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 1px;
-}
-
-.settings-context-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    color: var(--text-muted);
-}
-
-.settings-context-note .material-icons {
-    color: var(--accent-primary);
-}
-
-.settings-context-note p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
 }
 
 @media (min-width: 1500px) {
