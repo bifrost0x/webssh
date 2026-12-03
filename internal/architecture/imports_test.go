@@ -32,6 +32,9 @@ var syscallAllowed = map[string]bool{
 	"internal/audit/nofollow.go": true,
 	// The owner of BACKUP_TEMP_DIR (syscall.Stat_t); os reports no owner.
 	"cmd/webssh/backup_tempdir.go": true,
+	// EROFS for the hint of an unwritable data directory; os has no name
+	// for a read-only file system.
+	"internal/platform/datadir_owner.go": true,
 }
 
 // exceptions are the reviewed exception lists the import rules consult.

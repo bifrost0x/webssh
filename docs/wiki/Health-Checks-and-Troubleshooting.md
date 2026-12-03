@@ -40,7 +40,7 @@ docker compose logs --tail=200 webssh
 
 If the service repeatedly restarts, inspect the first startup error rather than only the last health-check failure. Common causes are an invalid production configuration, missing/incorrect secret permissions, an unwritable data volume, or a port collision.
 
-An unwritable data volume stops the container with an error such as `data directory /app/data: …; it must be owned and writable by the runtime user 99:100, for example: chown -R 99:100 <host directory>`. Give the mounted host directory to that numeric user while the container is stopped; on Unraid see [Install on Unraid](Install-on-Unraid).
+An unwritable data volume stops the container with an error such as `data directory /app/data: …; it must be owned and writable by the runtime user 99:100, and every directory above it must be searchable by that user, for example: chown -R 99:100 <host directory>`. Give the mounted host directory to that numeric user while the container is stopped; on Unraid see [Install on Unraid](Install-on-Unraid). When the error says `the file system is read-only for the runtime user`, ownership is not the cause: the native systemd unit allows writes only below `/var/lib/webssh` and `/var/lib/webssh-recovery`, so another `DATA_DIR` needs a drop-in as under [Adjusting the sandbox](Install-in-LXC-Incus-Proxmox#adjusting-the-sandbox).
 
 ## Browser cannot connect
 
