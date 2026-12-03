@@ -339,7 +339,8 @@ profile in complain mode first and look for denials.
    | `/dev/tty` | prompts of `create-admin` and `reset-password` with `--pty` |
 
    WebSSH runs no other program and needs no capabilities, `ptrace` or
-   `mount`. Uploads and downloads write nothing on the WebSSH host.
+   `mount`. Uploads and downloads write nothing on the WebSSH host, except
+   into local directory sources.
 
 3. **Paths you choose** must be in the profile when they lie outside the
    two directories: password files of `create-admin` and `reset-password`,
@@ -347,7 +348,8 @@ profile in complain mode first and look for denials.
    backup targets and archives to restore. The same holds for
    [local directory sources](Local-Directories): the file
    `LOCAL_SOURCES_FILE` names needs read access, each read-only source
-   `r` on the directory and below it, each read-write source `rw`. A source
+   `r` on the directory and below it, each read-write source `rwl` (the
+   link permission keeps renames atomic on NFS and SSHFS). A source
    the profile leaves out is shown as *No access for the WebSSH account*
    and the kernel log has a denied `open` of its directory.
 
@@ -417,12 +419,13 @@ profile webssh /usr/local/bin/webssh flags=(attach_disconnected, complain) {
   # /etc/webssh/ldap/* r,
 
   # Local directory sources: LOCAL_SOURCES_FILE, then r for a read-only
-  # source and rw for a read-write one, with the paths of that file.
+  # source and rwl for a read-write one, with the paths of that file. The
+  # link permission (l) lets renames on NFS and SSHFS stay atomic.
   # /etc/webssh/local-sources.json r,
   # /srv/media/ r,
   # /srv/media/** r,
   # /srv/dropbox/ rw,
-  # /srv/dropbox/** rw,
+  # /srv/dropbox/** rwl,
 
   # Interactive prompts of create-admin and reset-password (systemd-run --pty).
   /dev/tty rw,

@@ -238,6 +238,14 @@ one realtime connection for all its terminals.
 | `EDITOR_SAVE_BYTES_PER_MINUTE` | `20971520` (20 MiB per user) |
 | `FILE_CONTROL_MAX_PATH_BYTES` | `4096` bytes |
 | `FILE_CONTROL_BYTES_PER_MINUTE` | `2097152` (2 MiB per user, shared by file, transfer and permission requests) |
+| `REMOTE_FILENAME_MAX_BYTES` | `4096` bytes |
+| `REMOTE_LISTING_MAX_METADATA_BYTES` | `4194304` (4 MiB) |
+| `REMOTE_LISTING_PAGE_SIZE` | `500` entries |
+| `REMOTE_LISTING_SNAPSHOT_TTL_SECONDS` | `60` seconds |
+| `REMOTE_LISTING_SNAPSHOT_MAX_STATES` | `8` snapshots per process |
+| `REMOTE_LISTING_SNAPSHOT_MAX_PER_USER` | `4` snapshots per user |
+| `CONNECTION_STORE_RECOVERY_MAX_BYTES` | `16777216` (16 MiB) |
+| `CONNECTION_STORE_RECOVERY_MAX_RECORDS` | `10000` |
 
 The transfer limits are plain numbers of bytes without an upper bound;
 units such as `5G` are refused. They default to 5 GiB since 3.6.0 (100 MiB
@@ -247,17 +255,11 @@ file is one HTTP request: a reverse proxy in front of WebSSH must accept
 request bodies at least as large as `MAX_UPLOAD_SIZE` (nginx:
 `client_max_body_size 5g;`), see
 [Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment).
-To keep the earlier limit, set `MAX_UPLOAD_SIZE=104857600`. A folder archive
+To keep the earlier limits, set `MAX_UPLOAD_SIZE=104857600`,
+`MAX_DOWNLOAD_SIZE=104857600`, `MAX_ZIP_DOWNLOAD_SIZE=524288000`,
+`QUOTA_TEMP_BYTES_PER_USER=536870912` and `QUOTA_TEMP_BYTES_GLOBAL=1073741824`. A folder archive
 is also bounded by `QUOTA_TEMP_BYTES_PER_USER`. The start-up log names the
 limits in effect in one line, `msg="transfer limits"`.
-| `REMOTE_FILENAME_MAX_BYTES` | `4096` bytes |
-| `REMOTE_LISTING_MAX_METADATA_BYTES` | `4194304` (4 MiB) |
-| `REMOTE_LISTING_PAGE_SIZE` | `500` entries |
-| `REMOTE_LISTING_SNAPSHOT_TTL_SECONDS` | `60` seconds |
-| `REMOTE_LISTING_SNAPSHOT_MAX_STATES` | `8` snapshots per process |
-| `REMOTE_LISTING_SNAPSHOT_MAX_PER_USER` | `4` snapshots per user |
-| `CONNECTION_STORE_RECOVERY_MAX_BYTES` | `16777216` (16 MiB) |
-| `CONNECTION_STORE_RECOVERY_MAX_RECORDS` | `10000` |
 
 Bulk uploads and downloads are streamed over HTTP; the realtime connection carries control events and bounded editor content rather than entire files. Align proxy request-body and timeout limits with WebSSH when increasing an application limit.
 

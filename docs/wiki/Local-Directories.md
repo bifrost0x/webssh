@@ -113,7 +113,7 @@ user.
 | `path` | required | Absolute path of the directory as the WebSSH process sees it (inside the container for Docker). |
 | `mode` | `read-only` | `read-only` or `read-write`. A read-only source refuses every change on the server, not only in the page. |
 | `users` | none | Account names. `alice` is the local account alice, `ldap:alice` the account an LDAP directory provisioned, `github:alice` the one GitHub sign-in provisioned. Names compare without case. |
-| `roles` | none | `admin` (every administrator) and `user` (every account). At least one user or role is required. |
+| `roles` | none | `admin` (every administrator) and `user` (every account, including accounts created by self-registration and accounts an LDAP, GitHub or OIDC sign-in provisions). At least one user or role is required. With registration open, `user` shares the source with anyone who signs up; WebSSH logs a warning at the start in that case. |
 | `marker` | `.webssh-source` | Name of the marker file in the root of the directory, see below. |
 | `require_marker` | `true` | `false` turns the marker check off. Only when the directory can never be an empty mount point. |
 | `max_operations` | `8` | File system calls that may run at the same time on this source, across all users (1–64). |
@@ -136,9 +136,15 @@ When the mount is missing, the directory is an empty mount point without the
 marker, and WebSSH refuses to open it instead of reading from or writing into
 the wrong place. WebSSH opens the directory first and looks for the marker
 inside the directory it holds open; a mount that appears or disappears
-afterwards does not change what an open source refers to. An open source is
-closed after five minutes without use and checks the marker again when it is
-opened next. The marker itself is not listed or included in folder
+afterwards does not change what an open source refers to. Before every
+change (upload, new folder, rename, delete, permissions) and once more
+before an upload takes its name, WebSSH checks that the configured path
+still leads to that directory and that the marker is still there. When the
+share was unmounted or another file system mounted over it in the
+meantime, the change fails, nothing is left behind and the source is
+closed; opening it again checks the path from the start. Reading from an
+open source is not checked this way. An open source is closed after five
+minutes without use and checks the marker again when it is opened next. The marker itself is not listed or included in folder
 downloads, and cannot be changed, renamed or deleted through WebSSH.
 
 ### Permissions of new files
@@ -269,8 +275,8 @@ File systems without `RENAME_NOREPLACE` (NFS, SSHFS and other FUSE file
 systems) still never have a name replaced by a rename: WebSSH links a file
 under the new name, which fails if the name exists, and then removes the old
 name; a folder first takes the new name with an empty placeholder folder and
-is renamed over it. Where a file system has no hard links either, files take
-the placeholder route as well; a file another program writes to that
+is renamed over it. Where a file system has no hard links, or an AppArmor or
+SELinux profile refuses them, files take the placeholder route as well; a file another program writes to that
 placeholder in the moment before the rename is then replaced.
 
 ## Operation
@@ -279,7 +285,9 @@ placeholder in the moment before the rename is then replaced.
   source with path, access, who it is shared with and its state: *Ready*,
   *Directory missing*, *No access for the WebSSH account*, *Marker file missing (mount missing?)*, *Blocked:
   overlaps a protected directory*, *Not responding* or *Error, see the server
-  log*. The page checks every source when it opens. At the start, WebSSH logs
+  log*. A read-write source whose file system is mounted read-only (a `:ro`
+  bind, `ReadOnlyPaths=`) shows *Read and write configured, but mounted
+  read-only* as its access. The page checks every source when it opens. At the start, WebSSH logs
   `local sources configured` with their number and a warning for each source
   that cannot be used.
 - **Audit.** Opening a source writes `LOCAL_SOURCE_OPENED`, a refusal
@@ -302,10 +310,18 @@ placeholder in the moment before the rename is then replaced.
   move to another host, put the configuration file back, set
   `LOCAL_SOURCES_FILE` and recreate the mounts and drop-ins.
 - **AppArmor and SELinux.** A profile of your own must allow the shared paths:
-  read for read-only sources, read, write and link for read-write sources, and
-  read of the configuration file.
+  read for read-only sources, read, write and link (`rwl`) for read-write
+  sources, and read of the configuration file. Without the link permission
+  renames and new uploads on NFS and SSHFS take the placeholder route
+  described above.
 - **Way back.** 3.5 ignores `LOCAL_SOURCES_FILE` and stores nothing about
-  local sources, so a return to 3.5 needs no change.
+  local sources, so 3.5 starts on the data unchanged. 3.5 does not know the
+  reservation of the names in `users`, though: while it runs, a visitor can
+  register such a name, and LDAP, GitHub or OIDC sign-in can provision it.
+  After the next upgrade that account gets the source. Turn registration off
+  while 3.5 runs, and before upgrading again check under **Administration →
+  Users** that every account named in `users` is the person you shared the
+  source with.
 
 ## Troubleshooting
 
@@ -320,3 +336,5 @@ placeholder in the moment before the rename is then replaced.
 | *This folder belongs to WebSSH itself* when opening a folder | `DATA_DIR`, `BACKUP_TEMP_DIR` or a system directory is mounted below the source | share a directory that does not contain it |
 | *Not responding* | a network share hangs | check the server of the share and the mount options above |
 | Uploads fail with *permission denied* | the process account may not write there, or the mount is read-only | Docker: owner `1000:1000`; native: `ReadWritePaths=` and owner `webssh` |
+| *Read and write configured, but mounted read-only* | the source is `read-write`, but the file system is mounted read-only for WebSSH | Docker: drop `:ro` from the volume; native: `ReadWritePaths=` instead of `ReadOnlyPaths=`; or set `"mode": "read-only"` |
+| A change fails with *unmounted or replaced on the server* | the share was unmounted or another file system was mounted over the path after the source was opened | mount the share again and reopen the source |

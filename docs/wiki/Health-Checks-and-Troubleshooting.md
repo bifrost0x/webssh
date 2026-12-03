@@ -147,7 +147,9 @@ and the `FILE_SOURCE_OPERATION` records of the security audit log (`operation`,
 Each uploaded file is one HTTP request that streams through WebSSH to the
 destination. WebSSH writes nothing on its own disk for an upload, so the
 systemd sandbox, `PrivateTmp` or an AppArmor or SELinux profile do not need
-file access for it. The transfer queue names the cause; **What can I do?**
+file access for it. The exception are [local directory
+sources](Local-Directories): there the upload is written by WebSSH itself,
+and the unit and the profile must allow writing to the shared directory. The transfer queue names the cause; **What can I do?**
 below the failed entry shows the next step, and for administrators also the
 setting involved.
 
