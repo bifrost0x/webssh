@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -9,8 +10,9 @@ import (
 	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
 
-// A run that was claimed and never ended (a crash) is not repeated; an
-// on-demand run that never started runs after the restart.
+// A run that was claimed and never ended (a crash) is not repeated.
+// Waiting on-demand runs of an earlier release stay stored as they are
+// and do not run.
 func TestRestartRunsAtMostOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		st := newMemStore()
@@ -18,13 +20,13 @@ func TestRestartRunsAtMostOnce(t *testing.T) {
 		st.recs["copy"] = Record{Name: "copy", LastRun: now.Add(-time.Minute), Running: 1, Pending: 2}
 		r := New(Options{Store: st})
 		var c counter
-		mustRegister(t, r, "copy", Spec{Singleton: true}, c.fn)
+		mustRegister(t, r, "copy", Spec{Every: time.Hour}, c.fn)
 		r.Start(t.Context())
 		synctest.Wait()
-		if c.runs.Load() != 2 {
-			t.Fatalf("%d runs after the restart, want the 2 waiting ones", c.runs.Load())
+		if c.runs.Load() != 0 {
+			t.Fatalf("%d runs after the restart", c.runs.Load())
 		}
-		if rec := st.get("copy"); rec.Running != 0 || rec.Pending != 0 || rec.LastErr {
+		if rec := st.get("copy"); rec.Running != 0 || rec.Pending != 2 || !rec.LastErr {
 			t.Fatalf("stored %+v", rec)
 		}
 		shutdown(t, r)
@@ -37,7 +39,7 @@ func TestInterruptedRunIsReported(t *testing.T) {
 		st.recs["scan"] = Record{Name: "scan", LastRun: time.Now().Add(-time.Hour), Running: 1}
 		r := New(Options{Store: st})
 		var c counter
-		mustRegister(t, r, "scan", Spec{}, c.fn)
+		mustRegister(t, r, "scan", Spec{Every: 2 * time.Hour}, c.fn)
 		r.Start(t.Context())
 		synctest.Wait()
 		if c.runs.Load() != 0 || !info(t, r, "scan").LastErr {
@@ -59,24 +61,22 @@ func TestRestartKeepsTheSchedule(t *testing.T) {
 		now := time.Now()
 		st.recs["weekly"] = Record{Name: "weekly", LastRun: now.Add(-2 * 24 * time.Hour), LastEnd: now.Add(-2 * 24 * time.Hour)}
 		st.recs["hourly"] = Record{Name: "hourly", LastRun: now.Add(-5 * time.Hour), LastEnd: now.Add(-5 * time.Hour)}
-		st.recs["daily"] = Record{Name: "daily", LastRun: now.Add(-3 * 24 * time.Hour)}
 		r := New(Options{Store: st})
-		var weekly, hourly, daily counter
+		var weekly, hourly counter
 		mustRegister(t, r, "weekly", Spec{Every: 7 * 24 * time.Hour}, weekly.fn)
 		mustRegister(t, r, "hourly", Spec{Every: time.Hour}, hourly.fn)
-		mustRegister(t, r, "daily", Spec{Cron: "0 4 * * *"}, daily.fn)
 		r.Start(t.Context())
 		synctest.Wait()
-		if weekly.runs.Load() != 0 || hourly.runs.Load() != 1 || daily.runs.Load() != 1 {
-			t.Fatalf("at start: weekly %d, hourly %d, daily %d", weekly.runs.Load(), hourly.runs.Load(), daily.runs.Load())
+		if weekly.runs.Load() != 0 || hourly.runs.Load() != 1 {
+			t.Fatalf("at start: weekly %d, hourly %d", weekly.runs.Load(), hourly.runs.Load())
 		}
 		if next := info(t, r, "weekly").NextRun; !next.Equal(now.Add(5 * 24 * time.Hour)) {
 			t.Fatalf("weekly next %s", next)
 		}
 		time.Sleep(4*time.Hour + time.Minute)
 		synctest.Wait()
-		if hourly.runs.Load() != 5 || daily.runs.Load() != 2 {
-			t.Fatalf("after 4 h: hourly %d, daily %d", hourly.runs.Load(), daily.runs.Load())
+		if hourly.runs.Load() != 5 {
+			t.Fatalf("after 4 h: hourly %d", hourly.runs.Load())
 		}
 		shutdown(t, r)
 	})
@@ -95,9 +95,6 @@ func TestUnrecordedRunDoesNotStart(t *testing.T) {
 		synctest.Wait()
 		if c.runs.Load() != 0 || !info(t, r, "job").LastErr {
 			t.Fatalf("ran %d times without a recorded start", c.runs.Load())
-		}
-		if err := r.RunNow(t.Context(), "job"); err == nil {
-			t.Fatal("RunNow without a recorded request")
 		}
 		st.fail.Store(false)
 		time.Sleep(time.Minute)
@@ -121,9 +118,6 @@ func TestUnreadableStateKeepsJobsStopped(t *testing.T) {
 		synctest.Wait()
 		if c.runs.Load() != 0 {
 			t.Fatal("ran without its state")
-		}
-		if err := r.RunNow(t.Context(), "job"); err == nil {
-			t.Fatal("RunNow accepted")
 		}
 		shutdown(t, r)
 	})
@@ -163,43 +157,37 @@ func TestDBStoreRoundTrip(t *testing.T) {
 	}
 }
 
-// The registry state survives a real store across two registries.
+// A run that did not end within the shutdown grace counts as
+// interrupted for the next registry on the same database; it is not
+// repeated.
 func TestDBStoreAcrossRegistries(t *testing.T) {
 	t.Parallel()
 	db := storetest.Open(t, Schema())
 	block := make(chan struct{})
-	first := New(Options{Store: DBStore{DB: db}})
-	mustRegister(t, first, "copy", Spec{Singleton: true}, func(ctx context.Context) error {
-		select {
-		case <-block:
-		case <-ctx.Done():
-		}
-		return ctx.Err()
+	defer close(block)
+	first := New(Options{Store: DBStore{DB: db}, Grace: 10 * time.Millisecond})
+	mustRegister(t, first, "copy", Spec{Every: time.Second}, func(context.Context) error {
+		<-block
+		return nil
 	})
 	first.Start(t.Context())
-	for range 3 {
-		if err := first.RunNow(t.Context(), "copy"); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// One run is in progress and two wait when the process ends.
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(10 * time.Second)
 	for info(t, first, "copy").Runs != 1 && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
 	}
-	if err := first.Shutdown(t.Context()); err != nil {
-		t.Fatal(err)
+	if err := first.Shutdown(t.Context()); !errors.Is(err, ErrNotStopped) {
+		t.Fatalf("shutdown with a stuck run: %v", err)
 	}
-	close(block)
 	second := New(Options{Store: DBStore{DB: db}})
 	var c counter
-	mustRegister(t, second, "copy", Spec{Singleton: true}, c.fn)
+	mustRegister(t, second, "copy", Spec{Every: time.Hour}, c.fn)
 	second.Start(t.Context())
-	for c.runs.Load() < 2 && time.Now().Before(deadline) {
-		time.Sleep(time.Millisecond)
+	if i := info(t, second, "copy"); !i.LastErr || i.Runs != 0 {
+		t.Fatalf("after the restart: %+v", i)
 	}
 	shutdown(t, second)
-	if c.runs.Load() != 2 {
-		t.Fatalf("%d runs after the restart, want the 2 waiting ones", c.runs.Load())
+	stored, err := (DBStore{DB: db}).Load(t.Context())
+	if err != nil || len(stored) != 1 || stored[0].Running != 0 || !stored[0].LastErr || c.runs.Load() != 0 {
+		t.Fatalf("stored %+v, %v; runs %d", stored, err, c.runs.Load())
 	}
 }
