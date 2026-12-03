@@ -4,7 +4,6 @@ import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 
@@ -143,18 +142,14 @@ func (h *SchedulesHTTP) remove(w http.ResponseWriter, r *http.Request) {
 	h.reply(w, r, jsontext.Value(`{"deleted":true}`), err)
 }
 
-// readBody reads a JSON object as Flask's get_json(silent=True) did:
-// anything else is invalid_request.
+// readBody is the request body of the schedule routes: a body beyond
+// the limit is TooLarge, any other refusal invalid_request.
 func readBody(w http.ResponseWriter, r *http.Request) (jsontext.Value, error) {
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxScheduleBody))
-	if err != nil {
-		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
-			return nil, fault.New(fault.TooLarge, "")
-		}
-		return nil, fault.New(fault.InvalidRequest, "")
-	}
-	v, _, err := pyjson.Load(raw)
-	if err != nil || v.Kind() != '{' {
+	v, _, err := readObject(w, r, maxScheduleBody)
+	switch {
+	case errors.Is(err, errBodyTooLarge):
+		return nil, fault.New(fault.TooLarge, "")
+	case err != nil:
 		return nil, fault.New(fault.InvalidRequest, "")
 	}
 	return v, nil
