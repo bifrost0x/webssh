@@ -25,7 +25,6 @@ const DYNAMIC_PREFIXES = {
     'hostContext.': 'host-context.js `hostContext.${key}`',
     'notes.': 'app.js `notes.${state}`',
     'operations.': 'admin.js operation titles, kinds, directions and results',
-    'overview.ui.': 'overview-route-map.js derives the key from the English label',
     'overviewWorkspace.': 'overview-workspace.js tw()',
     'palette.': 'app.js `palette.${kind}s`',
     'platform.': 'host-platform.js `platform.${source}`',
@@ -57,8 +56,17 @@ function productFiles() {
     return files;
 }
 
+// overview-route-map.js derives its keys from the English label passed to
+// its local t(); only labels it actually passes count as references.
+function routeMapKeys() {
+    const source = fs.readFileSync(path.join(root, 'static/js/overview-route-map.js'), 'utf8');
+    const slug = label => label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    return [...source.matchAll(/(?<![.\w])t\(\s*(['"])((?:\\.|(?!\1).)*)\1/g)]
+        .map(([, , label]) => 'overview.ui.' + slug(label));
+}
+
 function referencedTokens() {
-    const tokens = new Set();
+    const tokens = new Set(routeMapKeys());
     for (const file of productFiles()) {
         const source = fs.readFileSync(file, 'utf8');
         for (const [token] of source.matchAll(/[A-Za-z][\w-]*(?:\.[\w-]+)+/g)) tokens.add(token);
@@ -74,6 +82,12 @@ test('every English translation key is used by the product', () => {
     const prefixes = Object.keys(DYNAMIC_PREFIXES);
     const unused = english.filter(key => !tokens.has(key) && !prefixes.some(prefix => key.startsWith(prefix)));
     assert.deepEqual(unused, [], 'Remove these keys from every static/js/i18n/<lang>.js file, or reference them');
+});
+
+test('every label of the SSH route map has an English key', () => {
+    const english = localeTable().en;
+    const missing = routeMapKeys().filter(key => !Object.hasOwn(english, key));
+    assert.deepEqual(missing, [], 'Add these keys to every static/js/i18n/<lang>.js file');
 });
 
 test('every dynamic prefix still covers keys that are not referenced literally', () => {
