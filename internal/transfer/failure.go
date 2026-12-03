@@ -101,6 +101,32 @@ func limitFailure(kind LimitKind, limit, actual int64) Failure {
 	return f
 }
 
+// budgetLimit names the byte limit of a folder download or a host-to-host
+// copy that its budget refused, so the page can say which limit it was;
+// the member and depth limits carry no size and stay unnamed.
+func budgetLimit(f Failure, err error, kind LimitKind, limit int64) Failure {
+	if f.Code != fault.LimitExceeded || f.LimitKind != "" {
+		return f
+	}
+	if over, ok := errors.AsType[*overBudget](err); ok {
+		f.LimitKind, f.LimitBytes, f.ActualBytes = kind, limit, over.need
+	} else if byteBudgetRefused(err) {
+		f.LimitKind, f.LimitBytes, f.ActualBytes = kind, limit, -1
+	}
+	return f
+}
+
+// byteBudgetRefused reports whether err is the byte limit of a budget
+// (errLimit itself; errors.Is would match every LIMIT_EXCEEDED).
+func byteBudgetRefused(err error) bool {
+	for ; err != nil; err = errors.Unwrap(err) {
+		if err == errLimit { //nolint:errorlint // identity of the sentinel, not its code
+			return true
+		}
+	}
+	return false
+}
+
 // text is the message of f, or the default text of its code.
 func (f Failure) text() string {
 	if f.Message != "" {

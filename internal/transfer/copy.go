@@ -22,10 +22,20 @@ type budget struct {
 
 var errLimit = fault.New(fault.LimitExceeded, "")
 
+// overBudget is errLimit with the bytes the copy or archive would have
+// needed, for the page's explanation of the limit.
+type overBudget struct{ need int64 }
+
+func (e *overBudget) Error() string { return errLimit.Error() }
+func (e *overBudget) Unwrap() error { return errLimit }
+
 // declare checks that n more bytes fit before they are read.
 func (b *budget) declare(n int64) error {
-	if n < 0 || b.used+n > b.maxBytes {
+	if n < 0 {
 		return errLimit
+	}
+	if b.used+n > b.maxBytes {
+		return &overBudget{need: b.used + n}
 	}
 	return nil
 }
@@ -50,8 +60,11 @@ func (b *budget) tree(ctx context.Context, src files.Backend, dir string) ([]fil
 		}
 		if !e.IsDir {
 			declared += e.Size
-			if e.Size < 0 || b.used+declared > b.maxBytes {
+			if e.Size < 0 {
 				return errLimit
+			}
+			if b.used+declared > b.maxBytes {
+				return &overBudget{need: b.used + declared}
 			}
 		}
 		out = append(out, e)

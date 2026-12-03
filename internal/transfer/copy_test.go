@@ -267,3 +267,24 @@ func TestNotifyEventsPayloads(t *testing.T) {
 		}
 	}
 }
+
+// A host-to-host copy above the byte limit names the limit, so the page
+// can say which one (limit_kind remote_transfer).
+func TestCopyAboveTheLimitNamesIt(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, func(o *transfer.Options) {
+		o.Limits = transfer.DefaultLimits
+		o.Limits.MaxArchive = 10
+	})
+	e.a.PutFile("/big.bin", make([]byte, 11))
+	id, err := e.m.Copy(t.Context(), e.caller(), transfer.CopyRequest{SourceID: "sftp-session:a", SourcePath: "/big.bin",
+		DestID: "smb-quick:b", DestPath: "/big.bin", RequestID: "r"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := e.ev.wait(t, id)
+	if f := ev.Failure; f == nil || f.Code != fault.LimitExceeded || f.LimitKind != transfer.LimitRemoteTransfer || f.LimitBytes != 10 || f.ActualBytes != 11 {
+		t.Fatalf("finished %+v", ev.Failure)
+	}
+	e.idle()
+}
