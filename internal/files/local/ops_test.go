@@ -288,3 +288,25 @@ func TestClosedBackendFails(t *testing.T) {
 	_, err = b.OpenListing(context.Background(), "/")
 	wantCode(t, err, fault.SourceUnavailable)
 }
+
+// A refused write names its cause with the reasons every backend shares,
+// so the transfer queue explains it like an SFTP or SMB refusal.
+func TestRefusedWritesCarryTheSharedReason(t *testing.T) {
+	for errno, want := range map[unix.Errno]files.WriteReason{
+		unix.EROFS:  files.ReasonReadOnly,
+		unix.ENOSPC: files.ReasonNoSpace,
+		unix.EDQUOT: files.ReasonNoSpace,
+		unix.EACCES: files.ReasonWriteRefused,
+		unix.EPERM:  files.ReasonWriteRefused,
+	} {
+		if got := files.ReasonOf(mapErr(errno)); got != want {
+			t.Errorf("%v: reason %q, want %q", errno, got, want)
+		}
+	}
+	f := newFixture(t, true)
+	b := f.open(t)
+	_, err := write(b, "/new", "x", files.WriteOptions{})
+	if got := files.ReasonOf(err); got != files.ReasonReadOnly {
+		t.Fatalf("read-only source: reason %q", got)
+	}
+}

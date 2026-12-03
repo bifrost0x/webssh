@@ -3,10 +3,12 @@ package local
 import (
 	"context"
 	"errors"
-	"golang.org/x/sys/unix"
 	"io/fs"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/files"
 )
 
 // Safe messages of the backend. Paths and system error texts never reach
@@ -25,25 +27,12 @@ const (
 	msgNotEmpty        = "The folder is not empty."
 )
 
-// Reasons of a refused write, a fixed set the page translates; never a
-// system text.
-const (
-	reasonReadOnly     = "read_only"
-	reasonNoSpace      = "no_space"
-	reasonWriteRefused = "write_refused"
-)
-
 var (
 	errClosed      = fault.New(fault.SourceUnavailable, "")
-	errReadOnly    = withReason(fault.New(fault.FilePermissionDenied, msgReadOnly), reasonReadOnly)
+	errReadOnly    = files.WithReason(fault.New(fault.FilePermissionDenied, msgReadOnly), files.ReasonReadOnly)
 	errSpecialFile = fault.New(fault.UnsupportedOperation, msgSpecialFile)
 	errMarker      = fault.New(fault.FilePermissionDenied, msgMarkerProtected)
 )
-
-func withReason(e *fault.Error, reason string) *fault.Error {
-	e.Details = map[string]any{"reason": reason}
-	return e
-}
 
 // mapErr classifies a system error of the local file system.
 func mapErr(err error) error {
@@ -63,13 +52,13 @@ func mapErr(err error) error {
 			return fault.Wrap(fault.FileConflict, err, msgNotEmpty)
 		case unix.EACCES, unix.EPERM:
 			e := fault.Wrap(fault.FilePermissionDenied, err, "")
-			return withReason(e, reasonWriteRefused)
+			return files.WithReason(e, files.ReasonWriteRefused)
 		case unix.EROFS:
 			e := fault.Wrap(fault.FilePermissionDenied, err, msgFilesystemRO)
-			return withReason(e, reasonReadOnly)
+			return files.WithReason(e, files.ReasonReadOnly)
 		case unix.ENOSPC, unix.EDQUOT:
 			e := fault.Wrap(fault.TransferUnavailable, err, msgNoSpace)
-			return withReason(e, reasonNoSpace)
+			return files.WithReason(e, files.ReasonNoSpace)
 		case unix.ELOOP:
 			// O_NOFOLLOW met a link where a file or folder was expected.
 			return fault.Wrap(fault.UnsupportedOperation, err, "")
