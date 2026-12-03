@@ -179,11 +179,11 @@ func (l *Library) validateSetBytes(set, legacy map[string]any) error {
 	}
 	steps, ok := set["steps"].([]any)
 	if !ok {
-		return quota("command set steps must be a list")
+		return quotaError("command set steps must be a list")
 	}
 	old, _ := legacy["steps"].([]any)
 	if len(steps) > l.Limits.withDefaults().MaxSetSteps && len(steps) > len(old) {
-		return quota("too many command set steps")
+		return quotaError("too many command set steps")
 	}
 	for i, s := range steps {
 		previous := map[string]any{}
@@ -194,7 +194,7 @@ func (l *Library) validateSetBytes(set, legacy map[string]any) error {
 		}
 		step, ok := s.(map[string]any)
 		if !ok {
-			return quota("command set step is invalid")
+			return quotaError("command set step is invalid")
 		}
 		switch step["type"] {
 		case string(StepInline):

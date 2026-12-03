@@ -84,20 +84,33 @@ func loadLimits(p *parser, c *Config) {
 	s.ConnectionStoreRecoveryMaxRecords = int(p.bounded("CONNECTION_STORE_RECOVERY_MAX_RECORDS", max(10_000, records), records, 100_000))
 }
 
+// DefaultQuotas are the QUOTA_* limits of an unconfigured installation,
+// by quota kind (the names of internal/quota).
+func DefaultQuotas() map[string]QuotaLimit {
+	return map[string]QuotaLimit{
+		"ssh_session":      {Global: 10, PerUser: 5},
+		"quick_connection": {Global: 12, PerUser: 3},
+		"transfer":         {Global: 8, PerUser: 2},
+		"temp_bytes":       {Global: gib, PerUser: 512 * mib},
+		"background_job":   {Global: 4, PerUser: 1},
+	}
+}
+
 // loadQuotas follows config.py through the quotas and the background
 // worker pool.
 func loadQuotas(p *parser, c *Config) {
+	d := DefaultQuotas()
 	q := func(name string, def int64) *big.Int { return p.positiveBig(name, big.NewInt(def)) }
-	sshGlobal := q("QUOTA_SSH_SESSION_GLOBAL", 10)
-	sshUser := q("QUOTA_SSH_SESSION_PER_USER", 5)
-	quickGlobal := q("QUOTA_QUICK_CONNECTION_GLOBAL", 12)
-	quickUser := q("QUOTA_QUICK_CONNECTION_PER_USER", 3)
-	transferGlobal := q("QUOTA_TRANSFER_GLOBAL", 8)
-	transferUser := q("QUOTA_TRANSFER_PER_USER", 2)
-	tempGlobal := q("QUOTA_TEMP_BYTES_GLOBAL", gib)
-	tempUser := q("QUOTA_TEMP_BYTES_PER_USER", 512*mib)
-	jobGlobal := q("QUOTA_BACKGROUND_JOB_GLOBAL", 4)
-	jobUser := q("QUOTA_BACKGROUND_JOB_PER_USER", 1)
+	sshGlobal := q("QUOTA_SSH_SESSION_GLOBAL", d["ssh_session"].Global)
+	sshUser := q("QUOTA_SSH_SESSION_PER_USER", d["ssh_session"].PerUser)
+	quickGlobal := q("QUOTA_QUICK_CONNECTION_GLOBAL", d["quick_connection"].Global)
+	quickUser := q("QUOTA_QUICK_CONNECTION_PER_USER", d["quick_connection"].PerUser)
+	transferGlobal := q("QUOTA_TRANSFER_GLOBAL", d["transfer"].Global)
+	transferUser := q("QUOTA_TRANSFER_PER_USER", d["transfer"].PerUser)
+	tempGlobal := q("QUOTA_TEMP_BYTES_GLOBAL", d["temp_bytes"].Global)
+	tempUser := q("QUOTA_TEMP_BYTES_PER_USER", d["temp_bytes"].PerUser)
+	jobGlobal := q("QUOTA_BACKGROUND_JOB_GLOBAL", d["background_job"].Global)
+	jobUser := q("QUOTA_BACKGROUND_JOB_PER_USER", d["background_job"].PerUser)
 	quotaPair(p, "SSH_SESSION", sshGlobal, sshUser, true)
 	quotaPair(p, "QUICK_CONNECTION", quickGlobal, quickUser, true)
 	quotaPair(p, "TRANSFER", transferGlobal, transferUser, true)

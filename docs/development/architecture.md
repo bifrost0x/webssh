@@ -95,7 +95,7 @@ fails when it differs from the package map in
 | `internal/ssh/hostkey` | capability | Known host keys and fingerprints | – |
 | `internal/ssh/remotecmd` | capability | Run one command on a connected host with time, output and input limits; automation steps as jobs detached from the SSH session ([ADR 0012](../adr/0012-detached-automation-steps.md)) | `internal/ssh/client` |
 | `internal/terminal` | capability | Interactive shells: output flow, input budget, startup and post-connect commands, persistent tmux session names | `internal/ssh/client`, `internal/ssh/hostkey`, `internal/ssh/remotecmd` |
-| `internal/hosts` | capability | Saved hosts and profiles, host catalog and identity, platform facts, profile exchange, workspace presets | `internal/ssh/client`, `internal/ssh/remotecmd` |
+| `internal/hosts` | capability | Saved hosts and profiles, host catalog and identity, platform facts, profile exchange, workspace presets | `internal/ssh/client`, `internal/ssh/remotecmd`, `internal/quota` |
 | `internal/hostops` | capability | Server operations, discovery and reachability check behind their permission, runtime inventory, host context, notes (one model: saved host or none), session insights, overview status | `internal/ssh/client`, `internal/ssh/remotecmd` |
 | `internal/ssh/gateway` | capability | Connections through an SSH gateway such as Warpgate (WebSSH is the client): selector, authentication strategy, browser prompts and readiness probe as a variant of the shared dialer | `internal/ssh/client`, `internal/ssh/hostkey` |
 | `internal/ssh/tailscale` | capability | Tailscale SSH targets and shared-identity policy | `internal/ssh/client`, `internal/netpolicy` |
@@ -104,7 +104,7 @@ fails when it differs from the package map in
 | `internal/files/smb` | capability | SMB file backend, pool and diagnostics | `internal/netpolicy` |
 | `internal/transfer` | capability | Uploads, downloads, progress, host-to-host copies | `internal/files` |
 | `internal/vault` | capability | Credentials, SSH keys, import of the legacy automation vault with the user's passphrase | – |
-| `internal/commands` | capability | Commands and command sets | `internal/ssh/remotecmd` |
+| `internal/commands` | capability | Commands and command sets | `internal/ssh/remotecmd`, `internal/quota` |
 | `internal/automation` | capability | Automations and permission jobs | `internal/ssh/client`, `internal/ssh/remotecmd`, `internal/vault` |
 | `internal/settings` | capability | Application and user settings, terminal appearance, onboarding | – |
 | `internal/backup/backuptest` | capability | Test doubles of the maintenance switch and the restorer of 3.3 backups; imported by test files only | – |

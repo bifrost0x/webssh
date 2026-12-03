@@ -160,7 +160,7 @@ func (l *Library) validateCommand(rec, legacy map[string]any) error {
 	values, _ := rec["os"].([]any)
 	old, _ := legacy["os"].([]any)
 	if len(values) > l.Limits.withDefaults().MaxOSEntries && len(values) > len(old) {
-		return quota("too many command operating systems")
+		return quotaError("too many command operating systems")
 	}
 	for i, v := range values {
 		var previous any

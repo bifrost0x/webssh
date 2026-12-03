@@ -5,6 +5,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/pystr"
+	"github.com/bifrost0x/webssh/internal/quota"
 )
 
 // Host names are validated as in app/profile_manager.py: an IP address as
@@ -122,15 +123,15 @@ func checkBudgets(r, legacy *record, budgets []fieldBudget, skipNull bool) error
 		if !isText {
 			return quotaError(b.label + " must be text")
 		}
-		if len(s) <= b.max {
-			continue
-		}
+		stored := int64(-1)
 		if legacy != nil {
-			if old, ok := legacy.str(b.field); ok && len(s) <= len(old) {
-				continue
+			if old, ok := legacy.str(b.field); ok {
+				stored = int64(len(old))
 			}
 		}
-		return quotaError(b.label + " is too large")
+		if !quota.WithinStorage(int64(len(s)), stored, int64(b.max)) {
+			return quotaError(b.label + " is too large")
+		}
 	}
 	return nil
 }
