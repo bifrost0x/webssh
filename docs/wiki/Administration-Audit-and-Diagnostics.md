@@ -1,4 +1,4 @@
-# Administration, Audit, and Diagnostics
+# Administration, Audit and Diagnostics
 
 The administration interface covers accounts, runtime diagnostics, the security audit log, host keys and backups. Sensitive actions also require recent reauthentication.
 

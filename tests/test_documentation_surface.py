@@ -39,7 +39,9 @@ WIKI_PAGE_NAMES = {
     "Install-in-LXC-Incus-Proxmox.md",
     "Production-Deployment.md",
     "Reverse-Proxy-and-Subfolder-Deployment.md",
+    "Upgrading-from-3.3.md",
     "Upgrading-to-3.4.md",
+    "3.4-Change-Reference.md",
     "Upgrading-Rollback-and-FAQ.md",
     "Users-and-Account-Management.md",
     "Authentication-Overview.md",
@@ -52,6 +54,11 @@ WIKI_PAGE_NAMES = {
     "Terminal-and-Persistent-tmux-Sessions.md",
     "SFTP-File-Workspace-and-Transfers.md",
     "Tailscale-SSH.md",
+    "Overview-and-Dashboard.md",
+    "Automation.md",
+    "Saved-Passwords.md",
+    "Herdr-Integration.md",
+    "Account-Access-Controls.md",
     "Configuration-Reference.md",
     "Administration-Audit-and-Diagnostics.md",
     "Backup-Restore-and-Secret-Rotation.md",
@@ -63,6 +70,10 @@ WIKI_PAGE_NAMES = {
     "_Sidebar.md",
     "_Footer.md",
 }
+
+# Renamed pages keep a short page under the old name, so external links
+# (release notes, forum posts) still arrive; the sidebar does not list them.
+REDIRECT_STUBS = {"Upgrading-to-3.4"}
 
 MARKDOWN_LINK = re.compile(r"(?<!!)\[[^]]+\]\(([^)]+)\)")
 
@@ -92,24 +103,37 @@ def test_sidebar_links_every_public_wiki_page_once():
         path.stem
         for path in WIKI.glob("*.md")
         if not path.name.startswith("_")
-    }
+    } - REDIRECT_STUBS
     assert set(targets) == expected
     assert len(targets) == len(set(targets))
 
 
 def test_local_wiki_links_resolve():
-    """Every relative Wiki link resolves to a versioned Markdown page."""
+    """Every relative Wiki link names a versioned page as the Wiki does.
+
+    The Wiki resolves `Page`; `Page.md` opens the raw file there and
+    `../file.md` leaves the Wiki, so both are refused even when the file
+    exists in the repository.
+    """
     missing = []
     for page in WIKI.glob("*.md"):
         for target in extract_markdown_targets(page.read_text(encoding="utf-8")):
             if not target or target.startswith(("http://", "https://", "mailto:")):
                 continue
-            candidate = WIKI / (
-                target if target.endswith(".md") else f"{target}.md"
-            )
-            if not candidate.is_file():
+            if target.endswith(".md") or target.startswith("../"):
+                missing.append(f"{page.name}: {target}")
+                continue
+            if not (WIKI / f"{target}.md").is_file():
                 missing.append(f"{page.name}: {target}")
     assert missing == []
+
+
+def test_redirect_stubs_point_to_their_successor():
+    """A renamed page stays short and links the page that replaced it."""
+    for name in REDIRECT_STUBS:
+        text = (WIKI / f"{name}.md").read_text(encoding="utf-8")
+        assert len(text.splitlines()) < 20
+        assert "has moved" in text
 
 
 def test_wiki_has_no_unresolved_placeholders():
@@ -253,7 +277,7 @@ def test_product_tours_are_readable_looping_animations():
 def test_readme_is_a_compact_project_entry_point():
     """The repository landing page stays concise enough to scan on GitHub."""
     lines = README.read_text(encoding="utf-8").splitlines()
-    assert 200 <= len(lines) <= 400
+    assert 120 <= len(lines) <= 280
 
 
 def test_readme_has_the_approved_information_architecture():
@@ -272,20 +296,38 @@ def test_readme_has_the_approved_information_architecture():
 
 
 def test_readme_uses_the_new_product_media():
-    """The compact README presents every current product capture."""
+    """The README shows a few current captures; the product site has the rest."""
     readme = README.read_text(encoding="utf-8")
+    images = re.findall(r'<img src="assets/([^"]+)"', readme)
+    stills = [name for name in images if name.endswith(".png")]
+    assert 3 <= len(stills) <= 4
     for name in (
         "webssh-demo.gif",
         "workspace-overview.png",
-        "multi-session.png",
         "sftp-workspace.png",
-        "security-center.png",
         "mobile-workspace.png",
-        "commandlibrary.png",
-        "command-set-builder.png",
-        "file-edit-review.png",
     ):
         assert f"assets/{name}" in readme
+
+
+def test_readme_starts_with_the_quick_start():
+    """Readers reach the install commands before features and screenshots."""
+    readme = README.read_text(encoding="utf-8")
+    quick_start = readme.index("## Quick Start")
+    assert quick_start < readme.index("## Why WebSSH") < readme.index("## Screenshots")
+    section = readme[quick_start:readme.index("## Why WebSSH")]
+    for path in ("docker compose up -d", "Install-on-Unraid", "Install-in-LXC-Incus-Proxmox", "need HTTPS"):
+        assert path in section
+    assert "gh attestation" not in section
+    assert "## Upgrading" not in readme
+
+
+def test_readme_keeps_the_badges_short():
+    """A handful of badges for users; the code graph is linked in the text."""
+    readme = README.read_text(encoding="utf-8")
+    badges = readme[:readme.index("## Quick Start")].count("<img src=\"https://")
+    assert badges <= 7
+    assert "Code--Map" not in readme
 
 
 def test_readme_routes_long_form_runbooks_to_the_published_wiki():
@@ -540,19 +582,6 @@ def test_readme_exposes_the_public_product_entry_points():
         "https://getwebssh.com/code-graph/",
     ):
         assert public_url in readme
-
-
-def test_readme_code_map_badge_targets_graph_subpath():
-    """The project-structure badge opens Graphify, not the product landing page."""
-    readme = README.read_text(encoding="utf-8")
-    badge = "Interactive%20Code--Map"
-    badge_position = readme.index(badge)
-    link_position = readme.rfind("<a href=", 0, badge_position)
-
-    assert (
-        'href="https://getwebssh.com/code-graph/"'
-        in readme[link_position:badge_position]
-    )
 
 
 def test_public_surfaces_use_the_large_real_session_workspace_capture():

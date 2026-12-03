@@ -1,4 +1,4 @@
-# Herdr integration
+# Herdr Integration
 
 [Herdr](https://github.com/herdrdev/herdr) is a terminal multiplexer that
 reports the agents running in its panes. It runs on the remote host and keeps

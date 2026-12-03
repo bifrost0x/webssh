@@ -46,7 +46,7 @@ property.
 
 **User-visible changes are declared.** A change in behaviour that users or
 operators can notice is listed in the upgrade notes
-([Upgrading to 3.4](../wiki/Upgrading-to-3.4.md)). A change that is not
+([Upgrading from 3.3](../wiki/Upgrading-from-3.3.md)). A change that is not
 listed is a bug.
 
 ## Alternatives considered

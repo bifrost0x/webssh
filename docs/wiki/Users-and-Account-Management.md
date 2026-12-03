@@ -148,7 +148,7 @@ To end selected browser access without locking the account, open **Settings →
 Security overview → Active logins**. Revoke one other login or all other logins.
 The current login and account-owned SSH/tmux sessions remain available; the
 selected browser connections, transfers and login-bound jobs are interrupted.
-See [account access controls](https://github.com/bifrost0x/webssh/blob/main/docs/account-access-controls.md)
+See [account access controls](Account-Access-Controls)
 for exact revocation effects and the impact preview before disabling an
 authentication method.
 
@@ -189,7 +189,7 @@ removed again. This is retention, not secure erasure, and there is no
 automatic cleanup. Define a review and disposal policy for `deleted_users`.
 
 The confirmation states that the data is retained. Follow the
-[operator cleanup guidance](https://github.com/bifrost0x/webssh/blob/main/docs/account-access-controls.md#account-deletion-and-retained-files)
+[operator cleanup guidance](Account-Access-Controls#account-deletion-and-retained-files)
 to remove a verified copy later; existing backups have their own retention.
 
 ## External identity ownership

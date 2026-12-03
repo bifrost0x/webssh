@@ -143,7 +143,7 @@ Proxies and jump hosts that resolve names themselves are covered too:
 
 3.3 applied the restriction only while Tailscale SSH was enabled. The migration
 keeps that rule by recording the setting `netpolicy.tailnet_follows_switch` and
-lists it in its report (`U07` and `U64` in [Upgrading to 3.4](Upgrading-to-3.4)).
+lists it in its report (`U07` in [Upgrading from 3.3](Upgrading-from-3.3), `U64` in the [3.4 Change Reference](3.4-Change-Reference)).
 While it is set, Tailscale SSH is off and the interface
 exists, WebSSH writes this warning to the log and the audit log
 (`TAILNET_ROUTE_RESTRICTION_FOLLOWS_SWITCH`) at every start:
@@ -298,7 +298,7 @@ Do not enable Tailscale SSH on a fresh, publicly reachable WebSSH database.
 
 These changes configure HTTPS browser access; they do not switch the application
 from the homelab profile to production. For production, also follow
-[Production Deployment](Production-Deployment.md), including
+[Production Deployment](Production-Deployment), including
 `DEPLOYMENT_PROFILE=production`, disabled registration and bootstrap, and trusted
 proxy configuration matched to your actual proxy topology.
 
@@ -321,7 +321,7 @@ ports:
 For a containerized proxy, remove the `ports` block, attach the `tailscale`
 service and the proxy to the same private Docker network, and proxy to
 `tailscale:5000`. In both cases configure `TRUSTED_PROXIES` as described in
-[Production Deployment](Production-Deployment.md). Do not list both the
+[Production Deployment](Production-Deployment). Do not list both the
 wildcard and the specific origin.
 
 ## Auth key handling

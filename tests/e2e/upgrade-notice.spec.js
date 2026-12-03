@@ -7,7 +7,7 @@
 const {test, expect} = require('playwright/test');
 const {login} = require('./helpers');
 
-const wiki = 'https://github.com/bifrost0x/webssh/wiki/Upgrading-to-3.4';
+const wiki = 'https://github.com/bifrost0x/webssh/wiki/Upgrading-from-3.3';
 const issues = 'https://github.com/bifrost0x/webssh/issues';
 // The support links of the settings page, .github/FUNDING.yml and the README.
 const support = [

@@ -3,9 +3,11 @@
 Saved connection data is private to each WebSSH account. Profiles intentionally
 exclude plaintext SSH, jump-host and SOCKS5 proxy passwords. Optional saved
 passwords are encrypted separately and assigned to the corresponding host or route; see
-[Credentials](../credentials.md).
+[Saved Passwords](Saved-Passwords).
 
 ## Find hosts in a network
+
+![Host discovery dialog listing SSH servers found in a network range, with saved hosts marked and Add buttons for new ones](https://github.com/bifrost0x/webssh/blob/main/assets/host-discovery.png?raw=true)
 
 **Find hosts** in the Hosts view, or on the overview's Hosts panel, looks for
 SSH and SFTP servers in a network range you enter (at most 256 addresses and
@@ -40,7 +42,7 @@ A profile can store:
 - favorite state;
 - the mark **This host runs WebSSH**: automation runs such a host last and
   alone and warns before the start (see the
-  [automation guide](../automation.md#the-host-that-runs-webssh)).
+  [automation guide](Automation#the-host-that-runs-webssh)).
 
 Profiles without a usable saved credential open the connection form at the required field.
 Profiles that need no password, such as a usable stored key or authorized
@@ -408,6 +410,8 @@ successful deletion. No mutation may grow an oversized store. Stored key
 references must belong to the same WebSSH account.
 
 ## Command library
+
+![Command library with searchable command cards, operating-system filters and separate Favorites and Command Sets tabs](https://github.com/bifrost0x/webssh/blob/main/assets/commandlibrary.png?raw=true)
 
 The command library stores named commands and optional operating-system scope:
 

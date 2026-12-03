@@ -223,7 +223,7 @@ SFTP. Successful publishes retain a verified `image-release-<commit-sha>`
 Actions artifact containing the immutable registry reference for 90 days.
 Preserve the deployed revision's artifact before an upgrade. The way back
 from 3.4 to 3.3 is described in
-[Upgrading to 3.4](docs/wiki/Upgrading-to-3.4.md#way-back-to-33).
+[Upgrading from 3.3](docs/wiki/Upgrading-from-3.3.md#way-back-to-33).
 
 ## Known Limitations
 

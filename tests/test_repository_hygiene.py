@@ -91,13 +91,16 @@ def test_executables_are_rejected(tmp_path, head, kind):
     ]
 
 
-def test_large_files_are_rejected_unless_listed(tmp_path):
+def test_large_files_are_rejected_unless_listed(tmp_path, monkeypatch):
+    import scripts.check_repository_hygiene as hygiene
+
+    monkeypatch.setattr(hygiene, 'LARGE_FILE_EXCEPTIONS', frozenset({'assets/listed.gif'}))
     (tmp_path / 'assets').mkdir()
-    for name in ('assets/big.gif', 'assets/webssh-themes.gif'):
+    for name in ('assets/big.gif', 'assets/listed.gif'):
         with (tmp_path / name).open('wb') as handle:
             handle.truncate(MAX_TRACKED_BYTES + 1)
     (tmp_path / 'small.bin').write_bytes(b'MZ not an executable')
-    paths = ['assets/big.gif', 'assets/webssh-themes.gif', 'small.bin']
+    paths = ['assets/big.gif', 'assets/listed.gif', 'small.bin']
     assert [(item.path, item.reason) for item in binary_violations(tmp_path, paths)] == [
         ('assets/big.gif', 'file larger than 5 MiB'),
     ]

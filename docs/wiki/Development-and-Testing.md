@@ -4,9 +4,7 @@ WebSSH is one Go program (`cmd/webssh`, packages in `internal/`). The
 frontend is vanilla JavaScript and CSS with locally vendored dependencies,
 embedded into the binary. Python is used only for the repository tools in
 `scripts/` and their tests in `tests/`. The last Python release, 3.3.1, stays
-available as the tag `v3.3.1` and receives no further updates; a worktree of
-that tag is the reference for re-recording the difference tests and for the
-lab migration tests.
+available as the tag `v3.3.1` and receives no further updates.
 
 ## Go server
 
@@ -446,6 +444,27 @@ When changing SSH/SFTP or transfers:
 
 ## Contributions
 
-Keep changes focused and match the surrounding module's style and error contracts. Feature proposals belong in GitHub Discussions. Security vulnerabilities must follow the private process in `SECURITY.md`, not a public issue.
+Keep changes focused and match the surrounding module's style and error contracts. Propose a feature with the feature request issue template; open questions and ideas that are not yet a concrete proposal fit GitHub Discussions. Security vulnerabilities must follow the private process in `SECURITY.md`, not a public issue.
 
 Before submitting a change, run the checks that cover what it touches and say in the pull request which gate you could not run.
+
+## Real tmux checks for folder synchronization
+
+Run `node tests/integration/tmux_sync.cjs` after installing the project Node dependencies and Playwright Chromium. On Linux it uses Python 3 and tmux; on Windows it uses Ubuntu under WSL. The test creates its own tmux server and synthetic shell configuration, checks actual xterm/controller behavior, and removes only those test resources. It verifies continuation blocking, repeated folder changes, Unicode/quoted paths, checkbox recovery, prompt/exit-status preservation, configuration hashes, pane identity and detach/reattach.
+
+## OpenLDAP test lab
+
+The repository's test lab (`tests/lab/up.sh`, see
+[tests/lab/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/lab/README.md))
+runs OpenLDAP with StartTLS, LDAPS, a referral and slow and unresponsive
+endpoints, using secrets generated for each run:
+
+```bash
+tests/lab/up.sh
+WEBSSH_LAB_JSON=$PWD/tests/lab/runtime/lab.json go test -tags lab -run Lab ./internal/auth/ldap
+tests/lab/down.sh
+```
+
+It is a test fixture, not production infrastructure, and does not
+replace AD-specific testing of `objectGUID`, disabled-account filters,
+certificate enrollment or domain-controller policy.

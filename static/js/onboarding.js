@@ -96,7 +96,7 @@
                     ['upgradeNotice.image', 'A smaller image without operating system packages, and so without their known vulnerabilities.']]
                     .forEach(([key, fallback]) => list.append(node('li', t(key, fallback))));
                 const links = node('div', '', 'upgrade-notice-links');
-                links.append(external(t('upgradeNotice.changes', 'What has changed'), wiki + 'Upgrading-to-3.4'),
+                links.append(external(t('upgradeNotice.changes', 'What has changed'), wiki + 'Upgrading-from-3.3'),
                     external(t('upgradeNotice.issues', 'Report an issue'), 'https://github.com/bifrost0x/webssh/issues'));
                 const footer = node('footer'); const done = button(t('upgradeNotice.confirm', 'Got it'), acknowledge, true); done.disabled = saving;
                 footer.append(done);

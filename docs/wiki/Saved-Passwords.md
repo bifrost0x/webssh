@@ -1,6 +1,10 @@
-# Saved connection passwords
+# Saved Passwords
 
-Administrators enable **Save passwords** in **Administration → Integrations**. No Compose change or restart is required. New installations require explicit activation. Passwords belong to individual users; enabling the feature does not grant administrators access to another user's secrets. HTTPS is required.
+Administrators enable **Save passwords** in **Administration → Integrations**. No Compose change or restart is required. New installations require explicit activation. Passwords belong to individual users; enabling the feature does not grant administrators access to another user's secrets.
+
+## HTTPS is required
+
+Saved passwords work only when the browser reaches WebSSH over HTTPS, directly or through a reverse proxy listed in `TRUSTED_PROXY_CIDRS`. Over plain HTTP the switch can be turned on, but passwords can neither be saved nor used; Administration marks the switch as needing HTTPS, and the host form says that the password is asked for when you connect. Password sign-in to SSH hosts itself works over HTTP: type the password for each connection. See [Production Deployment](Production-Deployment) and [Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment) for HTTPS setups.
 
 ## Create and assign
 
@@ -73,7 +77,7 @@ Never put secrets in commands, exported profiles, URLs, browser storage or logs.
 
 Existing `automation-vault.json` files remain intact. **Import existing vault** asks for the old passphrase once (16 to 1024 characters) and imports named entries and valid assignments; the button disappears after a successful import. Entries for hosts behind a jump host or SOCKS5 proxy show as changed and need a confirmation. The old ciphertext is not deleted. Failed import leaves it recoverable; repeating the same source revision does not duplicate records. Changed old destination bindings require explicit correction.
 
-New installations need no vault passphrase. A lost old passphrase cannot be repaired by the new store: import the existing vault using the original passphrase or enter remote passwords again. Native backup restore does not restore the legacy vault. Saved passwords created in 3.4 do not exist in 3.3 after a way back; see [Upgrading to 3.4](wiki/Upgrading-to-3.4.md).
+New installations need no vault passphrase. A lost old passphrase cannot be repaired by the new store: import the existing vault using the original passphrase or enter remote passwords again. Native backup restore does not restore the legacy vault. Saved passwords created in 3.4 do not exist in 3.3 after a way back; see [Upgrading from 3.3](Upgrading-from-3.3).
 
 ## Recovery check
 

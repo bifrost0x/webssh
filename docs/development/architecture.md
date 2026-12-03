@@ -8,6 +8,15 @@ under `internal/`. The decisions behind this layout are in the
 the packages and with the browser in [contracts.md](contracts.md), and the
 upgrade from 3.3 in [data-migration.md](data-migration.md).
 
+## References to the Python release
+
+Comments, tests and documents in this repository refer to "the Python
+release", "3.3", `config.py` or paths such as `app/…`. All of them mean the
+last Python release, 3.3.1, as tagged `v3.3.1`
+(<https://github.com/bifrost0x/webssh/tree/v3.3.1>); its source is not part
+of the current tree. The tag is frozen, so these references stay valid and
+are not rewritten in bulk.
+
 ## Capabilities
 
 | Capability (user view) | Go packages |
