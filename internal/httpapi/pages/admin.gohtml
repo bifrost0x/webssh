@@ -282,19 +282,18 @@
                         <label class="admin-switch"><input type="checkbox" id="settingSupportLinks" aria-describedby="supportLinksSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
                     </div>
                 </div>
-            </section>
-
-            <section class="admin-settings-subpanel hidden" data-settings-panel="integrations" id="localSourcesPanel">
-                <div class="admin-page-header">
-                    <div><h2 data-i18n="admin.localSources">Local directories</h2><p data-i18n="admin.localSourcesHint">Directories of this server shared as file sources. They are defined in LOCAL_SOURCES_FILE and read at start-up; this view only shows their state.</p></div>
-                    <div class="admin-page-actions"><button class="btn btn-secondary" id="localSourcesRefresh"><span class="material-icons" aria-hidden="true">refresh</span><span data-i18n="admin.refresh">Refresh</span></button></div>
-                </div>
-                <p id="localSourcesEmpty" class="admin-muted hidden" data-i18n="admin.localSourcesNone">No local directories are configured. Set LOCAL_SOURCES_FILE to share directories of this server.</p>
-                <div class="admin-table-wrap" id="localSourcesTableWrap">
-                    <table class="admin-table admin-responsive-table">
-                        <thead><tr><th data-i18n="admin.localSourceName">Name</th><th data-i18n="admin.localSourcePath">Path</th><th data-i18n="admin.localSourceMode">Access</th><th data-i18n="admin.localSourceGrants">Shared with</th><th data-i18n="admin.localSourceState">State</th></tr></thead>
-                        <tbody id="localSourcesList"></tbody>
-                    </table>
+                <div class="admin-local-sources" id="localSourcesPanel">
+                    <div class="admin-page-header">
+                        <div><h3 data-i18n="admin.localSources">Local directories</h3><p data-i18n="admin.localSourcesHint">Directories of this server shared as file sources. They are defined in LOCAL_SOURCES_FILE and read at start-up; this view only shows their state.</p></div>
+                        <div class="admin-page-actions"><button class="btn btn-secondary" id="localSourcesRefresh"><span class="material-icons" aria-hidden="true">refresh</span><span data-i18n="admin.refresh">Refresh</span></button></div>
+                    </div>
+                    <p id="localSourcesEmpty" class="admin-muted hidden" data-i18n="admin.localSourcesNone">No local directories are configured. Set LOCAL_SOURCES_FILE to share directories of this server.</p>
+                    <div class="admin-table-wrap" id="localSourcesTableWrap">
+                        <table class="admin-table admin-responsive-table">
+                            <thead><tr><th data-i18n="admin.localSourceName">Name</th><th data-i18n="admin.localSourcePath">Path</th><th data-i18n="admin.localSourceMode">Access</th><th data-i18n="admin.localSourceGrants">Shared with</th><th data-i18n="admin.localSourceState">State</th></tr></thead>
+                            <tbody id="localSourcesList"></tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
