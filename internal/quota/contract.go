@@ -24,7 +24,10 @@ type Limit struct {
 	Global, PerUser int64
 }
 
-// DefaultLimits are the limits of an unconfigured installation.
+// DefaultLimits are the limits of an unconfigured installation of the
+// Python release, which the recorded Python vectors use. The defaults of
+// this release are those of internal/config (QUOTA_TEMP_BYTES_* default
+// to 10 GiB and 5 GiB since 3.6.0).
 var DefaultLimits = map[string]Limit{
 	SSHSession:      {Global: 10, PerUser: 5},
 	QuickConnection: {Global: 12, PerUser: 3},
