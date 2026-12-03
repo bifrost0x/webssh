@@ -152,6 +152,16 @@ def test_template_runs_as_the_unraid_appdata_owner_without_secrets():
             assert entry.get('Mask') == 'true' and entry.get('Default') == '', name
 
 
+def test_durable_recovery_is_kept_for_a_return_to_3_3():
+    # 3.3 needs the value for its online restore, so removing it would break
+    # a return to 3.3; both install paths say to keep it while that is possible.
+    variables = {entry.get('Target'): entry for entry in configs('Variable')}
+    assert 'keep it while you may return to 3.3' in variables['BACKUP_RECOVERY_DURABLE'].get('Description')
+    compose = (ROOT / 'docker-compose.yml').read_text(encoding='utf-8')
+    comment = compose.split('- BACKUP_RECOVERY_DURABLE=true')[0].rstrip().splitlines()[-1]
+    assert 'keep it while you may return to 3.3' in comment
+
+
 def test_overview_states_the_security_boundary_and_first_admin():
     overview = ' '.join(template().findtext('Overview').split())
 

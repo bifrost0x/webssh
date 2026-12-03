@@ -102,7 +102,7 @@ services:
       # - BACKUP_OPERATION_TIMEOUT=1800
       # - BACKUP_DOWNLOAD_TTL=600
       - BACKUP_TEMP_DIR=/app/recovery
-      # Used only by 3.3, for updates from it; no effect on new installations.
+      # Only 3.3 uses it (online restore); keep it while you may return to 3.3.
       - BACKUP_RECOVERY_DURABLE=true
 
       # Optional feature: Passkeys. Set the exact public domain and origin.
