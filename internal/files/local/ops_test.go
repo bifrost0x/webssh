@@ -545,3 +545,28 @@ func TestFollowedStatNamesTheTarget(t *testing.T) {
 		}
 	}
 }
+
+// A profile that refuses hard links (AppArmor without "l") answers
+// linkat with EACCES. The move then takes the placeholder way instead of
+// failing as a refused write, and still never replaces.
+func TestRenameFallbackWithoutLinkPermission(t *testing.T) {
+	orig := linkat
+	linkat = func(int, string, int, string, int) error { return unix.EACCES }
+	defer func() { linkat = orig }()
+	dir := t.TempDir()
+	d, err := os.Open(dir)
+	must(t, err)
+	defer d.Close()
+	writeFile(t, filepath.Join(dir, "a"), "A")
+	writeFile(t, filepath.Join(dir, "taken"), "OTHER")
+	if err := renameFallback(d, "a", d, "taken"); err != unix.EEXIST {
+		t.Fatalf("onto an existing file: %v", err)
+	}
+	must(t, renameFallback(d, "a", d, "b"))
+	if readFile(t, filepath.Join(dir, "b")) != "A" || readFile(t, filepath.Join(dir, "taken")) != "OTHER" {
+		t.Fatal("contents changed")
+	}
+	if _, err := os.Lstat(filepath.Join(dir, "a")); !os.IsNotExist(err) {
+		t.Fatal("old name still there")
+	}
+}

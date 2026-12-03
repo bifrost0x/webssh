@@ -7,6 +7,9 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+// linkat is unix.Linkat; tests replace it to refuse hard links.
+var linkat = unix.Linkat
+
 // renameNoReplace renames without ever replacing an existing name.
 // Where the file system has no RENAME_NOREPLACE (NFS, sshfs and other
 // FUSE file systems), renameFallback takes over.
@@ -31,9 +34,14 @@ func renameFallback(srcDir *os.File, from string, dstDir *os.File, to string) er
 	if isType(&st, unix.S_IFDIR) {
 		return renamePlaceholder(srcDir, from, dstDir, to)
 	}
-	err := unix.Linkat(fd(srcDir), from, fd(dstDir), to, 0)
+	err := linkat(fd(srcDir), from, fd(dstDir), to, 0)
 	switch {
-	case errors.Is(err, unix.EPERM), errors.Is(err, unix.EOPNOTSUPP), errors.Is(err, unix.ENOSYS), errors.Is(err, unix.EMLINK):
+	// EACCES: a mandatory access control profile (AppArmor without the
+	// link permission "l") refuses the hard link but allows the create
+	// and rename of the placeholder; a plain lack of write access fails
+	// there the same way.
+	case errors.Is(err, unix.EPERM), errors.Is(err, unix.EACCES), errors.Is(err, unix.EOPNOTSUPP), errors.Is(err, unix.ENOSYS),
+		errors.Is(err, unix.EMLINK):
 		return renamePlaceholder(srcDir, from, dstDir, to)
 	case err != nil:
 		return err
