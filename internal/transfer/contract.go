@@ -126,7 +126,19 @@ type Failure struct {
 	// the folder (link_path); empty when there is none or it cannot be
 	// shown safely.
 	LinkPath string
+	// Reason tells why the destination or WebSSH refused a transfer when
+	// Code alone does not (reason): a files.WriteReason, ReasonQuota or
+	// ReasonLengthRequired; never text of a server.
+	Reason string
 }
+
+// Reasons of a transfer beside the files.WriteReason values.
+const (
+	// ReasonQuota: every transfer slot of the user is in use.
+	ReasonQuota = "transfer_quota"
+	// ReasonLengthRequired: an upload came without a Content-Length.
+	ReasonLengthRequired = "length_required"
+)
 
 // Retryable reports whether trying again may succeed (app/transfer_errors.py).
 func (f Failure) Retryable() bool {

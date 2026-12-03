@@ -64,6 +64,11 @@ func (b *Backend) Write(ctx context.Context, p string, src io.Reader, o files.Wr
 	}
 	j := &writeJob{b: b, o: o, editor: o.ExpectedRevision != "", src: src, target: p}
 	res, err := j.run(ctx)
+	if err != nil {
+		// Asked before the staging file is removed: a full disk is still
+		// full then.
+		err = b.explainRefusal(ctx, j, err)
+	}
 	switch {
 	case !j.created:
 	case j.publish:

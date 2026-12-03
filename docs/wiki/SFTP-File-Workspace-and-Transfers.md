@@ -340,7 +340,8 @@ minutes. If an upload fails, see
 
 Default transfer quotas are 8 records globally and 2 per user. Background jobs
 default to 4 globally and 1 per user. Uploads must send a `Content-Length` of at
-most `MAX_UPLOAD_SIZE`. `TRANSFER_TEMP_DIR` is no longer used; WebSSH accepts it
+most `MAX_UPLOAD_SIZE`; an upload without one is refused with `411` and the
+reason `length_required` (before 3.6.0 it was reported as over the limit). `TRANSFER_TEMP_DIR` is no longer used; WebSSH accepts it
 and logs that it has no effect.
 
 ## Folder downloads

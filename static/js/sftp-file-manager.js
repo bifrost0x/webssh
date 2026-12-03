@@ -1,5 +1,17 @@
 
 class SFTPFileManager extends window.FileDirectoryRequests {
+    // Why a transfer failed where its code does not say (the reason of
+    // the server or of the transfer client): translation key and English.
+    static TRANSFER_REASON_TEXT = Object.freeze({
+        read_only: ['transfer.reason.read_only', 'The destination is read-only. Nothing was written.'],
+        no_space: ['transfer.reason.no_space', 'The destination has no free space left, or its quota is used up. Nothing was written.'],
+        write_refused: ['transfer.reason.write_refused', 'The destination server refused to write the file. Nothing was written.'],
+        transfer_quota: ['transfer.reason.transfer_quota', 'Too many transfers are running. Wait until one finishes, then try again.'],
+        length_required: ['transfer.reason.length_required', 'The upload arrived without its size. A proxy in front of WebSSH may have changed the request.'],
+        proxy_size: ['transfer.reason.proxy_size', 'A proxy in front of WebSSH refused the file size (HTTP 413). Nothing was uploaded.'],
+        proxy_unavailable: ['transfer.reason.proxy_unavailable', 'The proxy in front of WebSSH got no answer from WebSSH.'],
+        interrupted: ['transfer.reason.interrupted', 'The connection broke during the upload. A time limit of a proxy or the network may have ended it.'],
+    });
     static TRANSFER_STATUS_CLASSES = new Set([
         'pending', 'active', 'cancelling', 'complete', 'error', 'cancelled', 'skipped',
     ]);
@@ -5237,6 +5249,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     message,
                     acknowledgement?.error_code,
                     acknowledgement?.retryable,
+                    acknowledgement?.reason,
                 );
             } else {
                 this.releaseTransferSources(sourceIds);
@@ -5286,6 +5299,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 earlyTerminal.error,
                 earlyTerminal.errorCode,
                 earlyTerminal.retryable,
+                earlyTerminal.reason,
             );
         }
         if (queuedTransfer?.cancelRequested
@@ -5730,6 +5744,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             message,
             data.error_code,
             data.retryable,
+            data.reason,
         );
     }
 
@@ -5739,11 +5754,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         error = null,
         errorCode = null,
         retryable = false,
+        reason = null,
     ) {
         const transfer = this.transferQueue?.find(item => item.id === transferId);
         if (transfer) {
             this.finalizeTransferById(
-                transferId, status, error, errorCode, retryable
+                transferId, status, error, errorCode, retryable, reason
             );
             return;
         }
@@ -5753,6 +5769,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             error: error,
             errorCode: errorCode,
             retryable: retryable === true,
+            reason: reason,
         });
     }
 
@@ -5812,6 +5829,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.finalizeTransferById(transferId, 'complete');
     }
 
+    // A UI hint only; the server enforces every admin permission.
+    currentUserIsAdmin() {
+        return document.querySelector?.('meta[name="current-user-admin"]')?.content === 'true';
+    }
+
     transferFailureMessage(errorCode, fallback = null, details = {}) {
         const messages = {
             PERMISSION_DENIED: 'Permission denied for this file operation.',
@@ -5858,6 +5880,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 .replace('{actual}', this.formatTransferMiB(actualBytes))
                 .replace('{limit}', this.formatTransferMiB(limitBytes))
                 .replace('{kind}', kind);
+        }
+        const reasons = SFTPFileManager.TRANSFER_REASON_TEXT;
+        const reason = Object.hasOwn(reasons, details?.reason ?? '') ? reasons[details.reason] : null;
+        if (reason && ['TRANSFER_UNAVAILABLE', 'PERMISSION_DENIED'].includes(code)) {
+            return this.t(reason[0], reason[1]);
         }
         const linkPath = details?.link_path ?? details?.linkPath;
         if (code === 'TRANSFER_UNAVAILABLE' && typeof linkPath === 'string' && linkPath) {
@@ -5911,10 +5938,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         limitBytes = null,
         actualBytes = null,
         linkPath = null,
+        reason = null,
     ) {
         const displayError = errorCode
             ? this.transferFailureMessage(errorCode, error, {
-                limitKind, limitBytes, actualBytes, linkPath,
+                limitKind, limitBytes, actualBytes, linkPath, reason,
             })
             : error === 'Transfer unavailable'
                 ? this.t('fm.transferUnavailable', 'Transfer unavailable')
@@ -5926,6 +5954,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 displayError,
                 errorCode,
                 retryable,
+                reason,
             );
         } else {
             this.finalizeTransferById(transferId, 'error', displayError);
@@ -5991,6 +6020,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         error = null,
         errorCode = null,
         retryable = false,
+        reason = null,
     ) {
         const transfer = this.transferQueue.find(t => t.id === transferId);
         if (!transfer) return;
@@ -6005,6 +6035,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             transfer.error = error;
             transfer.errorCode = errorCode;
             transfer.retryable = retryable === true;
+            transfer.reason = Object.hasOwn(SFTPFileManager.TRANSFER_REASON_TEXT, reason) ? reason : null;
         }
         this.activeTransfers.delete(transfer.id);
         this.recordUploadTerminal(transfer, status);
@@ -6102,6 +6133,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 data.limitBytes,
                 data.actualBytes,
                 data.linkPath,
+                data.reason,
             ));
             this.transferClient.on('cancelling', data => {
                 const transfer = this.transferQueue.find(t => t.id === data.transferId);
@@ -6262,7 +6294,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     <div class="fm-transfer-name">${this.escapeHtml(t.filename)}</div>
                     <div class="fm-transfer-endpoints">${this.escapeHtml(endpoints.source)} → ${this.escapeHtml(endpoints.destination)}</div>
                     ${reason ? `<div class="fm-transfer-error" role="status">${reason}</div>` : ''}
-                    ${t.status === 'error' && window.CustomerWorkflows ? `<details class="fm-recovery-guidance"><summary>${this.escapeHtml(this.t('customer.nextSteps', 'What can I do?'))}</summary><p>${this.escapeHtml(this.t('customer.' + window.CustomerWorkflows.adviceKey(t.errorCode), 'Inspect the destination before repeating this operation.'))}</p><p>${this.escapeHtml([t.sourcePath, t.targetPath].filter(Boolean).join(' → '))}</p></details>` : ''}
+                    ${t.status === 'error' && window.CustomerWorkflows ? `<details class="fm-recovery-guidance"><summary>${this.escapeHtml(this.t('customer.nextSteps', 'What can I do?'))}</summary><p>${this.escapeHtml(this.t('customer.' + window.CustomerWorkflows.adviceKey(t.errorCode, t.reason, this.currentUserIsAdmin()), 'Inspect the destination before repeating this operation.'))}</p><p>${this.escapeHtml([t.sourcePath, t.targetPath].filter(Boolean).join(' → '))}</p></details>` : ''}
                     ${retryHint ? `<div class="fm-transfer-error">${this.escapeHtml(retryHint)}</div>` : ''}
                     ${t.status === 'active' ? `
                         <div class="fm-transfer-progress-bar" role="progressbar" aria-label="${this.escapeHtml(t.filename)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${this.escapeHtml(progress)}">

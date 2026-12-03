@@ -5526,3 +5526,35 @@ test('a quick source the server closed is dropped from the chooser', () => {
     assert.equal(manager.forgetLostQuickSource('sftp-session:term'), false);
     assert.equal(manager.forgetLostQuickSource('sftp-quick:gone'), false);
 });
+
+test('a failure with a reason names it and keeps it for the advice', () => {
+    const manager = Object.create(SFTPFileManager.prototype);
+    manager.t = (_key, fallback) => fallback;
+    assert.equal(
+        manager.transferFailureMessage('TRANSFER_UNAVAILABLE', 'The transfer could not be completed.', {reason: 'read_only'}),
+        'The destination is read-only. Nothing was written.',
+    );
+    assert.equal(
+        manager.transferFailureMessage('TRANSFER_UNAVAILABLE', null, {reason: 'proxy_size'}),
+        'A proxy in front of WebSSH refused the file size (HTTP 413). Nothing was uploaded.',
+    );
+    // An unknown reason, or one beside another code, changes nothing.
+    for (const details of [{reason: 'constructor'}, {reason: '__proto__'}, {reason: 'disk on fire'}]) {
+        assert.equal(manager.transferFailureMessage('TRANSFER_UNAVAILABLE', null, details), 'The transfer could not be completed.');
+    }
+    assert.equal(manager.transferFailureMessage('CONFLICT', null, {reason: 'read_only'}),
+        'A file or folder already exists at the destination.');
+
+    manager.transferQueue = [{id: 't1', status: 'active'}, {id: 't2', status: 'active'}];
+    manager.activeTransfers = new Map();
+    manager.recordUploadTerminal = () => {};
+    manager.releaseTransferSources = () => {};
+    manager.getTransferSourceIds = () => [];
+    manager.renderTransferQueue = () => {};
+    manager.updateTransferStats = () => {};
+    manager.failTransferById('t1', 'x', 'TRANSFER_UNAVAILABLE', false, null, null, null, null, 'no_space');
+    manager.failTransferById('t2', 'x', 'TRANSFER_UNAVAILABLE', false, null, null, null, null, '<b>');
+    assert.equal(manager.transferQueue[0].reason, 'no_space');
+    assert.equal(manager.transferQueue[0].error, 'The destination has no free space left, or its quota is used up. Nothing was written.');
+    assert.equal(manager.transferQueue[1].reason, null);
+});

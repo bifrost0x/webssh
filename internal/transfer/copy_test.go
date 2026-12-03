@@ -156,7 +156,7 @@ func TestCopyRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = e.m.Copy(t.Context(), e.caller(), transfer.CopyRequest{SourceID: "sftp-session:a", SourcePath: "/f", DestID: "smb-quick:b", DestPath: "/x", RequestID: "r"})
-	if fe, _ := fault.From(err); fe == nil || fe.Code != fault.TransferUnavailable || fe.Details["retryable"] != false {
+	if fe, _ := fault.From(err); fe == nil || fe.Code != fault.TransferUnavailable || fe.Details["retryable"] != false || fe.Details["reason"] != "transfer_quota" {
 		t.Fatalf("second copy: %v", err)
 	}
 	close(s.gate)

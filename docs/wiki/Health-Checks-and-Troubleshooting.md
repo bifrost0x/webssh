@@ -142,6 +142,35 @@ generic failure is an unclassified problem; correlate it with the server log
 and the `FILE_SOURCE_OPERATION` records of the security audit log (`operation`,
 `result`).
 
+## An upload fails
+
+Each uploaded file is one HTTP request that streams through WebSSH to the
+destination. WebSSH writes nothing on its own disk for an upload, so the
+systemd sandbox, `PrivateTmp` or an AppArmor or SELinux profile do not need
+file access for it. The transfer queue names the cause; **What can I do?**
+below the failed entry shows the next step, and for administrators also the
+setting involved.
+
+| Message in the transfer queue | Cause | How to check |
+|---|---|---|
+| "… exceeds the … upload limit." | The file is larger than `MAX_UPLOAD_SIZE` (5 GiB by default). The browser refuses it before sending. | The start-up log line `msg="transfer limits"` shows `upload_bytes`. Raise `MAX_UPLOAD_SIZE` (bytes) and the proxy limit together. |
+| "A proxy in front of WebSSH refused the file size (HTTP 413)." | The reverse proxy's request body limit is below the file size (nginx allows 1 MiB without `client_max_body_size`; Cloudflare allows 100 MB on Free and Pro). | nginx error log: `client intended to send too large body`. The WebSSH log has `transfer.prepare` but no upload request. |
+| "The proxy in front of WebSSH got no answer from WebSSH." | The proxy answered 502, 503 or 504: WebSSH is not running, restarting, or the proxy points to the wrong address. | `/ready`, the service or container status and the proxy's error log. |
+| "The connection broke during the upload." | The request ended without an answer: a proxy time limit for the whole request (Traefik 3: `respondingTimeouts.readTimeout`, 60 seconds), a network break, or a restart of WebSSH. | Proxy access and error log at the time of the upload; see [Reverse Proxy](Reverse-Proxy-and-Subfolder-Deployment). |
+| "The upload arrived without its size." | A proxy removed `Content-Length` from the request; WebSSH answers `411`. | Proxy configuration; uploads must reach WebSSH with their length. |
+| "The destination is read-only." | The destination folder is on a read-only file system, for example a protective mount that takes over when the real share is missing. | In a terminal on the destination host: `touch <folder>/x` and `findmnt -T <folder>`. |
+| "The destination has no free space left, or its quota is used up." | The destination file system is full (blocks or inodes) or, on SMB, the quota is reached. | `df -h <folder>` and `df -i <folder>` on the destination host. |
+| "The destination server refused to write the file." | The SFTP server refused without saying why. OpenSSH reports a full disk, an exhausted quota and a read-only file system with the same status; WebSSH tells them apart only when the server offers `statvfs@openssh.com`. | `df`, `quota` and `findmnt` for the folder on the destination host. |
+| "No write permission for the destination." | The SSH or SMB account may not create files in the folder. | `ls -ld <folder>` on the destination host, or the share ACL. |
+| "Safe overwrite is unavailable for this destination." | Replacing needs an atomic rename the server does not offer, or the existing file belongs to another account, has special bits or is a folder. | [SFTP file workspace](SFTP-File-Workspace-and-Transfers). |
+| "Too many transfers are running." | Every transfer slot of the user is in use (`QUOTA_TRANSFER_PER_USER`, 2 by default; `QUOTA_TRANSFER_GLOBAL`, 8): a running transfer, another tab, or a prepared upload that has not started yet (held for up to 5 minutes). | Wait or close other tabs. **Administration → Instance status → File transfers** lists the running transfers. |
+| "The file operation timed out." | No data arrived for two minutes, or the destination did not answer in time. | Network to the destination and its load. |
+
+Every upload that reaches WebSSH leaves a `FILE_SOURCE_OPERATION` record in the
+security audit log with `operation=upload` and `result` (`COMPLETED` or the
+error code). No such record means the request never reached WebSSH: look at
+the proxy.
+
 ## LDAP/AD sign-in fails
 
 Review the dedicated [LDAP troubleshooting sequence](LDAP-and-Active-Directory#troubleshooting). The most important distinction is whether service bind/search failed, the user did not match filters, TLS validation failed, user credential bind failed, or no enabled local account is linked to the resulting directory identity.

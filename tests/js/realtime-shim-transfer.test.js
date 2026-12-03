@@ -102,3 +102,23 @@ test('progress and finished events become the push events of today', async () =>
     ]);
     socket.disconnect();
 });
+
+test('the reason of a refusal reaches the page, other details do not', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const seen = [];
+    socket.on('transfer_finished', data => seen.push(['finished', data]));
+    socket.emit('prepare_transfer', {direction: 'upload', source_id: 's:a', remote_path: '/u', request_id: 'r1'}, ack => seen.push(['ack', ack]));
+    ws.fail(ws.lastRequest('transfer.prepare').id, {code: 'TRANSFER_UNAVAILABLE', message: 'Transfer unavailable', details: {reason: 'transfer_quota'}});
+    socket.emit('prepare_transfer', {direction: 'upload', source_id: 's:a', remote_path: '/u', request_id: 'r2'}, ack => seen.push(['ack', ack]));
+    ws.fail(ws.lastRequest('transfer.prepare').id, {code: 'TRANSFER_UNAVAILABLE', message: 'Transfer unavailable', details: {reason: 'free text'}});
+    ws.serverSend('transfer.finished', {transfer_id: 't1', status: 'failed', error_code: 'TRANSFER_UNAVAILABLE', error: 'x', retryable: false, reason: 'no_space'});
+    await tick();
+    const sorted = plain(seen).sort((a, b) => a[0].localeCompare(b[0]));
+    assert.deepEqual(sorted, [
+        ['ack', {success: false, error: 'Transfer unavailable', reason: 'transfer_quota', source_id: 's:a', request_id: 'r1'}],
+        ['ack', {success: false, error: 'Transfer unavailable', source_id: 's:a', request_id: 'r2'}],
+        ['finished', {transfer_id: 't1', status: 'failed', error_code: 'TRANSFER_UNAVAILABLE', error: 'x', retryable: false, reason: 'no_space'}],
+    ]);
+    socket.disconnect();
+});
