@@ -303,7 +303,10 @@ func String(s string) jsontext.Value {
 // every character outside printable ASCII as a \uXXXX escape, astral
 // characters as a surrogate pair. Secrets of the Python release are bound
 // to such text (AES-GCM additional data), so the bytes must match.
-func Quote(s string) string {
+func Quote(s string) string { return quote(s, false) }
+
+// quote is Quote, with <, >, & and ' escaped as well when htmlSafe is set.
+func quote(s string, htmlSafe bool) string {
 	var b strings.Builder
 	b.WriteByte('"')
 	for _, r := range s {
@@ -322,6 +325,12 @@ func Quote(s string) string {
 			b.WriteString(`\b`)
 		case '\f':
 			b.WriteString(`\f`)
+		case '<', '>', '&', '\'':
+			if htmlSafe {
+				writeEscape(&b, r)
+			} else {
+				b.WriteRune(r)
+			}
 		default:
 			switch {
 			case r < 0x20 || (r >= 0x7f && r <= 0xffff):

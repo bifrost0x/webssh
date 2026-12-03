@@ -67,7 +67,7 @@ func (b Runbook) Value() jsontext.Value {
 // Digest is digest() of the runbook: SHA-256 of its sorted, compact
 // JSON with ASCII escapes. Schedules bind their grant to it.
 func (b Runbook) Digest() string {
-	sum := sha256.Sum256([]byte(pyDump(b.Value(), dumpOptions{sortKeys: true})))
+	sum := sha256.Sum256([]byte(pyDump(b.Value(), digestDump)))
 	return hex.EncodeToString(sum[:])
 }
 

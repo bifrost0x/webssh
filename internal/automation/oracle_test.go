@@ -102,7 +102,7 @@ func TestNormalizeRunbookMatchesPython(t *testing.T) {
 			m, _ := pyjson.Members(want)
 			want = pyjson.Object(pyjson.Set(m, "id", pyjson.String("")))
 		}
-		if pyDump(b.Value(), dumpOptions{}) != pyDump(want, dumpOptions{}) {
+		if pyDump(b.Value(), exportDump) != pyDump(want, exportDump) {
 			t.Errorf("%s:\n got %s\nwant %s", c.Input, b.Value(), want)
 		}
 		if c.Digest != nil && b.Digest() != *c.Digest {

@@ -184,7 +184,7 @@ func TestHistorySizeMatchesTheFile(t *testing.T) {
 			items[i] = runs[i].Value()
 		}
 		doc := pyjson.Object([]pyjson.Member{{Name: "version", Value: jsontext.Value("1")}, {Name: "runs", Value: pyjson.Array(items)}})
-		if got, want := historyBytes(runs), len(pyDump(doc, dumpOptions{indent: 2})); got != want {
+		if got, want := historyBytes(runs), len(pyDump(doc, storeDump)); got != want {
 			t.Fatalf("%d runs: %d bytes, the file has %d", len(runs), got, want)
 		}
 	}
