@@ -7,7 +7,7 @@ release grouping, issues for outcomes, and PRs for implementation evidence.
 
 | Surface | Question it answers | What to record |
 |---|---|---|
-| [Roadmap](../ROADMAP.md) | Where are we going and why? | Current release focus, next candidates and explicit non-commitments |
+| [Roadmap](../ROADMAP.md) | Where are we going and why? | Direction, next candidates and explicit non-commitments; releases link to their notes |
 | [Milestone](https://github.com/bifrost0x/webssh/milestones) | Which release should deliver this? | Version, goal, acceptance, blockers and release link |
 | Issue | Which problem/outcome needs work? | Benefit, reason for priority, acceptance criteria, dependencies and scope limits |
 | Pull request | How was it implemented and verified? | Linked issue, implementation choices, tests, compatibility/security impact and rollout gaps |
@@ -113,9 +113,9 @@ CI/security gates cannot be silently waived. No automation or automatic merge is
 
 ## Release history
 
-[release-history.json](release-history.json) maps every published release to
-the pull requests and issues it first included, by Git ancestry rather than
-by merge date. When a release is published, add its entry with the tag, the
-first-included pull requests and the linked issues; do not rewrite earlier
-entries. Update the roadmap's current section in a normal documentation pull
-request.
+[release-history.json](release-history.json) maps the releases up to v3.4.2
+to the pull requests and issues they first included, and
+[project-history.md](project-history.md) describes the releases up to v3.4.0.
+Both are frozen. A published release is described by its notes in
+[releases/](releases/) and on GitHub; the roadmap links there and needs no
+update per release.
