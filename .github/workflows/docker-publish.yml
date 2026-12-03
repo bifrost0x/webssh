@@ -391,7 +391,7 @@ jobs:
     needs: build-and-push
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     # A rerun of only the failed publication keeps this job's outputs, so
     # it downloads the artifact of the attempt that built it.
     outputs:
@@ -422,6 +422,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+
+      # Untracked files and a go.work in the temporary directory must not
+      # reach the binaries.
+      - name: Check that only committed files reach the binaries
+        run: tests/release/check-untracked.sh
 
       - name: Build the release archives twice and compare them
         run: |

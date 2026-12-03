@@ -707,10 +707,19 @@ def test_dependabot_tracks_pinned_docker_bases():
     assert 'target-branch:' not in directories['/']
 
 
+def test_dependabot_tracks_every_go_module():
+    config = (ROOT / '.github' / 'dependabot.yml').read_text(encoding='utf-8')
+    tracked = set(re.findall(r'- package-ecosystem:\s*"gomod"\s+directory:\s*"([^"]+)"', config))
+    modules = {'/' + path.parent.relative_to(ROOT).as_posix() if path.parent != ROOT else '/'
+               for path in ROOT.glob('**/go.mod')
+               if not any(part == 'node_modules' or part.startswith('.') for part in path.relative_to(ROOT).parts)}
+    assert tracked == modules
+
+
 def test_dependabot_version_updates_wait_a_week():
     config = (ROOT / '.github' / 'dependabot.yml').read_text(encoding='utf-8')
     blocks = re.split(r'\n  - package-ecosystem:', config.split('\nupdates:', 1)[1])[1:]
-    assert len(blocks) == 5
+    assert len(blocks) == 6
     for block in blocks:
         assert re.search(r'\n    cooldown:\n      default-days: 7\n', block), block.split('\n', 1)[0]
 
@@ -758,6 +767,9 @@ def test_static_checks_run_once_in_the_lint_job():
         'run: npm run vendor:check',
         'run: npm run lint:js',
         'run: npm run test:js',
+        'npx playwright test --list -c tests/e2e/acceptance/playwright.config.js',
+        'npx playwright test --list -c tests/e2e/lab/playwright.config.js',
+        '"$(go env GOPATH)/bin/actionlint"',
     ):
         assert command in lint_job
         assert command not in browser_job
