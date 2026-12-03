@@ -268,7 +268,7 @@ func (j *writeJob) publish(ctx context.Context) error {
 	}
 	if !j.exists {
 		err := do(ctx, j.b.src.lim, func() error { return renameNoReplace(j.dir, j.tmp, j.dir, j.name) })
-		return mapWriteErr(err)
+		return mapMutationErr(err)
 	}
 	// The replacement takes over the bits and owner seen at the start, so
 	// a change of them meanwhile counts like a change of the content.
@@ -286,7 +286,7 @@ func (j *writeJob) publish(ctx context.Context) error {
 			return fault.New(fault.EditConflict, msgFileChanged)
 		}
 	}
-	return mapWriteErr(do(ctx, j.b.src.lim, func() error { return unix.Renameat(fd(j.dir), j.tmp, fd(j.dir), j.name) }))
+	return mapMutationErr(do(ctx, j.b.src.lim, func() error { return unix.Renameat(fd(j.dir), j.tmp, fd(j.dir), j.name) }))
 }
 
 // counter counts, bounds and hashes the bytes of a write.

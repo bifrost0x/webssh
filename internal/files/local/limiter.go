@@ -99,8 +99,15 @@ func callFor[T any](ctx context.Context, l *limiter, limit time.Duration, fn fun
 	}
 	abandoned = true
 	l.stuck.Add(1)
-	return zero, waitErr(ctx)
+	return zero, stillRunning{waitErr(ctx)}
 }
+
+// stillRunning is the end of a wait for a call that had started and is
+// still running: whether a change it makes takes effect is unknown
+// (mapMutationErr).
+type stillRunning struct{ error }
+
+func (e stillRunning) Unwrap() error { return e.error }
 
 // do is call without a result.
 func do(ctx context.Context, l *limiter, fn func() error) error {

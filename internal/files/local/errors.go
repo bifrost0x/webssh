@@ -104,6 +104,18 @@ func mapWriteErr(err error) error {
 	return mapErr(err)
 }
 
+// mapMutationErr classifies the error of the call that makes a change
+// visible (create a folder, rename, delete, change bits, publish a
+// file). A call that timed out after it started may still complete, so
+// its outcome is unknown rather than failed: the page then asks to check
+// before trying again.
+func mapMutationErr(err error) error {
+	if _, ok := errors.AsType[stillRunning](err); ok {
+		return fault.Wrap(fault.OutcomeUnknown, err, "")
+	}
+	return mapWriteErr(err)
+}
+
 // isEscape reports the os.Root refusal of a path that leads outside the
 // root ("path escapes from parent").
 func isEscape(err error) bool {

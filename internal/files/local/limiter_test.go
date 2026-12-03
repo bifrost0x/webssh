@@ -78,3 +78,18 @@ func TestHangingSourceShowsNotResponding(t *testing.T) {
 		t.Fatalf("state = %s", st)
 	}
 }
+
+// A call that started and outlived its caller may still take effect: a
+// change made by it has an unknown outcome. A call that never got a slot
+// did nothing.
+func TestAbandonedMutationHasUnknownOutcome(t *testing.T) {
+	l := newLimiter(1, 50*time.Millisecond)
+	hang := make(chan struct{})
+	defer close(hang)
+	started := do(context.Background(), l, func() error { <-hang; return nil })
+	wantCode(t, mapMutationErr(started), fault.OutcomeUnknown)
+	waited := do(context.Background(), l, func() error { return nil })
+	wantCode(t, mapMutationErr(waited), fault.FileTimeout)
+	// A read that timed out stays a timeout.
+	wantCode(t, mapErr(started), fault.FileTimeout)
+}
