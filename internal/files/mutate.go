@@ -82,7 +82,11 @@ func (s *Service) Rename(ctx context.Context, c Caller, sourceID, oldPath, newPa
 		return errMove
 	}
 	err = s.rename(ctx, r, from, to)
-	s.audit(c, r, "rename", err, from, 0, "destination_target_host", r.desc.Endpoint, "destination_filename", baseName(to))
+	dest := r.desc.Endpoint
+	if r.desc.Kind == KindLocal {
+		_, dest, _ = r.desc.AuditTarget()
+	}
+	s.audit(c, r, "rename", err, from, 0, "destination_target_host", dest, "destination_filename", baseName(to))
 	return err
 }
 

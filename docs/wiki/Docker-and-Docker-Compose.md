@@ -124,6 +124,13 @@ allowed to change the selected file's permissions. SMB is not supported.
 See the [file workspace manual](SFTP-File-Workspace-and-Transfers#unix-permissions)
 for usage, troubleshooting and the remaining path, hardlink and ACL boundaries.
 
+## Local directories
+
+Directories of the host can be shared as file sources: mount them and a
+configuration file into the container and set `LOCAL_SOURCES_FILE`. The
+container account `1000:1000` needs access on the host. See
+[Local Directories](Local-Directories).
+
 ## Application secret
 
 When `SECRET_KEY` is not supplied, WebSSH creates a strong secret and persists

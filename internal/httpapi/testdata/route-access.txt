@@ -19,6 +19,7 @@ GET /admin/api/backups/{operation_id}	admin
 GET /admin/api/github-auth/config	admin
 GET /admin/api/host-keys	admin
 GET /admin/api/ldap/status	admin
+GET /admin/api/local-sources	admin
 GET /admin/api/operations	admin
 GET /admin/api/operations/details	admin
 GET /admin/api/security-features	admin

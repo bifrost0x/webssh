@@ -74,8 +74,9 @@ type Capabilities struct {
 type Kind string
 
 const (
-	KindSFTP Kind = "sftp"
-	KindSMB  Kind = "smb"
+	KindSFTP  Kind = "sftp"
+	KindSMB   Kind = "smb"
+	KindLocal Kind = "local" // a directory of the server's own file system
 )
 
 // SourceKind is the kind part of a source id ("<kind>:<handle>").
@@ -85,6 +86,7 @@ const (
 	SourceSFTPSession SourceKind = "sftp-session" // the SFTP subsystem of a terminal session
 	SourceSFTPQuick   SourceKind = "sftp-quick"   // Quick SFTP, also from a saved host
 	SourceSMBQuick    SourceKind = "smb-quick"    // an SMB share
+	SourceLocal       SourceKind = "local"        // a local directory the administrator configured
 )
 
 // Security is what the page shows about the transport of a source.
@@ -108,4 +110,21 @@ type Descriptor struct {
 	// account, host and share) for the cleanup of temporary files a lost
 	// connection left; it is never sent to the page.
 	Target string
+}
+
+// AuditTarget returns the target fields of audit records about the source:
+// source_kind, target_host and share. A local source is recorded by its
+// configured id, never by its path.
+func (d Descriptor) AuditTarget() (kind string, host string, share any) {
+	switch d.Kind {
+	case KindSMB:
+		host = d.Endpoint
+		if i := strings.LastIndexByte(d.Endpoint, '/'); i > 0 {
+			return "smb", d.Endpoint[:i], d.Endpoint[i+1:]
+		}
+		return "smb", host, nil
+	case KindLocal:
+		return "local", "local", strings.TrimPrefix(d.Target, "local:")
+	}
+	return "sftp", d.Endpoint, nil
 }

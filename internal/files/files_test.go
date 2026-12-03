@@ -174,12 +174,12 @@ func TestRevision(t *testing.T) {
 
 func TestSourceID(t *testing.T) {
 	t.Parallel()
-	for _, id := range []string{"sftp-session:abc", "sftp-quick:A_b-1", "smb-quick:" + strings.Repeat("f", 128)} {
+	for _, id := range []string{"sftp-session:abc", "sftp-quick:A_b-1", "smb-quick:" + strings.Repeat("f", 128), "local:media"} {
 		if _, _, err := files.ParseSourceID(id); err != nil {
 			t.Errorf("ParseSourceID(%q): %v", id, err)
 		}
 	}
-	for _, id := range []string{"", "sftp-session", "sftp-session:", "local:a", "smb-quick:_a", "smb-quick:a:b", "smb-quick:a.b", "smb-quick:" + strings.Repeat("f", 129)} {
+	for _, id := range []string{"", "sftp-session", "sftp-session:", "file:a", "local:_a", "local:../x", "smb-quick:_a", "smb-quick:a:b", "smb-quick:a.b", "smb-quick:" + strings.Repeat("f", 129)} {
 		if _, _, err := files.ParseSourceID(id); !fault.Is(err, fault.SourceUnavailable) {
 			t.Errorf("ParseSourceID(%q) = %v; want SOURCE_UNAVAILABLE", id, err)
 		}

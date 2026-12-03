@@ -21,6 +21,7 @@ import (
 	cmdlib "github.com/bifrost0x/webssh/internal/commands"
 	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/files"
+	localsrc "github.com/bifrost0x/webssh/internal/files/local"
 	"github.com/bifrost0x/webssh/internal/hostops"
 	"github.com/bifrost0x/webssh/internal/hosts"
 	"github.com/bifrost0x/webssh/internal/httpapi"
@@ -156,7 +157,10 @@ type system struct {
 	// The file workspace (wire_files.go); backend areas register their
 	// source kinds on fileSources.
 	fileSources *files.Registry
-	files       *files.Service
+	// localSources shares the directories of LOCAL_SOURCES_FILE (area
+	// "local", wire_local.go).
+	localSources *localsrc.Service
+	files        *files.Service
 	// Transfers (wire_transfers.go).
 	transfers *transfer.Manager
 

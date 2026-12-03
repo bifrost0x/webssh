@@ -147,6 +147,26 @@ func TestCreateValidation(t *testing.T) {
 	}
 }
 
+// Names another configuration reserves (LOCAL_SOURCES_FILE) cannot be
+// registered by a visitor; an administrator may create them.
+func TestCreateRefusesOtherReservedNames(t *testing.T) {
+	t.Parallel()
+	s, _ := newService(t)
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "first", Password: "password1", FirstOnly: true}); err != nil {
+		t.Fatal(err)
+	}
+	s.Reserved = func(name string) (string, bool) { return "LOCAL_SOURCES_FILE", FoldName(name) == "media_user" }
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "Media_User", Password: "password1"}); message(err) != "Username already exists" {
+		t.Fatalf("reserved name registered: %v", err)
+	}
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "other_user", Password: "password1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "media_user", Password: "password1", ByAdmin: true}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // The first account takes a reserved name too: it becomes admin anyway.
 func TestFirstAccountMayTakeReservedName(t *testing.T) {
 	t.Parallel()

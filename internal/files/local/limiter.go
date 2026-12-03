@@ -1,0 +1,108 @@
+package local
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/bifrost0x/webssh/internal/fault"
+)
+
+// limiter runs the file system calls of one configured source. A call
+// on a network mount whose server stopped answering blocks in the kernel
+// and cannot be interrupted; Go then parks an OS thread on it. The
+// limiter keeps that bounded: at most max calls run at a time on the
+// source, across all users and sessions, and a caller waits at most the
+// operation timeout for its call. A call that outlives its caller keeps
+// its slot until the kernel returns, so a hanging mount holds at most max
+// threads, and later callers fail fast with a timeout instead of piling
+// up threads.
+type limiter struct {
+	slots   chan struct{}
+	timeout time.Duration
+	// stuck counts calls that outlived their caller and are still in the
+	// kernel: the admin status shows the source as not responding.
+	stuck atomic.Int64
+}
+
+func newLimiter(maxOps int, timeout time.Duration) *limiter {
+	return &limiter{slots: make(chan struct{}, maxOps), timeout: timeout}
+}
+
+var errNotResponding = fault.New(fault.FileTimeout, msgNotResponding)
+
+// call runs fn in its own goroutine within a slot and returns its result,
+// or a timeout once ctx ends or the operation timeout passes. When the
+// caller has gone, discard receives a successful late result (an open
+// file), so nothing leaks.
+func call[T any](ctx context.Context, l *limiter, fn func() (T, error), discard func(T)) (T, error) {
+	return callFor(ctx, l, l.timeout, fn, discard)
+}
+
+// callFor is call with its own time limit, for a call whose duration grows
+// with the data it handles (the final fsync of a large upload).
+func callFor[T any](ctx context.Context, l *limiter, limit time.Duration, fn func() (T, error), discard func(T)) (T, error) {
+	var zero T
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	select {
+	case l.slots <- struct{}{}:
+	case <-ctx.Done():
+		return zero, waitErr(ctx)
+	}
+	type result struct {
+		v   T
+		err error
+	}
+	var (
+		mu        sync.Mutex
+		abandoned bool
+		done      = make(chan result, 1)
+	)
+	go func() {
+		v, err := fn()
+		<-l.slots
+		mu.Lock()
+		defer mu.Unlock()
+		if !abandoned {
+			done <- result{v, err}
+			return
+		}
+		l.stuck.Add(-1)
+		if err == nil && discard != nil {
+			discard(v)
+		}
+	}()
+	select {
+	case r := <-done:
+		return r.v, r.err
+	case <-ctx.Done():
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	select {
+	case r := <-done:
+		return r.v, r.err
+	default:
+	}
+	abandoned = true
+	l.stuck.Add(1)
+	return zero, waitErr(ctx)
+}
+
+// do is call without a result.
+func do(ctx context.Context, l *limiter, fn func() error) error {
+	_, err := call(ctx, l, func() (struct{}, error) { return struct{}{}, fn() }, nil)
+	return err
+}
+
+// waitErr classifies the end of a wait: the caller's cancellation, or a
+// file system that did not answer in time.
+func waitErr(ctx context.Context) error {
+	if errors.Is(context.Cause(ctx), context.Canceled) {
+		return fault.Wrap(fault.FileCancelled, ctx.Err(), "")
+	}
+	return errNotResponding
+}

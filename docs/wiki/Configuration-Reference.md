@@ -270,6 +270,17 @@ size, raw entry count (including `.` and `..`), filename, longname, aggregate
 metadata, and file-control budgets are enforced before data is retained or
 reflected.
 
+## Local directories
+
+| Variable | Default |
+|---|---:|
+| `LOCAL_SOURCES_FILE` | unset (no local sources) |
+
+Absolute path of a JSON file that shares directories of the WebSSH server as
+file sources, read once at the start. An invalid file stops the start. The
+file format, the security model and the setup for Docker, Unraid and the
+native service are on [Local Directories](Local-Directories).
+
 ## Saved connection limits
 
 | Variable | Default |

@@ -414,6 +414,8 @@ column names the page event of each type.
 | `files.quick.close` | client | `internal/files/sftp` | `FilesQuickClose` → `FilesQuickClosed` | `quick_disconnect` → `quick_disconnect_success` / `error` |
 | `files.session.probe` | client | `internal/files/sftp` | `FilesSessionProbe` → `FilesSessionCapability` | `probe_session_sftp` → `session_sftp_capability` |
 | `files.session.directory` | client | `internal/files/sftp` | `FilesSessionDirectoryRequest` → `FilesSessionDirectory` | `request_session_directory` (ack) |
+| `files.local.list` | client | `internal/files/local` | `Empty` → `FilesLocalSources` | `list_local_sources` → `local_sources_list` |
+| `files.local.open` | client | `internal/files/local` | `FilesLocalOpen` → `FilesLocalOpened` | `open_local_source` → `local_source_opened` / `local_source_error` |
 
 ### Message types (smb)
 

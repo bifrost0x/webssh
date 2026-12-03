@@ -151,6 +151,12 @@ Do not use `0:0`. If you later change the folder paths, create and `chown` the
 new folders before the first start, because Unraid gives new folders to
 `nobody:users`.
 
+## Share folders of the array
+
+To use folders of the array in the file workspace, add a **Path** for each
+folder and one for a configuration file, and a **Variable**
+`LOCAL_SOURCES_FILE`. See [Local Directories](Local-Directories#unraid).
+
 ## Updates
 
 Unraid's update pulls the newest `latest` image and recreates the container

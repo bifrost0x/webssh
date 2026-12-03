@@ -185,6 +185,26 @@
         request_id: typeof data.request_id === 'string' ? data.request_id : '', ...extra,
     });
 
+    // Local sources: directories of the server the administrator shares.
+    // The list holds only the sources the account may open; an open
+    // returns the descriptor every file source has.
+    Object.assign(requests, {
+        list_local_sources: {
+            type: 'files.local.list',
+            push: [['local_sources_list', reply => ({local_sources: Array.isArray(reply.local_sources) ? reply.local_sources : []})]],
+            // A server without the area lists nothing.
+            failurePush: [['local_sources_list', () => ({local_sources: []})]],
+        },
+        open_local_source: {
+            type: 'files.local.open',
+            payload: data => pick(data, REF),
+            push: [['local_source_opened', (reply, data) => ({request_id: data.request_id ?? '', file_source: reply.file_source})]],
+            failurePush: [['local_source_error', (failed, data) => ({
+                request_id: data.request_id ?? '', source_id: data.source_id ?? '', code: failed.code, error: failed.error,
+            })]],
+        },
+    });
+
     Object.assign(requests, {
         quick_connect: {
             type: 'files.quick.open',

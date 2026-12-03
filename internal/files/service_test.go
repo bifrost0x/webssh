@@ -370,3 +370,25 @@ func TestSourceThatEndsFreesItsQuota(t *testing.T) {
 		t.Fatalf("ended source still listed: %v", err)
 	}
 }
+
+// A local source is recorded by its configured id, never by a path.
+func TestAuditOfLocalSource(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, files.Options{})
+	b := filestest.New()
+	id, err := f.reg.Add(alice, files.SourceLocal, files.Descriptor{Kind: files.KindLocal, Label: "Local: Media", Protocol: "Local",
+		Target: "local:media"}, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.PutFile("/a.txt", []byte("x"))
+	ctx := context.Background()
+	if err := f.svc.Rename(ctx, caller(alice), id, "/a.txt", "/b.txt"); err != nil {
+		t.Fatal(err)
+	}
+	a := f.audit.last()
+	if a["source_kind"] != "local" || a["target_host"] != "local" || a["share"] != "media" || a["destination_target_host"] != "local" ||
+		a["filename"] != "a.txt" || a["destination_filename"] != "b.txt" {
+		t.Fatalf("audit %v", a)
+	}
+}

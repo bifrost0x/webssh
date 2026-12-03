@@ -23,7 +23,9 @@ The source launcher offers:
 - an active SSH session;
 - a saved SSH profile;
 - a new SFTP quick connection;
-- an ephemeral SMB share when the administrator enables SMB.
+- an ephemeral SMB share when the administrator enables SMB;
+- a directory of the WebSSH server the administrator shared with you
+  (**Local: <name>**, see [Local Directories](Local-Directories)).
 
 A saved SSH profile opened as a quick connection (Quick SFTP) uses its saved
 route, as the terminal does: its jump host or its SOCKS5 proxy, and asks to

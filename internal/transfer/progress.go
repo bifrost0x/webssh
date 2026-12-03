@@ -65,13 +65,7 @@ func (m *Manager) target(o principalKey, sourceID string) []any {
 	if m.o.Describe != nil {
 		d, _ = m.o.Describe(o.userID, o.session, sourceID)
 	}
-	kind, host, share := "sftp", d.Endpoint, any(nil)
-	if d.Kind == files.KindSMB {
-		kind = "smb"
-		if i := strings.LastIndexByte(d.Endpoint, '/'); i > 0 {
-			host, share = d.Endpoint[:i], d.Endpoint[i+1:]
-		}
-	}
+	kind, host, share := d.AuditTarget()
 	return []any{"source_kind", kind, "target_host", host, "share", share}
 }
 

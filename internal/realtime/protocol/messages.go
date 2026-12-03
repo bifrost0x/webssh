@@ -155,6 +155,10 @@ var v1 = []MessageType{
 	{TypeFilesSessionProbe, ClientRequest, "internal/files/sftp"},
 	{TypeFilesSessionDirectory, ClientRequest, "internal/files/sftp"},
 
+	// The local sources (payload_local.go).
+	{TypeFilesLocalList, ClientRequest, "internal/files/local"},
+	{TypeFilesLocalOpen, ClientRequest, "internal/files/local"},
+
 	// Area "smb" (payload_smb.go).
 	{TypeSMBShareList, ClientRequest, "internal/files/smb"},
 	{TypeSMBShareSave, ClientRequest, "internal/files/smb"},

@@ -99,6 +99,12 @@ func (s *Service) validate(req CreateRequest, first bool, names []string) error 
 		s.logger().Info("Account name refused: reserved by ADMIN_USERS", "user", req.Username, "source", "registration")
 		return errNameTaken
 	}
+	if !req.ByAdmin && !first && s.Reserved != nil {
+		if by, ok := s.Reserved(req.Username); ok {
+			s.logger().Info("Account name refused: reserved by "+by, "user", req.Username, "source", "registration")
+			return errNameTaken
+		}
+	}
 	if msg := s.Credentials.ValidateNew(req.Password); msg != "" {
 		return invalid(msg)
 	}
