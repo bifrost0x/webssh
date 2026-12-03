@@ -132,7 +132,7 @@ func nonNil(v []string) []string {
 }
 
 // decidedDefaults are defaults that differ from config.py on purpose:
-// 3.6.0 raised the transfer limits to 5 GiB. They apply to every recorded
+// 3.5.2 raised the transfer limits to 5 GiB. They apply to every recorded
 // environment that does not set the variable.
 var decidedDefaults = map[string]string{
 	"MAX_UPLOAD_SIZE":           "5368709120",

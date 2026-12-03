@@ -86,8 +86,8 @@ func ValidToken(s string) bool {
 	return true
 }
 
-// Limits of transfers. The byte limits default to 5 GiB (3.6.0); the
-// Python release and Go up to 3.5 used 100 MiB for files and 500 MiB for
+// Limits of transfers. The byte limits default to 5 GiB (3.5.2); the
+// Python release and Go up to 3.5.1 used 100 MiB for files and 500 MiB for
 // archives and copies.
 type Limits struct {
 	MaxUpload       int64 // MAX_UPLOAD_SIZE

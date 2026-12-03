@@ -65,7 +65,7 @@ servers ([Configuration Reference](Configuration-Reference)).
 Under **Show more settings**, `Upload size limit` (`MAX_UPLOAD_SIZE`) sets the
 largest file one upload may carry, in bytes; the default `5368709120` is
 5 GiB. A reverse proxy in front of WebSSH must accept request bodies of that
-size. Templates installed before 3.6.0 do not have the entry; add the
+size. Templates installed before 3.5.2 do not have the entry; add the
 variable `MAX_UPLOAD_SIZE` yourself to change the limit there.
 
 Advanced settings mirror the remaining homelab variables. The template sets no

@@ -332,7 +332,7 @@ dependent transfer reaches a terminal state.
 | `SFTP_OPERATION_TIMEOUT` | 30 seconds | Timeout per SFTP channel operation |
 
 The limits are bytes (`5368709120` is 5 GiB); units such as `5G` are refused.
-Before 3.6.0 they defaulted to 100 MiB and 500 MiB. Uploads stream to the
+Before 3.5.2 they defaulted to 100 MiB and 500 MiB. Uploads stream to the
 remote host, so raising `MAX_UPLOAD_SIZE` does not increase WebSSH memory use.
 Each file is one HTTP request; a reverse proxy in front of WebSSH must allow
 the same request body size (for nginx, `client_max_body_size`). There is no
@@ -343,7 +343,7 @@ minutes. If an upload fails, see
 Default transfer quotas are 8 records globally and 2 per user. Background jobs
 default to 4 globally and 1 per user. Uploads must send a `Content-Length` of at
 most `MAX_UPLOAD_SIZE`; an upload without one is refused with `411` and the
-reason `length_required` (before 3.6.0 it was reported as over the limit). `TRANSFER_TEMP_DIR` is no longer used; WebSSH accepts it
+reason `length_required` (before 3.5.2 it was reported as over the limit). `TRANSFER_TEMP_DIR` is no longer used; WebSSH accepts it
 and logs that it has no effect.
 
 ## Folder downloads

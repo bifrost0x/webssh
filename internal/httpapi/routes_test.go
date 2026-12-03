@@ -55,7 +55,7 @@ func loadPythonRoutes(t *testing.T) []pythonRoute {
 // them out of the realtime queue; the notices are the one-time notices of
 // accounts taken over from the Python release (internal/settings); the
 // extension is "stay signed in" before a sign-in ends (internal/session);
-// the local sources (internal/files/local) are new in 3.6.
+// the local sources (internal/files/local) are new in 3.5.2.
 var goOnlyRoutes = []string{"GET /ws", "GET /api/realtime/status", "GET /api/files/handoff/{}",
 	"GET /api/account/notices", "POST /api/account/notices/acknowledge", "POST /api/account/session/extend",
 	"GET /admin/api/local-sources"}

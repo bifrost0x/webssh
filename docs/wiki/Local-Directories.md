@@ -1,6 +1,6 @@
 # Local Directories
 
-Since 3.6.0 an administrator can share directories of the WebSSH server
+Since 3.5.2 an administrator can share directories of the WebSSH server
 itself as file sources: a Docker bind mount, a folder of the Unraid array, a
 directory of an LXC/Incus container or a network share mounted on the host.
 They appear in the file workspace as **Local: <name>** next to the SSH, SFTP
@@ -314,14 +314,14 @@ placeholder in the moment before the rename is then replaced.
   sources, and read of the configuration file. Without the link permission
   renames and new uploads on NFS and SSHFS take the placeholder route
   described above.
-- **Way back.** 3.5 ignores `LOCAL_SOURCES_FILE` and stores nothing about
-  local sources, so 3.5 starts on the data unchanged. 3.5 does not know the
-  reservation of the names in `users`, though: while it runs, a visitor can
-  register such a name, and LDAP, GitHub or OIDC sign-in can provision it.
-  After the next upgrade that account gets the source. Turn registration off
-  while 3.5 runs, and before upgrading again check under **Administration →
-  Users** that every account named in `users` is the person you shared the
-  source with.
+- **Way back.** 3.5.1 and earlier ignore `LOCAL_SOURCES_FILE` and store
+  nothing about local sources, so 3.5.1 starts on the data unchanged. It
+  does not know the reservation of the names in `users`, though: while it
+  runs, a visitor can register such a name, and LDAP, GitHub or OIDC
+  sign-in can provision it. After the next upgrade that account gets the
+  source. Turn registration off while the older release runs, and before
+  upgrading again check under **Administration → Users** that every
+  account named in `users` is the person you shared the source with.
 
 ## Troubleshooting
 

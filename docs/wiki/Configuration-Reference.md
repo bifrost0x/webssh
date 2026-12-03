@@ -248,7 +248,7 @@ one realtime connection for all its terminals.
 | `CONNECTION_STORE_RECOVERY_MAX_RECORDS` | `10000` |
 
 The transfer limits are plain numbers of bytes without an upper bound;
-units such as `5G` are refused. They default to 5 GiB since 3.6.0 (100 MiB
+units such as `5G` are refused. They default to 5 GiB since 3.5.2 (100 MiB
 for files and 500 MiB for folder archives before). Uploads and downloads
 stream, so a higher limit does not raise WebSSH's memory use. Each uploaded
 file is one HTTP request: a reverse proxy in front of WebSSH must accept

@@ -201,7 +201,7 @@ Read the release notes first, then take a backup (below). Keep the running
 binary for the way back:
 
 ```bash
-VERSION=3.6.1   # the new version
+VERSION=3.5.3   # the new version
 cd /root
 # download and check the archive as under Install
 tar -xzf "webssh-$VERSION-linux-$ARCH.tar.gz"
@@ -240,7 +240,8 @@ docker cp webssh-old:/app/webssh ./webssh-3.4.5
 docker rm webssh-old
 ```
 
-3.4.5 starts on the data of 3.5.0, and 3.5.0 on the data of 3.6.0.
+3.4.5 starts on the data of 3.5.0, 3.5.0 on the data of 3.5.1, and 3.5.1
+on the data of 3.5.2.
 
 ### Backup
 
@@ -308,7 +309,7 @@ The unit's sandbox is the tested and supported confinement. A mandatory
 access control profile can restrict WebSSH further; WebSSH ships no profile
 file, because one that is not tested with every release goes stale without
 anyone noticing. The checklist and the example below were checked with
-WebSSH 3.6.0 on Ubuntu 24.04, natively and in an unprivileged Incus
+WebSSH 3.5.2 on Ubuntu 24.04, natively and in an unprivileged Incus
 container, with the unit unchanged and the profile enforced, including a
 read-only and a read-write local directory source and a read-write source
 on an SSHFS share. They are a
