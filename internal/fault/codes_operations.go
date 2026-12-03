@@ -27,9 +27,10 @@ var operationCodes = map[Code]entry{
 	LDAPValidationInProgress: {statusServiceUnavailable, "Directory session validation is in progress."},
 }
 
-// These code lists join the catalog once, before any lookup.
+// The code lists of the other files join the catalog once, before any
+// lookup.
 func init() {
-	for _, part := range []map[Code]entry{operationCodes, automationCodes} {
+	for _, part := range []map[Code]entry{dataCatalog, operationCodes, automationCodes} {
 		for c, e := range part {
 			if _, dup := catalog[c]; dup {
 				panic(fmt.Sprintf("fault: code %q is defined twice", c))
