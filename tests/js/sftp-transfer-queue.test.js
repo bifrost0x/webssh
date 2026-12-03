@@ -5570,6 +5570,16 @@ test('a failure with a reason names it and keeps it for the advice', () => {
     assert.equal(manager.transferFailureMessage('CONFLICT', null, {reason: 'read_only'}),
         'A file or folder already exists at the destination.');
 
+    // A copy between sources may have written files before it stopped:
+    // its text promises nothing about the destination.
+    let copied = null;
+    manager.finalizeOrBufferS2STerminal = (_id, _status, message) => { copied = message; };
+    manager.failS2STransfer({transfer_id: 's', error_code: 'TRANSFER_UNAVAILABLE', reason: 'no_space'});
+    assert.equal(copied,
+        'The destination has no free space left, or its quota is used up. A folder copy keeps the files it copied before it stopped.');
+    manager.failS2STransfer({transfer_id: 's', error_code: 'TRANSFER_UNAVAILABLE', reason: 'transfer_quota'});
+    assert.equal(copied, 'Too many transfers are running. Wait until one finishes, then try again.');
+
     manager.transferQueue = [{id: 't1', status: 'active'}, {id: 't2', status: 'active'}];
     manager.activeTransfers = new Map();
     manager.recordUploadTerminal = () => {};

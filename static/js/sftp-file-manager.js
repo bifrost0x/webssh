@@ -12,6 +12,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         proxy_unavailable: ['transfer.reason.proxy_unavailable', 'The proxy in front of WebSSH got no answer from WebSSH.'],
         interrupted: ['transfer.reason.interrupted', 'The connection broke during the upload. A time limit of a proxy or the network may have ended it.'],
     });
+    // A copy between sources publishes file by file: a folder copy that
+    // stops keeps what it copied, so its texts promise nothing about the
+    // destination.
+    static COPY_REASON_TEXT = Object.freeze({
+        read_only: ['transfer.reason.copy.read_only', 'The destination is read-only. A folder copy keeps the files it copied before it stopped.'],
+        no_space: ['transfer.reason.copy.no_space', 'The destination has no free space left, or its quota is used up. A folder copy keeps the files it copied before it stopped.'],
+        write_refused: ['transfer.reason.copy.write_refused', 'The destination server refused to write a file. A folder copy keeps the files it copied before it stopped.'],
+    });
     static TRANSFER_STATUS_CLASSES = new Set([
         'pending', 'active', 'cancelling', 'complete', 'error', 'cancelled', 'skipped',
     ]);
@@ -5368,7 +5376,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             const message = this.transferFailureMessage(
                 acknowledgement?.error_code,
                 acknowledgement?.error,
-                acknowledgement,
+                { ...acknowledgement, copy: true },
             );
             if (queuedTransfer) {
                 this.finalizeTransferById(
@@ -5871,7 +5879,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const message = this.transferFailureMessage(
             data.error_code,
             data.error,
-            data,
+            { ...data, copy: true },
         );
         this.finalizeOrBufferS2STerminal(
             data.transfer_id,
@@ -6016,7 +6024,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 .replace('{limit}', this.formatTransferMiB(limitBytes))
                 .replace('{kind}', kind);
         }
-        const reasons = SFTPFileManager.TRANSFER_REASON_TEXT;
+        const copyReasons = SFTPFileManager.COPY_REASON_TEXT;
+        const reasons = details?.copy === true && Object.hasOwn(copyReasons, details?.reason ?? '')
+            ? copyReasons
+            : SFTPFileManager.TRANSFER_REASON_TEXT;
         const reason = Object.hasOwn(reasons, details?.reason ?? '') ? reasons[details.reason] : null;
         if (reason && ['TRANSFER_UNAVAILABLE', 'PERMISSION_DENIED'].includes(code)) {
             return this.t(reason[0], reason[1]);
