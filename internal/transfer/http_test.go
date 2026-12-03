@@ -183,7 +183,7 @@ func TestUploadConflictReplaceAndLimits(t *testing.T) {
 		t.Fatalf("too large: %d %v", r.Code, got)
 	}
 	r = upload(transfer.ConflictReplace, []byte("x"), -1)
-	if got := failureBody(t, r); r.Code != 413 || got["limit_kind"] != "upload" || got["actual_bytes"] != nil {
+	if got := failureBody(t, r); r.Code != 411 || got["reason"] != "length_required" || got["limit_kind"] != nil {
 		t.Fatalf("no length: %d %v", r.Code, got)
 	}
 	// A body shorter than its length installs nothing.

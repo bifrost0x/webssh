@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/files"
 )
 
 // operation names the kind of transfer a failure belongs to; it chooses
@@ -62,6 +63,9 @@ func failureOf(err error, op operation) Failure {
 		code = fault.FileCancelled
 	}
 	f := newFailure(code, op)
+	if r := files.ReasonOf(err); r != "" && (code == fault.TransferUnavailable || code == fault.FilePermissionDenied) {
+		f.Reason = string(r)
+	}
 	if le, ok := errors.AsType[*linkError](err); ok && op == opFolder && code == fault.TransferUnavailable {
 		if rel, shown := showablePath(le.rel); shown {
 			f.LinkPath, f.Message = rel, "Folder downloads do not include symbolic links: "+rel
@@ -122,7 +126,19 @@ func (f Failure) body() map[string]any {
 	if f.LinkPath != "" {
 		out["link_path"] = f.LinkPath
 	}
+	if f.Reason != "" {
+		out["reason"] = f.Reason
+	}
 	return out
+}
+
+// status is the HTTP status of f: that of its code, 411 for an upload
+// without a length.
+func (f Failure) status() int {
+	if f.Reason == ReasonLengthRequired {
+		return 411
+	}
+	return f.Code.HTTPStatus()
 }
 
 // asFault is f as the error of a realtime request: the code, the text and
@@ -139,6 +155,9 @@ func (f Failure) asFault() *fault.Error {
 	}
 	if f.LinkPath != "" {
 		e.Details["link_path"] = f.LinkPath
+	}
+	if f.Reason != "" {
+		e.Details["reason"] = f.Reason
 	}
 	return e
 }

@@ -12,6 +12,7 @@ const (
 	extPosixRename = "posix-rename@openssh.com"
 	extLsetstat    = "lsetstat@openssh.com"
 	extLimits      = "limits@openssh.com"
+	extStatvfs     = "statvfs@openssh.com"
 )
 
 // statusError is an SSH_FXP_STATUS other than OK: the server answered.
@@ -199,5 +200,37 @@ func (w wire) limits(ctx context.Context) (serverLimits, error) {
 		read:    binary.BigEndian.Uint64(b[8:]),
 		write:   binary.BigEndian.Uint64(b[16:]),
 		handles: binary.BigEndian.Uint64(b[24:]),
+	}, nil
+}
+
+// fsState is what statvfs@openssh.com tells about the file system that
+// holds a path.
+type fsState struct {
+	readOnly bool
+	full     bool // no block or no inode left for an unprivileged account
+}
+
+// stRdonly is SSH2_FXE_STATVFS_ST_RDONLY of the extension's f_flag.
+const stRdonly = 0x1
+
+// statvfs asks statvfs@openssh.com about the file system of p. The reply
+// is eleven uint64 values: bsize, frsize, blocks, bfree, bavail, files,
+// ffree, favail, fsid, flag and namemax.
+func (w wire) statvfs(ctx context.Context, p string) (fsState, error) {
+	rep, err := w.r.call(ctx, func(id uint32) *encoder { return newPacket(fxpExtended, id).str(extStatvfs).path(p) })
+	if err != nil {
+		return fsState{}, err
+	}
+	if rep.typ == fxpStatus {
+		return fsState{}, &statusError{code: fxFailure}
+	}
+	if rep.typ != fxpExtReply || len(rep.body) != 88 {
+		return fsState{}, errMalformed
+	}
+	at := func(i int) uint64 { return binary.BigEndian.Uint64(rep.body[i*8:]) }
+	files, favail := at(5), at(7)
+	return fsState{
+		readOnly: at(9)&stRdonly != 0,
+		full:     at(4) == 0 || files > 0 && favail == 0,
 	}, nil
 }

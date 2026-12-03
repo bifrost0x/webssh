@@ -131,6 +131,17 @@ func nonNil(v []string) []string {
 	return v
 }
 
+// decidedDefaults are defaults that differ from config.py on purpose:
+// 3.6.0 raised the transfer limits to 5 GiB. They apply to every recorded
+// environment that does not set the variable.
+var decidedDefaults = map[string]string{
+	"MAX_UPLOAD_SIZE":           "5368709120",
+	"MAX_DOWNLOAD_SIZE":         "5368709120",
+	"MAX_ZIP_DOWNLOAD_SIZE":     "5368709120",
+	"QUOTA_TEMP_BYTES_PER_USER": "5368709120",
+	"QUOTA_TEMP_BYTES_GLOBAL":   "10737418240",
+}
+
 // The checked-in file holds the view of the default environment on its
 // first line and then one case per line with only the entries that differ
 // from it.
@@ -149,6 +160,11 @@ func TestPythonEnvVectors(t *testing.T) {
 		if c.Python.Error == "" {
 			full := maps.Clone(def)
 			maps.Copy(full, c.Python.View)
+			for name, value := range decidedDefaults {
+				if _, set := c.Env[name]; !set {
+					full[name] = value
+				}
+			}
 			c.Python.View = full
 		}
 		if !compareEnv(t, c.Env, c.Python) {

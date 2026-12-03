@@ -39,7 +39,7 @@ func writeFailure(w http.ResponseWriter, f Failure) {
 	h := w.Header()
 	h.Set("Content-Type", "application/json")
 	h.Set("Cache-Control", "no-store")
-	w.WriteHeader(f.Code.HTTPStatus())
+	w.WriteHeader(f.status())
 	_ = json.MarshalWrite(w, f.body())
 }
 

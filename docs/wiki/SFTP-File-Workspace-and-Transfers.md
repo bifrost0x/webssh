@@ -319,9 +319,9 @@ dependent transfer reaches a terminal state.
 
 | Variable | Default | Meaning |
 |---|---:|---|
-| `MAX_UPLOAD_SIZE` | 100 MiB | Maximum single file upload |
-| `MAX_DOWNLOAD_SIZE` | 100 MiB | Maximum single file download |
-| `MAX_ZIP_DOWNLOAD_SIZE` | 500 MiB | Maximum generated folder archive |
+| `MAX_UPLOAD_SIZE` | 5 GiB | Maximum single file upload |
+| `MAX_DOWNLOAD_SIZE` | 5 GiB | Maximum single file download |
+| `MAX_ZIP_DOWNLOAD_SIZE` | 5 GiB | Maximum generated folder archive and host-to-host copy |
 | `MAX_TRANSFER_MEMBERS` | 10,000 | Maximum traversed entries |
 | `MAX_PREVIEW_SIZE` | 512,000 bytes | Maximum preview content in memory |
 | `MAX_PREVIEW_TAIL_LINES` | 10,000 | Maximum requested tail lines |
@@ -329,14 +329,19 @@ dependent transfer reaches a terminal state.
 | `MAX_EDITOR_FILE_SIZE` | 5 MiB | Maximum inline-edited file size |
 | `SFTP_OPERATION_TIMEOUT` | 30 seconds | Timeout per SFTP channel operation |
 
-Uploads stream to the remote host, so raising `MAX_UPLOAD_SIZE` does not
-increase WebSSH memory use. Each file is one HTTP request; a reverse proxy in
-front of WebSSH must allow the same request body size (for nginx,
-`client_max_body_size`).
+The limits are bytes (`5368709120` is 5 GiB); units such as `5G` are refused.
+Before 3.6.0 they defaulted to 100 MiB and 500 MiB. Uploads stream to the
+remote host, so raising `MAX_UPLOAD_SIZE` does not increase WebSSH memory use.
+Each file is one HTTP request; a reverse proxy in front of WebSSH must allow
+the same request body size (for nginx, `client_max_body_size`). There is no
+overall time limit for one upload; it ends only when no data arrives for two
+minutes. If an upload fails, see
+[An upload fails](Health-Checks-and-Troubleshooting#an-upload-fails).
 
 Default transfer quotas are 8 records globally and 2 per user. Background jobs
 default to 4 globally and 1 per user. Uploads must send a `Content-Length` of at
-most `MAX_UPLOAD_SIZE`. `TRANSFER_TEMP_DIR` is no longer used; WebSSH accepts it
+most `MAX_UPLOAD_SIZE`; an upload without one is refused with `411` and the
+reason `length_required` (before 3.6.0 it was reported as over the limit). `TRANSFER_TEMP_DIR` is no longer used; WebSSH accepts it
 and logs that it has no effect.
 
 ## Folder downloads

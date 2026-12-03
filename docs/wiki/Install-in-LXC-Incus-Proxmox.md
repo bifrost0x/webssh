@@ -93,7 +93,7 @@ is empty after a restart of the container. Set the version and the
 architecture (`amd64` or `arm64`, `dpkg --print-architecture` shows it):
 
 ```bash
-VERSION=3.5.0
+VERSION=3.6.0
 ARCH=amd64
 cd /root
 curl -fLO "https://github.com/bifrost0x/webssh/releases/download/v$VERSION/webssh-$VERSION-linux-$ARCH.tar.gz"
@@ -178,9 +178,9 @@ root, and the service cannot use them.
 Terminate HTTPS in a reverse proxy and forward to `127.0.0.1:5000`, with the
 WebSocket upgrade, as in
 [Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment).
-The proxy must accept request bodies up to `MAX_UPLOAD_SIZE` (100 MiB by
-default): nginx refuses anything above 1 MiB with `413` unless the
-`location` sets `client_max_body_size 100m;`. Add
+The proxy must accept request bodies up to `MAX_UPLOAD_SIZE` (5 GiB by
+default, set in `/etc/webssh/webssh.env`): nginx refuses anything above
+1 MiB with `413` unless the `location` sets `client_max_body_size 5g;`. Add
 `proxy_request_buffering off;` as well, so uploads stream to WebSSH instead
 of being stored by nginx first.
 The environment file trusts one proxy at `127.0.0.1`
@@ -195,7 +195,7 @@ Read the release notes first, then take a backup (below). Keep the running
 binary for the way back:
 
 ```bash
-VERSION=3.5.1   # the new version
+VERSION=3.6.1   # the new version
 cd /root
 # download and check the archive as under Install
 tar -xzf "webssh-$VERSION-linux-$ARCH.tar.gz"
@@ -234,7 +234,7 @@ docker cp webssh-old:/app/webssh ./webssh-3.4.5
 docker rm webssh-old
 ```
 
-3.4.5 starts on the data of 3.5.0.
+3.4.5 starts on the data of 3.5.0, and 3.5.0 on the data of 3.6.0.
 
 ### Backup
 
@@ -294,6 +294,132 @@ container of the `images:` remote it rates about 1.8 until the sandbox
 drop-in is installed (see [Container settings](#container-settings)).
 Nesting stays required; there is no drop-in that loosens the sandbox for
 containers without it.
+
+### AppArmor or SELinux on top of the unit
+
+The unit's sandbox is the tested and supported confinement. A mandatory
+access control profile can restrict WebSSH further; WebSSH ships no profile
+file, because one that is not tested with every release goes stale without
+anyone noticing. The checklist and the example below were checked with
+WebSSH 3.6.0 on Ubuntu 24.04, natively and in an unprivileged Incus
+container, with the unit unchanged and the profile enforced. They are a
+starting point, not a maintained artifact: after every update run the
+profile in complain mode first and look for denials.
+
+1. **Fail closed first.** Without a drop-in, systemd starts WebSSH
+   unconfined when the profile is not loaded, and nothing tells you. With
+   this drop-in (`systemctl edit webssh`) the service does not start
+   instead (`status=231/APPARMOR`):
+
+   ```ini
+   [Service]
+   AppArmorProfile=webssh
+   ```
+
+2. **What WebSSH needs** (applies to an SELinux policy in the same way):
+
+   | Access | Why |
+   |---|---|
+   | `/usr/local/bin/webssh` map and read | the program; a profile attached to this path also covers the `systemd-run` commands and `webssh healthcheck` |
+   | `DATA_DIR/**` read, write, lock and link (`rwkl`) | database, keys, logs, audit; the first start creates `secret_key` with a hard link |
+   | `BACKUP_TEMP_DIR/**` read, write, lock | backup and restore staging |
+   | TCP and UDP over IPv4 and IPv6 | listener, SSH, SFTP, SMB, LDAP, OIDC, DNS |
+   | netlink raw sockets | route checks of the tailnet rule; without them tailnet targets are refused (the abstraction `nameservice` allows them) |
+   | `/etc/hosts`, `/etc/resolv.conf`, `/etc/nsswitch.conf`, CA certificates, `/usr/share/zoneinfo` | names, TLS to identity providers, `TZ` |
+   | `/proc/sys/kernel/random/boot_id`, `/proc/self/{stat,cgroup,mountinfo}`, `/proc/sys/net/core/somaxconn`, cgroup `cpu.max` and `memory.max` | recognising the host WebSSH runs on, Go runtime limits |
+   | signals from systemd, signals to itself | stop; the Go runtime signals its own threads |
+   | `/dev/tty` | prompts of `create-admin` and `reset-password` with `--pty` |
+
+   WebSSH runs no other program and needs no capabilities, `ptrace` or
+   `mount`. Uploads and downloads write nothing on the WebSSH host.
+
+3. **Paths you choose** must be in the profile when they lie outside the
+   two directories: password files of `create-admin` and `reset-password`,
+   `LDAP_BIND_PASSWORD_FILE`, `LDAP_CA_FILE`, `OIDC_CLIENT_SECRET_FILE`,
+   backup targets and archives to restore. The same holds for the paths of
+   local directory sources: read access for a read-only source, read and
+   write for a read-write one.
+
+4. **In a container** the profile needs the flag `attach_disconnected`;
+   without it the service does not start there, because the sandbox's
+   mount namespace leaves inherited descriptors outside the container's
+   root. In an unprivileged Incus container on Ubuntu the profile can be
+   loaded inside the container (install the `apparmor` package there),
+   with and without nesting; the host stacks it on the container's own
+   profile. Proxmox VE was not checked.
+
+Example profile, to be saved as `/etc/apparmor.d/webssh`; adjust the two
+directory variables if `webssh.env` sets other ones:
+
+```text
+abi <abi/4.0>,
+include <tunables/global>
+
+# DATA_DIR and BACKUP_TEMP_DIR of /etc/webssh/webssh.env.
+@{WEBSSH_DATA}=/var/lib/webssh
+@{WEBSSH_RECOVERY}=/var/lib/webssh-recovery
+
+# attach_disconnected: in a container, the mount namespace of the unit's
+# sandbox leaves inherited descriptors (/dev/null, the journal socket)
+# outside the container's root; without the flag the start fails there.
+profile webssh /usr/local/bin/webssh flags=(attach_disconnected, complain) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+
+  # HTTP listener, SSH, SFTP, SMB, LDAP, OIDC and DNS.
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  # Route lookup of the network policy (tailnet rule, Tailscale SSH).
+  network netlink raw,
+
+  # Stop and reload by systemd; the Go runtime signals its own threads.
+  signal (receive) peer=unconfined,
+  signal (send, receive) peer=webssh,
+
+  /usr/local/bin/webssh mr,
+
+  # Data and the recovery directory, owned by the webssh account. The first
+  # start creates DATA_DIR/secret_key with a hard link (l).
+  owner @{WEBSSH_DATA}/ rw,
+  owner @{WEBSSH_DATA}/** rwkl,
+  owner @{WEBSSH_RECOVERY}/ rw,
+  owner @{WEBSSH_RECOVERY}/** rwk,
+  # "backup create" without a target first tries the parent of DATA_DIR
+  # and falls back to BACKUP_TEMP_DIR; the unit keeps the parent read-only.
+  deny /var/lib/.webssh-backup-probe-*/ w,
+
+  # Go runtime: listen backlog, CPU and memory limits of the cgroup.
+  @{PROC}/sys/net/core/somaxconn r,
+  @{sys}/fs/cgroup/{,**/}{cpu.max,memory.max} r,
+  @{sys}/fs/cgroup/{cpu,cpuacct,cpu\,cpuacct,memory}/{,**/}{cpu.cfs_quota_us,cpu.cfs_period_us,memory.limit_in_bytes} r,
+
+  # Recognising the host WebSSH runs on (automation) and the cgroup limits.
+  @{PROC}/sys/kernel/random/boot_id r,
+  owner @{PROC}/@{pid}/{stat,cgroup,mountinfo} r,
+
+  # Secret files named in the settings, for example
+  # LDAP_BIND_PASSWORD_FILE, LDAP_CA_FILE, OIDC_CLIENT_SECRET_FILE,
+  # and password files of create-admin outside the two directories.
+  # /etc/webssh/ldap/* r,
+
+  # Interactive prompts of create-admin and reset-password (systemd-run --pty).
+  /dev/tty rw,
+}
+```
+
+```bash
+apparmor_parser -r /etc/apparmor.d/webssh
+systemctl restart webssh
+journalctl -k -g 'profile="webssh"'   # or /var/log/audit/audit.log
+aa-enforce /etc/apparmor.d/webssh      # once a full round of use shows no denial
+```
+
+In complain mode the Go runtime logs many signal entries until
+`signal (send, receive) peer=webssh` is in the profile; keep that rule when
+you build a profile of your own.
 
 ### Remove
 

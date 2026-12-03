@@ -105,7 +105,7 @@ func refusedHere(err error) bool {
 }
 
 func (p *Policy) lookup(ctx context.Context, host string) ([]netip.Addr, error) {
-	return p.cfg.Resolver.LookupNetIP(ctx, "ip", host)
+	return Lookup(ctx, p.cfg.Resolver, host)
 }
 
 // remoteDNSAllowed matches a canonical name exactly against an allowlist of

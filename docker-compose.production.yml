@@ -30,5 +30,8 @@ services:
       OIDC_PHISHING_RESISTANT_ACR_VALUES: "${OIDC_PHISHING_RESISTANT_ACR_VALUES:-}"
       OIDC_STEP_UP_ACR_VALUES: "${OIDC_STEP_UP_ACR_VALUES:-}"
       STEP_UP_MAX_AGE_SECONDS: "${STEP_UP_MAX_AGE_SECONDS:-300}"
+      # Largest file one upload may carry, in bytes (default 5 GiB). The
+      # reverse proxy must accept request bodies this large.
+      # MAX_UPLOAD_SIZE: "5368709120"
       SMB_ENABLED: "${SMB_ENABLED:-false}"
       SMB_ALLOWED_TARGETS: "${SMB_ALLOWED_TARGETS:-}"

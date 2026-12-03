@@ -106,6 +106,8 @@ as the first example. Future checklists should include:
 - Upgrade, backup/restore and rollback results or explicit supported limitations.
 - Current native AMD64/ARM64 scans and immutable source/image identity.
 - Release notes, tag/release links and final versioned-image/attestation verification.
+- New file system paths, network families or programs the release uses: update the
+  AppArmor/SELinux checklist in `docs/wiki/Install-in-LXC-Incus-Proxmox.md`.
 
 Do not close a release gate before publication or infer a final-head test from an earlier
 PR revision. An accepted operational limitation needs a maintainer decision; required

@@ -12,6 +12,14 @@ const TRANSFER_FAILURES = Object.freeze({
     TRANSFER_UNAVAILABLE: 'The transfer could not be completed.',
 });
 
+// Why a transfer failed where the code alone does not say: reasons of the
+// server (a fixed set, never its text) and of the page itself (an answer
+// of a proxy in front of WebSSH, a connection that broke).
+const TRANSFER_REASONS = Object.freeze([
+    'read_only', 'no_space', 'write_refused', 'transfer_quota', 'length_required',
+    'proxy_size', 'proxy_unavailable', 'interrupted',
+]);
+
 class PublicTransferError extends Error {
     constructor(failure) {
         super(failure.error);
@@ -22,6 +30,7 @@ class PublicTransferError extends Error {
         this.limitBytes = failure.limitBytes;
         this.actualBytes = failure.actualBytes;
         this.linkPath = failure.linkPath;
+        this.reason = failure.reason;
     }
 }
 
@@ -157,6 +166,7 @@ class BinaryTransferClient {
         ) {
             failure.linkPath = linkPath;
         }
+        if (TRANSFER_REASONS.includes(payload?.reason)) failure.reason = payload.reason;
         return failure;
     }
 
@@ -192,6 +202,15 @@ class BinaryTransferClient {
             payload = await response?.json?.();
         } catch {
             // Non-JSON proxy and framework failures use the safe fallback.
+        }
+        // Every failure of WebSSH carries an error_code; any other answer
+        // comes from a proxy in front of it.
+        if (typeof payload?.error_code !== 'string') {
+            const status = response?.status;
+            const reason = status === 413
+                ? 'proxy_size'
+                : [502, 503, 504].includes(status) ? 'proxy_unavailable' : undefined;
+            payload = {error_code: 'TRANSFER_UNAVAILABLE', reason};
         }
         return new PublicTransferError(this.normalizeFailure(payload));
     }
@@ -306,13 +325,7 @@ class BinaryTransferClient {
                         filename: transfer.filename,
                     });
                 }
-                const response = await fetch(prepared.url, {
-                    method: 'POST',
-                    body: file,
-                    credentials: 'same-origin',
-                    headers: this.csrfHeaders(),
-                    signal: transfer.controller.signal,
-                });
+                const response = await this.send(transfer, prepared.url, file);
                 if (response.ok) {
                     this.complete(transfer);
                     return;
@@ -355,6 +368,26 @@ class BinaryTransferClient {
                 return;
             }
             this.failOperation(transfer, error);
+        }
+    }
+
+    // send posts the file. A connection that breaks before an answer
+    // arrives, and not because the user cancelled, is "interrupted": a
+    // proxy time limit or the network ended it.
+    async send(transfer, url, file) {
+        try {
+            return await fetch(url, {
+                method: 'POST',
+                body: file,
+                credentials: 'same-origin',
+                headers: this.csrfHeaders(),
+                signal: transfer.controller.signal,
+            });
+        } catch (error) {
+            if (transfer.cancelRequested || transfer.terminalized || error?.name === 'AbortError') throw error;
+            throw new PublicTransferError(this.normalizeFailure({
+                error_code: 'TRANSFER_UNAVAILABLE', reason: 'interrupted',
+            }));
         }
     }
 
@@ -505,6 +538,7 @@ class BinaryTransferClient {
                 limitBytes: error.limitBytes,
                 actualBytes: error.actualBytes,
                 linkPath: error.linkPath,
+                reason: error.reason,
             }
             : this.normalizeFailure();
         const deferRelease = Boolean(
@@ -609,6 +643,7 @@ class BinaryTransferClient {
                 }
             }
             if (typeof options.linkPath === 'string') event.linkPath = options.linkPath;
+            if (TRANSFER_REASONS.includes(options.reason)) event.reason = options.reason;
             this.emit('error', event);
         }
 

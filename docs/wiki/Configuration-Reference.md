@@ -117,8 +117,8 @@ names the limit.
 | `QUOTA_QUICK_CONNECTION_PER_USER` | `3` |
 | `QUOTA_TRANSFER_GLOBAL` | `8` |
 | `QUOTA_TRANSFER_PER_USER` | `2` |
-| `QUOTA_TEMP_BYTES_GLOBAL` | `1073741824` |
-| `QUOTA_TEMP_BYTES_PER_USER` | `536870912` |
+| `QUOTA_TEMP_BYTES_GLOBAL` | `10737418240` (10 GiB) |
+| `QUOTA_TEMP_BYTES_PER_USER` | `5368709120` (5 GiB) |
 | `QUOTA_BACKGROUND_JOB_GLOBAL` | `4` |
 | `QUOTA_BACKGROUND_JOB_PER_USER` | `1` |
 
@@ -223,9 +223,9 @@ one realtime connection for all its terminals.
 
 | Variable | Default |
 |---|---:|
-| `MAX_UPLOAD_SIZE` | `104857600` (100 MiB) |
-| `MAX_DOWNLOAD_SIZE` | `104857600` (100 MiB) |
-| `MAX_ZIP_DOWNLOAD_SIZE` | `524288000` (500 MiB) |
+| `MAX_UPLOAD_SIZE` | `5368709120` (5 GiB) |
+| `MAX_DOWNLOAD_SIZE` | `5368709120` (5 GiB) |
+| `MAX_ZIP_DOWNLOAD_SIZE` | `5368709120` (5 GiB); also bounds host-to-host copies |
 | `MAX_TRANSFER_MEMBERS` | `10000` |
 | `MAX_PREVIEW_SIZE` | `512000` bytes |
 | `MAX_PREVIEW_TAIL_LINES` | `10000` |
@@ -238,6 +238,18 @@ one realtime connection for all its terminals.
 | `EDITOR_SAVE_BYTES_PER_MINUTE` | `20971520` (20 MiB per user) |
 | `FILE_CONTROL_MAX_PATH_BYTES` | `4096` bytes |
 | `FILE_CONTROL_BYTES_PER_MINUTE` | `2097152` (2 MiB per user, shared by file, transfer and permission requests) |
+
+The transfer limits are plain numbers of bytes without an upper bound;
+units such as `5G` are refused. They default to 5 GiB since 3.6.0 (100 MiB
+for files and 500 MiB for folder archives before). Uploads and downloads
+stream, so a higher limit does not raise WebSSH's memory use. Each uploaded
+file is one HTTP request: a reverse proxy in front of WebSSH must accept
+request bodies at least as large as `MAX_UPLOAD_SIZE` (nginx:
+`client_max_body_size 5g;`), see
+[Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment).
+To keep the earlier limit, set `MAX_UPLOAD_SIZE=104857600`. A folder archive
+is also bounded by `QUOTA_TEMP_BYTES_PER_USER`. The start-up log names the
+limits in effect in one line, `msg="transfer limits"`.
 | `REMOTE_FILENAME_MAX_BYTES` | `4096` bytes |
 | `REMOTE_LISTING_MAX_METADATA_BYTES` | `4194304` (4 MiB) |
 | `REMOTE_LISTING_PAGE_SIZE` | `500` entries |

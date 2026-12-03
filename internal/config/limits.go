@@ -35,7 +35,7 @@ func loadLimits(p *parser, c *Config) {
 	loadQuotas(p, c)
 
 	c.Files.SFTP.OperationTimeout = time.Duration(p.positive("SFTP_OPERATION_TIMEOUT", 30)) * time.Second
-	c.Files.Transfers.MaxUpload = p.positive("MAX_UPLOAD_SIZE", 100*mib)
+	c.Files.Transfers.MaxUpload = p.positive("MAX_UPLOAD_SIZE", 5*gib)
 	editorMax := p.positiveBig("MAX_EDITOR_FILE_SIZE", big.NewInt(5*mib))
 	editorRate := p.boundedBig("EDITOR_SAVE_BYTES_PER_MINUTE", mul(editorMax, 4), editorMax, mul(editorMax, 64))
 	c.Files.MaxEditorBytes, c.Files.EditorBytesPerMinute = saturate(editorMax), saturate(editorRate)
@@ -91,8 +91,8 @@ func loadQuotas(p *parser, c *Config) {
 	quickUser := q("QUOTA_QUICK_CONNECTION_PER_USER", 3)
 	transferGlobal := q("QUOTA_TRANSFER_GLOBAL", 8)
 	transferUser := q("QUOTA_TRANSFER_PER_USER", 2)
-	tempGlobal := q("QUOTA_TEMP_BYTES_GLOBAL", gib)
-	tempUser := q("QUOTA_TEMP_BYTES_PER_USER", 512*mib)
+	tempGlobal := q("QUOTA_TEMP_BYTES_GLOBAL", 10*gib)
+	tempUser := q("QUOTA_TEMP_BYTES_PER_USER", 5*gib)
 	jobGlobal := q("QUOTA_BACKGROUND_JOB_GLOBAL", 4)
 	jobUser := q("QUOTA_BACKGROUND_JOB_PER_USER", 1)
 	quotaPair(p, "SSH_SESSION", sshGlobal, sshUser, true)

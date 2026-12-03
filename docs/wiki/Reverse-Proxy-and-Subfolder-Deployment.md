@@ -55,14 +55,18 @@ rule check both `Host` and `X-Forwarded-Host`, so a proxy that rewrites
 
 Each uploaded file is one request. nginx refuses bodies above 1 MiB with
 `413` unless `client_max_body_size` allows them; keep it at least at
-`MAX_UPLOAD_SIZE`. `proxy_request_buffering off` passes the upload on while
-it arrives instead of storing it on the proxy first.
+`MAX_UPLOAD_SIZE` (5 GiB by default, `5g` below). If you lower or raise
+`MAX_UPLOAD_SIZE`, change the proxy too. `proxy_request_buffering off` passes
+the upload on while it arrives instead of storing it on the proxy first. A
+proxy that refuses an upload answers before WebSSH sees it; the file manager
+then says that a proxy refused the size, and the nginx error log has
+`client intended to send too large body`.
 
 ```nginx
 location / {
     proxy_pass http://webssh:5000;
-    # Uploads up to MAX_UPLOAD_SIZE (100 MiB by default), streamed.
-    client_max_body_size 100m;
+    # At least MAX_UPLOAD_SIZE (5 GiB by default); uploads stream.
+    client_max_body_size 5g;
     proxy_request_buffering off;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
@@ -85,6 +89,15 @@ labels:
   - "traefik.http.services.webssh.loadbalancer.server.port=5000"
 ```
 
+Traefik sets no request body limit unless a `buffering` middleware with
+`maxRequestBodyBytes` is attached; keep that at least at `MAX_UPLOAD_SIZE`
+or leave it out. Traefik 3 allows 60 seconds for reading a whole request,
+body included (`respondingTimeouts.readTimeout` of the entry point). A 5 GiB
+upload takes about 46 seconds at 1 Gbit/s and longer on any slower link.
+Raise it on the entry point WebSSH uses, for example
+`--entrypoints.websecure.transport.respondingTimeouts.readTimeout=0` (no
+limit) or a duration that covers your largest upload.
+
 ## Caddy at the domain root
 
 ```caddyfile
@@ -92,6 +105,15 @@ ssh.example.com {
     reverse_proxy webssh:5000
 }
 ```
+
+Caddy sets no request body limit by default. If the site uses
+`request_body { max_size … }`, keep it at least at `MAX_UPLOAD_SIZE`.
+
+Nginx Proxy Manager and other proxies in front of WebSSH have their own body
+limit (in Nginx Proxy Manager, `client_max_body_size` in the advanced
+configuration of the proxy host). Cloudflare limits request bodies through
+its proxy by plan (100 MB on Free and Pro); larger uploads through a
+Cloudflare tunnel or proxied name fail there, whatever WebSSH allows.
 
 ## Apache at the domain root
 
@@ -138,8 +160,8 @@ the original prefix as `X-Forwarded-Prefix`.
 ```nginx
 location /webssh/ {
     proxy_pass http://webssh:5000/;
-    # Uploads up to MAX_UPLOAD_SIZE (100 MiB by default), streamed.
-    client_max_body_size 100m;
+    # At least MAX_UPLOAD_SIZE (5 GiB by default); uploads stream.
+    client_max_body_size 5g;
     proxy_request_buffering off;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;

@@ -63,6 +63,12 @@ an administrator enables it. SMB shares need the added variables
 `SMB_ENABLED=true` and `SMB_ALLOWED_TARGETS` with the addresses of the
 servers ([Configuration Reference](Configuration-Reference)).
 
+Under **Show more settings**, `Upload size limit` (`MAX_UPLOAD_SIZE`) sets the
+largest file one upload may carry, in bytes; the default `5368709120` is
+5 GiB. A reverse proxy in front of WebSSH must accept request bodies of that
+size. Templates installed before 3.6.0 do not have the entry; add the
+variable `MAX_UPLOAD_SIZE` yourself to change the limit there.
+
 Advanced settings mirror the remaining homelab variables. The template sets no
 secret: WebSSH generates its application secret on first start and keeps it in
 the data folder. All other settings are described in the
@@ -206,6 +212,8 @@ create a backup if you may need the data later, then delete
 - **Container stops right after start:** read the container log in the Docker
   tab. Permission errors name the required owner; see above.
 - **Unhealthy:** see [Health Checks and Troubleshooting](Health-Checks-and-Troubleshooting).
+- **An upload fails:** see
+  [An upload fails](Health-Checks-and-Troubleshooting#an-upload-fails).
 - **Cannot reach an SSH host:** the container uses Unraid's bridge network.
   Hosts must be reachable from Docker containers on the server.
 
