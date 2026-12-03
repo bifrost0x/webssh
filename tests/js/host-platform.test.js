@@ -64,7 +64,8 @@ test('detected services are limited to known names and deduplicated', () => {
     assert.equal(icons.serviceLabels.homeassistant, 'Home Assistant');
 });
 
-const catalog = require('./fixtures/host-catalog.json');
+// The server's platform and service catalog, recorded by the Go oracle test.
+const {catalog} = require('../../internal/hosts/testdata/platform_oracle.json');
 
 test('every catalog platform and service has a label', () => {
     assert.deepEqual(Object.keys(icons.labels).sort(), catalog.platforms);
