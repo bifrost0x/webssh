@@ -482,17 +482,13 @@
     <script src="{{$.Asset "js/i18n.js"}}" data-locales='{{json $.TranslationAssets}}'></script>
     <script src="{{$.Asset "js/confirm-dialog.js"}}"></script>
     <script src="{{$.Asset "js/i18n/en.js"}}"></script>
-    <script src="{{$.Asset "js/account-controls-i18n.js"}}"></script>
-    <script src="{{$.Asset "js/trust-files-i18n.js"}}"></script>
     <script src="{{$.Asset "js/account-controls.js"}}"></script>
-    <script src="{{$.Asset "js/support-report-i18n.js"}}"></script>
     <script src="{{$.Asset "js/support-report.js"}}"></script>
     <script src="{{$.Asset "js/settings-center.js"}}"></script>
     <script src="{{$.Asset "js/security-ui.js"}}"></script>
     <script src="{{$.Asset "js/effective-host-trust.js"}}"></script>
     <script src="{{$.Asset "js/webauthn.js"}}"></script>
     {{if and (and $.AdminPanelEnabled $.User.IsAdmin) (not $.RecoveryMode)}}
-    <script src="{{$.Asset "js/customer-workflows-i18n.js"}}"></script>
     <script src="{{$.Asset "js/customer-workflows.js"}}"></script>
     <script src="{{$.Asset "js/restore-status-flow.js"}}"></script>
     <script src="{{$.Asset "js/byte-size.js"}}"></script>

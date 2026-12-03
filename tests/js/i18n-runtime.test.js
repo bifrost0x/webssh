@@ -199,14 +199,3 @@ test('unsupported languages are rejected without loading anything', async () => 
     await assert.rejects(window.i18n.loadLocale('xx'));
 });
 
-test('feature bundle entries survive a dictionary that registers later', async () => {
-    const {window, appended, register, finish} = page();
-    register('en');
-    window.i18n.addTranslations('de', {'feature.only': 'Funktion', 'common.actions': 'Bundle wins'});
-    const result = window.i18n.setLanguage('de');
-    finish(appended[0], 'de');
-    assert.equal(await result, true);
-    assert.equal(window.i18n.t('feature.only'), 'Funktion');
-    assert.equal(window.i18n.t('common.actions'), 'Bundle wins');
-    assert.equal(window.i18n.t('common.cancel'), 'Abbrechen');
-});

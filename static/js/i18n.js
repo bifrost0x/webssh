@@ -108,22 +108,13 @@ const i18n = {
         for (const [lang, values] of Object.entries(bundle)) {
             if (!Object.hasOwn(translations, lang) || !values || typeof values !== 'object') continue;
             for (const [key, value] of Object.entries(values)) {
-                // Feature bundles may have registered first; their entries win,
-                // matching the order in which pages load them.
+                // The first registration of a key wins.
                 if (typeof value === 'string' && !Object.hasOwn(translations[lang], key)
                     && !['__proto__', 'constructor', 'prototype'].includes(key)) {
                     translations[lang][key] = value;
                 }
             }
             loadedLocales.add(lang);
-        }
-        return true;
-    },
-
-    addTranslations(lang, values) {
-        if (!Object.hasOwn(translations, lang) || !values || typeof values !== 'object' || Array.isArray(values)) return false;
-        for (const [key, value] of Object.entries(values)) {
-            if (typeof value === 'string' && !['__proto__', 'constructor', 'prototype'].includes(key)) translations[lang][key] = value;
         }
         return true;
     },

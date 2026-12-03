@@ -11,12 +11,15 @@ const root = path.join(__dirname, '../..');
 
 // Prefix -> where the rest of the key comes from.
 const DYNAMIC_PREFIXES = {
+    'accountControls.': 'account-controls.js `accountControls.${key}` and `accountControls.method.${method}`',
     'automation.': 'automation.js tr() and session-diagnostics.js at()',
     'background.': 'theme-background.js `background.${name}`',
+    'commandSafety.': 'command-library.js and session-command-launcher.js `commandSafety.${impact}`',
     'commandSets.downStep': 'command-set-manager.js `commandSets.${action}Step`',
     'commandSets.stepType': 'command-set-manager.js `commandSets.stepType${type}`',
     'commandSets.upStep': 'command-set-manager.js `commandSets.${action}Step`',
     'connection.': 'profile-launcher-utils.js `connection.${key}` launch labels',
+    'customer.': 'customer-workflows.js t() and failure codes',
     'exchange.': 'profile-exchange.js `exchange.${item.status}`',
     'fm.jobState.': 'permission-job-dialog.js `fm.jobState.${state}`',
     'fm.permission.': 'file-mutation-dialog.js and permission-job-dialog.js `fm.permission.${key}`',
@@ -31,9 +34,12 @@ const DYNAMIC_PREFIXES = {
     'serverOps.': 'server-operations.js `serverOps.${code}`',
     'sessionCommands.search': 'session-command-launcher.js `sessionCommands.search${section}`',
     'sshErrors.': 'ssh-error-ui.js `sshErrors.${key}`',
+    'supportReport.': 'support-report.js t()',
+    'terminalSafety.': 'broadcast-input.js and terminal-paste-guard.js t()',
     'tour.step': 'onboarding.js `tour.step${index}Title`',
     'transfer.error.': 'sftp-file-manager.js `transfer.error.${code}`',
     'transfer.limit.kind.': 'sftp-file-manager.js `transfer.limit.kind.${kind}`',
+    'workFirst.': 'overview-workspace.js wf()',
     'workspace.directorySync.': 'session-workspace-ui.js `workspace.directorySync.${key}`',
     'workspaceContext.': 'workspace-layout-controller.js `workspaceContext.${name}Unavailable`',
 };

@@ -45,7 +45,7 @@
       "specs": ["automation*.spec.js", "operations.spec.js", "server-operations.spec.js", "permission-jobs.spec.js", "session-diagnostics-automation.spec.js"]},
     {"name": "themes", "paths": ["static/css/style.css", "static/css/design-system.css", "static/css/midnight-ui.css", "static/css/product-ui.css", "static/js/theme-*.js", "static/js/branding.js", "static/css/branding.css", "internal/httpapi/pages/partials.gohtml"],
       "specs": ["theme-*.spec.js", "account-theme-matrix.spec.js", "design-system.spec.js", "branding.spec.js", "tool-theme-contrast.spec.js", "presentation-audit.spec.js", "werkbank-fidelity.spec.js"]},
-    {"name": "i18n", "paths": ["static/js/i18n/**", "static/js/i18n.js", "static/js/*-i18n.js"],
+    {"name": "i18n", "paths": ["static/js/i18n/**", "static/js/i18n.js"],
       "specs": ["i18n-locales.spec.js", "dashboard-localization.spec.js", "presentation-audit.spec.js"]}
   ]
 }
