@@ -1,0 +1,173 @@
+{{/* SMB source and file preview dialogs. */}}
+{{define "index_file_dialogs"}}
+    <div class="modal modal-small smb-source-modal" id="smbSourceModal" role="dialog" aria-modal="true" aria-labelledby="smbSourceTitle" aria-describedby="smbSourceDescription" aria-hidden="true" data-enabled="{{if $.SMBEnabled}}true{{else}}false{{end}}">
+        <div class="modal-content fm-qc-modal smb-source-shell">
+            <div class="modal-header">
+                <h2 id="smbSourceTitle" data-i18n="smb.title">Connect SMB share</h2>
+                <button type="button" class="close material-icons" id="smbSourceClose" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body smb-source-body">
+                <p id="smbSourceDescription" class="smb-source-description" data-i18n="smb.description">Open an encrypted SMB 3.1.1 file source.</p>
+                <form id="smbSourceForm" class="smb-source-form" novalidate>
+                    <div class="form-group">
+                        <label for="smbSourceSaved" data-i18n="smb.savedShares">Saved SMB shares</label>
+                        <div class="smb-saved-control">
+                            <select id="smbSourceSaved" class="form-control">
+                                <option value="" data-i18n="smb.enterManually">-- Enter manually --</option>
+                            </select>
+                            <button type="button" class="btn btn-secondary material-icons" id="smbSourceDeleteSaved" aria-label="Delete saved SMB share" data-i18n-aria-label="smb.deleteSaved" disabled>delete</button>
+                        </div>
+                    </div>
+
+                    <div class="fm-qc-divider">
+                        <span data-i18n="smb.connectionDetails">connection details</span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="smbSourceHost" data-i18n="smb.host">Server</label>
+                            <input type="text" class="form-control" id="smbSourceHost" maxlength="253" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="hostname or IP" data-i18n-placeholder="smb.hostPlaceholder" required>
+                        </div>
+                        <div class="form-group flex-1">
+                            <label for="smbSourceShare" data-i18n="smb.share">Share</label>
+                            <input type="text" class="form-control" id="smbSourceShare" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Docs" data-i18n-placeholder="smb.sharePlaceholder" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-1">
+                            <label for="smbSourceDomain" data-i18n="smb.domain">Domain (optional)</label>
+                            <input type="text" class="form-control" id="smbSourceDomain" maxlength="255" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                        </div>
+                        <div class="form-group flex-1">
+                            <label for="smbSourceUsername" data-i18n="smb.username">Username</label>
+                            <input type="text" class="form-control" id="smbSourceUsername" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="user or user@example.com" data-i18n-placeholder="smb.usernamePlaceholder" required>
+                            <small class="smb-inline-help">
+                                <span data-i18n="smb.usernameHint">Use alice@example.com or a DNS domain with username alice.</span>
+                                <a href="https://github.com/bifrost0x/webssh/wiki/SFTP-File-Workspace-and-Transfers" target="_blank" rel="noopener noreferrer" data-i18n="smb.signInHelp">SMB sign-in help</a>
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="smbSourcePassword" data-i18n="smb.password">Password</label>
+                        <div class="input-wrapper with-toggle">
+                            <input type="password" class="form-control" id="smbSourcePassword" maxlength="4096" autocomplete="off" required>
+                            <button type="button" class="password-toggle" id="smbSourcePasswordToggle" aria-label="Toggle password visibility" data-i18n-aria-label="smb.togglePassword">
+                                <span class="material-icons" aria-hidden="true">visibility</span>
+                            </button>
+                        </div>
+                        <small data-i18n="smb.passwordHint">Used only for this connection and never saved.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="smbSourceName" data-i18n="smb.name">Connection name (for saving)</label>
+                        <input type="text" class="form-control" id="smbSourceName" maxlength="128" autocomplete="off" placeholder="Team files" data-i18n-placeholder="smb.namePlaceholder">
+                    </div>
+
+                    <div class="smb-source-security-note">
+                        <span class="material-icons" aria-hidden="true">verified_user</span>
+                        <span data-i18n="smb.securityCompact">SMB 3.1.1, signing and encryption are required.</span>
+                    </div>
+                    <div id="smbSourceStatus" class="smb-source-status" role="status" aria-live="polite"></div>
+                    <div class="form-actions smb-source-actions">
+                        <button type="button" class="btn btn-secondary" id="smbSourceCancel" data-i18n="common.cancel">Cancel</button>
+                        <button type="button" class="btn btn-secondary" id="smbSourceSave" data-i18n="smb.save">Save</button>
+                        <button type="submit" class="btn btn-primary" id="smbSourceConnect" data-i18n="smb.connect">Connect</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-xlarge" id="filePreviewModal" role="dialog" aria-modal="true" aria-labelledby="filePreviewTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="preview-header-info">
+                    <h2 id="filePreviewTitle" data-i18n="preview.title">File Preview</h2>
+                    <span class="preview-filename" id="previewFilename"></span>
+                    <span class="preview-size" id="previewSize"></span>
+                </div>
+                <div class="preview-header-actions">
+                    <button type="button" class="btn btn-icon" id="previewCopyBtn" title="Copy to clipboard" aria-label="Copy to clipboard" data-i18n-title="preview.copy" data-i18n-aria-label="preview.copy">
+                        <span class="material-icons" aria-hidden="true">content_copy</span>
+                    </button>
+                    <button type="button" class="btn btn-icon" id="previewDownloadBtn" title="Download file" aria-label="Download file" data-i18n-title="preview.download" data-i18n-aria-label="preview.download">
+                        <span class="material-icons" aria-hidden="true">download</span>
+                    </button>
+                    <button type="button" class="btn btn-icon hidden" id="previewEditBtn" title="Edit file" aria-label="Edit file" data-i18n-title="editor.edit" data-i18n-aria-label="editor.edit">
+                        <span class="material-icons" aria-hidden="true">edit</span>
+                    </button>
+                    <button type="button" class="btn btn-icon" id="previewRefreshBtn" title="Refresh" aria-label="Refresh" data-i18n-title="preview.refresh" data-i18n-aria-label="preview.refresh">
+                        <span class="material-icons" aria-hidden="true">refresh</span>
+                    </button>
+                <button type="button" class="close material-icons" id="closeFilePreviewModal" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+                </div>
+            </div>
+            <div class="modal-body preview-modal-body">
+                <div class="preview-loading hidden" id="previewLoading">
+                    <div class="spinner"></div>
+                    <span data-i18n="preview.loading">Loading preview...</span>
+                </div>
+                <div class="preview-error hidden" id="previewError">
+                    <span class="material-icons">error_outline</span>
+                    <span id="previewErrorMessage"></span>
+                </div>
+                <div class="preview-binary hidden" id="previewBinary">
+                    <span class="material-icons">insert_drive_file</span>
+                    <p data-i18n="preview.binaryUnavailable">Binary file - cannot display preview</p>
+                    <button class="btn btn-primary" id="previewBinaryDownload" data-i18n="preview.downloadFile">Download File</button>
+                </div>
+                <div class="preview-image hidden" id="previewImage">
+                    <img id="previewImageElement" alt="Image preview" data-i18n-alt="preview.imageAlt" />
+                </div>
+                <div class="preview-content" id="previewContent">
+                    <div class="preview-line-numbers" id="previewLineNumbers"></div>
+                    <pre><code id="previewCode"></code></pre>
+                </div>
+                <div class="preview-truncated hidden" id="previewTruncated">
+                    <span class="material-icons" aria-hidden="true">info</span>
+                    <span><span data-i18n="preview.truncatedPrefix">File truncated - showing first</span> <span id="previewTruncatedSize"></span> <span data-i18n="preview.truncatedOf">of</span> <span id="previewTotalSize"></span></span>
+                </div>
+                <div class="file-editor hidden" id="fileEditor">
+                    <div class="editor-toolbar">
+                        <button class="btn btn-primary" id="editorSaveBtn" data-i18n="editor.reviewChanges">Review changes</button>
+                        <button class="btn btn-secondary" id="editorCancelBtn" data-i18n="editor.cancel">Cancel</button>
+                        <button class="btn btn-secondary" id="editorDraftBtn" data-i18n="editor.downloadDraft" hidden>Download draft</button>
+                        <button class="btn btn-secondary" id="editorReloadBtn" data-i18n="editor.reopenFile" hidden>Reopen file</button>
+                    </div>
+                    <p class="editor-status" id="editorStatus" role="status" aria-live="polite"></p>
+                    <textarea class="editor-content" id="editorContent" aria-label="File content" data-i18n-aria-label="editor.fileContent" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+                    <section class="editor-review hidden" id="editorReview" aria-labelledby="editorReviewHeading">
+                        <div class="editor-review-heading">
+                            <span class="material-icons" aria-hidden="true">difference</span>
+                            <div><h3 id="editorReviewHeading" data-i18n="editor.reviewChanges">Review changes</h3><p data-i18n="editor.reviewBeforeSaving">Check the target and changes before saving.</p></div>
+                        </div>
+                        <div class="editor-review-destination"><span class="material-icons" aria-hidden="true">description</span><p class="editor-review-target" id="editorReviewTarget"></p></div>
+                        <div class="editor-review-comparison">
+                            <div class="editor-diff-legend"><span class="editor-diff-removed" data-i18n="editor.removedLines">− Removed</span><span class="editor-diff-added" data-i18n="editor.addedLines">+ Added</span></div>
+                            <pre class="editor-review-diff" id="editorReviewDiff" tabindex="0" aria-label="Changes" data-i18n-aria-label="editor.changes"></pre>
+                            <p class="editor-review-explanation" data-i18n="editor.reviewExplanation">Removed lines start with -, added lines with +. Nearby edits may appear as one replacement.</p>
+                        </div>
+                        <p class="editor-review-warning hidden" id="editorReviewLimited" data-i18n="editor.reviewLimited">The comparison is shortened. Inspect both full versions below before saving.</p>
+                        <details class="editor-review-versions">
+                            <summary data-i18n="editor.fullVersions">Inspect full original and edited text</summary>
+                            <div class="editor-review-columns">
+                                <label><span data-i18n="editor.originalText">Original text</span><textarea class="editor-content" id="editorReviewOriginal" readonly wrap="off" spellcheck="false"></textarea></label>
+                                <label><span data-i18n="editor.editedText">Edited text</span><textarea class="editor-content" id="editorReviewEdited" readonly wrap="off" spellcheck="false"></textarea></label>
+                            </div>
+                        </details>
+                        <footer class="editor-review-footer">
+                        <p data-i18n="editor.backupExplanation">Optionally download the exact original opened file as a local backup before saving.</p>
+                        <div class="editor-toolbar editor-review-actions">
+                            <button class="btn btn-secondary" id="editorBackBtn" data-i18n="editor.backToEditing">Back to editing</button>
+                            <button class="btn btn-secondary" id="editorBackupBtn"><span class="material-icons" aria-hidden="true">download</span><span data-i18n="editor.downloadOriginal">Download original</span></button>
+                            <button class="btn btn-primary" id="editorCommitBtn" data-i18n="editor.saveReviewed">Save reviewed changes</button>
+                        </div>
+                        </footer>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+{{end}}

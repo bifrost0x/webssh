@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {at, between, count, read} = require('./support/source-text');
+const {at, between, count, indexPage, read} = require('./support/source-text');
 
 const preview = () => read('static/js/file-preview.js');
 const manager = () => read('static/js/sftp-file-manager.js');
@@ -39,7 +39,7 @@ test('the file manager does not open the source launcher implicitly', () => {
 
 test('the file manager offers a move picker, folder drops and SMB help', () => {
     const source = manager();
-    const template = read('internal/httpapi/pages/index.gohtml');
+    const template = indexPage();
     const paneMarkup = between(source, '    paneMarkup(paneSide, active) {', '`;');
     assert.equal(count(paneMarkup, 'data-pane-action="move"'), 1);
     assert.equal(count(source, 'data-pane-action="move"'), 1);

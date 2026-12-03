@@ -1,0 +1,191 @@
+{{/* SSH key management and the commands workspace. */}}
+{{define "index_key_command_dialogs"}}
+    <div class="modal modal-wide" id="keyManagementModal" role="dialog" aria-modal="true" aria-labelledby="keyManagementTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="keyManagementTitle" data-i18n="keys.manageSSHKeys">Manage SSH Keys</h2>
+                <button type="button" class="close material-icons" id="closeKeyModal" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="modal-body">
+                <nav class="connection-asset-nav" aria-label="Connection assets" data-i18n-aria-label="connectionAssets.navigation">
+                    <div class="management-resource-title"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></div>
+                    <p class="connection-asset-nav-label" data-i18n="connectionAssets.navigation">Connection resources</p>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="hosts"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="jump-hosts"><span class="material-icons" aria-hidden="true">alt_route</span><span data-i18n="connectionAssets.jumpHosts">Jump Hosts</span></button>
+                    <button type="button" class="connection-asset-nav-item" data-connection-asset="socks-proxies"><span class="material-icons" aria-hidden="true">lan</span><span data-i18n="socksproxies.title">SOCKS5 Proxies</span></button>
+                    <button type="button" class="connection-asset-nav-item active" data-connection-asset="keys" aria-current="page"><span class="material-icons" aria-hidden="true">key</span><span data-i18n="connectionAssets.keys">SSH Keys</span></button>
+                <button type="button" class="connection-asset-nav-item" data-connection-asset="passwords"><span class="material-icons" aria-hidden="true">password</span><span data-i18n="credentials.title">Passwords</span></button></nav>
+
+                <div class="connection-asset-layout">
+                <section class="key-upload-section manager-card">
+                    <div class="manager-card-header">
+                        <span class="material-icons" aria-hidden="true">upload_file</span>
+                        <h3 data-i18n="keys.uploadNewKey">Upload New Key</h3>
+                    </div>
+                    <form id="keyUploadForm">
+                        <div class="form-group">
+                            <label for="keyNameInput" data-i18n="keys.keyName">Key Name</label>
+                            <input type="text" id="keyNameInput" class="form-control" data-i18n-placeholder="keys.keyNamePlaceholder" placeholder="Production Server Key" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="keyContentInput" data-i18n="keys.privateKey">Private Key</label>
+                        <textarea id="keyContentInput" class="form-control" rows="8" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----
+..." required spellcheck="false" autocapitalize="none"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><span class="material-icons" aria-hidden="true">upload</span><span data-i18n="keys.uploadKey">Upload Key</span></button>
+                    </form>
+                </section>
+
+                <section class="keys-list-section manager-card">
+                    <div class="manager-card-header">
+                        <span class="material-icons" aria-hidden="true">key</span>
+                        <h3 data-i18n="keys.storedKeys">Stored Keys</h3>
+                    </div>
+                    <div id="keysList" class="keys-list"></div>
+                </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-xlarge" id="commandWorkspaceModal" role="dialog" aria-modal="true" aria-labelledby="commandWorkspaceTitle" aria-hidden="true">
+        <div class="modal-content command-workspace-content command-set-modal-content">
+            <div class="modal-header">
+                <h2 id="commandWorkspaceTitle" data-i18n="commands.workspace">Commands</h2>
+                <button type="button" class="close material-icons" id="closeCommandWorkspaceModal" aria-label="Close" data-i18n-aria-label="common.close">close</button>
+            </div>
+            <div class="command-workspace-layout">
+            <aside class="command-workspace-tabs management-resource-navigation" role="tablist" aria-label="Command management" data-i18n-aria-label="accessibility.commandManagement">
+                <div class="management-resource-title"><span class="material-icons" aria-hidden="true">code</span><span data-i18n="commands.workspace">Commands</span></div>
+                <p class="command-workspace-nav-label" data-i18n="commands.resources">Command resources</p>
+                <button type="button" id="commandLibraryTab" class="command-workspace-tab command-kind-command" role="tab" aria-selected="false" aria-controls="commandLibraryPanel" data-command-workspace-section="library"><span class="material-icons" aria-hidden="true">library_books</span><span data-i18n="commands.library">Command Library</span></button>
+                <button type="button" id="commandFavoritesTab" class="command-workspace-tab command-kind-favorite" role="tab" aria-selected="false" aria-controls="commandFavoritesPanel" data-command-workspace-section="favorites"><span class="material-icons" aria-hidden="true">star_outline</span><span data-i18n="sessionCommands.favorites">Favorites</span></button>
+                <button type="button" id="commandSetsTab" class="command-workspace-tab command-kind-set active" role="tab" aria-selected="true" aria-controls="commandSetsPanel" data-command-workspace-section="sets"><span class="material-icons" aria-hidden="true">account_tree</span><span data-i18n="commandSets.manage">Command Sets</span></button>
+            </aside>
+            <div class="modal-body command-workspace-body">
+                <section id="commandLibraryPanel" class="command-workspace-panel hidden" role="tabpanel" aria-labelledby="commandLibraryTab">
+                    <div class="management-panel-heading">
+                        <h3 data-i18n="commands.library">Command Library</h3>
+                        <p data-i18n="commands.libraryHint">Browse, search, and manage commands available to your sessions.</p>
+                    </div>
+                    <div class="command-toolbar management-panel-toolbar">
+                        <label class="management-search-control" for="commandSearchInput">
+                            <span class="material-icons" aria-hidden="true">search</span>
+                            <span class="sr-only" data-i18n="commands.searchPlaceholder">Search commands, parameters, or descriptions...</span>
+                            <input type="search" id="commandSearchInput" class="form-control" data-i18n-placeholder="commands.searchPlaceholder" placeholder="Search commands, parameters, or descriptions...">
+                        </label>
+                    <div class="os-filter-toolbar">
+                        <span data-i18n="commands.filterByOs">Filter by OS:</span>
+                        <div class="os-filter-buttons">
+                            <button class="os-filter-btn active" data-os="all"><span data-i18n="commands.osAll">All</span></button>
+                            <button class="os-filter-btn" data-os="linux">Linux</button>
+                            <button class="os-filter-btn" data-os="macos">macOS</button>
+                            <button class="os-filter-btn" data-os="bsd">BSD</button>
+                            <button class="os-filter-btn" data-os="windows">Windows</button>
+                        </div>
+                    </div>
+                        <div class="management-panel-actions">
+                            <button class="btn btn-primary" id="addCommandBtn"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="commands.addCommand">Add Command</span></button>
+                        </div>
+                    </div>
+                    <div class="commands-table-wrapper">
+                        <div class="commands-table-header">
+                            <div class="command-cell command-name" data-i18n="commands.name">Name</div>
+                            <div class="command-cell command-text" data-i18n="commands.command">Command</div>
+                            <div class="command-cell command-params" data-i18n="commands.parameters">Parameters</div>
+                            <div class="command-cell command-desc" data-i18n="commands.description">Description</div>
+                            <div class="command-cell command-actions" data-i18n="commands.actions">Actions</div>
+                        </div>
+                        <div class="commands-table-body" id="commandsList"></div>
+                    </div>
+                    <div class="command-help">
+                        <p><span class="material-icons" aria-hidden="true">lock</span><span data-i18n="commands.helpSystem">System commands (gray background) are read-only. User commands can be edited or deleted.</span></p>
+                    </div>
+                </section>
+
+                <section id="commandFavoritesPanel" class="command-workspace-panel hidden" role="tabpanel" aria-labelledby="commandFavoritesTab">
+                    <div class="management-panel-heading"><h3 data-i18n="sessionCommands.favorites">Favorites</h3><p data-i18n="commands.favoritesHint">Your starred commands and command sets. Their original type stays visible.</p></div>
+                    <label class="management-search-control" for="commandFavoritesSearch"><span class="material-icons" aria-hidden="true">search</span><span class="sr-only" data-i18n="commands.searchFavorites">Search favorites</span><input id="commandFavoritesSearch" class="form-control" type="search" data-i18n-placeholder="commands.searchFavorites" placeholder="Search favorites"></label>
+                    <div id="commandFavoritesList" class="command-favorites-list"></div>
+                </section>
+
+                <section id="commandSetsPanel" class="command-workspace-panel command-set-modal-body" role="tabpanel" aria-labelledby="commandSetsTab" aria-describedby="commandSetManagementHint">
+                <section id="commandSetManagementView">
+                    <div class="command-set-management-toolbar management-panel-heading">
+                        <h3 data-i18n="commandSets.manage">Command Sets</h3>
+                        <p id="commandSetManagementHint" data-i18n="commandSets.manageHint">Build reusable command sequences and assign one to any saved connection.</p>
+                    </div>
+                    <div class="command-set-search-toolbar management-panel-toolbar">
+                        <label class="management-search-control" for="commandSetManagementSearch"><span class="material-icons" aria-hidden="true">search</span><span class="sr-only" data-i18n="commandSets.search">Search command sets</span><input id="commandSetManagementSearch" class="form-control" type="search" data-i18n-placeholder="commandSets.search" placeholder="Search command sets"></label>
+                        <div class="management-panel-actions">
+                            <button type="button" id="newCommandSetBtn" class="btn btn-primary" data-i18n="commandSets.create">Create command set</button>
+                        </div>
+                    </div>
+                    <label class="command-set-usage-filter" for="commandSetUsageFilter"><span data-i18n="commandSets.usage">Usage</span><select id="commandSetUsageFilter" class="form-control"><option value="all" data-i18n="commandSets.usageAll">All sets</option><option value="startup" data-i18n="commandSets.usageStartup">Available on connect</option><option value="interactive" data-i18n="commandSets.interactiveOnly">Requires manual launch</option></select></label>
+                    <div id="commandSetManagementList" class="command-set-management-list"></div>
+                </section>
+
+                <section id="commandSetEditorView" class="hidden">
+                    <form id="commandSetForm">
+                        <h3 id="commandSetEditorTitle" data-i18n="commandSets.create">Create command set</h3>
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label for="commandSetNameInput"><span data-i18n="commands.name">Name</span> *</label>
+                                <input id="commandSetNameInput" class="form-control" type="text" maxlength="128" required>
+                            </div>
+                            <div class="form-group flex-2">
+                                <label for="commandSetDescriptionInput" data-i18n="commands.description">Description</label>
+                                <input id="commandSetDescriptionInput" class="form-control" type="text">
+                            </div>
+                        </div>
+                        <div class="command-set-sudo-option">
+                            <label for="commandSetUseSudoInput">
+                                <input id="commandSetUseSudoInput" type="checkbox">
+                                <span data-i18n="commandSets.useSudo">Run commands with sudo</span>
+                            </label>
+                            <p data-i18n="commandSets.useSudoHint">Adds sudo to every non-empty command line. Lines already starting with sudo remain unchanged.</p>
+                        </div>
+                        <div class="command-set-builder">
+                            <details id="commandSetLibraryPicker" class="command-set-library-pane" open>
+                                <summary data-i18n="commands.addStep">Add a step from the library</summary>
+                                <h4 id="commandSetLibraryHeading" data-i18n="commands.library">Command Library</h4>
+                                <input id="commandSetSearchInput" class="form-control" type="search" aria-label="Search commands" data-i18n-aria-label="commands.searchPlaceholder" data-i18n-placeholder="commands.searchPlaceholder" placeholder="Search commands, parameters, or descriptions...">
+                                <div class="command-set-os-filters" aria-label="Operating system filter" data-i18n-aria-label="accessibility.operatingSystemFilter">
+                                    <button type="button" class="os-filter-btn command-set-os-filter active" data-os="all" data-i18n="commands.osAll">All</button>
+                                    <button type="button" class="os-filter-btn command-set-os-filter" data-os="linux">Linux</button>
+                                    <button type="button" class="os-filter-btn command-set-os-filter" data-os="macos">macOS</button>
+                                    <button type="button" class="os-filter-btn command-set-os-filter" data-os="bsd">BSD</button>
+                                    <button type="button" class="os-filter-btn command-set-os-filter" data-os="windows">Windows</button>
+                                </div>
+                                <div id="commandSetLibraryResults" class="command-set-library-results"></div>
+                            </details>
+                            <section class="command-set-steps-pane" aria-labelledby="commandSetStepsHeading">
+                                <div class="command-set-steps-heading">
+                                    <h4 id="commandSetStepsHeading" data-i18n="commands.yourSequence">Your sequence</h4><span id="commandSetDraftCount" aria-live="polite"></span>
+                                    <button type="button" id="addInlineCommandStepBtn" class="btn btn-secondary btn-sm" data-i18n="commandSets.addFreeText">Add free text</button>
+                                </div>
+                                <div id="commandSetSteps" class="command-set-steps"></div>
+                            </section>
+                        </div>
+                        <details id="commandSetParameterOptions" class="command-set-advanced" open>
+                            <summary data-i18n="commands.interactiveOptions">Interactive parameters · advanced</summary>
+                        <div class="form-group">
+                            <label for="commandSetParameterNames" data-i18n="commandParameters.names">Interactive parameter names (comma separated)</label>
+                            <input id="commandSetParameterNames" class="form-control" type="text" maxlength="680" placeholder="path, service" aria-describedby="commandSetParameterHint">
+                            <p id="commandSetParameterHint" data-i18n="commandParameters.hint">Optional. Use argument steps only, with each {{"{{name}}"}} as a whole argument. Values are POSIX shell arguments. These sets require interactive launch and never run on connect.</p>
+                            <button id="addArgumentCommandStepBtn" type="button" class="btn btn-secondary btn-sm" data-i18n="commandParameters.addStep">Add argument step</button>
+                        </div>
+                        </details>
+                        <section class="command-set-draft-preview" aria-labelledby="commandSetPreviewHeading"><h4 id="commandSetPreviewHeading" data-i18n="commands.sequencePreview">Sequence preview · no execution</h4><pre id="commandSetDraftPreview"></pre></section>
+                        <div class="modal-footer command-set-editor-actions">
+                            <button type="button" id="cancelCommandSetBtn" class="btn btn-secondary" data-i18n="common.cancel">Cancel</button>
+                            <button type="submit" id="saveCommandSetBtn" class="btn btn-primary" data-i18n="common.save">Save</button>
+                        </div>
+                    </form>
+                </section>
+                </section>
+            </div>
+            </div>
+        </div>
+    </div>
+{{end}}

@@ -281,7 +281,7 @@ test('passwords change in the security center, never from the sign-in page', () 
 
 test('the SSH authentication banner has a mandatory, text-only client contract', () => {
     const {handlers, terminal} = serverInventory();
-    const template = readPage('index.gohtml');
+    const template = require('./support/source-text').indexPage();
     const app = fs.readFileSync(path.join(JS_DIRECTORY, 'app.js'), 'utf8');
     assert.ok(handlers.has('ssh_auth_banner_decision'));
     assert.ok(terminal.includes("host.dispatch('ssh_auth_banner'"));

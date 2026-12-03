@@ -1,9 +1,9 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {at, between, read} = require('./support/source-text');
+const {at, between, indexPage, read} = require('./support/source-text');
 const {LOCALES, localeTable} = require('./i18n-locales.js');
 
-const template = read('internal/httpapi/pages/index.gohtml');
+const template = indexPage();
 const profileManager = read('static/js/profile-manager.js');
 const app = read('static/js/app.js');
 const style = read('static/css/style.css');

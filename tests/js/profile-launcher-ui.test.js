@@ -2,10 +2,10 @@
 // panes, Quick Connect and host management.
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {at, between, count, read} = require('./support/source-text');
+const {at, between, count, indexPage, read} = require('./support/source-text');
 const {LOCALES, localeTable} = require('./i18n-locales.js');
 
-const template = () => read('internal/httpapi/pages/index.gohtml');
+const template = () => indexPage();
 const asset = name => `$.Asset "${name}"`;
 const ordered = (source, ...needles) => {
     const positions = needles.map(needle => at(source, needle));

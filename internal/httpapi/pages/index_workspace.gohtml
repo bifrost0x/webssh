@@ -1,0 +1,138 @@
+{{/* Terminal panes, session tools and notes of the workspace. */}}
+{{define "index_workspace"}}
+    <main class="main-content" hidden>
+        <!-- session-meta kept hidden for JS references; visible session-bar only on mobile -->
+        <div aria-hidden="true" style="display:none">
+            <div id="sessionMeta"><div id="sessionMetaTitle"></div><div id="sessionMetaNotes"></div></div>
+        </div>
+        <div class="session-bar hidden" id="sessionBar">
+            <div class="mobile-input-bar" id="mobileInputBar">
+                <button class="btn btn-secondary mobile-input-close" id="mobileInputCloseBtn" type="button" aria-label="Hide command input" data-i18n-aria-label="terminal.hideInput">
+                    <span class="material-icons" aria-hidden="true">keyboard_hide</span>
+                </button>
+                <input type="text" id="mobileInput" aria-label="Terminal input" data-i18n-aria-label="terminal.inputLabel" data-i18n-placeholder="terminal.mobileInputPlaceholder" placeholder="Type or paste here..."
+                       maxlength="4096" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                <button class="btn btn-primary mobile-send-btn" id="mobileSendBtn" type="button" aria-label="Send command" data-i18n-aria-label="terminal.sendInput">
+                    <span class="material-icons" aria-hidden="true">send</span>
+                </button>
+            </div>
+        </div>
+        <div class="broadcast-bar hidden" id="broadcastBar">
+            <span class="broadcast-bar-label" id="broadcastAudienceLabel">
+                <span class="broadcast-bar-icon material-icons" aria-hidden="true">cell_tower</span>
+                <span data-i18n="broadcast.barLabel">Broadcast to</span>
+                <strong id="broadcastCount">0</strong>
+                <span data-i18n="broadcast.sessions">sessions</span>
+            </span>
+            <textarea rows="1" id="broadcastInput" aria-labelledby="broadcastAudienceLabel" class="broadcast-input"
+                   data-i18n-placeholder="terminalSafety.broadcastPlaceholder"
+                   placeholder="Command for the selected sessions"
+                   maxlength="4096" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+            <button class="btn btn-secondary" id="broadcastSelectBtn" type="button" data-i18n="terminalSafety.recipients">Recipients</button>
+            <button class="btn btn-primary" id="broadcastSendBtn" type="button" disabled><span data-i18n="terminalSafety.sendSelected">Send to selected</span></button>
+            <button class="btn btn-secondary broadcast-close material-icons" id="broadcastCloseBtn" type="button" aria-label="Close broadcast" data-i18n-aria-label="workspace.closeBroadcast">close</button>
+            <div class="broadcast-selection"><span id="broadcastTargets"></span><span id="broadcastSelectionStatus" role="status"></span></div>
+        </div>
+        <div class="herdr-control-bar" id="herdrControlBar" role="toolbar" aria-label="Herdr controls" hidden></div>
+        <div class="workspace" id="workspace">
+            <div class="terminal-area">
+                <div class="session-main-split" id="sessionMainSplit">
+                    <div class="terminals-container" id="terminalsContainer">
+                        <div class="terminal-grid split-1" id="terminalGrid"></div>
+                        <div class="drop-overlay hidden" id="dropOverlay">
+                            <div class="drop-overlay-content">
+                                <div class="drop-title" data-i18n="workspace.dropFile">Drop file to upload</div>
+                                <div class="drop-subtitle" data-i18n="workspace.dropDestination">Release to choose destination path</div>
+                            </div>
+                        </div>
+                        <div class="terminal-search-bar hidden" id="terminalSearchBar">
+                            <input type="text" id="terminalSearchInput" aria-label="Search in terminal" data-i18n-aria-label="terminal.searchPlaceholder" placeholder="Search in terminal..." data-i18n-placeholder="terminal.searchPlaceholder" autocomplete="off" />
+                            <span class="search-count" id="terminalSearchCount"></span>
+                            <button class="search-btn search-prev" id="terminalSearchPrev" title="Previous (Shift+Enter)" aria-label="Previous search result" data-i18n-title="terminal.searchPrevious" data-i18n-aria-label="terminal.searchPrevious">▲</button>
+                            <button class="search-btn search-next" id="terminalSearchNext" title="Next (Enter)" aria-label="Next search result" data-i18n-title="terminal.searchNext" data-i18n-aria-label="terminal.searchNext">▼</button>
+                            <button class="search-btn search-close material-icons" id="terminalSearchClose" title="Close (Escape)" aria-label="Close search" data-i18n-title="terminal.closeSearch" data-i18n-aria-label="terminal.closeSearch">close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="context-workspace-backdrop" id="contextWorkspaceBackdrop" type="button" aria-label="Close session tools" data-i18n-aria-label="workspace.closeTools" aria-hidden="true"></button>
+            <aside class="context-workspace" id="contextWorkspace" aria-label="Session tools" data-i18n-aria-label="workspace.sessionTools" aria-hidden="true" hidden>
+                <div class="context-workspace-resizer" id="contextWorkspaceResizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize session tools" title="Drag to resize session tools" data-i18n-aria-label="workspace.resizeTools" data-i18n-title="workspace.resizeToolsHint"></div>
+                <div class="context-workspace-header">
+                    <div class="context-workspace-tabs" id="contextWorkspaceTabs" role="tablist" aria-label="Session tools" data-i18n-aria-label="workspace.sessionTools">
+                        <button class="context-workspace-tab" id="contextFilesTab" title="Files" data-i18n-title="workspaceContext.files" type="button" role="tab" data-workspace-context="files" aria-selected="false" aria-controls="contextFilesPanel" disabled>
+                            <span class="material-icons" aria-hidden="true">folder_open</span>
+                            <span data-i18n="workspaceContext.files">Files</span>
+                        </button>
+                        <button class="context-workspace-tab" id="contextCommandsTab" title="Commands" data-i18n-title="workspaceContext.commands" type="button" role="tab" data-workspace-context="commands" aria-selected="false" aria-controls="contextCommandsPanel">
+                            <span class="material-icons" aria-hidden="true">terminal</span>
+                            <span data-i18n="workspaceContext.commands">Commands</span>
+                        </button>
+                        <button class="context-workspace-tab" id="contextDiagnosticsTab" title="Monitoring" data-i18n-title="workspaceContext.diagnostics" type="button" role="tab" data-workspace-context="diagnostics" aria-selected="false" aria-controls="contextDiagnosticsPanel" disabled>
+                            <span class="material-icons" aria-hidden="true">monitor_heart</span>
+                            <span data-i18n="workspaceContext.diagnostics">Diagnostics</span>
+                        </button>
+                        <button class="context-workspace-tab" id="contextNotesTab" title="Notes" data-i18n-title="workspaceContext.notes" type="button" role="tab" data-workspace-context="notes" aria-selected="false" aria-controls="contextNotesPanel">
+                            <span class="material-icons" aria-hidden="true">edit_note</span>
+                            <span data-i18n="workspaceContext.notes">Notes</span>
+                        </button>
+                    </div>
+                    <button class="context-workspace-close material-icons" id="contextWorkspaceClose" type="button" aria-label="Close session tools" title="Close session tools" data-i18n-aria-label="workspace.closeTools" data-i18n-title="workspace.closeTools">close</button>
+                </div>
+
+                <div class="context-workspace-panels">
+                    <section class="context-workspace-panel" id="contextFilesPanel" role="tabpanel" aria-labelledby="contextFilesTab" aria-hidden="true" hidden>
+                        <div class="session-files-panel hidden" id="sessionFilesPanel" aria-label="Active session files" data-i18n-aria-label="workspace.activeSessionFiles"><div class="session-files-heading"><strong id="sessionFilesHeading"></strong></div>
+                            <div class="session-panel-header" id="sessionDirectorySyncIndicator" hidden>
+                                <label class="session-directory-sync" for="sessionDirectorySyncInput" title="Link folder navigation to this terminal. Starts at the terminal folder." data-i18n-title="workspace.directorySync.hint">
+                                    <input type="checkbox" id="sessionDirectorySyncInput">
+                                    <span data-i18n="workspace.directorySync.label">Synchronize folders with terminal</span>
+                                </label>
+                            </div>
+                            <div id="sessionDirectorySyncHelp" class="session-files-status" hidden>
+                                <span id="sessionDirectorySyncStatus" role="status" aria-live="polite"></span>
+                                <details id="sessionDirectorySyncSetup">
+                                    <summary data-i18n="workspace.directorySync.setup">Set up Bash prompt detection</summary>
+                                    <p data-i18n="workspace.directorySync.setupHint">Run the copied block yourself at an empty Bash prompt in this pane. No configuration files are changed. Wait for detection, then press Enter. The helper stays until this shell exits, even with sync off.</p>
+                                    <button type="button" id="sessionDirectorySyncCopy" data-source="{{$.Asset "shell/tmux-sync.bash"}}" data-i18n="workspace.directorySync.copy">Copy activation command</button>
+                                    <textarea id="sessionDirectorySyncCommand" readonly rows="6" aria-label="Bash activation command" data-i18n-aria-label="workspace.directorySync.commandLabel" hidden></textarea>
+                                </details>
+                            </div>
+                            <div class="session-files-mount" id="sessionFilesMount"></div><button type="button" id="sessionFilesOpenManager" class="btn btn-secondary session-files-open-manager"><span class="material-icons" aria-hidden="true">open_in_new</span><span data-i18n="fm.openFileManager">Open File Manager</span></button>
+                            <div class="session-files-status" id="sessionFilesStatus" role="status" aria-live="polite" hidden></div>
+                        </div>
+                    </section>
+
+                    <section class="context-workspace-panel" id="contextCommandsPanel" role="tabpanel" aria-labelledby="contextCommandsTab" aria-hidden="true" hidden>
+                        <div class="session-commands-panel" id="sessionCommandsPanel" aria-label="Session commands" data-i18n-aria-label="sessionCommands.panelLabel">
+                            <div class="session-command-launcher" id="sessionCommandsMount"></div>
+                        </div>
+                    </section>
+
+                    <section class="context-workspace-panel" id="contextDiagnosticsPanel" role="tabpanel" aria-labelledby="contextDiagnosticsTab" aria-hidden="true" hidden></section>
+
+                    <section class="context-workspace-panel" id="contextNotesPanel" role="tabpanel" aria-labelledby="contextNotesTab" aria-hidden="true" hidden>
+                        <div class="notepad-panel" id="notepadPanel" aria-labelledby="notepadTitle">
+                            <div class="workspace-drawer-header">
+                                <div>
+                                    <span class="session-panel-eyebrow" data-i18n="workspaceContext.personalWorkspace">Personal workspace</span>
+                                    <div class="notepad-title-row">
+                                        <h2 id="notepadTitle" data-i18n="workspaceContext.notes">Notes</h2>
+                                        <span class="notepad-save-status" id="notepadSaveStatus"></span>
+                                        <button type="button" class="btn btn-secondary btn-sm" id="notepadRetryBtn" data-i18n="notes.retry" hidden>Retry save</button>
+                                    </div>
+                                    <p data-i18n="workspaceContext.notesHint">Your private notes, shared across all your sessions.</p>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" id="activeHostContextBtn" data-i18n="hostContext.title">Host context</button>
+                            </div>
+                            <div class="notepad-section">
+                                <textarea id="sessionNotepad" class="notepad-input" aria-labelledby="notepadTitle" data-i18n-placeholder="workspaceContext.notesPlaceholder" placeholder="Write notes, commands, or snippets here..."></textarea>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </aside>
+        </div>
+    </main>
+{{end}}

@@ -1,9 +1,9 @@
 // Static checks of the command-set user journey across markup and scripts.
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {at, between, count, read} = require('./support/source-text');
+const {at, between, count, indexPage, read} = require('./support/source-text');
 
-const template = () => read('internal/httpapi/pages/index.gohtml');
+const template = () => indexPage();
 const hasIds = (source, ids) => { for (const id of ids) assert.ok(source.includes(`id="${id}"`), id); };
 const ordered = (source, ...needles) => {
     const positions = needles.map(needle => at(source, needle));

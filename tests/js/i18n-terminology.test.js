@@ -2,7 +2,7 @@
 // Connect and saved hosts, and every key the markup and scripts look up.
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {between, files, read} = require('./support/source-text');
+const {between, files, indexPage, read} = require('./support/source-text');
 const {LOCALES, localeTable} = require('./i18n-locales.js');
 
 const TERMINOLOGY = {
@@ -53,7 +53,7 @@ test('Quick Connect and saved host terms are consistent in every language', () =
 });
 
 test('the new tab button names the connection launcher', () => {
-    const button = read('internal/httpapi/pages/index.gohtml').match(/<button[^>]+id="newTabBtn"[^>]*>/)?.[0];
+    const button = indexPage().match(/<button[^>]+id="newTabBtn"[^>]*>/)?.[0];
     assert.ok(button);
     includesAll(button, ['title="Select a session or use Quick Connect"', 'aria-label="Select a session or use Quick Connect"',
         'data-i18n-title="panes.selectSession"', 'data-i18n-aria-label="panes.selectSession"']);
@@ -105,7 +105,7 @@ test('recent settings and GitHub surfaces are translated at runtime', () => {
 });
 
 test('dialog inputs translate their placeholder through the explicit attribute', () => {
-    const source = read('internal/httpapi/pages/index.gohtml');
+    const source = indexPage();
     const dialogs = between(source, '<div class="modal', '<script src=');
     assert.deepEqual([...dialogs.matchAll(/<(?:input|textarea)\b[^>]*\bdata-i18n="[^"]+"[^>]*>/g)].map(match => match[0]), []);
     const accountPages = ['login', 'register', 'change_password', 'security'].map(name => read(`internal/httpapi/pages/${name}.gohtml`)).join('\n');
@@ -137,7 +137,7 @@ test('the authentication feature controls of the admin page are translatable', (
 });
 
 test('native workspace controls are translatable', () => {
-    includesAll(read('internal/httpapi/pages/index.gohtml'), ['workspace.closeBroadcast', 'workspace.dropFile', 'workspace.dropDestination',
+    includesAll(indexPage(), ['workspace.closeBroadcast', 'workspace.dropFile', 'workspace.dropDestination',
         'terminal.searchPlaceholder', 'terminal.searchPrevious', 'terminal.searchNext', 'terminal.closeSearch', 'workspace.activeSessionFiles',
         'sessionCommands.panelLabel']);
 });

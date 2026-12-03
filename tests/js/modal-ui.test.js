@@ -1,9 +1,9 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {between, read} = require('./support/source-text');
+const {between, indexPage, read} = require('./support/source-text');
 
 test('all primary dialogs use centered modal size classes', () => {
-    const source = read('internal/httpapi/pages/index.gohtml');
+    const source = indexPage();
     const expected = {
         connectionModal: 'modal-wide',
         profileManagementModal: 'modal-large',

@@ -23,6 +23,20 @@ function between(source, start, end, {from = 0} = {}) {
     return source.slice(first, at(source, end, first));
 }
 
+// The workspace page as one text: index.gohtml with its index_* partials
+// written in where the page includes them.
+function indexPage() {
+    const definitions = new Map();
+    for (const file of files('internal/httpapi/pages', '.gohtml').filter(name => /\/index_[a-z_]+\.gohtml$/.test(name))) {
+        for (const [, name, body] of read(file).matchAll(/\{\{define "(index_[a-z_]+)"\}\}([\s\S]*?)\{\{end\}\}\n?$/g)) definitions.set(name, body);
+    }
+    const expand = text => text.replace(/\{\{template "(index_[a-z_]+)" \$\}\}/g, (call, name) => {
+        if (!definitions.has(name)) throw new Error(`missing partial ${name}`);
+        return expand(definitions.get(name));
+    });
+    return expand(read('internal/httpapi/pages/index.gohtml'));
+}
+
 function count(source, needle) {
     return source.split(needle).length - 1;
 }
@@ -32,4 +46,4 @@ function files(directory, extension) {
         .map(name => path.posix.join(directory, name));
 }
 
-module.exports = {at, between, count, files, read, root};
+module.exports = {at, between, count, files, indexPage, read, root};
