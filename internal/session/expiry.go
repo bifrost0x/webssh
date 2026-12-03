@@ -11,7 +11,7 @@ import (
 
 // SessionExpiry returns when p's session ends (realtime.SessionExpiry).
 // The end is set when the session is issued and moves only through
-// Extend ("stay signed in"), never past RememberLifetime after the
+// Extend ("stay signed in"), never past ExtendLimit after the
 // sign-in; a renewal issues a new session and revokes the old one.
 // Callers read it again rather than caching it.
 func (s *Service) SessionExpiry(ctx context.Context, p principal.Principal) (time.Time, error) {

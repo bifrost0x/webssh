@@ -1,6 +1,7 @@
 package session
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,7 +10,7 @@ import (
 )
 
 // "Stay signed in" moves the end to one account lifetime from now, never
-// past RememberLifetime after the sign-in, and only for a valid session.
+// past ExtendLimit after the sign-in, and only for a valid session.
 func TestExtend(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, minutes(30))
@@ -31,27 +32,59 @@ func TestExtend(t *testing.T) {
 		t.Fatalf("expiry %v %v", got, err)
 	}
 
-	// The cap: no session lives longer than a remembered sign-in, however
-	// often it is extended.
+	// The cap: however often it is extended, a normal sign-in ends no later
+	// than ExtendLimit after it started.
 	g := newFixture(t, minutes(480))
 	long, longTok := g.issue(t, 2, false)
 	lp, _ := g.svc.Authenticate(t.Context(), longTok)
-	limit := long.AuthenticatedAt.Add(RememberLifetime)
-	step := 8*time.Hour - 4*time.Minute // inside the window before each end
-	for g.clock.now().Add(step).Before(limit) {
-		g.clock.add(step)
-		if end, _, err = g.svc.Extend(t.Context(), lp); err != nil {
-			t.Fatalf("extend after %v: %v", g.clock.now().Sub(long.AuthenticatedAt), err)
-		}
-		if end.After(limit) {
-			t.Fatalf("end %v beyond the cap %v", end, limit)
-		}
+	limit := long.AuthenticatedAt.Add(ExtendLimit)
+	g.clock.add(8*time.Hour - 4*time.Minute) // inside the window before the end
+	if end, moved, err := g.svc.Extend(t.Context(), lp); err != nil || !moved || !end.Equal(limit) {
+		t.Fatalf("extend before the cap: %v %v %v, cap %v", end, moved, err, limit)
 	}
-	if !end.Equal(limit) {
-		t.Fatalf("end %v, cap %v", end, limit)
+	g.clock.add(4*time.Hour - time.Minute) // five minutes before the cap
+	if end, moved, err := g.svc.Extend(t.Context(), lp); err != nil || moved || !end.Equal(limit) {
+		t.Fatalf("a session at the cap was extended: %v %v %v", end, moved, err)
 	}
-	if _, moved, err := g.svc.Extend(t.Context(), lp); err != nil || moved {
-		t.Fatalf("a session at the cap was extended: %v %v", moved, err)
+
+	// Short sign-ins can be extended step by step until shortly before the
+	// cap, never past it.
+	h := newFixture(t, minutes(30))
+	short, shortTok := h.issue(t, 2, false)
+	sp, _ := h.svc.Authenticate(t.Context(), shortTok)
+	limit = short.AuthenticatedAt.Add(ExtendLimit)
+	extensions := 0
+	end = short.ExpiresAt
+	for {
+		h.clock.add(end.Sub(h.clock.now()) - 4*time.Minute) // inside the window before each end
+		next, moved, err := h.svc.Extend(t.Context(), sp)
+		if err != nil {
+			t.Fatalf("extend after %v: %v", h.clock.now().Sub(short.AuthenticatedAt), err)
+		}
+		if next.After(limit) {
+			t.Fatalf("end %v beyond the cap %v", next, limit)
+		}
+		if !moved {
+			if !next.Equal(limit) {
+				t.Fatalf("refused before the cap: end %v, cap %v", next, limit)
+			}
+			break
+		}
+		end = next
+		extensions++
+	}
+	if extensions < 20 {
+		t.Fatalf("only %d extensions before the cap", extensions)
+	}
+
+	// A remembered sign-in keeps its own lifetime: the cap neither shortens
+	// nor extends it.
+	r := newFixture(t, minutes(30))
+	rem, remTok := r.issue(t, 2, true)
+	rp, _ := r.svc.Authenticate(t.Context(), remTok)
+	r.clock.add(RememberLifetime - 2*time.Minute)
+	if end, moved, err := r.svc.Extend(t.Context(), rp); err != nil || moved || !end.Equal(rem.ExpiresAt) {
+		t.Fatalf("remembered sign-in: %v %v %v, want %v", end, moved, err, rem.ExpiresAt)
 	}
 
 	// Outside the last minutes before the end nothing moves: a script that
@@ -107,5 +140,40 @@ func TestExtendHTTP(t *testing.T) {
 	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/api/account/session/extend", nil))
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("without a session: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// Up to shortly before ExtendLimit the endpoint extends; at the cap it
+// answers extended:false with the unchanged end and writes no audit entry.
+func TestExtendHTTPAtLimit(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, minutes(480))
+	s, tok := f.issue(t, 2, false)
+	p, _ := f.svc.Authenticate(t.Context(), tok)
+	var audit []string
+	h := &HTTP{Service: f.svc, Audit: auditFunc(func(e string, kv ...any) { audit = append(audit, e) })}
+	mux := http.NewServeMux()
+	h.Register(mux)
+	limit := s.AuthenticatedAt.Add(ExtendLimit)
+	extend := func() map[string]any {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, withPrincipal(httptest.NewRequest("POST", "/api/account/session/extend", nil), p))
+		var body map[string]any
+		if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &body) != nil {
+			t.Fatalf("%d %s", rec.Code, rec.Body)
+		}
+		return body
+	}
+	f.clock.add(8*time.Hour - 4*time.Minute)
+	if body := extend(); body["extended"] != true || body["expires_at_ms"] != float64(limit.UnixMilli()) {
+		t.Fatalf("before the cap: %v (cap %v)", body, limit.UnixMilli())
+	}
+	f.clock.add(4*time.Hour - time.Minute) // five minutes before the cap
+	if body := extend(); body["extended"] != false || body["expires_at_ms"] != float64(limit.UnixMilli()) {
+		t.Fatalf("at the cap: %v", body)
+	}
+	if len(audit) != 1 {
+		t.Fatalf("audit %v", audit)
 	}
 }

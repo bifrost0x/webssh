@@ -46,6 +46,24 @@ for (const [language, stayLabel] of Object.entries({
         await expect(final).toHaveCount(0);
         expect(await page.evaluate(() => window.__authWarningTimers[0].delay)).toBe(60000);
         await expect(page).toHaveURL(/\/$/);
+
+        // At the server's cap (12 hours after sign-in) "stay signed in" is
+        // answered with extended:false; the notice asks to sign in again.
+        const refused = await page.evaluate(async () => {
+            const guard = window.AuthSessionGuard.create({
+                expiresAt: 301000, serverNow: 1000, now: () => 1000,
+                setTimeout: () => 0,
+                fetch: async () => ({
+                    ok: true, status: 200,
+                    json: async () => ({ extended: false, expires_at_ms: 301000, server_now_ms: 1000 }),
+                }),
+            });
+            return { extended: await guard.extend(), text: window.i18n.t('authSession.extendRefused') };
+        });
+        expect(refused.extended).toBe(false);
+        expect(refused.text).not.toBe('authSession.extendRefused');
+        await expect(notices.filter({ hasText: refused.text })).toBeVisible();
+        await expect(page).toHaveURL(/\/$/);
         await assertNoExternalRequests(page);
     });
 }
