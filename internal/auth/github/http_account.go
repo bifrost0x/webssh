@@ -15,13 +15,14 @@ import (
 
 // Texts of the account routes.
 const (
-	msgLDAPManaged     = "GitHub cannot be linked to an LDAP-managed account"
-	msgHasIdentity     = "A GitHub identity is already linked"
-	msgNoIdentity      = "No GitHub identity is linked"
-	msgNeedPasskey     = "Add and test a passkey before disconnecting GitHub" // #nosec G101 -- a message, not a credential
-	msgSignInAgain     = "Sign in again before disconnecting GitHub"
-	msgStorage         = "GitHub identity storage is temporarily unavailable"
-	msgAdminConversion = "This account is listed in ADMIN_USERS. Remove it from ADMIN_USERS before converting it to a local account."
+	msgLDAPManaged        = "GitHub cannot be linked to an LDAP-managed account"
+	msgHasIdentity        = "A GitHub identity is already linked"
+	msgNoIdentity         = "No GitHub identity is linked"
+	msgNeedPasskey        = "Add and test a passkey before disconnecting GitHub" // #nosec G101 -- a message, not a credential
+	msgSignInAgain        = "Sign in again before disconnecting GitHub"
+	msgStorage            = "GitHub identity storage is temporarily unavailable"
+	msgReservedConversion = "This account name is reserved for a local account. Ask an administrator to convert this account."
+	msgAdminConversion    = "This account is listed in ADMIN_USERS. Remove it from ADMIN_USERS before converting it to a local account."
 )
 
 // linkStart is POST /api/account/github/link/start: after the github.link
@@ -146,6 +147,12 @@ func (s *Service) unlink(w http.ResponseWriter, r *http.Request) {
 		s.audit().Security(ctx, slog.LevelWarn, "GITHUB_IDENTITY_UNLINK_REJECTED", "user", p.Username,
 			"github_user_id", i.GitHubUserID, "reason", "listed_in_admin_users")
 		writeError(w, http.StatusConflict, msgAdminConversion)
+		return
+	}
+	if i.Provisioned && s.LocalReserved != nil && s.LocalReserved(p.Username) {
+		s.audit().Security(ctx, slog.LevelWarn, "GITHUB_IDENTITY_UNLINK_REJECTED", "user", p.Username,
+			"github_user_id", i.GitHubUserID, "reason", "reserved_local_name")
+		writeError(w, http.StatusConflict, msgReservedConversion)
 		return
 	}
 	change := func(ctx context.Context, tx *store.Tx) error {

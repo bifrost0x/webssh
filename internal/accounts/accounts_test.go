@@ -480,3 +480,15 @@ func TestCreateNotFirstRefusesTheFirstAccount(t *testing.T) {
 		t.Fatalf("%+v %v", b, err)
 	}
 }
+
+func TestReservesLocal(t *testing.T) {
+	t.Parallel()
+	s, _ := newService(t)
+	if s.ReservesLocal("media_user") {
+		t.Fatal("reserved without a configuration")
+	}
+	s.Reserved = func(name string) (string, bool) { return "LOCAL_SOURCES_FILE", FoldName(name) == "media_user" }
+	if !s.ReservesLocal("Media_User") || s.ReservesLocal("other") {
+		t.Fatal("ReservesLocal does not follow Reserved")
+	}
+}

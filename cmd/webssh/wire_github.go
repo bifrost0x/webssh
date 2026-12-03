@@ -32,7 +32,8 @@ func githubArea() extension {
 				return err
 			}
 			svc = &github.Service{DB: sys.db, Ring: sys.ring, Accounts: githubAccounts{sys.accounts},
-				Admins: sys.accounts.Admins, Client: github.Client{HTTP: client}, Binding: httpapi.BrowserBinding,
+				Admins: sys.accounts.Admins, LocalReserved: sys.accounts.ReservesLocal,
+				Client: github.Client{HTTP: client}, Binding: httpapi.BrowserBinding,
 				FirstAccountHost: httpapi.FirstAccountHost(sys.cfg.Origins.AllowedHosts),
 				Root:             sys.cfg.ApplicationRoot, Production: sys.cfg.Profile == config.ProfileProduction,
 				Audit: authAudit{sys.audit}, Logger: sys.log}

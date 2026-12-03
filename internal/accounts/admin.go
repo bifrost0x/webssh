@@ -128,3 +128,14 @@ func (s *Service) CheckLocalConversion(target Account) error {
 	}
 	return nil
 }
+
+// ReservesLocal reports whether a name is reserved for a local account by
+// another configuration (Reserved): what is shared with that local name
+// must not pass to an account that becomes local under it.
+func (s *Service) ReservesLocal(name string) bool {
+	if s.Reserved == nil {
+		return false
+	}
+	_, ok := s.Reserved(name)
+	return ok
+}

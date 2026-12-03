@@ -2,6 +2,7 @@ package github
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -202,5 +203,34 @@ func TestAdminConfiguration(t *testing.T) {
 	if rec := e.do("POST", "/admin/api/github-auth/config", "b1", admin, g, `{"enabled": false, "clear_client_secret": true}`); rec.Code != http.StatusOK ||
 		decode(t, rec)["configuration"].(map[string]any)["client_secret_configured"] != false {
 		t.Fatalf("clear: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// A GitHub-created account whose name the administrator reserved for a
+// local account (a local directory shared with that name) cannot turn
+// itself into that local account by unlinking GitHub: it would take over
+// what was shared with the name.
+func TestUnlinkRefusesReservedLocalName(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.configure(nil)
+	e.svc.LocalReserved = func(name string) bool { return name == "media" }
+	gh := e.accounts.add("media", "github")
+	e.link(gh, "1004", true)
+	e.passkeys[gh] = 1
+	p := principal.Principal{UserID: gh, SessionID: "s4", Username: "media"}
+	if rec := e.do("DELETE", "/api/account/github", "b4", p, grant(principal.ActionGitHubUnlink, strconv.FormatInt(gh, 10)), ""); rec.Code != http.StatusConflict {
+		t.Fatalf("reserved name: %d %s", rec.Code, rec.Body)
+	}
+	if e.accounts.get(gh).Managed != "github" {
+		t.Fatal("reserved name converted to a local account")
+	}
+	// A local account keeps its own name when it unlinks.
+	local := e.accounts.add("media2", "")
+	e.link(local, "1005", false)
+	e.svc.LocalReserved = func(string) bool { return true }
+	pl := principal.Principal{UserID: local, SessionID: "s5", Username: "media2"}
+	if rec := e.do("DELETE", "/api/account/github", "b5", pl, grant(principal.ActionGitHubUnlink, strconv.FormatInt(local, 10)), ""); rec.Code != http.StatusOK {
+		t.Fatalf("local account: %d %s", rec.Code, rec.Body)
 	}
 }
