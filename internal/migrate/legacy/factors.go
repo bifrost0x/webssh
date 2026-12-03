@@ -3,12 +3,9 @@ package legacy
 import (
 	"context"
 	"crypto/sha256"
-	"crypto/subtle"
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
-	"unicode"
 
 	"github.com/bifrost0x/webssh/internal/otp"
 )
@@ -111,35 +108,6 @@ func (s *Source) RecoveryCodeHashes(ctx context.Context) (map[int64][][]byte, er
 		out[userID] = append(out[userID], hash)
 	}
 	return out, rows.Err()
-}
-
-// RecoveryCodeHash hashes a recovery code as app/recovery_service.py does
-// for the codes it generates (hex groups). It serves the migration's
-// verification only: Python's str.upper() and str.split() treat some
-// non-ASCII input differently (for example "\u00df" becomes "SS"), so the
-// sign-in phase needs its own normalisation for user input.
-//
-// The hash is SHA-256 over a domain prefix and the upper-cased code without whitespace,
-// with non-ASCII characters dropped.
-func RecoveryCodeHash(code string) []byte {
-	normalized := strings.Map(func(r rune) rune {
-		if unicode.IsSpace(r) || r > unicode.MaxASCII {
-			return -1
-		}
-		return r
-	}, strings.ToUpper(code))
-	sum := sha256.Sum256(append([]byte("webssh-recovery-code-v1\x00"), normalized...))
-	return sum[:]
-}
-
-// MatchRecoveryCode reports whether code matches one of hashes.
-func MatchRecoveryCode(hashes [][]byte, code string) bool {
-	want := RecoveryCodeHash(code)
-	found := 0
-	for _, h := range hashes {
-		found |= subtle.ConstantTimeCompare(h, want)
-	}
-	return found == 1
 }
 
 // GitHubConfiguration is the GitHub sign-in configuration with its client
