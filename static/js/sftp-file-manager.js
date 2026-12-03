@@ -3457,7 +3457,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             const suggestionButtons = suggestions.map(source => `
                     <button type="button" class="btn btn-primary fm-empty-session" data-session-source="${this.escapeHtml(source.sourceId)}">
                         <span class="material-icons" aria-hidden="true">terminal</span>
-                        <span>${this.escapeHtml(openLabel.replace('{label}', source.label || source.endpoint || ''))}</span>
+                        <span>${this.escapeHtml(openLabel.replace('{label}', () => source.label || source.endpoint || ''))}</span>
                     </button>`).join('');
             container.innerHTML = `
                 <div class="fm-empty fm-source-empty-state">

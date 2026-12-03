@@ -677,7 +677,7 @@
         if (!hint || !profile?.host || !profile?.username) return;
         const target = `${profile.username}@${profile.host}${Number(profile.port || 22) === 22 ? '' : `:${profile.port}`}`;
         const text = window.i18n?.t('connection.passwordOnlyHint');
-        hint.textContent = (text && text !== 'connection.passwordOnlyHint' ? text : 'Enter the password for {target}.').replace('{target}', target);
+        hint.textContent = (text && text !== 'connection.passwordOnlyHint' ? text : 'Enter the password for {target}.').replace('{target}', () => target);
         hint.classList.remove('hidden');
         document.getElementById('connectionReviewHint')?.classList.add('hidden');
         const showAll = document.getElementById('connectionShowAllFields');

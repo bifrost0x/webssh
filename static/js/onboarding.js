@@ -176,7 +176,9 @@
             if (state.administrator) {
                 const details = node('details', '', 'intro-admin-details'); details.open = detailsOpen;
                 const variables = node('dl');
-                facts.forEach(f => { const row = node('div'); row.append(node('dt', f.key), node('dd', f.enabled ? 'true' : 'false')); variables.append(row); });
+                // The variable keeps its configured value; a closed bootstrap says so beside it.
+                const raw = f => f.key === 'BOOTSTRAP_REGISTRATION_ENABLED' && f.enabled ? `true (${value(f)})` : f.enabled ? 'true' : 'false';
+                facts.forEach(f => { const row = node('div'); row.append(node('dt', f.key), node('dd', raw(f))); variables.append(row); });
                 details.append(node('summary', t('tour.adminDetails', 'Details for administrators')),
                     node('p', t('tour.adminDetailsHint', 'Effective values by variable or setting name, as used in Compose and Administration.')), variables);
                 dialog.append(details);

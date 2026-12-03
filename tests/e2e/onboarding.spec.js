@@ -47,6 +47,7 @@ test('tour crosses workspaces, handles small screens and saves completion', asyn
         if (step === 7) {
             // Whoever sees the tour has an account, so the first-account registration is closed.
             await expect(tour.locator('dl').first()).toContainText('Closed, the first account exists');
+            await expect(tour.locator('.intro-admin-details dl')).toContainText('true (Closed, the first account exists)');
             await expect(tour.locator('input[type="checkbox"]')).toHaveCount(0);
             await expect(tour.getByRole('button', {name: 'Get started'})).toBeEnabled();
         }
