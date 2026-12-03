@@ -3,7 +3,7 @@
   "smoke": [
     {"file": "auth-submit.spec.js", "reason": "sign-in form submits once and reports refusals"},
     {"file": "mfa.spec.js", "reason": "TOTP enrolment and sign-in with password plus code"},
-    {"file": "webauthn.spec.js", "reason": "passkey sign-in (with --with passkeys)"},
+    {"file": "webauthn.spec.js", "reason": "passkey sign-in"},
     {"file": "admin-step-up-cancel.spec.js", "reason": "step-up for a protected action, cancelled and late answers"},
     {"file": "post-connect-profiles.spec.js", "reason": "a saved host is created and edited, references are checked before the SSH layer"},
     {"file": "credential-connection.spec.js", "reason": "Quick Connect submits a freshly authorized password"},

@@ -4,11 +4,7 @@ const {login}=require('./helpers');
 
 // Names of jump hosts, SOCKS5 proxies and SSH keys are unique per user from
 // 3.4 (U74): a name in use, in any case and with surrounding spaces, is
-// refused at the name field and nothing is stored. Go only (go_only in
-// go-suite.json): the default Python run leaves this file out. Run against
-// Python with another server command, the Python release stores the second
-// record, so the tests are expected to fail and remove what it stored.
-const goBackend=page=>page.evaluate(()=>Boolean(window.WebSSHRealtimeAreas));
+// refused at the name field and nothing is stored.
 const message='This name is already in use. Choose another name.';
 
 // Removes the records of list whose name matches and whose id is not in
@@ -47,7 +43,6 @@ for(const resource of resources){
  test(`a ${resource.kind} name in use is refused at the name field`,async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await login(page);
-  test.fail(!(await goBackend(page)),'the Python release allows duplicate names');
   await page.evaluate(asset=>window.openConnectionAssetManager(asset),resource.asset);
   const before=await ids(page,resource.list);
   try {
@@ -74,7 +69,6 @@ for(const resource of resources){
 test('an SSH key name in use is refused at the name field before any confirmation',async({page})=>{
  await page.setViewportSize({width:1440,height:900});
  await login(page);
- test.fail(!(await goBackend(page)),'the Python release allows duplicate names');
  await page.evaluate(()=>window.openConnectionAssetManager('keys'));
  const before=await ids(page,'ProfileManager.keys');
  const {privateKey}=crypto.generateKeyPairSync('ed25519');

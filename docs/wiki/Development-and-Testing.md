@@ -57,11 +57,11 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
 - Browser suite against Go (details and the build in
   [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)),
   with `WEBSSH_E2E_SERVER_COMMAND` pointing at the e2e build:
-  - while developing, `node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --tier smoke`
+  - while developing, `node tests/e2e/run-go-suite.js --tier smoke`
     (about 5 minutes), optionally with `--changed origin/main...HEAD` for the
     specs of the changed areas;
   - before a merge, the full suite on isolated shards,
-    `node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks --shards 4`
+    `node tests/e2e/run-go-suite.js --shards 4`
     (more shards on machines with more cores; every shard runs its own
     backend and browser);
   - for a job matrix, `--shard i/N` runs part `i` of the same split, so
@@ -162,14 +162,13 @@ Do not add runtime CDN scripts, fonts, or styles. The application must remain of
 npm run lint:js
 npm run test:js
 npm run test:e2e
-node tests/e2e/run-go-suite.js --with passkeys,e2e_hooks
+node tests/e2e/run-go-suite.js
 ```
 
 Playwright starts the seeded Go test backend (build tag `e2e`) for every run;
 [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)
 describes the backend contract, the seed and the variables.
-`run-go-suite.js` runs the specs listed in `tests/e2e/go-suite.json`; every
-test it leaves out names its reason. CI uses eight runner groups with four
+`run-go-suite.js` runs the specs listed in `tests/e2e/go-suite.json`. CI uses eight runner groups with four
 isolated WebSSH servers per group. Each server keeps one worker and receives one of
 32 disjoint partitions, assigned by recorded duration:
 
