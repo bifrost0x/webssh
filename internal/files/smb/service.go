@@ -138,7 +138,10 @@ func (s *Service) Connect(ctx context.Context, p principal.Principal, peer uint6
 		if s.Passwords == nil {
 			return files.Descriptor{}, files.Capabilities{}, fault.New(fault.CredentialUnavailable, "")
 		}
-		if err := checkTarget(Target{Host: t.Host, Share: t.Share, Domain: t.Domain, Username: t.Username, Password: []byte{1}}); err != nil {
+		// Check the share fields before the vault is asked. The stand-in
+		// password must itself pass checkTarget: a control character would
+		// refuse every saved password as "Invalid password.".
+		if err := checkTarget(Target{Host: t.Host, Share: t.Share, Domain: t.Domain, Username: t.Username, Password: []byte("x")}); err != nil {
 			return files.Descriptor{}, files.Capabilities{}, err
 		}
 		pw, err := s.Passwords.ConnectionPassword(ctx, p, CredentialRequest{CredentialID: req.CredentialID, TargetToken: req.TargetToken,
