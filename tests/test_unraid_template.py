@@ -158,7 +158,7 @@ def test_overview_states_the_security_boundary_and_first_admin():
     assert 'SSH gateway' in overview
     assert 'Do not publish it to the internet' in overview
     assert 'first account created in the browser becomes the administrator' in overview
-    assert 'docs/wiki/Production-Deployment.md' in overview
+    assert 'https://github.com/bifrost0x/webssh/wiki/Production-Deployment' in overview
 
 
 def test_ca_profile_is_complete():
