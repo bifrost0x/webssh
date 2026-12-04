@@ -837,6 +837,7 @@
         no_access: ['admin.localStateNoAccess', 'No access for the WebSSH account'],
         marker_missing: ['admin.localStateMarker', 'Marker file missing (mount missing?)'],
         blocked: ['admin.localStateBlocked', 'Blocked: overlaps a protected directory'],
+        unverified: ['admin.localStateUnverified', 'Not fully checked: folders cannot be renamed, deleted or have their permissions changed'],
         not_responding: ['admin.localStateHanging', 'Not responding'],
         error: ['admin.localStateError', 'Error, see the server log'],
     };
@@ -849,6 +850,13 @@
             return t('admin.localMountedReadOnly', 'Read and write configured, but mounted read-only');
         }
         return t('admin.localReadWrite', 'Read and write');
+    }
+
+    // The state, with the reason the server gives for an unverified source.
+    function localSourceState(source) {
+        const state = LOCAL_SOURCE_STATES[source.state] || LOCAL_SOURCE_STATES.error;
+        const label = t(state[0], state[1]);
+        return source.state_note ? `${label} (${source.state_note})` : label;
     }
 
     async function loadLocalSources() {
@@ -867,7 +875,6 @@
         body.textContent = '';
         for (const source of sources) {
             const row = document.createElement('tr');
-            const state = LOCAL_SOURCE_STATES[source.state] || LOCAL_SOURCE_STATES.error;
             const grants = [];
             if (source.granted_users > 0) {
                 grants.push(t('admin.localGrantUsers', 'Named accounts: {count}').replace('{count}', source.granted_users));
@@ -882,7 +889,7 @@
                 [source.path, 'admin.localSourcePath'],
                 [localSourceMode(source), 'admin.localSourceMode'],
                 [grants.join(', '), 'admin.localSourceGrants'],
-                [t(state[0], state[1]), 'admin.localSourceState'],
+                [localSourceState(source), 'admin.localSourceState'],
             ];
             for (const [text, label] of cells) {
                 const cell = document.createElement('td');

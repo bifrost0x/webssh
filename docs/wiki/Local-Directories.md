@@ -57,23 +57,97 @@ Read this before you share a directory.
   themselves are compared: a part of `/etc` that you bind-mount into a source,
   such as `/etc/ssh` at `/srv/shared/ssh`, is shared like any other folder, so
   do not mount system files into a source. A source whose root overlaps one of
-  them is shown as blocked. When `DATA_DIR` appears somewhere *below* the root
-  of a source, for example because the source is a whole array and `DATA_DIR`
-  is one of its folders mounted into the container, the source opens, but
-  every folder it enters is compared too: `DATA_DIR` and everything in it
-  cannot be read, listed, changed, renamed or deleted through the source, and
-  deleting a folder that contains it is refused before anything is deleted.
-  Renaming a folder that contains it is not refused; on the host it moves
-  `DATA_DIR` along.
+  them is shown as blocked.
+- **Instance marker.** Device and inode numbers do not find `DATA_DIR`
+  when it reaches the source through another file system: on Unraid,
+  `/mnt/cache/appdata` and `/mnt/user/appdata` are the same files on two file
+  systems; an overlay or a network mount of the same disk behaves alike. When
+  at least one source is configured, every start writes the file
+  `.webssh-instance` with a new random token into `DATA_DIR/go`, and the
+  same token into WebSSH's own folder below `BACKUP_TEMP_DIR`
+  (`go-instance-<hash>`), where online backups lie. A folder that holds
+  this file with the token, itself or in its `go` folder, counts as
+  protected under any path and on any file system; `DATA_DIR` therefore
+  counts as protected through `go/`, wherever WebSSH can search `go/`.
+  Through an alias that maps the owner away (NFS `root_squash`, an
+  idmapped or FUSE mount) it cannot; `DATA_DIR` is then out of reach only
+  because WebSSH narrows it to mode 0700 at every start, so do not widen
+  its permissions. The marker lies in `go/` because the
+  migration of the 3.3 data compares every other entry at the top of
+  `DATA_DIR` at each start. Do not delete the marker; it is written again
+  at the next start. A folder or link under its name stops the start, as
+  does a marker that cannot be written. It holds no secret of the
+  installation and is not part of backups.
+- **The marker name is reserved.** Through a local source, no file or
+  folder named `.webssh-instance` (in any case of letters, and with
+  trailing dots or spaces, which an SMB share drops) can be created,
+  uploaded, renamed onto or changed. A file of that name with other content,
+  a link or anything but a regular file is ignored. A file of the token's
+  size that WebSSH cannot read counts as the marker only when another
+  account owns it: that is how the marker looks through an alias that maps
+  the owner away (NFS `root_squash`, an idmapped mount). Someone who can
+  create files of another owner in a shared folder, that is someone with
+  access to the host, a shell or an SMB share of it, can therefore still
+  block a folder or a source with such a file; remove it on the host.
+- **A source that contains WebSSH's data is refused.** After every start,
+  the first time a source is opened and in the check after the start,
+  WebSSH searches its folders, breadth first, at most 100,000 folders and
+  15 seconds, without following links and at any depth. The search reads
+  every folder of the source, so it can spin up disks of an Unraid array,
+  and the first open or the administration page can wait up to 15 seconds
+  for it. A source is shown as *Blocked*, and
+  the log names the folder, when the search finds a folder of `DATA_DIR`
+  or of `BACKUP_TEMP_DIR` by device and inode, or a folder with the marker
+  (`DATA_DIR` and WebSSH's own backup folder, also through another file
+  system). `BACKUP_TEMP_DIR` is compared as a whole; the default
+  `/tmp/webssh-backup-operations` can be shared by several installations,
+  and a source that contains it is refused too. Inside such a source a
+  folder above `DATA_DIR` could be renamed or locked, and WebSSH would
+  start on an empty data directory the next time. Share a narrower
+  directory. The outcome is kept until WebSSH restarts. When a later
+  search finds the data, sessions that have the source open stop at once.
+- **A source that could not be searched completely** opens as *Not fully
+  checked*, with the reason on the administration page and in the log: the
+  folder limit (also when a user creates many folders on purpose), the time
+  limit (a slow or spun-down disk, a hanging network mount), or a folder
+  WebSSH cannot read or search. In such
+  a source no folder can be renamed, deleted or have its permissions
+  changed; files can be read, uploaded, renamed and deleted, and new
+  folders created. The search runs again on the next open or status check
+  ten minutes later at the earliest. Share a narrower directory to lift
+  the restriction.
+- **Mounts added later.** A clean search holds for the mounts it saw.
+  Before a folder is renamed, deleted or has its permissions changed,
+  WebSSH compares the mount table of its process with the one at the time
+  of the search; when it changed, the source is searched again first, and
+  the change waits for that search. If the mount table cannot be read,
+  such folder changes are refused.
+- **Checks on each access.** Every folder a source enters, reads, lists or
+  changes is compared too, from that folder up to the root of the source, by
+  device and inode and by the marker: `DATA_DIR`, the backup folder and
+  everything in them cannot be read, listed, changed, renamed or deleted, a
+  link in them is not resolved, and deleting a folder that contains them is
+  refused before anything is deleted. A folder WebSSH cannot search cannot
+  be renamed, deleted or changed through a source either: it could be
+  `DATA_DIR` seen through an alias that hides it. This covers what appears
+  in a source while WebSSH runs, such as a mount added later.
 
-> **Do not share a directory that contains `DATA_DIR`.** The protection
-> above works by device and inode. It cannot see `DATA_DIR` when it reaches
-> the source through another file system: on Unraid, `/mnt/cache/appdata`
-> and `/mnt/user/appdata` are the same files on two file systems. With
-> `DATA_DIR` on `/mnt/cache/appdata/webssh` and `/mnt/user` as a read-write
-> source, every account the source is shared with could change WebSSH's
-> database and keys. Share the folders the accounts need (`/mnt/user/media`,
+> **Do not share a directory that contains `DATA_DIR`.** WebSSH refuses
+> such a source when it finds the data within the bounds of the search.
+> Only `DATA_DIR`, `BACKUP_TEMP_DIR` and WebSSH's own backup folder are
+> looked for; the Python backup folder in `BACKUP_TEMP_DIR` is compared by
+> device and inode only. With `DATA_DIR` on `/mnt/cache/appdata/webssh`,
+> share the folders the accounts need (`/mnt/user/media`,
 > `/mnt/user/downloads`) instead of the whole array, and never `appdata`.
+
+> **Never share a disk or pool mount, and never `/mnt/user`.** On Unraid
+> (shfs) and with mergerfs a user share is spread over several disks:
+> `/mnt/user/appdata` combines `/mnt/cache/appdata`, `/mnt/disk1/appdata`
+> and so on, and the mover can put the database or the keys on another disk
+> than the marker. A source on `/mnt/disk*`, `/mnt/cache`, `/mnt/<pool>` or
+> `/mnt/user` can therefore reach parts of `DATA_DIR` that no check
+> recognises. Keep `appdata` on a cache-only (pool-only) share and share
+> single folders of other shares.
 - **Hard links** are files: a hard link inside a source to a file elsewhere on
   the same file system can be read through the source. Only someone who can
   already write into the source and read the other file can make one; WebSSH
@@ -206,7 +280,10 @@ array by default. For a read-write source the share needs write access for
 
 Share single folders of the array, never `/mnt/user` as a whole: it contains
 `appdata`, and with it the data directory of WebSSH and of every other
-container (see *Protected directories* above).
+container. Never share a disk (`/mnt/disk1`, …) or a pool (`/mnt/cache`,
+`/mnt/<pool>`) either: a user share spreads over them, and the mover can
+put WebSSH's database or keys on a disk where its marker is not. Keep
+`appdata` on a cache-only share (see *Security model* above).
 
 ### Native service (LXC, Incus, Proxmox, systemd)
 
@@ -317,8 +394,11 @@ placeholder in the moment before the rename is then replaced.
   sources, and read of the configuration file. Without the link permission
   renames and new uploads on NFS and SSHFS take the placeholder route
   described above.
-- **Way back.** 3.5.1 and earlier ignore `LOCAL_SOURCES_FILE` and store
-  nothing about local sources, so 3.5.1 starts on the data unchanged. It
+- **Way back.** 3.5.2 ignores `go/.webssh-instance` and starts on the data
+  unchanged; it then protects `DATA_DIR` by device and inode only and opens
+  a source that contains `DATA_DIR` again, with the folder hidden. 3.5.1 and
+  earlier ignore `LOCAL_SOURCES_FILE` and store nothing about local sources,
+  so 3.5.1 starts on the data unchanged. It
   does not know the reservation of the names in `users`, though: while it
   runs, a visitor can register such a name, and LDAP, GitHub or OIDC
   sign-in can provision it. After the next upgrade that account gets the
@@ -335,8 +415,9 @@ placeholder in the moment before the rename is then replaced.
 | *Directory missing* | the path does not exist for the process | Docker: check the volume; native: check the path and the drop-in |
 | *No access for the WebSSH account* | the process account may not enter the directory; in a container, the owner is not mapped (shown as `nobody`) | give the account read and search permission; Incus: add the disk with `shift=true` |
 | *Marker file missing* | the share is not mounted, or the marker was never created | mount the share; create `.webssh-source` on the mounted file system |
-| *Blocked* | the path is, contains or lies in a protected directory | share another directory |
-| *This folder belongs to WebSSH itself* when opening a folder | `DATA_DIR`, `BACKUP_TEMP_DIR` or a system directory is mounted below the source | share a directory that does not contain it |
+| *Blocked* | the path is, contains or lies in a protected directory, or `DATA_DIR` was found below it (the log names the folder) | share a narrower directory |
+| *Not fully checked* | the search stopped at a limit or at a folder WebSSH cannot read (the reason is shown); folders cannot be renamed, deleted or changed. Common causes: a `lost+found` folder (root, mode 0700) at the root of a file system, application folders in `appdata` owned by other user IDs, very large trees | share a narrower directory, or make the folder readable for the WebSSH account |
+| *This folder belongs to WebSSH itself* when opening a folder | `DATA_DIR`, `BACKUP_TEMP_DIR` or a system directory appeared below the source while WebSSH runs, or lies beyond the search bounds | share a directory that does not contain it |
 | *Not responding* | a network share hangs | check the server of the share and the mount options above |
 | Uploads fail with *permission denied* | the process account may not write there, or the mount is read-only | Docker: owner `1000:1000`; native: `ReadWritePaths=` and owner `webssh` |
 | *Read and write configured, but mounted read-only* | the source is `read-write`, but the file system is mounted read-only for WebSSH | Docker: drop `:ro` from the volume; native: `ReadWritePaths=` instead of `ReadOnlyPaths=`; or set `"mode": "read-only"` |

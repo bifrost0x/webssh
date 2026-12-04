@@ -396,7 +396,8 @@ jobs:
 
   # A data volume of the last Python release is upgraded in place
   # (tests/image/upgrade.sh), and the previous Go release starts and works
-  # again on the data this checkout wrote (tests/image/rollback.sh): an
+  # again on the data this checkout wrote (tests/image/rollback.sh, and
+  # tests/image/rollback-s2.sh with the 3.3 data still in place): an
   # image-only return must never break. Detached automation steps run
   # against the lab's BusyBox and dash servers (tests/lab/detached-steps.sh).
   container-upgrade:
@@ -441,6 +442,13 @@ jobs:
         env:
           IMG: webssh-upgrade:${{ github.sha }}
         run: tests/image/rollback.sh
+
+      # The same return with the 3.3 data still in DATA_DIR (state S2).
+      - name: Return to the previous release with the 3.3 data in place
+        if: ${{ !cancelled() }}
+        env:
+          IMG: webssh-upgrade:${{ github.sha }}
+        run: tests/image/rollback-s2.sh
 
       - name: Set up Go
         if: ${{ !cancelled() }}

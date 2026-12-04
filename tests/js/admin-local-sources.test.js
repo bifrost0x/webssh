@@ -30,3 +30,27 @@ test('the read-only mount hint exists in every language', () => {
         assert.ok(tables[locale]['admin.localMountedReadOnly'], locale);
     }
 });
+
+function loadLocalSourceState() {
+    const start = source.indexOf('    const LOCAL_SOURCE_STATES = {');
+    const end = source.indexOf('    async function loadLocalSources(');
+    assert.ok(start > 0 && end > start);
+    const context = {t: (key, fallback) => `${key}|${fallback}`};
+    vm.runInNewContext(`${source.slice(start, end)}\nthis.localSourceState = localSourceState;`, context);
+    return context.localSourceState;
+}
+
+test('an unverified source shows its state and the reason', () => {
+    const state = loadLocalSourceState();
+    assert.equal(state({state: 'unverified', state_note: 'folder limit'}),
+        'admin.localStateUnverified|Not fully checked: folders cannot be renamed, deleted or have their permissions changed (folder limit)');
+    assert.match(state({state: 'ready'}), /^admin\.localStateReady\|Ready$/);
+    assert.match(state({state: 'something new'}), /^admin\.localStateError\|/);
+});
+
+test('the unverified state exists in every language', () => {
+    const tables = localeTable();
+    for (const locale of LOCALES) {
+        assert.ok(tables[locale]['admin.localStateUnverified'], locale);
+    }
+});

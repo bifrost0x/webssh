@@ -1086,6 +1086,7 @@ window.i18n.registerLocales({
         'admin.localStateNoAccess': 'Sin acceso para la cuenta de WebSSH',
         'admin.localStateMarker': 'Falta el archivo marcador (¿falta el montaje?)',
         'admin.localStateBlocked': 'Bloqueado: se solapa con un directorio protegido',
+        'admin.localStateUnverified': 'No comprobado del todo: las carpetas no se pueden renombrar, eliminar ni cambiar de permisos',
         'admin.localStateHanging': 'No responde',
         'admin.localStateError': 'Error, consulte el registro del servidor',
         'admin.localGrantUsers': 'Cuentas indicadas: {count}',

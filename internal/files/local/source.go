@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"os"
 	"sync"
 	"time"
@@ -26,6 +27,9 @@ const (
 	StateBlocked       State = "blocked"        // overlaps a protected directory
 	StateNotResponding State = "not_responding" // calls hang (network mount)
 	StateError         State = "error"          // another failure, see the server log
+	// StateUnverified is open, but the discovery scan could not search
+	// it completely: folders in it cannot be renamed, removed or changed.
+	StateUnverified State = "unverified"
 )
 
 // Source is one configured local source and its limits, shared by every
@@ -39,6 +43,25 @@ type Source struct {
 	state   State
 	checked time.Time
 	mountRO bool // the last open found the file system mounted read-only
+
+	scanMu  sync.Mutex
+	scan    *scan          // the latest discovery scan of the root (discover.go)
+	settled *scan          // the latest finished one
+	found   map[ident]bool // roots a scan found WebSSH's data below
+	logger  *slog.Logger   // set by Service.Register; nil logs to slog.Default
+	// scans runs the scans and ends them when the service closes.
+	// NewService sets it; a source of its own uses its own.
+	scans *scanGroup
+}
+
+// group returns the group the scans of the source run in.
+func (s *Source) group() *scanGroup {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	if s.scans == nil {
+		s.scans = newScanGroup()
+	}
+	return s.scans
 }
 
 // NewSource prepares a definition; nothing is opened yet.
@@ -57,6 +80,8 @@ type Status struct {
 	// MountedReadOnly is a read-write source on a file system mounted
 	// read-only (a ":ro" bind, ReadOnlyPaths=): it can only be read.
 	MountedReadOnly bool
+	// Note says why the scan of an unverified source is incomplete.
+	Note string
 }
 
 // Status reports the last known state.
@@ -69,7 +94,24 @@ func (s *Source) Status() Status {
 		st = StateNotResponding
 	}
 	return Status{ID: s.Def.ID, Name: s.Def.Name, Path: s.Def.Path, ReadOnly: s.Def.ReadOnly, Marker: s.Def.Marker,
-		State: st, Checked: s.checked, Stuck: stuck, MountedReadOnly: !s.Def.ReadOnly && st == StateReady && s.mountRO}
+		State: st, Checked: s.checked, Stuck: stuck, MountedReadOnly: !s.Def.ReadOnly && st.usable() && s.mountRO,
+		Note: s.note(st)}
+}
+
+// usable reports a state in which the source opens.
+func (st State) usable() bool { return st == StateReady || st == StateUnverified }
+
+// note is the reason an unverified source was not searched completely.
+func (s *Source) note(st State) string {
+	if st != StateUnverified {
+		return ""
+	}
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	if s.settled == nil {
+		return ""
+	}
+	return s.settled.where
 }
 
 func (s *Source) record(st State) {
@@ -120,12 +162,21 @@ func (s *Source) openRoot(ctx context.Context) (opened, error) {
 		}
 		return o, nil
 	}, func(o opened) { _ = o.root.Close() })
+	state := StateReady
+	if err == nil {
+		var outcome scanOutcome
+		if outcome, err = s.screen(ctx, o); err != nil {
+			cleanup(s.lim, o.root.Close)
+		} else if outcome == scanIncomplete {
+			state = StateUnverified
+		}
+	}
 	switch oe := (*openError)(nil); {
 	case err == nil:
 		s.mu.Lock()
 		s.mountRO = o.ro
 		s.mu.Unlock()
-		s.record(StateReady)
+		s.record(state)
 		return o, nil
 	case errors.As(err, &oe):
 		s.record(oe.state)
@@ -133,7 +184,7 @@ func (s *Source) openRoot(ctx context.Context) (opened, error) {
 	case fault.CodeOf(err) == fault.FileTimeout:
 		s.record(StateNotResponding)
 		return opened{}, fault.Wrap(fault.SourceUnavailable, err, msgNotResponding)
-	case fault.CodeOf(err) == fault.FileCancelled:
+	case fault.CodeOf(err) == fault.FileCancelled, errors.Is(err, errStillChecked):
 		return opened{}, err
 	}
 	s.record(StateError)

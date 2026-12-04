@@ -24,6 +24,9 @@ func (b *Backend) Mkdir(ctx context.Context, p string) error {
 	if err != nil {
 		return err
 	}
+	if err := reservedName(name); err != nil {
+		return err
+	}
 	d, err := b.dir(ctx, dirPath)
 	if err != nil {
 		return err
@@ -64,6 +67,9 @@ func (b *Backend) Rename(ctx context.Context, from, to string) error {
 	if err != nil {
 		return err
 	}
+	if err := reservedName(toName); err != nil {
+		return err
+	}
 	src, err := b.dir(ctx, fromDir)
 	if err != nil {
 		return err
@@ -80,10 +86,9 @@ func (b *Backend) Rename(ctx context.Context, from, to string) error {
 	if err := b.markerAt(ctx, dst, toName); err != nil {
 		return err
 	}
-	if st, err := b.lstatAt(ctx, src, fromName); err == nil && b.set.protects(&st) {
-		return errProtected
-	}
-	return mapMutationErr(do(ctx, b.src.lim, func() error { return renameNoReplace(src, fromName, dst, toName) }))
+	return mapMutationErr(b.rechecked(ctx, func() error {
+		return b.mutateAt(ctx, src, fromName, func(*unix.Stat_t) error { return renameNoReplace(src, fromName, dst, toName) })
+	}))
 }
 
 // Remove implements files.Backend. A recursive remove first walks the
@@ -106,18 +111,24 @@ func (b *Backend) Remove(ctx context.Context, p string, recursive bool, bud file
 	if err := b.markerAt(ctx, d, name); err != nil {
 		return err
 	}
-	st, err := b.lstatAt(ctx, d, name)
-	if err != nil {
-		return mapErr(err)
-	}
-	if b.set.protects(&st) {
-		return errProtected
-	}
-	if !isType(&st, unix.S_IFDIR) {
-		return mapMutationErr(do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(d), name, 0) }))
-	}
-	if !recursive {
-		return mapMutationErr(do(ctx, b.src.lim, func() error { return unix.Unlinkat(fd(d), name, unix.AT_REMOVEDIR) }))
+	// A file or an empty folder is removed in the call that checks it; a
+	// tree is checked there and removed below, on directories opened and
+	// compared with st.
+	var st unix.Stat_t
+	err = mapMutationErr(b.rechecked(ctx, func() error {
+		return b.mutateAt(ctx, d, name, func(now *unix.Stat_t) error {
+			st = *now
+			switch {
+			case !isType(now, unix.S_IFDIR):
+				return unix.Unlinkat(fd(d), name, 0)
+			case !recursive:
+				return unix.Unlinkat(fd(d), name, unix.AT_REMOVEDIR)
+			}
+			return nil
+		})
+	}))
+	if err != nil || !recursive || !isType(&st, unix.S_IFDIR) {
+		return err
 	}
 	if err := b.Walk(ctx, p, bud, func(files.Entry) error { return nil }); err != nil {
 		return err
@@ -194,6 +205,13 @@ func (b *Backend) openDirAt(ctx context.Context, parent *os.File, name string, w
 			_ = unix.Close(n)
 			return nil, errProtected
 		}
+		if marked, err := b.set.marked(n); err != nil || marked {
+			_ = unix.Close(n)
+			if err != nil {
+				return nil, err
+			}
+			return nil, errProtected
+		}
 		return os.NewFile(uintptr(n), name), nil // #nosec G115 -- a descriptor from openat is not negative
 	}, func(f *os.File) { _ = f.Close() })
 	if err != nil {
@@ -231,6 +249,9 @@ func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *f
 	if err != nil {
 		return err
 	}
+	if err := reservedName(name); err != nil {
+		return err
+	}
 	d, err := b.dir(ctx, dirPath)
 	if err != nil {
 		return err
@@ -248,36 +269,43 @@ func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *f
 		return fault.New(fault.UnsupportedOperation, "")
 	case !isType(&before, unix.S_IFREG) && !isType(&before, unix.S_IFDIR):
 		return errSpecialFile
-	case b.set.protects(&before):
-		return errProtected
 	}
 	if want != nil && !matches(&before, want) {
 		return fault.New(fault.MetadataChanged, "")
 	}
-	return mapMutationErr(do(ctx, b.src.lim, func() error {
-		n, viaPath, err := openForChmod(fd(d), name)
-		if err != nil {
-			return err
-		}
-		defer unix.Close(n)
-		var st unix.Stat_t
-		if err := unix.Fstat(n, &st); err != nil {
-			return err
-		}
-		if !sameObject(&st, &before) || st.Mode&unix.S_IFMT != before.Mode&unix.S_IFMT {
-			return errChanged
-		}
-		if err := fchmod(n, viaPath, uint32(perm)); err != nil {
-			return err
-		}
-		if err := unix.Fstat(n, &st); err != nil {
-			return err
-		}
-		if st.Mode&0o7777 != uint32(perm) {
-			return fault.New(fault.ModeMismatch, "")
-		}
-		return nil
+	return mapMutationErr(b.rechecked(ctx, func() error {
+		return b.mutateAt(ctx, d, name, func(now *unix.Stat_t) error { return setMode(d, name, now, &before, perm) })
 	}))
+}
+
+// setMode changes the bits of name in d, described as now by mutateAt
+// and as before by the caller, on a descriptor of exactly that object.
+func setMode(d *os.File, name string, now, before *unix.Stat_t, perm fs.FileMode) error {
+	if !sameObject(now, before) || now.Mode&unix.S_IFMT != before.Mode&unix.S_IFMT {
+		return errChanged
+	}
+	n, viaPath, err := openForChmod(fd(d), name)
+	if err != nil {
+		return err
+	}
+	defer unix.Close(n)
+	var st unix.Stat_t
+	if err := unix.Fstat(n, &st); err != nil {
+		return err
+	}
+	if !sameObject(&st, before) || st.Mode&unix.S_IFMT != before.Mode&unix.S_IFMT {
+		return errChanged
+	}
+	if err := fchmod(n, viaPath, uint32(perm)); err != nil {
+		return err
+	}
+	if err := unix.Fstat(n, &st); err != nil {
+		return err
+	}
+	if st.Mode&0o7777 != uint32(perm) {
+		return fault.New(fault.ModeMismatch, "")
+	}
+	return nil
 }
 
 // matches compares an object with what the caller saw.

@@ -22,6 +22,7 @@ type fixture struct {
 	root    string // the source directory
 	outside string // a directory beside the source
 	data    string // the protected data directory
+	token   []byte // the instance token, in data's marker
 	src     *Source
 }
 
@@ -38,13 +39,17 @@ func newFixture(t *testing.T, readOnly bool) *fixture {
 	writeFile(t, filepath.Join(f.root, DefaultMarker), "")
 	writeFile(t, filepath.Join(f.outside, "secret"), "TOPSECRET")
 	writeFile(t, filepath.Join(f.data, "secret_key"), "KEY")
+	f.token = NewInstanceToken()
+	if err := WriteInstanceMarker(f.data, f.token); err != nil {
+		t.Fatal(err)
+	}
 	f.src = NewSource(Definition{ID: "share", Name: "Share", Path: f.root, ReadOnly: readOnly, Marker: DefaultMarker,
 		MaxOperations: 8, OperationTimeout: 10 * time.Second}, f.protected())
 	return f
 }
 
 func (f *fixture) protected() Protected {
-	return Protected{Trees: []string{f.data}, System: DefaultSystem, Exact: DefaultExact}
+	return Protected{Trees: []string{f.data}, System: DefaultSystem, Exact: DefaultExact, Token: f.token}
 }
 
 func (f *fixture) open(t *testing.T) *Backend {

@@ -26,6 +26,14 @@ const (
 	msgSpecialBits     = "Editing files with special permission bits is not supported."
 	msgNotEmpty        = "The folder is not empty."
 	msgProtected       = "This folder belongs to WebSSH itself and cannot be used through a local directory."
+	msgChecking        = "The local directory is still being checked. Try again in a moment."
+	msgUnverified      = "This local directory could not be checked completely, so folders in it cannot be renamed, " +
+		"deleted or changed. Ask the administrator to share a narrower directory."
+	msgMountsChanged = "The mounts of the server changed and the local directory is being checked again. " +
+		"Try again in a moment."
+	msgReservedName = "This name is reserved for WebSSH."
+	msgUncheckable  = "WebSSH cannot look into this folder, so it cannot be renamed, deleted or changed " +
+		"through the local directory."
 )
 
 var (
@@ -33,6 +41,14 @@ var (
 	errReadOnly    = files.WithReason(fault.New(fault.FilePermissionDenied, msgReadOnly), files.ReasonReadOnly)
 	errSpecialFile = fault.New(fault.UnsupportedOperation, msgSpecialFile)
 	errMarker      = fault.New(fault.FilePermissionDenied, msgMarkerProtected)
+	// errUnverified refuses a change of a folder in a source whose
+	// discovery scan was not complete (discover.go).
+	errUnverified = fault.New(fault.FilePermissionDenied, msgUnverified)
+	// errMountsChanged refuses it while the source is searched again
+	// after a change of the mount table (Source.folderChanges).
+	errMountsChanged = fault.New(fault.FilePermissionDenied, msgMountsChanged)
+	errReservedName  = fault.New(fault.FilePermissionDenied, msgReservedName)
+	errUncheckable   = fault.New(fault.FilePermissionDenied, msgUncheckable)
 )
 
 // mapErr classifies a system error of the local file system.

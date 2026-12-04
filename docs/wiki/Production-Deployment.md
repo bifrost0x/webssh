@@ -86,8 +86,8 @@ writable locations are:
 
 | Path | Purpose | Lifetime |
 | --- | --- | --- |
-| `/app/data` | Database, generated secret, user files and application temporary files | Persistent data volume |
-| `/app/recovery` | `BACKUP_TEMP_DIR`: online backup archives until they are downloaded and archives written by offline commands | Persistent recovery volume |
+| `/app/data` | Database, generated secret, user files, application temporary files and the archives of `backup create` and `rotate-secret-key` (`backups/`) | Persistent data volume |
+| `/app/recovery` | `BACKUP_TEMP_DIR`: online backup archives until they are downloaded, and the archives of offline commands while `/app/data/backups` cannot be used | Persistent recovery volume |
 | `/tmp` | General temporary files | tmpfs, cleared on container recreation |
 
 The tmpfs mount disables execution, device nodes and set-user-ID behavior.

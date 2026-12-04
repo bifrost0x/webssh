@@ -443,8 +443,17 @@ async function restored() {
     try { await checkKept('after the web restore'); } finally { state.runs = runsNow; }
 }
 
+// The local source of the round trip, as the administration page shows
+// it: ready, not blocked or unverified.
+async function localSource() {
+    const out = await api('/admin/api/local-sources');
+    const share = out.sources?.find(src => src.id === 'share');
+    check('the local source is ready', share?.state === 'ready', JSON.stringify(out.sources));
+}
+
 const phases = { seed, 'seed-other': seedOther, upgrade, 'upgrade-other': upgradeOther, rollback, 'rollback-other': rollbackOther,
-    again, 'again-other': againOther, hold, 'hold-delete': holdDelete, 'web-restore': webRestore, restored };
+    again, 'again-other': againOther, hold, 'hold-delete': holdDelete, 'web-restore': webRestore, restored,
+    'local-source': localSource };
 try {
     if (!phases[phase]) throw new Error(`unknown phase ${phase}`);
     await login();

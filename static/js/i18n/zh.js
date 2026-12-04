@@ -1085,6 +1085,7 @@ window.i18n.registerLocales({
         'admin.localStateNoAccess': 'WebSSH 账户无权访问',
         'admin.localStateMarker': '缺少标记文件（挂载缺失？）',
         'admin.localStateBlocked': '已阻止：与受保护目录重叠',
+        'admin.localStateUnverified': '未完全检查：无法重命名、删除文件夹或更改其权限',
         'admin.localStateHanging': '无响应',
         'admin.localStateError': '错误，请查看服务器日志',
         'admin.localGrantUsers': '指定账户：{count}',

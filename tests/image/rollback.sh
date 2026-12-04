@@ -27,26 +27,33 @@
 #     job of the second account is collected, the job of the previous
 #     release whose run was kept is collected with that run and removed
 #     from the host, and nothing is audited without a run.
+# A local directory source is configured throughout: the candidate writes
+# its instance marker into DATA_DIR/go with a new token at every start, the
+# previous release starts with the marker in place, and the administration
+# page shows the source ready in both.
 # The target is the lab image tests/lab/images/ssh-sudo. Only containers,
 # volumes and the network named $P* are created, and removed again.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.5.1).
+# The newest published release before the candidate, by digest (3.5.2).
 # The checks assume a release with detached steps that keeps a run while
 # its job is open (3.4.4 and later).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.1@sha256:a73e10fc7fbebebd3c4e0930124df5d0eec1a8a32ce1200e740c11994e4b2d35}
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.2@sha256:018c78304f7f24c65a90f3f6ec48f3ce2b04f8e4aed844b721e76a95a4352bcb}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=${P:-rb-rollback}
 NET=$P-net
 WORK=
 # volumes NAME: the data and recovery volumes the next container uses.
-volumes() { MOUNTS=(-v "$1-data:/app/data" -v "$1-recovery:/app/recovery"); }
-volumes "$P"
+# The local source and its configuration are the same for all of them.
+volumes() {
+  MOUNTS=(-v "$1-data:/app/data" -v "$1-recovery:/app/recovery" -v "$P-share:/srv/share:ro"
+          -v "$WORK/local:/srv/config:ro")
+}
 ENVS=(-e DEPLOYMENT_PROFILE=homelab -e SESSION_COOKIE_SECURE=false -e AUTOMATION_ENABLED=true -e TRUSTED_PROXIES=1
-      -e BACKUP_TEMP_DIR=/app/recovery -e BACKUP_RECOVERY_DURABLE=true)
+      -e BACKUP_TEMP_DIR=/app/recovery -e BACKUP_RECOVERY_DURABLE=true -e LOCAL_SOURCES_FILE=/srv/config/sources.json)
 ADMIN=rbadmin
 OTHER=rbother
 password="Rollback-$RANDOM$RANDOM-$RANDOM$RANDOM"
@@ -60,7 +67,7 @@ check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; 
 cleanup() {
   docker rm -f "$P-web" "$P-target" >/dev/null 2>&1
   docker volume rm -f "$P-data" "$P-recovery" "$P-a-data" "$P-a-recovery" "$P-b-data" "$P-b-recovery" \
-    "$P-c-data" "$P-c-recovery" >/dev/null 2>&1
+    "$P-c-data" "$P-c-recovery" "$P-share" >/dev/null 2>&1
   docker network rm "$NET" >/dev/null 2>&1
   [ -n "$WORK" ] && rm -rf "$WORK"
 }
@@ -68,6 +75,7 @@ trap cleanup EXIT
 cleanup
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/rb-rollback.XXXXXX")
 STATE=$WORK/state.json
+volumes "$P"
 
 wait_healthy() {
   local c=$1
@@ -160,6 +168,13 @@ audited() {
 }
 not_audited() { ! audited "$1"; }
 
+# token: the instance marker of DATA_DIR (in its go folder), if it is a
+# 64-byte file.
+token() {
+  docker run --rm -v "$P-data:/d:ro" "$BUSYBOX" sh -c \
+    'f=/d/go/.webssh-instance; [ -f "$f" ] && [ "$(wc -c <"$f")" -eq 64 ] && cat "$f"'
+}
+
 jobs_on_host() {
   docker exec "$P-target" sh -c 'ls ~sudouser/.local/state/webssh-jobs 2>/dev/null | grep -c webssh-job-'
 }
@@ -167,7 +182,11 @@ jobs_on_host() {
 docker image inspect "$OLD_IMG" >/dev/null 2>&1 || docker pull -q "$OLD_IMG" >/dev/null || { echo "cannot pull $OLD_IMG"; exit 1; }
 docker build -q -t "$TARGET_IMG" tests/lab/images/ssh-sudo >/dev/null || { echo "cannot build the target image"; exit 1; }
 docker network create "$NET" >/dev/null || exit 1
-mkdir -p "$WORK/secrets" && printf '%s\n' "$target_password" >"$WORK/secrets/ssh-sudouser" && chmod -R a+rX "$WORK"
+docker run --rm -v "$P-share:/s" "$BUSYBOX" sh -c 'mkdir -p /s/docs && touch /s/.webssh-source && echo shared >/s/docs/readme.txt' || exit 1
+mkdir -p "$WORK/local" &&
+  printf '{"sources": [{"id": "share", "name": "Share", "path": "/srv/share", "users": ["%s"]}]}\n' "$ADMIN" \
+    >"$WORK/local/sources.json"
+mkdir -p "$WORK/secrets" && printf '%s\n' "$target_password" >"$WORK/secrets/ssh-sudouser" && chmod -R a+rX,go-w "$WORK"
 docker run -d --name "$P-target" --network "$NET" --init -v "$WORK/secrets:/lab/secrets:ro" "$TARGET_IMG" >/dev/null || exit 1
 for _ in $(seq 60); do docker exec "$P-target" test -f /etc/ssh/keys/ssh_host_ed25519_key.pub 2>/dev/null && break; sleep 0.5; done
 target_key=$(docker exec "$P-target" cut -d' ' -f1,2 /etc/ssh/keys/ssh_host_ed25519_key.pub)
@@ -184,6 +203,9 @@ check "the previous release stops with exit 0" stop
 
 echo "== 2 the candidate ($IMG)"
 check "the candidate starts healthy on the data of the previous release" start "$IMG"
+first_token=$(token)
+check "the candidate writes the instance marker into DATA_DIR" test -n "$first_token"
+phase local-source
 phase upgrade
 phase upgrade-other other
 # The shutdown leaves the long steps running on the host.
@@ -209,6 +231,7 @@ volumes "$P"
 
 echo "== 3 back to the previous release ($OLD_IMG)"
 check "the previous release starts healthy on the data of the candidate" start "$OLD_IMG"
+phase local-source
 phase rollback
 phase rollback-other other
 check "nothing is left on the host before the previous release leaves a job" test "$(jobs_on_host)" = 0
@@ -231,6 +254,10 @@ volumes "$P"
 
 echo "== 4 the candidate again ($IMG)"
 check "the candidate starts healthy again" start "$IMG"
+again_token=$(token)
+check "the candidate writes the marker again at its next start" test -n "$again_token"
+check "the token of the marker is new" test "$again_token" != "$first_token"
+phase local-source
 phase again
 phase again-other other
 check "the job the previous release left is removed from the host" bash -c \

@@ -165,14 +165,14 @@ container with the same volumes and configuration:
 ```bash
 docker compose stop webssh
 docker compose run --rm webssh backup create --confirm-offline
-docker compose run --rm webssh backup verify /app/recovery/<archive>.tar
-docker compose run --rm webssh backup restore /app/recovery/<archive>.tar --confirm-offline
+docker compose run --rm webssh backup verify /app/data/backups/<archive>.tar
+docker compose run --rm webssh backup restore /app/data/backups/<archive>.tar --confirm-offline
 docker compose up -d
 ```
 
 | Command | Notes |
 |---|---|
-| `backup create [--destination ARCHIVE] [--without-secret-key \| --include-secret-key] --confirm-offline` | Without `--destination` the archive goes next to `DATA_DIR` when that directory is writable, otherwise below `BACKUP_TEMP_DIR`; the command prints the path. In the official image `/app` is read-only, so the archive lands in the recovery volume. |
+| `backup create [--destination ARCHIVE] [--without-secret-key \| --include-secret-key] --confirm-offline` | Without `--destination` the archive goes to the [archive folder](#archive-folder); the command prints the path. A `--destination` must lie outside `DATA_DIR`. |
 | `backup verify ARCHIVE` | Checks manifest, hashes, limits and the database without restoring. |
 | `backup restore ARCHIVE --confirm-offline [--recovery-snapshot]` | Restores 3.4 archives by their reason and 3.3 archives as exports. `--recovery-snapshot` restores a 3.3 recovery snapshot with its SSH keys and saved passwords. |
 
@@ -232,9 +232,9 @@ docker compose up -d
   [`legacy purge`](Upgrading-from-3.3#removing-the-33-data) first after an
   upgrade from 3.3.
 - Before it changes anything it writes a recovery archive
-  (`webssh-backup-<UTC>.tar`) next to `DATA_DIR` or below
-  `BACKUP_TEMP_DIR` and prints the path. Keep `BACKUP_TEMP_DIR` on a
-  persistent volume, as the supplied Compose files do with `/app/recovery`.
+  (`webssh-backup-<UTC>.tar`, mode 0600) into the
+  [archive folder](#archive-folder) and prints the path. Move the archive
+  somewhere safe or delete it once the rotation is confirmed.
 - The database commit is the switch point. A rotation interrupted by a
   crash completes at the next start.
 - All browser sessions end, and so do enrollments, two-factor sign-ins,
@@ -246,6 +246,27 @@ If `SECRET_KEY` comes from an environment variable or a secret manager,
 changing only the external value makes every stored secret unreadable.
 Plan a migration that keeps the old key available while the secrets are
 sealed again, or switch to the generated key file first.
+
+## Archive folder
+
+`backup create` without `--destination`, `rotate-secret-key` and
+`legacy purge` without `--backup-to` write their archives
+(`webssh-backup-<UTC>.tar`, mode 0600, the database and usually
+`SECRET_KEY`) into `DATA_DIR/backups`, mode 0700. WebSSH uses the folder
+of this installation below `BACKUP_TEMP_DIR` (`go-instance-<hash>`)
+instead while the 3.3 data is still in `DATA_DIR` (always for
+[`legacy purge`](Upgrading-from-3.3#removing-the-33-data)), or when
+`DATA_DIR/backups` cannot be used, for example because a file or a link
+has that name. When that folder lies in the temporary folder of the
+system (the default `BACKUP_TEMP_DIR` of a native installation), the
+command says so: move the archive before the host restarts. Neither folder can be reached through a
+[local directory](Local-Directories), and no WebSSH backup includes them;
+copy the archives off the host and store them encrypted.
+
+Releases up to 3.5.2 wrote these archives next to `DATA_DIR` when its
+parent was writable (for example `/srv/webssh/webssh-backup-<UTC>.tar`
+beside `/srv/webssh/data`). Move such files somewhere safe or delete
+them.
 
 ## Restore drill
 

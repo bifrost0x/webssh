@@ -156,6 +156,12 @@ To use folders of the array in the file workspace, add a **Path** for each
 folder and one for a configuration file, and a **Variable**
 `LOCAL_SOURCES_FILE`. See [Local Directories](Local-Directories#unraid).
 
+Never share `/mnt/user`, a disk (`/mnt/disk1`, …) or a pool (`/mnt/cache`,
+`/mnt/<pool>`): a user share spreads over several of them, so WebSSH's
+data can lie on a disk where its marker is not. Keep `appdata` on a
+cache-only share and share single folders such as `/mnt/user/media`.
+WebSSH refuses a source in which it finds its own data.
+
 ## Updates
 
 Unraid's update pulls the newest `latest` image and recreates the container

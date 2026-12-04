@@ -1085,6 +1085,7 @@ window.i18n.registerLocales({
         'admin.localStateNoAccess': 'Tài khoản WebSSH không có quyền truy cập',
         'admin.localStateMarker': 'Thiếu tệp đánh dấu (thiếu điểm gắn kết?)',
         'admin.localStateBlocked': 'Bị chặn: trùng với một thư mục được bảo vệ',
+        'admin.localStateUnverified': 'Chưa kiểm tra đầy đủ: không thể đổi tên, xóa thư mục hoặc thay đổi quyền của chúng',
         'admin.localStateHanging': 'Không phản hồi',
         'admin.localStateError': 'Lỗi, xem nhật ký máy chủ',
         'admin.localGrantUsers': 'Tài khoản được chỉ định: {count}',

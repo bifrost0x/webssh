@@ -1090,6 +1090,7 @@ window.i18n.registerLocales({
         'admin.localStateNoAccess': 'Kein Zugriff für das WebSSH-Konto',
         'admin.localStateMarker': 'Markierungsdatei fehlt (Mount fehlt?)',
         'admin.localStateBlocked': 'Gesperrt: überschneidet sich mit einem geschützten Verzeichnis',
+        'admin.localStateUnverified': 'Nicht vollständig geprüft: Ordner können nicht umbenannt, gelöscht oder in ihren Berechtigungen geändert werden',
         'admin.localStateHanging': 'Antwortet nicht',
         'admin.localStateError': 'Fehler, siehe Serverprotokoll',
         'admin.localGrantUsers': 'Benannte Konten: {count}',

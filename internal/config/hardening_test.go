@@ -80,3 +80,23 @@ func TestSecretFileCreation(t *testing.T) {
 		t.Error("created in a missing directory")
 	}
 }
+
+// Tailscale SSH without a remote-user list keeps working as before and
+// is named at the start; with a list, or disabled, nothing is said.
+func TestTailscaleWithoutRemoteUsersWarns(t *testing.T) {
+	c, warns := mustLoad(t, map[string]string{"TAILSCALE_SSH_ENABLED": "true"})
+	if !c.Network.TailscaleSSHEnabled || len(c.Network.Tailscale.AllowedRemoteUsers) != 0 {
+		t.Fatalf("config changed: %+v", c.Network.Tailscale)
+	}
+	if !hasWarning(warns, WarnAccess, "TAILSCALE_SSH_ALLOWED_REMOTE_USERS", "root included") {
+		t.Errorf("warns %v", warns)
+	}
+	for _, env := range []map[string]string{
+		{"TAILSCALE_SSH_ENABLED": "true", "TAILSCALE_SSH_ALLOWED_REMOTE_USERS": "deploy"},
+		{"TAILSCALE_SSH_ENABLED": "false"},
+	} {
+		if _, warns := mustLoad(t, env); warningFor(warns, WarnAccess, "TAILSCALE_SSH_ALLOWED_REMOTE_USERS") {
+			t.Errorf("%v: warns %v", env, warns)
+		}
+	}
+}

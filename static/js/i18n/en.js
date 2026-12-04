@@ -1090,6 +1090,7 @@ window.i18n.registerLocales({
         'admin.localStateNoAccess': 'No access for the WebSSH account',
         'admin.localStateMarker': 'Marker file missing (mount missing?)',
         'admin.localStateBlocked': 'Blocked: overlaps a protected directory',
+        'admin.localStateUnverified': 'Not fully checked: folders cannot be renamed, deleted or have their permissions changed',
         'admin.localStateHanging': 'Not responding',
         'admin.localStateError': 'Error, see the server log',
         'admin.localGrantUsers': 'Named accounts: {count}',

@@ -27,9 +27,13 @@ const (
 // PurgeOptions configure Purge. Registry is not needed.
 type PurgeOptions struct {
 	Options
-	// BackupDir is --backup-to. Empty selects the parent of DATA_DIR when
-	// it is writable, otherwise BackupTempDir.
+	// BackupDir is --backup-to. Empty selects DefaultBackupDir, or without
+	// it the parent of DATA_DIR when it is writable, otherwise
+	// BackupTempDir.
 	BackupDir string
+	// DefaultBackupDir returns the folder of a purge without --backup-to;
+	// it is called only when a backup is written.
+	DefaultBackupDir func() (string, error)
 	// SkipBackup is --skip-backup: no backup is written.
 	SkipBackup bool
 	// Backup writes the Go backup into req.Dir, verifies it by reading it
@@ -216,13 +220,21 @@ func writePurgeBackup(ctx context.Context, l layout, o PurgeOptions, ev evaluati
 	return path, nil
 }
 
-// purgeBackupDir is --backup-to, or the parent of DATA_DIR when it is
-// writable, or BACKUP_TEMP_DIR; never the Go directory or a path in it.
+// purgeBackupDir is --backup-to, or DefaultBackupDir, or the parent of
+// DATA_DIR when it is writable, or BACKUP_TEMP_DIR; never the Go
+// directory or a path in it.
 func purgeBackupDir(l layout, o PurgeOptions) (string, error) {
 	var candidates []string
-	if o.BackupDir != "" {
+	switch {
+	case o.BackupDir != "":
 		candidates = []string{o.BackupDir}
-	} else {
+	case o.DefaultBackupDir != nil:
+		dir, err := o.DefaultBackupDir()
+		if err != nil {
+			return "", err
+		}
+		candidates = []string{dir}
+	default:
 		candidates = []string{filepath.Dir(l.dataDir)}
 		if o.BackupTempDir != "" {
 			candidates = append(candidates, o.BackupTempDir)

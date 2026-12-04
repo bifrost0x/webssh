@@ -2,10 +2,15 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/bifrost0x/webssh/internal/accounts"
+	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/files"
 	"github.com/bifrost0x/webssh/internal/files/local"
+	"github.com/bifrost0x/webssh/internal/keyring"
 )
 
 // localArea wires the local sources (internal/files/local): directories
@@ -36,10 +41,18 @@ func prepareLocal(sys *system) error {
 	if tmp, err := backupTempRoot(sys.cfg); err == nil {
 		protected.Trees = append(protected.Trees, tmp)
 	}
+	if len(defs) > 0 {
+		token, err := markInstance(sys.cfg)
+		if err != nil {
+			return err
+		}
+		protected.Token = token
+	}
 	svc := local.NewService(defs, protected)
 	svc.Accounts, svc.Registry, svc.Audit, svc.Logger = sys.accounts, sys.fileSources, sys.audit, sys.log
 	svc.Chmod = sftpChmod(sys)
 	svc.Register()
+	sys.closers = append(sys.closers, func() error { svc.Close(); return nil })
 	if len(defs) > 0 {
 		sys.accounts.Reserved = func(name string) (string, bool) {
 			return "LOCAL_SOURCES_FILE", local.Reserves(defs, name)
@@ -47,6 +60,42 @@ func prepareLocal(sys *system) error {
 	}
 	sys.localSources = svc
 	return nil
+}
+
+// markInstance writes a new instance token into DATA_DIR/go and into the
+// backup directory of this installation, where online backups with
+// SECRET_KEY lie. A source then refuses both directories, and DATA_DIR
+// above go/, also where another file system shows them under other device
+// and inode numbers. The marker of DATA_DIR lies in go/ because the 3.3
+// migration compares every other top-level entry of DATA_DIR at each
+// start, here and in earlier releases (local.InstanceDir). The token
+// changes at every start, so one read or planted while an older release
+// left an alias open is worthless. BACKUP_TEMP_DIR itself may be shared
+// by several installations and keeps the comparison by ident only. A
+// marker that cannot be written stops the start, as an invalid
+// LOCAL_SOURCES_FILE does.
+func markInstance(cfg config.Config) ([]byte, error) {
+	token := local.NewInstanceToken()
+	goDir := filepath.Join(cfg.DataDir, keyring.GoDirName)
+	if err := os.MkdirAll(goDir, 0o700); err != nil {
+		return nil, fmt.Errorf("local sources: DATA_DIR instance marker: %w", err)
+	}
+	if err := local.WriteInstanceMarker(goDir, token); err != nil {
+		return nil, fmt.Errorf("local sources: DATA_DIR instance marker: %w", err)
+	}
+	ns, err := backupNamespace(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("local sources: %w", err)
+	}
+	// The local area is prepared before the backup area creates the
+	// namespace (wire_areas.go), so it is created here.
+	if err := os.MkdirAll(ns, 0o700); err != nil {
+		return nil, fmt.Errorf("local sources: BACKUP_TEMP_DIR: %w", err)
+	}
+	if err := local.WriteInstanceMarker(ns, token); err != nil {
+		return nil, fmt.Errorf("local sources: BACKUP_TEMP_DIR instance marker: %w", err)
+	}
+	return token, nil
 }
 
 func wireLocal(sys *system) error {
@@ -64,7 +113,8 @@ func probeLocal(ctx context.Context, sys *system) {
 	warnOpenGrants(ctx, sys)
 	sys.background.Go(func() {
 		for _, st := range sys.localSources.Statuses(ctx) {
-			if st.State != local.StateReady {
+			// An unverified source logged its reason when it was searched.
+			if st.State != local.StateReady && st.State != local.StateUnverified {
 				sys.log.Warn("local source not usable", "source", st.ID, "state", string(st.State))
 			}
 		}

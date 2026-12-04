@@ -100,10 +100,14 @@ func (b *Backend) Close() error {
 	return b.root.Close()
 }
 
+// isClosed reports a closed backend, and one whose source turned out to
+// contain WebSSH's data after it was opened (a later scan): every
+// operation stops at once.
 func (b *Backend) isClosed() bool {
 	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.closed
+	closed := b.closed
+	b.mu.Unlock()
+	return closed || b.src.blocked(b.rootID)
 }
 
 // track registers c to be closed with the source; false when the source
@@ -167,11 +171,19 @@ func (b *Backend) markerAt(ctx context.Context, d *os.File, name string) error {
 		return errMarker
 	}
 	st, err := b.lstatAt(ctx, d, name)
-	if err != nil {
+	if errors.Is(err, unix.ENOENT) {
 		return nil // nothing there yet: it cannot be the marker
 	}
+	if err != nil {
+		return mapErr(err)
+	}
 	m, err := b.lstatAt(ctx, d, marker)
-	if err == nil && sameObject(&st, &m) {
+	switch {
+	case errors.Is(err, unix.ENOENT):
+		return nil
+	case err != nil:
+		return mapErr(err)
+	case sameObject(&st, &m):
 		return errMarker
 	}
 	return nil
@@ -240,13 +252,60 @@ func (b *Backend) closeFile(f *os.File) {
 	cleanup(b.src.lim, f.Close)
 }
 
+// fstatat is unix.Fstatat; tests replace it to fail.
+var fstatat = unix.Fstatat
+
 // lstatAt describes name in the directory dir without following a link.
 func (b *Backend) lstatAt(ctx context.Context, dir *os.File, name string) (unix.Stat_t, error) {
 	return call(ctx, b.src.lim, func() (unix.Stat_t, error) {
 		var st unix.Stat_t
-		err := unix.Fstatat(fd(dir), name, &st, unix.AT_SYMLINK_NOFOLLOW)
+		err := fstatat(fd(dir), name, &st, unix.AT_SYMLINK_NOFOLLOW)
 		return st, err
 	}, nil)
+}
+
+// mutateAt runs change on the entry name in d in one limiter call, after
+// describing it and checking it with guardAt: the check and the change
+// see the same object, and an error of either ends the call. A call that
+// outlives its caller still makes the change only after the check.
+func (b *Backend) mutateAt(ctx context.Context, d *os.File, name string, change func(st *unix.Stat_t) error) error {
+	return do(ctx, b.src.lim, func() error {
+		var st unix.Stat_t
+		if err := fstatat(fd(d), name, &st, unix.AT_SYMLINK_NOFOLLOW); err != nil {
+			return err
+		}
+		if err := b.guardAt(fd(d), name, &st); err != nil {
+			return err
+		}
+		return change(&st)
+	})
+}
+
+// rechecked runs op, a change of a folder, and when the mount table
+// changed since the last scan of the source (errMountsChanged), searches
+// the source again and runs op once more.
+func (b *Backend) rechecked(ctx context.Context, op func() error) error {
+	err := op()
+	if !mountsChanged(err) {
+		return err
+	}
+	if _, err := b.src.screen(ctx, opened{root: b.root, set: b.set, id: b.rootID}); err != nil {
+		if _, ok := fault.From(err); ok {
+			return err
+		}
+		return fault.Wrap(fault.SourceUnavailable, err, "")
+	}
+	if err := op(); !mountsChanged(err) {
+		return err
+	}
+	return errUnverified
+}
+
+// mountsChanged reports errMountsChanged itself; errors.Is matches every
+// fault of its code.
+func mountsChanged(err error) bool {
+	e, ok := errors.AsType[*fault.Error](err)
+	return ok && e == errMountsChanged
 }
 
 // fstat describes an open file or directory.

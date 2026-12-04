@@ -38,7 +38,7 @@ see [Ordinary SSH over the tailnet](#ordinary-ssh-over-the-tailnet).
 TAILSCALE_SSH_ENABLED=true
 TAILSCALE_SSH_ALLOWED_WEBSSH_USERS=operator
 TAILSCALE_SSH_ALLOWED_TARGETS=tiny-server,100.64.0.10:2222
-TAILSCALE_SSH_ALLOWED_REMOTE_USERS=root,ubuntu
+TAILSCALE_SSH_ALLOWED_REMOTE_USERS=deploy
 TAILSCALE_SSH_INTERFACE=tailscale0
 ```
 
@@ -59,6 +59,11 @@ route change cannot silently move the connection to another interface. 3.3 used
 `IP_UNICAST_IF`, which Linux ignores for TCP, so 3.3 did not enforce this
 binding. An empty remote-user list still delegates that dimension to
 tailnet SSH policy.
+
+List the remote users WebSSH should log in as, matching the `users` of the
+tailnet SSH policy for the WebSSH node; prefer unprivileged accounts. An empty
+`TAILSCALE_SSH_ALLOWED_REMOTE_USERS` applies no filter: every user the tailnet
+policy permits, `root` included, can be used, and the start logs a warning.
 
 Tailscale authentication cannot be combined with ProxyJump. The route and
 interface proof applies only to a direct connection from the WebSSH host.
@@ -200,7 +205,7 @@ Illustrative policy:
       "action": "accept",
       "src": ["tag:webssh"],
       "dst": ["tag:servers"],
-      "users": ["root"]
+      "users": ["deploy"]
     }
   ]
 }
@@ -260,7 +265,7 @@ services:
       - TAILSCALE_SSH_ENABLED=false
       - TAILSCALE_SSH_ALLOWED_WEBSSH_USERS=
       - TAILSCALE_SSH_ALLOWED_TARGETS=tiny-server
-      - TAILSCALE_SSH_ALLOWED_REMOTE_USERS=root
+      - TAILSCALE_SSH_ALLOWED_REMOTE_USERS=deploy
       - TAILSCALE_SSH_INTERFACE=tailscale0
     volumes:
       - webssh_data:/app/data

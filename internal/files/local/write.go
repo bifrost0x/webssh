@@ -56,6 +56,9 @@ func (b *Backend) Write(ctx context.Context, p string, src io.Reader, o files.Wr
 	if err != nil {
 		return files.WriteResult{}, err
 	}
+	if err := reservedName(name); err != nil {
+		return files.WriteResult{}, err
+	}
 	d, err := b.dir(ctx, dirPath)
 	if err != nil {
 		return files.WriteResult{}, err

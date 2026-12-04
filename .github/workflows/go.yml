@@ -364,7 +364,7 @@ jobs:
         run: CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/local.test" ./internal/files/local
 
       - name: Bind mount tests as root
-        run: sudo WEBSSH_TEST_MOUNTS=require "$RUNNER_TEMP/local.test" -test.v -test.count=1 -test.run 'BindAlias|DataDirBelow|MountIsDetached|MountedReadOnly'
+        run: sudo WEBSSH_TEST_MOUNTS=require "$RUNNER_TEMP/local.test" -test.v -test.count=1 -test.run 'BindAlias|DataDirBelow|MountIsDetached|MountedReadOnly|OverlayAlias'
 
   # TestBannerServer (tag lab) against a throwaway OpenSSH server with a
   # pre-authentication banner, built from the lab's SSH image (base pinned

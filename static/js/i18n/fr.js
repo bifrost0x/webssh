@@ -1086,6 +1086,7 @@ window.i18n.registerLocales({
         'admin.localStateNoAccess': 'Aucun accès pour le compte WebSSH',
         'admin.localStateMarker': 'Fichier marqueur absent (montage absent ?)',
         'admin.localStateBlocked': 'Bloqué : chevauche un répertoire protégé',
+        'admin.localStateUnverified': 'Pas entièrement vérifié : les dossiers ne peuvent être ni renommés, ni supprimés, ni changer de permissions',
         'admin.localStateHanging': 'Ne répond pas',
         'admin.localStateError': 'Erreur, voir le journal du serveur',
         'admin.localGrantUsers': 'Comptes nommés : {count}',

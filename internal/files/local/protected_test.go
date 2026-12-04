@@ -52,11 +52,13 @@ func refusesProtected(t *testing.T, b *Backend, p, name string, link bool) {
 }
 
 // TestDataDirBelowTheSource is the shape of a container with the whole
-// array as a source and DATA_DIR bound from a folder of that array: the
-// source opens, and nothing of DATA_DIR can be read, listed, changed or
-// deleted through it, by path, through a link inside the source, or with
-// a part of DATA_DIR bound elsewhere below the source. Needs a mount
-// namespace (unshare -rm, or root).
+// array as a source and DATA_DIR bound from a folder of that array. The
+// source is refused as a whole: inside it a folder above DATA_DIR could
+// be renamed. When DATA_DIR is mounted below a source that is already
+// open (the scan found it clean), nothing of DATA_DIR can be read,
+// listed, changed or deleted through it, by path, through a link inside
+// the source, or with a part of DATA_DIR bound elsewhere below the
+// source. Needs a mount namespace (unshare -rm, or root).
 func TestDataDirBelowTheSource(t *testing.T) {
 	for _, readOnly := range []bool{true, false} {
 		f := newFixture(t, readOnly)
@@ -66,13 +68,18 @@ func TestDataDirBelowTheSource(t *testing.T) {
 		part := filepath.Join(f.root, "keys-alias")
 		must(t, os.MkdirAll(appdata, 0o755))
 		must(t, os.Mkdir(part, 0o755))
+		b := f.open(t)
 		requireMount(t, bindMount(f.data, appdata))
 		t.Cleanup(func() { unmount(appdata) })
 		must(t, bindMount(filepath.Join(f.data, "keys"), part))
 		t.Cleanup(func() { unmount(part) })
 		must(t, os.Symlink("appdata/webssh/data", filepath.Join(f.root, "link")))
 
-		b := f.open(t)
+		fresh := NewSource(f.src.Def, f.protected())
+		if _, err := fresh.Open(context.Background()); err == nil || fresh.Status().State != StateBlocked {
+			t.Fatalf("a source containing DATA_DIR opened: %v, state %s", err, fresh.Status().State)
+		}
+
 		refusesProtected(t, b, "/appdata/webssh/data", "secret_key", false)
 		refusesProtected(t, b, "/link", "secret_key", true)
 		refusesProtected(t, b, "/keys-alias", "k", false)
@@ -132,7 +139,7 @@ func TestProtectedBelowTheRoot(t *testing.T) {
 // and as containing a protected one (above).
 func withIdents(t *testing.T, set *protectedSet, inside, above []string) *protectedSet {
 	t.Helper()
-	out := &protectedSet{inside: map[ident]bool{}, above: map[ident]bool{}}
+	out := &protectedSet{inside: map[ident]bool{}, above: map[ident]bool{}, trees: set.trees, token: set.token}
 	for id := range set.inside {
 		out.inside[id] = true
 	}
