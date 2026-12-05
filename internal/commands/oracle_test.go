@@ -3,6 +3,7 @@ package commands
 import (
 	json "encoding/json/v2"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -59,11 +60,44 @@ func message(err error) string {
 	return msg
 }
 
+// keepsLines reports whether the text has a continued line or a
+// here-document. There the chaining rules leave Python on purpose
+// (TestSudoPrefixOnlyStartsCommands, TestChainKeepsHereDocumentsIntact).
+func keepsLines(texts ...string) bool {
+	for _, s := range texts {
+		s = strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n")
+		for _, k := range lineKinds(strings.Split(s, "\n")) {
+			if k != lineCommand {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func stepTexts(steps []any) []string {
+	var out []string
+	for _, s := range steps {
+		if m, ok := s.(map[string]any); ok {
+			if c, ok := m["command"].(string); ok {
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
 func TestPythonOracle(t *testing.T) {
 	t.Parallel()
 	idx := oracleIndex()
+	left := 0
+	defer func() { t.Logf("%d cases with continued lines or here-documents not compared", left) }()
 	for i, c := range loadOracle(t) {
 		var got, gotErr string
+		if (c.Kind == "chain" && keepsLines(stepTexts(c.Steps)...)) || (c.Kind == "sudo" && keepsLines(c.Text)) {
+			left++
+			continue
+		}
 		switch c.Kind {
 		case "chain":
 			set := map[string]any{"name": "Golden ✓", "steps": c.Steps, "use_sudo": c.UseSudo, "parameters": []any{}}

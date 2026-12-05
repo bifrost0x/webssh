@@ -83,9 +83,12 @@ type Handler struct {
 	users               *shareBudgets[int64]
 	sources             *shareBudgets[netip.Prefix]
 	budgetWait          time.Duration
-	// readTimeout is the read deadline of a request (requestReadTimeout).
-	readTimeout time.Duration
-	ready       *readiness
+	// readTimeout is the read deadline of a request (requestReadTimeout),
+	// anonWriteTimeout and anonMinRate the write deadline of an answer
+	// to a request without a session (rateDeadline).
+	readTimeout, anonWriteTimeout time.Duration
+	anonMinRate                   int64
+	ready                         *readiness
 	// signInRequired: Options.SignInRequired.
 	signInRequired func(r *http.Request)
 	data           DataAccess
@@ -127,9 +130,9 @@ func New(o Options) (*Handler, error) {
 
 		signedIn:  newBodyBudget(signedInBodyBudget),
 		anonymous: newBodyBudget(anonymousBodyBudget), budgetWait: bodyBudgetWait,
-		readTimeout: requestReadTimeout,
-		users:       newUserBudgets(userBodyShare),
-		sources:     newSourceBudgets(sourceBodyShare),
+		readTimeout: requestReadTimeout, anonWriteTimeout: anonymousWriteTimeout, anonMinRate: anonymousMinRate,
+		users:   newUserBudgets(userBodyShare),
+		sources: newSourceBudgets(sourceBodyShare),
 	}
 	if h.session.name == "" {
 		return nil, errors.New("httpapi: the session cookie name is empty")
@@ -224,8 +227,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
-	_, pattern := h.mux.Handler(r)
+	handler, pattern := h.mux.Handler(r)
+	dispatch := muxDispatch(h.mux, handler, BasePath(r))
 	access := h.access[patternKey(pattern)]
+	rec, _ := w.(*statusRecorder)
+	if rec != nil && access != AccessUpgrade {
+		// Until a session is found, every answer is an anonymous one:
+		// static files, probes, not found, redirects, refusals and the
+		// sign-in callbacks. Its write deadline counts from the first byte,
+		// so that a slow identity provider does not eat into it, and moves
+		// on while the client reads fast enough (rateDeadline).
+		rec.anon = &rateDeadline{timeout: h.anonWriteTimeout, rate: h.anonMinRate, log: h.log}
+	}
 	if access != AccessProbe {
 		if host, refused := refusedHost(r, h.hosts.allows); refused {
 			h.misdirected(w, r, host)
@@ -234,7 +247,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	if pattern == "" {
 		// Not found, wrong method or a redirect to the clean path.
-		h.mux.ServeHTTP(w, r)
+		dispatch(w, r)
 		return
 	}
 	if adminGated(r.URL.Path) && !h.cfg.Accounts.AdminPanelEnabled {
@@ -243,10 +256,10 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	switch access {
 	case AccessGone, AccessUpgrade:
-		h.mux.ServeHTTP(w, r)
+		dispatch(w, r)
 		return
 	case AccessProbe:
-		h.mux.ServeHTTP(w, r)
+		dispatch(w, r)
 		return
 	case 0:
 		h.log.Error("route is not in the catalog; refused", "pattern", pattern)
@@ -258,16 +271,15 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	// refused makes the server buffer nothing.
 	r, ok := h.authenticate(w, r, access)
 	p, signedIn := principal.From(r.Context())
-	if signedIn {
-		if rec, isRec := w.(*statusRecorder); isRec {
-			rec.userID = p.UserID
-		}
+	if signedIn && rec != nil {
+		rec.userID = p.UserID
+		rec.anon = nil
 	}
 	if !ok {
 		return
 	}
 	if !unsafeMethod(r.Method) {
-		h.mux.ServeHTTP(w, r)
+		dispatch(w, r)
 		return
 	}
 	if signedIn && h.data != nil {
@@ -317,7 +329,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		h.csrfFailed(w, r, pattern)
 		return
 	}
-	h.mux.ServeHTTP(w, r)
+	dispatch(w, r)
 }
 
 // reserveBody reserves n bytes for the body of r: without a session from

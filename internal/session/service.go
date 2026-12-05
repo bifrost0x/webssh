@@ -65,6 +65,9 @@ type IssueRequest struct {
 	// ExpiresAt is kept when a session is replaced; zero computes the
 	// lifetime from Remember and the account setting.
 	ExpiresAt time.Time
+	// AuthenticatedAt is kept when a session is replaced, so ExtendLimit
+	// and the reported start still count from the sign-in; zero is now.
+	AuthenticatedAt time.Time
 }
 
 var errNotEligible = fault.New(fault.AuthenticationNeeded, "")
@@ -117,8 +120,11 @@ func (s *Service) prepare(ctx context.Context, req IssueRequest) (Session, error
 	now := s.now()
 	sess := Session{
 		ID: randomHex(16), UserID: req.UserID, AuthGeneration: req.Generation, PrimaryMethod: req.PrimaryMethod,
-		Methods: methods, Assurance: req.Assurance, Remember: req.Remember, AuthenticatedAt: now,
+		Methods: methods, Assurance: req.Assurance, Remember: req.Remember, AuthenticatedAt: req.AuthenticatedAt,
 		StrongAt: req.StrongAt, ExpiresAt: req.ExpiresAt,
+	}
+	if sess.AuthenticatedAt.IsZero() {
+		sess.AuthenticatedAt = now
 	}
 	if sess.StrongAt.IsZero() && req.Assurance != Basic {
 		sess.StrongAt = now
@@ -156,8 +162,11 @@ func (s *Service) IssueTx(ctx context.Context, tx *store.Tx, req IssueRequest) (
 	now := s.now()
 	sess := Session{
 		ID: randomHex(16), UserID: req.UserID, AuthGeneration: req.Generation, PrimaryMethod: req.PrimaryMethod,
-		Methods: methods, Assurance: req.Assurance, Remember: req.Remember, AuthenticatedAt: now,
+		Methods: methods, Assurance: req.Assurance, Remember: req.Remember, AuthenticatedAt: req.AuthenticatedAt,
 		StrongAt: req.StrongAt, ExpiresAt: req.ExpiresAt,
+	}
+	if sess.AuthenticatedAt.IsZero() {
+		sess.AuthenticatedAt = now
 	}
 	if sess.ExpiresAt.IsZero() {
 		sess.ExpiresAt = now.Add(s.lifetime(ctx, req))

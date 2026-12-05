@@ -85,6 +85,8 @@ func (w *migratedWorkflows) PrepareManual(context.Context, principal.Principal, 
 	return nil, fault.New(fault.Unavailable, "")
 }
 
+func (w *migratedWorkflows) OnHost(context.Context, int64, string) (bool, error) { return false, nil }
+
 func (w *migratedWorkflows) StartScheduled(_ context.Context, run automation.ScheduledRun) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()

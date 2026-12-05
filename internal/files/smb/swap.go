@@ -3,7 +3,6 @@ package smb
 import (
 	"context"
 	"io"
-	"strings"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/files"
@@ -51,13 +50,11 @@ func (b *Backend) swap(ctx context.Context, parts []string, src io.Reader, o fil
 	if current != o.ExpectedRevision {
 		return files.WriteResult{}, fault.New(fault.EditConflict, "The file changed on the server. Reopen it before saving.")
 	}
-	name := parts[len(parts)-1]
-	tmpLeaf, err := tempLeaf(name, "write", ".tmp")
+	names, err := newTempNames(parts)
 	if err != nil {
 		return files.WriteResult{}, opFailed("Random")
 	}
-	recLeaf := strings.Replace(tmpLeaf, ".webssh-write-", ".webssh-recovery-", 1)
-	recLeaf = strings.TrimSuffix(recLeaf, ".tmp") + ".bak"
+	tmpLeaf, recLeaf := names.leaf("write", ".tmp"), names.leaf("recovery", ".bak")
 	tmp, err := sibling(parts, tmpLeaf)
 	if err != nil {
 		return files.WriteResult{}, fault.Wrap(fault.InvalidRequest, err, "The path is invalid.")

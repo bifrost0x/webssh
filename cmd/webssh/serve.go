@@ -143,6 +143,9 @@ type application struct {
 	// restart, when it closes, shuts the application down gracefully and
 	// builds it again in the same process (after a restore). Optional.
 	restart <-chan struct{}
+	// conns are the listener's connection bounds; the zero value means
+	// MaxConnections without a bound per client source.
+	conns httpapi.ConnLimits
 }
 
 // buildFunc builds the application. It prepares the data directory
@@ -168,7 +171,7 @@ func buildSystem(console io.Writer) buildFunc {
 			return application{}, err
 		}
 		return application{handler: sys.handler(), drain: sys.drain, close: sys.close, grace: sys.shutdownGrace(),
-			restart: sys.restart}, nil
+			restart: sys.restart, conns: httpapi.ConnLimitsFor(sys.cfg.Proxies)}, nil
 	}
 }
 
@@ -227,11 +230,17 @@ func serveOnce(ctx context.Context, opts serveOptions, logger *slog.Logger, buil
 	if err != nil {
 		return false, fmt.Errorf("listen: %w", err)
 	}
-	ln = httpapi.LimitListener(ln, httpapi.MaxConnections)
+	conns := app.conns
+	if conns.Max == 0 {
+		conns = httpapi.ConnLimits{Max: httpapi.MaxConnections}
+	}
+	limited := httpapi.LimitListener(ln, conns)
+	ln = limited
 	srv := &http.Server{
 		Handler:           app.handler,
 		ReadHeaderTimeout: 10 * time.Second, // ConfigureServer sets the edge's limits
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelWarn),
+		ConnState:         limited.ConnState,
 	}
 	httpapi.ConfigureServer(srv)
 	serveErr := make(chan error, 1)

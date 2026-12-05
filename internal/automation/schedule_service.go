@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
+	"log/slog"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/cron"
@@ -30,6 +32,8 @@ type ScheduleOptions struct {
 	// maintenance); nil means never.
 	Draining func() bool
 	Now      func() time.Time
+	// Logger receives operational warnings; nil discards them.
+	Logger *slog.Logger
 }
 
 // Schedules are the approved, recurring runs of runbooks
@@ -40,6 +44,11 @@ type ScheduleOptions struct {
 type Schedules struct {
 	o       ScheduleOptions
 	intents *scheduleIntents
+
+	// warnMu guards warned: when each schedule last logged that the state
+	// of its host was unreadable.
+	warnMu sync.Mutex
+	warned map[string]time.Time
 }
 
 // NewSchedules returns the schedules.
@@ -56,7 +65,10 @@ func NewSchedules(o ScheduleOptions) (*Schedules, error) {
 	if o.Workflows == nil {
 		o.Workflows = noWorkflows{}
 	}
-	return &Schedules{o: o, intents: newScheduleIntents(o.Now)}, nil
+	if o.Logger == nil {
+		o.Logger = slog.New(slog.DiscardHandler)
+	}
+	return &Schedules{o: o, intents: newScheduleIntents(o.Now), warned: map[string]time.Time{}}, nil
 }
 
 // Runs reports whether the run side is wired, so that Tick can be
@@ -80,6 +92,8 @@ func (noWorkflows) Current(context.Context, int64, Snapshot) error {
 func (noWorkflows) PrepareManual(context.Context, principal.Principal, Snapshot, func(context.Context) error) (jsontext.Value, error) {
 	return nil, fault.New(fault.Unavailable, "")
 }
+
+func (noWorkflows) OnHost(context.Context, int64, string) (bool, error) { return false, nil }
 
 func (noWorkflows) StartScheduled(context.Context, ScheduledRun) error {
 	return &NotDispatchedError{Code: fault.Unavailable}

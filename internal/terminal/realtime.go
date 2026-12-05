@@ -41,6 +41,9 @@ func (m *Manager) attachRequest(ctx context.Context, peer protocol.Peer, req pro
 	if err != nil {
 		return protocol.TerminalAttached{}, err
 	}
+	if err := m.checkTailscale(p, s); err != nil {
+		return protocol.TerminalAttached{}, err
+	}
 	return m.attach(peer, s, req.Ch, req.AfterSeq, false)
 }
 

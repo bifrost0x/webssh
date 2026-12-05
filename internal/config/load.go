@@ -60,7 +60,12 @@ func load(lookup LookupFunc) (Config, []Warning, map[string]any, error) {
 // maxParallelHosts is the upper bound of AUTOMATION_MAX_PARALLEL_HOSTS.
 const maxParallelHosts = 16
 
-func seconds(v int64) time.Duration { return time.Duration(v) * time.Second }
+// maxSeconds caps a duration read as a number of seconds (about 136
+// years). A larger value means practically never, as in the Python
+// release, instead of wrapping around time.Duration.
+const maxSeconds = 1 << 32
+
+func seconds(v int64) time.Duration { return time.Duration(min(v, maxSeconds)) * time.Second }
 
 // loadCore follows config.py from DEPLOYMENT_PROFILE to the feature
 // switches.

@@ -32,7 +32,7 @@ func githubArea() extension {
 				return err
 			}
 			svc = &github.Service{DB: sys.db, Ring: sys.ring, Accounts: githubAccounts{sys.accounts},
-				Admins: sys.accounts.Admins, LocalReserved: sys.accounts.ReservesLocal,
+				Admins: sys.accounts.Admins, LocalReserved: sys.accounts.ReservesLocal, Granted: grantedNames(sys),
 				Client: github.Client{HTTP: client}, Binding: httpapi.BrowserBinding,
 				FirstAccountHost: httpapi.FirstAccountHost(sys.cfg.Origins.AllowedHosts),
 				Root:             sys.cfg.ApplicationRoot, Production: sys.cfg.Profile == config.ProfileProduction,
@@ -87,6 +87,10 @@ func (a githubAccounts) AccountTx(ctx context.Context, tx *store.Tx, userID int6
 
 func (a githubAccounts) ProvisionTx(ctx context.Context, tx *store.Tx, username, manager string) (int64, error) {
 	return a.s.ProvisionTx(ctx, tx, username, manager)
+}
+
+func (a githubAccounts) NameTakenTx(ctx context.Context, tx *store.Tx, username string) (bool, error) {
+	return a.s.NameTakenTx(ctx, tx, username)
 }
 
 func (a githubAccounts) HasAccountsTx(ctx context.Context, tx *store.Tx) (bool, error) {

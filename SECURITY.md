@@ -69,7 +69,7 @@ one, a suggested fix.
 |---------|----------------|
 | Host Key Verification | Trust-on-First-Use (TOFU) with persistent storage |
 | Connection Isolation | Session ownership verified on every operation |
-| Credential Handling | Decrypted private keys are cleared from memory after use |
+| Credential Handling | The decrypted key file is cleared after parsing; the parsed key lives until the connection ends, and the Go runtime cannot guarantee that every copy of key material is erased |
 | Stored-key work | Connection attempt rate limiting precedes stored-key decryption; encrypted key stores have atomic count and byte growth limits |
 | Remote clipboard | Persistent-tmux OSC 52 requests require a fresh, visible browser action; replayed and plain-SSH output cannot write the clipboard |
 | Live output | Per-browser ACK accounting with per-socket, per-user, and global bounds applies SSH backpressure; a stalled browser is disconnected without closing its SSH/tmux session |

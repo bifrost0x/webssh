@@ -40,6 +40,14 @@ WebSSH logs one warning per process when traffic contradicts the setting:
 A client can trigger either warning itself, so treat it as a hint to check the
 deployment, not as proof of a misconfiguration.
 
+WebSSH holds at most 4096 HTTP connections at once, WebSockets included, and
+at most 1024 from one client source (an IPv4 address or an IPv6 /64). At
+either bound a new connection closes the longest idle keep-alive connection;
+when none is idle, a new connection of a source at its bound is refused.
+Proxies in `TRUSTED_PROXY_CIDRS` are not bound per source, and with
+`TRUSTED_PROXIES` above 0 and no CIDRs no source is. A proxy that WebSSH does
+not know (`TRUSTED_PROXIES=0`) counts as one client.
+
 ## Nginx at the domain root
 
 Pass the browser's Host header unchanged, including a non-default port

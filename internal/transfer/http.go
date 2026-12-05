@@ -113,5 +113,14 @@ func (m *Manager) conn(w http.ResponseWriter) *conn {
 	return &conn{rc: http.NewResponseController(w), idle: m.o.IdleTimeout, now: time.Now}
 }
 
-func (c *conn) beforeWrite() { _ = c.rc.SetWriteDeadline(c.now().Add(c.idle)) }
-func (c *conn) beforeRead()  { _ = c.rc.SetReadDeadline(c.now().Add(c.idle)) }
+// beforeWrite moves the read deadline as well: while a handler runs,
+// net/http reads the connection in the background and cancels the
+// request when that read hits the deadline, so the edge's read deadline
+// would end a long download that is still making progress.
+func (c *conn) beforeWrite() {
+	at := c.now().Add(c.idle)
+	_ = c.rc.SetWriteDeadline(at)
+	_ = c.rc.SetReadDeadline(at)
+}
+
+func (c *conn) beforeRead() { _ = c.rc.SetReadDeadline(c.now().Add(c.idle)) }

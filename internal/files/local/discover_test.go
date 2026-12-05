@@ -128,7 +128,7 @@ func TestDiscoveryIncomplete(t *testing.T) {
 			logs := logged(f)
 			b := f.open(t)
 			st := f.src.Status()
-			if st.State != StateUnverified || st.Note == "" || !strings.Contains(logs.String(), "not checked completely") {
+			if st.State != StateUnverified || st.Reason == "" || !strings.Contains(logs.String(), "not checked completely") {
 				t.Fatalf("status %+v, log %s", st, logs.String())
 			}
 			refusesProtected(t, b, "/a/b/c/webssh", "secret_key", false)
@@ -174,27 +174,8 @@ func TestDiscoveryHasNoDepthLimit(t *testing.T) {
 	must(t, os.MkdirAll(filepath.Join(g.root, deep, "l"), 0o755))
 	g.open(t)
 	if g.src.scan.result != scanClean {
-		t.Fatalf("scan %d %q", g.src.scan.result, g.src.scan.where)
+		t.Fatalf("scan %d %q", g.src.scan.result, g.src.scan.report.where)
 	}
-}
-
-// A folder the process cannot search could be an alias of DATA_DIR that
-// hides its content: the search is incomplete and the folder cannot be
-// renamed.
-func TestDiscoveryUnsearchableFolder(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root searches every directory")
-	}
-	f := newFixture(t, false)
-	locked := filepath.Join(f.root, "locked")
-	must(t, os.Mkdir(locked, 0o755))
-	must(t, os.Chmod(locked, 0o200))
-	defer os.Chmod(locked, 0o755)
-	b := f.open(t)
-	if f.src.scan.result != scanIncomplete || f.src.scan.where != "unreadable folder locked" {
-		t.Fatalf("scan %d %q", f.src.scan.result, f.src.scan.where)
-	}
-	refusesFolderChanges(t, b, "/locked")
 }
 
 // An incomplete outcome is searched again on an open after rescanAfter,
@@ -276,7 +257,7 @@ func TestDiscoveryWaitIsBounded(t *testing.T) {
 	if st := f.src.Status().State; st != StateUnknown {
 		t.Fatalf("state %s", st)
 	}
-	f.src.settle(sc, scanClean, "", currentMounts())
+	f.src.settle(sc, scanClean, scanReport{}, currentMounts(), nil, nil)
 	if _, err := f.src.Open(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -335,14 +316,14 @@ func TestStatusShowsUnverified(t *testing.T) {
 	h.status(rec, req)
 	var out struct {
 		Sources []struct {
-			State string `json:"state"`
-			Note  string `json:"state_note"`
+			State  string `json:"state"`
+			Reason string `json:"state_reason"`
 		} `json:"sources"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || len(out.Sources) != 1 {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
-	if out.Sources[0].State != "unverified" || out.Sources[0].Note != "folder limit" {
+	if out.Sources[0].State != "unverified" || out.Sources[0].Reason != "folder_limit" {
 		t.Fatalf("%s", rec.Body.String())
 	}
 }

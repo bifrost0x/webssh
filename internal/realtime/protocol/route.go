@@ -26,6 +26,14 @@ type Peer interface {
 	SendBinary(frame []byte) error
 }
 
+// WriteReporter is implemented by peers that can tell when a binary frame
+// was written to the network. written runs on the writer goroutine after
+// the write; it is not called when the connection ends first, and it must
+// not block.
+type WriteReporter interface {
+	SendBinaryReported(frame []byte, written func()) error
+}
+
 // Spec is the contract of one message type. The dispatcher enforces it, so
 // handlers contain only capability logic: no payload checks, no session
 // re-checks, no error envelopes, no audit calls.

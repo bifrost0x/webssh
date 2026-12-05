@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -131,4 +132,40 @@ func writePlain(w http.ResponseWriter, status int, message string) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(status)
 	_, _ = w.Write([]byte(message + "\n"))
+}
+
+// muxRedirect is the type of the handler the mux returns for a request
+// it redirects to the clean path or to the path with a trailing slash.
+// No route registers a redirect handler, so this type names those only.
+var muxRedirect = reflect.TypeOf(http.RedirectHandler("/", http.StatusMovedPermanently))
+
+// muxDispatch returns how serve hands a request to mux, given the handler
+// mux.Handler found for it. The mux's own redirects do not know the prefix
+// a proxy stripped (X-Forwarded-Prefix) and would send the browser out of
+// a subfolder deployment, so for those the prefix is put in front of the
+// Location.
+func muxDispatch(mux *http.ServeMux, handler http.Handler, base string) http.HandlerFunc {
+	if base == "" || reflect.TypeOf(handler) != muxRedirect {
+		return mux.ServeHTTP
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		mux.ServeHTTP(&redirectPrefixer{ResponseWriter: w, base: base}, r)
+	}
+}
+
+// redirectPrefixer puts base in front of the host-relative Location of
+// a redirect.
+type redirectPrefixer struct {
+	http.ResponseWriter
+	base string
+}
+
+func (p *redirectPrefixer) WriteHeader(code int) {
+	if code >= 300 && code < 400 {
+		h := p.Header()
+		if loc := h.Get("Location"); strings.HasPrefix(loc, "/") && !strings.HasPrefix(loc, "//") {
+			h.Set("Location", p.base+loc)
+		}
+	}
+	p.ResponseWriter.WriteHeader(code)
 }

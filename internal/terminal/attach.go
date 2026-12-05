@@ -152,7 +152,7 @@ func (m *Manager) attach(p protocol.Peer, s *Session, ch uint32, afterSeq uint64
 		return protocol.TerminalAttached{}, errPeerGone
 	}
 	delete(ps.reserved, ch)
-	a := &attachment{sess: s, peer: p, ch: ch, credit: m.flow.open(p.ID(), s.owner), nextISeq: 1}
+	a := &attachment{sess: s, peer: p, ch: ch, credit: m.flow.open(p.ID(), s.owner, reportsWrites(p)), nextISeq: 1}
 	ps.atts[ch] = a
 	ps.mu.Unlock()
 
@@ -178,13 +178,28 @@ func (m *Manager) attach(p protocol.Peer, s *Session, ch uint32, afterSeq uint64
 		}
 		frame := protocol.AppendFrame(make([]byte, 0, protocol.HeaderLen+len(f.data)),
 			protocol.Frame{Kind: protocol.KindOutput, Flags: flags, Channel: ch, Seq: f.seq, Data: f.data})
-		if err := p.SendBinary(frame); err != nil {
+		if err := m.sendOutput(a, f.seq, frame); err != nil {
 			m.dropAttachment(a)
 			return protocol.TerminalAttached{}, errPeerGone
 		}
 	}
 	s.attached[a] = struct{}{}
 	return protocol.TerminalAttached{Ch: ch, SessionID: s.id, Seq: s.seq, Full: full}, nil
+}
+
+// sendOutput sends output frame seq of a. A peer that reports writes
+// tells the ledger when the frame reached the socket, so that an
+// acknowledgement cannot release credit for output still queued.
+func (m *Manager) sendOutput(a *attachment, seq uint64, frame []byte) error {
+	if r, ok := a.peer.(protocol.WriteReporter); ok {
+		return r.SendBinaryReported(frame, func() { m.flow.written(a.credit, seq) })
+	}
+	return a.peer.SendBinary(frame)
+}
+
+func reportsWrites(p protocol.Peer) bool {
+	_, ok := p.(protocol.WriteReporter)
+	return ok
 }
 
 // dropAttachment releases the stream's credit and frees its channel.

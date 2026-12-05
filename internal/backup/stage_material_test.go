@@ -110,3 +110,68 @@ func TestRestoreKeepsTheKeysOfReplacedArchives(t *testing.T) {
 		})
 	}
 }
+
+// A restore that installs only other material keeps the material beside
+// a replaced archive; a later restore that brings another SECRET_KEY must
+// still keep the SECRET_KEY paired with it, or the archive no longer
+// opens with anything on the host.
+func TestReplacedArchiveKeepsSecretAcrossTwoRestores(t *testing.T) {
+	t.Parallel()
+	in := fileInstallation(t)
+	goDir := filepath.Join(in.DataDir, keyring.GoDirName)
+	ring, err := keyring.Open(in.SecretKey, in.Material)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replaced := filepath.Join(goDir, "replaced-20261101T000000Z")
+	if err := os.Mkdir(replaced, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	archive := filepath.Join(replaced, ArchiveName(time.Now()))
+	if err := WriteFile(archive, Contents{Database: filepath.Join(goDir, keyring.DatabaseName), KeyID: ring.KeyID(),
+		Reason: ReasonReplaced, Now: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	oldSecret, oldMaterial := bytes.Clone(in.SecretKey), bytes.Clone(in.Material)
+
+	_, material, _ := stageForeign(t, in, "op1")
+	if j, err := Activate(in.DataDir, time.Now); err != nil || j.State != RestoreSucceeded {
+		t.Fatalf("%+v, %v", j, err)
+	}
+	if _, err := os.Stat(filepath.Join(replaced, keptSecretName)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("SECRET_KEY kept although it did not change: %v", err)
+	}
+	in.Material = material
+
+	stageHostA(t, in, "op2")
+	if j, err := Activate(in.DataDir, time.Now); err != nil || j.State != RestoreSucceeded {
+		t.Fatalf("%+v, %v", j, err)
+	}
+	kept := fileBytes(t, filepath.Join(replaced, keptMaterialName))
+	if !bytes.Equal(kept, oldMaterial) {
+		t.Fatal("the material of the replaced archive is not kept")
+	}
+	secret, err := os.ReadFile(filepath.Join(replaced, keptSecretName))
+	if err != nil || !bytes.Equal(secret, oldSecret) {
+		t.Fatalf("the SECRET_KEY of the replaced archive is not kept: %v", err)
+	}
+	if _, err := VerifyWith(t.Context(), archive, VerifyOptions{Secret: secret, Material: kept}); err != nil {
+		t.Fatalf("the replaced archive does not open with the kept keys: %v", err)
+	}
+}
+
+// Material that `migrate --replace` set aside with a database belongs to
+// it; such a directory gets neither the current material nor SECRET_KEY.
+func TestReplacedDirectoryWithItsOwnMaterialIsLeftAlone(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	for name, body := range map[string]string{keyring.DatabaseName: "db", "keyring-material-go": "own"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	material, secret, err := replacedNeeds(dir)
+	if err != nil || material || secret {
+		t.Fatalf("needs material %v, secret %v, %v", material, secret, err)
+	}
+}

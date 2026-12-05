@@ -51,9 +51,8 @@ func (m *Manager) UploadHTTP(w http.ResponseWriter, req *http.Request) {
 	_, err = b.Write(ctx, r.path, bufReader(body, m.o.ChunkSize), files.WriteOptions{
 		Exclusive: r.policy != ConflictReplace, Strategy: files.StrategyAtomic, Size: size, MaxBytes: m.o.Limits.MaxUpload,
 	})
-	if err == nil {
-		err = ctx.Err()
-	}
+	// Once the writer returned, the content is in place: a cancel that
+	// arrives now is too late to keep the destination as it was.
 	pg.done()
 	// The upload may have outlasted the edge's write deadline.
 	c.beforeWrite()

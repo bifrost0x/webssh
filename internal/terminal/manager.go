@@ -60,6 +60,10 @@ type Deps struct {
 	// rule applies). It decides a terminal.open that was under way while
 	// CloseRestrictedRoutes ran; without it such an attempt is refused.
 	RouteRestricted func(context.Context, client.Route) bool
+	// TailscaleAllowed reports whether an account may use Tailscale SSH
+	// now (tailscale.Policy.UserMayUse). terminal.attach re-checks it for a
+	// Tailscale SSH session; without it such a session cannot be attached.
+	TailscaleAllowed func(principal.Principal) bool
 }
 
 // Auditor writes security events (provided by internal/audit).
@@ -92,6 +96,7 @@ type Manager struct {
 
 	gatewayTmuxName func(prefix, host string, port int, selector string, userID int64) (string, error)
 	routeRestricted func(context.Context, client.Route) bool
+	tsAllowed       func(principal.Principal) bool
 
 	flow    *ledger
 	input   *inputBudget
@@ -129,7 +134,7 @@ func New(cfg Config, deps Deps) (*Manager, error) {
 		stop:  make(chan struct{}),
 		store: persistent{db: deps.DB}, tmuxEnabled: deps.TmuxEnabled, audit: deps.Audit,
 		commands: deps.Commands, herdr: deps.Herdr, gatewayTmuxName: deps.GatewayTmuxName,
-		routeRestricted: deps.RouteRestricted,
+		routeRestricted: deps.RouteRestricted, tsAllowed: deps.TailscaleAllowed,
 	}
 	if cfg.clock != nil {
 		m.now = cfg.clock

@@ -305,7 +305,7 @@
             },
             openAuthorization: url => {
                 guard();
-                popup = window.open(url, 'webssh-credential-step-up', 'popup,width=720,height=760');
+                popup = security.openAuthorizationWindow(url, 'webssh-credential-step-up');
                 if (!popup) throw new Error(t('credentials.popup', 'Allow the sign-in window and try again.'));
             },
         });

@@ -172,7 +172,7 @@ docker compose up -d
 
 | Command | Notes |
 |---|---|
-| `backup create [--destination ARCHIVE] [--without-secret-key \| --include-secret-key] --confirm-offline` | Without `--destination` the archive goes to the [archive folder](#archive-folder); the command prints the path. A `--destination` must lie outside `DATA_DIR`. |
+| `backup create [--destination ARCHIVE] [--without-secret-key \| --include-secret-key] --confirm-offline` | Without `--destination` the archive goes to the [archive folder](#archive-folder); the command prints the path. A `--destination` must lie outside `DATA_DIR`, also through a link or bind mount. |
 | `backup verify ARCHIVE` | Checks manifest, hashes, limits and the database without restoring. |
 | `backup restore ARCHIVE --confirm-offline [--recovery-snapshot]` | Restores 3.4 archives by their reason and 3.3 archives as exports. `--recovery-snapshot` restores a 3.3 recovery snapshot with its SSH keys and saved passwords. |
 
@@ -293,5 +293,7 @@ see what an export includes and excludes. The **Recovery check** opens a
 checklist for the signed-in account: for each host whether its key or
 password is ready, whether its jump host or SOCKS5 proxy exists and whether
 its host key is trusted, and which schedules need review. Acknowledging the
-notice applies to the current restore only. The checklist does not import
+notice applies to the current restore only. The close button of the notice
+hides it in that browser tab until the next restore without acknowledging
+anything. The checklist does not import
 credentials, approve host keys, test connectivity or enable schedules.

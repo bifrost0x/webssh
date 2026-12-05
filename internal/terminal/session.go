@@ -203,7 +203,7 @@ func (s *Session) publish(data []byte) {
 		// forwarded to such a connection. A detached stream keeps the chunk
 		// in the replay buffer.
 		_ = s.m.flow.acquire(a.peer.Context(), a.credit, c.seq, len(data), func() error {
-			sendErr = a.peer.SendBinary(frame)
+			sendErr = s.m.sendOutput(a, c.seq, frame)
 			return sendErr
 		})
 		if sendErr != nil {

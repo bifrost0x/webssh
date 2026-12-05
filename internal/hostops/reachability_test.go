@@ -102,8 +102,9 @@ func TestReachabilityOutcomes(t *testing.T) {
 	if body["platforms_updated"] != true {
 		t.Error("platforms_updated not reported")
 	}
-	if n := prober.written.Load(); n != 0 {
-		t.Errorf("the check sent %d bytes", n)
+	// Only the SOCKS5 method offer to the one proxy is sent.
+	if n := prober.written.Load(); n != 3 {
+		t.Errorf("the check sent %d bytes, want the 3 of the SOCKS5 method offer", n)
 	}
 	dialed := len(prober.dials())
 

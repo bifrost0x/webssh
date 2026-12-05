@@ -43,7 +43,22 @@ TAILSCALE_SSH_INTERFACE=tailscale0
 ```
 
 Administrators are authorized by role when the feature is enabled. The user
-allowlist adds specifically trusted non-admin WebSSH accounts. The target list
+allowlist adds specifically trusted non-admin WebSSH accounts. It matches the
+account name exactly, also of an LDAP or GitHub account, so a listed name
+is created only where the operator controls who gets it:
+
+- Self-registration refuses the listed names in any case of letters.
+- An administrator creates such local accounts on the administration page.
+- LDAP auto-provisioning creates them; the directory is yours.
+- GitHub auto-provisioning creates them only when GitHub sign-in is limited
+  to organizations (`allowed_orgs`). Without that, the sign-in fails with
+  "GitHub account could not be provisioned" and the log names the setting;
+  anybody can register a GitHub login. When the listed name already has an
+  account, the sign-in creates a suffixed name, which is not listed.
+- OIDC sign-in creates no accounts.
+
+The start warns about a listed name that has no account yet. Losing administrator rights closes the account's open
+Tailscale SSH terminals unless the account is listed. The target list
 is required when the feature is enabled. A bare hostname, IPv4 address, or IPv6
 address means port 22; use `hostname:port`, `IPv4:port`, or `[IPv6]:port` for
 another port. Target matching is exact and case-insensitive; remote
@@ -143,6 +158,23 @@ Proxies and jump hosts that resolve names themselves are covered too:
   because only the bastion can resolve it, is refused when it ends in
   `.ts.net` (MagicDNS) or when it resolves locally to a restricted node
   address. A name that does not resolve on the WebSSH host is still passed on.
+
+WebSSH recognizes a relay that shares the node identity only by its address
+in WebSSH's own network namespace. A relay in another namespace whose onward
+connections still leave through the node is not recognized and is treated
+like any other proxy or jump host:
+
+- tailscaled in userspace mode in a separate container that offers
+  `--socks5-server=0.0.0.0:1055` on a Docker network WebSSH can reach;
+- an SSH server or SOCKS5 proxy in another container on the same host whose
+  traffic the host routes out of `tailscale0`.
+
+Connections through such a relay reach tailnet nodes under the node identity,
+which the restriction is meant to prevent. Do not run such relays where WebSSH
+users can reach them, or set `BLOCK_INTERNAL_SSH=true` without listing their
+private addresses in `SSH_ALLOWED_INTERNAL_NETWORKS`. The
+documented sidecar (`network_mode: service:tailscale`) is covered: its SOCKS5
+server listens on loopback in WebSSH's namespace.
 
 ### Installations upgraded from 3.3
 

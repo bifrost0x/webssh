@@ -135,3 +135,33 @@ func (m *Manager) typedVariant(req protocol.OpenTarget, host, user string, port 
 	}
 	return t, true, nil
 }
+
+// reasonTailscaleRevoked is the reason the owner sees when a Tailscale
+// SSH session ends because the account lost the right to it.
+const reasonTailscaleRevoked = "Tailscale SSH is no longer enabled for this account"
+
+// checkTailscale refuses p a Tailscale SSH session it may no longer use:
+// terminal.open checked the right only when the session was opened.
+func (m *Manager) checkTailscale(p principal.Principal, s *Session) error {
+	if info, _ := s.snapshot(); info.AuthType != protocol.AuthTailscale {
+		return nil
+	}
+	if m.tsAllowed == nil || !m.tsAllowed(p) {
+		return tailscale.ErrNotEnabled
+	}
+	return nil
+}
+
+// EndTailscale ends the live Tailscale SSH sessions of owner, who lost
+// the right to them (a demotion), the way CloseRestrictedRoutes ends a
+// session: a tmux session stays on the host, and opening it again checks
+// the right. It returns the number of sessions it ended.
+func (m *Manager) EndTailscale(owner int64) int {
+	closed := 0
+	for _, s := range m.sessionsOf(owner) {
+		if info, _ := s.snapshot(); info.AuthType == protocol.AuthTailscale && s.terminate(reasonTailscaleRevoked, nil) {
+			closed++
+		}
+	}
+	return closed
+}

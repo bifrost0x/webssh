@@ -255,7 +255,7 @@ func TestReattachCooldownAfterBackpressure(t *testing.T) {
 func TestLedgerForgetsUsers(t *testing.T) {
 	l := newLedger(limits())
 	for u := range int64(100) {
-		l.close(l.open(uint64(u), u))
+		l.close(l.open(uint64(u), u, false))
 	}
 	if len(l.users) != 0 || len(l.conns) != 0 {
 		t.Fatalf("%d users, %d connections left", len(l.users), len(l.conns))

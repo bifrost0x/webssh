@@ -440,3 +440,25 @@ func TestRotationCoversEveryTable(t *testing.T) {
 		}
 	}
 }
+
+// When DATA_DIR/backups cannot be used, the archive before the rotation
+// lands below BACKUP_TEMP_DIR; in the temporary folder of the system the
+// command says so, as `backup create` does.
+func TestRotateSecretKeyNotesATemporaryBackup(t *testing.T) {
+	dir := migratedPurged(t)
+	backups := filepath.Join(dir, keyring.BackupsDirName)
+	if err := os.RemoveAll(backups); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(backups, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out := runCLI(t, "rotate-secret-key", "--confirm-offline")
+	if out.Code != 0 {
+		t.Fatalf("rotation: %+v", out)
+	}
+	lines := strings.Split(strings.TrimSuffix(out.Stdout, "\n"), "\n")
+	if len(lines) != 3 || !strings.Contains(lines[1], "temporary folder") {
+		t.Fatalf("output %q, want the note about the temporary folder", out.Stdout)
+	}
+}

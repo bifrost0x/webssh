@@ -196,6 +196,17 @@ func (a *fakeAccounts) ProvisionTx(_ context.Context, _ *store.Tx, name, manager
 	return a.next, nil
 }
 
+func (a *fakeAccounts) NameTakenTx(_ context.Context, _ *store.Tx, name string) (bool, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, acc := range a.accounts {
+		if strings.EqualFold(acc.Username, name) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (a *fakeAccounts) HasAccountsTx(context.Context, *store.Tx) (bool, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()

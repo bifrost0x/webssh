@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bifrost0x/webssh/internal/store"
 )
 
 // "Stay signed in" moves the end to one account lifetime from now, never
@@ -175,5 +177,61 @@ func TestExtendHTTPAtLimit(t *testing.T) {
 	}
 	if len(audit) != 1 {
 		t.Fatalf("audit %v", audit)
+	}
+}
+
+// A rotation that keeps the browser signed in (password change,
+// RenewAfter) keeps the sign-in time: ExtendLimit counts from the sign-in,
+// and the session list reports it as started_at.
+func TestExtendLimitSurvivesRotation(t *testing.T) {
+	f := newFixture(t, minutes(30))
+	first, tok := f.issue(t, 2, false)
+	signIn := first.AuthenticatedAt
+	p, err := f.svc.Authenticate(t.Context(), tok)
+	if err != nil {
+		t.Fatal(err)
+	}
+	end := first.ExpiresAt
+	for {
+		f.clock.add(end.Sub(f.clock.now()) - 4*time.Minute)
+		next, moved, err := f.svc.Extend(t.Context(), p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !moved {
+			break
+		}
+		end = next
+	}
+	if !end.Equal(signIn.Add(ExtendLimit)) {
+		t.Fatalf("cap not reached: %v", end)
+	}
+	cur, err := f.svc.Lookup(t.Context(), p.SessionID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fresh Session
+	var freshTok string
+	err = f.svc.db.Write(t.Context(), func(tx *store.Tx) error {
+		if _, err := f.svc.RevokeUserTx(t.Context(), tx, 2, "password_changed", ""); err != nil {
+			return err
+		}
+		fresh, freshTok, err = f.svc.IssueTx(t.Context(), tx, IssueRequest{UserID: 2, Generation: cur.AuthGeneration,
+			PrimaryMethod: cur.PrimaryMethod, Methods: cur.Methods, Assurance: cur.Assurance, Remember: cur.Remember,
+			StrongAt: cur.StrongAt, ExpiresAt: cur.ExpiresAt, AuthenticatedAt: cur.AuthenticatedAt})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !fresh.AuthenticatedAt.Equal(signIn) {
+		t.Fatalf("rotated session started at %v, signed in at %v", fresh.AuthenticatedAt, signIn)
+	}
+	fp, err := f.svc.Authenticate(t.Context(), freshTok)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next, moved, err := f.svc.Extend(t.Context(), fp); err != nil || moved && next.After(signIn.Add(ExtendLimit)) {
+		t.Fatalf("session of the sign-in at %v extended to %v (%v)", signIn, next, err)
 	}
 }

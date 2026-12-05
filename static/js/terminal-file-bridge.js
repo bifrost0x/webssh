@@ -134,7 +134,7 @@
                     terminalManager()?.terminals?.[request.sessionId]?.focus();
                     const session = manager.getSession(request.sessionId);
                     root.showNotification?.(t('terminalFiles.inserted', 'Path inserted into {session}. Review the command before pressing Enter.')
-                        .replace('{session}', `${session.username || ''}@${session.host}`), 'success');
+                        .replace('{session}', () => `${session.username || ''}@${session.host}`), 'success');
                 } else {
                     const opened = await openFolder(request.sessionId, path);
                     if (!current()) return;

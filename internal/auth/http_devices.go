@@ -23,7 +23,11 @@ import (
 // browser that signed in before; the per-source limit still applies. Its
 // failures spend the cookie's own budget instead, after which it counts
 // as no cookie. The cookie is bound to the account's auth_generation, so
-// a password change, lock or MFA reset ends every issued cookie.
+// a password change, lock or MFA reset ends every issued cookie. It is
+// also bound to the account and the sign-in route that issued it: a
+// cookie of the local form never counts at the directory sign-in, and the
+// other way round, so two accounts that share a login name across the
+// routes cannot lift each other's ceilings.
 const (
 	DeviceMaxAge        = 90 * 24 * time.Hour
 	DeviceFailureBudget = 5
@@ -33,6 +37,11 @@ const (
 	deviceDomain   = "webssh-login-device-v1\x00"
 	usernameDomain = "webssh-login-username-v1\x00"
 	maxDeviceBytes = 1024
+
+	// DeviceLocal and DeviceLDAP name the sign-in route a cookie is
+	// bound to.
+	DeviceLocal = "local"
+	DeviceLDAP  = "ldap"
 )
 
 // DeviceCookie writes the known-device cookie (httpapi.DeviceCookie).
@@ -64,6 +73,28 @@ type devicePayload struct {
 	Gen      int64  `json:"g"`
 	Nonce    string `json:"n"`
 	Issued   int64  `json:"t"`
+	// Method is the sign-in route; cookies of 3.5.2 and earlier have
+	// none and count for the route of the account's manager until the
+	// next sign-in binds them.
+	Method string `json:"m,omitempty"`
+}
+
+// KnownDevice is the binding of a presented cookie that is carried over
+// when the account's generation changes (Devices.Presented).
+type KnownDevice struct {
+	digest, method string
+}
+
+// routeOf is the sign-in route whose password belongs to an account of
+// manager m; GitHub accounts have none.
+func routeOf(m accounts.Manager) string {
+	switch m {
+	case accounts.ManagedLocal:
+		return DeviceLocal
+	case accounts.ManagedLDAP:
+		return DeviceLDAP
+	}
+	return ""
 }
 
 func (d *Devices) now() time.Time {
@@ -114,80 +145,92 @@ func (d *Devices) decode(value string) (devicePayload, bool) {
 	return p, true
 }
 
-// Trusted returns the nonce of a valid known-device cookie of r for the
-// submitted name, or "". The cookie must be well signed, younger than
-// DeviceMaxAge, issued for this name, and its account must exist, be
-// unlocked and still have the generation it was issued under. Anything
-// else counts as no cookie.
-func (d *Devices) Trusted(r *http.Request, username string) string {
+// Trusted returns the nonce and the account of a valid known-device
+// cookie of r for the submitted name at the sign-in route method, or ""
+// and 0. The cookie must be well signed, younger than DeviceMaxAge,
+// issued for this name at this route, and its account must exist, be
+// unlocked and still have the generation it was issued under. At the
+// local route the account must also be the local account of that name.
+// The directory maps the name to its account only later, so the caller
+// compares the account there (Flow.ReserveSubjectAttempt). Anything else
+// counts as no cookie.
+func (d *Devices) Trusted(r *http.Request, method, username string) (string, int64) {
 	if d == nil || strings.TrimSpace(username) == "" {
-		return ""
+		return "", 0
 	}
-	p, ok := d.presented(r)
-	if !ok || !hmac.Equal([]byte(p.Username), []byte(d.UsernameDigest(username))) {
-		return ""
+	p, acc, ok := d.presented(r)
+	if !ok || p.Method != method || !hmac.Equal([]byte(p.Username), []byte(d.UsernameDigest(username))) {
+		return "", 0
 	}
-	return p.Nonce
+	if method == DeviceLocal && accounts.FoldName(acc.Username) != accounts.FoldName(strings.TrimSpace(username)) {
+		return "", 0
+	}
+	return p.Nonce, p.UserID
 }
 
-// presented returns the payload of a valid cookie of r: well signed,
-// younger than DeviceMaxAge, and its account exists, is unlocked and
-// still has the generation the cookie was issued under.
-func (d *Devices) presented(r *http.Request) (devicePayload, bool) {
+// presented returns the payload of a valid cookie of r and its account:
+// well signed, younger than DeviceMaxAge, and its account exists, is
+// unlocked and still has the generation the cookie was issued under. A
+// cookie without a route gets the route of the account's manager.
+func (d *Devices) presented(r *http.Request) (devicePayload, accounts.Account, bool) {
 	c, err := r.Cookie(d.Cookie.Name())
 	if err != nil {
-		return devicePayload{}, false
+		return devicePayload{}, accounts.Account{}, false
 	}
 	p, ok := d.decode(c.Value)
 	if !ok {
-		return devicePayload{}, false
+		return devicePayload{}, accounts.Account{}, false
 	}
 	acc, err := d.Accounts.Get(r.Context(), p.UserID)
 	if err != nil || acc.IsLocked || acc.AuthGeneration != p.Gen {
-		return devicePayload{}, false
+		return devicePayload{}, accounts.Account{}, false
 	}
-	return p, true
+	if p.Method == "" {
+		p.Method = routeOf(acc.Managed)
+	}
+	return p, acc, true
 }
 
-// Presented returns the name digest of a valid cookie r holds for the
-// account userID, or "" (presented_device_digest). Read it before the
-// account's generation changes and pass it to Reissue afterwards, so a
-// browser that stays signed in keeps its exemption.
-func (d *Devices) Presented(r *http.Request, userID int64) string {
+// Presented returns the binding of a valid cookie r holds for the account
+// userID, or the zero KnownDevice (presented_device_digest). Read it
+// before the account's generation changes and pass it to Reissue
+// afterwards, so a browser that stays signed in keeps its exemption.
+func (d *Devices) Presented(r *http.Request, userID int64) KnownDevice {
 	if d == nil {
-		return ""
+		return KnownDevice{}
 	}
-	p, ok := d.presented(r)
-	if !ok || p.UserID != userID {
-		return ""
+	p, _, ok := d.presented(r)
+	if !ok || p.UserID != userID || p.Method == "" {
+		return KnownDevice{}
 	}
-	return p.Username
+	return KnownDevice{digest: p.Username, method: p.Method}
 }
 
-// Reissue issues a fresh cookie for the name digest under the account's
-// current generation; an empty digest issues nothing (reissue_device).
-func (d *Devices) Reissue(w http.ResponseWriter, acc accounts.Account, digest string) {
-	if d == nil || digest == "" {
+// Reissue issues a fresh cookie with the binding of k under the account's
+// current generation; the zero KnownDevice issues nothing
+// (reissue_device).
+func (d *Devices) Reissue(w http.ResponseWriter, acc accounts.Account, k KnownDevice) {
+	if d == nil || k.digest == "" {
 		return
 	}
-	d.issue(w, acc, digest)
+	d.issue(w, acc, k.digest, k.method)
 }
 
-// Remember issues a fresh cookie for the submitted name with the response
-// of a successful password step.
-func (d *Devices) Remember(w http.ResponseWriter, acc accounts.Account, username string) {
+// Remember issues a fresh cookie for the submitted name and the sign-in
+// route method with the response of a successful password step.
+func (d *Devices) Remember(w http.ResponseWriter, acc accounts.Account, method, username string) {
 	if d == nil {
 		return
 	}
-	d.issue(w, acc, d.UsernameDigest(username))
+	d.issue(w, acc, d.UsernameDigest(username), method)
 }
 
-func (d *Devices) issue(w http.ResponseWriter, acc accounts.Account, digest string) {
+func (d *Devices) issue(w http.ResponseWriter, acc accounts.Account, digest, method string) {
 	var nonce [16]byte
 	_, _ = rand.Read(nonce[:]) // crypto/rand.Read never fails
 	now := d.now()
 	d.Cookie.Set(w, d.encode(devicePayload{Username: digest, UserID: acc.ID, Gen: acc.AuthGeneration,
-		Nonce: base64.RawURLEncoding.EncodeToString(nonce[:]), Issued: now.Unix()}), now.Add(DeviceMaxAge))
+		Nonce: base64.RawURLEncoding.EncodeToString(nonce[:]), Issued: now.Unix(), Method: method}), now.Add(DeviceMaxAge))
 }
 
 // DeviceBudgetKey is the limiter key of a cookie's failure budget.

@@ -79,7 +79,7 @@ A schedule is a durable, scoped authorization. Assigned passwords work without a
 
 - Pause stops future dispatch and further active steps. Delete removes the schedule, preserving run history.
 - Missed occurrences during downtime are not replayed. There is no backlog or automatic retry.
-- Overlapping occurrences are skipped while a previous claim remains active.
+- Overlapping occurrences are skipped while a previous claim remains active, and while a step of an earlier run may still be running on its host (a detached step whose outcome WebSSH has not collected yet, also after a restart).
 - Missing spring-forward local times are skipped; repeated autumn times fire only at their first occurrence.
 - Crashes and ambiguous dispatches are not retried automatically. Unknown outcomes require inspection and explicit reapproval.
 - Restored backups do not silently resume old unattended grants. Native backups exclude saved remote passwords, legacy password vaults and SSH keys; normal restore also ignores them in older archives and removes existing copies. Reimport keys, recreate passwords and reassign credentials, then review and explicitly re-enable schedules.

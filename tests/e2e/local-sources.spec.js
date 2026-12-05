@@ -146,3 +146,29 @@ test('the administration view lists the local directories and their state', asyn
     await expect(panel.locator('#localSourcesList')).toContainText('Ready');
     await expect(panel.locator('#localSourcesList')).toContainText('Read-only');
 });
+
+// A long state with its reason wraps in its cell: in German and French the
+// table stays inside its panel at desktop width.
+test('a long local directory state wraps inside the panel', async ({ page }) => {
+    await page.route('**/admin/api/local-sources', route => route.fulfill({json: {enabled: true, configured: true, sources: [{
+        id: 'share', name: 'Team share', path: '/srv/share', mode: 'read-write', marker: '.webssh-source',
+        state: 'partly_checked', state_reason: 'unreadable_folders', state_folder: 'mnt/lost+found',
+        hanging_calls: 0, mounted_read_only: false, granted_users: 2, roles: ['admin'],
+    }, {
+        id: 'archive', name: 'Archive', path: '/srv/archive', mode: 'read-only', marker: '.webssh-source',
+        state: 'unverified', state_reason: 'time_limit', hanging_calls: 0, mounted_read_only: false, granted_users: 0, roles: [],
+    }]}}));
+    await login(page, 'e2e_admin', { workspace: false });
+    await page.goto('/admin#integrations');
+    for (const language of ['de', 'fr']) {
+        await page.evaluate(lang => window.i18n.setLanguage(lang), language);
+        const panel = page.locator('#localSourcesPanel');
+        await panel.locator('#localSourcesRefresh').click();
+        await expect(panel.locator('#localSourcesList tr')).toHaveCount(2);
+        await expect(panel.locator('#localSourcesList')).toContainText('lost+found');
+        const sizes = await panel.locator('#localSourcesTableWrap').evaluate(wrap => ({
+            wrap: wrap.clientWidth, table: wrap.querySelector('table').scrollWidth,
+        }));
+        expect(sizes.table, language).toBeLessThanOrEqual(sizes.wrap);
+    }
+});

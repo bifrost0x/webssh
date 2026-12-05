@@ -46,7 +46,19 @@ func Clean(raw string) (string, error) {
 // delete, chmod): it also refuses a leading "//", a backslash and the
 // root itself, as the Python release did.
 func CleanTarget(raw string) (string, error) {
-	if strings.HasPrefix(raw, "//") || strings.ContainsRune(raw, '\\') {
+	if strings.ContainsRune(raw, '\\') {
+		return "", errPath
+	}
+	return CleanExisting(raw)
+}
+
+// CleanExisting is CleanTarget for the path of an item that exists
+// (delete, rename or move, editor save): a backslash is an ordinary
+// character of a POSIX name, so such an item stays reachable on SFTP and
+// local sources. SMB refuses it in its own path rules. A new name never
+// contains one (CleanTarget, ValidName).
+func CleanExisting(raw string) (string, error) {
+	if strings.HasPrefix(raw, "//") {
 		return "", errPath
 	}
 	p, err := Clean(raw)

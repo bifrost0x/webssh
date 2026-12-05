@@ -24,15 +24,17 @@ import (
 // listings and stats are not held up behind a transfer (decided by
 // TestLabOneSessionServesTwoLanes against the two sessions of Python).
 type Backend struct {
-	session  *smb2.Session
-	tree     *smb2.Share
-	host     string
-	share    string
-	account  string // domain\user, for files.Descriptor.Target
-	ioIdle   time.Duration
-	mutation time.Duration
-	security smb2.SecurityInfo
-	access   files.Access
+	session *smb2.Session
+	tree    *smb2.Share
+	host    string
+	share   string
+	account string // domain\user, for files.Descriptor.Target
+	ioIdle  time.Duration
+	// stallGrace: Config.StallGrace.
+	stallGrace time.Duration
+	mutation   time.Duration
+	security   smb2.SecurityInfo
+	access     files.Access
 
 	dead      atomic.Bool
 	closeOnce sync.Once
@@ -60,8 +62,12 @@ func newBackend(session *smb2.Session, tree *smb2.Share, cfg Config, info smb2.S
 	if mutation <= 0 {
 		mutation = DefaultMutationTimeout
 	}
-	return &Backend{session: session, tree: tree, ioIdle: cfg.IOIdleTimeout, mutation: mutation, security: info,
-		done: make(chan struct{})}
+	grace := cfg.StallGrace
+	if grace <= 0 {
+		grace = max(cfg.IOIdleTimeout, MinStallGrace)
+	}
+	return &Backend{session: session, tree: tree, ioIdle: cfg.IOIdleTimeout, stallGrace: grace, mutation: mutation,
+		security: info, done: make(chan struct{})}
 }
 
 var errUnavailable = fail(fault.SourceUnavailable, PhaseFileOperation, "SourceClosed", nil)
@@ -74,9 +80,40 @@ func (b *Backend) alive() error {
 	return nil
 }
 
-// op bounds one request by the I/O idle timeout.
+// op bounds one request by the I/O idle timeout. A request still without
+// an answer stallGrace after its context ended ends the source
+// (watchStall); a slow but answering server, such as a Windows oplock
+// break, finishes within that grace.
 func (b *Backend) op(ctx context.Context) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(ctx, b.ioIdle)
+	opCtx, cancel := context.WithTimeout(ctx, b.ioIdle)
+	returned := watchStall(opCtx, b.stallGrace, b.taint)
+	return opCtx, func() {
+		returned()
+		cancel()
+	}
+}
+
+// watchStall calls abort when the call it guards has not returned grace
+// after ctx ended. The library waits for the final answer of a CREATE and
+// of TREE_CONNECT even after their context ended ([MS-SMB2] 3.3.5.16), so
+// a server that keeps the connection open but stops answering would hold
+// the call, and the source, forever; ending the session releases it. The
+// returned func marks the call returned and must be called once.
+func watchStall(ctx context.Context, grace time.Duration, abort func()) func() {
+	returned := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		t := time.NewTimer(grace)
+		defer t.Stop()
+		select {
+		case <-returned:
+		case <-t.C:
+			abort()
+		}
+	})
+	return func() {
+		close(returned)
+		stop()
+	}
 }
 
 // fileError classifies a failure of a file operation. A broken transport

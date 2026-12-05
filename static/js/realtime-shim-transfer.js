@@ -28,7 +28,8 @@
         'TRANSFER_UNAVAILABLE']);
     // Why a transfer was refused, where the code alone does not say; a
     // fixed set, never text of the server.
-    const REASONS = new Set(['read_only', 'no_space', 'write_refused', 'transfer_quota', 'length_required']);
+    const REASONS = new Set(['read_only', 'no_space', 'write_refused', 'transfer_quota', 'length_required', 'case_collision',
+        'overlap']);
     const reasonOf = source => (REASONS.has(source?.reason) ? {reason: source.reason} : {});
     const publicFailure = source => {
         const out = {};
@@ -44,11 +45,17 @@
     });
 
     // A failed copy request: the transfer failure of the server, or the
-    // answer of the Python handler to a malformed request.
+    // answer of the Python handler to a malformed request. A folder copy
+    // onto itself is refused with invalid_request and the reason overlap;
+    // it fails like the same refusal found after the copy started.
     const copyFailure = (failed, data) => {
         const out = {success: false, ...copyContext(data)};
         if (TRANSFER_CODES.has(failed.code)) {
             return {...out, ...publicFailure({...failed, error_code: failed.code})};
+        }
+        if (failed.code === 'invalid_request' && failed.reason === 'overlap') {
+            return {...out, error_code: 'TRANSFER_UNAVAILABLE', error: 'The transfer could not be completed.', retryable: false,
+                reason: 'overlap'};
         }
         if (failed.code === 'invalid_request' || failed.code === 'rate_limited' || failed.code === 'too_large') {
             return {...out, error: 'Missing required fields'};

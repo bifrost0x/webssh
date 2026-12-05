@@ -162,13 +162,14 @@ func (r *Registry) Start(ctx context.Context) {
 }
 
 // firstRun is the first run after a start: one interval after the stored
-// last run, or one interval from now for a job that never ran.
+// last run, or one interval from now for a job that never ran or whose
+// last run lies in the future (the clock went back since).
 func firstRun(j *job, now time.Time) time.Time {
 	last := j.rec.LastEnd
 	if j.rec.LastRun.After(last) {
 		last = j.rec.LastRun // interrupted: count from its start
 	}
-	if last.IsZero() {
+	if last.IsZero() || last.After(now) {
 		return now.Add(j.spec.Every)
 	}
 	return last.Add(j.spec.Every)

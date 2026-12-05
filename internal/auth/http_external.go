@@ -118,6 +118,7 @@ func (f *Flow) RenewAfter(w http.ResponseWriter, r *http.Request, reason princip
 		fresh, token, err = f.Sessions.IssueTx(ctx, tx, session.IssueRequest{
 			UserID: p.UserID, Generation: gen, PrimaryMethod: cur.PrimaryMethod, Methods: cur.Methods,
 			Assurance: cur.Assurance, Remember: cur.Remember, StrongAt: cur.StrongAt, ExpiresAt: cur.ExpiresAt,
+			AuthenticatedAt: cur.AuthenticatedAt,
 		})
 		return err
 	})

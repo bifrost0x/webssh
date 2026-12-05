@@ -270,6 +270,26 @@ func TestProvisionTx(t *testing.T) {
 	if id, err := provision("Jörg", "ldap"); err != nil || id != 9 {
 		t.Fatalf("unicode name: %d %v", id, err)
 	}
+	// Names a configuration grants rights to (Granted) are provisioned by
+	// LDAP and GitHub (GitHub sign-in checks its own restriction first);
+	// every other source is refused.
+	l.s.Granted = func(name string) (string, bool) {
+		return "TAILSCALE_SSH_ALLOWED_WEBSSH_USERS", FoldName(name) == "operator" || FoldName(name) == "deployer" || FoldName(name) == "operator2"
+	}
+	for _, c := range []struct{ name, manager string }{{"Operator", "ldap"}, {"deployer", "github"}} {
+		id, err := provision(c.name, c.manager)
+		if err != nil {
+			t.Fatalf("granted name %s not provisioned for %s: %v", c.name, c.manager, err)
+		}
+		if a := l.get(t, id); a.Managed != Manager(c.manager) || a.IsAdmin {
+			t.Fatalf("%s: %+v", c.name, a)
+		}
+	}
+	for _, m := range []string{"oidc", "local", ""} {
+		if _, err := provision("operator2", m); !errors.Is(err, errProvisionManager) {
+			t.Errorf("provisioning through %q: %v", m, err)
+		}
+	}
 }
 
 func TestTableReset(t *testing.T) {

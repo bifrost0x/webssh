@@ -6,6 +6,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 )
@@ -105,14 +106,20 @@ func (s *Server) RightsChanged(userID int64) int {
 	return n
 }
 
-// checkClose is the close of a connection whose session check failed:
-// a lost administrator right reconnects, everything else ends the
-// session's connection for good.
+// checkClose is the close of a connection whose session check failed. An
+// ended session closes for good and a lost administrator right
+// reconnects. Any other error (a locked or unreachable database) says
+// nothing about the session: the connection still closes, and the page
+// reconnects with backoff through an upgrade that authenticates again.
 func checkClose(err error) (code websocket.StatusCode, reason string) {
-	if errors.Is(err, principal.ErrRightsReduced) {
+	switch {
+	case errors.Is(err, principal.ErrRightsReduced):
 		return protocol.CloseRightsChanged, string(principal.ReasonRoleChanged)
+	case fault.Is(err, fault.AuthenticationNeeded):
+		return protocol.CloseUnauthenticated, "session_ended"
+	default:
+		return protocol.CloseMaintenance, "session_check_failed"
 	}
-	return protocol.CloseUnauthenticated, "session_ended"
 }
 
 // NotifyUser pushes a server event to every open connection of userID and

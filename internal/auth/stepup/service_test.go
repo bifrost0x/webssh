@@ -148,6 +148,14 @@ func TestPlanMethods(t *testing.T) {
 	if err != nil || !slices.Equal(plan.Methods, []string{MethodPasskey, MethodTOTP}) || plan.Required != auth.AssuranceMFA {
 		t.Fatalf("with MFA: %+v %v", plan, err)
 	}
+	// A password is not a proof here; the refusal names the proofs that are.
+	c, err := e.svc.Begin(ctx, p, principal.ActionKeyReplace, "k", ChannelAccount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.Prove(ctx, p, c.Intent, Proof{Method: MethodPassword, Secret: "secret"}); !errors.Is(err, ErrFactorRequired) || !fault.Is(err, fault.StepUpFailed) {
+		t.Fatalf("password for an MFA intent: %v", err)
+	}
 	e.svc.Gates = fakeGates{auth.FeatureTOTP: true}
 	if plan, _, _ = e.svc.Plan(ctx, p, principal.ActionKeyReplace, "k", ChannelAccount); !slices.Equal(plan.Methods, []string{MethodTOTP}) {
 		t.Fatalf("passkeys off: %+v", plan)

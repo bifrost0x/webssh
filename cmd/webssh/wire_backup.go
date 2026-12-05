@@ -78,6 +78,15 @@ func backupNamespace(cfg config.Config) (string, error) {
 	if root == data || strings.HasPrefix(root, data+string(filepath.Separator)) || strings.HasPrefix(data, root+string(filepath.Separator)) {
 		return "", errors.New("BACKUP_TEMP_DIR must be outside DATA_DIR")
 	}
+	for _, pair := range [][2]string{{data, root}, {root, data}} {
+		inside, err := insideDir(pair[0], pair[1])
+		if err != nil {
+			return "", fmt.Errorf("BACKUP_TEMP_DIR: %w", err)
+		}
+		if inside {
+			return "", errors.New("BACKUP_TEMP_DIR must be outside DATA_DIR")
+		}
+	}
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return "", fmt.Errorf("BACKUP_TEMP_DIR: %w", err)
 	}

@@ -3,7 +3,6 @@ package config
 import (
 	"fmt"
 	"math/big"
-	"time"
 )
 
 const (
@@ -24,8 +23,8 @@ func loadLimits(p *parser, c *Config) {
 	b.MaxCompressionRatio = p.positive("BACKUP_MAX_COMPRESSION_RATIO", 200)
 	b.MaxManifestSize = p.positive("BACKUP_MAX_MANIFEST_SIZE", 10*mib)
 	b.UploadMaxSize = p.positive("BACKUP_UPLOAD_MAX_SIZE", gib)
-	b.OperationTimeout = time.Duration(min(p.positive("BACKUP_OPERATION_TIMEOUT", 1800), 1<<32)) * time.Second
-	b.DownloadTTL = time.Duration(min(p.positive("BACKUP_DOWNLOAD_TTL", 600), 1<<32)) * time.Second
+	b.OperationTimeout = seconds(p.positive("BACKUP_OPERATION_TIMEOUT", 1800))
+	b.DownloadTTL = seconds(p.positive("BACKUP_DOWNLOAD_TTL", 600))
 	if !p.failed() {
 		c.BackupTempDir = pyPath(p.raw("BACKUP_TEMP_DIR", pyTempDir(p.get)+"/webssh-backup-operations"))
 		p.record("BACKUP_TEMP_DIR", c.BackupTempDir)
@@ -37,7 +36,7 @@ func loadLimits(p *parser, c *Config) {
 
 	loadQuotas(p, c)
 
-	c.Files.SFTP.OperationTimeout = time.Duration(p.positive("SFTP_OPERATION_TIMEOUT", 30)) * time.Second
+	c.Files.SFTP.OperationTimeout = seconds(p.positive("SFTP_OPERATION_TIMEOUT", 30))
 	c.Files.Transfers.MaxUpload = p.positive("MAX_UPLOAD_SIZE", 5*gib)
 	editorMax := p.positiveBig("MAX_EDITOR_FILE_SIZE", big.NewInt(5*mib))
 	editorRate := p.boundedBig("EDITOR_SAVE_BYTES_PER_MINUTE", mul(editorMax, 4), editorMax, mul(editorMax, 64))
@@ -65,7 +64,7 @@ func loadLimits(p *parser, c *Config) {
 	c.Files.SFTP.MaxNameBytes = int(p.bounded("REMOTE_FILENAME_MAX_BYTES", 4096, 255, 16*kib))
 	c.Files.SFTP.MaxMetadataBytes = int(p.bounded("REMOTE_LISTING_MAX_METADATA_BYTES", 4*mib, 64*kib, 16*mib))
 	c.Files.ListingPageSize = int(p.bounded("REMOTE_LISTING_PAGE_SIZE", 500, 50, 1000))
-	c.Files.SnapshotTTL = time.Duration(p.bounded("REMOTE_LISTING_SNAPSHOT_TTL_SECONDS", 60, 10, 300)) * time.Second
+	c.Files.SnapshotTTL = seconds(p.bounded("REMOTE_LISTING_SNAPSHOT_TTL_SECONDS", 60, 10, 300))
 	c.Files.SnapshotsTotal = int(p.bounded("REMOTE_LISTING_SNAPSHOT_MAX_STATES", 8, 1, 64))
 	c.Files.SnapshotsPerUser = int(p.bounded("REMOTE_LISTING_SNAPSHOT_MAX_PER_USER", 4, 1, 8))
 	c.Files.SFTP.MaxPacketBytes = int(p.bounded("SFTP_MAX_PACKET_BYTES", mib, 64*kib, 4*mib))

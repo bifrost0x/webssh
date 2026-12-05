@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -69,7 +70,7 @@ type spellingDirectory struct {
 func (spellingDirectory) Name() string { return "ldap" }
 
 func (d spellingDirectory) Authenticate(ctx context.Context, _, secret string) (int64, error) {
-	release, ok := d.flow.ReserveSubjectAttempt(ctx, "ldap_login", "corp\x00uuid-owner")
+	release, ok := d.flow.ReserveSubjectAttempt(ctx, "ldap_login", "corp\x00uuid-owner", d.userID)
 	if !ok {
 		return 0, fault.New(fault.RateLimited, "")
 	}
@@ -107,5 +108,91 @@ func TestDirectorySignInCeilingPerEntry(t *testing.T) {
 	owner.from(31).do("POST", PathLDAPLogin, creds("owner", "dirpass1"))
 	if !signedIn(owner) {
 		t.Fatal("the known browser is locked out")
+	}
+}
+
+// A known-device cookie counts only at the sign-in route that issued it
+// and only for its own account. The owner of a local account "alice"
+// gets a cookie from the local form and presents it at the directory
+// sign-in for the directory user "alice", whose entry belongs to another
+// account; renewing the cookie after every few guesses must not lift the
+// ceilings of that entry.
+func TestDirectorySignInForeignLocalDeviceCookie(t *testing.T) {
+	t.Parallel()
+	for _, withCookie := range []bool{false, true} {
+		e := newDeviceEnv(t)                   // name ceiling 4 per minute
+		e.createUser(t, "alice", "localpass1") // the attacker's local account
+		victim := e.createUser(t, "asmith", "victimlocal1")
+		d := &DirectorySignIn{Flow: e.flow, Provider: spellingDirectory{e.flow, "dirpass1", victim.ID},
+			Rule: Rule{Limit: 1000, Window: time.Minute}}
+		d.Register(e.mux)
+
+		attacker := e.browser()
+		source := 10
+		wrong := 0
+		for round := range 4 {
+			if withCookie {
+				attacker.from(100+round).do("POST", "/login", creds("alice", "localpass1"))
+				attacker.do("POST", "/logout", nil)
+			}
+			for range DeviceFailureBudget - 1 {
+				attacker.from(source).do("POST", PathLDAPLogin, creds("alice", "wrong"))
+				source++
+				wrong++
+			}
+		}
+		attacker.from(source).do("POST", PathLDAPLogin, creds("alice", "dirpass1"))
+		if signedIn(attacker) {
+			t.Errorf("cookie=%v: the ceilings of the directory entry did not hold after %d wrong guesses", withCookie, wrong)
+		}
+	}
+}
+
+// A directory cookie issued to one account does not lift the per-entry
+// ceiling of an entry linked to another account, even for the same
+// submitted name.
+func TestDirectoryDeviceCookieOfAnotherAccount(t *testing.T) {
+	t.Parallel()
+	e := newDeviceEnv(t)
+	other := e.createUser(t, "other", "otherpass1")
+	victim := e.createUser(t, "asmith", "victimlocal1")
+	d := &DirectorySignIn{Flow: e.flow, Provider: spellingDirectory{e.flow, "dirpass1", victim.ID},
+		Rule: Rule{Limit: 1000, Window: time.Minute}}
+	d.Register(e.mux)
+	w := httptest.NewRecorder()
+	e.flow.Devices.Remember(w, other, DeviceLDAP, "alice")
+	attacker := e.browser()
+	attacker.cookies["session_device"] = w.Result().Cookies()[0].Value
+	for i := range DeviceFailureBudget - 1 {
+		attacker.from(10+i).do("POST", PathLDAPLogin, creds("alice", "wrong"))
+	}
+	// Another spelling has its own name bucket; the entry's bucket is full.
+	attacker.from(20).do("POST", PathLDAPLogin, creds("ａlice", "dirpass1"))
+	if signedIn(attacker) || e.pages.last().login.LDAPError != msgTooManyLogins {
+		t.Fatal("a cookie of another account passed the ceiling of the directory entry")
+	}
+}
+
+// A cookie from the directory sign-in does not count at the local form,
+// where the same name belongs to another person's local account.
+func TestLocalSignInForeignDirectoryDeviceCookie(t *testing.T) {
+	t.Parallel()
+	e := newDeviceEnv(t)
+	dirAccount := e.createUser(t, "bobdir", "unused-pass1")
+	e.createUser(t, "bob", "bobpass1")
+	d := &DirectorySignIn{Flow: e.flow, Provider: fakeDirectory{"bob", "dirpass1", dirAccount.ID}, Rule: Rule{Limit: 1000, Window: time.Minute}}
+	d.Register(e.mux)
+	attacker := e.browser()
+	attacker.do("POST", PathLDAPLogin, creds("bob", "dirpass1"))
+	if !signedIn(attacker) || attacker.cookies["session_device"] == "" {
+		t.Fatal("no directory cookie")
+	}
+	attacker.do("POST", "/logout", nil)
+	for i := range 4 {
+		attacker.from(10+i).do("POST", "/login", creds("bob", "wrong"))
+	}
+	attacker.from(20).do("POST", "/login", creds("bob", "bobpass1"))
+	if signedIn(attacker) {
+		t.Fatal("a directory cookie lifted the name ceiling of a local account")
 	}
 }

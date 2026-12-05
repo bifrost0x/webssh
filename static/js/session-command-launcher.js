@@ -228,9 +228,17 @@
         };
     }
 
+    // The notice after an insert; the session label is the user's own text
+    // and goes in literally ($& and the like included).
+    function insertedMessage(translate, label) {
+        return translate('sessionCommands.inserted', 'Command inserted into {session}. Press Enter to run it.')
+            .replace('{session}', () => label);
+    }
+
     const launcher = {
         buildLauncherEntries,
         createSessionCommandController,
+        insertedMessage,
         controller: null,
         sessionId: null,
         searchQuery: '',
@@ -369,10 +377,7 @@
                     getTerminalManager()?.terminals?.[sessionId]?.focus();
                 },
                 notify: (message, type) => root.showNotification?.(message, type),
-                insertedMessage: label => this.t(
-                    'sessionCommands.inserted',
-                    'Command inserted into {session}. Press Enter to run it.'
-                ).replace('{session}', label),
+                insertedMessage: label => insertedMessage((key, fallback) => this.t(key, fallback), label),
             });
 
             root.addEventListener?.('session-workspace-change', () => this.sync());

@@ -4,12 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"io/fs"
 	"log/slog"
 	"os"
 	"runtime/debug"
-	"strings"
+	"slices"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -58,7 +56,25 @@ const (
 	scanClean      scanOutcome = iota + 1 // nothing of WebSSH's data within the bounds, all searched
 	scanFound                             // WebSSH's data is below the root
 	scanIncomplete                        // not all searched: folders cannot be renamed, removed or changed
+	// scanPartial: all searched but folders the process cannot read. Only
+	// those, the folders above them (scan.hidden) and the unsearched
+	// folders below them (scan.unread) can hide DATA_DIR, so only they
+	// cannot be renamed, removed or changed.
+	scanPartial
 )
+
+// Reasons of a search that is not complete, as the administration page
+// shows them.
+const (
+	reasonTime     = "time_limit"
+	reasonFolders  = "folder_limit"
+	reasonUnread   = "unreadable_folders"
+	reasonInternal = "internal_error"
+)
+
+// maxUnreadFolders bounds the folders a partial outcome records; a source
+// with more counts as not searched at all.
+var maxUnreadFolders = 256
 
 // scan is the discovery scan of one root directory. The outcome fields
 // are set under Source.scanMu before done is closed.
@@ -66,15 +82,24 @@ type scan struct {
 	root     ident
 	done     chan struct{}
 	result   scanOutcome
-	where    string // the folder of WebSSH's data (scanFound) or why the search is incomplete
+	report   scanReport
+	hidden   map[ident]bool // scanPartial: the unread folders and the folders above them
+	unread   map[ident]bool // scanPartial: the unread folders; nothing below them was searched
 	finished time.Time
 	mounts   mounts // the mount table when the scan started
 	stale    bool   // the mount table changed since: search again
 }
 
+// scanReport tells what a scan found or why it is not complete.
+type scanReport struct {
+	where  string   // what is logged: the folder of WebSSH's data, or why the search is incomplete
+	reason string   // the reason code of a search that is not complete
+	unread []string // the folders that could not be read, when nothing else was left out
+}
+
 var (
 	errContainsData = errors.New("the directory contains WebSSH's own data")
-	errStillChecked = fault.New(fault.SourceUnavailable, msgChecking)
+	errStillChecked = refusal(fault.SourceUnavailable, msgChecking, "local_checking")
 )
 
 // screen waits for the discovery scan of the open root o, starting it
@@ -125,7 +150,7 @@ func (s *Source) scanOf(ctx context.Context, o opened) (*scan, error) {
 	s.scanMu.Unlock()
 	if !s.group().start(func(life context.Context) { s.runScan(life, sc, dir, o.set) }) {
 		cleanup(s.lim, dir.Close)
-		s.settle(sc, scanIncomplete, whyShutdown, mounts{})
+		s.settle(sc, scanIncomplete, scanReport{where: whyShutdown, reason: reasonInternal}, mounts{}, nil, nil)
 	}
 	return sc, nil
 }
@@ -137,30 +162,65 @@ func (s *Source) holding(root ident) *scan {
 	if sc == nil || sc.root != root || sc.stale {
 		return nil
 	}
-	if sc.finished.IsZero() || sc.result != scanIncomplete || scanNow().Sub(sc.finished) < rescanAfter {
+	if sc.finished.IsZero() || sc.result == scanClean || sc.result == scanFound || scanNow().Sub(sc.finished) < rescanAfter {
 		return sc
 	}
 	return nil
 }
 
-// folderChanges refuses a rename, removal or change of a folder of the
-// root unless the last finished scan searched it completely, found
-// nothing, and the mount table is still the one it searched under. A
+// folderChanges refuses a rename, removal or change of the folder target
+// of the root unless the last finished scan found nothing, searched the
+// folder and everything below it, and the mount table is still the one
+// it searched under. A partial scan left out the folders it could not
+// read and everything below them: those, the folders above them and the
+// folders below them may hold DATA_DIR. above lists the folders between
+// target and root (Source.chain); walked tells whether it was taken. A
 // folder mounted since (an alias of DATA_DIR) may not have been seen: the
 // scan becomes stale and the next open searches again.
-func (s *Source) folderChanges(root ident) error {
+func (s *Source) folderChanges(root, target ident, above []ident, walked bool) error {
 	now := currentMounts()
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
 	sc := s.settled
 	switch {
-	case sc == nil || sc.root != root || sc.result != scanClean:
+	case sc == nil || sc.root != root || (sc.result != scanClean && sc.result != scanPartial):
 		return errUnverified
 	case !sc.mounts.same(now):
 		sc.stale = true
 		return errMountsChanged
+	case sc.hidden[target]:
+		return errHidesUnread
+	case len(sc.unread) > 0 && !walked:
+		// A partial scan settled after the caller looked.
+		return errUnverified
+	}
+	for _, id := range above {
+		if sc.unread[id] {
+			return errBelowUnread
+		}
 	}
 	return nil
+}
+
+// belowUnread refuses when one of the folders is one the last scan could
+// not read.
+func (s *Source) belowUnread(folders []ident) error {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	for _, id := range folders {
+		if s.settled != nil && s.settled.unread[id] {
+			return errBelowUnread
+		}
+	}
+	return nil
+}
+
+// partlyChecked reports whether the last scan left out unread folders,
+// so a change must look at the folders above its target.
+func (s *Source) partlyChecked() bool {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	return s.settled != nil && len(s.settled.unread) > 0
 }
 
 // blocked reports whether a scan found WebSSH's data below root. An open
@@ -175,28 +235,39 @@ func (s *Source) blocked(root ident) bool {
 // every case, a panic included, which leaves the outcome incomplete. A
 // scan ended by Service.Close records whyShutdown.
 func (s *Source) runScan(life context.Context, sc *scan, dir *os.File, set *protectedSet) {
-	result, where, m := scanIncomplete, "internal error", mounts{}
+	result, rep, m := scanIncomplete, scanReport{where: "internal error", reason: reasonInternal}, mounts{}
+	var hidden, unread map[ident]bool
 	defer func() {
 		if p := recover(); p != nil {
 			s.log().Error("local source scan failed", "source", s.Def.ID, "panic", fmt.Sprint(p), "stack", string(debug.Stack()))
 		}
-		s.settle(sc, result, where, m)
+		s.settle(sc, result, rep, m, hidden, unread)
 	}()
 	ctx, cancel := context.WithTimeout(life, scanTimeout)
 	defer cancel()
 	defer cleanup(s.lim, dir.Close)
 	m = currentMounts()
-	result, where = s.discover(ctx, dir, set)
+	result, rep = s.discover(ctx, dir, set)
+	// An unread root leaves nothing searched.
+	if result == scanIncomplete && len(rep.unread) > 0 && !slices.Contains(rep.unread, ".") {
+		var err error
+		if hidden, unread, err = s.hiddenBy(ctx, dir, rep.unread); err == nil {
+			result = scanPartial
+		} else if ctx.Err() != nil {
+			rep.reason = reasonTime
+		}
+	}
 	if result == scanIncomplete && life.Err() != nil {
-		where = whyShutdown
+		rep.where = whyShutdown
 	}
 }
 
 // settle records the outcome, logs it and releases the waiting opens by
 // closing done, which it always does.
-func (s *Source) settle(sc *scan, result scanOutcome, where string, m mounts) {
+func (s *Source) settle(sc *scan, result scanOutcome, rep scanReport, m mounts, hidden, unread map[ident]bool) {
+	where := rep.where
 	s.scanMu.Lock()
-	sc.result, sc.where, sc.finished, sc.mounts = result, where, scanNow(), m
+	sc.result, sc.report, sc.hidden, sc.unread, sc.finished, sc.mounts = result, rep, hidden, unread, scanNow(), m
 	s.settled = sc
 	if result == scanFound {
 		if s.found == nil {
@@ -212,6 +283,9 @@ func (s *Source) settle(sc *scan, result scanOutcome, where string, m mounts) {
 	case result == scanIncomplete && where != whyShutdown:
 		s.log().Warn("local source not checked completely: folders in it cannot be renamed, removed or changed; "+
 			"share a narrower directory", "source", s.Def.ID, "reason", where)
+	case result == scanPartial:
+		s.log().Warn("local source checked except folders WebSSH cannot read: those, the folders above them and "+
+			"the folders below them cannot be renamed, removed or changed", "source", s.Def.ID, "reason", where, "folders", len(rep.unread))
 	}
 	close(sc.done)
 }
@@ -225,40 +299,38 @@ func (s *Source) log() *slog.Logger {
 
 // discover searches the folders below root, breadth first and without
 // following links, for a protected tree (by ident) or the instance
-// marker. System directories are not entered. A folder that cannot be
-// read and a bound that is reached make the outcome incomplete; the first
-// reason is kept.
-func (s *Source) discover(ctx context.Context, root *os.File, set *protectedSet) (scanOutcome, string) {
+// marker. System directories are not entered. A bound that is reached
+// makes the outcome incomplete; so does a folder that cannot be read,
+// which the report lists while it is the only reason and they are few.
+func (s *Source) discover(ctx context.Context, root *os.File, set *protectedSet) (scanOutcome, scanReport) {
 	queue := []string{"."}
-	reason := ""
-	short := func(why string) {
-		if reason == "" {
-			reason = why
-		}
-	}
+	var limit scanReport
+	var unread []string
 	for searched := 0; len(queue) > 0; searched++ {
 		rel := queue[0]
 		queue = queue[1:]
 		if ctx.Err() != nil {
-			return scanIncomplete, "time limit"
+			return scanIncomplete, scanReport{where: "time limit", reason: reasonTime}
 		}
 		if searched == scanMaxDirs {
-			return scanIncomplete, "folder limit"
+			return scanIncomplete, scanReport{where: "folder limit", reason: reasonFolders}
 		}
 		res, err := call(ctx, s.lim, func() (dirScan, error) { return scanDir(fd(root), rel, set) }, nil)
 		switch {
 		case ctx.Err() != nil || fault.CodeOf(err) == fault.FileTimeout:
-			return scanIncomplete, "time limit"
+			return scanIncomplete, scanReport{where: "time limit", reason: reasonTime}
 		case res.protected:
-			return scanFound, rel
+			return scanFound, scanReport{where: rel}
 		case err != nil:
-			short("unreadable folder " + rel)
-		case res.truncated:
-			short("folder limit in " + rel)
+			unread = append(unread, rel)
+		case res.truncated && limit.reason == "":
+			limit = scanReport{where: "folder limit in " + rel, reason: reasonFolders}
 		}
 		for _, name := range res.dirs {
 			if len(queue) >= scanMaxDirs {
-				short("folder limit")
+				if limit.reason == "" {
+					limit = scanReport{where: "folder limit", reason: reasonFolders}
+				}
 				break
 			}
 			child := name
@@ -268,79 +340,13 @@ func (s *Source) discover(ctx context.Context, root *os.File, set *protectedSet)
 			queue = append(queue, child)
 		}
 	}
-	if reason != "" {
-		return scanIncomplete, reason
+	switch {
+	case limit.reason != "":
+		return scanIncomplete, limit
+	case len(unread) > maxUnreadFolders:
+		return scanIncomplete, scanReport{where: "unreadable folder " + unread[0], reason: reasonUnread}
+	case len(unread) > 0:
+		return scanIncomplete, scanReport{where: "unreadable folder " + unread[0], reason: reasonUnread, unread: unread}
 	}
-	return scanClean, ""
-}
-
-// dirScan is what scanDir found in one folder.
-type dirScan struct {
-	protected bool
-	dirs      []string
-	truncated bool // more subfolders than the scan may visit
-}
-
-// scanDir opens rel below root one name at a time without following a
-// link, and reports whether it is protected or else its subfolders. Any
-// error on the marker but its absence is returned: the folder could not
-// be searched.
-func scanDir(root int, rel string, set *protectedSet) (dirScan, error) {
-	n, err := unix.Openat(root, ".", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
-	if err != nil {
-		return dirScan{}, err
-	}
-	for name := range strings.SplitSeq(rel, "/") {
-		if name == "." {
-			continue
-		}
-		next, err := unix.Openat(n, name, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
-		_ = unix.Close(n)
-		if err != nil {
-			return dirScan{}, err
-		}
-		n = next
-	}
-	f := os.NewFile(uintptr(n), rel) // #nosec G115 -- a descriptor from openat is not negative
-	defer f.Close()
-	var st unix.Stat_t
-	if err := unix.Fstat(n, &st); err != nil {
-		return dirScan{}, err
-	}
-	id := identOf(&st)
-	if set.trees[id] {
-		return dirScan{protected: true}, nil
-	}
-	if set.inside[id] {
-		return dirScan{}, nil // a system directory: not entered
-	}
-	if marked, err := set.instanceAt(n); err != nil || marked {
-		return dirScan{protected: marked}, err
-	}
-	dirs, truncated, err := subfolders(f.ReadDir)
-	return dirScan{dirs: dirs, truncated: truncated}, err
-}
-
-// subfolders collects the names of the folders read reports, in batches,
-// up to one more than scanMaxDirs. An error of read is returned with the
-// names read before it.
-func subfolders(read func(int) ([]fs.DirEntry, error)) (dirs []string, truncated bool, err error) {
-	for {
-		entries, err := read(1024)
-		for _, e := range entries {
-			if e.IsDir() {
-				dirs = append(dirs, e.Name())
-			}
-		}
-		switch {
-		case errors.Is(err, io.EOF):
-			return dirs, false, nil
-		case err != nil:
-			return dirs, false, err
-		case len(dirs) > scanMaxDirs:
-			return dirs, true, nil
-		case len(entries) == 0:
-			return dirs, false, nil
-		}
-	}
+	return scanClean, scanReport{}
 }

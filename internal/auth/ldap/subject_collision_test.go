@@ -93,9 +93,12 @@ func TestAttemptsCountedPerDirectoryEntry(t *testing.T) {
 	f.dir.mu.Unlock()
 	var mu sync.Mutex
 	held := map[string]int{}
-	f.svc.Attempts = func(_ context.Context, subject string) (func(), bool) {
+	f.svc.Attempts = func(_ context.Context, subject string, userID int64) (func(), bool) {
 		mu.Lock()
 		defer mu.Unlock()
+		if userID != 7 {
+			t.Errorf("attempt reserved for account %d, the entry is linked to 7", userID)
+		}
 		if held[subject] >= 3 {
 			return nil, false
 		}

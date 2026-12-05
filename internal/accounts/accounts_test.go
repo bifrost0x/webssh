@@ -167,6 +167,29 @@ func TestCreateRefusesOtherReservedNames(t *testing.T) {
 	}
 }
 
+// Names a configuration grants rights to (TAILSCALE_SSH_ALLOWED_WEBSSH_USERS)
+// cannot be registered by a visitor under any spelling; an administrator
+// may create them.
+func TestCreateRefusesGrantedNames(t *testing.T) {
+	t.Parallel()
+	s, _ := newService(t)
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "first", Password: "password1", FirstOnly: true}); err != nil {
+		t.Fatal(err)
+	}
+	s.Reserved = func(string) (string, bool) { return "LOCAL_SOURCES_FILE", false }
+	s.Granted = func(name string) (string, bool) {
+		return "TAILSCALE_SSH_ALLOWED_WEBSSH_USERS", FoldName(name) == "operator"
+	}
+	for _, name := range []string{"operator", "Operator"} {
+		if _, err := s.Create(t.Context(), CreateRequest{Username: name, Password: "password1"}); message(err) != "Username already exists" {
+			t.Fatalf("%s registered: %v", name, err)
+		}
+	}
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "operator", Password: "password1", ByAdmin: true}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // The first account takes a reserved name too: it becomes admin anyway.
 func TestFirstAccountMayTakeReservedName(t *testing.T) {
 	t.Parallel()

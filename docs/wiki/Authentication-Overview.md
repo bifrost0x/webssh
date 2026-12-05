@@ -42,15 +42,19 @@ sensitive action and target.
   username while it keeps sending, so a browser that completed a password
   sign-in before is exempt from it: after each successful password or LDAP
   password step WebSSH sets a signed, HttpOnly known-device cookie (90 days,
-  rotated on every success, bound to the account and to a digest of the typed
-  username keyed with the instance secret).
+  rotated on every success, bound to the account, to the sign-in form that
+  issued it (local or LDAP) and to a digest of the typed username keyed with
+  the instance secret). A cookie from the local form never counts at the LDAP
+  form and the other way round, and at the LDAP form it counts for the
+  directory entry only when the entry belongs to the cookie's account.
   With that cookie only the ceiling across sources is skipped; the limits per
   source and per username and source still apply, and five failures with one
   cookie within an hour end its exemption, so a stolen cookie gives no
   unlimited guessing. Anything that ends all sessions of the account (password
   change or reset, lock, MFA reset, identity link or unlink) invalidates its
-  device cookies; when the owner unlinks their own OIDC or GitHub identity,
-  the browser that stays signed in receives a fresh one. The remaining
+  device cookies; when the owner changes the password or unlinks their own
+  OIDC or GitHub identity, the browser that stays signed in receives a fresh
+  one. The remaining
   risk: during such an attack, a browser without a valid device cookie (a new
   device, cleared cookies, a private window) cannot sign in to that username
   until the attack stops. Both username limits and the IPv6 grouping prefix

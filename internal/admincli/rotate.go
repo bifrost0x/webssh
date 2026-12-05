@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // RotationReport is what rotate-secret-key prints after a rotation.
@@ -11,6 +12,9 @@ type RotationReport struct {
 	SSHKeys, TOTPSecrets, GitHubSecrets, Credentials int
 	// Backup is the verified backup written before the rotation.
 	Backup string
+	// Note, when not empty, is printed after the path of Backup: where
+	// the archive lies needs care (a temporary folder).
+	Note string
 }
 
 // SecretRotator rotates SECRET_KEY (provided by the composition root).
@@ -68,6 +72,9 @@ func rotate(ctx context.Context, r SecretRotator, o IO) error {
 	writeLine(o.Stdout, fmt.Sprintf("SECRET_KEY rotated for %d stored SSH keys and %d TOTP secrets and %d GitHub client "+
 		"secrets and %d named credentials. Verified private recovery snapshot: %s",
 		rep.SSHKeys, rep.TOTPSecrets, rep.GitHubSecrets, rep.Credentials, rep.Backup))
+	if rep.Note != "" {
+		writeLine(o.Stdout, strings.TrimSuffix(rep.Note, "\n"))
+	}
 	writeLine(o.Stdout, "Restart WebSSH now so every process loads the new persisted secret.")
 	return nil
 }

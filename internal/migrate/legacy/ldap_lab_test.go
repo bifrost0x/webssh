@@ -5,6 +5,7 @@ package legacy
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -34,7 +35,9 @@ func TestLabMigratedLDAPBindingSignsIn(t *testing.T) {
 		return strings.TrimRight(strings.SplitN(string(raw), "\n", 2)[0], "\r")
 	}
 	dir := copyGolden(t)
-	execLegacySQL(t, dir, `UPDATE ldap_identities SET provider = 'lab', subject = 'afc8b795-5c9d-454c-988a-bd4184efdb5e',
+	// up.sh gives alice a new entryUUID on every run.
+	subject := labEntryUUID(t, filepath.Join(root, "ldap", "ldap1.ldif"), "uid=alice,ou=people,dc=lab,dc=test")
+	execLegacySQL(t, dir, `UPDATE ldap_identities SET provider = 'lab', subject = '`+subject+`',
 		directory_username = 'alice', distinguished_name = 'uid=alice,ou=people,dc=lab,dc=test' WHERE id = 1`)
 	m := migrateWithLDAP(t, dir, golden.manifest.SecretKey.Value)
 
@@ -67,3 +70,29 @@ func TestLabMigratedLDAPBindingSignsIn(t *testing.T) {
 		t.Fatalf("revalidation of the migrated account: %v", err)
 	}
 }
+
+// labEntryUUID returns the entryUUID of dn in the lab's LDIF; it is a
+// UUID, so it can stand in the SQL text as it is.
+func labEntryUUID(t *testing.T, ldif, dn string) string {
+	t.Helper()
+	raw, err := os.ReadFile(ldif)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for block := range strings.SplitSeq(string(raw), "\n\n") {
+		if !strings.HasPrefix(block, "dn: "+dn+"\n") {
+			continue
+		}
+		for line := range strings.SplitSeq(block, "\n") {
+			if v, ok := strings.CutPrefix(line, "entryUUID: "); ok {
+				if u := strings.TrimSpace(v); uuidPattern.MatchString(u) {
+					return u
+				}
+			}
+		}
+	}
+	t.Fatalf("lab directory: no entryUUID for %s", dn)
+	return ""
+}
+
+var uuidPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)

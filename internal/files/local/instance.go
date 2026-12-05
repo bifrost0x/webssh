@@ -287,5 +287,31 @@ func (b *Backend) guardAt(d int, name string, st *unix.Stat_t) error {
 		// the process cannot search cannot be entered either.
 		return errUncheckable
 	}
-	return b.src.folderChanges(b.rootID)
+	above, walked, err := b.above(d)
+	if err != nil {
+		return err
+	}
+	return b.src.folderChanges(b.rootID, identOf(&now), above, walked)
+}
+
+// above returns the folders from d up to the root when the source was
+// only partly checked, so folderChanges can refuse a folder below one the
+// scan could not read; walked is false when it did not look.
+func (b *Backend) above(d int) (ids []ident, walked bool, err error) {
+	if !b.src.partlyChecked() {
+		return nil, false, nil
+	}
+	ids, err = chain(d, b.rootID)
+	return ids, true, err
+}
+
+// intoChecked refuses to move a folder into dir, a folder below one the
+// scan could not read: the folder could then not be changed or seen
+// through, and the scan never searched there.
+func (b *Backend) intoChecked(dir int) error {
+	above, walked, err := b.above(dir)
+	if err != nil || !walked {
+		return err
+	}
+	return b.src.belowUnread(above)
 }

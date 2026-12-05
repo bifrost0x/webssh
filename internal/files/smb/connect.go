@@ -23,6 +23,12 @@ import (
 // DefaultPort is the only port WebSSH connects to in production.
 const DefaultPort = 445
 
+// MinStallGrace is the least time a request may stay without an answer
+// after its deadline before the source ends: a Windows server answers a
+// CREATE that breaks an oplock only after the holder released it or
+// after about 35 seconds.
+const MinStallGrace = 60 * time.Second
+
 // DefaultMutationTimeout bounds one mutation, as MUTATION_TIMEOUT of
 // app/file_mutations.py.
 const DefaultMutationTimeout = 10 * time.Second
@@ -46,17 +52,21 @@ type Config struct {
 	// addresses in canonical form. A host must be listed to be dialled.
 	AllowedTargets []string
 	// ConnectTimeout bounds TCP connect, negotiate, authentication, tree
-	// connect and the access probe (SMB_CONNECT_TIMEOUT_SECONDS).
+	// connect and the access probe (SMB_CONNECT_TIMEOUT_SECONDS); a tree
+	// connect or probe still without an answer IOIdleTimeout later ends
+	// the attempt.
 	ConnectTimeout time.Duration
 	// IOIdleTimeout bounds every request and every chunk of a transfer
-	// (SMB_IO_IDLE_TIMEOUT_SECONDS).
+	// (SMB_IO_IDLE_TIMEOUT_SECONDS). A request still without an answer
+	// StallGrace later ends the source.
 	IOIdleTimeout time.Duration
 	// MutationTimeout bounds one mutation (DefaultMutationTimeout when 0).
 	MutationTimeout time.Duration
-	// Port and Dial are test seams; zero values are DefaultPort and a
-	// net.Dialer.
-	Port uint16
-	Dial func(ctx context.Context, network, addr string) (net.Conn, error)
+	// StallGrace, Port and Dial are test seams; zero values are
+	// max(IOIdleTimeout, MinStallGrace), DefaultPort and a net.Dialer.
+	StallGrace time.Duration
+	Port       uint16
+	Dial       func(ctx context.Context, network, addr string) (net.Conn, error)
 }
 
 // Target is one share and the account to use. Password is cleared by
@@ -128,7 +138,9 @@ func connect(ctx context.Context, cfg Config, t Target) (*Backend, error) {
 	if err != nil {
 		return nil, classifyCtx(ctx, err, dialPhase(td, err))
 	}
+	returned := watchStall(ctx, cfg.IOIdleTimeout, func() { _ = session.Abort() })
 	b, err := mount(ctx, cfg, session, t.Share)
+	returned()
 	if err != nil {
 		_ = session.Abort()
 		return nil, err

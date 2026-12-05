@@ -78,3 +78,61 @@ func within(dir, path string) bool {
 	rel, err := filepath.Rel(filepath.Clean(dir), filepath.Clean(path))
 	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
+
+// insideDir reports whether path is dir or lies below it, also when
+// either is named through a link or a bind mount: both are compared with
+// their links resolved (a path that does not exist yet from its nearest
+// existing parent), and every existing folder from path upward is
+// compared with dir by device and inode.
+func insideDir(dir, path string) (bool, error) {
+	d, err := resolvePath(dir)
+	if err != nil {
+		return false, err
+	}
+	p, err := resolvePath(path)
+	if err != nil {
+		return false, err
+	}
+	if p == d || within(d, p) {
+		return true, nil
+	}
+	dirInfo, err := os.Stat(d)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	for q := p; ; q = filepath.Dir(q) {
+		if info, err := os.Stat(q); err == nil && os.SameFile(info, dirInfo) {
+			return true, nil
+		}
+		if filepath.Dir(q) == q {
+			return false, nil
+		}
+	}
+}
+
+// resolvePath is the absolute path with its links resolved. Of a path
+// that does not exist yet, the nearest existing parent is resolved and
+// the rest kept.
+func resolvePath(path string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	rest := ""
+	for p := abs; ; p = filepath.Dir(p) {
+		r, err := filepath.EvalSymlinks(p)
+		if err == nil {
+			return filepath.Join(r, rest), nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		if filepath.Dir(p) == p {
+			return abs, nil
+		}
+		rest = filepath.Join(filepath.Base(p), rest)
+	}
+}

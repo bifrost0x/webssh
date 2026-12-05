@@ -5,12 +5,14 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/operations"
+	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/session"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -29,8 +31,9 @@ var (
 	_ accounts.RoleChanges   = roleChanges{}
 )
 
-// roleChanges withdraws an administrator's step-up grants and realtime
-// rights on demotion (accounts.RoleChanges).
+// roleChanges withdraws an administrator's step-up grants, realtime
+// rights and, unless TAILSCALE_SSH_ALLOWED_WEBSSH_USERS lists the account,
+// Tailscale SSH terminals on demotion (accounts.RoleChanges).
 type roleChanges struct{ sys *system }
 
 func (r roleChanges) DemotedTx(ctx context.Context, tx *store.Tx, userID int64) error {
@@ -46,6 +49,26 @@ func (r roleChanges) Demoted(userID int64) {
 	}
 	if r.sys.realtime != nil {
 		r.sys.realtime.RightsChanged(userID)
+	}
+	r.endTailscale(userID)
+}
+
+// endTailscale ends the Tailscale SSH terminals of a demoted account that
+// may no longer open them. An account that cannot be read loses them too
+// (fail closed).
+func (r roleChanges) endTailscale(userID int64) {
+	allowed := r.sys.optional.tailscaleAllowed
+	if r.sys.terminal == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	acc, err := r.sys.accounts.Get(ctx, userID)
+	if err == nil && allowed != nil && allowed(principal.Principal{UserID: acc.ID, Username: acc.Username, IsAdmin: acc.IsAdmin}) {
+		return
+	}
+	if n := r.sys.terminal.EndTailscale(userID); n > 0 {
+		r.sys.log.Info("Tailscale SSH sessions ended after the account lost the right", "user_id", userID, "sessions", n)
 	}
 }
 

@@ -1919,6 +1919,11 @@
     color: var(--warning-color);
 }
 
+.fm-source-identity-access[data-state="notice"] {
+    color: var(--warning-color);
+    white-space: normal;
+}
+
 .fm-source-identity-access .material-icons {
     font-size: 14px;
 }
@@ -2946,4 +2951,10 @@
 
 #fmQuickConnectModal #fmQcJumpSave {
     margin-top: 8px;
+}
+
+/* Continuation of a long directory listing, below its rows. */
+.fm-load-more {
+    display: flex;
+    margin: 8px auto;
 }

@@ -202,7 +202,8 @@
                 this.status.textContent = typeof data.error === 'string' ? data.error : this.t('fm.jobFailed', 'Permission operation failed. Refresh before another change.');
             } else if (failed) {
                 this.state = 'failed';
-                this.status.textContent = typeof data.error === 'string' ? data.error : this.t('fm.jobFailed', 'Permission operation failed. Refresh before another change.');
+                this.status.textContent = this.manager.fileRefusalText?.(data)
+                    || (typeof data.error === 'string' ? data.error : this.t('fm.jobFailed', 'Permission operation failed. Refresh before another change.'));
             } else if (activeStates.has(data.state) || terminalStates.has(data.state) || data.state === 'ready') {
                 if (data.state === 'ready' && this.state !== 'ready') this.readyUntil = Date.now() + Math.min(120, typeof data.expires_in === 'number' && Number.isFinite(data.expires_in) ? Math.max(0, data.expires_in) : 120) * 1000;
                 this.state = data.state;

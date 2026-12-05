@@ -3,6 +3,27 @@
 // request IDs, error rendering and translation. Request/cursor state stays
 // on its pane so late replies and timeouts cannot affect another source.
 class FileDirectoryRequests {
+    // Refusals of a file operation whose server message is English: the
+    // reason picks the translated text (internal/files/local/errors.go,
+    // internal/files/mutate.go).
+    static FILE_REFUSALS = Object.freeze({
+        local_checking: ['fm.local.checking', 'The local directory is still being checked. Try again in a moment.'],
+        local_unverified: ['fm.local.unverified', 'This local directory could not be checked completely, so folders in it cannot be renamed, deleted or changed. Ask the administrator to share a narrower directory.'],
+        local_mounts_changed: ['fm.local.mountsChanged', 'The mounts of the server changed and the local directory is being checked again. Try again in a moment.'],
+        local_reserved_name: ['fm.local.reservedName', 'This name is reserved for WebSSH.'],
+        local_hides_unread: ['fm.local.hidesUnread', 'WebSSH cannot read a folder inside this one, so it cannot be renamed, deleted or changed through the local directory.'],
+        name_backslash: ['fm.nameSeparator', 'Enter a name without / or \\, not a path.'],
+        local_below_unread: ['fm.local.belowUnread', 'WebSSH could not read a folder above this one when it checked the local directory, so it cannot be renamed, deleted or changed through the local directory.'],
+        local_uncheckable: ['fm.local.uncheckable', 'WebSSH cannot look into this folder, so it cannot be renamed, deleted or changed through the local directory.'],
+    });
+
+    // fileRefusalText is the translated text of such a refusal, or null.
+    fileRefusalText(data) {
+        const refusals = FileDirectoryRequests.FILE_REFUSALS;
+        const reason = data?.reason;
+        return typeof reason === 'string' && Object.hasOwn(refusals, reason) ? this.t(...refusals[reason]) : null;
+    }
+
     requestHomeDirectory(pane) {
         const state = this.panes[pane];
         const requestId = this.nextRequestId(pane, 'home');

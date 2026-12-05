@@ -52,7 +52,7 @@ func (m *Manager) Emit(ctx context.Context, peer protocol.Peer, stream string, s
 	}
 	frame := protocol.AppendFrame(make([]byte, 0, protocol.HeaderLen+len(data)),
 		protocol.Frame{Kind: protocol.KindOutput, Channel: a.ch, Seq: seq, Data: data})
-	return m.flow.acquire(ctx, a.credit, seq, len(data), func() error { return peer.SendBinary(frame) })
+	return m.flow.acquire(ctx, a.credit, seq, len(data), func() error { return m.sendOutput(a, seq, frame) })
 }
 
 // InFlight is the number of unacknowledged output frames of the peer.
@@ -76,7 +76,7 @@ func (m *Manager) stream(peer protocol.Peer, name string) (*attachment, error) {
 	for ps.atts[ch] != nil {
 		ch = fixtureChannelBase + streamChannels.Add(1)%maxStreamChannels
 	}
-	a := &attachment{peer: peer, ch: ch, credit: m.flow.open(peer.ID(), peer.Principal().UserID)}
+	a := &attachment{peer: peer, ch: ch, credit: m.flow.open(peer.ID(), peer.Principal().UserID, reportsWrites(peer))}
 	ps.atts[ch] = a
 	ps.streams[name] = a
 	ps.mu.Unlock()

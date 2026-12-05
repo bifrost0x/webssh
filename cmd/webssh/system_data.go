@@ -204,7 +204,9 @@ const bootstrapRegistrationVariable = "BOOTSTRAP_REGISTRATION_ENABLED"
 // of the variable, every start warns while no account holds
 // administrator rights (warn_if_no_admin), for instance after all
 // administrators were demoted or with LDAP or GitHub accounts only.
-func warnAccountStart(ctx context.Context, cfg config.Config, acc interface {
+// With the bootstrap disabled, an open registration never creates an
+// administrator, and the warning says so.
+func warnAccountStart(ctx context.Context, cfg config.Config, registration bool, acc interface {
 	HasAccounts(context.Context) (bool, error)
 	HasAdmin(context.Context) (bool, error)
 }, log *slog.Logger) error {
@@ -224,6 +226,12 @@ func warnAccountStart(ctx context.Context, cfg config.Config, acc interface {
 		// no administrator exists yet.
 		log.Warn("No administrator account exists. One-time browser registration is available until the first account is created. Do not expose an unclaimed instance to untrusted networks.",
 			"kind", string(config.WarnSecurity), "variable", bootstrapRegistrationVariable)
+	case registration && !has:
+		log.Warn("No administrator account exists. Registration refuses every account until one exists, because BOOTSTRAP_REGISTRATION_ENABLED is false. Run webssh create-admin from a trusted host, or enable the bootstrap registration.",
+			"kind", string(config.WarnSecurity), "variable", "REGISTRATION_ENABLED")
+	case registration && !cfg.Accounts.BootstrapRegistrationEnabled:
+		log.Warn("No administrator account exists. Registration is open, but registered accounts never become administrators while BOOTSTRAP_REGISTRATION_ENABLED is false. Run webssh create-admin from a trusted host, or enable the bootstrap registration.",
+			"kind", string(config.WarnSecurity), "variable", "REGISTRATION_ENABLED")
 	default:
 		log.Warn("No administrator account exists. Run webssh create-admin from a trusted host.")
 	}

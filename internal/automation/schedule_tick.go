@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json/jsontext"
 	"errors"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/store"
@@ -18,8 +19,9 @@ import (
 // a new approval resumes it. Then, while automation is on and the server
 // takes work, it dispatches the due slots, oldest first: each slot runs at
 // most once, a late slot is recorded as missed and a slot whose previous
-// run still holds its claim as an overlap. A schedule whose approval no
-// longer holds is paused and needs a new review.
+// run still holds its claim, or has a step left on a host, as an
+// overlap. A schedule whose approval no longer holds is paused and needs
+// a new review.
 func (s *Schedules) Tick(ctx context.Context) error {
 	if !s.Runs() {
 		return nil
@@ -56,7 +58,9 @@ func (s *Schedules) Tick(ctx context.Context) error {
 	return nil
 }
 
-// dispatch handles one due slot.
+// dispatch handles one due slot: it checks the approval, decides the
+// status of the slot, records it and, for a slot that runs, starts the
+// run.
 func (s *Schedules) dispatch(ctx context.Context, r scheduleRow) {
 	now := s.o.Now()
 	if err := s.validateApproval(ctx, r.UserID, r.Approval); err != nil {
@@ -70,37 +74,106 @@ func (s *Schedules) dispatch(ctx context.Context, r scheduleRow) {
 		s.needsReview(ctx, r, r.Revision, 1)
 		return
 	}
-	status := StatusRunning
-	switch {
-	case r.ClaimID.Valid:
-		status = StatusOverlap
-	case now.Sub(fromUnixSeconds(r.NextAt)) >= missedAfter:
-		status = StatusMissed
+	status, ok := s.slotStatus(ctx, r, now)
+	if !ok {
+		return
 	}
-	revision := r.Revision + 1
-	claim := r.ClaimID
-	claimedAt := r.ClaimedAt
-	if status == StatusOverlap {
-		// An overlap must not fence the run that is still authorised.
-		revision = r.Revision
-	}
-	if status == StatusRunning {
-		claim = sql.NullString{String: newClaim(), Valid: true}
-		claimedAt = sql.NullFloat64{Float64: unixSeconds(now), Valid: true}
-	}
-	var ok bool
+	c := newSlotClaim(r, status, now)
 	err = s.o.DB.Write(ctx, func(tx *store.Tx) error {
 		var err error
 		ok, err = execOne(ctx, tx, `UPDATE automation_schedules SET next_at = ?, last_status = ?, revision = ?, claim_id = ?, claimed_at = ?
 			WHERE id = ? AND revision = ? AND next_at = ? AND enabled = 1`,
-			unixSeconds(future), status, revision, claim, claimedAt, r.ID, r.Revision, r.NextAt)
+			unixSeconds(future), status, c.revision, c.id, c.at, r.ID, r.Revision, r.NextAt)
 		return err
 	})
 	if err != nil || !ok || status != StatusRunning {
 		return
 	}
-	run := ScheduledRun{UserID: r.UserID, ScheduleID: r.ID, ClaimID: claim.String, Snapshot: r.Approval.snapshot()}
-	run.Check = func(ctx context.Context) error { return s.validateRun(ctx, r.UserID, r.ID, revision, claim.String) }
+	if err := s.o.Workflows.StartScheduled(ctx, s.scheduledRun(r, c)); err != nil {
+		s.settleFailedStart(ctx, r, c.id.String, err)
+	}
+}
+
+// slotStatus decides how a due slot is recorded: running, missed, or an
+// overlap while an earlier run still holds its claim or has a step on a
+// host. ok is false when the host state is unreadable; the slot then
+// stays due for the next tick.
+func (s *Schedules) slotStatus(ctx context.Context, r scheduleRow, now time.Time) (status string, ok bool) {
+	switch {
+	case r.ClaimID.Valid:
+		return StatusOverlap, true
+	case now.Sub(fromUnixSeconds(r.NextAt)) >= missedAfter:
+		return StatusMissed, true
+	}
+	// A detached step outlives the claim of its run (a restart during the
+	// step). Unless it is known to be over, the slot waits.
+	on, err := s.o.Workflows.OnHost(ctx, r.UserID, r.ID)
+	if err != nil {
+		s.warnHostUnreadable(r, now, err)
+		return "", false
+	}
+	s.clearHostWarning(r.ID)
+	if on {
+		return StatusOverlap, true
+	}
+	return StatusRunning, true
+}
+
+// hostWarnEvery is how often one schedule logs that the state of its host
+// is unreadable while the condition lasts; the tick retries every
+// ScheduleTickInterval.
+const hostWarnEvery = 15 * time.Minute
+
+// warnHostUnreadable logs, at most once per hostWarnEvery and schedule,
+// that a due slot waits because the host state cannot be read.
+func (s *Schedules) warnHostUnreadable(r scheduleRow, now time.Time, err error) {
+	s.warnMu.Lock()
+	last, seen := s.warned[r.ID]
+	due := !seen || now.Sub(last) >= hostWarnEvery
+	if due {
+		s.warned[r.ID] = now
+	}
+	s.warnMu.Unlock()
+	if due {
+		s.o.Logger.Warn("automation: scheduled slot waits, the state of its earlier steps cannot be read",
+			"user_id", r.UserID, "schedule_id", r.ID, "error", err)
+	}
+}
+
+func (s *Schedules) clearHostWarning(id string) {
+	s.warnMu.Lock()
+	delete(s.warned, id)
+	s.warnMu.Unlock()
+}
+
+// slotClaim is what a dispatch records on the schedule.
+type slotClaim struct {
+	revision int64
+	id       sql.NullString
+	at       sql.NullFloat64
+}
+
+// newSlotClaim fences the schedule for a slot. A running slot gets a new
+// claim and revision; an overlap keeps both, since it must not fence the
+// run that is still authorised.
+func newSlotClaim(r scheduleRow, status string, now time.Time) slotClaim {
+	c := slotClaim{revision: r.Revision + 1, id: r.ClaimID, at: r.ClaimedAt}
+	switch status {
+	case StatusOverlap:
+		c.revision = r.Revision
+	case StatusRunning:
+		c.id = sql.NullString{String: newClaim(), Valid: true}
+		c.at = sql.NullFloat64{Float64: unixSeconds(now), Valid: true}
+	}
+	return c
+}
+
+// scheduledRun is the run of a claimed slot; every check and saved
+// password goes through the claim.
+func (s *Schedules) scheduledRun(r scheduleRow, c slotClaim) ScheduledRun {
+	claim := c.id.String
+	run := ScheduledRun{UserID: r.UserID, ScheduleID: r.ID, ClaimID: claim, Snapshot: r.Approval.snapshot()}
+	run.Check = func(ctx context.Context) error { return s.validateRun(ctx, r.UserID, r.ID, c.revision, claim) }
 	run.Password = func(ctx context.Context, hop jsontext.Value) ([]byte, error) {
 		if err := run.Check(ctx); err != nil {
 			return nil, err
@@ -110,11 +183,14 @@ func (s *Schedules) dispatch(ctx context.Context, r scheduleRow) {
 		}
 		return s.o.Passwords.SchedulePassword(ctx, r.UserID, hop, r.Approval.Binding)
 	}
-	run.Finish = func(ctx context.Context, status string) { s.finish(ctx, r.UserID, r.ID, claim.String, status) }
-	err = s.o.Workflows.StartScheduled(ctx, run)
-	if err == nil {
-		return
-	}
+	run.Finish = func(ctx context.Context, status string) { s.finish(ctx, r.UserID, r.ID, claim, status) }
+	return run
+}
+
+// settleFailedStart records a run that did not start: lack of capacity
+// skips the slot, a refused start pauses the schedule for review, and an
+// ambiguous start pauses it with an unknown outcome.
+func (s *Schedules) settleFailedStart(ctx context.Context, r scheduleRow, claim string, err error) {
 	notDispatched, skip := transient(err)
 	ctx = context.WithoutCancel(ctx)
 	_ = s.o.DB.Write(ctx, func(tx *store.Tx) error {
@@ -123,15 +199,15 @@ func (s *Schedules) dispatch(ctx context.Context, r scheduleRow) {
 		case notDispatched && skip:
 			// Capacity only skips this slot.
 			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = ?
-				WHERE id = ? AND claim_id = ?`, StatusSkipped, r.ID, claim.String)
+				WHERE id = ? AND claim_id = ?`, StatusSkipped, r.ID, claim)
 		case notDispatched:
 			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = ?,
-				enabled = 0, revision = ? WHERE id = ? AND claim_id = ?`, StatusNeedsReview, r.Revision+2, r.ID, claim.String)
+				enabled = 0, revision = ? WHERE id = ? AND claim_id = ?`, StatusNeedsReview, r.Revision+2, r.ID, claim)
 		default:
 			// An ambiguous dispatch is never retried; the claim stays until
 			// the stale-claim rule clears it.
 			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET enabled = 0, last_status = ?
-				WHERE id = ? AND claim_id = ?`, StatusUnknown, r.ID, claim.String)
+				WHERE id = ? AND claim_id = ?`, StatusUnknown, r.ID, claim)
 		}
 		return err
 	})

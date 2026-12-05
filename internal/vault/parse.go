@@ -26,6 +26,13 @@ const (
 	MaxNameRunes       = 128
 	MaxPassphraseBytes = 1024
 	minRSABits         = 1024
+	// The bounds x/crypto/ssh applies to RSA keys in the OpenSSH form
+	// (and OpenSSH and OpenSSL to every key): the PEM forms go through
+	// crypto/x509, which has none, and one signature with a huge modulus
+	// costs minutes of CPU that no timeout interrupts.
+	maxRSABits         = 16384
+	maxRSAPrimeBits    = 8192
+	maxRSAExponentBits = 24
 )
 
 // maxKDFRounds bounds the bcrypt rounds of a passphrase-protected OpenSSH
@@ -64,6 +71,9 @@ func parseKey(content, passphrase []byte) (parsedKey, error) {
 	}
 	block, _ := pem.Decode(content)
 	if block == nil {
+		return parsedKey{}, errKeyInvalid
+	}
+	if !rsaModulusFits(block, passphrase) {
 		return parsedKey{}, errKeyInvalid
 	}
 	switch block.Type {
@@ -124,7 +134,7 @@ func normalize(raw any) (crypto.Signer, string, bool) {
 	case *rsa.PrivateKey:
 		// crypto/rsa refuses to sign with shorter keys; such a key would be
 		// listed as usable and fail at every connection.
-		return k, KeyRSA, k.N.BitLen() >= minRSABits
+		return k, KeyRSA, rsaSizeOK(k)
 	case *ecdsa.PrivateKey:
 		return k, KeyECDSA, true
 	case ed25519.PrivateKey:
@@ -135,9 +145,24 @@ func normalize(raw any) (crypto.Signer, string, bool) {
 	return nil, "", false
 }
 
+func rsaSizeOK(k *rsa.PrivateKey) bool {
+	if k.N.BitLen() < minRSABits || k.N.BitLen() > maxRSABits || k.E < 0 || k.E >= 1<<maxRSAExponentBits {
+		return false
+	}
+	for _, p := range k.Primes {
+		if p.BitLen() > maxRSAPrimeBits {
+			return false
+		}
+	}
+	return true
+}
+
 // signerOf parses a stored key for a connection. Stored keys never carry a
 // passphrase.
 func signerOf(stored []byte) (ssh.Signer, string, error) {
+	if block, _ := pem.Decode(stored); block == nil || !rsaModulusFits(block, nil) {
+		return nil, "", errKeyInvalid
+	}
 	raw, err := ssh.ParseRawPrivateKey(stored)
 	if err != nil {
 		return nil, "", errKeyInvalid

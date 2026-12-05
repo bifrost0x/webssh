@@ -87,7 +87,14 @@ func (b *Backend) Rename(ctx context.Context, from, to string) error {
 		return err
 	}
 	return mapMutationErr(b.rechecked(ctx, func() error {
-		return b.mutateAt(ctx, src, fromName, func(*unix.Stat_t) error { return renameNoReplace(src, fromName, dst, toName) })
+		return b.mutateAt(ctx, src, fromName, func(st *unix.Stat_t) error {
+			if isType(st, unix.S_IFDIR) {
+				if err := b.intoChecked(fd(dst)); err != nil {
+					return err
+				}
+			}
+			return renameNoReplace(src, fromName, dst, toName)
+		})
 	}))
 }
 

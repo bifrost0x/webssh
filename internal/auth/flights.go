@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"container/list"
 	"crypto/sha256"
 	"crypto/subtle"
 	"strconv"
@@ -18,7 +19,9 @@ import (
 // maxAccountFlights, so unauthenticated starts never block an account.
 // A full pool gives way at the source holding the most flights in it:
 // a flood from many addresses pushes out its own flights first, and
-// other browsers keep theirs and can still start.
+// other browsers keep theirs and can still start. When every source
+// holds one flight, the oldest flight of the pool gives way, so a start
+// lasts at least until a pool's worth of newer starts has arrived.
 const (
 	MaxFlightsPerBinding = 8
 	maxFlightsPerSource  = 16
@@ -34,16 +37,20 @@ const (
 // binding. A flight is taken exactly once. The store needs no table: a
 // flight lives five minutes and holds a nonce and a PKCE verifier that
 // should not outlive the process; a restart only makes running redirects
-// start again.
+// start again. Every operation costs O(1) apart from the expiry sweep,
+// which removes what it visits, so a flood of starts cannot hold the
+// lock for long.
 type Flights struct {
 	Now func() time.Time
 
-	mu  sync.Mutex
-	m   map[[32]byte]storedFlight
-	seq uint64 // insertion order, for eviction
+	mu       sync.Mutex
+	m        map[[32]byte]*storedFlight
+	bindings map[[32]byte]*list.List
+	pools    [2]flightPool // sign-in starts, account flights
 }
 
 type storedFlight struct {
+	key     [32]byte
 	binding [32]byte
 	// source is the client source of a sign-in start, or the account of
 	// a link or step-up flight (account set).
@@ -51,7 +58,8 @@ type storedFlight struct {
 	account bool
 	flight  Flight
 	expires time.Time
-	seq     uint64
+
+	inPool, inSource, inBinding *list.Element
 }
 
 func (s *Flights) now() time.Time {
@@ -85,75 +93,57 @@ func (s *Flights) Put(binding, address string, f Flight) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.m == nil {
-		s.m = map[[32]byte]storedFlight{}
+		s.m = map[[32]byte]*storedFlight{}
+		s.bindings = map[[32]byte]*list.List{}
 	}
-	b := digest(binding)
-	for k, v := range s.m {
-		if !now.Before(v.expires) {
-			delete(s.m, k)
+	for i := range s.pools {
+		for v := s.pools[i].oldest(); v != nil && !now.Before(v.expires); v = s.pools[i].oldest() {
+			s.remove(v)
 		}
 	}
-	for {
-		mine := s.keys(func(v storedFlight) bool { return v.binding == b })
-		if len(mine) < MaxFlightsPerBinding {
-			break
-		}
-		s.dropOldest(mine)
+	key, b := digest(f.State), digest(binding)
+	if v := s.m[key]; v != nil {
+		s.remove(v)
 	}
-	for {
-		same := s.keys(func(v storedFlight) bool { return v.account == account && v.source == source })
-		if len(same) < maxFlightsPerSource {
-			break
-		}
-		s.dropOldest(same)
+	for l := s.bindings[b]; l != nil && l.Len() >= MaxFlightsPerBinding; l = s.bindings[b] {
+		s.remove(l.Front().Value.(*storedFlight))
 	}
-	if pool := s.keys(func(v storedFlight) bool { return v.account == account }); len(pool) >= limit {
-		s.dropOldest(s.largestSource(pool))
+	pool := s.pool(account)
+	for v := pool.oldestOf(source); v != nil && pool.count(source) >= maxFlightsPerSource; v = pool.oldestOf(source) {
+		s.remove(v)
 	}
-	s.seq++
-	s.m[digest(f.State)] = storedFlight{binding: b, source: source, account: account, flight: f,
-		expires: f.IssuedAt.Add(FlightTTL), seq: s.seq}
+	if pool.len() >= limit {
+		s.remove(pool.victim())
+	}
+	v := &storedFlight{key: key, binding: b, source: source, account: account, flight: f, expires: f.IssuedAt.Add(FlightTTL)}
+	s.m[key] = v
+	l := s.bindings[b]
+	if l == nil {
+		l = list.New()
+		s.bindings[b] = l
+	}
+	v.inBinding = l.PushBack(v)
+	pool.add(v)
 	return nil
 }
 
-func (s *Flights) keys(match func(storedFlight) bool) [][32]byte {
-	var out [][32]byte
-	for k, v := range s.m {
-		if match(v) {
-			out = append(out, k)
-		}
+func (s *Flights) pool(account bool) *flightPool {
+	if account {
+		return &s.pools[1]
 	}
-	return out
+	return &s.pools[0]
 }
 
-// largestSource returns the flights of pool that belong to the source
-// holding the most of them.
-func (s *Flights) largestSource(pool [][32]byte) [][32]byte {
-	by := map[string][][32]byte{}
-	var top string
-	for _, k := range pool {
-		src := s.m[k].source
-		by[src] = append(by[src], k)
-		if len(by[src]) > len(by[top]) {
-			top = src
+// remove deletes v from the store and every index.
+func (s *Flights) remove(v *storedFlight) {
+	delete(s.m, v.key)
+	if l := s.bindings[v.binding]; l != nil {
+		l.Remove(v.inBinding)
+		if l.Len() == 0 {
+			delete(s.bindings, v.binding)
 		}
 	}
-	return by[top]
-}
-
-// dropOldest removes the oldest flight among keys.
-func (s *Flights) dropOldest(keys [][32]byte) {
-	var oldest [32]byte
-	found := false
-	var seq uint64
-	for _, k := range keys {
-		if v := s.m[k]; !found || v.seq < seq {
-			oldest, seq, found = k, v.seq, true
-		}
-	}
-	if found {
-		delete(s.m, oldest)
-	}
+	s.pool(v.account).drop(v)
 }
 
 // Take returns and removes the flight of state for the browser binding.
@@ -170,7 +160,7 @@ func (s *Flights) Take(binding, state string) (Flight, error) {
 	if !ok || subtle.ConstantTimeCompare(v.binding[:], b[:]) != 1 {
 		return Flight{}, errFlight
 	}
-	delete(s.m, key)
+	s.remove(v)
 	if !s.now().Before(v.expires) {
 		return Flight{}, errFlight
 	}
@@ -184,6 +174,6 @@ func (s *Flights) Drop(binding, state string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if v, ok := s.m[key]; ok && v.binding == b {
-		delete(s.m, key)
+		s.remove(v)
 	}
 }

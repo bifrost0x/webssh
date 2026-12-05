@@ -28,6 +28,9 @@ type fakeWorkflows struct {
 	manual   []func(context.Context) error
 	// current, when set, answers Current instead of the comparison.
 	current func(context.Context) error
+	// onHost and onHostErr answer OnHost.
+	onHost    bool
+	onHostErr error
 }
 
 func newFakeWorkflows() *fakeWorkflows {
@@ -87,6 +90,18 @@ func (f *fakeWorkflows) StartScheduled(_ context.Context, run ScheduledRun) erro
 	}
 	f.started = append(f.started, run)
 	return nil
+}
+
+func (f *fakeWorkflows) OnHost(context.Context, int64, string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.onHost, f.onHostErr
+}
+
+func (f *fakeWorkflows) setOnHost(on bool, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.onHost, f.onHostErr = on, err
 }
 
 func (f *fakeWorkflows) runs() []ScheduledRun {

@@ -100,7 +100,7 @@ cancellation behavior applies.
 
 ## Stored SSH keys
 
-WebSSH accepts RSA (1024 bits or more), Ed25519 and ECDSA private keys in
+WebSSH accepts RSA (1024 to 16384 bits, the range of `ssh-keygen`), Ed25519 and ECDSA private keys in
 OpenSSH, PEM and unencrypted PKCS#8 form. Passphrase-protected OpenSSH and PEM
 keys are decrypted once with the passphrase, which is never stored. DSA keys and
 encrypted PKCS#8 are refused. Uploading, replacing and deleting a key needs a
@@ -108,7 +108,7 @@ step-up confirmation. Each user's keys belong to their account only.
 
 Private keys are stored sealed in the database with AES-256-GCM, under a key
 derived from `SECRET_KEY` and the installation's key material. Keys migrated
-from 3.3 that WebSSH cannot use (DSA, RSA below 1024 bits) are kept, marked as
+from 3.3 that WebSSH cannot use (DSA, RSA below 1024 or above 16384 bits) are kept, marked as
 unusable and named in the migration report.
 
 `SECRET_KEY` is the root of this protection. Anyone with the secret, the

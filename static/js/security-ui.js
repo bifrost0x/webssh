@@ -47,7 +47,7 @@
             key = 'security.confirmDeleteAuthority';
             fallback = 'Really delete the certificate authority for {host}?';
         }
-        return t(key, fallback).replace('{host}', host);
+        return t(key, fallback).replace('{host}', () => host);
     }
 
     function integerHeader(headers, name) {
@@ -164,7 +164,7 @@
         const getPasskeyAssertion = options.getPasskeyAssertion;
         const serializeCredential = options.serializeCredential || serializeAssertion;
         const openAuthorization = options.openAuthorization || (url => {
-            window.open(url, 'webssh-account-step-up', 'popup,width=720,height=760');
+            openAuthorizationWindow(url, 'webssh-account-step-up');
         });
         const wait = options.wait || (milliseconds => new Promise(resolve => {
             setTimeout(resolve, milliseconds);
@@ -424,8 +424,27 @@
         ).replace('{seconds}', String(Math.ceil(seconds)));
     }
 
+    // An identity provider opens in a window that cannot reach this page:
+    // it starts blank, loses its opener, then loads the provider. The
+    // step-up flows poll the server and never use the opener. A window of
+    // an earlier flow that is already elsewhere keeps its opener.
+    function openAuthorizationWindow(url, name, open) {
+        const popup = (open || window.open.bind(window))('', name, 'popup,width=720,height=760');
+        if (!popup) {
+            return null;
+        }
+        try {
+            popup.opener = null;
+        } catch {
+            // Cross-origin: the window was reused.
+        }
+        popup.location.replace(url);
+        return popup;
+    }
+
     return {
         base64urlToBytes,
+        openAuthorizationWindow,
         bytesToBase64url,
         createAccountStepUpClient,
         createRequestCoordinator,

@@ -248,7 +248,7 @@
             body: { action, target }
         });
         assertCurrentStepUp(generation);
-        const popup = window.open(started.authorization_url, 'webssh-oidc-step-up', 'popup,width=720,height=760');
+        const popup = window.WebSSHSecurityUI.openAuthorizationWindow(started.authorization_url, 'webssh-oidc-step-up');
         if (!popup) { throw new Error('Allow the OIDC authentication popup and try again'); }
         const deadline = Date.now() + 300000;
         while (Date.now() < deadline && generation === stepUpGeneration) {
@@ -608,8 +608,8 @@
         const disconnect = view !== 'transfers';
         const confirmationKey = { sessions: 'disconnectSshConfirm', connections: 'disconnectConfirm', transfers: 'cancelConfirm' }[view];
         const confirmation = t(`operations.${confirmationKey}`)
-            .replace('{user}', item.username || t('operations.unknownUser')).replace('{id}', item.id.slice(0, 12))
-            .replace('{target}', item.target || '');
+            .replace('{user}', () => item.username || t('operations.unknownUser')).replace('{id}', () => item.id.slice(0, 12))
+            .replace('{target}', () => item.target || '');
         if (!await window.WebSSHConfirm.ask({title: confirmation, confirmLabel: t('common.confirm', 'Confirm')})
             || operationsLoading || operationsActionBusy || operationsDetailsLoading) return;
         operationsActionBusy = true;
@@ -765,7 +765,7 @@
                 const row = document.querySelector(`tr[data-user-id="${CSS.escape(String(userId))}"]`);
                 const username = row?.dataset.username || '';
                 const confirmation = await window.WebSSHConfirm.promptText({
-                    title: t('admin.mfaResetTitle', 'Reset MFA for {username}?').replace('{username}', username),
+                    title: t('admin.mfaResetTitle', 'Reset MFA for {username}?').replace('{username}', () => username),
                     message: t('admin.mfaResetHint', 'Every MFA factor of this account is removed. Type the username to confirm.'),
                     label: t('admin.username', 'Username'),
                     expected: username,
@@ -838,6 +838,7 @@
         marker_missing: ['admin.localStateMarker', 'Marker file missing (mount missing?)'],
         blocked: ['admin.localStateBlocked', 'Blocked: overlaps a protected directory'],
         unverified: ['admin.localStateUnverified', 'Not fully checked: folders cannot be renamed, deleted or have their permissions changed'],
+        partly_checked: ['admin.localStatePartial', 'Partly checked: folders WebSSH cannot read, and the folders above and below them, cannot be renamed, deleted or have their permissions changed'],
         not_responding: ['admin.localStateHanging', 'Not responding'],
         error: ['admin.localStateError', 'Error, see the server log'],
     };
@@ -852,11 +853,45 @@
         return t('admin.localReadWrite', 'Read and write');
     }
 
-    // The state, with the reason the server gives for an unverified source.
+    // Why the server could not check a source completely (state_reason).
+    const LOCAL_SOURCE_REASONS = {
+        time_limit: ['admin.localReasonTime', 'the check reached its time limit'],
+        folder_limit: ['admin.localReasonFolders', 'the check reached its folder limit'],
+        unreadable_folders: ['admin.localReasonUnread', 'WebSSH cannot read some folders'],
+        internal_error: ['admin.localReasonInternal', 'the check failed, see the server log'],
+    };
+
+    // What the administrator can do about a source not fully checked.
+    const LOCAL_SOURCE_REMEDIES = {
+        unverified: ['admin.localRemedyUnverified', 'Share a narrower directory, or make its folders readable for WebSSH.'],
+        partly_checked: ['admin.localRemedyPartial', 'Make the folder readable for WebSSH, or share a narrower directory.'],
+    };
+
+    // Joins the parts with the punctuation of the language; the values are
+    // inserted literally.
+    function fillParts(template, parts) {
+        return template.replace(/\{(\w+)\}/g, (match, name) => (Object.hasOwn(parts, name) ? parts[name] : match));
+    }
+
+    // The state, with the reason the server gives for a source it could
+    // not check completely, and the remedy.
     function localSourceState(source) {
         const state = LOCAL_SOURCE_STATES[source.state] || LOCAL_SOURCE_STATES.error;
-        const label = t(state[0], state[1]);
-        return source.state_note ? `${label} (${source.state_note})` : label;
+        let text = t(state[0], state[1]);
+        let reason = null;
+        if (source.state_folder) {
+            reason = fillParts(t('admin.localReasonUnreadFirst', 'first folder WebSSH cannot read: {folder}'), { folder: source.state_folder });
+        } else if (Object.hasOwn(LOCAL_SOURCE_REASONS, source.state_reason ?? '')) {
+            const known = LOCAL_SOURCE_REASONS[source.state_reason];
+            reason = t(known[0], known[1]);
+        }
+        if (reason !== null) {
+            text = fillParts(t('admin.localStateWithReason', '{state} ({reason})'), { state: text, reason });
+        }
+        const remedy = Object.hasOwn(LOCAL_SOURCE_REMEDIES, source.state) ? LOCAL_SOURCE_REMEDIES[source.state] : null;
+        return remedy
+            ? fillParts(t('admin.localStateWithRemedy', '{state}. {remedy}'), { state: text, remedy: t(remedy[0], remedy[1]) })
+            : text;
     }
 
     async function loadLocalSources() {
@@ -895,6 +930,9 @@
                 const cell = document.createElement('td');
                 cell.dataset.label = t(label, '');
                 cell.textContent = String(text ?? '');
+                // The state can be a long sentence: it wraps instead of
+                // widening the table past its panel.
+                if (label === 'admin.localSourceState') { cell.className = 'admin-cell-wrap'; }
                 row.append(cell);
             }
             row.dataset.state = source.state;
@@ -1010,16 +1048,16 @@
             ? t(
                 'admin.ldapManageHint',
                 'Link {username} to exactly one verified directory identity. LDAP accounts cannot use local fallback authentication.'
-            ).replace('{username}', username)
+            ).replace('{username}', () => username)
             : isOidc
             ? t(
                 'admin.oidcManageHint',
                 'Manage stable provider subjects for {username}. Confirm the target username before linking or unlinking.'
-            ).replace('{username}', username)
+            ).replace('{username}', () => username)
             : t(
                 'admin.recoveryGenerateHint',
                 'Generate a new one-time recovery set for {username}. Existing recovery codes will stop working.'
-            ).replace('{username}', username);
+            ).replace('{username}', () => username);
         document.getElementById('securityActionSubjectGroup')?.classList.toggle('hidden', !isOidc);
         document.getElementById('securityActionDirectoryUsernameGroup')?.classList.toggle('hidden', !isLdap);
         document.getElementById('securityActionNewPasswordGroup')?.classList.add('hidden');

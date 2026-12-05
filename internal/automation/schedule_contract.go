@@ -75,6 +75,10 @@ type ScheduleWorkflows interface {
 	// says nothing reached any target; any other error leaves the
 	// outcome open and the schedule is paused with an unknown status.
 	StartScheduled(ctx context.Context, run ScheduledRun) error
+	// OnHost reports whether a step of an earlier run of the schedule may
+	// still run on a host: a detached step whose outcome was not collected
+	// yet. Such a run has already released its claim.
+	OnHost(ctx context.Context, userID int64, scheduleID string) (bool, error)
 }
 
 // ScheduledRun is a run started by a schedule, without a session.

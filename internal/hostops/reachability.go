@@ -58,8 +58,8 @@ type ProbeTarget struct {
 	// terminal does. User is its remote user.
 	Tailnet bool
 	User    string
-	// SOCKS marks a SOCKS5 proxy: it sends no greeting, so the connection
-	// alone answers.
+	// SOCKS marks a SOCKS5 proxy: it sends no greeting, so the check
+	// offers it the method "no authentication" and reads the reply.
 	SOCKS bool
 }
 
@@ -88,6 +88,7 @@ type TailnetProber interface {
 // Conn is a probe connection.
 type Conn = interface {
 	Read(p []byte) (int, error)
+	Write(p []byte) (int, error)
 	Close() error
 	SetReadDeadline(t time.Time) error
 }
@@ -256,7 +257,8 @@ func (r *Reachability) Last(ctx context.Context, p principal.Principal) (map[str
 	return map[string]any{"results": nil}, nil
 }
 
-// probe is _probe: one TCP connection, the greeting read, nothing sent.
+// probe is _probe: one TCP connection and the greeting read. Only to a
+// SOCKS5 proxy something is sent, the method offer (socksAnswers).
 func (r *Reachability) probe(ctx context.Context, p principal.Principal, t ProbeTarget) Outcome {
 	started := time.Now()
 	dctx, cancel := context.WithTimeout(ctx, probeTimeout)
@@ -277,7 +279,9 @@ func (r *Reachability) probe(ctx context.Context, p principal.Principal, t Probe
 	}
 	latency := time.Since(started).Milliseconds()
 	if t.SOCKS {
-		_ = conn.Close()
+		if !socksAnswers(ctx, conn) {
+			return Outcome{State: "unreachable"}
+		}
 		return Outcome{State: "reachable", LatencyMS: &latency}
 	}
 	data := readGreeting(ctx, conn, greetingLimit, greetingTimeout, func(b []byte) bool { return identificationLine(b) != nil })
@@ -290,6 +294,19 @@ func (r *Reachability) probe(ctx context.Context, p principal.Principal, t Probe
 		return Outcome{State: "unreachable"}
 	}
 	return Outcome{State: "reachable", LatencyMS: &latency, platform: b.Platform, greeted: true}
+}
+
+// socksAnswers offers conn the SOCKS5 method "no authentication"
+// (RFC 1928) and reports whether the reply starts with version 5, whichever
+// method the proxy picks. Counting the connection alone would make the
+// check tell open from closed ports of any service. It closes conn.
+func socksAnswers(ctx context.Context, conn Conn) bool {
+	if _, err := conn.Write([]byte{5, 1, 0}); err != nil {
+		_ = conn.Close()
+		return false
+	}
+	reply := readGreeting(ctx, conn, 2, greetingTimeout, func(b []byte) bool { return len(b) >= 2 })
+	return len(reply) == 2 && reply[0] == 5
 }
 
 // dial connects to t: a launchable Tailscale SSH host over its authorized

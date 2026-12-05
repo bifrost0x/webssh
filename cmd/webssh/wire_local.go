@@ -113,12 +113,31 @@ func probeLocal(ctx context.Context, sys *system) {
 	warnOpenGrants(ctx, sys)
 	sys.background.Go(func() {
 		for _, st := range sys.localSources.Statuses(ctx) {
-			// An unverified source logged its reason when it was searched.
-			if st.State != local.StateReady && st.State != local.StateUnverified {
-				sys.log.Warn("local source not usable", "source", st.ID, "state", string(st.State))
+			// An unverified or partly checked source logged its reason
+			// when it was searched.
+			if st.State != local.StateReady && st.State != local.StateUnverified && st.State != local.StatePartial {
+				sys.log.Warn("local source not usable: "+localRemedy(st.State), "source", st.ID, "path", st.Path, "state", string(st.State))
 			}
 		}
 	})
+}
+
+// localRemedy says what the operator can do about a source that cannot
+// be used.
+func localRemedy(st local.State) string {
+	switch st {
+	case local.StateMissing:
+		return "the directory does not exist; check the path and the volume mount"
+	case local.StateNoAccess:
+		return "the WebSSH process may not open the directory; give its user read access"
+	case local.StateMarkerMissing:
+		return "the marker file is missing; the volume is probably not mounted"
+	case local.StateBlocked:
+		return "the directory overlaps a directory WebSSH protects, such as DATA_DIR; share a directory that does not contain it"
+	case local.StateNotResponding:
+		return "calls to the directory hang; check the network mount"
+	}
+	return "see the earlier log lines of the source"
 }
 
 // warnOpenGrants warns about sources shared with every account while

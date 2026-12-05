@@ -13,6 +13,7 @@ const {
     hostKeyConfirmation,
     removesLastPasskeyFactor
 } = require('../../static/js/security-ui.js');
+const securityUi = require('../../static/js/security-ui.js');
 
 test('feature disable warning explains self-lockout and session fallback', () => {
     const warning = featureDisableWarning({ name: 'oidc' }, 'OpenID Connect');
@@ -431,4 +432,21 @@ test('deleting the last usable factor of an MFA account is recognised before the
     assert.equal(removesLastPasskeyFactor(state(true, 0, 1)), false);
     assert.equal(removesLastPasskeyFactor(null), false);
     assert.equal(removesLastPasskeyFactor({mfa_enabled: true}), false, 'an incomplete state leaves it to the server');
+});
+
+test('authorization windows start blank, lose their opener, then load the provider', () => {
+    const calls = [];
+    const popup = {opener: {}, location: {replace: url => calls.push(['replace', url])}};
+    const open = (...args) => { calls.push(['open', ...args]); return popup; };
+    assert.equal(securityUi.openAuthorizationWindow('https://idp.example/auth?x=1', 'webssh-test', open), popup);
+    assert.equal(popup.opener, null);
+    assert.deepEqual(calls, [
+        ['open', '', 'webssh-test', 'popup,width=720,height=760'],
+        ['replace', 'https://idp.example/auth?x=1'],
+    ]);
+    assert.equal(securityUi.openAuthorizationWindow('https://idp.example/', 'webssh-test', () => null), null);
+    const reused = {location: {replace: url => calls.push(['reused', url]) }};
+    Object.defineProperty(reused, 'opener', {get: () => ({}), set: () => { throw new Error('SecurityError'); }});
+    assert.equal(securityUi.openAuthorizationWindow('https://idp.example/2', 'webssh-test', () => reused), reused);
+    assert.deepEqual(calls.at(-1), ['reused', 'https://idp.example/2']);
 });

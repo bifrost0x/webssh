@@ -309,8 +309,8 @@
                     return;
                 }
                 if (!this.closed) {
-                    this.status.textContent = operation === 'create_directory'
-                        ? this.folderError(data) : data.error;
+                    this.status.textContent = this.manager.fileRefusalText?.(data)
+                        || (operation === 'create_directory' ? this.folderError(data) : data.error);
                     if (data.code === 'MODE_MISMATCH' && validMode(data.actual_mode)) {
                         this.mode.value = data.actual_mode;
                         this.syncChecks();
@@ -356,6 +356,8 @@
                 SOURCE_UNAVAILABLE: ['fm.renameUnavailable', 'The file source is unavailable. Reconnect and try again.'],
                 OUTCOME_UNKNOWN: ['fm.mutationUnknown', 'Result unknown. Close this dialog and refresh before taking further action.'],
             };
+            const refusal = this.manager.fileRefusalText?.(data);
+            if (refusal) return refusal;
             if (Object.hasOwn(reasons, data?.code)) return this.manager.t(...reasons[data.code]);
             const generic = this.manager.t('fm.renameFailed', 'The item could not be renamed. Check the source connection and try again.');
             // Unknown codes keep the server's reason; it is shown as text only.

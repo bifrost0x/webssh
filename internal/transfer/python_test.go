@@ -101,7 +101,8 @@ func dumpTree(t *testing.T, b *filestest.Backend) []string {
 	return out
 }
 
-// pythonFixes are the outcomes Go reports on purpose differently: a
+// pythonFixes are the outcomes Go reports on purpose differently (a
+// folder copied into its own subtree is refused, see overlapping): a
 // replace that the destination cannot do safely is
 // ATOMIC_REPLACE_UNAVAILABLE, as Python reported it for SMB, where its
 // SFTP path wrapped it into TRANSFER_UNAVAILABLE.
@@ -145,6 +146,19 @@ func TestPythonCopyAndConflictRules(t *testing.T) {
 			SourceID: "sftp-session:a", SourcePath: v.Source, DestID: destID, DestPath: v.Target,
 			RequestID: "r", Policy: transfer.ConflictPolicy(v.Policy),
 		})
+		if overlapping(v.Source, v.Target) && destID == "sftp-session:a" {
+			// Python copied a folder into its own subtree; Go refuses it
+			// before anything is written, as a move.
+			if !fault.Is(err, fault.InvalidRequest) {
+				t.Errorf("%s: start: %v, want %s", name, err, fault.InvalidRequest)
+			}
+			if got, want := dumpTree(t, dst), dumpTree(t, pyTree(doc.Source)); !slices.Equal(got, want) {
+				t.Errorf("%s: refused copy changed the tree\n%v", name, got)
+			}
+			fixes++
+			e.idle()
+			continue
+		}
 		if err != nil {
 			t.Fatalf("%s: start: %v", name, err)
 		}
@@ -172,7 +186,11 @@ func TestPythonCopyAndConflictRules(t *testing.T) {
 		}
 		e.idle()
 	}
-	t.Logf("%d vectors, %d reported as ATOMIC_REPLACE_UNAVAILABLE", len(doc.Vectors), fixes)
+	t.Logf("%d vectors, %d reported as ATOMIC_REPLACE_UNAVAILABLE or refused as overlapping", len(doc.Vectors), fixes)
+}
+
+func overlapping(a, b string) bool {
+	return a != b && (strings.HasPrefix(b, a+"/") || strings.HasPrefix(a, b+"/"))
 }
 
 func TestPythonContentDisposition(t *testing.T) {

@@ -396,7 +396,10 @@ keeps its own ending; new or changed lines take the ending of the line they
 replace or follow. When the region between the first and the last change is
 very large (over two million line pairs, for example 1,500 lines against
 1,500), its lines are matched by position, which may move endings in that
-region. Files that are not valid UTF-8 open as Latin-1 and are saved as
+region. A file with a carriage return that no line feed follows
+(classic Mac line endings, progress output in a log) cannot be opened in the
+editor, because the browser would turn every such character into a line feed;
+preview and download it instead. Files that are not valid UTF-8 open as Latin-1 and are saved as
 Latin-1. If the edited text contains a character Latin-1 cannot store, such
 as `€` or an emoji, the save is refused and the draft stays open instead of
 converting the whole file to UTF-8. The message names the first such character,
@@ -416,6 +419,12 @@ Both connections remain owned by the same WebSSH user, both count against
 capacity, and cancellation is tied to the server-owned transfer record.
 Existing targets are not overwritten without the conflict decision described
 above.
+
+A folder is never copied onto itself, into its own subfolder or onto a folder
+that contains it on the same source; two connections to the same server count
+as one source. A folder copy to an SMB share is refused before anything is
+written when two names in the folder differ only in upper and lower case,
+because the share would store them as one.
 
 Folder copies, folder downloads and recursive deletes on SFTP never follow
 links. Each folder is checked again right before it is entered, and before a

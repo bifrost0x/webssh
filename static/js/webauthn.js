@@ -257,11 +257,7 @@
         getPasskeyAssertion: async publicKey => navigator.credentials.get({
             publicKey: decodeAssertionOptions(publicKey)
         }),
-        openAuthorization: url => window.open(
-            url,
-            'webssh-account-step-up',
-            'popup,width=720,height=760'
-        )
+        openAuthorization: url => window.WebSSHSecurityUI.openAuthorizationWindow(url, 'webssh-account-step-up')
     });
 
     async function stepUpHeaders(action, target) {
@@ -685,7 +681,7 @@
         }
         status.textContent = connected
             ? t('security.githubConnectedAs', 'Connected as {login}')
-                .replace('{login}', button.dataset.githubLogin || '')
+                .replace('{login}', () => button.dataset.githubLogin || '')
             : t('security.githubNotConnected', 'Not connected');
     }
 

@@ -39,6 +39,7 @@ type FileSource struct {
 	Ephemeral    bool              `json:"ephemeral"`
 	Security     map[string]bool   `json:"security"`
 	Access       map[string]string `json:"access"`
+	Notice       string            `json:"notice,omitzero"`
 }
 
 // FileEntry is one directory entry as the page lists it.

@@ -77,7 +77,7 @@ func (pg *pages) base(r *http.Request, u *signedIn) (httpapi.PageData, *settings
 	if err != nil {
 		return httpapi.PageData{}, nil, err
 	}
-	bootstrap, err := pg.bootstrapOpen(ctx)
+	bootstrap, awaiting, err := pg.accountState(ctx)
 	if err != nil {
 		return httpapi.PageData{}, nil, err
 	}
@@ -86,7 +86,8 @@ func (pg *pages) base(r *http.Request, u *signedIn) (httpapi.PageData, *settings
 		URLPrefix:                pg.cfg.ApplicationRoot,
 		CSRFToken:                httpapi.CSRFToken(r),
 		Theme:                    "glass",
-		RegistrationEnabled:      app.RegistrationEnabled || bootstrap,
+		RegistrationEnabled:      app.RegistrationEnabled && !awaiting || bootstrap,
+		AwaitingAdmin:            awaiting,
 		AdminPanelEnabled:        pg.cfg.Accounts.AdminPanelEnabled,
 		AuditExportEnabled:       pg.cfg.Audit.ExportEnabled,
 		WebAuthnEnabled:          pg.active(ctx, "passkey"),
@@ -125,12 +126,17 @@ func (pg *pages) base(r *http.Request, u *signedIn) (httpapi.PageData, *settings
 	return d, &page, nil
 }
 
-func (pg *pages) bootstrapOpen(ctx context.Context) (bool, error) {
-	if !pg.cfg.Accounts.BootstrapRegistrationEnabled {
-		return false, nil
-	}
+// accountState reports, on an instance without accounts, whether the
+// bootstrap registration is open, or else that the first administrator
+// must come from webssh create-admin (awaiting): registration refuses
+// the first account then.
+func (pg *pages) accountState(ctx context.Context) (bootstrap, awaiting bool, err error) {
 	has, err := pg.accounts.HasAccounts(ctx)
-	return !has, err
+	if err != nil || has {
+		return false, false, err
+	}
+	bootstrap = pg.cfg.Accounts.BootstrapRegistrationEnabled
+	return bootstrap, !bootstrap, nil
 }
 
 // active is feature_is_active; a failure counts as inactive (fail

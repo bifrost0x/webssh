@@ -89,7 +89,9 @@ a platform (for example Debian or Ubuntu), a directly reached host shows it as
 an unverified hint until a connection detects the platform; a detection or a
 manual icon choice always takes precedence. Hosts behind a jump host are
 reported through the jump host, which is the only system WebSSH contacts
-directly, so they get no hint from it. Checks follow the same network policy as SSH connections
+directly, so they get no hint from it. A host behind a SOCKS5 proxy is
+reported through the proxy: the check sends the proxy the three-byte SOCKS5
+method offer and counts it as reachable only when the answer is SOCKS5. Checks follow the same network policy as SSH connections
 (`BLOCK_INTERNAL_SSH`, `SSH_ALLOWED_INTERNAL_NETWORKS`); blocked destinations
 are reported as blocked, not probed. A check covers at most 50 hosts, results
 are reused for 60 seconds, and each account is rate limited. The last result

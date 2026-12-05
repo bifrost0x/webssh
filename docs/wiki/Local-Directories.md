@@ -106,16 +106,25 @@ Read this before you share a directory.
   start on an empty data directory the next time. Share a narrower
   directory. The outcome is kept until WebSSH restarts. When a later
   search finds the data, sessions that have the source open stop at once.
+- **Folders WebSSH cannot read or search** (a `lost+found` folder of root,
+  the 0700 home folders of other accounts) are left out of the search.
+  The source opens as *Partly checked*, and the administration page names
+  the first such folder. That folder, every folder above it and every
+  folder below it (the search never saw those) cannot be renamed, deleted
+  or have its permissions changed, and nothing can be moved into it, since
+  only they could hide `DATA_DIR`; all other folders work as usual. A
+  marker that cannot be read, even once, leaves its folder in that list.
+  When the shared directory itself cannot be read, or with more than 256
+  such folders, the source counts as not fully checked.
 - **A source that could not be searched completely** opens as *Not fully
   checked*, with the reason on the administration page and in the log: the
-  folder limit (also when a user creates many folders on purpose), the time
-  limit (a slow or spun-down disk, a hanging network mount), or a folder
-  WebSSH cannot read or search. In such
+  folder limit (also when a user creates many folders on purpose) or the
+  time limit (a slow or spun-down disk, a hanging network mount). In such
   a source no folder can be renamed, deleted or have its permissions
   changed; files can be read, uploaded, renamed and deleted, and new
   folders created. The search runs again on the next open or status check
-  ten minutes later at the earliest. Share a narrower directory to lift
-  the restriction.
+  ten minutes later at the earliest, also for a partly checked source.
+  Share a narrower directory to lift the restriction.
 - **Mounts added later.** A clean search holds for the mounts it saw.
   Before a folder is renamed, deleted or has its permissions changed,
   WebSSH compares the mount table of its process with the one at the time
@@ -416,7 +425,8 @@ placeholder in the moment before the rename is then replaced.
 | *No access for the WebSSH account* | the process account may not enter the directory; in a container, the owner is not mapped (shown as `nobody`) | give the account read and search permission; Incus: add the disk with `shift=true` |
 | *Marker file missing* | the share is not mounted, or the marker was never created | mount the share; create `.webssh-source` on the mounted file system |
 | *Blocked* | the path is, contains or lies in a protected directory, or `DATA_DIR` was found below it (the log names the folder) | share a narrower directory |
-| *Not fully checked* | the search stopped at a limit or at a folder WebSSH cannot read (the reason is shown); folders cannot be renamed, deleted or changed. Common causes: a `lost+found` folder (root, mode 0700) at the root of a file system, application folders in `appdata` owned by other user IDs, very large trees | share a narrower directory, or make the folder readable for the WebSSH account |
+| *Partly checked* | WebSSH cannot read some folders (the first is shown): a `lost+found` folder (root, mode 0700) at the root of a file system, application folders in `appdata` owned by other user IDs. Those folders and the folders above and below them cannot be renamed, deleted or changed | nothing, or make the folders readable for the WebSSH account, or share a narrower directory |
+| *Not fully checked* | the search stopped at its folder or time limit (the reason is shown), or more than 256 folders could not be read; no folder can be renamed, deleted or changed. Common causes: very large trees, a slow or spun-down disk | share a narrower directory |
 | *This folder belongs to WebSSH itself* when opening a folder | `DATA_DIR`, `BACKUP_TEMP_DIR` or a system directory appeared below the source while WebSSH runs, or lies beyond the search bounds | share a directory that does not contain it |
 | *Not responding* | a network share hangs | check the server of the share and the mount options above |
 | Uploads fail with *permission denied* | the process account may not write there, or the mount is read-only | Docker: owner `1000:1000`; native: `ReadWritePaths=` and owner `webssh` |

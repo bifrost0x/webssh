@@ -214,6 +214,31 @@ func (s *Service) runHasOpenJob(ctx context.Context, userID int64, runID string)
 	return open, err
 }
 
+// openJobRuns returns the runs of the user with a step open on a host.
+// Without the jobs database there are none.
+func (s *Service) openJobRuns(ctx context.Context, userID int64) (map[string]bool, error) {
+	out := map[string]bool{}
+	if s.o.Jobs == nil {
+		return out, nil
+	}
+	err := s.jobsRead(ctx, func(tx *store.Tx) error {
+		rows, err := tx.QueryContext(ctx, `SELECT DISTINCT run_id FROM automation_jobs WHERE user_id = ?`, userID)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				_ = rows.Close()
+				return err
+			}
+			out[id] = true
+		}
+		return errors.Join(rows.Err(), rows.Close())
+	})
+	return out, err
+}
+
 func (s *Service) dropJob(ctx context.Context, name string) error {
 	ctx = context.WithoutCancel(ctx)
 	return s.jobsWrite(ctx, func(tx *store.Tx) error {

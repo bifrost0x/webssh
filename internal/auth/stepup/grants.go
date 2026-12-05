@@ -192,6 +192,10 @@ func (s *Service) load(ctx context.Context, p principal.Principal, token string)
 	return in, nil
 }
 
+// ErrFactorRequired refuses a password for an account with MFA: the owner
+// learns which proof the change needs, not whether the password was right.
+var ErrFactorRequired = fault.New(fault.StepUpFailed, "This change needs a passkey or an authenticator app code")
+
 // allowed checks that method can confirm the intent for p now.
 func (s *Service) allowed(ctx context.Context, p principal.Principal, in intent, method string) error {
 	sa, err := s.Sessions.Assurance(ctx, p)
@@ -203,6 +207,9 @@ func (s *Service) allowed(ctx context.Context, p principal.Principal, in intent,
 		return err
 	}
 	if !slices.Contains(methods, method) {
+		if in.required == auth.AssuranceMFA && (method == MethodPassword || method == MethodLDAP) {
+			return ErrFactorRequired
+		}
 		return ErrFailed
 	}
 	return nil

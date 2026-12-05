@@ -201,7 +201,11 @@ func backupDestination(cfg config.Config, dest string, now time.Time) (string, e
 	if err != nil {
 		return "", err
 	}
-	if abs == data || strings.HasPrefix(abs, data+string(filepath.Separator)) {
+	inside, err := insideDir(data, abs)
+	if err != nil {
+		return "", fmt.Errorf("backup destination: %w", err)
+	}
+	if inside || abs == data || strings.HasPrefix(abs, data+string(filepath.Separator)) {
 		return "", errors.New("backup destination must be outside DATA_DIR")
 	}
 	return abs, nil

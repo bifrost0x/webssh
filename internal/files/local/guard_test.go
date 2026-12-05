@@ -203,7 +203,7 @@ func TestCloseEndsScanQuietly(t *testing.T) {
 	close(release)
 	<-closed
 	<-opened
-	if src.settled == nil || src.settled.where != whyShutdown {
+	if src.settled == nil || src.settled.report.where != whyShutdown {
 		t.Fatalf("outcome %+v", src.settled)
 	}
 	if strings.Contains(buf.String(), "not checked completely") {
@@ -265,8 +265,8 @@ func TestInstanceMarkerInGoFolder(t *testing.T) {
 }
 
 // Reading the marker fails other than with a missing permission: nothing
-// is decided on it. The scan is incomplete, a folder change is refused and
-// the folder cannot be entered.
+// is decided on it. The scan counts the folder as not searched (partial),
+// a change of it is refused and it cannot be entered.
 func TestInstanceMarkerReadErrorFailsClosed(t *testing.T) {
 	for name, fail := range map[string]func(int, *unix.Stat_t) ([]byte, error){
 		"io":      func(int, *unix.Stat_t) ([]byte, error) { return nil, unix.EIO },
@@ -280,7 +280,7 @@ func TestInstanceMarkerReadErrorFailsClosed(t *testing.T) {
 			writeFile(t, filepath.Join(f.root, "odd", "file"), "x")
 			lowered(t, &readMarker, fail)
 			b := f.open(t)
-			if f.src.scan.result != scanIncomplete {
+			if f.src.scan.result != scanPartial || !f.src.scan.hidden[mustIdent(t, filepath.Join(f.root, "odd"))] {
 				t.Fatalf("scan %d", f.src.scan.result)
 			}
 			if err := b.Rename(context.Background(), "/odd", "/moved"); err == nil {

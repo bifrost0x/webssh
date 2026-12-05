@@ -117,6 +117,12 @@
     white-space: nowrap;
 }
 
+.admin-table td.admin-cell-wrap {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 14rem;
+}
+
 .admin-table th {
     color: var(--text-muted);
     font-weight: 600;

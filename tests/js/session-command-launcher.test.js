@@ -729,3 +729,9 @@ test('the fallback review check matches the paste guard character set', () => {
         characterClass('terminal-paste-guard.js', /const needsReview = text => \/(\[[^\]]+\])\/\.test\(text\)/),
     );
 });
+
+test('the insert notice takes the session label literally', () => {
+    const translate = (key, fallback) => fallback;
+    assert.equal(launcher.insertedMessage(translate, "web$&01 $' $1"),
+        "Command inserted into web$&01 $' $1. Press Enter to run it.");
+});

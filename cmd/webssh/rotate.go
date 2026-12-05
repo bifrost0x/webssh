@@ -120,7 +120,8 @@ func (r *secretRotator) Rotate(ctx context.Context) (admincli.RotationReport, er
 		return admincli.RotationReport{}, err
 	}
 	rep := admincli.RotationReport{SSHKeys: out.Counts[stepSSHKeys], TOTPSecrets: out.Counts[stepTOTP],
-		GitHubSecrets: out.Counts[stepGitHub], Credentials: out.Counts[stepCredentials], Backup: path}
+		GitHubSecrets: out.Counts[stepGitHub], Credentials: out.Counts[stepCredentials], Backup: path,
+		Note: temporaryNote(r.cfg, path)}
 	r.audit(rep)
 	return rep, nil
 }

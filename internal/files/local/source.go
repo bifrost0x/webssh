@@ -30,6 +30,10 @@ const (
 	// StateUnverified is open, but the discovery scan could not search
 	// it completely: folders in it cannot be renamed, removed or changed.
 	StateUnverified State = "unverified"
+	// StatePartial is open, and the discovery scan searched everything
+	// but folders the process cannot read: those and the folders above
+	// them cannot be renamed, removed or changed.
+	StatePartial State = "partly_checked"
 )
 
 // Source is one configured local source and its limits, shared by every
@@ -80,8 +84,10 @@ type Status struct {
 	// MountedReadOnly is a read-write source on a file system mounted
 	// read-only (a ":ro" bind, ReadOnlyPaths=): it can only be read.
 	MountedReadOnly bool
-	// Note says why the scan of an unverified source is incomplete.
-	Note string
+	// Reason says why the scan of an unverified or partly checked source
+	// is incomplete (reasonTime and the others); Folder names the first
+	// folder it could not read.
+	Reason, Folder string
 }
 
 // Status reports the last known state.
@@ -93,25 +99,30 @@ func (s *Source) Status() Status {
 	if stuck > 0 {
 		st = StateNotResponding
 	}
+	reason, folder := s.note(st)
 	return Status{ID: s.Def.ID, Name: s.Def.Name, Path: s.Def.Path, ReadOnly: s.Def.ReadOnly, Marker: s.Def.Marker,
 		State: st, Checked: s.checked, Stuck: stuck, MountedReadOnly: !s.Def.ReadOnly && st.usable() && s.mountRO,
-		Note: s.note(st)}
+		Reason: reason, Folder: folder}
 }
 
 // usable reports a state in which the source opens.
-func (st State) usable() bool { return st == StateReady || st == StateUnverified }
+func (st State) usable() bool { return st == StateReady || st == StateUnverified || st == StatePartial }
 
-// note is the reason an unverified source was not searched completely.
-func (s *Source) note(st State) string {
-	if st != StateUnverified {
-		return ""
+// note is why an unverified or partly checked source was not searched
+// completely, and the first folder it could not read.
+func (s *Source) note(st State) (reason, folder string) {
+	if st != StateUnverified && st != StatePartial {
+		return "", ""
 	}
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
 	if s.settled == nil {
-		return ""
+		return "", ""
 	}
-	return s.settled.where
+	if r := s.settled.report; r.reason == reasonUnread && len(r.unread) > 0 {
+		return r.reason, r.unread[0]
+	}
+	return s.settled.report.reason, ""
 }
 
 func (s *Source) record(st State) {
@@ -169,6 +180,8 @@ func (s *Source) openRoot(ctx context.Context) (opened, error) {
 			cleanup(s.lim, o.root.Close)
 		} else if outcome == scanIncomplete {
 			state = StateUnverified
+		} else if outcome == scanPartial {
+			state = StatePartial
 		}
 	}
 	switch oe := (*openError)(nil); {
@@ -248,7 +261,14 @@ func (s *Source) Open(ctx context.Context) (*Backend, error) {
 // Descriptor is the public description of an open local source: the
 // configured name, never the path.
 func (s *Source) Descriptor() files.Descriptor {
-	return files.Descriptor{Kind: files.KindLocal, Label: "Local: " + s.Def.Name, Protocol: "Local", Target: "local:" + s.Def.ID}
+	d := files.Descriptor{Kind: files.KindLocal, Label: "Local: " + s.Def.Name, Protocol: "Local", Target: "local:" + s.Def.ID}
+	switch s.Status().State {
+	case StateUnverified:
+		d.Notice = "local_unverified"
+	case StatePartial:
+		d.Notice = "local_partly_checked"
+	}
+	return d
 }
 
 // mountedReadOnly reports whether the file system of the open directory

@@ -76,7 +76,7 @@
             const translated = translate(key, fallback);
             const message = translated && translated !== key ? translated : fallback;
             status.textContent = String(message)
-                .replace('{target}', target);
+                .replace('{target}', () => target);
         }
 
         return {

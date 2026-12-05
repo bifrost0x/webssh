@@ -29,7 +29,7 @@ Treat `SECRET_KEY` as long-lived installation state. Replacing it without the su
 | `HOST_DISCOVERY_ENABLED` | Offers manual SSH host discovery in a network range under Hosts → Find hosts. Default `true`; `false` in production |
 | `SOCKETIO_ALLOW_ANY_ORIGIN` | With `CORS_ORIGINS=*`, realtime connections accept only pages served from the address used for WebSSH. `true` accepts any origin again; rejected in production. Default `false`; the name is kept from earlier releases |
 | `TRUSTED_PROXIES` | Number of trusted reverse-proxy layers; `0` means none. Saved passwords and automation still work behind a TLS proxy at `0`: a page the browser loaded over `https://` from the same host counts as HTTPS. Set it to trust forwarded client addresses, together with `TRUSTED_PROXY_CIDRS` |
-| `TRUSTED_PROXY_CIDRS` | Comma-separated networks or addresses (`10.0.0.0/8`, `172.18.0.5`) of the proxies whose forwarding headers count. Every proxy in a chain must be listed. Without it, `TRUSTED_PROXIES` above 0 trusts every direct client and logs a warning at every start (with `DEPLOYMENT_PROFILE=production` the warning names it as required; the start is not refused); host bits or invalid entries stop the start |
+| `TRUSTED_PROXY_CIDRS` | Comma-separated networks or addresses (`10.0.0.0/8`, `172.18.0.5`) of the proxies whose forwarding headers count. Every proxy in a chain must be listed. Without it, `TRUSTED_PROXIES` above 0 trusts every direct client and logs a warning at every start (with `DEPLOYMENT_PROFILE=production` the warning names it as required; the start is not refused); host bits or invalid entries stop the start. These addresses are also exempt from the bound of 1024 HTTP connections per client source; with `TRUSTED_PROXIES` above 0 and no CIDRs that bound is off |
 | `SESSION_COOKIE_SECURE` | Sends the session cookie only over HTTPS. Default `true` (`false` only with `DEBUG=true`); the homelab Compose file sets `false`. With `true`, browsers drop the cookie on plain `http://` addresses other than localhost and sign-in fails; the homelab profile warns at start while the value is not set explicitly |
 | `SESSION_TIMEOUT` | Idle SSH session timeout in seconds; positive integer, default `1800` |
 | `SESSION_DETACHED_TIMEOUT_SECONDS` | Ends a terminal without an attached browser tab after this many seconds, even while it prints output; with tmux only WebSSH's connection ends and the tmux session stays for a reattach. Counts from the last detach, or from the start if no tab attached. Whole number from `0` to `2592000` (30 days), default `86400`; `0` turns it off. Other values stop the start. New in 3.4.1; see [Capacity](Terminal-and-Persistent-tmux-Sessions#capacity) |
@@ -354,7 +354,8 @@ blocked while profiles reference the record.
 
 Audit export scans at most 50,000 records and declares truncation in response metadata. Backup safety limits also cap archive member count, individual size, total size, compression ratio, and manifest size.
 
-`BACKUP_TEMP_DIR` must be outside `DATA_DIR`. It holds the archives of online
+`BACKUP_TEMP_DIR` must be outside `DATA_DIR`, also when either is named
+through a symbolic link or a bind mount. It holds the archives of online
 backups until they are downloaded and is the fallback location of CLI backups,
 of the `legacy purge` backup and of the recovery archive of `rotate-secret-key`;
 keep it on a persistent volume, as the supplied Compose files do with

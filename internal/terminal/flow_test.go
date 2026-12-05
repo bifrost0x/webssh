@@ -3,6 +3,7 @@ package terminal
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 	"time"
 )
@@ -40,16 +41,16 @@ func TestLedgerByteLimitPerLevel(t *testing.T) {
 		other func(l *ledger, c *credit) *credit
 	}{
 		{"stream", func(f *FlowLimits) { f.StreamBytes = 1000 }, func(_ *ledger, c *credit) *credit { return c }},
-		{"connection", func(f *FlowLimits) { f.ConnBytes = 1000 }, func(l *ledger, _ *credit) *credit { return l.open(1, 1) }},
-		{"user", func(f *FlowLimits) { f.UserBytes = 1000 }, func(l *ledger, _ *credit) *credit { return l.open(2, 1) }},
-		{"global", func(f *FlowLimits) { f.GlobalBytes = 1000 }, func(l *ledger, _ *credit) *credit { return l.open(3, 2) }},
+		{"connection", func(f *FlowLimits) { f.ConnBytes = 1000 }, func(l *ledger, _ *credit) *credit { return l.open(1, 1, false) }},
+		{"user", func(f *FlowLimits) { f.UserBytes = 1000 }, func(l *ledger, _ *credit) *credit { return l.open(2, 1, false) }},
+		{"global", func(f *FlowLimits) { f.GlobalBytes = 1000 }, func(l *ledger, _ *credit) *credit { return l.open(3, 2, false) }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			lim := limits()
 			tc.set(&lim)
 			l := newLedger(lim)
-			c := l.open(1, 1)
+			c := l.open(1, 1, false)
 			first := tc.other(l, c)
 			if !tryAcquire(t, l, first, 1, 600) {
 				t.Fatal("first frame refused")
@@ -85,7 +86,7 @@ func TestLedgerFrameLimitPerLevel(t *testing.T) {
 			lim := limits()
 			set(&lim)
 			l := newLedger(lim)
-			c := l.open(1, 1)
+			c := l.open(1, 1, false)
 			if !tryAcquire(t, l, c, 1, 1) || !tryAcquire(t, l, c, 2, 1) {
 				t.Fatal("frames within the limit refused")
 			}
@@ -102,7 +103,7 @@ func TestLedgerEmptyLevelAdmitsOneFrame(t *testing.T) {
 	lim := limits()
 	lim.StreamBytes, lim.ConnBytes, lim.UserBytes, lim.GlobalBytes = 10, 10, 10, 10
 	l := newLedger(lim)
-	c := l.open(1, 1)
+	c := l.open(1, 1, false)
 	if !tryAcquire(t, l, c, 1, 100) {
 		t.Fatal("oversized frame on an empty ledger refused")
 	}
@@ -117,7 +118,7 @@ func TestLedgerWakeups(t *testing.T) {
 	lim := limits()
 	lim.ConnBytes = 100
 	l := newLedger(lim)
-	a, b := l.open(1, 1), l.open(1, 1)
+	a, b := l.open(1, 1, false), l.open(1, 1, false)
 	if !tryAcquire(t, l, a, 1, 100) {
 		t.Fatal("first frame")
 	}
@@ -148,13 +149,13 @@ func TestLedgerReplay(t *testing.T) {
 	lim := limits()
 	lim.ConnBytes = 700
 	l := newLedger(lim)
-	c := l.open(1, 1)
+	c := l.open(1, 1, false)
 	sent, cut, ok := l.reserveReplay(c, frames)
 	if !ok || !cut || len(sent) != 2 || sent[0].seq != 2 {
 		t.Fatalf("replay above the connection budget: %d frames, cut %v, ok %v", len(sent), cut, ok)
 	}
 	// The budget is now taken; even one more frame does not fit.
-	other := l.open(1, 1)
+	other := l.open(1, 1, false)
 	if _, _, ok := l.reserveReplay(other, frames[:1]); ok {
 		t.Fatal("replay admitted on a full connection")
 	}
@@ -171,7 +172,7 @@ func TestLedgerReplay(t *testing.T) {
 		lim := limits()
 		set(&lim)
 		l := newLedger(lim)
-		if sent, cut, ok := l.reserveReplay(l.open(1, 1), frames); !ok || !cut || len(sent) != 1 {
+		if sent, cut, ok := l.reserveReplay(l.open(1, 1, false), frames); !ok || !cut || len(sent) != 1 {
 			t.Fatalf("%s: %d frames, cut %v", name, len(sent), cut)
 		}
 	}
@@ -181,7 +182,7 @@ func TestLedgerStale(t *testing.T) {
 	l := newLedger(limits())
 	now := time.Unix(1000, 0)
 	l.now = func() time.Time { return now }
-	c := l.open(1, 1)
+	c := l.open(1, 1, false)
 	if l.stale(c, now.Add(time.Hour)) {
 		t.Fatal("nothing pending is never stale")
 	}
@@ -199,5 +200,41 @@ func TestFlowDefaults(t *testing.T) {
 	if f.ConnBytes != 512<<10 || f.ConnFrames != 128 || f.UserBytes != 4<<20 || f.UserFrames != 1024 ||
 		f.GlobalBytes != 32<<20 || f.GlobalFrames != 8192 || f.StreamFrames != 64 || f.AckTimeout != 10*time.Second {
 		t.Fatalf("defaults %+v", f)
+	}
+}
+
+// With a peer that reports writes, an ack releases only frames written to
+// the socket; the part of an ack ahead of the frames sent is ignored, and
+// a write reported after the ack releases the frame then.
+func TestLedgerAckNeedsWrittenFrames(t *testing.T) {
+	l := newLedger(limits())
+	c := l.open(1, 1, true)
+	for seq := uint64(1); seq <= 3; seq++ {
+		if !tryAcquire(t, l, c, seq, 10) {
+			t.Fatalf("frame %d", seq)
+		}
+	}
+	l.ack(c, math.MaxUint64)
+	if _, frames := l.inFlight(); frames != 3 {
+		t.Fatalf("an ack before any write released credit: %d frames in flight", frames)
+	}
+	l.written(c, 1)
+	if _, frames := l.inFlight(); frames != 2 {
+		t.Fatalf("frame 1 written after its ack: %d frames in flight", frames)
+	}
+	// The forged ack was capped at frame 3, the newest sent: a frame
+	// admitted later needs an ack of its own.
+	l.written(c, 2)
+	l.written(c, 3)
+	if !tryAcquire(t, l, c, 4, 10) {
+		t.Fatal("frame 4")
+	}
+	l.written(c, 4)
+	if _, frames := l.inFlight(); frames != 1 {
+		t.Fatalf("frame 4 released by an ack sent before it: %d frames in flight", frames)
+	}
+	l.ack(c, 4)
+	if _, frames := l.inFlight(); frames != 0 {
+		t.Fatalf("after the ack of frame 4: %d frames in flight", frames)
 	}
 }

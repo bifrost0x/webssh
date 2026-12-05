@@ -46,7 +46,7 @@ func (s *Service) Authenticate(ctx context.Context, presented, password string) 
 	release := func() {}
 	if s.Attempts != nil {
 		var ok bool
-		if release, ok = s.Attempts(ctx, s.Provider+"\x00"+entry.Subject); !ok {
+		if release, ok = s.Attempts(ctx, s.Provider+"\x00"+entry.Subject, linked.UserID); !ok {
 			s.audit("RATE_LIMIT_EXCEEDED", "endpoint", "ldap_login_identity", "dn", entry.DN)
 			return 0, errTooMany
 		}

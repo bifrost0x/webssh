@@ -24,9 +24,16 @@ func encodeSecret(key []byte) string {
 // are one serialized write, so concurrent requests cannot use a code
 // twice. A secret that cannot be opened is skipped and logged.
 func (s *Service) VerifyCode(ctx context.Context, userID int64, code string) (bool, error) {
+	matched, _, err := s.verify(ctx, userID, code)
+	return matched, err
+}
+
+// verify is VerifyCode that also reports a refused code that matched an
+// authenticator at or before its last accepted step: the right code, used
+// already.
+func (s *Service) verify(ctx context.Context, userID int64, code string) (matched, used bool, err error) {
 	now := s.now()
-	matched := false
-	err := s.DB.Write(ctx, func(tx *store.Tx) error {
+	err = s.DB.Write(ctx, func(tx *store.Tx) error {
 		rows, err := tx.QueryContext(ctx, `SELECT id, sealed_secret, last_accepted_step FROM totp_authenticators
 			WHERE user_id = ? AND active = 1 ORDER BY id`, userID)
 		if err != nil {
@@ -55,7 +62,11 @@ func (s *Service) VerifyCode(ctx context.Context, userID int64, code string) (bo
 				continue
 			}
 			step, ok := acceptedStep(key, code, now)
-			if !ok || c.last.Valid && int64(step) <= c.last.Int64 { // #nosec G115 -- a time step fits in int64
+			if !ok {
+				continue
+			}
+			if c.last.Valid && int64(step) <= c.last.Int64 { // #nosec G115 -- a time step fits in int64
+				used = true
 				continue
 			}
 			if _, err := tx.ExecContext(ctx, `UPDATE totp_authenticators SET last_accepted_step = ?, last_used_at = ? WHERE id = ?`,
@@ -67,15 +78,26 @@ func (s *Service) VerifyCode(ctx context.Context, userID int64, code string) (bo
 		}
 		return nil
 	})
-	return matched, err
+	return matched, used && !matched, err
 }
 
 // Rejected is the cause of a rejected code: the consecutive failures of the
-// account so far, which decide whether a pending sign-in ends.
-type Rejected struct{ Failures int }
+// account so far, which decide whether a pending sign-in ends, and whether
+// the code was right but used already (Used).
+type Rejected struct {
+	Failures int
+	Used     bool
+}
 
 func (r *Rejected) Error() string {
 	return fmt.Sprintf("totp: code rejected (%d consecutive failures)", r.Failures)
+}
+
+// UsedCode reports whether a rejected code was right but used already, so
+// the page can ask for the next code instead of blaming the device time.
+func UsedCode(err error) bool {
+	r, ok := errors.AsType[*Rejected](err)
+	return ok && r.Used
 }
 
 // Failures returns the failure count of a rejected code, or 0.
@@ -95,12 +117,12 @@ func (s *Service) CheckCode(ctx context.Context, userID int64, code string, scop
 	if err != nil {
 		return err
 	}
-	ok, err := s.VerifyCode(ctx, userID, code)
+	ok, used, err := s.verify(ctx, userID, code)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		return fault.Wrap(fault.AuthFailed, &Rejected{Failures: failures}, "TOTP code is invalid")
+		return fault.Wrap(fault.AuthFailed, &Rejected{Failures: failures, Used: used}, "TOTP code is invalid")
 	}
 	return s.Throttle.Succeeded(ctx, userID, scope)
 }

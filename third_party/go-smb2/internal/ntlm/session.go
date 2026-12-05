@@ -1,8 +1,8 @@
 package ntlm
 
 import (
-	"bytes"
 	"crypto/rc4" // #nosec G503 -- RC4 for NTLM key exchange and sealing, required by NTLM ([MS-NLMP])
+	"crypto/subtle"
 	"errors"
 	"slices"
 )
@@ -54,13 +54,13 @@ func (s *Session) Verify(signature, message []byte, seqNum uint32) (bool, uint32
 
 	if s.isClientSide {
 		ret, seqNum := mac(nil, s.negotiateFlags, s.serverHandle, s.serverSigningKey, seqNum, message)
-		if !bytes.Equal(signature, ret) {
+		if subtle.ConstantTimeCompare(signature, ret) != 1 {
 			return false, 0
 		}
 		return true, seqNum
 	}
 	ret, seqNum := mac(nil, s.negotiateFlags, s.clientHandle, s.clientSigningKey, seqNum, message)
-	if !bytes.Equal(signature, ret) {
+	if subtle.ConstantTimeCompare(signature, ret) != 1 {
 		return false, 0
 	}
 	return true, seqNum
@@ -124,7 +124,7 @@ func (s *Session) Unseal(dst, ciphertext []byte, seqNum uint32) ([]byte, uint32,
 		} else {
 			sum, seqNum = mac(nil, s.negotiateFlags, s.clientHandle, s.clientSigningKey, seqNum, plaintext)
 		}
-		if !bytes.Equal(ciphertext[:16], sum) {
+		if subtle.ConstantTimeCompare(ciphertext[:16], sum) != 1 {
 			return nil, 0, errors.New("signature mismatch")
 		}
 	case s.negotiateFlags&NTLMSSP_NEGOTIATE_SIGN != 0:
@@ -137,7 +137,7 @@ func (s *Session) Unseal(dst, ciphertext []byte, seqNum uint32) ([]byte, uint32,
 		} else {
 			sum, seqNum = mac(nil, s.negotiateFlags, s.clientHandle, s.clientSigningKey, seqNum, plaintext)
 		}
-		if !bytes.Equal(ciphertext[:16], sum) {
+		if subtle.ConstantTimeCompare(ciphertext[:16], sum) != 1 {
 			return nil, 0, errors.New("signature mismatch")
 		}
 	default:

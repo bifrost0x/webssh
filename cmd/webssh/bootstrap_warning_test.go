@@ -54,6 +54,8 @@ func TestBootstrapRegistrationWarningOnlyWithoutAccounts(t *testing.T) {
 // Every start warns while no account holds administrator rights
 // (warn_if_no_admin), also with the bootstrap closed and with managed
 // accounts only; an installation with an administrator says nothing.
+// With the bootstrap closed and registration open, the warning says that
+// registration does not create the administrator.
 func TestNoAdministratorWarning(t *testing.T) {
 	env := backupEnv(t)
 	start := func() (*system, string) {
@@ -83,6 +85,14 @@ func TestNoAdministratorWarning(t *testing.T) {
 	if strings.Count(logs, none) != 1 || !strings.Contains(logs, cli) {
 		t.Fatalf("a closed bootstrap without accounts does not point to create-admin:\n%s", logs)
 	}
+	if err := sys.close(); err != nil {
+		t.Fatal(err)
+	}
+	env["REGISTRATION_ENABLED"] = "true"
+	sys, logs = start()
+	if strings.Count(logs, none) != 1 || !strings.Contains(logs, "Registration refuses every account until one exists") || !strings.Contains(logs, cli) {
+		t.Fatalf("open registration with a closed bootstrap and no account does not say that it refuses:\n%s", logs)
+	}
 	if _, err := sys.accounts.Create(t.Context(), accounts.CreateRequest{Username: "admin1", Password: "password-admin1"}); err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +116,7 @@ func TestNoAdministratorWarning(t *testing.T) {
 	}
 	sys, logs = start()
 	defer sys.close()
-	if strings.Count(logs, none) != 1 || !strings.Contains(logs, cli) {
+	if strings.Count(logs, none) != 1 || !strings.Contains(logs, cli) || !strings.Contains(logs, "registered accounts never become administrators") {
 		t.Fatalf("managed accounts without an administrator do not warn:\n%s", logs)
 	}
 }

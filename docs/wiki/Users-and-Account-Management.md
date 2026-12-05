@@ -126,7 +126,9 @@ Two settings serve different purposes:
 - `BOOTSTRAP_REGISTRATION_ENABLED` allows one first browser-created
   administrator only while the database has no users.
 - `REGISTRATION_ENABLED` controls ordinary self-registration for additional
-  standard users.
+  standard users. It never creates the first account: while no account
+  exists and the bootstrap is disabled, registration is refused, and the
+  administrator comes from `webssh create-admin`.
 
 The homelab Admin Panel can store the ordinary registration toggle. A stored
 setting takes precedence over the initial environment value. Production keeps

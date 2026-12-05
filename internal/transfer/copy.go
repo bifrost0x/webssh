@@ -94,15 +94,33 @@ var (
 	errLink   = fault.New(fault.TransferUnavailable, "Reparse points are not supported")
 	errUnsafe = fault.New(fault.TransferUnavailable, "Unsafe recursive source path")
 	errSame   = fault.New(fault.FileConflict, "Source and destination are identical")
+	// errOverlap has the code of a refused move (files.Service.Rename);
+	// its reason lets the page tell it from a malformed request.
+	errOverlap = &fault.Error{
+		Code: fault.InvalidRequest, Message: "A folder cannot be copied into itself or onto a folder that contains it",
+		Details: map[string]any{"reason": ReasonOverlap},
+	}
 )
+
+// nested reports whether a lies below b or b below a; equal paths are not
+// nested (errSame).
+func nested(a, b string, fold bool) bool {
+	if fold {
+		a, b = strings.ToLower(a), strings.ToLower(b)
+	}
+	return a != b && (files.Within(a, b, false) || files.Within(b, a, false))
+}
 
 // copier copies one entry from src to dst (copy_remote_entry).
 type copier struct {
 	src, dst         files.Backend
 	sameSource, fold bool
-	replace          bool
-	bud              *budget
-	chunk            int
+	// sameServer is set when both sources may reach one file system (one
+	// endpoint under two source ids); the roots are compared canonically.
+	sameServer bool
+	replace    bool
+	bud        *budget
+	chunk      int
 	// progress gets the path of the file, the bytes of the whole copy and
 	// the declared size of the file.
 	progress func(path string, total, size int64)
@@ -129,8 +147,15 @@ func (c *copier) run(ctx context.Context, from, to string) error {
 	if err != nil {
 		return err
 	}
+	if err := c.overlap(ctx, srcPin, to); err != nil {
+		return err
+	}
 	entries, err := c.bud.tree(ctx, c.src, from)
 	if err != nil {
+		return err
+	}
+	prefix := strings.TrimSuffix(from, "/") + "/"
+	if err := c.names(entries, prefix); err != nil {
 		return err
 	}
 	if err := c.directory(ctx, to, c.replace); err != nil {
@@ -140,7 +165,6 @@ func (c *copier) run(ctx context.Context, from, to string) error {
 	if err != nil {
 		return err
 	}
-	prefix := strings.TrimSuffix(from, "/") + "/"
 	dest := func(e files.Entry) string {
 		return strings.TrimSuffix(to, "/") + "/" + strings.TrimPrefix(e.Path, prefix)
 	}
@@ -169,6 +193,66 @@ func (c *copier) run(ctx context.Context, from, to string) error {
 		if err := c.file(ctx, e.Path, dest(e)); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// overlap refuses a destination that is, or lies inside or above, the
+// source folder on the same file system, compared on canonical paths so
+// that links and a second source id on the same server do not hide it.
+// Writing there would overwrite files of the tree before they are read.
+func (c *copier) overlap(ctx context.Context, src pin, to string) error {
+	if !c.sameSource && !c.sameServer {
+		return nil
+	}
+	parent, err := c.dst.Stat(ctx, path.Dir(to), true)
+	switch {
+	case fault.Is(err, fault.FileNotFound):
+		return nil // nothing can be written below a missing folder
+	case err != nil:
+		return err
+	}
+	dst := path.Join(parent.Path, path.Base(to))
+	if dst == src.real || c.fold && strings.EqualFold(dst, src.real) || nested(src.real, dst, c.fold) {
+		return errOverlap
+	}
+	return nil
+}
+
+// caseError is a copy refused because two names below the folder differ
+// only in case and the destination does not tell them apart; rel is the
+// second one relative to the folder.
+type caseError struct{ rel string }
+
+func (e *caseError) Error() string { return errCase.Error() + ": " + e.rel }
+func (e *caseError) Unwrap() error { return errCase }
+
+var (
+	errCase      = fault.New(fault.FileConflict, "Names differ only in case")
+	errBackslash = fault.New(fault.TransferUnavailable, "A name in the folder contains a backslash")
+)
+
+// names refuses a tree whose names the destination cannot take as they
+// are, before anything is written. A backslash is an ordinary character on
+// SFTP but a separator on SMB and Windows, so it stays within its source.
+// A case-insensitive destination would store names that differ only in
+// case under one name: one would overwrite the other (or two folders
+// would merge) while the copy reports success.
+func (c *copier) names(entries []files.Entry, prefix string) error {
+	seen := make(map[string]struct{}, len(entries))
+	for _, e := range entries {
+		rel := strings.TrimPrefix(e.Path, prefix)
+		if !c.sameSource && strings.ContainsRune(rel, '\\') {
+			return errBackslash
+		}
+		if !c.fold {
+			continue
+		}
+		key := strings.ToUpper(rel)
+		if _, dup := seen[key]; dup {
+			return &caseError{rel: rel}
+		}
+		seen[key] = struct{}{}
 	}
 	return nil
 }
@@ -244,13 +328,12 @@ func (c *copier) file(ctx context.Context, from, to string) error {
 			c.progress(from, c.bud.used, size)
 		}
 	}}
+	// A cancel after the writer returned is too late for this file; the
+	// next one stops on it.
 	_, err = c.dst.Write(ctx, to, bufReader(src, c.chunk), files.WriteOptions{
 		Exclusive: !c.replace, Strategy: files.StrategyAtomic, Size: size,
 	})
-	if err != nil {
-		return err
-	}
-	return ctx.Err()
+	return err
 }
 
 // meter counts what passes through r and stops when ctx ends.

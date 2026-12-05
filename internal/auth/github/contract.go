@@ -54,6 +54,9 @@ type Account struct {
 type Accounts interface {
 	AccountTx(ctx context.Context, tx *store.Tx, userID int64) (Account, error)
 	ProvisionTx(ctx context.Context, tx *store.Tx, username, manager string) (userID int64, err error)
+	// NameTakenTx reports whether an account holds username, compared as
+	// ProvisionTx compares it.
+	NameTakenTx(ctx context.Context, tx *store.Tx, username string) (bool, error)
 	HasAccountsTx(ctx context.Context, tx *store.Tx) (bool, error)
 	ReleaseTx(ctx context.Context, tx *store.Tx, userID int64, passwordHash string) error
 }

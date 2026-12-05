@@ -191,3 +191,28 @@ func TestDBStoreAcrossRegistries(t *testing.T) {
 		t.Fatalf("stored %+v, %v; runs %d", stored, err, c.runs.Load())
 	}
 }
+
+// A last run stored while the clock was ahead (corrected later by NTP, a
+// data directory restored from another machine, a VM snapshot) counts
+// from now: the job must not wait until the clock catches up.
+func TestStoredRunInTheFutureDoesNotStallTheJob(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		st := newMemStore()
+		ahead := time.Now().Add(30 * 24 * time.Hour)
+		st.recs["automation.schedules"] = Record{Name: "automation.schedules", LastRun: ahead, LastEnd: ahead}
+		r := New(Options{Store: st})
+		var c counter
+		mustRegister(t, r, "automation.schedules", Spec{Every: 5 * time.Second}, c.fn)
+		r.Start(t.Context())
+		if next := info(t, r, "automation.schedules").NextRun; next.After(time.Now().Add(5 * time.Second)) {
+			t.Errorf("next run %s, want within one interval", next)
+		}
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		runs := c.runs.Load()
+		shutdown(t, r)
+		if runs == 0 {
+			t.Fatal("no run within a minute")
+		}
+	})
+}

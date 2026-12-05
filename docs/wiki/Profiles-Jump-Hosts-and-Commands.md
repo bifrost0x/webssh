@@ -471,7 +471,9 @@ empty value.
 
 **Run commands with sudo** is opt-in for new command sets. WebSSH prefixes each
 non-empty resolved command line unless it already starts with `sudo`; blank and
-comment-only lines remain unchanged. Existing command sets and sets created by
+comment-only lines remain unchanged, and so do lines that continue the line
+before (after a trailing backslash) and the body and end line of a
+here-document. Existing command sets and sets created by
 legacy conversion keep their saved behavior. WebSSH does not store or answer a
 sudo password, so the remote account's normal prompt remains visible. The
 resolved command text has a maximum 4096 characters.
@@ -485,7 +487,9 @@ changed first.
 After a new SSH connection succeeds, WebSSH resolves the latest referenced
 definitions on the server. Command-set steps are joined with `&&` only between
 steps. Line breaks and shell control flow inside a free-text step remain
-unchanged. Reattaching to an existing persistent tmux session does not run them
+unchanged. When a step ends with a here-document, the `&&` goes on the line of
+its `<<` operator, so the document stays intact and the next step starts after
+its end line. Reattaching to an existing persistent tmux session does not run them
 again.
 
 Profiles with free-text startup commands from earlier releases keep working.

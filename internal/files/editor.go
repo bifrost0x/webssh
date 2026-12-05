@@ -28,8 +28,9 @@ func (s *Service) tooLargeToEdit() error {
 }
 
 // OpenEdit reads a whole text file for the editor (open_file_for_edit).
-// Nothing is cut: a file above MAX_EDITOR_FILE_SIZE or with binary
-// content is refused, so a later save cannot shorten or damage it.
+// Nothing is cut: a file above MAX_EDITOR_FILE_SIZE, with binary content
+// or with a lone CR is refused, so a later save cannot shorten or damage
+// it.
 func (s *Service) OpenEdit(ctx context.Context, c Caller, sourceID, path string) (EditDocument, error) {
 	p, err := s.clean(path)
 	if err != nil {
@@ -46,12 +47,28 @@ func (s *Service) OpenEdit(ctx context.Context, c Caller, sourceID, path string)
 	}
 	text, enc, binary := Decode(raw)
 	if binary {
-		return EditDocument{}, fault.New(fault.FileBinary, "Binary file cannot be edited.")
+		return EditDocument{}, editRefusal("Binary file cannot be edited.", EditReasonBinary)
+	}
+	if hasLoneCR(raw) {
+		return EditDocument{}, editRefusal(
+			"The file contains carriage returns without a line feed, which the editor would change. Preview or download it instead.",
+			EditReasonLoneCR)
 	}
 	return EditDocument{
 		Path: path, Text: EditorText(text), Size: int64(len(raw)), Encoding: enc, Newline: DetectNewline(raw),
 		Revision: Revision(raw), Original: raw, Endpoint: r.desc.Endpoint,
 	}, nil
+}
+
+// Reasons the editor refuses to open a file (FileBinary), in the details
+// under "reason", so that the page can say it in the user's language.
+const (
+	EditReasonBinary = "binary"  // the file is not text
+	EditReasonLoneCR = "lone_cr" // a CR without LF, which the editor would turn into LF
+)
+
+func editRefusal(msg, reason string) error {
+	return &fault.Error{Code: fault.FileBinary, Message: msg, Details: map[string]any{"reason": reason}}
 }
 
 // SaveRequest is an editor save (save_file).
@@ -92,7 +109,7 @@ func (s *Service) Save(ctx context.Context, c Caller, req SaveRequest) (Saved, e
 		return Saved{}, fault.New(fault.InvalidRequest, "Invalid replacement strategy.")
 	}
 	req.Strategy = string(strategy)
-	p, err := s.cleanTarget(req.Path)
+	p, err := s.cleanExisting(req.Path)
 	if err != nil {
 		return Saved{}, err
 	}

@@ -25,7 +25,13 @@ type Service struct {
 	// may not become that local account by unlinking GitHub. Nil
 	// reserves none.
 	LocalReserved func(name string) bool
-	Client        Client
+	// Granted reports names a configuration grants rights to whatever
+	// account carries them (TAILSCALE_SSH_ALLOWED_WEBSSH_USERS). GitHub
+	// sign-in creates an account under such a name only while it is
+	// limited to organizations: otherwise anybody who owns the GitHub
+	// login would get the rights. Nil grants none.
+	Granted func(name string) (by string, granted bool)
+	Client  Client
 	// Binding is the browser binding of the HTTP edge
 	// (httpapi.BrowserBinding); flights are tied to it.
 	Binding BindingFunc

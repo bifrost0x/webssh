@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/pystr"
@@ -16,12 +17,17 @@ import (
 // already starts with it (SUDO_TOKEN_BOUNDARIES).
 const sudoBoundaries = " \t;&|()<>"
 
-// prefixSudo is _prefix_commands_with_sudo: every line that is not
-// blank, a comment or already a sudo command gets "sudo " after its
-// indentation.
+// prefixSudo is _prefix_commands_with_sudo: every line that starts a
+// command and is not blank, a comment or already a sudo command gets
+// "sudo " after its indentation. Unlike Python, continued lines and
+// here-documents are left alone (lineKinds).
 func prefixSudo(value string) string {
 	lines := strings.Split(value, "\n")
+	kinds := lineKinds(lines)
 	for i, line := range lines {
+		if kinds[i] != lineCommand {
+			continue
+		}
 		stripped := pystr.LStrip(line)
 		leading := line[:len(line)-len(stripped)]
 		already := stripped == "sudo" ||
@@ -133,13 +139,29 @@ func prepareStep(value string) string {
 }
 
 // appendSeparator is _append_step_separator: the " && " goes after the
-// last command text, before a trailing comment.
+// last command text, before a trailing comment. Unlike Python, a
+// here-document at the end stays intact: the separator goes on the line
+// of its operator, and the next step starts after the terminator.
 func appendSeparator(value string) string {
 	lines := strings.Split(value, "\n")
-	comments, semicolons, ampersands := shellTokens(value)
+	kinds := lineKinds(lines)
+	// Document lines are data: they take no part in the token scan.
+	masked := slices.Clone(lines)
+	for i, k := range kinds {
+		if k == lineDocument {
+			masked[i] = ""
+		}
+	}
+	comments, semicolons, ampersands := shellTokens(strings.Join(masked, "\n"))
 	last := len(lines) - 1
+	for last > 0 && kinds[last] == lineDocument {
+		last--
+	}
 	if _, ok := comments[last]; !ok {
 		lines[last] = appendOperator([]rune(lines[last]), last, semicolons, ampersands)
+		if last < len(lines)-1 {
+			return strings.Join(lines, "\n") + "\n"
+		}
 		return strings.Join(lines, "\n") + " "
 	}
 	commandLine := -1
@@ -147,7 +169,7 @@ func appendSeparator(value string) string {
 	var commentText string
 	hasComment := false
 	for n := last; n >= 0; n-- {
-		runes := []rune(lines[n])
+		runes := []rune(masked[n])
 		before := runes
 		at, ok := comments[n]
 		if ok {
