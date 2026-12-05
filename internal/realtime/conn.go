@@ -61,8 +61,9 @@ type Conn struct {
 }
 
 type outbound struct {
-	typ  websocket.MessageType
-	data []byte
+	typ     websocket.MessageType
+	data    []byte
+	written func() // optional, see protocol.WriteReporter
 }
 
 var connIDs atomic.Uint64
@@ -213,6 +214,9 @@ func (c *Conn) writeLoop() {
 				c.closeWith(protocol.CloseSlowConsumer, "write timeout")
 				return
 			}
+			if m.written != nil {
+				m.written()
+			}
 		}
 	}
 }
@@ -263,7 +267,7 @@ func (c *Conn) keepalive() {
 // send enqueues without blocking. A full queue, by messages or by bytes,
 // means the client stopped reading: the connection is closed with 4008
 // instead of growing a buffer.
-func (c *Conn) send(typ websocket.MessageType, data []byte) error {
+func (c *Conn) send(typ websocket.MessageType, data []byte, written func()) error {
 	if c.ctx.Err() != nil {
 		return ErrClosed
 	}
@@ -274,7 +278,7 @@ func (c *Conn) send(typ websocket.MessageType, data []byte) error {
 		return ErrClosed
 	}
 	select {
-	case c.out <- outbound{typ, data}:
+	case c.out <- outbound{typ, data, written}:
 		return nil
 	default:
 		c.queued.Add(-n)
@@ -283,7 +287,7 @@ func (c *Conn) send(typ websocket.MessageType, data []byte) error {
 	}
 }
 
-func (c *Conn) sendText(data []byte) error { return c.send(websocket.MessageText, data) }
+func (c *Conn) sendText(data []byte) error { return c.send(websocket.MessageText, data, nil) }
 
 // SendEvent implements protocol.Peer: a server event without id.
 func (c *Conn) SendEvent(typ string, payload any) error {
@@ -297,7 +301,12 @@ func (c *Conn) SendEvent(typ string, payload any) error {
 // SendBinary implements protocol.Peer. Output credit is bounded by the
 // terminal; the queue limits are the backstop.
 func (c *Conn) SendBinary(frame []byte) error {
-	return c.send(websocket.MessageBinary, frame)
+	return c.send(websocket.MessageBinary, frame, nil)
+}
+
+// SendBinaryReported implements protocol.WriteReporter.
+func (c *Conn) SendBinaryReported(frame []byte, written func()) error {
+	return c.send(websocket.MessageBinary, frame, written)
 }
 
 // closeWith ends the connection with a close code the page can read. It
@@ -371,4 +380,7 @@ func (c *Conn) extended() bool {
 // QueuedBytes reports bytes waiting for the writer.
 func (c *Conn) QueuedBytes() int64 { return c.queued.Load() }
 
-var _ protocol.Peer = (*Conn)(nil)
+var (
+	_ protocol.Peer          = (*Conn)(nil)
+	_ protocol.WriteReporter = (*Conn)(nil)
+)

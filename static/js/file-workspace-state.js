@@ -12,6 +12,7 @@
         'status',
         'security',
         'access',
+        'notice',
     ];
 
     class FileWorkspaceState {

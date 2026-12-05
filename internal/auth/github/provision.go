@@ -59,6 +59,21 @@ func nameCandidates(login, githubUserID string, random func() string) []string {
 	return out
 }
 
+// refusesGranted reports a name that Granted lists, and logs which
+// setting would let GitHub sign-in create it.
+func (s *Service) refusesGranted(name string) bool {
+	if s.Granted == nil {
+		return false
+	}
+	by, granted := s.Granted(name)
+	if granted {
+		s.logger().Warn("GitHub sign-in did not create an account: "+by+" lists the name, and GitHub sign-in is not "+
+			"limited to organizations; set allowed_orgs in the GitHub sign-in settings, or create the account on the administration page",
+			"user", name, "variable", by)
+	}
+	return granted
+}
+
 func randomHex3() string {
 	var b [3]byte
 	_, _ = rand.Read(b[:]) // crypto/rand.Read never fails
@@ -76,8 +91,10 @@ var (
 // a candidate the account rules refuse (for example a login of one or two
 // characters) does too, where the Python release failed the sign-in.
 // notFirst refuses the account when it would be the first one
-// (errFirstAccount), atomically with the check.
-func (s *Service) provision(ctx context.Context, p Profile, notFirst bool) (Identity, error) {
+// (errFirstAccount), atomically with the check. Without an organization
+// allowlist (open) a candidate that Granted reports fails the sign-in
+// with errProvisionFailed.
+func (s *Service) provision(ctx context.Context, p Profile, notFirst, open bool) (Identity, error) {
 	var out Identity
 	err := s.DB.Write(ctx, func(tx *store.Tx) error {
 		if notFirst {
@@ -96,6 +113,18 @@ func (s *Service) provision(ctx context.Context, p Profile, notFirst bool) (Iden
 			return err
 		}
 		for _, name := range nameCandidates(p.Login, p.UserID, randomHex3) {
+			// A taken name is never created, so a listed one that has an
+			// account moves on to the next candidate, which the list
+			// does not hold.
+			if open {
+				taken, err := s.Accounts.NameTakenTx(ctx, tx, name)
+				if err != nil {
+					return err
+				}
+				if !taken && s.refusesGranted(name) {
+					return errProvisionFailed
+				}
+			}
 			userID, err := s.Accounts.ProvisionTx(ctx, tx, name, "github")
 			if fault.Is(err, fault.Conflict) || fault.Is(err, fault.InvalidValue) {
 				continue

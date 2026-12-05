@@ -260,7 +260,9 @@ decoded and validated before the handler runs.
 **Binary frames.** A 14-byte big-endian header `kind u8 | flags u8 | ch u32
 | seq u64`, then data. Kinds: 1 output (server to client), 2 input (client
 to server), 3 cumulative ack. Output flags: 1 reset, 2 replay. Input
-flag: 1 want ack, answered with `terminal.input_ack`. The client allocates
+flag: 1 want ack, answered with `terminal.input_ack`. An ack releases
+output credit only for frames the server has written to the socket; the
+part of an ack beyond the newest frame sent is ignored. The client allocates
 channels `1 … 2^31-1`; higher channels belong to the server and are used
 only by the end-to-end build.
 
@@ -282,7 +284,7 @@ a larger frame closes with 4002.
 | 4003 | session ended, revoked or never valid; the reason is the revocation reason or `session_ended` | sign in again, no retry |
 | 4004 | the account lost administrator rights the connection holds (`role_changed`); the session stays valid | retry; the new connection has the current rights |
 | 4008 | slow consumer | retry with backoff |
-| 4503 | maintenance or shutdown | retry with backoff |
+| 4503 | maintenance or shutdown; reason `session_check_failed` when a session check failed for another reason than an ended session (for example a locked database) | retry with backoff; the new upgrade authenticates again |
 
 A browser cannot read the status of a refused upgrade. After repeated
 failures the page asks `GET {APPLICATION_ROOT}/api/realtime/status`,
@@ -308,14 +310,22 @@ which answers 401 without a valid session and otherwise 200 with
    administrator rights were lost) and the handler does not run.
 5. A periodic re-check catches expiry.
 
-A demotion is not a revocation: it ends no session or terminal. Its write
-transaction drops the account's step-up grants for administrator actions,
-and after the commit the account's administrator connections close with
-4004; the page reconnects without administrator rights.
+A demotion is not a revocation: it ends no session, and no terminal except
+Tailscale SSH ones. Its write transaction drops the account's step-up grants
+for administrator actions, and after the commit the account's administrator
+connections close with 4004; the page reconnects without administrator
+rights. Unless `TAILSCALE_SSH_ALLOWED_WEBSSH_USERS` lists the account, its
+Tailscale SSH terminals end as well (`terminal.closed` with the reason; a
+tmux session stays on the host and opening it again checks the right), and
+`terminal.attach` to a Tailscale SSH session checks the right as
+`terminal.open` does (`forbidden`).
 
 **hello.** The first message of every connection carries the user, the
 schema and the account's restorable and detached persistent (tmux)
-terminal sessions.
+terminal sessions. After a reconnect the page ends every terminal it had
+open that `hello` no longer lists as restorable with the page event
+`ssh_disconnected` and the reason `Session not restored after reconnect`
+(`static/js/realtime-shim.js`).
 
 **Page events.** The page keeps its event names; the realtime adapters in
 `static/js/realtime-*.js` map them to the message types below. The last
@@ -434,6 +444,15 @@ column names the page event of each type.
 | `transfer.copy` | client | `internal/transfer` | `TransferCopy` → `TransferCopyStarted` | `transfer_server_to_server` (ack, `s2s_transfer_error`) |
 | `transfer.progress` | server | `internal/transfer` | `TransferProgressEvent` | `transfer_progress`, `s2s_transfer_progress` |
 | `transfer.finished` | server | `internal/transfer` | `TransferFinishedEvent` | `transfer_finished`, `s2s_transfer_complete`, `s2s_transfer_error` |
+
+A failed transfer carries `reason` when its code alone does not say why
+(`internal/transfer/contract.go`): a write reason of the destination,
+`transfer_quota`, `length_required`, `case_collision` (a folder copy to a
+case-insensitive destination holds names that differ only in case;
+`CONFLICT`, nothing written) or `overlap` (a folder copy onto itself, into
+its own subfolder or onto a folder that contains it; `invalid_request` on
+one source, `TRANSFER_UNAVAILABLE` across two connections to the same
+server; nothing written).
 
 ### Message types (permissions)
 
@@ -634,8 +653,12 @@ has its own, so realtime traffic cannot use up the sign-in budget.
   does not resolve for the caller is `SOURCE_UNAVAILABLE`. A revocation
   closes every source of the session.
 - Paths are absolute and clean; `..` segments, control characters and
-  paths above 4096 bytes are refused. Mutations also refuse the root, a
-  leading `//` and a backslash. SMB applies the Windows name rules.
+  paths above 4096 bytes are refused. Mutations also refuse the root and
+  a leading `//`. A new name (create, upload, a changed name in a rename,
+  a copy target) must not contain a backslash; an existing item with one
+  can be deleted, moved, renamed and saved, and folder operations walk
+  through it. A copy to another source refuses such a name. SMB applies
+  the Windows name rules.
 - `Backend.Write` is the one write path: new files, uploads, editor saves
   and host-to-host copies install the content as one replacement
   (temporary file, then rename). A lost reply after the final rename is

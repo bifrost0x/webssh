@@ -10,7 +10,11 @@ import (
 )
 
 var (
-	errMove        = fault.New(fault.InvalidRequest, "The move request is invalid.")
+	errMove = fault.New(fault.InvalidRequest, "The move request is invalid.")
+	// errBackslashName refuses a new name with a backslash; the page shows
+	// its own text for the reason.
+	errBackslashName = &fault.Error{Code: fault.InvalidRequest, Message: "Names cannot contain a backslash.",
+		Details: map[string]any{"reason": "name_backslash"}}
 	errDestination = fault.New(fault.FileConflict, "A file or folder already exists at the destination.")
 )
 
@@ -63,14 +67,19 @@ func (s *Service) CreateFile(ctx context.Context, c Caller, sourceID, parent, na
 // into its own subtree is refused; on a case-insensitive source the names
 // compare case-folded.
 func (s *Service) Rename(ctx context.Context, c Caller, sourceID, oldPath, newPath string) error {
-	from, err1 := s.cleanTarget(oldPath)
-	to, err2 := s.cleanTarget(newPath)
+	from, err1 := s.cleanExisting(oldPath)
+	to, err2 := s.cleanExisting(newPath)
 	if err1 != nil || err2 != nil {
 		return errMove
 	}
-	// A move keeps its name; only a changed name must not be blank.
-	if leaf := path.Base(to); leaf != path.Base(from) && strings.TrimFunc(leaf, unicode.IsSpace) == "" {
-		return errMove
+	// A move keeps its name; only a changed name must be a valid new one.
+	if leaf := path.Base(to); leaf != path.Base(from) {
+		switch {
+		case strings.ContainsRune(leaf, '\\'):
+			return errBackslashName
+		case strings.TrimFunc(leaf, unicode.IsSpace) == "":
+			return errMove
+		}
 	}
 	r, err := s.resolve(ctx, c, sourceID, CapRename)
 	if err != nil {
@@ -115,7 +124,7 @@ func same(a, b string, fold bool) bool {
 // the default budget (delete_item). The root of a source is never
 // deleted.
 func (s *Service) Delete(ctx context.Context, c Caller, sourceID, target string) error {
-	p, err := s.cleanTarget(target)
+	p, err := s.cleanExisting(target)
 	if err != nil {
 		return err
 	}

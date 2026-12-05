@@ -38,8 +38,8 @@ func ldapArea() extension {
 		},
 		wire: func(sys *system) error {
 			svc.StepUp, svc.Gates = sys.stepup, sys.gates
-			svc.Attempts = func(ctx context.Context, subject string) (func(), bool) {
-				return sys.flow.ReserveSubjectAttempt(ctx, "ldap_login", subject)
+			svc.Attempts = func(ctx context.Context, subject string, userID int64) (func(), bool) {
+				return sys.flow.ReserveSubjectAttempt(ctx, "ldap_login", subject, userID)
 			}
 			cfg := sys.cfg
 			(&ldap.HTTP{Service: svc, AdminPanel: cfg.Accounts.AdminPanelEnabled, Limits: sys.factorLimits(),

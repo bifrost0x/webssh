@@ -311,10 +311,12 @@
             </section>
             {{end}}
             </div>
-            <div class="auth-footer{{if or $.MFARequired (not $.RegistrationEnabled)}} hidden{{end}}">
+            <div class="auth-footer{{if or $.MFARequired (not (or $.RegistrationEnabled $.AwaitingAdmin))}} hidden{{end}}">
                 {{if $.RegistrationEnabled}}
                 <span data-i18n="auth.noAccount">Don't have an account?</span>
                 <a href="{{$.URL "/register"}}" data-i18n="auth.registerHere">Register here</a>
+                {{else if $.AwaitingAdmin}}
+                <span data-i18n="auth.createAdminFirst">No account exists yet. Create the first administrator on the server with webssh create-admin.</span>
                 {{end}}
             </div>
         </div>

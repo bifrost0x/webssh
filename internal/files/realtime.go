@@ -253,6 +253,6 @@ func PublicSource(d Descriptor, c Capabilities) protocol.FileSource {
 	}
 	return protocol.FileSource{
 		SourceID: d.SourceID, Kind: string(d.Kind), Label: d.Label, Endpoint: d.Endpoint, Protocol: d.Protocol,
-		Capabilities: caps, Ephemeral: d.Ephemeral, Security: sec, Access: acc,
+		Capabilities: caps, Ephemeral: d.Ephemeral, Security: sec, Access: acc, Notice: d.Notice,
 	}
 }

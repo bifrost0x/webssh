@@ -99,7 +99,7 @@ is empty after a restart of the container. Set the version and the
 architecture (`amd64` or `arm64`, `dpkg --print-architecture` shows it):
 
 ```bash
-VERSION=3.5.2
+VERSION=3.5.3
 ARCH=amd64
 cd /root
 curl -fLO "https://github.com/bifrost0x/webssh/releases/download/v$VERSION/webssh-$VERSION-linux-$ARCH.tar.gz"
@@ -240,8 +240,8 @@ docker cp webssh-old:/app/webssh ./webssh-3.4.5
 docker rm webssh-old
 ```
 
-3.4.5 starts on the data of 3.5.0, 3.5.0 on the data of 3.5.1, and 3.5.1
-on the data of 3.5.2.
+3.4.5 starts on the data of 3.5.0, 3.5.0 on the data of 3.5.1, 3.5.1
+on the data of 3.5.2, and 3.5.2 on the data of 3.5.3.
 
 ### Backup
 
@@ -272,7 +272,8 @@ systemd-run --pipe --wait --collect --quiet -p User=webssh -p Group=webssh \
 systemctl start webssh
 ```
 
-It prints the path of the archive below `/var/lib/webssh-recovery`. The
+It prints the path of the archive in `/var/lib/webssh/backups` (see
+[Archive folder](Backup-Restore-and-Secret-Rotation#archive-folder)). The
 export leaves out saved passwords and SSH keys: after `backup restore` the
 accounts, hosts and settings are back, but connections and automation that
 used a saved credential answer `credential_missing` until it is saved
@@ -402,9 +403,6 @@ profile webssh /usr/local/bin/webssh flags=(attach_disconnected, complain) {
   owner @{WEBSSH_DATA}/** rwkl,
   owner @{WEBSSH_RECOVERY}/ rw,
   owner @{WEBSSH_RECOVERY}/** rwk,
-  # "backup create" without a target first tries the parent of DATA_DIR
-  # and falls back to BACKUP_TEMP_DIR; the unit keeps the parent read-only.
-  deny /var/lib/.webssh-backup-probe-*/ w,
 
   # Go runtime: listen backlog, CPU and memory limits of the cgroup.
   @{PROC}/sys/net/core/somaxconn r,

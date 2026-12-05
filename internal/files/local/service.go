@@ -47,15 +47,25 @@ type Service struct {
 	// opened, as for SFTP; off, the source offers no permission changes.
 	// Nil leaves them on.
 	Chmod func(context.Context) bool
+
+	// scans runs the discovery scans of the sources until Close.
+	scans *scanGroup
+}
+
+// Close ends the discovery scans that still run and waits for them; no
+// scan starts after it.
+func (s *Service) Close() {
+	s.scans.close()
 }
 
 // NewService prepares the definitions; nothing is opened.
 func NewService(defs []Definition, p Protected) *Service {
-	s := &Service{byID: map[string]*Source{}}
+	s := &Service{byID: map[string]*Source{}, scans: newScanGroup()}
 	g := newGuard(p) // one scan of the protected directories for all sources
 	for _, d := range defs {
 		src := NewSource(d, p)
 		src.guard = g
+		src.scans = s.scans
 		s.sources = append(s.sources, src)
 		s.byID[d.ID] = src
 	}
@@ -63,7 +73,14 @@ func NewService(defs []Definition, p Protected) *Service {
 }
 
 // Register makes the registry open local sources on first use.
-func (s *Service) Register() { s.Registry.RegisterKind(files.SourceLocal, s.open) }
+// It also hands the logger to the sources, which log the outcome of
+// their discovery scan.
+func (s *Service) Register() {
+	for _, src := range s.sources {
+		src.logger = s.Logger
+	}
+	s.Registry.RegisterKind(files.SourceLocal, s.open)
+}
 
 func (s *Service) logger() *slog.Logger {
 	if s.Logger != nil {

@@ -27,6 +27,10 @@ const (
 	StateDirName = ".webssh-go"
 	// MaterialName is the keyring material file.
 	MaterialName = "keyring-material"
+	// BackupsDirName is the folder below DATA_DIR for the archives WebSSH
+	// names itself: `backup create` without a destination and the archive
+	// before a secret rotation.
+	BackupsDirName = "backups"
 )
 
 const (

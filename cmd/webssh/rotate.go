@@ -120,7 +120,8 @@ func (r *secretRotator) Rotate(ctx context.Context) (admincli.RotationReport, er
 		return admincli.RotationReport{}, err
 	}
 	rep := admincli.RotationReport{SSHKeys: out.Counts[stepSSHKeys], TOTPSecrets: out.Counts[stepTOTP],
-		GitHubSecrets: out.Counts[stepGitHub], Credentials: out.Counts[stepCredentials], Backup: path}
+		GitHubSecrets: out.Counts[stepGitHub], Credentials: out.Counts[stepCredentials], Backup: path,
+		Note: temporaryNote(r.cfg, path)}
 	r.audit(rep)
 	return rep, nil
 }
@@ -181,29 +182,24 @@ func (r *secretRotator) prepareDatabase(ctx context.Context, dbPath string, ring
 	return stored, errors.Join(err, db.Close())
 }
 
-// writeBackup writes the pre-rotation backup with the current secret and
-// verifies it, next to DATA_DIR or else in BACKUP_TEMP_DIR (as the Python
-// release placed its recovery snapshot).
+// writeBackup writes the pre-rotation backup with the current secret
+// into archiveDir and verifies it.
 func (r *secretRotator) writeBackup(ctx context.Context, dbPath string, material []byte, keyID string) (string, error) {
-	var errs []error
-	for _, dir := range []string{filepath.Dir(r.cfg.DataDir), r.cfg.BackupTempDir} {
-		if dir == "" {
-			continue
-		}
-		path, err := backup.Write(dir, backup.Contents{Database: dbPath, SecretKey: r.cfg.SecretKey.Bytes(), Material: material,
-			KeyID: keyID, Release: buildinfo.Read().Version, Reason: "pre-rotation", Now: time.Now()})
-		if err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		if _, err := backup.Verify(ctx, path, vault.ProbeSealed, totp.ProbeSealed); err != nil {
-			// The archive holds SECRET_KEY; one that does not verify is
-			// not left behind.
-			return "", errors.Join(fmt.Errorf("the backup before the rotation does not verify: %w", err), os.Remove(path))
-		}
-		return path, nil
+	dir, err := archiveDir(r.cfg)
+	if err != nil {
+		return "", fmt.Errorf("the backup before the rotation: %w", err)
 	}
-	return "", fmt.Errorf("no directory for the backup before the rotation: %w", errors.Join(errs...))
+	path, err := backup.Write(dir, backup.Contents{Database: dbPath, SecretKey: r.cfg.SecretKey.Bytes(), Material: material,
+		KeyID: keyID, Release: buildinfo.Read().Version, Reason: "pre-rotation", Now: time.Now()})
+	if err != nil {
+		return "", err
+	}
+	if _, err := backup.Verify(ctx, path, vault.ProbeSealed, totp.ProbeSealed); err != nil {
+		// The archive holds SECRET_KEY; one that does not verify is not
+		// left behind.
+		return "", errors.Join(fmt.Errorf("the backup before the rotation does not verify: %w", err), os.Remove(path))
+	}
+	return path, nil
 }
 
 // audit records the rotation. It runs after the commit; a log that cannot

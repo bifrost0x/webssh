@@ -59,9 +59,19 @@ func SecurityHeaders(h http.Header, debugMode bool) { setSecurityHeaders(h, debu
 // idle timeout, because a server-wide read or write timeout would stay on
 // hijacked WebSocket connections; every request gets these before it is
 // routed. net/http lifts them on a connection it hands over (Hijack).
+//
+// A response to a request without a session (pages, static files,
+// probes, not found, redirects, the sign-in and its callbacks) has the
+// deadline of rateDeadline instead: anonymousWriteTimeout from its first
+// byte, longer only while the client reads at anonymousMinRate or faster.
+// A client that reads such answers slowly must not keep a connection busy
+// for long.
+// The streams of signed-in users that may take longer (transfers, backup
+// archives) move their deadlines on every read and write themselves.
 const (
-	requestReadTimeout  = 30 * time.Second
-	requestWriteTimeout = 2 * time.Minute
+	requestReadTimeout    = 30 * time.Second
+	requestWriteTimeout   = 2 * time.Minute
+	anonymousWriteTimeout = 60 * time.Second
 )
 
 func setDeadlines(w http.ResponseWriter, read time.Duration, log *slog.Logger) {
@@ -148,13 +158,15 @@ type statusRecorder struct {
 	userID int64 // the signed-in user, for the log
 	// body is the tracked body of an HTTP/1 request that announced one.
 	body *bodyTracker
+	// anon, if set, is the write deadline of an answer without a session.
+	anon *rateDeadline
 }
 
 func (s *statusRecorder) WriteHeader(code int) {
+	if s.status == 0 && code >= http.StatusOK {
+		s.start()
+	}
 	if s.status == 0 {
-		if code >= http.StatusOK {
-			s.closeOnUnreadBody()
-		}
 		s.status = code
 	}
 	s.ResponseWriter.WriteHeader(code)
@@ -162,12 +174,23 @@ func (s *statusRecorder) WriteHeader(code int) {
 
 func (s *statusRecorder) Write(b []byte) (int, error) {
 	if s.status == 0 {
-		s.closeOnUnreadBody()
+		s.start()
 		s.status = http.StatusOK
+	}
+	if s.anon != nil {
+		s.anon.before(s.ResponseWriter, s.bytes)
 	}
 	n, err := s.ResponseWriter.Write(b)
 	s.bytes += int64(n)
 	return n, err
+}
+
+// start runs when the response begins.
+func (s *statusRecorder) start() {
+	s.closeOnUnreadBody()
+	if s.anon != nil {
+		s.anon.before(s.ResponseWriter, 0)
+	}
 }
 
 func (s *statusRecorder) closeOnUnreadBody() {
@@ -187,6 +210,11 @@ func (s *statusRecorder) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 
 // Flush passes streaming writes through.
 func (s *statusRecorder) Flush() {
+	if s.status == 0 {
+		// A flush before any write sends the header of a 200.
+		s.start()
+		s.status = http.StatusOK
+	}
 	_ = http.NewResponseController(s.ResponseWriter).Flush()
 }
 

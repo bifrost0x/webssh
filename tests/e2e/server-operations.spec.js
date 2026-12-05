@@ -331,7 +331,7 @@ test('cancelling external authentication closes its popup and stops polling', as
         window.__providerClosed = false;
         window.open = () => {
             window.__providerOpened = true;
-            return {close() { window.__providerClosed = true; }};
+            return {location: {replace() {}}, close() { window.__providerClosed = true; }};
         };
     });
     let polls = 0;
@@ -355,6 +355,26 @@ test('cancelling external authentication closes its popup and stops polling', as
     await page.waitForTimeout(1100);
     expect(polls).toBe(pollsAtCancel);
     expect(calls.filter(call => call.endpoint === 'execute')).toHaveLength(0);
+});
+
+test('the provider window of external authentication cannot reach this page', async ({page}) => {
+    await setup(page);
+    await page.route('**/api/account/step-up/intents', route => route.fulfill({json: {
+        intent: 'external', methods: ['oidc'], preferred_method: 'oidc'
+    }}));
+    await page.route('**/api/account/step-up/oidc/start', route => route.fulfill({json: {authorization_url: '/test-provider?state=x'}}));
+    await page.route('**/test-provider?state=x', route => route.fulfill({contentType: 'text/html', body: '<title>Provider</title>'}));
+    await page.route('**/api/account/step-up/status', route => route.fulfill({json: {status: 'pending'}}));
+    await page.evaluate(() => window.ServerOperations.open('ops', 'service', {unit: 'sshd.service'}));
+    const dialog = page.locator('.server-management');
+    await dialog.getByRole('button', {name: 'Restart', exact: true}).click();
+    const opened = page.waitForEvent('popup');
+    await dialog.getByRole('button', {name: 'Confirm and execute'}).click();
+    const popup = await opened;
+    await expect.poll(() => popup.url()).toContain('/test-provider?state=x');
+    expect(await popup.evaluate(() => window.opener)).toBeNull();
+    await dialog.locator('.server-management-review').getByRole('button', {name: 'Cancel', exact: true}).click();
+    await expect.poll(() => popup.isClosed()).toBe(true);
 });
 
 test('passkey reauthentication decodes the options and posts the encoded assertion', async ({page}) => {

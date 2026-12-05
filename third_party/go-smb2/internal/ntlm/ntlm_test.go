@@ -1253,3 +1253,24 @@ func TestTargetInfoPreservesValidDuplicatesAndUnknownPairs(t *testing.T) {
 		}
 	}
 }
+
+// The MIC of the server is compared in constant time; a modified, short or
+// missing signature is refused.
+func TestSessionVerifyRejectsModifiedSignature(t *testing.T) {
+	t.Parallel()
+	client, server := authenticatedSessions(t)
+	message := []byte("mechListMIC input")
+	sig, _ := server.Sign(message, 0)
+	if ok, _ := client.Verify(sig, message, 0); !ok {
+		t.Fatal("Verify refused the server's signature")
+	}
+	tampered := bytes.Clone(sig)
+	tampered[len(tampered)-1] ^= 1
+	for name, s := range map[string][]byte{"modified": tampered, "short": sig[:len(sig)-1], "missing": nil} {
+		client, server := authenticatedSessions(t)
+		_, _ = server.Sign(message, 0)
+		if ok, _ := client.Verify(s, message, 0); ok {
+			t.Errorf("Verify accepted a %s signature", name)
+		}
+	}
+}

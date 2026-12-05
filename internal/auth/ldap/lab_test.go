@@ -105,7 +105,31 @@ func (d *labDialer) count(addr string) int32 {
 	return 0
 }
 
-const aliceSubject = "afc8b795-5c9d-454c-988a-bd4184efdb5e"
+// entryUUID returns the entryUUID the lab generated for dn: up.sh writes
+// a new one into runtime/ldap/ldap1.ldif on every run.
+func (l labFile) entryUUID(t *testing.T, dn string) string {
+	t.Helper()
+	raw, err := os.ReadFile(l.path(filepath.Join("ldap", "ldap1.ldif")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for block := range strings.SplitSeq(string(raw), "\n\n") {
+		if !strings.HasPrefix(block, "dn: "+dn+"\n") {
+			continue
+		}
+		for line := range strings.SplitSeq(block, "\n") {
+			if v, ok := strings.CutPrefix(line, "entryUUID: "); ok {
+				return strings.TrimSpace(v)
+			}
+		}
+	}
+	t.Fatalf("lab directory: no entryUUID for %s", dn)
+	return ""
+}
+
+const aliceDN = "uid=alice,ou=people,dc=lab,dc=test"
+
+func aliceSubject(t *testing.T) string { return lab(t).entryUUID(t, aliceDN) }
 
 func labSettings(t *testing.T, l labFile, d *labDialer) Settings {
 	t.Helper()
@@ -141,7 +165,7 @@ func TestLabStartTLSLookupAndBind(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if e.Subject != aliceSubject || e.DN != "uid=alice,ou=people,dc=lab,dc=test" {
+			if e.Subject != aliceSubject(t) || e.DN != "uid=alice,ou=people,dc=lab,dc=test" {
 				t.Fatalf("unexpected entry %+v", e)
 			}
 			if ok, err := c.VerifyPassword(ctx, e.DN, l.secret(t, "secrets/ldap-alice")); err != nil || !ok {
@@ -184,7 +208,7 @@ func TestLabFilters(t *testing.T) {
 				t.Fatal(err)
 			}
 			e, err := c.Lookup(t.Context(), tc.name)
-			if tc.want == nil && (err != nil || e.Subject != aliceSubject) || tc.want != nil && !errors.Is(err, tc.want) {
+			if tc.want == nil && (err != nil || e.Subject != aliceSubject(t)) || tc.want != nil && !errors.Is(err, tc.want) {
 				t.Fatalf("got %+v %v, want %v", e, err, tc.want)
 			}
 		})
@@ -268,7 +292,7 @@ func TestLabReferralWithResolvableTarget(t *testing.T) {
 	if d.count("ldap2.lab.test:389") != 0 {
 		t.Fatal("the client followed the referral result")
 	}
-	if e, err := c.Lookup(ctx, "alice"); err != nil || e.Subject != aliceSubject {
+	if e, err := c.Lookup(ctx, "alice"); err != nil || e.Subject != aliceSubject(t) {
 		t.Fatalf("alice must still resolve: %v", err)
 	}
 }
@@ -336,7 +360,7 @@ func TestLabService(t *testing.T) {
 	f.now = time.Now().UTC()
 	f.accounts.add(Account{ID: 7, Username: "alice", Managed: "ldap"})
 	if err := f.svc.DB.Write(t.Context(), func(tx *store.Tx) error {
-		_, err := insertIdentityTx(t.Context(), tx, Identity{UserID: 7, Provider: "lab", Subject: aliceSubject,
+		_, err := insertIdentityTx(t.Context(), tx, Identity{UserID: 7, Provider: "lab", Subject: aliceSubject(t),
 			DirectoryUsername: "alice", DistinguishedName: "uid=alice,ou=people,dc=lab,dc=test", CreatedAt: f.now})
 		return err
 	}); err != nil {

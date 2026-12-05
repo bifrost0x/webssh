@@ -2,9 +2,13 @@ package local
 
 import (
 	"context"
+	"errors"
 	"io/fs"
+	"os"
 	"path"
 	"strings"
+
+	"golang.org/x/sys/unix"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/files"
@@ -20,7 +24,9 @@ var errLoop = fault.New(fault.UnsupportedOperation, "")
 // link followed as os.Root follows it: relative to its directory, never
 // above the root, never to an absolute target. The page and the copies
 // compare this path to see that a folder was not swapped for a link
-// (internal/transfer pins).
+// (internal/transfer pins). Every directory a name is looked up in is
+// confined first, as every other access is: a protected folder neither
+// answers whether a name exists in it nor where a link in it points.
 func (b *Backend) resolve(ctx context.Context, p string) (string, error) {
 	if b.isClosed() {
 		return "", errClosed
@@ -28,6 +34,7 @@ func (b *Backend) resolve(ctx context.Context, p string) (string, error) {
 	return call(ctx, b.src.lim, func() (string, error) {
 		pending := strings.Split(rel(p), "/")
 		var done []string // resolved raw names, no link among them
+		checked := ""     // the directory confined last
 		links := 0
 		for len(pending) > 0 {
 			name := pending[0]
@@ -41,6 +48,12 @@ func (b *Backend) resolve(ctx context.Context, p string) (string, error) {
 				}
 				done = done[:len(done)-1]
 				continue
+			}
+			if dir := path.Join(append([]string{"."}, done...)...); dir != checked {
+				if err := b.confined(dir); err != nil {
+					return "", err
+				}
+				checked = dir
 			}
 			cur := path.Join(append(append([]string{}, done...), name)...)
 			info, err := b.root.Lstat(cur)
@@ -69,4 +82,22 @@ func (b *Backend) resolve(ctx context.Context, p string) (string, error) {
 		}
 		return "/" + strings.Join(out, "/"), nil
 	}, nil)
+}
+
+// confined opens the directory dir, relative to the root and free of
+// links, and checks it as dir does (protectedSet.confine). It runs
+// inside a call of the limiter.
+func (b *Backend) confined(dir string) error {
+	f, err := b.root.OpenFile(dir, os.O_RDONLY|unix.O_DIRECTORY, 0)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if err := b.set.confine(fd(f), b.rootID); err != nil {
+		if errors.Is(err, errMoved) {
+			return errChanged
+		}
+		return err
+	}
+	return nil
 }

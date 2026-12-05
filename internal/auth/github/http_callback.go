@@ -106,7 +106,7 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 			return
 		}
 		// The first account follows the rule of the bootstrap registration.
-		i, err := s.provision(ctx, p, s.FirstAccountHost != nil && !s.FirstAccountHost(r))
+		i, err := s.provision(ctx, p, s.FirstAccountHost != nil && !s.FirstAccountHost(r), len(cfg.AllowedOrgs) == 0)
 		if errors.Is(err, errFirstAccount) {
 			s.audit().Security(ctx, slog.LevelWarn, "GITHUB_LOGIN_FAILED", "github_user_id", p.UserID, "reason", "first_account_host")
 			s.refuse(w, r, http.StatusForbidden, auth.MsgFirstAccountHost)

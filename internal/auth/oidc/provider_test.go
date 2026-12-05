@@ -242,6 +242,11 @@ func TestAssuranceAndStepUpFreshness(t *testing.T) {
 	if res, _ = signIn(t, f, p, auth.PurposeStepUp); p.fresh(res.assessment, true) {
 		t.Fatal("an old authentication counts as fresh")
 	}
+	// No clock leeway for auth_time (Python: 0 <= now - auth_time).
+	f.set(map[string]any{"auth_time": now + 5})
+	if res, _ = signIn(t, f, p, auth.PurposeStepUp); p.fresh(res.assessment, true) {
+		t.Fatal("an authentication in the future counts as fresh")
+	}
 	f.set(map[string]any{"auth_time": now - 5, "acr": "urn:other"})
 	if res, _ = signIn(t, f, p, auth.PurposeStepUp); p.fresh(res.assessment, true) || !p.fresh(res.assessment, false) {
 		t.Fatal("acr requirement not applied as asked")

@@ -26,6 +26,18 @@ const (
 	msgSpecialBits     = "Editing files with special permission bits is not supported."
 	msgNotEmpty        = "The folder is not empty."
 	msgProtected       = "This folder belongs to WebSSH itself and cannot be used through a local directory."
+	msgChecking        = "The local directory is still being checked. Try again in a moment."
+	msgUnverified      = "This local directory could not be checked completely, so folders in it cannot be renamed, " +
+		"deleted or changed. Ask the administrator to share a narrower directory."
+	msgMountsChanged = "The mounts of the server changed and the local directory is being checked again. " +
+		"Try again in a moment."
+	msgReservedName = "This name is reserved for WebSSH."
+	msgHidesUnread  = "WebSSH cannot read a folder inside this one, so it cannot be renamed, deleted or changed " +
+		"through the local directory."
+	msgBelowUnread = "WebSSH could not read a folder above this one when it checked the local directory, so it cannot be " +
+		"renamed, deleted or changed through the local directory."
+	msgUncheckable = "WebSSH cannot look into this folder, so it cannot be renamed, deleted or changed " +
+		"through the local directory."
 )
 
 var (
@@ -33,7 +45,28 @@ var (
 	errReadOnly    = files.WithReason(fault.New(fault.FilePermissionDenied, msgReadOnly), files.ReasonReadOnly)
 	errSpecialFile = fault.New(fault.UnsupportedOperation, msgSpecialFile)
 	errMarker      = fault.New(fault.FilePermissionDenied, msgMarkerProtected)
+	// errUnverified refuses a change of a folder in a source whose
+	// discovery scan was not complete (discover.go).
+	errUnverified = refusal(fault.FilePermissionDenied, msgUnverified, "local_unverified")
+	// errMountsChanged refuses it while the source is searched again
+	// after a change of the mount table (Source.folderChanges).
+	errMountsChanged = refusal(fault.FilePermissionDenied, msgMountsChanged, "local_mounts_changed")
+	errReservedName  = refusal(fault.FilePermissionDenied, msgReservedName, "local_reserved_name")
+	// errHidesUnread refuses a change of a folder that holds a folder the
+	// discovery scan could not read (Source.folderChanges).
+	errHidesUnread = refusal(fault.FilePermissionDenied, msgHidesUnread, "local_hides_unread")
+	// errBelowUnread refuses a change of a folder below one the scan could
+	// not read, and a move of a folder there: the scan never searched them.
+	errBelowUnread = refusal(fault.FilePermissionDenied, msgBelowUnread, "local_below_unread")
+	errUncheckable = refusal(fault.FilePermissionDenied, msgUncheckable, "local_uncheckable")
 )
+
+// refusal is a refusal of the local directory with a reason the page
+// translates (static/js/file-directory-requests.js), since its message is
+// English.
+func refusal(code fault.Code, msg, reason string) *fault.Error {
+	return &fault.Error{Code: code, Message: msg, Details: map[string]any{"reason": reason}}
+}
 
 // mapErr classifies a system error of the local file system.
 func mapErr(err error) error {

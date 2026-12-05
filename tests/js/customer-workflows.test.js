@@ -42,6 +42,9 @@ test('a failure with a reason gets advice for that reason; admins see the settin
         assert.equal(helpers.adviceKey('TRANSFER_UNAVAILABLE', reason), key);
         assert.equal(helpers.adviceKey('TRANSFER_UNAVAILABLE', reason, true), key + 'Admin');
     }
+    // A refused copy wrote nothing: no advice about partial results.
+    assert.equal(helpers.adviceKey('CONFLICT', 'case_collision'), 'caseCollision');
+    assert.equal(helpers.adviceKey('TRANSFER_UNAVAILABLE', 'overlap', true), 'overlap');
     assert.equal(helpers.adviceKey('LIMIT_EXCEEDED'), 'limit');
     assert.equal(helpers.adviceKey('LIMIT_EXCEEDED', null, true), 'limitAdmin');
     assert.equal(helpers.adviceKey('TRANSFER_UNAVAILABLE', 'constructor'), 'failure');
@@ -56,7 +59,7 @@ test('every advice key has a text in every language', () => {
         vm.runInNewContext(fs.readFileSync(require.resolve(`../../static/js/i18n/${language}.js`), 'utf8'), {window});
     }
     const keys = ['readOnly', 'noSpace', 'writeRefused', 'proxySize', 'proxySizeAdmin', 'proxyUnavailable', 'proxyUnavailableAdmin',
-        'interrupted', 'interruptedAdmin', 'transferQuota', 'transferQuotaAdmin', 'lengthRequired', 'lengthRequiredAdmin', 'limit', 'limitAdmin'];
+        'interrupted', 'interruptedAdmin', 'transferQuota', 'transferQuotaAdmin', 'lengthRequired', 'lengthRequiredAdmin', 'limit', 'limitAdmin', 'caseCollision', 'overlap'];
     assert.deepEqual(Object.keys(added).sort(), ['de', 'en', 'es', 'fr', 'vi', 'zh']);
     for (const [language, values] of Object.entries(added)) {
         for (const key of keys) assert.ok(values['customer.' + key], `${language}: customer.${key}`);

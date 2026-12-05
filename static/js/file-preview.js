@@ -381,7 +381,7 @@
                     message = (window.i18n
                         ? i18n.t('editor.recoveryRequired')
                         : 'Manual recovery is required. Preserve these files: {files}'
-                    ).replace('{files}', leaves);
+                    ).replace('{files}', () => leaves);
                 }
                 if (status) status.textContent = message;
                 showNotification(message, 'error');
@@ -640,9 +640,21 @@
 
         handleEditError(data) {
             if (!this.matchesResponse(data, this.currentEditRequestId)) return;
-            const msg = (data && data.error) ? data.error
-                : (window.i18n ? i18n.t('editor.saveFailed') : 'Failed to open file');
-            showNotification(msg, 'error');
+            showNotification(this.editErrorMessage(data), 'error');
+        },
+
+        // The text of a refused open: the reasons the editor names are
+        // translated, any other server text is shown as it is.
+        editErrorMessage(data) {
+            const t = (key, fallback) => (window.i18n ? i18n.t(key, fallback) : fallback);
+            const reasons = {
+                binary: ['editor.binaryFile', 'Binary file cannot be edited.'],
+                lone_cr: ['editor.loneCarriageReturn',
+                    'The file contains carriage returns without a line feed, which the editor would change. Preview or download it instead.'],
+            };
+            const reason = data && reasons[data.reason];
+            if (reason) return t(reason[0], reason[1]);
+            return (data && data.error) ? data.error : t('editor.saveFailed', 'Failed to open file');
         },
 
         clearPendingSave(preserveResponse = false) {
@@ -839,7 +851,7 @@
                 const message = (window.i18n
                     ? i18n.t('editor.recoveryBackupRetained')
                     : 'File saved, but a recovery backup remains: {files}'
-                ).replace('{files}', leaves);
+                ).replace('{files}', () => leaves);
                 const status = document.getElementById('editorStatus');
                 if (status) status.textContent = message;
                 showNotification(message, 'warning');

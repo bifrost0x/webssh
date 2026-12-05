@@ -29,11 +29,12 @@ func (m *Manager) DownloadHTTP(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	defer release()
-	rd, err := b.Open(ctx, r.path, files.Range{Length: -1})
+	// A link to a file downloads its target under the link's name.
+	rd, _, err := files.OpenFollow(ctx, b, r.path, files.Range{Length: -1})
 	m.conn(w).beforeWrite() // a slow open may have outlasted the edge's write deadline
 	if err != nil {
 		if fault.Is(err, fault.UnsupportedOperation) {
-			err = fault.New(fault.FileNotFound, "") // a folder or a link (FolderUnavailable)
+			err = fault.New(fault.FileNotFound, "") // a folder or a link to one (FolderUnavailable)
 		}
 		f := endedBy(ctx, err, opDownload)
 		m.auditOp(r, p, "download", string(f.Code), 0)

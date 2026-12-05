@@ -371,15 +371,17 @@ func entryOf(p, name string, a attrs) files.Entry {
 }
 
 // strictName is the rule for names a tree operation descends into: one
-// valid UTF-8 component without slash, backslash or NUL (Python
-// _is_safe_transfer_entry_name). Names of the server are escaped to valid
-// UTF-8 when they are read (files.EscapeRaw).
+// valid UTF-8 component without slash or NUL. Names of the server are
+// escaped to valid UTF-8 when they are read (files.EscapeRaw). Unlike
+// Python's _is_safe_transfer_entry_name a backslash passes: it is an
+// ordinary character here, and refusing it made the whole folder
+// undeletable; copies to another source refuse it themselves.
 func strictName(n string) bool {
 	if n == "" || n == "." || n == ".." || !utf8.ValidString(n) {
 		return false
 	}
 	for i := range len(n) {
-		if c := n[i]; c == '/' || c == '\\' || c == 0 {
+		if c := n[i]; c == '/' || c == 0 {
 			return false
 		}
 	}

@@ -51,7 +51,7 @@ for(const width of [390,1440]) {
 test('a new restore rejects the old checklist and requires fresh review',async({page})=>{
     const state=await recoveryEndpoint(page);
     await login(page,'e2e_admin',{workspace:false});
-    await page.locator('#restoreRecoveryNotice button').click();
+    await page.locator('#restoreRecoveryNotice').getByRole('button',{name:'Open recovery checklist'}).click();
     const dialog=page.locator('dialog.customer-dialog');
     await expect(dialog.getByRole('button',{name:'Mark recovery steps reviewed'})).toBeVisible();
     state.marker='2026-11-14T06:01:00+00:00';
@@ -64,6 +64,23 @@ test('a new restore rejects the old checklist and requires fresh review',async({
     await page.locator('dialog.customer-dialog').getByRole('button',{name:'Mark recovery steps reviewed'}).click();
     await expect(page.locator('#restoreRecoveryNotice')).toBeHidden();
     expect(state.reviewed).toBe(state.marker);
+});
+
+test('the notice can be dismissed for this tab until the next restore',async({page})=>{
+    await page.setViewportSize({width:1280,height:720});
+    const state=await recoveryEndpoint(page);
+    await login(page,'e2e_admin',{workspace:false});
+    const notice=page.locator('#restoreRecoveryNotice');
+    await expect(notice).toBeVisible();
+    await notice.getByRole('button',{name:'Dismiss notification'}).click();
+    await expect(notice).toBeHidden();
+    expect(state.posts).toEqual([]);
+    await page.reload();await expect(notice).toBeHidden();
+    state.marker='2026-11-14T06:01:00+00:00';
+    await page.reload();await expect(notice).toBeVisible();
+    await notice.getByRole('button',{name:'Open recovery checklist'}).focus();
+    await page.keyboard.press('Escape');
+    await expect(notice).toBeHidden();
 });
 
 test('without a restore marker the optional manual checklist has no review reminder',async({page})=>{

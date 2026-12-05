@@ -588,6 +588,7 @@ func TestChangePassword(t *testing.T) {
 	b.do("POST", "/login", creds("alice", "password1"))
 	other.do("POST", "/login", creds("alice", "password1"))
 	old := b.principal(t)
+	signIn, _ := e.flow.Sessions.Lookup(t.Context(), old.SessionID)
 	cases := []struct{ cur, next, confirm, want string }{
 		{"wrong", "newpassword", "newpassword", "Current password is incorrect"},
 		{"password1", "newpassword", "different", "New passwords do not match"},
@@ -623,6 +624,10 @@ func TestChangePassword(t *testing.T) {
 	oldS, _ := e.flow.Sessions.Lookup(t.Context(), fresh.SessionID)
 	if oldS.AuthGeneration != 1 {
 		t.Fatalf("generation %d", oldS.AuthGeneration)
+	}
+	// The new session keeps the sign-in time; ExtendLimit counts from it.
+	if !oldS.AuthenticatedAt.Equal(signIn.AuthenticatedAt) {
+		t.Fatalf("rotated session started at %v, signed in at %v", oldS.AuthenticatedAt, signIn.AuthenticatedAt)
 	}
 	if ok, _ := e.pw.Matches(t.Context(), fresh.UserID, "newpassword"); !ok {
 		t.Fatal("password not stored")
@@ -669,6 +674,32 @@ func TestOngoingRegistration(t *testing.T) {
 	rec := b.do("POST", "/register", url.Values{"username": {"second"}, "password": {"password1"}, "confirm_password": {"password1"}})
 	if rec.Code != 302 || b.principal(t).IsAdmin {
 		t.Fatal("ongoing registration")
+	}
+}
+
+// With BOOTSTRAP_REGISTRATION_ENABLED=false the ordinary registration
+// never creates the first account, which would become administrator; the
+// administrator comes from the CLI or ADMIN_USERS. Once an account
+// exists, registration adds standard users as before.
+func TestRegistrationWithoutBootstrapNeverCreatesAdministrator(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, true)
+	e.flow.Bootstrap = false
+	form := url.Values{"username": {"mallory"}, "password": {"password1"}, "confirm_password": {"password1"}}
+	b := e.browser()
+	rec := b.do("POST", "/register", form)
+	if rec.Code == 302 || b.cookies["session"] != "" {
+		t.Fatalf("registration on an empty instance accepted: %d %s", rec.Code, rec.Header().Get("Location"))
+	}
+	if got := e.pages.last(); got.page != "register" || got.form.Flashes[0].Message != "Registration is currently disabled." {
+		t.Fatalf("%+v", got)
+	}
+	if has, err := e.flow.Accounts.HasAccounts(t.Context()); err != nil || has {
+		t.Fatalf("account created: %v %v", has, err)
+	}
+	e.createUser(t, "admin", "password1")
+	if rec := b.do("POST", "/register", form); rec.Code != 302 || b.principal(t).IsAdmin {
+		t.Fatalf("later registration: %d", rec.Code)
 	}
 }
 

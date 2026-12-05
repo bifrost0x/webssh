@@ -256,15 +256,15 @@ func (s *system) buildCore(ctx context.Context, in bootInput) error {
 	if err := s.accounts.Normalize(ctx); err != nil {
 		return fmt.Errorf("account start-up rules: %w", err)
 	}
-	if err := warnAccountStart(ctx, cfg, s.accounts, s.log); err != nil {
-		return err
-	}
 	if err := s.syncSettingsEnvironment(ctx); err != nil {
 		return err
 	}
 	app, err := s.settings.App(ctx)
 	if err != nil {
 		return fmt.Errorf("application settings: %w", err)
+	}
+	if err := warnAccountStart(ctx, cfg, app.RegistrationEnabled, s.accounts, s.log); err != nil {
+		return err
 	}
 	if err := s.audit.SetBackupCount(app.AuditBackupCount); err != nil {
 		s.log.Warn("audit log backup count not applied", "err", err)

@@ -3,6 +3,7 @@ package accounts
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -23,6 +24,17 @@ var (
 	errProvisionInternal = fault.New(fault.Internal, "")
 )
 
+// NameTakenTx reports whether an account holds username under case
+// folding, the comparison of ProvisionTx.
+func (s *Service) NameTakenTx(ctx context.Context, tx *store.Tx, username string) (bool, error) {
+	_, names, err := existing(ctx, tx)
+	if err != nil {
+		return false, err
+	}
+	folded := FoldName(username)
+	return slices.ContainsFunc(names, func(n string) bool { return FoldName(n) == folded }), nil
+}
+
 // ProvisionTx creates an account managed by an external provider inside
 // the provider's write transaction, so the account and its identity link
 // commit together. manager is "ldap" or
@@ -30,8 +42,12 @@ var (
 // and is not locked. A name that equals an existing one under case
 // folding is ErrProvisionTaken. A name listed in ADMIN_USERS may be
 // provisioned: the start-up rule never promotes a managed account, and
-// converting it to a local one is refused (ErrConversion). A
-// GitHub name must also satisfy the rules of new accounts.
+// converting it to a local one is refused (ErrConversion). A name that
+// Granted reports may be provisioned too: LDAP is a directory the
+// operator runs, and GitHub sign-in refuses such names itself unless it
+// is limited to organizations (github.Service.Granted). Every other
+// manager is refused. A GitHub name must also satisfy the rules of new
+// accounts.
 func (s *Service) ProvisionTx(ctx context.Context, tx *store.Tx, username, manager string) (int64, error) {
 	m := Manager(manager)
 	if m != ManagedLDAP && m != ManagedGitHub {
@@ -53,15 +69,12 @@ func (s *Service) ProvisionTx(ctx context.Context, tx *store.Tx, username, manag
 			return 0, invalid(msg)
 		}
 	}
-	_, names, err := existing(ctx, tx)
+	taken, err := s.NameTakenTx(ctx, tx, username)
 	if err != nil {
 		return 0, err
 	}
-	folded := FoldName(username)
-	for _, n := range names {
-		if FoldName(n) == folded {
-			return 0, ErrProvisionTaken
-		}
+	if taken {
+		return 0, ErrProvisionTaken
 	}
 	var id int64
 	if err := tx.QueryRowContext(ctx, `SELECT max((SELECT coalesce(max(id), 0) FROM accounts_users),

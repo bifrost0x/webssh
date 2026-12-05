@@ -148,8 +148,10 @@ func (p *Provider) admit(c checked) error {
 }
 
 // fresh reports whether a step-up answer proves a new authentication:
-// an auth_time at most StepUpMaxAge old (and not in the future beyond the
-// clock leeway), and, when acr was asked for, one of the asked values.
+// an auth_time at most StepUpMaxAge old and not in the future, and, when
+// acr was asked for, one of the asked values. Unlike iat and nbf,
+// auth_time gets no clock leeway, as in the Python release
+// (0 <= now - auth_time).
 func (p *Provider) fresh(a Assessment, requestedACR bool) bool {
 	if a.AuthTime.IsZero() {
 		return false

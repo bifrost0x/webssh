@@ -38,12 +38,27 @@ see [Ordinary SSH over the tailnet](#ordinary-ssh-over-the-tailnet).
 TAILSCALE_SSH_ENABLED=true
 TAILSCALE_SSH_ALLOWED_WEBSSH_USERS=operator
 TAILSCALE_SSH_ALLOWED_TARGETS=tiny-server,100.64.0.10:2222
-TAILSCALE_SSH_ALLOWED_REMOTE_USERS=root,ubuntu
+TAILSCALE_SSH_ALLOWED_REMOTE_USERS=deploy
 TAILSCALE_SSH_INTERFACE=tailscale0
 ```
 
 Administrators are authorized by role when the feature is enabled. The user
-allowlist adds specifically trusted non-admin WebSSH accounts. The target list
+allowlist adds specifically trusted non-admin WebSSH accounts. It matches the
+account name exactly, also of an LDAP or GitHub account, so a listed name
+is created only where the operator controls who gets it:
+
+- Self-registration refuses the listed names in any case of letters.
+- An administrator creates such local accounts on the administration page.
+- LDAP auto-provisioning creates them; the directory is yours.
+- GitHub auto-provisioning creates them only when GitHub sign-in is limited
+  to organizations (`allowed_orgs`). Without that, the sign-in fails with
+  "GitHub account could not be provisioned" and the log names the setting;
+  anybody can register a GitHub login. When the listed name already has an
+  account, the sign-in creates a suffixed name, which is not listed.
+- OIDC sign-in creates no accounts.
+
+The start warns about a listed name that has no account yet. Losing administrator rights closes the account's open
+Tailscale SSH terminals unless the account is listed. The target list
 is required when the feature is enabled. A bare hostname, IPv4 address, or IPv6
 address means port 22; use `hostname:port`, `IPv4:port`, or `[IPv6]:port` for
 another port. Target matching is exact and case-insensitive; remote
@@ -59,6 +74,11 @@ route change cannot silently move the connection to another interface. 3.3 used
 `IP_UNICAST_IF`, which Linux ignores for TCP, so 3.3 did not enforce this
 binding. An empty remote-user list still delegates that dimension to
 tailnet SSH policy.
+
+List the remote users WebSSH should log in as, matching the `users` of the
+tailnet SSH policy for the WebSSH node; prefer unprivileged accounts. An empty
+`TAILSCALE_SSH_ALLOWED_REMOTE_USERS` applies no filter: every user the tailnet
+policy permits, `root` included, can be used, and the start logs a warning.
 
 Tailscale authentication cannot be combined with ProxyJump. The route and
 interface proof applies only to a direct connection from the WebSSH host.
@@ -139,6 +159,23 @@ Proxies and jump hosts that resolve names themselves are covered too:
   `.ts.net` (MagicDNS) or when it resolves locally to a restricted node
   address. A name that does not resolve on the WebSSH host is still passed on.
 
+WebSSH recognizes a relay that shares the node identity only by its address
+in WebSSH's own network namespace. A relay in another namespace whose onward
+connections still leave through the node is not recognized and is treated
+like any other proxy or jump host:
+
+- tailscaled in userspace mode in a separate container that offers
+  `--socks5-server=0.0.0.0:1055` on a Docker network WebSSH can reach;
+- an SSH server or SOCKS5 proxy in another container on the same host whose
+  traffic the host routes out of `tailscale0`.
+
+Connections through such a relay reach tailnet nodes under the node identity,
+which the restriction is meant to prevent. Do not run such relays where WebSSH
+users can reach them, or set `BLOCK_INTERNAL_SSH=true` without listing their
+private addresses in `SSH_ALLOWED_INTERNAL_NETWORKS`. The
+documented sidecar (`network_mode: service:tailscale`) is covered: its SOCKS5
+server listens on loopback in WebSSH's namespace.
+
 ### Installations upgraded from 3.3
 
 3.3 applied the restriction only while Tailscale SSH was enabled. The migration
@@ -200,7 +237,7 @@ Illustrative policy:
       "action": "accept",
       "src": ["tag:webssh"],
       "dst": ["tag:servers"],
-      "users": ["root"]
+      "users": ["deploy"]
     }
   ]
 }
@@ -260,7 +297,7 @@ services:
       - TAILSCALE_SSH_ENABLED=false
       - TAILSCALE_SSH_ALLOWED_WEBSSH_USERS=
       - TAILSCALE_SSH_ALLOWED_TARGETS=tiny-server
-      - TAILSCALE_SSH_ALLOWED_REMOTE_USERS=root
+      - TAILSCALE_SSH_ALLOWED_REMOTE_USERS=deploy
       - TAILSCALE_SSH_INTERFACE=tailscale0
     volumes:
       - webssh_data:/app/data

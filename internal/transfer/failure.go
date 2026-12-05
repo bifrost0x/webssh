@@ -69,6 +69,12 @@ func failureOf(err error, op operation) Failure {
 	if r := files.ReasonOf(err); r != "" && writes && (code == fault.TransferUnavailable || code == fault.FilePermissionDenied) {
 		f.Reason = string(r)
 	}
+	if _, ok := errors.AsType[*caseError](err); ok && op == opCopy && code == fault.FileConflict {
+		f.Reason = ReasonCaseCollision
+	}
+	if op == opCopy && code == fault.TransferUnavailable && fault.DetailsOf(err)["reason"] == ReasonOverlap {
+		f.Reason = ReasonOverlap
+	}
 	if le, ok := errors.AsType[*linkError](err); ok && op == opFolder && code == fault.TransferUnavailable {
 		if rel, shown := showablePath(le.rel); shown {
 			f.LinkPath, f.Message = rel, "Folder downloads do not include symbolic links: "+rel

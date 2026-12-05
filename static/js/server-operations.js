@@ -429,7 +429,7 @@
                 },
                 openAuthorization: url => {
                     guard();
-                    const popup = window.open(url, 'webssh-server-step-up', 'popup,width=720,height=760');
+                    const popup = window.WebSSHSecurityUI.openAuthorizationWindow(url, 'webssh-server-step-up');
                     if (!popup) throw new Error(t('serverOps.popup', 'Allow the authentication popup and try again.'));
                     signal.addEventListener('abort', () => popup.close(), {once: true});
                 },

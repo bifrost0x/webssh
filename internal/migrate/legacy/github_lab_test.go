@@ -83,6 +83,9 @@ func (a labAccounts) AccountTx(ctx context.Context, tx *store.Tx, id int64) (git
 func (a labAccounts) ProvisionTx(ctx context.Context, tx *store.Tx, name, manager string) (int64, error) {
 	return a.s.ProvisionTx(ctx, tx, name, manager)
 }
+func (a labAccounts) NameTakenTx(ctx context.Context, tx *store.Tx, name string) (bool, error) {
+	return a.s.NameTakenTx(ctx, tx, name)
+}
 func (a labAccounts) HasAccountsTx(ctx context.Context, tx *store.Tx) (bool, error) {
 	return a.s.HasAccountsTx(ctx, tx)
 }

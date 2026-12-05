@@ -429,7 +429,7 @@ const ProfileManager = {
             ? this.t(
                 'panes.sessionPreserved',
                 '{label} remains open. This pane changes only after another connection succeeds.',
-            ).replace('{label}', returnLabel)
+            ).replace('{label}', () => returnLabel)
             : profiles.length
             ? (window.i18n ? i18n.t('connection.savedProfilesHint') : 'Choose a saved connection to connect')
             : (window.i18n ? i18n.t('panes.selectSession') : 'Select a session or open a connection');
@@ -442,7 +442,7 @@ const ProfileManager = {
             const returnText = this.t(
                 'panes.returnToSession',
                 'Back to {label}',
-            ).replace('{label}', returnLabel);
+            ).replace('{label}', () => returnLabel);
             const returnIcon = document.createElement('span');
             returnIcon.className = 'material-icons';
             returnIcon.setAttribute('aria-hidden', 'true');
@@ -749,7 +749,7 @@ const ProfileManager = {
                 );
                 renameButton.setAttribute(
                     'aria-label',
-                    this.t('keys.renameNamed', 'Rename {name}').replace('{name}', key.name),
+                    this.t('keys.renameNamed', 'Rename {name}').replace('{name}', () => key.name),
                 );
                 const replaceButton = addAction(
                     'replace',
@@ -758,7 +758,7 @@ const ProfileManager = {
                 );
                 replaceButton.setAttribute(
                     'aria-label',
-                    this.t('keys.replaceNamed', 'Replace {name}').replace('{name}', key.name),
+                    this.t('keys.replaceNamed', 'Replace {name}').replace('{name}', () => key.name),
                 );
                 addAction('delete', this.t('common.delete', 'Delete'), 'btn-danger');
             }
@@ -1208,7 +1208,7 @@ const ProfileManager = {
                     );
                 dragHandle.setAttribute(
                     'aria-label',
-                    dragLabel.replace('{name}', profile.name || ''),
+                    dragLabel.replace('{name}', () => profile.name || ''),
                 );
                 dragHandle.title = dragHandle.getAttribute('aria-label');
                 const dragIcon = document.createElement('span');
@@ -1296,7 +1296,7 @@ const ProfileManager = {
                     profile.favorite === true
                         ? 'Remove {name} from favorites'
                         : 'Add {name} to favorites',
-                ).replace('{name}', profile.name || '');
+                ).replace('{name}', () => profile.name || '');
                 favorite.setAttribute('aria-label', favoriteLabel);
                 favorite.title = favoriteLabel;
                 const star = document.createElement('span');

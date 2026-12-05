@@ -56,6 +56,8 @@ func TestParseRefuses(t *testing.T) {
 		"zero dir mode":     `{"sources": [{"id": "a", "path": "/a", "dir_mode": "0", "roles": ["user"]}]}`,
 		"too many ops":      `{"sources": [{"id": "a", "path": "/a", "max_operations": 65, "roles": ["user"]}]}`,
 		"timeout":           `{"sources": [{"id": "a", "path": "/a", "operation_timeout_seconds": 601, "roles": ["user"]}]}`,
+		"timeout overflow":  `{"sources": [{"id": "a", "path": "/a", "operation_timeout_seconds": 9223372037, "roles": ["user"]}]}`,
+		"timeout wraps":     `{"sources": [{"id": "a", "path": "/a", "operation_timeout_seconds": 18446744074, "roles": ["user"]}]}`,
 		"control in name":   `{"sources": [{"id": "a", "name": "a\u0007", "path": "/a", "roles": ["user"]}]}`,
 		"duplicate member":  `{"sources": [{"id": "a", "id": "b", "path": "/a", "roles": ["user"]}]}`,
 	}

@@ -76,11 +76,10 @@ func (f *fakeProber) serve(conn net.Conn, how string) {
 	}
 	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 	if data != "" {
-		if _, err := conn.Write([]byte(data)); err != nil {
-			return
-		}
+		// net.Pipe is synchronous: write while the probe may write too.
+		go func() { _, _ = conn.Write([]byte(data)) }()
 	}
-	// The probe never sends anything; count what arrives until it closes.
+	// Count what the probe sends until it closes.
 	buf := make([]byte, 64)
 	for {
 		n, err := conn.Read(buf)

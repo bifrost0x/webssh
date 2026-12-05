@@ -71,7 +71,7 @@ func wireSchedules(sys *system) error {
 	sched, err := automation.NewSchedules(automation.ScheduleOptions{
 		DB: sys.db, Workflows: scheduleWorkflows(sys), Accounts: scheduleAccounts{sys.accounts, sys.sessions},
 		Policy: schedulePolicy{sys.settings}, Passwords: sys.vault, StepUp: sys.stepup, Audit: sys.audit,
-		Draining: draining,
+		Draining: draining, Logger: sys.log,
 	})
 	if err != nil {
 		return err

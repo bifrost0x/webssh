@@ -30,6 +30,16 @@ var legacyIndicators = []string{
 	"profiles.json", "keys", "commands", "app.db-journal", "app.db-wal",
 }
 
+// SourcePresent reports whether DATA_DIR holds data of the Python release
+// (app.db or another legacy path). While it does, the migration compares
+// the whole directory at every start (S2), so nothing new may be written
+// into it: a new file would read as a change of the legacy data (S3), in
+// this release and in earlier ones after a way back.
+func SourcePresent(dataDir string) (bool, error) {
+	p, err := legacyPresence(dataDir)
+	return p != legacyNone, err
+}
+
 func legacyPresence(dataDir string) (presence, error) {
 	info, err := os.Lstat(filepath.Join(dataDir, "app.db"))
 	switch {

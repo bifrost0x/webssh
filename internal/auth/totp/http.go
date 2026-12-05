@@ -209,6 +209,10 @@ func (h *HTTP) verifyEnrollment(w http.ResponseWriter, r *http.Request) {
 
 var errRestart = fault.New(fault.MFARestart, "Too many invalid codes. Sign in again.")
 
+// msgCodeUsed answers a right code that was used already, for example
+// right after enrolment within the same 30 seconds.
+const msgCodeUsed = "TOTP code was already used"
+
 // signIn completes a pending sign-in with a TOTP code.
 func (h *HTTP) signIn(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -240,8 +244,14 @@ func (h *HTTP) signIn(w http.ResponseWriter, r *http.Request) {
 			h.fail(w, r, errRestart)
 			return
 		}
-		// The page matches this text; the code stays a 401 like Python's.
-		h.fail(w, r, fault.New(fault.AuthenticationNeeded, "TOTP code is invalid"))
+		// The page matches these texts; the code stays a 401 like Python's.
+		// A used code is the owner's own: the account's password was
+		// proven, and the code was right.
+		msg := "TOTP code is invalid"
+		if UsedCode(err) {
+			msg = msgCodeUsed
+		}
+		h.fail(w, r, fault.New(fault.AuthenticationNeeded, msg))
 		return
 	case fault.Is(err, fault.RateLimited):
 		h.audit().Security(ctx, slog.LevelWarn, "MFA_ATTEMPT_THROTTLED", "user_id", pending.UserID, "method", "totp", "flow", "login")

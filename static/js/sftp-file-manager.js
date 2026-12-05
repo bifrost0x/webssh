@@ -19,6 +19,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         read_only: ['transfer.reason.copy.read_only', 'The destination is read-only. A folder copy keeps the files it copied before it stopped.'],
         no_space: ['transfer.reason.copy.no_space', 'The destination has no free space left, or its quota is used up. A folder copy keeps the files it copied before it stopped.'],
         write_refused: ['transfer.reason.copy.write_refused', 'The destination server refused to write a file. A folder copy keeps the files it copied before it stopped.'],
+        case_collision: ['transfer.reason.copy.case_collision', 'The folder holds names that differ only in upper and lower case, and the destination does not tell them apart. Nothing was copied. Rename one of them and try again.'],
+        overlap: ['transfer.reason.copy.overlap', 'A folder cannot be copied into itself, into one of its subfolders or onto a folder that contains it. Nothing was copied. Choose another destination.'],
+    });
+    static SOURCE_NOTICES = Object.freeze({
+        local_unverified: ['fm.workspace.localUnverified', 'Not fully checked: folders cannot be renamed or deleted'],
+        local_partly_checked: ['fm.workspace.localPartlyChecked', 'Partly checked: some folders cannot be renamed or deleted'],
     });
     static TRANSFER_STATUS_CLASSES = new Set([
         'pending', 'active', 'cancelling', 'complete', 'error', 'cancelled', 'skipped',
@@ -165,7 +171,15 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             ephemeral: payload.ephemeral === true,
             security,
             access,
+            ...(Object.hasOwn(SFTPFileManager.SOURCE_NOTICES, payload.notice ?? '') ? {notice: payload.notice} : {}),
         };
+    }
+
+    // sourceNotice tells, before anyone tries, which folders of a local
+    // directory cannot be changed because its check was not complete.
+    sourceNotice(source) {
+        const notice = SFTPFileManager.SOURCE_NOTICES[source?.notice ?? ''];
+        return notice ? this.t(...notice) : '';
     }
 
     explainPermissionsAvailability(button, state) {
@@ -672,7 +686,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 if (this.quickSftpJumpSaved(jumpHost)) route.jump_saved_password = true;
                 else if (jumpPassword) route.jump_password = jumpPassword;
                 else return {error: this.t('fm.qc.jumpPasswordRequired', 'Enter the password of jump host {name}.')
-                    .replace('{name}', jumpHost.name || jumpHost.host || '')};
+                    .replace('{name}', () => jumpHost.name || jumpHost.host || '')};
             }
         }
         if (profile?.socks_proxy_id) {
@@ -740,7 +754,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (!jumpHost) return;
         const secure = this.quickSftpSavedPasswordsUsable();
         document.getElementById('fmQcJumpLabel').textContent = this.t('fm.qc.jumpPassword', 'Password for jump host {name}')
-            .replace('{name}', jumpHost.name || jumpHost.host || '');
+            .replace('{name}', () => jumpHost.name || jumpHost.host || '');
         document.getElementById('fmQcJumpHint').textContent = secure
             ? this.t('fm.qc.jumpPasswordHint', 'Used for this connection only and not stored.')
             : this.t('fm.qc.jumpPasswordHttp', 'Saved passwords need HTTPS: over plain HTTP anyone on the network can read your WebSSH session and connect with every saved password. That is why this page neither saves nor uses them. The password typed here is used for this connection only and not stored.');
@@ -832,7 +846,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     handleLocalSourceError(data = {}) {
         if (!this.pendingLocalOpens?.delete(data.request_id)) return false;
         this.showNotification(
-            this.t(
+            this.fileRefusalText(data) || this.t(
                 'fm.localSourceUnavailable',
                 'The local directory is not available. An administrator can check its status in Administration.',
             ),
@@ -1100,7 +1114,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             <span class="fm-protocol-badge">${this.escapeHtml(tab.source.protocol || '')}</span>
             <span class="fm-source-identity-endpoint">${this.escapeHtml(tab.source.endpoint || '')}</span>
             <span class="fm-source-identity-security"><span class="material-icons" aria-hidden="true">verified_user</span>${this.escapeHtml(this.sourceSecurityLabel(tab.source))}</span>
-            ${this.sourceAccessLabel(tab.source) ? `<span class="fm-source-identity-access" data-state="${this.escapeHtml(this.sourceAccessState(tab.source))}"><span class="material-icons" aria-hidden="true">${this.sourceAccessState(tab.source) === 'readonly' ? 'lock' : this.sourceAccessState(tab.source) === 'write' ? 'edit' : 'help_outline'}</span>${this.escapeHtml(this.sourceAccessLabel(tab.source))}</span>` : ''}`;
+            ${this.sourceAccessLabel(tab.source) ? `<span class="fm-source-identity-access" data-state="${this.escapeHtml(this.sourceAccessState(tab.source))}"><span class="material-icons" aria-hidden="true">${this.sourceAccessState(tab.source) === 'readonly' ? 'lock' : this.sourceAccessState(tab.source) === 'write' ? 'edit' : 'help_outline'}</span>${this.escapeHtml(this.sourceAccessLabel(tab.source))}</span>` : ''}
+            ${this.sourceNotice(tab.source) ? `<span class="fm-source-identity-access fm-source-identity-notice" data-state="notice"><span class="material-icons" aria-hidden="true">info</span>${this.escapeHtml(this.sourceNotice(tab.source))}</span>` : ''}`;
     }
 
     activateSourceTab(pane, tabId) {
@@ -2318,14 +2333,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
         this.socket.on('s2s_transfer_error', (data) => {
             if (!this.matchesS2SResponse(data)) return;
-            const message = this.transferFailureMessage(
-                data.error_code,
-                data.error,
-                data,
-            );
-            if (!['CONFLICT', 'CANCELLED'].includes(data.error_code)) {
-                this.showNotification(`${this.t('fm.transferFailed', 'Transfer failed')}: ${message}`, 'error');
-            }
+            this.notifyS2SFailure(data);
             this.failS2STransfer(data);
         });
 
@@ -2370,7 +2378,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             if (window.FileMutationDialog?.handle(this, data, data?.operation, true)) return;
             if (!this.handlesSocketError(data)) return;
             if (data.code === 'SOURCE_UNAVAILABLE') this.forgetLostQuickSource(data.source_id);
-            const errorMsg = data.error || data.message || 'Unknown error';
+            const errorMsg = this.fileRefusalText(data) || data.error || data.message || 'Unknown error';
             if (data.operation !== 'list_directory') {
                 if (!this.consumeOperationResponse(data, data.operation)) return;
                 if (this.isOpen !== false) this.showNotification(errorMsg, 'error');
@@ -3708,7 +3716,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
         if (this.isDirectoryContinuationCursor(state.nextDirectoryCursor)) {
             html += `
-                <button type="button" class="fm-load-more" data-load-more>
+                <button type="button" class="btn btn-secondary btn-sm fm-load-more" data-load-more>
                     ${this.escapeHtml(state.loadingMore
                         ? this.t('fm.loading', 'Loading...')
                         : this.t('fm.loadMore', 'Load more'))}
@@ -4900,7 +4908,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                                     <span class="material-icons" aria-hidden="true">chevron_right</span>
                                 </button>`).join('') + (
                                     this.isDirectoryContinuationCursor(picker.nextCursor)
-                                        ? `<button type="button" class="fm-load-more" data-move-picker-more>${this.escapeHtml(this.t('fm.loadMore', 'Load more'))}</button>`
+                                        ? `<button type="button" class="btn btn-secondary btn-sm fm-load-more" data-move-picker-more>${this.escapeHtml(this.t('fm.loadMore', 'Load more'))}</button>`
                                         : ''
                                 );
             }
@@ -5477,6 +5485,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (
             status === 'error'
             && completedTransfer?.errorCode === 'CONFLICT'
+            && completedTransfer.reason !== 'case_collision'
             && conflictPolicy === 'error'
         ) {
             const action = await this.resolveUploadConflict({
@@ -5903,6 +5912,18 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.finalizeOrBufferS2STerminal(data.transfer_id, 'complete');
     }
 
+    // notifyS2SFailure shows the failure of a copy with the text of its
+    // queue row. A conflict without a reason asks what to do instead, and
+    // a cancel says nothing.
+    notifyS2SFailure(data) {
+        if (data.error_code === 'CANCELLED'
+                || (data.error_code === 'CONFLICT' && data.reason !== 'case_collision')) {
+            return;
+        }
+        const message = this.transferFailureMessage(data.error_code, data.error, { ...data, copy: true });
+        this.showNotification(`${this.t('fm.transferFailed', 'Transfer failed')}: ${message}`, 'error');
+    }
+
     failS2STransfer(data) {
         const message = this.transferFailureMessage(
             data.error_code,
@@ -6057,7 +6078,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             ? copyReasons
             : SFTPFileManager.TRANSFER_REASON_TEXT;
         const reason = Object.hasOwn(reasons, details?.reason ?? '') ? reasons[details.reason] : null;
-        if (reason && ['TRANSFER_UNAVAILABLE', 'PERMISSION_DENIED'].includes(code)) {
+        // A copy refused for names that differ only in case is a conflict.
+        const reasonCodes = details?.reason === 'case_collision'
+            ? ['CONFLICT']
+            : ['TRANSFER_UNAVAILABLE', 'PERMISSION_DENIED'];
+        if (reason && reasonCodes.includes(code)) {
             return this.t(reason[0], reason[1]);
         }
         const linkPath = details?.link_path ?? details?.linkPath;
@@ -6209,7 +6234,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             transfer.error = error;
             transfer.errorCode = errorCode;
             transfer.retryable = retryable === true;
-            transfer.reason = Object.hasOwn(SFTPFileManager.TRANSFER_REASON_TEXT, reason) ? reason : null;
+            transfer.reason = Object.hasOwn(SFTPFileManager.TRANSFER_REASON_TEXT, reason)
+                || Object.hasOwn(SFTPFileManager.COPY_REASON_TEXT, reason) ? reason : null;
         }
         this.activeTransfers.delete(transfer.id);
         this.recordUploadTerminal(transfer, status);

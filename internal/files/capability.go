@@ -106,6 +106,10 @@ type Descriptor struct {
 	// Access is the probe of the source root when it was opened (SMB,
 	// AccessProber); nil when the backend cannot tell.
 	Access *Access
+	// Notice is a code the page shows beside the source:
+	// "local_unverified" or "local_partly_checked" for a local directory
+	// whose check was not complete, so some folders cannot be changed.
+	Notice string
 	// Target names the account on the server ("user@host:port", the SMB
 	// account, host and share) for the cleanup of temporary files a lost
 	// connection left; it is never sent to the page.

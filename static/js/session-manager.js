@@ -2,7 +2,7 @@
 const SessionManager = {
     socksLabel(session) {
         const name = window.SocksProxyManager?.getById(session.socksProxyId)?.name || '';
-        return (window.i18n?.t('connection.socksProxyVia') || 'via SOCKS5 {name}').replace('{name}', name).trim();
+        return (window.i18n?.t('connection.socksProxyVia') || 'via SOCKS5 {name}').replace('{name}', () => name).trim();
     },
     endpointKey(host, port, username) {
         return String(username).includes(':')
@@ -519,7 +519,7 @@ const SessionManager = {
 
         const label = this.getDisplayLabel(sessionId, session.username, session.host);
         const message = window.i18n
-            ? i18n.t('session.closeConfirm').replace('{label}', label)
+            ? i18n.t('session.closeConfirm').replace('{label}', () => label)
             : `Close session "${label}"?`;
         if (await window.WebSSHConfirm.ask({title: message,
             confirmLabel: window.i18n ? i18n.t('session.close') : 'Close session'})) {
@@ -557,7 +557,7 @@ const SessionManager = {
         // Active session — disconnect first, then reconnect
         if (session.connected) {
             const message = window.i18n
-                ? i18n.t('session.reconnectConfirm').replace('{label}', label)
+                ? i18n.t('session.reconnectConfirm').replace('{label}', () => label)
                 : `Reconnect session "${label}"?`;
             if (!await window.WebSSHConfirm.ask({title: message, danger: false,
                 confirmLabel: window.i18n ? i18n.t('session.reconnect') : 'Reconnect'})) {
@@ -617,7 +617,7 @@ const SessionManager = {
                         window.SSHGatewayDialog?.prepare(connectionData);
                         window.socket.emit('ssh_connect', connectionData);
                         const message = window.i18n
-                            ? i18n.t('session.reconnecting').replace('{label}', label)
+                            ? i18n.t('session.reconnecting').replace('{label}', () => label)
                             : `Reconnecting to ${label}...`;
                         window.showNotification(message, 'info');
                     }
@@ -1902,7 +1902,7 @@ const SessionManager = {
             window.socket.emit('ssh_connect', connectionData);
             const label = `${username}@${host}`;
             const message = window.i18n
-                ? i18n.t('session.reconnecting').replace('{label}', label)
+                ? i18n.t('session.reconnecting').replace('{label}', () => label)
                 : `Reconnecting to ${label}...`;
             window.showNotification(message, 'info');
         }

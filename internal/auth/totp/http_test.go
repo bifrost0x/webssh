@@ -164,6 +164,32 @@ func TestSignInRoute(t *testing.T) {
 	}
 }
 
+// A sign-in within the same 30 seconds as the enrolment, with the code the
+// app still shows, is refused as a replay; the answer says the code was
+// used, so the page does not blame the device time. A wrong code keeps
+// the old answer.
+func TestSignInWithTheEnrolmentCode(t *testing.T) {
+	t.Parallel()
+	e := newHTTPEnv(t)
+	secret, _ := e.enrol(t, principaltest.User(5))
+	e.pending.login = auth.PendingLogin{UserID: 5, PrimaryMethod: "password"}
+	used := e.codeAt(t, secret, 0)
+	if code, out := e.do(t, nil, "POST", "/api/totp/auth/verify", `{"code":"`+used+`"}`, ""); code != 401 || out["error"] != "TOTP code was already used" {
+		t.Fatalf("enrolment code: %d %v", code, out)
+	}
+	wrong := "000000"
+	if wrong == used {
+		wrong = "000001"
+	}
+	if code, out := e.do(t, nil, "POST", "/api/totp/auth/verify", `{"code":"`+wrong+`"}`, ""); code != 401 || out["error"] != "TOTP code is invalid" {
+		t.Fatalf("wrong code: %d %v", code, out)
+	}
+	e.clock.Advance(30 * time.Second)
+	if code, out := e.do(t, nil, "POST", "/api/totp/auth/verify", `{"code":"`+e.codeAt(t, secret, 0)+`"}`, ""); code != 200 {
+		t.Fatalf("next code: %d %v", code, out)
+	}
+}
+
 func TestRoutesFeatureGate(t *testing.T) {
 	t.Parallel()
 	e := newHTTPEnv(t)

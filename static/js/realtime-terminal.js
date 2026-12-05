@@ -456,9 +456,16 @@
             },
             onFrame,
             restore,
+            // Releases every channel and returns the sessions that had a
+            // terminal channel (synthetic end-to-end streams excluded).
             reset() {
-                for (const channel of [...channels.values()]) release(channel, 'disconnected');
+                const ids = [];
+                for (const channel of [...channels.values()]) {
+                    if (typeof channel.sessionId === 'string' && channel.id < 2 ** 31) ids.push(channel.sessionId);
+                    release(channel, 'disconnected');
+                }
                 prompts.clear();
+                return ids;
             },
         };
     }

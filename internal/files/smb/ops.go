@@ -115,7 +115,9 @@ func (l *listing) Next(ctx context.Context, max int) ([]files.Entry, bool, error
 			out = append(out, e)
 		}
 	}
-	return out, err == nil && len(infos) > 0, nil
+	// Readdir fills the page unless the directory ends: a short page is
+	// the last one.
+	return out, err == nil && len(infos) >= max, nil
 }
 
 func (l *listing) entry(info interface{ Sys() any }) (files.Entry, error) {

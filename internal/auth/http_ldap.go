@@ -85,13 +85,13 @@ func (d *DirectorySignIn) login(w http.ResponseWriter, r *http.Request) {
 	var reservation []Reservation
 	if f.Limits.Enabled {
 		var ok bool
-		device := f.Devices.Trusted(r, username)
+		device, deviceUser := f.Devices.Trusted(r, DeviceLDAP, username)
 		if reservation, ok = f.reserveUsername(ctx, "ldap_login", username, ip, device); !ok {
 			limited("ldap_login_username", username)
 			return
 		}
 		if device != "" {
-			ctx = context.WithValue(ctx, knownDeviceKey{}, true)
+			ctx = context.WithValue(ctx, knownDeviceKey{}, deviceUser)
 		}
 	}
 	userID, err := d.Provider.Authenticate(ctx, presented, password)
@@ -132,7 +132,7 @@ func (d *DirectorySignIn) finish(w http.ResponseWriter, r *http.Request, userID 
 	if err != nil {
 		return err
 	}
-	f.Devices.Remember(w, acc, username)
+	f.Devices.Remember(w, acc, DeviceLDAP, username)
 	p := Pending{UserID: userID, Generation: acc.AuthGeneration, PrimaryMethod: d.Provider.Name(), Assurance: session.Basic,
 		Remember: r.PostFormValue("remember") == "on", Continuation: "/"}
 	if acc.MFARequired {
@@ -176,7 +176,8 @@ func wantsJSON(r *http.Request) bool {
 }
 
 // knownDeviceKey marks the context of a directory sign-in from a browser
-// with a valid known-device cookie for the submitted name.
+// with a valid known-device cookie for the submitted name; the value is
+// the account the cookie was issued to.
 type knownDeviceKey struct{}
 
 // ReserveSubjectAttempt reserves one attempt of endpoint against the
@@ -185,9 +186,15 @@ type knownDeviceKey struct{}
 // (full-width or mathematical letters under caseIgnoreMatch), so the
 // ceiling is held per entry as well. A browser with a known-device cookie
 // passes, as at the name ceiling. release gives the attempt back after a
-// successful sign-in; failed attempts keep it.
-func (f *Flow) ReserveSubjectAttempt(ctx context.Context, endpoint, subject string) (release func(), ok bool) {
-	if !f.Limits.Enabled || ctx.Value(knownDeviceKey{}) != nil {
+// successful sign-in; failed attempts keep it. userID is the account
+// the entry is linked to, 0 for none; the cookie counts only when it was
+// issued to that account, so a name another account shares at the
+// directory never lifts this entry's ceiling.
+func (f *Flow) ReserveSubjectAttempt(ctx context.Context, endpoint, subject string, userID int64) (release func(), ok bool) {
+	if !f.Limits.Enabled {
+		return func() {}, true
+	}
+	if known, _ := ctx.Value(knownDeviceKey{}).(int64); known != 0 && known == userID {
 		return func() {}, true
 	}
 	global := DefaultGlobalRule.Limit

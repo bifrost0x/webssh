@@ -4,8 +4,10 @@ import (
 	"context"
 	"net"
 	"net/netip"
+	"slices"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -27,6 +29,7 @@ func gatewayArea() extension {
 			sys.optional.terminalVariants = v
 			sys.optional.hostVariants = v
 			sys.optional.tailscaleAllowed = v.tailscaleAllowed
+			reserveTailscaleNames(sys)
 			return nil
 		},
 		wire: func(sys *system) error {
@@ -37,8 +40,9 @@ func gatewayArea() extension {
 			sys.realtime.Mount(v.registry.Routes()...)
 			return nil
 		},
-		background: func(_ context.Context, sys *system) {
+		background: func(ctx context.Context, sys *system) {
 			warnTailnetGap(sys)
+			warnTailscaleNames(ctx, sys)
 		},
 	}
 }
@@ -183,6 +187,60 @@ func (v *variantProvider) TailscaleAccess(ctx context.Context, host string, port
 // tailscaleAllowed is tailscale_ssh_allowed of the pages.
 func (v *variantProvider) tailscaleAllowed(p principal.Principal) bool {
 	return v.policy.UserMayUse(tsUser(p))
+}
+
+const tailscaleUsersVariable = "TAILSCALE_SSH_ALLOWED_WEBSSH_USERS"
+
+// reserveTailscaleNames keeps the names of
+// TAILSCALE_SSH_ALLOWED_WEBSSH_USERS, compared case-folded, from sources
+// whose members the operator does not control: the list grants Tailscale
+// SSH to whatever account carries the name, also a managed one, so a
+// visitor must not claim a listed name that has no account yet.
+// Self-registration refuses the names; GitHub sign-in creates them only
+// while it is limited to organizations (grantedNames); LDAP creates them,
+// since the operator runs the directory. OIDC creates no accounts. The
+// list is reserved also while the feature is off, since turning it on
+// needs only a restart.
+func reserveTailscaleNames(sys *system) {
+	names := sys.cfg.Network.Tailscale.AllowedWebSSHUsers
+	if len(names) == 0 {
+		return
+	}
+	sys.accounts.Granted = func(name string) (string, bool) {
+		folded := accounts.FoldName(name)
+		return tailscaleUsersVariable, slices.ContainsFunc(names, func(n string) bool { return accounts.FoldName(n) == folded })
+	}
+}
+
+// grantedNames hands the reserved names to a sign-in source; it reads
+// them when asked, so the order of wiring does not matter.
+func grantedNames(sys *system) func(string) (string, bool) {
+	return func(name string) (string, bool) {
+		if sys.accounts.Granted == nil {
+			return "", false
+		}
+		return sys.accounts.Granted(name)
+	}
+}
+
+// warnTailscaleNames warns at the start about listed names that have no
+// account: the account created under that name gets Tailscale SSH.
+func warnTailscaleNames(ctx context.Context, sys *system) {
+	if !sys.cfg.Network.TailscaleSSHEnabled {
+		return
+	}
+	for _, name := range sys.cfg.Network.Tailscale.AllowedWebSSHUsers {
+		_, err := sys.accounts.ByUsername(ctx, name)
+		switch {
+		case fault.Is(err, fault.NotFound):
+			sys.log.Warn(tailscaleUsersVariable+" lists an account that does not exist; remove it, or create the account "+
+				"on the administration page or through LDAP or GitHub sign-in limited to organizations",
+				"user", name, "kind", string(config.WarnAccess), "variable", tailscaleUsersVariable)
+		case err != nil:
+			sys.log.Warn("Tailscale SSH accounts not checked", "err", err)
+			return
+		}
+	}
 }
 
 // warnTailnetGap tells the administrator at every start that an upgraded

@@ -5591,3 +5591,68 @@ test('a failure with a reason names it and keeps it for the advice', () => {
     assert.equal(manager.transferQueue[0].error, 'The destination has no free space left, or its quota is used up. Nothing was written.');
     assert.equal(manager.transferQueue[1].reason, null);
 });
+
+test('a copy refused for names that differ only in case asks nothing and keeps its reason', async () => {
+    const queuedTransfer = {
+        id: 'queued-copy', type: 's2s-queued', status: 'pending',
+        sourceIds: ['local:mixed', 'smb-quick:plain'],
+    };
+    const notices = [];
+    let asked = 0;
+    const manager = Object.create(SFTPFileManager.prototype);
+    Object.assign(manager, {
+        transferQueue: [queuedTransfer],
+        activeTransfers: new Map(),
+        isTransferring: false,
+        pendingS2SRequests: new Map(),
+        s2sEarlyTerminals: new Map(),
+        s2sTerminalWaiters: new Map(),
+        requestSequence: 0,
+        socket: {
+            emit(_event, payload, acknowledgement) {
+                const context = {
+                    transfer_id: 'server-copy', source_id: payload.source_id,
+                    destination_source_id: payload.destination_source_id, request_id: payload.request_id,
+                };
+                manager.failS2STransfer({
+                    ...context, error: 'A file or folder already exists at the destination.',
+                    error_code: 'CONFLICT', retryable: false, reason: 'case_collision',
+                });
+                acknowledgement({ success: true, ...context });
+            },
+        },
+        recordUploadTerminal() {},
+        releaseTransferSources() {},
+        flushPendingQuickDisconnects() {},
+        renderTransferQueue() {},
+        processTransferQueue() {},
+        showNotification(message) { notices.push(message); },
+        resolveUploadConflict() { asked += 1; return Promise.resolve('replace'); },
+        t(_key, fallback) { return fallback; },
+    });
+
+    const result = await manager.transferSSHtoSSH(
+        '/mixed', filePane(manager, 'local:mixed'), '/mixed', filePane(manager, 'smb-quick:plain'),
+        { name: 'mixed', is_dir: true, size: 0 }, 'error', queuedTransfer,
+    );
+
+    assert.equal(result, 'error');
+    assert.equal(asked, 0);
+    assert.equal(queuedTransfer.reason, 'case_collision');
+    assert.match(queuedTransfer.error, /differ only in upper and lower case/);
+});
+
+test('the toast of a refused copy names its reason', () => {
+    const notices = [];
+    const manager = Object.create(SFTPFileManager.prototype);
+    Object.assign(manager, {
+        showNotification(message, kind) { notices.push([message, kind]); },
+        t(_key, fallback) { return fallback; },
+    });
+    manager.notifyS2SFailure({ error_code: 'TRANSFER_UNAVAILABLE', error: 'The transfer could not be completed.', reason: 'overlap' });
+    manager.notifyS2SFailure({ error_code: 'CONFLICT', error: 'x', reason: 'case_collision' });
+    manager.notifyS2SFailure({ error_code: 'CONFLICT', error: 'A file or folder already exists at the destination.' });
+    assert.equal(notices.length, 2);
+    assert.match(notices[0][0], /^Transfer failed: A folder cannot be copied into itself/);
+    assert.match(notices[1][0], /differ only in upper and lower case/);
+});

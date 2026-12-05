@@ -148,6 +148,10 @@ func (m *Manager) Copy(ctx context.Context, c files.Caller, rq CopyRequest) (str
 		return "", newFailure(fault.SourceUnavailable, opCopy).asFault()
 	}
 	release := []func(){holdA, holdB}
+	if rq.SourceID == rq.DestID && nested(from, to, dst.Capabilities().CaseInsensitive) {
+		runAll(release)
+		return "", errOverlap
+	}
 	job, err := m.o.Quotas.Reserve(ctx, quotaJob, c.P.UserID, 1)
 	if err != nil {
 		runAll(release)

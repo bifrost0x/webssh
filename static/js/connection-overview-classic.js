@@ -142,7 +142,7 @@
             const controls = node('div', 'overview-group-controls');
             const name = group || t('profiles.ungrouped');
             const handle = button(t('overview.moveGroup').replace('{name}', name), () => position.focus(), 'overview-group-drag');
-            handle.title = t('overview.moveGroup').replace('{name}', name);
+            handle.title = t('overview.moveGroup').replace('{name}', () => name);
             handle.dataset.overviewKey = `group-drag:${JSON.stringify([context, group])}`;
             handle.draggable = true;
             handle.append(icon('drag_indicator'));
@@ -181,7 +181,7 @@
             position.min = '1';
             position.max = String(order.length);
             position.value = String(ranks.get(group) + 1);
-            position.setAttribute('aria-label', t('overview.groupPositionLabel').replace('{name}', name));
+            position.setAttribute('aria-label', t('overview.groupPositionLabel').replace('{name}', () => name));
             position.dataset.overviewKey = `group-position:${JSON.stringify([context, group])}`;
             position.addEventListener('change', () => {
                 const value = position.valueAsNumber;
@@ -243,7 +243,7 @@
         function moveControl(host) {
             const menu = node('details', 'overview-host-move');
             const toggle = node('summary');
-            const label = t('profiles.moveToGroup').replace('{name}', host.name);
+            const label = t('profiles.moveToGroup').replace('{name}', () => host.name);
             toggle.setAttribute('aria-label', label);
             toggle.dataset.overviewKey = `move:${host.id}`;
             toggle.title = label;

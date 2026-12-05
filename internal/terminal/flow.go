@@ -59,20 +59,29 @@ func (u usage) fits(n, maxBytes, maxFrames int) bool {
 }
 
 type inflight struct {
-	seq  uint64
-	n    int
-	sent time.Time
+	seq     uint64
+	n       int
+	sent    time.Time
+	written bool
 }
 
 // credit is the per-attachment part of the ledger. Its fields are guarded
 // by ledger.mu.
+//
+// An acknowledgement releases only frames that were written to the socket
+// (reported): a client cannot acknowledge output it did not receive, so
+// an ack ahead of the writes would let output pile up in the connection's
+// outbound queue. acked keeps the acknowledged sequence, capped at the
+// newest frame sent, for frames whose write is reported after the ack.
 type credit struct {
-	conn    uint64
-	user    int64
-	use     usage
-	pending []inflight
-	wake    chan struct{}
-	gone    bool
+	conn     uint64
+	user     int64
+	reported bool // the peer reports writes (protocol.WriteReporter)
+	use      usage
+	pending  []inflight
+	acked    uint64
+	wake     chan struct{}
+	gone     bool
 }
 
 // ledger accounts output in flight on all levels under one lock, so a
@@ -81,7 +90,10 @@ type credit struct {
 // The user and process levels are shared: a client that does not
 // acknowledge can hold its share until AckTimeout detaches its streams,
 // and meanwhile other users' output may wait for room on the process
-// level. A detached stream may attach again only after reattachCooldown,
+// level. Every frame counts from its own send, so acknowledging only the
+// oldest frame now and then does not keep a stream attached; a client
+// that acknowledges each frame in time is a slow reader and holds no more
+// than its window. A detached stream may attach again only after reattachCooldown,
 // which bounds how often one connection can take the shared budget.
 type ledger struct {
 	lim     FlowLimits
@@ -99,7 +111,10 @@ func newLedger(lim FlowLimits) *ledger {
 	return &ledger{lim: lim, now: time.Now, conns: map[uint64]*usage{}, users: map[int64]*usage{}, waiters: map[*credit]struct{}{}}
 }
 
-func (l *ledger) open(conn uint64, user int64) *credit {
+// open starts the credit of one attachment. With reported, a frame
+// counts as written only once written(seq) is called; otherwise when it
+// is sent.
+func (l *ledger) open(conn uint64, user int64, reported bool) *credit {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.conns[conn] == nil {
@@ -110,7 +125,7 @@ func (l *ledger) open(conn uint64, user int64) *credit {
 		l.users[user] = &usage{}
 	}
 	l.users[user].refs++
-	return &credit{conn: conn, user: user, wake: make(chan struct{}, 1)}
+	return &credit{conn: conn, user: user, reported: reported, wake: make(chan struct{}, 1)}
 }
 
 func (l *ledger) fitsLocked(c *credit, n int) bool {
@@ -130,7 +145,7 @@ func (l *ledger) addLocked(c *credit, seq uint64, n int, now time.Time) {
 		u.bytes += n
 		u.frames++
 	}
-	c.pending = append(c.pending, inflight{seq: seq, n: n, sent: now})
+	c.pending = append(c.pending, inflight{seq: seq, n: n, sent: now, written: !c.reported})
 }
 
 // acquire blocks until frame seq of n bytes fits on every level, the
@@ -215,12 +230,35 @@ func (l *ledger) reserveReplay(c *credit, frames []chunk) (sent []chunk, cut, ok
 	return frames[start:], start > 0, true
 }
 
-// ack releases every frame up to and including seq.
+// ack releases every written frame up to and including seq. The part of
+// seq beyond the newest frame sent is ignored.
 func (l *ledger) ack(c *credit, seq uint64) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if len(c.pending) == 0 {
+		return
+	}
+	c.acked = max(c.acked, min(seq, c.pending[len(c.pending)-1].seq))
+	l.releaseAckedLocked(c)
+}
+
+// written records that frame seq was written to the socket and releases
+// it if it was already acknowledged. It must not be called with l.mu held.
+func (l *ledger) written(c *credit, seq uint64) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for i := range c.pending {
+		if c.pending[i].seq == seq {
+			c.pending[i].written = true
+			break
+		}
+	}
+	l.releaseAckedLocked(c)
+}
+
+func (l *ledger) releaseAckedLocked(c *credit) {
 	i := 0
-	for i < len(c.pending) && c.pending[i].seq <= seq {
+	for i < len(c.pending) && c.pending[i].written && c.pending[i].seq <= c.acked {
 		l.releaseLocked(c, c.pending[i].n)
 		i++
 	}

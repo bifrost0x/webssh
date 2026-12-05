@@ -109,7 +109,9 @@ func (c *Conn) readMessage() (websocket.MessageType, []byte, func(), error) {
 	}
 	free := c.srv.cfg.ReadLimit
 	var buf bytes.Buffer
-	if _, err := io.CopyN(&buf, r, free); errors.Is(err, io.EOF) {
+	// One byte past ReadLimit tells a message of exactly ReadLimit bytes,
+	// which needs no budget, from a larger one.
+	if _, err := io.CopyN(&buf, r, free+1); errors.Is(err, io.EOF) {
 		return typ, buf.Bytes(), func() {}, nil
 	} else if err != nil {
 		return 0, nil, nil, err

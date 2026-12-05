@@ -4062,6 +4062,23 @@ select {
     padding: 0;
 }
 
+/* The vendored highlight style is dark; the light theme gets darker token
+   colours (GitHub light, high contrast) and a lighter line-number gutter so
+   every token and number keeps 4.5:1. */
+body[data-theme="paper"] .preview-content .hljs,
+body[data-theme="paper"] .preview-content :is(.hljs-subst, .hljs-emphasis, .hljs-strong) { color: var(--text-primary); }
+body[data-theme="paper"] .preview-content :is(.hljs-doctag, .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-variable.language_) { color: #a0111f; }
+body[data-theme="paper"] .preview-content :is(.hljs-title, .hljs-title.class_, .hljs-title.class_.inherited__, .hljs-title.function_) { color: #622cbc; }
+body[data-theme="paper"] .preview-content :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id, .hljs-variable, .hljs-section) { color: #0349b4; }
+body[data-theme="paper"] .preview-content :is(.hljs-meta .hljs-string, .hljs-regexp, .hljs-string) { color: #032563; }
+body[data-theme="paper"] .preview-content :is(.hljs-built_in, .hljs-symbol) { color: #702c00; }
+body[data-theme="paper"] .preview-content :is(.hljs-code, .hljs-comment, .hljs-formula) { color: #4b5765; }
+body[data-theme="paper"] .preview-content :is(.hljs-name, .hljs-quote, .hljs-selector-pseudo, .hljs-selector-tag) { color: #024c1a; }
+body[data-theme="paper"] .preview-content .hljs-bullet { color: #4e2c00; }
+body[data-theme="paper"] .preview-content .hljs-addition { color: #024c1a; background-color: #dafbe1; }
+body[data-theme="paper"] .preview-content .hljs-deletion { color: #86061d; background-color: #ffebe9; }
+body[data-theme="paper"] .preview-line-numbers { background: rgba(0, 0, 0, 0.06); color: var(--text-secondary); }
+
 .preview-truncated {
     display: flex;
     align-items: center;

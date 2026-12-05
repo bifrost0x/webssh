@@ -37,6 +37,17 @@ func (f *Flow) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /change-password", f.changePassword)
 }
 
+// awaitingAdmin reports an instance without accounts whose bootstrap
+// registration is off: registration refuses the first account
+// (CreateRequest.NotFirst), so only webssh create-admin creates it.
+func (f *Flow) awaitingAdmin(ctx context.Context) (bool, error) {
+	if f.Bootstrap {
+		return false, nil
+	}
+	has, err := f.Accounts.HasAccounts(ctx)
+	return !has, err
+}
+
 func (f *Flow) bootstrapOpen(ctx context.Context) (bool, error) {
 	if !f.Bootstrap {
 		return false, nil
@@ -154,7 +165,8 @@ func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 	var reservation []Reservation
 	if f.Limits.Enabled {
 		var ok bool
-		if reservation, ok = f.reserveUsername(ctx, "login", username, ip, f.Devices.Trusted(r, username)); !ok {
+		device, _ := f.Devices.Trusted(r, DeviceLocal, username)
+		if reservation, ok = f.reserveUsername(ctx, "login", username, ip, device); !ok {
 			limited("login_username", username)
 			return
 		}
@@ -191,7 +203,7 @@ func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", Flashes: []Flash{{"error", "Invalid username or password"}}})
 		return
 	}
-	f.Devices.Remember(w, acc, username)
+	f.Devices.Remember(w, acc, DeviceLocal, username)
 	next := r.URL.Query().Get("next")
 	if next == "" {
 		next = "/"

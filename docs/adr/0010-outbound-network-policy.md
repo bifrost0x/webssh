@@ -62,8 +62,11 @@ are one permission that is granted per role or user. New installations
 grant it to administrators only; on existing installations the migration
 grants it to the roles that could use it in 3.3. The reachability check reports
 a host as reachable only when it answers with an SSH identification string,
-and it is subject to the same permission, the network policy and rate
-limits.
+or, for a host behind a SOCKS5 proxy, when the proxy answers the SOCKS5
+method offer, and it is subject to the same permission, the network policy and rate
+limits. The time until a port that is not SOCKS5 fails can still tell an
+open port from a closed one; this is accepted, since the check needs the
+permission and is rate limited.
 
 **One SSH dialer.** `internal/ssh/client` is the only code that opens SSH
 connections: terminal, Quick SFTP, automation, the reachability probe and

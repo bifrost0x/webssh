@@ -70,6 +70,9 @@ func TestEditRefusesBinaryLargeAndBadInput(t *testing.T) {
 	c := caller(alice)
 	_, err := f.svc.OpenEdit(ctx, c, f.id, "/bin")
 	wantCode(t, err, fault.FileBinary)
+	if r := fault.DetailsOf(err)["reason"]; r != files.EditReasonBinary {
+		t.Fatalf("reason of a binary file: %v", r)
+	}
 	_, err = f.svc.OpenEdit(ctx, c, f.id, "/big")
 	wantCode(t, err, fault.FileTooLarge)
 	rev := files.Revision([]byte("a"))
@@ -77,7 +80,7 @@ func TestEditRefusesBinaryLargeAndBadInput(t *testing.T) {
 	wantCode(t, err, fault.FileTooLarge)
 	_, err = f.svc.Save(ctx, c, files.SaveRequest{SourceID: f.id, Path: "/ok", Content: "b", ExpectedRevision: rev, Strategy: "truncate"})
 	wantCode(t, err, fault.InvalidRequest)
-	for _, p := range []string{"/", "rel", "/a/../ok", `/a\b`} {
+	for _, p := range []string{"/", "rel", "/a/../ok", "//ok"} {
 		_, err = f.svc.Save(ctx, c, files.SaveRequest{SourceID: f.id, Path: p, Content: "b", ExpectedRevision: rev})
 		wantCode(t, err, fault.InvalidRequest)
 	}

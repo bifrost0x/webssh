@@ -220,12 +220,14 @@
                     <dd data-i18n="security.confirmationOidc">Your identity provider session is used. No local WebSSH password is required.</dd>
                     {{else if eq $.AuthenticationPrimaryMethod "github"}}
                     <dd data-i18n="security.confirmationGithub">Your GitHub session is used. No GitHub token is stored by WebSSH.</dd>
-                    {{else if eq $.AuthenticationPrimaryMethod "ldap"}}
-                    <dd data-i18n="security.confirmationLdap">Your directory sign-in is used. No separate WebSSH password is required.</dd>
                     {{else if eq $.AuthenticationPrimaryMethod "passkey"}}
                     <dd data-i18n="security.confirmationPasskey">Your Passkey from this sign-in</dd>
                     {{else if eq $.AuthenticationPrimaryMethod "recovery_code"}}
                     <dd data-i18n="security.confirmationRecovery">Add a replacement factor before normal access continues.</dd>
+                    {{else if $.AccountMFAEnabled}}
+                    <dd data-i18n="security.confirmationFactor">A passkey or authenticator app code registered to this account. Your password alone is not accepted.</dd>
+                    {{else if eq $.AuthenticationPrimaryMethod "ldap"}}
+                    <dd data-i18n="security.confirmationLdap">Your directory sign-in is used. No separate WebSSH password is required.</dd>
                     {{else}}
                     <dd data-i18n="security.confirmationPassword">WebSSH password from this sign-in</dd>
                     {{end}}

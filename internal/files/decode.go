@@ -66,6 +66,18 @@ func DetectNewline(raw []byte) Newline {
 	return NewlineMixed
 }
 
+// hasLoneCR reports whether raw holds a CR that no LF follows. A browser
+// textarea turns it into LF and the editor cannot tell it from a typed
+// line break, so saving would change bytes the user did not touch.
+func hasLoneCR(raw []byte) bool {
+	for i, c := range raw {
+		if c == '\r' && (i+1 == len(raw) || raw[i+1] != '\n') {
+			return true
+		}
+	}
+	return false
+}
+
 // EditorText is the text the browser editor gets: CRLF becomes LF, the
 // only line ending a textarea knows. Saving converts back by Newline.
 func EditorText(text string) string {

@@ -28,6 +28,8 @@
         interrupted: ['interrupted', 'interruptedAdmin'],
         transfer_quota: ['transferQuota', 'transferQuotaAdmin'],
         length_required: ['lengthRequired', 'lengthRequiredAdmin'],
+        case_collision: ['caseCollision', 'caseCollision'],
+        overlap: ['overlap', 'overlap'],
     });
     function adviceKey(code, reason = null, isAdmin = false) {
         if (typeof reason === 'string' && Object.hasOwn(REASON_ADVICE, reason)) return REASON_ADVICE[reason][isAdmin ? 1 : 0];
@@ -68,11 +70,25 @@
             status.tabIndex=-1;status.focus({preventScroll:true});status.scrollIntoView({block:'nearest'});
         }
         const notice = document.getElementById('restoreRecoveryNotice');
+        // A dismissed notice stays hidden in this tab until another restore.
+        const dismissedKey='webssh.restoreRecoveryNoticeDismissed';
+        let noticeMarker=null;
+        const storage=()=>{ try { return root.sessionStorage || null; } catch { return null; } };
         async function refreshRecoveryNotice() {
             if (!notice) return;
-            try { const data=await api('recovery-check'); notice.hidden=data.needs_review !== true; }
+            try {
+                const data=await api('recovery-check'); noticeMarker=data.restored_at ? String(data.restored_at) : null;
+                const dismissed=noticeMarker!==null && storage()?.getItem(dismissedKey)===noticeMarker;
+                notice.hidden=data.needs_review !== true || dismissed;
+            }
             catch { /* Optional guidance must not block normal work. */ }
         }
+        function dismissRecoveryNotice() {
+            notice.hidden=true;
+            if (noticeMarker!==null) { try { storage()?.setItem(dismissedKey,noticeMarker); } catch { /* The notice returns on the next page load. */ } }
+        }
+        notice?.querySelector('[data-recovery-dismiss]')?.addEventListener('click',dismissRecoveryNotice);
+        notice?.addEventListener('keydown',event=>{ if(event.key==='Escape'){ event.preventDefault(); dismissRecoveryNotice(); } });
         async function openRecovery() {
             const modal=dialog(t('recoveryTitle')); modal.body.append(el('p',t('recoveryHint'),'customer-intro'));
             const loading=el('p',t('loading'),'customer-muted');loading.role='status';modal.body.append(loading);

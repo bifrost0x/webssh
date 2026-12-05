@@ -221,7 +221,7 @@ out=$(sys systemd-run --pipe --wait --collect --quiet -p User=webssh -p Group=we
   -p EnvironmentFile=/etc/webssh/webssh.env /usr/local/bin/webssh backup create --confirm-offline 2>&1)
 echo "$out" | head -3
 backup=$(sed -n 's/^Backup created and verified: \(.*\) (.*/\1/p' <<<"$out")
-check "the backup lands below BACKUP_TEMP_DIR" test -n "$backup" -a "${backup#/var/lib/webssh-recovery/}" != "$backup"
+check "the backup lands in DATA_DIR/backups" test -n "$backup" -a "${backup#/var/lib/webssh/backups/}" != "$backup"
 check "the backup belongs to webssh with mode 0600" test "$(sys stat -c '%a %U' "$backup" 2>&1)" = "600 webssh"
 
 echo "== systemd-analyze security"

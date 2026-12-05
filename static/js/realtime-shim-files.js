@@ -201,6 +201,7 @@
             push: [['local_source_opened', (reply, data) => ({request_id: data.request_id ?? '', file_source: reply.file_source})]],
             failurePush: [['local_source_error', (failed, data) => ({
                 request_id: data.request_id ?? '', source_id: data.source_id ?? '', code: failed.code, error: failed.error,
+                ...(typeof failed.reason === 'string' ? {reason: failed.reason} : {}),
             })]],
         },
     });

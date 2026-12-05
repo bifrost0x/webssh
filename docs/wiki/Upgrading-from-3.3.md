@@ -223,10 +223,13 @@ docker compose up -d
   question, not the list).
 - Before it removes anything it writes a backup with the 3.4 database,
   `SECRET_KEY`, the keyring material and every left-over 3.3 file, reads it
-  back and prints its path. Without `--backup-to` it writes next to
-  `DATA_DIR` when that directory is writable, otherwise to
-  `BACKUP_TEMP_DIR`. `--skip-backup` is refused while left-over files or
-  files that are no 3.3 data exist. A `SECRET_KEY` from the environment is
+  back and prints its path. Without `--backup-to` it writes into the
+  folder of this installation below `BACKUP_TEMP_DIR` (`go-instance-<hash>`,
+  see [Archive folder](Backup-Restore-and-Secret-Rotation#archive-folder));
+  with the default `BACKUP_TEMP_DIR` in `/tmp` the command says so, and the
+  archive must be moved before the host restarts. Releases up to 3.5.2
+  wrote it next to `DATA_DIR`. `--skip-backup` is refused while
+  left-over files or files that are no 3.3 data exist. A `SECRET_KEY` from the environment is
   not written into the backup (`U112`).
 - The backup is not encrypted and has mode 0600. Whoever can read it can
   read every stored secret. Move it off the host.

@@ -10,7 +10,9 @@ import (
 func (s *Service) HandoffHTTP(w http.ResponseWriter, r *http.Request) {
 	p, err := principal.Require(r.Context())
 	body, ok := []byte(nil), false
-	if err == nil {
+	// A HEAD request (which the GET pattern also matches) must not use up
+	// the parked answer.
+	if err == nil && r.Method != http.MethodHead {
 		body, ok = s.handoff.take(p, r.PathValue("token"))
 	}
 	w.Header().Set("Cache-Control", "no-store")

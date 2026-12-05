@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -118,7 +119,7 @@ func TestKnownDeviceCookieChecks(t *testing.T) {
 	e.createUser(t, "other", "rightpass1")
 	d := e.flow.Devices
 	w := httptest.NewRecorder()
-	d.Remember(w, acc, " OWNER ")
+	d.Remember(w, acc, DeviceLocal, " OWNER ")
 	value := w.Result().Cookies()[0].Value
 	if exp := w.Result().Cookies()[0].Expires; exp.Sub(e.clock.now()) != DeviceMaxAge {
 		t.Fatalf("expiry %v", exp)
@@ -126,7 +127,8 @@ func TestKnownDeviceCookieChecks(t *testing.T) {
 	trusted := func(v, name string) bool {
 		r := httptest.NewRequest("POST", "/login", nil)
 		r.AddCookie(&http.Cookie{Name: "session_device", Value: v})
-		return d.Trusted(r, name) != ""
+		nonce, _ := d.Trusted(r, DeviceLocal, name)
+		return nonce != ""
 	}
 	if !trusted(value, "owner") || !trusted(value, "Owner") {
 		t.Fatal("valid cookie refused")
@@ -145,7 +147,7 @@ func TestKnownDeviceCookieChecks(t *testing.T) {
 	ring, _ := keyring.Open([]byte("other"), bytes.Repeat([]byte{2}, keyring.MaterialSize))
 	foreign := &Devices{MAC: ring, Cookie: testDeviceCookie{}, Accounts: e.flow.Accounts, Now: e.clock.now}
 	w = httptest.NewRecorder()
-	foreign.Remember(w, acc, "owner")
+	foreign.Remember(w, acc, DeviceLocal, "owner")
 	if trusted(w.Result().Cookies()[0].Value, "owner") {
 		t.Fatal("cookie of another installation accepted")
 	}
@@ -171,7 +173,7 @@ func TestKnownDeviceCookieChecks(t *testing.T) {
 	// A locked account's cookie is refused.
 	w = httptest.NewRecorder()
 	acc, _ = e.flow.Accounts.Get(t.Context(), acc.ID)
-	d.Remember(w, acc, "owner")
+	d.Remember(w, acc, DeviceLocal, "owner")
 	fresh := w.Result().Cookies()[0].Value
 	if err := e.flow.DB.Write(t.Context(), func(tx *store.Tx) error {
 		_, err := tx.ExecContext(t.Context(), `UPDATE accounts_users SET is_locked = 1 WHERE id = ?`, acc.ID)
@@ -184,8 +186,8 @@ func TestKnownDeviceCookieChecks(t *testing.T) {
 	}
 	// Without Devices the flow works as before.
 	var none *Devices
-	none.Remember(httptest.NewRecorder(), acc, "owner")
-	if none.Trusted(httptest.NewRequest("POST", "/", nil), "owner") != "" {
+	none.Remember(httptest.NewRecorder(), acc, DeviceLocal, "owner")
+	if nonce, _ := none.Trusted(httptest.NewRequest("POST", "/", nil), DeviceLocal, "owner"); nonce != "" {
 		t.Fatal("nil Devices trusted a browser")
 	}
 }
@@ -230,12 +232,13 @@ func TestRenewAfterReissuesTheKnownDevice(t *testing.T) {
 	trusted := func(v string) bool {
 		r := httptest.NewRequest("POST", "/login", nil)
 		r.AddCookie(&http.Cookie{Name: "session_device", Value: v})
-		return e.flow.Devices.Trusted(r, "owner") != ""
+		nonce, _ := e.flow.Devices.Trusted(r, DeviceLocal, "owner")
+		return nonce != ""
 	}
 	if fresh == old || !trusted(fresh) || trusted(old) {
 		t.Fatalf("cookie not reissued: fresh %v old %v", trusted(fresh), trusted(old))
 	}
-	if e.flow.Devices.Presented(httptest.NewRequest("GET", "/", nil), uid) != "" {
+	if e.flow.Devices.Presented(httptest.NewRequest("GET", "/", nil), uid) != (KnownDevice{}) {
 		t.Fatal("a request without cookie presented a device")
 	}
 
@@ -246,5 +249,75 @@ func TestRenewAfterReissuesTheKnownDevice(t *testing.T) {
 	other.do("POST", "/test/renew", nil)
 	if other.cookies["session_device"] != "" {
 		t.Fatal("renewal issued a cookie to a browser without one")
+	}
+}
+
+// A password change raises the generation, which voids every known-device
+// cookie; the browser that changed the password stays signed in and gets
+// its cookie back, so a sender spread over many sources cannot keep the
+// owner out of it afterwards.
+func TestPasswordChangeReissuesTheKnownDevice(t *testing.T) {
+	t.Parallel()
+	e := newDeviceEnv(t)
+	e.createUser(t, "owner", "rightpass1")
+	owner := e.browser()
+	owner.do("POST", "/login", creds("owner", "rightpass1"))
+	before := owner.cookies["session_device"]
+	if !signedIn(owner) || before == "" {
+		t.Fatal("no known-device cookie")
+	}
+	rec := owner.do("POST", "/change-password", url.Values{"current_password": {"rightpass1"},
+		"new_password": {"rightpass2"}, "confirm_password": {"rightpass2"}})
+	if rec.Code != 302 || !signedIn(owner) {
+		t.Fatalf("password change: %d", rec.Code)
+	}
+	if owner.cookies["session_device"] == before {
+		t.Fatal("known-device cookie not reissued")
+	}
+	owner.do("POST", "/logout", nil)
+	for i := range 4 {
+		e.browser().from(10+i).do("POST", "/login", creds("owner", "wrong"))
+	}
+	owner.from(30).do("POST", "/login", creds("owner", "rightpass2"))
+	if !signedIn(owner) {
+		t.Fatalf("the browser that changed the password lost its known-device exemption (limited=%v)", limited(e))
+	}
+}
+
+// Cookies of 3.5.2 carry no sign-in route. They count for the route of
+// their account's manager and only for that account's own name, and the
+// next successful sign-in binds them to the route; nobody is signed out.
+func TestKnownDeviceCookieWithoutRoute(t *testing.T) {
+	t.Parallel()
+	e := newDeviceEnv(t)
+	acc := e.createUser(t, "owner", "rightpass1")
+	e.createUser(t, "other", "rightpass1")
+	d := e.flow.Devices
+	legacy := d.encode(devicePayload{Username: d.UsernameDigest("owner"), UserID: acc.ID, Gen: acc.AuthGeneration,
+		Nonce: "legacy-nonce", Issued: e.clock.now().Unix()})
+	trusted := func(v, method, name string) bool {
+		r := httptest.NewRequest("POST", "/login", nil)
+		r.AddCookie(&http.Cookie{Name: "session_device", Value: v})
+		nonce, _ := d.Trusted(r, method, name)
+		return nonce != ""
+	}
+	if !trusted(legacy, DeviceLocal, "owner") {
+		t.Fatal("cookie of 3.5.2 refused at the route of its account")
+	}
+	if trusted(legacy, DeviceLDAP, "owner") {
+		t.Fatal("cookie of a local account accepted at the directory sign-in")
+	}
+	// A cookie whose name digest is not the name of its own account.
+	foreign := d.encode(devicePayload{Username: d.UsernameDigest("other"), UserID: acc.ID, Gen: acc.AuthGeneration,
+		Nonce: "n", Issued: e.clock.now().Unix(), Method: DeviceLocal})
+	if trusted(foreign, DeviceLocal, "other") {
+		t.Fatal("cookie of one local account accepted for another")
+	}
+	owner := e.browser()
+	owner.cookies["session_device"] = legacy
+	owner.do("POST", "/login", creds("owner", "rightpass1"))
+	rebound, ok := d.decode(owner.cookies["session_device"])
+	if !signedIn(owner) || !ok || rebound.Method != DeviceLocal {
+		t.Fatalf("cookie not bound to the route at the next sign-in: %+v", rebound)
 	}
 }

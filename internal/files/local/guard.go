@@ -35,6 +35,10 @@ type Protected struct {
 	System []string
 	// Exact are directories a source may not be.
 	Exact []string
+	// Token is the instance token (WriteInstanceMarker). A directory
+	// holding InstanceMarker with it counts as a tree, also where its
+	// ident differs (another file system). Empty turns the check off.
+	Token []byte
 }
 
 // DefaultSystem and DefaultExact are the system directories of every
@@ -74,6 +78,11 @@ type protectedSet struct {
 	// removed or changed through one: the directories that contain a
 	// tree, and the exact directories.
 	above map[ident]bool
+	// trees are the directories of the trees alone, without the system
+	// directories: reaching one means reaching WebSSH's own data.
+	trees map[ident]bool
+	// token is Protected.Token.
+	token []byte
 }
 
 // guard keeps the scan of the protected directories that the sources of
@@ -108,7 +117,7 @@ func (g *guard) current() (*protectedSet, error) {
 // not exist is skipped, except for the first tree (DATA_DIR), whose
 // absence is an error: then nothing can be compared.
 func (p Protected) gather() (*protectedSet, error) {
-	set := &protectedSet{inside: map[ident]bool{}, above: map[ident]bool{}}
+	set := &protectedSet{inside: map[ident]bool{}, above: map[ident]bool{}, trees: map[ident]bool{}, token: p.Token}
 	for i, tree := range p.Trees {
 		if real, err := filepath.EvalSymlinks(tree); err == nil {
 			tree = real
@@ -122,6 +131,7 @@ func (p Protected) gather() (*protectedSet, error) {
 		}
 		for id := range dirs {
 			set.inside[id] = true
+			set.trees[id] = true
 		}
 		up, err := pathAncestors(tree)
 		if err != nil {
@@ -145,11 +155,23 @@ func (p Protected) gather() (*protectedSet, error) {
 }
 
 // checkRoot fails when the directory open as fd, the root of a source,
-// is, lies in or contains a protected directory.
+// is, lies in or contains a protected directory, or is or lies in a
+// directory holding the instance marker.
 func (s *protectedSet) checkRoot(fd int) error {
 	var chain []ident
-	if err := walkUp(fd, func(id ident) bool { chain = append(chain, id); return false }); err != nil {
+	marked, markErr := false, error(nil)
+	err := walkUp(fd, func(dir int, id ident) bool {
+		chain = append(chain, id)
+		marked, markErr = s.marked(dir)
+		return marked || markErr != nil
+	})
+	switch {
+	case err != nil:
 		return err
+	case markErr != nil:
+		return markErr
+	case marked:
+		return errBlocked
 	}
 	if s.above[chain[0]] {
 		return errBlocked
@@ -164,22 +186,27 @@ func (s *protectedSet) checkRoot(fd int) error {
 
 // confine fails when the directory open as fd, reached from the root of
 // a source, is or lies in a protected directory: it walks up from fd to
-// the root and compares every directory on the way. The way up passes
-// through the directories that are really there, the root of a bind
-// mount included, whatever links the path took.
+// the root and compares every directory on the way, the root included
+// for the instance marker. The way up passes through the directories
+// that are really there, the root of a bind mount included, whatever
+// links the path took.
 func (s *protectedSet) confine(fd int, root ident) error {
 	blocked, reached := false, false
-	err := walkUp(fd, func(id ident) bool {
-		if id == root {
-			reached = true
+	var markErr error
+	err := walkUp(fd, func(dir int, id ident) bool {
+		reached = id == root
+		if !reached && s.inside[id] {
+			blocked = true
 			return true
 		}
-		blocked = s.inside[id]
-		return blocked
+		blocked, markErr = s.marked(dir)
+		return reached || blocked || markErr != nil
 	})
 	switch {
 	case err != nil:
 		return err
+	case markErr != nil:
+		return markErr
 	case blocked:
 		return errProtected
 	case !reached:
@@ -203,16 +230,17 @@ func statIdent(path string) (ident, bool) {
 	return identOf(&st), true
 }
 
-// walkUp calls visit with the ident of the directory fd and of every
-// directory above it, until visit returns true or the root of the mount
-// namespace is reached.
-func walkUp(fd int, visit func(ident) bool) error {
+// walkUp calls visit with the descriptor and ident of the directory fd
+// and of every directory above it, until visit returns true or the root
+// of the mount namespace is reached. A descriptor is valid only during
+// its visit.
+func walkUp(fd int, visit func(dir int, id ident) bool) error {
 	var st unix.Stat_t
 	if err := unix.Fstat(fd, &st); err != nil {
 		return err
 	}
 	last := identOf(&st)
-	if visit(last) {
+	if visit(fd, last) {
 		return nil
 	}
 	cur := fd
@@ -237,7 +265,7 @@ func walkUp(fd int, visit func(ident) bool) error {
 		if id == last {
 			return nil
 		}
-		if visit(id) {
+		if visit(cur, id) {
 			return nil
 		}
 		last = id
@@ -252,7 +280,7 @@ func pathAncestors(path string) ([]ident, error) {
 	}
 	defer unix.Close(fd)
 	var chain []ident
-	err = walkUp(fd, func(id ident) bool { chain = append(chain, id); return false })
+	err = walkUp(fd, func(_ int, id ident) bool { chain = append(chain, id); return false })
 	return chain, err
 }
 

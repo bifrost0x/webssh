@@ -10,6 +10,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/vault"
 )
 
@@ -84,6 +85,22 @@ func (w workflows) StartScheduled(ctx context.Context, run ScheduledRun) error {
 		return err
 	}
 	return nil
+}
+
+func (w workflows) OnHost(ctx context.Context, userID int64, scheduleID string) (bool, error) {
+	runs, err := w.s.openJobRuns(ctx, userID)
+	if err != nil || len(runs) == 0 {
+		return false, err
+	}
+	var on bool
+	err = w.s.o.DB.Read(ctx, func(tx *store.Tx) error {
+		stored, err := readRuns(ctx, tx, userID)
+		on = slices.ContainsFunc(stored, func(st storedRun) bool {
+			return runs[st.run.ID] && st.run.ScheduleID != nil && *st.run.ScheduleID == scheduleID
+		})
+		return err
+	})
+	return on, err
 }
 
 // reviewed checks a snapshot against the current state (_validate_snapshot

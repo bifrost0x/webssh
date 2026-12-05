@@ -200,11 +200,11 @@ func (s fileSource) definition() (Definition, error) {
 		d.MaxOperations = s.MaxOperations
 	}
 	if s.OperationTimeoutSeconds != 0 {
-		t := time.Duration(s.OperationTimeoutSeconds) * time.Second
-		if s.OperationTimeoutSeconds < 1 || t > maxOperationTimeout {
-			return d, fmt.Errorf(`"operation_timeout_seconds" must be between 1 and %d`, int(maxOperationTimeout/time.Second))
+		limit := int(maxOperationTimeout / time.Second)
+		if s.OperationTimeoutSeconds < 1 || s.OperationTimeoutSeconds > limit {
+			return d, fmt.Errorf(`"operation_timeout_seconds" must be between 1 and %d`, limit)
 		}
-		d.OperationTimeout = t
+		d.OperationTimeout = time.Duration(s.OperationTimeoutSeconds) * time.Second
 	}
 	if d.FileMode, err = parseMode("file_mode", s.FileMode); err != nil {
 		return d, err

@@ -12,6 +12,7 @@ var flashMessageKeys = map[string]string{ // #nosec G101 -- message texts and tr
 	"Too many invalid codes. Sign in again.":                  "auth.mfaRestart",
 	"You were signed out in this browser, but the server could not end your session. Change your password or ask an administrator to end your sessions.": "auth.partialLogout",
 	"Registration is currently disabled.":                         "auth.registrationDisabled",
+	"GitHub account could not be provisioned":                     "auth.githubProvisionFailed",
 	"This account is locked. Please contact an administrator.":    "auth.accountLocked",
 	"Account created successfully!":                               "auth.accountCreated",
 	"Passwords do not match":                                      "auth.passwordsNoMatch",

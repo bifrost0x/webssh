@@ -34,6 +34,7 @@ func (f *Flow) registerPage(w http.ResponseWriter, r *http.Request) {
 		f.redirect(w, r, f.url("/login"))
 	case f.signedIn(r):
 		f.redirect(w, r, f.url("/"))
+	case f.refuseAwaitingAdmin(w, r):
 	case f.refuseFirstAccount(w, r, bootstrap, ""):
 	default:
 		flashes := f.TakeFlashes(r)
@@ -44,6 +45,19 @@ func (f *Flow) registerPage(w http.ResponseWriter, r *http.Request) {
 		}
 		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: flashes, FirstAccount: bootstrap})
 	}
+}
+
+// refuseAwaitingAdmin sends a visitor of the registration form to the
+// sign-in page, which names webssh create-admin, while every registration
+// would be refused (awaitingAdmin). A failed check shows the form: the
+// registration itself still refuses the first account.
+func (f *Flow) refuseAwaitingAdmin(w http.ResponseWriter, r *http.Request) bool {
+	awaiting, err := f.awaitingAdmin(r.Context())
+	if err != nil || !awaiting {
+		return false
+	}
+	f.redirect(w, r, f.url("/login"))
+	return true
 }
 
 func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
@@ -80,8 +94,10 @@ func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
 		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Passwords do not match"}}, FirstAccount: bootstrap})
 		return
 	}
+	// Without the browser bootstrap the ordinary registration never
+	// creates the first account, which would become administrator.
 	acc, err := f.Accounts.Create(ctx, accounts.CreateRequest{Username: username, Password: password, FirstOnly: !ongoing,
-		NotFirst: f.untrustedHost(r)})
+		NotFirst: f.untrustedHost(r) || !bootstrap})
 	if err != nil {
 		_, code, msg := fault.Status(err)
 		if code != fault.InvalidValue && code != fault.Forbidden {
@@ -210,15 +226,17 @@ func (f *Flow) changePassword(w http.ResponseWriter, r *http.Request) {
 		f.fail(w, r, err)
 		return
 	}
+	device := f.Devices.Presented(r, p.UserID)
 	var revs []principal.Revocation
 	var fresh session.Session
 	var token string
+	var gen int64
 	err = f.DB.Write(ctx, func(tx *store.Tx) error {
 		if err := f.Passwords.StoreTx(ctx, tx, p.UserID, hash); err != nil {
 			return err
 		}
-		gen, err := f.Accounts.PasswordChangedTx(ctx, tx, p.UserID, hash)
-		if err != nil {
+		var err error
+		if gen, err = f.Accounts.PasswordChangedTx(ctx, tx, p.UserID, hash); err != nil {
 			return err
 		}
 		if revs, err = f.Sessions.RevokeUserTx(ctx, tx, p.UserID, principal.ReasonPasswordChanged, ""); err != nil {
@@ -232,6 +250,7 @@ func (f *Flow) changePassword(w http.ResponseWriter, r *http.Request) {
 		fresh, token, err = f.Sessions.IssueTx(ctx, tx, session.IssueRequest{
 			UserID: p.UserID, Generation: gen, PrimaryMethod: cur.PrimaryMethod, Methods: cur.Methods,
 			Assurance: cur.Assurance, Remember: cur.Remember, StrongAt: cur.StrongAt, ExpiresAt: cur.ExpiresAt,
+			AuthenticatedAt: cur.AuthenticatedAt,
 		})
 		return err
 	})
@@ -251,6 +270,9 @@ func (f *Flow) changePassword(w http.ResponseWriter, r *http.Request) {
 		expires = fresh.ExpiresAt
 	}
 	f.Cookie.Set(w, token, expires)
+	// The new generation voids the known-device cookie of this browser,
+	// which has just proven the password and stays signed in.
+	f.Devices.Reissue(w, accounts.Account{ID: p.UserID, AuthGeneration: gen}, device)
 	if f.Audit != nil {
 		f.Audit.PasswordChange(acc.Username, true, ip)
 	}

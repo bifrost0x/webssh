@@ -60,6 +60,8 @@
     // identity unlink rotate the login of this browser and close with
     // logout or password_changed, and an administrator ends a connection of
     // a valid login; those keep the page as before.
+    const UNRESTORED_REASON = 'Session not restored after reconnect';
+
     const ENDED_REASONS = new Set([
         'account_locked', 'directory_refused', 'expired', 'factor_changed', 'revoked_by_user', 'session_ended',
     ]);
@@ -107,6 +109,9 @@
             this._connectTimer = null;
             this._manual = false;
             this._terminal = null;
+            // Sessions the page had streams for when a connection ended;
+            // the next hello reattaches them or they are reported ended.
+            this._unrestored = new Set();
             this._statusPending = false;
             if (this.opts.autoConnect) this.connect();
         }
@@ -349,6 +354,7 @@
             const bound = new Promise(resolve => root.setTimeout(resolve, this.opts.restoreTimeout));
             Promise.race([restored, bound]).then(() => {
                 if (this._ws !== ws || !this.connected) return;
+                this._reportUnrestored(payload.restorable);
                 for (const info of Array.isArray(payload.persistent) ? payload.persistent : []) {
                     if (typeof info?.session_id === 'string') this._dispatch('persistent_session_available', persistentEvent(info));
                 }
@@ -360,6 +366,17 @@
             });
         }
 
+        // A session the page had a stream for that the new hello does not
+        // list ended on the server (a restart, the idle or detached limit,
+        // an administrator): without the event its tab would stay
+        // connected and drop every keystroke.
+        _reportUnrestored(restorable) {
+            const listed = new Set((Array.isArray(restorable) ? restorable : []).map(info => info?.session_id));
+            const lost = [...this._unrestored].filter(id => !listed.has(id));
+            this._unrestored.clear();
+            for (const id of lost) this._dispatch('ssh_disconnected', {session_id: id, reason: UNRESTORED_REASON, reason_code: 'not_restored'});
+        }
+
         _teardown() {
             root.clearTimeout(this._connectTimer);
             this._ws = null;
@@ -367,7 +384,7 @@
             this.disconnected = true;
             this.id = undefined;
             this.io.engine.id = undefined;
-            this._terminal?.reset();
+            for (const id of this._terminal?.reset() || []) this._unrestored.add(id);
             this._terminal = null;
             const pending = [...this._pending.values()];
             this._pending.clear();

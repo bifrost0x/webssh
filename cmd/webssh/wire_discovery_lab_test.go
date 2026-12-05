@@ -58,7 +58,9 @@ func TestLabDiscoveryFindsOnlySSHServers(t *testing.T) {
 }
 
 // The reachability check under the real network policy: an SSH server is
-// reachable, the directory's port is not.
+// reachable, the directory's port is not; behind a saved SOCKS5 proxy the
+// lab's proxies are reachable, with and without a password, and the
+// directory's port saved as a proxy is not.
 func TestLabReachabilityNeedsAnSSHGreeting(t *testing.T) {
 	policy, err := netpolicy.New(netpolicy.Config{Logger: slog.New(slog.DiscardHandler)})
 	if err != nil {
@@ -66,7 +68,10 @@ func TestLabReachabilityNeedsAnSSHGreeting(t *testing.T) {
 	}
 	r := &hostops.Reachability{Prober: probeDialer{policy}, Canonical: netpolicy.CanonicalHost,
 		Inventory: func(context.Context, int64) ([]hostops.ReachHost, error) {
-			return []hostops.ReachHost{{ID: "ssh", Host: "127.0.0.1", Port: 12201}, {ID: "ldap", Host: "127.0.0.1", Port: 13389}}, nil
+			return []hostops.ReachHost{{ID: "ssh", Host: "127.0.0.1", Port: 12201}, {ID: "ldap", Host: "127.0.0.1", Port: 13389},
+				{ID: "socks-open", Host: "127.0.0.1", Port: 11080, SOCKSProxyID: "p1"},
+				{ID: "socks-auth", Host: "127.0.0.1", Port: 11081, SOCKSProxyID: "p2"},
+				{ID: "ldap-as-proxy", Host: "127.0.0.1", Port: 13389, SOCKSProxyID: "p3"}}, nil
 		}}
 	h := &hostops.ReachabilityHTTP{Check: r, Limiter: userLimiter{l: auth.NewLimiter()},
 		Permitted: func(context.Context, principal.Principal) (bool, error) { return true, nil }}
@@ -76,7 +81,9 @@ func TestLabReachabilityNeedsAnSSHGreeting(t *testing.T) {
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	res := rec.Body.String()
-	if !strings.Contains(res, `"ssh":{"state":"reachable"`) || !strings.Contains(res, `"ldap":{"state":"unreachable"}`) {
+	if !strings.Contains(res, `"ssh":{"state":"reachable"`) || !strings.Contains(res, `"ldap":{"state":"unreachable"}`) ||
+		!strings.Contains(res, `"socks-open":{"state":"reachable"`) || !strings.Contains(res, `"socks-auth":{"state":"reachable"`) ||
+		!strings.Contains(res, `"ldap-as-proxy":{"state":"unreachable"`) {
 		t.Fatalf("check: %s", res)
 	}
 }

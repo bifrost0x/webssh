@@ -50,6 +50,10 @@ const (
 	// WarnLimit names a limit that makes a feature fail or shrink, for
 	// example a folder-archive limit above the temporary storage quota.
 	WarnLimit WarningKind = "limit"
+	// WarnAccess names a filter left open, so that access is wider than
+	// an operator may expect, for example Tailscale SSH without a list of
+	// remote users.
+	WarnAccess WarningKind = "access"
 )
 
 // Routine marks a startup message that describes an expected state

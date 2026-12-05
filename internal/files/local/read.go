@@ -108,7 +108,7 @@ func (r *reader) Entry() files.Entry { return r.entry }
 func (r *reader) Read(p []byte) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.closed || r.broken {
+	if r.closed || r.broken || r.b.isClosed() {
 		return 0, errClosed
 	}
 	if r.left == 0 {

@@ -410,6 +410,18 @@
         return /^[0-9]{6}$/.test(normalized) ? normalized : null;
     }
 
+    // The text of a refused authenticator code that the shared security
+    // texts do not describe.
+    function totpFailureMessage(data, translate) {
+        if (data.error === 'TOTP code was already used') {
+            return translate('auth.totpCodeUsed', 'This code was already used. Wait for the next code in your authenticator app.');
+        }
+        if (data.code === 'invalid_code' || data.error === 'TOTP code is invalid') {
+            return translate('auth.totpCodeInvalid', 'The code is not valid. Check the time on your device and enter the current code.');
+        }
+        return data.error || translate('auth.codeVerificationFailed', 'The code could not be verified.');
+    }
+
     function setupTotpMfa() {
         const button = document.getElementById('submitTotpMfa');
         const input = document.getElementById('totpMfaCode');
@@ -471,14 +483,7 @@
                     const described = window.WebSSHSecurityUI
                         ?.describeAuthenticationError?.(data, t);
                     if (data.code === 'rate_limited') countdown.start(data.retry_after);
-                    const invalid = data.code === 'invalid_code' || data.error === 'TOTP code is invalid';
-                    throw new Error(described || (invalid ? t(
-                        'auth.totpCodeInvalid',
-                        'The code is not valid. Check the time on your device and enter the current code.'
-                    ) : null) || data.error || t(
-                        'auth.codeVerificationFailed',
-                        'The code could not be verified.'
-                    ));
+                    throw new Error(described || totpFailureMessage(data, t));
                 }
                 window.location.assign(data.continuation || root + '/');
             } catch (requestError) {
@@ -665,7 +670,8 @@
             createPasskeyOperationRunner,
             describePasskeyError,
             safeConfiguredWebAuthnOrigin,
-            normalizeTotpCode
+            normalizeTotpCode,
+            totpFailureMessage
         };
     }
 })();

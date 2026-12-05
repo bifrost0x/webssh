@@ -17,6 +17,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/files"
 	"github.com/bifrost0x/webssh/internal/files/filestest"
 	"github.com/bifrost0x/webssh/internal/files/local"
+	"github.com/bifrost0x/webssh/internal/keyring"
 )
 
 func writeLocalSources(t *testing.T, content string) string {
@@ -174,5 +175,93 @@ func TestLocalSourcesOpenGrantWarning(t *testing.T) {
 				t.Fatalf("warning %v, want %v:\n%s", got, tc.warn, logs.String())
 			}
 		})
+	}
+}
+
+// With sources configured, the start writes the instance marker into
+// DATA_DIR/go (local.InstanceDir is keyring.GoDirName) and the same token into the backup directory of the
+// installation; without sources nothing is written. Something else
+// under the marker name stops the start with its path.
+func TestLocalSourcesMarkInstance(t *testing.T) {
+	share := t.TempDir()
+	if err := os.WriteFile(filepath.Join(share, local.DefaultMarker), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	sources := writeLocalSources(t, `{"sources": [{"id": "share", "path": "`+share+`", "roles": ["admin"]}]}`)
+	sys, _ := openTestSystem(t, map[string]string{"LOCAL_SOURCES_FILE": sources})
+	if local.InstanceDir != keyring.GoDirName {
+		t.Fatalf("instance folder %q", local.InstanceDir)
+	}
+	marker := filepath.Join(sys.cfg.DataDir, keyring.GoDirName, local.InstanceMarker)
+	if _, err := os.Lstat(filepath.Join(sys.cfg.DataDir, local.InstanceMarker)); !os.IsNotExist(err) {
+		t.Fatalf("marker at the top of DATA_DIR: %v", err)
+	}
+	info, err := os.Lstat(marker)
+	if err != nil || info.Mode() != 0o600 {
+		t.Fatalf("DATA_DIR marker %v, %v", info, err)
+	}
+	ns, err := backupNamespace(sys.cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, _ := os.ReadFile(marker)
+	if copied, err := os.ReadFile(filepath.Join(ns, local.InstanceMarker)); err != nil || !bytes.Equal(copied, token) {
+		t.Fatalf("backup marker %q, %v", copied, err)
+	}
+
+	// The token changes at every start; a folder under the marker name in
+	// the backup folder stops the start with its path.
+	env := map[string]string{"DATA_DIR": filepath.Join(t.TempDir(), "data"), "SECRET_KEY": "system-test-secret-0123456789abcdef",
+		"LOCAL_SOURCES_FILE": sources, "TMPDIR": t.TempDir()}
+	start := func() (*system, error) {
+		return openSystem(t.Context(), bootInput{lookup: lookupMap(env), log: slog.New(slog.DiscardHandler),
+			stopping: func() bool { return false }, fastHashing: true})
+	}
+	var tokens [][]byte
+	var blocker string
+	for range 2 {
+		s, err := start()
+		if err != nil {
+			t.Fatal(err)
+		}
+		tok, _ := os.ReadFile(filepath.Join(s.cfg.DataDir, keyring.GoDirName, local.InstanceMarker))
+		tokens = append(tokens, tok)
+		ns, err := backupNamespace(s.cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		blocker = filepath.Join(ns, local.InstanceMarker)
+		if err := s.close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if bytes.Equal(tokens[0], tokens[1]) || len(tokens[1]) != len(token) {
+		t.Fatalf("token not rotated: %q", tokens)
+	}
+	if err := os.Remove(blocker); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(blocker, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := start(); err == nil || !strings.Contains(err.Error(), blocker) {
+		t.Fatalf("start with a folder as backup marker: %v", err)
+	}
+
+	plain, _ := openTestSystem(t, nil)
+	if _, err := os.Lstat(filepath.Join(plain.cfg.DataDir, keyring.GoDirName, local.InstanceMarker)); !os.IsNotExist(err) {
+		t.Fatalf("marker without sources: %v", err)
+	}
+
+	data := filepath.Join(t.TempDir(), "data")
+	if err := os.MkdirAll(filepath.Join(data, keyring.GoDirName, local.InstanceMarker), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	_, err = openSystem(t.Context(), bootInput{lookup: lookupMap(map[string]string{
+		"DATA_DIR": data, "SECRET_KEY": "system-test-secret-0123456789abcdef", "LOCAL_SOURCES_FILE": sources,
+		"TMPDIR": t.TempDir(),
+	}), log: slog.New(slog.DiscardHandler), stopping: func() bool { return false }, fastHashing: true})
+	if err == nil || !strings.Contains(err.Error(), local.InstanceMarker) {
+		t.Fatalf("start with a folder as marker: %v", err)
 	}
 }

@@ -14,7 +14,7 @@ func TestLimitListener(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ln := LimitListener(inner, 2)
+	ln := LimitListener(inner, ConnLimits{Max: 2})
 	accepted := make(chan net.Conn, 4)
 	go func() {
 		for {
@@ -40,10 +40,11 @@ func TestLimitListener(t *testing.T) {
 		}
 	}()
 	first, second := <-accepted, <-accepted
+	waitHeldBack(t, ln)
 	select {
 	case <-accepted:
 		t.Fatal("a third connection was accepted while two are open")
-	case <-time.After(100 * time.Millisecond):
+	default:
 	}
 	if err := first.Close(); err != nil {
 		t.Fatal(err)

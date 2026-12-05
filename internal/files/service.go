@@ -215,3 +215,11 @@ func (s *Service) cleanTarget(raw string) (string, error) {
 	}
 	return CleanTarget(raw)
 }
+
+// cleanExisting is CleanExisting within the configured path limit.
+func (s *Service) cleanExisting(raw string) (string, error) {
+	if len(raw) > s.opts.MaxPathBytes {
+		return "", errPath
+	}
+	return CleanExisting(raw)
+}

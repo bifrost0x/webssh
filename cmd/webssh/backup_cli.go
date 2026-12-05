@@ -83,7 +83,9 @@ func backupCreate(ctx context.Context, args []string, s streams) int {
 	without := fs.Bool("without-secret-key", false, "")
 	include := fs.Bool("include-secret-key", false, "")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 || (*without && *include) {
-		return usageError(s.stderr, "usage: webssh backup create [--destination ARCHIVE] [--without-secret-key | --include-secret-key] --confirm-offline")
+		return usageError(s.stderr, "usage: webssh backup create [--destination ARCHIVE] [--without-secret-key | --include-secret-key] --confirm-offline\n"+
+			"without --destination the archive goes to DATA_DIR/backups, or below BACKUP_TEMP_DIR while the 3.3 data "+
+			"exists or when that folder cannot be used")
 	}
 	if !*offline {
 		return refuseOnline(s)
@@ -144,6 +146,9 @@ func backupCreate(ctx context.Context, args []string, s streams) int {
 	if !leaveOutMaterial(cfg.SecretSource, omit, legacy) {
 		msg += unencryptedArchiveNote
 	}
+	if *dest == "" {
+		msg += temporaryNote(cfg, path)
+	}
 	return write(s.stdout, msg)
 }
 
@@ -178,19 +183,16 @@ func legacyPresent(cfg config.Config) bool {
 	return err == nil
 }
 
-// backupDestination is the archive to create: the given path, or a new
-// name next to DATA_DIR when its parent is writable, otherwise in the
-// backup namespace (default_backup_directory). Never inside DATA_DIR.
+// backupDestination is the archive to create: the given path, which must
+// lie outside DATA_DIR, or a new name in archiveDir.
 func backupDestination(cfg config.Config, dest string, now time.Time) (string, error) {
 	data, err := filepath.Abs(cfg.DataDir)
 	if err != nil {
 		return "", err
 	}
 	if dest == "" {
-		dir := filepath.Dir(data)
-		if probe, err := os.MkdirTemp(dir, ".webssh-backup-probe-"); err == nil {
-			_ = os.Remove(probe)
-		} else if dir, err = backupNamespace(cfg); err != nil {
+		dir, err := archiveDir(cfg)
+		if err != nil {
 			return "", err
 		}
 		return filepath.Join(dir, backup.ArchiveName(now)), nil
@@ -199,7 +201,11 @@ func backupDestination(cfg config.Config, dest string, now time.Time) (string, e
 	if err != nil {
 		return "", err
 	}
-	if abs == data || strings.HasPrefix(abs, data+string(filepath.Separator)) {
+	inside, err := insideDir(data, abs)
+	if err != nil {
+		return "", fmt.Errorf("backup destination: %w", err)
+	}
+	if inside || abs == data || strings.HasPrefix(abs, data+string(filepath.Separator)) {
 		return "", errors.New("backup destination must be outside DATA_DIR")
 	}
 	return abs, nil

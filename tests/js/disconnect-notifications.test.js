@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function setup(session) {
+function setup(session, i18n) {
     const source = fs.readFileSync(path.join(__dirname, '../../static/js/app.js'), 'utf8');
     const notices = [], cleaned = [];
     let handler;
@@ -16,7 +16,7 @@ function setup(session) {
         socket: {on(_name, fn) {handler = fn;}},
         cancelledSessionIds: new Set(), SessionManager: manager,
         showNotification: (...args) => notices.push(args),
-        window: {sftpFileManager: {handleSessionDisconnected: id => cleaned.push(id)}},
+        window: {sftpFileManager: {handleSessionDisconnected: id => cleaned.push(id)}, i18n},
     });
     return {handler, notices, cleaned};
 }
@@ -37,4 +37,17 @@ test('unexpected disconnect warns once while still updating session and file sta
     assert.equal(notices.length, 1);
     assert.equal(session.connected, false);
     assert.equal(cleaned.length, 2);
+});
+
+test('a session not restored after a reconnect is reported in the user language', () => {
+    const {localeTable} = require('./i18n-locales.js');
+    const de = localeTable().de;
+    const {handler, notices} = setup({connected: true}, {t: (key, fallback) => de[key] ?? fallback});
+    handler({session_id: 'gone', reason: 'Session not restored after reconnect', reason_code: 'not_restored'});
+    assert.deepEqual(notices[0], [de['session.disconnectedWithReason'].replace('{reason}', de['session.notRestored']), 'warning']);
+    assert.match(notices[0][0], /^Sitzung getrennt: /);
+    // Other reasons are inserted literally.
+    const other = setup({connected: true}, {t: (key, fallback) => fallback});
+    other.handler({session_id: 'x', reason: 'Closed $& by the server'});
+    assert.equal(other.notices[0][0], 'Session disconnected: Closed $& by the server');
 });

@@ -97,7 +97,8 @@ func runLegacy(ctx context.Context, args []string, s streams) int {
 	skip := fs.Bool("skip-backup", false, "")
 	yes := fs.Bool("yes", false, "")
 	if err := fs.Parse(args[1:]); err != nil || fs.NArg() != 0 || (*skip && *backupTo != "") {
-		return usageError(s.stderr, "usage: webssh legacy purge [--backup-to DIR | --skip-backup] [--yes]")
+		return usageError(s.stderr, "usage: webssh legacy purge [--backup-to DIR | --skip-backup] [--yes]\n"+
+			"without --backup-to the backup goes to the folder of this installation below BACKUP_TEMP_DIR")
 	}
 	cfg, err := loadConfig()
 	if err != nil {
@@ -108,7 +109,8 @@ func runLegacy(ctx context.Context, args []string, s streams) int {
 		return fail(s, err)
 	}
 	o := legacy.PurgeOptions{Options: mo, BackupDir: *backupTo, SkipBackup: *skip, Backup: purgeBackupWriter(envSecret(cfg)),
-		Confirm: func(p legacy.PurgePlan) bool { return confirmPurge(s, p, *yes) }}
+		DefaultBackupDir: func() (string, error) { return archiveDir(cfg) },
+		Confirm:          func(p legacy.PurgePlan) bool { return confirmPurge(s, p, *yes) }}
 	out, err := legacy.Purge(ctx, o)
 	if errors.Is(err, legacy.ErrPurgeAborted) {
 		write(s.stderr, "Aborted!\n")
@@ -124,7 +126,7 @@ func runLegacy(ctx context.Context, args []string, s streams) int {
 	}
 	if out.Backup != "" {
 		write(s.stdout, "Backup written and verified: "+out.Backup+"\nIt contains SECRET_KEY and the keyring "+
-			"material; keep it off this host.\n")
+			"material; keep it off this host.\n"+temporaryNote(cfg, out.Backup))
 	}
 	write(s.stdout, fmt.Sprintf("Legacy data removed (%d files). The way back to the Python release no longer exists.\n", out.Removed))
 	return 0

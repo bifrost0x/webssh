@@ -698,7 +698,7 @@
             publicKey: window.WebSSHSecurityUI.decodeAssertionOptions(options)})),
         openAuthorization: url => {
             assertAuthorizationCurrent(generation);
-            const popup = window.open(url, 'webssh-automation-auth', 'popup,width=720,height=760');
+            const popup = window.WebSSHSecurityUI.openAuthorizationWindow(url, 'webssh-automation-auth');
             if (!popup) throw new Error(tr('popupHint'));
             context.popup = popup;
         }

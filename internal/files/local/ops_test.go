@@ -199,8 +199,10 @@ func TestRenameFallbackLinksFiles(t *testing.T) {
 	}
 }
 
-// The owner may change the bits of a file or folder it cannot read, so a
-// file set to 0000 can be given its bits back through the source.
+// The owner may change the bits of a file it cannot read, so a file set
+// to 0000 can be given its bits back through the source. A folder the
+// process cannot search is not changed: what is inside it is unknown, and
+// it could be DATA_DIR seen through an alias that hides it.
 func TestChmodWithoutReadPermission(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every file")
@@ -213,7 +215,13 @@ func TestChmodWithoutReadPermission(t *testing.T) {
 	must(t, b.Chmod(ctx, "/f", 0))
 	must(t, b.Chmod(ctx, "/f", 0o640))
 	must(t, b.Chmod(ctx, "/d", 0))
-	must(t, b.Chmod(ctx, "/d", 0o750))
+	if err := b.Chmod(ctx, "/d", 0o750); err != errUncheckable {
+		t.Fatalf("chmod of an unsearchable folder: %v", err)
+	}
+	if err := b.Rename(ctx, "/d", "/d2"); err != errUncheckable {
+		t.Fatalf("rename of an unsearchable folder: %v", err)
+	}
+	must(t, os.Chmod(filepath.Join(f.root, "d"), 0o750))
 	for name, want := range map[string]fs.FileMode{"f": 0o640, "d": 0o750} {
 		info, err := os.Stat(filepath.Join(f.root, name))
 		must(t, err)

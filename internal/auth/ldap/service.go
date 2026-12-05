@@ -38,8 +38,9 @@ type Service struct {
 	// (provider and subject) before its password is checked, so the
 	// ceiling per name holds whatever spelling of the name the directory
 	// matched (auth.Flow.ReserveSubjectAttempt). release is called after a
-	// successful sign-in; nil reserves nothing.
-	Attempts func(ctx context.Context, subject string) (release func(), ok bool)
+	// successful sign-in; nil reserves nothing. userID is the account the
+	// entry is linked to, 0 before auto-provisioning.
+	Attempts func(ctx context.Context, subject string, userID int64) (release func(), ok bool)
 
 	Enabled       bool
 	Provider      string        // LDAP_PROVIDER_ID

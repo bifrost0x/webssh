@@ -272,9 +272,37 @@ func TestRotateSecretKeyGolden(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(dir, keyring.GoDirName, backup.PendingSecretName)); !os.IsNotExist(err) {
 		t.Fatalf("pending secret left behind: %v", err)
 	}
-	// A second rotation works from the new key.
-	if out := runCLI(t, "rotate-secret-key", "--confirm-offline"); out.Code != 0 {
+	// The archive lies in DATA_DIR, which local sources never reach,
+	// not next to it.
+	inData := filepath.Join(dir, keyring.BackupsDirName)
+	if filepath.Dir(backupPath) != inData {
+		t.Fatalf("backup at %s, want it in %s", backupPath, inData)
+	}
+	if st, err := os.Lstat(inData); err != nil || st.Mode().Perm() != 0o700 {
+		t.Fatalf("backup folder: %v %v", st, err)
+	}
+	// A second rotation works from the new key. With no usable folder in
+	// DATA_DIR its archive goes to the backup folder of the installation.
+	if err := os.Rename(inData, inData+".first"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(inData, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out = runCLI(t, "rotate-secret-key", "--confirm-offline")
+	if out.Code != 0 {
 		t.Fatalf("second rotation: %+v", out)
+	}
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ns, err := backupNamespace(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.Stdout, "snapshot: "+ns+string(filepath.Separator)+"webssh-backup-") {
+		t.Fatalf("second backup not in %s: %s", ns, out.Stdout)
 	}
 	if after := secrets(t); !maps.Equal(after, before) {
 		t.Fatalf("secrets differ after the second rotation")
@@ -410,5 +438,27 @@ func TestRotationCoversEveryTable(t *testing.T) {
 		if !slices.Contains(tables, name) {
 			t.Errorf("classified table %s does not exist", name)
 		}
+	}
+}
+
+// When DATA_DIR/backups cannot be used, the archive before the rotation
+// lands below BACKUP_TEMP_DIR; in the temporary folder of the system the
+// command says so, as `backup create` does.
+func TestRotateSecretKeyNotesATemporaryBackup(t *testing.T) {
+	dir := migratedPurged(t)
+	backups := filepath.Join(dir, keyring.BackupsDirName)
+	if err := os.RemoveAll(backups); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(backups, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out := runCLI(t, "rotate-secret-key", "--confirm-offline")
+	if out.Code != 0 {
+		t.Fatalf("rotation: %+v", out)
+	}
+	lines := strings.Split(strings.TrimSuffix(out.Stdout, "\n"), "\n")
+	if len(lines) != 3 || !strings.Contains(lines[1], "temporary folder") {
+		t.Fatalf("output %q, want the note about the temporary folder", out.Stdout)
 	}
 }

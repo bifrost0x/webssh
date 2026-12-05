@@ -59,7 +59,14 @@ type Service struct {
 	// may create, with the variable that lists them (LOCAL_SOURCES_FILE);
 	// nil reserves none.
 	Reserved func(name string) (by string, reserved bool)
-	Audit    Auditor
+	// Granted reports configured names that grant rights to whatever
+	// account carries the name, local or managed, with the variable that
+	// lists them (TAILSCALE_SSH_ALLOWED_WEBSSH_USERS). Registration refuses
+	// them; an administrator and LDAP or GitHub provisioning may create
+	// them (GitHub sign-in checks its own restriction first). nil grants
+	// none.
+	Granted func(name string) (by string, granted bool)
+	Audit   Auditor
 	// Sessions ends the sessions and live resources of an account that is
 	// locked, reset or deleted; Data removes a deleted account's rows after
 	// Retain received their copy. They are set by the composition root.

@@ -22,7 +22,7 @@ SMB 2/3 client for the SMB file backend (`internal/files/smb`).
 
 The first commit of the fork copies the module zip of the base commit
 unchanged, without upstream CI files, contributor tooling and bug-report
-notes. Later commits change it in five ways.
+notes. Later commits change it in seven ways.
 
 **Patch intended for upstream** (`patches/go-smb2-require-encryption.patch`, a
 plain diff against the base commit; it applies with `git apply` and its
@@ -62,6 +62,14 @@ could return while the channel was still selectable, so a following request
 or `Session.BindChannel` could still pick it. Pinned by
 `TestSessionChannelsRetireFailedConnectionBeforeTransportClose`.
 
+**Hardening intended for upstream:** NTLM message signatures (the
+mechListMIC of the server and the MAC of sealed messages,
+`internal/ntlm/session.go`) are compared with
+`subtle.ConstantTimeCompare` instead of `bytes.Equal`, as the SMB2 message
+signatures already are. Pinned by
+`TestSessionVerifyRejectsModifiedSignature` and
+`TestSessionUnsealRejectsModifiedSignature`.
+
 **Option for WebSSH:** `Dialer.DisableChannelBinding` keeps no reference
 to the credentials in the returned `Session`, so the SMB password is not
 held for the lifetime of an open source; `Session.BindChannel` then fails.
@@ -70,6 +78,12 @@ Pinned by `TestDialDisableChannelBindingDropsCredentials`.
 **Test fixes:** two fake servers in the fork's tests accept CANCEL, which
 the client sends for pipelined reads it no longer needs; upstream they fail
 intermittently.
+
+**Fuzz targets** for data from the server, in their own `fuzz_*_test.go`
+files: `security` (descriptors), `internal/ntlm` (CHALLENGE),
+`internal/spnego` and `internal/msrpc` (stubs and fragment reassembly).
+`FuzzDecodeDescriptor` skips descriptors without any component: they
+decode, but `Encode` refuses them (seed in `security/testdata`).
 
 ### Checks
 
@@ -112,8 +126,9 @@ release and on every rebase:
    github.com/hirochachacha/go-smb2/v2@<commit>` and note version and hash.
 2. Replace the content of `go-smb2` with the module zip, leaving out the
    same upstream files as before, and commit it unchanged.
-3. Reapply the patch, the removals, the fix and the test fixes, one commit
-   each, and regenerate `patches/go-smb2-require-encryption.patch` from the
+3. Reapply the patch, the removals, the fix, the hardening, the test
+   fixes and the fuzz targets, one commit each, and regenerate
+   `patches/go-smb2-require-encryption.patch` from the
    patch commit.
 4. Run the `smb-fork` checks, the architecture tests and the lab tests, and
    update the table above, the base in this file and the vulnerability list.

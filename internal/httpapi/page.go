@@ -29,6 +29,7 @@ type PageData struct {
 
 	// Installation features.
 	RegistrationEnabled      bool   `json:"registration_enabled"`
+	AwaitingAdmin            bool   `json:"awaiting_admin"`
 	AdminPanelEnabled        bool   `json:"admin_panel_enabled"`
 	SSHGatewayEnabled        bool   `json:"ssh_gateway_enabled"`
 	HerdrEnabled             bool   `json:"herdr_enabled"`

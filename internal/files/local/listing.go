@@ -49,7 +49,7 @@ func (b *Backend) OpenListing(ctx context.Context, p string) (files.Listing, err
 func (l *listing) Next(ctx context.Context, n int) ([]files.Entry, bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.done || l.broken {
+	if l.done || l.broken || l.b.isClosed() {
 		return nil, false, errClosed
 	}
 	n = min(max(n, 1), 4096)

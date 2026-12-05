@@ -8,6 +8,7 @@ import (
 	"errors"
 	"hash"
 	"io"
+	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/files"
@@ -17,15 +18,41 @@ import (
 // the backend hashes for an editor save.
 const maxEditorBytes = 5 << 20
 
-// tempLeaf names a generated sibling of name: ".<name>.webssh-<purpose>-
-// <24 hex>" plus suffix, as in the Python release, so that leftovers are
-// recognisable.
-func tempLeaf(name, purpose, suffix string) (string, error) {
+// tempNames names the generated siblings of one write: ".<name>.webssh-
+// <purpose>-<24 hex><suffix>", as in the Python release, so that leftovers
+// are recognisable and the temporary and recovery files of one save share
+// the token.
+type tempNames struct {
+	parts []string
+	token string
+}
+
+func newTempNames(parts []string) (tempNames, error) {
 	var token [12]byte
 	if _, err := rand.Read(token[:]); err != nil {
-		return "", err
+		return tempNames{}, err
 	}
-	return "." + name + ".webssh-" + purpose + "-" + hex.EncodeToString(token[:]) + suffix, nil
+	return tempNames{parts: parts, token: hex.EncodeToString(token[:])}, nil
+}
+
+// tempReserve is the length of the generated part of the longest sibling,
+// "." + ".webssh-recovery-<24 hex>.bak".
+const tempReserve = 1 + len(".webssh-recovery-") + 24 + len(".bak")
+
+// leaf is the sibling's name. The target's name is cut so that the
+// longest sibling stays within one component and the whole path: every
+// name the share takes gets its siblings, all with the same prefix.
+func (t tempNames) leaf(purpose, suffix string) string {
+	parent := len(t.parts) - 1 // the separators before the leaf
+	for _, p := range t.parts[:len(t.parts)-1] {
+		parent += utf8.RuneCountInString(p)
+	}
+	room := max(min(maxComponent-tempReserve, maxPathLength-parent-1-tempReserve), 1)
+	name := t.parts[len(t.parts)-1]
+	if utf8.RuneCountInString(name) > room {
+		name = string([]rune(name)[:room])
+	}
+	return "." + name + ".webssh-" + purpose + "-" + t.token + suffix
 }
 
 // sibling is parts with the leaf replaced by leaf.
@@ -131,10 +158,11 @@ func (b *Backend) atomicWrite(ctx context.Context, parts []string, src io.Reader
 	if err := b.checkDestination(ctx, parts, o.Exclusive); err != nil {
 		return files.WriteResult{}, err
 	}
-	leaf, err := tempLeaf(parts[len(parts)-1], "write", ".tmp")
+	names, err := newTempNames(parts)
 	if err != nil {
 		return files.WriteResult{}, opFailed("Random")
 	}
+	leaf := names.leaf("write", ".tmp")
 	tmp, err := sibling(parts, leaf)
 	if err != nil {
 		return files.WriteResult{}, fault.Wrap(fault.InvalidRequest, err, "The path is invalid.")

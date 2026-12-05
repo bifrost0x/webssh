@@ -127,8 +127,9 @@ type Failure struct {
 	// shown safely.
 	LinkPath string
 	// Reason tells why the destination or WebSSH refused a transfer when
-	// Code alone does not (reason): a files.WriteReason, ReasonQuota or
-	// ReasonLengthRequired; never text of a server.
+	// Code alone does not (reason): a files.WriteReason, ReasonQuota,
+	// ReasonLengthRequired, ReasonCaseCollision or ReasonOverlap; never
+	// text of a server.
 	Reason string
 }
 
@@ -138,6 +139,12 @@ const (
 	ReasonQuota = "transfer_quota"
 	// ReasonLengthRequired: an upload came without a Content-Length.
 	ReasonLengthRequired = "length_required"
+	// ReasonCaseCollision: a folder copy to a case-insensitive destination
+	// holds names that differ only in case; nothing was written.
+	ReasonCaseCollision = "case_collision"
+	// ReasonOverlap: a folder copy onto itself, into its own subtree or
+	// onto a folder that contains it; nothing was written.
+	ReasonOverlap = "overlap"
 )
 
 // Retryable reports whether trying again may succeed (app/transfer_errors.py).

@@ -786,7 +786,7 @@
                 if (conn.socks_proxy_id) {
                     const proxy = window.SocksProxyManager?.getById(conn.socks_proxy_id);
                     const route = proxy
-                        ? (window.i18n?.t('connection.socksProxyVia') || 'via SOCKS5 {name}').replace('{name}', proxy.name)
+                        ? (window.i18n?.t('connection.socksProxyVia') || 'via SOCKS5 {name}').replace('{name}', () => proxy.name)
                         : window.i18n?.t('connection.socksProxyMissing') || 'SOCKS5 proxy missing';
                     label.textContent += ` · ${route}`;
                 } else if (conn.jump_host_id) {
@@ -1096,7 +1096,7 @@
             herdrFallbackNotified.add(data.profile_id);
             showNotification(
                 (window.i18n?.t('herdr.sessionFallback') || 'Herdr was not found on {host}. A standard shell was started instead.')
-                    .replace('{host}', data.host || ''),
+                    .replace('{host}', () => data.host || ''),
                 'info',
             );
         }
@@ -1202,7 +1202,11 @@
         }
         const session = SessionManager.getSession(data.session_id);
         if (session?.connected) {
-            showNotification(`Session disconnected: ${data.reason}`, 'warning');
+            const t = (key, fallback) => (window.i18n ? window.i18n.t(key, fallback) : fallback);
+            const reason = data.reason_code === 'not_restored'
+                ? t('session.notRestored', 'Session not restored after reconnect') : data.reason;
+            const text = t('session.disconnectedWithReason', 'Session disconnected: {reason}');
+            showNotification(text.replace('{reason}', () => reason), 'warning');
         }
         SessionManager.updateSessionStatus(data.session_id, 'disconnected', data.reason);
 
@@ -1215,7 +1219,7 @@
         const session = `${String(data?.session_id || '').substr(0, 8)}…`;
         const text = window.i18n?.t('session.timeoutWarning');
         showNotification(text && text !== 'session.timeoutWarning'
-            ? text.replace('{session}', session)
+            ? text.replace('{session}', () => session)
             : `Session "${session}" will time out in 2 minutes due to inactivity. Type anything to keep it alive.`, 'warning', 10000);
     });
 

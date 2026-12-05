@@ -34,6 +34,8 @@ type statusJSON struct {
 	Checked  string   `json:"checked_at,omitzero"`
 	Stuck    int64    `json:"hanging_calls"`
 	MountRO  bool     `json:"mounted_read_only"`
+	Reason   string   `json:"state_reason,omitzero"`
+	Folder   string   `json:"state_folder,omitzero"`
 	Accounts int      `json:"granted_users"`
 	Roles    []string `json:"roles"`
 }
@@ -51,7 +53,8 @@ func (h *HTTP) status(w http.ResponseWriter, r *http.Request) {
 	out := []statusJSON{}
 	for _, st := range h.Service.Statuses(r.Context()) {
 		j := statusJSON{ID: st.ID, Name: st.Name, Path: st.Path, Mode: modeName(st.ReadOnly), Marker: st.Marker,
-			State: string(st.State), Stuck: st.Stuck, MountRO: st.MountedReadOnly}
+			State: string(st.State), Stuck: st.Stuck, MountRO: st.MountedReadOnly, Reason: st.Reason,
+			Folder: st.Folder}
 		if !st.Checked.IsZero() {
 			j.Checked = st.Checked.UTC().Format(time.RFC3339)
 		}

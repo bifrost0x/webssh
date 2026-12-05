@@ -23,7 +23,11 @@ const maxFileBytes = 64 << 20
 var ErrUnsafePath = errors.New("legacy: symbolic link or special file in the legacy source")
 
 // runtimePaths are the top-level entries of DATA_DIR that are not part of
-// the legacy source or belong to Go.
+// the legacy source or belong to Go. The list is part of the recorded
+// digest: an entry added here changes the digest of an installation that
+// had a file of that name when an earlier release recorded the migration
+// (S3 at the next start). Go writes nothing else into DATA_DIR while
+// legacy data exists (SourcePresent).
 var runtimePaths = []string{"logs", "tmp", ".access-revocations", ".ldap-revocation-fences", "go"}
 
 func isRuntimePath(top string) bool {

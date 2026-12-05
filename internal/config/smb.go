@@ -29,8 +29,8 @@ type SMB struct {
 func loadSMB(p *parser, c *Config, in *pending) {
 	s := &c.SMB
 	s.Enabled = in.smbEnabled
-	s.ConnectTimeout = time.Duration(in.smbConnectTimeout) * time.Second
-	s.IOIdleTimeout = time.Duration(in.smbIdleTimeout) * time.Second
+	s.ConnectTimeout = seconds(in.smbConnectTimeout)
+	s.IOIdleTimeout = seconds(in.smbIdleTimeout)
 	s.ConnectRateLimit = p.str("SMB_CONNECT_RATELIMIT", "SMB_CONNECT_RATELIMIT", "5 per minute", false)
 	s.ShareMutationRateLimit = p.str("SMB_SHARE_MUTATION_RATELIMIT", "SMB_SHARE_MUTATION_RATELIMIT", "30 per minute", false)
 	s.ShareListRateLimit = p.str("SMB_SHARE_LIST_RATELIMIT", "SMB_SHARE_LIST_RATELIMIT", "60 per minute", false)

@@ -61,6 +61,9 @@
 .customer-dialog ol { padding-inline-start: 1.5rem; }
 .restore-recovery-notice { position: fixed; inset-inline-end: 1rem; bottom: 1rem; z-index: 900; width: min(30rem, calc(100vw - 2rem)); box-sizing: border-box; padding: 1rem; border: 1px solid var(--ws2-accent, #58a6ff); border-radius: 12px; color: var(--ws2-text, var(--text-primary)); background: var(--ws2-panel, var(--bg-secondary)); box-shadow: 0 8px 32px rgb(0 0 0 / 25%); }
 .restore-recovery-notice[hidden] { display: none; }
+.restore-recovery-notice strong { display: block; padding-inline-end: 2.75rem; }
+.restore-recovery-notice .restore-recovery-notice-close { position: absolute; top: .25rem; inset-inline-end: .25rem; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+.restore-recovery-notice .restore-recovery-notice-close:hover { background: rgb(127 127 127 / 15%); }
 .restore-recovery-notice p { font-size: .875rem; line-height: 1.5; margin: .5rem 0; }
 .restore-recovery-notice button { min-height: 44px; white-space: normal; }
 .restore-recovery-notice button:focus-visible { outline: 2px solid var(--ws2-accent, #58a6ff); outline-offset: 3px; }

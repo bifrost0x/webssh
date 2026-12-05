@@ -271,8 +271,10 @@ before=$(secret | cli create-admin --username before 2>&1); before_code=$?
 backup_out=$(cli backup create --confirm-offline 2>&1); backup_code=$?
 echo "$backup_out" | head -1
 archive=$(sed -n 's/^Backup created and verified: \(.*\) (.*/\1/p' <<<"$backup_out")
-check "the offline CLI backup with its default destination lands in the recovery volume and verifies" bash -c \
-  "[ $before_code -eq 0 ] && [ $backup_code -eq 0 ] && [[ \"\$1\" == /app/recovery/* ]] &&
+# Since 3.5.3 an archive WebSSH names itself lies in DATA_DIR/backups, out
+# of reach of a local source over the parent of DATA_DIR.
+check "the offline CLI backup with its default destination lands in the data volume and verifies" bash -c \
+  "[ $before_code -eq 0 ] && [ $backup_code -eq 0 ] && [[ \"\$1\" == /app/data/backups/* ]] &&
    docker run --rm ${HARD[*]} ${PROD[*]} ${PMOUNTS[*]} $IMG backup verify \"\$1\" >/dev/null" _ "$archive"
 after=$(secret | cli create-admin --username after 2>&1); after_code=$?
 restore_out=$(cli backup restore "$archive" --confirm-offline 2>&1); restore_code=$?

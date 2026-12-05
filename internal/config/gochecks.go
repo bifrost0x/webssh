@@ -56,8 +56,19 @@ func goChecks(p *parser, c *Config, lookup LookupFunc) {
 	c.CABundle = caBundle(lookup)
 	usageWarnings(p, c)
 	archiveWarnings(p, c)
+	tailscaleWarnings(p, c)
 	if w, ok := timeZoneWarning(lookup, loadZone); ok {
 		p.warns = append(p.warns, w)
+	}
+}
+
+// tailscaleWarnings names a Tailscale SSH setup without a remote-user
+// filter. An empty TAILSCALE_SSH_ALLOWED_REMOTE_USERS lets a connection
+// use every OS user the tailnet policy allows, as in the Python release;
+// that stays, the start only says so.
+func tailscaleWarnings(p *parser, c *Config) {
+	if c.Network.TailscaleSSHEnabled && len(c.Network.Tailscale.AllowedRemoteUsers) == 0 {
+		p.warn(WarnAccess, "TAILSCALE_SSH_ALLOWED_REMOTE_USERS", "is empty: Tailscale SSH connections may log in as any remote user the tailnet policy permits, root included; set it to the users WebSSH should use")
 	}
 }
 
