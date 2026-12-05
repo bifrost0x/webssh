@@ -63,7 +63,7 @@ func TestCopyToSiblingWithCommonPrefix(t *testing.T) {
 func TestCopyRefusesOverlapAcrossSourcesOfOneServer(t *testing.T) {
 	t.Parallel()
 	describe := func(_ int64, _, id string) (files.Descriptor, bool) {
-		return files.Descriptor{SourceID: id, Kind: files.KindSFTP, Endpoint: "h:22"}, true
+		return files.Descriptor{SourceID: id, Kind: files.KindSFTP, Endpoint: "h:22", Target: "alice@h:22"}, true
 	}
 	e := newEnv(t, func(o *transfer.Options) { o.Describe = describe })
 	e.src.add("sftp-quick:same", e.owner, e.a)

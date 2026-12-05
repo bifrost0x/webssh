@@ -421,8 +421,8 @@ Existing targets are not overwritten without the conflict decision described
 above.
 
 A folder is never copied onto itself, into its own subfolder or onto a folder
-that contains it on the same source; two connections to the same server count
-as one source. A folder copy to an SMB share is refused before anything is
+that contains it on the same source; two connections to the same server with
+the same account count as one source. A folder copy to an SMB share is refused before anything is
 written when two names in the folder differ only in upper and lower case,
 because the share would store them as one.
 
