@@ -38,10 +38,10 @@ func (p *flightPool) oldestOf(source string) *storedFlight {
 	return nil
 }
 
-// victim returns the flight that gives way in a full pool: the oldest of
+// toEvict returns the flight removed to make room in a full pool: the oldest of
 // the source holding the most flights, or the oldest of the pool when no
 // source holds more than one.
-func (p *flightPool) victim() *storedFlight {
+func (p *flightPool) toEvict() *storedFlight {
 	for n := maxFlightsPerSource; n > 1; n-- {
 		for src := range p.bySize[n] {
 			return p.oldestOf(src)

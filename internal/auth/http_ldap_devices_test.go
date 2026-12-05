@@ -122,8 +122,8 @@ func TestDirectorySignInForeignLocalDeviceCookie(t *testing.T) {
 	for _, withCookie := range []bool{false, true} {
 		e := newDeviceEnv(t)                   // name ceiling 4 per minute
 		e.createUser(t, "alice", "localpass1") // the attacker's local account
-		victim := e.createUser(t, "asmith", "victimlocal1")
-		d := &DirectorySignIn{Flow: e.flow, Provider: spellingDirectory{e.flow, "dirpass1", victim.ID},
+		local := e.createUser(t, "asmith", "asmithlocal1")
+		d := &DirectorySignIn{Flow: e.flow, Provider: spellingDirectory{e.flow, "dirpass1", local.ID},
 			Rule: Rule{Limit: 1000, Window: time.Minute}}
 		d.Register(e.mux)
 
@@ -155,8 +155,8 @@ func TestDirectoryDeviceCookieOfAnotherAccount(t *testing.T) {
 	t.Parallel()
 	e := newDeviceEnv(t)
 	other := e.createUser(t, "other", "otherpass1")
-	victim := e.createUser(t, "asmith", "victimlocal1")
-	d := &DirectorySignIn{Flow: e.flow, Provider: spellingDirectory{e.flow, "dirpass1", victim.ID},
+	local := e.createUser(t, "asmith", "asmithlocal1")
+	d := &DirectorySignIn{Flow: e.flow, Provider: spellingDirectory{e.flow, "dirpass1", local.ID},
 		Rule: Rule{Limit: 1000, Window: time.Minute}}
 	d.Register(e.mux)
 	w := httptest.NewRecorder()

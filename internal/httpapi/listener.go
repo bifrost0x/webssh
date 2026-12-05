@@ -119,15 +119,15 @@ func (l *Listener) admit(c net.Conn) (*limitConn, error) {
 	src, bound := l.source(c)
 	for {
 		l.mu.Lock()
-		var victim *limitConn
+		var closing *limitConn
 		switch {
 		case bound && l.peers[src] >= l.limits.PerPeer:
-			if victim = l.longestIdle(src, true); victim == nil {
+			if closing = l.longestIdle(src, true); closing == nil {
 				l.mu.Unlock()
 				return nil, nil
 			}
 		case l.open >= l.limits.Max:
-			if victim = l.longestIdle(netip.Prefix{}, false); victim == nil {
+			if closing = l.longestIdle(netip.Prefix{}, false); closing == nil {
 				l.waiting++
 				l.mu.Unlock()
 				closed := l.wait()
@@ -151,7 +151,7 @@ func (l *Listener) admit(c net.Conn) (*limitConn, error) {
 		l.mu.Unlock()
 		// An idle connection may receive a request while it is closed;
 		// the client retries it as after the server's idle timeout.
-		_ = victim.Close()
+		_ = closing.Close()
 	}
 }
 

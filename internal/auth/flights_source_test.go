@@ -22,9 +22,9 @@ func TestFlightsFloodKeepsOtherSourcesAndAccounts(t *testing.T) {
 			t.Fatalf("start %d refused: %v", i, err)
 		}
 	}
-	victim := NewFlight(ProviderOIDC, PurposeSignIn, now)
-	if err := put("victim", "192.0.2.10", victim); err != nil {
-		t.Fatalf("victim start refused: %v", err)
+	pending := NewFlight(ProviderOIDC, PurposeSignIn, now)
+	if err := put("pending", "192.0.2.10", pending); err != nil {
+		t.Fatalf("pending start refused: %v", err)
 	}
 	stepUp := NewFlight(ProviderOIDC, PurposeStepUp, now)
 	stepUp.UserID, stepUp.SessionID = 1, "s1"
@@ -35,8 +35,8 @@ func TestFlightsFloodKeepsOtherSourcesAndAccounts(t *testing.T) {
 		src := fmt.Sprintf("2001:db8:0:%x::%x", i%256, i+7)
 		_ = put("attacker2-"+strconv.Itoa(i), src, NewFlight(ProviderOIDC, PurposeSignIn, now))
 	}
-	if _, err := s.Take("victim", victim.State); err != nil {
-		t.Fatalf("victim flight pushed out: %v", err)
+	if _, err := s.Take("pending", pending.State); err != nil {
+		t.Fatalf("pending flight pushed out: %v", err)
 	}
 	if _, err := s.Take("admin", stepUp.State); err != nil {
 		t.Fatalf("step-up flight pushed out: %v", err)
@@ -78,7 +78,7 @@ func TestFlightsPerSourceQuota(t *testing.T) {
 }
 
 // A flood spread over many IPv6 /64 sources with one start each holds no
-// source larger than any other. The full pool then gives way in the order
+// source larger than any other. The full pool then removes flights in the order
 // the flights arrived, so a start survives until a pool's worth of newer
 // starts has arrived, never at random.
 func TestFlightsFloodOneStartPerSourceEvictsOldestFirst(t *testing.T) {
@@ -94,19 +94,19 @@ func TestFlightsFloodOneStartPerSourceEvictsOldestFirst(t *testing.T) {
 		}
 	}
 	flood("1", maxFlights)
-	victim := NewFlight(ProviderOIDC, PurposeSignIn, now)
-	if err := s.Put("victim", "192.0.2.10", victim); err != nil {
+	pending := NewFlight(ProviderOIDC, PurposeSignIn, now)
+	if err := s.Put("pending", "192.0.2.10", pending); err != nil {
 		t.Fatal(err)
 	}
 	flood("2", maxFlights-1)
-	if _, err := s.Take("victim", victim.State); err != nil {
-		t.Fatalf("victim flight pushed out before %d newer starts: %v", maxFlights, err)
+	if _, err := s.Take("pending", pending.State); err != nil {
+		t.Fatalf("pending flight pushed out before %d newer starts: %v", maxFlights, err)
 	}
-	if err := s.Put("victim", "192.0.2.10", victim); err != nil {
+	if err := s.Put("pending", "192.0.2.10", pending); err != nil {
 		t.Fatal(err)
 	}
 	flood("3", maxFlights)
-	if _, err := s.Take("victim", victim.State); err == nil {
+	if _, err := s.Take("pending", pending.State); err == nil {
 		t.Fatal("the oldest flight of a full pool was kept")
 	}
 	if n := len(s.m); n != maxFlights {

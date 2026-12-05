@@ -17,11 +17,11 @@ import (
 	"github.com/bifrost0x/webssh/internal/files"
 )
 
-// failingStat makes fstatat fail with errno for the name victim.
-func failingStat(t *testing.T, victim string, errno unix.Errno) {
+// failingStat makes fstatat fail with errno for the name target.
+func failingStat(t *testing.T, target string, errno unix.Errno) {
 	t.Helper()
 	lowered(t, &fstatat, func(dir int, name string, st *unix.Stat_t, flags int) error {
-		if name == victim {
+		if name == target {
 			return errno
 		}
 		return unix.Fstatat(dir, name, st, flags)
@@ -35,9 +35,9 @@ func TestRenameFailsClosedWhenTheStatFails(t *testing.T) {
 	for _, parent := range []string{"", "sub"} {
 		f := newFixture(t, false)
 		b := f.open(t)
-		dir := plantAlias(t, f, filepath.Join(parent, "victim"))
-		failingStat(t, "victim", unix.EIO)
-		from := "/" + filepath.ToSlash(filepath.Join(parent, "victim"))
+		dir := plantAlias(t, f, filepath.Join(parent, "target"))
+		failingStat(t, "target", unix.EIO)
+		from := "/" + filepath.ToSlash(filepath.Join(parent, "target"))
 		if err := b.Rename(context.Background(), from, "/moved"); err == nil {
 			t.Fatalf("%s renamed", from)
 		}
@@ -57,13 +57,13 @@ func TestRenameFailsClosedWhenTheStatFails(t *testing.T) {
 func TestRenameFailsClosedOnATimeout(t *testing.T) {
 	f := newFixture(t, false)
 	b := f.open(t)
-	dir := plantAlias(t, f, "victim")
+	dir := plantAlias(t, f, "target")
 	for range cap(f.src.lim.slots) {
 		f.src.lim.slots <- struct{}{}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 1)
 	defer cancel()
-	err := b.Rename(ctx, "/victim", "/moved")
+	err := b.Rename(ctx, "/target", "/moved")
 	for range cap(f.src.lim.slots) {
 		<-f.src.lim.slots
 	}
@@ -215,16 +215,16 @@ func TestCloseEndsScanQuietly(t *testing.T) {
 // closed: when the entry or the marker cannot be described, nothing in
 // the root is renamed.
 func TestMarkerCheckFailsClosed(t *testing.T) {
-	for _, victim := range []string{"old", DefaultMarker} {
+	for _, target := range []string{"old", DefaultMarker} {
 		f := newFixture(t, false)
 		b := f.open(t)
 		writeFile(t, filepath.Join(f.root, "old"), "o")
-		failingStat(t, victim, unix.EIO)
+		failingStat(t, target, unix.EIO)
 		if err := b.Rename(context.Background(), "/old", "/renamed"); err == nil {
-			t.Errorf("stat of %s fails: renamed", victim)
+			t.Errorf("stat of %s fails: renamed", target)
 		}
 		if _, err := os.Lstat(filepath.Join(f.root, "old")); err != nil {
-			t.Errorf("stat of %s fails: %v", victim, err)
+			t.Errorf("stat of %s fails: %v", target, err)
 		}
 	}
 }

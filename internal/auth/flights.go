@@ -14,14 +14,15 @@ import (
 // Bounds of the flight store. A browser keeps at most
 // MaxFlightsPerBinding redirects in progress (oidc_service.py
 // _MAX_STATES_PER_BINDING) and a source at most maxFlightsPerSource; the
-// oldest gives way. Sign-in starts and the link and step-up flights of
+// oldest is removed. Sign-in starts and the link and step-up flights of
 // signed-in accounts have separate pools of maxFlights and
 // maxAccountFlights, so unauthenticated starts never block an account.
-// A full pool gives way at the source holding the most flights in it:
-// a flood from many addresses pushes out its own flights first, and
-// other browsers keep theirs and can still start. When every source
-// holds one flight, the oldest flight of the pool gives way, so a start
-// lasts at least until a pool's worth of newer starts has arrived.
+// When a pool is full, the oldest flight of the source holding the most
+// flights in it is removed: a flood from many addresses pushes out its
+// own flights first, and other browsers keep theirs and can still start.
+// When every source holds one flight, the oldest flight of the pool is
+// removed, so a start lasts at least until a pool's worth of newer starts
+// has arrived.
 const (
 	MaxFlightsPerBinding = 8
 	maxFlightsPerSource  = 16
@@ -113,7 +114,7 @@ func (s *Flights) Put(binding, address string, f Flight) error {
 		s.remove(v)
 	}
 	if pool.len() >= limit {
-		s.remove(pool.victim())
+		s.remove(pool.toEvict())
 	}
 	v := &storedFlight{key: key, binding: b, source: source, account: account, flight: f, expires: f.IssuedAt.Add(FlightTTL)}
 	s.m[key] = v
