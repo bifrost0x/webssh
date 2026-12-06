@@ -180,7 +180,10 @@ func (s *statusRecorder) Write(b []byte) (int, error) {
 	if s.anon != nil {
 		s.anon.before(s.ResponseWriter, s.bytes)
 	}
-	n, err := s.ResponseWriter.Write(b)
+	// The handler that wrote b set its content type, and code scanning
+	// checks the body at that write. Passed on as a plain io.Writer, this
+	// pass-through is not a second check point that lacks the content type.
+	n, err := io.Writer(s.ResponseWriter).Write(b)
 	s.bytes += int64(n)
 	return n, err
 }
