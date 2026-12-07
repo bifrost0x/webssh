@@ -92,6 +92,16 @@ type AccessProber interface {
 	Access(ctx context.Context, path string) (Access, error)
 }
 
+// DirID is a directory by device and inode.
+type DirID struct{ Dev, Ino uint64 }
+
+// Lineage is implemented by backends on the server's own file system. It
+// returns the directory path and every directory above it, also above the
+// root of the source, so that two sources can be compared.
+type Lineage interface {
+	Lineage(ctx context.Context, path string) ([]DirID, error)
+}
+
 // Access values of the source descriptor.
 const (
 	AccessGranted = "granted"

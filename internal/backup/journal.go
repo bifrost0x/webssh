@@ -187,3 +187,27 @@ func Blocked(goDir string) (bool, string) {
 	}
 	return j.State.Blocking(), j.Message
 }
+
+// RestoreSince returns a function that reports whether a restore replaced
+// the database in goDir after this call, or is under way. The journal
+// tells it, not the identity of the database file, which some FUSE file
+// systems do not keep.
+func RestoreSince(goDir string) func() bool {
+	before := ""
+	if j, err := ReadJournal(goDir); err == nil && j != nil && j.State == RestoreSucceeded {
+		before = j.OperationID
+	}
+	return func() bool {
+		j, err := ReadJournal(goDir)
+		if err != nil || j == nil {
+			return false
+		}
+		switch j.State {
+		case RestorePreparing, RestoreInProgress:
+			return true
+		case RestoreSucceeded:
+			return j.OperationID != before
+		}
+		return false
+	}
+}

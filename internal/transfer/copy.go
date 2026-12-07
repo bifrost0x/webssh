@@ -203,7 +203,7 @@ func (c *copier) run(ctx context.Context, from, to string) error {
 // Writing there would overwrite files of the tree before they are read.
 func (c *copier) overlap(ctx context.Context, src pin, to string) error {
 	if !c.sameSource && !c.sameServer {
-		return nil
+		return c.overlapLocal(ctx, src, to)
 	}
 	parent, err := c.dst.Stat(ctx, path.Dir(to), true)
 	switch {

@@ -47,6 +47,19 @@ type Admin struct {
 	Passwords Passwords
 	Sessions  Sessions
 	Audit     Auditor
+	// Restored reports a restore that replaced the database since the
+	// command opened it, or is about to; a change of the command is then
+	// lost. nil means never.
+	Restored func() bool
+}
+
+// kept fails when a restore may have discarded the change just written.
+func (a *Admin) kept() error {
+	if a.Restored != nil && a.Restored() {
+		return fail("A backup was being restored while this command ran, so its change may be lost. " +
+			"Wait until WebSSH is back and run the command again.")
+	}
+	return nil
 }
 
 // Opener prepares the dependencies of a command. It runs only after the
@@ -119,6 +132,9 @@ func (a *Admin) createAdmin(ctx context.Context, p parsed, o IO) error {
 	if err != nil {
 		return err
 	}
+	if err := a.kept(); err != nil {
+		return err
+	}
 	a.audit("ADMIN_BOOTSTRAP_SUCCESS", "user", acc.Username, "action", "created")
 	writeLine(o.Stdout, "Administrator created: "+acc.Username)
 	return nil
@@ -138,6 +154,9 @@ func (a *Admin) promote(ctx context.Context, acc accounts.Account, hasFile bool,
 	case errors.Is(err, accounts.ErrPromoteGitHub):
 		return fail("%s", managedPromoteMessage(accounts.ManagedGitHub))
 	case err != nil:
+		return err
+	}
+	if err := a.kept(); err != nil {
 		return err
 	}
 	action := "already_admin"
@@ -210,6 +229,9 @@ func (a *Admin) resetPassword(ctx context.Context, p parsed, o IO) error {
 	})
 	if err != nil {
 		return fmt.Errorf("the password was not changed: %w", err)
+	}
+	if err := a.kept(); err != nil {
+		return err
 	}
 	a.audit("PASSWORD_RESET_CLI", "user", acc.Username)
 	// The running server follows the session revocation journal and ends

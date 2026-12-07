@@ -462,3 +462,18 @@ func TestRotateSecretKeyNotesATemporaryBackup(t *testing.T) {
 		t.Fatalf("output %q, want the note about the temporary folder", out.Stdout)
 	}
 }
+
+// The rotation leaves the copies of deleted accounts sealed with the
+// previous SECRET_KEY and says so when there are any.
+func TestDeletedAccountsNote(t *testing.T) {
+	dir := t.TempDir()
+	if n := deletedAccountsNote(dir); n != "" {
+		t.Errorf("without copies: %q", n)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "go", "deleted_users", "7-20261207T000000Z"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if n := deletedAccountsNote(dir); !strings.Contains(n, "previous SECRET_KEY") {
+		t.Errorf("with a copy: %q", n)
+	}
+}

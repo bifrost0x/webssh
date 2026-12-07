@@ -452,7 +452,7 @@ case-insensitive destination holds names that differ only in case;
 `CONFLICT`, nothing written) or `overlap` (a folder copy onto itself, into
 its own subfolder or onto a folder that contains it; `invalid_request` on
 one source, `TRANSFER_UNAVAILABLE` across two connections to the same
-server; nothing written).
+server or two local sources; nothing written).
 
 ### Message types (permissions)
 

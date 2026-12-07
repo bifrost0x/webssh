@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -95,5 +96,13 @@ func TestIssueFactorBootstrapRefusedDuringRestore(t *testing.T) {
 	code, out, e := runIn(t, "", "webssh", "issue-factor-bootstrap", "--username", "admin1", "--action", "totp.enroll")
 	if code != 1 || out != "" || e != "Error: Factor bootstrap is unavailable during restore maintenance.\n" {
 		t.Fatalf("during a restore: %d %q %q", code, out, e)
+	}
+	// The other administrator commands run, but do not report success for
+	// a change the activation discards.
+	for _, args := range [][]string{{"reset-password", "--username", "admin1"}, {"create-admin", "--username", "admin2"}, {"create-admin", "--username", "admin1"}} {
+		code, out, e := runIn(t, "password2\npassword2\n", append([]string{"webssh"}, args...)...)
+		if code != 1 || strings.Contains(out, "admin") || !strings.Contains(e, "its change may be lost") {
+			t.Errorf("%v during a restore: %d %q %q", args, code, out, e)
+		}
 	}
 }

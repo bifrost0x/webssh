@@ -3,6 +3,7 @@ package commands
 import (
 	json "encoding/json/v2"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -87,14 +88,22 @@ func stepTexts(steps []any) []string {
 	return out
 }
 
+// hiddenOperator finds the syntax error Python writes after a step that
+// ends with blanks behind an unescaped ";" or "&". There the chaining rules
+// leave Python on purpose (TestChainAfterTrailingBlanks).
+var hiddenOperator = regexp.MustCompile(`(^|[^\\])[;&][ \t]{2,}&&`)
+
 func TestPythonOracle(t *testing.T) {
 	t.Parallel()
 	idx := oracleIndex()
 	left := 0
-	defer func() { t.Logf("%d cases with continued lines or here-documents not compared", left) }()
+	defer func() {
+		t.Logf("%d cases with continued lines, here-documents or blanks after an operator not compared", left)
+	}()
 	for i, c := range loadOracle(t) {
 		var got, gotErr string
-		if (c.Kind == "chain" && keepsLines(stepTexts(c.Steps)...)) || (c.Kind == "sudo" && keepsLines(c.Text)) {
+		if (c.Kind == "chain" && keepsLines(stepTexts(c.Steps)...)) || (c.Kind == "sudo" && keepsLines(c.Text)) ||
+			(c.Kind == "chain" && hiddenOperator.MatchString(deref(c.Resolved))) {
 			left++
 			continue
 		}

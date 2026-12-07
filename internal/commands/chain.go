@@ -20,7 +20,8 @@ const sudoBoundaries = " \t;&|()<>"
 // prefixSudo is _prefix_commands_with_sudo: every line that starts a
 // command and is not blank, a comment or already a sudo command gets
 // "sudo " after its indentation. Unlike Python, continued lines and
-// here-documents are left alone (lineKinds).
+// here-documents are left alone (lineKinds), and so is a line that starts
+// with ")": it closes a group or substitution and starts no command.
 func prefixSudo(value string) string {
 	lines := strings.Split(value, "\n")
 	kinds := lineKinds(lines)
@@ -32,7 +33,7 @@ func prefixSudo(value string) string {
 		leading := line[:len(line)-len(stripped)]
 		already := stripped == "sudo" ||
 			(strings.HasPrefix(stripped, "sudo") && len(stripped) > 4 && strings.ContainsRune(sudoBoundaries, rune(stripped[4])))
-		if stripped == "" || strings.HasPrefix(stripped, "#") || already {
+		if stripped == "" || strings.HasPrefix(stripped, "#") || strings.HasPrefix(stripped, ")") || already {
 			continue
 		}
 		lines[i] = leading + "sudo " + stripped
@@ -107,14 +108,19 @@ func shellTokens(value string) (comments map[int]int, semicolons, ampersands map
 	return comments, semicolons, ampersands
 }
 
-// appendOperator is _append_operator.
+// appendOperator is _append_operator. Unlike Python, it finds a final ";"
+// or "&" also when blanks follow it: "a;  && b" is a syntax error.
 func appendOperator(text []rune, line int, semicolons, ampersands map[position]bool) string {
-	end := position{line, len(text) - 1}
+	n := len(text)
+	for n > 0 && pystr.IsSpace(text[n-1]) {
+		n--
+	}
+	end := position{line, n - 1}
 	switch {
 	case semicolons[end]:
-		return pystr.RStrip(string(text[:len(text)-1])) + " &&"
+		return pystr.RStrip(string(text[:n-1])) + " &&"
 	case ampersands[end]:
-		return string(text) + " : &&"
+		return string(text[:n]) + " : &&"
 	}
 	return string(text) + " &&"
 }
