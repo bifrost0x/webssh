@@ -239,10 +239,11 @@ func backupVerify(ctx context.Context, args []string, s streams) int {
 	if err != nil {
 		return fail(s, err)
 	}
-	in, err := cliInstallation(cfg, nil, false)
+	in, done, err := verifyInstallation(cfg)
 	if err != nil {
 		return fail(s, err)
 	}
+	defer done()
 	sum, err := backup.Inspect(ctx, in, pos[0])
 	if err != nil {
 		return fail(s, err)

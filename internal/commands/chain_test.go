@@ -40,6 +40,7 @@ func TestSudoPrefixOnlyStartsCommands(t *testing.T) {
 		{"let as an argument", "echo let <<EOF\nline\nEOF\nid", "sudo echo let <<EOF\nline\nEOF\nsudo id"},
 		{"quoted operator", "echo '<<EOF'\nid", "sudo echo '<<EOF'\nsudo id"},
 		{"operator in a comment", "id # <<EOF\nwhoami", "sudo id # <<EOF\nsudo whoami"},
+		{"closed substitution", "echo $(cat <<EOF\nx\nEOF\n)\nid", "sudo echo $(cat <<EOF\nx\nEOF\n)\nsudo id"},
 		{"already sudo", "sudo id\n  # note\n\nid", "sudo id\n  # note\n\nsudo id"},
 	} {
 		if got := prefixSudo(c.in); got != c.want {
@@ -111,5 +112,24 @@ func TestChainedHereDocumentHasNoSeparatorInside(t *testing.T) {
 	out := chainSteps([]string{"cat <<EOF\nEOF &&\nEOF", "id"}, false)
 	if strings.Count(out, "&&") != 2 {
 		t.Fatalf("separator added inside the document: %q", out)
+	}
+}
+
+// Blanks after a final ";" or "&" do not hide it: "a;  && b" is a syntax
+// error and no step would run. Escaped and quoted ones are text.
+func TestChainAfterTrailingBlanks(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ step, want string }{
+		{"echo a; ", "echo a && echo b"},
+		{"echo a ;\t ", "echo a && echo b"},
+		{"sleep 1 & ", "sleep 1 & : && echo b"},
+		{"echo a ", "echo a  && echo b"},
+		{"echo \\; ", "echo \\;  && echo b"},
+		{"echo a;\\ ", "echo a;\\  && echo b"},
+		{"echo ';' ", "echo ';'  && echo b"},
+	} {
+		if got := chainSteps([]string{c.step, "echo b"}, false); got != c.want {
+			t.Errorf("chain %q: got %q, want %q", c.step, got, c.want)
+		}
 	}
 }

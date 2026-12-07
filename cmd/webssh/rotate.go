@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/admincli"
 	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/auth/totp"
@@ -121,9 +122,20 @@ func (r *secretRotator) Rotate(ctx context.Context) (admincli.RotationReport, er
 	}
 	rep := admincli.RotationReport{SSHKeys: out.Counts[stepSSHKeys], TOTPSecrets: out.Counts[stepTOTP],
 		GitHubSecrets: out.Counts[stepGitHub], Credentials: out.Counts[stepCredentials], Backup: path,
-		Note: temporaryNote(r.cfg, path)}
+		Note: temporaryNote(r.cfg, path) + deletedAccountsNote(r.cfg.DataDir)}
 	r.audit(rep)
 	return rep, nil
+}
+
+// deletedAccountsNote names the copies of deleted accounts, which the
+// rotation does not seal again: the replaced SECRET_KEY still opens them.
+func deletedAccountsNote(dataDir string) string {
+	dir := filepath.Join(dataDir, filepath.FromSlash(accounts.RetainedPath("")))
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) == 0 {
+		return ""
+	}
+	return "The copies of deleted accounts in " + dir + " stay sealed with the previous SECRET_KEY; " +
+		"delete them if that key may be known to others.\n"
 }
 
 // legacyGone reports that no legacy source exists: after the purge (S4),

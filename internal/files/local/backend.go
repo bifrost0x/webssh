@@ -44,7 +44,10 @@ type Backend struct {
 	open   map[io.Closer]struct{} // listings and readers, closed with the source
 }
 
-var _ files.Backend = (*Backend)(nil)
+var (
+	_ files.Backend = (*Backend)(nil)
+	_ files.Lineage = (*Backend)(nil)
+)
 
 func newBackend(s *Source, o opened) *Backend {
 	caps := files.Capabilities{Ops: files.CapList | files.CapRead | files.CapPreview | files.CapRecursive | files.CapRemoteTransfer}
@@ -244,6 +247,27 @@ func (b *Backend) dir(ctx context.Context, p string) (*os.File, error) {
 		return nil, mapErr(err)
 	}
 	return f, nil
+}
+
+// Lineage implements files.Lineage.
+func (b *Backend) Lineage(ctx context.Context, p string) ([]files.DirID, error) {
+	d, err := b.dir(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	defer b.closeFile(d)
+	ids, err := call(ctx, b.src.lim, func() ([]files.DirID, error) {
+		var out []files.DirID
+		err := walkUp(fd(d), func(_ int, id ident) bool {
+			out = append(out, files.DirID{Dev: id.dev, Ino: id.ino})
+			return false
+		})
+		return out, err
+	}, nil)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return ids, nil
 }
 
 // closeFile closes f within the limiter: closing a file on a network

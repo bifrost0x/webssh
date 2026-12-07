@@ -240,6 +240,10 @@ docker compose up -d
 - All browser sessions end, and so do enrollments, two-factor sign-ins,
   passkey ceremonies, step-up confirmations and open bootstrap codes.
   Browser-local data tied to the key is lost.
+- The copies of deleted accounts in `DATA_DIR/go/deleted_users` are not
+  sealed again: their SSH keys, saved passwords and TOTP secrets still open
+  with the previous key, which the recovery archive holds. If you rotate
+  because the key may be known to others, delete these copies.
 - WebSSH does not restart by itself; start the service afterwards.
 
 If `SECRET_KEY` comes from an environment variable or a secret manager,

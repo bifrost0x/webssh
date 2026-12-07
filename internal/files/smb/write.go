@@ -41,7 +41,9 @@ const tempReserve = 1 + len(".webssh-recovery-") + 24 + len(".bak")
 
 // leaf is the sibling's name. The target's name is cut so that the
 // longest sibling stays within one component and the whole path: every
-// name the share takes gets its siblings, all with the same prefix.
+// name the share takes gets its siblings, all with the same prefix. The
+// component is counted in UTF-8 bytes, as Samba on Linux does; Windows
+// counts UTF-16 units, which are never more.
 func (t tempNames) leaf(purpose, suffix string) string {
 	parent := len(t.parts) - 1 // the separators before the leaf
 	for _, p := range t.parts[:len(t.parts)-1] {
@@ -51,6 +53,10 @@ func (t tempNames) leaf(purpose, suffix string) string {
 	name := t.parts[len(t.parts)-1]
 	if utf8.RuneCountInString(name) > room {
 		name = string([]rune(name)[:room])
+	}
+	for len(name) > maxComponent-tempReserve {
+		_, size := utf8.DecodeLastRuneInString(name)
+		name = name[:len(name)-size]
 	}
 	return "." + name + ".webssh-" + purpose + "-" + t.token + suffix
 }

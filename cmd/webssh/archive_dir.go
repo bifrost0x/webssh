@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/bifrost0x/webssh/internal/backup"
 	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
@@ -135,4 +136,24 @@ func resolvePath(path string) (string, error) {
 		}
 		rest = filepath.Join(filepath.Base(p), rest)
 	}
+}
+
+// verifyInstallation is cliInstallation for `backup verify`, with a work
+// directory of its own that done removes. The command runs without the Go
+// lock, and a server that starts meanwhile removes the work directories
+// that lie in the namespace itself.
+func verifyInstallation(cfg config.Config) (in *backup.Installation, done func(), err error) {
+	if in, err = cliInstallation(cfg, nil, false); err != nil {
+		return nil, nil, err
+	}
+	work, err := os.MkdirTemp(in.Work, "cli-")
+	if err != nil {
+		return nil, nil, err
+	}
+	done = func() { _ = os.RemoveAll(work) }
+	if in, err = backupInstallation(cfg, os.LookupEnv, nil, work); err != nil {
+		done()
+		return nil, nil, err
+	}
+	return in, done, nil
 }

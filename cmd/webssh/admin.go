@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"io"
+	"path/filepath"
 
 	"github.com/bifrost0x/webssh/internal/admincli"
 	"github.com/bifrost0x/webssh/internal/auth/totp"
 	"github.com/bifrost0x/webssh/internal/auth/webauthn"
+	"github.com/bifrost0x/webssh/internal/backup"
+	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
 )
 
@@ -79,7 +82,8 @@ func openAdmin(stderr io.Writer) admincli.Opener {
 		if err != nil {
 			return nil, nil, err
 		}
-		a := &admincli.Admin{DB: g.db, Accounts: g.accounts, Passwords: g.local, Sessions: g.sessions, Audit: g.audit}
+		a := &admincli.Admin{DB: g.db, Accounts: g.accounts, Passwords: g.local, Sessions: g.sessions, Audit: g.audit,
+			Restored: backup.RestoreSince(filepath.Join(g.cfg.DataDir, keyring.GoDirName))}
 		return a, g.Close, nil
 	}
 }

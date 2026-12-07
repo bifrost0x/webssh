@@ -12,8 +12,9 @@ type RotationReport struct {
 	SSHKeys, TOTPSecrets, GitHubSecrets, Credentials int
 	// Backup is the verified backup written before the rotation.
 	Backup string
-	// Note, when not empty, is printed after the path of Backup: where
-	// the archive lies needs care (a temporary folder).
+	// Note, when not empty, is printed after the path of Backup: what
+	// still needs care (an archive in a temporary folder, the copies of
+	// deleted accounts).
 	Note string
 }
 

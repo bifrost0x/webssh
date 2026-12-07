@@ -95,9 +95,14 @@ func (r *Registry) claim(j *job) {
 
 // start runs j in a goroutine of the registry; r.mu is held.
 func (r *Registry) start(j *job) {
-	ctx, cancel := context.WithCancel(r.runs)
+	var ctx context.Context
+	var cancel context.CancelFunc
+	// Only one context per run: one that is never cancelled stays
+	// registered under r.runs until the process ends.
 	if j.spec.Timeout > 0 {
 		ctx, cancel = context.WithTimeout(r.runs, j.spec.Timeout)
+	} else {
+		ctx, cancel = context.WithCancel(r.runs)
 	}
 	j.cancel = cancel
 	r.wg.Go(func() {
