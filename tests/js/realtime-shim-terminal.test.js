@@ -302,7 +302,7 @@ test('restorable sessions are attached and restored before connected', async () 
     ws.output(1, 2, bytes.subarray(1), 2);
     ws.output(1, 3, ' live');
     ws.reply(attach.id, {ch: 1, session_id: 'sess-1', seq: 2, full: true});
-    await tick(60);
+    for (let i = 0; i < 100 && ws.frames(KIND_ACK).at(-1)?.seq !== 3; i++) await tick(20);
     assert.deepEqual(order, [
         ['restored', 'sess-1', 'history ä', 2, null],
         ['output', ' live', 3],
