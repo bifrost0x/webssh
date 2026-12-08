@@ -82,12 +82,26 @@
         }
         parent.append(paragraph);
     }
+    // The host that asks, from WebSSH and not from the server: every text
+    // below this line is the server's and may claim anything.
+    function asker(data) {
+        const jump = data.context === 'jump_host';
+        const role = jump
+            ? t('connection.authBannerJumpHost', 'Jump host') : t('connection.authBannerTarget', 'Target host');
+        const host = data.host.includes(':') ? `[${data.host}]` : data.host;
+        const line = element('p', `${role}: ${data.user ? `${data.user}@` : ''}${host}${data.port ? `:${data.port}` : ''}`);
+        line.className = 'gateway-asker';
+        return line;
+    }
     function challenge(data) {
         const attempt = open(data?.client_request_id);
         if (!attempt || !Array.isArray(data.prompts) || data.prompts.length > 8) return;
         const content = attempt.content;
         content.replaceChildren();
-        const title = element('h3', data.title || (attempt.gateway ? t('gateway.authentication', 'Gateway authentication') : t('ssh.authentication', 'SSH authentication')));
+        if (data.host) content.append(asker(data));
+        // The line above replaces the title that names a jump host.
+        const named = data.host && data.context === 'jump_host' && data.title === `Jump host: ${data.host}`;
+        const title = element('h3', (!named && data.title) || (attempt.gateway ? t('gateway.authentication', 'Gateway authentication') : t('ssh.authentication', 'SSH authentication')));
         title.className = 'gateway-challenge-title';
         content.append(title);
         appendInstructions(content, data.instructions || '');

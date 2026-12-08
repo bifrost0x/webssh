@@ -340,13 +340,14 @@ func TestJumpHostPromptsCarryTheJumpHost(t *testing.T) {
 	b := newBrowser()
 	b.answer = answerOTP(jump.otp)
 	a, ctx := begin(t, t.Context(), b, false)
-	ask := hopChallenger{attempt: a, req: client.AuthRequest{Role: client.RoleJump, Host: "bastion.lan"}}
+	ask := hopChallenger{attempt: a, req: client.AuthRequest{Role: client.RoleJump, User: "ops", Host: "bastion.lan", Port: 22}}
 	got, err := ask.Challenge(ctx, "Warpgate", "Enter code", []Prompt{{Label: "OTP: "}})
 	if err != nil || len(got) != 1 {
 		t.Fatalf("challenge: %v %v", got, err)
 	}
 	shown := b.challenges()[0]
-	if shown.Title != "Jump host: bastion.lan" || shown.Instructions != "Warpgate\nEnter code" || shown.Context != "jump_host" {
+	if shown.Title != "Jump host: bastion.lan" || shown.Instructions != "Warpgate\nEnter code" || shown.Context != "jump_host" ||
+		shown.User != "ops" || shown.Host != "bastion.lan" || shown.Port != 22 {
 		t.Fatalf("jump challenge %+v", shown)
 	}
 }

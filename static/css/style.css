@@ -5805,6 +5805,7 @@ body[data-theme="paper"] .preview-line-numbers { background: rgba(0, 0, 0, 0.06)
 .gateway-modal { z-index: 9100; }
 .gateway-modal .modal-content { width: min(95vw, 850px); max-height: 90vh; overflow: auto; }
 .gateway-modal p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.gateway-asker { margin: 0 0 12px; font-weight: 600; }
 .gateway-challenge-title { margin: 0 0 12px; overflow-wrap: anywhere; }
 .gateway-instructions { color: var(--text-secondary); line-height: 1.6; }
 .gateway-modal a { color: var(--accent-color, #58a6ff); text-decoration: underline; }

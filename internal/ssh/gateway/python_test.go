@@ -197,7 +197,7 @@ func TestAnswerRulesMatchPython(t *testing.T) {
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
-			_, _ = a.Challenge(ctx, "target", "", "", make([]Prompt, v.Prompts))
+			_, _ = a.Challenge(ctx, Asker{Role: "target"}, "", "", make([]Prompt, v.Prompts))
 		}()
 		id := (<-ev.ch).payload.(protocol.PromptInteractive).PromptID
 		if !v.SameID {

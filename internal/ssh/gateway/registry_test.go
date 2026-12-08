@@ -41,7 +41,7 @@ func TestRoutesReachOnlyTheOwnAttempt(t *testing.T) {
 	defer end()
 	answers := make(chan []string, 1)
 	go func() {
-		got, err := a.Challenge(actx, "target", "Warpgate", "", []Prompt{{Label: "OTP: "}})
+		got, err := a.Challenge(actx, Asker{Role: "target"}, "Warpgate", "", []Prompt{{Label: "OTP: "}})
 		if err != nil {
 			t.Error(err)
 		}
