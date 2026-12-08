@@ -230,9 +230,10 @@ func (pg *pages) Error(w http.ResponseWriter, r *http.Request, status int) {
 }
 
 // errorData is the base of the error page: the theme of a signed-in user
-// when it can be read, otherwise the defaults (_error_page).
+// when it can be read. Without one the page uses the theme stored in the
+// browser, like the sign-in page.
 func (pg *pages) errorData(r *http.Request) httpapi.PageData {
-	d := httpapi.PageData{BasePath: httpapi.BasePath(r), URLPrefix: pg.cfg.ApplicationRoot, Theme: "glass"}
+	d := httpapi.PageData{BasePath: httpapi.BasePath(r), URLPrefix: pg.cfg.ApplicationRoot}
 	if p, ok := principal.From(r.Context()); ok {
 		if s, err := pg.settings.User(r.Context(), p.UserID); err == nil && s.Theme != "" {
 			d.Theme = s.Theme

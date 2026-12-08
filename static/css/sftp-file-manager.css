@@ -1943,6 +1943,11 @@
     font-family: var(--font-mono, monospace);
 }
 
+/* On the light theme a darker field reads as disabled. */
+body[data-theme="paper"] #sftpFileManager.fm-workspace-mode .fm-path-input {
+    background: color-mix(in srgb, var(--bg-primary) 60%, #fff);
+}
+
 .fm-pane-toolbar {
     display: flex;
     flex-wrap: wrap;

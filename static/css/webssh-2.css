@@ -1,9 +1,10 @@
 /* WebSSH product shell and shared calm infrastructure styling. */
+@font-face { font-family: 'WebSSH UI'; src: url('../vendor/roboto/Roboto-Variable.woff2?v=ac391ddf3c311206') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
 :root {
     --ws2-radius-sm: 5px;
     --ws2-radius: 8px;
     --ws2-radius-lg: 12px;
-    --font-sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-sans: 'WebSSH UI', 'Segoe UI', sans-serif;
     --font-mono: "IBM Plex Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
 }
 
@@ -1592,8 +1593,7 @@ body:has(.auth-container) {
     box-shadow: var(--ws2-shadow);
 }
 
-.profile-action-menu-items .btn,
-.command-set-action-menu-items .btn {
+.webssh-ui :is(.profile-action-menu-items, .command-set-action-menu-items) .btn {
     width: 100%;
     padding: 8px 10px;
     border-color: transparent;
@@ -2643,13 +2643,15 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 .auth-notification-container .notification {
     position: static;
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     width: 100%;
     max-width: none;
-    gap: 8px;
+    gap: 8px 10px;
     animation: none;
 }
 
 .auth-notification-action {
+    grid-column: 2;
     width: fit-content;
     color: currentColor;
     font-weight: 700;
@@ -2705,7 +2707,7 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 }
 
 .notification-close:hover {
-    background: rgb(0 0 0 / 14%);
+    background: var(--ws2-row-hover);
 }
 
 .notification-close:focus-visible {
@@ -4989,6 +4991,7 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 .fm-source-row[data-readiness='saved'] :is(.fm-source-row-icon, .fm-source-row-status strong) { color: var(--success-color); }
 .fm-source-row:is([data-readiness='password-needed'], [data-readiness='key-missing'], [data-readiness='review']) :is(.fm-source-row-icon, .fm-source-row-status strong) { color: var(--warning-color); }
 .fm-source-row[data-readiness='loading'] :is(.fm-source-row-icon, .fm-source-row-status strong) { color: var(--text-secondary); }
+.fm-source-row[data-readiness] .fm-source-row-icon[data-icon="star"] { color: var(--warning-color); }
 .fm-source-row-main small, .fm-source-row-status small { font-size: 12px; color: var(--text-secondary); }
 .fm-source-row { min-height: 56px; }
 .fm-source-groups { scrollbar-width: thin; scrollbar-color: var(--ws2-border) transparent; }

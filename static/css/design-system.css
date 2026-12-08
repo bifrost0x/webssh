@@ -1,5 +1,4 @@
 /* Shared presentation measured against the approved product references. */
-@font-face { font-family: 'WebSSH UI'; src: url('../vendor/roboto/Roboto-Variable.ttf?v=d7598e12c5dbef09') format('truetype'); font-weight: 100 900; font-style: normal; font-display: swap; }
 @font-face { font-family: 'WebSSH Outline'; src: url('../vendor/material-icons/material-icons-outlined.woff2?v=35dca8a7145a17c8') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
 .webssh-ui {
     --font-sans: 'WebSSH UI', 'Segoe UI', sans-serif;
@@ -16,6 +15,7 @@
     scrollbar-color: var(--ws2-border-strong) var(--ws2-canvas); scrollbar-width: thin;
 }
 body.webssh-ui[data-theme="paper"] { --ui-action-fg: #ffffff; }
+body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #ffffff; --ui-action-hover: #0866b0; }
 
 /* Werkbank: a distinct navigation material above the quiet working surfaces. */
 .webssh-shell[data-theme="werkbank"] .header {
@@ -35,11 +35,11 @@ body.webssh-ui[data-theme="paper"] { --ui-action-fg: #ffffff; }
 .webssh-shell[data-theme="werkbank"] .header .global-nav-item:hover { background: #d2c3a6; }
 .webssh-shell[data-theme="werkbank"] .header .shell-search-button { color: #f2e8d5; background: #302c24; border-color: #655b48; }
 .webssh-shell[data-theme="werkbank"] .header .shell-search-button kbd { border-color: #796c55; }
-.webssh-shell[data-theme="werkbank"] .header :is(button, a):focus-visible { outline-color: #27251e; }
-.webssh-shell[data-theme="werkbank"] .header .account-dropdown-header :is(button, a):focus-visible { outline-color: var(--ws2-accent); }
+.webssh-shell[data-theme="werkbank"] .header :is(button, a):focus-visible { outline-color: #27251e !important; }
+.webssh-shell[data-theme="werkbank"] .header .account-dropdown-header :is(button, a):focus-visible { outline-color: var(--ws2-accent) !important; }
 .webssh-shell[data-theme="werkbank"] .header .account-dropdown-header { color: var(--ws2-text); background: var(--ws2-panel); border-color: var(--ws2-border-strong); }
 .webssh-shell[data-theme="werkbank"] .header .account-profile-copy > strong { color: var(--ws2-text); }
-.webssh-shell[data-theme="werkbank"] .header .account-btn-header:hover { background: #cbbb9d; }
+.webssh-shell[data-theme="werkbank"] .header .account-btn-header:hover { background: #cbbb9d !important; }
 .webssh-shell[data-theme="werkbank"] .header .header-buttons.is-open { background-color: #dfd1b8; }
 .webssh-shell[data-theme="werkbank"] .session-tabs-row {
     --ui-action-bg: #e9ddc8;
@@ -109,7 +109,7 @@ body.webssh-ui[data-theme="paper"] { --ui-action-fg: #ffffff; }
     .webssh-shell .shell-search-button { display:flex; align-items:center; gap:10px; min-height:36px; width:200px; padding:5px 10px; border:1px solid var(--ws2-border); border-radius:5px; background:var(--ws2-surface); color:var(--ws2-text-muted); text-align:left; white-space:nowrap; cursor:pointer; font-size:15px; }
     .shell-search-button .material-icons { font-size:22px; }
     .shell-search-button kbd { margin-left:auto; border:1px solid var(--ws2-border); padding:1px 5px; border-radius:3px; font:inherit; font-size:13px; }
-    .webssh-shell .shell-connect-button { display:inline-flex; gap:8px; min-height:36px; white-space:nowrap; }
+    .webssh-shell .shell-connect-button { display:inline-flex; align-items:center; gap:8px; min-height:36px; white-space:nowrap; }
     .webssh-shell[data-primary-workspace="workspaces"] .workspace-access-rail { display:flex; position:fixed; top:var(--shell-header-height); bottom:28px; left:0; width:60px; z-index:101; flex-direction:column; align-items:stretch; gap:8px; padding:12px 0; border-right:1px solid var(--ws2-border); background:var(--ws2-canvas); }
     .workspace-access-button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:48px; padding:7px 2px; color:var(--ws2-text); background:transparent; border:0; text-decoration:none; cursor:pointer; font-size:13px; }
     .workspace-access-button .material-icons { font-size:25px; }
@@ -126,12 +126,12 @@ body.webssh-ui[data-theme="paper"] { --ui-action-fg: #ffffff; }
 @media (min-width:768px) and (max-width:1350px) {
     .webssh-shell .header-content { gap:16px; padding-inline:12px; }
     .webssh-shell .header-buttons { gap:10px; }
-    .webssh-shell .global-nav-item { padding-inline:9px; gap:6px; font-size:15px; }
+    .webssh-shell .global-nav-item { padding-inline:9px; gap:6px; }
     .webssh-shell .shell-search-button { width:36px; justify-content:center; padding:5px; }
     .webssh-shell .shell-search-button :is(span:not(.material-icons),kbd) { display:none; }
     .webssh-shell .account-name,.webssh-shell .account-caret { display:none; }
 }
-@media (min-width:768px) and (max-width:1000px) {
+@media (min-width:768px) and (max-width:1000px) and (not ((max-height:520px) and (pointer:coarse))) {
     .webssh-shell .global-nav-item span:not(.material-icons) { display:none; }
     .webssh-shell .global-nav-item { min-width:44px; justify-content:center; padding-inline:10px; }
     .webssh-shell .header-content { gap:12px; }
@@ -139,6 +139,27 @@ body.webssh-ui[data-theme="paper"] { --ui-action-fg: #ffffff; }
     .webssh-shell .app-brand .brand-wordmark { display:none; }
     .webssh-shell .shell-connect-button { width:36px; padding:5px; justify-content:center; }
     .webssh-shell .shell-connect-button span:last-child { display:none; }
+}
+/* Languages with longer navigation labels get the compact header, or tighter
+   labels, at wider windows than the others. */
+@media (min-width:1351px) and (max-width:1430px) {
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .header-content { gap:16px; padding-inline:12px; }
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .global-nav-item { padding-inline:9px; gap:6px; }
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .shell-search-button { width:36px; justify-content:center; padding:5px; }
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .shell-search-button :is(span:not(.material-icons),kbd) { display:none; }
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .account-name,.webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .account-caret { display:none; }
+}
+@media (min-width:1351px) and (max-width:1500px) {
+    .webssh-shell:is(:lang(fr),:lang(es),:lang(vi)) .global-nav-item { padding-inline:7px; gap:6px; }
+}
+@media (min-width:1001px) and (max-width:1130px) {
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .global-nav-item { padding-inline:6px; gap:5px; }
+    .webssh-shell:is(:lang(fr),:lang(es)) .shell-connect-button { width:36px; padding:5px; justify-content:center; }
+    .webssh-shell:is(:lang(fr),:lang(es)) .shell-connect-button span:last-child { display:none; }
+}
+@media (min-width:1001px) and (max-width:1050px) {
+    .webssh-shell:lang(de) .shell-connect-button { width:36px; padding:5px; justify-content:center; }
+    .webssh-shell:lang(de) .shell-connect-button span:last-child { display:none; }
 }
 @media (max-width:767px),(max-height:520px) and (pointer:coarse) {
     body.webssh-ui[data-theme] .connection-overview:not(.overview-graph) .overview-heading { padding:8px 0; }

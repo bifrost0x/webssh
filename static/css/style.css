@@ -41,7 +41,7 @@
     --btn-danger-text: #ffffff;
     --btn-primary-shadow: rgba(91, 156, 246, 0.22);
     --btn-primary-shadow-hover: rgba(91, 156, 246, 0.34);
-    --accent-on-text: #ffffff; 
+    --accent-on-text: #07131d;
 
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
@@ -98,6 +98,17 @@ body {
     position: relative;
     isolation: isolate;
     --theme-background-image: var(--theme-background-image-source);
+}
+
+.sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
 }
 
 body[data-defer-theme-background]:not([data-theme-background-ready]) {
@@ -221,20 +232,21 @@ body[data-theme="paper"] {
     --bg-active: rgba(36, 95, 158, 0.14);
     --text-primary: #15283a;
     --text-secondary: #3e5368;
-    --text-muted: #52677b;
+    --text-muted: #495d70;
     --border-color: #afc1d2;
     --border-hover: #8fa8bd;
     --accent-primary: #245f9e;
     --accent-primary-glow: rgba(36, 95, 158, 0.24);
     --accent-secondary: #557aa0;
-    --accent-tertiary: #3f8b68;
-    --success-color: #287a50;
+    --accent-tertiary: #1f6641;
+    --success-color: #1f6641;
     --warning-color: #765500;
-    --error-color: #b43f3f;
+    --error-color: #9c2f2f;
     --btn-primary-gradient-end: #194b80;
     --btn-primary-text: #ffffff;
     --btn-primary-shadow: rgba(36, 95, 158, 0.22);
     --btn-primary-shadow-hover: rgba(36, 95, 158, 0.34);
+    --accent-on-text: #ffffff;
     --shadow-sm: 0 1px 3px rgba(45, 38, 33, 0.08);
     --shadow-md: 0 4px 12px rgba(45, 38, 33, 0.1);
     --shadow-lg: 0 8px 24px rgba(45, 38, 33, 0.12);
@@ -986,8 +998,8 @@ body[data-theme="paper"] .terminal-pane {
 }
 
 .tab-row-icon-btn svg {
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
     stroke: currentColor;
     fill: none;
     stroke-width: 2;
@@ -2935,6 +2947,20 @@ textarea.form-control {
     font-size: 14px;
 }
 
+/* Shown between the first paint and the start of the scripts; a quick load
+   starts them before the line appears. */
+.app-loading {
+    margin: auto;
+    padding: 24px;
+    color: var(--text-secondary);
+    font-size: 15px;
+    animation: app-loading-in 0.2s 0.5s both;
+}
+
+@keyframes app-loading-in {
+    from { visibility: hidden; opacity: 0; }
+}
+
 .notification-container {
     position: fixed; 
     /* Below the 60px header so its navigation and account menu stay usable. */
@@ -2947,7 +2973,13 @@ textarea.form-control {
     pointer-events: none; 
 }
 
+/* Status colours differ per theme: they mark the edge and the icon, the text
+   stays on the theme's own surface. */
 .notification {
+    --notification-tone: var(--ws2-accent, var(--accent-primary));
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     pointer-events: auto; 
     padding: 16px 20px;
     border-radius: 10px;
@@ -2956,35 +2988,27 @@ textarea.form-control {
     font-size: 14px;
     font-weight: 500;
     animation: notificationSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
+    color: var(--ws2-text, var(--text-primary));
+    background: var(--ws2-surface, var(--bg-secondary));
+    border: 1px solid var(--ws2-border-strong, var(--border-hover));
+    border-left: 4px solid var(--notification-tone);
 }
 
-.notification-info {
-    background: var(--accent-primary);
-    color: var(--accent-on-text);
-    box-shadow: 0 4px 20px var(--accent-primary-glow);
+.notification::before {
+    flex: 0 0 auto;
+    color: var(--notification-tone);
+    font: 20px/1 'Material Icons';
+    font-feature-settings: 'liga';
+    content: 'info' / '';
 }
 
-.notification-success {
-    background: linear-gradient(135deg, var(--success-color) 0%, color-mix(in srgb, var(--success-color) 80%, black) 100%);
-    color: white;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-    box-shadow: 0 4px 20px var(--success-glow);
-}
-
-.notification-warning {
-    background: linear-gradient(135deg, var(--warning-color) 0%, color-mix(in srgb, var(--warning-color) 80%, black) 100%);
-    color: #000;
-    box-shadow: 0 4px 20px var(--warning-glow);
-}
-
-.notification-error {
-    background: linear-gradient(135deg, var(--error-color) 0%, color-mix(in srgb, var(--error-color) 80%, black) 100%);
-    color: white;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-    box-shadow: 0 4px 20px var(--error-glow);
-}
+.notification-info { --notification-tone: var(--ws2-accent, var(--accent-primary)); }
+.notification-success { --notification-tone: var(--success-color); }
+.notification-success::before { content: 'check_circle' / ''; }
+.notification-warning { --notification-tone: var(--warning-color); }
+.notification-warning::before { content: 'warning' / ''; }
+.notification-error { --notification-tone: var(--error-color); }
+.notification-error::before { content: 'error' / ''; }
 
 .notification.fade-out {
     animation: notificationSlideOut 0.3s ease;
@@ -5839,8 +5863,9 @@ body[data-theme="paper"] .preview-line-numbers { background: rgba(0, 0, 0, 0.06)
     align-items: center;
     justify-content: center;
     padding: 8px 16px;
-    background: var(--warning-color, #f3c969);
-    color: #000;
+    color: var(--ws2-text, var(--text-primary));
+    background: color-mix(in srgb, var(--warning-color) 18%, var(--ws2-surface, var(--bg-secondary)));
+    border-bottom: 2px solid var(--warning-color);
     font-size: 13px;
     font-weight: 500;
     gap: 8px;
