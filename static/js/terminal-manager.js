@@ -480,7 +480,8 @@ const TerminalManager = {
             foreground: this.getCssVar('--term-foreground', '#e6edf3'),
             cursor: this.getCssVar('--accent-primary', '#58a6ff'),
             cursorAccent: this.getCssVar('--term-background', '#1c2128'),
-            selectionBackground: this.getCssVar('--accent-primary-glow', 'rgba(88, 166, 255, 0.4)'),
+            selectionBackground: this.getCssVar('--term-selection', '')
+                || this.getCssVar('--accent-primary-glow', 'rgba(88, 166, 255, 0.4)'),
             black: this.getCssVar('--term-black', '#484848'),
             red: this.getCssVar('--term-red', '#ff6b6b'),
             green: this.getCssVar('--term-green', '#4ec97a'),
@@ -496,7 +497,9 @@ const TerminalManager = {
             brightBlue: this.getCssVar('--term-bright-blue', '#82c8f5'),
             brightMagenta: this.getCssVar('--term-bright-magenta', '#d9a0e8'),
             brightCyan: this.getCssVar('--term-bright-cyan', '#7ccbd4'),
-            brightWhite: this.getCssVar('--term-bright-white', '#ffffff')
+            brightWhite: this.getCssVar('--term-bright-white', '#ffffff'),
+            // Not a colour: TerminalAppearance turns it into the xterm option.
+            minimumContrastRatio: Number(this.getCssVar('--term-minimum-contrast', '1')) || 1,
         };
     },
 

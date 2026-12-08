@@ -16,9 +16,20 @@ test('custom terminal colors survive a different app theme without changing ANSI
 test('opacity affects only the background surface, not terminal text', () => {
     const result = appearance.resolve({background_opacity: 25}, base, 'monospace', 14);
     assert.equal(result.opacity, .25);
-    assert.equal(result.options.theme.background, '#00000000');
+    assert.equal(result.options.theme.background, '#18202800');
     assert.equal(result.options.theme.foreground, base.foreground);
     assert.equal(result.options.allowTransparency, true);
+});
+test('the transparent background keeps the surface colour for selection and reverse video', () => {
+    const custom = appearance.resolve({background: '#f5f5f5'}, base, 'monospace', 14);
+    assert.equal(custom.options.theme.background, '#f5f5f500');
+    assert.equal(appearance.resolve({}, {...base, background: 'canvas'}, 'monospace', 14).options.theme.background, '#00000000');
+});
+test('a theme can ask for a minimum contrast and the next theme resets it', () => {
+    const paper = appearance.resolve({}, {...base, minimumContrastRatio: 4.5}, 'monospace', 14);
+    assert.equal(paper.options.minimumContrastRatio, 4.5);
+    assert.equal('minimumContrastRatio' in paper.options.theme, false);
+    assert.equal(appearance.resolve({}, base, 'monospace', 14).options.minimumContrastRatio, 1);
 });
 test('custom typography survives responsive sizing and reset follows theme defaults', () => {
     const result = appearance.resolve({font_family: 'JetBrains Mono', font_size: 19, line_height: 1.4, letter_spacing: .5, font_weight: 'bold', cursor_style: 'bar', cursor_blink: false}, base, 'Consolas', 12);

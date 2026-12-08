@@ -55,7 +55,7 @@
         code: '\x1b[35mconst\x1b[0m connect = \x1b[35masync\x1b[0m (host) => {\r\n  \x1b[35mconst\x1b[0m port = \x1b[33m22\x1b[0m;\r\n  \x1b[32m// Your next workspace\x1b[0m\r\n  \x1b[35mreturn await\x1b[0m ssh(host, port);\r\n};',
         characters: '0O oO  1lI |!  {} [] () <>\r\nAa Bb Cc 0123456789 @#$%&*\r\n\x1b[1mBold: 0O 1lI  => != >=\x1b[0m\r\n┌─────────┐  ├── └── ─── │\r\n│ UTF-8   │  ä é ñ Ω 中 文\r\n└─────────┘  \ue0a0 \ue0b0 \uf07b \uf15b \udb80\udc04',
     });
-    function resolve(settings, base, font, size) {
+    function resolve(settings, {minimumContrastRatio = 1, ...base}, font, size) {
         const value = settings && typeof settings === 'object' ? settings : {};
         const number = (key, min, max, fallback, integer = false) => (
             typeof value[key] === 'number' && Number.isFinite(value[key])
@@ -68,16 +68,20 @@
             && (!Object.hasOwn(bundledFonts, value.font_family) || loadedFonts.has(value.font_family))
             && /^[a-z\d][a-z\d _-]{0,63}$/i.test(value.font_family)
             ? `"${value.font_family}", monospace` : font;
+        const surface = color('background', base.background);
         return {
-            surface: color('background', base.background),
+            surface,
             opacity: number('background_opacity', 0, 100, 100, true) / 100,
             options: {
                 allowTransparency: true,
-                theme: {...base, background: '#00000000',
+                // Transparent, but in the surface colour: xterm uses its RGB part as
+                // the text of reverse video and as the base of the selection.
+                theme: {...base, background: /^#[\da-f]{6}$/i.test(surface) ? `${surface}00` : '#00000000',
                     foreground: color('foreground', base.foreground),
                     cursor: color('cursor_color', base.cursor),
                     selectionBackground: color('selection_background', base.selectionBackground),
                 },
+                minimumContrastRatio,
                 fontFamily: loadedFonts.has(symbolFont) ? withIconFallback(family) : family,
                 fontSize: number('font_size', 8, 32, size, true),
                 lineHeight: number('line_height', 1, 2, 1),

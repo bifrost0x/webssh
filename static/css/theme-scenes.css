@@ -10,6 +10,8 @@ body.webssh-ui {
 body.webssh-ui[data-theme="werkbank"] {
     color-scheme: dark;
     --term-background: #121210;
+    /* xterm reads only the comma notation. */
+    --term-selection: rgba(214, 195, 161, 0.35);
     --bg-primary: #171715;
     --bg-secondary: #24231f;
     --bg-tertiary: #302e27;
