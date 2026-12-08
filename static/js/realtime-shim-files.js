@@ -136,6 +136,8 @@
         delete_item: {
             type: 'files.delete',
             payload: data => pick(data, [...REF, 'path']),
+            // The server may take five minutes for a folder.
+            timeout: 310000,
             push: [['item_deleted', reply => ({path: reply.path, ...ref(reply)})]],
             errorEvent: true,
             failure: fileFailure('delete_item', 'path'),

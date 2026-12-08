@@ -40,7 +40,7 @@
     }
 
     // Each area (realtime-shim-<area>.js) provides some of:
-    //   requests:    event: {type, payload?, ack?, push?: [[event, build]], failure?: [[event, build]], errorEvent?, answeredByPage?, refresh?}
+    //   requests:    event: {type, payload?, ack?, push?: [[event, build]], failure?: [[event, build]], errorEvent?, answeredByPage?, refresh?, timeout?}
     //   refresh:     list request type: [event, build] pushed after a refresh
     //   events:      v1 server event type: payload => [event, data], dispatched as Socket.IO event
     // payload(data) builds the request; ack(result, data) the acknowledgement;
@@ -52,7 +52,9 @@
     // correlation members Python sent with it). refresh names a list request
     // whose result is pushed afterwards; failurePush builders
     // get the failure and the request data and are pushed on a failure (the
-    // error events of their own the Python release sent).
+    // error events of their own the Python release sent). timeout (ms)
+    // replaces the request timeout of the page for a request the server
+    // lets run longer.
     const REQUESTS = join('requests');
     const REFRESH_PUSH = join('refresh');
     const SERVER_EVENTS = join('events');
@@ -77,14 +79,14 @@
         return {success: false, code: UNKNOWN, error: 'Unknown message type.'};
     }
 
-    // Routing. host: {root, request(type, payload), dispatch(event, ...args), later(fn)}.
+    // Routing. host: {root, request(type, payload, timeout?), dispatch(event, ...args), later(fn)}.
 
     function mapped(host, entry, data, ack) {
         const payload = entry.payload ? entry.payload(data) : {...data};
         // expand(host, result) may replace a successful result before it is
         // answered (a large answer fetched over HTTP).
         const expand = result => (result.ok && entry.expand ? entry.expand(host, result) : result);
-        host.request(entry.type, payload).then(expand).then(result => {
+        host.request(entry.type, payload, entry.timeout).then(expand).then(result => {
             if (!result.ok) {
                 const failed = entry.failure ? entry.failure(acks.failure(result.err), data) : acks.failure(result.err);
                 // The details Python sent with the event too (usages of a

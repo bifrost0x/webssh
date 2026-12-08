@@ -2281,8 +2281,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
         this.socket.on('directory_created', (data) => {
             if (window.FileMutationDialog?.handle(this, data, 'create_directory')) return;
-            if (!this.consumeOperationResponse(data, 'create_directory')) return;
-            if (this.uploadBatches?.size > 0) return;
+            const pending = this.consumeOperationResponse(data, 'create_directory');
+            if (!pending || pending.quiet || this.uploadBatches?.size > 0) return;
             this.showNotification(`${this.t('fm.folderCreated', 'Folder created')}: ${data.path}`, 'success');
             this.refreshSource(data.source_id);
         });
@@ -2309,7 +2309,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         });
 
         this.socket.on('item_deleted', (data) => {
-            if (!this.consumeOperationResponse(data, 'delete_item')) return;
+            const pending = this.consumeOperationResponse(data, 'delete_item');
+            if (!pending || pending.quiet) return;
             this.showNotification(`${this.t('fm.deleted', 'Deleted')}: ${data.path}`, 'success');
             this.refreshSource(data.source_id);
         });
@@ -2380,7 +2381,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             if (data.code === 'SOURCE_UNAVAILABLE') this.forgetLostQuickSource(data.source_id);
             const errorMsg = this.fileRefusalText(data) || data.error || data.message || 'Unknown error';
             if (data.operation !== 'list_directory') {
-                if (!this.consumeOperationResponse(data, data.operation)) return;
+                const pending = this.consumeOperationResponse(data, data.operation);
+                if (!pending || pending.quiet) return;
                 if (this.isOpen !== false) this.showNotification(errorMsg, 'error');
                 return;
             }
@@ -2418,7 +2420,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     handlesSocketError(data) {
-        if (data?.operation === 'list_directory') {
+        const pending = this.pendingOperationRequests?.get(data?.request_id);
+        if (data?.operation === 'list_directory' && !pending) {
             if (this.matchesMovePickerRequest(data)) return true;
             return this.getPaneStateEntries().some(({ state }) => {
                 return this.getPaneSourceId(state) === data.source_id
@@ -2427,7 +2430,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     && state.pendingDirectoryCursor === (data.cursor ?? 0);
             });
         }
-        const pending = this.pendingOperationRequests?.get(data?.request_id);
         return Boolean(
             pending
             && pending.operation === data.operation
@@ -4325,16 +4327,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (this.panes[pane] !== state || state.path !== path || this.fileOperationBlocked()) return;
 
         if (this.sourceCan(state, 'delete')) {
-            items.forEach(item => {
-                const path = state.path === '/' ? '/' + item.name : state.path + '/' + item.name;
-                const sourceId = this.getPaneSourceId(state);
-                this.socket.emit('delete_item', {
-                    source_id: sourceId,
-                    path,
-                    request_id: this.registerOperationRequest(sourceId, 'delete_item'),
-                });
-            });
             state.selected.clear();
+            await window.FileBatchOperations.deletePaths(
+                this, this.getPaneSourceId(state), items.map(item => this.joinPath(path, item.name)),
+            );
         }
     }
 
@@ -5587,43 +5583,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     async uploadDesktopItemsToSSH(entries, targetPane) {
-        const sourceId = this.getPaneSourceId(targetPane);
-        const basePath = targetPane.path;
-
-        const files = [];
-        const directories = [];
-        const collect = async (entry, parentPath) => {
-            if (entry.isFile) {
-                const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
-                files.push({file, parentPath});
-            } else if (entry.isDirectory) {
-                const path = this.joinPath(parentPath, entry.name);
-                directories.push(path);
-                const children = await this.readAllDirectoryEntries(entry);
-                for (const child of children) await collect(child, path);
-            }
-        };
-        try {
-            for (const entry of entries) await collect(entry, basePath);
-        } catch {
-            this.showNotification(this.t(
-                'fm.localUploadReadFailed',
-                'Could not read the selected local files or folders. Nothing was uploaded. Check access and select them again.'
-            ), 'error');
-            return;
-        }
-
-        const batch = this.startUploadBatch(files.length, sourceId, targetPane);
-        for (const path of directories) {
-            this.socket.emit('create_directory', {
-                source_id: sourceId,
-                remote_path: path,
-                request_id: this.registerOperationRequest(sourceId, 'create_directory'),
-            });
-        }
-        for (const {file, parentPath} of files) {
-            this.uploadSingleFileToSSH(file, parentPath, sourceId, batch.id);
-        }
+        await window.FileBatchOperations.uploadEntries(this, entries, targetPane);
     }
 
     uploadSingleFileToSSH(file, basePath, sourceId, batchId = null) {

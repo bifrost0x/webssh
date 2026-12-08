@@ -190,7 +190,7 @@
         _catalogHost() {
             return {
                 root,
-                request: (type, payload) => this._request(type, payload),
+                request: (type, payload, timeout) => this._request(type, payload, timeout),
                 dispatch: (event, ...args) => this._dispatch(event, ...args),
                 later: fn => this._later(fn),
                 // GET <root><path> as JSON in the session of the page.
@@ -207,7 +207,7 @@
 
         // Requests resolve with the v1 result; a lost connection or a
         // missing result becomes a failure, never a hanging promise.
-        _request(type, payload) {
+        _request(type, payload, timeout = this.opts.requestTimeout) {
             return new Promise(resolve => {
                 const ws = this._ws;
                 if (!ws || !this.connected) {
@@ -218,7 +218,7 @@
                 const timer = root.setTimeout(() => {
                     this._pending.delete(id);
                     resolve(acks.transportFailure('timeout', 'The server did not answer in time.'));
-                }, this.opts.requestTimeout);
+                }, timeout);
                 this._pending.set(id, {resolve, timer});
                 try {
                     ws.send(wire.encodeEnvelope(type, payload, id));
