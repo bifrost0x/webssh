@@ -7,6 +7,8 @@ async function openWithReadiness(page) {
     await page.setViewportSize({width: 1440, height: 900});
     await login(page, 'e2e_admin', {workspace: false});
     const ids = await page.evaluate(() => ProfileManager.profiles.map(profile => profile.id));
+    // Automation does not offer hosts behind a SOCKS proxy, which other specs may leave behind.
+    const direct = await page.evaluate(() => ProfileManager.profiles.filter(profile => !profile.socks_proxy_id).map(profile => profile.id));
     expect(ids.length).toBeGreaterThan(4);
     const pending = ids.slice(0, 3);
     await page.route('**/api/overview/status', route => route.fulfill({json: {hosts: ids.map(id => pending.includes(id)
@@ -16,7 +18,7 @@ async function openWithReadiness(page) {
     await expect(page.locator('#overviewHostList .od-host:not(.od-skeleton)').first()).toBeVisible();
     await expect(page.locator('#overviewHostList .od-host[data-state="unknown"]')).toHaveCount(0);
     await installSshConnectTrap(page);
-    return {ids, pending};
+    return {ids, pending, direct};
 }
 
 test('state filters, node focus and a click on empty space shape the drawing and the cards together', async ({page}) => {
@@ -141,7 +143,7 @@ test('detected services show on host cards and filter the overview from the plat
     const card = page.locator(`#overviewHostList .od-host[data-host-id="${ids[0]}"]`);
     // Apps by name, the one that names the role first; what the host runs on in one line.
     const chips = card.locator('.od-app');
-    expect(await chips.evaluateAll(nodes => nodes.map(node => [node.dataset.service, node.textContent])))
+    await expect.poll(() => chips.evaluateAll(nodes => nodes.map(node => [node.dataset.service, node.textContent])))
         .toEqual([['nextcloud', 'Nextcloud'], ['grafana', 'Grafana']]);
     await expect(chips.first().locator('.host-service-icon')).toHaveCount(1);
     await expect(card.getByRole('list', {name: /^Apps on /})).toBeVisible();
@@ -181,9 +183,9 @@ test('restart and security update facts appear on host cards and lead to the aff
 });
 
 test('pending security updates open the matching upgrade workflow as a draft with exactly those hosts', async ({page}) => {
-    const {ids} = await openWithReadiness(page);
+    const {direct} = await openWithReadiness(page);
     await expect.poll(() => page.evaluate(() => window.WebSSHAutomation?.getRunSnapshot?.().enabled === true)).toBe(true);
-    const affected = ids.slice(-2);
+    const affected = direct.slice(-2);
     await page.evaluate(hostIds => {
         const checked = Math.floor(Date.now() / 1000);
         ProfileManager.profiles.forEach(profile => {
@@ -207,9 +209,9 @@ test('pending security updates open the matching upgrade workflow as a draft wit
 });
 
 test('a restart hint offers to check the same hosts again, as a draft and without contacting them', async ({page}) => {
-    const {ids} = await openWithReadiness(page);
+    const {direct} = await openWithReadiness(page);
     await expect.poll(() => page.evaluate(() => window.WebSSHAutomation?.getRunSnapshot?.().enabled === true)).toBe(true);
-    const affected = ids.slice(-2);
+    const affected = direct.slice(-2);
     await page.evaluate(hostIds => {
         const checked = Math.floor(Date.now() / 1000);
         ProfileManager.profiles.forEach(profile => {

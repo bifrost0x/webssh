@@ -462,7 +462,6 @@ async function bodyTag() {
 }
 
 async function themeSave() {
-    await login();
     const colors = Object.fromEntries(themeColors.map(name => [name, '#123456']));
     await api('/api/account/themes/rollback01', { method: 'PUT', body: { name: 'Rollback', base: 'noir', colors } });
     const body = await bodyTag();
@@ -470,7 +469,6 @@ async function themeSave() {
 }
 
 async function themeBack() {
-    await login();
     const body = await bodyTag();
     check('the built-in theme of the custom theme is shown', body.includes('data-theme="noir"'), body);
     await api('/api/account/preferences', { method: 'POST', body: { start_page: 'overview' } });
@@ -478,7 +476,6 @@ async function themeBack() {
 }
 
 async function themeAgain() {
-    await login();
     const body = await bodyTag();
     check('the custom theme is in use again', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
 }
