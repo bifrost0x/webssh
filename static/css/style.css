@@ -2847,6 +2847,20 @@ textarea.form-control {
     font-size: 14px;
 }
 
+/* Shown between the first paint and the start of the scripts; a quick load
+   starts them before the line appears. */
+.app-loading {
+    margin: auto;
+    padding: 24px;
+    color: var(--text-secondary);
+    font-size: 15px;
+    animation: app-loading-in 0.2s 0.5s both;
+}
+
+@keyframes app-loading-in {
+    from { visibility: hidden; opacity: 0; }
+}
+
 .notification-container {
     position: fixed; 
     /* Below the 60px header so its navigation and account menu stay usable. */

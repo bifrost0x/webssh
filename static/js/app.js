@@ -2392,6 +2392,7 @@
         window.primaryWorkspaceController = window.PrimaryWorkspaceController
             ?.createController({window, document});
         window.primaryWorkspaceController?.init();
+        document.getElementById('appLoading')?.remove();
         const restoreNativeRoute = () => {
             if (location.hash === '#passwords') openConnectionAssetManager('passwords');
             if (location.hash === '#automation') { window.primaryWorkspaceController?.open('automation', document.getElementById('automationNativeView')); window.WebSSHAutomation?.activate(); }
