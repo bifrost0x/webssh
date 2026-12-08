@@ -8,7 +8,9 @@ A normal sign-in lasts the duration set in **Settings → Preferences → Sign-i
 
 Settings → Security overview lists this account's active server-side browser
 logins, their authentication methods, start and expiry times, and the current
-login. The management references shown to the browser are separate from the
+login. An entry also says whether "Remember me" was chosen and when a second
+factor was last confirmed. Browser and address are not stored with a login; an
+administrator finds them in the audit log by the start time. The management references shown to the browser are separate from the
 credentials used to authenticate; session cookies and authentication hashes
 are not returned.
 

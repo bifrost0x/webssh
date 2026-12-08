@@ -62,6 +62,10 @@ type sessionJSON struct {
 	Methods   []string `json:"methods"`
 	StartedAt string   `json:"started_at"`
 	ExpiresAt string   `json:"expires_at"`
+	Remember  bool     `json:"remember"`
+	// SecondFactorAt is Session.StrongAt; left out for a password-only
+	// sign-in.
+	SecondFactorAt string `json:"second_factor_at,omitzero"`
 }
 
 func (h *HTTP) list(w http.ResponseWriter, r *http.Request) {
@@ -77,10 +81,15 @@ func (h *HTTP) list(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]sessionJSON, 0, len(sessions))
 	for _, s := range sessions {
-		out = append(out, sessionJSON{
+		row := sessionJSON{
 			Handle: Handle(h.Service.mac, s.ID), Current: s.ID == p.SessionID, Methods: s.Methods,
 			StartedAt: pyISO(s.AuthenticatedAt) + "Z", ExpiresAt: pyISO(s.ExpiresAt) + "Z",
-		})
+			Remember: s.Remember,
+		}
+		if !s.StrongAt.IsZero() {
+			row.SecondFactorAt = pyISO(s.StrongAt) + "Z"
+		}
+		out = append(out, row)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"sessions": out})
 }
