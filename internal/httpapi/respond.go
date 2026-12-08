@@ -103,7 +103,7 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error, kind e
 		writePlain(w, status, message)
 		return
 	}
-	data := PageData{Theme: "glass"}
+	data := PageData{}
 	if h.pageData != nil {
 		data = h.pageData(r)
 	}

@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="{{$.Asset "css/theme-scenes.css"}}">
     <script src="{{$.Asset "js/branding.js"}}" defer></script>
 </head>
-<body class="webssh-ui webssh-auth" data-theme="{{$.Theme}}" data-defer-theme-background>
+<body class="webssh-ui webssh-auth" data-theme="{{or $.Theme "glass"}}"{{if not $.Theme}} data-use-theme-preference{{end}} data-defer-theme-background>
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
     <div class="auth-shell">
         <main class="auth-shell-content">
