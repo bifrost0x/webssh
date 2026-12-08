@@ -90,8 +90,8 @@
             },
             onNavigationBlocked: reason => {
                 const messages = {
-                    prompt: ['workspace.directorySync.prompt', 'Folder sync paused: an empty terminal prompt could not be confirmed. Finish your input, or turn off sync to browse Files independently.'],
-                    unavailable: ['workspace.directorySync.unavailable', 'The terminal folder could not be checked. Leave tmux copy mode or the running application and try again.'],
+                    prompt: ['workspace.directorySync.prompt', 'Folder sync paused: the folder opened in Files only, because an empty terminal prompt could not be confirmed. The terminal stays where it is.'],
+                    unavailable: ['workspace.directorySync.unavailable', 'The folder opened in Files only. WebSSH cannot check the folder of this terminal at the moment, so the terminal stays where it is.'],
                     pending: ['workspace.directorySync.pending', 'The previous folder change is still being checked. Please try again shortly.'],
                 };
                 const [key, fallback] = messages[reason] || messages.unavailable;

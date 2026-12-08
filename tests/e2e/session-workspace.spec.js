@@ -253,7 +253,7 @@ test(`tmux requires manual setup despite prompt output during attachment (${lega
     await expect(page.locator('#sessionDirectorySyncInput')).toBeChecked();
     await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current');
     await page.locator('#fmLeftList .fm-file-item').filter({hasText: 'releases'}).dblclick();
-    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current');
+    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current/releases');
     await expect(page.locator('#sessionDirectorySyncStatus')).toContainText('not set up');
     await page.locator('#sessionDirectorySyncSetup summary').click();
     await page.locator('#sessionDirectorySyncCopy').click();
@@ -311,7 +311,7 @@ test(`tmux folder double-clicks synchronize repeatedly (${legacyTmux ? 'legacy' 
     await folder.dblclick();
     await expect(page.locator('.notification').filter({hasText: 'Folder sync paused'})).toBeVisible();
     expect(await page.evaluate(() => window.__workspaceEvents.filter(event => event.event === 'ssh_input' && event.payload.data.startsWith('cd -- ')).length)).toBe(2);
-    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current/releases/releases');
+    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current/releases/releases/releases');
     await assertNoExternalRequests(page);
 });
 }
@@ -336,7 +336,7 @@ test(`tmux folder clicks preserve continuation input (${legacy ? 'legacy' : 'pan
     const folder = page.locator('#fmLeftList .fm-file-item').filter({hasText: 'releases'});
     await folder.dblclick();
     await expect(page.locator('.notification').filter({hasText: 'Folder sync paused'})).toBeVisible();
-    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current');
+    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current/releases');
     expect(await page.evaluate(() => window.__workspaceEvents.filter(event =>
         event.event === 'ssh_input' && event.payload.data.startsWith('cd -- ')).length)).toBe(0);
     await assertNoExternalRequests(page);

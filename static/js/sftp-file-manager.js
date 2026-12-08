@@ -3548,6 +3548,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (document.activeElement !== input) input.scrollLeft = input.scrollWidth;
     }
 
+    // A typed path that was not opened is replaced by the folder shown, unless
+    // the field already holds something else.
+    restorePathInput(pane, attempted) {
+        const input = document.getElementById(`fm${this.capitalize(pane)}Path`);
+        if (input && input.value.trim() === String(attempted).trim()) this.updatePathInput(pane, this.panes[pane].path);
+    }
+
     renderPane(pane) {
         const state = this.panes[pane];
         const container = document.getElementById(`fm${this.capitalize(pane)}List`);
