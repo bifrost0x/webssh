@@ -26,6 +26,7 @@ DESKTOP_PRODUCT_CAPTURES = {
     "multi-session.png",
     "sftp-workspace.png",
     "security-center.png",
+    "theme-editor.png",
 }
 MOBILE_PRODUCT_CAPTURES = {"mobile-workspace.png"}
 README = ROOT / "README.md"
@@ -267,7 +268,11 @@ def test_product_tours_are_readable_looping_animations():
     for name, minimum_duration in expectations.items():
         width, height, frames, duration, loops = gif_metadata(ROOT / "assets" / name)
         assert (width, height) == (1280, 720)
-        assert frames >= 25
+        if name == "webssh-themes.gif":
+            # It cuts from theme to theme, so it has one frame per theme.
+            assert frames == 11
+        else:
+            assert frames >= 25
         assert duration >= minimum_duration
         assert loops
     assert "assets/command-sets.gif?raw=true" in wiki_text(

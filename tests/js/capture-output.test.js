@@ -31,6 +31,7 @@ test('public product captures are the only captures written to assets', () => {
             'security-center.png',
             'session-workspace.png',
             'sftp-workspace.png',
+            'theme-editor.png',
             'workspace-overview.png',
         ],
     );
