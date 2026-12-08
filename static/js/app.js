@@ -2138,6 +2138,8 @@
             { keys: 'F7', labelKey: 'shortcuts.newFolder' },
             { keys: 'Delete', labelKey: 'shortcuts.deleteSelected' },
             { keys: 'Tab', labelKey: 'shortcuts.switchPane' },
+            { keys: 'Shift+Tab', labelKey: 'shortcuts.leavePanes' },
+            { keys: 'Ctrl/Cmd+S', labelKey: 'shortcuts.reviewChanges' },
             { keys: 'Ctrl+A', labelKey: 'shortcuts.selectAll' },
             { keys: 'Esc', labelKey: 'shortcuts.closeModals' }
         ];

@@ -78,7 +78,73 @@ test('a server answer of unsupported writes nothing into the terminal', () => {
     h.controller.navigate('a', '/tmp');
     h.requests[1].callback({success: false, directory: null, reason: 'unsupported'});
     assert.deepEqual(h.sent, []);
-    assert.deepEqual(h.moves, []);
+    assert.deepEqual(h.moves, [['left', '/tmp', {directorySync: true}]]);
+});
+
+test('a terminal that cannot follow leaves Files free to open every folder, with one notice', () => {
+    const h = harness();
+    h.requests[0].callback({success: false, directory: null, reason: 'unsupported'});
+    for (const folder of ['/srv', '/srv/app', '/']) {
+        h.controller.navigate('a', folder);
+        h.requests.at(-1).callback({success: false, directory: null, reason: 'unsupported'});
+        assert.equal(h.manager.panes.left.path, folder);
+    }
+    assert.deepEqual(h.sent, []);
+    assert.deepEqual(h.blocked, ['unavailable']);
+});
+
+test('Files keeps its own folder until the terminal moves, by probe and by OSC 7', () => {
+    for (const mode of ['probe', 'osc']) {
+        let clock = 1000;
+        const h = harness({now: () => clock}); h.reply(0, '/home');
+        h.controller.navigate('a', '/srv'); h.reply(1, '/home', false);
+        assert.equal(h.manager.panes.left.path, '/srv');
+        const report = path => {
+            clock += 20000;
+            if (mode === 'osc') h.controller.observe('a', path);
+            else { Array.from(h.timers.values()).at(-1)(); h.reply(h.requests.length - 1, path); }
+        };
+        report('/home'); report('/home');
+        assert.equal(h.manager.panes.left.path, '/srv');
+        report('/var');
+        assert.equal(h.manager.panes.left.path, '/var');
+        report('/home');
+        assert.equal(h.manager.panes.left.path, '/home');
+        assert.deepEqual(h.sent, []);
+        h.controller.dispose();
+    }
+});
+
+test('switching folder sync on again returns to the terminal folder', () => {
+    const h = harness(); h.reply(0, '/home');
+    h.controller.navigate('a', '/srv'); h.reply(1, '/home', false);
+    h.toggle(false); h.toggle(true);
+    h.reply(h.requests.length - 1, '/home');
+    assert.equal(h.manager.panes.left.path, '/home');
+});
+
+test('a folder wanted in one session is never opened in another', () => {
+    const h = harness(); h.reply(0, '/home');
+    h.controller.navigate('a', '/srv');
+    h.source('b'); h.controller.setContext('b', true);
+    h.reply(1, '/home', false);
+    assert.deepEqual(h.moves.map(move => move[1]), ['/home']);
+});
+
+test('a path the shell or the sync refuses does not stay in the path field', () => {
+    const restored = [];
+    const h = harness(); h.reply(0, '/home');
+    h.manager.restorePathInput = (pane, path) => restored.push([pane, path]);
+    h.controller.navigate('a', 'relative');
+    h.controller.navigate('a', '/missing'); h.reply(1, '/home');
+    h.controller.navigate('a', '/too-early');
+    for (let index = 2; index < 5; index++) {
+        Array.from(h.timers.values()).at(-1)();
+        h.reply(index, '/home');
+    }
+    assert.deepEqual(restored, [['left', 'relative'], ['left', '/too-early'], ['left', '/missing']]);
+    assert.deepEqual(h.blocked, ['pending']);
+    assert.equal(h.manager.panes.left.path, '/home');
 });
 
 test('personal setting on checks the per-session switch and follows automatically', () => {

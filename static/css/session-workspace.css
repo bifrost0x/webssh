@@ -1423,3 +1423,31 @@ body.session-diagnostics-open {
 @media (pointer: coarse) {
     .session-automation-run > button { min-height: 44px; }
 }
+
+/* The tab already names the host; low windows use the line for the list. */
+@media (max-height: 480px), (max-width: 767px) and (max-height: 700px) {
+    .webssh-ui .session-files-panel > .session-files-heading {
+        display: none;
+    }
+}
+
+/* Low windows: the session's files scroll as one area, so the controls above
+   do not squeeze the list to nothing. */
+@media (max-height: 480px), (max-width: 767px) and (max-height: 600px) {
+    .session-files-panel {
+        overflow-y: auto;
+    }
+
+    .session-files-panel > *,
+    .session-files-mount > .fm-embedded-mode,
+    .fm-embedded-mode :is(.fm-panes, #fmLeftPane, .fm-file-list) {
+        flex: none;
+        height: auto;
+        max-height: none;
+        overflow: visible;
+    }
+
+    .session-files-mount > .fm-embedded-mode {
+        flex: 1;
+    }
+}

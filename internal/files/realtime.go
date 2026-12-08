@@ -82,6 +82,14 @@ func (s *Service) listRoute(ctx context.Context, c Caller, rq protocol.FilesList
 	if page.Next != "" {
 		out.NextCursor = &page.Next
 	}
+	// What a terminal session's server allows is known once its SFTP
+	// channel is open (chmod): the first page carries it.
+	if rq.Cursor == "" {
+		if d, caps, err := s.reg.Describe(c.P, rq.SourceID); err == nil {
+			src := PublicSource(d, caps)
+			out.FileSource = &src
+		}
+	}
 	return out, nil
 }
 

@@ -247,6 +247,19 @@ Supported operations include:
 - inline text editing and save;
 - selection and context-menu actions.
 
+Large folders load in pages. The footer says when more entries are available
+and has a **Load more** button. Sorting by name, size or date and **Select all**
+cover only the entries loaded so far. Sorting uses the column headings of the
+File Manager; the panel beside a terminal sorts by name.
+
+Deleting several items sends one request at a time and can be stopped. The
+summary counts what was deleted, what failed, what was not confirmed and what
+was not processed.
+
+Characters that hide or reorder text in a name are shown as a code such as
+`[U+202E]`, also in the audit log view. This only changes the display: every
+request uses the real name.
+
 All operations authenticate the WebSSH user, resolve the opaque source ID
 server-side, verify source ownership, and enforce the named capability before
 touching SFTP or SMB.
@@ -533,8 +546,10 @@ foreground shell (bash, zsh, fish, sh, dash, or ksh). Shells without prompt-mode
 signaling can still be followed, but automatic `cd` waits for a reliably
 detected prompt. Finish any partial command or return from an application to
 the prompt, then open the folder again. Navigation that cannot be sent safely
-is **not queued for later execution**. A blocked folder action explains
-why it could not proceed; turn off sync to browse Files independently.
+is **not queued for later execution**. When the terminal cannot follow, Files
+opens the folder on its own, nothing is typed into the terminal, and a notice
+says so once. Files stays in that folder until the terminal changes its own
+folder; switching sync off and on returns to the terminal folder.
 For managed tmux sessions the outer terminal's alternate screen is expected;
 the server separately rejects copy mode and alternate-screen applications
 inside the active tmux pane. A confirmed directory change from a sync-generated
@@ -550,7 +565,7 @@ bracketed paste enabled. Other shells can still support directory following;
 the explicit tmux prompt integration currently supports Bash only.
 These are conservative UI guards, not an atomic shell protocol: custom prompt
 behavior and concurrent input from another SSH/tmux client cannot be fully
-inferred. Paths containing control characters are intentionally rejected.
+inferred. Paths containing control characters are never sent to the terminal.
 
 The directory is sampled about every 1.5 seconds while the opted-in Workspace
 file panel is visible; folder clicks request a fresh sample. Hidden panels,

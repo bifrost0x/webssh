@@ -20,6 +20,8 @@ const TRANSFER_REASONS = Object.freeze([
     'proxy_size', 'proxy_unavailable', 'interrupted',
 ]);
 
+const DOWNLOAD_BURST = Object.freeze({count: 9, windowMs: 1200});
+
 class PublicTransferError extends Error {
     constructor(failure) {
         super(failure.error);
@@ -342,6 +344,8 @@ class BinaryTransferClient {
                     filename: transfer.filename,
                     remotePath: transfer.remotePath,
                     sourceId: transfer.sourceId,
+                    size: file.size,
+                    modified: file.lastModified,
                     error: failure.message,
                     errorCode: failure.errorCode,
                 });
@@ -417,6 +421,18 @@ class BinaryTransferClient {
         return transfer.id;
     }
 
+    // Chromium silently drops the eleventh download a page starts within a
+    // second, even where several automatic downloads are allowed, and the
+    // queue would then wait for a download that never began.
+    async waitForDownloadStart() {
+        const {count, windowMs} = DOWNLOAD_BURST;
+        this.downloadStarts ||= [];
+        const oldest = this.downloadStarts.length >= count ? this.downloadStarts.shift() : null;
+        const wait = oldest === null ? 0 : Math.min(windowMs, oldest + windowMs - Date.now());
+        if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+        this.downloadStarts.push(Date.now());
+    }
+
     async download(transfer) {
         if (transfer.terminalized) {
             this.releaseSlot(transfer);
@@ -434,6 +450,11 @@ class BinaryTransferClient {
                 transfer.archive ? { archive: true } : {},
             );
             transfer.transferId = prepared.transfer_id;
+            if (transfer.terminalized || transfer.cancelRequested) {
+                this.cancelPreparedTransfer(transfer);
+                return;
+            }
+            await this.waitForDownloadStart();
             if (transfer.terminalized || transfer.cancelRequested) {
                 this.cancelPreparedTransfer(transfer);
                 return;

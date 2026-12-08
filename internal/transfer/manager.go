@@ -195,13 +195,15 @@ func runAll(fs []func()) {
 	}
 }
 
-// expire ends a token that was not used in time.
+// expire ends a token that was not used in time. The page is told: it
+// waits for the end of a download the browser may never have started.
 func (m *Manager) expire(r *record) {
 	m.mu.Lock()
 	pending := r.state == Pending
 	m.mu.Unlock()
 	if pending {
-		m.finish(r, Failed, nil, false)
+		f := newFailure(fault.FileTimeout, "")
+		m.finish(r, Failed, &f, true)
 	}
 }
 

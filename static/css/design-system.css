@@ -49,6 +49,7 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
 .webssh-ui ::selection { background: color-mix(in srgb, var(--ws2-accent) 32%, transparent); color: var(--ws2-text); }
 .webssh-ui :is(input,textarea) { caret-color: var(--ws2-accent); }
 .webssh-ui :is(button,input,select,textarea) { font-family: var(--font-sans); }
+.webssh-ui :is(.editor-content,#startupCommandsInput,#profileEditorStartupCommands) { font-family: var(--font-mono); }
 .webssh-ui .material-icons { font-family: 'WebSSH Outline'; font-weight: normal; font-style: normal; letter-spacing: normal; font-feature-settings: 'liga'; }
 .webssh-ui :is(.btn,.form-control) { font-size: 15px; border-radius: 5px; }
 .webssh-ui .btn { min-height: 36px; font-weight: 500; box-shadow: none; }

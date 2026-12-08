@@ -74,6 +74,13 @@
             document.getElementById('editorReloadBtn')?.addEventListener('click', () => this.open(this.currentSourceId, this.currentPath, this.currentFilename));
             document.getElementById('editorCancelBtn')?.addEventListener('click', () => this.cancelEdit());
             document.getElementById('editorContent')?.addEventListener('input', () => this.markDirty());
+            document.getElementById('editorContent')?.addEventListener('keydown', event => {
+                if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 's') return;
+                // Opens the review like the button; nothing is written yet.
+                event.preventDefault();
+                const save = document.getElementById('editorSaveBtn');
+                if (!event.repeat && save && !save.disabled) this.saveEdit();
+            });
 
             socket.off('preview_data');
             socket.off('preview_error');
@@ -123,7 +130,7 @@
                 'ini': 'ini', 'conf': 'ini', 'cfg': 'ini',
                 'dockerfile': 'dockerfile'
             };
-            return langMap[ext] || 'plaintext';
+            return Object.hasOwn(langMap, ext) ? langMap[ext] : 'plaintext';
         },
 
         formatFileSize(bytes) {
@@ -205,7 +212,7 @@
             this.showLoading();
             window.ModalManager.open(this.modal);
 
-            document.getElementById('previewFilename').textContent = filename;
+            document.getElementById('previewFilename').textContent = window.VisibleText?.mark(filename) ?? filename;
             document.getElementById('previewSize').textContent = '';
 
             if (fileType === 'image') {
@@ -294,7 +301,7 @@
                 'gif': 'image/gif', 'svg': 'image/svg+xml', 'webp': 'image/webp',
                 'ico': 'image/x-icon', 'bmp': 'image/bmp'
             };
-            return mimeTypes[ext] || 'application/octet-stream';
+            return Object.hasOwn(mimeTypes, ext) ? mimeTypes[ext] : 'application/octet-stream';
         },
 
         handlePreviewData(data) {
@@ -743,7 +750,7 @@
                 ...this.editTarget, content, revision: this.editRevision,
                 encoding: this.editEncoding, newline: this.editNewline,
             });
-            document.getElementById('editorReviewTarget').textContent = `${this.editTarget.endpoint}\n${this.editTarget.path}`;
+            document.getElementById('editorReviewTarget').textContent = `${this.editTarget.endpoint}\n${window.VisibleText?.mark(this.editTarget.path) ?? this.editTarget.path}`;
             window.FileEditDiff.render(document.getElementById('editorReviewDiff'), diff);
             document.getElementById('editorReviewLimited')?.classList[diff.limited ? 'remove' : 'add']('hidden');
             document.getElementById('editorReviewOriginal').value = this.editBaseline;

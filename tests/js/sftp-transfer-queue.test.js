@@ -8,6 +8,8 @@ global.document = { getElementById: () => null };
 require('../../static/js/file-workspace-state.js');
 require('../../static/js/profile-launcher-utils.js');
 require('../../static/js/file-directory-requests.js');
+require('../../static/js/file-entry-text.js');
+require('../../static/js/file-batch-operations.js');
 require('../../static/js/sftp-file-manager.js');
 const SFTPFileManager = global.window.SFTPFileManager;
 
@@ -4487,7 +4489,10 @@ test('directory upload batches consume every readEntries page before fixing the 
     };
     const manager = Object.create(SFTPFileManager.prototype);
     Object.assign(manager, {
-        socket: { emit() {} },
+        socket: { emit(_event, _payload, ack) { ack({ success: true }); } },
+        t: (_key, fallback) => fallback,
+        updateWorkspaceActions() {},
+        processTransferQueue() {},
         joinPath(base, name) { return `${base}/${name}`; },
         startUploadBatch(total) {
             batchTotal = total;
@@ -5167,7 +5172,10 @@ test('server copy retries a conflict only after explicit replace consent', async
         requests.map(request => request.conflict_policy),
         ['error', 'replace'],
     );
-    assert.deepEqual(conflicts, [{ filename: 'report.txt' }]);
+    assert.deepEqual(conflicts, [{
+        filename: 'report.txt', remotePath: '/destination/report.txt',
+        sourceId: 'smb-quick:destination', size: 10, modified: undefined,
+    }]);
     assert.deepEqual(
         manager.transferQueue.map(transfer => transfer.id),
         ['copy-2'],
@@ -5427,6 +5435,7 @@ for (const failure of ['directory', 'file']) {
             uploadSingleFileToSSH(){actions.push('upload');},
             showNotification(message,type){actions.push({message,type});},
             t:(_key,fallback)=>fallback,
+            updateWorkspaceActions(){}, processTransferQueue(){},
         });
         const broken = failure === 'directory'
             ? {isDirectory:true,name:'broken',createReader(){return {readEntries(_resolve,reject){reject(new Error('private-local-path'));}};}}
@@ -5453,7 +5462,9 @@ test('folder preparation keeps its original destination and reads each directory
     }};
     const manager = Object.create(SFTPFileManager.prototype);
     Object.assign(manager, {
-        socket:{emit(event,payload){directories.push({event,payload});}},
+        socket:{emit(event,payload,ack){directories.push({event,payload});ack({success:true});}},
+        t:(_key,fallback)=>fallback,
+        updateWorkspaceActions(){}, processTransferQueue(){},
         joinPath:(base,name)=>`${base}/${name}`,
         registerOperationRequest:()=> 'request',
         startUploadBatch(total){assert.equal(total,1);return {id:'batch'};},
