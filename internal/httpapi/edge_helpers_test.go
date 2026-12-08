@@ -22,12 +22,15 @@ import (
 )
 
 // fakeSessions maps tokens to principals. A token not in the map is not a
-// session; err, when set, is returned for every lookup.
+// session; err, when set, is returned for every lookup and checkErr for
+// every check after a body.
 type fakeSessions struct {
 	mu     sync.Mutex
 	tokens map[string]principal.Principal
 	err    error
 	calls  atomic.Int64
+
+	checkErr error
 }
 
 func (f *fakeSessions) Authenticate(_ context.Context, token string) (principal.Principal, error) {
@@ -42,6 +45,20 @@ func (f *fakeSessions) Authenticate(_ context.Context, token string) (principal.
 		return principal.Principal{}, fault.New(fault.AuthenticationNeeded, "")
 	}
 	return p, nil
+}
+
+func (f *fakeSessions) Check(_ context.Context, p principal.Principal) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.checkErr != nil {
+		return f.checkErr
+	}
+	for _, q := range f.tokens {
+		if q.SessionID == p.SessionID {
+			return nil
+		}
+	}
+	return fault.New(fault.AuthenticationNeeded, "")
 }
 
 type fakeMAC struct{ key []byte }

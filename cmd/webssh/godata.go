@@ -13,6 +13,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/auth/local"
+	"github.com/bifrost0x/webssh/internal/auth/stepup"
 	"github.com/bifrost0x/webssh/internal/buildinfo"
 	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/keyring"
@@ -185,7 +186,8 @@ func (g *goData) open(ctx context.Context, cfg config.Config, dbPath string, fre
 	if err != nil {
 		return err
 	}
-	g.accounts = &accounts.Service{DB: g.db, Admins: cfg.Accounts.AdminUsers, Audit: g.audit}
+	g.accounts = &accounts.Service{DB: g.db, Admins: cfg.Accounts.AdminUsers, Audit: g.audit,
+		EndGrantsTx: stepup.RevokeAccountTx}
 	g.local = &local.Provider{DB: g.db, Accounts: g.accounts, Hasher: hasher}
 	g.accounts.Credentials = g.local
 	g.sessions = session.New(g.db, g.ring, g.accounts, nil)

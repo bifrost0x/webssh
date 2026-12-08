@@ -239,6 +239,28 @@ func TestManageRules(t *testing.T) {
 	}
 }
 
+// An administrator locked after the request was admitted changes nothing,
+// not even the own lock.
+func TestLockedAdministratorCannotManage(t *testing.T) {
+	t.Parallel()
+	l := newLifecycle(t)
+	insertLegacy(t, l.s, 1, "admin", true, false, ManagedLocal, "x")
+	insertLegacy(t, l.s, 2, "former", true, true, ManagedLocal, "x")
+	insertLegacy(t, l.s, 3, "bob", false, false, ManagedLocal, "x")
+	locked := principaltest.Admin(2)
+	for action, target := range map[string]int64{ActionUnlock: 2, ActionPromote: 3, ActionLock: 1} {
+		if _, err := l.s.Manage(t.Context(), locked, target, action); !fault.Is(err, fault.Forbidden) {
+			t.Errorf("%s: %v", action, err)
+		}
+	}
+	if err := l.s.Delete(t.Context(), locked, 3); !fault.Is(err, fault.Forbidden) {
+		t.Errorf("delete: %v", err)
+	}
+	if a, b := l.get(t, 2), l.get(t, 3); !a.IsLocked || b.IsAdmin || b.IsLocked {
+		t.Errorf("%+v %+v", a, b)
+	}
+}
+
 func TestDemoteLastAdministratorIsRefused(t *testing.T) {
 	t.Parallel()
 	l := newLifecycle(t)
