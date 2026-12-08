@@ -67,8 +67,27 @@ type Operations struct {
 // workPrefixes name the work directories of upload checks and restores
 // beside the operations. A process that ended in the middle leaves them
 // behind, an extracted Python archive with its secret_key among them. The
-// offline commands that can run beside the server work in "cli-*".
+// offline commands that can run beside the server work in "cli-*"
+// (cliPrefix).
 var workPrefixes = []string{"legacy-", "inspect-", ".webssh-backup-inspect-", ".webssh-backup-verify-", ".webssh-schema-"}
+
+// A command that was killed leaves its "cli-*" directory behind, with the
+// same contents. One that is older than cliLeftoverAge belongs to no
+// running command.
+const (
+	cliPrefix      = "cli-"
+	cliLeftoverAge = 24 * time.Hour
+)
+
+// abandonedCommand reports the work directory of a command that ended
+// without removing it.
+func abandonedCommand(e os.DirEntry) bool {
+	if !e.IsDir() || !strings.HasPrefix(e.Name(), cliPrefix) {
+		return false
+	}
+	info, err := e.Info()
+	return err == nil && time.Since(info.ModTime()) > cliLeftoverAge
+}
 
 // NewOperations opens the registry on root, a private directory (0700)
 // it creates if needed. Operation directories left by an earlier process
@@ -94,7 +113,7 @@ func NewOperations(root string, timeout, ttl time.Duration) (*Operations, error)
 				return nil, err
 			}
 		}
-		if e.IsDir() && slices.ContainsFunc(workPrefixes, func(p string) bool { return strings.HasPrefix(e.Name(), p) }) {
+		if e.IsDir() && slices.ContainsFunc(workPrefixes, func(p string) bool { return strings.HasPrefix(e.Name(), p) }) || abandonedCommand(e) {
 			// A leftover that cannot be removed must not stop the start.
 			_ = os.RemoveAll(filepath.Join(root, e.Name()))
 		}

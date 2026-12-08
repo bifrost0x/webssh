@@ -116,7 +116,14 @@ func (d *Dialer) Dial(ctx context.Context, t Target, ix Interaction) (*Conn, err
 		c.route, c.routed = routeOf(first, t, hops), true
 	}
 	if t.Variant != nil && t.Variant.Ready != nil {
-		if err := t.Variant.Ready(ctx, chain[len(chain)-1]); err != nil {
+		// x/crypto waits for the answer to a channel open without a
+		// context; closing the connection ends that wait.
+		stop := context.AfterFunc(ctx, func() { _ = c.Close() })
+		err := t.Variant.Ready(ctx, chain[len(chain)-1])
+		if !stop() && err == nil {
+			err = ctx.Err()
+		}
+		if err != nil {
 			_ = c.Close()
 			return nil, fail(ctx, RoleTarget, false, err)
 		}

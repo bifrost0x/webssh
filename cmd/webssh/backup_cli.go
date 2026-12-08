@@ -45,9 +45,9 @@ func runBackup(ctx context.Context, args []string, s streams) int {
 	}
 	switch args[0] {
 	case "create":
-		return backupCreate(ctx, args[1:], s)
+		return interruptible(ctx, func(ctx context.Context) int { return backupCreate(ctx, args[1:], s) })
 	case "verify":
-		return backupVerify(ctx, args[1:], s)
+		return interruptible(ctx, func(ctx context.Context) int { return backupVerify(ctx, args[1:], s) })
 	case "restore":
 		return backupRestore(ctx, args[1:], s)
 	}
@@ -96,7 +96,7 @@ func backupCreate(ctx context.Context, args []string, s streams) int {
 	}
 	g, err := openGoData(ctx, cfg)
 	if err != nil {
-		return fail(s, err)
+		return fail(s, interrupted(ctx, err))
 	}
 	defer g.Close()
 	if g.startup == nil {
@@ -130,7 +130,7 @@ func backupCreate(ctx context.Context, args []string, s streams) int {
 		Release: buildinfo.Read().Version, Now: time.Now().UTC(), Probes: []backup.Probe{vault.ProbeSealed},
 		Limits: backupLimits(cfg)})
 	if err != nil {
-		return fail(s, err)
+		return fail(s, interrupted(ctx, err))
 	}
 	g.audit.Security("BACKUP_CREATE_SUCCESS", "file_count", len(v.Manifest.Files))
 	msg := fmt.Sprintf("Backup created and verified: %s (%d files, format v%d, data schema %d)\n", path,
@@ -245,6 +245,9 @@ func backupVerify(ctx context.Context, args []string, s streams) int {
 	}
 	defer done()
 	sum, err := backup.Inspect(ctx, in, pos[0])
+	if err != nil && ctx.Err() != nil {
+		return fail(s, errors.New("interrupted; the archive was not checked completely"))
+	}
 	if err != nil {
 		return fail(s, err)
 	}

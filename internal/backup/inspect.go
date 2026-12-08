@@ -41,7 +41,7 @@ func Inspect(ctx context.Context, in *Installation, archive string) (Summary, er
 		if in.Legacy == nil {
 			return Summary{}, fmt.Errorf("%w: Python backups cannot be read here", ErrInvalid)
 		}
-		return in.Legacy.InspectLegacy(ctx, f, info.Size(), in.Limits)
+		return in.Legacy.InspectLegacy(ctx, contextFile{ctx, f}, info.Size(), in.Limits)
 	}
 	work := in.Work
 	if work == "" {
@@ -89,4 +89,25 @@ func applySchemas(ctx context.Context, path string, schemas []store.Schema, dir 
 		return false, db.Close()
 	}
 	return true, errors.Join(matchReference(ctx, db, schemas, dir), db.Close())
+}
+
+// contextFile reads an archive until ctx ends, so that a check that is
+// cancelled stops between two reads and removes what it extracted.
+type contextFile struct {
+	ctx context.Context
+	f   *os.File
+}
+
+func (c contextFile) Read(p []byte) (int, error) {
+	if err := c.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return c.f.Read(p)
+}
+
+func (c contextFile) ReadAt(p []byte, off int64) (int, error) {
+	if err := c.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return c.f.ReadAt(p, off)
 }

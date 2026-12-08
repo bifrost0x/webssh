@@ -352,6 +352,11 @@ stop, existing LDAP sessions end, and linked users do not regain old
 passwords. Container recreation closes open WebSSH and SSH sessions, so
 schedule this change as maintenance.
 
+Automation schedules of LDAP users keep running while LDAP is off, whether it
+is off in the configuration or in the administration, so that a temporary
+change does not void their approvals. The server log names their number at
+start. To stop the schedules of one user, lock the account.
+
 Directory removal or filter exclusion revokes access without deleting the
 account's stored WebSSH data; delete that data only through the normal
 administrator account lifecycle.

@@ -63,7 +63,10 @@ func (s *Service) Delete(ctx context.Context, actor principal.Principal, targetI
 	var acc Account
 	var revs []principal.Revocation
 	err = s.DB.Write(ctx, func(tx *store.Tx) error {
-		var err error
+		err := actorTx(ctx, tx, actor)
+		if err != nil {
+			return err
+		}
 		if acc, err = getTx(ctx, tx, targetID); err != nil {
 			return err
 		}

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -83,6 +84,30 @@ func (h *Handler) authenticate(w http.ResponseWriter, r *http.Request, access Ac
 		return r, false
 	}
 	return r, true
+}
+
+// stillAllowed checks the session of p again after the body was read. A
+// body may take up to the read timeout, and an account that was locked,
+// deleted, demoted or got a new password meanwhile must not act with the
+// rights it had when the request began. The session cookie stays as it is:
+// after a password change the browser already holds a newer one. Signing
+// out needs no valid session.
+func (h *Handler) stillAllowed(w http.ResponseWriter, r *http.Request, p principal.Principal, pattern string) bool {
+	if !announcesBody(r) || patternKey(pattern) == patternKey("POST /logout") {
+		return true
+	}
+	err := h.sessions.Check(r.Context(), p)
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, principal.ErrRightsReduced):
+		h.fail(w, r, errForbidden, kindForbidden, "")
+	case fault.Is(err, fault.AuthenticationNeeded):
+		h.unauthorized(w, r)
+	default:
+		h.fail(w, r, fault.Wrap(fault.Unavailable, err, ""), "", "")
+	}
+	return false
 }
 
 // unauthorized answers a request without a valid session: 401 JSON for
