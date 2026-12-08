@@ -561,3 +561,28 @@ for (const zones of [['left', 'right'], ['top-left', 'top-right', 'bottom-left',
         await assertNoExternalRequests(page);
     });
 }
+
+test('a short window title stays whole beside a long address', async ({page}) => {
+    await enterWindowMode(page);
+    await connect(page, 'win-title', 'a-very-long-host-name-for-this-window.internal.example');
+    const title = windowFor(page, 'win-title').locator('.ws-window-title');
+    const rename = name => page.evaluate(value => {
+        SessionManager.sessions['win-title'].displayName = value;
+        SessionManager.updateWindowChrome(SessionManager.paneAssignments.indexOf('win-title'));
+        document.querySelector('.ws-window').style.width = '380px';
+    }, name);
+    const cut = () => title.evaluate(element => element.scrollWidth > element.clientWidth);
+    await rename('nas');
+    await expect(title).toHaveText('nas');
+    expect(await cut()).toBe(false);
+    expect(await title.evaluate(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().width - element.getBoundingClientRect().width;
+    })).toBeLessThan(0.02);
+    await rename('a very long window title '.repeat(6).trim());
+    expect(await cut()).toBe(true);
+    const frame = await windowFor(page, 'win-title').boundingBox();
+    const close = await windowFor(page, 'win-title').locator('.ws-window-btn').last().boundingBox();
+    expect(close.x + close.width).toBeLessThanOrEqual(frame.x + frame.width);
+});
