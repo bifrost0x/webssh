@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -26,7 +27,7 @@ func TestPassword(t *testing.T) {
 	}
 	_ = c.Close()
 	_, err = d.Dial(t.Context(), target(s, "u", Auth{Password: "wrong"}), nil)
-	if role, code := hopOf(t, err); role != RoleTarget || code != fault.AuthFailed {
+	if role, code := hopOf(t, err); role != RoleTarget || code != fault.AuthFailed || fault.DetailsOf(err)["hop"] != "target" {
 		t.Fatalf("wrong password: %s %s", role, code)
 	}
 	if _, _, msg := fault.Status(err); strings.Contains(msg, "denied") {
@@ -350,7 +351,7 @@ func TestJumpChain(t *testing.T) {
 	// A wrong password on the jump host names the jump host.
 	tgt.Jumps[1].Auth.Password = "wrong"
 	_, err = d.Dial(t.Context(), tgt, ix)
-	if role, code := hopOf(t, err); role != RoleJump || code != fault.AuthFailed {
+	if role, code := hopOf(t, err); role != RoleJump || code != fault.AuthFailed || fault.DetailsOf(err)["hop"] != "jump_host" {
 		t.Fatalf("jump failure: %s %s", role, code)
 	}
 	// The target behind the jump host is not reachable.
@@ -490,6 +491,61 @@ func TestKeepaliveClosesDeadPeer(t *testing.T) {
 	}
 	if err := c.Close(); err != nil {
 		t.Fatalf("close after keepalive failure: %v", err)
+	}
+}
+
+// After a missed keepalive the connection is reset, so that the kernel
+// does not deliver old input later. An ordinary close stays a normal end.
+func TestKeepaliveTimeoutDiscardsUnsentInput(t *testing.T) {
+	for _, silent := range []bool{true, false} {
+		calls := 0
+		s := startServer(t, passwordServer("u", "pw", &calls))
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = l.Close() }()
+		upstream := joinHostPort(s.host, s.port)
+		s.port = l.Addr().(*net.TCPAddr).Port
+		ended := make(chan error, 1)
+		go func() {
+			down, err := l.Accept()
+			if err != nil {
+				ended <- err
+				return
+			}
+			defer func() { _ = down.Close() }()
+			up, err := net.Dial("tcp", upstream)
+			if err != nil {
+				ended <- err
+				return
+			}
+			defer func() { _ = up.Close() }()
+			go func() { _, _ = io.Copy(down, up) }()
+			_, err = io.Copy(up, down)
+			ended <- err
+		}()
+		d, _ := newDialer(trusting(s), nil)
+		if silent {
+			d.Keepalive = 50 * time.Millisecond
+		}
+		c, err := d.Dial(t.Context(), target(s, "u", Auth{Password: "pw"}), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if silent {
+			close(s.silent)
+		} else {
+			_ = c.Close()
+		}
+		select {
+		case err := <-ended:
+			if reset := errors.Is(err, syscall.ECONNRESET); reset != silent {
+				t.Errorf("keepalive missed %v: connection ended with %v", silent, err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("the connection stayed open")
+		}
 	}
 }
 

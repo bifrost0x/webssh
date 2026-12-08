@@ -22,11 +22,15 @@ keys are encrypted at rest and decrypted only when needed for authentication.
 
 SSH terminals support server `keyboard-interactive` challenges, including PAM
 verification codes after password or key authentication. Connect normally and
-answer each server prompt in the SSH authentication dialog. Jump-host prompts
-identify the jump host. If the server does not accept the `password` method and
-its first prompt is a single hidden question, WebSSH answers it with the password
-entered or saved for that host, whatever the prompt says. Every other prompt is
-answered in the dialog, which can include the password again.
+answer each server prompt in the SSH authentication dialog. The first line of
+the dialog names the host that asks, for example `Jump host: ops@bastion:22` or
+`Target host: root@server:22`. It comes from WebSSH; everything below it is text
+of that server. Check the line before you enter a code or password.
+
+If the server does not accept the `password` method and its first prompt is a
+single hidden question, WebSSH answers it with the password entered or saved
+for that host, whatever the prompt says. Every other prompt is answered in the
+dialog, which can include the password again.
 
 Pending ordinary terminal connections count toward the existing SSH-session
 limits. File background jobs keep their separate capacity.

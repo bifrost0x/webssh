@@ -12,6 +12,7 @@
     const decoder = new TextDecoder('utf-8', {fatal: true});
     const sessionQueues = new Map();
     let observedSocket = null;
+    let offlineReported = false; // one notice per outage
 
     function byteChunks(value, maxBytes = CHUNK_BYTES) {
         const bytes = encoder.encode(String(value));
@@ -52,12 +53,17 @@
         }
     }
 
+    function connected() { offlineReported = false; }
+
     function observeSocket() {
         if (observedSocket !== root.socket) {
             disconnected();
+            connected();
             observedSocket?.off?.('disconnect', disconnected);
+            observedSocket?.off?.('connect', connected);
             observedSocket = root.socket;
             observedSocket?.on?.('disconnect', disconnected);
+            observedSocket?.on?.('connect', connected);
         }
         return observedSocket;
     }
@@ -132,7 +138,8 @@
         if (!sessionId || typeof value !== 'string' || !value) return Promise.resolve(false);
         root.SessionDirectorySync?.noteInput(sessionId, value);
         if (socket?.connected !== true) {
-            notifyFailure('SSH input could not be sent because the connection is offline');
+            if (!offlineReported) notifyFailure('SSH input could not be sent because the connection is offline');
+            offlineReported = true;
             return Promise.resolve(false);
         }
         let chunks;

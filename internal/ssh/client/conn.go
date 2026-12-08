@@ -20,6 +20,8 @@ import (
 type Conn struct {
 	client *ssh.Client
 	chain  []*ssh.Client
+	// first is the network connection of the first hop.
+	first net.Conn
 	// setup bounds opening a channel and its requests (HandshakeTimeout).
 	setup time.Duration
 	once  sync.Once
@@ -55,8 +57,8 @@ func (c *Conn) Route() (r Route, ok bool) {
 	return Route{Peer: c.route.Peer, Onward: slices.Clone(c.route.Onward)}, c.routed
 }
 
-func newConn(chain []*ssh.Client, keepalive, setup time.Duration) *Conn {
-	c := &Conn{client: chain[len(chain)-1], chain: chain, setup: setup, done: make(chan struct{})}
+func newConn(first net.Conn, chain []*ssh.Client, keepalive, setup time.Duration) *Conn {
+	c := &Conn{client: chain[len(chain)-1], chain: chain, first: first, setup: setup, done: make(chan struct{})}
 	if keepalive > 0 {
 		for _, client := range chain {
 			c.wg.Go(func() { c.keepalive(client, keepalive) })
@@ -167,10 +169,22 @@ func (c *Conn) keepalive(client *ssh.Client, interval time.Duration) {
 				continue
 			}
 		case <-timer.C:
+			c.discardUnsent()
 		}
 		// Close from another goroutine: Close waits for this one.
 		go func() { _ = c.Close() }()
 		return
+	}
+}
+
+// discardUnsent makes the next Close drop what the peer has not received.
+// After a normal close the kernel keeps sending for minutes: a command
+// typed into a dead connection would still run once the network is back,
+// after the user was told that the session ended. It covers the first hop;
+// input a jump host or proxy has taken is out of reach.
+func (c *Conn) discardUnsent() {
+	if conn, ok := c.first.(interface{ SetLinger(sec int) error }); ok {
+		_ = conn.SetLinger(0)
 	}
 }
 

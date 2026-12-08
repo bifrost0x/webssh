@@ -24,7 +24,7 @@ func TestChallengeIsOneShotAndOwned(t *testing.T) {
 	a := testAttempt(ev)
 	done := make(chan []string, 1)
 	go func() {
-		ans, err := a.Challenge(t.Context(), "target", "t", "i", []Prompt{{Label: "Code: "}, {Label: "PIN: ", Echo: true}})
+		ans, err := a.Challenge(t.Context(), Asker{Role: "target"}, "t", "i", []Prompt{{Label: "Code: "}, {Label: "PIN: ", Echo: true}})
 		if err != nil {
 			t.Error(err)
 		}
@@ -63,15 +63,15 @@ func TestChallengeIsOneShotAndOwned(t *testing.T) {
 
 func TestChallengeLimitsAndCancel(t *testing.T) {
 	a := testAttempt(nil)
-	if _, err := a.Challenge(t.Context(), "target", "", "", make([]Prompt, MaxPrompts+1)); err == nil {
+	if _, err := a.Challenge(t.Context(), Asker{Role: "target"}, "", "", make([]Prompt, MaxPrompts+1)); err == nil {
 		t.Fatal("too many prompts")
 	}
-	if _, err := a.Challenge(t.Context(), "target", strings.Repeat("x", MaxChallengeBytes+1), "", nil); err == nil {
+	if _, err := a.Challenge(t.Context(), Asker{Role: "target"}, strings.Repeat("x", MaxChallengeBytes+1), "", nil); err == nil {
 		t.Fatal("oversized challenge")
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	time.AfterFunc(50*time.Millisecond, cancel)
-	if _, err := a.Challenge(ctx, "target", "", "", []Prompt{{Label: "x"}}); !errors.Is(err, ErrCancelled) {
+	if _, err := a.Challenge(ctx, Asker{Role: "target"}, "", "", []Prompt{{Label: "x"}}); !errors.Is(err, ErrCancelled) {
 		t.Fatalf("cancel: %v", err)
 	}
 	a.mu.Lock()
@@ -84,7 +84,7 @@ func TestChallengeLimitsAndCancel(t *testing.T) {
 
 func TestChallengeAfterTheAuthBudget(t *testing.T) {
 	a := newAttempt(owner, "req", newEvents(), nil, time.Now().Add(-AuthTimeout))
-	if _, err := a.Challenge(t.Context(), "target", "", "", []Prompt{{Label: "x"}}); !errors.Is(err, ErrCancelled) {
+	if _, err := a.Challenge(t.Context(), Asker{Role: "target"}, "", "", []Prompt{{Label: "x"}}); !errors.Is(err, ErrCancelled) {
 		t.Fatalf("challenge after 180 s: %v", err)
 	}
 }
@@ -93,7 +93,7 @@ func TestChallengeToAGonePeer(t *testing.T) {
 	ev := newEvents()
 	ev.gone = true
 	a := testAttempt(ev)
-	if _, err := a.Challenge(t.Context(), "target", "", "", []Prompt{{Label: "x"}}); err == nil {
+	if _, err := a.Challenge(t.Context(), Asker{Role: "target"}, "", "", []Prompt{{Label: "x"}}); err == nil {
 		t.Fatal("challenge without a connection")
 	}
 }
@@ -103,9 +103,9 @@ func TestSecondConcurrentChallengeRefused(t *testing.T) {
 	a := testAttempt(ev)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	go func() { _, _ = a.Challenge(ctx, "target", "", "", []Prompt{{Label: "x"}}) }()
+	go func() { _, _ = a.Challenge(ctx, Asker{Role: "target"}, "", "", []Prompt{{Label: "x"}}) }()
 	<-ev.ch
-	if _, err := a.Challenge(ctx, "target", "", "", []Prompt{{Label: "y"}}); err == nil {
+	if _, err := a.Challenge(ctx, Asker{Role: "target"}, "", "", []Prompt{{Label: "y"}}); err == nil {
 		t.Fatal("second pending challenge accepted")
 	}
 }

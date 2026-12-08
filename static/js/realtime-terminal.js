@@ -284,6 +284,8 @@
                 const credential = credentialError(target, result.err);
                 host.dispatch('ssh_error', {
                     ...(credential || {error: result.err.message || result.err.code, code: result.err.code}),
+                    ...(result.err.details ? {details: result.err.details} : {}),
+                    route: {host: target.host || '', jump_host_id: target.jump_host_id || ''},
                     client_request_id: requestId,
                     ...(result.err.retry_after_ms ? {retry_after_ms: result.err.retry_after_ms} : {}),
                 });
@@ -320,6 +322,7 @@
             if (iseq === channel.awaitingResend) channel.awaitingResend = null;
             if (ack) channel.pendingInput.set(iseq, {ack, quiet: data.acknowledge_backpressure === true});
             host.sendBinary(wire.encodeInput(channel.id, iseq, bytes, Boolean(ack)));
+            host.inputSent?.();
         }
 
         function inputAck(payload) {
@@ -396,7 +399,8 @@
             },
             ssh_disconnect: (data, ack) => settle('terminal.close', {session_id: data.session_id}, ack, () => ({success: true}))
                 .then(result => {
-                    if (result.ok) closed(data.session_id, 'closed');
+                    // A session the server no longer has is closed as well.
+                    if (result.ok || result.err.code === 'not_found') closed(data.session_id, 'closed');
                     else host.dispatch('ssh_error', acks.failure(result.err, {session_id: data.session_id}));
                 }),
             ssh_host_key_decision: (data, ack) => settle('prompt.answer',

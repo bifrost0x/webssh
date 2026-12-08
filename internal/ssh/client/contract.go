@@ -186,6 +186,7 @@ type Challenger interface {
 // question texts are remote-supplied, bounded and cleaned like a banner.
 type Challenge struct {
 	Role        Role
+	User        string
 	Host        string
 	Port        int
 	Name        string

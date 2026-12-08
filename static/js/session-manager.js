@@ -658,6 +658,7 @@ const SessionManager = {
                     } else if (modal) {
                         modal.classList.add('show');
                     }
+                    this.focusReconnectForm();
                 }, 300);
             }
         }
@@ -1661,6 +1662,7 @@ const SessionManager = {
             overlay = document.createElement('div');
             overlay.className = 'session-overlay';
             const isPersistent = session.isPersistentCandidate;
+            overlay.classList.toggle('session-overlay-ended', !isPersistent);
 
             const card = document.createElement('div');
             card.className = 'session-overlay-card';
@@ -1707,7 +1709,7 @@ const SessionManager = {
                 ? (window.i18n ? i18n.t('session.reconnect') : 'Reconnect')
                 : (window.i18n ? i18n.t('session.retry') : 'Retry');
             retryButton.addEventListener('click', () => {
-                this.prefillConnectionForm(sessionId);
+                this.retryEndedSession(sessionId);
             });
 
             const closeButton = document.createElement('button');
@@ -1729,6 +1731,7 @@ const SessionManager = {
             container.appendChild(overlay);
         }
         overlay.classList.remove('hidden');
+        if (overlay.classList.contains('session-overlay-ended')) this.reserveEndedBar(sessionId, container, overlay);
     },
 
     hideReconnectOverlay(sessionId) {
@@ -1743,6 +1746,7 @@ const SessionManager = {
         const overlay = container.querySelector('.session-overlay');
         if (overlay) {
             overlay.classList.add('hidden');
+            container.classList.remove('session-ended');
         }
     },
 
@@ -1846,6 +1850,69 @@ const SessionManager = {
         } else if (modal) {
             modal.classList.add('show');
         }
+        this.focusReconnectForm();
+    },
+
+    // A prefilled form continues at the password that is missing. The click
+    // that opened it still hands focus to the terminal, so wait a frame.
+    focusReconnectForm() {
+        window.ConnectionHistory?.renderHistoryDropdown();
+        window.requestAnimationFrame?.(() => {
+            const modal = document.getElementById('connectionModal');
+            if (!modal?.classList.contains('show')) return;
+            const target = ['passwordInput', 'jumpHostPasswordInput', 'socksProxyPasswordInput', 'connectBtn']
+                .map(id => document.getElementById(id))
+                .find(element => element?.getClientRects().length);
+            target?.focus();
+        });
+    },
+
+    // Retry of an ended session: without a password to enter it connects
+    // right away. The ended tab keeps its output.
+    retryEndedSession(sessionId) {
+        const session = this.sessions[sessionId];
+        if (!session) return;
+        const authType = session.authType || (session.keyId ? 'key' : 'password');
+        const ready = authType === 'tailscale' || (authType === 'key'
+            && window.ProfileManager?.keys?.some(key => key.id === session.keyId && key.usable === true));
+        const route = ready && this.reconnectRoute(session);
+        if (session.isPersistentCandidate || session.closeReason === this.TAILNET_CLOSE_REASON
+                || !ready || route.requiresForm || !window.startConnection) {
+            this.prefillConnectionForm(sessionId);
+            return;
+        }
+        const connectionData = {
+            host: session.host,
+            port: parseInt(session.port),
+            username: session.username,
+            profile_id: session.profileId || null,
+            profile_context_optional: true,
+            auth_type: authType,
+            display_name: session.displayName,
+        };
+        if (authType === 'key') connectionData.key_id = session.keyId;
+        if (session.useTmux) {
+            connectionData.use_tmux = true;
+            connectionData.reconnect_tmux_name = session.tmuxSessionName;
+        } else if (session.useHerdr) connectionData.use_herdr = true;
+        if (route.proxyJump) connectionData.proxy_jump = route.proxyJump;
+        if (route.socksProxy) connectionData.socks_proxy = route.socksProxy;
+        const pane = this.paneAssignments.indexOf(sessionId);
+        if (!window.startConnection(connectionData, pane === -1 ? null : pane)) {
+            window.showNotification(window.i18n
+                ? i18n.t('connection.connectBusy') : 'A connection attempt is already in progress.', 'info');
+        }
+    },
+
+    // The bar of an ended session sits below the last lines, not on them.
+    reserveEndedBar(sessionId, container, overlay) {
+        container.classList.add('session-ended');
+        if (overlay.endedObserver || typeof window.ResizeObserver !== 'function') return;
+        overlay.endedObserver = new window.ResizeObserver(() => {
+            container.style.setProperty('--session-ended-height', `${overlay.offsetHeight}px`);
+            TerminalManager.fitTerminal(sessionId);
+        });
+        overlay.endedObserver.observe(overlay);
     },
 
     directReconnect(sessionId) {

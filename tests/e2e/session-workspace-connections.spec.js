@@ -891,9 +891,10 @@ test('failed and cancelled replacements preserve the current session until a suc
         }));
     }, failedRequestId);
 
-    await expect(page.locator('.notification')).toContainText(
+    await expect(page.locator('#connectionError')).toContainText(
         'Replacement connection failed',
     );
+    await expect(page.locator('.notification')).toHaveCount(0);
     await expect(page.locator('#connectionModal')).toHaveClass(/show/);
     expect(await page.evaluate(() => ({
         active: SessionManager.getActiveSession(),

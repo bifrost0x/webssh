@@ -41,10 +41,14 @@ const (
 // user to answer, for the SSH gateway or a jump host in front of it.
 // ExpiresIn is the time left to answer in seconds; afterwards the attempt
 // ends. The texts are remote-supplied, valid UTF-8 and shown as text only.
+// User, Host and Port say which host asks and are not remote-supplied.
 type PromptInteractive struct {
 	PromptID     string              `json:"prompt_id"`
 	RequestID    string              `json:"request_id"`
 	Context      string              `json:"context"`
+	User         string              `json:"user,omitempty"`
+	Host         string              `json:"host,omitempty"`
+	Port         int                 `json:"port,omitempty"`
 	Title        string              `json:"title"`
 	Instructions string              `json:"instructions"`
 	Prompts      []InteractivePrompt `json:"prompts"`

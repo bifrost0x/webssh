@@ -234,6 +234,13 @@ schema `webssh.v1` ([ADR 0005](../adr/0005-native-websocket-realtime-transport.m
 checks the origin (same origin, plus `CORS_ORIGINS`) and the session
 cookie; there are no unauthenticated upgrades.
 
+A page that reconnects names its previous connection with
+`?replaces=<connection_id>` (from `hello`). The server ends that
+connection, if it belongs to the same account, before it accepts the new
+one: no frame that arrives on it later is handled. While a frame is still
+being handled the upgrade waits up to 10 seconds and then answers 503.
+`hello` announces this with `replaces: true`.
+
 **Envelope.** Every text frame is `{"v":1,"t":<type>,"id":<id>,"p":<object>}`.
 The client sets `id` on requests that want a result; it is echoed in the
 `result` message. Server events carry no `id`. Types match

@@ -37,7 +37,8 @@ func TestChallengerAnswersAnOrdinaryConnection(t *testing.T) {
 	_ = c.Close()
 	shown := b.challenges()
 	if len(shown) != 1 || shown[0].Title != "Warpgate" || shown[0].Context != string(client.RoleTarget) ||
-		len(shown[0].Prompts) != 1 || shown[0].Prompts[0].Echo {
+		len(shown[0].Prompts) != 1 || shown[0].Prompts[0].Echo ||
+		shown[0].User != "alice" || shown[0].Host != "127.0.0.1" || shown[0].Port != g.port {
 		t.Fatalf("prompts %+v", shown)
 	}
 	if used := g.used(); len(used) != 2 || used[0] != "password" || used[1] != "keyboard-interactive" {
@@ -53,14 +54,15 @@ func TestChallengerNamesTheJumpHost(t *testing.T) {
 	b := newBrowser()
 	b.answer = func(string, []Prompt) []string { return []string{"x"} }
 	a, actx := begin(t, ctx, b, false)
-	answers, err := a.Challenger().Challenge(actx, client.Challenge{Role: client.RoleJump, Host: "bastion", Name: "PAM",
+	answers, err := a.Challenger().Challenge(actx, client.Challenge{Role: client.RoleJump, User: "ops", Host: "bastion", Port: 2222, Name: "PAM",
 		Instruction: "Second factor", Questions: []client.Question{{Text: "Code:", Echo: true}}})
 	if err != nil || len(answers) != 1 || answers[0] != "x" {
 		t.Fatalf("answers %v %v", answers, err)
 	}
 	shown := b.challenges()
 	if len(shown) != 1 || shown[0].Title != "Jump host: bastion" || shown[0].Instructions != "PAM\nSecond factor" ||
-		!shown[0].Prompts[0].Echo || shown[0].Context != string(client.RoleJump) {
+		!shown[0].Prompts[0].Echo || shown[0].Context != string(client.RoleJump) ||
+		shown[0].User != "ops" || shown[0].Host != "bastion" || shown[0].Port != 2222 {
 		t.Fatalf("prompts %+v", shown)
 	}
 }

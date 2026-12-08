@@ -626,7 +626,10 @@
         return needsDecision && directConfirm?.checked !== true;
     }
 
+    window.connectionFailure = window.SSHErrorUI?.createFormFailure?.(document);
+
     window.clearConnectionProfileState = () => {
+        window.connectionFailure?.reset();
         selectedConnectionProfileState = null;
         ProfileManager.selectedProfileId = null;
         SessionManager.pendingReconnectProfileId = null;
@@ -838,13 +841,22 @@
         const reconnectBar = document.getElementById('reconnectBar');
         if (reconnectBar && reconnectBar.style.display !== 'none') {
             reconnectBar.style.display = 'none';
-            showNotification(
-                window.i18n
-                    ? i18n.t('connection.reconnected')
-                    : 'Reconnected!',
-                'success',
-                2000
-            );
+            if (socket.inputUncertain) {
+                showNotification(
+                    window.i18n?.t('connection.reconnectedCheckInput')
+                        || 'Connected again. What you typed last may not have arrived. Check before you type it again.',
+                    'warning',
+                    12000
+                );
+            } else {
+                showNotification(
+                    window.i18n
+                        ? i18n.t('connection.reconnected')
+                        : 'Reconnected!',
+                    'success',
+                    2000
+                );
+            }
         }
         if (!keepAliveInterval) {
             keepAliveInterval = setInterval(() => {
@@ -1001,6 +1013,7 @@
         cancelledSessionIds.clear();
         currentConnectRequestId = null;
         connectionModalRequestId = null;
+        window.connectionFailure?.forget();
         setConnectLoading(false);
         stopConnectTimer();
         outputFlowReconnect.handleDisconnect(reason);
@@ -1127,6 +1140,7 @@
         );
 
         if (isCurrentRequest) {
+            window.connectionFailure?.reset();
             window.ModalManager.close(document.getElementById('connectionModal'));
         }
         const connMsg = data.via_jump
@@ -1176,9 +1190,14 @@
             data,
             key => window.i18n?.t?.(key),
             APP_ROOT,
+            { jumpHostName: window.JumpHostManager?.getById(data?.route?.jump_host_id)?.name },
         ) || { message: `SSH Error: ${data.error}`, type: 'error' };
         if (presentation.action?.asset === 'socks-proxies') presentation.action.onClick = () => openConnectionAssetManager('socks-proxies');
-        showNotification(presentation);
+        const shownInForm = isCurrentRequest && connectionModalRequestId === requestId && window.connectionFailure
+            && document.getElementById('connectionModal')?.classList.contains('show')
+            // A prompt dialog of the attempt closes after this and hands focus back.
+            && window.connectionFailure.show(requestId, data, presentation, field => queueMicrotask(() => field.focus()));
+        if (!shownInForm) showNotification(presentation);
 
         if (!isCurrentRequest) {
             if (isReconnectRequest) closeAuthBannerPrompt(requestId);
@@ -1303,6 +1322,8 @@
         if (window.SocksProxyManager?.handleUsageError(data)) return;
         if (FilePreview.handleSocketError(data)) return;
         if (window.sftpFileManager?.handlesSocketError?.(data)) return;
+        // A newer listing replaced this one; no pane waits for it any more.
+        if (data?.operation === 'list_directory' && data.code === 'CANCELLED') return;
         showNotification(`Error: ${data.error}`, 'error');
     });
 
@@ -1404,6 +1425,8 @@
         socket.emit('ssh_connect', payload);
         return true;
     }
+
+    window.startConnection = startConnection;
 
     function openConnectionModalForPane(paneIndex) {
         if (currentConnectRequestId) {
@@ -1551,6 +1574,7 @@
     }
 
     function finishConnectionCancellation(requestId) {
+        window.connectionFailure?.forget();
         window.SSHGatewayDialog?.close(requestId);
         pendingReconnectSessionMap.delete(requestId);
         rememberTransientId(cancelledConnectRequestIds, requestId);
@@ -1678,6 +1702,7 @@
         SessionManager.pendingReconnectTmux = null;
         SessionManager.pendingReconnectHerdr = false;
         SessionManager.pendingDisplayName = null;
+        window.connectionFailure?.reset();
         const modalRequestId = connectionModalRequestId;
         const targetPane = pendingPaneIndex;
         const shouldReactivatePane = Number.isInteger(targetPane)
@@ -2690,6 +2715,11 @@
 
             setConnectLoading(true);
 
+            window.connectionFailure?.started(currentConnectRequestId, {
+                target: connectionData.password,
+                jump_host: proxyJump?.password,
+                socks_proxy: socksProxy?.password,
+            });
             document.getElementById('passwordInput').value = '';
             document.getElementById('jumpHostPasswordInput').value = '';
             document.getElementById('socksProxyPasswordInput').value = '';

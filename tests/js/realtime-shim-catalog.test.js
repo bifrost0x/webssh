@@ -283,14 +283,15 @@ test('gateway prompts, setup and output arrive as the Socket.IO events of today'
     for (const name of ['ssh_gateway_challenge', 'ssh_gateway_progress', 'ssh_gateway_output']) {
         socket.on(name, data => seen.push([name, plain(data)]));
     }
-    ws.serverSend('prompt.interactive', {prompt_id: 'p1', request_id: 'gateway_1', context: 'target', title: 'Warpgate',
+    ws.serverSend('prompt.interactive', {prompt_id: 'p1', request_id: 'gateway_1', context: 'target',
+        user: 'root', host: 'h', port: 22, title: 'Warpgate',
         instructions: 'Code', prompts: [{label: 'OTP: ', echo: true}], expires_in: 120});
     ws.serverSend('gateway.setup', {request_id: 'gateway_1', phase: 'setup'});
     ws.serverSend('gateway.output', {request_id: 'gateway_1', sequence: 1, data: 'Trust? '});
     await tick();
     assert.deepEqual(seen, [
-        ['ssh_gateway_challenge', {client_request_id: 'gateway_1', challenge_id: 'p1', context: 'target', title: 'Warpgate',
-            instructions: 'Code', prompts: [{label: 'OTP: ', echo: true}]}],
+        ['ssh_gateway_challenge', {client_request_id: 'gateway_1', challenge_id: 'p1', context: 'target',
+            user: 'root', host: 'h', port: 22, title: 'Warpgate', instructions: 'Code', prompts: [{label: 'OTP: ', echo: true}]}],
         ['ssh_gateway_progress', {client_request_id: 'gateway_1', phase: 'setup'}],
         ['ssh_gateway_output', {client_request_id: 'gateway_1', sequence: 1, data: 'Trust? '}],
     ]);

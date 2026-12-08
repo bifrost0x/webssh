@@ -124,12 +124,21 @@ func (a *Attempt) Check() error {
 	return a.check()
 }
 
+// Asker is the host whose question is shown. Role is the prompt context of
+// the realtime protocol ("target", "jump_host"). The other fields are what
+// WebSSH connects to, never text of the server, so a host cannot pass off
+// its question as one of another host.
+type Asker struct {
+	Role string
+	User string
+	Host string
+	Port int
+}
+
 // Challenge forwards one keyboard-interactive round to the browser and
 // waits for the matching answer. It gives up with ErrCancelled after
 // ChallengeTimeout, at the end of the authentication budget or of ctx.
-// role is the prompt context of the realtime protocol ("target",
-// "jump_host").
-func (a *Attempt) Challenge(ctx context.Context, role, title, instructions string, prompts []Prompt) ([]string, error) {
+func (a *Attempt) Challenge(ctx context.Context, from Asker, title, instructions string, prompts []Prompt) ([]string, error) {
 	if len(prompts) > MaxPrompts {
 		return nil, errChallenge
 	}
@@ -171,7 +180,8 @@ func (a *Attempt) Challenge(ctx context.Context, role, title, instructions strin
 		shown[i] = protocol.InteractivePrompt{Label: shownText(p.Label), Echo: p.Echo}
 	}
 	err := a.events.SendEvent(protocol.TypePromptInteractive, protocol.PromptInteractive{
-		PromptID: c.id, RequestID: a.requestID, Context: role,
+		PromptID: c.id, RequestID: a.requestID, Context: from.Role,
+		User: shownText(from.User), Host: from.Host, Port: from.Port,
 		Title: shownText(title), Instructions: shownText(instructions), Prompts: shown,
 		ExpiresIn: int((wait + time.Second - 1) / time.Second),
 	})

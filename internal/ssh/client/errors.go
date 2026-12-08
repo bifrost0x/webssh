@@ -55,7 +55,12 @@ func fail(ctx context.Context, role Role, timedOut bool, err error) error {
 		return err
 	}
 	code, message, detail := classify(ctx, timedOut, err)
-	return fault.Wrap(code, &HopError{Role: role, Detail: detail, Err: err}, message)
+	e := fault.Wrap(code, &HopError{Role: role, Detail: detail, Err: err}, message)
+	if code == fault.AuthFailed {
+		// The page names the host that refused the sign-in.
+		e.Details = map[string]any{"hop": string(role)}
+	}
+	return e
 }
 
 func classify(ctx context.Context, timedOut bool, err error) (fault.Code, string, string) {

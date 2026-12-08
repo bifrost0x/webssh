@@ -32,8 +32,31 @@
     }
 
     // jumpHostName names the jump host of the attempt where the page knows
-    // it; the jump host's own failures then name it.
+    // it; the jump host's own failures then name it. data.route says where
+    // a terminal attempt went, details.hop which host refused the sign-in.
     function describeSSHError(data, translate, appRoot = '', { isAdmin = currentUserIsAdmin(), jumpHostName = '' } = {}) {
+        const refusedBy = data?.code === 'auth_failed' ? data.details?.hop ?? data.hop : null;
+        if (refusedBy === 'jump_host') {
+            const name = String(jumpHostName || '');
+            return {
+                message: name
+                    ? translated(translate, 'sshErrors.jumpAuthFailedNamed',
+                        'Jump host {name} refused the sign-in. Check its password or key.', { name })
+                    : translated(translate, 'sshErrors.jumpAuthFailed',
+                        'The jump host refused the sign-in. Check its password or key.'),
+                type: 'error',
+                duration: 12000,
+            };
+        }
+        if (refusedBy === 'target' && data.route?.jump_host_id && data.route.host) {
+            return {
+                message: translated(translate, 'sshErrors.targetAuthFailed',
+                    'The jump host accepted the sign-in, but the target host {name} refused it. Check the password or key of the target host.',
+                    { name: data.route.host }),
+                type: 'error',
+                duration: 12000,
+            };
+        }
         const socksErrors = {
             socks_proxy_failure: ['socksProxyFailure', 'The SOCKS5 proxy reported a general failure.'],
             socks_not_allowed: ['socksNotAllowed', 'The SOCKS5 proxy does not allow this connection.'],
@@ -134,6 +157,15 @@
                 duration: 12000,
             };
         }
+        if (data?.code === 'busy' && data.details?.quota_scope) {
+            const message = data.details.quota_scope === 'per_user'
+                ? translated(translate, 'sshErrors.sessionLimitUser',
+                    'You have reached your limit of SSH sessions ({limit}). Close a session you no longer need; sessions from other tabs and browsers count too.',
+                    { limit: data.details.quota_limit })
+                : translated(translate, 'sshErrors.sessionLimitServer',
+                    'The server has reached its limit of SSH sessions. Close a session you no longer need or try again later.');
+            return { message, type: 'error', duration: 12000 };
+        }
         const safeMessage = String(data?.error || 'Connection failed');
         return {
             message: translated(
@@ -147,5 +179,97 @@
         };
     }
 
-    return Object.freeze({ describeSSHError, safeAppRoot });
+    const PASSWORD_INPUTS = {
+        target: 'passwordInput', jump_host: 'jumpHostPasswordInput', socks_proxy: 'socksProxyPasswordInput',
+    };
+
+    // The failed attempt inside the connection dialog: the reason stays
+    // until the next change, and only the refused password is asked again.
+    // Typed passwords are kept for the running attempt only.
+    function createFormFailure(doc) {
+        let typed = null; // {id, values}
+        const restored = new Map(); // input -> value
+        const input = role => doc.getElementById(PASSWORD_INPUTS[role]);
+        const line = () => doc.getElementById('connectionError');
+
+        function hide() {
+            const error = line();
+            if (!error) return;
+            error.hidden = true;
+            error.replaceChildren();
+            for (const role of Object.keys(PASSWORD_INPUTS)) {
+                const field = input(role);
+                if (!field?.dataset.refused) continue;
+                delete field.dataset.refused;
+                field.classList.remove('is-invalid');
+                field.removeAttribute('aria-invalid');
+            }
+        }
+
+        function reset() {
+            typed = null;
+            hide();
+            for (const [field, value] of restored) if (field.value === value) field.value = '';
+            restored.clear();
+        }
+
+        // A changed form no longer belongs to the running attempt.
+        doc.getElementById('connectionForm')?.addEventListener('input', () => {
+            typed = null;
+            hide();
+        });
+
+        return {
+            // Called with the passwords the form just sent.
+            started(id, values) {
+                hide();
+                restored.clear();
+                typed = { id, values };
+            },
+            forget() { typed = null; },
+            reset,
+            show(id, data, presentation, focus) {
+                const error = line();
+                if (!error) return false;
+                const values = typed?.id === id ? typed.values : {};
+                typed = null;
+                hide();
+                error.hidden = false;
+                const text = doc.createElement('span');
+                text.textContent = presentation.message;
+                error.append(text);
+                if (presentation.action) {
+                    const { label, url, onClick } = presentation.action;
+                    const action = doc.createElement(onClick ? 'button' : 'a');
+                    action.className = 'connection-error-action';
+                    action.textContent = label;
+                    if (onClick) {
+                        action.type = 'button';
+                        action.addEventListener('click', onClick);
+                    } else action.href = url;
+                    error.append(action);
+                }
+                const refused = data?.code === 'auth_failed' ? data.details?.hop
+                    : (data?.code === 'socks_auth_failed' ? 'socks_proxy' : null);
+                if (!Object.hasOwn(PASSWORD_INPUTS, refused || '')) return true;
+                for (const [role, value] of Object.entries(values)) {
+                    const field = input(role);
+                    if (!value || !field) continue;
+                    if (role === refused) {
+                        field.dataset.refused = 'true';
+                        field.classList.remove('is-valid');
+                        field.classList.add('is-invalid');
+                        field.setAttribute('aria-invalid', 'true');
+                        focus(field);
+                    } else if (!field.value) {
+                        field.value = value;
+                        restored.set(field, value);
+                    }
+                }
+                return true;
+            },
+        };
+    }
+
+    return Object.freeze({ describeSSHError, safeAppRoot, createFormFailure });
 }));

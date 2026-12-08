@@ -23,6 +23,7 @@ const SCRIPTS = [
     'static/js/realtime-shim-terminal-tools.js',
     'static/js/realtime-catalog.js',
     'static/js/realtime-terminal.js',
+    'static/js/realtime-heartbeat.js',
     'static/js/realtime-shim.js',
 ];
 
