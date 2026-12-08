@@ -626,7 +626,10 @@
         return needsDecision && directConfirm?.checked !== true;
     }
 
+    window.connectionFailure = window.SSHErrorUI?.createFormFailure?.(document);
+
     window.clearConnectionProfileState = () => {
+        window.connectionFailure?.reset();
         selectedConnectionProfileState = null;
         ProfileManager.selectedProfileId = null;
         SessionManager.pendingReconnectProfileId = null;
@@ -1010,6 +1013,7 @@
         cancelledSessionIds.clear();
         currentConnectRequestId = null;
         connectionModalRequestId = null;
+        window.connectionFailure?.forget();
         setConnectLoading(false);
         stopConnectTimer();
         outputFlowReconnect.handleDisconnect(reason);
@@ -1136,6 +1140,7 @@
         );
 
         if (isCurrentRequest) {
+            window.connectionFailure?.reset();
             window.ModalManager.close(document.getElementById('connectionModal'));
         }
         const connMsg = data.via_jump
@@ -1185,9 +1190,14 @@
             data,
             key => window.i18n?.t?.(key),
             APP_ROOT,
+            { jumpHostName: window.JumpHostManager?.getById(data?.route?.jump_host_id)?.name },
         ) || { message: `SSH Error: ${data.error}`, type: 'error' };
         if (presentation.action?.asset === 'socks-proxies') presentation.action.onClick = () => openConnectionAssetManager('socks-proxies');
-        showNotification(presentation);
+        const shownInForm = isCurrentRequest && connectionModalRequestId === requestId && window.connectionFailure
+            && document.getElementById('connectionModal')?.classList.contains('show')
+            // A prompt dialog of the attempt closes after this and hands focus back.
+            && window.connectionFailure.show(requestId, data, presentation, field => queueMicrotask(() => field.focus()));
+        if (!shownInForm) showNotification(presentation);
 
         if (!isCurrentRequest) {
             if (isReconnectRequest) closeAuthBannerPrompt(requestId);
@@ -1560,6 +1570,7 @@
     }
 
     function finishConnectionCancellation(requestId) {
+        window.connectionFailure?.forget();
         window.SSHGatewayDialog?.close(requestId);
         pendingReconnectSessionMap.delete(requestId);
         rememberTransientId(cancelledConnectRequestIds, requestId);
@@ -1687,6 +1698,7 @@
         SessionManager.pendingReconnectTmux = null;
         SessionManager.pendingReconnectHerdr = false;
         SessionManager.pendingDisplayName = null;
+        window.connectionFailure?.reset();
         const modalRequestId = connectionModalRequestId;
         const targetPane = pendingPaneIndex;
         const shouldReactivatePane = Number.isInteger(targetPane)
@@ -2699,6 +2711,11 @@
 
             setConnectLoading(true);
 
+            window.connectionFailure?.started(currentConnectRequestId, {
+                target: connectionData.password,
+                jump_host: proxyJump?.password,
+                socks_proxy: socksProxy?.password,
+            });
             document.getElementById('passwordInput').value = '';
             document.getElementById('jumpHostPasswordInput').value = '';
             document.getElementById('socksProxyPasswordInput').value = '';

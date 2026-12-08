@@ -4429,6 +4429,23 @@ body[data-theme="paper"] .preview-line-numbers { background: rgba(0, 0, 0, 0.06)
     background: var(--bg-modal);
 }
 
+.connection-error {
+    margin: 0;
+    padding: 12px 24px 0;
+    overflow-wrap: anywhere;
+}
+
+.connection-error-action {
+    margin-left: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .quick-connect-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(280px, 0.88fr);
@@ -4707,6 +4724,10 @@ body[data-theme="paper"] .preview-line-numbers { background: rgba(0, 0, 0, 0.06)
 @media (max-width: 480px) {
     .quick-connect-scroll-region {
         padding: 16px;
+    }
+
+    .connection-error {
+        padding: 12px 16px 0;
     }
 
     .quick-connect-actions {

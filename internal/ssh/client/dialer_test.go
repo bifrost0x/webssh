@@ -27,7 +27,7 @@ func TestPassword(t *testing.T) {
 	}
 	_ = c.Close()
 	_, err = d.Dial(t.Context(), target(s, "u", Auth{Password: "wrong"}), nil)
-	if role, code := hopOf(t, err); role != RoleTarget || code != fault.AuthFailed {
+	if role, code := hopOf(t, err); role != RoleTarget || code != fault.AuthFailed || fault.DetailsOf(err)["hop"] != "target" {
 		t.Fatalf("wrong password: %s %s", role, code)
 	}
 	if _, _, msg := fault.Status(err); strings.Contains(msg, "denied") {
@@ -351,7 +351,7 @@ func TestJumpChain(t *testing.T) {
 	// A wrong password on the jump host names the jump host.
 	tgt.Jumps[1].Auth.Password = "wrong"
 	_, err = d.Dial(t.Context(), tgt, ix)
-	if role, code := hopOf(t, err); role != RoleJump || code != fault.AuthFailed {
+	if role, code := hopOf(t, err); role != RoleJump || code != fault.AuthFailed || fault.DetailsOf(err)["hop"] != "jump_host" {
 		t.Fatalf("jump failure: %s %s", role, code)
 	}
 	// The target behind the jump host is not reachable.

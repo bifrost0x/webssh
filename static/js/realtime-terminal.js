@@ -285,6 +285,7 @@
                 host.dispatch('ssh_error', {
                     ...(credential || {error: result.err.message || result.err.code, code: result.err.code}),
                     ...(result.err.details ? {details: result.err.details} : {}),
+                    route: {host: target.host || '', jump_host_id: target.jump_host_id || ''},
                     client_request_id: requestId,
                     ...(result.err.retry_after_ms ? {retry_after_ms: result.err.retry_after_ms} : {}),
                 });
