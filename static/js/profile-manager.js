@@ -922,6 +922,10 @@ const ProfileManager = {
         return window.i18n?.t(key, fallback) ?? fallback;
     },
 
+    failureText(failed, fallback) {
+        return window.WebSSHServerText?.message(failed) || failed?.error || fallback;
+    },
+
     inferPostConnectMode(profile) {
         return window.ConnectionCommandManager?.inferProfileMode(profile)
             || (profile.command_set_id ? 'command_set'
@@ -1846,7 +1850,7 @@ const ProfileManager = {
             }
             if (!acknowledgement?.success) {
                 window.showNotification?.(
-                    acknowledgement?.error || this.t('profiles.saveFailed', 'Failed to save connection'),
+                    this.failureText(acknowledgement, this.t('profiles.saveFailed', 'Failed to save connection')),
                     'error',
                 );
                 return;
@@ -1916,7 +1920,12 @@ const ProfileManager = {
         this.setProfileSavePending(true);
         window.socket.emit('save_profile', payload, async acknowledgement => {
             try {
-                if (!current()) { releasePending(); adoptCreated(acknowledgement); return; }
+                if (!current()) {
+                    releasePending();
+                    if (acknowledgement?.success === false) window.showNotification?.(this.failureText(acknowledgement), 'error');
+                    else adoptCreated(acknowledgement);
+                    return;
+                }
                 if (!acknowledgement?.success || !needsAssignment) { completeSave(acknowledgement); return; }
                 try {
                     await window.NativeCredentials.mutate('assign', {resource_id: acknowledgement.profile.id, credential_id: credentialChoice || null, confirm_target: true, target: {host: payload.host, port: payload.port, username: payload.username, auth_type: payload.auth_type, jump_host_id: payload.jump_host_id, socks_proxy_id: payload.socks_proxy_id, key_id: payload.key_id}}, null, current);
@@ -2009,9 +2018,9 @@ const ProfileManager = {
             this.favoritePending.delete(profileId);
             if (!acknowledgement?.success || !acknowledgement.profile) {
                 window.showNotification?.(
-                    acknowledgement?.error || this.t(
+                    this.failureText(acknowledgement, this.t(
                         'profiles.saveFailed', 'Failed to save connection'
-                    ),
+                    )),
                     'error',
                 );
                 this.renderManagementList();
@@ -2104,9 +2113,9 @@ const ProfileManager = {
             if (!acknowledgement?.success
                     || !Array.isArray(acknowledgement.organization)) {
                 window.showNotification?.(
-                    acknowledgement?.error || this.t(
+                    this.failureText(acknowledgement, this.t(
                         'profiles.saveFailed', 'Failed to save connection'
-                    ),
+                    )),
                     'error',
                 );
                 this.renderManagementList();
@@ -2210,7 +2219,7 @@ const ProfileManager = {
             }
             if (!acknowledgement?.success || !acknowledgement.key) {
                 if (status) {
-                    status.textContent = acknowledgement?.error || 'Failed to upload key';
+                    status.textContent = this.failureText(acknowledgement, 'Failed to upload key');
                     status.classList.add('error');
                 }
                 return;
@@ -2262,7 +2271,7 @@ const ProfileManager = {
                 continue;
             }
             if (acknowledgement.passphrase_required === true && 'key_content' in payload) {
-                const passphrase = await this.requestKeyPassphrase(acknowledgement.error);
+                const passphrase = await this.requestKeyPassphrase(this.failureText(acknowledgement));
                 if (passphrase === null) return this.keyChangeCancelled();
                 extra.passphrase = passphrase;
                 continue;
@@ -2276,13 +2285,11 @@ const ProfileManager = {
         return {success: false, cancelled: true, error: this.t('keys.changeCancelled', 'The SSH key was not changed.')};
     },
 
-    // Failures the realtime client leaves to this page are not shown as a
-    // general error; without a caller that shows them, they are shown here.
+    // The realtime client leaves the failures of key changes to this page;
+    // without a caller that shows them, they are shown here.
     reportKeyChangeFailure(acknowledgement) {
         if (acknowledgement?.success !== false) return;
-        if (acknowledgement.cancelled || acknowledgement.code === 'step_up_required' || acknowledgement.passphrase_required === true) {
-            window.showNotification?.(acknowledgement.error, 'error');
-        }
+        window.showNotification?.(this.failureText(acknowledgement), 'error');
     },
 
     async authorizeKeyChange(action, target) {
@@ -2301,7 +2308,8 @@ const ProfileManager = {
             chooseMethod: methods => this.keyQuestion(heading, {
                 choices: methods.map(method => ({value: method, label: this.t(...(methodLabels[method] || [method, method]))})),
             }),
-            requestSecret: method => this.keyQuestion(heading, {
+            requestSecret: (method, message) => this.keyQuestion(heading, {
+                error: message,
                 label: method === 'totp' || method === 'bootstrap'
                     ? this.t('credentials.accountCode', 'Account verification code')
                     : this.t('credentials.accountPassword', 'WebSSH account password'),
@@ -2328,8 +2336,9 @@ const ProfileManager = {
         });
         const data = await window.WebSSHHttp.json(response);
         if (!response.ok || !data || typeof data !== 'object') {
-            const error = new Error(data?.error || this.t('credentials.identityFailed', 'Identity verification failed.'));
+            const error = new Error(this.failureText(data) || this.t('credentials.identityFailed', 'Identity verification failed.'));
             error.code = data?.code;
+            error.reason = data?.reason;
             throw error;
         }
         return data;
@@ -2348,7 +2357,7 @@ const ProfileManager = {
     },
 
     // A small modal question; resolves to the answer or null when cancelled.
-    keyQuestion(heading, {label = heading, description = '', choices = null, secret = false, autocomplete = 'off', name = '', maxLength = 4096} = {}) {
+    keyQuestion(heading, {label = heading, description = '', error = '', choices = null, secret = false, autocomplete = 'off', name = '', maxLength = 4096} = {}) {
         return new Promise(resolve => {
             const opener = document.activeElement;
             const dialog = document.createElement('dialog');
@@ -2365,6 +2374,12 @@ const ProfileManager = {
                 detail.className = 'credential-hint';
                 detail.textContent = description;
                 form.append(detail);
+            }
+            if (error) {
+                const problem = document.createElement('p');
+                problem.setAttribute('role', 'alert');
+                problem.textContent = error;
+                form.append(problem);
             }
             const field = document.createElement('label');
             field.textContent = label;
@@ -2448,9 +2463,9 @@ const ProfileManager = {
             }
             if (!acknowledgement?.success || !acknowledgement.key) {
                 window.showNotification?.(
-                    acknowledgement?.error || this.t(
+                    this.failureText(acknowledgement, this.t(
                         'keys.renameFailed', 'Failed to rename key'
-                    ),
+                    )),
                     'error',
                 );
                 this.renderKeysList();
@@ -2507,9 +2522,9 @@ const ProfileManager = {
         }, {action: 'key.replace', target: keyId}).then(acknowledgement => {
             this.keyReplacePending = false;
             if (!acknowledgement?.success || !acknowledgement.key) {
-                this.keyReplaceError = acknowledgement?.error || this.t(
+                this.keyReplaceError = this.failureText(acknowledgement, this.t(
                     'keys.replaceFailed', 'Failed to replace key'
-                );
+                ));
                 this.renderKeysList();
                 return;
             }
@@ -2521,8 +2536,15 @@ const ProfileManager = {
     },
 
     async deleteKey(keyId) {
+        const name = this.keys.find(key => key.id === keyId)?.name || '';
+        const users = [...this.profiles, ...(window.JumpHostManager?.jumpHosts || [])]
+            .filter(item => item.auth_type === 'key' && item.key_id === keyId).map(item => item.name);
+        const names = users.slice(0, 20).join(', ') + (users.length > 20 ? ' …' : '');
         if (await window.WebSSHConfirm.ask({
-            title: window.i18n ? window.i18n.t('toast.confirmDeleteKey') : 'Are you sure you want to delete this SSH key?',
+            title: this.t('toast.confirmDeleteKey', 'Delete the SSH key "{name}"?').replace('{name}', () => name),
+            message: users.length
+                ? this.t('keys.deleteUsed', 'These saved hosts and jump hosts sign in with it: {names}. They and schedules that use them cannot connect until you choose another key.').replace('{names}', () => names)
+                : this.t('keys.deleteUnused', 'No saved host or jump host uses it.'),
             confirmLabel: this.t('common.delete', 'Delete'),
         })) {
             if (window.socket) {

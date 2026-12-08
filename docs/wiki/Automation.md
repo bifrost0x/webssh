@@ -77,6 +77,8 @@ Choose **Schedule**, then select hourly, daily, weekdays, weekly or monthly. Set
 
 A schedule is a durable, scoped authorization. Assigned passwords work without an open browser or temporary unlock. Normal logout does not revoke schedules; a scheduled run already in progress finishes. Newly added group members are not silently included. Changes to the workflow, target, relevant keys/passwords, account security generation or feature policy require fresh approval. Account lock/deletion and restored session epochs invalidate grants.
 
+Any saved change to a workflow ends its approval, a new name included, and stops a scheduled run of it that is in progress. The editor asks before it stops such a run and names the schedules to approve again after saving. Deleting a workflow names the schedules that can no longer run. A schedule whose approval no longer holds shows **Review required** and no next run as soon as the list is loaded.
+
 - Pause stops future dispatch and further active steps. Delete removes the schedule, preserving run history.
 - Missed occurrences during downtime are not replayed. There is no backlog or automatic retry.
 - Overlapping occurrences are skipped while a previous claim remains active, and while a step of an earlier run may still be running on its host (a detached step whose outcome WebSSH has not collected yet, also after a restart).

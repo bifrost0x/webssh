@@ -229,7 +229,7 @@ func (h *HTTP) incompatible(ctx context.Context, op Operation) (reply, bool, err
 		return errorReply(http.StatusConflict, msgNoLongerValid), true, nil
 	}
 	if !s.Compatible {
-		return reply{status: http.StatusConflict, body: map[string]any{"error": msgIncompatible, "reason": s.CompatibilityReason}}, true, nil
+		return reply{status: http.StatusConflict, body: map[string]any{"error": msgIncompatible, "code": "backup_incompatible", "reason": s.CompatibilityReason}}, true, nil
 	}
 	return reply{}, false, nil
 }
@@ -259,7 +259,7 @@ func (h *HTTP) restore(ctx context.Context, p principal.Principal, r *http.Reque
 	}
 	token, _ := jsonString(body["confirmation_token"])
 	if op, err = h.Ops.BeginRestore(id, p.UserID, p.SessionID, token); err != nil {
-		return errorReply(http.StatusConflict, "Restore confirmation expired or invalid"), nil
+		return errorReply(http.StatusConflict, msgConfirmation), nil
 	}
 	if h.Restore == nil {
 		h.Ops.ResetUnstartedRestore(op.ID)

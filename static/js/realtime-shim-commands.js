@@ -37,13 +37,14 @@
                 push: [['commands_list', a => ({commands: a.commands || []})]],
                 errorEvent: true,
             },
+            // The forms show a failed change themselves (acknowledgement).
             add_command: {
                 type: 'commands.add', payload: command,
-                push: [['command_added', a => ({command: a.command})]], refresh: 'commands.list', errorEvent: true,
+                push: [['command_added', a => ({command: a.command})]], refresh: 'commands.list',
             },
             update_command: {
                 type: 'commands.update', payload: commandUpdate,
-                push: [['command_updated', a => a]], refresh: 'commands.list', errorEvent: true,
+                push: [['command_updated', a => a]], refresh: 'commands.list',
             },
             delete_command: {
                 type: 'commands.delete', payload: pick('command_id'),
@@ -61,19 +62,19 @@
             },
             save_command_set: {
                 type: 'commands.set.save', payload: pick('id', 'name', 'description', 'use_sudo', 'parameters', 'steps'),
-                push: [['command_set_saved', a => a]], refresh: 'commands.set.list', errorEvent: true,
+                push: [['command_set_saved', a => a]], refresh: 'commands.set.list',
             },
             duplicate_command_set: {
                 type: 'commands.set.duplicate', payload: setRef,
-                push: [['command_set_saved', a => a]], refresh: 'commands.set.list', errorEvent: true,
+                push: [['command_set_saved', a => a]], refresh: 'commands.set.list',
             },
             delete_command_set: {
                 type: 'commands.set.delete', payload: setRef,
-                push: [['command_set_deleted', a => a]], refresh: 'commands.set.list', errorEvent: true,
+                push: [['command_set_deleted', a => a]], refresh: 'commands.set.list',
             },
             convert_legacy_command_set: {
                 type: 'commands.set.convert', payload: pick('profile_id', 'name', 'description'),
-                push: [['command_set_converted', a => a]], refresh: 'commands.set.list', errorEvent: true,
+                push: [['command_set_converted', a => a]], refresh: 'commands.set.list',
             },
         }),
         refresh: Object.freeze({

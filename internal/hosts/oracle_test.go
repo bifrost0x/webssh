@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"fmt"
+	"maps"
 	"os"
 	"reflect"
 	"slices"
@@ -246,6 +247,9 @@ func TestOracleCases(t *testing.T) {
 
 func checkDetails(t *testing.T, got map[string]any, want *string) {
 	t.Helper()
+	// The reason names the translated text; Python had none.
+	got = maps.Clone(got)
+	delete(got, "reason")
 	if want == nil {
 		if len(got) != 0 {
 			t.Fatalf("details %v, Python sent none", got)

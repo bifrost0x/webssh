@@ -1131,6 +1131,19 @@
     font-weight: 550;
 }
 
+#stepUpPurpose {
+    font-weight: 550;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.recovery-code-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 12px;
+}
+
 #signInProtection .form-control[aria-invalid="true"] {
     border-color: #f43f5e;
 }

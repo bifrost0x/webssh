@@ -46,7 +46,7 @@ type MFA struct {
 	Logger   *slog.Logger
 }
 
-var errStateChanged = fault.New(fault.Conflict, "The security state has changed. Reload the page.")
+var errStateChanged = fault.Refused(fault.Conflict, "security_changed", "The security state has changed. Reload the page.")
 
 func (m *MFA) active(ctx context.Context, feature string) (bool, error) {
 	if m.Gates == nil {

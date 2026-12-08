@@ -839,8 +839,16 @@ const CommandLibrary = {
         this.saveOutcomeUnknown = false;
         const button = document.querySelector?.('#commandForm [type="submit"]');
         if (button) button.disabled = true;
+        const named = acknowledgement => (['validation_error', 'quota_exceeded'].includes(acknowledgement?.code)
+            ? window.WebSSHServerText?.message(acknowledgement) || acknowledgement.error : '');
+        const showFailure = acknowledgement => window.showNotification(
+            named(acknowledgement) || window.i18n?.t('commands.saveFailed') || 'Could not save the command. Check the fields and try again.', 'error'
+        );
         const finish = (acknowledgement, unknown = false) => {
-            if (this.formEpoch !== epoch || this.saveAttempt !== attempt || !this.saving) return;
+            if (this.formEpoch !== epoch || this.saveAttempt !== attempt || !this.saving) {
+                if (acknowledgement?.success === false) showFailure(acknowledgement);
+                return;
+            }
             this.saving = false;
             if (this.saveTimer) clearTimeout(this.saveTimer);
             this.saveTimer = null;
@@ -852,9 +860,7 @@ const CommandLibrary = {
                 return;
             }
             if (!acknowledgement?.success) {
-                window.showNotification(
-                    window.i18n?.t('commands.saveFailed') || 'Could not save the command. Check the fields and try again.', 'error'
-                );
+                showFailure(acknowledgement);
                 return;
             }
             if (submittedSnapshot !== this.formSnapshot()) {

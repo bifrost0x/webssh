@@ -36,13 +36,14 @@ func TestScheduleTransientCheckFailureKeepsTheSchedule(t *testing.T) {
 			if err := e.s.Tick(ctx); err != nil {
 				t.Fatal(err)
 			}
+			// The list checks the approval as well; the failure is over.
+			e.wf.mu.Lock()
+			e.wf.current = nil
+			e.wf.mu.Unlock()
 			got := e.one(t, id)
 			if jsonMember(got, "last_status") == StatusNeedsReview || !boolMember(got, "enabled") {
 				t.Fatalf("a transient failure paused the schedule: %s", got)
 			}
-			e.wf.mu.Lock()
-			e.wf.current = nil
-			e.wf.mu.Unlock()
 			e.tickAt(t, nine.Add(2*time.Second))
 			if len(e.wf.runs()) != 1 {
 				t.Fatalf("%d runs after the retry, want one", len(e.wf.runs()))

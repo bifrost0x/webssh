@@ -96,19 +96,19 @@ func (h *HTTP) adminLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if name, _ := body.String("confirm_username"); name != acc.Username {
-		errorJSON(w, http.StatusBadRequest, "Target confirmation does not match")
+		refuse(w, http.StatusBadRequest, "target_name_mismatch", "Target confirmation does not match")
 		return
 	}
 	subject, isString := body.String("subject")
 	subject = strings.TrimSpace(subject)
 	if !isString || subject == "" || utf8.RuneCountInString(subject) > maxIdentifierRunes {
-		errorJSON(w, http.StatusBadRequest, "OIDC subject is required")
+		refuse(w, http.StatusBadRequest, "oidc_subject", "OIDC subject is required")
 		return
 	}
 	li, err := h.Links.Link(r.Context(), acc.ID, auth.Identity{Provider: auth.ProviderOIDC, Issuer: h.Provider.Issuer(), Subject: subject})
 	switch {
 	case fault.Is(err, fault.Conflict):
-		errorJSON(w, http.StatusConflict, msgLinked)
+		refuse(w, http.StatusConflict, "identity_linked", msgLinked)
 		return
 	case err != nil:
 		h.audit("OIDC_IDENTITY_STORAGE_FAILED", "admin", p.Username, "user", acc.Username)
@@ -143,7 +143,7 @@ func (h *HTTP) adminUnlink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if name, _ := body.String("confirm_username"); name != acc.Username {
-		errorJSON(w, http.StatusBadRequest, "Target confirmation does not match")
+		refuse(w, http.StatusBadRequest, "target_name_mismatch", "Target confirmation does not match")
 		return
 	}
 	ctx := r.Context()

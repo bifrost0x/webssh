@@ -100,7 +100,7 @@ func readCommandInput(req protocol.CommandSave, update bool) (commandInput, any,
 		}
 	}
 	required := []string{"name", "command", "description"}
-	msg := "Name, command, and description are required"
+	msg := msgCommandFields
 	if update {
 		required = append([]string{"command_id"}, required...)
 		msg = "Command ID, name, command, and description are required"

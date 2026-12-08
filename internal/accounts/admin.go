@@ -86,9 +86,9 @@ func (s *Service) syncAdminUsers(ctx context.Context) error {
 
 // Refusals of the administrator rules, with the Python wording.
 var (
-	ErrDemoteSelf    = fault.New(fault.InvalidValue, "You cannot remove your own admin rights")
-	ErrDemoteLast    = fault.New(fault.InvalidValue, "Cannot demote the last administrator")
-	ErrDemoteManaged = fault.New(fault.Conflict, "This account is an administrator through the ADMIN_USERS setting; remove it from ADMIN_USERS and restart before demoting it")
+	ErrDemoteSelf    = fault.Refused(fault.InvalidValue, "demote_self", "You cannot remove your own admin rights")
+	ErrDemoteLast    = fault.Refused(fault.InvalidValue, "demote_last", "Cannot demote the last administrator")
+	ErrDemoteManaged = fault.Refused(fault.Conflict, "demote_managed", "This account is an administrator through the ADMIN_USERS setting; remove it from ADMIN_USERS and restart before demoting it")
 	// ErrConversion refuses to turn an LDAP or GitHub account listed in
 	// ADMIN_USERS into a local one (auth/ldap, auth/github): the start-up
 	// rule would promote it on the next start.

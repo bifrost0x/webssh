@@ -132,13 +132,13 @@ func (s *Service) Upload(ctx context.Context, u Upload) (Summary, error) {
 
 func (s *Service) upload(ctx context.Context, p principal.Principal, u Upload) (Summary, error) {
 	if u.Name == "" || u.Content == "" {
-		return Summary{}, invalid(textNameContentRequired)
+		return Summary{}, invalid("key_fields", textNameContentRequired)
 	}
 	if strings.TrimSpace(u.Name) == "" {
-		return Summary{}, invalid(textInvalidName)
+		return Summary{}, invalid("key_name", textInvalidName)
 	}
 	if utf8.RuneCountInString(u.Name) > MaxNameRunes {
-		return Summary{}, invalid(textNameTooLong)
+		return Summary{}, invalid("key_name_length", textNameTooLong)
 	}
 	key, err := s.parse(p.UserID, u.Content, u.Passphrase)
 	if err != nil {
@@ -187,9 +187,9 @@ func (s *Service) Rename(ctx context.Context, id, name string) (Summary, error) 
 	name = strings.TrimSpace(name)
 	switch {
 	case name == "":
-		return Summary{}, invalid(textInvalidName)
+		return Summary{}, invalid("key_name", textInvalidName)
 	case utf8.RuneCountInString(name) > MaxNameRunes:
-		return Summary{}, invalid(textNameTooLong)
+		return Summary{}, invalid("key_name_length", textNameTooLong)
 	case id == "":
 		return Summary{}, notFound()
 	}
@@ -245,7 +245,7 @@ func (s *Service) Replace(ctx context.Context, rq Replace) (Summary, error) {
 
 func (s *Service) replace(ctx context.Context, p principal.Principal, rq Replace) (Summary, error) {
 	if rq.ID == "" || rq.Content == "" {
-		return Summary{}, invalid(textIDContentRequired)
+		return Summary{}, invalid("key_fields", textIDContentRequired)
 	}
 	if !validID(rq.ID) {
 		return Summary{}, notFound()
@@ -306,7 +306,7 @@ func (s *Service) Delete(ctx context.Context, id, grant string) error {
 		return err
 	}
 	if id == "" {
-		return invalid(textIDRequired)
+		return invalid("key_fields", textIDRequired)
 	}
 	exists := func(tx *store.Tx) error {
 		_, found, err := getRow(ctx, tx, p.UserID, id)
@@ -356,7 +356,7 @@ func (s *Service) usableRow(ctx context.Context, owner int64, keyID string) (key
 		return keyRow{}, notFound()
 	}
 	if r.State != stateUsable {
-		return keyRow{}, fault.New(fault.InvalidValue, textUnusable)
+		return keyRow{}, fault.Refused(fault.InvalidValue, "key_unusable", textUnusable)
 	}
 	return r, nil
 }

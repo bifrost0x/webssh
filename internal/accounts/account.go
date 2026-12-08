@@ -9,6 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -83,15 +84,16 @@ func FoldName(s string) string {
 	return b.String()
 }
 
-// validateNewName returns the Python message for an invalid new name, or "".
-func validateNewName(name string) string {
+// validateNewName returns the refusal of an invalid new name with the Python
+// message.
+func validateNewName(name string) error {
 	if n := utf8.RuneCountInString(name); n < minNameRunes || n > maxNameRunes {
-		return "Username must be between 3 and 32 characters"
+		return fault.Refused(fault.InvalidValue, "username_length", "Username must be between 3 and 32 characters")
 	}
 	if !newNamePattern.MatchString(name) {
-		return "Username can only contain letters, numbers, and underscores"
+		return fault.Refused(fault.InvalidValue, "username_characters", "Username can only contain letters, numbers, and underscores")
 	}
-	return ""
+	return nil
 }
 
 // Admins is the ADMIN_USERS list. The configuration keeps the last word,

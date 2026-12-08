@@ -225,11 +225,11 @@
                     {{else if eq $.AuthenticationPrimaryMethod "recovery_code"}}
                     <dd data-i18n="security.confirmationRecovery">Add a replacement factor before normal access continues.</dd>
                     {{else if $.AccountMFAEnabled}}
-                    <dd data-i18n="security.confirmationFactor">A passkey or authenticator app code registered to this account. Your password alone is not accepted.</dd>
+                    <dd data-i18n="security.confirmationFactor" data-confirmation-source="{{$.AuthenticationPrimaryMethod}}">A passkey or authenticator app code registered to this account. Your password alone is not accepted.</dd>
                     {{else if eq $.AuthenticationPrimaryMethod "ldap"}}
-                    <dd data-i18n="security.confirmationLdap">Your directory sign-in is used. No separate WebSSH password is required.</dd>
+                    <dd data-i18n="security.confirmationLdap" data-confirmation-source="ldap">Your directory sign-in is used. No separate WebSSH password is required.</dd>
                     {{else}}
-                    <dd data-i18n="security.confirmationPassword">WebSSH password from this sign-in</dd>
+                    <dd data-i18n="security.confirmationPassword" data-confirmation-source="{{$.AuthenticationPrimaryMethod}}">Your WebSSH password, asked again for each change</dd>
                     {{end}}
                 </div>
                 <div>
@@ -362,10 +362,11 @@
 
         {{if and $.RecoveryCodesEnabled (not $.RecoveryMode)}}
         <section class="admin-panel settings-account-panel hidden" data-account-panel="recovery">
-            <div class="admin-page-header"><div><h2 data-i18n="security.recoveryCodes">Recovery codes</h2><p data-i18n="security.recoveryCodesPageHint">Generate and securely store one-time codes for emergency sign-in.</p></div></div>
+            <div class="admin-page-header"><div><h2 data-i18n="security.recoveryCodes">Recovery codes</h2><p data-i18n="security.recoveryCodesPageHint">One-time codes for when your passkey or authenticator app is gone. A code replaces the second factor, not your password.</p></div></div>
         <section class="admin-setting-row" style="max-width:none;">
             <h2 data-i18n="security.recoveryCodes">Recovery codes</h2>
             <p class="admin-muted" data-i18n="security.recoveryCodesHint">Generating new codes invalidates all previous codes. Each code works once.</p>
+            <p class="admin-muted{{if $.AccountMFAEnabled}} hidden{{end}}" id="recoveryCodesMfaOff" data-i18n="security.recoveryCodesNeedMfa">MFA is off for this account, so sign-in does not ask for these codes. They become useful once MFA is on.</p>
             <button class="btn btn-primary" id="recoveryGenerateBtn" data-i18n="security.generateRecoveryCodes">Generate recovery codes</button>
             <pre id="recoveryCodes" role="status" aria-live="polite" style="white-space:pre-wrap;word-break:break-word;"></pre>
         </section>
@@ -485,6 +486,7 @@
     <script src="{{$.Asset "js/i18n.js"}}" data-locales='{{json $.TranslationAssets}}'></script>
     <script src="{{$.Asset "js/confirm-dialog.js"}}"></script>
     <script src="{{$.Asset "js/i18n/en.js"}}"></script>
+    <script src="{{$.Asset "js/server-text.js"}}"></script>
     <script src="{{$.Asset "js/account-controls.js"}}"></script>
     <script src="{{$.Asset "js/support-report.js"}}"></script>
     <script src="{{$.Asset "js/settings-center.js"}}"></script>

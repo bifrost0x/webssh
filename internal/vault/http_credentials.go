@@ -119,8 +119,9 @@ var pythonStatus = map[fault.Code]int{
 }
 
 type credentialError struct {
-	Error string `json:"error"`
-	Code  string `json:"code"`
+	Error  string `json:"error"`
+	Code   string `json:"code"`
+	Reason string `json:"reason,omitzero"`
 }
 
 // fail answers with the code and the generic text of the Python release;
@@ -145,7 +146,7 @@ func (h *CredentialsHTTP) fail(w http.ResponseWriter, r *http.Request, err error
 		// name) when a resource is saved with its password.
 		_, _, text = fault.Status(err)
 	}
-	writeCredentialJSON(w, status, credentialError{Error: text, Code: string(code)})
+	writeCredentialJSON(w, status, credentialError{Error: text, Code: string(code), Reason: fault.ReasonOf(err)})
 }
 
 func (h *CredentialsHTTP) reply(w http.ResponseWriter, r *http.Request, out jsontext.Value, err error) {

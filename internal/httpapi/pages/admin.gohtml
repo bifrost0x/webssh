@@ -456,6 +456,8 @@
                     <label for="securityActionResult" data-i18n="admin.oneTimeRecoveryCodes">One-time recovery codes</label>
                     <textarea id="securityActionResult" class="form-control" rows="10" readonly></textarea>
                     <p class="admin-muted" data-i18n="admin.copyRecoveryCodesNow">Copy these codes now. They will not be shown again.</p>
+                    <div id="securityActionCodeActions"></div>
+                    <button type="button" class="btn btn-primary" id="securityActionCodesSaved" data-i18n="admin.codesSaved">Codes saved, close</button>
                 </div>
             </div>
         </div>
@@ -469,6 +471,7 @@
                 <button type="button" class="close material-icons" id="stepUpCancel" aria-label="Close" data-i18n-aria-label="common.close">close</button>
             </div>
             <div class="modal-body">
+                <p id="stepUpPurpose" class="hidden"></p>
                 <p class="admin-muted" data-i18n="admin.stepUpHint">Confirm this sensitive administrator action. The authorization is valid for this action only.</p>
                 <div class="form-group hidden" id="stepUpPasswordGroup">
                     <label for="stepUpPassword" data-i18n="admin.administratorPassword">Administrator password</label>

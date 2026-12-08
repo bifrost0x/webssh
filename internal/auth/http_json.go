@@ -72,13 +72,14 @@ type errorBody struct {
 	Success    bool   `json:"success"`
 	Code       string `json:"code"`
 	Error      string `json:"error"`
+	Reason     string `json:"reason,omitzero"`
 	RetryAfter int64  `json:"retry_after,omitzero"`
 }
 
 // WriteError sends err in the shape the pages expect:
-// {"success": false, "code", "error"}, plus "retry_after" (seconds) and the
-// Retry-After header for rate_limited. Unclassified errors are logged and
-// sent as internal.
+// {"success": false, "code", "error"}, plus "reason" where an error has
+// one, and "retry_after" (seconds) with the Retry-After header for
+// rate_limited. Unclassified errors are logged and sent as internal.
 func WriteError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, err error) {
 	status, code, message := fault.Status(err)
 	if code == fault.Internal || code == fault.StorageError {
@@ -87,7 +88,7 @@ func WriteError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, err
 		}
 		logger.ErrorContext(r.Context(), "factor request failed", "path", r.URL.Path, "error", err)
 	}
-	body := errorBody{Code: string(code), Error: message}
+	body := errorBody{Code: string(code), Error: message, Reason: fault.ReasonOf(err)}
 	if code == fault.RateLimited {
 		body.RetryAfter = retrySeconds(fault.RetryAfter(err).Seconds())
 		w.Header().Set("Retry-After", strconv.FormatInt(body.RetryAfter, 10))

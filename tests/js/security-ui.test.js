@@ -13,6 +13,7 @@ const {
     hostKeyConfirmation,
     removesLastPasskeyFactor
 } = require('../../static/js/security-ui.js');
+globalThis.WebSSHServerText = require('../../static/js/server-text.js');
 const securityUi = require('../../static/js/security-ui.js');
 
 test('feature disable warning explains self-lockout and session fallback', () => {
@@ -73,6 +74,43 @@ test('account step-up follows the authentication source selected by the server',
         intent: 'intent-ldap',
         password: 'directory-password'
     });
+});
+
+for (const [method, field, text] of [['password', 'password', /Wrong password/], ['totp', 'code', /works once/]]) {
+    test(`a wrong ${method} is asked for again within the same confirmation`, async () => {
+        const proofs = [];
+        const prompts = [];
+        const client = createAccountStepUpClient({
+            api: async (path, options) => {
+                if (path.endsWith('/intents')) { return { intent: 'one', preferred_method: method, methods: [method] }; }
+                proofs.push(options.body);
+                if (proofs.length === 1) {
+                    throw Object.assign(new Error('Step-up authentication failed'), { code: 'step_up_failed', reason: 'wrong_secret' });
+                }
+                return { grant: 'granted' };
+            },
+            requestSecret: async (_method, message) => { prompts.push(message); return `secret ${prompts.length}`; }
+        });
+
+        assert.equal(await client.authorize('passkey.enroll', 17), 'granted');
+        assert.deepEqual(proofs, [{ intent: 'one', [field]: 'secret 1' }, { intent: 'one', [field]: 'secret 2' }]);
+        assert.equal(prompts[0], '');
+        assert.match(prompts[1], text);
+    });
+}
+
+test('a confirmation the server has ended is not asked for again', async () => {
+    let prompts = 0;
+    const client = createAccountStepUpClient({
+        api: async path => {
+            if (path.endsWith('/intents')) { return { intent: 'one', preferred_method: 'password', methods: ['password'] }; }
+            throw Object.assign(new Error('Step-up authentication failed'), { code: 'step_up_failed' });
+        },
+        requestSecret: async () => { prompts += 1; return 'secret'; }
+    });
+
+    await assert.rejects(client.authorize('passkey.enroll', 17), /Step-up authentication failed/);
+    assert.equal(prompts, 1);
 });
 
 test('OIDC account step-up never asks for a local password', async () => {

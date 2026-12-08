@@ -42,6 +42,39 @@
             t('accountControls.featureEffect', 'Existing browser, SSH and tmux sessions are not terminated. New sign-ins and factor setup use the changed rule immediately.'),
         ];
     }
+    // Copy and download buttons for codes that are shown only once.
+    function recoveryCodeActions(codes, notify) {
+        const actions = document.createElement('div');
+        actions.className = 'recovery-code-actions';
+        const content = codes.join('\n') + '\n';
+        const add = (label, handler) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-secondary';
+            button.textContent = label;
+            button.addEventListener('click', handler);
+            actions.append(button);
+        };
+        add(translate('security.copyCodes', 'Copy codes'), async () => {
+            try {
+                await navigator.clipboard.writeText(content);
+                notify(translate('security.codesCopied', 'Codes copied. Store them in a safe place.'), 'success');
+            } catch {
+                notify(translate('security.codesCopyFailed', 'Clipboard access is unavailable. Download the codes instead.'), 'error');
+            }
+        });
+        add(translate('security.downloadCodes', 'Download codes'), () => {
+            const url = URL.createObjectURL(new Blob([content], { type: 'text/plain' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'webssh-recovery-codes.txt';
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+        return actions;
+    }
     function deletionConfirmation(username, t = defaultT) {
         return format(t('accountControls.delete', 'Delete account "{user}"? Its access will be revoked and its account removed. User files are retained in quarantine until an operator explicitly removes them.'), {user:username});
     }
@@ -152,6 +185,11 @@
                 const dates = document.createElement('p'); dates.className = 'admin-muted';
                 dates.textContent = format(translate('accountControls.dates', 'Started: {start} · Expires: {expiry}'),
                     {start:timestamp(row.started_at), expiry:timestamp(row.expires_at)});
+                if (row.remember) dates.textContent += ` · ${translate('auth.rememberMe', 'Remember me')}`;
+                if (row.second_factor_at) {
+                    dates.textContent += ` · ${format(translate('accountControls.secondFactorAt', 'Second factor last confirmed: {time}'),
+                        {time:timestamp(row.second_factor_at)})}`;
+                }
                 details.append(heading, dates); item.append(details);
                 if (!row.current) {
                     const button = document.createElement('button'); button.className = 'btn btn-danger';
@@ -192,5 +230,5 @@
         window.addEventListener('languageChanged', render);
         load();
     }
-    return {init, methodLabel, featureImpactLines, deletionConfirmation, confirmFeatureImpact, requestErrorMessage};
+    return {init, methodLabel, featureImpactLines, deletionConfirmation, recoveryCodeActions, confirmFeatureImpact, requestErrorMessage};
 });

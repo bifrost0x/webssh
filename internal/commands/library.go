@@ -80,7 +80,7 @@ func (l *Library) newID() string {
 }
 
 // Errors with the text of the Python release; the page shows them.
-func invalid(msg string) error { return fault.New(fault.ValidationError, msg) }
+func invalid(msg string) error { return fault.Refused(fault.ValidationError, reasons[msg], msg) }
 
 func notFound(msg string) error { return fault.New(fault.NotFound, msg) }
 

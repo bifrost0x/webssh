@@ -69,7 +69,7 @@ func TestAccountFamily(t *testing.T) {
 		t.Fatalf("intent: %d %v", code, out)
 	}
 	intent := out["intent"].(string)
-	if code, out := e.post(t, p, "/api/account/step-up/password", `{"intent":"`+intent+`","password":"nope"}`); code != 403 || out["code"] != "step_up_failed" {
+	if code, out := e.post(t, p, "/api/account/step-up/password", `{"intent":"`+intent+`","password":"nope"}`); code != 403 || out["code"] != "step_up_failed" || out["reason"] != "wrong_secret" {
 		t.Fatalf("wrong password: %d %v", code, out)
 	}
 	code, out = e.post(t, p, "/api/account/step-up/password", `{"intent":"`+intent+`","password":"secret"}`)

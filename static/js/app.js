@@ -1324,7 +1324,7 @@
         if (window.sftpFileManager?.handlesSocketError?.(data)) return;
         // A newer listing replaced this one; no pane waits for it any more.
         if (data?.operation === 'list_directory' && data.code === 'CANCELLED') return;
-        showNotification(`Error: ${data.error}`, 'error');
+        showNotification(window.WebSSHServerText?.message(data) || data.error, 'error');
     });
 
     socket.on('notepad_data', (data) => {
@@ -2823,7 +2823,7 @@
 
         document.querySelectorAll('input[name="jhAuthType"]').forEach(radio => {
             radio.addEventListener('change', (e) => {
-                document.getElementById('jhKeyGroup').classList.toggle('hidden', e.target.value !== 'key');
+                JumpHostManager.showAuthFields(e.target.value);
             });
         });
 

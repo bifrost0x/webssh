@@ -45,7 +45,7 @@ test('a reused authenticator code is explained in every language of the sign-in 
 
 test('the security page names the registered factors in every language', () => {
     const markup = fs.readFileSync('internal/httpapi/pages/security.gohtml', 'utf8');
-    const english = /<dd data-i18n="security\.confirmationFactor">([^<]+)<\/dd>/.exec(markup)?.[1];
+    const english = /<dd data-i18n="security\.confirmationFactor"[^>]*>([^<]+)<\/dd>/.exec(markup)?.[1];
     assert.ok(english, 'the security page has the confirmationFactor text');
     const element = {
         tagName: 'DD', textContent: english,

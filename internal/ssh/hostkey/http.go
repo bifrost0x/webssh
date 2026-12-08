@@ -61,7 +61,7 @@ func (h *HTTP) serveStatus(status int, fn handler) http.HandlerFunc {
 		if code == fault.Internal || code == fault.StorageError {
 			h.logger().ErrorContext(r.Context(), "host key request failed", "path", r.URL.Path, "error", err)
 		}
-		writeJSON(w, status, errorBody{Success: false, Code: string(code), Error: message})
+		writeJSON(w, status, errorBody{Success: false, Code: string(code), Error: message, Reason: fault.ReasonOf(err)})
 	}
 }
 
@@ -76,6 +76,7 @@ type errorBody struct {
 	Success bool   `json:"success"`
 	Code    string `json:"code"`
 	Error   string `json:"error"`
+	Reason  string `json:"reason,omitzero"`
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

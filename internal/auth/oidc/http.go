@@ -120,6 +120,11 @@ func errorJSON(w http.ResponseWriter, status int, msg string) {
 	auth.WriteJSON(w, status, map[string]any{"error": msg})
 }
 
+// refuse is errorJSON with a reason the administration has a text for.
+func refuse(w http.ResponseWriter, status int, reason, msg string) {
+	auth.WriteJSON(w, status, map[string]any{"error": msg, "reason": reason})
+}
+
 // active reports whether the administrator left the feature "oidc" on;
 // a failure counts as off.
 func (h *HTTP) active(r *http.Request) bool {

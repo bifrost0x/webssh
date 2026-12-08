@@ -209,3 +209,16 @@ func (s *Schedules) validateApproval(ctx context.Context, userID int64, a schedu
 	}
 	return nil
 }
+
+// displayed is the schedule as listed: one that is enabled but whose
+// approval no longer holds needs a review now, not only after its next
+// slot. Nothing is stored; the dispatch decides.
+func (s *Schedules) displayed(ctx context.Context, r scheduleRow) scheduleRow {
+	if !r.Enabled || r.ClaimID.Valid || r.LastStatus == StatusUnknown || !s.Runs() || s.o.Draining() {
+		return r
+	}
+	if err := s.validateApproval(ctx, r.UserID, r.Approval); err != nil && !transientFailure(ctx, err) {
+		r.LastStatus, r.NextAt = StatusNeedsReview, 0
+	}
+	return r
+}

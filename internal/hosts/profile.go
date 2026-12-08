@@ -43,6 +43,12 @@ func profilePayload(req protocol.HostsProfileSave) payload {
 
 func invalid(message string) error { return fault.New(fault.ValidationError, message) }
 
+// refused is invalid for input people meet in the dialogs; the page has a
+// translated text for the reason.
+func refused(reason, message string) error {
+	return fault.Refused(fault.ValidationError, reason, message)
+}
+
 var (
 	// Answers of a service built without the optional collaborators
 	// (Variants, Commands); the composition root always wires them.
@@ -79,28 +85,28 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 		return draft{}, invalid("Invalid role")
 	}
 	if !pyjson.Truthy(p.get("name")) || !pyjson.Truthy(p.get("host")) || !pyjson.Truthy(p.get("username")) || !pyjson.Truthy(p.get("auth_type")) {
-		return draft{}, invalid("Missing required fields")
+		return draft{}, refused("fields_missing", "Missing required fields")
 	}
 	name, ok := asString(p.get("name"))
 	if !ok || pystr.Strip(name) == "" {
-		return draft{}, invalid("Invalid profile name")
+		return draft{}, refused("name_invalid", "Invalid profile name")
 	}
 	name = pyPrefix(pystr.Strip(name), 128)
 	host, ok := asString(p.get("host"))
 	host = pystr.Strip(host)
 	if !ok || !validInputHost(host) {
-		return draft{}, invalid("Invalid host format")
+		return draft{}, refused("host_format", "Invalid host format")
 	}
 	port := int64(22)
 	if pyjson.Truthy(p.get("port")) {
 		n, ok := pyInt(p.get("port"))
 		if !ok {
-			return draft{}, invalid("Invalid port number")
+			return draft{}, refused("port_range", "Invalid port number")
 		}
 		port = n
 	}
 	if port < 1 || port > 65535 {
-		return draft{}, invalid("Port must be between 1 and 65535")
+		return draft{}, refused("port_range", "Port must be between 1 and 65535")
 	}
 	username, ok := asString(p.get("username"))
 	authType, _ := asString(p.get("auth_type"))
@@ -121,7 +127,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 	} else {
 		username = pystr.Strip(username)
 		if !ok || !validUsername(username) {
-			return draft{}, invalid("Invalid username format")
+			return draft{}, refused("host_username", "Invalid username format")
 		}
 	}
 	if authType != "password" && authType != "key" && authType != "tailscale" {
@@ -133,11 +139,11 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 	socks := p.get("socks_proxy_id")
 	if p.has("socks_proxy_id") && !isNull(socks) {
 		if s, ok := asString(socks); !ok || pyLen(s) > 64 {
-			return draft{}, invalid("Invalid SOCKS proxy reference")
+			return draft{}, refused("socks_missing", "Invalid SOCKS proxy reference")
 		}
 	}
 	if pyjson.Truthy(socks) && pyjson.Truthy(p.get("jump_host_id")) {
-		return draft{}, invalid("A host can use either a jump host or a SOCKS5 proxy, not both")
+		return draft{}, refused("route_both", "A host can use either a jump host or a SOCKS5 proxy, not both")
 	}
 	if pyjson.Truthy(socks) && authType == "tailscale" {
 		return draft{}, invalid(tailscale.ErrSOCKS.Message)
@@ -149,7 +155,7 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 			return draft{}, invalid("Invalid group")
 		}
 		if d.group = pystr.Strip(g); pyLen(d.group) > maxGroupLength {
-			return draft{}, invalid("Group must not exceed 64 characters")
+			return draft{}, refused("group_length", "Group must not exceed 64 characters")
 		}
 	}
 	if p.has("favorite") && !isBool(p.get("favorite")) {
@@ -165,11 +171,11 @@ func validateProfile(p payload, rules *variantRules) (draft, error) {
 	}
 	keyID := p.get("key_id")
 	if authType == "key" && !pyjson.Truthy(keyID) {
-		return draft{}, invalid("key_id required for key authentication")
+		return draft{}, refused("key_required", "key_id required for key authentication")
 	}
 	if p.has("key_id") && !isNull(keyID) {
 		if _, ok := asString(keyID); !ok {
-			return draft{}, invalid("Invalid key reference")
+			return draft{}, refused("key_missing", "Invalid key reference")
 		}
 	}
 	r := &d.rec
@@ -254,7 +260,7 @@ func normalizeStartupCommands(v jsontext.Value) (string, error) {
 		return "", invalid("Startup commands must be text")
 	}
 	if pyLen(s) > maxStartupCommands {
-		return "", invalid("Startup commands must not exceed 4096 characters")
+		return "", refused("startup_length", "Startup commands must not exceed 4096 characters")
 	}
 	if strings.ContainsRune(s, 0) {
 		return "", invalid("Startup commands must not contain NUL bytes")
