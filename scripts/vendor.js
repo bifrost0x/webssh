@@ -106,10 +106,13 @@ function expectedContents(srcPath, dest) {
       // whole cluster out again. 64 UTF-16 units leave room for real text.
       ['2097152&s?this._combined[e]+=(0,o.stringFromCodePoint)(t):',
         '2097152&s?this._combined[e].length<64&&(this._combined[e]+=(0,o.stringFromCodePoint)(t)):'],
+      // With a minimum contrast, xterm measures default reverse video against
+      // the wrong colour and greys its text out. Only the Paper theme uses it.
+      ['default:this._applyMinimumContrast(b,J,S.foreground,F,Y,Z)||', 'default:this._applyMinimumContrast(b,J,X?S.background:S.foreground,F,Y,Z)||'],
     ];
     for (const [before, after] of replacements) {
       if (patched.split(before).length !== 2) {
-        throw new Error('xterm implementation changed; review the bounded-count and cell-length patches.');
+        throw new Error('xterm implementation changed; review the patches in this list.');
       }
       patched = patched.replace(before, after);
     }
