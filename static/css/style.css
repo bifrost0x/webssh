@@ -239,6 +239,8 @@ body[data-theme="paper"] {
     --shadow-md: 0 4px 12px rgba(45, 38, 33, 0.1);
     --shadow-lg: 0 8px 24px rgba(45, 38, 33, 0.12);
     --term-background: #e7edf3;
+    /* One palette cannot suit both light text areas and coloured bars. */
+    --term-minimum-contrast: 4.5;
     --term-foreground: #17293b;
     --term-black: #26313d;
     --term-red: #a83e3e;
@@ -297,7 +299,7 @@ body[data-theme="noir"] {
     --term-magenta: #c792ff;
     --term-cyan: #70e0ff;
     --term-white: #d4dce8;
-    --term-bright-black: #3e4a5f;
+    --term-bright-black: #65789a;
     --term-bright-red: #ffaab8;
     --term-bright-green: #70f0d4;
     --term-bright-yellow: #ffd999;
@@ -344,7 +346,7 @@ body[data-theme="arctic-ice"] {
     --term-magenta: #c0b0ff;
     --term-cyan: #06b6d4;
     --term-white: #d4e8ed;
-    --term-bright-black: #3d5460;
+    --term-bright-black: #62869a;
     --term-bright-red: #ffb3c2;
     --term-bright-green: #70f0d4;
     --term-bright-yellow: #fde68a;
@@ -390,7 +392,7 @@ body[data-theme="rose-gold"] {
     --term-magenta: #f49ac2;
     --term-cyan: #7ee0c4;
     --term-white: #f0d4dc;
-    --term-bright-black: #5c3a48;
+    --term-bright-black: #a66982;
     --term-bright-red: #ff8fa3;
     --term-bright-green: #80ffe0;
     --term-bright-yellow: #ffd366;
@@ -436,7 +438,7 @@ body[data-theme="cyberpunk-neon"] {
     --term-magenta: #d946ef;
     --term-cyan: #00e5ff;
     --term-white: #e8d4f5;
-    --term-bright-black: #4d3a5f;
+    --term-bright-black: #8766a7;
     --term-bright-red: #ff5580;
     --term-bright-green: #d4ff80;
     --term-bright-yellow: #ffd433;
@@ -483,7 +485,7 @@ body[data-theme="emerald-matrix"] {
     --term-magenta: #4de6c4;
     --term-cyan: #34d399;
     --term-white: #c4e8d4;
-    --term-bright-black: #2d4a42;
+    --term-bright-black: #4a7a6d;
     --term-bright-red: #ffab9a;
     --term-bright-green: #34d399;
     --term-bright-yellow: #fbbf24;
@@ -530,7 +532,7 @@ body[data-theme="obsidian"] {
     --term-magenta: #d946ef;
     --term-cyan: #06b6d4;
     --term-white: #d0d0d0;
-    --term-bright-black: #4d4d4d;
+    --term-bright-black: #727272;
     --term-bright-red: #ff7777;
     --term-bright-green: #34d399;
     --term-bright-yellow: #fbbf24;
@@ -893,6 +895,13 @@ body[data-theme="paper"] .terminal-pane {
 
 .session-tab:hover .tab-reconnect {
     opacity: 1;
+}
+
+/* A click on a background tab opens it. The icons keep their space, so tabs
+   do not change their width when they become active. */
+.session-tab:not(.active) .tab-edit,
+.session-tab:not(.active) .tab-reconnect {
+    visibility: hidden;
 }
 
 .tab-reconnect:hover {
@@ -1473,6 +1482,23 @@ body.broadcast-active .terminal-wrapper:not(.unassigned) {
 
 .terminal-search-bar .search-close:hover {
     color: var(--danger-color, #f85149);
+}
+
+@media (max-width: 480px) {
+    .terminal-search-bar {
+        right: 8px;
+        left: 8px;
+    }
+
+    .terminal-search-bar input {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    .terminal-search-bar .search-count {
+        min-width: 0;
+    }
 }
 
 .workspace {
@@ -2348,9 +2374,17 @@ body.broadcast-active .terminal-wrapper:not(.unassigned) {
     text-align: center;
 }
 
+.shortcuts-note {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
 .shortcut-row {
     display: flex;
     justify-content: space-between;
+    gap: 16px;
     padding: 10px 12px;
     border-radius: 10px;
     border: 1px solid var(--border-color);

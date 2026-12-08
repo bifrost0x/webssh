@@ -443,7 +443,7 @@ const SessionManager = {
         this.assignSessionToPane(sessionId, targetIndex);
     },
 
-    closeSession(sessionId) {
+    closeSession(sessionId, {showNeighbour = true} = {}) {
         if (!this.sessions[sessionId]) {
             return;
         }
@@ -452,10 +452,24 @@ const SessionManager = {
             window.socket.emit('ssh_disconnect', { session_id: sessionId });
         }
 
-        this.removeSessionUI(sessionId);
+        this.removeSessionUI(sessionId, {showNeighbour});
     },
 
-    removeSessionUI(sessionId, {keepWindow = false} = {}) {
+    // The tab that takes over a single pane when its session is closed: the
+    // next one, or the previous one after the last tab.
+    neighbourForSinglePane(sessionId) {
+        if (this.windowMode || this.layout !== 1 || this.paneAssignments[0] !== sessionId
+                || this.connectionLauncherSessions.has(0)) {
+            return null;
+        }
+        const order = this.getTabOrderedSessionIds();
+        const index = order.indexOf(sessionId);
+        return order[index + 1] || order[index - 1] || null;
+    },
+
+    // showNeighbour is for a tab the user closes. A session that ends or is
+    // replaced leaves its pane empty, so typing never reaches another host.
+    removeSessionUI(sessionId, {keepWindow = false, showNeighbour = false} = {}) {
         window.SSHInput?.cancelSession?.(sessionId);
         if (!this.sessions[sessionId]) {
             return;
@@ -468,7 +482,10 @@ const SessionManager = {
 
         TerminalManager.destroyTerminal(sessionId);
 
+        const neighbour = showNeighbour ? this.neighbourForSinglePane(sessionId) : null;
         const tab = document.getElementById(`tab-${sessionId}`);
+        // A click on the close icon focuses the tab too, but not visibly.
+        const closedByKey = showNeighbour && Boolean(tab?.matches?.(':focus-visible'));
         if (tab) tab.remove();
 
         const paneIndex = this.paneAssignments.findIndex(id => id === sessionId);
@@ -492,6 +509,8 @@ const SessionManager = {
         const remainingSessions = Object.keys(this.sessions);
         if (this.windowMode) {
             this.activateTopWindow();
+        } else if (neighbour) {
+            this.assignSessionToPane(neighbour, 0);
         } else if (remainingSessions.length > 0) {
             const assignedIndex = this.paneAssignments.findIndex(id => id);
             if (assignedIndex !== -1) {
@@ -503,6 +522,11 @@ const SessionManager = {
             this.activeSessionId = null;
             this.updateSessionMeta(null);
             this.notifyWorkspaceChange();
+        }
+        if (closedByKey) {
+            (document.querySelector('#sessionTabs .session-tab.active')
+                || document.querySelector('#sessionTabs .session-tab')
+                || document.getElementById('newTabBtn'))?.focus();
         }
     },
 
@@ -586,7 +610,7 @@ const SessionManager = {
             }
 
             // Disconnect the current session (sends ssh_disconnect to server)
-            this.closeSession(sessionId);
+            this.closeSession(sessionId, {showNeighbour: false});
 
             // Key and Tailscale sessions can reconnect without prompting for a
             // password. Password sessions reopen the pre-filled modal.
@@ -2012,6 +2036,12 @@ const SessionManager = {
 
         for (let i = 0; i < Math.min(targetLayout, currentAssignments.length); i++) {
             tempAssignments[i] = currentAssignments[i];
+        }
+        // Empty panes start with the connected sessions not shown yet.
+        const waiting = this.getTabOrderedSessionIds()
+            .filter(id => this.sessions[id].connected && !tempAssignments.includes(id));
+        for (let i = 0; i < targetLayout; i++) {
+            tempAssignments[i] = tempAssignments[i] || waiting.shift() || null;
         }
 
         list.innerHTML = '';

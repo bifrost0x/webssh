@@ -241,7 +241,7 @@
                     <div class="input-wrapper">
                         <span class="input-icon material-icons" aria-hidden="true">lock</span>
                         <input type="password" id="password" name="password" class="form-control"
-                               data-i18n-placeholder="auth.password" placeholder="Password" required{{if and (eq $.SelectedAuthSource "local") $.LocalUsernameHint}} data-initial-focus{{end}}>
+                               data-i18n-placeholder="auth.password" placeholder="Password" required{{if $.AuthMessages}} aria-describedby="authMessages"{{end}}{{if and (eq $.SelectedAuthSource "local") $.LocalUsernameHint}} data-initial-focus{{end}}>
                         <button type="button" class="password-toggle material-icons" data-target="password" aria-label="Toggle password visibility" data-i18n-aria-label="auth.togglePasswordVisibility">visibility</button>
                     </div>
                 </div>
@@ -270,7 +270,7 @@
                     <label for="ldapPassword" data-i18n="security.directoryPassword">Directory password</label>
                     <div class="input-wrapper">
                         <span class="input-icon material-icons" aria-hidden="true">lock</span>
-                        <input type="password" id="ldapPassword" name="password" class="form-control" autocomplete="current-password" data-i18n-placeholder="security.directoryPassword" placeholder="Directory password" required{{if and (eq $.SelectedAuthSource "ldap") $.LDAPUsernameHint}} data-initial-focus{{end}}>
+                        <input type="password" id="ldapPassword" name="password" class="form-control" autocomplete="current-password" data-i18n-placeholder="security.directoryPassword" placeholder="Directory password" required{{if $.LDAPError}} aria-describedby="ldapLoginError"{{end}}{{if and (eq $.SelectedAuthSource "ldap") $.LDAPUsernameHint}} data-initial-focus{{end}}>
                         <button type="button" class="password-toggle material-icons" data-target="ldapPassword" aria-label="Toggle password visibility" data-i18n-aria-label="auth.togglePasswordVisibility">visibility</button>
                     </div>
                 </div>
@@ -278,7 +278,7 @@
                     <input type="checkbox" id="ldapRemember" name="remember">
                     <label for="ldapRemember" data-i18n="auth.rememberMe">Remember me</label>
                 </div>
-                {{if $.LDAPError}}{{template "auth_alert" ($.Alert $.LDAPError "error")}}{{end}}
+                {{if $.LDAPError}}<div id="ldapLoginError">{{template "auth_alert" ($.Alert $.LDAPError "error")}}</div>{{end}}
                 <button type="submit" class="btn-primary" data-i18n="auth.login">Sign in</button>
             </form>
             {{end}}

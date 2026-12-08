@@ -52,6 +52,8 @@ type LoginView struct {
 	MFAMethods  []string
 	// LDAPError is the message under the directory form (ldap_error).
 	LDAPError string
+	// Username is the name of a refused form, shown again.
+	Username string
 }
 
 // FormView is what the registration and change-password pages show.
@@ -60,6 +62,8 @@ type FormView struct {
 	// FirstAccount says the registration creates the first account of
 	// the instance, which becomes the administrator.
 	FirstAccount bool
+	// RegistrationStaysOpen says registration remains open after it.
+	RegistrationStaysOpen bool
 }
 
 // Pages renders the server-side pages (internal/httpapi through

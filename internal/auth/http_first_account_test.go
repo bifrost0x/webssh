@@ -101,14 +101,22 @@ func TestFirstAccountRegistrationPage(t *testing.T) {
 	b.do("GET", "/register", nil)
 	if c := e.pages.last(); c.page != "register" || !c.form.FirstAccount || len(c.form.Flashes) != 1 || c.form.Flashes[0].Message != "other" {
 		t.Fatalf("first account page: %+v", c)
+	} else if !c.form.RegistrationStaysOpen {
+		t.Fatal("open registration is not passed to the page")
 	}
 	b.do("POST", "/register", url.Values{"username": {"admin"}, "password": {"password1"}, "confirm_password": {"password2"}})
-	if c := e.pages.last(); !c.form.FirstAccount {
+	if c := e.pages.last(); !c.form.FirstAccount || !c.form.RegistrationStaysOpen {
 		t.Fatalf("a failed first registration loses the notice: %+v", c)
 	}
 	b.do("POST", "/register", url.Values{"username": {"admin"}, "password": {"password1"}, "confirm_password": {"password1"}})
 	e.browser().do("GET", "/register", nil)
 	if c := e.pages.last(); c.page != "register" || c.form.FirstAccount {
 		t.Fatalf("later registration page: %+v", c)
+	}
+
+	e = newEnv(t, false)
+	e.browser().do("GET", "/register", nil)
+	if c := e.pages.last(); !c.form.FirstAccount || c.form.RegistrationStaysOpen {
+		t.Fatalf("first account page with closed registration: %+v", c)
 	}
 }

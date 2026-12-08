@@ -98,6 +98,11 @@
                             <label class="appearance-check"><input type="checkbox" data-appearance="cursor_blink"><span data-i18n="terminalAppearance.blink">Blinking cursor</span></label>
                         </div>
                     </fieldset>
+                    <fieldset id="terminalAccessibility">
+                        <legend data-i18n="terminalAppearance.accessibility">Accessibility</legend>
+                        <label class="appearance-check"><input type="checkbox" id="terminalScreenReader" aria-describedby="terminalScreenReaderHint"><span data-i18n="terminalAppearance.screenReader">Screen reader support</span></label>
+                        <small id="terminalScreenReaderHint" data-i18n="terminalAppearance.screenReaderHint">Makes terminal output available to screen readers. Slows down large output. Applies to this browser only.</small>
+                    </fieldset>
                 </div>
                 <p id="terminalAppearanceStatus" class="appearance-status" role="status" aria-live="polite"></p>
             </div>

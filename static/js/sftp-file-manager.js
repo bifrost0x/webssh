@@ -93,6 +93,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             lastSelected: -1,
             focusedIndex: null,
             focusAfterRender: false,
+            // Focus a row after the next listing unless focus went elsewhere.
+            focusIfLost: false,
             restoreFocusName: null,
             hostInfo: null,
             loading: false,
@@ -602,6 +604,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.closeSourceLauncher();
         this.renderWorkspaceChrome();
         await this.onSourceChange(pane, source.sourceId, options);
+        if (this.panes[pane]?.loading) this.panes[pane].focusIfLost = true;
         this.renderWorkspaceChrome();
         return tab;
     }
@@ -2272,6 +2275,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     state.homePath = data.path;
                     if (state.autoHomeEligible && state.path === '/') {
                         state.autoHomeEligible = false;
+                        state.focusIfLost ||= Boolean(visible
+                            && document.activeElement?.closest?.(`#fm${this.capitalize(pane)}List`));
                         if (visible) this.navigatePaneTo(pane, data.path, { directorySync: true });
                         else this.requestDirectoryForState(pane, state, data.path);
                     }
@@ -3565,6 +3570,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (state.loading || state.error || !this.getPaneSourceId(state)) {
             container.removeAttribute?.('role');
             container.removeAttribute?.('aria-multiselectable');
+            container.removeAttribute?.('aria-label');
         }
         if (state.loading) {
             container.innerHTML = `
@@ -3668,7 +3674,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                      role="option" aria-selected="false" tabindex="${state.focusedIndex === -1 ? '0' : '-1'}"
                      aria-label="${this.escapeHtml(this.t('fm.parentDirectory', 'Parent directory'))}">
                     <span class="fm-file-checkbox" aria-hidden="true"></span>
-                    <span class="material-icons fm-file-icon parent">arrow_upward</span>
+                    <span class="material-icons fm-file-icon parent" aria-hidden="true">arrow_upward</span>
                     <div class="fm-file-info">
                         <div class="fm-file-name">..</div>
                     </div>
@@ -3682,7 +3688,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (state.files.length === 0) {
             html += `
                 <div class="fm-empty">
-                    <span class="material-icons fm-empty-icon">folder_off</span>
+                    <span class="material-icons fm-empty-icon" aria-hidden="true">folder_off</span>
                     <div class="fm-empty-text">${this.escapeHtml(this.t('fm.emptyDirectory', 'Empty directory'))}</div>
                 </div>
             `;
@@ -3703,7 +3709,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                             tabindex="-1"
                             aria-checked="${state.selected.has(originalIndex)}"
                             aria-label="${this.escapeHtml(this.t('fm.workspace.selectItem', 'Select'))}: ${this.escapeHtml(file.name)}">${state.selected.has(originalIndex) ? 'check_box' : 'check_box_outline_blank'}</button>
-                    <span class="material-icons fm-file-icon ${file.is_dir ? 'folder' : 'file'}">${this.escapeHtml(icon)}</span>
+                    <span class="material-icons fm-file-icon ${file.is_dir ? 'folder' : 'file'}" aria-hidden="true">${this.escapeHtml(icon)}</span>
                     <div class="fm-file-info">
                         <div class="fm-file-name">${this.escapeHtml(file.name)}</div>
                     </div>
@@ -3727,6 +3733,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         container.innerHTML = html;
         container.setAttribute?.('role', 'listbox');
         container.setAttribute?.('aria-multiselectable', 'true');
+        container.setAttribute?.('aria-label', [state.source?.label, state.path].filter(Boolean).join(': '));
 
         const loadMore = container.querySelector?.('[data-load-more]') || null;
         if (loadMore) {
@@ -3749,11 +3756,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             }
         });
 
-        if (state.focusAfterRender) {
+        if (state.focusAfterRender || (state.focusIfLost && document.activeElement === document.body)) {
             state.focusAfterRender = false;
             container.querySelector(`.fm-file-item[data-index="${state.focusedIndex}"]`)
                 ?.focus?.({ preventScroll: false });
         }
+        state.focusIfLost = false;
 
         this.updatePaneStatus(pane);
     }
@@ -3995,6 +4003,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 if (index >= 0) this.panes[pane].selected.add(index);
                 this.updateSelectionVisual(pane);
                 this.showActionSheet(pane, index, { trigger: item.querySelector('.fm-file-checkbox') });
+                // Closing returns to the row, which takes the file keys.
+                this.actionSheetTrigger = item;
             });
 
             listEl.addEventListener('pointerdown', event => {

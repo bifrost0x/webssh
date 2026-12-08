@@ -6,6 +6,17 @@
             <div id="sessionMeta"><div id="sessionMetaTitle"></div><div id="sessionMetaNotes"></div></div>
         </div>
         <div class="session-bar hidden" id="sessionBar">
+            <div class="mobile-key-row" id="mobileKeyRow" role="toolbar" aria-label="Terminal keys" data-i18n-aria-label="terminal.keyRow">
+                <button type="button" data-terminal-key="esc">Esc</button>
+                <button type="button" data-terminal-key="tab">Tab</button>
+                <button type="button" data-terminal-key="ctrl" aria-pressed="false">Ctrl</button>
+                <button type="button" data-terminal-key="left" aria-label="Arrow left" data-i18n-aria-label="terminal.keyLeft"><span class="material-icons" aria-hidden="true">keyboard_arrow_left</span></button>
+                <button type="button" data-terminal-key="down" aria-label="Arrow down" data-i18n-aria-label="terminal.keyDown"><span class="material-icons" aria-hidden="true">keyboard_arrow_down</span></button>
+                <button type="button" data-terminal-key="up" aria-label="Arrow up" data-i18n-aria-label="terminal.keyUp"><span class="material-icons" aria-hidden="true">keyboard_arrow_up</span></button>
+                <button type="button" data-terminal-key="right" aria-label="Arrow right" data-i18n-aria-label="terminal.keyRight"><span class="material-icons" aria-hidden="true">keyboard_arrow_right</span></button>
+                <button type="button" data-terminal-key="copy" aria-label="Copy Selection" data-i18n-aria-label="terminal.copySelection"><span class="material-icons" aria-hidden="true">content_copy</span></button>
+                <button type="button" data-terminal-key="paste" aria-label="Paste Clipboard" data-i18n-aria-label="terminal.pasteClipboard"><span class="material-icons" aria-hidden="true">content_paste</span></button>
+            </div>
             <div class="mobile-input-bar" id="mobileInputBar">
                 <button class="btn btn-secondary mobile-input-close" id="mobileInputCloseBtn" type="button" aria-label="Hide command input" data-i18n-aria-label="terminal.hideInput">
                     <span class="material-icons" aria-hidden="true">keyboard_hide</span>
@@ -34,6 +45,7 @@
             <div class="broadcast-selection"><span id="broadcastTargets"></span><span id="broadcastSelectionStatus" role="status"></span></div>
         </div>
         <div class="herdr-control-bar" id="herdrControlBar" role="toolbar" aria-label="Herdr controls" hidden></div>
+        <p id="terminalKeyHint" hidden data-i18n="terminal.keyHint">Ctrl+Shift+F6 moves to the session tabs. Ctrl+Shift+F searches the terminal.</p>
         <div class="workspace" id="workspace">
             <div class="terminal-area">
                 <div class="session-main-split" id="sessionMainSplit">

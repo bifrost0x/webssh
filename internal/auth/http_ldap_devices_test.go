@@ -105,6 +105,9 @@ func TestDirectorySignInCeilingPerEntry(t *testing.T) {
 	if signedIn(stranger) || e.pages.last().login.LDAPError != msgTooManyLogins {
 		t.Fatal("a new spelling passed the ceiling of the directory entry")
 	}
+	if got := e.pages.last().login.Username; got != "ｏｗner" {
+		t.Fatalf("the directory form loses the name: %q", got)
+	}
 	owner.from(31).do("POST", PathLDAPLogin, creds("owner", "dirpass1"))
 	if !signedIn(owner) {
 		t.Fatal("the known browser is locked out")

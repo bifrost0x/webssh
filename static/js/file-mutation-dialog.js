@@ -342,6 +342,10 @@
             }[operation] || ['fm.permissionsChanged', 'Permissions changed'];
             this.manager.showNotification(this.manager.t(successKey, successFallback), 'success');
             this.target.state.restoreFocusName = ['create_file', 'create_directory', 'rename_file'].includes(operation) ? this.createdName : null;
+            if (operation === 'rename_file' && this.target.state) {
+                this.target.state.restoreFocusName = String(data.new_path || '').split('/').pop() || null;
+                this.target.state.focusIfLost = true;
+            }
             this.manager.refreshSource(this.target.sourceId);
             if (mayEdit) window.FilePreview?.openForEditing?.(this.target.sourceId, data.path, this.createdName);
         }

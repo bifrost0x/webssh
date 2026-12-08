@@ -104,3 +104,76 @@ test('an expired page asks for a reload instead of a generic save failure', asyn
     await expect(page.locator('#terminalAppearanceStatus')).toHaveText(await page.evaluate(() => i18n.t('common.pageExpired')));
     await assertNoExternalRequests(page);
 });
+
+test('selection and reverse video stay readable in every theme', async ({page}) => {
+    await login(page);
+    const results = await page.evaluate(async () => {
+        socket.emit = () => socket;
+        SessionManager.createSession({session_id: 'colours', host: 'colours.example', username: 'ops', port: 22});
+        SessionManager.assignSessionToPane('colours', 0);
+        const terminal = TerminalManager.terminals.colours;
+        const luminance = channels => channels.map(value => value / 255)
+            .map(value => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+            .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+        const contrast = (one, two) => {
+            const [low, high] = [luminance(one), luminance(two)].sort((a, b) => a - b);
+            return (high + 0.05) / (low + 0.05);
+        };
+        const channels = color => [color.rgba >>> 24, (color.rgba >>> 16) & 255, (color.rgba >>> 8) & 255];
+        const cssChannels = value => value.match(/\d+/g).slice(0, 3).map(Number);
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const measured = {};
+        for (const theme of ['glass', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian', 'retro', 'werkbank']) {
+            document.body.dataset.theme = theme;
+            TerminalManager.applyThemeToTerminal('colours');
+            await new Promise(resolve => terminal.write('\x1bc\x1b[7mreverse\x1b[0m', resolve));
+            await new Promise(resolve => setTimeout(resolve, 60));
+            const colors = terminal._core._themeService.colors;
+            const reverse = getComputedStyle([...terminal.element.querySelectorAll('.xterm-rows span')].find(span => span.textContent === 'reverse'));
+            measured[theme] = {
+                selection: contrast(channels(colors.selectionBackgroundOpaque), channels(colors.background)),
+                selectedText: contrast(channels(colors.selectionBackgroundOpaque), channels(colors.foreground)),
+                reverse: contrast(cssChannels(reverse.color), cssChannels(reverse.backgroundColor)),
+                brightBlack: contrast(channels(colors.ansi[8]), channels(colors.background)),
+            };
+        }
+        return measured;
+    });
+    for (const [theme, value] of Object.entries(results)) {
+        expect(value.selection, `${theme} selection`).toBeGreaterThan(1.35);
+        expect(value.selectedText, `${theme} selected text`).toBeGreaterThan(4.5);
+        expect(value.reverse, `${theme} reverse video`).toBeGreaterThan(7);
+        expect(value.brightBlack, `${theme} bright black`).toBeGreaterThan(3.5);
+    }
+    expect(results.werkbank.selection).toBeGreaterThan(2.2);
+});
+
+test('screen reader support is off until switched on and then exposes terminal output', async ({page}) => {
+    await login(page);
+    await page.evaluate(() => {
+        SessionManager.createSession({session_id: 'reader', host: 'reader.example', username: 'ops', port: 22});
+        SessionManager.assignSessionToPane('reader', 0);
+        return new Promise(resolve => setTimeout(() => TerminalManager.terminals.reader.write('first-output\r\n', resolve), 400));
+    });
+    const tree = page.locator('#terminalGrid .xterm-accessibility');
+    await expect(tree).toHaveCount(0);
+    const option = page.getByRole('checkbox', {name: 'Screen reader support'});
+    const save = async checked => {
+        await page.locator('#terminalAppearanceBtn').click();
+        await option.setChecked(checked);
+        await page.locator('#terminalAppearanceSave').click();
+        await expect(page.locator('#terminalAppearanceStatus')).toHaveText('Saved. Applied to all sessions.');
+        await page.locator('#terminalAppearanceModal [data-close-terminal-appearance]').first().click();
+    };
+    await save(true);
+    await expect(tree).toContainText('first-output');
+    await page.locator('#terminalAppearanceBtn').click();
+    await expect(option).toBeChecked();
+    await page.keyboard.press('Escape');
+    await save(false);
+    await expect(tree).toHaveCount(0);
+    await save(true);
+    await page.reload();
+    await page.waitForFunction(() => typeof TerminalManager !== 'undefined');
+    expect(await page.evaluate(() => TerminalManager.isScreenReaderMode())).toBe(true);
+});

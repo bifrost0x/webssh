@@ -1459,6 +1459,9 @@
             modal.classList.add('show');
         }
         setConnectLoading(false);
+        // On touch devices the focus would open the keyboard over the form.
+        const hostInput = document.getElementById('hostInput');
+        if (hostInput && !hostInput.value && !window.matchMedia?.('(pointer: coarse)').matches) hostInput.focus();
         return true;
     }
 
@@ -1918,7 +1921,9 @@
         TerminalManager.copySelectionToClipboard(terminal)
             .then(copied => {
                 showNotification(
-                    copied ? 'Selection copied' : 'Nothing selected to copy',
+                    copied
+                        ? (window.i18n ? window.i18n.t('toast.selectionCopied') : 'Selection copied')
+                        : (window.i18n ? window.i18n.t('toast.nothingSelected') : 'Nothing selected to copy'),
                     copied ? 'success' : 'info',
                 );
             })
@@ -1953,6 +1958,8 @@
     function setupClipboardActions() {
         const saveBtn = document.getElementById('saveTranscriptBtn');
 
+        document.getElementById('terminalSearchBtn')?.addEventListener('click', () => TerminalSearch.toggle());
+
         if (saveBtn) {
             saveBtn.addEventListener('click', () => {
                 const active = SessionManager.getActiveSession();
@@ -1982,7 +1989,7 @@
         const mobileSendBtn = document.getElementById('mobileSendBtn');
 
         let mobileSendPending = false;
-        const sendMobileInput = async () => {
+        const sendMobileInput = async (ending = '\r') => {
             const active = SessionManager.getActiveSession();
             if (mobileSendPending || !active || !mobileInput.value) return;
             const submitted = mobileInput.value;
@@ -1992,7 +1999,7 @@
                 if (window.socket?.connected === true) {
                     const binding = window.TerminalPasteGuard?.capture(active);
                     sent = await window.TerminalPasteGuard?.review(binding, submitted,
-                        value => window.SSHInput?.sendText(active, value + '\r'));
+                        value => window.SSHInput?.sendText(active, value + ending));
                 }
                 if (sent && mobileInput.value === submitted) mobileInput.value = '';
             } finally {
@@ -2020,8 +2027,17 @@
         }
 
         if (mobileSendBtn) {
-            mobileSendBtn.addEventListener('click', sendMobileInput);
+            mobileSendBtn.addEventListener('click', () => sendMobileInput());
         }
+
+        window.TerminalKeyRow?.install({
+            row: document.getElementById('mobileKeyRow'),
+            input: mobileInput,
+            getTerminal: () => SessionManager.getActiveTerminal(),
+            sendDraft: sendMobileInput,
+            copy: copyActiveTerminalSelection,
+            paste: pasteClipboardIntoActiveTerminal,
+        });
 
     }
 
@@ -2107,7 +2123,8 @@
             { keys: 'Ctrl+K', labelKey: 'shortcuts.openCommandPalette' },
             { keys: 'Ctrl+?', labelKey: 'shortcuts.showShortcuts' },
             { keys: 'Ctrl+Shift+N', labelKey: 'shortcuts.newConnection' },
-            { keys: 'Ctrl+F', labelKey: 'shortcuts.searchTerminal' },
+            { keys: 'Ctrl+Shift+F / Ctrl+F', labelKey: 'shortcuts.searchTerminal' },
+            { keys: 'Ctrl+Shift+F6', labelKey: 'shortcuts.leaveTerminal' },
             { keys: 'Ctrl/Cmd+C', labelKey: 'shortcuts.copyTerminal' },
             { keys: 'Ctrl/Cmd+V', labelKey: 'shortcuts.pasteTerminal' },
             { keys: 'Ctrl+1-9', labelKey: 'shortcuts.switchTab' },
@@ -2176,6 +2193,16 @@
             { id: 'file-transfer', labelKey: 'files.fileTransfer', hint: '', action: () => document.getElementById('fileTransferBtn').click() },
             { id: 'manage-keys', labelKey: 'keys.manageKeys', hint: '', action: () => openConnectionAssetManager('keys') },
             { id: 'change-password', labelKey: 'auth.changePassword', hint: '', action: () => { window.location.href = APP_ROOT + '/security#password'; } },
+            {
+                id: 'search-terminal',
+                labelKey: 'shortcuts.searchTerminal',
+                hint: 'Ctrl+Shift+F',
+                available: () => SessionManager.getActiveSession(),
+                action: () => {
+                    window.primaryWorkspaceController?.showWorkspaces();
+                    TerminalSearch.open();
+                },
+            },
             { id: 'save-transcript', labelKey: 'terminal.saveTranscript', hint: '', action: () => document.getElementById('saveTranscriptBtn').click() },
             { id: 'copy-selection', labelKey: 'terminal.copySelection', hint: '', action: copyActiveTerminalSelection },
             { id: 'paste-clipboard', labelKey: 'terminal.pasteClipboard', hint: '', action: pasteClipboardIntoActiveTerminal },

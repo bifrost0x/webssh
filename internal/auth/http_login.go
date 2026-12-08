@@ -153,7 +153,7 @@ func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 		if f.Audit != nil {
 			f.Audit.RateLimitExceeded(endpoint, ip, user)
 		}
-		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", Flashes: []Flash{{"error", msgTooManyLogins}}})
+		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", Username: r.PostFormValue("username"), Flashes: []Flash{{"error", msgTooManyLogins}}})
 	}
 	if f.Limits.Enabled {
 		if ok, _ := f.Limiter.Allow("login:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login); !ok {
@@ -189,7 +189,7 @@ func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 		if f.Audit != nil {
 			f.Audit.LoginAttempt(username, false, ip, r.UserAgent())
 		}
-		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", Flashes: []Flash{{"error", "Invalid username or password"}}})
+		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", Username: r.PostFormValue("username"), Flashes: []Flash{{"error", "Invalid username or password"}}})
 		return
 	}
 	f.Limiter.Release(reservation...)
@@ -200,7 +200,7 @@ func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if before.ID != userID || before.AuthGeneration != acc.AuthGeneration {
 		f.logger().WarnContext(ctx, "sign-in refused: credentials changed during the check", "user_id", userID)
-		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", Flashes: []Flash{{"error", "Invalid username or password"}}})
+		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", Username: r.PostFormValue("username"), Flashes: []Flash{{"error", "Invalid username or password"}}})
 		return
 	}
 	f.Devices.Remember(w, acc, DeviceLocal, username)

@@ -474,13 +474,35 @@ const TerminalManager = {
         return shouldProcess;
     },
 
+    // The only chords WebSSH takes from the remote program. Returns false for
+    // them, which keeps xterm from sending anything.
+    handleAppShortcut(event) {
+        if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return true;
+        const search = String(event.key).toLowerCase() === 'f';
+        if (!search && event.key !== 'F6') return true;
+        if (event.type === 'keydown') {
+            event.preventDefault();
+            if (search) window.TerminalSearch?.open();
+            else this.focusSessionTabs();
+        }
+        return false;
+    },
+
+    focusSessionTabs() {
+        const tab = document.querySelector('#sessionTabs .session-tab.active');
+        tab?.focus();
+        // The phone layout shows the session button instead of the tab row.
+        if (!tab || document.activeElement !== tab) document.getElementById('mobileSessionSummary')?.focus();
+    },
+
     buildTheme() {
         return {
             background: this.getCssVar('--term-background', '#1c2128'),
             foreground: this.getCssVar('--term-foreground', '#e6edf3'),
             cursor: this.getCssVar('--accent-primary', '#58a6ff'),
             cursorAccent: this.getCssVar('--term-background', '#1c2128'),
-            selectionBackground: this.getCssVar('--accent-primary-glow', 'rgba(88, 166, 255, 0.4)'),
+            selectionBackground: this.getCssVar('--term-selection', '')
+                || this.getCssVar('--accent-primary-glow', 'rgba(88, 166, 255, 0.4)'),
             black: this.getCssVar('--term-black', '#484848'),
             red: this.getCssVar('--term-red', '#ff6b6b'),
             green: this.getCssVar('--term-green', '#4ec97a'),
@@ -496,7 +518,9 @@ const TerminalManager = {
             brightBlue: this.getCssVar('--term-bright-blue', '#82c8f5'),
             brightMagenta: this.getCssVar('--term-bright-magenta', '#d9a0e8'),
             brightCyan: this.getCssVar('--term-bright-cyan', '#7ccbd4'),
-            brightWhite: this.getCssVar('--term-bright-white', '#ffffff')
+            brightWhite: this.getCssVar('--term-bright-white', '#ffffff'),
+            // Not a colour: TerminalAppearance turns it into the xterm option.
+            minimumContrastRatio: Number(this.getCssVar('--term-minimum-contrast', '1')) || 1,
         };
     },
 
@@ -540,6 +564,17 @@ const TerminalManager = {
         return Math.min(10000, Math.max(50, parsed));
     },
 
+    // A browser setting, like the scrollback. Not offered on Android: xterm's
+    // screen reader mode and the composition guard exclude each other there.
+    isScreenReaderMode() {
+        return !this.isAndroidPlatform()
+            && window.BrowserPreferences?.get('terminalScreenReader', 'off') === 'on';
+    },
+
+    setScreenReaderMode(enabled) {
+        return window.BrowserPreferences?.set('terminalScreenReader', enabled ? 'on' : 'off') === true;
+    },
+
     createTerminal(sessionId, terminalKey = null, options = {}) {
         const key = terminalKey || sessionId;
         const monoFont = this.getMonoFont();
@@ -555,13 +590,15 @@ const TerminalManager = {
             scrollOnUserInput: true,
             tabStopWidth: 4,
             allowProposedApi: true,
+            screenReaderMode: this.isScreenReaderMode(),
             ...this.getAppearance().options,
             linkHandler: this.createLinkHandler(),
         });
 
         const isMac = this.isMacPlatform();
         terminal.attachCustomKeyEventHandler(event => (
-            this.handleClipboardKeyEvent(event, terminal, isMac)
+            this.handleAppShortcut(event)
+            && this.handleClipboardKeyEvent(event, terminal, isMac)
         ));
 
         this.osc52ClipboardAllowed[key] = options.allowOsc52Clipboard === true;
@@ -638,6 +675,7 @@ const TerminalManager = {
         }
 
         terminal.open(container);
+        terminal.textarea?.setAttribute?.('aria-describedby', 'terminalKeyHint');
         window.TerminalPasteGuard?.attach(sessionId, terminal);
         if (terminal.element && !terminal.element.dataset.herdrContextMenu) {
             terminal.element.dataset.herdrContextMenu = 'bound';
@@ -1695,7 +1733,7 @@ const TerminalManager = {
             if (!terminal) {
                 return;
             }
-            Object.assign(terminal.options, appearance.options);
+            Object.assign(terminal.options, appearance.options, {screenReaderMode: this.isScreenReaderMode()});
             terminal.refresh(0, terminal.rows - 1);
         });
     },

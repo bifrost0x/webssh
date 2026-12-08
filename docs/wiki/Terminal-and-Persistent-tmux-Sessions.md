@@ -10,9 +10,8 @@ The terminal supports:
 - multiple session tabs;
 - one-, two-, and four-pane layouts;
 - broadcast input to explicitly selected sessions;
-- a command palette with `Ctrl+K`;
-- terminal search with `Ctrl+F`;
-- tab switching with `Ctrl+1` through `Ctrl+9`;
+- a command palette, terminal search and other
+  [keyboard shortcuts](#keyboard-shortcuts);
 - configurable scrollback from 50 to 10,000 lines;
 - transcript download;
 - recent connections;
@@ -25,6 +24,43 @@ On macOS, use the platform's Command equivalents for copy and paste.
 
 `Ctrl+C` copies selected text. With no selection, it sends the normal interrupt
 character to the remote process.
+
+### Keyboard shortcuts
+
+While you type in a terminal, all keys go to the remote program, including
+`Ctrl+K`, `Ctrl+F`, `F1`, `Tab` and `Esc`. WebSSH keeps only copy, paste and two
+shortcuts for itself:
+
+| Keys | Action |
+|---|---|
+| `Ctrl+Shift+F` | Search in the terminal (also the search button in the tab row) |
+| `Ctrl+Shift+F6` | Move the keyboard focus to the active session tab |
+
+On a session tab the arrow keys select a tab, `Enter` opens it, `F2` renames it,
+`F5` reconnects, `Delete` closes it, and `Tab` moves on to the rest of the page.
+When you close the tab shown in a single pane, the tab beside it takes over. Outside terminals and text fields these work as well:
+`Ctrl+K` opens the command palette, `Ctrl+F` the terminal search, `F1` the
+command library, `Ctrl+/` the list of all shortcuts, and `Ctrl+1` to `Ctrl+9`
+switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.
+
+### Screen readers
+
+Terminal output is hidden from screen readers by default, because exposing it
+slows down large output. Turn on **Terminal appearance > Screen reader support**
+to have it read out. The setting is stored in this browser and applies to open
+terminals at once. It is not available on Android.
+
+### Phones
+
+The keyboard button opens the command bar below the terminal. On touch screens
+the bar has a row of keys that phone keyboards lack:
+
+- Esc, Tab and the arrow keys go straight to the terminal. Tab first sends the
+  text in the command field, without Enter, so the shell can complete it.
+- Ctrl applies to the next character you type: tap Ctrl, then `c`, to interrupt
+  a program.
+- Copy copies the terminal selection; double-tap a word to select it. Paste
+  inserts the clipboard.
 
 ### Scrolling in persistent tmux sessions
 

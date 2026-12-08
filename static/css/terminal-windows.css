@@ -201,7 +201,8 @@
 }
 
 .ws-window-subtitle {
-    flex: 0 100 auto;
+    /* Takes the space the title leaves, so a short title is never cut. */
+    flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
     color: var(--ws2-text-muted);
