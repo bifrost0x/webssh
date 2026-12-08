@@ -132,7 +132,7 @@ test('selection and reverse video stay readable in every theme', async ({page}) 
             const reverse = getComputedStyle([...terminal.element.querySelectorAll('.xterm-rows span')].find(span => span.textContent === 'reverse'));
             measured[theme] = {
                 selection: contrast(channels(colors.selectionBackgroundOpaque), channels(colors.background)),
-                selectedText: contrast(channels(colors.selectionBackgroundOpaque), channels(colors.foreground)),
+                selectedText: contrast(channels(colors.selectionBackgroundOpaque), channels(colors.selectionForeground)),
                 reverse: contrast(cssChannels(reverse.color), cssChannels(reverse.backgroundColor)),
                 brightBlack: contrast(channels(colors.ansi[8]), channels(colors.background)),
             };
@@ -140,12 +140,11 @@ test('selection and reverse video stay readable in every theme', async ({page}) 
         return measured;
     });
     for (const [theme, value] of Object.entries(results)) {
-        expect(value.selection, `${theme} selection`).toBeGreaterThan(1.35);
+        expect(value.selection, `${theme} selection`).toBeGreaterThan(3);
         expect(value.selectedText, `${theme} selected text`).toBeGreaterThan(4.5);
         expect(value.reverse, `${theme} reverse video`).toBeGreaterThan(7);
         expect(value.brightBlack, `${theme} bright black`).toBeGreaterThan(3.5);
     }
-    expect(results.werkbank.selection).toBeGreaterThan(2.2);
 });
 
 test('screen reader support is off until switched on and then exposes terminal output', async ({page}) => {

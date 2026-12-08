@@ -46,7 +46,7 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
     --ui-action-fg: #262119;
     color: var(--ws2-text);
 }
-.webssh-ui ::selection { background: color-mix(in srgb, var(--ws2-accent) 32%, transparent); color: var(--ws2-text); }
+.webssh-ui ::selection { background: var(--ws2-accent); color: var(--ws2-canvas); }
 .webssh-ui :is(input,textarea) { caret-color: var(--ws2-accent); }
 .webssh-ui :is(button,input,select,textarea) { font-family: var(--font-sans); }
 .webssh-ui :is(.editor-content,#startupCommandsInput,#profileEditorStartupCommands) { font-family: var(--font-mono); }

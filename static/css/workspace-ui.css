@@ -37,10 +37,6 @@
     outline-offset: 2px;
 }
 .webssh-ui .context-workspace :is(input, textarea) { caret-color: var(--ws2-accent); }
-.webssh-ui :is(.context-workspace, #sftpFileManager) ::selection {
-    color: var(--ws2-text);
-    background: color-mix(in srgb, var(--ws2-accent) 32%, var(--ws2-surface));
-}
 .webssh-ui :is(.context-workspace, #sftpFileManager) * {
     scrollbar-width: thin;
     scrollbar-color: var(--ws2-border) transparent;

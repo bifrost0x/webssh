@@ -52,6 +52,8 @@
     --font-mono: "IBM Plex Mono", "JetBrains Mono", "Source Code Pro", monospace;
 
     --term-background: #10141a;
+    /* Carries white text; at least 3:1 to the background. */
+    --term-selection: #3f6aa5;
     --term-foreground: #e9eef4;
     --term-black: #3f4650;
     --term-red: #de6b6b;
@@ -184,6 +186,7 @@ body[data-theme="retro"] {
     --btn-primary-shadow-hover: rgba(227, 162, 59, 0.36);
     --accent-on-text: #000000;
     --term-background: #100d09;
+    --term-selection: #845f25;
     --term-foreground: #eee4d6;
     --term-yellow: #dca144;
     --term-bright-yellow: #efbd65;
@@ -215,6 +218,7 @@ body[data-theme="solar"] {
     --btn-primary-shadow: rgba(79, 143, 232, 0.24);
     --btn-primary-shadow-hover: rgba(79, 143, 232, 0.36);
     --term-background: #0a1422;
+    --term-selection: #3a69ab;
     --term-foreground: #e8f0f8;
     --term-blue: #65a0ed;
     --term-bright-blue: #8ab9f3;
@@ -251,6 +255,7 @@ body[data-theme="paper"] {
     --shadow-md: 0 4px 12px rgba(45, 38, 33, 0.1);
     --shadow-lg: 0 8px 24px rgba(45, 38, 33, 0.12);
     --term-background: #e7edf3;
+    --term-selection: #245f9e;
     /* One palette cannot suit both light text areas and coloured bars. */
     --term-minimum-contrast: 4.5;
     --term-foreground: #17293b;
@@ -302,6 +307,7 @@ body[data-theme="noir"] {
     --btn-primary-shadow-hover: rgba(122, 134, 217, 0.34);
 
     --term-background: #111620;
+    --term-selection: #5c66a3;
     --term-foreground: #eff3fc;
     --term-black: #1c2433;
     --term-red: #ff8fa3;
@@ -349,6 +355,7 @@ body[data-theme="arctic-ice"] {
     --accent-on-text: #000000;
 
     --term-background: #14252c;
+    --term-selection: #387c88;
     --term-foreground: #ecf8fb;
     --term-black: #1c2d36;
     --term-red: #ff99ad;
@@ -395,6 +402,7 @@ body[data-theme="rose-gold"] {
     --btn-primary-shadow-hover: rgba(200, 117, 139, 0.34);
 
     --term-background: #2c1320;
+    --term-selection: #9b596c;
     --term-foreground: #fff2f6;
     --term-black: #3a1f2b;
     --term-red: #ff6b81;
@@ -441,6 +449,7 @@ body[data-theme="cyberpunk-neon"] {
     --btn-primary-shadow-hover: rgba(208, 93, 221, 0.38);
     --accent-on-text: #000000;
     --term-background: #0d101a;
+    --term-selection: #9646a3;
     --term-foreground: #fbf3ff;
     --term-black: #2a1c38;
     --term-red: #ff3366;
@@ -488,6 +497,7 @@ body[data-theme="emerald-matrix"] {
     --btn-primary-shadow-hover: rgba(69, 216, 111, 0.36);
     --accent-on-text: #000000;
     --term-background: #070b08;
+    --term-selection: #26723c;
     --term-foreground: #e8f3ea;
     --term-black: #1a2a26;
     --term-red: #ff8875;
@@ -535,6 +545,7 @@ body[data-theme="obsidian"] {
     --btn-primary-shadow-hover: rgba(205, 211, 218, 0.27);
     --accent-on-text: #000000;
     --term-background: #0a0b0d;
+    --term-selection: #626569;
     --term-foreground: #edf0f2;
     --term-black: #1a1a1a;
     --term-red: #ff5555;

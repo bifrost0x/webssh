@@ -80,6 +80,8 @@
                     foreground: color('foreground', base.foreground),
                     cursor: color('cursor_color', base.cursor),
                     selectionBackground: color('selection_background', base.selectionBackground),
+                    // The theme's text colour fits only the theme's own selection.
+                    selectionForeground: color('selection_background', null) ? undefined : base.selectionForeground,
                 },
                 minimumContrastRatio,
                 fontFamily: loadedFonts.has(symbolFont) ? withIconFallback(family) : family,
@@ -214,7 +216,7 @@
         }
         function renderControls() {
             const base = manager.buildTheme();
-            const colors = {background: base.background, foreground: base.foreground, cursor_color: base.cursor, selection_background: '#587899'};
+            const colors = {background: base.background, foreground: base.foreground, cursor_color: base.cursor, selection_background: base.selectionBackground};
             const defaults = {font_family: 'theme', font_size: '', line_height: 1, letter_spacing: 0, font_weight: 'normal', background_opacity: 100, cursor_style: 'block', cursor_blink: true};
             controls.forEach(control => {
                 const key = control.dataset.appearance;

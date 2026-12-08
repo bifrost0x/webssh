@@ -10,8 +10,7 @@ body.webssh-ui {
 /* Werkbank tokens live here because every page, including sign-in and error pages, loads this file. */
 body.webssh-ui[data-theme="werkbank"] {
     --term-background: #121210;
-    /* xterm reads only the comma notation. */
-    --term-selection: rgba(214, 195, 161, 0.35);
+    --term-selection: #706756;
     --bg-primary: #171715;
     --bg-secondary: #24231f;
     --bg-tertiary: #302e27;

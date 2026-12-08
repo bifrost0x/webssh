@@ -501,8 +501,8 @@ const TerminalManager = {
             foreground: this.getCssVar('--term-foreground', '#e6edf3'),
             cursor: this.getCssVar('--accent-primary', '#58a6ff'),
             cursorAccent: this.getCssVar('--term-background', '#1c2128'),
-            selectionBackground: this.getCssVar('--term-selection', '')
-                || this.getCssVar('--accent-primary-glow', 'rgba(88, 166, 255, 0.4)'),
+            selectionBackground: this.getCssVar('--term-selection', '#3f6aa5'),
+            selectionForeground: '#ffffff',
             black: this.getCssVar('--term-black', '#484848'),
             red: this.getCssVar('--term-red', '#ff6b6b'),
             green: this.getCssVar('--term-green', '#4ec97a'),
