@@ -370,8 +370,29 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         return { onConflict: details => this.resolveUploadConflict(details) };
     }
 
+    // A named session keeps its name in Files; its address moves to the
+    // second line, so two sessions on one host stay distinguishable.
     sourceDescriptorForSession(session) {
-        return this.normalizeSourceDescriptor(session?.file_source || session?.fileSource);
+        const source = this.normalizeSourceDescriptor(session?.file_source || session?.fileSource);
+        if (!source || typeof SessionManager === 'undefined') return source;
+        const address = `${session.username}@${session.host}`;
+        const name = SessionManager.getDisplayLabel?.(session.id, session.username, session.host);
+        if (!name || name === address) return source;
+        return { ...source, label: name, endpoint: `${session.username}@${source.endpoint}` };
+    }
+
+    // Open tabs follow a session that was renamed meanwhile.
+    refreshSessionSourceNames() {
+        const sources = new Map(this.availableSessions.map(session => {
+            const source = this.sourceDescriptorForSession(session);
+            return [source?.sourceId, source];
+        }));
+        const rename = target => {
+            const source = sources.get(target?.sourceId);
+            if (source) Object.assign(target, { label: source.label, endpoint: source.endpoint });
+        };
+        ['left', 'right'].flatMap(pane => this.workspace?.getTabs?.(pane) || []).forEach(tab => rename(tab.source));
+        this.getPaneStateEntries().forEach(({ state }) => rename(state.source));
     }
 
     sourceDescriptorForQuickConnection(connection) {
@@ -3031,6 +3052,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     updateSessionLists() {
         const sessions = typeof SessionManager !== 'undefined' ? SessionManager.getAllSessions() : [];
         this.availableSessions = sessions.filter(s => s.connected);
+        this.refreshSessionSourceNames();
 
         ['Left', 'Right'].forEach(side => {
             const group = document.getElementById(`fm${side}Sessions`);
