@@ -340,3 +340,4 @@ BusyBox (GPL-2.0-only, source at https://busybox.net/downloads/).
 The frontend files under static/vendor/ and static/icons/ keep their own
 license files next to them (for example static/vendor/terminal-fonts/licenses/
 and static/vendor/UI-FONTS.md); they are embedded in the binary unchanged.
+UI-FONTS.md names the one font that was converted from TTF to WOFF2 first.

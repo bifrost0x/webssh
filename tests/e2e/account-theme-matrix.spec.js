@@ -18,8 +18,8 @@ async function verify(page, label) {
  });
  expect(state.overflow,label).toBe(false);
  expect(state.outside,label).toEqual([]);
- // Authentication deliberately retains the original layout and typeface.
- expect(state.font,label).toContain(state.originalAuth ? 'Inter' : 'WebSSH UI');
+ // Authentication retains its original layout but shares the bundled typeface.
+ expect(state.font,label).toContain('WebSSH UI');
  expect(state.scene,label).toContain('url(');
  for (const size of state.headings) {
   expect(size,label).toBeGreaterThanOrEqual(20);

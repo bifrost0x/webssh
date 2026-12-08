@@ -1,5 +1,4 @@
 /* Shared presentation measured against the approved product references. */
-@font-face { font-family: 'WebSSH UI'; src: url('../vendor/roboto/Roboto-Variable.ttf?v=d7598e12c5dbef09') format('truetype'); font-weight: 100 900; font-style: normal; font-display: swap; }
 @font-face { font-family: 'WebSSH Outline'; src: url('../vendor/material-icons/material-icons-outlined.woff2?v=35dca8a7145a17c8') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
 .webssh-ui {
     --font-sans: 'WebSSH UI', 'Segoe UI', sans-serif;
