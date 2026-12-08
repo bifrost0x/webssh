@@ -1893,7 +1893,9 @@
         TerminalManager.copySelectionToClipboard(terminal)
             .then(copied => {
                 showNotification(
-                    copied ? 'Selection copied' : 'Nothing selected to copy',
+                    copied
+                        ? (window.i18n ? window.i18n.t('toast.selectionCopied') : 'Selection copied')
+                        : (window.i18n ? window.i18n.t('toast.nothingSelected') : 'Nothing selected to copy'),
                     copied ? 'success' : 'info',
                 );
             })
@@ -1959,7 +1961,7 @@
         const mobileSendBtn = document.getElementById('mobileSendBtn');
 
         let mobileSendPending = false;
-        const sendMobileInput = async () => {
+        const sendMobileInput = async (ending = '\r') => {
             const active = SessionManager.getActiveSession();
             if (mobileSendPending || !active || !mobileInput.value) return;
             const submitted = mobileInput.value;
@@ -1969,7 +1971,7 @@
                 if (window.socket?.connected === true) {
                     const binding = window.TerminalPasteGuard?.capture(active);
                     sent = await window.TerminalPasteGuard?.review(binding, submitted,
-                        value => window.SSHInput?.sendText(active, value + '\r'));
+                        value => window.SSHInput?.sendText(active, value + ending));
                 }
                 if (sent && mobileInput.value === submitted) mobileInput.value = '';
             } finally {
@@ -1997,8 +1999,17 @@
         }
 
         if (mobileSendBtn) {
-            mobileSendBtn.addEventListener('click', sendMobileInput);
+            mobileSendBtn.addEventListener('click', () => sendMobileInput());
         }
+
+        window.TerminalKeyRow?.install({
+            row: document.getElementById('mobileKeyRow'),
+            input: mobileInput,
+            getTerminal: () => SessionManager.getActiveTerminal(),
+            sendDraft: sendMobileInput,
+            copy: copyActiveTerminalSelection,
+            paste: pasteClipboardIntoActiveTerminal,
+        });
 
     }
 

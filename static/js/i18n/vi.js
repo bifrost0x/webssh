@@ -200,6 +200,7 @@ window.i18n.registerLocales({
         "toast.noActiveSession": "Không có phiên đang hoạt động",
 
         "toast.nothingSelected": "Chưa chọn nội dung để sao chép",
+        'toast.selectionCopied': 'Đã sao chép vùng chọn',
 
         "toast.passwordRequired": "Cần nhập mật khẩu",
 
@@ -1951,6 +1952,11 @@ window.i18n.registerLocales({
         'navigation.mobile': 'Điều hướng di động',
         'terminal.showInput': 'Hiện ô nhập lệnh',
         'terminal.hideInput': 'Ẩn ô nhập lệnh',
+        'terminal.keyRow': 'Phím terminal',
+        'terminal.keyLeft': 'Mũi tên trái',
+        'terminal.keyDown': 'Mũi tên xuống',
+        'terminal.keyUp': 'Mũi tên lên',
+        'terminal.keyRight': 'Mũi tên phải',
         'terminal.sendInput': 'Gửi lệnh',
         'workspace.sessionActions': 'Thao tác phiên',
         'workspace.closeTools': 'Đóng công cụ phiên',

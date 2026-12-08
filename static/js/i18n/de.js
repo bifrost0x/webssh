@@ -200,6 +200,7 @@ window.i18n.registerLocales({
         "toast.noActiveSession": "Keine aktive Sitzung",
 
         "toast.nothingSelected": "Nichts zum Kopieren ausgewählt",
+        'toast.selectionCopied': 'Auswahl kopiert',
 
         "toast.passwordRequired": "Passwort erforderlich",
 
@@ -1992,6 +1993,11 @@ window.i18n.registerLocales({
         'navigation.mobile': 'Mobile Navigation',
         'terminal.showInput': 'Befehlseingabe anzeigen',
         'terminal.hideInput': 'Befehlseingabe ausblenden',
+        'terminal.keyRow': 'Terminaltasten',
+        'terminal.keyLeft': 'Pfeil links',
+        'terminal.keyDown': 'Pfeil runter',
+        'terminal.keyUp': 'Pfeil hoch',
+        'terminal.keyRight': 'Pfeil rechts',
         'terminal.sendInput': 'Befehl senden',
         'workspace.sessionActions': 'Sitzungsaktionen',
         'workspace.closeTools': 'Sitzungswerkzeuge schließen',

@@ -200,6 +200,7 @@ window.i18n.registerLocales({
         "toast.noActiveSession": "No active session",
 
         "toast.nothingSelected": "Nothing selected to copy",
+        'toast.selectionCopied': 'Selection copied',
 
         "toast.passwordRequired": "Password is required",
 
@@ -1992,6 +1993,11 @@ window.i18n.registerLocales({
         'navigation.mobile': 'Mobile navigation',
         'terminal.showInput': 'Show command input',
         'terminal.hideInput': 'Hide command input',
+        'terminal.keyRow': 'Terminal keys',
+        'terminal.keyLeft': 'Arrow left',
+        'terminal.keyDown': 'Arrow down',
+        'terminal.keyUp': 'Arrow up',
+        'terminal.keyRight': 'Arrow right',
         'terminal.sendInput': 'Send command',
         'workspace.sessionActions': 'Session actions',
         'workspace.closeTools': 'Close session tools',

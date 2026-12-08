@@ -42,6 +42,18 @@ on to the rest of the page. Outside terminals and text fields these work as well
 command library, `Ctrl+/` the list of all shortcuts, and `Ctrl+1` to `Ctrl+9`
 switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.
 
+### Phones
+
+The keyboard button opens the command bar below the terminal. On touch screens
+the bar has a row of keys that phone keyboards lack:
+
+- Esc, Tab and the arrow keys go straight to the terminal. Tab first sends the
+  text in the command field, without Enter, so the shell can complete it.
+- Ctrl applies to the next character you type: tap Ctrl, then `c`, to interrupt
+  a program.
+- Copy copies the terminal selection; double-tap a word to select it. Paste
+  inserts the clipboard.
+
 ### Scrolling in persistent tmux sessions
 
 When starting or reattaching a persistent session, WebSSH enables tmux's `mouse`

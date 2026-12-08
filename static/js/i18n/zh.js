@@ -200,6 +200,7 @@ window.i18n.registerLocales({
         "toast.noActiveSession": "没有活动会话",
 
         "toast.nothingSelected": "没有选中可复制的内容",
+        'toast.selectionCopied': '已复制选中内容',
 
         "toast.passwordRequired": "需要密码",
 
@@ -1951,6 +1952,11 @@ window.i18n.registerLocales({
         'navigation.mobile': '移动导航',
         'terminal.showInput': '显示命令输入',
         'terminal.hideInput': '隐藏命令输入',
+        'terminal.keyRow': '终端按键',
+        'terminal.keyLeft': '左箭头',
+        'terminal.keyDown': '下箭头',
+        'terminal.keyUp': '上箭头',
+        'terminal.keyRight': '右箭头',
         'terminal.sendInput': '发送命令',
         'workspace.sessionActions': '会话操作',
         'workspace.closeTools': '关闭会话工具',
