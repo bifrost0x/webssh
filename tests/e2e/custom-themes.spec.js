@@ -48,6 +48,7 @@ test('a custom theme is created, followed by open tabs, edited and deleted', asy
     await page.reload();
     expect(await terminal()).toBe('#001122');
     expect(await cssVar(page, '--ws2-accent')).toBe('#ff8800');
+    await expect(page.locator('.account-dropdown-header').first()).toHaveCSS('background-image', 'none');
 
     await settings.reload();
     await settings.locator('#themeEdit').click();

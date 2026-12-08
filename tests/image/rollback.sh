@@ -223,6 +223,9 @@ check "an offline backup of the candidate restores with the previous release" of
 check "the previous release starts on the restored offline backup" start "$OLD_IMG"
 phase restored
 check "the previous release stops with exit 0" stop
+check "the candidate starts on the restored offline backup" start "$IMG"
+phase theme-again
+check "the candidate stops with exit 0" stop
 copy "$P" "$P-b" || bad "copy of the volumes"
 volumes "$P-b"
 check "the previous release starts on a copy of the data of the candidate" start "$OLD_IMG"

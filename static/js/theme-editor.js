@@ -104,7 +104,8 @@
         const hidden = ['text', 'text_secondary'].filter(color => weak(color, surfaces, 4.5));
         if (hidden.length) return {issue: t('themeEditor.unreadable', {colors: list(hidden)})};
         const faint = [
-            ...['accent', 'success', 'warning', 'danger'].filter(color => weak(color, surfaces, 3)),
+            ...(weak('accent', surfaces, 4.5) ? ['accent'] : []),
+            ...['success', 'warning', 'danger'].filter(color => weak(color, surfaces, 3)),
             ...(weak('term_foreground', ['term_background'], 4.5) ? ['term_foreground'] : []),
             ...['term_cursor', 'term_selection'].filter(color => weak(color, ['term_background'], 3)),
         ];

@@ -337,6 +337,9 @@ body.webssh-ui[data-theme][data-custom-theme] {
     background-color: var(--ct-background);
     color: var(--ct-text);
 }
+/* The picture behind the menu is tinted with the colours of the built-in theme. */
+body.webssh-ui[data-theme][data-custom-theme] .account-dropdown-header { background-image: none; }
+
 body.webssh-ui[data-theme][data-custom-theme] .btn-primary.btn-primary:not(:disabled) {
     color: var(--ct-accent-text);
     background: var(--ui-action-bg);
