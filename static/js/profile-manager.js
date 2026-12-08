@@ -497,6 +497,7 @@ const ProfileManager = {
                 const endpoint = document.createElement('span');
                 endpoint.className = 'profile-launcher-endpoint';
                 endpoint.textContent = ProfileLauncherUtils.formatEndpoint(profile);
+                endpoint.title = endpoint.textContent;
 
                 const readiness = ProfileLauncherUtils.getProfileReadiness(profile, {
                     keys: this.keys,
@@ -1242,6 +1243,7 @@ const ProfileManager = {
                 const target = document.createElement('span');
                 target.className = 'profile-management-target';
                 target.textContent = `${profile.username}@${profile.host}:${profile.port || 22}`;
+                target.title = target.textContent;
                 const details = document.createElement('span');
                 details.className = 'profile-management-post-connect';
                 const mode = this.inferPostConnectMode(profile);

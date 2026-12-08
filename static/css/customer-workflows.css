@@ -3,7 +3,8 @@
 .customer-dialog[open] { display:flex; flex-direction:column; }
 .customer-dialog::backdrop { background:rgb(0 0 0 / 65%); }
 .customer-dialog-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.5rem; border-bottom:1px solid var(--ws2-border, var(--border-color)); }
-.customer-dialog h2 { margin:0; font-size:1.2rem; }
+.customer-dialog-header .btn { flex:none; white-space:nowrap; }
+.customer-dialog h2 { margin:0; min-width:0; font-size:1.2rem; hyphens:auto; overflow-wrap:anywhere; }
 .customer-dialog h3 { margin:0 0 .5rem; font-size:1rem; }
 .customer-dialog-body { padding:1.25rem 1.5rem; overflow:auto; min-height:0; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--ws2-border-strong, #596579) transparent; }
 .customer-dialog p, .customer-dialog li { line-height:1.55; overflow-wrap:anywhere; }
@@ -46,7 +47,7 @@
 .customer-feedback { color:var(--ws2-danger, #f87171); }
 .customer-saved { color:var(--ws2-success, #4ade80); font-size:.875rem; }
 .customer-dialog :disabled { opacity:.55; cursor:not-allowed; }
-@media (max-width:540px) { .customer-dialog-header, .customer-dialog-footer { padding:.75rem 1rem; } .customer-dialog-body { padding:1rem; } .customer-dialog fieldset { grid-template-columns:1fr; } .customer-row-actions { width:100%; } .customer-row-actions .btn:first-child { flex:1; } .customer-dialog-footer > .btn { width:100%; } }
+@media (max-width:540px) { .customer-dialog h2 { font-size:1.05rem; } .customer-dialog-header, .customer-dialog-footer { padding:.75rem 1rem; } .customer-dialog-body { padding:1rem; } .customer-dialog fieldset { grid-template-columns:1fr; } .customer-row-actions { width:100%; } .customer-row-actions .btn:first-child { flex:1; } .customer-dialog-footer > .btn { width:100%; } }
 .fm-recovery-guidance { margin-block: .5rem; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .backup-coverage { display:flex; align-items:flex-start; flex-wrap:wrap; gap:.75rem 1.5rem; margin-block:1rem; padding-bottom:1rem; border-bottom:1px solid var(--border-color); }
 .backup-coverage details { flex:1 1 18rem; min-width:0; }

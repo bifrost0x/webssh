@@ -114,6 +114,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-command { grid-area: command; display: flex; gap: 12px; align-items: center; }
 .od-search {
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -474,7 +475,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-chip[data-route="missing"] { color: var(--ws2-text); border-color: color-mix(in srgb, var(--od-danger) 55%, var(--ws2-border)); }
 .od-host-bottom { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: auto; }
 .od-state { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; font-size: 12px; color: var(--od-muted); }
-.od-state > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.od-state > span:last-child { min-width: 0; overflow-wrap: break-word; line-height: 1.35; }
 .od-state-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--od-state-color, var(--ws2-border-strong)); }
 .od-state[data-state="ready"] { --od-state-color: var(--od-ready); }
 .od-state[data-state="action"] { --od-state-color: var(--od-action); color: var(--ws2-text); }

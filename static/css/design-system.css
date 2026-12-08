@@ -127,12 +127,12 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
 @media (min-width:768px) and (max-width:1350px) {
     .webssh-shell .header-content { gap:16px; padding-inline:12px; }
     .webssh-shell .header-buttons { gap:10px; }
-    .webssh-shell .global-nav-item { padding-inline:9px; gap:6px; font-size:15px; }
+    .webssh-shell .global-nav-item { padding-inline:9px; gap:6px; }
     .webssh-shell .shell-search-button { width:36px; justify-content:center; padding:5px; }
     .webssh-shell .shell-search-button :is(span:not(.material-icons),kbd) { display:none; }
     .webssh-shell .account-name,.webssh-shell .account-caret { display:none; }
 }
-@media (min-width:768px) and (max-width:1000px) {
+@media (min-width:768px) and (max-width:1000px) and (not ((max-height:520px) and (pointer:coarse))) {
     .webssh-shell .global-nav-item span:not(.material-icons) { display:none; }
     .webssh-shell .global-nav-item { min-width:44px; justify-content:center; padding-inline:10px; }
     .webssh-shell .header-content { gap:12px; }
@@ -140,6 +140,27 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
     .webssh-shell .app-brand .brand-wordmark { display:none; }
     .webssh-shell .shell-connect-button { width:36px; padding:5px; justify-content:center; }
     .webssh-shell .shell-connect-button span:last-child { display:none; }
+}
+/* Languages with longer navigation labels get the compact header, or tighter
+   labels, at wider windows than the others. */
+@media (min-width:1351px) and (max-width:1430px) {
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .header-content { gap:16px; padding-inline:12px; }
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .global-nav-item { padding-inline:9px; gap:6px; }
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .shell-search-button { width:36px; justify-content:center; padding:5px; }
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .shell-search-button :is(span:not(.material-icons),kbd) { display:none; }
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .account-name,.webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .account-caret { display:none; }
+}
+@media (min-width:1351px) and (max-width:1500px) {
+    .webssh-shell:is(:lang(fr),:lang(es),:lang(vi)) .global-nav-item { padding-inline:7px; gap:6px; }
+}
+@media (min-width:1001px) and (max-width:1130px) {
+    .webssh-shell:is(:lang(de),:lang(fr),:lang(es)) .global-nav-item { padding-inline:6px; gap:5px; }
+    .webssh-shell:is(:lang(fr),:lang(es)) .shell-connect-button { width:36px; padding:5px; justify-content:center; }
+    .webssh-shell:is(:lang(fr),:lang(es)) .shell-connect-button span:last-child { display:none; }
+}
+@media (min-width:1001px) and (max-width:1050px) {
+    .webssh-shell:lang(de) .shell-connect-button { width:36px; padding:5px; justify-content:center; }
+    .webssh-shell:lang(de) .shell-connect-button span:last-child { display:none; }
 }
 @media (max-width:767px),(max-height:520px) and (pointer:coarse) {
     body.webssh-ui[data-theme] .connection-overview:not(.overview-graph) .overview-heading { padding:8px 0; }
