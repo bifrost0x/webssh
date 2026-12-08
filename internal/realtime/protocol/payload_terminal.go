@@ -20,6 +20,10 @@ type Hello struct {
 	// ConnectionID is the opaque id of this connection (the Socket.IO
 	// sid of the Python release); the shim exposes it as socket.id.
 	ConnectionID string `json:"connection_id"`
+	// Replaces says that an upgrade with ?replaces=<connection_id> ends
+	// that connection first. Only then may the page give up a connection
+	// that still looks open.
+	Replaces bool `json:"replaces"`
 }
 
 // HelloUser is the signed-in user as the page may show it.

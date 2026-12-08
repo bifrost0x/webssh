@@ -170,10 +170,17 @@ type conn struct {
 
 func (r *rig) dial(uid int64, sid string) *conn {
 	r.t.Helper()
+	return r.dialURL(r.ts.URL, uid, sid)
+}
+
+// dialURL is dial to another address of the server, such as a proxy.
+func (r *rig) dialURL(url string, uid int64, sid string) *conn {
+	r.t.Helper()
 	ctx, cancel := context.WithTimeout(r.t.Context(), 30*time.Second)
 	r.t.Cleanup(cancel)
-	h := http.Header{"Origin": {r.ts.URL}, "Cookie": {fmt.Sprintf("session=tok-%d-%s", uid, sid)}}
-	ws, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(r.ts.URL, "http"), &websocket.DialOptions{
+	h := http.Header{"Cookie": {fmt.Sprintf("session=tok-%d-%s", uid, sid)}}
+	h.Set("Origin", "http://"+strings.SplitN(strings.TrimPrefix(url, "http://"), "/", 2)[0])
+	ws, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(url, "http"), &websocket.DialOptions{
 		HTTPHeader: h, Subprotocols: []string{protocol.Subprotocol(protocol.Version)}})
 	if err != nil {
 		r.t.Fatal(err)
