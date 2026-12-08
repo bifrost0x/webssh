@@ -368,6 +368,8 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
     background: var(--ws2-canvas);
     transition: transform var(--ui-motion-fast, 140ms) var(--ui-ease, ease), border-color var(--ui-motion-fast, 140ms) ease, box-shadow var(--ui-motion-fast, 140ms) ease;
 }
+/* Cards outside the window are drawn when they scroll into view. Arranging needs every card's real place. */
+.od-host-grid:not([data-arranging="true"]) > .od-host { content-visibility: auto; contain-intrinsic-size: auto 288px; }
 .od-host:hover, .od-host:focus-within { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ws2-accent) 55%, var(--ws2-border)); box-shadow: 0 10px 28px color-mix(in srgb, #000 22%, transparent); }
 .od-host[data-state="live"] { border-color: color-mix(in srgb, var(--od-live) 60%, var(--ws2-border)); }
 /* The role tints the card, its platform tile and its service tiles; icons on
