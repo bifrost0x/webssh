@@ -1322,6 +1322,8 @@
         if (window.SocksProxyManager?.handleUsageError(data)) return;
         if (FilePreview.handleSocketError(data)) return;
         if (window.sftpFileManager?.handlesSocketError?.(data)) return;
+        // A newer listing replaced this one; no pane waits for it any more.
+        if (data?.operation === 'list_directory' && data.code === 'CANCELLED') return;
         showNotification(`Error: ${data.error}`, 'error');
     });
 

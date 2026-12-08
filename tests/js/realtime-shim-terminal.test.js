@@ -122,6 +122,21 @@ test('a failed open and an unsupported target become ssh_error with the request 
     socket.disconnect();
 });
 
+test('closing a session the server no longer has is no error', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const seen = [];
+    for (const name of ['ssh_error', 'ssh_disconnected']) socket.on(name, data => seen.push([name, data.session_id]));
+    socket.emit('ssh_disconnect', {session_id: 'gone'});
+    ws.fail(ws.lastRequest('terminal.close').id, {code: 'not_found', message: 'Session not found.'});
+    await tick();
+    socket.emit('ssh_disconnect', {session_id: 'stuck'});
+    ws.fail(ws.lastRequest('terminal.close').id, {code: 'internal', message: 'Failed.'});
+    await tick();
+    assert.deepEqual(seen, [['ssh_disconnected', 'gone'], ['ssh_error', 'stuck']]);
+    socket.disconnect();
+});
+
 test('a failed open keeps the details of the refusal', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);

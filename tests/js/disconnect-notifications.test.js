@@ -51,3 +51,19 @@ test('a session not restored after a reconnect is reported in the user language'
     other.handler({session_id: 'x', reason: 'Closed $& by the server'});
     assert.equal(other.notices[0][0], 'Session disconnected: Closed $& by the server');
 });
+
+test('a replaced directory listing raises no error notice, other failures do', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../../static/js/app.js'), 'utf8');
+    const notices = [];
+    let handler;
+    vm.runInNewContext(source.slice(source.indexOf("    socket.on('error'"), source.indexOf("    socket.on('notepad_data'")), {
+        socket: {on(_name, fn) {handler = fn;}},
+        FilePreview: {handleSocketError: () => false}, window: {},
+        showNotification: message => notices.push(message),
+    });
+    handler({operation: 'list_directory', code: 'CANCELLED', error: 'The directory listing was cancelled.'});
+    assert.deepEqual(notices, []);
+    handler({operation: 'list_directory', code: 'PERMISSION_DENIED', error: 'Denied.'});
+    handler({operation: 'save_file', code: 'CANCELLED', error: 'Cancelled.'});
+    assert.deepEqual(notices, ['Error: Denied.', 'Error: Cancelled.']);
+});
