@@ -14,16 +14,16 @@ import (
 )
 
 var (
-	errProfileNotFound = fault.New(fault.NotFound, "Profile not found")
-	errJumpNotFound    = fault.New(fault.NotFound, "Jump host not found")
-	errSOCKSNotFound   = fault.New(fault.ValidationError, "SOCKS proxy not found") // Python: not in the not-found list
-	errKeyNotFound     = fault.New(fault.ValidationError, "SSH key not found")
+	errProfileNotFound = fault.Refused(fault.NotFound, "host_missing", "Profile not found")
+	errJumpNotFound    = fault.Refused(fault.NotFound, "jump_host_missing", "Jump host not found")
+	errSOCKSNotFound   = fault.Refused(fault.ValidationError, "socks_missing", "SOCKS proxy not found") // Python: not in the not-found list
+	errKeyNotFound     = fault.Refused(fault.ValidationError, "key_missing", "SSH key not found")
 	// errDuplicateProfile and errImportUpdate are refusals of the import.
 	errDuplicateProfile = fault.New(fault.Conflict, "Duplicate profile")
 	errImportUpdate     = fault.New(fault.ValidationError, "Import cannot update profiles")
 	// errProfileChanged refuses an update made from a stale copy of the
 	// host (expected_updated_at).
-	errProfileChanged = fault.New(fault.PreconditionFailed, "This host was changed in another window. Reload it, or save again to overwrite the change.")
+	errProfileChanged = fault.Refused(fault.PreconditionFailed, "host_changed", "This host was changed in another window. Reload it, or save again to overwrite the change.")
 	errExpectedStamp  = invalid("expected_updated_at must be a string")
 )
 
@@ -340,13 +340,13 @@ func herdrModeError(r *record) error {
 		return nil
 	}
 	if v, _ := r.get("herdr"); string(v) != "true" {
-		return invalid("Herdr session mode requires the Herdr option")
+		return refused("herdr_option", "Herdr session mode requires the Herdr option")
 	}
 	if v, _ := r.get("use_tmux"); string(v) == "true" {
-		return invalid("A host can use either tmux or Herdr, not both")
+		return refused("tmux_or_herdr", "A host can use either tmux or Herdr, not both")
 	}
 	if mode, _ := startupMode(r.get); string(mode) != `"none"` {
-		return invalid("Herdr session mode cannot be combined with startup commands")
+		return refused("herdr_startup", "Herdr session mode cannot be combined with startup commands")
 	}
 	return nil
 }

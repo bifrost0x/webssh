@@ -82,7 +82,7 @@ func (s *Service) AssignCommandSet(ctx context.Context, owner int64, profileID, 
 			return errProfileNotFound
 		}
 		if v, _ := profiles[i].get("use_herdr"); string(v) == "true" {
-			return invalid("Herdr session mode cannot be combined with startup commands")
+			return refused("herdr_startup", "Herdr session mode cannot be combined with startup commands")
 		}
 		next := cloneRecords(profiles)
 		next[i].set("startup_mode", jsonString("command_set"))

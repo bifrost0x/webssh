@@ -76,7 +76,7 @@ func inUse(subject string, count int, kinds map[string]bool, usages any, shown i
 		details = fmt.Sprintf(" (showing first %d)", shown)
 	}
 	return &fault.Error{Code: fault.InUse, Message: fmt.Sprintf("%s is used by %d %s%s", subject, count, noun, details),
-		Details: map[string]any{"usages": usages}}
+		Reason: "reference_in_use", Details: map[string]any{"usages": usages}}
 }
 
 // usageMaps is the usages member of a refused command delete.

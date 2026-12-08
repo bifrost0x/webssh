@@ -332,3 +332,18 @@ func messageOf(err error) string {
 	_, _, msg := fault.Status(err)
 	return msg
 }
+
+func TestRefusedSetNamesItsReason(t *testing.T) {
+	t.Parallel()
+	l := newLibrary(t, refs{})
+	for body, want := range map[string][2]string{
+		`{"name":"a","steps":[{"type":"argv","argv":["ls","--","{{path}}"]}]}`: {"argument_steps_undeclared", "Declare at least one parameter name for argument steps"},
+		`{"name":"a","steps":[]}`: {"set_empty", "Command set must contain at least one step"},
+		`{"name":" ","steps":[]}`: {"set_name_required", "Command set name is required"},
+	} {
+		_, err := saveSet(t, l, 1, body)
+		if _, _, message := fault.Status(err); fault.ReasonOf(err) != want[0] || message != want[1] {
+			t.Errorf("%s: %q %q", body, fault.ReasonOf(err), message)
+		}
+	}
+}

@@ -53,6 +53,18 @@ test('failed command save retains the form and reports a localized error', () =>
     assert.equal(closed, false);
 });
 
+test('a command save the server refuses names the cause, also after the form was closed', () => {
+    const state = setup();
+    state.library.saveCommand();
+    const answer = state.emitted[0][2];
+    answer({success: false, code: 'quota_exceeded', error: 'Command storage quota exceeded: too many commands'});
+    assert.deepEqual(state.notifications, ['Command storage quota exceeded: too many commands']);
+    state.library.saveCommand();
+    state.library.formEpoch += 1;
+    state.emitted[1][2]({success: false, code: 'storage_error', error: 'Failed to add command'});
+    assert.equal(state.notifications[1], 'localized:commands.saveFailed');
+});
+
 test('command success notifications use the active language', () => {
     const state = setup();
     state.library.loadCommands = () => {};

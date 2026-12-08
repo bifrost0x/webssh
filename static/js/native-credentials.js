@@ -74,9 +74,12 @@
             ];
             // A resource saved with its password names what is wrong with it.
             const text =
-                data.code === 'validation_error' && typeof data.error === 'string' ? data.error : t(message[0], message[1]);
+                data.code === 'validation_error' && typeof data.error === 'string'
+                    ? window.WebSSHServerText?.message(data) || data.error
+                    : t(message[0], message[1]);
             const error = new Error(text);
             error.code = data.code;
+            error.reason = data.reason;
             throw error;
         }
         return data;
@@ -90,6 +93,7 @@
             description = '',
             acceptLabel = null,
             heading = null,
+            error = '',
         } = {}
     ) {
         return new Promise(resolve => {
@@ -108,6 +112,11 @@
                 const detail = el('p', description, 'credential-hint');
                 detail.style.whiteSpace = 'pre-line';
                 form.append(detail);
+            }
+            if (error) {
+                const problem = el('p', error);
+                problem.setAttribute('role', 'alert');
+                form.append(problem);
             }
             const label = el('label', title);
             const input = el(choices ? 'select' : 'input');
@@ -290,13 +299,13 @@
                     })),
                 });
             },
-            requestSecret: method => {
+            requestSecret: (method, message) => {
                 guard();
                 return question(
                     method === 'totp' || method === 'bootstrap'
                         ? t('credentials.accountCode', 'Account verification code')
                         : t('credentials.accountPassword', 'WebSSH account password'),
-                    { secret: true, heading: t('credentials.confirmIdentity', 'Confirm your identity') }
+                    { secret: true, error: message, heading: t('credentials.confirmIdentity', 'Confirm your identity') }
                 );
             },
             getPasskeyAssertion: options => {

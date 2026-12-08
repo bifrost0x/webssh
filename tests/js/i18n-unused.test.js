@@ -32,6 +32,7 @@ const DYNAMIC_PREFIXES = {
     'palette.': 'app.js `palette.${kind}s`',
     'platform.': 'host-platform.js `platform.${source}`',
     'serverOps.': 'server-operations.js `serverOps.${code}`',
+    'serverText.': 'server-text.js `serverText.${reason or code}`',
     'sessionCommands.search': 'session-command-launcher.js `sessionCommands.search${section}`',
     'sshErrors.': 'ssh-error-ui.js `sshErrors.${key}`',
     'supportReport.': 'support-report.js t()',

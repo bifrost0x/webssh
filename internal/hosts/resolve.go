@@ -127,7 +127,7 @@ func socksOf(r *record) (client.SOCKS, error) {
 	if r.text("auth_type") == "password" {
 		proxy.Username = r.text("username")
 		if proxy.Username == "" {
-			return client.SOCKS{}, invalid("SOCKS5 proxy username required")
+			return client.SOCKS{}, refused("socks_username_required", "SOCKS5 proxy username required")
 		}
 	}
 	return proxy, nil
@@ -146,7 +146,7 @@ func hopOf(r *record) (client.Hop, error) {
 	if r.text("auth_type") == "key" {
 		hop.Auth.KeyID = r.text("key_id")
 		if hop.Auth.KeyID == "" {
-			return client.Hop{}, invalid("key_id required for key authentication")
+			return client.Hop{}, refused("key_required", "key_id required for key authentication")
 		}
 	}
 	return hop, nil
@@ -166,13 +166,13 @@ func jumpHopOf(r *record) (client.Hop, error) {
 func address(r *record) (string, int, error) {
 	host := r.text("host")
 	if !validHost(host) {
-		return "", 0, invalid("Invalid host format")
+		return "", 0, refused("host_format", "Invalid host format")
 	}
 	port := int64(22)
 	if v, ok := r.get("port"); ok {
 		n, isInt := asInt(v)
 		if !isInt || n < 1 || n > 65535 {
-			return "", 0, invalid("Port must be between 1 and 65535")
+			return "", 0, refused("port_range", "Port must be between 1 and 65535")
 		}
 		port = n
 	}

@@ -40,6 +40,10 @@ func (h *HTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/step-up/passkey/verify", h.adminPasskeyVerify)
 }
 
+// errRetrySecret is ErrFailed for a wrong password or code: the intent
+// stays open, so the page may ask for it again.
+var errRetrySecret = fault.Refused(fault.StepUpFailed, "wrong_secret", ErrFailed.Message)
+
 const expiresIn = int(GrantTTL / time.Second)
 
 func (h *HTTP) fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -139,7 +143,7 @@ func (h *HTTP) accountProof(method, field, limitKey string) http.HandlerFunc {
 		grant, err := h.Service.Prove(ctx, p, token, proof)
 		if err != nil {
 			if Rejected(err) {
-				err = ErrFailed
+				err = errRetrySecret
 			}
 			h.fail(w, r, err)
 			return

@@ -36,33 +36,36 @@ const (
 	textBusy                = "Other keys are being checked. Try again in a moment."
 )
 
-func invalid(text string) error { return fault.New(fault.InvalidValue, text) }
+// invalid refuses input; the page has a translated text for the reason.
+func invalid(reason, text string) error { return fault.Refused(fault.InvalidValue, reason, text) }
 
 // keyFault maps a parse failure to the error the user sees.
 func keyFault(err error) error {
 	var e *fault.Error
 	switch {
 	case errors.Is(err, errPassphraseMissing):
-		e = fault.New(fault.InvalidValue, textPassphraseMissing)
+		e = fault.Refused(fault.InvalidValue, "passphrase_missing", textPassphraseMissing)
 		e.Details = map[string]any{DetailPassphraseRequired: true}
 	case errors.Is(err, errPassphraseWrong):
-		e = fault.New(fault.InvalidValue, textPassphraseWrong)
+		e = fault.Refused(fault.InvalidValue, "passphrase_wrong", textPassphraseWrong)
 		e.Details = map[string]any{DetailPassphraseRequired: true}
 	case errors.Is(err, errKeyDSA):
-		e = fault.New(fault.InvalidValue, textDSA)
+		e = fault.Refused(fault.InvalidValue, "key_dsa", textDSA)
 	case errors.Is(err, errEncryptedPKCS8):
-		e = fault.New(fault.InvalidValue, textEncryptedPKCS8)
+		e = fault.Refused(fault.InvalidValue, "key_pkcs8", textEncryptedPKCS8)
 	case errors.Is(err, errKDFRounds):
-		e = fault.New(fault.InvalidValue, textKDFRounds)
+		e = fault.Refused(fault.InvalidValue, "key_rounds", textKDFRounds)
 	default:
-		e = fault.New(fault.InvalidValue, textInvalidKey)
+		e = fault.Refused(fault.InvalidValue, "key_invalid", textInvalidKey)
 	}
 	return e
 }
 
-func notFound() error { return fault.New(fault.NotFound, textNotFound) }
+func notFound() error { return fault.Refused(fault.NotFound, "key_missing", textNotFound) }
 
-func storageLimit() error { return fault.New(fault.Conflict, textStorageLimit) }
+func storageLimit() error {
+	return fault.Refused(fault.Conflict, "key_storage_limit", textStorageLimit)
+}
 
 func typeMismatch(stored string) error {
 	switch stored {
@@ -70,9 +73,9 @@ func typeMismatch(stored string) error {
 	default:
 		// A migrated key's type is whatever its metadata said; it is not
 		// echoed.
-		return fault.New(fault.InvalidValue, "Replacement key must use the same key type")
+		return fault.Refused(fault.InvalidValue, "key_type", "Replacement key must use the same key type")
 	}
-	return fault.New(fault.InvalidValue, fmt.Sprintf("Replacement key must use the same key type (%s)", stored))
+	return fault.Refused(fault.InvalidValue, "key_type", fmt.Sprintf("Replacement key must use the same key type (%s)", stored))
 }
 
 // storage wraps a database or keyring failure; the cause is logged by the

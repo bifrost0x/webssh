@@ -64,7 +64,7 @@ type Impact struct {
 
 var (
 	errEntryNotFound = fault.New(fault.NotFound, "Host key not found.")
-	errTrustChanged  = fault.New(fault.PreconditionFailed, "Trust changed. Reload and review the deletion again.")
+	errTrustChanged  = fault.Refused(fault.PreconditionFailed, "trust_changed", "Trust changed. Reload and review the deletion again.")
 )
 
 // List returns the user's own entries in file order.

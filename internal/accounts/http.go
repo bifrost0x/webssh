@@ -62,7 +62,11 @@ func (h *HTTP) serve(fn handler) http.HandlerFunc {
 			}
 			logger.ErrorContext(r.Context(), "account request failed", "path", r.URL.Path, "error", err)
 		}
-		writeJSON(w, status, map[string]any{"success": false, "code": string(code), "error": message})
+		body := map[string]any{"success": false, "code": string(code), "error": message}
+		if reason := fault.ReasonOf(err); reason != "" {
+			body["reason"] = reason
+		}
+		writeJSON(w, status, body)
 	}
 }
 

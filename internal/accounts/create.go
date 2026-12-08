@@ -30,10 +30,8 @@ type CreateRequest struct {
 
 var (
 	errRegistrationClosed = fault.New(fault.Forbidden, "Registration is currently disabled.")
-	errNameTaken          = fault.New(fault.InvalidValue, "Username already exists")
+	errNameTaken          = fault.Refused(fault.InvalidValue, "username_taken", "Username already exists")
 )
-
-func invalid(msg string) error { return fault.New(fault.InvalidValue, msg) }
 
 // Create validates and stores a new local account with its password. The
 // name and first-account checks run again inside the write transaction,
@@ -86,8 +84,8 @@ func (s *Service) validate(req CreateRequest, first bool, names []string) error 
 	if req.FirstOnly && !first || req.NotFirst && first {
 		return errRegistrationClosed
 	}
-	if msg := validateNewName(req.Username); msg != "" {
-		return invalid(msg)
+	if err := validateNewName(req.Username); err != nil {
+		return err
 	}
 	folded := FoldName(req.Username)
 	for _, n := range names {
@@ -111,7 +109,7 @@ func (s *Service) validate(req CreateRequest, first bool, names []string) error 
 		}
 	}
 	if msg := s.Credentials.ValidateNew(req.Password); msg != "" {
-		return invalid(msg)
+		return fault.Refused(fault.InvalidValue, "password_rules", msg)
 	}
 	return nil
 }

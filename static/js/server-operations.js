@@ -40,8 +40,9 @@
                 busy: 'Another operation is in progress. Wait for its result.',
                 disabled: 'Server mutations are disabled by the operator.'
             };
-            const error = new Error(t(`serverOps.${data.code}`, messages[data.code] || data.error || t('serverOps.failed', 'Operation failed.')));
+            const error = new Error(t(`serverOps.${data.code}`, messages[data.code] || window.WebSSHServerText?.message(data) || data.error || t('serverOps.failed', 'Operation failed.')));
             error.code = data.code;
+            error.reason = data.reason;
             throw error;
         }
         return data;
@@ -364,7 +365,7 @@
             parent.append(node);
             return node;
         }
-        function question(method, choices) {
+        function question(method, choices, message) {
             if (!current()) return Promise.resolve(null);
             authentication.replaceChildren();
             const form = el('form');
@@ -388,7 +389,9 @@
             label.append(input);
             const submit = el('button', t('serverOps.continue', 'Continue'), 'btn btn-primary');
             submit.type = 'submit';
-            form.append(label, submit);
+            form.append(label);
+            if (message) form.append(Object.assign(el('p', message), {role: 'alert'}));
+            form.append(submit);
             button(t('serverOps.cancel', 'Cancel'), () => finish(null), form);
             authentication.append(form);
             input.focus();
@@ -419,7 +422,7 @@
                     return result;
                 },
                 chooseMethod: (methods, preferred) => { guard(); return question(preferred, methods); },
-                requestSecret: method => { guard(); return question(method); },
+                requestSecret: (method, message) => { guard(); return question(method, null, message); },
                 getPasskeyAssertion: options => {
                     guard();
                     return navigator.credentials.get({

@@ -111,7 +111,7 @@
     const errors = new Set(['disabled', 'https_required', 'authentication_required', 'busy', 'vault_locked',
         'vault_missing', 'vault_unlock_failed', 'vault_exists', 'vault_unreadable', 'credential_missing',
         'invalid_passphrase', 'invalid_runbook', 'invalid_request', 'invalid_targets', 'unsupported_target',
-        'key_unavailable', 'preview_changed', 'invalid_intent', 'confirmation_required', 'step_up_required',
+        'key_unavailable', 'preview_changed', 'invalid_intent', 'confirmation_required', 'step_up_required', 'step_up_failed',
         'invalid_schedule', 'storage_limit', 'storage_unavailable', 'not_found', 'acknowledgement_required', 'unavailable',
         'credentials_disabled', 'credential_target_changed', 'credential_unreadable', 'credential_unavailable',
         'host_key_required', 'cancelled', 'run_active', 'not_running']);
@@ -162,6 +162,7 @@
                     : tr('requestFailed');
             const error = new Error(message);
             error.code = data.code;
+            error.reason = data.reason;
             throw error;
         }
         return data;
@@ -567,6 +568,7 @@
         const open = node('button', tr('openSchedules'), 'automation-text-button'); open.type = 'button';
         open.addEventListener('click', () => tab('schedules'));
         $('automationNotice').append(open);
+        $('automationNotice').scrollIntoView({block: 'center'});
     }
     async function saveBook() {
         if (nativeCredentials) {
@@ -713,7 +715,7 @@
         };
         const stepUp = window.WebSSHSecurityUI.createAccountStepUpClient({api: guarded(api),
         chooseMethod: guarded(methods => question(tr('authMethod'), tr('authHint'), {choices: methods})),
-        requestSecret: guarded(method => question(tr(method === 'totp' ? 'authCode' : method === 'bootstrap' ? 'bootstrapCode' : 'accountPassword'), tr('authHint'), {secret: true, numeric: method === 'totp'})),
+        requestSecret: guarded((method, message) => question(tr(method === 'totp' ? 'authCode' : method === 'bootstrap' ? 'bootstrapCode' : 'accountPassword'), message || tr('authHint'), {secret: true, numeric: method === 'totp'})),
         getPasskeyAssertion: guarded(options => navigator.credentials.get({signal: context.controller.signal,
             publicKey: window.WebSSHSecurityUI.decodeAssertionOptions(options)})),
         openAuthorization: url => {

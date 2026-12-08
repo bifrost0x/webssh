@@ -51,9 +51,9 @@ const (
 // Refusals of the account actions, with the Python wording.
 var (
 	ErrUnknownAction = fault.New(fault.InvalidValue, "Unknown action")
-	ErrLockSelf      = fault.New(fault.InvalidValue, "You cannot lock your own account")
-	ErrDeleteSelf    = fault.New(fault.InvalidValue, "You cannot delete your own account")
-	ErrDeleteLast    = fault.New(fault.InvalidValue, "Cannot delete the last administrator")
+	ErrLockSelf      = fault.Refused(fault.InvalidValue, "lock_self", "You cannot lock your own account")
+	ErrDeleteSelf    = fault.Refused(fault.InvalidValue, "delete_self", "You cannot delete your own account")
+	ErrDeleteLast    = fault.Refused(fault.InvalidValue, "delete_last", "Cannot delete the last administrator")
 )
 
 func (s *Service) warn(event string, kv ...any) {

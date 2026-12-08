@@ -684,7 +684,7 @@ test('referenced commands and command sets cannot be deleted', async ({ page }) 
     await expect(page.locator('.confirm-dialog')).toBeVisible();
     await page.locator('.confirm-dialog .btn-danger').click();
     await expect(page.locator('.notification-error').last()).toContainText(
-        'Command set is used by 1 profile',
+        /Still used by: .+\. Remove it there first\./,
     );
     await expect(guardedSet).toHaveCount(1);
 
@@ -699,7 +699,7 @@ test('referenced commands and command sets cannot be deleted', async ({ page }) 
     await expect(page.locator('.confirm-dialog')).toBeVisible();
     await page.locator('.confirm-dialog .btn-danger').click();
     await expect(page.locator('.notification-error').last()).toContainText(
-        'Command is used by 1 profile',
+        /Still used by: .+\. Remove it there first\./,
     );
     await expect(guardedCommand).toHaveCount(1);
 });

@@ -51,43 +51,43 @@ func (s *Service) saveJumpHost(ctx context.Context, owner int64, req protocol.Ho
 		port = jsonInt(22) // the handler's default
 	}
 	if !pyjson.Truthy(req.Name) || !pyjson.Truthy(req.Host) || !pyjson.Truthy(req.Username) || !pyjson.Truthy(req.AuthType) {
-		return nil, invalid("Missing required fields")
+		return nil, refused("fields_missing", "Missing required fields")
 	}
 	name, ok := asString(req.Name)
 	if !ok || pystr.Strip(name) == "" {
-		return nil, invalid("Invalid jump host name")
+		return nil, refused("name_invalid", "Invalid jump host name")
 	}
 	host, ok := asString(req.Host)
 	host = pystr.Strip(host)
 	if !ok || !validInputHost(host) {
-		return nil, invalid("Invalid host format")
+		return nil, refused("host_format", "Invalid host format")
 	}
 	number := int64(22)
 	if !isNull(port) && string(port) != `""` {
 		n, ok := pyInt(port)
 		if !ok {
-			return nil, invalid("Invalid port number")
+			return nil, refused("port_range", "Invalid port number")
 		}
 		number = n
 	}
 	if number < 1 || number > 65535 {
-		return nil, invalid("Port must be between 1 and 65535")
+		return nil, refused("port_range", "Port must be between 1 and 65535")
 	}
 	username, ok := asString(req.Username)
 	username = pystr.Strip(username)
 	if !ok || !validUsername(username) {
-		return nil, invalid("Invalid username format")
+		return nil, refused("host_username", "Invalid username format")
 	}
 	authType, _ := asString(req.AuthType)
 	if authType != "password" && authType != "key" {
 		return nil, invalid("Invalid auth_type")
 	}
 	if authType == "key" && !pyjson.Truthy(req.KeyID) {
-		return nil, invalid("key_id required for key authentication")
+		return nil, refused("key_required", "key_id required for key authentication")
 	}
 	keyID, keyIsText := asString(req.KeyID)
 	if len(req.KeyID) > 0 && !isNull(req.KeyID) && !keyIsText {
-		return nil, invalid("Invalid key reference")
+		return nil, refused("key_missing", "Invalid key reference")
 	}
 	if authType == "key" {
 		if err := s.checkKey(ctx, owner, keyID); err != nil {
@@ -247,5 +247,5 @@ func shown(count, listed int) string {
 }
 
 func usageError(message string, usages []string) error {
-	return &fault.Error{Code: fault.InUse, Message: message, Details: map[string]any{"usages": usages}}
+	return &fault.Error{Code: fault.InUse, Message: message, Reason: "reference_in_use", Details: map[string]any{"usages": usages}}
 }

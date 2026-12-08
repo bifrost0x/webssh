@@ -20,16 +20,16 @@ import (
 var (
 	errUserNotFound    = fault.New(fault.NotFound, "User not found")
 	errAdminTarget     = fault.New(fault.InvalidRequest, "Administrator accounts must remain local break-glass accounts")
-	errConfirmation    = fault.New(fault.InvalidRequest, "Target confirmation does not match")
-	errDirectoryName   = fault.New(fault.InvalidRequest, "Directory username is required")
-	errAlreadyLinked   = fault.New(fault.Conflict, "User already has an LDAP identity")
+	errConfirmation    = fault.Refused(fault.InvalidRequest, "target_name_mismatch", "Target confirmation does not match")
+	errDirectoryName   = fault.Refused(fault.InvalidRequest, "directory_name", "Directory username is required")
+	errAlreadyLinked   = fault.Refused(fault.Conflict, "ldap_user_linked", "User already has an LDAP identity")
 	errGitHubManaged   = fault.New(fault.Conflict, "LDAP cannot be linked to a GitHub-managed account")
-	errNotUnique       = fault.New(fault.InvalidRequest, "Directory identity was not found uniquely")
-	errDirectoryDown   = fault.New(fault.Unavailable, "Directory is temporarily unavailable")
-	errIdentityTaken   = fault.New(fault.Conflict, "LDAP identity is already linked")
+	errNotUnique       = fault.Refused(fault.InvalidRequest, "ldap_not_unique", "Directory identity was not found uniquely")
+	errDirectoryDown   = fault.Refused(fault.Unavailable, "ldap_down", "Directory is temporarily unavailable")
+	errIdentityTaken   = fault.Refused(fault.Conflict, "ldap_identity_taken", "LDAP identity is already linked")
 	errStorage         = fault.New(fault.Unavailable, "LDAP identity storage is temporarily unavailable")
 	errIdentityMissing = fault.New(fault.NotFound, "LDAP identity not found")
-	errNewPassword     = fault.New(fault.InvalidRequest, "New password is required")
+	errNewPassword     = fault.Refused(fault.InvalidRequest, "password_rules", "New password is required")
 )
 
 // LinkRequest is the body of POST /admin/api/users/{id}/ldap-link.
@@ -178,7 +178,7 @@ func (s *Service) AdminUnlink(ctx context.Context, p principal.Principal, userID
 		return errNewPassword
 	}
 	if msg := s.Passwords.ValidateNew(req.NewPassword); msg != "" {
-		return fault.New(fault.InvalidValue, "New p"+strings.TrimPrefix(msg, "P"))
+		return fault.Refused(fault.InvalidValue, "password_rules", "New p"+strings.TrimPrefix(msg, "P"))
 	}
 	hash, err := s.Passwords.Hash(ctx, req.NewPassword)
 	if err != nil {

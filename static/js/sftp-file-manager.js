@@ -202,14 +202,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }
         wrapper.classList.toggle('is-unavailable', unavailable);
         wrapper.tabIndex = unavailable ? 0 : -1;
-        const de = window.i18n?.getLanguage?.() === 'de';
         const reason = !state?.source
-            ? (de ? 'Zuerst eine Dateiquelle verbinden.' : 'Connect a file source first.')
+            ? this.t('fm.chmodNoSource', 'Connect a file source first.')
             : state.source.kind === 'local' && !state.source.capabilities?.includes('write')
                 ? this.t('fm.localReadOnlyChmod', 'This local directory is shared read-only.')
             : document.body.dataset.sftpChmodEnabled !== 'true'
-                ? (de ? 'In dieser Instanz deaktiviert. Unter Administration → Integrationen freigeben. Explizite Compose-Werte haben Vorrang.' : 'Disabled for this instance. Enable in Administration → Integrations. Explicit Compose values take precedence.')
-                : (de ? 'Diese Dateiquelle unterstützt keine sicheren Unix-Rechteänderungen. SFTP benötigt lsetstat@openssh.com; SMB wird nicht unterstützt.' : 'This source does not support safe Unix permission changes. SFTP requires lsetstat@openssh.com; SMB is not supported.');
+                ? this.t('fm.chmodInstanceOff', 'Disabled for this instance. Enable in Administration → Integrations. Explicit Compose values take precedence.')
+                : this.t('fm.chmodSourceUnsupported', 'This source does not support safe Unix permission changes. SFTP requires lsetstat@openssh.com; SMB is not supported.');
         wrapper.querySelector('.fm-permission-access-help > span').textContent = reason;
         if (unavailable) wrapper.setAttribute('aria-label', reason);
         else wrapper.removeAttribute('aria-label');

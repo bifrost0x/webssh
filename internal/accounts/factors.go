@@ -31,7 +31,7 @@ const RecoveryCodeCount = 10
 
 // ErrTargetConfirmation refuses a reset whose confirmation does not name
 // the target account exactly.
-var ErrTargetConfirmation = fault.New(fault.InvalidValue, "Target confirmation does not match")
+var ErrTargetConfirmation = fault.Refused(fault.InvalidValue, "target_name_mismatch", "Target confirmation does not match")
 
 // ResetMFA removes every second factor of targetID, turns MFA off, raises
 // the auth_generation and ends every session and live resource of the

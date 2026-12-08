@@ -34,22 +34,22 @@ func (s *Service) saveSOCKSProxy(ctx context.Context, owner int64, req protocol.
 
 	name, ok := asString(req.Name)
 	if !ok || pystr.Strip(name) == "" {
-		return nil, invalid("Invalid SOCKS proxy name")
+		return nil, refused("name_invalid", "Invalid SOCKS proxy name")
 	}
 	host, ok := asString(req.Host)
 	if !ok || !validInputHost(host) {
-		return nil, invalid("Invalid host format")
+		return nil, refused("host_format", "Invalid host format")
 	}
 	host = pystr.Strip(host)
 	number, ok := asInt(port)
 	if !ok {
 		if !isIntegerToken(port) {
-			return nil, invalid("Invalid port number")
+			return nil, refused("port_range", "Invalid port number")
 		}
 		number = 0 // an integer beyond int64 is out of range
 	}
 	if number < 1 || number > 65535 {
-		return nil, invalid("Port must be between 1 and 65535")
+		return nil, refused("port_range", "Port must be between 1 and 65535")
 	}
 	authType, ok := asString(authValue)
 	if !ok || (authType != "none" && authType != "password") {
@@ -57,13 +57,13 @@ func (s *Service) saveSOCKSProxy(ctx context.Context, owner int64, req protocol.
 	}
 	username, ok := asString(userValue)
 	if !ok {
-		return nil, invalid("Invalid SOCKS proxy username")
+		return nil, refused("socks_username", "Invalid SOCKS proxy username")
 	}
 	if authType == "none" && username != "" {
-		return nil, invalid("Username requires password authentication")
+		return nil, refused("socks_password_required", "Username requires password authentication")
 	}
 	if authType == "password" && username == "" {
-		return nil, invalid("Username required for password authentication")
+		return nil, refused("socks_username_required", "Username required for password authentication")
 	}
 	if !isBool(remoteDNS) {
 		return nil, invalid("remote_dns must be a boolean")
@@ -71,7 +71,7 @@ func (s *Service) saveSOCKSProxy(ctx context.Context, owner int64, req protocol.
 	update := len(req.SOCKSProxyID) > 0 && !isNull(req.SOCKSProxyID)
 	if update {
 		if id, ok := asString(req.SOCKSProxyID); !ok || id == "" || pyLen(id) > 64 {
-			return nil, invalid("Invalid SOCKS proxy reference")
+			return nil, refused("socks_missing", "Invalid SOCKS proxy reference")
 		}
 	}
 	var r record

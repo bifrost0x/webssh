@@ -42,6 +42,7 @@ test('saving a changed workflow names the schedules that need a new approval', a
     await page.locator('#runbookName').fill('Patch hosts');
     await page.locator('#saveRunbook').click();
     await expect(page.locator('#automationNotice')).toContainText('03:00 · UTC');
+    await expect(page.locator('#automationNotice')).toBeInViewport();
     await page.locator('#automationNotice').getByRole('button', {name: 'Open schedules'}).click();
     await expect(page.locator('#scheduleList')).toContainText('Review required');
     await expect(page.locator('#scheduleList')).not.toContainText('Next run');
