@@ -1322,6 +1322,60 @@ body.broadcast-active .terminal-wrapper:not(.unassigned) {
     display: none;
 }
 
+/* An ended session keeps its output readable: a bar at the bottom edge. The
+   buttons come first, because the side panel can cover its right end. */
+.session-overlay-ended {
+    inset: auto 0 0;
+    background: none;
+    backdrop-filter: none;
+    z-index: 11;
+}
+
+.session-overlay-ended .session-overlay-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    width: 100%;
+    padding: 10px 16px;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+    text-align: left;
+}
+
+.session-overlay-ended .session-overlay-card :is(h3, p) {
+    margin: 0;
+}
+
+.session-overlay-ended .session-overlay-actions {
+    flex-direction: row;
+    order: -1;
+}
+
+.terminal-wrapper.session-ended .xterm {
+    padding-bottom: var(--session-ended-height, 0);
+}
+
+/* Toasts and the floating keyboard button cover the bottom edge on phones. */
+@media (max-width: 768px) {
+    .session-overlay-ended .session-overlay-actions {
+        justify-content: flex-start;
+        width: 100%;
+        margin: 0 0 4px;
+    }
+
+    .session-overlay-ended .session-overlay-actions .btn {
+        width: auto;
+        min-width: 0;
+    }
+
+    .session-overlay-ended .session-overlay-card :is(h3, p) {
+        width: 100%;
+        padding-right: 56px;
+    }
+}
+
 .session-overlay-card {
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);

@@ -221,6 +221,11 @@ Manual reconnect behavior depends on authentication:
 
 Passwords are not retained in the session object for reconnect.
 
+The output of an ended session stays readable: you can scroll, select and copy
+it above the bar with **Retry** and **Close tab**. **Retry** follows the same
+rules: key and Tailscale sessions connect at once, password sessions open the
+form.
+
 ## Startup commands
 
 A saved host or a Quick Connect can run something once the connection is

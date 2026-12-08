@@ -1424,6 +1424,8 @@
         return true;
     }
 
+    window.startConnection = startConnection;
+
     function openConnectionModalForPane(paneIndex) {
         if (currentConnectRequestId) {
             showNotification(
