@@ -133,3 +133,12 @@ test('a host key that was not confirmed says how to continue', () => {
     assert.match(result.message, /Connect again and compare the fingerprint/);
     assert.equal(result.type, 'error');
 });
+
+test('a full session limit names the limit and the next step', () => {
+    const data = { code: 'busy', error: 'Maximum number of sessions reached.' };
+    const own = describeSSHError({ ...data, details: { quota_scope: 'per_user', quota_limit: 5 } }, () => null, '');
+    assert.match(own.message, /your limit of SSH sessions \(5\)\. Close a session/);
+    const server = describeSSHError({ ...data, details: { quota_scope: 'global', quota_limit: 10 } }, () => null, '');
+    assert.match(server.message, /^The server has reached its limit/);
+    assert.match(describeSSHError(data, () => null, '').message, /Maximum number of sessions reached\./);
+});

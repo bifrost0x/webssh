@@ -1936,6 +1936,8 @@ window.i18n.registerLocales({
         'auth.passwordOverviewHint': 'Nếu bạn đăng nhập qua LDAP hoặc OIDC, hãy đổi mật khẩu đó tại nhà cung cấp danh tính thay vì trên trang này.',
         'brand.tagline': 'Shell của bạn. Quy tắc của bạn.',
         'sshErrors.generic': 'Lỗi SSH: {message}',
+        'sshErrors.sessionLimitUser': 'Bạn đã đạt giới hạn phiên SSH ({limit}). Hãy đóng một phiên không còn cần; các phiên ở thẻ và trình duyệt khác cũng được tính.',
+        'sshErrors.sessionLimitServer': 'Máy chủ đã đạt giới hạn phiên SSH. Hãy đóng một phiên không còn cần hoặc thử lại sau.',
         'sshErrors.hostKeyChanged': 'Máy chủ đã cung cấp một khóa máy chủ SSH khác. WebSSH đã chặn kết nối. Hãy xác minh thay đổi trước khi xóa mục tin cậy đã lưu.',
         'sshErrors.jumpForwardingRefusedNamed': "Máy chủ trung chuyển {name} không chuyển tiếp kết nối đến máy chủ này. Hãy cho phép chuyển tiếp TCP trên máy chủ trung chuyển (AllowTcpForwarding trong sshd_config của nó) hoặc chọn máy chủ trung chuyển khác.",
         'sshErrors.jumpForwardingRefused': "Máy chủ trung chuyển không chuyển tiếp kết nối đến máy chủ này. Hãy cho phép chuyển tiếp TCP trên máy chủ trung chuyển (AllowTcpForwarding trong sshd_config của nó) hoặc chọn máy chủ trung chuyển khác.",

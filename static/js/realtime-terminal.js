@@ -284,6 +284,7 @@
                 const credential = credentialError(target, result.err);
                 host.dispatch('ssh_error', {
                     ...(credential || {error: result.err.message || result.err.code, code: result.err.code}),
+                    ...(result.err.details ? {details: result.err.details} : {}),
                     client_request_id: requestId,
                     ...(result.err.retry_after_ms ? {retry_after_ms: result.err.retry_after_ms} : {}),
                 });

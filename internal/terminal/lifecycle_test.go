@@ -19,6 +19,8 @@ func TestSessionQuota(t *testing.T) {
 	open(t, m, a, 2)
 	if werr := call(t, m, a, protocol.TypeTerminalOpen, openReq(3, "x"), nil); werr == nil || werr.Code != fault.Busy {
 		t.Fatalf("third session of a user: %+v", werr)
+	} else if werr.Details["quota_scope"] != "per_user" || werr.Details["quota_limit"] != int64(2) {
+		t.Fatalf("details of the refusal: %v", werr.Details)
 	}
 	open(t, m, b, 1)
 	if werr := call(t, m, c, protocol.TypeTerminalOpen, openReq(1, "x"), nil); werr == nil || werr.Code != fault.Busy {

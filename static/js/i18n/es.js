@@ -1937,6 +1937,8 @@ window.i18n.registerLocales({
         'auth.passwordOverviewHint': 'Si inicias sesión mediante LDAP u OIDC, cambia esa contraseña con tu proveedor de identidad y no en esta página.',
         'brand.tagline': 'Tu shell. Tus reglas.',
         'sshErrors.generic': 'Error de SSH: {message}',
+        'sshErrors.sessionLimitUser': 'Has alcanzado tu límite de sesiones SSH ({limit}). Cierra una sesión que ya no necesites; las sesiones de otras pestañas y navegadores también cuentan.',
+        'sshErrors.sessionLimitServer': 'El servidor ha alcanzado su límite de sesiones SSH. Cierra una sesión que ya no necesites o inténtalo más tarde.',
         'sshErrors.hostKeyChanged': 'El servidor presentó una clave de host SSH distinta. WebSSH bloqueó la conexión. Verifica el cambio antes de eliminar la entrada de confianza guardada.',
         'sshErrors.jumpForwardingRefusedNamed': "El host de salto {name} no reenvía conexiones a este host. Permite el reenvío TCP en el host de salto (AllowTcpForwarding en su sshd_config) o elige otro host de salto.",
         'sshErrors.jumpForwardingRefused': "El host de salto no reenvía conexiones a este host. Permite el reenvío TCP en el host de salto (AllowTcpForwarding en su sshd_config) o elige otro host de salto.",

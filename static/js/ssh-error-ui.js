@@ -134,6 +134,15 @@
                 duration: 12000,
             };
         }
+        if (data?.code === 'busy' && data.details?.quota_scope) {
+            const message = data.details.quota_scope === 'per_user'
+                ? translated(translate, 'sshErrors.sessionLimitUser',
+                    'You have reached your limit of SSH sessions ({limit}). Close a session you no longer need; sessions from other tabs and browsers count too.',
+                    { limit: data.details.quota_limit })
+                : translated(translate, 'sshErrors.sessionLimitServer',
+                    'The server has reached its limit of SSH sessions. Close a session you no longer need or try again later.');
+            return { message, type: 'error', duration: 12000 };
+        }
         const safeMessage = String(data?.error || 'Connection failed');
         return {
             message: translated(

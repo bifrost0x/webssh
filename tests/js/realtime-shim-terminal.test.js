@@ -122,6 +122,18 @@ test('a failed open and an unsupported target become ssh_error with the request 
     socket.disconnect();
 });
 
+test('a failed open keeps the details of the refusal', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const errors = [];
+    socket.on('ssh_error', data => errors.push(plain(data)));
+    socket.emit('ssh_connect', {host: 'h', username: 'u', auth_type: 'password', client_request_id: 'r'});
+    ws.fail(ws.lastRequest('terminal.open').id, {code: 'busy', message: 'Full.', details: {quota_scope: 'per_user', quota_limit: 5}});
+    await tick();
+    assert.deepEqual(errors[0].details, {quota_scope: 'per_user', quota_limit: 5});
+    socket.disconnect();
+});
+
 // The page passes saved routes as objects; only their ids reach the
 // server, which reads the route from its own store.
 test('saved jump hosts and SOCKS proxies open by their id', async () => {

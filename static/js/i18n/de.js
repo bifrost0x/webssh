@@ -1977,6 +1977,8 @@ window.i18n.registerLocales({
         'auth.passwordOverviewHint': 'Wenn du dich über LDAP oder OIDC anmeldest, änderst du das Passwort beim jeweiligen Identitätsanbieter und nicht auf dieser Seite.',
         'brand.tagline': 'Deine Shell. Deine Regeln.',
         'sshErrors.generic': 'SSH-Fehler: {message}',
+        'sshErrors.sessionLimitUser': 'Du hast dein Limit an SSH-Sitzungen erreicht ({limit}). Schließe eine Sitzung, die du nicht mehr brauchst; Sitzungen aus anderen Tabs und Browsern zählen mit.',
+        'sshErrors.sessionLimitServer': 'Der Server hat sein Limit an SSH-Sitzungen erreicht. Schließe eine Sitzung, die du nicht mehr brauchst, oder versuche es später erneut.',
         'sshErrors.hostKeyChanged': 'Der Server hat einen anderen SSH-Host-Schlüssel präsentiert. WebSSH hat die Verbindung blockiert. Prüfe die Änderung, bevor du den gespeicherten Vertrauenseintrag entfernst.',
         'sshErrors.jumpForwardingRefusedNamed': "Jump Host {name} leitet Verbindungen zu diesem Host nicht weiter. Erlaube TCP-Weiterleitung auf dem Jump Host (AllowTcpForwarding in seiner sshd_config) oder wähle einen anderen Jump Host.",
         'sshErrors.jumpForwardingRefused': "Der Jump Host leitet Verbindungen zu diesem Host nicht weiter. Erlaube TCP-Weiterleitung auf dem Jump Host (AllowTcpForwarding in seiner sshd_config) oder wähle einen anderen Jump Host.",

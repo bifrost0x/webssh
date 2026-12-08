@@ -1937,6 +1937,8 @@ window.i18n.registerLocales({
         'auth.passwordOverviewHint': 'Si vous vous connectez via LDAP ou OIDC, modifiez ce mot de passe auprès de votre fournisseur d’identité et non sur cette page.',
         'brand.tagline': 'Votre shell. Vos règles.',
         'sshErrors.generic': 'Erreur SSH : {message}',
+        'sshErrors.sessionLimitUser': 'Vous avez atteint votre limite de sessions SSH ({limit}). Fermez une session dont vous n’avez plus besoin ; les sessions des autres onglets et navigateurs comptent aussi.',
+        'sshErrors.sessionLimitServer': 'Le serveur a atteint sa limite de sessions SSH. Fermez une session dont vous n’avez plus besoin ou réessayez plus tard.',
         'sshErrors.hostKeyChanged': "Le serveur a présenté une autre clé d'hôte SSH. WebSSH a bloqué la connexion. Vérifiez le changement avant de supprimer l'entrée de confiance enregistrée.",
         'sshErrors.jumpForwardingRefusedNamed': "L’hôte de rebond {name} ne transfère pas les connexions vers cet hôte. Autorisez le transfert TCP sur l’hôte de rebond (AllowTcpForwarding dans son sshd_config) ou choisissez un autre hôte de rebond.",
         'sshErrors.jumpForwardingRefused': "L’hôte de rebond ne transfère pas les connexions vers cet hôte. Autorisez le transfert TCP sur l’hôte de rebond (AllowTcpForwarding dans son sshd_config) ou choisissez un autre hôte de rebond.",
