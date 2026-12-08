@@ -60,6 +60,8 @@ type FormView struct {
 	// FirstAccount says the registration creates the first account of
 	// the instance, which becomes the administrator.
 	FirstAccount bool
+	// RegistrationStaysOpen says registration remains open after it.
+	RegistrationStaysOpen bool
 }
 
 // Pages renders the server-side pages (internal/httpapi through

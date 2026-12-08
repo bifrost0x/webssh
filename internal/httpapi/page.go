@@ -64,8 +64,10 @@ type PageData struct {
 	AutomationSecure bool `json:"automation_secure"`
 
 	// FirstAccount marks the registration of the first account, which
-	// becomes the administrator.
-	FirstAccount bool `json:"first_account,omitzero"`
+	// becomes the administrator. RegistrationStaysOpen says whether others
+	// can register after it.
+	FirstAccount          bool `json:"first_account,omitzero"`
+	RegistrationStaysOpen bool `json:"registration_stays_open,omitzero"`
 
 	// User settings.
 	StartPage                            string               `json:"start_page"`

@@ -440,16 +440,20 @@ func TestRenderWorkspaceTransport(t *testing.T) {
 // registration keeps both.
 func TestRegisterFirstAccount(t *testing.T) {
 	r := testRenderer(t)
-	render := func(first bool) string {
+	renderWith := func(first, staysOpen bool) string {
 		var buf bytes.Buffer
-		if err := r.Render(&buf, PageRegister, PageData{BasePath: "/w", CSRFToken: "t", FirstAccount: first}); err != nil {
+		if err := r.Render(&buf, PageRegister, PageData{BasePath: "/w", CSRFToken: "t", FirstAccount: first, RegistrationStaysOpen: staysOpen}); err != nil {
 			t.Fatal(err)
 		}
 		checkPolicy(t, "register", buf.Bytes())
 		return buf.String()
 	}
+	render := func(first bool) string { return renderWith(first, false) }
+	if open := renderWith(true, true); !strings.Contains(open, `data-i18n="auth.firstAccountHint"`) || strings.Contains(open, "auth.firstAccountCloses") {
+		t.Error("with open registration the first account page says it closes")
+	}
 	first := render(true)
-	for _, want := range []string{`data-i18n="auth.firstAccountTitle"`, `data-i18n="auth.firstAccountHint"`, `id="registerForm"`} {
+	for _, want := range []string{`data-i18n="auth.firstAccountTitle"`, `data-i18n="auth.firstAccountHint"`, `data-i18n="auth.firstAccountCloses"`, `id="registerForm"`} {
 		if !strings.Contains(first, want) {
 			t.Errorf("first account page lacks %s", want)
 		}

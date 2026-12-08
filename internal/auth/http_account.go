@@ -43,7 +43,7 @@ func (f *Flow) registerPage(w http.ResponseWriter, r *http.Request) {
 			// request that led to it has no meaning before an account exists.
 			flashes = slices.DeleteFunc(flashes, func(m Flash) bool { return m.Message == MsgSignInRequired })
 		}
-		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: flashes, FirstAccount: bootstrap})
+		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: flashes, FirstAccount: bootstrap, RegistrationStaysOpen: ongoing})
 	}
 }
 
@@ -85,13 +85,13 @@ func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
 			if f.Audit != nil {
 				f.Audit.RateLimitExceeded("register", ip, "")
 			}
-			f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Too many registration attempts. Please try again later."}}, FirstAccount: bootstrap})
+			f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Too many registration attempts. Please try again later."}}, FirstAccount: bootstrap, RegistrationStaysOpen: ongoing})
 			return
 		}
 	}
 	username, password := r.PostFormValue("username"), r.PostFormValue("password")
 	if password != r.PostFormValue("confirm_password") {
-		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Passwords do not match"}}, FirstAccount: bootstrap})
+		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Passwords do not match"}}, FirstAccount: bootstrap, RegistrationStaysOpen: ongoing})
 		return
 	}
 	// Without the browser bootstrap the ordinary registration never
@@ -107,7 +107,7 @@ func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
 		if f.Audit != nil {
 			f.Audit.Registration(username, false, ip)
 		}
-		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", msg}}, FirstAccount: bootstrap})
+		f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", msg}}, FirstAccount: bootstrap, RegistrationStaysOpen: ongoing})
 		return
 	}
 	p := Pending{UserID: acc.ID, Generation: acc.AuthGeneration, PrimaryMethod: f.Password.Name(), Assurance: session.Basic, Continuation: "/"}
