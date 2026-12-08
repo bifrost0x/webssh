@@ -184,26 +184,27 @@ func CollectDirectory(ctx context.Context, conn Execer, tmuxSession string) (Dir
 	case status != 0:
 		return Directory{}, ErrDirectoryUnsupported
 	}
-	d, err := ParseDirectory(out.Bytes())
+	d, err := ParseDirectory(out.buf.Bytes())
 	if err != nil {
 		return Directory{}, ErrDirectoryUnsupported
 	}
 	return d, nil
 }
 
-// capped keeps at most max bytes and notes that more arrived.
+// capped keeps at most max bytes and notes that more arrived. The buffer is
+// not embedded: io.Copy would use its ReadFrom and bypass the limit.
 type capped struct {
-	bytes.Buffer
+	buf  bytes.Buffer
 	max  int
 	over bool
 }
 
 func (c *capped) Write(p []byte) (int, error) {
 	n := len(p)
-	if room := c.max - c.Len(); len(p) > room {
+	if room := c.max - c.buf.Len(); len(p) > room {
 		c.over = true
 		p = p[:max(room, 0)]
 	}
-	c.Buffer.Write(p)
+	c.buf.Write(p)
 	return n, nil
 }
