@@ -1,6 +1,9 @@
 /* Scenes illustrate spacious surfaces. Form and data panels stay opaque. */
 body.webssh-ui {
     color-scheme: dark;
+    /* "Ready" is blue in every theme: an amber, red or green accent would read
+       as one of the other states. */
+    --ui-ready: #5fb0f5;
     --theme-scene-position: 62% 50%;
     --theme-scene-mobile-position: 62% 42%;
     --theme-scene-band: clamp(132px, 38vw, 172px);
@@ -64,7 +67,7 @@ body.webssh-ui[data-theme="werkbank"] {
     --theme-scene-mobile-position: 64% 50%;
 }
 body.webssh-ui[data-theme="solar"] { --theme-scene-mobile-position: 66% 46%; }
-body.webssh-ui[data-theme="paper"] { color-scheme: light; --theme-scene-mobile-position: 60% 48%; }
+body.webssh-ui[data-theme="paper"] { color-scheme: light; --ui-ready: #245f9e; --theme-scene-mobile-position: 60% 48%; }
 body.webssh-ui[data-theme="noir"] { --theme-scene-mobile-position: 65% 45%; }
 body.webssh-ui[data-theme="arctic-ice"] { --theme-scene-mobile-position: 55% 46%; }
 body.webssh-ui[data-theme="rose-gold"] { --theme-scene-mobile-position: 58% 45%; }
@@ -257,12 +260,19 @@ body.webssh-ui[data-theme="glass"] {
     --theme-scene-image-source: url('../images/theme-backgrounds/carbon-glass.webp?v=aeff5686958867eb');
 }
 
-/* Authentication keeps the original glass welcome scene. */
-body.webssh-ui.webssh-auth[data-theme="glass"] {
+/* Authentication and settings keep the original glass welcome scene. */
+body.webssh-ui:is(.webssh-auth, .webssh-account)[data-theme="glass"] {
     --theme-scene-image-source: url('../images/redesign/midnight-lodge.webp?v=93faabcdae43379b');
     --theme-scene-position: 58% 50%;
     --theme-scene-mobile-position: 64% 50%;
 }
+
+/* The sign-in button has the colour of the buttons in the application. */
+body.webssh-ui.webssh-auth[data-theme="werkbank"]:where(:not([data-custom-theme])) .btn-primary {
+    border-color: var(--ui-action-bg);
+    background: var(--ui-action-bg);
+}
+body.webssh-ui.webssh-auth[data-theme="werkbank"]:where(:not([data-custom-theme])) .btn-primary:hover { background: var(--ui-action-hover); }
 
 /* Custom themes: theme-preference.js sets the --ct-* colours on the body. The
    scene of the built-in theme stays; its fixed colours do not apply. */
@@ -314,6 +324,7 @@ body.webssh-ui[data-theme][data-custom-theme] {
     --ui-action-fg: var(--ct-accent-text);
     --ui-action-hover: color-mix(in srgb, var(--ct-accent) 88%, var(--ct-text));
     --ui-selected: color-mix(in srgb, var(--ct-accent) 10%, var(--ct-surface));
+    --ui-ready: var(--ct-accent);
     --term-background: var(--ct-term-background);
     --term-foreground: var(--ct-term-foreground);
     --term-cursor: var(--ct-term-cursor);
@@ -337,9 +348,6 @@ body.webssh-ui[data-theme][data-custom-theme] {
     background-color: var(--ct-background);
     color: var(--ct-text);
 }
-/* The picture behind the menu is tinted with the colours of the built-in theme. */
-body.webssh-ui[data-theme][data-custom-theme] .account-dropdown-header { background-image: none; }
-
 body.webssh-ui[data-theme][data-custom-theme] .btn-primary.btn-primary:not(:disabled) {
     color: var(--ct-accent-text);
     background: var(--ui-action-bg);

@@ -54,7 +54,6 @@ body.webssh-ui {
 }
 /* Other themes have a modal colour and image of their own. */
 .webssh-ui[data-theme="glass"]:where(:not([data-custom-theme])) :is(.modal-content, .account-dropdown-header) { --bg-modal: var(--ws2-surface); }
-.webssh-ui[data-theme="glass"]:where(:not([data-custom-theme])) .account-dropdown-header { background-image: none; }
 .webssh-ui a.btn { text-decoration: none; }
 /* Links have no centring of their own when the minimum height exceeds the text. */
 .webssh-ui a.btn:not(.hidden, [hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

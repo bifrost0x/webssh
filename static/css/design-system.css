@@ -46,6 +46,8 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
     --ui-action-fg: #262119;
     color: var(--ws2-text);
 }
+.webssh-ui ::file-selector-button { margin-inline-end: 12px; padding: 5px 12px; border: 1px solid var(--ws2-border-strong); border-radius: 5px; background: var(--ws2-panel); color: var(--ws2-text); font: inherit; cursor: pointer; }
+.webssh-ui ::file-selector-button:hover { background: var(--ws2-raised); }
 .webssh-ui ::selection { background: var(--ws2-accent); color: var(--ws2-canvas); }
 .webssh-ui :is(input,textarea) { caret-color: var(--ws2-accent); }
 .webssh-ui :is(button,input,select,textarea) { font-family: var(--font-sans); }

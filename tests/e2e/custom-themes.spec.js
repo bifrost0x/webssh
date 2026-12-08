@@ -143,6 +143,41 @@ test('the theme limit is named before a new theme is started', async ({page}) =>
     await expect(page.locator('#themeEditor')).toBeHidden();
 });
 
+test('borders, terminal and the ready state follow the same rules in every built-in theme', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await page.goto('/settings#preferences');
+    const select = page.locator('#settingsThemeSelect');
+    for (const theme of await select.locator('optgroup:not([id]) option').evaluateAll(options => options.map(option => option.value))) {
+        const value = await page.evaluate(id => {
+            ThemePreference.show(document.body, id, null);
+            const context = Object.assign(document.createElement('canvas'), {width: 1, height: 1}).getContext('2d');
+            const probe = document.body.appendChild(document.createElement('span'));
+            probe.style.transition = 'none';
+            const color = name => {
+                [...new Set(['--ws2-surface', name])].forEach(variable => {
+                    probe.style.color = `var(${variable})`;
+                    context.fillStyle = getComputedStyle(probe).color;
+                    context.fillRect(0, 0, 1, 1);
+                });
+                return `#${[...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map(part => part.toString(16).padStart(2, '0')).join('')}`;
+            };
+            const surface = color('--ws2-surface');
+            const result = {
+                border: ThemePreference.contrast(color('--ws2-border'), surface),
+                strong: ThemePreference.contrast(color('--ws2-border-strong'), surface),
+                ready: ThemePreference.contrast(color('--ui-ready'), surface),
+                terminal: ThemePreference.contrast(color('--term-background'), surface),
+            };
+            probe.remove();
+            return result;
+        }, theme);
+        expect(value.border, `${theme} border`).toBeGreaterThan(1.45);
+        expect(value.strong, `${theme} strong border`).toBeGreaterThan(2.95);
+        expect(value.ready, `${theme} ready`).toBeGreaterThan(4.5);
+        expect(value.terminal, `${theme} terminal next to the surface`).toBeLessThan(1.25);
+    }
+});
+
 test('a copy of every built-in theme can be saved as it is and fits a phone', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
     await page.setViewportSize({width: 360, height: 780});
