@@ -8,6 +8,7 @@ global.document = { getElementById: () => null };
 require('../../static/js/file-workspace-state.js');
 require('../../static/js/profile-launcher-utils.js');
 require('../../static/js/file-directory-requests.js');
+require('../../static/js/file-entry-text.js');
 require('../../static/js/file-batch-operations.js');
 require('../../static/js/sftp-file-manager.js');
 const SFTPFileManager = global.window.SFTPFileManager;
@@ -5171,7 +5172,10 @@ test('server copy retries a conflict only after explicit replace consent', async
         requests.map(request => request.conflict_policy),
         ['error', 'replace'],
     );
-    assert.deepEqual(conflicts, [{ filename: 'report.txt' }]);
+    assert.deepEqual(conflicts, [{
+        filename: 'report.txt', remotePath: '/destination/report.txt',
+        sourceId: 'smb-quick:destination', size: 10, modified: undefined,
+    }]);
     assert.deepEqual(
         manager.transferQueue.map(transfer => transfer.id),
         ['copy-2'],

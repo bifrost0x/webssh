@@ -344,6 +344,8 @@ class BinaryTransferClient {
                     filename: transfer.filename,
                     remotePath: transfer.remotePath,
                     sourceId: transfer.sourceId,
+                    size: file.size,
+                    modified: file.lastModified,
                     error: failure.message,
                     errorCode: failure.errorCode,
                 });

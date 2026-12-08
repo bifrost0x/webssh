@@ -306,7 +306,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     </div>
                     <p class="fm-conflict-message" id="fmConflictMessage">
                         ${this.escapeHtml(this.t('fm.conflictMessage', 'Choose what to do with the existing destination.'))}
-                        <span class="fm-conflict-filename">${this.escapeHtml(details.filename || '')}</span>
+                        <span class="fm-conflict-filename">${this.escapeHtml(this.visibleName(details.filename || ''))}</span>
+                        <span class="fm-conflict-details">${this.escapeHtml((window.FileEntryText?.conflictLines(this, details) || []).join('\n'))}</span>
                     </p>
                     <label class="fm-conflict-checkbox">
                         <input type="checkbox" data-conflict-apply-all>
@@ -4322,6 +4323,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const state = this.panes[pane];
         if (selected) {
             state.files.forEach((_, index) => state.selected.add(index));
+            if (this.isDirectoryContinuationCursor(state.nextDirectoryCursor)) {
+                this.showNotification(this.t('fm.selectedLoadedOnly', 'Only loaded entries are selected. This folder contains more.'), 'info');
+            }
         } else {
             state.selected.clear();
         }
@@ -4372,24 +4376,19 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }
 
         const items = Array.from(state.selected).map(i => state.files[i]).filter(f => f);
-        const names = items.map(f => f.name).join(', ');
-        const undone = this.t('fm.cannotBeUndone', 'This cannot be undone!');
-        const single = items.length === 1;
-        const title = single
-            ? this.t('fm.deleteConfirmOne', 'Delete "{name}"?').replace('{name}', () => items[0].name)
-            : this.t('fm.deleteConfirmMany', 'Delete {count} items?').replace('{count}', String(items.length));
         const path = state.path;
-        if (!await window.WebSSHConfirm.ask({title, message: single ? undone : `${names}\n\n${undone}`,
+        const sourceId = this.getPaneSourceId(state);
+        if (!await window.WebSSHConfirm.ask({...window.FileEntryText.deleteQuestion(this, state, items),
             confirmLabel: this.t('common.delete', 'Delete')})) {
             return;
         }
         // The pane may have moved on or lost its connection meanwhile.
-        if (this.panes[pane] !== state || state.path !== path || this.fileOperationBlocked()) return;
+        if (this.panes[pane] !== state || this.getPaneSourceId(state) !== sourceId || state.path !== path || this.fileOperationBlocked()) return;
 
         if (this.sourceCan(state, 'delete')) {
             state.selected.clear();
             await window.FileBatchOperations.deletePaths(
-                this, this.getPaneSourceId(state), items.map(item => this.joinPath(path, item.name)),
+                this, sourceId, items.map(item => this.joinPath(path, item.name)),
             );
         }
     }
@@ -5316,7 +5315,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 }
                 if (correlated && response.code === 'CONFLICT') {
                     const action = await this.resolveUploadConflict(
-                        { filename: item.name },
+                        { filename: item.name, remotePath: newPath, sourceId, size: item.size, modified: item.modified },
                         { allowReplace: false },
                     );
                     if (action === 'skip') {
@@ -5546,6 +5545,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         ) {
             const action = await this.resolveUploadConflict({
                 filename: item.name,
+                remotePath: targetPath,
+                sourceId: targetSourceId,
+                size: item.is_dir ? undefined : item.size,
+                modified: item.modified,
             });
             if (action === 'replace') {
                 this.activeTransfers.delete(transferId);

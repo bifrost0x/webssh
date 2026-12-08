@@ -1065,6 +1065,13 @@
     word-break: break-all;
 }
 
+.fm-conflict-details {
+    display: block;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
 .fm-conflict-checkbox {
     display: flex;
     align-items: center;
