@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
@@ -47,4 +48,30 @@ func withShutdownSignals(parent context.Context) (ctx context.Context, force <-c
 		<-finished
 		cancel()
 	}
+}
+
+// interruptible runs an offline command whose context ends with the first
+// shutdown signal, so that it removes its work directory. A second signal
+// ends the process at once.
+func interruptible(parent context.Context, run func(ctx context.Context) int) int {
+	ctx, force, stop := withShutdownSignals(parent)
+	defer stop()
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-force:
+			os.Exit(1)
+		case <-done:
+		}
+	}()
+	return run(ctx)
+}
+
+// interrupted names the signal as the reason when err follows from it.
+func interrupted(ctx context.Context, err error) error {
+	if ctx.Err() == nil {
+		return err
+	}
+	return fmt.Errorf("interrupted: %w", err)
 }
