@@ -65,5 +65,5 @@ test('a replaced directory listing raises no error notice, other failures do', (
     assert.deepEqual(notices, []);
     handler({operation: 'list_directory', code: 'PERMISSION_DENIED', error: 'Denied.'});
     handler({operation: 'save_file', code: 'CANCELLED', error: 'Cancelled.'});
-    assert.deepEqual(notices, ['Error: Denied.', 'Error: Cancelled.']);
+    assert.deepEqual(notices, ['Denied.', 'Cancelled.']);
 });
