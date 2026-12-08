@@ -2569,6 +2569,8 @@ window.i18n.registerLocales({
         'shortcuts.newFolder': 'Nouveau dossier (dans le gestionnaire de fichiers)',
         'shortcuts.deleteSelected': 'Supprimer la sélection (dans le gestionnaire de fichiers)',
         'shortcuts.switchPane': 'Changer de volet (dans le gestionnaire de fichiers)',
+        'shortcuts.leavePanes': 'Quitter les listes de fichiers (depuis le volet gauche)',
+        'shortcuts.reviewChanges': 'Vérifier les modifications (dans l\'éditeur de fichiers)',
         'shortcuts.selectAll': 'Tout sélectionner (dans le gestionnaire de fichiers)',
         'shortcuts.closeModals': 'Fermer les boîtes de dialogue',
         'dropUpload.title': 'Téléverser un fichier',

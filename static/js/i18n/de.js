@@ -2562,6 +2562,8 @@ window.i18n.registerLocales({
         'shortcuts.newFolder': 'Neuer Ordner (im Dateimanager)',
         'shortcuts.deleteSelected': 'Auswahl löschen (im Dateimanager)',
         'shortcuts.switchPane': 'Bereich wechseln (im Dateimanager)',
+        'shortcuts.leavePanes': 'Dateilisten verlassen (aus dem linken Bereich)',
+        'shortcuts.reviewChanges': 'Änderungen prüfen (im Dateieditor)',
         'shortcuts.selectAll': 'Alles auswählen (im Dateimanager)',
         'shortcuts.closeModals': 'Dialoge schließen',
         'dropUpload.title': 'Datei hochladen',

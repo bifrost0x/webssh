@@ -2546,6 +2546,8 @@ window.i18n.registerLocales({
         'shortcuts.newFolder': 'New folder (in File Manager)',
         'shortcuts.deleteSelected': 'Delete selected (in File Manager)',
         'shortcuts.switchPane': 'Switch pane (in File Manager)',
+        'shortcuts.leavePanes': 'Leave the file lists (from the left pane)',
+        'shortcuts.reviewChanges': 'Review changes (in the file editor)',
         'shortcuts.selectAll': 'Select all (in File Manager)',
         'shortcuts.closeModals': 'Close dialogs',
         'dropUpload.title': 'Upload File',

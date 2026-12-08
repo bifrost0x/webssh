@@ -74,6 +74,13 @@
             document.getElementById('editorReloadBtn')?.addEventListener('click', () => this.open(this.currentSourceId, this.currentPath, this.currentFilename));
             document.getElementById('editorCancelBtn')?.addEventListener('click', () => this.cancelEdit());
             document.getElementById('editorContent')?.addEventListener('input', () => this.markDirty());
+            document.getElementById('editorContent')?.addEventListener('keydown', event => {
+                if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 's') return;
+                // Opens the review like the button; nothing is written yet.
+                event.preventDefault();
+                const save = document.getElementById('editorSaveBtn');
+                if (!event.repeat && save && !save.disabled) this.saveEdit();
+            });
 
             socket.off('preview_data');
             socket.off('preview_error');

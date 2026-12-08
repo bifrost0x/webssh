@@ -2557,6 +2557,8 @@ window.i18n.registerLocales({
         'shortcuts.newFolder': '新建文件夹（文件管理器）',
         'shortcuts.deleteSelected': '删除选中项（文件管理器）',
         'shortcuts.switchPane': '切换窗格（文件管理器）',
+        'shortcuts.leavePanes': '离开文件列表（从左侧窗格）',
+        'shortcuts.reviewChanges': '检查更改（文件编辑器）',
         'shortcuts.selectAll': '全选（文件管理器）',
         'shortcuts.closeModals': '关闭对话框',
         'dropUpload.title': '上传文件',

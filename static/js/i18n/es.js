@@ -2569,6 +2569,8 @@ window.i18n.registerLocales({
         'shortcuts.newFolder': 'Nueva carpeta (en el gestor de archivos)',
         'shortcuts.deleteSelected': 'Eliminar selección (en el gestor de archivos)',
         'shortcuts.switchPane': 'Cambiar de panel (en el gestor de archivos)',
+        'shortcuts.leavePanes': 'Salir de las listas de archivos (desde el panel izquierdo)',
+        'shortcuts.reviewChanges': 'Revisar los cambios (en el editor de archivos)',
         'shortcuts.selectAll': 'Seleccionar todo (en el gestor de archivos)',
         'shortcuts.closeModals': 'Cerrar cuadros de diálogo',
         'dropUpload.title': 'Subir archivo',

@@ -2541,6 +2541,8 @@ window.i18n.registerLocales({
         'shortcuts.newFolder': 'Thư mục mới (trong Trình quản lý tệp)',
         'shortcuts.deleteSelected': 'Xóa mục đã chọn (trong Trình quản lý tệp)',
         'shortcuts.switchPane': 'Chuyển khung (trong Trình quản lý tệp)',
+        'shortcuts.leavePanes': 'Rời danh sách tệp (từ khung bên trái)',
+        'shortcuts.reviewChanges': 'Xem lại thay đổi (trong trình soạn thảo tệp)',
         'shortcuts.selectAll': 'Chọn tất cả (trong Trình quản lý tệp)',
         'shortcuts.closeModals': 'Đóng hộp thoại',
         'dropUpload.title': 'Tải tệp lên',

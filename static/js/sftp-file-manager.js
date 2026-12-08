@@ -2653,6 +2653,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             && this.displayMode !== 'embedded'
             && this.workspace.layout === 'split'
             && !e.target.matches('input, textarea, select')
+            // Shift+Tab in the left pane leaves the lists.
+            && !(e.shiftKey && this.activePane === 'left')
         ) {
             e.preventDefault();
             const pane = this.activePane === 'left' ? 'right' : 'left';
