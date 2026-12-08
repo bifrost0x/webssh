@@ -100,6 +100,8 @@ depth.
 - Optional encrypted, per-account
   [saved passwords](https://github.com/bifrost0x/webssh/wiki/Saved-Passwords),
   enabled by an administrator; they need HTTPS.
+- Eleven themes, and copies of them with your own interface and terminal
+  colours (**Settings → Preferences → Theme**).
 
 <details>
   <summary>See all eleven themes</summary>

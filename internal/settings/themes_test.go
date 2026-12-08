@@ -87,7 +87,7 @@ func TestCustomThemeRefusals(t *testing.T) {
 		"blank edge":     themeBody(t, " a", "noir", nil),
 		"long name":      themeBody(t, strings.Repeat("ä", customThemeNameLimit+1), "noir", nil),
 		"control":        themeBody(t, "a\nb", "noir", nil),
-		"direction mark": themeBody(t, "a‮b", "noir", nil),
+		"direction mark": themeBody(t, "a\u202eb", "noir", nil),
 		"unknown base":   themeBody(t, "a", "custom", nil),
 		"missing colour": themeBody(t, "a", "noir", func(c map[string]string) { delete(c, "text") }),
 		"extra colour":   themeBody(t, "a", "noir", func(c map[string]string) { c["x"] = "#000000" }),
