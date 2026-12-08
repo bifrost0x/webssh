@@ -114,6 +114,29 @@ func execOne(ctx context.Context, tx *store.Tx, query string, args ...any) (bool
 	return n == 1, err
 }
 
+// EnabledByAccount counts the enabled schedules of every account that has
+// one.
+func (s *Schedules) EnabledByAccount(ctx context.Context) (map[int64]int, error) {
+	counts := map[int64]int{}
+	err := s.o.DB.Read(ctx, func(tx *store.Tx) error {
+		rows, err := tx.QueryContext(ctx, `SELECT user_id, count(*) FROM automation_schedules WHERE enabled = 1 GROUP BY user_id`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			var n int
+			if err := rows.Scan(&id, &n); err != nil {
+				return err
+			}
+			counts[id] = n
+		}
+		return rows.Err()
+	})
+	return counts, storageFault(err)
+}
+
 // unixSeconds is a time as stored in next_at and claimed_at.
 func unixSeconds(t time.Time) float64 {
 	return float64(t.UnixMicro()) / 1e6
