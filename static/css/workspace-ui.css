@@ -247,6 +247,7 @@
     font-size: 14px;
     font-variant-numeric: tabular-nums;
 }
+.webssh-ui #sftpFileManager.fm-workspace-mode .fm-file-modified { font-size: 12px; }
 .webssh-ui #sftpFileManager.fm-workspace-mode .fm-file-list-header {
     min-height: 32px;
     color: var(--ws2-text-secondary, var(--ws2-text-muted));
@@ -289,7 +290,7 @@ body.webssh-ui #primaryWorkspaceSurface #sftpFileManager.fm-workspace-mode #fmMo
 .webssh-ui #sftpFileManager.fm-workspace-split .fm-transfer-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .webssh-ui #sftpFileManager.fm-workspace-mode .fm-source-tab { min-width: 220px; max-width: 320px; }
 .webssh-ui #sftpFileManager.fm-workspace-mode .fm-source-tab-add { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 120px; padding: 0 12px; font-size: 15px; }
-.webssh-ui .fm-source-tab-copy { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
+.webssh-ui .fm-source-tab-copy { text-align: left; display: flex; flex-direction: column; min-width: 0; gap: 4px; }
 .webssh-ui .fm-source-tab-endpoint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--ws2-text-secondary); }
 .webssh-ui #sftpFileManager.fm-workspace-mode .fm-source-tab-label { font-size: 15px; font-weight: 500; }
 .webssh-ui #sftpFileManager.fm-workspace-mode .fm-source-tab-protocol { border: 0; font-size: 12px; color: var(--ws2-text-secondary); }
@@ -333,7 +334,7 @@ body.webssh-ui #primaryWorkspaceSurface #sftpFileManager.fm-workspace-mode #fmMo
 .webssh-ui .fm-action-menu .fm-action-menu-items > button:is(.is-danger, .btn-danger) { color: var(--ws2-danger); }
 .webssh-ui .fm-action-menu .fm-action-menu-items > button[hidden] { display: none !important; }
 .webssh-ui .fm-action-menu .fm-action-menu-items > button > span:not(.material-icons) { display: inline; position: static; width: auto; height: auto; margin: 0; clip: auto; clip-path: none; overflow: visible; }
-.webssh-ui .fm-embedded-mode .fm-toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--ws2-border); border-radius: 0; }
+.webssh-ui .fm-embedded-mode .fm-toolbar { display: flex; flex-flow: row wrap; gap: 6px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--ws2-border); border-radius: 0; }
 .webssh-ui .fm-embedded-mode .fm-toolbar :is(.fm-toolbar-left, .fm-toolbar-right) { display: contents; }
 .webssh-ui .fm-embedded-mode .fm-toolbar .btn { width: 36px; min-height: 36px; padding: 6px; border: 1px solid var(--ws2-border); border-radius: 4px; }
 .webssh-ui .fm-embedded-mode .fm-action-menu-new > summary { background: transparent; color: var(--ws2-text); border-color: var(--ws2-border); }

@@ -3747,7 +3747,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     </div>
                     <div class="fm-file-size">-</div>
                     <div class="fm-file-modified">-</div>
-                    <div class="fm-file-permissions">${this.escapeHtml(this.t('fm.parentDirectory', 'Parent directory'))}</div>
+                    <div class="fm-file-permissions">-</div>
                 </div>
             `;
         }
