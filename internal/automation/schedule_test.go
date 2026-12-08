@@ -224,6 +224,51 @@ func TestScheduleFailedApprovalNeedsReview(t *testing.T) {
 	}
 }
 
+// The list says at once that a changed workflow or target needs a new
+// approval, and shows no next run. It stores nothing: undoing the change
+// before the slot keeps the schedule.
+func TestScheduleListShowsAnApprovalThatNoLongerHolds(t *testing.T) {
+	t.Parallel()
+	e := newScheduleEnv(t)
+	id := e.approve(t, "0 9 * * *", "UTC")
+	e.wf.mu.Lock()
+	book, target := e.wf.book, e.wf.targets[0]
+	e.wf.mu.Unlock()
+	setBook := func(v jsontext.Value) { e.wf.mu.Lock(); defer e.wf.mu.Unlock(); e.wf.book = v }
+	waiting := func() {
+		t.Helper()
+		got := e.one(t, id)
+		if jsonMember(got, "last_status") != StatusWaiting || jsonMember(got, "next_due") != "2026-03-01T09:00:00+00:00" {
+			t.Fatalf("unchanged schedule %s", got)
+		}
+	}
+	needsReview := func() {
+		t.Helper()
+		got := e.one(t, id)
+		next, ok := pyjson.Get(got, "next_due")
+		if jsonMember(got, "last_status") != StatusNeedsReview || !ok || string(next) != "null" || !boolMember(got, "enabled") {
+			t.Fatalf("changed schedule %s", got)
+		}
+	}
+	waiting()
+	setBook(jsontext.Value(`{"id":"b1","name":"Renamed"}`))
+	needsReview()
+	setBook(book)
+	waiting()
+	e.wf.changeTarget(0, `{"id":"p1","host":"elsewhere"}`)
+	needsReview()
+	e.wf.changeTarget(0, string(target))
+	e.tickAt(t, nine.Add(time.Second))
+	if len(e.wf.runs()) != 1 {
+		t.Fatalf("%d runs after the change was undone, want one", len(e.wf.runs()))
+	}
+	// A run in progress stays listed as running until it ends.
+	setBook(jsontext.Value(`{"id":"b1","name":"Renamed"}`))
+	if got := e.one(t, id); jsonMember(got, "last_status") != StatusRunning || !boolMember(got, "running") {
+		t.Fatalf("running schedule %s", got)
+	}
+}
+
 func TestScheduleChangeDuringRunStopsIt(t *testing.T) {
 	t.Parallel()
 	for name, change := range map[string]func(e *scheduleEnv, id string){

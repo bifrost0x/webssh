@@ -140,12 +140,16 @@ func public(r scheduleRow) jsontext.Value {
 		}
 		return v
 	}
+	next := jsontext.Value("null")
+	if r.NextAt != 0 {
+		next = pyjson.String(pythonISO(fromUnixSeconds(r.NextAt)))
+	}
 	boolean := func(b bool) jsontext.Value { return jsontext.Value(strconv.FormatBool(b)) }
 	return pyjson.Object([]pyjson.Member{
 		{Name: "id", Value: pyjson.String(r.ID)}, {Name: "name", Value: field("name")},
 		{Name: "runbook_id", Value: field("id")}, {Name: "cron", Value: pyjson.String(r.Cron)},
 		{Name: "timezone", Value: pyjson.String(r.Zone)}, {Name: "enabled", Value: boolean(r.Enabled)},
-		{Name: "next_due", Value: pyjson.String(pythonISO(fromUnixSeconds(r.NextAt)))},
+		{Name: "next_due", Value: next},
 		{Name: "last_status", Value: pyjson.String(r.LastStatus)}, {Name: "running", Value: boolean(r.ClaimID.Valid)},
 		{Name: "profile_ids", Value: pyjson.Array(ids)},
 	})
@@ -198,7 +202,7 @@ func (s *Schedules) List(ctx context.Context, userID int64) ([]jsontext.Value, e
 	}
 	out := make([]jsontext.Value, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, public(r))
+		out = append(out, public(s.displayed(ctx, r)))
 	}
 	return out, nil
 }
