@@ -897,6 +897,13 @@ body[data-theme="paper"] .terminal-pane {
     opacity: 1;
 }
 
+/* A click on a background tab opens it. The icons keep their space, so tabs
+   do not change their width when they become active. */
+.session-tab:not(.active) .tab-edit,
+.session-tab:not(.active) .tab-reconnect {
+    visibility: hidden;
+}
+
 .tab-reconnect:hover {
     color: var(--accent-primary);
     background: var(--accent-primary-glow);

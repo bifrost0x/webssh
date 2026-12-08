@@ -26,3 +26,19 @@ test('assigning a session to another pane moves it and clears the previous targe
         await page.evaluate(() => new Promise(resolve => socket.emit('e2e_workspace_restore', {count: 0}, resolve)));
     }
 });
+
+test('the split dialog offers the open sessions for the empty panes', async ({page}) => {
+    await login(page);
+    await page.evaluate(() => {
+        for (const id of ['split-one', 'split-two', 'split-three']) {
+            SessionManager.createSession({session_id: id, host: `${id}.example`, username: 'ops', port: 22});
+        }
+        SessionManager.assignSessionToPane('split-two', 0);
+        SessionManager.showPaneAssignmentModal(4);
+    });
+    const choice = pane => page.locator(`input[name="pane-${pane}"]:checked`);
+    await expect(choice(0)).toHaveValue('split-two');
+    await expect(choice(1)).toHaveValue('split-one');
+    await expect(choice(2)).toHaveValue('split-three');
+    await expect(choice(3)).toHaveValue('__empty__');
+});
