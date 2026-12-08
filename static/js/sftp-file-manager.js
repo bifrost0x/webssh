@@ -1506,7 +1506,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.loadLocalSources();
         window.addEventListener('languageChanged', () => {
             this.applyTranslations();
-            ['left', 'right'].forEach(pane => this.updateSortHeaders(pane));
+            ['left', 'right'].forEach(pane => this.updatePaneStatus(pane));
             if (this.workspace) { this.renderWorkspaceChrome(); }
             if (this.sourceLauncherPane) { this.renderSourceLauncher(); }
         });
@@ -3718,6 +3718,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }
 
         const sortedFiles = this.sortedPaneFiles(pane);
+        state.shownFiles = sortedFiles;
 
         // First position of each entry, as indexOf would report it, without
         // rescanning the whole listing for every row.
@@ -3839,8 +3840,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.updatePaneStatus(pane);
     }
 
+    // The panel beside a terminal has no column headings and sorts by name.
     sortedPaneFiles(pane) {
-        return [...this.panes[pane].files].sort(window.FileEntryText.compare(this.paneSort?.[pane]));
+        const sort = this.displayMode === 'embedded' ? undefined : this.paneSort?.[pane];
+        return [...this.panes[pane].files].sort(window.FileEntryText.compare(sort));
     }
 
     sortPane(pane, key) {
@@ -3893,10 +3896,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         } else if (e.shiftKey && state.lastSelected !== -1) {
             // The range runs in the order shown, not in that of the server.
             const order = new Map(state.files.map((file, i) => [file, i]));
-            const shown = this.sortedPaneFiles(pane).map(file => order.get(file));
+            const shown = (state.shownFiles || this.sortedPaneFiles(pane))
+                .map(file => order.get(file)).filter(i => i !== undefined);
             const to = shown.indexOf(index);
             const from = shown.includes(state.lastSelected) ? shown.indexOf(state.lastSelected) : to;
-            shown.slice(Math.min(from, to), Math.max(from, to) + 1).forEach(i => state.selected.add(i));
+            if (to === -1) state.selected.add(index);
+            else shown.slice(Math.min(from, to), Math.max(from, to) + 1).forEach(i => state.selected.add(i));
         } else {
             state.selected.clear();
             state.selected.add(index);
@@ -5366,7 +5371,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 }
                 if (correlated && response.code === 'CONFLICT') {
                     const action = await this.resolveUploadConflict(
-                        { filename: item.name, remotePath: newPath, sourceId, size: item.size, modified: item.modified },
+                        { filename: item.name, remotePath: newPath, sourceId, size: item.is_dir ? undefined : item.size, modified: item.modified },
                         { allowReplace: false },
                     );
                     if (action === 'skip') {

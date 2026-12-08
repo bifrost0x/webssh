@@ -103,6 +103,26 @@ test('a Shift range takes the rows shown between both clicks', () => {
     assert.equal(picked(), 'c');
 });
 
+test('the panel beside a terminal ignores the sorting of the File Manager', () => {
+    const { instance } = manager([{ name: 'a', size: 1 }, { name: 'b', size: 9 }]);
+    instance.paneSort = { left: { key: 'size', descending: true } };
+    const order = () => instance.sortedPaneFiles('left').map(file => file.name).join('');
+    assert.equal(order(), 'ab');
+    instance.displayMode = 'modal';
+    assert.equal(order(), 'ba');
+});
+
+test('a Shift range follows the rows on screen, not a newer sorting', () => {
+    const { instance, state } = manager([{ name: 'a', size: 3 }, { name: 'b', size: 1 }, { name: 'c', size: 2 }]);
+    state.shownFiles = [state.files[1], state.files[2], state.files[0]];
+    instance.handleItemClick({ stopPropagation() {}, preventDefault() {} }, 'left', 1);
+    instance.handleItemClick({ shiftKey: true, stopPropagation() {}, preventDefault() {} }, 'left', 2);
+    assert.deepEqual([...state.selected].sort(), [1, 2]);
+    instance.handleItemClick({ stopPropagation() {}, preventDefault() {} }, 'left', 1);
+    instance.handleItemClick({ shiftKey: true, stopPropagation() {}, preventDefault() {} }, 'left', 0);
+    assert.deepEqual([...state.selected].sort(), [0, 1, 2]);
+});
+
 test('select all says when the folder has entries that are not loaded', () => {
     const { instance, state } = manager([{ name: 'a' }]);
     instance.setPaneSelection('left', true);

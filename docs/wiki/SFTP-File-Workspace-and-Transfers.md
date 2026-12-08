@@ -549,7 +549,8 @@ the prompt, then open the folder again. Navigation that cannot be sent safely
 is **not queued for later execution**. When the terminal cannot follow, Files
 opens the folder on its own, nothing is typed into the terminal, and a notice
 says so once. Files stays in that folder until the terminal changes its own
-folder; switching sync off and on returns to the terminal folder.
+folder; switching sync off and on, or to another session and back, returns to
+the terminal folder.
 For managed tmux sessions the outer terminal's alternate screen is expected;
 the server separately rejects copy mode and alternate-screen applications
 inside the active tmux pane. A confirmed directory change from a sync-generated
