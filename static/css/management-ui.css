@@ -49,7 +49,7 @@
 .webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-item.is-selected { background: var(--ui-selected); box-shadow: inset 2px 0 var(--ws2-accent); }
 .webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-info { display: contents; }
 .webssh-ui #profileManagementList .profile-favorite-button { grid-column: 1; grid-row: 1; }
-.webssh-ui #profileManagementList .profile-favorite-button[aria-pressed='true'] { color: var(--ws2-accent); }
+.webssh-ui #profileManagementList .profile-favorite-button[aria-pressed='true'] { color: var(--ws2-warning); }
 .webssh-ui #profileManagementList .profile-row-platform { grid-column: 2; grid-row: 1; width: 22px; height: 22px; margin: 0; }
 .webssh-ui #profileManagementList .profile-inspect-button { grid-column: 3; grid-row: 1; min-width: 0; min-height: 32px; padding: 0; border: 0; color: var(--ws2-text); background: transparent; font: 400 15px var(--font-sans); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .webssh-ui #profileManagementList .profile-inspect-button:hover { color: var(--ws2-accent); }
@@ -100,7 +100,7 @@
 .webssh-ui #commandWorkspaceModal #commandLibraryPanel > .command-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 0 0 20px; margin: 0; border: 0; }
 .webssh-ui #commandLibraryPanel .command-toolbar .management-search-control { flex: 1 1 240px; min-width: 180px; }
 .webssh-ui #commandLibraryPanel .command-toolbar .management-panel-actions { flex: none; }
-.webssh-ui #commandWorkspaceModal .os-filter-toolbar { display: flex; align-items: center; flex: none; flex-wrap: nowrap; gap: 8px; margin: 0; padding: 0; font-size: 14px; }
+.webssh-ui #commandWorkspaceModal .os-filter-toolbar { display: flex; align-items: center; flex: none; flex-wrap: nowrap; gap: 8px; margin: 0; padding: 0; font-size: 14px; background: transparent; }
 .webssh-ui #commandWorkspaceModal .os-filter-buttons { display: flex; flex-wrap: nowrap; gap: 0; }
 .webssh-ui #commandWorkspaceModal .os-filter-btn { min-height: 36px; padding: 6px 10px; border-radius: 0; border: 1px solid var(--ws2-border); border-right-width: 0; background: transparent; color: var(--ws2-text); font-size: 14px; }
 .webssh-ui #commandWorkspaceModal .os-filter-btn:first-child { border-radius: 4px 0 0 4px; }

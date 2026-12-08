@@ -53,7 +53,7 @@
 #overviewRouteMap .ssh-host-label small { color:var(--ws2-text-secondary); font-size:12px; }
 #overviewRouteMap .ssh-map-heading h2 { margin-right:auto; }
 #overviewRouteMap .ssh-route-viewport { height:400px; }
-.ssh-map-dialog { width:calc(100vw - 32px); max-width:none; height:calc(100dvh - 32px); max-height:none; padding:20px; border:1px solid var(--ws2-border); border-radius:12px; background:var(--ws2-canvas); color:var(--ws2-text); }
+.ssh-map-dialog { margin:auto; width:calc(100vw - 32px); max-width:none; height:calc(100dvh - 32px); max-height:none; padding:20px; border:1px solid var(--ws2-border); border-radius:12px; background:var(--ws2-canvas); color:var(--ws2-text); }
 .ssh-map-dialog::backdrop { background:rgba(0,0,0,.65); }
 .ssh-map-dialog #overviewRouteMap { height:100%; display:flex; flex-direction:column; }
 .ssh-map-dialog #overviewRouteMap .ssh-route-viewport { flex:1; min-height:0; }

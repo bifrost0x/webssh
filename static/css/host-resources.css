@@ -32,6 +32,8 @@
 .webssh-ui #credentialManagementView .connection-asset-nav { max-width: none; padding-inline: 24px; }
 .webssh-ui #credentialManagementView .native-credential-toolbar { max-width: none; width: auto; margin: 0; padding: 20px 24px 16px; }
 .webssh-ui #credentialManagementView .native-credential-toolbar h2 { display: none; }
+.webssh-ui #credentialManagementView > [role="status"] { max-width: none; width: auto; margin: 0; padding: 0 24px 16px; }
+.webssh-ui #credentialManagementView > [role="status"]:empty { display: none; }
 .webssh-ui #credentialManagementView .native-credential-toolbar input { max-width: none; }
 .webssh-ui #credentialManagementView .native-credential-workspace { max-width: none; width: auto; margin: 0 24px 20px; grid-template-columns: minmax(0, 1fr) 420px; min-height: 0; background: transparent; border: 0; overflow: visible; }
 .webssh-ui #credentialManagementView:not(.has-credential-detail) .native-credential-workspace { grid-template-columns: minmax(0, 1fr); }
@@ -58,6 +60,7 @@
  .webssh-ui #primaryWorkspaceSurface .host-resource-view .connection-asset-layout { padding-inline: 12px; }
  .webssh-ui #credentialManagementView .native-credential-workspace { margin-inline: 12px; }
  .webssh-ui #credentialManagementView .native-credential-toolbar { padding: 16px 12px; }
+ .webssh-ui #credentialManagementView > [role="status"] { padding-inline: 12px; }
  .webssh-ui .host-resource-library .key-item { flex-wrap: wrap; }
  .webssh-ui .host-resource-library .key-item-actions { flex-wrap: wrap; }
  .host-resource-view :is(button,input,select) { min-height: 44px; }

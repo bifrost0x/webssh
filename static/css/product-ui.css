@@ -56,6 +56,8 @@ body.webssh-ui {
 .webssh-ui[data-theme="glass"] :is(.modal-content, .account-dropdown-header) { --bg-modal: var(--ws2-surface); }
 .webssh-ui[data-theme="glass"] .account-dropdown-header { background-image: none; }
 .webssh-ui a.btn { text-decoration: none; }
+/* Links have no centring of their own when the minimum height exceeds the text. */
+.webssh-ui a.btn:not(.hidden, [hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .webssh-ui .primary-workspace-surface :is(.primary-workspace-view-hosts, .primary-workspace-view-commands) > .modal-content > .modal-header { display: none; }
 .webssh-account :is(.operations-metric, .admin-user-toolbar) { background: var(--ws2-surface); border-color: var(--ws2-border); }
 .webssh-account .admin-settings-intro p { font-size: 13px; }
@@ -532,7 +534,7 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
     overflow-wrap: anywhere;
 }
 .webssh-ui .fm-source-empty-state strong { display: block; font-size: 14px; }
-.webssh-ui .fm-source-empty-state .fm-empty-source-cta {
+.webssh-ui .fm-source-empty-state :is(.fm-empty-session, .fm-empty-source-cta) {
     min-height: 44px;
     max-width: 100%;
     white-space: normal;

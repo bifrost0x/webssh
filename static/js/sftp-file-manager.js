@@ -991,7 +991,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 ].filter(Boolean).join(' · ');
                 return `
                     <button type="button" class="fm-source-row${source.disabled ? ' is-disabled' : ''}" data-readiness="${this.escapeHtml(source.readiness || 'connected')}" data-source-key="${this.escapeHtml(source.key)}"${disabled}>
-                        <span class="material-icons fm-source-row-icon" aria-hidden="true">${icon}</span>
+                        <span class="material-icons fm-source-row-icon" data-icon="${icon}" aria-hidden="true">${icon}</span>
                         <span class="fm-source-row-main">
                             <strong>${this.escapeHtml(source.label)}</strong>
                             <small>${this.escapeHtml(source.endpoint || '')}</small>

@@ -35,6 +35,8 @@ body.webssh-ui.webssh-auth[data-theme]::before { position: fixed; inset: 0; top:
 .webssh-account :is(.admin-muted, .admin-settings-row, .admin-auth-feature-row, .admin-table) { font-size: 14px; line-height: 1.5; }
 .webssh-account .admin-table th { font-size: 13px; padding-block: 10px; }
 .webssh-account .admin-table td { padding-block: 12px; }
+.webssh-account :is(#recoveryGenerateBtn, #effectiveHostTrust > label) { margin-top: 12px; }
+.webssh-account #effectiveHostTrust > label { display: block; }
 .webssh-account .admin-user-toolbar { padding: 14px; border-radius: 5px 5px 0 0; }
 body.webssh-ui.webssh-account[data-theme]::before { display: none; }
 body.webssh-ui.webssh-account[data-theme="werkbank"] .header,

@@ -100,6 +100,17 @@ body {
     --theme-background-image: var(--theme-background-image-source);
 }
 
+.sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
 body[data-defer-theme-background]:not([data-theme-background-ready]) {
     --theme-background-image: none;
 }
@@ -978,8 +989,8 @@ body[data-theme="paper"] .terminal-pane {
 }
 
 .tab-row-icon-btn svg {
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
     stroke: currentColor;
     fill: none;
     stroke-width: 2;

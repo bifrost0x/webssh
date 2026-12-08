@@ -440,7 +440,7 @@ window.CommandSetManager = {
             if (favorite) actions.append(favorite);
             const edit = document.createElement('button');
             edit.type = 'button';
-            edit.className = 'btn btn-primary btn-sm';
+            edit.className = 'btn btn-secondary btn-sm';
             edit.dataset.commandSetAction = 'edit-primary';
             edit.dataset.commandSetId = commandSet.id;
             edit.textContent = this.t('common.edit', 'Edit');

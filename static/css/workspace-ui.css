@@ -66,6 +66,7 @@
     position: relative;
     width: 34px;
     height: 20px;
+    min-height: 0;
     flex: 0 0 34px;
     border: 1px solid var(--ws2-border);
     border-radius: 12px;

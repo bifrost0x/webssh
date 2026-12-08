@@ -903,17 +903,6 @@ body.session-diagnostics-open {
     color: var(--text-primary);
 }
 
-.sr-only {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    clip: rect(0, 0, 0, 0) !important;
-    white-space: nowrap !important;
-    border: 0 !important;
-}
-
 @media (max-width: 1050px) {
     .session-diagnostics-primary-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));

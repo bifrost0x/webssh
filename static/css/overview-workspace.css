@@ -131,7 +131,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 #connectionOverview.od .od-search input:focus-visible { outline: none !important; }
 .od-search kbd { padding: 1px 7px; border: 1px solid var(--ws2-border-strong); border-radius: 6px; font: 12px var(--od-mono); color: var(--od-muted); }
 .od-command .od-ghost-button { min-height: 50px; border-radius: 14px; white-space: nowrap; }
-.od-new-host { min-height: 50px; padding: 0 20px; border-radius: 14px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.od-command .od-new-host { min-height: 50px; padding: 0 20px; border-radius: 14px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 
 /* Key figures */
 /* Key figures reflow with the width the account gives them. */
@@ -634,7 +634,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
     .od-status { justify-self: start; }
     .od-command { flex-wrap: wrap; }
     .od-search { flex-basis: 100%; }
-    .od-new-host { flex: 1; justify-content: center; min-height: 46px; }
+    .od-command .od-new-host { flex: 1; justify-content: center; min-height: 46px; }
     .od-command .od-ghost-button { min-height: 46px; }
     .od-kpi { min-height: 128px; padding: 14px; }
     .od-kpi-value { font-size: 26px; }
