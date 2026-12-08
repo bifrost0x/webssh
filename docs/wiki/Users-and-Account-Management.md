@@ -156,6 +156,8 @@ authentication method.
 
 ## Locking an account
 
+The confirmation names the account and says that its SSH sessions end.
+
 Locking prevents new HTTP and realtime authorization. Sign-in to a locked
 account fails with the same message as a wrong password, so the lock does not
 confirm a guessed password. WebSSH also revokes the account's tracked resources:

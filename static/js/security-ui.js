@@ -84,16 +84,16 @@
             ? translate
             : (_key, fallback) => fallback;
         let key = 'admin.featureActive';
-        let fallback = '{feature} is active.';
+        let fallback = '{feature}: active.';
         if (!item.deployment_allowed) {
             key = 'admin.featureDeploymentDisabled';
-            fallback = '{feature} is disabled by deployment configuration.';
+            fallback = '{feature}: disabled by deployment configuration.';
         } else if (!item.ready) {
             key = 'admin.featureNotReady';
-            fallback = '{feature} is configured but not ready.';
+            fallback = '{feature}: configured but not ready.';
         } else if (!item.admin_enabled) {
             key = 'admin.featureAdminDisabled';
-            fallback = '{feature} is available but not activated in the admin panel.';
+            fallback = '{feature}: available but not activated in the admin panel.';
         }
         return t(key, fallback).replace('{feature}', name);
     }
@@ -156,6 +156,13 @@
         };
     }
 
+    // Account times arrive in UTC, some without a zone; a date without a
+    // zone would be read as the browser's local time.
+    function parseServerTime(value) {
+        const text = String(value || '');
+        return new Date(/T[\d:.]+$/.test(text) ? text + 'Z' : text);
+    }
+
     function createAccountStepUpClient(dependencies) {
         const options = dependencies || {};
         const api = options.api;
@@ -172,6 +179,26 @@
 
         if (typeof api !== 'function') {
             throw new TypeError('account step-up requires an API client');
+        }
+
+        // A wrong password or code leaves the confirmation open on the
+        // server, so the page asks for it again and says why.
+        async function proveSecret(intent, method, field) {
+            let message = '';
+            for (;;) {
+                const secret = await requestSecret(method, message);
+                if (secret === null || secret === undefined) { return null; }
+                try {
+                    const completed = await api(`/api/account/step-up/${method}`, {
+                        method: 'POST',
+                        body: { intent, [field]: secret }
+                    });
+                    return completed.grant;
+                } catch (error) {
+                    if (error?.reason !== 'wrong_secret') { throw error; }
+                    message = globalThis.WebSSHServerText?.wrongSecret(method) || error.message;
+                }
+            }
         }
 
         async function authorize(action, target) {
@@ -192,32 +219,11 @@
             if (!created.methods.includes(method)) {
                 throw new Error('No supported authentication method is available.');
             }
-            if (method === 'bootstrap') {
-                const secret = await requestSecret(method);
-                if (secret === null || secret === undefined) { return null; }
-                const completed = await api('/api/account/step-up/bootstrap', {
-                    method: 'POST',
-                    body: { intent: created.intent, code: secret }
-                });
-                return completed.grant;
-            }
             if (method === 'password' || method === 'ldap') {
-                const secret = await requestSecret(method);
-                if (secret === null || secret === undefined) { return null; }
-                const completed = await api(`/api/account/step-up/${method}`, {
-                    method: 'POST',
-                    body: { intent: created.intent, password: secret }
-                });
-                return completed.grant;
+                return proveSecret(created.intent, method, 'password');
             }
-            if (method === 'totp') {
-                const secret = await requestSecret(method);
-                if (secret === null || secret === undefined) { return null; }
-                const completed = await api('/api/account/step-up/totp', {
-                    method: 'POST',
-                    body: { intent: created.intent, code: secret }
-                });
-                return completed.grant;
+            if (method === 'totp' || method === 'bootstrap') {
+                return proveSecret(created.intent, method, 'code');
             }
             if (method === 'passkey') {
                 if (typeof getPasskeyAssertion !== 'function') {
@@ -457,6 +463,7 @@
         featureStatusReason,
         featureToggleState,
         hostKeyConfirmation,
+        parseServerTime,
         serializeAssertion,
         withStepUpRetry
     };
