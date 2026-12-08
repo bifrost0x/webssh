@@ -1423,6 +1423,23 @@ body.broadcast-active .terminal-wrapper:not(.unassigned) {
     color: var(--danger-color, #f85149);
 }
 
+@media (max-width: 480px) {
+    .terminal-search-bar {
+        right: 8px;
+        left: 8px;
+    }
+
+    .terminal-search-bar input {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    .terminal-search-bar .search-count {
+        min-width: 0;
+    }
+}
+
 .workspace {
     flex: 1;
     display: grid;
@@ -2296,9 +2313,17 @@ body.broadcast-active .terminal-wrapper:not(.unassigned) {
     text-align: center;
 }
 
+.shortcuts-note {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
 .shortcut-row {
     display: flex;
     justify-content: space-between;
+    gap: 16px;
     padding: 10px 12px;
     border-radius: 10px;
     border: 1px solid var(--border-color);

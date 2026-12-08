@@ -1928,6 +1928,8 @@
     function setupClipboardActions() {
         const saveBtn = document.getElementById('saveTranscriptBtn');
 
+        document.getElementById('terminalSearchBtn')?.addEventListener('click', () => TerminalSearch.toggle());
+
         if (saveBtn) {
             saveBtn.addEventListener('click', () => {
                 const active = SessionManager.getActiveSession();
@@ -2082,7 +2084,8 @@
             { keys: 'Ctrl+K', labelKey: 'shortcuts.openCommandPalette' },
             { keys: 'Ctrl+?', labelKey: 'shortcuts.showShortcuts' },
             { keys: 'Ctrl+Shift+N', labelKey: 'shortcuts.newConnection' },
-            { keys: 'Ctrl+F', labelKey: 'shortcuts.searchTerminal' },
+            { keys: 'Ctrl+Shift+F / Ctrl+F', labelKey: 'shortcuts.searchTerminal' },
+            { keys: 'Ctrl+Shift+F6', labelKey: 'shortcuts.leaveTerminal' },
             { keys: 'Ctrl/Cmd+C', labelKey: 'shortcuts.copyTerminal' },
             { keys: 'Ctrl/Cmd+V', labelKey: 'shortcuts.pasteTerminal' },
             { keys: 'Ctrl+1-9', labelKey: 'shortcuts.switchTab' },
@@ -2151,6 +2154,16 @@
             { id: 'file-transfer', labelKey: 'files.fileTransfer', hint: '', action: () => document.getElementById('fileTransferBtn').click() },
             { id: 'manage-keys', labelKey: 'keys.manageKeys', hint: '', action: () => openConnectionAssetManager('keys') },
             { id: 'change-password', labelKey: 'auth.changePassword', hint: '', action: () => { window.location.href = APP_ROOT + '/security#password'; } },
+            {
+                id: 'search-terminal',
+                labelKey: 'shortcuts.searchTerminal',
+                hint: 'Ctrl+Shift+F',
+                available: () => SessionManager.getActiveSession(),
+                action: () => {
+                    window.primaryWorkspaceController?.showWorkspaces();
+                    TerminalSearch.open();
+                },
+            },
             { id: 'save-transcript', labelKey: 'terminal.saveTranscript', hint: '', action: () => document.getElementById('saveTranscriptBtn').click() },
             { id: 'copy-selection', labelKey: 'terminal.copySelection', hint: '', action: copyActiveTerminalSelection },
             { id: 'paste-clipboard', labelKey: 'terminal.pasteClipboard', hint: '', action: pasteClipboardIntoActiveTerminal },

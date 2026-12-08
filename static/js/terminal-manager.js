@@ -474,6 +474,27 @@ const TerminalManager = {
         return shouldProcess;
     },
 
+    // The only chords WebSSH takes from the remote program. Returns false for
+    // them, which keeps xterm from sending anything.
+    handleAppShortcut(event) {
+        if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return true;
+        const search = String(event.key).toLowerCase() === 'f';
+        if (!search && event.key !== 'F6') return true;
+        if (event.type === 'keydown') {
+            event.preventDefault();
+            if (search) window.TerminalSearch?.open();
+            else this.focusSessionTabs();
+        }
+        return false;
+    },
+
+    focusSessionTabs() {
+        const tab = document.querySelector('#sessionTabs .session-tab.active');
+        tab?.focus();
+        // The phone layout shows the session button instead of the tab row.
+        if (!tab || document.activeElement !== tab) document.getElementById('mobileSessionSummary')?.focus();
+    },
+
     buildTheme() {
         return {
             background: this.getCssVar('--term-background', '#1c2128'),
@@ -564,7 +585,8 @@ const TerminalManager = {
 
         const isMac = this.isMacPlatform();
         terminal.attachCustomKeyEventHandler(event => (
-            this.handleClipboardKeyEvent(event, terminal, isMac)
+            this.handleAppShortcut(event)
+            && this.handleClipboardKeyEvent(event, terminal, isMac)
         ));
 
         this.osc52ClipboardAllowed[key] = options.allowOsc52Clipboard === true;
@@ -641,6 +663,7 @@ const TerminalManager = {
         }
 
         terminal.open(container);
+        terminal.textarea?.setAttribute?.('aria-describedby', 'terminalKeyHint');
         window.TerminalPasteGuard?.attach(sessionId, terminal);
         if (terminal.element && !terminal.element.dataset.herdrContextMenu) {
             terminal.element.dataset.herdrContextMenu = 'bound';

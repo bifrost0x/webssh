@@ -19,6 +19,11 @@
             window.BroadcastInput?.toggle();
             window.mobileAppShell?.closeMoreMenu();
         },
+        mobileSearchAction: () => {
+            window.primaryWorkspaceController?.showWorkspaces();
+            window.mobileAppShell?.closeMoreMenu({restoreFocus: false});
+            window.TerminalSearch?.open();
+        },
         mobileTranscriptAction: () => {
             window.primaryWorkspaceController?.showWorkspaces();
             document.getElementById('saveTranscriptBtn').click();

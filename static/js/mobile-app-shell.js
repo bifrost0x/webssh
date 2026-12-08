@@ -269,7 +269,7 @@
                 setBackgroundInert(true);
                 // Actions that act on a terminal are offered only while a session is open.
                 const hasSession = Boolean(sessionManager?.getActiveSession?.());
-                ['mobileBroadcastAction', 'mobileTranscriptAction'].forEach(id => {
+                ['mobileBroadcastAction', 'mobileSearchAction', 'mobileTranscriptAction'].forEach(id => {
                     const action = documentRef.getElementById?.(id);
                     if (action) action.disabled = !hasSession;
                 });
