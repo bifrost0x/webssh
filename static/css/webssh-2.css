@@ -2643,13 +2643,15 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 .auth-notification-container .notification {
     position: static;
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     width: 100%;
     max-width: none;
-    gap: 8px;
+    gap: 8px 10px;
     animation: none;
 }
 
 .auth-notification-action {
+    grid-column: 2;
     width: fit-content;
     color: currentColor;
     font-weight: 700;
@@ -2705,7 +2707,7 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 }
 
 .notification-close:hover {
-    background: rgb(0 0 0 / 14%);
+    background: var(--ws2-row-hover);
 }
 
 .notification-close:focus-visible {

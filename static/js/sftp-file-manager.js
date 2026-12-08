@@ -6959,15 +6959,15 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         animation: slideInRight 0.3s ease;
                     }
                     .upload-progress-notification.success {
-                        background: var(--success-bg, #1e4d2b);
+                        background: color-mix(in srgb, var(--success-color) 15%, var(--bg-secondary));
                         border-color: var(--success-color, #4ade80);
                     }
                     .upload-progress-notification.error {
-                        background: var(--error-bg, #4d1e24);
+                        background: color-mix(in srgb, var(--error-color) 15%, var(--bg-secondary));
                         border-color: var(--error-color, #f87171);
                     }
                     .upload-progress-notification.warning {
-                        background: var(--warning-bg, #4d3d1e);
+                        background: color-mix(in srgb, var(--warning-color) 15%, var(--bg-secondary));
                         border-color: var(--warning-color, #fbbf24);
                     }
                     .upload-progress-content {

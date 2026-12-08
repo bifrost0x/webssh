@@ -39,7 +39,8 @@ body.webssh-ui {
 
 /* Bridge legacy feature components to the shared palette locally. Never alias
  * body variables: xterm reads its cursor and selection preferences there. */
-.webssh-ui :is(.modal-content, .admin-main, .auth-shell, .context-workspace, .account-dropdown-header) {
+.webssh-ui :is(.modal-content, .admin-main, .auth-shell, .context-workspace, .account-dropdown-header,
+    .terminal-safety-dialog, .broadcast-bar, .support-report-dialog, .upload-progress-notification) {
     --bg-primary: var(--ws2-canvas);
     --bg-secondary: var(--ws2-surface);
     --bg-tertiary: var(--ws2-panel);
@@ -51,6 +52,9 @@ body.webssh-ui {
     --text-muted: var(--ws2-text-muted);
     --accent-primary: var(--ws2-accent);
 }
+/* Other themes have a modal colour and image of their own. */
+.webssh-ui[data-theme="glass"] :is(.modal-content, .account-dropdown-header) { --bg-modal: var(--ws2-surface); }
+.webssh-ui[data-theme="glass"] .account-dropdown-header { background-image: none; }
 .webssh-ui a.btn { text-decoration: none; }
 .webssh-ui .primary-workspace-surface :is(.primary-workspace-view-hosts, .primary-workspace-view-commands) > .modal-content > .modal-header { display: none; }
 .webssh-account :is(.operations-metric, .admin-user-toolbar) { background: var(--ws2-surface); border-color: var(--ws2-border); }
@@ -197,7 +201,7 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 .webssh-auth .auth-method-option > .material-icons { color: var(--ws2-text-muted); }
 .webssh-auth .auth-method-option[aria-selected="true"] > .material-icons { color: var(--ws2-accent); }
 .webssh-auth .auth-method-option strong { font-size: 12px; white-space: normal; overflow: visible; text-overflow: clip; }
-.webssh-auth .auth-method-option small { color: var(--ws2-text-muted); font-size: 10px; white-space: normal; overflow: visible; text-overflow: clip; }
+.webssh-auth .auth-method-option small { color: var(--ws2-text-secondary); font-size: 10px; white-space: normal; overflow: visible; text-overflow: clip; }
 .webssh-auth .auth-form-panel label { color: var(--ws2-text); }
 .webssh-auth .auth-credentials-zone { padding: 0; border: 0; background: transparent; margin-top: 24px; }
 .webssh-auth .auth-form-panel .form-group { margin-bottom: 16px; }

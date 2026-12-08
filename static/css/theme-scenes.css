@@ -1,5 +1,6 @@
 /* Scenes illustrate spacious surfaces. Form and data panels stay opaque. */
 body.webssh-ui {
+    color-scheme: dark;
     --theme-scene-position: 62% 50%;
     --theme-scene-mobile-position: 62% 42%;
     --theme-scene-band: clamp(132px, 38vw, 172px);
@@ -8,7 +9,6 @@ body.webssh-ui {
 }
 /* Werkbank tokens live here because every page, including sign-in and error pages, loads this file. */
 body.webssh-ui[data-theme="werkbank"] {
-    color-scheme: dark;
     --term-background: #121210;
     --bg-primary: #171715;
     --bg-secondary: #24231f;
@@ -63,7 +63,7 @@ body.webssh-ui[data-theme="werkbank"] {
     --theme-scene-mobile-position: 64% 50%;
 }
 body.webssh-ui[data-theme="solar"] { --theme-scene-mobile-position: 66% 46%; }
-body.webssh-ui[data-theme="paper"] { --theme-scene-mobile-position: 60% 48%; }
+body.webssh-ui[data-theme="paper"] { color-scheme: light; --theme-scene-mobile-position: 60% 48%; }
 body.webssh-ui[data-theme="noir"] { --theme-scene-mobile-position: 65% 45%; }
 body.webssh-ui[data-theme="arctic-ice"] { --theme-scene-mobile-position: 55% 46%; }
 body.webssh-ui[data-theme="rose-gold"] { --theme-scene-mobile-position: 58% 45%; }
