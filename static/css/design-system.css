@@ -18,7 +18,7 @@ body.webssh-ui[data-theme="paper"] { --ui-action-fg: #ffffff; }
 body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #ffffff; --ui-action-hover: #0866b0; }
 
 /* Werkbank: a distinct navigation material above the quiet working surfaces. */
-.webssh-shell[data-theme="werkbank"] .header {
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header {
     --ui-action-bg: #27251e;
     --ui-action-fg: #f2e8d5;
     --ui-action-hover: #403b30;
@@ -27,21 +27,21 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
     color: #27251e;
     border-bottom: 1px solid #a6977c;
 }
-.webssh-shell[data-theme="werkbank"] .header .app-brand-logo { --brand-canvas: #dfd1b8; --brand-accent: #27251e; }
-.webssh-shell[data-theme="werkbank"] .header :is(.brand-wordmark, .global-nav-item, .account-btn-header, .account-avatar, .account-caret, .mobile-menu-btn) { color: #27251e; }
-.webssh-shell[data-theme="werkbank"] .header .global-nav-item .material-icons { color: #494235; }
-.webssh-shell[data-theme="werkbank"] .header .global-nav-item.active { color: #27251e; background: #cbbb9d; }
-.webssh-shell[data-theme="werkbank"] .header .global-nav-item.active::after { background: #27251e; }
-.webssh-shell[data-theme="werkbank"] .header .global-nav-item:hover { background: #d2c3a6; }
-.webssh-shell[data-theme="werkbank"] .header .shell-search-button { color: #f2e8d5; background: #302c24; border-color: #655b48; }
-.webssh-shell[data-theme="werkbank"] .header .shell-search-button kbd { border-color: #796c55; }
-.webssh-shell[data-theme="werkbank"] .header :is(button, a):focus-visible { outline-color: #27251e !important; }
-.webssh-shell[data-theme="werkbank"] .header .account-dropdown-header :is(button, a):focus-visible { outline-color: var(--ws2-accent) !important; }
-.webssh-shell[data-theme="werkbank"] .header .account-dropdown-header { color: var(--ws2-text); background: var(--ws2-panel); border-color: var(--ws2-border-strong); }
-.webssh-shell[data-theme="werkbank"] .header .account-profile-copy > strong { color: var(--ws2-text); }
-.webssh-shell[data-theme="werkbank"] .header .account-btn-header:hover { background: #cbbb9d !important; }
-.webssh-shell[data-theme="werkbank"] .header .header-buttons.is-open { background-color: #dfd1b8; }
-.webssh-shell[data-theme="werkbank"] .session-tabs-row {
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .app-brand-logo { --brand-canvas: #dfd1b8; --brand-accent: #27251e; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header :is(.brand-wordmark, .global-nav-item, .account-btn-header, .account-avatar, .account-caret, .mobile-menu-btn) { color: #27251e; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .global-nav-item .material-icons { color: #494235; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .global-nav-item.active { color: #27251e; background: #cbbb9d; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .global-nav-item.active::after { background: #27251e; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .global-nav-item:hover { background: #d2c3a6; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .shell-search-button { color: #f2e8d5; background: #302c24; border-color: #655b48; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .shell-search-button kbd { border-color: #796c55; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header :is(button, a):focus-visible { outline-color: #27251e !important; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .account-dropdown-header :is(button, a):focus-visible { outline-color: var(--ws2-accent) !important; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .account-dropdown-header { color: var(--ws2-text); background: var(--ws2-panel); border-color: var(--ws2-border-strong); }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .account-profile-copy > strong { color: var(--ws2-text); }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .account-btn-header:hover { background: #cbbb9d !important; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .header-buttons.is-open { background-color: #dfd1b8; }
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .session-tabs-row {
     --ui-action-bg: #e9ddc8;
     --ui-action-fg: #262119;
     color: var(--ws2-text);
@@ -55,8 +55,8 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
 .webssh-ui .btn { min-height: 36px; font-weight: 500; box-shadow: none; }
 /* An icon in a text button lines up with the text instead of its baseline. */
 .btn > .material-icons { vertical-align: text-bottom; }
-.webssh-ui[data-theme="werkbank"] .btn-primary { color: var(--ui-action-fg); background: var(--ui-action-bg); border-color: var(--ui-action-bg); }
-.webssh-ui[data-theme="werkbank"] .btn-primary:hover { background: var(--ui-action-hover); border-color: var(--ui-action-hover); }
+.webssh-ui[data-theme="werkbank"]:where(:not([data-custom-theme])) .btn-primary { color: var(--ui-action-fg); background: var(--ui-action-bg); border-color: var(--ui-action-bg); }
+.webssh-ui[data-theme="werkbank"]:where(:not([data-custom-theme])) .btn-primary:hover { background: var(--ui-action-hover); border-color: var(--ui-action-hover); }
 .webssh-ui :is(.btn-secondary,.btn-icon) { color: var(--ws2-text); background: transparent; border-color: var(--ws2-border); }
 .webssh-ui :is(.btn-secondary,.btn-icon):hover { background: var(--ws2-row-hover); border-color: var(--ws2-border-strong); }
 .webssh-ui :is(.form-control,select,textarea) { background-color: var(--ws2-surface); color: var(--ws2-text); border-color: var(--ws2-border); }
@@ -71,9 +71,9 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
 .webssh-ui :is(.btn,.global-nav-item,.context-workspace-tab) { transition: background-color 140ms ease-out,color 140ms ease-out; }
 .webssh-ui :is(button,a,input,select,textarea,summary):focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 2px; }
 .webssh-ui .overview-eyebrow { display: none; }
-.webssh-ui[data-theme="werkbank"] :is(.overview-hosts,.overview-route-preview) { background-image: none; }
+.webssh-ui[data-theme="werkbank"]:where(:not([data-custom-theme])) :is(.overview-hosts,.overview-route-preview) { background-image: none; }
 
-.webssh-ui[data-theme="werkbank"] .auth-access-dock { background: var(--ws2-surface); border-color: var(--ws2-border); box-shadow: var(--ws2-shadow); }
+.webssh-ui[data-theme="werkbank"]:where(:not([data-custom-theme])) .auth-access-dock { background: var(--ws2-surface); border-color: var(--ws2-border); box-shadow: var(--ws2-shadow); }
 .webssh-ui .pane-empty { --bg-primary:var(--ws2-canvas); --bg-secondary:var(--ws2-surface); --bg-hover:var(--ws2-raised); --border-color:var(--ws2-border); --text-primary:var(--ws2-text); --text-secondary:var(--ws2-text-secondary); --text-muted:var(--ws2-text-muted); --accent-primary:var(--ws2-accent); background:var(--ws2-canvas); }
 .webssh-ui .profile-launcher-list { grid-template-columns: repeat(auto-fit,minmax(min(260px,100%),1fr)); }
 .webssh-ui .profile-launcher-card { min-height:52px; padding:8px 12px; border:1px solid var(--ws2-border); border-radius:5px; box-shadow:none; background:var(--ws2-surface); }

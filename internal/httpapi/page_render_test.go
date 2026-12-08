@@ -235,6 +235,8 @@ func fuzzData(name, text string) PageData {
 		Flashes:                 []Flash{{Category: text, Message: name}},
 		AuthenticationMethods:   []AuthMethod{{ID: text, Label: name, I18nKey: text}},
 		TerminalAppearance:      map[string]any{text: name},
+		CustomTheme:             map[string]any{text: name},
+		CustomThemes:            []any{map[string]any{"name": text}},
 		InitialInventory:        map[string]any{"profiles": []any{map[string]any{"name": name}}},
 		DisconnectSessionAction: text,
 	}

@@ -28,7 +28,11 @@ type Account struct {
 // Page are the settings values of the server-rendered pages. The
 // composition root copies them into the page data.
 type Page struct {
-	Theme                string
+	Theme string
+	// CustomTheme and CustomThemes are the id in use and the themes of the
+	// account.
+	CustomTheme          string
+	CustomThemes         []CustomTheme
 	StartPage            string
 	OverviewLayout       string
 	OverviewReachability string
@@ -93,7 +97,7 @@ func (pp PageProvider) Page(ctx context.Context, acct Account) (Page, error) {
 		return Page{}, err
 	}
 	p := Page{
-		Theme: u.Theme, StartPage: u.StartPage, OverviewLayout: u.OverviewLayout,
+		Theme: u.Theme, CustomTheme: u.CustomTheme, CustomThemes: u.CustomThemes, StartPage: u.StartPage, OverviewLayout: u.OverviewLayout,
 		OverviewReachability: u.OverviewReachability, OverviewPanels: u.overviewPanelsValue(),
 		OverviewDismissed: u.OverviewDismissed, OverviewHostOrder: u.OverviewHostOrder, SyncTerminalDirectory: u.SyncTerminalDirectory,
 		ConfirmSessionClose: u.ConfirmSessionClose, DisconnectSessionAction: u.DisconnectSessionAction,

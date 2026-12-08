@@ -37,6 +37,7 @@ const DYNAMIC_PREFIXES = {
     'sshErrors.': 'ssh-error-ui.js `sshErrors.${key}`',
     'supportReport.': 'support-report.js t()',
     'terminalSafety.': 'broadcast-input.js and terminal-paste-guard.js t()',
+    'themeEditor.': 'theme-editor.js label() `themeEditor.${color}`',
     'tour.step': 'onboarding.js `tour.step${index}Title`',
     'transfer.error.': 'sftp-file-manager.js `transfer.error.${code}`',
     'transfer.limit.kind.': 'sftp-file-manager.js `transfer.limit.kind.${kind}`',

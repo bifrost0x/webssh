@@ -99,7 +99,7 @@ is empty after a restart of the container. Set the version and the
 architecture (`amd64` or `arm64`, `dpkg --print-architecture` shows it):
 
 ```bash
-VERSION=3.5.3
+VERSION=3.5.4
 ARCH=amd64
 cd /root
 curl -fLO "https://github.com/bifrost0x/webssh/releases/download/v$VERSION/webssh-$VERSION-linux-$ARCH.tar.gz"
@@ -201,7 +201,7 @@ Read the release notes first, then take a backup (below). Keep the running
 binary for the way back:
 
 ```bash
-VERSION=3.5.3   # the new version
+VERSION=3.5.4   # the new version
 cd /root
 # download and check the archive as under Install
 tar -xzf "webssh-$VERSION-linux-$ARCH.tar.gz"
@@ -241,7 +241,8 @@ docker rm webssh-old
 ```
 
 3.4.5 starts on the data of 3.5.0, 3.5.0 on the data of 3.5.1, 3.5.1
-on the data of 3.5.2, and 3.5.2 on the data of 3.5.3.
+on the data of 3.5.2, 3.5.2 on the data of 3.5.3, and 3.5.3 on the data of
+3.5.4.
 
 ### Backup
 

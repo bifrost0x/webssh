@@ -3,6 +3,7 @@ DELETE /admin/api/users/{user_id}/ldap-identities/{identity_id}	admin
 DELETE /admin/api/users/{user_id}/mfa	admin
 DELETE /admin/api/users/{user_id}/oidc-identities/{identity_id}	admin
 DELETE /api/account/github	user
+DELETE /api/account/themes/{id}	user
 DELETE /api/automation/runbooks/{book_id}	user
 DELETE /api/automation/runs/{run_id}	user
 DELETE /api/automation/schedules/{schedule_id}	user
@@ -160,6 +161,7 @@ POST /login/ldap	public
 POST /login/recovery	public
 POST /logout	repair
 POST /register	public
+PUT /api/account/themes/{id}	user
 PUT /api/account/workspace-presets	user
 PUT /api/overview/preferences	user
 PUT /api/profiles/{profile_id}/context	user

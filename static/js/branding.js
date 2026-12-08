@@ -25,7 +25,7 @@
 
     new MutationObserver(update).observe(document.body, {
         attributes: true,
-        attributeFilter: ['data-theme'],
+        attributeFilter: ['data-theme', 'data-custom-theme'],
     });
     window.addEventListener('pageshow', update);
     update();

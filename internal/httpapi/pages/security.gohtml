@@ -29,12 +29,14 @@
     <link rel="stylesheet" href="{{$.Asset "css/design-system.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/confirm-dialog.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/account-ui.css"}}">
+    <link rel="stylesheet" href="{{$.Asset "css/theme-editor.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/support-report.css"}}">
     {{if and (and $.AdminPanelEnabled $.User.IsAdmin) (not $.RecoveryMode)}}
     <link rel="stylesheet" href="{{$.Asset "css/customer-workflows.css"}}">
     {{end}}
 </head>
-<body class="webssh-ui webssh-account" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "glass"}}" data-ldap-managed="{{if $.LDAPManaged}}true{{else}}false{{end}}" data-recovery-mode="{{if $.RecoveryMode}}true{{else}}false{{end}}" data-account-mfa-enabled="{{if $.AccountMFAEnabled}}true{{else}}false{{end}}" data-recovery-enabled="{{if $.RecoveryCodesEnabled}}true{{else}}false{{end}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-authentication-session-duration-minutes="{{$.AuthenticationSessionDurationMinutes}}">
+<body class="webssh-ui webssh-account" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "glass"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-ldap-managed="{{if $.LDAPManaged}}true{{else}}false{{end}}" data-recovery-mode="{{if $.RecoveryMode}}true{{else}}false{{end}}" data-account-mfa-enabled="{{if $.AccountMFAEnabled}}true{{else}}false{{end}}" data-recovery-enabled="{{if $.RecoveryCodesEnabled}}true{{else}}false{{end}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-authentication-session-duration-minutes="{{$.AuthenticationSessionDurationMinutes}}">
+    <script src="{{$.Asset "js/theme-preference.js"}}"></script>
     <header class="header">
         <div class="header-content">
             <a class="settings-brand" href="{{$.URL "/"}}" aria-label="WebSSH workspaces" data-i18n-aria-label="navigation.workspaces">
@@ -101,15 +103,38 @@
                 <div class="admin-settings-intro"><h3 data-i18n="settings.appearance">Appearance</h3><p class="admin-muted" data-i18n="settings.appearanceHint">Theme and language apply to your signed-in WebSSH experience.</p></div>
                 <div class="admin-settings-row">
                     <div><label for="settingsThemeSelect"><strong data-i18n="account.theme">Theme</strong></label><p class="admin-muted" data-i18n="settings.themeHint">Choose the visual theme used across workspaces and settings.</p></div>
-                    <select id="settingsThemeSelect" class="form-control settings-preference-control">
-                        <optgroup label="Professional Themes" data-i18n-label="settings.professionalThemes">
-                            <option value="glass">Glass Ops</option><option value="werkbank">Werkbank / Sand</option><option value="solar">Solar Drift</option><option value="paper">Paper Ops</option><option value="noir">Noir Terminal</option><option value="arctic-ice">Arctic Ice</option><option value="rose-gold">Rose Gold</option><option value="obsidian">Obsidian</option>
-                        </optgroup>
-                        <optgroup label="Fun Themes" data-i18n-label="settings.funThemes">
-                            <option value="retro">Retro Future</option><option value="cyberpunk-neon">Cyberpunk Neon</option><option value="emerald-matrix">Emerald Matrix</option>
-                        </optgroup>
-                    </select>
+                    <div class="theme-choice">
+                        <select id="settingsThemeSelect" class="form-control settings-preference-control" data-custom-themes="{{$.CustomThemesJSON}}">
+                            <optgroup label="Professional Themes" data-i18n-label="settings.professionalThemes">
+                                <option value="glass">Glass Ops</option><option value="werkbank">Werkbank / Sand</option><option value="solar">Solar Drift</option><option value="paper">Paper Ops</option><option value="noir">Noir Terminal</option><option value="arctic-ice">Arctic Ice</option><option value="rose-gold">Rose Gold</option><option value="obsidian">Obsidian</option>
+                            </optgroup>
+                            <optgroup label="Fun Themes" data-i18n-label="settings.funThemes">
+                                <option value="retro">Retro Future</option><option value="cyberpunk-neon">Cyberpunk Neon</option><option value="emerald-matrix">Emerald Matrix</option>
+                            </optgroup>
+                        </select>
+                        <div class="theme-choice-actions">
+                            <button type="button" id="themeCopy" class="btn btn-secondary" data-i18n="themeEditor.copy">Customize a copy</button>
+                            <button type="button" id="themeEdit" class="btn btn-secondary" data-i18n="common.edit" hidden>Edit</button>
+                            <button type="button" id="themeDelete" class="btn btn-secondary" data-i18n="common.delete" hidden>Delete</button>
+                        </div>
+                    </div>
                 </div>
+                <form id="themeEditor" class="theme-editor" aria-labelledby="themeEditorTitle" hidden>
+                    <div><h4 id="themeEditorTitle" data-i18n="themeEditor.title">Your theme</h4><p class="admin-muted" data-i18n="themeEditor.intro">This page shows every change at once. Colors set under Terminal appearance take precedence in the terminal.</p></div>
+                    <label class="theme-editor-name"><span data-i18n="themeEditor.name">Name</span><input type="text" id="themeEditorName" class="form-control" maxlength="40" autocomplete="off" required></label>
+                    <fieldset><legend data-i18n="themeEditor.interface">Interface</legend><div class="theme-editor-colors" data-theme-colors="interface"></div></fieldset>
+                    <fieldset><legend data-i18n="themeEditor.terminal">Terminal</legend><div class="theme-editor-colors" data-theme-colors="terminal"></div></fieldset>
+                    <pre class="theme-editor-sample" aria-hidden="true"><span data-ansi="green">ops</span>@webssh <span data-ansi="cyan">~</span> $ ls
+<span data-ansi="blue">projects</span>  <span data-ansi="yellow">app.py</span>  <span data-ansi="red">error.log</span>  <span data-ansi="magenta">photo.png</span>  <span data-ansi="dim">notes</span>
+$ <mark>selected text</mark> <span class="cursor"> </span></pre>
+                    <fieldset><legend data-i18n="themeEditor.palette">Terminal palette</legend><div class="theme-editor-colors" data-theme-colors="palette"></div></fieldset>
+                    <p id="themeEditorIssue" role="alert"></p>
+                    <p id="themeEditorHint" class="admin-muted" role="status"></p>
+                    <div class="theme-editor-actions">
+                        <button type="button" id="themeEditorCancel" class="btn btn-secondary" data-i18n="common.cancel">Cancel</button>
+                        <button type="submit" id="themeEditorSave" class="btn btn-primary" data-i18n="common.save">Save</button>
+                    </div>
+                </form>
                 <div class="admin-settings-row">
                     <div><label for="settingsOverviewLayout"><strong data-i18n="settings.overviewLayout">Overview layout</strong></label><p class="admin-muted" data-i18n="settings.overviewLayoutHint">Choose the dashboard or the classic host, route and session overview. Saved for your account; applies when you next open Overview.</p></div>
                     <select id="settingsOverviewLayout" class="form-control settings-preference-control" data-saved="{{or $.OverviewLayout "dashboard"}}">
@@ -481,7 +506,6 @@
         </div>
     </div>
     <div id="notificationContainer" class="notification-container" role="status" aria-live="polite" aria-atomic="true"></div>
-    <script src="{{$.Asset "js/theme-preference.js"}}"></script>
     <script src="{{$.Asset "js/http-client.js"}}"></script>
     <script src="{{$.Asset "js/i18n.js"}}" data-locales='{{json $.TranslationAssets}}'></script>
     <script src="{{$.Asset "js/confirm-dialog.js"}}"></script>
@@ -489,6 +513,7 @@
     <script src="{{$.Asset "js/server-text.js"}}"></script>
     <script src="{{$.Asset "js/account-controls.js"}}"></script>
     <script src="{{$.Asset "js/support-report.js"}}"></script>
+    <script src="{{$.Asset "js/theme-editor.js"}}"></script>
     <script src="{{$.Asset "js/settings-center.js"}}"></script>
     <script src="{{$.Asset "js/security-ui.js"}}"></script>
     <script src="{{$.Asset "js/effective-host-trust.js"}}"></script>

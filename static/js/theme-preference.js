@@ -16,6 +16,78 @@
         'obsidian'
     ]);
 
+    // A custom theme is {id, name, base, colors}: a copy of the built-in theme
+    // base with its own colours. theme-scenes.css derives all other tones.
+    const CUSTOM_KEY = 'websshCustomTheme';
+    const COLORS = Object.freeze([
+        'background', 'surface', 'panel', 'border', 'text', 'text_secondary', 'accent', 'success', 'warning', 'danger',
+        'term_background', 'term_foreground', 'term_cursor', 'term_selection',
+        ...['', 'bright_'].flatMap(tone => ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white']
+            .map(name => `term_${tone}${name}`)),
+    ]);
+    const cssName = name => `--ct-${name.replaceAll('_', '-')}`;
+
+    function luminance(hex) {
+        return [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16) / 255)
+            .map(value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+            .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    }
+
+    function contrast(one, two) {
+        const [dark, light] = [luminance(one), luminance(two)].sort((a, b) => a - b);
+        return (light + 0.05) / (dark + 0.05);
+    }
+
+    // White where it is readable, otherwise black.
+    function textOn(color) {
+        return contrast(color, '#ffffff') >= 4.5 ? '#ffffff' : '#000000';
+    }
+
+    function isValidCustom(custom) {
+        return Boolean(custom) && isValid(custom.base)
+            && COLORS.every(name => /^#[\da-f]{6}$/i.test(custom.colors?.[name]));
+    }
+
+    function parseCustom(text) {
+        try {
+            const custom = JSON.parse(text);
+            return isValidCustom(custom) ? custom : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function readCustom() {
+        try {
+            return parseCustom(global.localStorage.getItem(CUSTOM_KEY));
+        } catch {
+            return null;
+        }
+    }
+
+    function storeCustom(custom) {
+        try {
+            if (custom) global.localStorage.setItem(CUSTOM_KEY, JSON.stringify(custom));
+            else global.localStorage.removeItem(CUSTOM_KEY);
+        } catch {
+            // The sign-in page then shows the built-in theme.
+        }
+    }
+
+    // Shows themeId, or the custom theme that started from it.
+    function show(element, themeId, custom) {
+        const used = isValidCustom(custom) && custom.base === themeId ? custom : null;
+        if (used) {
+            COLORS.forEach(name => element.style.setProperty(cssName(name), used.colors[name]));
+            element.style.setProperty('--ct-accent-text', textOn(used.colors.accent));
+            element.setAttribute('data-custom-theme', used.id || '');
+        } else if (element.hasAttribute('data-custom-theme')) {
+            ['accent_text', ...COLORS].forEach(name => element.style.removeProperty(cssName(name)));
+            element.removeAttribute('data-custom-theme');
+        }
+        if (element.getAttribute('data-theme') !== themeId) element.setAttribute('data-theme', themeId);
+    }
+
     function isValid(themeId) {
         return THEMES.has(themeId);
     }
@@ -46,19 +118,32 @@
         if (!themeId || !element) {
             return null;
         }
-        element.setAttribute('data-theme', themeId);
+        show(element, themeId, readCustom());
         return themeId;
     }
 
     global.ThemePreference = Object.freeze({
+        COLORS,
         applyStored,
+        contrast,
         isValid,
+        luminance,
         read,
-        store
+        readCustom,
+        show,
+        store,
+        storeCustom,
+        textOn
     });
 
     if (document.body?.hasAttribute('data-use-theme-preference')) {
         applyStored(document.body);
+    } else if (document.body) {
+        // Signed-in pages carry the theme in use; the others follow the browser.
+        const saved = document.body.getAttribute('data-saved-custom-theme');
+        const custom = saved === null ? readCustom() : parseCustom(saved);
+        show(document.body, document.body.getAttribute('data-theme'), custom);
+        if (saved !== null) storeCustom(custom);
     }
     // Resolve the saved theme before allowing CSS to request its background.
     // Do not wait for load or idle: the image is part of the initial appearance.

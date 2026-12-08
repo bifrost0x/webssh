@@ -55,10 +55,11 @@ func loadPythonRoutes(t *testing.T) []pythonRoute {
 // them out of the realtime queue; the notices are the one-time notices of
 // accounts taken over from the Python release (internal/settings); the
 // extension is "stay signed in" before a sign-in ends (internal/session);
-// the local sources (internal/files/local) are new in 3.5.2.
+// the local sources (internal/files/local) are new in 3.5.2, the custom
+// themes (internal/settings) in 3.5.4.
 var goOnlyRoutes = []string{"GET /ws", "GET /api/realtime/status", "GET /api/files/handoff/{}",
 	"GET /api/account/notices", "POST /api/account/notices/acknowledge", "POST /api/account/session/extend",
-	"GET /admin/api/local-sources"}
+	"GET /admin/api/local-sources", "PUT /api/account/themes/{}", "DELETE /api/account/themes/{}"}
 
 // TestRouteCatalogCoversPython: every route of the Python release is a
 // route of the catalog or dropped by a decision, never both, and the

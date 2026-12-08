@@ -31,16 +31,19 @@
 # its instance marker into DATA_DIR/go with a new token at every start, the
 # previous release starts with the marker in place, and the administration
 # page shows the source ready in both.
+# The administrator also saves a custom theme with the candidate: the
+# previous release shows the built-in theme it started from and can change
+# other settings, and the candidate shows the custom theme again.
 # The target is the lab image tests/lab/images/ssh-sudo. Only containers,
 # volumes and the network named $P* are created, and removed again.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.5.2).
+# The newest published release before the candidate, by digest (3.5.3).
 # The checks assume a release with detached steps that keeps a run while
 # its job is open (3.4.4 and later).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.2@sha256:018c78304f7f24c65a90f3f6ec48f3ce2b04f8e4aed844b721e76a95a4352bcb}
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.3@sha256:2ffd50219de8f9437e3accb57cc1b870eddbd51bf8539ceef6fc285330d66314}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=${P:-rb-rollback}
@@ -206,6 +209,7 @@ check "the candidate starts healthy on the data of the previous release" start "
 first_token=$(token)
 check "the candidate writes the instance marker into DATA_DIR" test -n "$first_token"
 phase local-source
+phase theme-save
 phase upgrade
 phase upgrade-other other
 # The shutdown leaves the long steps running on the host.
@@ -232,6 +236,7 @@ volumes "$P"
 echo "== 3 back to the previous release ($OLD_IMG)"
 check "the previous release starts healthy on the data of the candidate" start "$OLD_IMG"
 phase local-source
+phase theme-back
 phase rollback
 phase rollback-other other
 check "nothing is left on the host before the previous release leaves a job" test "$(jobs_on_host)" = 0
@@ -258,6 +263,7 @@ again_token=$(token)
 check "the candidate writes the marker again at its next start" test -n "$again_token"
 check "the token of the marker is new" test "$again_token" != "$first_token"
 phase local-source
+phase theme-again
 phase again
 phase again-other other
 check "the job the previous release left is removed from the host" bash -c \

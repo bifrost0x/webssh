@@ -79,6 +79,14 @@ func (pg *pages) account(w http.ResponseWriter, r *http.Request) (httpapi.PageDa
 		pg.failed(w, r, err)
 		return httpapi.PageData{}, nil, session.Session{}, false
 	}
+	if len(page.CustomThemes) > 0 {
+		d.CustomThemes = page.CustomThemes
+	}
+	for _, t := range page.CustomThemes {
+		if t.ID == page.CustomTheme {
+			d.CustomTheme = t
+		}
+	}
 	d.StartPage, d.OverviewLayout, d.OverviewReachability = page.StartPage, page.OverviewLayout, page.OverviewReachability
 	d.SyncTerminalDirectory, d.ConfirmSessionClose = page.SyncTerminalDirectory, page.ConfirmSessionClose
 	d.DisconnectSessionAction = page.DisconnectSessionAction

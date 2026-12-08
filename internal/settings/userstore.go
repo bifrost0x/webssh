@@ -56,6 +56,9 @@ func (s *Service) Update(ctx context.Context, userID int64, c Changes) (User, er
 	}
 	var u User
 	err = s.db.Write(ctx, func(tx *store.Tx) error {
+		if err := chooseTheme(ctx, tx, userID, c); err != nil {
+			return err
+		}
 		for key, v := range rows {
 			if err := putUser(ctx, tx, userID, key, v); err != nil {
 				return err

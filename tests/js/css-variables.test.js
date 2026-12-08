@@ -13,6 +13,10 @@ test('custom properties used without a fallback are defined', () => {
         for (const [, name] of text.matchAll(/(--[\w-]+)\s*:/g)) defined.add(name);
         for (const [, name] of text.matchAll(/setProperty\(\s*['"](--[\w-]+)/g)) defined.add(name);
     }
+    // theme-preference.js sets one --ct-* property for each colour of a custom theme.
+    const context = {document: {body: null}, window: {}};
+    require('node:vm').runInNewContext(read('static/js/theme-preference.js'), context);
+    for (const name of context.window.ThemePreference.COLORS) defined.add(`--ct-${name.replaceAll('_', '-')}`);
     const undefinedUses = [];
     for (const file of files('static/css', '.css')) {
         const text = read(file);

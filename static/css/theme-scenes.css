@@ -263,3 +263,83 @@ body.webssh-ui.webssh-auth[data-theme="glass"] {
     --theme-scene-position: 58% 50%;
     --theme-scene-mobile-position: 64% 50%;
 }
+
+/* Custom themes: theme-preference.js sets the --ct-* colours on the body. The
+   scene of the built-in theme stays; its fixed colours do not apply. */
+body.webssh-ui[data-theme][data-custom-theme] {
+    --bg-primary: var(--ct-background);
+    --bg-secondary: var(--ct-surface);
+    --bg-tertiary: var(--ct-panel);
+    --bg-hover: color-mix(in srgb, var(--ct-panel) 90%, var(--ct-text));
+    --bg-modal: var(--ct-surface);
+    --bg-gradient: var(--ct-background);
+    --bg-active: color-mix(in srgb, var(--ct-accent) 14%, transparent);
+    --text-primary: var(--ct-text);
+    --text-secondary: var(--ct-text-secondary);
+    --text-muted: var(--ct-text-secondary);
+    --border-color: var(--ct-border);
+    --border-hover: color-mix(in srgb, var(--ct-border) 75%, var(--ct-text));
+    --accent-primary: var(--ct-accent);
+    --accent-secondary: color-mix(in srgb, var(--ct-accent) 75%, var(--ct-text-secondary));
+    --accent-tertiary: var(--ct-success);
+    --accent-primary-glow: color-mix(in srgb, var(--ct-accent) 24%, transparent);
+    --accent-on-text: var(--ct-accent-text);
+    --success-color: var(--ct-success);
+    --warning-color: var(--ct-warning);
+    --error-color: var(--ct-danger);
+    --info-color: var(--ct-accent);
+    --btn-primary-text: var(--ct-accent-text);
+    --btn-primary-gradient-end: var(--ct-accent);
+    --btn-primary-shadow: transparent;
+    --btn-primary-shadow-hover: transparent;
+    --ws2-canvas: var(--ct-background);
+    --ws2-surface: var(--ct-surface);
+    --ws2-panel: var(--ct-panel);
+    --ws2-raised: var(--bg-hover);
+    --ws2-row-hover: var(--bg-hover);
+    --ws2-border: var(--ct-border);
+    --ws2-border-strong: var(--border-hover);
+    --ws2-text: var(--ct-text);
+    --ws2-text-primary: var(--ct-text);
+    --ws2-text-secondary: var(--ct-text-secondary);
+    --ws2-text-muted: var(--ct-text-secondary);
+    --ws2-accent: var(--ct-accent);
+    --ws2-accent-strong: color-mix(in srgb, var(--ct-accent) 85%, var(--ct-text));
+    --ws2-accent-on: var(--ct-accent-text);
+    --ws2-focus: var(--ct-accent);
+    --ws2-success: var(--ct-success);
+    --ws2-warning: var(--ct-warning);
+    --ws2-danger: var(--ct-danger);
+    --ui-action-bg: var(--ct-accent);
+    --ui-action-fg: var(--ct-accent-text);
+    --ui-action-hover: color-mix(in srgb, var(--ct-accent) 88%, var(--ct-text));
+    --ui-selected: color-mix(in srgb, var(--ct-accent) 10%, var(--ct-surface));
+    --term-background: var(--ct-term-background);
+    --term-foreground: var(--ct-term-foreground);
+    --term-cursor: var(--ct-term-cursor);
+    --term-selection: var(--ct-term-selection);
+    --term-black: var(--ct-term-black);
+    --term-red: var(--ct-term-red);
+    --term-green: var(--ct-term-green);
+    --term-yellow: var(--ct-term-yellow);
+    --term-blue: var(--ct-term-blue);
+    --term-magenta: var(--ct-term-magenta);
+    --term-cyan: var(--ct-term-cyan);
+    --term-white: var(--ct-term-white);
+    --term-bright-black: var(--ct-term-bright-black);
+    --term-bright-red: var(--ct-term-bright-red);
+    --term-bright-green: var(--ct-term-bright-green);
+    --term-bright-yellow: var(--ct-term-bright-yellow);
+    --term-bright-blue: var(--ct-term-bright-blue);
+    --term-bright-magenta: var(--ct-term-bright-magenta);
+    --term-bright-cyan: var(--ct-term-bright-cyan);
+    --term-bright-white: var(--ct-term-bright-white);
+    background-color: var(--ct-background);
+    color: var(--ct-text);
+}
+body.webssh-ui[data-theme][data-custom-theme] .btn-primary.btn-primary:not(:disabled) {
+    color: var(--ct-accent-text);
+    background: var(--ui-action-bg);
+    border-color: var(--ui-action-bg);
+}
+body.webssh-ui[data-theme][data-custom-theme] .btn-primary.btn-primary:hover:not(:disabled) { background: var(--ui-action-hover); }

@@ -100,3 +100,61 @@ for (const theme of ['glass', 'werkbank', 'arctic-ice']) {
         assert.equal(window.ThemePreference.isValid(theme), true);
     });
 }
+
+function customPage(attributes, stored) {
+    const properties = new Map();
+    const values = new Map(Object.entries(attributes));
+    const body = {
+        style: {setProperty: (name, value) => properties.set(name, value), removeProperty: name => properties.delete(name)},
+        getAttribute: name => values.get(name) ?? null,
+        hasAttribute: name => values.has(name),
+        setAttribute: (name, value) => values.set(name, value),
+        removeAttribute: name => values.delete(name),
+    };
+    const storage = new Map(Object.entries(stored));
+    const window = {localStorage: {
+        getItem: key => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+        removeItem: key => storage.delete(key),
+    }};
+    vm.runInContext(source, vm.createContext({document: {body}, window}));
+    return {body, properties, storage, api: window.ThemePreference};
+}
+
+const {COLORS} = customPage({'data-theme': 'glass'}, {}).api;
+const custom = (base, changes = {}) => JSON.stringify({
+    id: 'aaaaaaaa', name: 'Mine', base, colors: {...Object.fromEntries(COLORS.map(name => [name, '#102030'])), ...changes},
+});
+
+test('the server and the browser know the same theme colours', () => {
+    const go = fs.readFileSync('internal/settings/themes.go', 'utf8').match(/ThemeColours = \[\]string\{([^}]*)\}/)[1];
+    assert.deepEqual([...go.matchAll(/"(\w+)"/g)].map(match => match[1]), [...COLORS]);
+});
+
+test('a signed-in page shows the saved custom theme and remembers it for the sign-in page', () => {
+    const page = customPage({'data-theme': 'noir', 'data-saved-custom-theme': custom('noir', {accent: '#ffee88'})}, {});
+    assert.equal(page.body.getAttribute('data-custom-theme'), 'aaaaaaaa');
+    assert.equal(page.properties.get('--ct-text-secondary'), '#102030');
+    assert.equal(page.properties.get('--ct-accent-text'), '#000000');
+    const login = customPage({'data-theme': 'glass', 'data-use-theme-preference': ''},
+        {websshTheme: 'noir', websshCustomTheme: page.storage.get('websshCustomTheme')});
+    assert.equal(login.body.getAttribute('data-theme'), 'noir');
+    assert.equal(login.properties.get('--ct-accent'), '#ffee88');
+    login.api.show(login.body, 'noir', null);
+    assert.equal(login.body.hasAttribute('data-custom-theme'), false);
+    assert.equal(login.properties.size, 0);
+});
+
+test('a built-in theme on the server ends the custom theme of the browser', () => {
+    const page = customPage({'data-theme': 'noir', 'data-saved-custom-theme': 'null'}, {websshCustomTheme: custom('noir')});
+    assert.equal(page.body.hasAttribute('data-custom-theme'), false);
+    assert.equal(page.storage.has('websshCustomTheme'), false);
+});
+
+test('stored custom themes with another base or anything but plain colours are ignored', () => {
+    for (const stored of [custom('solar'), custom('noir', {text: 'url(//x)'}), custom('noir', {text: undefined}), '{', 'null']) {
+        const page = customPage({'data-theme': 'noir'}, {websshCustomTheme: stored});
+        assert.equal(page.body.hasAttribute('data-custom-theme'), false, stored.slice(0, 60));
+        assert.equal(page.properties.size, 0);
+    }
+});

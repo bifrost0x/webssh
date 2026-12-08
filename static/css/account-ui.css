@@ -39,11 +39,11 @@ body.webssh-ui.webssh-auth[data-theme]::before { position: fixed; inset: 0; top:
 .webssh-account #effectiveHostTrust > label { display: block; }
 .webssh-account .admin-user-toolbar { padding: 14px; border-radius: 5px 5px 0 0; }
 body.webssh-ui.webssh-account[data-theme]::before { display: none; }
-body.webssh-ui.webssh-account[data-theme="werkbank"] .header,
-body.webssh-ui.webssh-auth[data-theme="werkbank"] .auth-context-panel { background: #dfd1b8; color: #27251e; --ws2-text: #27251e; --ws2-text-secondary: #4b4438; --ws2-text-muted: #5d5345; --ws2-border: #a6977c; --ws2-surface: #dfd1b8; --ws2-row-hover: #cbbca2; --ui-action-bg: #27251e; --ui-action-fg: #f2e8d5; --ui-action-hover: #403b30; }
-.webssh-account[data-theme="werkbank"] .settings-brand { color: #27251e; }
-.webssh-account[data-theme="werkbank"] .header .app-brand-logo,
-.webssh-auth[data-theme="werkbank"] .auth-context-panel .auth-product-logo { --brand-canvas: #dfd1b8; --brand-accent: #27251e; }
+body.webssh-ui.webssh-account[data-theme="werkbank"]:where(:not([data-custom-theme])) .header,
+body.webssh-ui.webssh-auth[data-theme="werkbank"]:where(:not([data-custom-theme])) .auth-context-panel { background: #dfd1b8; color: #27251e; --ws2-text: #27251e; --ws2-text-secondary: #4b4438; --ws2-text-muted: #5d5345; --ws2-border: #a6977c; --ws2-surface: #dfd1b8; --ws2-row-hover: #cbbca2; --ui-action-bg: #27251e; --ui-action-fg: #f2e8d5; --ui-action-hover: #403b30; }
+.webssh-account[data-theme="werkbank"]:where(:not([data-custom-theme])) .settings-brand { color: #27251e; }
+.webssh-account[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .app-brand-logo,
+.webssh-auth[data-theme="werkbank"]:where(:not([data-custom-theme])) .auth-context-panel .auth-product-logo { --brand-canvas: #dfd1b8; --brand-accent: #27251e; }
 @media (min-width: 1101px) {
     .webssh-account .admin-settings-surface:has(> .admin-settings-intro) { grid-template-columns: 190px minmax(0, 1fr); column-gap: 24px; padding-block: 18px; }
     .webssh-account .admin-settings-intro h3 { font-size: 17px; }

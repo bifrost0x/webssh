@@ -10,7 +10,7 @@ import (
 // the order the Python release checks them.
 var preferenceFields = []string{
 	keyStartPage, keyOverviewLayout, keyOverviewReachability, keyTerminalAppearance,
-	keySyncTerminalDir, keyTheme, keyConfirmSessionClose, keyDisconnectAction, keySessionDuration,
+	keySyncTerminalDir, keyTheme, keyCustomTheme, keyConfirmSessionClose, keyDisconnectAction, keySessionDuration,
 }
 
 // parsePreferences turns the request body into changes and refuses it
@@ -61,6 +61,12 @@ func parsePreferences(body map[string]jsontext.Value) (Changes, error) {
 			c.SyncTerminalDirectory, err = flag(v, msgInvalidSync)
 		case keyTheme:
 			c.Theme, err = choice(v, Themes, msgInvalidTheme)
+		case keyCustomTheme:
+			id, ok := asString(v)
+			if !ok {
+				err = invalid(msgInvalidTheme)
+			}
+			c.CustomTheme = &id
 		case keyConfirmSessionClose:
 			c.ConfirmSessionClose, err = flag(v, msgInvalidConfirm)
 		case keyDisconnectAction:

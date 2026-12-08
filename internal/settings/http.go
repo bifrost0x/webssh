@@ -42,6 +42,8 @@ type HTTP struct {
 // Register adds the routes to mux, relative to APPLICATION_ROOT.
 func (h *HTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/account/preferences", h.serve(h.preferences))
+	mux.HandleFunc("PUT /api/account/themes/{id}", h.serve(h.themeSave))
+	mux.HandleFunc("DELETE /api/account/themes/{id}", h.serve(h.themeDelete))
 	mux.HandleFunc("GET /api/account/tour", h.serve(h.tourState))
 	mux.HandleFunc("POST /api/account/tour", h.serve(h.tourSave))
 	mux.HandleFunc("GET /api/account/notices", h.serve(h.notices))

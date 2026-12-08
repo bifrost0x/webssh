@@ -55,6 +55,8 @@ var dismissedKinds = []string{"host-keys", "jump-missing", "socks-missing", "unr
 // Keys of the account settings. Other stored keys are kept verbatim.
 const (
 	keyTheme                = "theme"
+	keyCustomTheme          = "custom_theme"
+	keyCustomThemes         = "custom_themes"
 	keyOverviewLayout       = "overview_layout"
 	keyOverviewReachability = "overview_reachability"
 	keyOverviewPanels       = "overview_panels"
