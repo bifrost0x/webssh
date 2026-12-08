@@ -33,6 +33,39 @@ func TestAuthenticateLinkedAccount(t *testing.T) {
 	}
 }
 
+// An identity that is unlinked, or linked to another directory entry,
+// while the directory checks the password gives no sign-in. The new row
+// can get the id of the old one.
+func TestAuthenticateRefusesAnIdentityRemovedMeanwhile(t *testing.T) {
+	t.Parallel()
+	for name, relink := range map[string]bool{"unlinked": false, "linked to another entry": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			f.linkUser(t, 7, "alice", "uuid-a", "pw-a")
+			f.dir.onBind = func() {
+				err := f.svc.DB.Write(t.Context(), func(tx *store.Tx) error {
+					if _, err := tx.ExecContext(t.Context(), `DELETE FROM authldap_identities WHERE user_id = 7`); err != nil || !relink {
+						return err
+					}
+					_, err := insertIdentityTx(t.Context(), tx, Identity{UserID: 7, Provider: "corp", Subject: "uuid-b",
+						DirectoryUsername: "bob", DistinguishedName: "uid=bob,dc=example", CreatedAt: f.now})
+					return err
+				})
+				if err != nil {
+					t.Error(err)
+				}
+			}
+			if id, err := f.svc.Authenticate(t.Context(), "alice", "pw-a"); id != 0 || !fault.Is(err, fault.AuthFailed) {
+				t.Fatalf("sign-in: %d %v", id, err)
+			}
+			if row, found, _ := f.svc.IdentityOf(t.Context(), 7); found != relink || relink && row.DirectoryUsername != "bob" {
+				t.Fatalf("identity changed: %+v", row)
+			}
+		})
+	}
+}
+
 func TestAuthenticateRefusals(t *testing.T) {
 	t.Parallel()
 	cases := map[string]struct {
