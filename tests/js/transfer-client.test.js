@@ -708,3 +708,22 @@ test('terminal uploads report preflight failures without leaking ownership', asy
     assert.equal(notifications[0][1], 'error');
     assert.equal(manager.ownedTransfers.size, 0);
 });
+
+test('twenty quick downloads never start more than ten within a second', async context => {
+    context.mock.timers.enable({apis: ['setTimeout', 'Date']});
+    const transport = controlledSocket();
+    const client = new BinaryTransferClient(transport.socket);
+    const starts = [];
+    global.document.createElement = () => ({click() { starts.push(Date.now()); }, remove() {}, style: {}});
+    for (let index = 0; index < 20; index++) client.downloadFile(`/f${index}`, 'sftp-session:fixture');
+    for (let index = 0; index < 20; index++) {
+        await flushTasks();
+        transport.preparations[index].acknowledgement({success: true, transfer_id: `t${index}`, url: '/download'});
+        await flushTasks();
+        if (starts.length === index) context.mock.timers.tick(1200);
+        await flushTasks();
+        assert.equal(starts.length, index + 1);
+        transport.receive('transfer_finished', {transfer_id: `t${index}`, status: 'completed'});
+    }
+    starts.slice(10).forEach((time, index) => assert.ok(time - starts[index] > 1000));
+});

@@ -105,6 +105,9 @@ func TestPreparedTokenExpires(t *testing.T) {
 	if r := e.do(e.owner, http.MethodGet, pr.URL, nil, 0); r.Code != 404 {
 		t.Fatalf("expired token: %d", r.Code)
 	}
+	if ev := e.ev.wait(t, pr.TransferID); ev.State != transfer.Failed || ev.Failure == nil || ev.Failure.Code != fault.FileTimeout {
+		t.Fatalf("finished %+v", ev)
+	}
 }
 
 func TestPrepareRefusals(t *testing.T) {
