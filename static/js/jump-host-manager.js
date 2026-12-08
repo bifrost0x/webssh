@@ -48,12 +48,20 @@ window.JumpHostManager = {
         if (save) save.disabled = this.pending || this.unknownOutcome;
     },
 
+    // A saved password belongs to password sign-in only; with a key it
+    // would not be stored.
+    showAuthFields(authType) {
+        document.getElementById('jhKeyGroup')?.classList.toggle('hidden', authType !== 'key');
+        document.querySelectorAll('#jumpHostForm .native-host-credentials, #jhPasswordHint')
+            .forEach(part => part.classList.toggle('hidden', authType === 'key'));
+    },
+
     resetEditor() {
         this.editingId = null;
         this.unknownOutcome = false;
         document.getElementById('jumpHostForm')?.reset();
         window.NativeCredentials?.refreshInline?.('jhCredential',null);
-        document.getElementById('jhKeyGroup')?.classList.add('hidden');
+        this.showAuthFields('password');
         this.baseline = this.draft();
         this.renderEditorState();
     },
@@ -71,7 +79,7 @@ window.JumpHostManager = {
         document.querySelectorAll('input[name="jhAuthType"]').forEach(input => { input.checked = input.value === host.auth_type; });
         const legacy = document.getElementById('jhLegacyAlgorithms');
         if (legacy) legacy.checked = host.legacy_algorithms === true;
-        document.getElementById('jhKeyGroup').classList.toggle('hidden', host.auth_type !== 'key');
+        this.showAuthFields(host.auth_type);
         window.NativeCredentials?.refreshInline?.('jhCredential','jump:'+id);
         this.baseline = this.draft();
         this.renderEditorState();

@@ -1303,7 +1303,7 @@
         if (window.SocksProxyManager?.handleUsageError(data)) return;
         if (FilePreview.handleSocketError(data)) return;
         if (window.sftpFileManager?.handlesSocketError?.(data)) return;
-        showNotification(`Error: ${data.error}`, 'error');
+        showNotification(window.WebSSHServerText?.message(data) || data.error, 'error');
     });
 
     socket.on('notepad_data', (data) => {
@@ -2765,7 +2765,7 @@
 
         document.querySelectorAll('input[name="jhAuthType"]').forEach(radio => {
             radio.addEventListener('change', (e) => {
-                document.getElementById('jhKeyGroup').classList.toggle('hidden', e.target.value !== 'key');
+                JumpHostManager.showAuthFields(e.target.value);
             });
         });
 
