@@ -983,8 +983,43 @@ test('keyboard focus and actions follow the same pane in split files', async ({p
     await expect(left).toHaveAttribute('aria-selected','false');
     await page.keyboard.press('Shift+Tab');
     await expect.poll(()=>page.evaluate(()=>document.activeElement.closest('.fm-pane')?.id)).toBe('fmLeftPane');
+    // A second Shift+Tab leaves the lists for the controls above.
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('#fmLeftPane [data-sort="modified"]')).toBeFocused();
     await page.locator('#fmRightPath').focus();
     await expect.poll(()=>page.evaluate(()=>sftpFileManager.activePane)).toBe('right');
+});
+test('a partly loaded folder is sorted, counted and continued from the footer', async ({page}) => {
+    await openWorkspaceWithSources(page);
+    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await page.evaluate(() => {
+        const state = sftpFileManager.panes.left;
+        Object.assign(state, {path: '/srv/many', loading: false, error: null, nextDirectoryCursor: 'next-page', files: [
+            {name: 'small.txt', size: 1, modified: 1700000000}, {name: 'large.txt', size: 9000, modified: 1600000000}, {name: 'folder', is_dir: true},
+        ]});
+        sftpFileManager.renderPane('left');
+        window.__pages = 0;
+        sftpFileManager.requestNextDirectoryPage = () => { window.__pages++; return false; };
+    });
+    const names = page.locator('#fmLeftList .fm-file-item:not([data-type="parent"]) .fm-file-name');
+    await expect(names).toHaveText(['folder', 'large.txt', 'small.txt']);
+    const size = page.locator('#fmLeftPane [data-sort="size"]');
+    await size.click();
+    await expect(names).toHaveText(['folder', 'small.txt', 'large.txt']);
+    await expect(size).toHaveAccessibleName('Size, ascending');
+    await expect(size).toHaveAttribute('title', 'Sorts only the loaded entries');
+    await expect(page.locator('#fmLeftCount')).toHaveText('3 loaded, more available');
+    await page.locator('[data-footer-load-more="left"]').click();
+    expect(await page.evaluate(() => window.__pages)).toBe(1);
+});
+test('the connection chooser scrolls as a whole in a low window', async ({page}) => {
+    await page.setViewportSize({width: 844, height: 390});
+    await openWorkspaceWithSources(page);
+    const panel = page.locator('.fm-source-launcher-panel');
+    await page.locator('#fmNewSmbSource').scrollIntoViewIfNeeded();
+    await expect(page.locator('#fmNewSmbSource')).toBeInViewport({ratio: 1});
+    expect(await panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    expect(await page.locator('.fm-source-primary-groups').evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
 });
 test('file lists keep working space and reachable actions across viewport sizes', async ({page}, testInfo) => {
     await openWorkspaceWithSources(page);

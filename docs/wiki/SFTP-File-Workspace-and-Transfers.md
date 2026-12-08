@@ -247,6 +247,19 @@ Supported operations include:
 - inline text editing and save;
 - selection and context-menu actions.
 
+Large folders load in pages. The footer says when more entries are available
+and has a **Load more** button. Sorting by name, size or date and **Select all**
+cover only the entries loaded so far. Sorting uses the column headings of the
+File Manager; the panel beside a terminal sorts by name.
+
+Deleting several items sends one request at a time and can be stopped. The
+summary counts what was deleted, what failed, what was not confirmed and what
+was not processed.
+
+Characters that hide or reorder text in a name are shown as a code such as
+`[U+202E]`, also in the audit log view. This only changes the display: every
+request uses the real name.
+
 All operations authenticate the WebSSH user, resolve the opaque source ID
 server-side, verify source ownership, and enforce the named capability before
 touching SFTP or SMB.

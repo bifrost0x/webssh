@@ -1504,6 +1504,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.loadLocalSources();
         window.addEventListener('languageChanged', () => {
             this.applyTranslations();
+            ['left', 'right'].forEach(pane => this.updateSortHeaders(pane));
             if (this.workspace) { this.renderWorkspaceChrome(); }
             if (this.sourceLauncherPane) { this.renderSourceLauncher(); }
         });
@@ -1782,9 +1783,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 <button type="button" class="is-danger" data-pane-action="delete" aria-label="Delete" title="Delete" data-i18n-aria-label="fm.delete" data-i18n-title="fm.delete"><span class="material-icons" aria-hidden="true">delete</span><span data-i18n="fm.delete">Delete</span></button></div></details></div>
                             <div class="fm-file-list-header">
                                 <input type="checkbox" data-pane-select-all="${paneSide}" aria-label="Select all files" data-i18n-aria-label="fm.workspace.selectAll">
-                                <span data-i18n="fm.name">Name</span>
-                                <span data-i18n="fm.size">Size</span>
-                                <span data-i18n="fm.modified">Modified</span>
+                                <span><button type="button" class="fm-sort" data-sort="name" data-sort-pane="${paneSide}"><span data-i18n="fm.name">Name</span><span class="material-icons fm-sort-icon" aria-hidden="true"></span></button></span>
+                                <span><button type="button" class="fm-sort" data-sort="size" data-sort-pane="${paneSide}"><span data-i18n="fm.size">Size</span><span class="material-icons fm-sort-icon" aria-hidden="true"></span></button></span>
+                                <span><button type="button" class="fm-sort" data-sort="modified" data-sort-pane="${paneSide}"><span data-i18n="fm.modified">Modified</span><span class="material-icons fm-sort-icon" aria-hidden="true"></span></button></span>
                                 <span data-i18n="fm.permissions">Permissions</span>
                             </div>
                             <div class="fm-file-list" id="fm${paneIdPrefix}List">
@@ -1797,6 +1798,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                                 <span class="fm-host-badge" id="fm${paneIdPrefix}Badge"></span>
                                 <div class="fm-pane-status">
                                     <span id="fm${paneIdPrefix}Count">0 items</span>
+                                    <button type="button" class="fm-footer-load-more" data-footer-load-more="${paneSide}" data-i18n="fm.loadMore" hidden>Load more</button>
                                     <span id="fm${paneIdPrefix}Selected"></span>
                                 </div>
                             </div>
@@ -2035,6 +2037,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             };
             actions[actionButton.dataset.paneAction]?.();
         });
+        document.querySelectorAll('[data-footer-load-more]').forEach(button => {
+            button.addEventListener('click', () => {
+                if (this.requestNextDirectoryPage(button.dataset.footerLoadMore)) this.updatePaneStatus(button.dataset.footerLoadMore);
+            });
+        });
+        document.querySelectorAll('[data-sort-pane]').forEach(button => {
+            button.addEventListener('click', () => this.sortPane(button.dataset.sortPane, button.dataset.sort));
+        });
         document.querySelectorAll('[data-pane-select-all]').forEach(checkbox => {
             checkbox.addEventListener('click', event => event.stopPropagation());
             checkbox.addEventListener('change', () => {
@@ -2265,6 +2275,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                             ? null
                             : state.files.findIndex(file => file.name === state.restoreFocusName);
                         state.focusedIndex = restoredIndex >= 0 ? restoredIndex : null;
+                        state.lastSelected = -1;
                         state.restoreFocusName = null;
                     }
                     if (visible) {
@@ -2423,7 +2434,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     'The destination folder could not be opened.',
                 ),
             )) return;
-            this.consumePaneDirectoryError(data, errorMsg);
+            // Only a continuation that expired is invalid with a cursor; the
+            // folder is then loaded again from the start.
+            this.consumePaneDirectoryError(data, data.cursor && data.code === 'INVALID_REQUEST'
+                ? this.t('fm.listExpired', 'This list was open too long. The folder is loaded again from the start.')
+                : errorMsg);
         });
 
         this.socket.on('file_exists_result', (data) => {
@@ -3697,11 +3712,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             return;
         }
 
-        const sortedFiles = [...state.files].sort((a, b) => {
-            if (a.is_dir && !b.is_dir) return -1;
-            if (!a.is_dir && b.is_dir) return 1;
-            return a.name.localeCompare(b.name);
-        });
+        const sortedFiles = this.sortedPaneFiles(pane);
 
         // First position of each entry, as indexOf would report it, without
         // rescanning the whole listing for every row.
@@ -3821,6 +3832,36 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.updatePaneStatus(pane);
     }
 
+    sortedPaneFiles(pane) {
+        return [...this.panes[pane].files].sort(window.FileEntryText.compare(this.paneSort?.[pane]));
+    }
+
+    sortPane(pane, key) {
+        const current = this.paneSort?.[pane] || { key: 'name', descending: false };
+        this.paneSort = {
+            ...this.paneSort,
+            [pane]: { key, descending: current.key === key && !current.descending },
+        };
+        const state = this.panes[pane];
+        if (!state.loading && !state.error && this.getPaneSourceId(state)) this.renderPane(pane);
+        else this.updateSortHeaders(pane);
+    }
+
+    updateSortHeaders(pane) {
+        const { key, descending } = this.paneSort?.[pane] || { key: 'name', descending: false };
+        const partial = this.isDirectoryContinuationCursor(this.panes[pane]?.nextDirectoryCursor);
+        document.querySelectorAll?.(`[data-sort-pane="${pane}"]`).forEach(button => {
+            const active = button.dataset.sort === key;
+            const label = button.querySelector('[data-i18n]')?.textContent || '';
+            const order = descending ? this.t('fm.sortDescending', 'descending') : this.t('fm.sortAscending', 'ascending');
+            button.querySelector('.fm-sort-icon').textContent = active ? (descending ? 'arrow_downward' : 'arrow_upward') : '';
+            button.setAttribute('aria-label', active ? `${label}, ${order}` : label);
+            button.title = partial
+                ? this.t('fm.sortLoaded', 'Sorts only the loaded entries')
+                : this.t('fm.sortBy', 'Sort by {column}').replace('{column}', () => label);
+        });
+    }
+
     handleItemClick(e, pane, index, { ignoreSuppression = false } = {}) {
         if (!ignoreSuppression && this.shouldSuppressItemClick(pane, index)) {
             e.preventDefault?.();
@@ -3843,11 +3884,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 state.selected.add(index);
             }
         } else if (e.shiftKey && state.lastSelected !== -1) {
-            const start = Math.min(state.lastSelected, index);
-            const end = Math.max(state.lastSelected, index);
-            for (let i = start; i <= end; i++) {
-                state.selected.add(i);
-            }
+            // The range runs in the order shown, not in that of the server.
+            const order = new Map(state.files.map((file, i) => [file, i]));
+            const shown = this.sortedPaneFiles(pane).map(file => order.get(file));
+            const to = shown.indexOf(index);
+            const from = shown.includes(state.lastSelected) ? shown.indexOf(state.lastSelected) : to;
+            shown.slice(Math.min(from, to), Math.max(from, to) + 1).forEach(i => state.selected.add(i));
         } else {
             state.selected.clear();
             state.selected.add(index);
@@ -6772,9 +6814,18 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             .reduce((sum, i) => sum + (state.files[i]?.size || 0), 0);
 
         const ready = Boolean(this.getPaneSourceId(state)) && !state.loading && !state.error;
+        const partial = ready && this.isDirectoryContinuationCursor(state.nextDirectoryCursor);
+        this.updateSortHeaders(pane);
         document.getElementById(`fm${this.capitalize(pane)}Count`).textContent = state.loading
             ? this.t('fm.loading', 'Loading...')
-            : ready ? `${count} ${this.t('fm.items', 'items')}` : '';
+            : !ready ? ''
+                : partial ? this.t('fm.loadedMoreAvailable', '{count} loaded, more available').replace('{count}', String(count))
+                    : `${count} ${this.t('fm.items', 'items')}`;
+        const footerLoadMore = document.querySelector?.(`[data-footer-load-more="${pane}"]`);
+        if (footerLoadMore) {
+            footerLoadMore.hidden = !partial;
+            footerLoadMore.disabled = state.loadingMore === true;
+        }
 
         document.getElementById(`fm${this.capitalize(pane)}Selected`).textContent = ready && selected > 0
             ? `${selected} ${this.t('fm.selected', 'selected')} (${this.formatSize(totalSize)})`
