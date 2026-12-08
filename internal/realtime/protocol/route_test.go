@@ -79,6 +79,10 @@ func TestWireError(t *testing.T) {
 	if inUse.Code != fault.Conflict || inUse.Details["usages"] == nil {
 		t.Fatalf("details lost: %+v", inUse)
 	}
+	refused := protocol.WireError(&fault.Error{Code: fault.InUse, Reason: "reference_in_use", Details: details})
+	if refused.Details["reason"] != "reference_in_use" || refused.Details["usages"] == nil || details["reason"] != nil {
+		t.Fatalf("reason: %+v, details of the error %v", refused, details)
+	}
 	if hidden := protocol.WireError(&fault.Error{Code: "made_up", Details: details}); hidden.Details != nil {
 		t.Fatalf("details of an unknown code were sent: %+v", hidden)
 	}

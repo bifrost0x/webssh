@@ -443,7 +443,7 @@ const SessionManager = {
         this.assignSessionToPane(sessionId, targetIndex);
     },
 
-    closeSession(sessionId) {
+    closeSession(sessionId, {showNeighbour = true} = {}) {
         if (!this.sessions[sessionId]) {
             return;
         }
@@ -452,10 +452,24 @@ const SessionManager = {
             window.socket.emit('ssh_disconnect', { session_id: sessionId });
         }
 
-        this.removeSessionUI(sessionId);
+        this.removeSessionUI(sessionId, {showNeighbour});
     },
 
-    removeSessionUI(sessionId, {keepWindow = false} = {}) {
+    // The tab that takes over a single pane when its session is closed: the
+    // next one, or the previous one after the last tab.
+    neighbourForSinglePane(sessionId) {
+        if (this.windowMode || this.layout !== 1 || this.paneAssignments[0] !== sessionId
+                || this.connectionLauncherSessions.has(0)) {
+            return null;
+        }
+        const order = this.getTabOrderedSessionIds();
+        const index = order.indexOf(sessionId);
+        return order[index + 1] || order[index - 1] || null;
+    },
+
+    // showNeighbour is for a tab the user closes. A session that ends or is
+    // replaced leaves its pane empty, so typing never reaches another host.
+    removeSessionUI(sessionId, {keepWindow = false, showNeighbour = false} = {}) {
         window.SSHInput?.cancelSession?.(sessionId);
         if (!this.sessions[sessionId]) {
             return;
@@ -468,7 +482,10 @@ const SessionManager = {
 
         TerminalManager.destroyTerminal(sessionId);
 
+        const neighbour = showNeighbour ? this.neighbourForSinglePane(sessionId) : null;
         const tab = document.getElementById(`tab-${sessionId}`);
+        // A click on the close icon focuses the tab too, but not visibly.
+        const closedByKey = showNeighbour && Boolean(tab?.matches?.(':focus-visible'));
         if (tab) tab.remove();
 
         const paneIndex = this.paneAssignments.findIndex(id => id === sessionId);
@@ -492,6 +509,8 @@ const SessionManager = {
         const remainingSessions = Object.keys(this.sessions);
         if (this.windowMode) {
             this.activateTopWindow();
+        } else if (neighbour) {
+            this.assignSessionToPane(neighbour, 0);
         } else if (remainingSessions.length > 0) {
             const assignedIndex = this.paneAssignments.findIndex(id => id);
             if (assignedIndex !== -1) {
@@ -503,6 +522,11 @@ const SessionManager = {
             this.activeSessionId = null;
             this.updateSessionMeta(null);
             this.notifyWorkspaceChange();
+        }
+        if (closedByKey) {
+            (document.querySelector('#sessionTabs .session-tab.active')
+                || document.querySelector('#sessionTabs .session-tab')
+                || document.getElementById('newTabBtn'))?.focus();
         }
     },
 
@@ -586,7 +610,7 @@ const SessionManager = {
             }
 
             // Disconnect the current session (sends ssh_disconnect to server)
-            this.closeSession(sessionId);
+            this.closeSession(sessionId, {showNeighbour: false});
 
             // Key and Tailscale sessions can reconnect without prompting for a
             // password. Password sessions reopen the pre-filled modal.
@@ -658,6 +682,7 @@ const SessionManager = {
                     } else if (modal) {
                         modal.classList.add('show');
                     }
+                    this.focusReconnectForm();
                 }, 300);
             }
         }
@@ -1661,6 +1686,7 @@ const SessionManager = {
             overlay = document.createElement('div');
             overlay.className = 'session-overlay';
             const isPersistent = session.isPersistentCandidate;
+            overlay.classList.toggle('session-overlay-ended', !isPersistent);
 
             const card = document.createElement('div');
             card.className = 'session-overlay-card';
@@ -1707,7 +1733,7 @@ const SessionManager = {
                 ? (window.i18n ? i18n.t('session.reconnect') : 'Reconnect')
                 : (window.i18n ? i18n.t('session.retry') : 'Retry');
             retryButton.addEventListener('click', () => {
-                this.prefillConnectionForm(sessionId);
+                this.retryEndedSession(sessionId);
             });
 
             const closeButton = document.createElement('button');
@@ -1729,6 +1755,7 @@ const SessionManager = {
             container.appendChild(overlay);
         }
         overlay.classList.remove('hidden');
+        if (overlay.classList.contains('session-overlay-ended')) this.reserveEndedBar(sessionId, container, overlay);
     },
 
     hideReconnectOverlay(sessionId) {
@@ -1743,6 +1770,7 @@ const SessionManager = {
         const overlay = container.querySelector('.session-overlay');
         if (overlay) {
             overlay.classList.add('hidden');
+            container.classList.remove('session-ended');
         }
     },
 
@@ -1846,6 +1874,69 @@ const SessionManager = {
         } else if (modal) {
             modal.classList.add('show');
         }
+        this.focusReconnectForm();
+    },
+
+    // A prefilled form continues at the password that is missing. The click
+    // that opened it still hands focus to the terminal, so wait a frame.
+    focusReconnectForm() {
+        window.ConnectionHistory?.renderHistoryDropdown();
+        window.requestAnimationFrame?.(() => {
+            const modal = document.getElementById('connectionModal');
+            if (!modal?.classList.contains('show')) return;
+            const target = ['passwordInput', 'jumpHostPasswordInput', 'socksProxyPasswordInput', 'connectBtn']
+                .map(id => document.getElementById(id))
+                .find(element => element?.getClientRects().length);
+            target?.focus();
+        });
+    },
+
+    // Retry of an ended session: without a password to enter it connects
+    // right away. The ended tab keeps its output.
+    retryEndedSession(sessionId) {
+        const session = this.sessions[sessionId];
+        if (!session) return;
+        const authType = session.authType || (session.keyId ? 'key' : 'password');
+        const ready = authType === 'tailscale' || (authType === 'key'
+            && window.ProfileManager?.keys?.some(key => key.id === session.keyId && key.usable === true));
+        const route = ready && this.reconnectRoute(session);
+        if (session.isPersistentCandidate || session.closeReason === this.TAILNET_CLOSE_REASON
+                || !ready || route.requiresForm || !window.startConnection) {
+            this.prefillConnectionForm(sessionId);
+            return;
+        }
+        const connectionData = {
+            host: session.host,
+            port: parseInt(session.port),
+            username: session.username,
+            profile_id: session.profileId || null,
+            profile_context_optional: true,
+            auth_type: authType,
+            display_name: session.displayName,
+        };
+        if (authType === 'key') connectionData.key_id = session.keyId;
+        if (session.useTmux) {
+            connectionData.use_tmux = true;
+            connectionData.reconnect_tmux_name = session.tmuxSessionName;
+        } else if (session.useHerdr) connectionData.use_herdr = true;
+        if (route.proxyJump) connectionData.proxy_jump = route.proxyJump;
+        if (route.socksProxy) connectionData.socks_proxy = route.socksProxy;
+        const pane = this.paneAssignments.indexOf(sessionId);
+        if (!window.startConnection(connectionData, pane === -1 ? null : pane)) {
+            window.showNotification(window.i18n
+                ? i18n.t('connection.connectBusy') : 'A connection attempt is already in progress.', 'info');
+        }
+    },
+
+    // The bar of an ended session sits below the last lines, not on them.
+    reserveEndedBar(sessionId, container, overlay) {
+        container.classList.add('session-ended');
+        if (overlay.endedObserver || typeof window.ResizeObserver !== 'function') return;
+        overlay.endedObserver = new window.ResizeObserver(() => {
+            container.style.setProperty('--session-ended-height', `${overlay.offsetHeight}px`);
+            TerminalManager.fitTerminal(sessionId);
+        });
+        overlay.endedObserver.observe(overlay);
     },
 
     directReconnect(sessionId) {
@@ -1945,6 +2036,12 @@ const SessionManager = {
 
         for (let i = 0; i < Math.min(targetLayout, currentAssignments.length); i++) {
             tempAssignments[i] = currentAssignments[i];
+        }
+        // Empty panes start with the connected sessions not shown yet.
+        const waiting = this.getTabOrderedSessionIds()
+            .filter(id => this.sessions[id].connected && !tempAssignments.includes(id));
+        for (let i = 0; i < targetLayout; i++) {
+            tempAssignments[i] = tempAssignments[i] || waiting.shift() || null;
         }
 
         list.innerHTML = '';

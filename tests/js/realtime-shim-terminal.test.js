@@ -122,6 +122,33 @@ test('a failed open and an unsupported target become ssh_error with the request 
     socket.disconnect();
 });
 
+test('closing a session the server no longer has is no error', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const seen = [];
+    for (const name of ['ssh_error', 'ssh_disconnected']) socket.on(name, data => seen.push([name, data.session_id]));
+    socket.emit('ssh_disconnect', {session_id: 'gone'});
+    ws.fail(ws.lastRequest('terminal.close').id, {code: 'not_found', message: 'Session not found.'});
+    await tick();
+    socket.emit('ssh_disconnect', {session_id: 'stuck'});
+    ws.fail(ws.lastRequest('terminal.close').id, {code: 'internal', message: 'Failed.'});
+    await tick();
+    assert.deepEqual(seen, [['ssh_disconnected', 'gone'], ['ssh_error', 'stuck']]);
+    socket.disconnect();
+});
+
+test('a failed open keeps the details of the refusal', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const errors = [];
+    socket.on('ssh_error', data => errors.push(plain(data)));
+    socket.emit('ssh_connect', {host: 'h', username: 'u', auth_type: 'password', client_request_id: 'r'});
+    ws.fail(ws.lastRequest('terminal.open').id, {code: 'busy', message: 'Full.', details: {quota_scope: 'per_user', quota_limit: 5}});
+    await tick();
+    assert.deepEqual(errors[0].details, {quota_scope: 'per_user', quota_limit: 5});
+    socket.disconnect();
+});
+
 // The page passes saved routes as objects; only their ids reach the
 // server, which reads the route from its own store.
 test('saved jump hosts and SOCKS proxies open by their id', async () => {
@@ -275,7 +302,7 @@ test('restorable sessions are attached and restored before connected', async () 
     ws.output(1, 2, bytes.subarray(1), 2);
     ws.output(1, 3, ' live');
     ws.reply(attach.id, {ch: 1, session_id: 'sess-1', seq: 2, full: true});
-    await tick(60);
+    for (let i = 0; i < 100 && ws.frames(KIND_ACK).at(-1)?.seq !== 3; i++) await tick(20);
     assert.deepEqual(order, [
         ['restored', 'sess-1', 'history ä', 2, null],
         ['output', ' live', 3],

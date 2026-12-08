@@ -176,6 +176,11 @@ docker compose up -d
 | `backup verify ARCHIVE` | Checks manifest, hashes, limits and the database without restoring. |
 | `backup restore ARCHIVE --confirm-offline [--recovery-snapshot]` | Restores 3.4 archives by their reason and 3.3 archives as exports. `--recovery-snapshot` restores a 3.3 recovery snapshot with its SSH keys and saved passwords. |
 
+Ctrl-C or `docker stop` ends `backup create` and `backup verify` with an error
+after they removed their temporary files; a second Ctrl-C ends them at once.
+Temporary files of a command that was killed are removed when the server
+starts, once they are a day old.
+
 An archive written inside a one-off container's own file system disappears
 with the container. Write to a mounted volume and copy the result to
 encrypted off-host storage.

@@ -76,3 +76,8 @@ test('every shipped table covers every built-in command with a name and descript
         }
     }
 });
+
+test('operating systems are shown under their proper names', () => {
+    const {library} = load();
+    assert.deepEqual(['linux', 'macos', 'bsd', 'windows'].map(os => library.osLabel(os)), ['Linux', 'macOS', 'BSD', 'Windows']);
+});

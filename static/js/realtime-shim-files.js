@@ -61,9 +61,11 @@
         list_directory: {
             type: 'files.list',
             payload: data => ({...pick(data, REF), remote_path: data.remote_path ?? '.', ...cursorOf(data)}),
-            push: [['directory_listing', (reply, data) => ({
-                ...ref(reply), path: reply.path, files: reply.files || [], cursor: data.cursor ?? 0, next_cursor: reply.next_cursor ?? null,
-            })]],
+            // The first page names what the opened source allows.
+            push: [['file_mutation_capabilities', reply => (reply.file_source ? {...ref(reply), file_source: reply.file_source} : undefined)],
+                ['directory_listing', (reply, data) => ({
+                    ...ref(reply), path: reply.path, files: reply.files || [], cursor: data.cursor ?? 0, next_cursor: reply.next_cursor ?? null,
+                })]],
             errorEvent: true,
             failure: fileFailure('list_directory', 'remote_path', data => (data.cursor && data.cursor !== 0 ? {cursor: data.cursor} : {})),
         },
@@ -136,6 +138,8 @@
         delete_item: {
             type: 'files.delete',
             payload: data => pick(data, [...REF, 'path']),
+            // The server may take five minutes for a folder.
+            timeout: 310000,
             push: [['item_deleted', reply => ({path: reply.path, ...ref(reply)})]],
             errorEvent: true,
             failure: fileFailure('delete_item', 'path'),

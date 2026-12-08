@@ -28,7 +28,11 @@ type Error struct {
 	// optional, JSON-encodable and as safe to show as Message. The
 	// realtime transport sends them as err.details.
 	Details map[string]any
-	Err     error
+	// Reason tells apart refusals with one code, so that a page can show
+	// its own translated text; Message stays the English text of the API.
+	// The realtime transport sends it as err.details.reason.
+	Reason string
+	Err    error
 }
 
 // Error returns a text for logs: code, message and cause.
@@ -57,6 +61,19 @@ func (e *Error) Is(target error) bool {
 // uses the code's default text.
 func New(code Code, message string) *Error {
 	return &Error{Code: code, Message: message}
+}
+
+// Refused is New with a reason.
+func Refused(code Code, reason, message string) *Error {
+	return &Error{Code: code, Message: message, Reason: reason}
+}
+
+// ReasonOf returns the reason of err, or "" like DetailsOf.
+func ReasonOf(err error) string {
+	if fe, ok := From(err); ok && fe.Code.Known() {
+		return fe.Reason
+	}
+	return ""
 }
 
 // Wrap classifies cause. The message must be safe to show; cause is kept

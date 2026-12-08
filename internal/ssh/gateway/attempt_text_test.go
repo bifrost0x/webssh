@@ -20,7 +20,7 @@ func TestChallengeCleansRemoteTexts(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		_, _ = a.Challenge(ctx, "target", "Warp\u202egate\x1b[2J", "line one\r\nline\u200b two\x07",
+		_, _ = a.Challenge(ctx, Asker{Role: "target"}, "Warp\u202egate\x1b[2J", "line one\r\nline\u200b two\x07",
 			[]Prompt{{Label: "Co\u2066de: \xff"}})
 	}()
 	p := (<-ev.ch).payload.(protocol.PromptInteractive)

@@ -33,7 +33,7 @@
                 <p class="fm-job-status" role="status" aria-live="polite"></p><progress hidden></progress>
                 <p class="fm-job-partial"></p><footer><button type="button" class="btn btn-secondary" data-close></button><button type="button" class="btn btn-secondary" data-stop hidden></button><button type="button" class="btn btn-secondary" data-edit hidden></button><button type="submit" class="btn btn-primary"></button></footer></form>`;
             this.text('h3', 'fm.permissions', 'Permissions');
-            this.dialog.querySelector('.fm-job-target').textContent = `${state.source?.label || this.target.sourceId}\n${state.path}\n${files.length} ${this.t('fm.selectedItems', 'selected items')}`;
+            this.dialog.querySelector('.fm-job-target').textContent = `${state.source?.label || this.target.sourceId}\n${window.VisibleText?.mark(state.path) ?? state.path}\n${files.length} ${this.t('fm.selectedItems', 'selected items')}`;
             this.text('.fm-job-recursion span', 'fm.jobRecursive', 'Include contents of selected folders (recursive)');
             this.text('.fm-job-hint', 'fm.jobHint', 'Recursion is off by default. Symbolic links are skipped. Folder execute permission means entering the folder. Unix mode does not show all ACLs.');
             this.text('.fm-job-preview h4', 'fm.jobPreview', 'Review permission changes');

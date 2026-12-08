@@ -16,9 +16,45 @@ test('custom terminal colors survive a different app theme without changing ANSI
 test('opacity affects only the background surface, not terminal text', () => {
     const result = appearance.resolve({background_opacity: 25}, base, 'monospace', 14);
     assert.equal(result.opacity, .25);
-    assert.equal(result.options.theme.background, '#00000000');
+    assert.equal(result.options.theme.background, '#18202800');
     assert.equal(result.options.theme.foreground, base.foreground);
     assert.equal(result.options.allowTransparency, true);
+});
+test('the transparent background keeps the surface colour for selection and reverse video', () => {
+    const custom = appearance.resolve({background: '#f5f5f5'}, base, 'monospace', 14);
+    assert.equal(custom.options.theme.background, '#f5f5f500');
+    assert.equal(appearance.resolve({}, {...base, background: 'canvas'}, 'monospace', 14).options.theme.background, '#00000000');
+});
+test('a theme can ask for a minimum contrast and the next theme resets it', () => {
+    const paper = appearance.resolve({}, {...base, minimumContrastRatio: 4.5}, 'monospace', 14);
+    assert.equal(paper.options.minimumContrastRatio, 4.5);
+    assert.equal('minimumContrastRatio' in paper.options.theme, false);
+    assert.equal(appearance.resolve({}, base, 'monospace', 14).options.minimumContrastRatio, 1);
+});
+test('every theme has a clearly visible terminal selection with readable white text', () => {
+    const css = ['style.css', 'theme-scenes.css']
+        .map(name => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../static/css', name), 'utf8')).join('');
+    const luminance = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4))
+        .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    const contrast = (a, b) => {
+        const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+        return (light + .05) / (dark + .05);
+    };
+    const backgrounds = css.match(/--term-background:\s*#/g).length;
+    const pairs = [...css.matchAll(/--term-background: (#[\da-f]{6});[^}]*?--term-selection: (#[\da-f]{6});/g)];
+    assert.equal(pairs.length, backgrounds);
+    for (const [, background, selection] of pairs) {
+        assert.ok(contrast(background, selection) >= 3, `${selection} on ${background}`);
+        assert.ok(contrast(selection, '#ffffff') >= 4.5, `white on ${selection}`);
+    }
+});
+test('a selection colour of the user keeps the text colours', () => {
+    const theme = {...base, selectionForeground: '#ffffff'};
+    assert.equal(appearance.resolve({}, theme, 'monospace', 14).options.theme.selectionForeground, '#ffffff');
+    const own = appearance.resolve({selection_background: '#ffee88'}, theme, 'monospace', 14).options.theme;
+    assert.equal(own.selectionBackground, '#ffee88');
+    assert.equal(own.selectionForeground, undefined);
 });
 test('custom typography survives responsive sizing and reset follows theme defaults', () => {
     const result = appearance.resolve({font_family: 'JetBrains Mono', font_size: 19, line_height: 1.4, letter_spacing: .5, font_weight: 'bold', cursor_style: 'bar', cursor_blink: false}, base, 'Consolas', 12);

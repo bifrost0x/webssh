@@ -93,6 +93,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             lastSelected: -1,
             focusedIndex: null,
             focusAfterRender: false,
+            // Focus a row after the next listing unless focus went elsewhere.
+            focusIfLost: false,
             restoreFocusName: null,
             hostInfo: null,
             loading: false,
@@ -202,14 +204,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }
         wrapper.classList.toggle('is-unavailable', unavailable);
         wrapper.tabIndex = unavailable ? 0 : -1;
-        const de = window.i18n?.getLanguage?.() === 'de';
         const reason = !state?.source
-            ? (de ? 'Zuerst eine Dateiquelle verbinden.' : 'Connect a file source first.')
+            ? this.t('fm.chmodNoSource', 'Connect a file source first.')
             : state.source.kind === 'local' && !state.source.capabilities?.includes('write')
                 ? this.t('fm.localReadOnlyChmod', 'This local directory is shared read-only.')
             : document.body.dataset.sftpChmodEnabled !== 'true'
-                ? (de ? 'In dieser Instanz deaktiviert. Unter Administration → Integrationen freigeben. Explizite Compose-Werte haben Vorrang.' : 'Disabled for this instance. Enable in Administration → Integrations. Explicit Compose values take precedence.')
-                : (de ? 'Diese Dateiquelle unterstützt keine sicheren Unix-Rechteänderungen. SFTP benötigt lsetstat@openssh.com; SMB wird nicht unterstützt.' : 'This source does not support safe Unix permission changes. SFTP requires lsetstat@openssh.com; SMB is not supported.');
+                ? this.t('fm.chmodInstanceOff', 'Disabled for this instance. Enable in Administration → Integrations. Explicit Compose values take precedence.')
+                : this.t('fm.chmodSourceUnsupported', 'This source does not support safe Unix permission changes. SFTP requires lsetstat@openssh.com; SMB is not supported.');
         wrapper.querySelector('.fm-permission-access-help > span').textContent = reason;
         if (unavailable) wrapper.setAttribute('aria-label', reason);
         else wrapper.removeAttribute('aria-label');
@@ -306,7 +307,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     </div>
                     <p class="fm-conflict-message" id="fmConflictMessage">
                         ${this.escapeHtml(this.t('fm.conflictMessage', 'Choose what to do with the existing destination.'))}
-                        <span class="fm-conflict-filename">${this.escapeHtml(details.filename || '')}</span>
+                        <span class="fm-conflict-filename">${this.escapeHtml(this.visibleName(details.filename || ''))}</span>
+                        <span class="fm-conflict-details">${this.escapeHtml((window.FileEntryText?.conflictLines(this, details) || []).join('\n'))}</span>
                     </p>
                     <label class="fm-conflict-checkbox">
                         <input type="checkbox" data-conflict-apply-all>
@@ -370,8 +372,29 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         return { onConflict: details => this.resolveUploadConflict(details) };
     }
 
+    // A named session keeps its name in Files; its address moves to the
+    // second line, so two sessions on one host stay distinguishable.
     sourceDescriptorForSession(session) {
-        return this.normalizeSourceDescriptor(session?.file_source || session?.fileSource);
+        const source = this.normalizeSourceDescriptor(session?.file_source || session?.fileSource);
+        if (!source || typeof SessionManager === 'undefined') return source;
+        const address = `${session.username}@${session.host}`;
+        const name = SessionManager.getDisplayLabel?.(session.id, session.username, session.host);
+        if (!name || name === address) return source;
+        return { ...source, label: name, endpoint: `${session.username}@${source.endpoint}` };
+    }
+
+    // Open tabs follow a session that was renamed meanwhile.
+    refreshSessionSourceNames() {
+        const sources = new Map(this.availableSessions.map(session => {
+            const source = this.sourceDescriptorForSession(session);
+            return [source?.sourceId, source];
+        }));
+        const rename = target => {
+            const source = sources.get(target?.sourceId);
+            if (source) Object.assign(target, { label: source.label, endpoint: source.endpoint });
+        };
+        ['left', 'right'].flatMap(pane => this.workspace?.getTabs?.(pane) || []).forEach(tab => rename(tab.source));
+        this.getPaneStateEntries().forEach(({ state }) => rename(state.source));
     }
 
     sourceDescriptorForQuickConnection(connection) {
@@ -602,6 +625,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.closeSourceLauncher();
         this.renderWorkspaceChrome();
         await this.onSourceChange(pane, source.sourceId, options);
+        if (this.panes[pane]?.loading) this.panes[pane].focusIfLost = true;
         this.renderWorkspaceChrome();
         return tab;
     }
@@ -991,7 +1015,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 ].filter(Boolean).join(' · ');
                 return `
                     <button type="button" class="fm-source-row${source.disabled ? ' is-disabled' : ''}" data-readiness="${this.escapeHtml(source.readiness || 'connected')}" data-source-key="${this.escapeHtml(source.key)}"${disabled}>
-                        <span class="material-icons fm-source-row-icon" aria-hidden="true">${icon}</span>
+                        <span class="material-icons fm-source-row-icon" data-icon="${icon}" aria-hidden="true">${icon}</span>
                         <span class="fm-source-row-main">
                             <strong>${this.escapeHtml(source.label)}</strong>
                             <small>${this.escapeHtml(source.endpoint || '')}</small>
@@ -1482,6 +1506,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.loadLocalSources();
         window.addEventListener('languageChanged', () => {
             this.applyTranslations();
+            ['left', 'right'].forEach(pane => this.updatePaneStatus(pane));
             if (this.workspace) { this.renderWorkspaceChrome(); }
             if (this.sourceLauncherPane) { this.renderSourceLauncher(); }
         });
@@ -1760,9 +1785,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 <button type="button" class="is-danger" data-pane-action="delete" aria-label="Delete" title="Delete" data-i18n-aria-label="fm.delete" data-i18n-title="fm.delete"><span class="material-icons" aria-hidden="true">delete</span><span data-i18n="fm.delete">Delete</span></button></div></details></div>
                             <div class="fm-file-list-header">
                                 <input type="checkbox" data-pane-select-all="${paneSide}" aria-label="Select all files" data-i18n-aria-label="fm.workspace.selectAll">
-                                <span data-i18n="fm.name">Name</span>
-                                <span data-i18n="fm.size">Size</span>
-                                <span data-i18n="fm.modified">Modified</span>
+                                <span><button type="button" class="fm-sort" data-sort="name" data-sort-pane="${paneSide}"><span data-i18n="fm.name">Name</span><span class="material-icons fm-sort-icon" aria-hidden="true"></span></button></span>
+                                <span><button type="button" class="fm-sort" data-sort="size" data-sort-pane="${paneSide}"><span data-i18n="fm.size">Size</span><span class="material-icons fm-sort-icon" aria-hidden="true"></span></button></span>
+                                <span><button type="button" class="fm-sort" data-sort="modified" data-sort-pane="${paneSide}"><span data-i18n="fm.modified">Modified</span><span class="material-icons fm-sort-icon" aria-hidden="true"></span></button></span>
                                 <span data-i18n="fm.permissions">Permissions</span>
                             </div>
                             <div class="fm-file-list" id="fm${paneIdPrefix}List">
@@ -1775,6 +1800,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                                 <span class="fm-host-badge" id="fm${paneIdPrefix}Badge"></span>
                                 <div class="fm-pane-status">
                                     <span id="fm${paneIdPrefix}Count">0 items</span>
+                                    <button type="button" class="fm-footer-load-more" data-footer-load-more="${paneSide}" data-i18n="fm.loadMore" hidden>Load more</button>
                                     <span id="fm${paneIdPrefix}Selected"></span>
                                 </div>
                             </div>
@@ -2013,6 +2039,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             };
             actions[actionButton.dataset.paneAction]?.();
         });
+        document.querySelectorAll('[data-footer-load-more]').forEach(button => {
+            button.addEventListener('click', () => {
+                if (this.requestNextDirectoryPage(button.dataset.footerLoadMore)) this.updatePaneStatus(button.dataset.footerLoadMore);
+            });
+        });
+        document.querySelectorAll('[data-sort-pane]').forEach(button => {
+            button.addEventListener('click', () => this.sortPane(button.dataset.sortPane, button.dataset.sort));
+        });
         document.querySelectorAll('[data-pane-select-all]').forEach(checkbox => {
             checkbox.addEventListener('click', event => event.stopPropagation());
             checkbox.addEventListener('change', () => {
@@ -2243,6 +2277,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                             ? null
                             : state.files.findIndex(file => file.name === state.restoreFocusName);
                         state.focusedIndex = restoredIndex >= 0 ? restoredIndex : null;
+                        state.lastSelected = -1;
                         state.restoreFocusName = null;
                     }
                     if (visible) {
@@ -2272,6 +2307,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     state.homePath = data.path;
                     if (state.autoHomeEligible && state.path === '/') {
                         state.autoHomeEligible = false;
+                        state.focusIfLost ||= Boolean(visible
+                            && document.activeElement?.closest?.(`#fm${this.capitalize(pane)}List`));
                         if (visible) this.navigatePaneTo(pane, data.path, { directorySync: true });
                         else this.requestDirectoryForState(pane, state, data.path);
                     }
@@ -2281,8 +2318,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
         this.socket.on('directory_created', (data) => {
             if (window.FileMutationDialog?.handle(this, data, 'create_directory')) return;
-            if (!this.consumeOperationResponse(data, 'create_directory')) return;
-            if (this.uploadBatches?.size > 0) return;
+            const pending = this.consumeOperationResponse(data, 'create_directory');
+            if (!pending || pending.quiet || this.uploadBatches?.size > 0) return;
             this.showNotification(`${this.t('fm.folderCreated', 'Folder created')}: ${data.path}`, 'success');
             this.refreshSource(data.source_id);
         });
@@ -2295,7 +2332,15 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             this.getPaneStateEntries().forEach(({ state }) => {
                 if (state.pendingDirectoryRequestId === data.request_id && this.getPaneSourceId(state) === data.source_id) {
                     const source = this.normalizeSourceDescriptor(data.file_source);
-                    if (source?.sourceId === data.source_id) state.source = source;
+                    if (source?.sourceId !== data.source_id) return;
+                    // The name shown in Files is the page's own; the open tab
+                    // keeps a copy of the source for later panes.
+                    const named = state.source?.sourceId === source.sourceId
+                        ? { label: state.source.label, endpoint: state.source.endpoint } : {};
+                    state.source = { ...source, ...named };
+                    ['left', 'right'].flatMap(pane => this.workspace?.getTabs?.(pane) || [])
+                        .filter(tab => tab.source?.sourceId === source.sourceId)
+                        .forEach(tab => { tab.source.capabilities = [...source.capabilities]; });
                 }
             });
             this.updateWorkspaceActions();
@@ -2309,7 +2354,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         });
 
         this.socket.on('item_deleted', (data) => {
-            if (!this.consumeOperationResponse(data, 'delete_item')) return;
+            const pending = this.consumeOperationResponse(data, 'delete_item');
+            if (!pending || pending.quiet) return;
             this.showNotification(`${this.t('fm.deleted', 'Deleted')}: ${data.path}`, 'success');
             this.refreshSource(data.source_id);
         });
@@ -2380,7 +2426,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             if (data.code === 'SOURCE_UNAVAILABLE') this.forgetLostQuickSource(data.source_id);
             const errorMsg = this.fileRefusalText(data) || data.error || data.message || 'Unknown error';
             if (data.operation !== 'list_directory') {
-                if (!this.consumeOperationResponse(data, data.operation)) return;
+                const pending = this.consumeOperationResponse(data, data.operation);
+                if (!pending || pending.quiet) return;
                 if (this.isOpen !== false) this.showNotification(errorMsg, 'error');
                 return;
             }
@@ -2391,7 +2438,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     'The destination folder could not be opened.',
                 ),
             )) return;
-            this.consumePaneDirectoryError(data, errorMsg);
+            // Only a continuation that expired is invalid with a cursor; the
+            // folder is then loaded again from the start.
+            this.consumePaneDirectoryError(data, data.cursor && data.code === 'INVALID_REQUEST'
+                ? this.t('fm.listExpired', 'This list was open too long. The folder is loaded again from the start.')
+                : errorMsg);
         });
 
         this.socket.on('file_exists_result', (data) => {
@@ -2418,7 +2469,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     handlesSocketError(data) {
-        if (data?.operation === 'list_directory') {
+        const pending = this.pendingOperationRequests?.get(data?.request_id);
+        if (data?.operation === 'list_directory' && !pending) {
             if (this.matchesMovePickerRequest(data)) return true;
             return this.getPaneStateEntries().some(({ state }) => {
                 return this.getPaneSourceId(state) === data.source_id
@@ -2427,7 +2479,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     && state.pendingDirectoryCursor === (data.cursor ?? 0);
             });
         }
-        const pending = this.pendingOperationRequests?.get(data?.request_id);
         return Boolean(
             pending
             && pending.operation === data.operation
@@ -2622,6 +2673,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             && this.displayMode !== 'embedded'
             && this.workspace.layout === 'split'
             && !e.target.matches('input, textarea, select')
+            // Shift+Tab in the left pane leaves the lists.
+            && !(e.shiftKey && this.activePane === 'left')
         ) {
             e.preventDefault();
             const pane = this.activePane === 'left' ? 'right' : 'left';
@@ -3021,6 +3074,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     updateSessionLists() {
         const sessions = typeof SessionManager !== 'undefined' ? SessionManager.getAllSessions() : [];
         this.availableSessions = sessions.filter(s => s.connected);
+        this.refreshSessionSourceNames();
 
         ['Left', 'Right'].forEach(side => {
             const group = document.getElementById(`fm${side}Sessions`);
@@ -3538,12 +3592,39 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             && input.value !== input.title;
         if (!editing) input.value = path;
         input.title = path;
+        this.updatePathHint(input, path);
         if (pane === 'left' && this.displayMode === 'embedded') {
             const heading = document.getElementById('sessionFilesHeading');
             const source = this.panes[pane]?.source || this.workspace.getActiveTab(pane)?.source;
             if (heading) heading.textContent = source?.label || this.t('workspaceContext.files', 'Files');
         }
         if (document.activeElement !== input) input.scrollLeft = input.scrollWidth;
+    }
+
+    // The field keeps the true path; characters that hide or reorder it are
+    // shown below.
+    updatePathHint(input, path) {
+        const nav = input.closest?.('.fm-pane-nav');
+        if (!nav) return;
+        const shown = this.visibleName(path);
+        let hint = nav.nextElementSibling?.classList.contains('fm-path-hint') ? nav.nextElementSibling : null;
+        if (shown === path) {
+            hint?.remove();
+            return;
+        }
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.className = 'fm-path-hint';
+            nav.after(hint);
+        }
+        hint.textContent = this.t('fm.pathHiddenCharacters', 'Contains hidden characters: {path}').replace('{path}', () => shown);
+    }
+
+    // A typed path that was not opened is replaced by the folder shown, unless
+    // the field already holds something else.
+    restorePathInput(pane, attempted) {
+        const input = document.getElementById(`fm${this.capitalize(pane)}Path`);
+        if (input && input.value.trim() === String(attempted).trim()) this.updatePathInput(pane, this.panes[pane].path);
     }
 
     renderPane(pane) {
@@ -3565,6 +3646,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (state.loading || state.error || !this.getPaneSourceId(state)) {
             container.removeAttribute?.('role');
             container.removeAttribute?.('aria-multiselectable');
+            container.removeAttribute?.('aria-label');
         }
         if (state.loading) {
             container.innerHTML = `
@@ -3635,11 +3717,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             return;
         }
 
-        const sortedFiles = [...state.files].sort((a, b) => {
-            if (a.is_dir && !b.is_dir) return -1;
-            if (!a.is_dir && b.is_dir) return 1;
-            return a.name.localeCompare(b.name);
-        });
+        const sortedFiles = this.sortedPaneFiles(pane);
+        state.shownFiles = sortedFiles;
 
         // First position of each entry, as indexOf would report it, without
         // rescanning the whole listing for every row.
@@ -3668,13 +3747,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                      role="option" aria-selected="false" tabindex="${state.focusedIndex === -1 ? '0' : '-1'}"
                      aria-label="${this.escapeHtml(this.t('fm.parentDirectory', 'Parent directory'))}">
                     <span class="fm-file-checkbox" aria-hidden="true"></span>
-                    <span class="material-icons fm-file-icon parent">arrow_upward</span>
+                    <span class="material-icons fm-file-icon parent" aria-hidden="true">arrow_upward</span>
                     <div class="fm-file-info">
                         <div class="fm-file-name">..</div>
                     </div>
                     <div class="fm-file-size">-</div>
                     <div class="fm-file-modified">-</div>
-                    <div class="fm-file-permissions">${this.escapeHtml(this.t('fm.parentDirectory', 'Parent directory'))}</div>
+                    <div class="fm-file-permissions">-</div>
                 </div>
             `;
         }
@@ -3682,7 +3761,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (state.files.length === 0) {
             html += `
                 <div class="fm-empty">
-                    <span class="material-icons fm-empty-icon">folder_off</span>
+                    <span class="material-icons fm-empty-icon" aria-hidden="true">folder_off</span>
                     <div class="fm-empty-text">${this.escapeHtml(this.t('fm.emptyDirectory', 'Empty directory'))}</div>
                 </div>
             `;
@@ -3691,6 +3770,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         html += sortedFiles.map((file, sortedIndex) => {
             const originalIndex = indexMap.get(sortedIndex);
             const icon = file.is_dir ? 'folder' : this.getFileIcon(file.name);
+            const shownName = this.visibleName(file.name);
             return `
                 <div class="fm-file-item ${file.is_dir ? 'directory' : ''} ${state.selected.has(originalIndex) ? 'selected' : ''}"
                      data-index="${this.escapeHtml(originalIndex)}"
@@ -3702,10 +3782,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     <button type="button" class="fm-file-checkbox material-icons" role="checkbox"
                             tabindex="-1"
                             aria-checked="${state.selected.has(originalIndex)}"
-                            aria-label="${this.escapeHtml(this.t('fm.workspace.selectItem', 'Select'))}: ${this.escapeHtml(file.name)}">${state.selected.has(originalIndex) ? 'check_box' : 'check_box_outline_blank'}</button>
-                    <span class="material-icons fm-file-icon ${file.is_dir ? 'folder' : 'file'}">${this.escapeHtml(icon)}</span>
+                            aria-label="${this.escapeHtml(this.t('fm.workspace.selectItem', 'Select'))}: ${this.escapeHtml(shownName)}">${state.selected.has(originalIndex) ? 'check_box' : 'check_box_outline_blank'}</button>
+                    <span class="material-icons fm-file-icon ${file.is_dir ? 'folder' : 'file'}" aria-hidden="true">${this.escapeHtml(icon)}</span>
                     <div class="fm-file-info">
-                        <div class="fm-file-name">${this.escapeHtml(file.name)}</div>
+                        <div class="fm-file-name" title="${this.escapeHtml(shownName)}">${this.escapeHtml(shownName)}</div>
                     </div>
                     <div class="fm-file-size">${this.escapeHtml(file.is_dir ? '-' : this.formatSize(file.size || 0))}</div>
                     <div class="fm-file-modified">${this.escapeHtml(this.formatModified(file.modified))}</div>
@@ -3727,6 +3807,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         container.innerHTML = html;
         container.setAttribute?.('role', 'listbox');
         container.setAttribute?.('aria-multiselectable', 'true');
+        container.setAttribute?.('aria-label', [state.source?.label, state.path].filter(Boolean).join(': '));
 
         const loadMore = container.querySelector?.('[data-load-more]') || null;
         if (loadMore) {
@@ -3749,13 +3830,46 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             }
         });
 
-        if (state.focusAfterRender) {
+        if (state.focusAfterRender || (state.focusIfLost && document.activeElement === document.body)) {
             state.focusAfterRender = false;
             container.querySelector(`.fm-file-item[data-index="${state.focusedIndex}"]`)
                 ?.focus?.({ preventScroll: false });
         }
+        state.focusIfLost = false;
 
         this.updatePaneStatus(pane);
+    }
+
+    // The panel beside a terminal has no column headings and sorts by name.
+    sortedPaneFiles(pane) {
+        const sort = this.displayMode === 'embedded' ? undefined : this.paneSort?.[pane];
+        return [...this.panes[pane].files].sort(window.FileEntryText.compare(sort));
+    }
+
+    sortPane(pane, key) {
+        const current = this.paneSort?.[pane] || { key: 'name', descending: false };
+        this.paneSort = {
+            ...this.paneSort,
+            [pane]: { key, descending: current.key === key && !current.descending },
+        };
+        const state = this.panes[pane];
+        if (!state.loading && !state.error && this.getPaneSourceId(state)) this.renderPane(pane);
+        else this.updateSortHeaders(pane);
+    }
+
+    updateSortHeaders(pane) {
+        const { key, descending } = this.paneSort?.[pane] || { key: 'name', descending: false };
+        const partial = this.isDirectoryContinuationCursor(this.panes[pane]?.nextDirectoryCursor);
+        document.querySelectorAll?.(`[data-sort-pane="${pane}"]`).forEach(button => {
+            const active = button.dataset.sort === key;
+            const label = button.querySelector('[data-i18n]')?.textContent || '';
+            const order = descending ? this.t('fm.sortDescending', 'descending') : this.t('fm.sortAscending', 'ascending');
+            button.querySelector('.fm-sort-icon').textContent = active ? (descending ? 'arrow_downward' : 'arrow_upward') : '';
+            button.setAttribute('aria-label', active ? `${label}, ${order}` : label);
+            button.title = partial
+                ? this.t('fm.sortLoaded', 'Sorts only the loaded entries')
+                : this.t('fm.sortBy', 'Sort by {column}').replace('{column}', () => label);
+        });
     }
 
     handleItemClick(e, pane, index, { ignoreSuppression = false } = {}) {
@@ -3780,11 +3894,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 state.selected.add(index);
             }
         } else if (e.shiftKey && state.lastSelected !== -1) {
-            const start = Math.min(state.lastSelected, index);
-            const end = Math.max(state.lastSelected, index);
-            for (let i = start; i <= end; i++) {
-                state.selected.add(i);
-            }
+            // The range runs in the order shown, not in that of the server.
+            const order = new Map(state.files.map((file, i) => [file, i]));
+            const shown = (state.shownFiles || this.sortedPaneFiles(pane))
+                .map(file => order.get(file)).filter(i => i !== undefined);
+            const to = shown.indexOf(index);
+            const from = shown.includes(state.lastSelected) ? shown.indexOf(state.lastSelected) : to;
+            if (to === -1) state.selected.add(index);
+            else shown.slice(Math.min(from, to), Math.max(from, to) + 1).forEach(i => state.selected.add(i));
         } else {
             state.selected.clear();
             state.selected.add(index);
@@ -3995,6 +4112,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 if (index >= 0) this.panes[pane].selected.add(index);
                 this.updateSelectionVisual(pane);
                 this.showActionSheet(pane, index, { trigger: item.querySelector('.fm-file-checkbox') });
+                // Closing returns to the row, which takes the file keys.
+                this.actionSheetTrigger = item;
             });
 
             listEl.addEventListener('pointerdown', event => {
@@ -4260,6 +4379,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const state = this.panes[pane];
         if (selected) {
             state.files.forEach((_, index) => state.selected.add(index));
+            if (this.isDirectoryContinuationCursor(state.nextDirectoryCursor)) {
+                this.showNotification(this.t('fm.selectedLoadedOnly', 'Only loaded entries are selected. This folder contains more.'), 'info');
+            }
         } else {
             state.selected.clear();
         }
@@ -4310,31 +4432,20 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }
 
         const items = Array.from(state.selected).map(i => state.files[i]).filter(f => f);
-        const names = items.map(f => f.name).join(', ');
-        const undone = this.t('fm.cannotBeUndone', 'This cannot be undone!');
-        const single = items.length === 1;
-        const title = single
-            ? this.t('fm.deleteConfirmOne', 'Delete "{name}"?').replace('{name}', () => items[0].name)
-            : this.t('fm.deleteConfirmMany', 'Delete {count} items?').replace('{count}', String(items.length));
         const path = state.path;
-        if (!await window.WebSSHConfirm.ask({title, message: single ? undone : `${names}\n\n${undone}`,
+        const sourceId = this.getPaneSourceId(state);
+        if (!await window.WebSSHConfirm.ask({...window.FileEntryText.deleteQuestion(this, state, items),
             confirmLabel: this.t('common.delete', 'Delete')})) {
             return;
         }
         // The pane may have moved on or lost its connection meanwhile.
-        if (this.panes[pane] !== state || state.path !== path || this.fileOperationBlocked()) return;
+        if (this.panes[pane] !== state || this.getPaneSourceId(state) !== sourceId || state.path !== path || this.fileOperationBlocked()) return;
 
         if (this.sourceCan(state, 'delete')) {
-            items.forEach(item => {
-                const path = state.path === '/' ? '/' + item.name : state.path + '/' + item.name;
-                const sourceId = this.getPaneSourceId(state);
-                this.socket.emit('delete_item', {
-                    source_id: sourceId,
-                    path,
-                    request_id: this.registerOperationRequest(sourceId, 'delete_item'),
-                });
-            });
             state.selected.clear();
+            await window.FileBatchOperations.deletePaths(
+                this, sourceId, items.map(item => this.joinPath(path, item.name)),
+            );
         }
     }
 
@@ -4904,7 +5015,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                             : picker.directories.map((directory, index) => `
                                 <button type="button" class="fm-move-picker-directory" data-move-picker-directory="${this.escapeHtml(index)}">
                                     <span class="material-icons" aria-hidden="true">folder</span>
-                                    <span>${this.escapeHtml(directory.name)}</span>
+                                    <span>${this.escapeHtml(this.visibleName(directory.name))}</span>
                                     <span class="material-icons" aria-hidden="true">chevron_right</span>
                                 </button>`).join('') + (
                                     this.isDirectoryContinuationCursor(picker.nextCursor)
@@ -5260,7 +5371,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 }
                 if (correlated && response.code === 'CONFLICT') {
                     const action = await this.resolveUploadConflict(
-                        { filename: item.name },
+                        { filename: item.name, remotePath: newPath, sourceId, size: item.is_dir ? undefined : item.size, modified: item.modified },
                         { allowReplace: false },
                     );
                     if (action === 'skip') {
@@ -5490,6 +5601,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         ) {
             const action = await this.resolveUploadConflict({
                 filename: item.name,
+                remotePath: targetPath,
+                sourceId: targetSourceId,
+                size: item.is_dir ? undefined : item.size,
+                modified: item.modified,
             });
             if (action === 'replace') {
                 this.activeTransfers.delete(transferId);
@@ -5587,43 +5702,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     async uploadDesktopItemsToSSH(entries, targetPane) {
-        const sourceId = this.getPaneSourceId(targetPane);
-        const basePath = targetPane.path;
-
-        const files = [];
-        const directories = [];
-        const collect = async (entry, parentPath) => {
-            if (entry.isFile) {
-                const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
-                files.push({file, parentPath});
-            } else if (entry.isDirectory) {
-                const path = this.joinPath(parentPath, entry.name);
-                directories.push(path);
-                const children = await this.readAllDirectoryEntries(entry);
-                for (const child of children) await collect(child, path);
-            }
-        };
-        try {
-            for (const entry of entries) await collect(entry, basePath);
-        } catch {
-            this.showNotification(this.t(
-                'fm.localUploadReadFailed',
-                'Could not read the selected local files or folders. Nothing was uploaded. Check access and select them again.'
-            ), 'error');
-            return;
-        }
-
-        const batch = this.startUploadBatch(files.length, sourceId, targetPane);
-        for (const path of directories) {
-            this.socket.emit('create_directory', {
-                source_id: sourceId,
-                remote_path: path,
-                request_id: this.registerOperationRequest(sourceId, 'create_directory'),
-            });
-        }
-        for (const {file, parentPath} of files) {
-            this.uploadSingleFileToSSH(file, parentPath, sourceId, batch.id);
-        }
+        await window.FileBatchOperations.uploadEntries(this, entries, targetPane);
     }
 
     uploadSingleFileToSSH(file, basePath, sourceId, batchId = null) {
@@ -6491,13 +6570,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     ${t.type === 'upload' ? '⬆️' : t.type === 'download' ? '⬇️' : '↔️'}
                 </div>
                 <div class="fm-transfer-info">
-                    <div class="fm-transfer-name">${this.escapeHtml(t.filename)}</div>
+                    <div class="fm-transfer-name">${this.escapeHtml(this.visibleName(t.filename))}</div>
                     <div class="fm-transfer-endpoints">${this.escapeHtml(endpoints.source)} → ${this.escapeHtml(endpoints.destination)}</div>
                     ${reason ? `<div class="fm-transfer-error" role="status">${reason}</div>` : ''}
                     ${t.status === 'error' && window.CustomerWorkflows ? `<details class="fm-recovery-guidance"><summary>${this.escapeHtml(this.t('customer.nextSteps', 'What can I do?'))}</summary><p>${this.escapeHtml(this.t('customer.' + window.CustomerWorkflows.adviceKey(t.errorCode, t.reason, this.currentUserIsAdmin()), 'Inspect the destination before repeating this operation.'))}</p><p>${this.escapeHtml([t.sourcePath, t.targetPath].filter(Boolean).join(' → '))}</p></details>` : ''}
                     ${retryHint ? `<div class="fm-transfer-error">${this.escapeHtml(retryHint)}</div>` : ''}
                     ${t.status === 'active' ? `
-                        <div class="fm-transfer-progress-bar" role="progressbar" aria-label="${this.escapeHtml(t.filename)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${this.escapeHtml(progress)}">
+                        <div class="fm-transfer-progress-bar" role="progressbar" aria-label="${this.escapeHtml(this.visibleName(t.filename))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${this.escapeHtml(progress)}">
                             <div class="fm-transfer-progress-fill" style="width: ${this.escapeHtml(progress)}%"></div>
                         </div>
                     ` : ''}
@@ -6749,9 +6828,18 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             .reduce((sum, i) => sum + (state.files[i]?.size || 0), 0);
 
         const ready = Boolean(this.getPaneSourceId(state)) && !state.loading && !state.error;
+        const partial = ready && this.isDirectoryContinuationCursor(state.nextDirectoryCursor);
+        this.updateSortHeaders(pane);
         document.getElementById(`fm${this.capitalize(pane)}Count`).textContent = state.loading
             ? this.t('fm.loading', 'Loading...')
-            : ready ? `${count} ${this.t('fm.items', 'items')}` : '';
+            : !ready ? ''
+                : partial ? this.t('fm.loadedMoreAvailable', '{count} loaded, more available').replace('{count}', String(count))
+                    : `${count} ${this.t('fm.items', 'items')}`;
+        const footerLoadMore = document.querySelector?.(`[data-footer-load-more="${pane}"]`);
+        if (footerLoadMore) {
+            footerLoadMore.hidden = !partial;
+            footerLoadMore.disabled = state.loadingMore === true;
+        }
 
         document.getElementById(`fm${this.capitalize(pane)}Selected`).textContent = ready && selected > 0
             ? `${selected} ${this.t('fm.selected', 'selected')} (${this.formatSize(totalSize)})`
@@ -6906,7 +6994,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             'log': 'receipt_long',
             'key': 'key', 'pem': 'key', 'pub': 'key',
         };
-        return iconMap[ext] || 'insert_drive_file';
+        return Object.hasOwn(iconMap, ext) ? iconMap[ext] : 'insert_drive_file';
+    }
+
+    // For display only; the server always gets the true name.
+    visibleName(name) {
+        return window.VisibleText?.mark(name) ?? String(name ?? '');
     }
 
     escapeHtml(text) {
@@ -6959,15 +7052,15 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         animation: slideInRight 0.3s ease;
                     }
                     .upload-progress-notification.success {
-                        background: var(--success-bg, #1e4d2b);
+                        background: color-mix(in srgb, var(--success-color) 15%, var(--bg-secondary));
                         border-color: var(--success-color, #4ade80);
                     }
                     .upload-progress-notification.error {
-                        background: var(--error-bg, #4d1e24);
+                        background: color-mix(in srgb, var(--error-color) 15%, var(--bg-secondary));
                         border-color: var(--error-color, #f87171);
                     }
                     .upload-progress-notification.warning {
-                        background: var(--warning-bg, #4d3d1e);
+                        background: color-mix(in srgb, var(--warning-color) 15%, var(--bg-secondary));
                         border-color: var(--warning-color, #fbbf24);
                     }
                     .upload-progress-content {
@@ -7131,7 +7224,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
     showNotification(message, type = 'info') {
         if (window.showNotification) {
-            window.showNotification(message, type);
+            window.showNotification(typeof message === 'string' && window.VisibleText
+                ? window.VisibleText.markLines(message) : message, type);
         }
     }
 }

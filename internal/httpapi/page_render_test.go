@@ -440,16 +440,20 @@ func TestRenderWorkspaceTransport(t *testing.T) {
 // registration keeps both.
 func TestRegisterFirstAccount(t *testing.T) {
 	r := testRenderer(t)
-	render := func(first bool) string {
+	renderWith := func(first, staysOpen bool) string {
 		var buf bytes.Buffer
-		if err := r.Render(&buf, PageRegister, PageData{BasePath: "/w", CSRFToken: "t", FirstAccount: first}); err != nil {
+		if err := r.Render(&buf, PageRegister, PageData{BasePath: "/w", CSRFToken: "t", FirstAccount: first, RegistrationStaysOpen: staysOpen}); err != nil {
 			t.Fatal(err)
 		}
 		checkPolicy(t, "register", buf.Bytes())
 		return buf.String()
 	}
+	render := func(first bool) string { return renderWith(first, false) }
+	if open := renderWith(true, true); !strings.Contains(open, `data-i18n="auth.firstAccountHint"`) || strings.Contains(open, "auth.firstAccountCloses") {
+		t.Error("with open registration the first account page says it closes")
+	}
 	first := render(true)
-	for _, want := range []string{`data-i18n="auth.firstAccountTitle"`, `data-i18n="auth.firstAccountHint"`, `id="registerForm"`} {
+	for _, want := range []string{`data-i18n="auth.firstAccountTitle"`, `data-i18n="auth.firstAccountHint"`, `data-i18n="auth.firstAccountCloses"`, `id="registerForm"`} {
 		if !strings.Contains(first, want) {
 			t.Errorf("first account page lacks %s", want)
 		}
@@ -467,5 +471,38 @@ func TestRegisterFirstAccount(t *testing.T) {
 	}
 	if strings.Contains(later, "auth.firstAccountTitle") {
 		t.Error("a later registration claims to create the administrator")
+	}
+}
+
+// A refused sign-in announces its message, keeps the name and describes the
+// password field, which gets the focus.
+func TestRefusedSignInForm(t *testing.T) {
+	r := testRenderer(t)
+	name := []Flash{{"login_username", "amy"}, {"login_auth_source", "local"}}
+	for _, tt := range []struct {
+		data  PageData
+		wants []string
+	}{
+		{PageData{AuthSource: "local", Flashes: append([]Flash{{"error", "Invalid username or password"}}, name...)},
+			[]string{`<div id="authMessages">`, `<div class="alert alert-error" role="alert"`, `value="amy"`, `aria-describedby="authMessages" data-initial-focus`}},
+		{PageData{AuthSource: "ldap", LDAPEnabled: true, LDAPError: "Invalid username or password", Flashes: []Flash{{"login_username", "amy"}, {"login_auth_source", "ldap"}}},
+			[]string{`<div id="ldapLoginError"><div class="alert alert-error" role="alert"`, `value="amy"`, `aria-describedby="ldapLoginError" data-initial-focus`}},
+	} {
+		var buf bytes.Buffer
+		if err := r.Render(&buf, PageLogin, tt.data); err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range tt.wants {
+			if !strings.Contains(buf.String(), want) {
+				t.Errorf("%s form lacks %s", tt.data.AuthSource, want)
+			}
+		}
+	}
+	var buf bytes.Buffer
+	if err := r.Render(&buf, PageLogin, PageData{}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(buf.String(), "authMessages") {
+		t.Error("a sign-in page without messages refers to them")
 	}
 }

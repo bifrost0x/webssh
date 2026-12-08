@@ -28,6 +28,7 @@ type fakeDirectory struct {
 	binds     int
 	block     chan struct{} // when set, Lookup waits for it
 	ready     error
+	onBind    func() // runs while a password is checked
 }
 
 func newDirectory() *fakeDirectory {
@@ -63,6 +64,9 @@ func (d *fakeDirectory) Lookup(_ context.Context, username string) (Entry, error
 }
 
 func (d *fakeDirectory) VerifyPassword(_ context.Context, dn, password string) (bool, error) {
+	if d.onBind != nil {
+		d.onBind()
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.binds++

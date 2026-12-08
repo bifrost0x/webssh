@@ -48,6 +48,7 @@
         events: Object.freeze({
             'prompt.interactive': p => ['ssh_gateway_challenge', {
                 client_request_id: p.request_id, challenge_id: p.prompt_id, context: p.context,
+                user: text(p.user), host: text(p.host), port: p.port,
                 title: text(p.title), instructions: text(p.instructions),
                 prompts: (Array.isArray(p.prompts) ? p.prompts : []).map(q => ({label: text(q?.label), echo: q?.echo === true})),
             }],

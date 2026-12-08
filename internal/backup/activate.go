@@ -66,7 +66,7 @@ func activate(dataDir string, now func() time.Time, point func(string)) (*Journa
 	}
 	applyErr := apply(dataDir, goDir, j, point)
 	if applyErr == nil {
-		j.State, j.Message, j.Code = RestoreSucceeded, "Restore completed; WebSSH restarted with the restored data", ""
+		j.State, j.Message, j.Code = RestoreSucceeded, msgRestored, ""
 		if err := keepReport(goDir, filepath.Join(goDir, j.Staged), now()); err != nil {
 			// The restore itself succeeded; the journal says what is missing.
 			j.Message += "; the migration report of the archive could not be kept: " + err.Error()

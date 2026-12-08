@@ -19,7 +19,7 @@ const maxProvisionedRunes = 255
 // Refusals of ProvisionTx.
 var (
 	ErrProvisionName     = fault.New(fault.InvalidValue, "The account name cannot be provisioned")
-	ErrProvisionTaken    = fault.New(fault.Conflict, "Username already exists")
+	ErrProvisionTaken    = fault.Refused(fault.Conflict, "username_taken", "Username already exists")
 	errProvisionManager  = fault.New(fault.InvalidValue, "")
 	errProvisionInternal = fault.New(fault.Internal, "")
 )
@@ -65,8 +65,8 @@ func (s *Service) ProvisionTx(ctx context.Context, tx *store.Tx, username, manag
 	// _auto_provision); the provider then tries its next candidate. LDAP
 	// keeps the directory name, as in Python.
 	if m == ManagedGitHub {
-		if msg := validateNewName(username); msg != "" {
-			return 0, invalid(msg)
+		if err := validateNewName(username); err != nil {
+			return 0, err
 		}
 	}
 	taken, err := s.NameTakenTx(ctx, tx, username)

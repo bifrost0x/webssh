@@ -646,7 +646,7 @@
         // Choose the initial field only before interaction, never steal focus
         // while a password manager or the user is already entering credentials.
         if (document.activeElement === document.body
-                && !Array.from(document.querySelectorAll('input:not([type="hidden"])'))
+                && !Array.from(document.querySelectorAll('input:not([type="hidden"], [type="checkbox"])'))
                     .some(input => input.value && input.value !== input.defaultValue)) {
             Array.from(document.querySelectorAll('[data-initial-focus]'))
                 .find(input => input.getClientRects().length > 0)?.focus();

@@ -17,6 +17,8 @@
         return null;
     }
 
+    const visible = text => window.VisibleText?.mark(text) ?? text;
+
     const MAX_SERVER_DETAIL = 200;
 
     function validLeaf(name) { return leafProblem(name) === null; }
@@ -71,7 +73,7 @@
             </form>`;
             const text = (selector, key, fallback) => { this.dialog.querySelector(selector).textContent = manager.t(key, fallback); };
             text('h3', this.permissions ? 'fm.permissions' : this.createDirectory ? 'fm.newFolder' : 'fm.newFile', this.permissions ? 'Permissions' : this.createDirectory ? 'New Folder' : 'New file');
-            this.dialog.querySelector('.fm-mutation-target').textContent = `${state.source?.label || this.target.sourceId}\n${this.target.path || this.target.parent}`;
+            this.dialog.querySelector('.fm-mutation-target').textContent = `${state.source?.label || this.target.sourceId}\n${visible(this.target.path || this.target.parent)}`;
             text('.fm-mutation-name span', this.createDirectory ? 'fm.folderName' : 'fm.fileName', this.createDirectory ? 'Folder name' : 'File name');
             text('.fm-mutation-edit span', 'fm.editAfterCreate', 'Open in editor after creation');
             text('legend', 'fm.unixPermissions', 'Unix permissions');
@@ -342,6 +344,10 @@
             }[operation] || ['fm.permissionsChanged', 'Permissions changed'];
             this.manager.showNotification(this.manager.t(successKey, successFallback), 'success');
             this.target.state.restoreFocusName = ['create_file', 'create_directory', 'rename_file'].includes(operation) ? this.createdName : null;
+            if (operation === 'rename_file' && this.target.state) {
+                this.target.state.restoreFocusName = String(data.new_path || '').split('/').pop() || null;
+                this.target.state.focusIfLost = true;
+            }
             this.manager.refreshSource(this.target.sourceId);
             if (mayEdit) window.FilePreview?.openForEditing?.(this.target.sourceId, data.path, this.createdName);
         }
@@ -402,7 +408,7 @@
                     'not-sent': ['fm.batchNotSent', 'Not sent'],
                 };
                 const [key, fallback] = labels[item.outcome];
-                row.textContent = `${item.name}: ${this.manager.t(key, fallback)}${item.error ? ` — ${item.error}` : ''}`;
+                row.textContent = `${visible(item.name)}: ${this.manager.t(key, fallback)}${item.error ? ` — ${item.error}` : ''}`;
                 return row;
             }));
         }

@@ -10,9 +10,8 @@ The terminal supports:
 - multiple session tabs;
 - one-, two-, and four-pane layouts;
 - broadcast input to explicitly selected sessions;
-- a command palette with `Ctrl+K`;
-- terminal search with `Ctrl+F`;
-- tab switching with `Ctrl+1` through `Ctrl+9`;
+- a command palette, terminal search and other
+  [keyboard shortcuts](#keyboard-shortcuts);
 - configurable scrollback from 50 to 10,000 lines;
 - transcript download;
 - recent connections;
@@ -25,6 +24,43 @@ On macOS, use the platform's Command equivalents for copy and paste.
 
 `Ctrl+C` copies selected text. With no selection, it sends the normal interrupt
 character to the remote process.
+
+### Keyboard shortcuts
+
+While you type in a terminal, all keys go to the remote program, including
+`Ctrl+K`, `Ctrl+F`, `F1`, `Tab` and `Esc`. WebSSH keeps only copy, paste and two
+shortcuts for itself:
+
+| Keys | Action |
+|---|---|
+| `Ctrl+Shift+F` | Search in the terminal (also the search button in the tab row) |
+| `Ctrl+Shift+F6` | Move the keyboard focus to the active session tab |
+
+On a session tab the arrow keys select a tab, `Enter` opens it, `F2` renames it,
+`F5` reconnects, `Delete` closes it, and `Tab` moves on to the rest of the page.
+When you close the tab shown in a single pane, the tab beside it takes over. Outside terminals and text fields these work as well:
+`Ctrl+K` opens the command palette, `Ctrl+F` the terminal search, `F1` the
+command library, `Ctrl+/` the list of all shortcuts, and `Ctrl+1` to `Ctrl+9`
+switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.
+
+### Screen readers
+
+Terminal output is hidden from screen readers by default, because exposing it
+slows down large output. Turn on **Terminal appearance > Screen reader support**
+to have it read out. The setting is stored in this browser and applies to open
+terminals at once. It is not available on Android.
+
+### Phones
+
+The keyboard button opens the command bar below the terminal. On touch screens
+the bar has a row of keys that phone keyboards lack:
+
+- Esc, Tab and the arrow keys go straight to the terminal. Tab first sends the
+  text in the command field, without Enter, so the shell can complete it.
+- Ctrl applies to the next character you type: tap Ctrl, then `c`, to interrupt
+  a program.
+- Copy copies the terminal selection; double-tap a word to select it. Paste
+  inserts the clipboard.
 
 ### Scrolling in persistent tmux sessions
 
@@ -208,12 +244,23 @@ The browser can restore UI state for live sessions after refresh without
 injecting terminal input. The underlying SSH transport remains process-local;
 a WebSSH process restart closes a normal SSH session.
 
+When a network stops delivering without closing the connection, a visible
+page notices it within about 20 seconds of typing, or about 40 seconds when
+idle, and reconnects. WebSSH ends the page's old connection first, so input
+that was still on its way there is dropped and cannot run later. The page then
+asks you to check what you typed last. Other tabs and browsers stay connected.
+
 Manual reconnect behavior depends on authentication:
 
 - stored-key and Tailscale sessions can reconnect directly when authorized;
 - password sessions reopen a pre-filled connection form at the password field.
 
 Passwords are not retained in the session object for reconnect.
+
+The output of an ended session stays readable: you can scroll, select and copy
+it above the bar with **Retry** and **Close tab**. **Retry** follows the same
+rules: key and Tailscale sessions connect at once, password sessions open the
+form.
 
 ## Startup commands
 
@@ -355,7 +402,7 @@ The helper supports Bash 4.4 or newer with prompt expansion enabled and compatib
 
 Turning the checkbox off stops synchronization at once. The helper remains in that shell until it exits, including across tmux detach/reattach. Reconnection requires a fresh empty Enter after detection; transcript output cannot unlock synchronization. Other shells remain usable, but automatic Files-to-terminal navigation is unavailable without this integration.
 
-Open quotes, continuations, here-documents, running commands, copy mode and unfinished input keep navigation blocked. After input consumed by an interactive program (for example a normally completed `read`), multiline paste, or uncertain prompt counts, synchronization may remain paused. Finish or cancel the input, switch the checkbox off and on, wait for detection, and press Enter at the empty prompt. This conservative recovery avoids inserting commands into unfinished input. Prompt frameworks that later replace the hook-bearing prompt variables can also leave synchronization paused; WebSSH does not overwrite their configuration.
+Open quotes, continuations, here-documents, running commands, copy mode and unfinished input keep the terminal where it is; Files then opens the folder on its own. After input consumed by an interactive program (for example a normally completed `read`), multiline paste, or uncertain prompt counts, synchronization may remain paused. Finish or cancel the input, switch the checkbox off and on, wait for detection, and press Enter at the empty prompt. This conservative recovery avoids inserting commands into unfinished input. Prompt frameworks that later replace the hook-bearing prompt variables can also leave synchronization paused; WebSSH does not overwrite their configuration.
 
 ## Named workspace presets
 

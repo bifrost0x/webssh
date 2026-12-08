@@ -34,6 +34,9 @@ func TestReserveOrderAndText(t *testing.T) {
 	if e, ok := fault.From(err); !ok || e.Code != fault.Busy || e.Message != "transfer quota exceeded (per_user limit 2)" {
 		t.Fatalf("per-user refusal: %v", err)
 	}
+	if d := fault.DetailsOf(err); d["quota_scope"] != "per_user" || d["quota_limit"] != int64(2) {
+		t.Fatalf("details of the refusal: %v", d)
+	}
 	if _, err := p.Reserve(ctx, Transfer, 2, 1); err != nil {
 		t.Fatal(err)
 	}

@@ -108,6 +108,7 @@
             if (documentRef.getElementById('fmQueue')?.classList.contains('collapsed')) {
                 root.sftpFileManager?.toggleQueue();
             }
+            documentRef.getElementById('fmQueueHeader')?.focus?.();
         });
         root.addEventListener?.('file-transfer-queue-change', renderTransfers);
         root.socket?.on('connect', render);

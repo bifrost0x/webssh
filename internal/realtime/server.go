@@ -283,11 +283,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
+	if !s.endReplaced(r, p) {
+		http.Error(w, "the previous connection is still ending", http.StatusServiceUnavailable)
+		return
+	}
 	if hit := s.cap.acquire(p.UserID); hit != limitNone {
 		s.refuseOverLimit(w, r, hit)
 		return
 	}
-	defer s.cap.release(p.UserID)
+	release := s.slot(p.UserID)
+	defer release()
 
 	ws, raw, ok := s.accept(w, r)
 	if !ok {
@@ -298,7 +303,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer s.conns.Done()
-	newConn(s, ws, raw, p).run(r.Context())
+	s.serve(r.Context(), newConn(s, ws, raw, p), release)
 }
 
 // acceptOptions is the one configuration of the WebSocket library.

@@ -9,6 +9,20 @@ test.use({
     deviceScaleFactor: 4 / 3,
 });
 
+for (const [width, height] of [[844, 390], [640, 400], [320, 568]]) {
+    test(`session files scroll as one area in a ${width}x${height} window`, async ({page}) => {
+        await page.setViewportSize({width, height});
+        await login(page);
+        await seedLinuxSession(page);
+        await page.locator('#contextWorkspaceLauncher').click();
+        const rows = page.locator('#fmLeftList .fm-file-item');
+        await expect(rows).toHaveCount(5);
+        expect(await page.locator('#fmLeftList').evaluate(list => list.scrollHeight - list.clientHeight)).toBeLessThanOrEqual(1);
+        await rows.last().scrollIntoViewIfNeeded();
+        await expect(rows.last()).toBeInViewport({ratio: 1});
+    });
+}
+
 for (const width of [390, 1920]) {
     test(`expanding session files preserves the host, folder and existing tabs at ${width}px`, async ({page}) => {
         await page.setViewportSize({width, height: 900});
@@ -253,7 +267,7 @@ test(`tmux requires manual setup despite prompt output during attachment (${lega
     await expect(page.locator('#sessionDirectorySyncInput')).toBeChecked();
     await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current');
     await page.locator('#fmLeftList .fm-file-item').filter({hasText: 'releases'}).dblclick();
-    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current');
+    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current/releases');
     await expect(page.locator('#sessionDirectorySyncStatus')).toContainText('not set up');
     await page.locator('#sessionDirectorySyncSetup summary').click();
     await page.locator('#sessionDirectorySyncCopy').click();
@@ -311,7 +325,7 @@ test(`tmux folder double-clicks synchronize repeatedly (${legacyTmux ? 'legacy' 
     await folder.dblclick();
     await expect(page.locator('.notification').filter({hasText: 'Folder sync paused'})).toBeVisible();
     expect(await page.evaluate(() => window.__workspaceEvents.filter(event => event.event === 'ssh_input' && event.payload.data.startsWith('cd -- ')).length)).toBe(2);
-    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current/releases/releases');
+    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current/releases/releases/releases');
     await assertNoExternalRequests(page);
 });
 }
@@ -336,7 +350,7 @@ test(`tmux folder clicks preserve continuation input (${legacy ? 'legacy' : 'pan
     const folder = page.locator('#fmLeftList .fm-file-item').filter({hasText: 'releases'});
     await folder.dblclick();
     await expect(page.locator('.notification').filter({hasText: 'Folder sync paused'})).toBeVisible();
-    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current');
+    await expect(page.locator('#fmLeftPath')).toHaveValue('/srv/webssh/current/releases');
     expect(await page.evaluate(() => window.__workspaceEvents.filter(event =>
         event.event === 'ssh_input' && event.payload.data.startsWith('cd -- ')).length)).toBe(0);
     await assertNoExternalRequests(page);

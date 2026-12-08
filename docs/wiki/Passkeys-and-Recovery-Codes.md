@@ -140,10 +140,13 @@ differences.
 
 1. Open **Security** while signed in.
 2. Generate a recovery set.
-3. Save it in an encrypted password manager or another offline secure location.
+3. Copy or download the codes and save them in an encrypted password manager or another offline secure location.
 4. Confirm the storage can be accessed without the WebSSH instance.
 
-Generating a new set replaces the previous set. Each code is consumed once.
+Generating a new set replaces the previous set. Each code is consumed once. A
+code replaces the second factor, not the password, so the codes have no use
+while MFA is off for the account. Codes an administrator generates for another
+account stay on the screen until the dialog is closed with its button.
 
 ## Recover the second factor
 

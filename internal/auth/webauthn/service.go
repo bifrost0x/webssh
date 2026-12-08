@@ -63,9 +63,9 @@ func (s *Service) challenges() challenges {
 }
 
 var (
-	errRegistration = fault.New(fault.InvalidRequest, "Passkey registration failed")
-	errLimit        = fault.New(fault.Conflict, "Passkey limit reached")
-	errDuplicate    = fault.New(fault.Conflict, "Passkey is already registered")
+	errRegistration = fault.Refused(fault.InvalidRequest, "passkey_failed", "Passkey registration failed")
+	errLimit        = fault.Refused(fault.Conflict, "passkey_limit", "Passkey limit reached")
+	errDuplicate    = fault.Refused(fault.Conflict, "passkey_registered", "Passkey is already registered")
 	// ErrAssertion is every refusal of a passkey assertion; the reason is
 	// only logged.
 	ErrAssertion = fault.New(fault.AuthenticationNeeded, "Passkey authentication failed")

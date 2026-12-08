@@ -626,7 +626,10 @@
         return needsDecision && directConfirm?.checked !== true;
     }
 
+    window.connectionFailure = window.SSHErrorUI?.createFormFailure?.(document);
+
     window.clearConnectionProfileState = () => {
+        window.connectionFailure?.reset();
         selectedConnectionProfileState = null;
         ProfileManager.selectedProfileId = null;
         SessionManager.pendingReconnectProfileId = null;
@@ -838,13 +841,22 @@
         const reconnectBar = document.getElementById('reconnectBar');
         if (reconnectBar && reconnectBar.style.display !== 'none') {
             reconnectBar.style.display = 'none';
-            showNotification(
-                window.i18n
-                    ? i18n.t('connection.reconnected')
-                    : 'Reconnected!',
-                'success',
-                2000
-            );
+            if (socket.inputUncertain) {
+                showNotification(
+                    window.i18n?.t('connection.reconnectedCheckInput')
+                        || 'Connected again. What you typed last may not have arrived. Check before you type it again.',
+                    'warning',
+                    12000
+                );
+            } else {
+                showNotification(
+                    window.i18n
+                        ? i18n.t('connection.reconnected')
+                        : 'Reconnected!',
+                    'success',
+                    2000
+                );
+            }
         }
         if (!keepAliveInterval) {
             keepAliveInterval = setInterval(() => {
@@ -1001,6 +1013,7 @@
         cancelledSessionIds.clear();
         currentConnectRequestId = null;
         connectionModalRequestId = null;
+        window.connectionFailure?.forget();
         setConnectLoading(false);
         stopConnectTimer();
         outputFlowReconnect.handleDisconnect(reason);
@@ -1127,6 +1140,7 @@
         );
 
         if (isCurrentRequest) {
+            window.connectionFailure?.reset();
             window.ModalManager.close(document.getElementById('connectionModal'));
         }
         const connMsg = data.via_jump
@@ -1176,9 +1190,14 @@
             data,
             key => window.i18n?.t?.(key),
             APP_ROOT,
+            { jumpHostName: window.JumpHostManager?.getById(data?.route?.jump_host_id)?.name },
         ) || { message: `SSH Error: ${data.error}`, type: 'error' };
         if (presentation.action?.asset === 'socks-proxies') presentation.action.onClick = () => openConnectionAssetManager('socks-proxies');
-        showNotification(presentation);
+        const shownInForm = isCurrentRequest && connectionModalRequestId === requestId && window.connectionFailure
+            && document.getElementById('connectionModal')?.classList.contains('show')
+            // A prompt dialog of the attempt closes after this and hands focus back.
+            && window.connectionFailure.show(requestId, data, presentation, field => queueMicrotask(() => field.focus()));
+        if (!shownInForm) showNotification(presentation);
 
         if (!isCurrentRequest) {
             if (isReconnectRequest) closeAuthBannerPrompt(requestId);
@@ -1303,7 +1322,9 @@
         if (window.SocksProxyManager?.handleUsageError(data)) return;
         if (FilePreview.handleSocketError(data)) return;
         if (window.sftpFileManager?.handlesSocketError?.(data)) return;
-        showNotification(`Error: ${data.error}`, 'error');
+        // A newer listing replaced this one; no pane waits for it any more.
+        if (data?.operation === 'list_directory' && data.code === 'CANCELLED') return;
+        showNotification(window.WebSSHServerText?.message(data) || data.error, 'error');
     });
 
     socket.on('notepad_data', (data) => {
@@ -1405,6 +1426,8 @@
         return true;
     }
 
+    window.startConnection = startConnection;
+
     function openConnectionModalForPane(paneIndex) {
         if (currentConnectRequestId) {
             showNotification(
@@ -1436,6 +1459,9 @@
             modal.classList.add('show');
         }
         setConnectLoading(false);
+        // On touch devices the focus would open the keyboard over the form.
+        const hostInput = document.getElementById('hostInput');
+        if (hostInput && !hostInput.value && !window.matchMedia?.('(pointer: coarse)').matches) hostInput.focus();
         return true;
     }
 
@@ -1551,6 +1577,7 @@
     }
 
     function finishConnectionCancellation(requestId) {
+        window.connectionFailure?.forget();
         window.SSHGatewayDialog?.close(requestId);
         pendingReconnectSessionMap.delete(requestId);
         rememberTransientId(cancelledConnectRequestIds, requestId);
@@ -1678,6 +1705,7 @@
         SessionManager.pendingReconnectTmux = null;
         SessionManager.pendingReconnectHerdr = false;
         SessionManager.pendingDisplayName = null;
+        window.connectionFailure?.reset();
         const modalRequestId = connectionModalRequestId;
         const targetPane = pendingPaneIndex;
         const shouldReactivatePane = Number.isInteger(targetPane)
@@ -1893,7 +1921,9 @@
         TerminalManager.copySelectionToClipboard(terminal)
             .then(copied => {
                 showNotification(
-                    copied ? 'Selection copied' : 'Nothing selected to copy',
+                    copied
+                        ? (window.i18n ? window.i18n.t('toast.selectionCopied') : 'Selection copied')
+                        : (window.i18n ? window.i18n.t('toast.nothingSelected') : 'Nothing selected to copy'),
                     copied ? 'success' : 'info',
                 );
             })
@@ -1928,6 +1958,8 @@
     function setupClipboardActions() {
         const saveBtn = document.getElementById('saveTranscriptBtn');
 
+        document.getElementById('terminalSearchBtn')?.addEventListener('click', () => TerminalSearch.toggle());
+
         if (saveBtn) {
             saveBtn.addEventListener('click', () => {
                 const active = SessionManager.getActiveSession();
@@ -1957,7 +1989,7 @@
         const mobileSendBtn = document.getElementById('mobileSendBtn');
 
         let mobileSendPending = false;
-        const sendMobileInput = async () => {
+        const sendMobileInput = async (ending = '\r') => {
             const active = SessionManager.getActiveSession();
             if (mobileSendPending || !active || !mobileInput.value) return;
             const submitted = mobileInput.value;
@@ -1967,7 +1999,7 @@
                 if (window.socket?.connected === true) {
                     const binding = window.TerminalPasteGuard?.capture(active);
                     sent = await window.TerminalPasteGuard?.review(binding, submitted,
-                        value => window.SSHInput?.sendText(active, value + '\r'));
+                        value => window.SSHInput?.sendText(active, value + ending));
                 }
                 if (sent && mobileInput.value === submitted) mobileInput.value = '';
             } finally {
@@ -1995,8 +2027,17 @@
         }
 
         if (mobileSendBtn) {
-            mobileSendBtn.addEventListener('click', sendMobileInput);
+            mobileSendBtn.addEventListener('click', () => sendMobileInput());
         }
+
+        window.TerminalKeyRow?.install({
+            row: document.getElementById('mobileKeyRow'),
+            input: mobileInput,
+            getTerminal: () => SessionManager.getActiveTerminal(),
+            sendDraft: sendMobileInput,
+            copy: copyActiveTerminalSelection,
+            paste: pasteClipboardIntoActiveTerminal,
+        });
 
     }
 
@@ -2082,7 +2123,8 @@
             { keys: 'Ctrl+K', labelKey: 'shortcuts.openCommandPalette' },
             { keys: 'Ctrl+?', labelKey: 'shortcuts.showShortcuts' },
             { keys: 'Ctrl+Shift+N', labelKey: 'shortcuts.newConnection' },
-            { keys: 'Ctrl+F', labelKey: 'shortcuts.searchTerminal' },
+            { keys: 'Ctrl+Shift+F / Ctrl+F', labelKey: 'shortcuts.searchTerminal' },
+            { keys: 'Ctrl+Shift+F6', labelKey: 'shortcuts.leaveTerminal' },
             { keys: 'Ctrl/Cmd+C', labelKey: 'shortcuts.copyTerminal' },
             { keys: 'Ctrl/Cmd+V', labelKey: 'shortcuts.pasteTerminal' },
             { keys: 'Ctrl+1-9', labelKey: 'shortcuts.switchTab' },
@@ -2096,6 +2138,8 @@
             { keys: 'F7', labelKey: 'shortcuts.newFolder' },
             { keys: 'Delete', labelKey: 'shortcuts.deleteSelected' },
             { keys: 'Tab', labelKey: 'shortcuts.switchPane' },
+            { keys: 'Shift+Tab', labelKey: 'shortcuts.leavePanes' },
+            { keys: 'Ctrl/Cmd+S', labelKey: 'shortcuts.reviewChanges' },
             { keys: 'Ctrl+A', labelKey: 'shortcuts.selectAll' },
             { keys: 'Esc', labelKey: 'shortcuts.closeModals' }
         ];
@@ -2151,6 +2195,16 @@
             { id: 'file-transfer', labelKey: 'files.fileTransfer', hint: '', action: () => document.getElementById('fileTransferBtn').click() },
             { id: 'manage-keys', labelKey: 'keys.manageKeys', hint: '', action: () => openConnectionAssetManager('keys') },
             { id: 'change-password', labelKey: 'auth.changePassword', hint: '', action: () => { window.location.href = APP_ROOT + '/security#password'; } },
+            {
+                id: 'search-terminal',
+                labelKey: 'shortcuts.searchTerminal',
+                hint: 'Ctrl+Shift+F',
+                available: () => SessionManager.getActiveSession(),
+                action: () => {
+                    window.primaryWorkspaceController?.showWorkspaces();
+                    TerminalSearch.open();
+                },
+            },
             { id: 'save-transcript', labelKey: 'terminal.saveTranscript', hint: '', action: () => document.getElementById('saveTranscriptBtn').click() },
             { id: 'copy-selection', labelKey: 'terminal.copySelection', hint: '', action: copyActiveTerminalSelection },
             { id: 'paste-clipboard', labelKey: 'terminal.pasteClipboard', hint: '', action: pasteClipboardIntoActiveTerminal },
@@ -2392,6 +2446,7 @@
         window.primaryWorkspaceController = window.PrimaryWorkspaceController
             ?.createController({window, document});
         window.primaryWorkspaceController?.init();
+        document.getElementById('appLoading')?.remove();
         const restoreNativeRoute = () => {
             if (location.hash === '#passwords') openConnectionAssetManager('passwords');
             if (location.hash === '#automation') { window.primaryWorkspaceController?.open('automation', document.getElementById('automationNativeView')); window.WebSSHAutomation?.activate(); }
@@ -2690,6 +2745,11 @@
 
             setConnectLoading(true);
 
+            window.connectionFailure?.started(currentConnectRequestId, {
+                target: connectionData.password,
+                jump_host: proxyJump?.password,
+                socks_proxy: socksProxy?.password,
+            });
             document.getElementById('passwordInput').value = '';
             document.getElementById('jumpHostPasswordInput').value = '';
             document.getElementById('socksProxyPasswordInput').value = '';
@@ -2765,7 +2825,7 @@
 
         document.querySelectorAll('input[name="jhAuthType"]').forEach(radio => {
             radio.addEventListener('change', (e) => {
-                document.getElementById('jhKeyGroup').classList.toggle('hidden', e.target.value !== 'key');
+                JumpHostManager.showAuthFields(e.target.value);
             });
         });
 

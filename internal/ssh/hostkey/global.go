@@ -27,11 +27,11 @@ type GlobalEntry struct {
 // The texts of the Python release; the page shows them.
 var (
 	errEntryNotText     = fault.New(fault.ValidationError, "Host key entry must be text")
-	errEntryNotOne      = fault.New(fault.ValidationError, "Enter exactly one known_hosts entry")
-	errEntryUnsupported = fault.New(fault.ValidationError, "Invalid or unsupported known_hosts entry")
-	errEntryInvalid     = fault.New(fault.ValidationError, "Invalid known_hosts entry")
-	errEntryExists      = fault.New(fault.Conflict, "Host key entry already exists")
-	errEntryDifferent   = fault.New(fault.Conflict, "A different key already exists for this host and algorithm; verify and remove it first")
+	errEntryNotOne      = fault.Refused(fault.ValidationError, "host_key_one_entry", "Enter exactly one known_hosts entry")
+	errEntryUnsupported = fault.Refused(fault.ValidationError, "host_key_entry", "Invalid or unsupported known_hosts entry")
+	errEntryInvalid     = fault.Refused(fault.ValidationError, "host_key_entry", "Invalid known_hosts entry")
+	errEntryExists      = fault.Refused(fault.Conflict, "host_key_exists", "Host key entry already exists")
+	errEntryDifferent   = fault.Refused(fault.Conflict, "host_key_different", "A different key already exists for this host and algorithm; verify and remove it first")
 )
 
 // GlobalList returns the entries of the global store in file order.

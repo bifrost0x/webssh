@@ -114,10 +114,8 @@ test('a host deleted in another window is reported without a dialog', async () =
     assert.equal(notices[0][1], 'error');
 });
 
-test('the realtime shim leaves a stale save to the editor', () => {
-    const answered = hostsShim.requests.save_profile.answeredByPage;
-    assert.equal(answered({code: 'precondition_failed'}), true);
-    assert.equal(answered({code: 'validation_error'}), false);
+test('the realtime shim leaves a failed save to the editor', () => {
+    assert.equal(hostsShim.requests.save_profile.errorEvent, undefined, 'the editor shows every failure itself');
 });
 
 test('a favorite toggled while editing does not advance the version the editor names', () => {

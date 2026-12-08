@@ -114,7 +114,7 @@ func VerifyWith(ctx context.Context, path string, o VerifyOptions) (Verified, er
 	}
 	defer os.RemoveAll(tmp)
 	dbCopy := filepath.Join(tmp, "webssh.db")
-	members, err := readMembers(tar.NewReader(f), &v.Manifest, dbCopy, o.Limits)
+	members, err := readMembers(tar.NewReader(contextFile{ctx, f}), &v.Manifest, dbCopy, o.Limits)
 	if err != nil {
 		return v, err
 	}

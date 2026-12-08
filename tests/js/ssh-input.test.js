@@ -416,3 +416,16 @@ test('degenerate text newlines preserve CR semantics and empty early-returns', a
     assert.equal(await transport.sendText('s', '\n'), true);
     assert.deepEqual(emitted, ['\r\r', 'x\r', '\r']);
 });
+
+test('typing while offline is reported once per outage', async () => {
+    const listeners = {};
+    const socket = {connected: false, emit() {}, on(event, listener) { listeners[event] = listener; }, off() {}};
+    const notices = [];
+    const window = {socket, setTimeout, clearTimeout, showNotification: message => notices.push(message)};
+    vm.runInNewContext(fs.readFileSync('static/js/ssh-input.js', 'utf8'), {window, TextDecoder, TextEncoder});
+    for (const key of 'whoami') assert.equal(await window.SSHInput.send('s', key), false);
+    assert.equal(notices.length, 1);
+    listeners.connect();
+    await window.SSHInput.send('s', 'x');
+    assert.equal(notices.length, 2, 'the next outage is reported again');
+});

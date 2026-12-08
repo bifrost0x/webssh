@@ -45,7 +45,7 @@
 .automation-explanation { max-width: 68ch; line-height: 1.7; color: var(--ws2-text-secondary); }
 .automation-explanation h2 { color: var(--ws2-text); line-height: 1.35; font-size: 24px; margin: 0 0 24px; font-weight: 550; }
 .automation-explanation p { margin-bottom: 20px; }
-.automation-explanation a { color: var(--ws2-accent); }
+.automation-explanation a:not(.btn) { color: var(--ws2-accent); }
 /* Schedules kept while automation is off sit below the notice, apart from its links. */
 .automation-explanation #auto-schedules { margin-top: 32px; }
 .automation-explanation .automation-section-heading h2 { margin: 0; font-size: 20px; }
@@ -59,7 +59,8 @@
 .automation-dialog ul { padding-left: 20px; line-height: 1.8; overflow-wrap: anywhere; }
 .automation-prompt { max-width: 480px; }
 .automation-prompt h2 { font-size: 22px; margin-bottom: 16px; }
-.automation-prompt p { color: var(--ws2-text-secondary); line-height: 1.6; }
+.automation-prompt p { color: var(--ws2-text-secondary); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.automation-prompt [hidden] { display: none !important; }
 .automation-run { padding-block: 24px; border-bottom: 1px solid var(--ws2-border); }
 .automation-run:first-child { padding-top: 8px; }
 .automation-run summary { cursor: pointer; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -468,6 +469,7 @@ body[data-theme="paper"] [data-native-automation] { color-scheme: light; }
 /* One scroll owner keeps the workflow footer reachable at every viewport height. */
 #automationNativeView .automation-main { overflow: visible; min-height: 100%; box-sizing: border-box; padding-bottom: 32px; }
 [data-native-automation] .automation-stage-actions { position: sticky; bottom: 0; z-index: 4; background: var(--ws2-panel); border-top: 1px solid var(--ws2-border-strong); padding: 16px 20px; margin-top: 8px; border-radius: 0 0 8px 8px; flex-wrap: wrap; gap: 12px; }
+@media (max-height: 520px) { [data-native-automation] .automation-stage-actions { position: static; } }
 [data-native-automation] .automation-runbooks > :is(.automation-editor,.automation-target-section,.automation-step-inspector) { background: var(--ws2-panel); border: 1px solid var(--ws2-border-strong); border-radius: 10px; }
 [data-native-automation] .automation-command-editor { background: var(--ws2-canvas); border: 1px solid var(--ws2-border); border-radius: 8px; padding: 24px; }
 [data-native-automation] .automation-step-list .automation-step.is-active { box-shadow: inset 0 0 0 1px var(--ws2-accent); }
@@ -599,7 +601,8 @@ body[data-theme="paper"] [data-native-automation] { color-scheme: light; }
 .automation-run > .automation-run-actions { padding-top: 12px; }
 .automation-run-summary time, .automation-run-metrics { font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
- #auto-runs > .automation-section-heading { align-items: flex-start; gap: 12px; }
+ #auto-runs > .automation-section-heading { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+ #auto-runs > .automation-section-heading .automation-run-actions .btn { max-width: 100%; white-space: normal; }
  #auto-runs > .automation-section-heading .automation-run-actions { justify-content: flex-start; }
  .automation-run > summary.automation-run-summary { gap: 8px; padding: 12px; grid-template-columns: 22px minmax(0,1fr) 32px; }
  .automation-run-status { grid-column: 2; grid-row: 2; justify-self: start; }

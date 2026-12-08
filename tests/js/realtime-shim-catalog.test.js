@@ -53,15 +53,13 @@ test('a failure keeps the code, repeats as error where Python did and pushes not
     const {socket, ws} = await connected(window);
     const seen = [];
     socket.on('error', data => seen.push(['error', data]));
-    socket.on('key_uploaded', data => seen.push(['push', data]));
-    socket.emit('upload_key', {name: 'k', key_content: 'x', step_up: 'g'}, ack => seen.push(['ack', ack]));
-    const request = ws.lastRequest('keys.upload');
-    assert.equal(request.p.step_up, 'g');
-    ws.fail(request.id, {code: 'invalid_value', message: 'Unsupported or invalid private key format'});
+    socket.on('jump_host_saved', data => seen.push(['push', data]));
+    socket.emit('save_jump_host', {name: 'k', host: 'x y'}, ack => seen.push(['ack', ack]));
+    ws.fail(ws.lastRequest('hosts.jump.save').id, {code: 'validation_error', message: 'Invalid host format'});
     await tick();
     assert.deepEqual(plain(seen), [
-        ['error', {success: false, error: 'Unsupported or invalid private key format', code: 'invalid_value'}],
-        ['ack', {success: false, code: 'invalid_value', error: 'Unsupported or invalid private key format'}],
+        ['error', {success: false, error: 'Invalid host format', code: 'validation_error'}],
+        ['ack', {success: false, code: 'validation_error', error: 'Invalid host format'}],
     ]);
     socket.disconnect();
 });
@@ -79,11 +77,15 @@ test('key changes the page answers itself are not repeated as error', async () =
     });
     socket.emit('delete_key', {key_id: 'k1'}, ack => seen.push(['ack', ack]));
     ws.fail(ws.lastRequest('keys.delete').id, {code: 'step_up_required', message: 'Confirm your identity to continue.'});
+    socket.emit('upload_key', {name: 'k', key_content: 'x', step_up: 'g'}, ack => seen.push(['ack', ack]));
+    assert.equal(ws.lastRequest('keys.upload').p.step_up, 'g');
+    ws.fail(ws.lastRequest('keys.upload').id, {code: 'invalid_value', message: 'Unsupported or invalid private key format'});
     await tick();
     assert.deepEqual(plain(seen), [
         ['ack', {success: false, code: 'step_up_required', error: 'Confirm your identity to continue.'}],
         ['ack', {passphrase_required: true, success: false, code: 'invalid_value', error: 'Enter the passphrase.'}],
         ['ack', {success: false, code: 'step_up_required', error: 'Confirm your identity to continue.'}],
+        ['ack', {success: false, code: 'invalid_value', error: 'Unsupported or invalid private key format'}],
     ]);
     socket.disconnect();
 });
@@ -206,7 +208,7 @@ test('events without a v1 type are answered locally with unknown_type', async ()
     socket.disconnect();
 });
 
-test('command changes push the Python events, refresh the list and repeat failures as error', async () => {
+test('command changes push the Python events, refresh the list and leave failures to the form', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);
     const seen = [];
@@ -232,7 +234,6 @@ test('command changes push the Python events, refresh the list and repeat failur
         ['command_added', {command: {id: 'c1'}}],
         ['ack', {success: true, command: {id: 'c1'}}],
         ['commands_list', {commands: [{id: 'c1'}]}],
-        ['error', failed],
         ['ack', failed],
         ['resolve', null, {success: false, code: 'validation_error', error: 'Provide exactly the declared command parameter values'}],
     ]);
@@ -283,14 +284,15 @@ test('gateway prompts, setup and output arrive as the Socket.IO events of today'
     for (const name of ['ssh_gateway_challenge', 'ssh_gateway_progress', 'ssh_gateway_output']) {
         socket.on(name, data => seen.push([name, plain(data)]));
     }
-    ws.serverSend('prompt.interactive', {prompt_id: 'p1', request_id: 'gateway_1', context: 'target', title: 'Warpgate',
+    ws.serverSend('prompt.interactive', {prompt_id: 'p1', request_id: 'gateway_1', context: 'target',
+        user: 'root', host: 'h', port: 22, title: 'Warpgate',
         instructions: 'Code', prompts: [{label: 'OTP: ', echo: true}], expires_in: 120});
     ws.serverSend('gateway.setup', {request_id: 'gateway_1', phase: 'setup'});
     ws.serverSend('gateway.output', {request_id: 'gateway_1', sequence: 1, data: 'Trust? '});
     await tick();
     assert.deepEqual(seen, [
-        ['ssh_gateway_challenge', {client_request_id: 'gateway_1', challenge_id: 'p1', context: 'target', title: 'Warpgate',
-            instructions: 'Code', prompts: [{label: 'OTP: ', echo: true}]}],
+        ['ssh_gateway_challenge', {client_request_id: 'gateway_1', challenge_id: 'p1', context: 'target',
+            user: 'root', host: 'h', port: 22, title: 'Warpgate', instructions: 'Code', prompts: [{label: 'OTP: ', echo: true}]}],
         ['ssh_gateway_progress', {client_request_id: 'gateway_1', phase: 'setup'}],
         ['ssh_gateway_output', {client_request_id: 'gateway_1', sequence: 1, data: 'Trust? '}],
     ]);

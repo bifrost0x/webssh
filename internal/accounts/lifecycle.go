@@ -51,9 +51,9 @@ const (
 // Refusals of the account actions, with the Python wording.
 var (
 	ErrUnknownAction = fault.New(fault.InvalidValue, "Unknown action")
-	ErrLockSelf      = fault.New(fault.InvalidValue, "You cannot lock your own account")
-	ErrDeleteSelf    = fault.New(fault.InvalidValue, "You cannot delete your own account")
-	ErrDeleteLast    = fault.New(fault.InvalidValue, "Cannot delete the last administrator")
+	ErrLockSelf      = fault.Refused(fault.InvalidValue, "lock_self", "You cannot lock your own account")
+	ErrDeleteSelf    = fault.Refused(fault.InvalidValue, "delete_self", "You cannot delete your own account")
+	ErrDeleteLast    = fault.Refused(fault.InvalidValue, "delete_last", "Cannot delete the last administrator")
 )
 
 func (s *Service) warn(event string, kv ...any) {
@@ -73,6 +73,21 @@ func getTx(ctx context.Context, tx *store.Tx, id int64) (Account, error) {
 		return Account{}, errNotFound
 	}
 	return a, err
+}
+
+// actorTx refuses an administrator whose account was locked after the
+// request was admitted.
+func actorTx(ctx context.Context, tx *store.Tx, actor principal.Principal) error {
+	a, err := getTx(ctx, tx, actor.UserID)
+	switch {
+	case errors.Is(err, errNotFound):
+		return nil // a deletion waits for the requests of its account
+	case err != nil:
+		return err
+	case a.IsLocked:
+		return fault.New(fault.Forbidden, "")
+	}
+	return nil
 }
 
 func adminCountTx(ctx context.Context, tx *store.Tx) (int, error) {
@@ -132,7 +147,10 @@ func (s *Service) Manage(ctx context.Context, actor principal.Principal, targetI
 	var revs []principal.Revocation
 	changed, demoted := false, false
 	err := s.DB.Write(ctx, func(tx *store.Tx) error {
-		var err error
+		err := actorTx(ctx, tx, actor)
+		if err != nil {
+			return err
+		}
 		if acc, err = getTx(ctx, tx, targetID); err != nil {
 			return err
 		}

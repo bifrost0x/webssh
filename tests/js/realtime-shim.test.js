@@ -245,6 +245,19 @@ test('a request without a result fails after the request timeout', async () => {
     socket.disconnect();
 });
 
+test('a delete waits longer than other requests, as long as the server allows', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window, {requestTimeout: 20});
+    const results = [];
+    socket.emit('delete_item', {source_id: 's', request_id: 'r', path: '/big'}, result => results.push(result.success));
+    await tick(40);
+    assert.deepEqual(results, []);
+    ws.reply(ws.lastRequest('files.delete').id, {source_id: 's', request_id: 'r', path: '/big'});
+    await tick();
+    assert.deepEqual(results, [true]);
+    socket.disconnect();
+});
+
 test('a server error still reaches a timed ack as its response', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);

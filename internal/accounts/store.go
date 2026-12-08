@@ -70,13 +70,16 @@ type Service struct {
 	// Sessions ends the sessions and live resources of an account that is
 	// locked, reset or deleted; Data removes a deleted account's rows after
 	// Retain received their copy. They are set by the composition root.
-	Sessions  Sessions
-	Roles     RoleChanges
-	Data      UserData
-	Retain    Retainer
-	Factors   Factors
-	Recovery  RecoveryCodes
-	LegacyDir LegacyUserDir
+	Sessions Sessions
+	// EndGrantsTx removes the step-up grants of an account in the
+	// transaction that raises its generation (stepup.RevokeAccountTx).
+	EndGrantsTx func(ctx context.Context, tx *store.Tx, userID int64) error
+	Roles       RoleChanges
+	Data        UserData
+	Retain      Retainer
+	Factors     Factors
+	Recovery    RecoveryCodes
+	LegacyDir   LegacyUserDir
 	// Gate drains the operations of an account before its deletion
 	// removes its rows; nil deletes without waiting (tests).
 	Gate   *Gate
@@ -228,7 +231,7 @@ func (s *Service) PasswordChangedTx(ctx context.Context, tx *store.Tx, id int64,
 	if err != nil {
 		return 0, fmt.Errorf("accounts: raise generation: %w", err)
 	}
-	return gen, nil
+	return gen, s.endGrantsTx(ctx, tx, id)
 }
 
 // SetMFARequiredTx records whether the account requires a second factor

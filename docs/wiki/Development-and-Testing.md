@@ -145,6 +145,8 @@ npm run vendor
 npm run vendor:check
 ```
 
+`scripts/vendor.js` also holds the patches to xterm.js, which bound the work and memory that remote output can cause: control string length, repeat counts, unused links and combining marks per cell. One more patch corrects reverse video under a minimum contrast (Paper theme). The script applies them on every copy and stops when the upstream code no longer matches; `npm run vendor:check` compares the committed file with the patched result.
+
 Do not add runtime CDN scripts, fonts, or styles. The application must remain offline-capable and satisfy CSP and vendor-integrity tests. Run `scripts/stage-webassets.sh` again before a build so the binary embeds the new files.
 
 ## JavaScript and E2E tests

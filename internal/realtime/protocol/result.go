@@ -2,6 +2,7 @@ package protocol
 
 import (
 	"encoding/json/jsontext"
+	"maps"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 )
@@ -38,6 +39,11 @@ func WireError(err error) *Error {
 	}
 	_, code, message := fault.Status(err)
 	e := &Error{Code: code, Message: message, Details: fault.DetailsOf(err)}
+	if reason := fault.ReasonOf(err); reason != "" {
+		details := map[string]any{"reason": reason}
+		maps.Copy(details, e.Details)
+		e.Details = details
+	}
 	if d := fault.RetryAfter(err); d > 0 {
 		e.RetryAfterMS = max(d.Milliseconds(), 1)
 	}

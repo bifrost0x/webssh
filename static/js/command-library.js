@@ -412,7 +412,7 @@ const CommandLibrary = {
                     <code>${this.escapeHtml(cmd.command + (cmd.parameters ? ` ${cmd.parameters}` : ''))}</code>
                 </div>
                 <div class="command-cell command-os-badges">
-                    ${cmd.os.map(os => `<span class="os-badge">${this.escapeHtml(os)}</span>`).join('')}
+                    ${cmd.os.map(os => `<span class="os-badge">${this.escapeHtml(this.osLabel(os))}</span>`).join('')}
                 </div>
                 <div class="command-cell command-source-label">
                     <span class="material-icons" aria-hidden="true">${cmd.isSystem ? 'lock' : 'person'}</span>
@@ -493,6 +493,11 @@ const CommandLibrary = {
     impactLabel(command) {
         const impact = this.commandSafety(command)?.impact || 'unknown';
         return window.i18n?.t(`commandSafety.${impact}`) || impact;
+    },
+
+    osLabel(os) {
+        if (os === 'all') return window.i18n?.t('commands.osAll') || 'All';
+        return {linux: 'Linux', macos: 'macOS', bsd: 'BSD', windows: 'Windows'}[os] || os;
     },
 
     commandSourceLabel(command) {
@@ -593,8 +598,8 @@ const CommandLibrary = {
         const prerequisites = document.createElement('p');
         prerequisites.className = 'command-detail-prerequisites';
         prerequisites.textContent = safety
-            ? `${window.i18n?.t('commandSafety.requires') || 'Required on target'}: ${safety.tool} · ${(command.os || ['all']).join(', ')}`
-            : `${window.i18n?.t('commands.operatingSystems') || 'Operating systems'}: ${(command.os || ['all']).join(', ')}`;
+            ? `${window.i18n?.t('commandSafety.requires') || 'Required on target'}: ${safety.tool} · ${(command.os || ['all']).map(os => this.osLabel(os)).join(', ')}`
+            : `${window.i18n?.t('commands.operatingSystems') || 'Operating systems'}: ${(command.os || ['all']).map(os => this.osLabel(os)).join(', ')}`;
         details.append(prerequisites);
         const guidance = document.createElement('details');
         guidance.className = 'command-detail-guidance';
@@ -834,8 +839,16 @@ const CommandLibrary = {
         this.saveOutcomeUnknown = false;
         const button = document.querySelector?.('#commandForm [type="submit"]');
         if (button) button.disabled = true;
+        const named = acknowledgement => (['validation_error', 'quota_exceeded'].includes(acknowledgement?.code)
+            ? window.WebSSHServerText?.message(acknowledgement) || acknowledgement.error : '');
+        const showFailure = acknowledgement => window.showNotification(
+            named(acknowledgement) || window.i18n?.t('commands.saveFailed') || 'Could not save the command. Check the fields and try again.', 'error'
+        );
         const finish = (acknowledgement, unknown = false) => {
-            if (this.formEpoch !== epoch || this.saveAttempt !== attempt || !this.saving) return;
+            if (this.formEpoch !== epoch || this.saveAttempt !== attempt || !this.saving) {
+                if (acknowledgement?.success === false) showFailure(acknowledgement);
+                return;
+            }
             this.saving = false;
             if (this.saveTimer) clearTimeout(this.saveTimer);
             this.saveTimer = null;
@@ -847,9 +860,7 @@ const CommandLibrary = {
                 return;
             }
             if (!acknowledgement?.success) {
-                window.showNotification(
-                    window.i18n?.t('commands.saveFailed') || 'Could not save the command. Check the fields and try again.', 'error'
-                );
+                showFailure(acknowledgement);
                 return;
             }
             if (submittedSnapshot !== this.formSnapshot()) {

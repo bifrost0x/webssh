@@ -2,10 +2,10 @@
     <use href="{{.Href}}#webssh-terminal"></use>
 </svg>{{end}}
 
-{{define "auth_alert"}}<div class="alert alert-{{.Category}}"{{with .Key}} data-i18n="{{.}}"{{end}}>{{.Message}}</div>{{end}}
+{{define "auth_alert"}}<div class="alert alert-{{.Category}}"{{if eq .Category "error"}} role="alert"{{end}}{{with .Key}} data-i18n="{{.}}"{{end}}>{{.Message}}</div>{{end}}
 
-{{define "auth_messages"}}{{range .AuthMessages}}
+{{define "auth_messages"}}{{with .AuthMessages}}<div id="authMessages">{{range .}}
         {{template "auth_alert" .}}
-{{end}}{{end}}
+{{end}}</div>{{end}}{{end}}
 
 {{define "method_label"}}<span data-i18n="{{methodKey .I18nKey}}">{{.Label}}</span>{{end}}

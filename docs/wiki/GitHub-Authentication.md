@@ -223,6 +223,11 @@ more organizations configured, the temporary user access token must prove an
 active membership in at least one entry. A non-member is rejected. Timeouts,
 permission failures, malformed responses, and GitHub API outages fail closed.
 
+Membership is checked only when a user signs in with GitHub or links a GitHub
+account. Someone who leaves the organization keeps the current WebSSH session,
+other sign-in methods such as a passkey, and automation schedules. To remove
+that access, also lock or delete the WebSSH account.
+
 The user access token exists only long enough to retrieve `/user` and, when
 configured, membership. WebSSH never persists the access token, refresh token,
 authorization code, or OAuth response and never writes them to audit logs.

@@ -243,7 +243,7 @@ func (s *system) buildCore(ctx context.Context, in bootInput) error {
 		return fmt.Errorf("password hasher: %w", err)
 	}
 	s.accounts = &accounts.Service{DB: s.db, Admins: accounts.Admins(cfg.Accounts.AdminUsers), Audit: s.audit, Logger: s.log,
-		Gate: accounts.NewGate()}
+		Gate: accounts.NewGate(), EndGrantsTx: stepup.RevokeAccountTx}
 	s.local = &local.Provider{DB: s.db, Accounts: s.accounts, Hasher: hasher, Logger: s.log}
 	s.accounts.Credentials = s.local
 	s.settings = settings.New(s.db, settingsEnvironment(cfg, in.lookup))

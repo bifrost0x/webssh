@@ -24,7 +24,7 @@ type Credential struct {
 
 var (
 	errNotFound   = fault.New(fault.NotFound, "Passkey not found")
-	errLastFactor = fault.New(fault.LastFactorRequired, "Add a replacement factor or disable MFA first")
+	errLastFactor = fault.Refused(fault.LastFactorRequired, "last_factor", "Add a replacement factor or disable MFA first")
 )
 
 // Count implements auth.DurableFactor: the passkeys of userID.

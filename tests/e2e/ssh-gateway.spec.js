@@ -370,6 +370,29 @@ test('quick gateway errors and disconnect release only the matching request', as
     expect(result).toEqual({afterOld: 'new-request', afterCurrent: null, afterDisconnect: null});
 });
 
+test('a prompt names the host that asks above the text of the server', async ({page}) => {
+    await login(page);
+    const ask = data => page.evaluate(challenge => {
+        window.SSHGatewayDialog.prepare({username: 'root', client_request_id: 'asker'});
+        window.socket.listeners('ssh_gateway_challenge').forEach(fn => fn({
+            client_request_id: 'asker', challenge_id: 'c', prompts: [{label: 'Verification code:'}], ...challenge,
+        }));
+    }, data);
+    const body = page.locator('#sshGatewayModal .modal-body');
+    const first = body.locator('div > :first-child').first();
+
+    // The server adds the jump host to the title for older pages.
+    await ask({context: 'jump_host', user: 'ops', host: 'bastion', port: 22, title: 'Jump host: bastion', instructions: 'PAM'});
+    await expect(first).toHaveText('Jump host: ops@bastion:22');
+    await expect(body.locator('h3')).toHaveText('SSH authentication');
+
+    // A target that claims to be the jump host is still named.
+    await ask({context: 'target', user: 'root', host: '2001:db8::1', port: 2222, title: 'Jump host: bastion', instructions: 'PAM'});
+    await expect(first).toHaveText('Target host: root@[2001:db8::1]:2222');
+    await expect(body.locator('h3')).toHaveText('Jump host: bastion');
+    await page.evaluate(() => window.SSHGatewayDialog.close('asker'));
+});
+
 test('ordinary SSH prepares masked PAM prompts with gateway disabled', async ({page}) => {
     await loginDefault(page);
     const payload = await page.evaluate(() => {

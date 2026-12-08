@@ -52,6 +52,9 @@ type Conn struct {
 	closeOnce sync.Once
 	closed    chan struct{} // closed when the close handshake has ended
 
+	readDone chan struct{} // closed when no further frame is handled
+	ended    chan struct{} // closed when the connection is gone and its slot free
+
 	inflight chan struct{}
 	wg       sync.WaitGroup
 
@@ -73,6 +76,8 @@ func newConn(s *Server, ws *websocket.Conn, raw net.Conn, p principal.Principal)
 		srv: s, ws: ws, raw: raw, p: p, id: connIDs.Add(1), sid: newConnectionID(), opened: time.Now(),
 		out:      make(chan outbound, s.cfg.QueueLen),
 		closed:   make(chan struct{}),
+		readDone: make(chan struct{}),
+		ended:    make(chan struct{}),
 		inflight: make(chan struct{}, s.cfg.InflightPerConn),
 	}
 }
@@ -92,6 +97,7 @@ func (c *Conn) run(parent context.Context) {
 	c.io = context.WithoutCancel(parent)
 	c.ctx, c.cancel = context.WithCancelCause(principal.With(c.io, c.p))
 	defer c.finish()
+	defer close(c.readDone)
 
 	// Register before the second check and before hello: a revocation is
 	// either delivered to this connection or seen by Check (contract).
@@ -127,6 +133,7 @@ func (c *Conn) hello() protocol.Hello {
 	h := protocol.Hello{
 		User:         protocol.HelloUser{Username: c.p.Username, IsAdmin: c.p.IsAdmin},
 		ConnectionID: c.sid,
+		Replaces:     true,
 		Schema:       protocol.Version,
 		Restorable:   []protocol.SessionInfo{},
 		Persistent:   []protocol.SessionInfo{},

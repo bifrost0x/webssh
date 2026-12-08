@@ -49,6 +49,9 @@ func ldapArea() extension {
 			return nil
 		},
 		background: func(ctx context.Context, sys *system) {
+			if !ldapActive(ctx, sys, svc) {
+				noteDirectorySchedules(ctx, sys)
+			}
 			if !sys.cfg.LDAP.Enabled || svc.Directory == nil {
 				return
 			}
@@ -69,6 +72,35 @@ func ldapArea() extension {
 		migrate: func(r *legacy.Registry, _ config.Config, _ config.LookupFunc) error {
 			return legacy.AddLDAP(r)
 		},
+	}
+}
+
+// noteDirectorySchedules logs how many schedules of LDAP accounts run
+// although LDAP is off: those accounts cannot sign in to pause them.
+func noteDirectorySchedules(ctx context.Context, sys *system) {
+	counts, err := sys.schedules.EnabledByAccount(ctx)
+	if err != nil {
+		sys.log.Warn("schedules of LDAP accounts not counted", "err", err)
+		return
+	}
+	if len(counts) == 0 {
+		return
+	}
+	list, err := sys.accounts.List(ctx)
+	if err != nil {
+		sys.log.Warn("schedules of LDAP accounts not counted", "err", err)
+		return
+	}
+	users, schedules := 0, 0
+	for _, a := range list {
+		if n := counts[a.ID]; n > 0 && a.Managed == accounts.ManagedLDAP && !a.IsLocked {
+			users++
+			schedules += n
+		}
+	}
+	if schedules > 0 {
+		sys.log.Warn("LDAP sign-in is off, but schedules of LDAP accounts keep running; lock an account to stop its schedules",
+			"accounts", users, "schedules", schedules)
 	}
 }
 

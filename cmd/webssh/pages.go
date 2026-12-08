@@ -185,6 +185,10 @@ func (pg *pages) Login(w http.ResponseWriter, r *http.Request, status int, v aut
 	}
 	d.Flashes, d.AuthSource, d.MFARequired, d.MFAMethods = flashes(v.Flashes), v.AuthSource, v.MFARequired, v.MFAMethods
 	d.LDAPError = v.LDAPError
+	if v.Username != "" {
+		d.Flashes = append(d.Flashes, httpapi.Flash{Category: "login_auth_source", Message: v.AuthSource},
+			httpapi.Flash{Category: "login_username", Message: v.Username})
+	}
 	pg.write(w, r, status, httpapi.PageLogin, d)
 }
 
@@ -208,7 +212,7 @@ func (pg *pages) form(w http.ResponseWriter, r *http.Request, status int, page h
 		return
 	}
 	d.Flashes = flashes(v.Flashes)
-	d.FirstAccount = v.FirstAccount
+	d.FirstAccount, d.RegistrationStaysOpen = v.FirstAccount, v.RegistrationStaysOpen
 	pg.write(w, r, status, page, d)
 }
 
@@ -226,9 +230,10 @@ func (pg *pages) Error(w http.ResponseWriter, r *http.Request, status int) {
 }
 
 // errorData is the base of the error page: the theme of a signed-in user
-// when it can be read, otherwise the defaults (_error_page).
+// when it can be read. Without one the page uses the theme stored in the
+// browser, like the sign-in page.
 func (pg *pages) errorData(r *http.Request) httpapi.PageData {
-	d := httpapi.PageData{BasePath: httpapi.BasePath(r), URLPrefix: pg.cfg.ApplicationRoot, Theme: "glass"}
+	d := httpapi.PageData{BasePath: httpapi.BasePath(r), URLPrefix: pg.cfg.ApplicationRoot}
 	if p, ok := principal.From(r.Context()); ok {
 		if s, err := pg.settings.User(r.Context(), p.UserID); err == nil && s.Theme != "" {
 			d.Theme = s.Theme

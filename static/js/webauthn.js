@@ -14,11 +14,12 @@
             const described = window.WebSSHSecurityUI
                 ?.describeAuthenticationError?.(data, t);
             const failure = new Error(
-                described || data.error || t('common.requestFailed', 'Request failed ({status})')
+                described || window.WebSSHServerText?.message(data) || data.error || t('common.requestFailed', 'Request failed ({status})')
                     .replace('{status}', response.status)
             );
             failure.status = response.status;
             failure.code = data.code;
+            failure.reason = data.reason;
             throw failure;
         }
         return data;
@@ -113,7 +114,8 @@
             account: false,
             labelText: 'Name',
             labelDefault: '',
-            hint: 'Confirm this account security change.'
+            hint: 'Confirm this account security change.',
+            error: ''
         }, options || {});
         const passwordAuthentication = ['password', 'ldap', 'bootstrap'].includes(
             settings.authentication
@@ -157,7 +159,9 @@
         document.getElementById('securityConfirmationLabelGroup').classList.toggle('hidden', !settings.label);
         document.getElementById('securityConfirmationAccountGroup').classList.toggle('hidden', !settings.account);
         document.getElementById('securityConfirmationLabel').value = settings.labelDefault;
-        document.getElementById('securityConfirmationError').classList.add('hidden');
+        const confirmationError = document.getElementById('securityConfirmationError');
+        confirmationError.textContent = settings.error;
+        confirmationError.classList.toggle('hidden', !settings.error);
         modal.classList.add('show');
         modal.setAttribute('aria-hidden', 'false');
         const firstField = methodChoices.length
@@ -224,9 +228,10 @@
         closeConfirmation(result);
     }
 
-    async function requestStepUpSecret(method) {
+    async function requestStepUpSecret(method, error) {
         const result = await requestConfirmation({
             authentication: method,
+            error,
             hint: method === 'ldap'
                 ? t('security.confirmWithDirectory', 'Confirm with the password you use for directory sign-in.')
                 : method === 'totp'
@@ -321,7 +326,7 @@
 
     // Dates follow the interface language, not the browser's.
     function formatCreated(value) {
-        const date = new Date(value);
+        const date = window.WebSSHSecurityUI.parseServerTime(value);
         return Number.isNaN(date.getTime()) ? String(value || '') : date.toLocaleString(window.i18n?.getLanguage?.() || undefined);
     }
 
@@ -380,6 +385,15 @@
                     'Passkeys and authenticator apps are optional for this account.'
                 );
         }
+        // A password or directory sign-in confirms changes differently
+        // once MFA is switched on or off.
+        const confirmation = document.querySelector('[data-confirmation-source]');
+        if (confirmation) {
+            const source = confirmation.dataset.confirmationSource === 'ldap' ? 'Ldap' : 'Password';
+            confirmation.dataset.i18n = `security.confirmation${accountMfaEnabled ? 'Factor' : source}`;
+            confirmation.textContent = t(confirmation.dataset.i18n);
+        }
+        document.getElementById('recoveryCodesMfaOff')?.classList.toggle('hidden', accountMfaEnabled);
         document.getElementById('passkeyEnableMfaBtn')?.classList.toggle(
             'hidden',
             !state.can_enable_mfa
@@ -453,6 +467,20 @@
         }
     }
 
+    function showRecoveryCodes(id, codes) {
+        const list = document.getElementById(id);
+        list.textContent = [
+            t(
+                'security.storeRecoveryCodes',
+                'Store these codes now. They will not be shown again.'
+            ),
+            '',
+            ...codes
+        ].join('\n');
+        if (list.nextElementSibling?.matches('.recovery-code-actions')) { list.nextElementSibling.remove(); }
+        list.after(window.WebSSHAccountControls.recoveryCodeActions(codes, notify));
+    }
+
     async function enablePasskeyMfa() {
         if (!await window.WebSSHConfirm.ask({title: t(
             'security.confirmEnablePasskeyMfa',
@@ -467,14 +495,7 @@
         });
         const codes = data.recovery_codes || [];
         if (codes.length) {
-            document.getElementById('passkeyMfaRecoveryCodes').textContent = [
-                t(
-                    'security.storeRecoveryCodes',
-                    'Store these codes now. They will not be shown again.'
-                ),
-                '',
-                ...codes
-            ].join('\n');
+            showRecoveryCodes('passkeyMfaRecoveryCodes', codes);
         }
         await refreshSecuritySurface();
         notify(t('security.mfaEnabled', 'MFA enabled'), 'success');
@@ -636,14 +657,7 @@
         document.getElementById('totpActivationCode').value = '';
         const codes = data.recovery_codes || [];
         if (codes.length) {
-            document.getElementById('totpRecoveryCodes').textContent = [
-                t(
-                    'security.storeRecoveryCodes',
-                    'Store these codes now. They will not be shown again.'
-                ),
-                '',
-                ...codes
-            ].join('\n');
+            showRecoveryCodes('totpRecoveryCodes', codes);
         }
         await refreshSecuritySurface();
         notify(t('security.mfaEnabled', 'MFA enabled'), 'success');
@@ -837,11 +851,7 @@
                     headers,
                     body: {}
                 });
-                document.getElementById('recoveryCodes').textContent = data.codes.join('\n');
-                notify(t(
-                    'security.storeRecoveryCodes',
-                    'Store these codes now. They will not be shown again.'
-                ), 'success');
+                showRecoveryCodes('recoveryCodes', data.codes);
             } catch (error) {
                 notify(error.message, 'error');
             }

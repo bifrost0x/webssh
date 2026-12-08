@@ -92,7 +92,9 @@ func (p *Policy) Reserve(ctx context.Context, kind string, userID, amount int64)
 }
 
 func exceeded(kind, scope string, limit int64) error {
-	return fault.New(fault.Busy, fmt.Sprintf("%s quota exceeded (%s limit %d)", kind, scope, limit))
+	e := fault.New(fault.Busy, fmt.Sprintf("%s quota exceeded (%s limit %d)", kind, scope, limit))
+	e.Details = map[string]any{"quota_scope": scope, "quota_limit": limit}
+	return e
 }
 
 // Usage returns the current use of every kind.

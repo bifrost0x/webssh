@@ -83,7 +83,7 @@
                 {{if $.FirstAccount}}
                 <span class="auth-form-eyebrow" data-i18n="auth.firstAccountEyebrow">First start</span>
                 <h1 data-i18n="auth.firstAccountTitle">Create the administrator account</h1>
-                <p data-i18n="auth.firstAccountHint">This is the first account of this instance. It becomes the administrator, and registration closes once it exists.</p>
+                <p><span data-i18n="auth.firstAccountHint">The first account becomes the administrator.</span>{{if not $.RegistrationStaysOpen}} <span data-i18n="auth.firstAccountCloses">Registration closes once it exists.</span>{{end}}</p>
                 {{else}}
                 <span class="auth-form-eyebrow" data-i18n="auth.registration">Registration</span>
                 <h1 data-i18n="auth.registerPrompt">Create a local WebSSH account</h1>

@@ -47,6 +47,7 @@
             const described = window.WebSSHSecurityUI
                 ?.describeAuthenticationError?.(data, t);
             const msg = described
+                || window.WebSSHServerText?.message(data)
                 || ((data && data.error) ? data.error : t('common.requestFailed', 'Request failed (HTTP {status}).').replace('{status}', res.status));
             const error = new Error(msg);
             error.status = res.status;
@@ -106,14 +107,16 @@
     // Answers that let the administrator try again in the open dialog: a
     // wrong value (403 invalid_value) or throttling (429), whose wait time
     // must be read before retrying. Anything else ends the prompt.
-    function stepUpRetryMessage(error) {
+    function stepUpRetryMessage(error, method) {
         if (error?.status === 429) {
             return error.code === 'rate_limited'
                 ? error.message
                 : t('admin.stepUpThrottled', 'Too many attempts. Wait a moment and try again.');
         }
         if (error?.status === 403 && error.code === 'invalid_value') {
-            return t('admin.stepUpRejected', 'Authentication failed. Check the value and try again.');
+            return method === 'totp'
+                ? t('security.codeNotAccepted', 'Code not accepted. Each code works once: wait for the next one in your app.')
+                : t('admin.stepUpRejected', 'Authentication failed. Check the value and try again.');
         }
         return null;
     }
@@ -133,7 +136,7 @@
 
     // ``verify`` sends the entered value to the server; the dialog stays open
     // until it answers so rejections and throttling are shown in place.
-    function requestStepUpValue(method, verify) {
+    function requestStepUpValue(method, purpose, verify) {
         if (activeStepUpPrompt) {
             closeStepUpPrompt(new Error('Additional authentication was replaced'));
         }
@@ -142,6 +145,11 @@
         const password = method === 'password';
         document.getElementById('stepUpPasswordGroup')?.classList.toggle('hidden', !password);
         document.getElementById('stepUpTotpGroup')?.classList.toggle('hidden', password);
+        const purposeText = document.getElementById('stepUpPurpose');
+        if (purposeText) {
+            purposeText.textContent = [purpose?.title, purpose?.warning].filter(Boolean).join('\n');
+            purposeText.classList.toggle('hidden', !purpose);
+        }
         const modal = document.getElementById('stepUpModal');
         modal?.classList.add('show');
         modal?.setAttribute('aria-hidden', 'false');
@@ -199,7 +207,7 @@
             } catch (error) {
                 pending.inFlight = null;
                 if (activeStepUpPrompt !== pending) { return; }
-                const message = stepUpRetryMessage(error);
+                const message = stepUpRetryMessage(error, pending.method);
                 if (!message) {
                     closeStepUpPrompt(stepUpFailure(error));
                     return;
@@ -278,15 +286,29 @@
         }
     }
 
-    async function acquireStepUp(action, target) {
+    // The password and code dialog states the purpose; the other methods
+    // have no dialog, so a purpose with a warning is confirmed first.
+    async function confirmStepUpPurpose(purpose) {
+        if (purpose?.warning && !await window.WebSSHConfirm.ask({
+            title: purpose.title, message: purpose.warning, confirmLabel: t('admin.continue', 'Continue'),
+        })) {
+            throw new Error(t('admin.stepUpCancelled', 'Additional authentication was cancelled'));
+        }
+    }
+
+    async function acquireStepUp(action, target, purpose) {
         const generation = stepUpGeneration;
         const intent = await api('/api/step-up/intents', {
             method: 'POST', body: { action, target }
         });
         assertCurrentStepUp(generation);
-        if (intent.grant) { return intent.grant; }
+        if (intent.grant) {
+            await confirmStepUpPurpose(purpose);
+            return intent.grant;
+        }
         const methods = intent.methods || [intent.method];
         if (methods.includes('passkey') && window.PublicKeyCredential) {
+            await confirmStepUpPurpose(purpose);
             const options = window.WebSSHSecurityUI.decodeAssertionOptions(await api('/api/step-up/passkey/options', {
                 method: 'POST', body: { action, target }
             }));
@@ -302,25 +324,26 @@
             return result.grant;
         }
         if (methods.includes('totp')) {
-            const result = await requestStepUpValue('totp', code => api('/api/step-up/totp', {
+            const result = await requestStepUpValue('totp', purpose, code => api('/api/step-up/totp', {
                 method: 'POST', body: { action, target, code }
             }));
             assertCurrentStepUp(generation);
             return result.grant;
         }
         if (methods.includes('oidc')) {
+            await confirmStepUpPurpose(purpose);
             return oidcStepUp(action, target, generation);
         }
-        const result = await requestStepUpValue('password', password => api('/api/step-up/password', {
+        const result = await requestStepUpValue('password', purpose, password => api('/api/step-up/password', {
             method: 'POST', body: { action, target, password }
         }));
         assertCurrentStepUp(generation);
         return result.grant;
     }
 
-    async function stepUpApi(action, target, path, options) {
+    async function stepUpApi(action, target, path, options, purpose) {
         const generation = stepUpGeneration;
-        const grant = await acquireStepUp(action, target);
+        const grant = await acquireStepUp(action, target, purpose);
         assertCurrentStepUp(generation);
         const opts = Object.assign({}, options || {});
         opts.headers = Object.assign({}, opts.headers || {}, {
@@ -331,7 +354,7 @@
 
     function fmtDate(iso) {
         if (!iso) { return '—'; }
-        const d = new Date(iso);
+        const d = window.WebSSHSecurityUI.parseServerTime(iso);
         if (isNaN(d.getTime())) { return iso; }
         // Dates follow the interface language, not the browser's.
         return d.toLocaleString(window.i18n?.getLanguage?.() || undefined);
@@ -730,6 +753,7 @@
             tr.dataset.username = u.username;
             tr.dataset.role = u.is_admin ? 'admin' : 'user';
             tr.dataset.locked = String(u.is_locked === true);
+            tr.dataset.mfa = String(u.mfa_enabled === true);
             const role = u.is_admin
                 ? `<span class="admin-badge admin">${escapeHtml(t('admin.roleAdmin', 'Admin'))}</span>`
                 : `<span class="admin-badge">${escapeHtml(t('admin.roleUser', 'User'))}</span>`;
@@ -777,7 +801,18 @@
                     method: 'DELETE', body: { confirm_username: confirmation }
                 });
             } else {
-                await stepUpApi('user.manage', `${userId}:${action}`, `/admin/api/users/${userId}/${action}`, { method: 'POST' });
+                const username = document.querySelector(`tr[data-user-id="${CSS.escape(String(userId))}"]`)?.dataset.username || '';
+                const labels = {
+                    promote: t('admin.promote', 'Promote'), demote: t('admin.demote', 'Demote'),
+                    lock: t('admin.lock', 'Lock'), unlock: t('admin.unlock', 'Unlock'), delete: t('admin.delete', 'Delete')
+                };
+                await stepUpApi('user.manage', `${userId}:${action}`, `/admin/api/users/${userId}/${action}`, { method: 'POST' }, {
+                    title: `${labels[action] || action}: ${username}`,
+                    warning: action === 'lock' ? fillParts(t(
+                        'admin.lockEndsSessions',
+                        "This signs {username} out and ends the account's SSH sessions, including the tmux sessions of connected terminals."
+                    ), { username }) : ''
+                });
             }
             await loadUsers();
             notify(t('admin.actionDone', 'Done'), 'success');
@@ -1056,8 +1091,10 @@
             ).replace('{username}', () => username)
             : t(
                 'admin.recoveryGenerateHint',
-                'Generate a new one-time recovery set for {username}. Existing recovery codes will stop working.'
-            ).replace('{username}', () => username);
+                'Generate a new one-time recovery set for {username}. Existing recovery codes will stop working. A code replaces the second factor, not the password.'
+            ).replace('{username}', () => username)
+                + (document.querySelector(`tr[data-user-id="${CSS.escape(String(userId))}"]`)?.dataset.mfa === 'false'
+                    ? ' ' + t('admin.recoveryMfaOff', 'MFA is off for this account, so sign-in does not ask for these codes.') : '');
         document.getElementById('securityActionSubjectGroup')?.classList.toggle('hidden', !isOidc);
         document.getElementById('securityActionDirectoryUsernameGroup')?.classList.toggle('hidden', !isLdap);
         document.getElementById('securityActionNewPasswordGroup')?.classList.add('hidden');
@@ -1076,9 +1113,24 @@
         document.getElementById('securityActionConfirmation')?.focus();
     }
 
+    // Checked here as well so that a typing mistake does not cost a
+    // reauthentication; the server compares the same way.
+    function securityActionConfirmed(context) {
+        const input = document.getElementById('securityActionConfirmation');
+        if (input.value.trim() === context.username) { return true; }
+        notify(fillParts(t('admin.confirmationNameMismatch', 'The name does not match. Type "{username}" to confirm.'),
+            { username: context.username }), 'error');
+        input.focus();
+        return false;
+    }
+
+    function showingRecoveryCodes() {
+        return Boolean(document.getElementById('securityActionResult')?.value);
+    }
+
     async function unlinkOidcIdentity(identityId) {
         const context = securityRequests.current();
-        if (context?.mode !== 'oidc-link' || !context.userId) { return; }
+        if (context?.mode !== 'oidc-link' || !context.userId || !securityActionConfirmed(context)) { return; }
         if (!await window.WebSSHConfirm.ask({title: t('admin.oidcUnlinkConfirm', 'Unlink this OIDC identity?'),
             confirmLabel: t('common.confirm', 'Confirm')}) || securityRequests.current() !== context) { return; }
         const requestState = securityRequests.begin('action');
@@ -1112,7 +1164,7 @@
 
     async function submitSecurityAction() {
         const context = securityRequests.current();
-        if (!context?.mode || !context.userId) { return; }
+        if (!context?.mode || !context.userId || !securityActionConfirmed(context)) { return; }
         const requestState = securityRequests.begin('action');
         if (!requestState) { return; }
         const body = {
@@ -1144,7 +1196,10 @@
             if (!securityRequests.isCurrent(requestState)) { return; }
             clearSecurityReauthentication();
             if (requestState.context.mode === 'recovery') {
-                document.getElementById('securityActionResult').value = (result.codes || []).join('\n');
+                const codes = result.codes || [];
+                document.getElementById('securityActionResult').value = codes.join('\n');
+                document.getElementById('securityActionCodeActions')
+                    ?.replaceChildren(window.WebSSHAccountControls.recoveryCodeActions(codes, notify));
                 document.getElementById('securityActionResultGroup')?.classList.remove('hidden');
                 notify(t('admin.recoveryGenerated', 'Recovery codes generated'), 'success');
             } else if (requestState.context.mode === 'oidc-link') {
@@ -1231,8 +1286,9 @@
         });
         document.getElementById('closeSecurityAction')?.addEventListener('click', closeSecurityAction);
         document.getElementById('securityActionModal')?.addEventListener('click', e => {
-            if (e.target.id === 'securityActionModal') { closeSecurityAction(); }
+            if (e.target.id === 'securityActionModal' && !showingRecoveryCodes()) { closeSecurityAction(); }
         });
+        document.getElementById('securityActionCodesSaved')?.addEventListener('click', closeSecurityAction);
         document.getElementById('submitSecurityAction')?.addEventListener('click', submitSecurityAction);
         document.getElementById('securityActionOidcList')?.addEventListener('click', e => {
             const button = e.target.closest('button[data-oidc-identity-id]');
@@ -1269,7 +1325,8 @@
                 closeRestoreModals();
             } else if (isOpen('securityActionModal')) {
                 event.preventDefault();
-                closeSecurityAction();
+                // The codes cannot be shown again.
+                if (!showingRecoveryCodes()) { closeSecurityAction(); }
             } else if (isOpen('addUserModal')) {
                 event.preventDefault();
                 close();
@@ -1280,6 +1337,14 @@
             const username = document.getElementById('newUsername').value.trim();
             const password = document.getElementById('newPassword').value;
             const isAdmin = document.getElementById('newIsAdmin').checked;
+            const refused = !/^[A-Za-z0-9_]{3,32}$/.test(username)
+                ? ['newUsername', t('auth.usernameRules', '3-32 characters: letters, numbers, and underscore only')]
+                : Array.from(password).length < 8 ? ['newPassword', t('auth.passwordHint', 'Minimum 8 characters')] : null;
+            if (refused) {
+                notify(refused[1], 'error');
+                document.getElementById(refused[0]).focus();
+                return;
+            }
             try {
                 await stepUpApi('user.create', username, '/admin/api/users', {
                     method: 'POST', body: { username, password, is_admin: isAdmin }
@@ -1314,7 +1379,7 @@
                 `<td>${escapeHtml(fmtDate(e.timestamp))}</td>` +
                 `<td><span class="admin-badge level-${escapeHtml(level)}">${escapeHtml(level)}</span></td>` +
                 `<td>${escapeHtml(e.logger || '')}</td>` +
-                `<td class="admin-message">${escapeHtml(e.message || '')}</td>`;
+                `<td class="admin-message">${escapeHtml(window.VisibleText.mark(e.message || ''))}</td>`;
             body.appendChild(tr);
         });
         labelResponsiveTableRows(document.getElementById('adminAuditTable'));
@@ -1650,7 +1715,7 @@
                 ? fill(t('admin.runtimeLocked', 'Controlled by Compose/environment: {setting}'), setting)
                 : policy.migrated ? t('admin.runtimeMigrated', 'Preserved value from the previous installation · editable here.')
                 : policy.source === 'admin' ? t('admin.runtimeSourceAdmin', 'Source: admin setting') : t('admin.runtimeSourceDefault', 'Source: product default');
-            if (policy.locked && policy.migrated) source.append(' · ' + t('admin.runtimeLockedMigrated', 'Environment value saved on the first 3.0 start. Your unchanged Compose remains authoritative.'));
+            if (policy.locked && policy.migrated) source.append(' · ' + t('admin.runtimeLockedMigrated', 'WebSSH saved this value from the environment.'));
             const link = document.createElement('a'); link.href = 'https://github.com/bifrost0x/webssh/wiki/Configuration-Reference'; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Wiki';
             if (policy.locked && policy.saved_value !== null) source.append(' · ' + fill(t('admin.runtimeSavedValue', 'Saved admin value: {value}. Review before removing the Compose override: this saved value will then apply.'), { value: policy.saved_value }));
             source.append(' · ', link); copy.append(title, hint, source);
@@ -1659,7 +1724,10 @@
             if (policy.locked) { control.tabIndex = 0; control.title = fill(t('admin.runtimeLockedTitle', 'To change, remove or update {key} in Compose/environment and recreate the container. The saved admin value is retained.'), { key: policy.environment_key }); control.setAttribute('aria-label', control.title); }
             input.addEventListener('change', async () => {
                 input.disabled = true;
-                try { await stepUpApi('settings.update', 'global', '/admin/api/settings', {method:'POST', body:{[name]:input.checked}}); }
+                try {
+                    await stepUpApi('settings.update', 'global', '/admin/api/settings', {method:'POST', body:{[name]:input.checked}});
+                    notify(t('admin.settingsSaved', 'Settings saved'), 'success');
+                }
                 catch (error) { notify(error.message, 'error'); }
                 finally { await loadSettings(); }
             });
@@ -1718,6 +1786,7 @@
     let githubSavedRevision = 0;
     let githubReadGeneration = 0;
     let githubWritePending = false;
+    let githubSecretStored = false;
 
     async function loadGitHubConfig() {
         const status = document.getElementById('githubAuthStatus');
@@ -1732,6 +1801,7 @@
             document.getElementById('githubAuthEnabled').checked = !!item.enabled;
             document.getElementById('githubAuthClientId').value = item.client_id || '';
             document.getElementById('githubAuthClientSecret').value = '';
+            githubSecretStored = item.client_secret_configured === true;
             document.getElementById('githubAuthRedirectUri').value = item.redirect_uri || '';
             document.getElementById('githubAuthAllowedOrgs').value = (item.allowed_orgs || []).join(', ');
             document.getElementById('githubAuthAutoProvision').checked = !!item.auto_provision;
@@ -1782,6 +1852,9 @@
             auto_provision: document.getElementById('githubAuthAutoProvision').checked
         };
         if (secret) { body.client_secret = secret; }
+        if (body.enabled && (!body.client_id || !body.redirect_uri || !(secret || githubSecretStored))) {
+            throw new Error(t('admin.githubIncomplete', 'To enable GitHub sign-in, enter the client ID, the client secret and the callback URL.'));
+        }
         await writeGitHubConfig(body, 'admin.settingsSaved', 'Settings saved');
     }
 
@@ -1921,6 +1994,11 @@
         });
         document.getElementById('auditRetentionSave')?.addEventListener('click', async () => {
             const value = Number(document.getElementById('auditRetention').value);
+            if (!Number.isInteger(value) || value < 1 || value > 90) {
+                notify(t('admin.auditRetentionRange', 'Enter a whole number from 1 to 90.'), 'error');
+                document.getElementById('auditRetention').focus();
+                return;
+            }
             try {
                 const data = await stepUpApi('audit.retention', 'global', '/admin/api/audit/retention', {
                     method: 'POST',
@@ -1955,7 +2033,7 @@
         },
         present: status => {
             const failed = ['failed', 'rollback_failed'].includes(status.state);
-            const message = status.message || status.state;
+            const message = window.WebSSHServerText.message(status) || status.state;
             setBackupStatus('restoreGlobalStatus', message, failed);
             if (status.state === 'succeeded') {
                 notify(message, 'success');
@@ -2020,7 +2098,7 @@
                     );
                     notify(t('backup.ready', 'Backup verified and ready for one-time download.'), 'success');
                 } else {
-                    setBackupStatus('backupCreateStatus', update.error || t('backup.failed', 'Backup operation failed.'), true);
+                    setBackupStatus('backupCreateStatus', window.WebSSHServerText.message(update) || t('backup.failed', 'Backup operation failed.'), true);
                 }
             });
         } catch (error) {
@@ -2141,7 +2219,7 @@
                     notify(t('backup.verified', 'Backup verified successfully.'), 'success');
                 } else {
                     backupState.uploadedOperationId = null;
-                    setBackupStatus('backupUploadStatus', update.error || t('backup.failed', 'Backup operation failed.'), true);
+                    setBackupStatus('backupUploadStatus', window.WebSSHServerText.message(update) || t('backup.failed', 'Backup operation failed.'), true);
                 }
             });
         } catch (error) {
@@ -2197,6 +2275,10 @@
             confirmation_phrase: document.getElementById('restorePhrase').value,
             confirm_destructive_restore: document.getElementById('restoreFinalAcknowledge').checked
         };
+        if (body.confirmation_phrase !== 'RESTORE' || !body.confirm_destructive_restore) {
+            notify(t('backup.phraseRequired', 'Type RESTORE and confirm the final acknowledgement.'), 'error');
+            return;
+        }
         try {
             await stepUpApi(
                 'backup.restore',
@@ -2221,7 +2303,7 @@
         try {
             const status = await api('/admin/api/backups/restore/status');
             if (status.state !== 'idle') {
-                setBackupStatus('restoreGlobalStatus', status.message || status.state,
+                setBackupStatus('restoreGlobalStatus', window.WebSSHServerText.message(status) || status.state,
                     ['failed', 'rollback_failed'].includes(status.state));
             }
         } catch (error) {
@@ -2302,7 +2384,8 @@
         const input = document.getElementById('globalHostKeyEntry');
         const button = document.getElementById('globalHostKeyAdd');
         const entry = input?.value.trim() || '';
-        if (!entry) {
+        const fields = entry.split(/\s+/);
+        if (/[\r\n]/.test(entry) || fields.length < (fields[0].startsWith('@') ? 4 : 3)) {
             notify(t('admin.globalHostKeyRequired', 'Paste one verified known_hosts entry.'), 'error');
             input?.focus();
             return;

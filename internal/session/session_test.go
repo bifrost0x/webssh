@@ -362,6 +362,9 @@ func TestSessionListAndRevokeHTTP(t *testing.T) {
 	if !strings.HasSuffix(list.Sessions[1].StartedAt, "Z") || list.Sessions[1].StartedAt != "2026-11-26T10:00:00Z" {
 		t.Fatalf("started_at %q", list.Sessions[1].StartedAt)
 	}
+	if !list.Sessions[0].Remember || list.Sessions[1].Remember || list.Sessions[0].SecondFactorAt != "" {
+		t.Fatalf("remember and second factor %+v", list.Sessions)
+	}
 	post := func(body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, withPrincipal(httptest.NewRequest("POST", "/api/account/sessions/revoke", strings.NewReader(body)), p))

@@ -61,11 +61,13 @@ func (h hopChallenger) Challenge(ctx context.Context, title, instructions string
 		resume := h.req.Pause()
 		defer resume()
 	}
-	return h.attempt.Challenge(ctx, string(h.req.Role), title, instructions, prompts)
+	from := Asker{Role: string(h.req.Role), User: h.req.User, Host: h.req.Host, Port: h.req.Port}
+	return h.attempt.Challenge(ctx, from, title, instructions, prompts)
 }
 
 // jumpTitle is the title of a jump host's round: the host's name, with
-// the server's title and instructions below it.
+// the server's title and instructions below it. Pages of 3.5.2 and older
+// show only this; newer ones take the host from the Asker fields.
 func jumpTitle(host, title, instructions string) (string, string) {
 	var parts []string
 	for _, p := range []string{title, instructions} {
@@ -95,5 +97,5 @@ func (c attemptChallenger) Challenge(ctx context.Context, q client.Challenge) ([
 	if q.Role == client.RoleJump {
 		title, instructions = jumpTitle(q.Host, title, instructions)
 	}
-	return c.a.Challenge(ctx, string(q.Role), title, instructions, prompts)
+	return c.a.Challenge(ctx, Asker{Role: string(q.Role), User: q.User, Host: q.Host, Port: q.Port}, title, instructions, prompts)
 }

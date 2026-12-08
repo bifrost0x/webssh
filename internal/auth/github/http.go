@@ -219,7 +219,7 @@ func (s *Service) adminUpdate(w http.ResponseWriter, r *http.Request) {
 	cfg, err := s.Update(ctx, body, p.UserID)
 	switch {
 	case fault.Is(err, fault.InvalidRequest):
-		writeError(w, http.StatusBadRequest, "Invalid GitHub configuration")
+		auth.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid GitHub configuration", "reason": "github_config"})
 		return
 	case err != nil:
 		s.audit().Security(ctx, slog.LevelError, "GITHUB_CONFIGURATION_FAILED", "admin", p.Username, "error", string(fault.CodeOf(err)))

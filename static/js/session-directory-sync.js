@@ -246,6 +246,10 @@
         let request = null;
         let directory = null;
         let awaitingChange = null;
+        // Set while Files shows a folder the terminal did not follow to:
+        // {from} is the folder of the terminal then, null when unknown.
+        let detached = null;
+        const noticed = new Set();
         let lastOscAt = 0;
         let lastOscFollowAt = 0;
         const oscFallbackDelay = Math.max(5000, options.oscFallbackDelay || 15000);
@@ -298,6 +302,8 @@
             }
             cancel();
             directory = null;
+            detached = null;
+            noticed.delete(sessionId);
             render();
             if (isEnabled(sessionId)) poll();
             return true;
@@ -313,9 +319,26 @@
         }
 
         function follow(path) {
+            // Files stays where the user went until the terminal moves.
+            if (detached) {
+                detached.from ??= path;
+                if (detached.from === path) return;
+                detached = null;
+            }
             const state = manager.panes.left;
             state.autoHomeEligible = false;
             if (state.path !== path) manager.navigatePaneTo('left', path, { directorySync: true });
+        }
+
+        // The terminal cannot follow: Files opens the folder on its own and
+        // nothing is typed. The notice appears once until sync works again.
+        function openDetached(reason, path, terminalPath) {
+            detached = { from: terminalPath ?? directory?.path ?? null };
+            manager.panes.left.autoHomeEligible = false;
+            manager.navigatePaneTo('left', path, { directorySync: true });
+            if (noticed.has(sessionId)) return;
+            noticed.add(sessionId);
+            blocked(reason);
         }
 
         function poll(targetPath = null, version = inputVersion(sessionId)) {
@@ -325,8 +348,9 @@
             timeout = setTimer(() => {
                 if (request !== token) return;
                 request = null;
-                if (token.targetPath !== null || token.nextNavigation || awaitingChange) blocked('unavailable');
+                const wanted = token.nextNavigation?.path ?? token.targetPath ?? awaitingChange?.target ?? null;
                 awaitingChange = null;
+                if (wanted !== null) openDetached('unavailable', wanted);
                 schedule(10000);
             }, 5000);
             socket.emit('request_session_directory', { session_id: sessionId }, result => {
@@ -338,7 +362,7 @@
                     // navigation probe: the server permits one probe at a time.
                     const intent = token.nextNavigation;
                     if (intent.version !== inputVersion(sessionId)) {
-                        blocked('prompt');
+                        openDetached('prompt', intent.path, result?.directory?.path);
                         schedule();
                     } else {
                         poll(intent.path, intent.version);
@@ -347,8 +371,9 @@
                 }
                 const next = result?.directory;
                 if (!result?.success || !validPath(next?.path)) {
-                    if (targetPath !== null || awaitingChange) blocked('unavailable');
+                    const wanted = targetPath ?? awaitingChange?.target ?? null;
                     awaitingChange = null;
+                    if (wanted !== null) openDetached('unavailable', wanted);
                     schedule(10000);
                     return;
                 }
@@ -359,16 +384,18 @@
                     if (!next.shell_ready || !inputReady(sessionId, next)
                             || token.version !== inputVersion(sessionId)
                             || options.hasPendingInput?.(sessionId)) {
-                        blocked('prompt');
+                        openDetached('prompt', targetPath, next.path);
                         schedule();
                         return;
                     }
+                    detached = null;
+                    noticed.delete(sessionId);
                     if (next.path === targetPath) {
                         follow(next.path);
                         schedule();
                         return;
                     }
-                    awaitingChange = { previous: next.path, shellId: next.shell_id, polls: 0, version: null };
+                    awaitingChange = { target: targetPath, previous: next.path, shellId: next.shell_id, polls: 0, version: null };
                     noteInput(sessionId, targetPath);
                     // Deliberately target this SSH session, never broadcast.
                     options.sendInput(sessionId, cdCommand(targetPath, next.shell));
@@ -387,8 +414,9 @@
                     }
                     if (!next.shell_ready || !inputReady(sessionId, next)) {
                         if (awaitingChange.polls >= 6) {
+                            const { target } = awaitingChange;
                             awaitingChange = null;
-                            blocked('prompt');
+                            openDetached('prompt', target, next.path);
                         }
                         schedule(); return;
                     }
@@ -396,8 +424,11 @@
                         schedule(500);
                         return;
                     }
+                    const { target } = awaitingChange;
                     awaitingChange = null;
                     follow(next.path);
+                    // The shell refused the change: the field shows the folder again.
+                    manager.restorePathInput?.('left', target);
                     schedule();
                     return;
                 }
@@ -452,6 +483,7 @@
                     return;
                 }
                 cancel();
+                if (id !== sessionId) detached = null;
                 sessionId = id;
                 visible = isVisible;
                 directory = null;
@@ -462,11 +494,17 @@
             },
             navigate(id, path) {
                 if (id !== sessionId || !active()) return false;
-                if (!validPath(path)) {
-                    return true;
-                }
                 if (awaitingChange) {
                     blocked('pending');
+                    manager.restorePathInput?.('left', path);
+                    return true;
+                }
+                if (!validPath(path)) {
+                    // No cd for such a path; Files can still try to open it.
+                    cancel();
+                    if (typeof path === 'string' && path.startsWith('/')) openDetached('prompt', path);
+                    else manager.restorePathInput?.('left', path);
+                    schedule();
                     return true;
                 }
                 const intent = {path, version: inputVersion(sessionId)};
@@ -484,6 +522,7 @@
             removeSession(id) {
                 inputs.delete(id);
                 sessionOverrides.delete(id);
+                noticed.delete(id);
                 if (id === sessionId) { cancel(); sessionId = null; render(); }
             },
             setEnabled,

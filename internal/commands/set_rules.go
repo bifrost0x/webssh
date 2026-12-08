@@ -18,7 +18,7 @@ import (
 func normalizeSteps(stepsValue any, idx commandIndex) ([]jsontext.Value, []string, string) {
 	steps, ok := stepsValue.([]any)
 	if !ok || len(steps) == 0 {
-		return nil, nil, "Command set must contain at least one step"
+		return nil, nil, msgSetEmpty
 	}
 	var stored []jsontext.Value
 	var parts []string

@@ -20,15 +20,15 @@ import (
 // the caller retries.
 func (s *Service) parse(userID int64, content, passphrase string) (parsedKey, error) {
 	if len(content) > MaxKeyBytes {
-		return parsedKey{}, invalid(textContentTooLarge)
+		return parsedKey{}, invalid("key_size", textContentTooLarge)
 	}
 	if len(passphrase) > MaxPassphraseBytes {
-		return parsedKey{}, invalid(textPassphraseTooLong)
+		return parsedKey{}, invalid("passphrase_length", textPassphraseTooLong)
 	}
 	if passphrase != "" {
 		release, ok := s.takeKDFSlot(userID)
 		if !ok {
-			e := fault.New(fault.Busy, textBusy)
+			e := fault.Refused(fault.Busy, "key_busy", textBusy)
 			e.RetryAfter = time.Second
 			return parsedKey{}, e
 		}

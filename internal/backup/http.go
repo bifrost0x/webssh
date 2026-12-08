@@ -32,6 +32,8 @@ const (
 	msgNeedVerified  = "A verified upload is required"
 	msgIncompatible  = "Backup is not compatible with this WebSSH version"
 	msgNoLongerValid = "Backup archive is no longer valid"
+	msgRestored      = "Restore completed; WebSSH restarted with the restored data"
+	msgConfirmation  = "Restore confirmation expired or invalid"
 )
 
 // Limiter answers whether an administrator may start one more action of
@@ -134,8 +136,24 @@ func (h *HTTP) audit(event string, kv ...any) {
 	}
 }
 
+// reasons names refusals the administration has a translated text for.
+var reasons = map[string]string{
+	msgBusy:          "backup_busy",
+	msgUploadLarge:   "backup_too_large",
+	msgUploadFailed:  "backup_upload_failed",
+	msgCreateFailed:  "backup_create_failed",
+	msgVerifyFailed:  "backup_verify_failed",
+	msgNoLongerValid: "backup_changed",
+	msgConfirmation:  "restore_confirmation",
+	msgNotFound:      "backup_missing",
+}
+
 func errorReply(status int, message string) reply {
-	return reply{status: status, body: map[string]any{"error": message}}
+	body := map[string]any{"error": message}
+	if reason, ok := reasons[message]; ok {
+		body["reason"] = reason
+	}
+	return reply{status: status, body: body}
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -174,8 +192,12 @@ func payload(o Operation) map[string]any {
 	if o.Error != "" {
 		errText = o.Error
 	}
-	return map[string]any{"operation_id": o.ID, "kind": o.Kind, "status": string(o.Status), "size": o.Size,
+	body := map[string]any{"operation_id": o.ID, "kind": o.Kind, "status": string(o.Status), "size": o.Size,
 		"summary": summary, "error": errText}
+	if reason, ok := reasons[o.Error]; ok {
+		body["reason"] = reason
+	}
+	return body
 }
 
 // summaryJSON is _archive_summary.
@@ -270,5 +292,13 @@ func (h *HTTP) restoreStatus(_ context.Context, _ principal.Principal, _ *http.R
 	if message != "" {
 		msg = message
 	}
-	return reply{status: http.StatusOK, body: map[string]any{"state": state, "message": msg}}, nil
+	body := map[string]any{"state": state, "message": msg}
+	switch j, _ := ReadJournal(h.Inst.goDir()); {
+	case j == nil || state != string(j.State):
+	case message == msgRestored:
+		body["reason"] = "restore_succeeded"
+	case j.Code != "":
+		body["reason"] = j.Code
+	}
+	return reply{status: http.StatusOK, body: body}, nil
 }

@@ -111,7 +111,7 @@
     const errors = new Set(['disabled', 'https_required', 'authentication_required', 'busy', 'vault_locked',
         'vault_missing', 'vault_unlock_failed', 'vault_exists', 'vault_unreadable', 'credential_missing',
         'invalid_passphrase', 'invalid_runbook', 'invalid_request', 'invalid_targets', 'unsupported_target',
-        'key_unavailable', 'preview_changed', 'invalid_intent', 'confirmation_required', 'step_up_required',
+        'key_unavailable', 'preview_changed', 'invalid_intent', 'confirmation_required', 'step_up_required', 'step_up_failed',
         'invalid_schedule', 'storage_limit', 'storage_unavailable', 'not_found', 'acknowledgement_required', 'unavailable',
         'credentials_disabled', 'credential_target_changed', 'credential_unreadable', 'credential_unavailable',
         'host_key_required', 'cancelled', 'run_active', 'not_running']);
@@ -162,6 +162,7 @@
                     : tr('requestFailed');
             const error = new Error(message);
             error.code = data.code;
+            error.reason = data.reason;
             throw error;
         }
         return data;
@@ -556,6 +557,19 @@
     async function discardChanges() {
         return !dirty || await question(tr('unsavedTitle'), tr('discardHint'), {confirm: true}) === '';
     }
+    // The current schedules of a workflow. When they cannot be read, the last known ones count.
+    async function workflowSchedules(bookId) {
+        try { await loadSchedules(); } catch (error) { if (error.code === 'authentication_required') throw error; }
+        return knownSchedules.filter(schedule => schedule.runbook_id === bookId);
+    }
+    function notifySchedulesToApprove(schedules) {
+        if (!schedules.length) return;
+        notify(tr('schedulesNeedApproval', {schedules: schedules.map(scheduleDescription).join('; ')}) + ' ');
+        const open = node('button', tr('openSchedules'), 'automation-text-button'); open.type = 'button';
+        open.addEventListener('click', () => tab('schedules'));
+        $('automationNotice').append(open);
+        $('automationNotice').scrollIntoView({block: 'center'});
+    }
     async function saveBook() {
         if (nativeCredentials) {
             for (const row of $('runbookSteps').children) {
@@ -564,12 +578,18 @@
             }
         }
         if (!$('runbookForm').checkValidity()) { setStage('editor'); $('runbookForm').reportValidity(); throw new DOMException('Invalid form', 'AbortError'); }
+        // A schedule approves the exact workflow, its name included: a change stops its run and its next runs.
+        const stored = model.runbooks.find(book => book.id === selectedId);
+        const changesStored = Boolean(stored) && !window.AutomationTools.sameWorkflow(stored, draft());
+        if (changesStored && (await workflowSchedules(stored.id)).some(schedule => schedule.running)
+            && await question(tr('saveStopsRun'), tr('saveStopsRunHint'), {confirm: true, submitLabel: tr('saveAnyway')}) !== '') throw new DOMException('Cancelled', 'AbortError');
         const revision = editRevision;
         const result = await api('/api/automation/runbooks', {method: 'POST', body: draft()});
         selectedId = result.runbook.id;
         model.runbooks = model.runbooks.filter(book => book.id !== selectedId).concat(result.runbook);
         dirty = editRevision !== revision; $('saveState').textContent = tr(dirty ? 'unsaved' : 'saved'); $('deleteRunbook').hidden = false;
         $('editorTitle').textContent = tr('editRunbook'); renderBooks();
+        if (changesStored) notifySchedulesToApprove((await workflowSchedules(selectedId)).filter(schedule => schedule.enabled && (schedule.running || schedule.last_status === 'needs_review')));
         return result.runbook;
     }
     function selectedTargets() {
@@ -663,7 +683,7 @@
         const resolve = promptResolve; promptResolve = null;
         if (resolve) resolve(value);
     }
-    function question(title, hint, {secret = false, choices = null, confirm = false, numeric = false, initialValue = '', allowEmpty = false} = {}) {
+    function question(title, hint, {secret = false, choices = null, confirm = false, numeric = false, initialValue = '', allowEmpty = false, submitLabel = tr('continue'), danger = false} = {}) {
         if (promptResolve) settlePrompt(null);
         $('promptTitle').textContent = title; $('promptHint').textContent = hint;
         $('promptInput').value = initialValue; $('promptInput').hidden = Boolean(choices) || confirm;
@@ -676,7 +696,9 @@
         if (choices) choices.forEach(method => {
             const option = node('option', typeof method === 'object' ? method.label : tr(`method.${method}`)); option.value = typeof method === 'object' ? method.value : method; $('promptSelect').append(option);
         });
-        $('promptForm').querySelector('button[type="submit"]').disabled = false;
+        const submit = $('promptForm').querySelector('button[type="submit"]');
+        submit.textContent = submitLabel; submit.disabled = false;
+        submit.classList.toggle('btn-danger', danger); submit.classList.toggle('btn-primary', !danger);
         $('automationPrompt').showModal();
         (choices ? $('promptSelect') : confirm ? $('promptCancel') : $('promptInput')).focus();
         return new Promise(resolve => { promptResolve = resolve; });
@@ -693,7 +715,7 @@
         };
         const stepUp = window.WebSSHSecurityUI.createAccountStepUpClient({api: guarded(api),
         chooseMethod: guarded(methods => question(tr('authMethod'), tr('authHint'), {choices: methods})),
-        requestSecret: guarded(method => question(tr(method === 'totp' ? 'authCode' : method === 'bootstrap' ? 'bootstrapCode' : 'accountPassword'), tr('authHint'), {secret: true, numeric: method === 'totp'})),
+        requestSecret: guarded((method, message) => question(tr(method === 'totp' ? 'authCode' : method === 'bootstrap' ? 'bootstrapCode' : 'accountPassword'), message || tr('authHint'), {secret: true, numeric: method === 'totp'})),
         getPasskeyAssertion: guarded(options => navigator.credentials.get({signal: context.controller.signal,
             publicKey: window.WebSSHSecurityUI.decodeAssertionOptions(options)})),
         openAuthorization: url => {
@@ -791,14 +813,14 @@
         return seconds < 60 ? tr('durationSeconds', {seconds}) : tr('durationMinutes', {minutes: Math.floor(seconds / 60), seconds: seconds % 60});
     }
     async function deleteRun(run) {
-        if (await question(tr('deleteRun'), run.name + '\n\n' + tr('deleteRunHint'), {confirm:true}) !== '') return;
+        if (await question(tr('deleteRun'), run.name + '\n\n' + tr('deleteRunHint'), {confirm:true, submitLabel:tr('delete'), danger:true}) !== '') return;
         await api('/api/automation/runs/' + encodeURIComponent(run.id), {method:'DELETE'});
         notify(tr('runDeleted')); await loadRuns();
     }
     async function clearRuns() {
         const finished = knownRuns.filter(window.AutomationTools.canDeleteRun).length;
         if (!finished) { notify(tr('noFinishedRuns')); return; }
-        if (await question(tr('clearRuns'), tr('clearRunsHint', {count: finished}), {confirm:true}) !== '') return;
+        if (await question(tr('clearRuns'), tr('clearRunsHint', {count: finished}), {confirm:true, submitLabel:tr('delete'), danger:true}) !== '') return;
         const result = await api('/api/automation/runs/clear', {method:'POST', body:{}});
         notify(tr('runsDeleted', {count: result.deleted})); await loadRuns();
     }
@@ -1017,6 +1039,10 @@
         try { return new Intl.DateTimeFormat(document.documentElement.lang, {dateStyle:'medium',timeStyle:'short',timeZone:timezone || undefined}).format(new Date(value)); }
         catch { return String(value || '—'); }
     };
+    function scheduleDescription(schedule) {
+        const pattern = scheduleBuilder.parse(schedule.cron);
+        return (pattern.frequency === 'custom' ? schedule.cron : tr(`summary.${pattern.frequency}`, {...pattern, day: tr(`weekday.${pattern.weekday}`)})) + ' · ' + schedule.timezone;
+    }
     function updateScheduleBuilder({preserveCron = false} = {}) {
         if (!$('scheduleFrequency')) return;
         const frequency = $('scheduleFrequency').value;
@@ -1047,7 +1073,12 @@
         if (busy) return;
         if (schedule) {
             const book = model.runbooks.find(item => item.id === schedule.runbook_id);
-            if (!book) { notify(tr('scheduleReloadRequired'),true); return; }
+            if (!book) {
+                // Another tab may have saved the workflow; otherwise it is deleted.
+                action(async () => { await loadState(); if (!model.runbooks.some(item => item.id === schedule.runbook_id)) throw new Error(tr('scheduleWorkflowDeleted')); })
+                    .then(() => { if (model.runbooks.some(item => item.id === schedule.runbook_id)) openSchedule(schedule); });
+                return;
+            }
             if (dirty) { notify(tr('scheduleSaveDraft'),true); return; }
             edit(book);
             const ids = new Set(schedule.profile_ids || []);
@@ -1095,9 +1126,7 @@
             heading.append(node('h3',schedule.name));
             const state = !schedule.enabled ? 'paused' : schedule.last_status || 'waiting';
             heading.append(node('span',tr(`scheduleState.${state}`),'automation-state'));
-            const pattern = scheduleBuilder.parse(schedule.cron);
-            const description = pattern.frequency === 'custom' ? schedule.cron : tr(`summary.${pattern.frequency}`, {...pattern, day: tr(`weekday.${pattern.weekday}`)});
-            row.append(heading,node('p',description + ' · ' + schedule.timezone,'automation-hint'));
+            row.append(heading,node('p',scheduleDescription(schedule),'automation-hint'));
             if (schedule.next_due && schedule.enabled) row.append(node('p',tr('nextRun') + ': ' + scheduleTime(schedule.next_due,schedule.timezone) + ' · ' + schedule.timezone,'automation-hint'));
             if (schedule.last_status && state !== schedule.last_status) row.append(node('p',tr('lastResult') + ': ' + tr(`scheduleState.${schedule.last_status}`),'automation-hint'));
             const tools=node('div',undefined,'automation-actions');
@@ -1114,7 +1143,7 @@
             const review=node('button',tr('reviewSchedule'),'btn btn-secondary');review.type='button';
             review.addEventListener('click',()=>openSchedule(schedule));review.disabled=$('automationApp').hidden;tools.append(review);
             const remove=node('button',tr('delete'),'automation-text-button danger');remove.type='button';
-            remove.addEventListener('click',()=>action(async()=>{if(await question(tr('deleteSchedule'),tr('deleteScheduleHint'),{confirm:true})!== '')return;await api('/api/automation/schedules/'+encodeURIComponent(schedule.id),{method:'DELETE'});await loadSchedules();}));tools.append(remove);
+            remove.addEventListener('click',()=>action(async()=>{if(await question(tr('deleteSchedule'),tr('deleteScheduleHint'),{confirm:true,submitLabel:tr('delete'),danger:true})!== '')return;await api('/api/automation/schedules/'+encodeURIComponent(schedule.id),{method:'DELETE'});await loadSchedules();}));tools.append(remove);
             row.append(tools);$('scheduleList').append(row);
         });
     }
@@ -1150,6 +1179,7 @@
     $('scheduleStartForm')?.addEventListener('submit',event=>{event.preventDefault();action(async()=>{
         try {
             if(!schedulePreview||$('scheduleConfirmation').value!==schedulePreview.confirmation)throw new Error(tr('error.confirmation_required'));
+            $('scheduleReviewError').hidden=true;
             const generation=authorizationGeneration;const intent=schedulePreview.intent;
             const headers=await authorize('automation.schedule',intent,generation);assertAuthorizationCurrent(generation);
             await api('/api/automation/schedules',{method:'POST',headers,body:{intent,confirmation:$('scheduleConfirmation').value}});assertAuthorizationCurrent(generation);
@@ -1202,10 +1232,15 @@
     }));
     async function deleteBook(book) {
         if (!book || (book.id === selectedId && !await discardChanges())) return;
-        if (await question(tr('deleteRunbook'), book.name + '\n\n' + tr('deleteRunbookHint'), {confirm:true}) !== '') return;
+        const schedules = (await workflowSchedules(book.id)).filter(schedule => schedule.enabled || schedule.running);
+        const hint = [book.name, tr('deleteRunbookHint')];
+        if (schedules.length) hint.push(tr('deleteStopsSchedules') + '\n' + schedules.map(scheduleDescription).join('\n'));
+        if (schedules.some(schedule => schedule.running)) hint.push(tr('deleteStopsRun'));
+        if (await question(tr('deleteRunbook'), hint.join('\n\n'), {confirm:true, submitLabel:tr('delete'), danger:true}) !== '') return;
         await api(`/api/automation/runbooks/${encodeURIComponent(book.id)}`, {method:'DELETE'});
         model.runbooks = model.runbooks.filter(item => item.id !== book.id);
         if (book.id === selectedId) edit(); else renderBooks();
+        if (schedules.length) await workflowSchedules(book.id);
         if ($('auto-library')) { tab('library'); $('runbookSearch').focus(); }
         notify(tr('deleted'));
     }
@@ -1242,6 +1277,7 @@
     $('startRunForm').addEventListener('submit', event => {
         event.preventDefault(); action(async () => {
             if (!preview || $('runConfirmation').value !== preview.confirmation) throw new Error(tr('error.confirmation_required'));
+            $('automationPreviewError').hidden = true;
             const generation = authorizationGeneration;
             const payload = {intent: preview.intent, confirmation: $('runConfirmation').value};
             const headers = await authorize('automation.run', payload.intent, generation);
@@ -1317,6 +1353,8 @@
             try {
                 if (refreshRuns) await loadRuns();
                 if (refreshState) { lastStateRefresh = Date.now(); await loadState(); }
+                // A host, key or password changed elsewhere can end the approval of a schedule the overview announces.
+                if (overviewOpened && overviewVisible) await loadSchedules();
             } catch (error) { if (['disabled','authentication_required'].includes(error.code)) { knownRuns=[]; historySignature=''; runsEnabled=false; publishRunSnapshot(); } if(error.code !== 'disabled')notify(error.message,true); else if(nativeCredentials)$('automationDisabled').hidden=false; } finally { polling = false; }
         }
         setInterval(poll, schedule.POLL.tick);

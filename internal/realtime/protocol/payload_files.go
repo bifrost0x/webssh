@@ -60,12 +60,15 @@ type FilesList struct {
 	Cursor     string `json:"cursor,omitzero"`
 }
 
-// FilesListing is the result of files.list (directory_listing).
+// FilesListing is the result of files.list (directory_listing). The first
+// page carries the opened source, whose capabilities may exceed those
+// announced with the session (file_mutation_capabilities).
 type FilesListing struct {
 	FileRef
 	Path       string      `json:"path"`
 	Files      []FileEntry `json:"files"`
 	NextCursor *string     `json:"next_cursor"`
+	FileSource *FileSource `json:"file_source,omitzero"`
 }
 
 // FilesListCancel closes a listing by its cursor or by the request id of

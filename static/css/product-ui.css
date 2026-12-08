@@ -39,7 +39,8 @@ body.webssh-ui {
 
 /* Bridge legacy feature components to the shared palette locally. Never alias
  * body variables: xterm reads its cursor and selection preferences there. */
-.webssh-ui :is(.modal-content, .admin-main, .auth-shell, .context-workspace, .account-dropdown-header) {
+.webssh-ui :is(.modal-content, .admin-main, .auth-shell, .context-workspace, .account-dropdown-header,
+    .terminal-safety-dialog, .broadcast-bar, .support-report-dialog, .upload-progress-notification) {
     --bg-primary: var(--ws2-canvas);
     --bg-secondary: var(--ws2-surface);
     --bg-tertiary: var(--ws2-panel);
@@ -51,7 +52,12 @@ body.webssh-ui {
     --text-muted: var(--ws2-text-muted);
     --accent-primary: var(--ws2-accent);
 }
+/* Other themes have a modal colour and image of their own. */
+.webssh-ui[data-theme="glass"] :is(.modal-content, .account-dropdown-header) { --bg-modal: var(--ws2-surface); }
+.webssh-ui[data-theme="glass"] .account-dropdown-header { background-image: none; }
 .webssh-ui a.btn { text-decoration: none; }
+/* Links have no centring of their own when the minimum height exceeds the text. */
+.webssh-ui a.btn:not(.hidden, [hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .webssh-ui .primary-workspace-surface :is(.primary-workspace-view-hosts, .primary-workspace-view-commands) > .modal-content > .modal-header { display: none; }
 .webssh-account :is(.operations-metric, .admin-user-toolbar) { background: var(--ws2-surface); border-color: var(--ws2-border); }
 .webssh-account .admin-settings-intro p { font-size: 13px; }
@@ -197,7 +203,7 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 .webssh-auth .auth-method-option > .material-icons { color: var(--ws2-text-muted); }
 .webssh-auth .auth-method-option[aria-selected="true"] > .material-icons { color: var(--ws2-accent); }
 .webssh-auth .auth-method-option strong { font-size: 12px; white-space: normal; overflow: visible; text-overflow: clip; }
-.webssh-auth .auth-method-option small { color: var(--ws2-text-muted); font-size: 10px; white-space: normal; overflow: visible; text-overflow: clip; }
+.webssh-auth .auth-method-option small { color: var(--ws2-text-secondary); font-size: 10px; white-space: normal; overflow: visible; text-overflow: clip; }
 .webssh-auth .auth-form-panel label { color: var(--ws2-text); }
 .webssh-auth .auth-credentials-zone { padding: 0; border: 0; background: transparent; margin-top: 24px; }
 .webssh-auth .auth-form-panel .form-group { margin-bottom: 16px; }
@@ -387,6 +393,15 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-sections { flex: 1 1 auto; max-height: none; width: 100%; padding: 12px 4px; }
 .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-new { align-self: flex-end; min-height: 40px; }
 .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-section-title { margin-bottom: 12px; }
+/* Short windows scroll the whole connection picker instead of a strip of it. */
+@media (max-height: 520px) {
+    .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) { padding: 12px; gap: 8px; overflow-y: auto; }
+    .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) > * { flex-shrink: 0; }
+    .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-title { font-size: 20px; }
+    .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-hint { display: none; }
+    .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-search { margin-top: 0; }
+    .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-sections { flex: none; max-height: none; overflow: visible; }
+}
 @media (min-width: 768px) and (not ((max-height: 520px) and (pointer: coarse))) {
     .webssh-ui .context-workspace-tab { flex-direction: column; gap: 3px; padding: 5px 3px; font-size: 10px; }
     .webssh-ui .context-workspace-tab .material-icons { font-size: 16px; }
@@ -528,7 +543,7 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
     overflow-wrap: anywhere;
 }
 .webssh-ui .fm-source-empty-state strong { display: block; font-size: 14px; }
-.webssh-ui .fm-source-empty-state .fm-empty-source-cta {
+.webssh-ui .fm-source-empty-state :is(.fm-empty-session, .fm-empty-source-cta) {
     min-height: 44px;
     max-width: 100%;
     white-space: normal;

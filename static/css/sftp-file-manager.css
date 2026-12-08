@@ -1065,6 +1065,13 @@
     word-break: break-all;
 }
 
+.fm-conflict-details {
+    display: block;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
 .fm-conflict-checkbox {
     display: flex;
     align-items: center;
@@ -1943,6 +1950,11 @@
     font-family: var(--font-mono, monospace);
 }
 
+/* On the light theme a darker field reads as disabled. */
+body[data-theme="paper"] #sftpFileManager.fm-workspace-mode .fm-path-input {
+    background: color-mix(in srgb, var(--bg-primary) 60%, #fff);
+}
+
 .fm-pane-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -2019,9 +2031,9 @@
 .fm-file-list-header,
 #sftpFileManager.fm-workspace-mode .fm-file-item {
     display: grid;
-    grid-template-columns: 26px 22px minmax(140px, 1fr) 90px 138px 112px;
+    grid-template-columns: 26px 22px minmax(120px, 1fr) 78px 168px 100px;
     align-items: center;
-    column-gap: 8px;
+    column-gap: 12px;
 }
 
 .fm-file-list-header {
@@ -2037,11 +2049,74 @@
     width: 14px;
     height: 14px;
     margin: 0;
+    justify-self: center;
     accent-color: var(--accent-primary);
 }
 
-.fm-file-list-header span:nth-of-type(1) {
+.fm-file-list-header > span:nth-of-type(1) {
     grid-column: 3;
+}
+
+.fm-file-list-header > span:nth-of-type(3),
+#sftpFileManager.fm-workspace-mode .fm-file-modified {
+    padding-left: 8px;
+    white-space: nowrap;
+}
+
+.fm-file-list-header > span:nth-of-type(2),
+#sftpFileManager.fm-workspace-mode .fm-file-size {
+    text-align: right;
+}
+
+.fm-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+.fm-sort:hover {
+    color: var(--text-primary);
+}
+
+.fm-sort:focus-visible,
+.fm-footer-load-more:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+.fm-sort .fm-sort-icon {
+    font-size: 14px;
+}
+
+.fm-sort .fm-sort-icon:empty {
+    display: none;
+}
+
+.fm-footer-load-more {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-primary);
+    cursor: pointer;
+    font-size: inherit;
+    text-decoration: underline;
+}
+
+/* Characters in the path that the field itself cannot show. */
+.fm-path-hint {
+    flex: none;
+    padding: 4px 12px;
+    color: var(--warning-color);
+    font-size: 12px;
+    overflow-wrap: anywhere;
 }
 
 #sftpFileManager.fm-workspace-mode .fm-file-list {
@@ -2295,10 +2370,6 @@
     font-size: 19px;
 }
 
-.fm-source-launcher-header h3 span {
-    color: var(--accent-primary);
-}
-
 .fm-source-launcher-header p {
     margin: 0;
     color: var(--text-muted);
@@ -2413,13 +2484,21 @@
     cursor: pointer;
 }
 
-.fm-source-row:first-of-type {
+.fm-source-row:first-child {
     border-radius: 8px 8px 0 0;
 }
 
 .fm-source-row:last-child {
     border-bottom: 1px solid var(--border-color);
     border-radius: 0 0 8px 8px;
+}
+
+.fm-source-row:only-child {
+    border-radius: 8px;
+}
+
+.fm-source-row > .fm-protocol-badge {
+    justify-self: start;
 }
 
 .fm-source-row:hover:not(:disabled) {
@@ -2498,7 +2577,10 @@
 
 .fm-source-launcher-actions .btn {
     min-height: 52px;
+    display: flex;
+    align-items: center;
     justify-content: center;
+    gap: 8px;
     border-radius: 8px;
 }
 
@@ -2510,8 +2592,8 @@
 }
 
 .fm-source-launcher-actions .btn small {
-    color: var(--text-muted);
-    font-size: 9px;
+    color: var(--text-secondary);
+    font-size: 12px;
 }
 
 .fm-source-no-results {
@@ -2560,13 +2642,25 @@
     line-height: 1.5;
 }
 
+@media (min-width: 768px) and (max-width: 1050px) {
+    #sftpFileManager.fm-workspace-split .fm-file-list-header,
+    #sftpFileManager.fm-workspace-split.fm-workspace-mode .fm-file-item {
+        grid-template-columns: 26px 22px minmax(80px, 1fr) 70px 100px;
+        column-gap: 8px;
+    }
+
+    #sftpFileManager.fm-workspace-split .fm-file-modified {
+        white-space: normal;
+    }
+}
+
 @media (max-width: 1050px) {
     .fm-file-list-header,
     #sftpFileManager.fm-workspace-mode .fm-file-item {
-        grid-template-columns: 26px 22px minmax(120px, 1fr) 82px 112px;
+        grid-template-columns: 26px 22px minmax(120px, 1fr) 78px 168px;
     }
 
-    .fm-file-list-header span:last-child,
+    .fm-file-list-header > span:last-child,
     .fm-file-permissions {
         display: none;
     }
@@ -2707,7 +2801,16 @@
         grid-template-columns: 40px 22px minmax(120px, 1fr) 74px;
     }
 
-    .fm-file-list-header span:nth-last-child(-n+2),
+    #sftpFileManager.fm-workspace-mode .fm-file-name,
+    .fm-embedded-mode .fm-file-name {
+        display: -webkit-box;
+        overflow-wrap: anywhere;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .fm-file-list-header > span:nth-last-child(-n+2),
     .fm-file-modified,
     .fm-file-permissions {
         display: none;
@@ -2957,4 +3060,35 @@
 .fm-load-more {
     display: flex;
     margin: 8px auto;
+}
+
+/* Sizes are not shown here; the name gets their space. */
+@media (max-width: 600px) {
+    .fm-file-list-header,
+    #sftpFileManager.fm-workspace-mode .fm-file-item {
+        grid-template-columns: 40px 22px minmax(0, 1fr);
+    }
+
+    .fm-file-list-header > span:nth-of-type(2) {
+        display: none;
+    }
+
+    .fm-pane-status {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 2px 12px;
+    }
+}
+
+/* Low windows: the whole chooser scrolls instead of a strip of it. */
+@media (max-height: 520px), (max-width: 767px) and (max-height: 600px) {
+    .fm-source-launcher-panel {
+        overflow-y: auto;
+    }
+
+    .fm-source-launcher-panel > *,
+    .fm-source-primary-groups {
+        flex: none;
+        overflow: visible;
+    }
 }

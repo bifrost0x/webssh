@@ -21,6 +21,10 @@ import (
 // does not name a valid, unexpired session.
 type SessionValidator interface {
 	Authenticate(ctx context.Context, token string) (principal.Principal, error)
+	// Check reports whether the session and the rights of p still stand:
+	// principal.ErrRightsReduced for a lost administrator role,
+	// authentication_required for an ended session.
+	Check(ctx context.Context, p principal.Principal) error
 }
 
 // DataAccess admits the requests of an account that may change its data
@@ -204,7 +208,7 @@ func (h *Handler) registered(pattern string) bool {
 
 // ServeHTTP runs the pipeline in this order: client address, headers,
 // deadlines, host name, admin panel gate, edge-answered routes, session, access level,
-// origin, body limit and budget, CSRF, handler.
+// origin, body limit and budget, CSRF, session again after a body, handler.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if _, err := h.Finish(); err != nil {
 		h.log.Error("routing is incomplete", "err", err)
@@ -327,6 +331,9 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.csrfCheck(r, body); err != nil {
 		h.csrfFailed(w, r, pattern)
+		return
+	}
+	if signedIn && access != AccessPublic && !h.streamed[patternKey(pattern)] && !h.stillAllowed(w, r, p, pattern) {
 		return
 	}
 	dispatch(w, r)

@@ -46,3 +46,13 @@ test('terminal repetition shares a bounded expansion budget across one input chu
     const result = render('A\x1b[2147483647b'.repeat(1000) + '\r\nDONE');
     assert.ok(result.lines.includes('DONE'));
 });
+
+test('terminal cells keep real clusters and bound endless combining marks', () => {
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}';
+    const thai = 'ที่นี่';
+    const marks = 'a' + '\u0301'.repeat(20);
+    for (const text of [family, thai, marks]) assert.ok(render(text).lines[0].replaceAll(' ', '').startsWith(text), text);
+    const flood = render('a' + '\u0301'.repeat(20000) + 'b').lines[0];
+    assert.ok(flood.length <= 70, String(flood.length));
+    assert.ok(flood.startsWith('a\u0301') && flood.endsWith('b'));
+});

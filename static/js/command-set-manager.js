@@ -93,6 +93,7 @@ window.CommandSetManager = {
         });
         document.getElementById('addArgumentCommandStepBtn')?.addEventListener('click', () => {
             this.draftSteps.push({ type: 'argv', argv: ['ls', '--', '{{path}}'] });
+            this.declareParameter('path');
             this.renderSteps();
             document.querySelector('#commandSetSteps [data-step-field="argv"]:last-of-type')?.focus();
         });
@@ -440,7 +441,7 @@ window.CommandSetManager = {
             if (favorite) actions.append(favorite);
             const edit = document.createElement('button');
             edit.type = 'button';
-            edit.className = 'btn btn-primary btn-sm';
+            edit.className = 'btn btn-secondary btn-sm';
             edit.dataset.commandSetAction = 'edit-primary';
             edit.dataset.commandSetId = commandSet.id;
             edit.textContent = this.t('common.edit', 'Edit');
@@ -787,17 +788,28 @@ window.CommandSetManager = {
         });
     },
 
+    // The example step uses a parameter, and a set cannot be saved with one
+    // that is not declared.
+    declareParameter(name) {
+        const input = document.getElementById('commandSetParameterNames');
+        if (!input) return;
+        const names = input.value.split(',').map(item => item.trim()).filter(Boolean);
+        if (!names.includes(name)) input.value = [...names, name].join(', ');
+    },
+
     emitWithAck(event, payload, onSuccess, onFailure, acceptsAck = () => true) {
         if (!window.socket) return;
         window.socket.emit(event, payload, acknowledgement => {
-            if (!acceptsAck()) return;
+            const accepted = acceptsAck();
             if (!acknowledgement?.success) {
-                onFailure?.(acknowledgement);
+                if (accepted) onFailure?.(acknowledgement);
                 window.showNotification?.(
-                    acknowledgement?.error || this.t('common.error', 'Operation failed'), 'error',
+                    window.WebSSHServerText?.message(acknowledgement) || acknowledgement?.error
+                        || this.t('common.error', 'Operation failed'), 'error',
                 );
                 return;
             }
+            if (!accepted) return;
             onSuccess?.(acknowledgement);
         });
     },

@@ -101,6 +101,7 @@
         <div id="shellGroups"></div>
     </aside>
 
+    <p id="appLoading" class="app-loading" data-i18n="overviewWorkspace.loading">Loading…</p>
     <section id="primaryWorkspaceSurface" class="primary-workspace-surface" aria-label="Application workspace" data-i18n-aria-label="workspace.application" hidden></section>
 
     {{if eq $.OverviewLayout "classic"}}
@@ -177,12 +178,14 @@
     <script src="{{$.Asset "js/realtime-shim-terminal-tools.js"}}"></script>
     <script src="{{$.Asset "js/realtime-catalog.js"}}"></script>
     <script src="{{$.Asset "js/realtime-terminal.js"}}"></script>
+    <script src="{{$.Asset "js/realtime-heartbeat.js"}}"></script>
     <script src="{{$.Asset "js/realtime-shim.js"}}"></script>
 
     <script id="websshRuntimeLimits" type="application/json">{{$.RuntimeLimits}}</script>
     <script src="{{$.Asset "js/runtime-limits.js"}}"></script>
     <script src="{{$.Asset "js/http-client.js"}}"></script>
     <script src="{{$.Asset "js/i18n.js"}}" data-locales='{{json $.TranslationAssets}}'></script>
+    <script src="{{$.Asset "js/server-text.js"}}"></script>
     <script src="{{$.Asset "js/confirm-dialog.js"}}"></script>
     <script src="{{$.Asset "js/i18n/en.js"}}"></script>
     <script src="{{$.Asset "js/socket-protocol.js"}}"></script>
@@ -238,6 +241,9 @@
     <script src="{{$.Asset "js/file-workspace-state.js"}}"></script>
     <script src="{{$.Asset "js/smb-source-dialog.js"}}"></script>
     <script src="{{$.Asset "js/file-directory-requests.js"}}"></script>
+    <script src="{{$.Asset "js/visible-text.js"}}"></script>
+    <script src="{{$.Asset "js/file-entry-text.js"}}"></script>
+    <script src="{{$.Asset "js/file-batch-operations.js"}}"></script>
     <script src="{{$.Asset "js/file-mutation-dialog.js"}}"></script>
     <script src="{{$.Asset "js/permission-job-dialog.js"}}"></script>
     <script src="{{$.Asset "js/byte-size.js"}}"></script>
@@ -270,6 +276,7 @@
     <script src="{{$.Asset "js/overview-workspace.js"}}"></script>
     {{end}}
     <script src="{{$.Asset "js/herdr-control-bar.js"}}"></script>
+    <script src="{{$.Asset "js/terminal-key-row.js"}}"></script>
     <script src="{{$.Asset "js/host-resource-layout.js"}}"></script>
     <script src="{{$.Asset "js/terminal-search.js"}}"></script>
     <script src="{{$.Asset "js/file-preview.js"}}"></script>

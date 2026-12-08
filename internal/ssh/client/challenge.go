@@ -21,7 +21,7 @@ func askUser(ctx context.Context, wd *watchdog, ch Challenger, h hop, name, inst
 	if len(questions) > maxQuestions {
 		return nil, errAuthExhausted
 	}
-	q := Challenge{Role: h.role, Host: h.Host, Port: h.Port,
+	q := Challenge{Role: h.role, User: h.User, Host: h.Host, Port: h.Port,
 		Name: cleanText(name, maxQuestionChars), Instruction: cleanText(instruction, maxBannerChars)}
 	for i, text := range questions {
 		q.Questions = append(q.Questions, Question{Text: cleanText(text, maxQuestionChars), Echo: echos[i]})

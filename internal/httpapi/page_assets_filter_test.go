@@ -39,7 +39,7 @@ func TestAssetIndexKeepsEveryShippedFile(t *testing.T) {
 func TestAssetIndexLeavesOutStrayFiles(t *testing.T) {
 	kept := []string{
 		"js/app.js", "css/site.css", "icons/services/plex.svg", "images/bg.webp",
-		"vendor/roboto/Roboto-Variable.ttf", "vendor/xterm/LICENSE", "vendor/roboto/OFL.txt",
+		"vendor/roboto/Roboto-Variable.woff2", "vendor/xterm/LICENSE", "vendor/roboto/OFL.txt",
 		"vendor/UI-FONTS.md", "vendor/terminal-fonts/licenses/Hack/LICENSE.md",
 		"icons/services/LICENSE.md", "i18n/commands/de.json", "shell/tmux-sync.bash",
 	}

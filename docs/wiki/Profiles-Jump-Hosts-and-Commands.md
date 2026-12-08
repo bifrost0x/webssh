@@ -432,7 +432,8 @@ launched for an active session.
 
 For an interactive parameterized set, enter comma-separated parameter names
 in the set editor and use **Add argument step**. Each step is a JSON array:
-`["ls", "--", "{{path}}"]`. Declare `path`, then enter its value when launching
+`["ls", "--", "{{path}}"]`. The example step adds `path` to the parameter names;
+declare every other name you use yourself. Then enter its value when launching
 from the active session's **Commands** panel. **Resolve preview** shows the full
 POSIX command for that session. Review it, choose **Insert**, and press Enter in
 the terminal to execute. Editing a value or changing sessions invalidates the

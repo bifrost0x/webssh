@@ -32,6 +32,19 @@ func TestStartRemovesWorkLeftovers(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// The directory of a command that was killed goes after a day; a
+	// younger one may belong to a running command.
+	for dir, age := range map[string]time.Duration{"cli-2": 25 * time.Hour, "cli-3": time.Hour} {
+		path := filepath.Join(root, dir)
+		if err := os.MkdirAll(filepath.Join(path, "inspect-1"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		changed := time.Now().Add(-age)
+		if err := os.Chtimes(path, changed, changed); err != nil {
+			t.Fatal(err)
+		}
+	}
+	keep = slices.Insert(keep, 2, "cli-3")
 	if _, err := NewOperations(root, time.Minute, time.Minute); err != nil {
 		t.Fatal(err)
 	}

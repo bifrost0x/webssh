@@ -14,12 +14,13 @@
         load('WebSSHRealtimeWire', './realtime-wire.js'),
         load('WebSSHRealtimeCatalog', './realtime-catalog.js'),
         load('WebSSHRealtimeTerminal', './realtime-terminal.js'),
+        load('WebSSHRealtimeHeartbeat', './realtime-heartbeat.js'),
     );
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (typeof window !== 'undefined' && root === window) {
         root.io = api.io;
     }
-})(typeof window !== 'undefined' ? window : globalThis, function (root, emitter, acks, wire, catalog, terminal) {
+})(typeof window !== 'undefined' ? window : globalThis, function (root, emitter, acks, wire, catalog, terminal, heartbeat) {
     'use strict';
 
     const {Emitter} = emitter;
@@ -32,6 +33,9 @@
         autoConnect: true, reconnection: true, reconnectionDelay: 1000,
         reconnectionDelayMax: 5000, randomizationFactor: 0.5, timeout: 20000,
     };
+
+    // File requests whose request or answer can be megabytes in one frame.
+    const LARGE_ANSWERS = new Set(['files.list', 'files.preview', 'files.preview.image', 'files.edit.open', 'files.edit.save']);
 
     function randomId() {
         const bytes = new Uint8Array(12);
@@ -113,6 +117,16 @@
             // the next hello reattaches them or they are reported ended.
             this._unrestored = new Set();
             this._statusPending = false;
+            // The connection the next one takes over from; the server ends
+            // it first, so nothing held back on it arrives later.
+            this._previous = '';
+            // Input of the last connection may not have arrived.
+            this.inputUncertain = false;
+            this._heartbeat = heartbeat.create({
+                probe: () => { this._request('session.keepalive', {}); },
+                lost: () => this._lost(),
+                largeAnswer: () => [...this._pending.values()].some(entry => LARGE_ANSWERS.has(entry.type)),
+            }, this.opts.heartbeat);
             if (this.opts.autoConnect) this.connect();
         }
 
@@ -190,7 +204,7 @@
         _catalogHost() {
             return {
                 root,
-                request: (type, payload) => this._request(type, payload),
+                request: (type, payload, timeout) => this._request(type, payload, timeout),
                 dispatch: (event, ...args) => this._dispatch(event, ...args),
                 later: fn => this._later(fn),
                 // GET <root><path> as JSON in the session of the page.
@@ -207,7 +221,7 @@
 
         // Requests resolve with the v1 result; a lost connection or a
         // missing result becomes a failure, never a hanging promise.
-        _request(type, payload) {
+        _request(type, payload, timeout = this.opts.requestTimeout) {
             return new Promise(resolve => {
                 const ws = this._ws;
                 if (!ws || !this.connected) {
@@ -218,8 +232,8 @@
                 const timer = root.setTimeout(() => {
                     this._pending.delete(id);
                     resolve(acks.transportFailure('timeout', 'The server did not answer in time.'));
-                }, this.opts.requestTimeout);
-                this._pending.set(id, {resolve, timer});
+                }, timeout);
+                this._pending.set(id, {resolve, timer, type});
                 try {
                     ws.send(wire.encodeEnvelope(type, payload, id));
                 } catch {
@@ -243,6 +257,7 @@
                 request: (type, payload) => this._request(type, payload),
                 send: (type, payload) => this._send(type, payload),
                 sendBinary: bytes => this._sendBinary(bytes),
+                inputSent: () => this._heartbeat.input(),
                 dispatch: (event, ...args) => this._dispatch(event, ...args),
                 listenerCount: event => this.listeners(event).length,
                 answer: acks.answer,
@@ -265,7 +280,8 @@
         _open() {
             let ws;
             try {
-                ws = new root.WebSocket(this.url, [wire.SUBPROTOCOL]);
+                const replaces = this._previous ? `?replaces=${encodeURIComponent(this._previous)}` : '';
+                ws = new root.WebSocket(this.url + replaces, [wire.SUBPROTOCOL]);
             } catch (error) {
                 this._dispatch('connect_error', error);
                 this._scheduleReconnect();
@@ -299,7 +315,17 @@
             try { ws.close(wire.CLOSE.PROTOCOL_VIOLATION, 'protocol violation'); } catch { /* closing */ }
         }
 
+        // The connection looks open but brings nothing any more. Its close
+        // event can take minutes on a dead path, so it is not waited for.
+        _lost() {
+            const ws = this._ws;
+            if (!ws) return;
+            try { ws.close(4000, 'no answer'); } catch { /* already closing */ }
+            this._closed(4000, 'no answer');
+        }
+
         _message(ws, data) {
+            this._heartbeat.frame();
             if (typeof data !== 'string') {
                 const frame = this._helloSeen ? wire.decodeFrame(data) : null;
                 if (!frame) this._violation(ws);
@@ -344,10 +370,15 @@
             this._terminal = terminal.create(this._terminalHost());
             this.id = typeof payload.connection_id === 'string' && payload.connection_id ? payload.connection_id : randomId();
             this.io.engine.id = this.id;
+            this._previous = '';
             this.connected = true;
             this.disconnected = false;
             if (reconnected) this.io._dispatch('reconnect', attempts);
             this._dispatch('connect');
+            this.inputUncertain = false;
+            // Without the takeover on the server, giving up a connection
+            // could let its input run after the page is connected again.
+            if (payload.replaces === true && this._ws === ws) this._heartbeat.start();
             // Python sent ssh_session_restored before connected{success}.
             // Bounded, so one slow attach cannot hold back the whole page.
             const restored = this._terminal.restore(payload.restorable);
@@ -379,6 +410,11 @@
 
         _teardown() {
             root.clearTimeout(this._connectTimer);
+            if (this.connected) {
+                this._previous = this.id;
+                this.inputUncertain = this._heartbeat.unanswered;
+            }
+            this._heartbeat.stop();
             this._ws = null;
             this.connected = false;
             this.disconnected = true;

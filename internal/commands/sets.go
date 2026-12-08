@@ -53,10 +53,10 @@ func (l *Library) validatePayload(p map[string]any, sets []map[string]any, idx c
 	rawName, _ := p["name"].(string)
 	name := pystr.Strip(rawName)
 	if name == "" {
-		return validated{}, invalid("Command set name is required")
+		return validated{}, invalid(msgSetName)
 	}
 	if runeLen(name) > MaxSetNameRunes {
-		return validated{}, invalid("Command set name must be 128 characters or fewer")
+		return validated{}, invalid(msgSetNameLength)
 	}
 	description, ok := "", true
 	if v, present := p["description"]; present {
@@ -78,7 +78,7 @@ func (l *Library) validatePayload(p map[string]any, sets []map[string]any, idx c
 	for _, s := range sets {
 		storedName, _ := s["name"].(string)
 		if s["id"] != id && fold(storedName) == fold(name) {
-			return validated{}, invalid("A command set with this name already exists")
+			return validated{}, invalid(msgSetNameTaken)
 		}
 		if legacy == nil && s["id"] == id {
 			legacy = s
@@ -110,10 +110,18 @@ func (l *Library) validatePayload(p map[string]any, sets []map[string]any, idx c
 	}
 	steps, _, msg := normalizeSteps(p["steps"], idx)
 	if msg != "" {
+		if raw, _ := p["steps"].([]any); slices.ContainsFunc(raw, isArgvStep) {
+			msg = msgArgvUndeclared
+		}
 		return validated{}, invalid(msg)
 	}
 	out.steps = steps
 	return out, nil
+}
+
+func isArgvStep(step any) bool {
+	m, _ := step.(map[string]any)
+	return m["type"] == "argv"
 }
 
 // snapshot is the user's commands and sets of one transaction.
@@ -216,7 +224,7 @@ func (l *Library) saveSetTx(ctx context.Context, tx *store.Tx, userID int64, p m
 			return nil, err
 		}
 		if len(usages) > 0 {
-			return nil, invalid("Remove startup profile references before adding command parameters")
+			return nil, invalid(msgSetStartup)
 		}
 	}
 	s, err := readSnapshot(ctx, tx, userID)

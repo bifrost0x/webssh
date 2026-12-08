@@ -40,7 +40,7 @@ func (s *Service) SetManagerTx(ctx context.Context, tx *store.Tx, id int64, mana
 	if n, _ := res.RowsAffected(); n == 0 {
 		return errNotFound
 	}
-	return nil
+	return s.endGrantsTx(ctx, tx, id)
 }
 
 // ReleaseTx makes a managed account local again when its provider
@@ -76,7 +76,14 @@ func (s *Service) RaiseGenerationTx(ctx context.Context, tx *store.Tx, userID in
 	if err != nil {
 		return 0, fmt.Errorf("accounts: raise generation: %w", err)
 	}
-	return gen, nil
+	return gen, s.endGrantsTx(ctx, tx, userID)
+}
+
+func (s *Service) endGrantsTx(ctx context.Context, tx *store.Tx, userID int64) error {
+	if s.EndGrantsTx == nil {
+		return nil
+	}
+	return s.EndGrantsTx(ctx, tx, userID)
 }
 
 // BreakGlassAdminTx reports whether an unlocked administrator exists that

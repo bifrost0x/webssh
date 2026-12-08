@@ -124,10 +124,17 @@ func (s *Service) signedIn(ctx context.Context, userID int64, username string, e
 		if required, _, err = RevalidationTx(ctx, tx, userID); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE authldap_identities SET directory_username = ?, distinguished_name = ?,
-			subject = CASE WHEN subject = ? THEN ? ELSE subject END, last_verified_us = ? WHERE user_id = ?`,
-			username, entry.DN, entry.LegacySubject, entry.Subject, now.UnixMicro(), userID); err != nil {
+		res, err := tx.ExecContext(ctx, `UPDATE authldap_identities SET directory_username = ?, distinguished_name = ?,
+			subject = CASE WHEN subject = ? THEN ? ELSE subject END, last_verified_us = ?
+			WHERE user_id = ? AND provider = ? AND subject IN (?, ?)`,
+			username, entry.DN, entry.LegacySubject, entry.Subject, now.UnixMicro(), userID, s.Provider, entry.Subject, entry.LegacySubject)
+		if err != nil {
 			return fmt.Errorf("ldap: record sign-in: %w", err)
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			// Unlinked, or linked to another entry, while the directory
+			// checked the password.
+			return errAuthFailed
 		}
 		if required {
 			if err := s.Accounts.RaiseGenerationTx(ctx, tx, userID); err != nil {
@@ -139,6 +146,9 @@ func (s *Service) signedIn(ctx context.Context, userID int64, username string, e
 		}
 		return checkedTx(ctx, tx, userID, now)
 	})
+	if fault.Is(err, fault.AuthFailed) {
+		return errAuthFailed
+	}
 	if err != nil {
 		return fault.Wrap(fault.StorageError, err, "")
 	}

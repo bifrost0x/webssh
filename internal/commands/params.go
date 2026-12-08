@@ -55,6 +55,14 @@ const (
 	msgExactValues    = "Provide exactly the declared command parameter values"
 	msgValueText      = "Parameter values must be text without control characters, at most 1024 characters each"
 	msgInteractive    = "Parameterized command sets require interactive launch after connecting"
+	msgArgvUndeclared = "Declare at least one parameter name for argument steps"
+	msgStartupLength  = "Startup commands must not exceed 4096 characters"
+	msgSetName        = "Command set name is required"
+	msgSetNameLength  = "Command set name must be 128 characters or fewer"
+	msgSetNameTaken   = "A command set with this name already exists"
+	msgSetEmpty       = "Command set must contain at least one step"
+	msgSetStartup     = "Remove startup profile references before adding command parameters"
+	msgCommandFields  = "Name, command, and description are required"
 )
 
 // rawParam is one declaration as stored: the members of the object, or
@@ -186,7 +194,7 @@ func resolveArgv(steps [][]string, declared []string, values map[string]any, val
 func normalizeStartup(v string) (string, string) {
 	switch {
 	case utf8.RuneCountInString(v) > MaxResolvedRunes:
-		return "", "Startup commands must not exceed 4096 characters"
+		return "", msgStartupLength
 	case strings.IndexByte(v, 0) >= 0:
 		return "", "Startup commands must not contain NUL bytes"
 	case !utf8.ValidString(v):

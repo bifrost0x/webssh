@@ -66,6 +66,15 @@ test('reviews target and both versions, downloads exact original and saves delib
     await expect(page.locator('#fileEditor')).toBeHidden();
 });
 
+test('Ctrl+S opens the review and saves nothing', async ({ page }) => {
+    await page.locator('#editorContent').fill('changed');
+    await page.locator('#editorContent').press('Control+s');
+    await expect(page.locator('#editorReview')).toBeVisible();
+    await expect(page.locator('#editorReviewEdited')).toHaveValue('changed');
+    expect(await page.evaluate(() => window.__reviewSaves.length)).toBe(0);
+    expect(await page.locator('#editorContent').evaluate(field => getComputedStyle(field).fontFamily)).toMatch(/mono/i);
+});
+
 test('failed save keeps draft and review, then SMB consent retries only the reviewed text', async ({ page }) => {
     await page.locator('#editorContent').fill('changed');
     await page.locator('#editorSaveBtn').click();

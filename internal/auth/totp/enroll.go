@@ -33,8 +33,8 @@ type Activation struct {
 }
 
 var (
-	errLabel      = fault.New(fault.InvalidValue, "Authenticator label is invalid")
-	errEnrollment = fault.New(fault.InvalidRequest, "TOTP enrollment could not be verified")
+	errLabel      = fault.Refused(fault.InvalidValue, "authenticator_label", "Authenticator label is invalid")
+	errEnrollment = fault.Refused(fault.InvalidRequest, "authenticator_code", "TOTP enrollment could not be verified")
 )
 
 // quote percent-encodes like Python's urllib.parse.quote with safe="/".

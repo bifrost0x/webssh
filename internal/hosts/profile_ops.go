@@ -73,7 +73,7 @@ func (s *Service) OrganizeProfile(ctx context.Context, owner int64, req protocol
 			return nil, invalid("Invalid group")
 		}
 		if group = pystr.Strip(g); pyLen(group) > maxGroupLength {
-			return nil, invalid("Group must not exceed 64 characters")
+			return nil, refused("group_length", "Group must not exceed 64 characters")
 		}
 	}
 	if hasFavorite && !isBool(req.Favorite) {
@@ -141,7 +141,7 @@ func (s *Service) MoveProfile(ctx context.Context, owner int64, req protocol.Hos
 	}
 	source, target = pystr.Strip(source), pystr.Strip(target)
 	if pyLen(source) > maxGroupLength || pyLen(target) > maxGroupLength {
-		return protocol.HostsMoved{}, invalid("Group must not exceed 64 characters")
+		return protocol.HostsMoved{}, refused("group_length", "Group must not exceed 64 characters")
 	}
 	targetIndex, ok := asInt(req.TargetIndex)
 	if !isIntegerToken(req.TargetIndex) || (ok && targetIndex < 0) || (!ok && string(req.TargetIndex)[0] == '-') {
