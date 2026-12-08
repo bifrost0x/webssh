@@ -59,7 +59,8 @@
 .automation-dialog ul { padding-left: 20px; line-height: 1.8; overflow-wrap: anywhere; }
 .automation-prompt { max-width: 480px; }
 .automation-prompt h2 { font-size: 22px; margin-bottom: 16px; }
-.automation-prompt p { color: var(--ws2-text-secondary); line-height: 1.6; }
+.automation-prompt p { color: var(--ws2-text-secondary); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.automation-prompt [hidden] { display: none !important; }
 .automation-run { padding-block: 24px; border-bottom: 1px solid var(--ws2-border); }
 .automation-run:first-child { padding-top: 8px; }
 .automation-run summary { cursor: pointer; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }

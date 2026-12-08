@@ -121,3 +121,12 @@ test('every text the automation tools name exists in every language', () => {
         for (const key of keys) assert.match(source, new RegExp(`"automation\\.${key.replace('.', '\\.')}":`), `${language}: ${key}`);
     }
 });
+
+test('a renamed workflow counts as changed, unset defaults do not', () => {
+    const stored = {id: 'a', name: 'Patch', stop_on_error: true, steps: [{name: 'One', command: 'uptime', timeout: 30}]};
+    const draft = {id: 'a', name: 'Patch', stop_on_error: true, steps: [{name: 'One', command: 'uptime', timeout: 30, sudo: false}]};
+    assert.equal(Tools.sameWorkflow(stored, draft), true);
+    assert.equal(Tools.sameWorkflow(stored, {...draft, name: 'Patch hosts'}), false);
+    assert.equal(Tools.sameWorkflow(stored, {...draft, stop_on_error: false}), false);
+    assert.equal(Tools.sameWorkflow(stored, {...draft, steps: [{...draft.steps[0], sudo: true}]}), false);
+});
