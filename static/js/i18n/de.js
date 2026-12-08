@@ -1519,6 +1519,7 @@ window.i18n.registerLocales({
         'connection.cancelUnconfirmed': 'Der Abbruch wurde nicht bestätigt. Der Verbindungsversuch läuft noch; versuche erneut abzubrechen.',
         'connection.cancelAlreadyStopped': 'Der Verbindungsversuch ist nicht mehr aktiv.',
         'connection.reconnected': 'Wieder verbunden!',
+        'connection.reconnectedCheckInput': 'Wieder verbunden. Deine letzten Eingaben sind möglicherweise nicht angekommen. Prüfe das, bevor du sie wiederholst.',
         'connection.lostReconnecting': 'Verbindung unterbrochen. Wiederverbindung läuft...',
         'connection.lostReconnectingAttempt': 'Verbindung unterbrochen. Wiederverbindung läuft... (Versuch {attempt})',
         'connection.disconnectedFromServer': 'Verbindung zum Server getrennt',

@@ -1514,6 +1514,7 @@ window.i18n.registerLocales({
         'connection.cancelUnconfirmed': '未能确认取消操作。连接尝试仍在等待中；请再次尝试取消。',
         'connection.cancelAlreadyStopped': '该连接尝试已不再处于活动状态。',
         'connection.reconnected': '已重新连接！',
+        'connection.reconnectedCheckInput': '已重新连接。您最后输入的内容可能未送达，请先确认再重新输入。',
         'connection.lostReconnecting': '连接已中断。正在重新连接…',
         'connection.lostReconnectingAttempt': '连接已中断。正在重新连接…（第 {attempt} 次尝试）',
         'connection.disconnectedFromServer': '已断开与服务器的连接',

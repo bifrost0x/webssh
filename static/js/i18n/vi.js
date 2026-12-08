@@ -1514,6 +1514,7 @@ window.i18n.registerLocales({
         'connection.cancelUnconfirmed': 'Không thể xác nhận việc hủy. Lần kết nối vẫn đang chờ; hãy thử hủy lại.',
         'connection.cancelAlreadyStopped': 'Lần kết nối không còn hoạt động.',
         'connection.reconnected': 'Đã kết nối lại!',
+        'connection.reconnectedCheckInput': 'Đã kết nối lại. Nội dung bạn gõ sau cùng có thể chưa được gửi đến. Hãy kiểm tra trước khi gõ lại.',
         'connection.lostReconnecting': 'Mất kết nối. Đang kết nối lại...',
         'connection.lostReconnectingAttempt': 'Mất kết nối. Đang kết nối lại... (lần thử {attempt})',
         'connection.disconnectedFromServer': 'Đã ngắt kết nối với máy chủ',

@@ -1515,6 +1515,7 @@ window.i18n.registerLocales({
         'connection.cancelUnconfirmed': 'No se confirmó la cancelación. El intento sigue pendiente; intenta cancelarlo de nuevo.',
         'connection.cancelAlreadyStopped': 'El intento de conexión ya no está activo.',
         'connection.reconnected': '¡Conexión restablecida!',
+        'connection.reconnectedCheckInput': 'Conexión restablecida. Es posible que lo último que escribiste no haya llegado. Compruébalo antes de volver a escribirlo.',
         'connection.lostReconnecting': 'Conexión perdida. Reconectando...',
         'connection.lostReconnectingAttempt': 'Conexión perdida. Reconectando... (intento {attempt})',
         'connection.disconnectedFromServer': 'Desconectado del servidor',

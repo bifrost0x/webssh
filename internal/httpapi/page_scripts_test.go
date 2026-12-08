@@ -35,6 +35,7 @@ var realtimeClient = []string{
 	"js/realtime-shim-terminal-tools.js",
 	"js/realtime-catalog.js",
 	"js/realtime-terminal.js",
+	"js/realtime-heartbeat.js",
 	"js/realtime-shim.js",
 }
 

@@ -320,6 +320,7 @@
             if (iseq === channel.awaitingResend) channel.awaitingResend = null;
             if (ack) channel.pendingInput.set(iseq, {ack, quiet: data.acknowledge_backpressure === true});
             host.sendBinary(wire.encodeInput(channel.id, iseq, bytes, Boolean(ack)));
+            host.inputSent?.();
         }
 
         function inputAck(payload) {

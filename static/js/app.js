@@ -838,13 +838,22 @@
         const reconnectBar = document.getElementById('reconnectBar');
         if (reconnectBar && reconnectBar.style.display !== 'none') {
             reconnectBar.style.display = 'none';
-            showNotification(
-                window.i18n
-                    ? i18n.t('connection.reconnected')
-                    : 'Reconnected!',
-                'success',
-                2000
-            );
+            if (socket.inputUncertain) {
+                showNotification(
+                    window.i18n?.t('connection.reconnectedCheckInput')
+                        || 'Connected again. What you typed last may not have arrived. Check before you type it again.',
+                    'warning',
+                    12000
+                );
+            } else {
+                showNotification(
+                    window.i18n
+                        ? i18n.t('connection.reconnected')
+                        : 'Reconnected!',
+                    'success',
+                    2000
+                );
+            }
         }
         if (!keepAliveInterval) {
             keepAliveInterval = setInterval(() => {

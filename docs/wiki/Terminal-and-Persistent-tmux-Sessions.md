@@ -208,6 +208,12 @@ The browser can restore UI state for live sessions after refresh without
 injecting terminal input. The underlying SSH transport remains process-local;
 a WebSSH process restart closes a normal SSH session.
 
+When a network stops delivering without closing the connection, a visible
+page notices it within about 20 seconds of typing, or about 40 seconds when
+idle, and reconnects. WebSSH ends the page's old connection first, so input
+that was still on its way there is dropped and cannot run later. The page then
+asks you to check what you typed last. Other tabs and browsers stay connected.
+
 Manual reconnect behavior depends on authentication:
 
 - stored-key and Tailscale sessions can reconnect directly when authorized;

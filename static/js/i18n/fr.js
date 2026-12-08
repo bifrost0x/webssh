@@ -1515,6 +1515,7 @@ window.i18n.registerLocales({
         'connection.cancelUnconfirmed': 'L’annulation n’a pas été confirmée. La tentative est toujours en attente ; réessayez de l’annuler.',
         'connection.cancelAlreadyStopped': 'La tentative de connexion n’est plus active.',
         'connection.reconnected': 'Reconnexion réussie !',
+        'connection.reconnectedCheckInput': 'Reconnexion réussie. Vos dernières saisies ne sont peut-être pas arrivées. Vérifiez avant de les retaper.',
         'connection.lostReconnecting': 'Connexion perdue. Reconnexion en cours...',
         'connection.lostReconnectingAttempt': 'Connexion perdue. Reconnexion en cours... (tentative {attempt})',
         'connection.disconnectedFromServer': 'Déconnecté du serveur',
