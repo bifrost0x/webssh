@@ -90,7 +90,7 @@ func (d *Dialer) Dial(ctx context.Context, t Target, ix Interaction) (*Conn, err
 	if err != nil {
 		return nil, err
 	}
-	first := conn.RemoteAddr()
+	first := conn
 	var chain []*ssh.Client
 	closeChain := func() {
 		for _, c := range slices.Backward(chain) {
@@ -111,9 +111,9 @@ func (d *Dialer) Dial(ctx context.Context, t Target, ix Interaction) (*Conn, err
 		}
 		chain = append(chain, client)
 	}
-	c := newConn(chain, cfg.Keepalive, cfg.HandshakeTimeout)
+	c := newConn(first, chain, cfg.Keepalive, cfg.HandshakeTimeout)
 	if t.dialVariant() == nil {
-		c.route, c.routed = routeOf(first, t, hops), true
+		c.route, c.routed = routeOf(first.RemoteAddr(), t, hops), true
 	}
 	if t.Variant != nil && t.Variant.Ready != nil {
 		if err := t.Variant.Ready(ctx, chain[len(chain)-1]); err != nil {
