@@ -102,10 +102,14 @@ function expectedContents(srcPath, dest) {
       ]),
       ['const i=e.params[0]||1,s=p.UnicodeService.extractWidth(t),r=this._activeBuffer.x-s,n=this._activeBuffer.lines.get(this._activeBuffer.ybase+this._activeBuffer.y).getString(r),o=new Uint32Array(n.length*i);',
         'const s=p.UnicodeService.extractWidth(t),r=this._activeBuffer.x-s,n=this._activeBuffer.lines.get(this._activeBuffer.ybase+this._activeBuffer.y).getString(r);const i=Math.min(e.params[0]||1,Math.floor(this._websshRepeatBudget/Math.max(1,n.length)));if(!i)return!0;this._websshRepeatBudget-=n.length*i;const o=new Uint32Array(n.length*i);'],
+      // Combining marks join one cell without limit and every repaint lays the
+      // whole cluster out again. 64 UTF-16 units leave room for real text.
+      ['2097152&s?this._combined[e]+=(0,o.stringFromCodePoint)(t):',
+        '2097152&s?this._combined[e].length<64&&(this._combined[e]+=(0,o.stringFromCodePoint)(t)):'],
     ];
     for (const [before, after] of replacements) {
       if (patched.split(before).length !== 2) {
-        throw new Error('xterm CSI implementation changed; review the bounded-count patch.');
+        throw new Error('xterm implementation changed; review the bounded-count and cell-length patches.');
       }
       patched = patched.replace(before, after);
     }
