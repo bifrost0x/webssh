@@ -130,7 +130,7 @@
                 'ini': 'ini', 'conf': 'ini', 'cfg': 'ini',
                 'dockerfile': 'dockerfile'
             };
-            return langMap[ext] || 'plaintext';
+            return Object.hasOwn(langMap, ext) ? langMap[ext] : 'plaintext';
         },
 
         formatFileSize(bytes) {
@@ -212,7 +212,7 @@
             this.showLoading();
             window.ModalManager.open(this.modal);
 
-            document.getElementById('previewFilename').textContent = filename;
+            document.getElementById('previewFilename').textContent = window.VisibleText?.mark(filename) ?? filename;
             document.getElementById('previewSize').textContent = '';
 
             if (fileType === 'image') {
@@ -301,7 +301,7 @@
                 'gif': 'image/gif', 'svg': 'image/svg+xml', 'webp': 'image/webp',
                 'ico': 'image/x-icon', 'bmp': 'image/bmp'
             };
-            return mimeTypes[ext] || 'application/octet-stream';
+            return Object.hasOwn(mimeTypes, ext) ? mimeTypes[ext] : 'application/octet-stream';
         },
 
         handlePreviewData(data) {
@@ -750,7 +750,7 @@
                 ...this.editTarget, content, revision: this.editRevision,
                 encoding: this.editEncoding, newline: this.editNewline,
             });
-            document.getElementById('editorReviewTarget').textContent = `${this.editTarget.endpoint}\n${this.editTarget.path}`;
+            document.getElementById('editorReviewTarget').textContent = `${this.editTarget.endpoint}\n${window.VisibleText?.mark(this.editTarget.path) ?? this.editTarget.path}`;
             window.FileEditDiff.render(document.getElementById('editorReviewDiff'), diff);
             document.getElementById('editorReviewLimited')?.classList[diff.limited ? 'remove' : 'add']('hidden');
             document.getElementById('editorReviewOriginal').value = this.editBaseline;

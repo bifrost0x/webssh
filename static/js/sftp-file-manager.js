@@ -3572,12 +3572,32 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             && input.value !== input.title;
         if (!editing) input.value = path;
         input.title = path;
+        this.updatePathHint(input, path);
         if (pane === 'left' && this.displayMode === 'embedded') {
             const heading = document.getElementById('sessionFilesHeading');
             const source = this.panes[pane]?.source || this.workspace.getActiveTab(pane)?.source;
             if (heading) heading.textContent = source?.label || this.t('workspaceContext.files', 'Files');
         }
         if (document.activeElement !== input) input.scrollLeft = input.scrollWidth;
+    }
+
+    // The field keeps the true path; characters that hide or reorder it are
+    // shown below.
+    updatePathHint(input, path) {
+        const nav = input.closest?.('.fm-pane-nav');
+        if (!nav) return;
+        const shown = this.visibleName(path);
+        let hint = nav.nextElementSibling?.classList.contains('fm-path-hint') ? nav.nextElementSibling : null;
+        if (shown === path) {
+            hint?.remove();
+            return;
+        }
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.className = 'fm-path-hint';
+            nav.after(hint);
+        }
+        hint.textContent = this.t('fm.pathHiddenCharacters', 'Contains hidden characters: {path}').replace('{path}', () => shown);
     }
 
     // A typed path that was not opened is replaced by the folder shown, unless
@@ -3732,6 +3752,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         html += sortedFiles.map((file, sortedIndex) => {
             const originalIndex = indexMap.get(sortedIndex);
             const icon = file.is_dir ? 'folder' : this.getFileIcon(file.name);
+            const shownName = this.visibleName(file.name);
             return `
                 <div class="fm-file-item ${file.is_dir ? 'directory' : ''} ${state.selected.has(originalIndex) ? 'selected' : ''}"
                      data-index="${this.escapeHtml(originalIndex)}"
@@ -3743,10 +3764,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     <button type="button" class="fm-file-checkbox material-icons" role="checkbox"
                             tabindex="-1"
                             aria-checked="${state.selected.has(originalIndex)}"
-                            aria-label="${this.escapeHtml(this.t('fm.workspace.selectItem', 'Select'))}: ${this.escapeHtml(file.name)}">${state.selected.has(originalIndex) ? 'check_box' : 'check_box_outline_blank'}</button>
+                            aria-label="${this.escapeHtml(this.t('fm.workspace.selectItem', 'Select'))}: ${this.escapeHtml(shownName)}">${state.selected.has(originalIndex) ? 'check_box' : 'check_box_outline_blank'}</button>
                     <span class="material-icons fm-file-icon ${file.is_dir ? 'folder' : 'file'}">${this.escapeHtml(icon)}</span>
                     <div class="fm-file-info">
-                        <div class="fm-file-name">${this.escapeHtml(file.name)}</div>
+                        <div class="fm-file-name" title="${this.escapeHtml(shownName)}">${this.escapeHtml(shownName)}</div>
                     </div>
                     <div class="fm-file-size">${this.escapeHtml(file.is_dir ? '-' : this.formatSize(file.size || 0))}</div>
                     <div class="fm-file-modified">${this.escapeHtml(this.formatModified(file.modified))}</div>
@@ -4939,7 +4960,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                             : picker.directories.map((directory, index) => `
                                 <button type="button" class="fm-move-picker-directory" data-move-picker-directory="${this.escapeHtml(index)}">
                                     <span class="material-icons" aria-hidden="true">folder</span>
-                                    <span>${this.escapeHtml(directory.name)}</span>
+                                    <span>${this.escapeHtml(this.visibleName(directory.name))}</span>
                                     <span class="material-icons" aria-hidden="true">chevron_right</span>
                                 </button>`).join('') + (
                                     this.isDirectoryContinuationCursor(picker.nextCursor)
@@ -6490,13 +6511,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     ${t.type === 'upload' ? '⬆️' : t.type === 'download' ? '⬇️' : '↔️'}
                 </div>
                 <div class="fm-transfer-info">
-                    <div class="fm-transfer-name">${this.escapeHtml(t.filename)}</div>
+                    <div class="fm-transfer-name">${this.escapeHtml(this.visibleName(t.filename))}</div>
                     <div class="fm-transfer-endpoints">${this.escapeHtml(endpoints.source)} → ${this.escapeHtml(endpoints.destination)}</div>
                     ${reason ? `<div class="fm-transfer-error" role="status">${reason}</div>` : ''}
                     ${t.status === 'error' && window.CustomerWorkflows ? `<details class="fm-recovery-guidance"><summary>${this.escapeHtml(this.t('customer.nextSteps', 'What can I do?'))}</summary><p>${this.escapeHtml(this.t('customer.' + window.CustomerWorkflows.adviceKey(t.errorCode, t.reason, this.currentUserIsAdmin()), 'Inspect the destination before repeating this operation.'))}</p><p>${this.escapeHtml([t.sourcePath, t.targetPath].filter(Boolean).join(' → '))}</p></details>` : ''}
                     ${retryHint ? `<div class="fm-transfer-error">${this.escapeHtml(retryHint)}</div>` : ''}
                     ${t.status === 'active' ? `
-                        <div class="fm-transfer-progress-bar" role="progressbar" aria-label="${this.escapeHtml(t.filename)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${this.escapeHtml(progress)}">
+                        <div class="fm-transfer-progress-bar" role="progressbar" aria-label="${this.escapeHtml(this.visibleName(t.filename))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${this.escapeHtml(progress)}">
                             <div class="fm-transfer-progress-fill" style="width: ${this.escapeHtml(progress)}%"></div>
                         </div>
                     ` : ''}
@@ -6905,7 +6926,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             'log': 'receipt_long',
             'key': 'key', 'pem': 'key', 'pub': 'key',
         };
-        return iconMap[ext] || 'insert_drive_file';
+        return Object.hasOwn(iconMap, ext) ? iconMap[ext] : 'insert_drive_file';
+    }
+
+    // For display only; the server always gets the true name.
+    visibleName(name) {
+        return window.VisibleText?.mark(name) ?? String(name ?? '');
     }
 
     escapeHtml(text) {
@@ -7130,7 +7156,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
     showNotification(message, type = 'info') {
         if (window.showNotification) {
-            window.showNotification(message, type);
+            window.showNotification(typeof message === 'string' && window.VisibleText
+                ? window.VisibleText.markLines(message) : message, type);
         }
     }
 }

@@ -1314,7 +1314,7 @@
                 `<td>${escapeHtml(fmtDate(e.timestamp))}</td>` +
                 `<td><span class="admin-badge level-${escapeHtml(level)}">${escapeHtml(level)}</span></td>` +
                 `<td>${escapeHtml(e.logger || '')}</td>` +
-                `<td class="admin-message">${escapeHtml(e.message || '')}</td>`;
+                `<td class="admin-message">${escapeHtml(window.VisibleText.mark(e.message || ''))}</td>`;
             body.appendChild(tr);
         });
         labelResponsiveTableRows(document.getElementById('adminAuditTable'));
