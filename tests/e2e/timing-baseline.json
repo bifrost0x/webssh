@@ -674,7 +674,7 @@
     "tests/e2e/primary-workspace-navigation.spec.js::mobile Settings uses one categorized selector and the user filters report results": 2.307,
     "tests/e2e/primary-workspace-navigation.spec.js::return-to-connection command-set editing still behaves as a nested modal": 3.008,
     "tests/e2e/primary-workspace-navigation.spec.js::returning to Commands retains the selected library and search": 3.113,
-    "tests/e2e/product-captures.spec.js::captures WebSSH 3 dashboard and every supported theme": 4.17,
+    "tests/e2e/product-captures.spec.js::captures the dashboard and every supported theme": 4.17,
     "tests/e2e/product-captures.spec.js::captures a contained multi-session workspace and the current theme menu": 5.734,
     "tests/e2e/product-captures.spec.js::captures a populated dual-pane File Manager without remote file actions": 3.55,
     "tests/e2e/product-captures.spec.js::captures dashboard arrangement and host discovery": 5.019,

@@ -296,9 +296,9 @@ code { font-family: var(--font-mono); }
 
 /* The visual tour uses the same captures as the versioned documentation. */
 .demo-player video { display:block; width:100%; height:auto; background:#0b0d10; }
-.v3-slides { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:24px; padding:16px 0 28px; }
-.v3-slides figure { flex:0 0 min(100%, 1120px); margin:0; scroll-snap-align:start; }
-.v3-slides img { display:block; width:100%; height:auto; border:1px solid var(--border,#30343a); border-radius:12px; }
-.v3-slides figcaption { padding:12px 0; }
+.tour-slides { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:24px; padding:16px 0 28px; }
+.tour-slides figure { flex:0 0 min(100%, 1120px); margin:0; scroll-snap-align:start; }
+.tour-slides img { display:block; width:100%; height:auto; border:1px solid var(--border,#30343a); border-radius:12px; }
+.tour-slides figcaption { padding:12px 0; }
 .demo-page details > img { max-width:100%; height:auto; }
 .narrated-tour { margin-block:32px; }

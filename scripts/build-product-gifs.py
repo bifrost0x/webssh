@@ -81,7 +81,7 @@ def encode_themes(paths, destination):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--capture-root', type=Path, default=ROOT)
-    parser.add_argument('--video', action='store_true', help='Also encode the silent version 3 tour using ffmpeg')
+    parser.add_argument('--video', action='store_true', help='Also encode the silent site tour using ffmpeg')
     args = parser.parse_args()
     root = args.capture_root.resolve()
     assets = root / 'assets'
@@ -125,9 +125,9 @@ def main():
                 'ffmpeg', '-y', '-loglevel', 'error', '-framerate', '1/4',
                 '-i', str(sequence / '%02d.png'), '-t', '20', '-r', '24',
                 '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0', '-pix_fmt', 'yuv420p',
-                str(assets / 'webssh-3-tour.webm'),
+                str(assets / 'webssh-tour.webm'),
             ], check=True)
-        print('webssh-3-tour.webm: five slides, 20s, no audio')
+        print('webssh-tour.webm: five slides, 20s, no audio')
 
 
 if __name__ == '__main__':

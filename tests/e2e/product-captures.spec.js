@@ -1209,7 +1209,7 @@ test.describe('mobile product capture', () => {
 });
 
 
-test('captures WebSSH 3 dashboard and every supported theme', async ({page}, info) => {
+test('captures the dashboard and every supported theme', async ({page}, info) => {
     await installCaptureNetworkGuard(page);
     await presentHealthyInventory(page);
     await login(page);

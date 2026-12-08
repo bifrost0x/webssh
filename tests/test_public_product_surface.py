@@ -310,7 +310,7 @@ def test_demo_is_opt_in_and_has_local_preview_and_text_alternatives(built_site):
     videos = [attrs for tag, attrs in page.tags if tag == 'video']
     assert len(videos) == 1 and videos[0].get('preload') == 'none'
     assert 'controls' in videos[0] and 'autoplay' not in videos[0]
-    assert [attrs.get('src') for tag, attrs in page.tags if tag == 'source'] == ['assets/webssh-3-tour.webm']
+    assert [attrs.get('src') for tag, attrs in page.tags if tag == 'source'] == ['assets/webssh-tour.webm']
     assert any(tag == 'button' and 'data-load-youtube' in attrs for tag, attrs in page.tags)
     assert any(tag == 'button' and 'data-remove-youtube' in attrs and 'hidden' in attrs
                for tag, attrs in page.tags)
@@ -341,8 +341,8 @@ def test_demo_video_metadata_matches_the_published_media(built_site):
     assert video['duration'] == 'PT20S'
     assert video['inLanguage'] == 'en'
     assert video['uploadDate'] == '2026-11-04T00:00:00+01:00'
-    assert video['contentUrl'] == packager().SITE_URL + 'assets/webssh-3-tour.webm'
-    assert (built_site / 'assets/webssh-3-tour.webm').is_file()
+    assert video['contentUrl'] == packager().SITE_URL + 'assets/webssh-tour.webm'
+    assert (built_site / 'assets/webssh-tour.webm').is_file()
     assert video['url'] == packager().SITE_URL + 'demo.html'
     assert 'embedUrl' not in video and 'interactionStatistic' not in video
     for url in video['thumbnailUrl']:
@@ -355,7 +355,7 @@ def test_demo_video_metadata_matches_the_published_media(built_site):
 
 
 def test_demo_links_bypass_previously_cached_tour(built_site):
-    video = (built_site / 'assets/webssh-3-tour.webm').read_bytes()
+    video = (built_site / 'assets/webssh-tour.webm').read_bytes()
     thumbnail = (built_site / 'assets/dashboard.png').read_bytes()
     revision = hashlib.sha256(video + thumbnail).hexdigest()[:12]
     for name in packager().PUBLIC_PAGES:

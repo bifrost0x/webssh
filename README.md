@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>WebSSH 3 - your self-hosted SSH, files and automation workspace.</strong><br>
+  <strong>WebSSH - your self-hosted SSH, files and automation workspace.</strong><br>
   For homelabs and small teams. Runs as one container or one service on your own hardware.
 </p>
 

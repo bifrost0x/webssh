@@ -117,10 +117,10 @@ def add_search_metadata(output: Path) -> None:
             nodes[0]['mainEntity'] = {'@id': video_id}
             nodes.append({
                 '@type': 'VideoObject', '@id': video_id,
-                'name': 'WebSSH 3 visual tour',
+                'name': 'WebSSH visual tour',
                 'description': description,
                 'thumbnailUrl': [SITE_URL + 'assets/dashboard.png'],
-                'contentUrl': SITE_URL + 'assets/webssh-3-tour.webm',
+                'contentUrl': SITE_URL + 'assets/webssh-tour.webm',
                 'url': url,
                 'uploadDate': '2026-11-04T00:00:00+01:00',
                 'duration': 'PT20S', 'inLanguage': 'en',

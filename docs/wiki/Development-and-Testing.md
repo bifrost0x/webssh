@@ -247,7 +247,7 @@ python scripts/build-product-gifs.py
 
 The encoder builds the four looping product GIFs (`webssh-demo.gif`,
 `file-editing.gif`, `command-sets.gif`, `webssh-themes.gif`) from those captures.
-`--video` also encodes the silent site tour `assets/webssh-3-tour.webm` and needs
+`--video` also encodes the silent site tour `assets/webssh-tour.webm` and needs
 `ffmpeg` with VP9 support. The narrated YouTube tour and its thumbnail
 `site/assets/webssh-youtube-tour.jpg` are recorded separately. Review every
 still and animation before publishing: use synthetic `.example` hosts, keep
