@@ -185,6 +185,10 @@ func (pg *pages) Login(w http.ResponseWriter, r *http.Request, status int, v aut
 	}
 	d.Flashes, d.AuthSource, d.MFARequired, d.MFAMethods = flashes(v.Flashes), v.AuthSource, v.MFARequired, v.MFAMethods
 	d.LDAPError = v.LDAPError
+	if v.Username != "" {
+		d.Flashes = append(d.Flashes, httpapi.Flash{Category: "login_auth_source", Message: v.AuthSource},
+			httpapi.Flash{Category: "login_username", Message: v.Username})
+	}
 	pg.write(w, r, status, httpapi.PageLogin, d)
 }
 

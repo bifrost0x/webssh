@@ -52,6 +52,8 @@ type LoginView struct {
 	MFAMethods  []string
 	// LDAPError is the message under the directory form (ldap_error).
 	LDAPError string
+	// Username is the name of a refused form, shown again.
+	Username string
 }
 
 // FormView is what the registration and change-password pages show.

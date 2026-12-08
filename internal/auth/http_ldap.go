@@ -44,7 +44,7 @@ func (d *DirectorySignIn) Register(mux *http.ServeMux) {
 }
 
 func (d *DirectorySignIn) page(w http.ResponseWriter, r *http.Request, status int, msg string) {
-	d.Flow.Pages.Login(w, r, status, LoginView{AuthSource: "ldap", LDAPError: msg})
+	d.Flow.Pages.Login(w, r, status, LoginView{AuthSource: "ldap", LDAPError: msg, Username: r.PostFormValue("username")})
 }
 
 func (d *DirectorySignIn) login(w http.ResponseWriter, r *http.Request) {

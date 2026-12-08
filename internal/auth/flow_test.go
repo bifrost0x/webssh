@@ -355,6 +355,9 @@ func TestLoginSuccessAndFailure(t *testing.T) {
 		if rec.Code != 200 || got.page != "login" || got.login.Flashes[0].Message != "Invalid username or password" || got.login.AuthSource != "local" {
 			t.Errorf("%v: %d %+v", c, rec.Code, got)
 		}
+		if got.login.Username != c[0] {
+			t.Errorf("%v: the form loses the name: %q", c, got.login.Username)
+		}
 		if b.cookies["session"] != "" {
 			t.Errorf("%v: session cookie set", c)
 		}
@@ -412,7 +415,7 @@ func TestLoginRateLimits(t *testing.T) {
 	b2.principal(t) // success released its reservation
 	b.do("POST", "/login", creds("alice", "wrong"))
 	b.do("POST", "/login", creds("alice", "password1"))
-	if got := e.pages.last(); got.login.Flashes[0].Message != msgTooManyLogins {
+	if got := e.pages.last(); got.login.Flashes[0].Message != msgTooManyLogins || got.login.Username != "alice" {
 		t.Fatalf("name limit not applied: %+v", got)
 	}
 	if b.cookies["session"] != "" {

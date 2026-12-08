@@ -27,3 +27,16 @@ for (const mode of ['totp', 'recovery', 'switch']) test(`MFA pending request pre
     await expect(page.locator('#submitTotpMfa')).toBeEnabled();
     await expect(page.locator('#submitRecoveryMfa')).toBeEnabled();
 });
+
+test('a refused sign-in keeps the name and puts the cursor in the password field', async ({page}) => {
+    await page.goto('/login');
+    await expect(page.locator('#username')).toBeFocused();
+    await page.locator('#username').fill('nobody-here');
+    await page.locator('#password').fill('wrong-password');
+    await page.locator('#password').press('Enter');
+    await expect(page.getByRole('alert')).toHaveText('Invalid username or password');
+    await expect(page.locator('#username')).toHaveValue('nobody-here');
+    await expect(page.locator('#password')).toHaveValue('');
+    await expect(page.locator('#password')).toBeFocused();
+    await expect(page.locator('#password')).toHaveAccessibleDescription('Invalid username or password');
+});
