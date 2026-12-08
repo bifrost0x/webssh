@@ -229,3 +229,20 @@ test('Quick SFTP through a saved SOCKS5 proxy names the proxy and its saved pass
     assert.equal(ws.lastRequest('files.quick.open').p.socks_saved_password, undefined);
     socket.disconnect();
 });
+
+test('the first page raises the capabilities of the opened source before the listing', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const seen = [];
+    socket.on('file_mutation_capabilities', data => seen.push(['caps', data]));
+    socket.on('directory_listing', data => seen.push(['page', data.request_id]));
+    const source = {source_id: 's:a', capabilities: ['list', 'chmod']};
+    socket.emit('list_directory', {source_id: 's:a', remote_path: '/', request_id: 'r1', cursor: 0});
+    ws.reply(ws.lastRequest('files.list').id, {source_id: 's:a', request_id: 'r1', path: '/', files: [], next_cursor: 'c', file_source: source});
+    await tick();
+    socket.emit('list_directory', {source_id: 's:a', remote_path: '/', request_id: 'r2', cursor: 'c'});
+    ws.reply(ws.lastRequest('files.list').id, {source_id: 's:a', request_id: 'r2', path: '/', files: [], next_cursor: null});
+    await tick();
+    assert.deepEqual(plain(seen), [['caps', {source_id: 's:a', request_id: 'r1', file_source: source}], ['page', 'r1'], ['page', 'r2']]);
+    socket.disconnect();
+});

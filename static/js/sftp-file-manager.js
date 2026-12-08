@@ -2295,7 +2295,15 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             this.getPaneStateEntries().forEach(({ state }) => {
                 if (state.pendingDirectoryRequestId === data.request_id && this.getPaneSourceId(state) === data.source_id) {
                     const source = this.normalizeSourceDescriptor(data.file_source);
-                    if (source?.sourceId === data.source_id) state.source = source;
+                    if (source?.sourceId !== data.source_id) return;
+                    // The name shown in Files is the page's own; the open tab
+                    // keeps a copy of the source for later panes.
+                    const named = state.source?.sourceId === source.sourceId
+                        ? { label: state.source.label, endpoint: state.source.endpoint } : {};
+                    state.source = { ...source, ...named };
+                    ['left', 'right'].flatMap(pane => this.workspace?.getTabs?.(pane) || [])
+                        .filter(tab => tab.source?.sourceId === source.sourceId)
+                        .forEach(tab => { tab.source.capabilities = [...source.capabilities]; });
                 }
             });
             this.updateWorkspaceActions();

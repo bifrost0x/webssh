@@ -44,7 +44,8 @@
     //   refresh:     list request type: [event, build] pushed after a refresh
     //   events:      v1 server event type: payload => [event, data], dispatched as Socket.IO event
     // payload(data) builds the request; ack(result, data) the acknowledgement;
-    // push builders get the acknowledgement and the request data. errorEvent
+    // push builders get the acknowledgement and the request data, and push
+    // nothing when they return undefined. errorEvent
     // repeats a failure as the generic 'error' event, as Python did for that
     // event, except for failures the page answers itself (answeredByPage);
     // an event name instead of true repeats it as that event. failure(failed,
@@ -100,7 +101,10 @@
                 return;
             }
             const reply = entry.ack ? entry.ack(result.p, data) : {success: true, ...result.p};
-            for (const [event, build] of entry.push || []) host.dispatch(event, build(reply, data));
+            for (const [event, build] of entry.push || []) {
+                const pushed = build(reply, data);
+                if (pushed !== undefined) host.dispatch(event, pushed);
+            }
             ack?.(reply);
             if (entry.refresh) refresh(host, entry.refresh);
         });

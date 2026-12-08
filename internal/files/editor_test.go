@@ -301,7 +301,13 @@ func TestRealtimeRoutes(t *testing.T) {
 			t.Fatalf("entry without %s: %v", k, entry)
 		}
 	}
+	if src, ok := page["file_source"].(map[string]any); !ok || src["source_id"] != page["source_id"] || len(src["capabilities"].([]any)) == 0 {
+		t.Errorf("opened source %v", page["file_source"])
+	}
 	last := call(protocol.TypeFilesList, with("remote_path", "/d", "cursor", page["next_cursor"]))
+	if last["file_source"] != nil {
+		t.Errorf("continuation carries the source: %v", last["file_source"])
+	}
 	if last["next_cursor"] != nil || len(last["files"].([]any)) != 10 {
 		t.Fatalf("last page %v", last)
 	}
