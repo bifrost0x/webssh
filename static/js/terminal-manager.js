@@ -564,6 +564,17 @@ const TerminalManager = {
         return Math.min(10000, Math.max(50, parsed));
     },
 
+    // A browser setting, like the scrollback. Not offered on Android: xterm's
+    // screen reader mode and the composition guard exclude each other there.
+    isScreenReaderMode() {
+        return !this.isAndroidPlatform()
+            && window.BrowserPreferences?.get('terminalScreenReader', 'off') === 'on';
+    },
+
+    setScreenReaderMode(enabled) {
+        return window.BrowserPreferences?.set('terminalScreenReader', enabled ? 'on' : 'off') === true;
+    },
+
     createTerminal(sessionId, terminalKey = null, options = {}) {
         const key = terminalKey || sessionId;
         const monoFont = this.getMonoFont();
@@ -579,6 +590,7 @@ const TerminalManager = {
             scrollOnUserInput: true,
             tabStopWidth: 4,
             allowProposedApi: true,
+            screenReaderMode: this.isScreenReaderMode(),
             ...this.getAppearance().options,
             linkHandler: this.createLinkHandler(),
         });
@@ -1721,7 +1733,7 @@ const TerminalManager = {
             if (!terminal) {
                 return;
             }
-            Object.assign(terminal.options, appearance.options);
+            Object.assign(terminal.options, appearance.options, {screenReaderMode: this.isScreenReaderMode()});
             terminal.refresh(0, terminal.rows - 1);
         });
     },

@@ -42,6 +42,13 @@ on to the rest of the page. Outside terminals and text fields these work as well
 command library, `Ctrl+/` the list of all shortcuts, and `Ctrl+1` to `Ctrl+9`
 switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.
 
+### Screen readers
+
+Terminal output is hidden from screen readers by default, because exposing it
+slows down large output. Turn on **Terminal appearance > Screen reader support**
+to have it read out. The setting is stored in this browser and applies to open
+terminals at once. It is not available on Android.
+
 ### Phones
 
 The keyboard button opens the command bar below the terminal. On touch screens

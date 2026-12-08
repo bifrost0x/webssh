@@ -147,3 +147,33 @@ test('selection and reverse video stay readable in every theme', async ({page}) 
     }
     expect(results.werkbank.selection).toBeGreaterThan(2.2);
 });
+
+test('screen reader support is off until switched on and then exposes terminal output', async ({page}) => {
+    await login(page);
+    await page.evaluate(() => {
+        SessionManager.createSession({session_id: 'reader', host: 'reader.example', username: 'ops', port: 22});
+        SessionManager.assignSessionToPane('reader', 0);
+        return new Promise(resolve => setTimeout(() => TerminalManager.terminals.reader.write('first-output\r\n', resolve), 400));
+    });
+    const tree = page.locator('#terminalGrid .xterm-accessibility');
+    await expect(tree).toHaveCount(0);
+    const option = page.getByRole('checkbox', {name: 'Screen reader support'});
+    const save = async checked => {
+        await page.locator('#terminalAppearanceBtn').click();
+        await option.setChecked(checked);
+        await page.locator('#terminalAppearanceSave').click();
+        await expect(page.locator('#terminalAppearanceStatus')).toHaveText('Saved. Applied to all sessions.');
+        await page.locator('#terminalAppearanceModal [data-close-terminal-appearance]').first().click();
+    };
+    await save(true);
+    await expect(tree).toContainText('first-output');
+    await page.locator('#terminalAppearanceBtn').click();
+    await expect(option).toBeChecked();
+    await page.keyboard.press('Escape');
+    await save(false);
+    await expect(tree).toHaveCount(0);
+    await save(true);
+    await page.reload();
+    await page.waitForFunction(() => typeof TerminalManager !== 'undefined');
+    expect(await page.evaluate(() => TerminalManager.isScreenReaderMode())).toBe(true);
+});

@@ -139,6 +139,8 @@
         const fontRadios = Array.from(form.querySelectorAll('[name="terminalFontPreset"]'));
         const fontStatus = document.getElementById('terminalFontStatus');
         const sample = document.getElementById('terminalPreviewSample');
+        const screenReader = document.getElementById('terminalScreenReader');
+        document.getElementById('terminalAccessibility').hidden = manager.isAndroidPlatform();
         let localName = Object.hasOwn(bundledFonts, preferences.font_family) || !preferences.font_family || preferences.font_family === 'theme'
             ? 'monospace' : preferences.font_family;
         const t = key => window.i18n?.t?.(key) || key;
@@ -229,6 +231,7 @@
         function open() {
             window.mobileAppShell?.closeMoreMenu();
             draft = {...preferences};
+            screenReader.checked = manager.isScreenReaderMode();
             status.textContent = '';
             renderControls();
             requestAnimationFrame(() => {
@@ -248,6 +251,7 @@
         document.querySelectorAll('[data-open-terminal-appearance]').forEach(button => button.addEventListener('click', open));
         modal.querySelectorAll('[data-close-terminal-appearance]').forEach(button => button.addEventListener('click', () => window.ModalManager.close(modal)));
         sample.addEventListener('change', paintSample);
+        screenReader.addEventListener('change', () => { status.textContent = ''; });
         fontRadios.forEach(radio => radio.addEventListener('change', () => {
             if (!radio.checked) return;
             status.textContent = '';
@@ -293,6 +297,9 @@
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok || !result.settings?.terminal_appearance) throw Object.assign(new Error('Save failed'), {code: result.code});
                 setPreferences(result.settings.terminal_appearance);
+                if (screenReader.checked !== manager.isScreenReaderMode() && !manager.setScreenReaderMode(screenReader.checked)) {
+                    throw new Error('Browser storage unavailable');
+                }
                 manager.applyThemeToAll();
                 refreshSavedFont();
                 status.textContent = t('terminalAppearance.saved');
