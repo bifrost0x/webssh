@@ -36,8 +36,9 @@ shortcuts for itself:
 | `Ctrl+Shift+F` | Search in the terminal (also the search button in the tab row) |
 | `Ctrl+Shift+F6` | Move the keyboard focus to the active session tab |
 
-On a session tab the arrow keys select a tab, `Enter` opens it, and `Tab` moves
-on to the rest of the page. Outside terminals and text fields these work as well:
+On a session tab the arrow keys select a tab, `Enter` opens it, `F2` renames it,
+`F5` reconnects, `Delete` closes it, and `Tab` moves on to the rest of the page.
+When you close the tab shown in a single pane, the tab beside it takes over. Outside terminals and text fields these work as well:
 `Ctrl+K` opens the command palette, `Ctrl+F` the terminal search, `F1` the
 command library, `Ctrl+/` the list of all shortcuts, and `Ctrl+1` to `Ctrl+9`
 switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.

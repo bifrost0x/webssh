@@ -15,6 +15,14 @@
         automation: 'automationNavBtn',
     });
 
+    const VIEW_TITLE_KEYS = Object.freeze({
+        overview: 'overview.title',
+        files: 'workspaceContext.files',
+        hosts: 'connectionAssets.hosts',
+        commands: 'commands.workspace',
+        automation: 'automation.title',
+    });
+
     function createController(options = {}) {
         const browserWindow = options.window || window;
         const browserDocument = options.document || document;
@@ -74,6 +82,14 @@
             }
         }
 
+        function updateTitle() {
+            const translate = key => browserWindow.i18n?.t(key);
+            const app = translate('app.title');
+            if (!app) return;
+            const view = VIEW_TITLE_KEYS[activeView];
+            browserDocument.title = view ? `${translate(view)} · ${app}` : app;
+        }
+
         function hideElement(element) {
             if (!element) return;
             element.hidden = true;
@@ -119,6 +135,7 @@
             browserDocument.body.dataset.primaryWorkspace = 'workspaces';
             showWorkspaceChrome(true);
             setNavigation('workspaces');
+            updateTitle();
             scheduleWorkspaceFit();
             browserWindow.dispatchEvent?.(new browserWindow.CustomEvent(
                 'primary-workspace-change',
@@ -157,6 +174,7 @@
             showWorkspaceChrome(false);
             surface.hidden = false;
             setNavigation(view);
+            updateTitle();
             browserWindow.dispatchEvent?.(new browserWindow.CustomEvent(
                 'primary-workspace-change',
                 {detail: {view}},
@@ -201,6 +219,7 @@
                 'click',
                 () => showWorkspaces(),
             );
+            browserWindow.addEventListener?.('languageChanged', updateTitle);
             browserDocument.body.dataset.primaryWorkspace = 'workspaces';
             showWorkspaceChrome(true);
             setNavigation('workspaces');

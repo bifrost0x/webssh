@@ -1436,6 +1436,9 @@
             modal.classList.add('show');
         }
         setConnectLoading(false);
+        // On touch devices the focus would open the keyboard over the form.
+        const hostInput = document.getElementById('hostInput');
+        if (hostInput && !hostInput.value && !window.matchMedia?.('(pointer: coarse)').matches) hostInput.focus();
         return true;
     }
 
