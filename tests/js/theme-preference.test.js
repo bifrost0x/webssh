@@ -136,6 +136,8 @@ test('a signed-in page shows the saved custom theme and remembers it for the sig
     assert.equal(page.body.getAttribute('data-custom-theme'), 'aaaaaaaa');
     assert.equal(page.properties.get('--ct-text-secondary'), '#102030');
     assert.equal(page.properties.get('--ct-accent-text'), '#000000');
+    assert.equal(page.storage.get('websshTheme'), 'noir');
+    assert.doesNotMatch(page.storage.get('websshCustomTheme'), /Mine/);
     const login = customPage({'data-theme': 'glass', 'data-use-theme-preference': ''},
         {websshTheme: 'noir', websshCustomTheme: page.storage.get('websshCustomTheme')});
     assert.equal(login.body.getAttribute('data-theme'), 'noir');

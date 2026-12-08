@@ -18,6 +18,7 @@
     const edit = element('themeEdit');
     const remove = element('themeDelete');
     const status = element('settingsPreferenceStatus');
+    const LIMIT = 20;
     const ANSI = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'];
     // Where the page takes the colours of a built-in theme from.
     const SOURCES = {
@@ -27,6 +28,7 @@
     };
     let saved = JSON.parse(select.dataset.customThemes || '[]');
     let draft = null;
+    let busy = false;
     const group = document.createElement('optgroup');
     group.id = 'settingsCustomThemes';
     group.dataset.i18nLabel = 'themeEditor.group';
@@ -56,7 +58,15 @@
         const current = active();
         select.value = current ? PREFIX + current.id : document.body.dataset.theme;
         edit.hidden = remove.hidden = !current;
-        select.disabled = copy.disabled = edit.disabled = remove.disabled = Boolean(draft);
+        select.disabled = copy.disabled = edit.disabled = remove.disabled = busy || Boolean(draft);
+    }
+
+    // While a request runs nothing may change what its answer will show.
+    function setBusy(running) {
+        busy = running;
+        [...editor.elements].forEach(control => { control.disabled = running; });
+        if (draft && !running) preview();
+        sync();
     }
 
     // Colours may be mixed or translucent: paint them over the surface and
@@ -107,7 +117,7 @@
         const result = check(draft);
         issue.textContent = result.issue || '';
         hint.textContent = result.hint || '';
-        save.disabled = Boolean(result.issue);
+        save.disabled = busy || Boolean(result.issue);
     }
 
     function fields() {
@@ -160,7 +170,8 @@
     async function request(method, id, body) {
         const response = await window.WebSSHHttp.send(`/api/account/themes/${id}`, {method, body});
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
+        // A proxy in front of WebSSH may answer 200 with a page of its own.
+        if (!response.ok || !Array.isArray(data.custom_themes)) {
             throw new Error(response.status === 409 ? t('themeEditor.limit')
                 : window.WebSSHServerText?.message(data) || t('common.requestFailed', {status: response.status}));
         }
@@ -172,6 +183,10 @@
 
     let before = null;
     copy.addEventListener('click', () => {
+        if (saved.length >= LIMIT) {
+            report(t('themeEditor.limit'), true);
+            return;
+        }
         before = {theme: document.body.dataset.theme, custom: active()};
         const source = select.selectedOptions[0]?.textContent || '';
         const bytes = [...crypto.getRandomValues(new Uint8Array(8))];
@@ -189,24 +204,28 @@
         open({...custom, colors: {...custom.colors}});
     });
     element('themeEditorCancel').addEventListener('click', () => {
+        report('');
         close(before.theme, before.custom);
         (before.custom ? edit : copy).focus();
     });
     editor.addEventListener('submit', async event => {
         event.preventDefault();
         if (save.disabled) return;
-        const title = name.value.replace(/\s+/g, ' ').trim();
+        // Without invisible characters, except the joiners of emoji and some scripts.
+        const title = name.value.replace(/\s+/g, ' ').replace(/[^\P{C}\u200c\u200d]/gu, '').trim();
         name.setCustomValidity(title ? '' : t('themeEditor.nameMissing'));
         if (!editor.reportValidity()) return;
-        save.disabled = true;
+        setBusy(true);
         report(t('settings.savingTheme'));
         try {
             await request('PUT', draft.id, {name: title, base: draft.base, colors: draft.colors});
+            setBusy(false);
             report(t('settings.themeSaved'));
             edit.focus();
         } catch (error) {
+            setBusy(false);
             report(error.message, true);
-            save.disabled = false;
+            save.focus();
         }
     });
     name.addEventListener('input', () => name.setCustomValidity(''));
@@ -216,14 +235,16 @@
             title: t('themeEditor.deleteTitle', {name: custom.name}), message: t('themeEditor.deleteMessage'),
             confirmLabel: t('common.delete'), danger: true,
         })) return;
-        remove.disabled = true;
+        setBusy(true);
         try {
             await request('DELETE', custom.id);
+            setBusy(false);
             report(t('themeEditor.deleted'));
             copy.focus();
         } catch (error) {
+            setBusy(false);
             report(error.message, true);
-            remove.disabled = false;
+            remove.focus();
         }
     });
     window.addEventListener('languageChanged', () => {
@@ -233,6 +254,6 @@
         preview();
     });
 
-    window.CustomThemes = Object.freeze({active, fromValue, store, sync});
+    window.CustomThemes = Object.freeze({active, fromValue, setBusy, store});
     sync();
 })();

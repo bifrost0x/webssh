@@ -103,6 +103,9 @@ func TestCustomThemeRefusals(t *testing.T) {
 	if r := put("/api/account/themes/UPPER-ID", themeBody(t, "a", "noir", nil)); r.status != 400 {
 		t.Errorf("id: %d", r.status)
 	}
+	if r := put("/api/account/themes/theme0000", themeBody(t, "\U0001f469\u200d\U0001f4bb dev", "noir", nil)); r.status != 200 {
+		t.Errorf("joined emoji: %d %s", r.status, r.raw)
+	}
 	for i := range CustomThemeLimit {
 		if r := put(fmt.Sprintf("/api/account/themes/theme%04d", i), themeBody(t, strings.Repeat("ä", customThemeNameLimit), "noir", nil)); r.status != 200 {
 			t.Fatalf("theme %d: %d %s", i, r.status, r.raw)

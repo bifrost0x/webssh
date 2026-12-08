@@ -44,12 +44,14 @@ type CustomTheme struct {
 	Colours map[string]string `json:"colors"`
 }
 
+// valid allows the zero-width joiners in a name: emoji and some scripts
+// need them.
 func (t CustomTheme) valid() bool {
 	if !customThemeID.MatchString(t.ID) || !in(Themes, t.Base) || len(t.Colours) != len(ThemeColours) {
 		return false
 	}
 	if t.Name == "" || t.Name != strings.TrimSpace(t.Name) || utf8.RuneCountInString(t.Name) > customThemeNameLimit ||
-		strings.ContainsFunc(t.Name, func(r rune) bool { return !unicode.IsPrint(r) }) {
+		strings.ContainsFunc(t.Name, func(r rune) bool { return !unicode.IsPrint(r) && r != '\u200c' && r != '\u200d' }) {
 		return false
 	}
 	for _, name := range ThemeColours {
@@ -62,6 +64,8 @@ func (t CustomTheme) valid() bool {
 
 // knownThemes keeps the usable themes of a stored list. Entries of a later
 // release are dropped on read instead of making the settings unreadable.
+// The next save of a theme then removes them, so a later format needs a
+// settings key of its own to survive the way back to this release.
 func knownThemes(v jsontext.Value) []CustomTheme {
 	items, _ := asArray(v)
 	var kept []CustomTheme

@@ -248,8 +248,8 @@
             const previous = {theme: document.body.dataset.theme || 'glass', custom: custom.active()};
             const chosen = custom.fromValue(select.value);
             const requested = chosen?.base || select.value;
-            select.disabled = true;
             themes.show(document.body, requested, chosen);
+            custom.setBusy(true);
             custom.store(requested, chosen);
             setPreferenceStatus(t('settings.savingTheme', 'Saving theme…'));
             try {
@@ -260,7 +260,7 @@
                 custom.store(previous.theme, previous.custom);
                 setPreferenceStatus(error.message, true);
             } finally {
-                custom.sync();
+                custom.setBusy(false);
             }
         });
     }

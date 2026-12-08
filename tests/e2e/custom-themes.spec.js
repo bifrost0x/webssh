@@ -78,6 +78,70 @@ test('a custom theme is created, followed by open tabs, edited and deleted', asy
     await settings.close();
 });
 
+test('a slow, failed or foreign answer keeps the draft and the theme list usable', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await page.goto('/settings#preferences');
+    const select = page.locator('#settingsThemeSelect');
+    const status = page.locator('#settingsPreferenceStatus');
+    let answer;
+    let sent = 0;
+    await page.route('**/api/account/themes/*', async route => {
+        sent++;
+        await new Promise(resolve => { answer = async reply => { await (reply ? route.fulfill(reply) : route.continue()); resolve(); }; });
+    });
+    await page.locator('#themeCopy').click();
+    await page.locator('#themeEditorName').fill('\u{1f469}\u200d\u{1f4bb} d\u00adev');
+    for (const reply of [{status: 503, json: {}}, {status: 200, contentType: 'text/html', body: '<p>Sign in</p>'}]) {
+        answer = null;
+        await page.locator('#themeEditorSave').click();
+        await expect.poll(() => Boolean(answer)).toBe(true);
+        for (const control of ['#themeEditorCancel', '#themeEditorSave', '#themeEditorName', '#themeEditor [data-color="accent"]']) {
+            await expect(page.locator(control)).toBeDisabled();
+        }
+        await answer(reply);
+        await expect(status).toHaveText(`Request failed (HTTP ${reply.status}).`);
+        await expect(page.locator('#themeEditorSave')).toBeFocused();
+        await expect(select).toBeDisabled();
+    }
+    answer = null;
+    await page.locator('#themeEditorSave').click();
+    await expect.poll(() => Boolean(answer)).toBe(true);
+    await answer();
+    await expect(select.locator('option:checked')).toHaveText('\u{1f469}\u200d\u{1f4bb} dev');
+    expect(sent).toBe(3);
+    await page.unroute('**/api/account/themes/*');
+
+    // The theme buttons wait for a theme change.
+    await page.route('**/api/account/preferences', async route => {
+        await expect(page.locator('#themeCopy')).toBeDisabled();
+        await route.fulfill({status: 503, json: {}});
+    });
+    await select.selectOption('paper');
+    await expect(select).toBeEnabled();
+    await expect(select.locator('option:checked')).toHaveText('\u{1f469}\u200d\u{1f4bb} dev');
+    await page.unroute('**/api/account/preferences');
+
+    await page.locator('#themeDelete').click();
+    await page.locator('dialog .btn-danger').click();
+    await expect(page.locator('#themeDelete')).toBeHidden();
+    await expect(select).toBeEnabled();
+});
+
+test('the theme limit is named before a new theme is started', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    const colors = Object.fromEntries(await page.evaluate(() => ThemePreference.COLORS.map(name => [name, '#102030'])));
+    await page.route('**/settings', async route => {
+        const response = await route.fetch();
+        const themes = Array.from({length: 20}, (_, index) => ({id: `theme${1000 + index}`, name: `T${index}`, base: 'noir', colors}));
+        await route.fulfill({response, body: (await response.text())
+            .replace('data-custom-themes="[]"', () => `data-custom-themes="${JSON.stringify(themes).replaceAll('"', '&#34;')}"`)});
+    });
+    await page.goto('/settings#preferences');
+    await page.locator('#themeCopy').click();
+    await expect(page.locator('#settingsPreferenceStatus')).toHaveText('You can keep 20 themes. Delete one first.');
+    await expect(page.locator('#themeEditor')).toBeHidden();
+});
+
 test('a copy of every built-in theme can be saved as it is and fits a phone', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
     await page.setViewportSize({width: 360, height: 780});

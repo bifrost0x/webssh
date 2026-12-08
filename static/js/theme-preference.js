@@ -67,7 +67,8 @@
 
     function storeCustom(custom) {
         try {
-            if (custom) global.localStorage.setItem(CUSTOM_KEY, JSON.stringify(custom));
+            // The name stays with the account: the sign-in page reads this.
+            if (custom) global.localStorage.setItem(CUSTOM_KEY, JSON.stringify({id: custom.id, base: custom.base, colors: custom.colors}));
             else global.localStorage.removeItem(CUSTOM_KEY);
         } catch {
             // The sign-in page then shows the built-in theme.
@@ -143,7 +144,11 @@
         const saved = document.body.getAttribute('data-saved-custom-theme');
         const custom = saved === null ? readCustom() : parseCustom(saved);
         show(document.body, document.body.getAttribute('data-theme'), custom);
-        if (saved !== null) storeCustom(custom);
+        // Both, or open tabs would combine the custom theme with another base.
+        if (saved !== null) {
+            storeCustom(custom);
+            store(document.body.getAttribute('data-theme'));
+        }
     }
     // Resolve the saved theme before allowing CSS to request its background.
     // Do not wait for load or idle: the image is part of the initial appearance.
