@@ -546,6 +546,12 @@
             list.setAttribute('role', 'tabpanel');
             list.setAttribute('aria-labelledby', `session-command-tab-${this.activeSection}`);
             const entries = this.sectionEntries(this.controller.entries(this.searchQuery));
+            if (entries.some(entry => entry.safety)) {
+                const scope = document.createElement('p');
+                scope.className = 'command-template-hint';
+                scope.textContent = this.t('commandSafety.scope', 'Impact describes this exact template, not a safety guarantee. Changed arguments, interactive actions and sudo can change the effect.');
+                list.append(scope);
+            }
             if (!entries.length) {
                 const empty = document.createElement('p');
                 empty.className = 'session-command-empty';
@@ -646,12 +652,6 @@
                 };
                 updateImpact(entry);
                 details.append(impact);
-                if (entry.safety) {
-                    const scope = document.createElement('p');
-                    scope.className = 'command-template-hint';
-                    scope.textContent = this.t('commandSafety.scope', 'Impact describes this exact template, not a safety guarantee. Changed arguments, interactive actions and sudo can change the effect.');
-                    details.append(scope);
-                }
                 if (entry.preview || parameterized) details.append(preview);
                 if (entry.isSystem && entry.parameters) {
                     const notice = document.createElement('p');
