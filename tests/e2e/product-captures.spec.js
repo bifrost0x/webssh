@@ -1113,6 +1113,41 @@ test('captures the current Security Center assurance overview', async ({ page },
     await assertCaptureNetworkClean(page);
 });
 
+test('captures the theme editor with a copy of a built-in theme', async ({ page }, testInfo) => {
+    await installCaptureNetworkGuard(page);
+    await login(page);
+    await page.goto('/settings#preferences');
+    const select = page.locator('#settingsThemeSelect');
+    await select.selectOption('arctic-ice');
+    await expect(select).toBeEnabled();
+    await page.locator('#themeCopy').click();
+    await page.locator('#themeEditorName').fill('Amber lodge');
+    for (const [name, value] of Object.entries({ accent: '#f0a848', term_background: '#14100a', term_foreground: '#f3e6d0', term_cursor: '#f0a848' })) {
+        await page.locator(`#themeEditor [data-color="${name}"]`).fill(value);
+    }
+    await expect(page.locator('#themeEditorIssue')).toBeHidden();
+    await expect(page.locator('#themeEditorSave')).toBeEnabled();
+    await page.evaluate(() => {
+        document.querySelector('.settings-context-card strong').textContent = 'operator';
+        document.querySelector('.settings-context-avatar').textContent = 'O';
+        document.activeElement.blur();
+        document.querySelector('.settings-center-main').scrollTop = 0;
+    });
+    expect(await page.locator('body').innerText()).not.toMatch(/e2e[_-]/i);
+    if (captureAssetsEnabled()) {
+        // Not captureDesktopStill: the picture shows the colours of the copy.
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(700);
+        const filePath = captureOutputPath(testInfo, 'theme-editor.png');
+        await page.screenshot({ path: filePath, animations: 'disabled', caret: 'hide' });
+        expect(readPngSize(filePath)).toEqual(DESKTOP_CAPTURE_SIZE);
+    }
+    await page.locator('#themeEditorCancel').click();
+    await select.selectOption('glass');
+    await expect(select).toBeEnabled();
+    await assertCaptureNetworkClean(page);
+});
+
 test.describe('mobile product capture', () => {
     test.use({
         viewport: MOBILE_VIEWPORT,
@@ -1174,7 +1209,7 @@ test.describe('mobile product capture', () => {
 });
 
 
-test('captures WebSSH 3 dashboard and every supported theme', async ({page}, info) => {
+test('captures the dashboard and every supported theme', async ({page}, info) => {
     await installCaptureNetworkGuard(page);
     await presentHealthyInventory(page);
     await login(page);

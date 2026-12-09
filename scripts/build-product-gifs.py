@@ -3,7 +3,8 @@
 Run after WEBSSH_CAPTURE_ASSETS=1 product-captures.spec.js. No app data or
 network access is used. Each frame is a real capture; transitions only crossfade.
 ffmpeg then re-encodes every tour with one shared palette and only the changed
-rectangle per frame, which keeps the GIFs a third to a half smaller.
+rectangle per frame, which keeps the GIFs a third to a half smaller. The theme
+GIF cuts between its frames and has one palette per theme.
 """
 
 import argparse
@@ -56,10 +57,31 @@ def compress(destination, colors):
     print(f"{destination.name}: {destination.stat().st_size // 1024} KiB")
 
 
+def encode_themes(paths, destination):
+    """Show one theme after the other, each with a palette of its own.
+
+    A palette shared by eleven themes turns their accent colours grey. Cuts
+    instead of crossfades keep the file below the repository's size limit.
+    """
+    with tempfile.TemporaryDirectory() as temporary:
+        sequence = Path(temporary)
+        for index, source in enumerate(paths):
+            with Image.open(source) as image:
+                image.convert('RGB').resize(SIZE, Image.Resampling.LANCZOS).save(sequence / f'{index:02d}.png')
+        subprocess.run([
+            'ffmpeg', '-y', '-loglevel', 'error', '-framerate', '10/26',
+            '-i', str(sequence / '%02d.png'),
+            '-vf', 'split[a][b];[a]palettegen=max_colors=256:stats_mode=single:reserve_transparent=0[p];'
+                   '[b][p]paletteuse=new=1:dither=none',
+            '-gifflags', '-transdiff', '-final_delay', '260', '-loop', '0', str(destination),
+        ], check=True)
+    print(f"{destination.name}: {len(paths)} themes, {destination.stat().st_size // 1024} KiB")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--capture-root', type=Path, default=ROOT)
-    parser.add_argument('--video', action='store_true', help='Also encode the silent version 3 tour using ffmpeg')
+    parser.add_argument('--video', action='store_true', help='Also encode the silent site tour using ffmpeg')
     args = parser.parse_args()
     root = args.capture_root.resolve()
     assets = root / 'assets'
@@ -88,10 +110,7 @@ def main():
     themes = sorted((frames / 'theme-frames').glob('*.png'))
     if len(themes) != 11:
         raise ValueError('Capture all eleven themes before encoding')
-    encode(themes, assets / 'webssh-themes.gif')
-    # Eleven full-screen themes share few pixels between frames; fewer
-    # colours keep this tour below the repository's file size limit.
-    compress(assets / 'webssh-themes.gif', 64)
+    encode_themes(themes, assets / 'webssh-themes.gif')
     if args.video:
         slides = [assets / name for name in (
             'dashboard.png', 'workspace-overview.png', 'sftp-workspace.png',
@@ -106,9 +125,9 @@ def main():
                 'ffmpeg', '-y', '-loglevel', 'error', '-framerate', '1/4',
                 '-i', str(sequence / '%02d.png'), '-t', '20', '-r', '24',
                 '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0', '-pix_fmt', 'yuv420p',
-                str(assets / 'webssh-3-tour.webm'),
+                str(assets / 'webssh-tour.webm'),
             ], check=True)
-        print('webssh-3-tour.webm: five slides, 20s, no audio')
+        print('webssh-tour.webm: five slides, 20s, no audio')
 
 
 if __name__ == '__main__':

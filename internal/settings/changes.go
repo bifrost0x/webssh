@@ -10,7 +10,9 @@ import (
 // Changes are the account settings one request changes; nil fields stay
 // as they are. Raw JSON fields must be compact.
 type Changes struct {
-	Theme                   *string
+	Theme *string
+	// CustomTheme puts one of the custom themes of the account to use.
+	CustomTheme             *string
 	StartPage               *string
 	OverviewLayout          *string
 	OverviewReachability    *string
@@ -36,6 +38,7 @@ type Changes struct {
 // them.
 const (
 	msgInvalidTheme       = "Invalid theme"
+	msgTooManyThemes      = "You have reached the limit of custom themes."
 	msgInvalidStartPage   = "Invalid start page"
 	msgInvalidLayout      = "Invalid overview layout"
 	msgInvalidReach       = "Invalid reachability setting"
@@ -85,6 +88,12 @@ func (c Changes) rows() (map[string]jsontext.Value, error) {
 		if err := choice(f.key, f.v, f.set, f.msg); err != nil {
 			return nil, err
 		}
+	}
+	if c.CustomTheme != nil {
+		if c.Theme != nil {
+			return nil, invalid(msgInvalidTheme)
+		}
+		out[keyCustomTheme] = marshalValue(*c.CustomTheme)
 	}
 	if c.TerminalAppearance != nil {
 		if !ValidTerminalAppearance(c.TerminalAppearance) {

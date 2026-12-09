@@ -105,6 +105,8 @@ var coreRoutes = []route{
 
 	// Account and settings.
 	{"POST /api/account/preferences", AccessUser},
+	{"PUT /api/account/themes/{id}", AccessUser},
+	{"DELETE /api/account/themes/{id}", AccessUser},
 	{"GET /api/account/tour", AccessUser},
 	{"POST /api/account/tour", AccessUser},
 	{"GET /api/account/notices", AccessUser},

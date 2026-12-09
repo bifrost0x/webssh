@@ -208,6 +208,19 @@ func (v view) TerminalAppearanceJSON() (string, error) {
 	return toJSON(v.TerminalAppearance)
 }
 
+// CustomThemeJSON is the custom theme in use as JSON text for a data
+// attribute, "null" without one.
+func (v view) CustomThemeJSON() (string, error) { return toJSON(v.CustomTheme) }
+
+// CustomThemesJSON are the custom themes of the account, like
+// CustomThemeJSON.
+func (v view) CustomThemesJSON() (string, error) {
+	if v.CustomThemes == nil {
+		return "[]", nil
+	}
+	return toJSON(v.CustomThemes)
+}
+
 // OverviewPreferencesValue applies the Python default.
 func (v view) OverviewPreferencesValue() OverviewPreferences {
 	if v.OverviewPreferences == nil {

@@ -6,11 +6,14 @@ function initThemeSelectorHeader() {
     const currentTheme = document.body.getAttribute('data-theme') || 'glass';
     window.ThemePreference?.store(currentTheme);
     window.addEventListener('storage', event => {
-        if (event.key !== 'websshTheme' || !window.ThemePreference?.isValid(event.newValue)) return;
-        if (document.body.dataset.theme === event.newValue) return;
-        document.body.dataset.theme = event.newValue;
+        const customChanged = event.key === 'websshCustomTheme';
+        if (event.key !== 'websshTheme' && !customChanged) return;
+        const theme = customChanged ? window.ThemePreference?.read() : event.newValue;
+        if (!window.ThemePreference?.isValid(theme)) return;
+        if (!customChanged && document.body.dataset.theme === theme) return;
+        window.ThemePreference.show(document.body, theme, window.ThemePreference.readCustom());
         window.TerminalManager?.applyThemeToAll();
-        window.dispatchEvent(new CustomEvent('themeChanged', {detail: {theme: event.newValue}}));
+        window.dispatchEvent(new CustomEvent('themeChanged', {detail: {theme}}));
     });
     const select = document.getElementById('settingsThemeSelect');
 
@@ -26,7 +29,8 @@ function applyTheme(themeId) {
     if (!window.ThemePreference?.isValid(themeId)) {
         return;
     }
-    document.body.setAttribute('data-theme', themeId);
+    window.ThemePreference.show(document.body, themeId, null);
+    window.ThemePreference.storeCustom(null);
     window.ThemePreference.store(themeId);
     if (window.socket) {
         window.socket.emit('set_theme', { theme: themeId });

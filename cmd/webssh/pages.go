@@ -115,6 +115,14 @@ func (pg *pages) base(r *http.Request, u *signedIn) (httpapi.PageData, *settings
 	d.User = httpapi.User{ID: u.acc.ID, Username: u.acc.Username, IsAdmin: u.p.IsAdmin, Authenticated: true}
 	d.LDAPManaged = u.acc.Managed == accounts.ManagedLDAP
 	d.Theme = page.Theme
+	if len(page.CustomThemes) > 0 {
+		d.CustomThemes = page.CustomThemes
+	}
+	for _, t := range page.CustomThemes {
+		if t.ID == page.CustomTheme {
+			d.CustomTheme = t
+		}
+	}
 	d.BackgroundScope = page.ConnectionHistoryScope
 	d.WebSSHVersion = buildinfo.Read().Version
 	d.SupportLinksEnabled = app.SupportLinksEnabled

@@ -1,0 +1,25 @@
+.theme-choice { display: grid; gap: 10px; width: min(100%, 360px); }
+.theme-choice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-choice-actions [hidden], .theme-editor[hidden] { display: none; }
+.theme-editor { display: grid; gap: 18px; padding: 18px; border: 1px solid var(--ws2-border-strong); border-radius: var(--ws2-radius); background: var(--ws2-panel); }
+.theme-editor-name { display: grid; gap: 6px; max-width: 360px; }
+.theme-editor fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.theme-editor legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+.theme-editor-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 14px; }
+.theme-editor-colors label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; overflow-wrap: anywhere; cursor: pointer; }
+.theme-editor-colors input { flex: none; width: 44px; height: 32px; padding: 2px; border: 1px solid var(--ws2-border-strong); border-radius: 5px; background: var(--ws2-surface); cursor: pointer; }
+.theme-editor-sample { margin: 0; padding: 14px; overflow-x: auto; border: 1px solid var(--ws2-border); border-radius: var(--ws2-radius-sm); background: var(--term-background); color: var(--term-foreground); font: 14px/1.5 var(--font-mono); }
+.theme-editor-sample mark { background: var(--term-selection); }
+.theme-editor-sample .cursor { background: var(--term-cursor, var(--accent-primary)); }
+.theme-editor-sample [data-ansi="red"] { color: var(--term-red); }
+.theme-editor-sample [data-ansi="green"] { color: var(--term-green); }
+.theme-editor-sample [data-ansi="yellow"] { color: var(--term-yellow); }
+.theme-editor-sample [data-ansi="blue"] { color: var(--term-blue); }
+.theme-editor-sample [data-ansi="magenta"] { color: var(--term-magenta); }
+.theme-editor-sample [data-ansi="cyan"] { color: var(--term-cyan); }
+.theme-editor-sample [data-ansi="dim"] { color: var(--term-bright-black); }
+.theme-editor p { margin: 0; }
+.theme-editor p:empty { display: none; }
+/* Fixed colours: this text must stay readable in a theme that is not. */
+#themeEditorIssue { padding: 10px 12px; border-radius: 5px; background: #7a1f1f; color: #fff; }
+.theme-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

@@ -451,7 +451,37 @@ async function localSource() {
     check('the local source is ready', share?.state === 'ready', JSON.stringify(out.sources));
 }
 
-const phases = { seed, 'seed-other': seedOther, upgrade, 'upgrade-other': upgradeOther, rollback, 'rollback-other': rollbackOther,
+// A custom theme (3.5.4). Colours and id are fixed, so every phase can look
+// for them on the page.
+const themeColors = ['background', 'surface', 'panel', 'border', 'text', 'text_secondary', 'accent', 'success', 'warning', 'danger',
+    'term_background', 'term_foreground', 'term_cursor', 'term_selection',
+    ...['', 'bright_'].flatMap(tone => ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'].map(name => `term_${tone}${name}`))];
+
+async function bodyTag() {
+    return (await (await request('/')).text()).match(/<body [^>]*>/)?.[0] || '';
+}
+
+async function themeSave() {
+    const colors = Object.fromEntries(themeColors.map(name => [name, '#123456']));
+    await api('/api/account/themes/rollback01', { method: 'PUT', body: { name: 'Rollback', base: 'noir', colors } });
+    const body = await bodyTag();
+    check('the custom theme is in use', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
+}
+
+async function themeBack() {
+    const body = await bodyTag();
+    check('the built-in theme of the custom theme is shown', body.includes('data-theme="noir"'), body);
+    await api('/api/account/preferences', { method: 'POST', body: { start_page: 'overview' } });
+    check('settings can still be changed', true);
+}
+
+async function themeAgain() {
+    const body = await bodyTag();
+    check('the custom theme is in use again', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
+}
+
+const phases = { 'theme-save': themeSave, 'theme-back': themeBack, 'theme-again': themeAgain,
+    seed, 'seed-other': seedOther, upgrade, 'upgrade-other': upgradeOther, rollback, 'rollback-other': rollbackOther,
     again, 'again-other': againOther, hold, 'hold-delete': holdDelete, 'web-restore': webRestore, restored,
     'local-source': localSource };
 try {

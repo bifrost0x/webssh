@@ -10,7 +10,11 @@ import (
 // the defaults of this release, read like get_user_settings of the
 // Python release.
 type User struct {
-	Theme                string
+	Theme string
+	// CustomTheme is the id of the custom theme in use, "" without one;
+	// Theme is then the built-in theme it started from.
+	CustomTheme          string
+	CustomThemes         []CustomTheme
 	StartPage            string
 	OverviewLayout       string
 	OverviewReachability string
@@ -69,11 +73,11 @@ func validStored(key string, v jsontext.Value) bool {
 		return validChoice(v, DisconnectSessionActions)
 	case keyOverviewPanels:
 		return isNull(v) || v.Kind() == '['
-	case keyOverviewDismissed:
+	case keyOverviewDismissed, keyCustomThemes:
 		return v.Kind() == '['
 	case keyOverviewHostOrder:
 		return isNull(v) || v.Kind() == '['
-	case keyTheme:
+	case keyTheme, keyCustomTheme:
 		_, ok := asString(v)
 		return ok
 	case keySyncTerminalDir, keyConfirmSessionClose:
@@ -124,6 +128,11 @@ func buildUser(stored map[string]jsontext.Value) (User, bool) {
 		}
 	}
 	str(keyTheme, &u.Theme)
+	if v, ok := stored[keyCustomThemes]; ok {
+		u.CustomThemes = knownThemes(v)
+	}
+	str(keyCustomTheme, &u.CustomTheme)
+	u.CustomTheme = activeTheme(u, u.CustomTheme)
 	str(keyStartPage, &u.StartPage)
 	str(keyOverviewLayout, &u.OverviewLayout)
 	str(keyOverviewReachability, &u.OverviewReachability)
@@ -193,9 +202,12 @@ func joinArray(items []jsontext.Value) jsontext.Value {
 // Document returns the effective settings as one object, the "settings"
 // member of the preferences response: every key with a default, then
 // every other stored key verbatim. The notepad and the workspace presets
-// are not settings in this release and are not part of it.
+// are not settings in this release and are not part of it; the custom
+// themes have routes of their own.
 func (u User) Document() map[string]jsontext.Value {
 	doc := maps.Clone(u.stored)
+	delete(doc, keyCustomTheme)
+	delete(doc, keyCustomThemes)
 	doc[keyTheme] = marshalValue(u.Theme)
 	doc[keyStartPage] = marshalValue(u.StartPage)
 	doc[keyOverviewLayout] = marshalValue(u.OverviewLayout)

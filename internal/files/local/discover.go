@@ -247,6 +247,12 @@ func (s *Source) runScan(life context.Context, sc *scan, dir *os.File, set *prot
 	defer cancel()
 	defer cleanup(s.lim, dir.Close)
 	m = currentMounts()
+	// life ends before the context derived from it: a scan that sees the
+	// shutdown here does not search at all.
+	if life.Err() != nil {
+		rep.where = whyShutdown
+		return
+	}
 	result, rep = s.discover(ctx, dir, set)
 	// An unread root leaves nothing searched.
 	if result == scanIncomplete && len(rep.unread) > 0 && !slices.Contains(rep.unread, ".") {

@@ -23,7 +23,11 @@ type PageData struct {
 	User      User    `json:"current_user"`
 	Flashes   []Flash `json:"flashes"`
 
-	Theme           string `json:"theme"`
+	Theme string `json:"theme"`
+	// CustomTheme is the custom theme in use, nil without one; CustomThemes
+	// are all themes of the account, for the settings page.
+	CustomTheme     any    `json:"custom_theme,omitzero"`
+	CustomThemes    any    `json:"custom_themes,omitzero"`
 	BackgroundScope string `json:"background_scope"`
 	WebSSHVersion   string `json:"webssh_version"`
 

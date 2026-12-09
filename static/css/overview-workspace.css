@@ -6,7 +6,7 @@
     --od-gap: 20px;
     /* Host states: ready in the theme accent, an open session in green.
        Success (all clear, finished runs) keeps its own green. */
-    --od-ready: var(--ws2-accent);
+    --od-ready: var(--ui-ready);
     --od-action: var(--ws2-warning);
     --od-danger: var(--ws2-danger);
     --od-live: var(--ws2-success);
@@ -59,8 +59,8 @@
     mask-image: linear-gradient(100deg, transparent 8%, #000 62%);
     transform-origin: 70% 50%;
 }
-/* Glass has no page scene; the dashboard hero still deserves one. */
-body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { background-image: url('../images/theme-scenes/arctic-fjord.webp?v=63cb99f11d5651a4'); }
+/* Glass keeps its plain workspace; the hero shows the scene of its sign-in page. */
+body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { background-image: url('../images/redesign/midnight-lodge.webp?v=93faabcdae43379b'); }
 .od-hero::after {
     content: "";
     position: absolute;

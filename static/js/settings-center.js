@@ -242,24 +242,25 @@
     function initTheme() {
         const select = document.getElementById('settingsThemeSelect');
         if (!select) { return; }
-        select.value = document.body.dataset.theme || 'glass';
+        const themes = window.ThemePreference;
+        const custom = window.CustomThemes;
         select.addEventListener('change', async () => {
-            const previous = document.body.dataset.theme || 'glass';
-            const requested = select.value;
-            select.disabled = true;
-            document.body.dataset.theme = requested;
-            window.ThemePreference?.store(requested);
+            const previous = {theme: document.body.dataset.theme || 'glass', custom: custom.active()};
+            const chosen = custom.fromValue(select.value);
+            const requested = chosen?.base || select.value;
+            themes.show(document.body, requested, chosen);
+            custom.setBusy(true);
+            custom.store(requested, chosen);
             setPreferenceStatus(t('settings.savingTheme', 'Saving theme…'));
             try {
-                await savePreference({theme: requested});
+                await savePreference(chosen ? {custom_theme: chosen.id} : {theme: requested});
                 setPreferenceStatus(t('settings.themeSaved', 'Theme saved.'));
             } catch (error) {
-                document.body.dataset.theme = previous;
-                select.value = previous;
-                window.ThemePreference?.store(previous);
+                themes.show(document.body, previous.theme, previous.custom);
+                custom.store(previous.theme, previous.custom);
                 setPreferenceStatus(error.message, true);
             } finally {
-                select.disabled = false;
+                custom.setBusy(false);
             }
         });
     }

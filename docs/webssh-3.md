@@ -1,6 +1,6 @@
-# WebSSH 3
+# WebSSH overview
 
-The description of WebSSH 3 now lives in the WebSSH Wiki:
+The description of WebSSH now lives in the WebSSH Wiki:
 
 - [Overview and Dashboard](https://github.com/bifrost0x/webssh/wiki/Overview-and-Dashboard):
   start page, dashboard, reachability checks, product tour and recovery check.

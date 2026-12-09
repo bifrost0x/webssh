@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>WebSSH 3 - your self-hosted SSH, files and automation workspace.</strong><br>
+  <strong>WebSSH - your self-hosted SSH, files and automation workspace.</strong><br>
   For homelabs and small teams. Runs as one container or one service on your own hardware.
 </p>
 
@@ -100,6 +100,9 @@ depth.
 - Optional encrypted, per-account
   [saved passwords](https://github.com/bifrost0x/webssh/wiki/Saved-Passwords),
   enabled by an administrator; they need HTTPS.
+- Eleven themes, and
+  [copies of them with your own colours](https://github.com/bifrost0x/webssh/wiki/Overview-and-Dashboard#themes)
+  for the interface and the terminal.
 
 <details>
   <summary>See all eleven themes</summary>

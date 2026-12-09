@@ -4,6 +4,24 @@ The overview is the start page of WebSSH: what is connected, what needs
 attention and where to go next. Finding hosts in a network is described in
 [Profiles, Jump Hosts and Commands](Profiles-Jump-Hosts-and-Commands#find-hosts-in-a-network).
 
+## Themes
+
+Choose one of the eleven built-in themes under **Settings > Preferences >
+Theme**. **Customize a copy** opens a copy of the current theme with your own
+colours for the interface and the terminal. The page shows every change at
+once; **Save** puts the theme in use and lists it under **Your themes**.
+**Edit** and **Delete** work on the custom theme in use.
+
+![Theme editor with colour fields for the interface and the terminal and a terminal preview](https://github.com/bifrost0x/webssh/blob/main/assets/theme-editor.png?raw=true)
+
+- Custom themes belong to your account, up to 20, and apply in every browser
+  you sign in with.
+- Text with a contrast below 4.5:1 to its background cannot be saved. Other
+  weak colours are only pointed out.
+- A copy stays light or dark like its original: copy Paper Ops for a light
+  theme, any other for a dark one.
+- Colours set under **Terminal appearance** take precedence in the terminal.
+
 ## Start page and dashboard
 
 Under **Settings > Preferences**, choose **Overview** or **Workspaces** as your

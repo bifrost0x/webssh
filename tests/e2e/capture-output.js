@@ -18,6 +18,7 @@ const PUBLISHED_CAPTURE_ASSETS = new Set([
     'security-center.png',
     'session-workspace.png',
     'sftp-workspace.png',
+    'theme-editor.png',
     'workspace-overview.png',
 ]);
 

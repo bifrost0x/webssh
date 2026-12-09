@@ -19,7 +19,7 @@ body.webssh-ui {
     --ui-selected: color-mix(in srgb, var(--ws2-accent) 9%, var(--ws2-surface));
     --ui-space: clamp(16px, 2vw, 28px);
 }
-.webssh-ui[data-theme="glass"] .btn-primary { color: #07131d; }
+.webssh-ui[data-theme="glass"]:where(:not([data-custom-theme])) .btn-primary { color: #07131d; }
 .webssh-ui :is(.btn, .form-control) { font-size: 13px; }
 .webssh-ui .btn { font-weight: 550; }
 .webssh-ui :is(.form-control, select, textarea):focus {
@@ -53,8 +53,7 @@ body.webssh-ui {
     --accent-primary: var(--ws2-accent);
 }
 /* Other themes have a modal colour and image of their own. */
-.webssh-ui[data-theme="glass"] :is(.modal-content, .account-dropdown-header) { --bg-modal: var(--ws2-surface); }
-.webssh-ui[data-theme="glass"] .account-dropdown-header { background-image: none; }
+.webssh-ui[data-theme="glass"]:where(:not([data-custom-theme])) :is(.modal-content, .account-dropdown-header) { --bg-modal: var(--ws2-surface); }
 .webssh-ui a.btn { text-decoration: none; }
 /* Links have no centring of their own when the minimum height exceeds the text. */
 .webssh-ui a.btn:not(.hidden, [hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
@@ -270,7 +269,7 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
     position: absolute;
     max-height: calc(100% - 16px);
 }
-.webssh-ui[data-theme="glass"] :is(.modal-content, .admin-main, .auth-shell, .context-workspace) {
+.webssh-ui[data-theme="glass"]:where(:not([data-custom-theme])) :is(.modal-content, .admin-main, .auth-shell, .context-workspace) {
     --accent-on-text: #07131d;
 }
 
