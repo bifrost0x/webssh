@@ -22,7 +22,7 @@ SMB 2/3 client for the SMB file backend (`internal/files/smb`).
 
 The first commit of the fork copies the module zip of the base commit
 unchanged, without upstream CI files, contributor tooling and bug-report
-notes. Later commits change it in seven ways.
+notes. Later commits change it in eight ways.
 
 **Patch intended for upstream** (`patches/go-smb2-require-encryption.patch`, a
 plain diff against the base commit; it applies with `git apply` and its
@@ -126,8 +126,9 @@ release and on every rebase:
    github.com/hirochachacha/go-smb2/v2@<commit>` and note version and hash.
 2. Replace the content of `go-smb2` with the module zip, leaving out the
    same upstream files as before, and commit it unchanged.
-3. Reapply the patch, the removals, the fix, the hardening, the test
-   fixes and the fuzz targets, one commit each, and regenerate
+3. Reapply the patch, the removals, the lab tests, the fix, the hardening,
+   the `Dialer.DisableChannelBinding` option, the test fixes and the fuzz
+   targets, one commit each, and regenerate
    `patches/go-smb2-require-encryption.patch` from the
    patch commit.
 4. Run the `smb-fork` checks, the architecture tests and the lab tests, and

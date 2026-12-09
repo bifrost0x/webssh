@@ -1,7 +1,7 @@
 # WebSSH Wiki
 
-WebSSH is a self-hosted workspace for SSH terminals, SFTP and SMB files and
-SSH automation in the browser, for homelabs and small teams. It runs as one
+WebSSH is a self-hosted workspace for SSH terminals, SFTP, SMB and local
+server files and SSH automation in the browser, for homelabs and small teams. It runs as one
 container or one service and needs no hosted control plane. This Wiki is the
 user and operator guide; the [repository](https://github.com/bifrost0x/webssh)
 has the project overview and the source code.
@@ -17,6 +17,7 @@ has the project overview and the source code.
 | Expose WebSSH through HTTPS | [Production Deployment](Production-Deployment) |
 | Update from 3.3 | [Upgrading from 3.3](Upgrading-from-3.3) |
 | Connect to SSH hosts safely | [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys) |
+| Share directories of the WebSSH server as file sources | [Local Directories](Local-Directories) |
 | Run commands on several hosts or on a schedule | [Automation](Automation) |
 | Save passwords for hosts | [Saved Passwords](Saved-Passwords) |
 | Add users, LDAP, OIDC or GitHub sign-in | [Authentication Overview](Authentication-Overview) |

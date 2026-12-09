@@ -17,10 +17,10 @@ What you saw, and what you expected instead.
 2. ...
 
 **Environment**
-- WebSSH version (`/app/webssh version` or the account menu):
+- WebSSH version (account menu, `/app/webssh version` in the container or `webssh version` with systemd):
 - Deployment: Docker Compose, Unraid, release binary with systemd (LXC, Incus, Proxmox), source build; behind a reverse proxy?
 - Browser and operating system:
-- Target, if relevant (SSH server, SFTP, SMB, LDAP or OIDC provider):
+- Target, if relevant (SSH server, SFTP, SMB, local directory source, LDAP or OIDC provider):
 
 **Logs and screenshots**
 Relevant lines from the server log (`docker compose logs webssh` for the

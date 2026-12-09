@@ -1,6 +1,6 @@
 # WebSSH Project History
 
-> This history is frozen at v3.4.0 and no longer updated. Later releases are
+> This history ends at v3.4.2 and is no longer updated. Later releases are
 > described in the [GitHub releases](https://github.com/bifrost0x/webssh/releases)
 > and their notes in [releases/](releases/).
 
@@ -54,7 +54,7 @@ These belong to the first official release baseline, not invented pre-1.0 releas
 | [v3.0.0](https://github.com/bifrost0x/webssh/releases/tag/v3.0.0) / 2026-11-08 | Version 3 workspaces, status-first overview, automation, saved credentials and tour | #311: version 3; #313: listed private networks; #315: HTTPS behind TLS proxies; #316: README captures; #310: 2.7 record | 5 |
 | [v3.1.0](https://github.com/bifrost0x/webssh/releases/tag/v3.1.0) / 2026-11-14 | SOCKS5 proxy routes, automation through jump hosts, browser login management, workspace presets and hardening | #336/#337: SOCKS5 routes (#334); #319/#320/#321: automation; #332/#333/#335: overview, presets and access transparency; #328: version display (#327); #324-#326: dependencies | 18 |
 | [v3.2.0](https://github.com/bifrost0x/webssh/releases/tag/v3.2.0) / 2026-11-15 | Unraid template, read-only application code, custom-UID recovery volumes and jump host management | #346: Unraid template and read-only `/app`; #345: recovery volume placeholder; #343: jump host button; #341/#342/#344: image retention, attribution checks, lightweight tags | 8 |
-| [v3.3.0](https://github.com/bifrost0x/webssh/releases/tag/v3.3.0) / 2026-11-23 | Optional Herdr integration, password reset from the host, sign-in and session hardening, SFTP and editor fixes and Python 3.15 | #354: Herdr integration; #361: password reset, sign-in hardening and upload conflicts; #360: SFTP paths, editor encoding and transfers; #353: Python 3.15 |
+| [v3.3.0](https://github.com/bifrost0x/webssh/releases/tag/v3.3.0) / 2026-11-23 | Optional Herdr integration, password reset from the host, sign-in and session hardening, SFTP and editor fixes and Python 3.15 | #354: Herdr integration; #361: password reset, sign-in hardening and upload conflicts; #360: SFTP paths, editor encoding and transfers; #353: Python 3.15 | 11 |
 | [v3.3.1](https://github.com/bifrost0x/webssh/releases/tag/v3.3.1) / 2026-11-28 | Host roles and detected services, sign-in protection settings, authentication and Tailscale SSH hardening; last Python release | #377/#378: host identity probe and roles; #375: authentication and Tailscale SSH hardening; #371/#373: v3.3.0 review findings; #376: unused code removed | 10 |
 | [v3.4.0](https://github.com/bifrost0x/webssh/releases/tag/v3.4.0) / 2026-11-29 | Server written in Go with a verified migration of the 3.3 data, `FROM scratch` image and one WebSocket per page | #382: the Python server had grown into a Flask, Socket.IO and Gunicorn monolith with a large dependency tree and a 386 MB image | 1 |
 | [v3.4.1](https://github.com/bifrost0x/webssh/releases/tag/v3.4.1) / 2026-11-29 | Quick SFTP through the jump host of a saved host, detached terminals end after one day, terminal, file, sign-in and interface fixes | #422: issues collected after 3.4.0 in #404, #389, #401 and #403 | 1 |

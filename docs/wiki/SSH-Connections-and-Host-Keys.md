@@ -164,8 +164,8 @@ previously blocked key again. Verify fingerprints before reconnecting.
 
 ## Add global host trust
 
-Administrators can add a verified OpenSSH `known_hosts` record under **Admin →
-Settings → Global SSH host trust**. The import accepts exactly one bounded
+Administrators can add a verified OpenSSH `known_hosts` record under **Settings →
+Administration → Global SSH trust**. The import accepts exactly one bounded
 record, validates the hostname pattern and public key, requires action-bound
 administrator Step-up, and returns only fingerprint metadata to the browser.
 

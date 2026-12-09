@@ -51,7 +51,7 @@ one, a suggested fix.
 | SSH Private Keys | Encrypted at rest with AES-256-GCM, each ciphertext bound to its record |
 | GitHub Client Secret | Encrypted in the application database with a domain-separated key derived from the persisted `SECRET_KEY`; write-only in the Admin API |
 | Key Derivation | HKDF-SHA256 from `SECRET_KEY` and the keyring material, one subkey per purpose ([ADR 0008](docs/adr/0008-keyring-for-secrets-at-rest.md)) |
-| File Permissions | Keys stored with 0600, directories with 0700 |
+| File Permissions | Data files 0600, data directories 0700 |
 
 ### Network Security
 
@@ -110,10 +110,10 @@ one, a suggested fix.
    docker compose exec -it webssh /app/webssh create-admin --username admin
    ```
    The command prompts without echoing the password. This explicit path is
-   recommended for production, where public registration is disabled. If an
-   operator enables registration on a fresh installation, the first registered
-   account becomes administrator and every later account remains a standard
-   user. Never expose an unclaimed fresh instance to untrusted networks.
+   recommended for production, where public registration is disabled. Ordinary
+   registration never creates the first account; only the browser setup of a
+   fresh installation (`BOOTSTRAP_REGISTRATION_ENABLED`, on in the homelab
+   profile) does, and every later account remains a standard user. Never expose an unclaimed fresh instance to untrusted networks.
 
 4. **Use TLS** - Deploy behind a reverse proxy with HTTPS
 
@@ -190,7 +190,7 @@ WebSSH push service. Administrator provider reauthentication requests
 
 Recovery Codes do not replace the primary credential. After a successful
 password or LDAP primary step, one code creates a restricted recovery session.
-Only the Security page, replacement-factor enrollment, explicit MFA disable,
+Only the security settings, replacement-factor enrollment, explicit MFA disable,
 logout, and required static resources are available. A code is atomically
 consumed and cannot be replayed.
 
@@ -219,8 +219,8 @@ The Docker image is built `FROM scratch` and runs as the non-root user
 Keep the previously deployed immutable image by its recorded registry digest
 as the image-only rollback artifact. Redeploy it with the existing
 `/app/data` volume and verify readiness, login, stored keys, terminal, and
-SFTP. Successful publishes retain a verified `image-release-<commit-sha>`
-Actions artifact containing the immutable registry reference for 90 days.
+SFTP. Successful publishes retain a verified
+`image-release-<commit-sha>-<run-id>-<attempt>` Actions artifact containing the immutable registry reference for 90 days.
 Preserve the deployed revision's artifact before an upgrade. The way back
 from 3.4 to 3.3 is described in
 [Upgrading from 3.3](docs/wiki/Upgrading-from-3.3.md#way-back-to-33).
@@ -231,7 +231,7 @@ from 3.4 to 3.3 is described in
 |------------|-------------|------------|
 | In-Memory Rate Limiting | Counters live in the process and start empty after a restart | Exactly one server per `DATA_DIR`, enforced by a lock |
 | TOFU Host Keys | Unknown keys require explicit confirmation before authentication | Verify the fingerprint through a trusted channel before accepting it |
-| Deployment-gated identity features | Passkeys, TOTP, OIDC, and LDAP require both deployment allowance and Admin activation | Configure exact origins/provider settings, validate readiness, and keep local administrator recovery tested before activation |
+| Deployment-gated identity features | Passkeys, TOTP, OIDC, and LDAP require deployment allowance and readiness; TOTP also needs an administrator to switch it on | Configure exact origins/provider settings, validate readiness, and keep local administrator recovery tested before activation |
 | Runtime GitHub authentication | A bad callback, revoked client secret, missing organization permission, or GitHub outage can prevent provider login | Configure the GitHub App in the Admin Panel, use the exact callback, validate organization policy, and keep local administrator recovery tested |
 | OIDC claim semantics vary | `acr` and `amr` do not have universal assurance meanings | Allowlist only values documented and tested for the configured provider; otherwise WebSSH treats the login as basic assurance |
 | In-process live sessions | Active SSH state lives in the one WebSSH process | Run exactly one server per `DATA_DIR` and use the normal session lifetime instead of policy-triggered mass termination |

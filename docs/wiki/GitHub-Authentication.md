@@ -163,7 +163,7 @@ recovery method for those Step-up checks. The narrowly scoped initial-factor
 bootstrap below is the only exception for a factorless account that WebSSH
 itself auto-provisioned from GitHub.
 
-Existing users connect GitHub from their Security settings after a WebSSH
+Existing users connect GitHub under **Settings → Security overview → Security methods** after a WebSSH
 Step-up check and a successful GitHub authorization. A GitHub identity can be
 linked to only one WebSSH account, and each WebSSH account can have only one
 GitHub identity. Changing the GitHub username does not break the binding.
@@ -177,7 +177,7 @@ auto-provisioning on, the next GitHub sign-in therefore creates a new account
 instead of signing in to the earlier one; because the earlier account keeps
 its name, the new one is named `<login>_gh<digits of the GitHub user ID>`.
 To use GitHub with the earlier account again, sign in to it another way and
-connect GitHub in its Security settings.
+connect GitHub under **Settings → Security overview → Security methods**.
 
 ## Auto-provisioning
 
@@ -210,7 +210,7 @@ to the exact account, current authentication generation, and enrollment
 action. Issuing a new code invalidates every earlier code for that account;
 the code itself is never written to the database or audit log.
 
-The user then signs in with GitHub, opens **Security**, starts the matching
+The user then signs in with GitHub, opens **Settings → Passkeys & MFA**, starts the matching
 Passkey or authenticator enrollment, and enters the operator-issued code when
 prompted. WebSSH consumes the code before issuing the normal session-bound,
 single-use enrollment grant. The user should enroll and test a Passkey before

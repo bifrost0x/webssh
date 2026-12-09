@@ -8,7 +8,7 @@ authenticated WebSocket per browser tab carries terminal control and output.
 The terminal supports:
 
 - multiple session tabs;
-- one-, two-, and four-pane layouts;
+- one-, two-, and four-pane layouts, or floating windows;
 - broadcast input to explicitly selected sessions;
 - a command palette, terminal search and other
   [keyboard shortcuts](#keyboard-shortcuts);

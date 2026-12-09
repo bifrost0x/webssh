@@ -36,7 +36,7 @@ A proxy configured for username/password authentication needs its own password,
 separate from the target's SSH password. Enter it for that connection, or assign
 a named password in **SOCKS5 Proxies** or **Passwords**. The proxy's saved username
 is authoritative; a proxy using no authentication cannot receive a password
-assignment. No password is written to `socks_proxies.json` or `profiles.json`.
+assignment. No password is stored with the host or proxy record.
 
 The assignment binds the proxy address, port, username, authentication type and
 remote-DNS setting. Hosts using that proxy also bind its current route identity.

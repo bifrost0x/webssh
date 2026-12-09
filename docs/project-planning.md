@@ -43,7 +43,7 @@ This setup does not add or reorganize a Project.
    refuses a tag that differs from it. Tag the reviewed
    candidate, publish release notes, and verify
    the tag-triggered pipeline, versioned AMD64/ARM64 image and SBOM/provenance. Only then
-   close the readiness issue and milestone; move the outcome into completed history.
+   close the readiness issue and milestone. The release notes record the outcome.
 
    Use a lightweight tag on the merged candidate commit, not an annotated tag:
 
@@ -117,7 +117,7 @@ CI/security gates cannot be silently waived. No automation or automatic merge is
 
 [release-history.json](release-history.json) maps the releases up to v3.4.2
 to the pull requests and issues they first included, and
-[project-history.md](project-history.md) describes the releases up to v3.4.0.
+[project-history.md](project-history.md) describes the releases up to v3.4.2.
 Both are frozen. A published release is described by its notes in
 [releases/](releases/) and on GitHub; the roadmap links there and needs no
 update per release.

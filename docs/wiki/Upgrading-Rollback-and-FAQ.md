@@ -207,8 +207,9 @@ Application code under `/app` belongs to root and is read-only for the service
 user. Only `/app/data` and `/app/recovery` are writable. A setting such as
 `DATA_DIR=/app/custom` without its own volume would also lose its contents on
 every image update, so mount a volume at that path or keep the defaults.
-Offline CLI backups without `--destination` therefore go to the recovery
-directory instead of `/app`; the command prints the archive path.
+Offline CLI backups without `--destination` go to `DATA_DIR/backups`, or to
+the recovery directory while 3.3 data is still in `DATA_DIR`; the command
+prints the archive path.
 
 ### I forgot my password, and I am the only administrator
 

@@ -206,10 +206,12 @@ container metadata, process identity and system resource information. Commands
 have a 15-second deadline and a combined 64 KiB output limit. The SSH account's
 remote permissions still apply.
 
-Mutating controls are disabled by default. Set `SERVER_OPERATIONS_ENABLED=true`
-in the application environment and recreate/restart the application to enable
-service and container start/stop/restart, process TERM and reboot requests.
-With the supplied Compose file, uncomment its optional environment entry.
+Mutating controls are disabled by default. An administrator enables service
+and container start/stop/restart, process TERM and reboot requests under
+**Settings → Administration → Integrations → Server operations**; no restart is
+needed. Setting `SERVER_OPERATIONS_ENABLED` in the environment fixes the switch
+to that value, and Administration then shows it as controlled by the
+environment.
 This permits users to request these operations only through SSH sessions they
 own; it does not grant remote privileges.
 
