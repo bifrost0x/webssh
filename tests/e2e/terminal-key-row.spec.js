@@ -18,6 +18,23 @@ async function openSession(page) {
 }
 
 const takeInput = page => page.evaluate(() => window.__input.splice(0).join(''));
+const activeRows = page => page.evaluate(() => SessionManager.getActiveTerminal().rows);
+
+// A terminal opened before its fonts arrive is refitted once they load. Read
+// sizes only after the row count holds still across two frames.
+async function settledRows(page) {
+    await page.evaluate(() => document.fonts.ready);
+    let previous;
+    await expect.poll(async () => {
+        const rows = await page.evaluate(() => new Promise(resolve => requestAnimationFrame(
+            () => requestAnimationFrame(() => resolve(SessionManager.getActiveTerminal().rows)),
+        )));
+        const stable = rows === previous;
+        previous = rows;
+        return stable;
+    }).toBe(true);
+    return previous;
+}
 const key = (page, name) => page.locator(`[data-terminal-key="${name}"]`);
 
 test.describe('touch phone', () => {
@@ -78,8 +95,8 @@ test.describe('touch phone', () => {
 
     test('the open command bar leaves the last terminal rows visible', async ({page}) => {
         await openSession(page);
-        const rows = () => page.evaluate(() => SessionManager.getActiveTerminal().rows);
-        const before = await rows();
+        const rows = () => activeRows(page);
+        const before = await settledRows(page);
         await page.locator('#mobileCommandToggle').tap();
         await expect.poll(rows).toBeLessThan(before);
         const screen = await page.locator('.terminal-pane.active .xterm-screen').boundingBox();

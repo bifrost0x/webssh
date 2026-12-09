@@ -270,3 +270,73 @@ test('live font changes wait for xterm cell measurement before resizing the serv
         delete global.SessionManager;
     }
 });
+
+test('a theme font that loads after the icon font has the cells measured again', async () => {
+    const vm = require('node:vm');
+    const fs = require('node:fs');
+    const ready = new Set(['WebSSH Nerd Symbols']);
+    const context = {
+        module: {exports: {}}, setTimeout, clearTimeout,
+        document: {body: {dataset: {}}, addEventListener() {}, fonts: {
+            load: () => Promise.resolve([{}]),
+            forEach(callback) {
+                for (const family of ['WebSSH Nerd Symbols', 'WebSSH JetBrains Mono', 'WebSSH Hack']) {
+                    callback({family: `"${family}"`, status: ready.has(family) ? 'loaded' : 'loading'});
+                }
+            },
+        }},
+    };
+    vm.runInNewContext(fs.readFileSync(require.resolve('../../static/js/terminal-appearance'), 'utf8'), context);
+    const api = context.module.exports;
+    await api.loadFont('WebSSH Nerd Symbols', context.document.fonts);
+    const mono = "'WebSSH JetBrains Mono', Consolas, monospace";
+    const family = api.resolve({}, base, mono, 14).options.fontFamily;
+    const events = [];
+    const manager = {
+        terminals: {live: {options: {fontFamily: family}}}, buildTheme: () => base, getMonoFont: () => mono,
+        getResponsiveFontSize: () => 14,
+        applyThemeToAll() { events.push('theme'); },
+        refreshFontMetrics() { events.push('measure'); },
+    };
+    await api.loadForTerminal(manager);
+    assert.deepEqual(events, ['measure']);
+    // Nothing new is ready: no second measurement.
+    await api.loadForTerminal(manager);
+    assert.deepEqual(events, ['measure']);
+    // The theme font arrives under the same family string.
+    ready.add('WebSSH JetBrains Mono');
+    await api.loadForTerminal(manager);
+    assert.deepEqual(events, ['measure', 'measure']);
+    // A font only the preview uses is not part of the live family.
+    ready.add('WebSSH Hack');
+    await api.loadForTerminal(manager);
+    assert.deepEqual(events, ['measure', 'measure']);
+});
+
+test('measuring font cells again keeps the family and resizes the PTY only on a real change', () => {
+    const manager = window.TerminalManager;
+    const saved = Object.fromEntries(['terminals', 'fitAndSyncVisibleTerminals'].map(key => [key, manager[key]]));
+    const frames = [];
+    const families = [];
+    global.requestAnimationFrame = callback => frames.push(callback);
+    const options = {};
+    Object.defineProperty(options, 'fontFamily', {
+        get() { return families.at(-1); },
+        set(value) { families.push(value); },
+    });
+    families.push('"WebSSH Hack", monospace');
+    manager.terminals = {live: {options}};
+    let fit;
+    manager.fitAndSyncVisibleTerminals = value => { fit = value; };
+    try {
+        manager.refreshFontMetrics();
+        assert.deepEqual(families, ['"WebSSH Hack", monospace', '"WebSSH Hack", monospace, monospace', '"WebSSH Hack", monospace']);
+        assert.equal(fit, undefined);
+        frames.shift()();
+        assert.notEqual(fit, undefined);
+        assert.notEqual(fit.force, true);
+    } finally {
+        Object.assign(manager, saved);
+        delete global.requestAnimationFrame;
+    }
+});

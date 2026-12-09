@@ -834,6 +834,7 @@ def test_font_browsers_are_a_required_parallel_gate():
     assert '--grep=' in fonts and 'font changes preserve|failed font downloads' in fonts
     assert fonts.count('tests/e2e/terminal-appearance.spec.js') == 2
     assert fonts.count('overview defers terminal fonts|restored terminals load their saved fonts') == 2
+    assert fonts.count('restored terminals load their saved fonts|theme font loads after the icon font') == 2
     assert 'FONT_RESULT: ${{ needs.browser-fonts.result }}' in workflow
     assert 'test "$FONT_RESULT" = success' in workflow
 

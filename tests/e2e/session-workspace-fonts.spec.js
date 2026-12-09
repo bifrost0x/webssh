@@ -133,6 +133,55 @@ test('font changes preserve the live TUI, input modes, scrollback and existing c
 test('font changes preserve the live TUI after the initial symbol font arrives late',
     async ({page}) => checkLiveFontChange({page}, true));
 
+test('the terminal is refitted when its theme font loads after the icon font', async ({page}) => {
+    // A fallback with other metrics than the theme font, the same on every machine.
+    await page.addInitScript(() => {
+        const fallback = new FontFace('Consolas', 'url(/static/vendor/terminal-fonts/Hack-Regular.woff2)', {sizeAdjust: '85%'});
+        document.fonts.add(fallback);
+        fallback.load();
+    });
+    let release;
+    const released = new Promise(resolve => { release = resolve; });
+    await page.route(/JetBrainsMono-(Regular|Bold)\.woff2/, async route => {
+        await released;
+        await route.continue();
+    });
+    const symbols = page.waitForResponse(/NerdSymbols-Regular\.woff2/);
+    await login(page);
+    await seedLinuxSession(page, {initialLiveOutput: '\r\n'});
+    await expect.poll(() => page.evaluate(() => TerminalManager.terminalReady['workspace-linux'])).toBe(true);
+    await symbols;
+    const themeFontLoaded = () => page.evaluate(() => [...document.fonts].some(face => (
+        face.family.replace(/^["']|["']$/g, '') === 'WebSSH JetBrains Mono' && face.status === 'loaded'
+    )));
+    expect(await themeFontLoaded()).toBe(false);
+    release();
+    await expect.poll(themeFontLoaded).toBe(true);
+    // Wait until the row count holds still across two frames.
+    await page.evaluate(() => document.fonts.ready);
+    let rows;
+    await expect.poll(async () => {
+        const next = await page.evaluate(() => new Promise(resolve => requestAnimationFrame(
+            () => requestAnimationFrame(() => resolve(TerminalManager.terminals['workspace-linux'].rows)),
+        )));
+        const stable = next === rows;
+        rows = next;
+        return stable;
+    }).toBe(true);
+    // Measuring the cells again with every face loaded keeps the size, and
+    // the server PTY has that size.
+    const after = await page.evaluate(() => {
+        const terminal = TerminalManager.terminals['workspace-linux'];
+        const family = terminal.options.fontFamily;
+        terminal.options.fontFamily = 'monospace';
+        terminal.options.fontFamily = family;
+        TerminalManager.fitTerminal('workspace-linux');
+        return {rows: terminal.rows, cols: terminal.cols, synced: TerminalManager.syncedSizes['workspace-linux']};
+    });
+    expect(after.rows).toBe(rows);
+    expect(after.synced).toEqual({rows: after.rows, cols: after.cols});
+});
+
 test('failed font downloads and cancelled previews leave existing terminal input and settings usable', async ({page}) => {
     await page.route('**/static/vendor/terminal-fonts/*.woff2', route => route.abort());
     await login(page);

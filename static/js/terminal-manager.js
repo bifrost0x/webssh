@@ -1739,6 +1739,21 @@ const TerminalManager = {
         });
     },
 
+    // xterm measures the cell size only when fontFamily or fontSize changes.
+    // After a face of the current family has loaded, set another value and
+    // restore it, so the cells are measured with that face. The PTY is
+    // resized only when the fitted size really changes.
+    refreshFontMetrics() {
+        Object.values(this.terminals).forEach(terminal => {
+            const family = terminal.options.fontFamily;
+            terminal.options.fontFamily = `${family}, monospace`;
+            terminal.options.fontFamily = family;
+        });
+        requestAnimationFrame(() => {
+            this.fitAndSyncVisibleTerminals(this.connectedSyncOptions());
+        });
+    },
+
     applyThemeToAll() {
         requestAnimationFrame(() => {
             this.updateAppearanceSurface();
