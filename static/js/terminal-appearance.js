@@ -102,24 +102,57 @@
     const setPreferences = value => { preferences = {...value}; };
     const terminalFontLoads = new WeakMap();
 
-    function applyLoadedFont(manager) {
+    // Which bundled faces of a family list have loaded. Faces outside the list,
+    // such as a font only the preview shows, do not count. The face status is
+    // read directly: WebKit's check() reports a face that is still loading.
+    function readyFaces(family, fontSet) {
+        if (typeof fontSet?.forEach !== 'function') return '';
+        const loaded = new Set();
+        fontSet.forEach(face => {
+            if (face.status === 'loaded') loaded.add(String(face.family).replace(/^["']|["']$/g, ''));
+        });
+        return [...Object.keys(bundledFonts), symbolFont]
+            .filter(name => family.includes(`"${name}"`) || family.includes(`'${name}'`))
+            .map(name => `${name}:${loaded.has(name)}`)
+            .join('|');
+    }
+    let measuredFaces = null;
+    function applyLoadedFont(manager, fontSet = typeof document !== 'undefined' ? document.fonts : null) {
         const family = resolve(preferences, manager.buildTheme(), manager.getMonoFont(), manager.getResponsiveFontSize()).options.fontFamily;
+        const faces = readyFaces(family, fontSet);
+        const changed = faces !== measuredFaces;
+        measuredFaces = faces;
         // Unselected preview fonts must not resize live server PTYs.
         if (Object.values(manager.terminals).some(terminal => terminal.options.fontFamily !== family)) {
             manager.applyThemeToAll();
+        } else if (changed) {
+            // xterm measures cells only when the family string changes. A face
+            // of the same string that finished loading later, such as the
+            // theme font after the icon font, would keep the fallback metrics.
+            manager.refreshFontMetrics?.();
         }
     }
     function loadForTerminal(manager) {
         if (!Object.keys(manager.terminals).length) return Promise.resolve();
         const family = preferences.font_family;
+        // Bundled faces the live terminals already name, such as the theme
+        // font. Not every browser reports their CSS loads through events.
+        const live = resolve(preferences, manager.buildTheme(), manager.getMonoFont(), manager.getResponsiveFontSize()).options.fontFamily;
+        const named = Object.keys(bundledFonts).filter(name => name !== family && (live.includes(`"${name}"`) || live.includes(`'${name}'`)));
+        const key = [family, ...named].join('|');
         const pending = terminalFontLoads.get(manager);
-        if (pending && pending.family === family) return pending.promise;
-        const promise = Promise.all([loadFont(family), loadFont(symbolFont)]).then(() => {
+        if (pending && pending.key === key) return pending.promise;
+        const apply = () => {
             if (preferences.font_family === family) applyLoadedFont(manager);
-        }).finally(() => {
+        };
+        // A slow theme font must not hold back the chosen font and the icons.
+        const promise = Promise.all([
+            Promise.all([loadFont(family), loadFont(symbolFont)]).then(apply),
+            Promise.all(named.map(name => loadFont(name))).then(apply),
+        ]).then(() => {}).finally(() => {
             if (terminalFontLoads.get(manager)?.promise === promise) terminalFontLoads.delete(manager);
         });
-        terminalFontLoads.set(manager, {family, promise});
+        terminalFontLoads.set(manager, {key, promise});
         return promise;
     }
 
