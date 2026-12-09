@@ -340,7 +340,8 @@ def test_demo_video_metadata_matches_the_published_media(built_site):
     assert webpage['mainEntity'] == {'@id': video['@id']}
     assert video['duration'] == 'PT20S'
     assert video['inLanguage'] == 'en'
-    assert video['uploadDate'] == '2026-11-04T00:00:00+01:00'
+    assert video['uploadDate'] == '2026-12-09T00:00:00+01:00'
+    assert (video['width'], video['height']) == (1280, 720)
     assert video['contentUrl'] == packager().SITE_URL + 'assets/webssh-tour.webm'
     assert (built_site / 'assets/webssh-tour.webm').is_file()
     assert video['url'] == packager().SITE_URL + 'demo.html'

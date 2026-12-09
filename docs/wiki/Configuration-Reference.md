@@ -9,7 +9,7 @@ Start from the repository's `.env.example`. The tables below describe the operat
 | Variable | Purpose | Default or requirement |
 |---|---|---|
 | `SECRET_KEY` | Encrypts and signs security-sensitive state | When not set, WebSSH generates it and persists it as `DATA_DIR/secret_key`. Stored secrets also depend on the key material in the data volume. |
-| `DATA_DIR` | Canonical SQLite, key, log, and generated-secret root | `/app/data` in the container; container overrides must be absolute and on a mounted volume, because the rest of `/app` is read-only |
+| `DATA_DIR` | Canonical SQLite, key, log, and generated-secret root | `/app/data`; the value must be an absolute path, a relative one stops the start. In the container it must also be on a mounted volume, because the rest of `/app` is read-only |
 | `DEPLOYMENT_PROFILE` | Selects deployment safeguards | `homelab`; use `production` for Internet-facing deployments |
 | `DEBUG` | Development mode: a missing `SECRET_KEY` is replaced by a temporary one | `False`; never enable in production |
 | `HOST` | Application bind address of `webssh serve`; `--bind` overrides `HOST` and `PORT` | `127.0.0.1` outside the container |
@@ -56,7 +56,7 @@ Prefer `webssh create-admin` for controlled deployments. Public registration is 
 | `SSH_ALLOWED_INTERNAL_NETWORKS` | Comma-separated private networks (CIDR or single addresses) that stay reachable while `BLOCK_INTERNAL_SSH=true`; see below |
 | `PROXY_JUMP_REMOTE_DNS_ALLOWLIST` | Comma-separated exact hostnames a trusted bastion may resolve remotely; compared without case and final dot, entries that are not exact hostnames (IP literals, wildcards) are ignored with a startup warning |
 | `SOCKS_REMOTE_DNS_ALLOWLIST` | Comma-separated exact target hostnames a trusted SOCKS5 proxy may resolve when `remote_dns=true` and internal targets are blocked; empty by default |
-| `SERVER_OPERATIONS_ENABLED` | Optional authoritative environment override; otherwise Admin → Integrations controls reviewed, step-up protected service/container actions, process TERM and reboot. Product default: `false` |
+| `SERVER_OPERATIONS_ENABLED` | Optional authoritative environment override; otherwise Settings → Administration → Integrations controls reviewed, step-up protected service/container actions, process TERM and reboot. Product default: `false` |
 
 While `TAILSCALE_SSH_ENABLED=true`, the Admin setting **Block ordinary SSH to tailnet nodes** (Settings → Administration → Integrations, enabled by default, no environment variable) refuses every non-Tailscale-SSH connection and probe to a Tailscale node address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) that routes through `TAILSCALE_SSH_INTERFACE`; subnet-route and exit-node destinations are unaffected. See [Tailscale SSH](Tailscale-SSH#ordinary-ssh-over-the-tailnet).
 
@@ -96,7 +96,7 @@ global proxy environment setting selects a route; hosts reference saved proxies.
 
 | Variable | Default | Contract |
 |---|---:|---|
-| `MAX_SOCKET_CONNECTIONS` | `48` | Global realtime connections (one per browser tab), `1` to `252` |
+| `MAX_SOCKET_CONNECTIONS` | `48` | Global realtime connections (one per browser tab), `1` to `252`. It must stay at least 4 below the obsolete `GUNICORN_THREADS` (default `64`), so values above `60` also need a higher `GUNICORN_THREADS` (at most `256`) |
 | `MAX_SOCKET_CONNECTIONS_PER_USER` | `8` | Per-user realtime connections, `1` to `64`, at most `MAX_SOCKET_CONNECTIONS` |
 | `RUNTIME_SHUTDOWN_GRACE_SECONDS` | `5` | Graceful shutdown window; supported range `1` to `30` seconds |
 | `AUTOMATION_MAX_PARALLEL_HOSTS` | `4` | Hosts of one automation run that work at the same time; whole number from `1` to `16`, other values stop the start. `1` runs the hosts one after the other, as before 3.4.3. With stop on error, the first host runs alone and the others start only after it succeeded (since 3.4.4). Each host needs one SSH session of `QUOTA_SSH_SESSION_PER_USER`; while the quota is used up, further hosts wait. New in 3.4.3; see the [automation guide](Automation#several-hosts) |
@@ -124,6 +124,10 @@ names the limit.
 | `QUOTA_BACKGROUND_JOB_GLOBAL` | `4` |
 | `QUOTA_BACKGROUND_JOB_PER_USER` | `1` |
 
+`QUOTA_SSH_SESSION_GLOBAL` plus `QUOTA_BACKGROUND_JOB_GLOBAL` plus 8 (one more
+each when LDAP or SMB is enabled) must not exceed 128; a larger sum stops the
+start.
+
 Connection, transfer and background-work limits form one capacity model. Before raising one, check memory, the capacity of the remote servers and the shutdown window.
 
 ## Rate limiting
@@ -139,6 +143,7 @@ Connection, transfer and background-work limits form one capacity model. Before 
 | `SSH_KEY_LIST_RATELIMIT` | `30 per minute` |
 | `CONNECTION_MUTATION_RATELIMIT` | `60 per minute` |
 | `COMMAND_MUTATION_RATELIMIT` | `60 per minute` |
+| `SMB_CONNECT_RATELIMIT` | `5 per minute` |
 | `SMB_SHARE_MUTATION_RATELIMIT` | `30 per minute` |
 | `SMB_SHARE_LIST_RATELIMIT` | `60 per minute` |
 | `RATELIMIT_BACKUP_CREATE` | `3 per hour` |
@@ -206,6 +211,11 @@ is still checked against the current key files, without caching decrypted keys.
 | `SSH_OUTPUT_MAX_UNACKED_BYTES_PER_USER` | `4194304` (4 MiB) |
 | `SSH_OUTPUT_MAX_UNACKED_BYTES_GLOBAL` | `33554432` (32 MiB) |
 | `SSH_OUTPUT_ACK_TIMEOUT_SECONDS` | `10` seconds |
+| `SSH_INPUT_MAX_BYTES` | `131072` (128 KiB per input message; supported range 4 KiB–256 KiB) |
+| `SSH_INPUT_SESSION_BURST_BYTES` | `262144` (256 KiB; from `SSH_INPUT_MAX_BYTES` to 2 MiB) |
+| `SSH_INPUT_SESSION_BYTES_PER_SECOND` | `262144` (256 KiB/s per terminal; 4 KiB–2 MiB) |
+| `SSH_INPUT_USER_BURST_BYTES` | `524288` (512 KiB; from `SSH_INPUT_SESSION_BURST_BYTES` to 4 MiB) |
+| `SSH_INPUT_USER_BYTES_PER_SECOND` | `524288` (512 KiB/s per user; 4 KiB–4 MiB) |
 
 The key limits reject only storage growth. A pre-existing store above the byte
 limit remains readable and can be renamed, deleted, or replaced with smaller
@@ -233,7 +243,7 @@ one realtime connection for all its terminals.
 | `MAX_PREVIEW_TAIL_LINES` | `10000` |
 | `MAX_SUPPORTED_FILE_SIZE` | `1073741824` (1 GiB) |
 | `SFTP_OPERATION_TIMEOUT` | `30` seconds |
-| `SFTP_CHMOD_ENABLED` | Optional authoritative override; otherwise Admin → Integrations controls SFTP Unix permissions (product default `false`), requiring `lsetstat@openssh.com` v1; separate file/folder modes, optional recursive preview jobs with bounded resource use; SFTP only |
+| `SFTP_CHMOD_ENABLED` | Optional authoritative override; otherwise Settings → Administration → Integrations controls SFTP Unix permissions (product default `false`), requiring `lsetstat@openssh.com` v1; separate file/folder modes, optional recursive preview jobs with bounded resource use; SFTP only |
 | `SFTP_MAX_PACKET_BYTES` | `1048576` (1 MiB) |
 | `SFTP_MAX_HANDLE_BYTES` | `16384` (16 KiB) |
 | `MAX_EDITOR_FILE_SIZE` | `5242880` (5 MiB) |
@@ -297,7 +307,9 @@ native service are on [Local Directories](Local-Directories).
 | `COMMAND_MAX_RECORDS` | `500` (supported range `10`–`2000`) |
 | `COMMAND_SET_MAX_RECORDS` | `500` (supported range `10`–`2000`) |
 | `COMMAND_SET_MAX_STEPS` | `64` (supported range `1`–`256`) |
+| `COMMAND_OS_MAX_ENTRIES` | `16` (supported range `1`–`64`) |
 | `COMMAND_STORE_MAX_BYTES` | `2097152` (2 MiB; supported range 64 KiB–8 MiB) |
+| `COMMAND_CONFIG_MAX_BYTES` | `4194304` (4 MiB; from `COMMAND_STORE_MAX_BYTES` to 16 MiB) |
 | `SMB_MAX_SAVED_SHARES` | `100` (supported range `1`–`1000`) |
 
 The per-store byte limit applies separately to a user's saved hosts, jump hosts
@@ -306,8 +318,8 @@ three for one user;
 it is not a separate allowance for each route type. The SOCKS record limit also
 contributes to the minimum permitted `CONNECTION_STORE_RECOVERY_MAX_RECORDS`.
 
-Legacy stores above a normal limit are quarantined from the browser UI. After
-stopping every WebSSH process, `webssh connection-store list` and
+Legacy stores above a normal limit are quarantined from the browser UI.
+`webssh connection-store list` and
 `connection-store delete` provide a non-secret, bounded recovery path up to
 the separate recovery ceilings shown above. Growth is rejected, and profile
 and route/key references remain ownership checked. Recovery accepts
@@ -318,13 +330,22 @@ blocked while profiles reference the record.
 
 | Variable | Default or purpose |
 |---|---|
-| `TMUX_ENABLED` | Optional override of Admin → Integrations; product default `true` (tmux available) |
-| `TMUX_DEFAULT` | Optional override of Admin → Integrations; product default `false` (not preselected) |
+| `TMUX_ENABLED` | Optional override of Settings → Administration → Integrations; product default `true` (tmux available) |
+| `TMUX_DEFAULT` | Optional override of Settings → Administration → Integrations; product default `false` (not preselected) |
 | `TMUX_SESSION_PREFIX` | `webssh`; characters other than letters, digits and `_` become `_` |
 | `HOST_KEY_MANAGEMENT_ENABLED` | `true` |
 | `RECOVERY_CODES_ENABLED` | `true` |
 | `AUDIT_EXPORT_ENABLED` | `true` |
 | `MAX_RECOVERY_JSON_SIZE` | `4096` bytes |
+| `TOTP_ENABLED` | `true`; `false` is the operator kill switch for authenticator apps, see below |
+| `AUTOMATION_ENABLED` | Optional override of Settings → Administration → Integrations; product default `false`. See [Automation](Automation) |
+| `AUTOMATION_ALLOW_INSECURE_LOOPBACK` | `false`; `true` admits automation from a browser on the same machine over plain HTTP, only together with `DEBUG=true` in the homelab profile |
+| `STEP_UP_MAX_AGE_SECONDS` | `300`; how long a fresh re-authentication counts for sensitive actions, `60` to `900` seconds |
+| `SMB_ENABLED` | `false`; enables SMB shares in the file browser |
+| `SMB_ALLOWED_TARGETS` | Comma-separated exact server host names or IP addresses SMB may connect to; empty by default and required when SMB is enabled. See [SFTP, file workspace and transfers](SFTP-File-Workspace-and-Transfers) |
+| `SMB_CONNECT_TIMEOUT_SECONDS` | `10` |
+| `SMB_IO_IDLE_TIMEOUT_SECONDS` | `30` |
+| `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE` | Path of an extra CA bundle for the outgoing TLS of OIDC and GitHub sign-in; the first one set is added to the system trust store, which stays in use |
 
 ## Passkey settings
 

@@ -18,6 +18,7 @@ does not replace their copyright, permission or attribution notices.
 | xterm fit and search addons | `static/vendor/xterm/LICENSE-addon-fit`, `static/vendor/xterm/LICENSE-addon-search` |
 | highlight.js | `static/vendor/highlight/LICENSE` |
 | Material Icons | `static/vendor/material-icons/LICENSE` |
+| Roboto UI font (SIL OFL 1.1) | `static/vendor/roboto/OFL.txt`, source in `static/vendor/UI-FONTS.md` |
 | Simple Icons platform logos (CC0-1.0, except the marks listed below) | `static/icons/platforms/LICENSE.md`, upstream and per-logo sources in `static/icons/platforms/provenance.json` |
 | Simple Icons service logos (CC0-1.0) | `static/icons/services/LICENSE.md`, upstream and per-logo sources in `static/icons/services/provenance.json` |
 | Terminal fonts | `static/vendor/terminal-fonts/licenses/` and its `README.md` |

@@ -19,7 +19,7 @@ the empty data directories; there is no shell. Two targets:
 
 | Target | Tags | Content |
 |---|---|---|
-| `release` (default) | `<version>`, `<major>.<minor>`, `latest`; `main` from the default branch | as above |
+| `release` (default) | `<version>`, `<major>.<minor>` from release tags; `latest` and `main` from the default branch, so `latest` also moves with changes merged after a release | as above |
 | `debug` | `<version>-debug`, `<major>.<minor>-debug`; `debug` from the default branch | the same image plus a static BusyBox, for inspecting volumes and the file system |
 
 ```sh

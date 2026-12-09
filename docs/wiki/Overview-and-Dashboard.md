@@ -48,7 +48,8 @@ automation at a glance:
 ### Platform and service detection
 
 When a saved host connects, WebSSH reads a few fixed, read-only facts over a
-separate SSH channel, at most once a week per host and only at connect time:
+separate SSH channel, only at connect time and normally at most once a week
+per host (after a day when the greeting changed or the last probe failed):
 the platform and its family from `/etc/os-release` and similar markers (for
 example Proxmox VE and Backup Server, TrueNAS, Unraid, Synology, QNAP, OpenWrt,
 pfSense), the virtualization kind, and known services from active systemd

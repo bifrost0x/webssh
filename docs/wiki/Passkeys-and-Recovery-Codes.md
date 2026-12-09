@@ -7,9 +7,10 @@ LDAP password remains exclusively directory-managed and is never stored.
 
 ## Capability and activation
 
-The operator first allows each feature in Compose/environment, then an
-administrator activates the ready capability under **Admin → Settings →
-Authentication features**. An Admin toggle cannot override
+The operator allows each feature in Compose/environment. Passkeys and Recovery
+are then active as soon as they are ready; TOTP stays off until an
+administrator switches it on. The switches are under **Settings →
+Administration → Authentication → Authentication features**. An Admin toggle cannot override
 `WEBAUTHN_ENABLED=false`, `TOTP_ENABLED=false`, or
 `RECOVERY_CODES_ENABLED=false`. Users who do not enroll and enable MFA retain
 their existing login.
@@ -44,7 +45,7 @@ MAX_WEBAUTHN_JSON_SIZE=65536
 
 Passkeys can be used in two distinct ways:
 
-- **Direct Passkey login** selects **Sign in with Passkey** on the login page.
+- **Direct Passkey login** selects **Passkey** on the login page.
   It does not ask for the account password and creates a phishing-resistant
   session after the authenticator verifies the user.
 - **Passkey MFA after primary login** first verifies the local password, LDAP,
@@ -52,8 +53,8 @@ Passkeys can be used in two distinct ways:
   authenticator app, or Recovery Code.
 
 Merely enrolling a Passkey does not make the account password path require a
-second factor. After adding and testing a Passkey, choose **Require Passkey MFA
-for password sign-in** in **Security**. WebSSH requires recent action-bound
+second factor. After adding and testing a Passkey, choose **Require MFA after
+password sign-in** under **Settings → Passkeys & MFA**. WebSSH requires recent action-bound
 Step-up, enables account MFA atomically, and returns a new ten-code Recovery set
 once. Store those codes before leaving the page.
 
@@ -72,13 +73,13 @@ lockout.
 
 1. Sign in with the local password or LDAP. If MFA is already enabled, complete
    another available factor or Recovery after that primary step.
-2. Open **Security**.
+2. Open **Settings → Passkeys & MFA**.
 3. Start passkey enrollment.
 4. Complete the authenticator prompt.
 5. Give the credential a recognizable name where supported.
 6. Sign out and test passkey login before depending on it.
 7. If password or directory sign-in must not remain a single-factor fallback,
-   return to **Security** and enable Passkey MFA.
+   return to **Passkeys & MFA** and require MFA after password sign-in.
 
 Enroll more than one authenticator when losing one device would otherwise lock
 out the account.
@@ -89,7 +90,7 @@ Older WebSSH releases could create non-discoverable credentials. They cannot be
 used by the current username-less flow.
 
 Complete primary login and another available factor, or use Recovery after
-primary verification, open **Security**, and choose **Replace legacy passkey**.
+primary verification, open **Settings → Passkeys & MFA**, and choose **Replace legacy passkey**.
 After recent primary authentication, WebSSH permits the same authenticator to
 create a discoverable replacement. Test the new credential before deleting the
 old record.
@@ -102,7 +103,8 @@ Set the deployment ceiling and restart/recreate WebSSH:
 TOTP_ENABLED=true
 ```
 
-Then activate TOTP in the Admin Panel. On **Security**, the user chooses **Add
+Then switch TOTP on under **Settings → Administration → Authentication**. Under
+**Settings → Passkeys & MFA**, the user chooses **Add
 authenticator**, confirms the recent primary credential when required, scans
 the locally rendered QR code (or enters the setup key), and verifies one
 six-digit code. The enrollment expires after five minutes. The secret is
@@ -138,7 +140,7 @@ differences.
 
 ## Generate and store codes
 
-1. Open **Security** while signed in.
+1. Open **Settings → Recovery codes** while signed in.
 2. Generate a recovery set.
 3. Copy or download the codes and save them in an encrypted password manager or another offline secure location.
 4. Confirm the storage can be accessed without the WebSSH instance.

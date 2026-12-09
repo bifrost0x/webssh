@@ -69,9 +69,9 @@ STEP_UP_MAX_AGE_SECONDS=300
 Do not place the client secret directly in `.env` or Compose environment. Mount
 the file read-only and restrict it to the service account.
 
-Deployment configuration does not activate the login button by itself. After a
-successful restart and readiness check, activate OIDC under **Admin → Settings
-→ Authentication features**. If `OIDC_ENABLED` is false or provider startup
+Once OIDC is allowed and ready after the restart, it is active at once: its
+switch under **Settings → Administration → Authentication → Authentication
+features** is on by default, and an administrator can switch it off there. If `OIDC_ENABLED` is false or provider startup
 validation failed, the toggle is locked; selecting it cannot start or repair
 OIDC from the browser.
 
@@ -129,7 +129,7 @@ or secret details.
 
 The recommended path does not require copying a provider subject:
 
-1. Enable and activate OIDC.
+1. Enable OIDC and check that it is ready.
 2. Sign in to the target WebSSH account with an existing sign-in method.
 3. Open **Settings → Security methods → Identity provider**.
 4. Choose **Connect identity provider** and complete the action-bound WebSSH

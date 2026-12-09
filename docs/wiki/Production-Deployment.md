@@ -182,12 +182,20 @@ of the proxy, for example `TRUSTED_PROXY_CIDRS=172.18.0.10/32`. WebSSH then
 accepts forwarded headers only from that peer; without it, it trusts the
 forwarded headers of every direct client and warns at every start.
 
+Also set `ALLOWED_HOSTS` to the public name, for example
+`ALLOWED_HOSTS=ssh.example.com`. Requests for any other host name then get
+`421 Misdirected Request` before sign-in, which stops DNS rebinding. The
+overlay does not set it; unset, every name is served and the start logs a hint.
+See [Configuration Reference](Configuration-Reference#browser-origin-proxy-and-cookies).
+
 ## Reverse proxy checklist
 
 The proxy must:
 
 - terminate HTTPS;
 - preserve the public `Host` header;
+- set `X-Forwarded-Host` itself when `ALLOWED_HOSTS` is used, instead of
+  passing on the client's header;
 - forward `X-Forwarded-Proto`;
 - forward the client address through the expected number of trusted layers;
 - support WebSocket `Upgrade` and `Connection` headers;
@@ -233,8 +241,11 @@ Run exactly one WebSSH process per data directory. Defaults are:
 - `QUOTA_SSH_SESSION_GLOBAL=10` and `QUOTA_SSH_SESSION_PER_USER=5` SSH sessions.
 
 Two accounts with five sessions each lock everyone else out of new SSH
-sessions; raise the quotas for more users. Enabling LDAP adds a periodic
-revalidation job.
+sessions; raise the quotas for more users. `QUOTA_SSH_SESSION_GLOBAL` plus
+`QUOTA_BACKGROUND_JOB_GLOBAL` plus 8 (one more each with LDAP or SMB) must not
+exceed 128, or the start stops. Enabling LDAP adds a periodic revalidation job.
+Raising `MAX_SOCKET_CONNECTIONS` above 60 also needs a higher
+`GUNICORN_THREADS`, see [Configuration Reference](Configuration-Reference#runtime-capacity).
 
 ## Operational checks
 

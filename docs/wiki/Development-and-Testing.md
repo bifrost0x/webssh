@@ -21,7 +21,7 @@ go vet $GO_PACKAGES
 go fix -diff $GO_PACKAGES
 staticcheck $GO_PACKAGES
 gosec -quiet $GO_PACKAGES
-govulncheck ./...
+govulncheck $GO_PACKAGES
 go mod tidy -diff && go mod verify
 go test -race -count=1 -timeout 30m $GO_PACKAGES
 ```
@@ -401,8 +401,9 @@ be skipped. An unexpected result, a missing job or a missing scope fails the
 aggregate. Workflow-level path filters are intentionally avoided so required
 checks cannot remain pending merely because documentation changed.
 
-The `lint` job runs ruff, ESLint, the vendor check and the JavaScript unit tests
-(including the sign-in translation check) for every change scope. It starts
+The `lint` job runs ruff, ESLint, the vendor check, the Python repository tests
+(`pytest tests`) and the JavaScript unit tests (including the sign-in
+translation check) for every change scope. It starts
 without waiting for the classification, and `all-tests` requires its success
 in both scopes. Every job that runs steps declares a `timeout-minutes` limit above its
 usual duration, so a stalled runner fails instead of blocking the gate.

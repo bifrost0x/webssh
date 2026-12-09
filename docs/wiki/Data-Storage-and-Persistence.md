@@ -15,13 +15,17 @@ DATA_DIR/
 |-- secret_key                    generated SECRET_KEY (when not set in the environment)
 |-- go/
 |   |-- webssh.db                 the database
+|   |-- automation-jobs.db        state of running automation steps
 |   |-- keyring-material          key material (new installations, after legacy purge)
 |   |-- webssh.lock               one server per data directory
 |   |-- migration-report-<UTC>.json
 |   |-- restore-status.json
+|   |-- restore-report-<UTC>.json
+|   |-- failed-restore-<id>/      data set aside by a failed restore
 |   |-- replaced-<UTC>/           databases set aside by migrate --replace,
 |   |                             and their keys once a restore replaced them
 |   `-- deleted_users/<id>-<UTC>/ copies of deleted accounts
+|-- backups/                      backup archives
 |-- logs/
 |   |-- security_audit.log
 |   `-- .webssh-go/               while 3.3 data exists: keyring-material, migrated
@@ -34,7 +38,7 @@ An installation upgraded from 3.3 also holds the 3.3 data next to `go/`:
 changes it, and keeps it for the [way back to 3.3](Upgrading-from-3.3#way-back-to-33)
 until `webssh legacy purge` removes it.
 
-WebSSH creates `DATA_DIR`, `logs/`, `keys/`, `go/` and `logs/.webssh-go/`
+WebSSH creates `DATA_DIR`, `logs/`, `backups/`, `go/` and `logs/.webssh-go/`
 with mode 0700 and its files with mode 0600. `go/` must contain only
 regular files and directories; a symbolic link there stops the start.
 

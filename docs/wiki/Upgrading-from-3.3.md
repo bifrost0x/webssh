@@ -136,7 +136,8 @@ These limits apply to 3.3 and 3.4 alike or are open for a later release:
 - At most 10 SSH sessions run at the same time, 5 per account
   (`QUOTA_SSH_SESSION_GLOBAL`, `QUOTA_SSH_SESSION_PER_USER`). Two accounts
   with five sessions each lock everyone else out. Raise the limits for more
-  users.
+  users; `QUOTA_SSH_SESSION_GLOBAL` plus `QUOTA_BACKGROUND_JOB_GLOBAL` plus 8
+  (one more each with LDAP or SMB) must not exceed 128.
 - In 3.4.0 a detached terminal whose program keeps printing stays open
   until its owner signs out, because output counts as activity. Since 3.4.1
   it ends after `SESSION_DETACHED_TIMEOUT_SECONDS` (default one day); see

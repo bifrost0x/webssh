@@ -124,7 +124,7 @@ Most examples collect inventory or diagnostics. The Debian/Ubuntu and Fedora/RHE
 
 Saved command sets are available in a separate group in the template selector. Importing creates a copy as one shell step, preserving the resolved sequence and its shell context. Parameterized sets request fixed values and use the existing server-side parameter resolver. Missing references or oversized commands must be repaired before import. Later changes to the original set do not update a workflow copy.
 
-Overview displays up to five recent runs, prioritizing queued and running jobs, with confirmed step counts and a direct link to the expanded run log. Status refreshes while Overview is visible; a failed refresh is marked as stale rather than shown as a successful result. The workflow action bar stays reachable while the editor and destination list scroll. Motion follows the reduced-motion preference.
+Overview shows automation in its 14-day tile and chart, with the next scheduled run, and lists runs among the recent activity next to sessions and connections, newest first. Failed runs of the last day also appear under Needs attention. Status refreshes while Overview is visible; a failed refresh is marked as stale rather than shown as a successful result. The workflow action bar stays reachable while the editor and destination list scroll. Motion follows the reduced-motion preference.
 
 
 ## Export and retention

@@ -31,8 +31,8 @@
   </a>
 </p>
 
-WebSSH keeps SSH terminals, SFTP and SMB files, commands, diagnostics and notes
-in one browser workspace, and runs commands on many hosts now or on a
+WebSSH keeps SSH terminals, SFTP, SMB and local server files, commands,
+diagnostics and notes in one browser workspace, and runs commands on many hosts now or on a
 schedule. Accounts, keys and settings stay on your instance; there is no hosted
 control plane, no CDN at runtime and no telemetry.
 
@@ -53,8 +53,10 @@ docker compose up -d
 supplied systemd unit
 ([guide](https://github.com/bifrost0x/webssh/wiki/Install-in-LXC-Incus-Proxmox)).
 
-Then open `http://<host>:5000` and create the administrator account; the
-first account becomes the administrator. This setup serves plain HTTP for a
+Then open `http://<ip-address>:5000` and create the administrator account; the
+first account becomes the administrator. Use the IP address or `localhost`
+for this step: through a DNS name the first account needs that name in
+`ALLOWED_HOSTS`. This setup serves plain HTTP for a
 trusted network. Saved passwords and automation need HTTPS, and nothing of it
 belongs on the Internet unchanged. The
 [Quick Start guide](https://github.com/bifrost0x/webssh/wiki/Quick-Start) has
@@ -112,7 +114,7 @@ depth.
 
 ### Terminal workspace
 
-- Multiple SSH sessions with tabs and 1-, 2-, or 4-pane layouts.
+- Multiple SSH sessions with tabs, 1-, 2-, or 4-pane layouts, or floating windows.
 - Saved connections, jump hosts, per-host SOCKS5 proxy routes, key, password,
   SSH server PAM MFA and optional Tailscale SSH.
 - Optional persistent remote shells through tmux, and an optional
@@ -129,7 +131,9 @@ depth.
 
 - SFTP file workspace with independent tabs and one or two file panes;
   uploads, downloads, previews and inline editing with a reviewed diff.
-- Server-to-server transfers across SFTP and SMB sources with progress,
+- [Local directories](https://github.com/bifrost0x/webssh/wiki/Local-Directories)
+  of the WebSSH server, shared by an administrator, as further file sources.
+- Server-to-server transfers across SFTP, SMB and local sources with progress,
   cancellation, explicit conflict handling and a shared transfer queue.
 - SMB is disabled by default (`SMB_ENABLED=false`) and needs an exact
   `SMB_ALLOWED_TARGETS` allowlist, SMB 3.1.1, signing and encryption.
@@ -206,6 +210,7 @@ its [versioned source](docs/wiki/Home.md) is reviewed with the code.
 | Connect and verify hosts | [SSH Connections and Host Keys](https://github.com/bifrost0x/webssh/wiki/SSH-Connections-and-Host-Keys) |
 | Use terminal and tmux sessions | [Terminal and Persistent tmux Sessions](https://github.com/bifrost0x/webssh/wiki/Terminal-and-Persistent-tmux-Sessions) |
 | Work with files and transfers | [SFTP and SMB File Workspace and Transfers](https://github.com/bifrost0x/webssh/wiki/SFTP-File-Workspace-and-Transfers) |
+| Share server directories as file sources | [Local Directories](https://github.com/bifrost0x/webssh/wiki/Local-Directories) |
 | Automate commands | [Automation](https://github.com/bifrost0x/webssh/wiki/Automation) |
 | Save passwords for hosts | [Saved Passwords](https://github.com/bifrost0x/webssh/wiki/Saved-Passwords) |
 | Configure authentication | [Authentication Overview](https://github.com/bifrost0x/webssh/wiki/Authentication-Overview) |

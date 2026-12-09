@@ -85,13 +85,13 @@ interface proof applies only to a direct connection from the WebSSH host.
 
 Every authorized or denied Tailscale SSH attempt is written to the audit log as
 `TAILSCALE_SSH_AUTHORIZED` or `TAILSCALE_SSH_DENIED` with the WebSSH username,
-target, remote username and the `shared-node` identity marker. The client IP
-address is not part of the entry.
+target, remote username, the `shared-node` identity marker and the client IP
+address (`ip`); a denied attempt also carries the reason (`error`).
 
 ## Ordinary SSH over the tailnet
 
-The admin setting **Block ordinary SSH to tailnet nodes** (Admin →
-Integrations) is enabled by default. It applies whenever the WebSSH host is a
+The admin setting **Block ordinary SSH to tailnet nodes** (Settings →
+Administration → Integrations) is enabled by default. It applies whenever the WebSSH host is a
 tailnet node, that is, the `TAILSCALE_SSH_INTERFACE` interface (default
 `tailscale0`) exists or the variable is set explicitly, whether or not
 `TAILSCALE_SSH_ENABLED` is set. An explicitly set interface also covers

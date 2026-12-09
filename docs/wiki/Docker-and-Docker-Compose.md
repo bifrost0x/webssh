@@ -10,8 +10,9 @@ Keep custom write paths such as `DATA_DIR` or `BACKUP_TEMP_DIR` on a mounted
 volume.
 
 Upgrading from 3.3? Read [Upgrading from 3.3](Upgrading-from-3.3) first. The 3.3
-Compose file keeps working with 3.4; the 3.4 file drops the health check
-override and the options only 3.3 used.
+Compose file keeps working; the current file drops the health check override.
+It keeps `BACKUP_RECOVERY_DURABLE=true`, which only 3.3 reads, so the way
+back to 3.3 still works on the same volumes.
 
 ## Commands in the container
 
@@ -79,8 +80,10 @@ the auto-generated application secret disappear with the container.
 
 The repository Compose file also mounts `webssh_recovery` at `/app/recovery`
 (`BACKUP_TEMP_DIR`). It holds online backup archives until they are downloaded
-and the archives that offline commands write; it must not be nested below or
-shared with `/app/data`.
+and the staging of a restore; it must not be nested below or shared with
+`/app/data`. Offline `webssh backup create` without `--destination` writes to
+`/app/data/backups` (to the recovery volume only while 3.3 data is still in
+`/app/data`).
 
 ## Base homelab deployment
 

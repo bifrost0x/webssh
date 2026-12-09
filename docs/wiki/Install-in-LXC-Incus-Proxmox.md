@@ -247,7 +247,8 @@ on the data of 3.5.2, 3.5.2 on the data of 3.5.3, and 3.5.3 on the data of
 ### Backup
 
 `/var/lib/webssh` holds the database, the keys and the generated
-`secret_key`; `/var/lib/webssh-recovery` holds backup archives.
+`secret_key`, and in `backups/` the archives of `webssh backup create`;
+`/var/lib/webssh-recovery` holds online backups until they are downloaded.
 
 A complete backup, with saved passwords and SSH keys, is a copy of the
 whole container (Proxmox `vzdump`, an Incus snapshot) or of both
@@ -293,7 +294,7 @@ itself. What WebSSH needs is allowed; these cases need an addition:
 | A port below 1024 without a proxy | `AmbientCapabilities=CAP_NET_BIND_SERVICE` and `CapabilityBoundingSet=CAP_NET_BIND_SERVICE` |
 | A memory limit for the service | `MemoryMax=1G`; WebSSH sets its Go memory limit below it |
 | LDAP secrets | none: create `/etc/webssh/ldap` with owner `webssh` and mode `0700`, run `webssh ldap-secret --secret-dir /etc/webssh/ldap …` with the `systemd-run` prefix, and set `LDAP_BIND_PASSWORD_FILE=/etc/webssh/ldap/ldap_bind_password` and `LDAP_CA_FILE=/etc/webssh/ldap/ldap_ca.pem` in `webssh.env` |
-| An own CA bundle | none, as long as it is outside `/home` and `/root`: `SSL_CERT_FILE=/path/bundle.pem` in `webssh.env` |
+| An own CA bundle | none, as long as it is outside `/home` and `/root`: `REQUESTS_CA_BUNDLE=/path/bundle.pem` in `webssh.env` adds it to the system trust store (`SSL_CERT_FILE` would replace that store) |
 | Directories shared as [local sources](Local-Directories) | `ReadOnlyPaths=` for read-only and `ReadWritePaths=` for read-write sources; pass host directories into an Incus container with `shift=true` |
 
 [Tailscale SSH](Tailscale-SSH) needs no change: the route checks of the

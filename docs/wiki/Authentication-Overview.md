@@ -115,11 +115,12 @@ Passkeys, TOTP, OIDC, LDAP, and Recovery each have three states:
 
 1. Compose/environment configuration allows the feature.
 2. Startup validation reports its dependencies and provider configuration ready.
-3. Its switch under **Admin → Settings → Authentication features** is on.
+3. Its switch under **Settings → Administration → Authentication → Authentication features** is on.
 
-All three must be true. The Admin switch is on by default: a feature that the
-deployment allows and that is ready is active at once, and an administrator
-can switch it off there. If, for example, `OIDC_ENABLED=false` in Compose, the
+All three must be true. The switch is on by default for Passkeys, OIDC, LDAP
+and Recovery: a feature that the deployment allows and that is ready is active
+at once, and an administrator can switch it off there. TOTP is the exception:
+it stays off until an administrator switches it on. If, for example, `OIDC_ENABLED=false` in Compose, the
 Admin toggle cannot start OIDC: it is locked with a deployment-configuration
 reason. Recreate the container with valid configuration first and verify
 readiness. A browser setting alone therefore cannot enable an incomplete

@@ -142,7 +142,8 @@ When LDAP is disabled, WebSSH does not read the secret files.
 
 `LDAP_ENABLED=true` is the deployment ceiling. Once the container starts with
 a valid directory configuration and LDAP is ready, it is active at once: the
-switch under **Admin → Settings → Authentication features** is on by default,
+switch under **Settings → Administration → Authentication → Authentication
+features** is on by default,
 and the local break-glass administrator can switch LDAP off there. If Compose
 leaves LDAP disabled, the Admin toggle is locked and cannot create a provider
 at runtime.
@@ -253,14 +254,14 @@ docker compose \
 With `LDAP_AUTO_PROVISION=false` (recommended for controlled rollouts):
 
 1. Sign in with the local break-glass administrator.
-2. Open **Admin → Settings → LDAP directory**.
+2. Open **Settings → Administration → Authentication → LDAP directory**.
 3. Run **Check connection**. The browser receives only readiness category,
    transport, and provider ID, never secrets.
 4. Create the target standard WebSSH account if it does not exist.
 5. On the Users tab, select **Link LDAP**.
 6. Complete the administrator Step-up prompt, then enter the directory username
    and exact target WebSSH username.
-7. Sign out and test **Sign in with LDAP**. While LDAP is enabled, its
+7. Sign out and test sign-in with the directory account. While LDAP is enabled, its
    `LDAP_PROVIDER_ID` is the default **Authentication source** on the login
    form; local sign-in remains selectable.
 
@@ -298,7 +299,7 @@ has enabled MFA, WebSSH creates a short-lived pending transaction and offers
 the account's active Passkey, TOTP, and Recovery methods. The LDAP password is
 discarded after the bind and is never stored for the second step.
 
-An LDAP-managed user can enroll a Passkey or authenticator app on **Security**
+An LDAP-managed user can enroll a Passkey or authenticator app under **Settings → Passkeys & MFA**
 after a recent successful directory login. Recovery Codes can then recover the
 second factor, but only after LDAP primary verification succeeds.
 

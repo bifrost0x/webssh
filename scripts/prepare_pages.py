@@ -122,9 +122,9 @@ def add_search_metadata(output: Path) -> None:
                 'thumbnailUrl': [SITE_URL + 'assets/dashboard.png'],
                 'contentUrl': SITE_URL + 'assets/webssh-tour.webm',
                 'url': url,
-                'uploadDate': '2026-11-04T00:00:00+01:00',
+                'uploadDate': '2026-12-09T00:00:00+01:00',
                 'duration': 'PT20S', 'inLanguage': 'en',
-                'width': 1920, 'height': 1080,
+                'width': 1280, 'height': 720,
                 'about': {'@id': SITE_URL + '#software'},
             })
         structured = json.dumps({'@context': 'https://schema.org', '@graph': nodes},
