@@ -313,7 +313,7 @@ test('a theme font that loads after the icon font has the cells measured again',
     assert.deepEqual(events, ['measure', 'measure']);
 });
 
-test('measuring font cells again keeps the family and resizes the PTY only on a real change', () => {
+test('measuring font cells again keeps the family and fits without forcing a PTY resize', () => {
     const manager = window.TerminalManager;
     const saved = Object.fromEntries(['terminals', 'fitAndSyncVisibleTerminals'].map(key => [key, manager[key]]));
     const frames = [];
@@ -339,4 +339,40 @@ test('measuring font cells again keeps the family and resizes the PTY only on a 
         Object.assign(manager, saved);
         delete global.requestAnimationFrame;
     }
+});
+
+test('a slow theme font does not hold back the chosen font', async () => {
+    const vm = require('node:vm');
+    const fs = require('node:fs');
+    const ready = new Set();
+    const context = {
+        module: {exports: {}}, setTimeout() {}, clearTimeout() {},
+        document: {body: {dataset: {}}, addEventListener() {}, fonts: {
+            // The theme font never arrives; every other face loads at once.
+            load(spec) {
+                if (spec.includes('WebSSH JetBrains Mono')) return new Promise(() => {});
+                ready.add(spec.match(/"([^"]+)"/)[1]);
+                return Promise.resolve([{}]);
+            },
+            forEach(callback) {
+                for (const family of ready) callback({family, status: 'loaded'});
+            },
+        }},
+    };
+    vm.runInNewContext(fs.readFileSync(require.resolve('../../static/js/terminal-appearance'), 'utf8'), context);
+    const api = context.module.exports;
+    const mono = "'WebSSH JetBrains Mono', Consolas, monospace";
+    // The saved font is not loaded yet, so the terminal still shows the theme font.
+    api.setPreferences({font_family: 'WebSSH Hack'});
+    const events = [];
+    const manager = {
+        terminals: {live: {options: {fontFamily: mono}}}, buildTheme: () => base, getMonoFont: () => mono,
+        getResponsiveFontSize: () => 14,
+        applyThemeToAll() { events.push('theme'); },
+        refreshFontMetrics() { events.push('measure'); },
+    };
+    api.loadForTerminal(manager);
+    for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(events, ['theme']);
+    assert.match(api.resolve(api.getPreferences(), base, mono, 14).options.fontFamily, /^"WebSSH Hack", "WebSSH Nerd Symbols"/);
 });

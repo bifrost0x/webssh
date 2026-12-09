@@ -142,9 +142,14 @@
         const key = [family, ...named].join('|');
         const pending = terminalFontLoads.get(manager);
         if (pending && pending.key === key) return pending.promise;
-        const promise = Promise.all([loadFont(family), loadFont(symbolFont), ...named.map(name => loadFont(name))]).then(() => {
+        const apply = () => {
             if (preferences.font_family === family) applyLoadedFont(manager);
-        }).finally(() => {
+        };
+        // A slow theme font must not hold back the chosen font and the icons.
+        const promise = Promise.all([
+            Promise.all([loadFont(family), loadFont(symbolFont)]).then(apply),
+            Promise.all(named.map(name => loadFont(name))).then(apply),
+        ]).then(() => {}).finally(() => {
             if (terminalFontLoads.get(manager)?.promise === promise) terminalFontLoads.delete(manager);
         });
         terminalFontLoads.set(manager, {key, promise});
