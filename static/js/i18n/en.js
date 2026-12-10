@@ -2642,7 +2642,6 @@ window.i18n.registerLocales({
         'fm.localUploadReadFailed': 'Could not read the selected local files or folders. Nothing was uploaded. Check access and select them again.',
         'fm.uploadFinishedWithIssues': 'Upload finished with issues',
         'fm.filesUploaded': 'files uploaded',
-        'fm.files': 'file(s)',
         'fm.noActiveConnection': 'No active connection',
         'fm.selectConnectionFirst': 'Please select a connection first',
         'fm.uploading': 'Uploading',

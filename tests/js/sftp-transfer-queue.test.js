@@ -4227,6 +4227,7 @@ test('mobile uploads use tokenized transfers with joined target paths', () => {
     const joinCalls = [];
     const uploadRequests = [];
     const queued = [];
+    const notifications = [];
     let fetchCalls = 0;
     const previousFetch = global.fetch;
     const previousDocument = global.document;
@@ -4257,7 +4258,7 @@ test('mobile uploads use tokenized transfers with joined target paths', () => {
         },
         queueTransfer(transfer) { queued.push(transfer); },
         showUploadProgress() {},
-        showNotification() {},
+        showNotification(...args) { notifications.push(args); },
         t(_key, fallback) { return fallback; },
     });
     const input = { files, value: 'selected', click() {} };
@@ -4286,6 +4287,8 @@ test('mobile uploads use tokenized transfers with joined target paths', () => {
     assert.notEqual(queued[0].batchId, '');
     assert.equal(queued[1].id, 'mobile-archive.zip');
     assert.equal(queued[1].sourceId, 'sftp-session:mobile-session');
+    // The upload box reports progress, as for dropped files; no extra toast.
+    assert.deepEqual(notifications, []);
     assert.equal(fetchCalls, 0);
     assert.equal(input.value, '');
 });

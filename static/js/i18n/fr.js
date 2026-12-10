@@ -2215,7 +2215,6 @@ window.i18n.registerLocales({
         'diagnostics.hoursMinutes': '{hours} h {minutes} min',
         'account.menu': 'Menu du compte',
         'common.requestFailed': 'Échec de la requête (HTTP {status}).',
-        'fm.files': 'Fichiers',
         'fm.noActiveConnection': 'Aucune connexion active',
         'fm.selectConnectionFirst': "Sélectionnez d’abord une connexion",
         'fm.uploading': 'Téléversement en cours',

@@ -4365,7 +4365,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 return;
             }
 
-            this.showNotification(`${this.t('fm.uploading', 'Uploading')} ${files.length} ${this.t('fm.files', 'file(s)')}...`, 'info');
             const batch = this.startUploadBatch(files.length, sourceId, state);
 
             Array.from(files).forEach(file => {

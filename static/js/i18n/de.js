@@ -2256,7 +2256,6 @@ window.i18n.registerLocales({
         'diagnostics.hoursMinutes': '{hours} Std. {minutes} Min.',
         'account.menu': 'Kontomenü',
         'common.requestFailed': 'Anfrage fehlgeschlagen (HTTP {status}).',
-        'fm.files': 'Dateien',
         'fm.noActiveConnection': 'Keine aktive Verbindung',
         'fm.selectConnectionFirst': 'Bitte zuerst eine Verbindung auswählen',
         'fm.uploading': 'Wird hochgeladen',

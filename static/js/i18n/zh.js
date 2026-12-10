@@ -2214,7 +2214,6 @@ window.i18n.registerLocales({
         'diagnostics.hoursMinutes': '{hours} 小时 {minutes} 分钟',
         'account.menu': '账户菜单',
         'common.requestFailed': '请求失败（HTTP {status}）。',
-        'fm.files': '文件',
         'fm.noActiveConnection': '无活动连接',
         'fm.selectConnectionFirst': '请先选择连接',
         'fm.uploading': '正在上传',

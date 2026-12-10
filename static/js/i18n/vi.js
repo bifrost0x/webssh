@@ -2637,7 +2637,6 @@ window.i18n.registerLocales({
         'fm.localUploadReadFailed': 'Không thể đọc các tệp hoặc thư mục cục bộ đã chọn. Chưa tải lên dữ liệu nào. Kiểm tra quyền truy cập và chọn lại.',
         'fm.uploadFinishedWithIssues': 'Tải lên hoàn tất nhưng có lỗi',
         'fm.filesUploaded': 'tệp đã được tải lên',
-        'fm.files': 'tệp',
         'fm.noActiveConnection': 'Không có kết nối đang hoạt động',
         'fm.selectConnectionFirst': 'Vui lòng chọn kết nối trước',
         'fm.uploading': 'Đang tải lên',
