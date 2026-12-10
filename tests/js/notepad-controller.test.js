@@ -209,6 +209,21 @@ test('a late answer to its own timed out save does not end in a conflict', () =>
     assert.equal(h.controller.hasUnsaved(), false);
 });
 
+test('a late answer to its own timed out clear does not end in a conflict', () => {
+    const h = harness();
+    h.controller.receive('note', 5);
+    h.edit(''); h.tick(300); h.tick(10000);
+    assert.equal(h.state.status, 'failed');
+    h.controller.retry();
+    assert.deepEqual(h.requests[1].payload, {text: '', revision: 5});
+    h.requests[0].ack({success: true, revision: 0});
+    h.requests[1].ack({success: false, code: 'EDIT_CONFLICT'});
+    assert.deepEqual(h.requests[2].payload, {text: '', revision: 0});
+    h.requests[2].ack({success: true, revision: 0});
+    assert.equal(h.state.status, 'saved');
+    assert.equal(h.controller.hasUnsaved(), false);
+});
+
 test('saves without a revision when the server does not send one', () => {
     const h = harness();
     h.controller.receive('stored');

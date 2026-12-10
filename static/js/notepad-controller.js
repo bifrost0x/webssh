@@ -41,7 +41,7 @@
             const text = read();
             // Match Python's Unicode character count, including astral characters.
             if (Array.from(text).length > 100000) return show('tooLarge');
-            const attempt = {edits, base: sendRevision ? base : undefined};
+            const attempt = {edits, text, base: sendRevision ? base : undefined};
             const payload = attempt.base === undefined ? {text} : {text, revision: attempt.base};
             pending = attempt;
             show('saving');
@@ -55,9 +55,11 @@
                 if (pending !== attempt) {
                     // A late answer to a timed out save: the stored note is
                     // this page's own text, so a newer revision is still the
-                    // base of the next save.
+                    // base of the next save. A cleared note has no row and
+                    // answers revision 0, which is lower than the base.
                     if (result?.success === true && Number.isInteger(result.revision)
-                        && (base === undefined || result.revision > base)) base = result.revision;
+                        && (base === undefined || result.revision > base
+                            || (attempt.text === '' && result.revision === 0))) base = result.revision;
                     return;
                 }
                 cancel(attempt.timer);
