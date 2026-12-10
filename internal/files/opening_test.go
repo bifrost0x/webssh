@@ -25,11 +25,14 @@ import (
 
 // sharedBackend serves the files put with put without a copy per open, as
 // a remote source streams them, and can report a size other than the
-// real one.
+// real one. With gate set, the first read of every open waits until gate
+// is closed and counts in reading.
 type sharedBackend struct {
 	*filestest.Backend
 	data     map[string][]byte
 	reported map[string]int64
+	gate     chan struct{}
+	reading  atomic.Int32
 }
 
 func newSharedBackend() *sharedBackend {
@@ -42,12 +45,23 @@ func (b *sharedBackend) put(p string, data []byte) {
 }
 
 type sharedReader struct {
-	io.Reader
-	e files.Entry
+	r    io.Reader
+	e    files.Entry
+	gate chan struct{}
+	b    *sharedBackend
 }
 
-func (sharedReader) Close() error         { return nil }
-func (r sharedReader) Entry() files.Entry { return r.e }
+func (r *sharedReader) Read(p []byte) (int, error) {
+	if r.gate != nil {
+		r.b.reading.Add(1)
+		<-r.gate
+		r.gate = nil
+	}
+	return r.r.Read(p)
+}
+
+func (*sharedReader) Close() error         { return nil }
+func (r *sharedReader) Entry() files.Entry { return r.e }
 
 func (b *sharedBackend) Open(ctx context.Context, p string, r files.Range) (files.Reader, error) {
 	data, ok := b.data[p]
@@ -62,7 +76,7 @@ func (b *sharedBackend) Open(ctx context.Context, p string, r files.Range) (file
 	if n, ok := b.reported[p]; ok {
 		e.Size = n
 	}
-	return sharedReader{bytes.NewReader(data), e}, nil
+	return &sharedReader{r: bytes.NewReader(data), e: e, gate: b.gate, b: b}, nil
 }
 
 // openingFixture is a service with a sharedBackend source for each user.
@@ -114,20 +128,26 @@ func textOf(size int) []byte {
 
 // Many image previews or editor opens of one account at the same time
 // hold at most the budget of both, not the whole file several times per
-// request. Without the budget the heap of this test grows by 250 to
-// 450 MiB for images and 800 to 950 MiB for the editor; with it, by
-// about 100 MiB. The file is smaller than the default limit so
-// that the run stays short under the race detector.
+// request. The backend holds every read until all requests read or a
+// short time has passed, so that the requests overlap however fast they
+// run. Without the budget the heap of this test grows by 230 to 390 MiB
+// for images and 400 to 530 MiB for the editor; with it, by 60 to
+// 130 MiB.
 func TestWholeFileReadsAreBoundedAcrossRequests(t *testing.T) {
 	const fileSize = 2 << 20
-	const concurrent = 8 * 16 // connections per account × requests per connection
 	// A tight collection target makes the heap follow what is held rather
 	// than the collector's headroom.
 	defer debug.SetGCPercent(debug.SetGCPercent(20))
 	for _, image := range []bool{true, false} {
 		t.Run(fmt.Sprintf("image=%v", image), func(t *testing.T) {
+			// An editor open holds more per request than an image.
+			concurrent := 48
+			if image {
+				concurrent = 64
+			}
 			f := newOpeningFixture(t, files.Options{MaxEditorBytes: fileSize}, alice)
 			f.b.put("/big.txt", textOf(fileSize-100))
+			f.b.gate = make(chan struct{})
 			// Parked answers of earlier runs are no longer counted.
 			t.Cleanup(func() { f.svc.Revoke(principal.Revocation{UserID: alice.UserID}) })
 			runtime.GC()
@@ -167,12 +187,17 @@ func TestWholeFileReadsAreBoundedAcrossRequests(t *testing.T) {
 				})
 			}
 			close(start)
+			// Every request that may read starts reading at once.
+			for deadline := time.Now().Add(500 * time.Millisecond); f.b.reading.Load() < int32(concurrent) && time.Now().Before(deadline); {
+				time.Sleep(5 * time.Millisecond)
+			}
+			close(f.b.gate)
 			wg.Wait()
 			close(stop)
 			<-sampled
 			grown := peak.Load() - base
 			t.Logf("refused=%d heap in use grew by %d MiB", refused.Load(), grown>>20)
-			if grown > 192<<20 {
+			if grown > 176<<20 {
 				t.Fatalf("heap grew by %d MiB for %d whole-file reads of one account", grown>>20, concurrent)
 			}
 			if held := f.svc.OpeningsHeld(alice.UserID); held != 0 {
@@ -336,14 +361,14 @@ func (w *slowWriter) Write(p []byte) (int, error) {
 	return w.body.Write(p)
 }
 
-// slowFetch fetches a parked answer with a slowWriter; served is closed
-// once the handler returned.
-func slowFetch(f *openingFixture, token string) (w *slowWriter, served chan struct{}) {
+// slowFetch fetches a parked answer of u with a slowWriter; served is
+// closed once the handler returned.
+func slowFetch(f *openingFixture, u principal.Principal, token string) (w *slowWriter, served chan struct{}) {
 	w = &slowWriter{header: http.Header{}, writing: make(chan struct{}), proceed: make(chan struct{})}
 	served = make(chan struct{})
 	go func() {
 		defer close(served)
-		req := httptest.NewRequestWithContext(principal.With(context.Background(), alice), http.MethodGet, "/api/files/handoff/"+token, nil)
+		req := httptest.NewRequestWithContext(principal.With(context.Background(), u), http.MethodGet, "/api/files/handoff/"+token, nil)
 		req.SetPathValue("token", token)
 		f.svc.HandoffHTTP(w, req)
 	}()
@@ -351,15 +376,17 @@ func slowFetch(f *openingFixture, token string) (w *slowWriter, served chan stru
 	return w, served
 }
 
-// parkImage opens p as an image preview of alice and returns the handoff
-// token.
-func parkImage(t *testing.T, f *openingFixture, p string) (string, *protocol.Error) {
+// park opens p as u, as an image preview or for the editor, and returns
+// the handoff token.
+func park(t *testing.T, f *openingFixture, u principal.Principal, image bool, p string) (string, *protocol.Error) {
 	t.Helper()
-	raw, perr := f.open(t, alice, true, p)
+	raw, perr := f.open(t, u, image, p)
 	if perr != nil {
 		return "", perr
 	}
-	var out protocol.FilesImageData
+	var out struct {
+		Handoff string `json:"handoff"`
+	}
 	if err := json.Unmarshal(raw, &out); err != nil || out.Handoff == "" {
 		t.Fatalf("answer not parked: %v", err)
 	}
@@ -374,12 +401,12 @@ func TestHandoffCountedUntilWritten(t *testing.T) {
 	// Room for one parked image answer (base64 plus JSON), not for two.
 	f := newOpeningFixture(t, files.Options{HandoffInline: 4096, HandoffBudget: 60000}, alice)
 	f.b.PutFile("/a.png", textOf(fileSize))
-	token, perr := parkImage(t, f, "/a.png")
+	token, perr := park(t, f, alice, true, "/a.png")
 	if perr != nil {
 		t.Fatal(perr)
 	}
-	w, served := slowFetch(f, token)
-	if _, perr := parkImage(t, f, "/a.png"); perr == nil || perr.Code != fault.Busy {
+	w, served := slowFetch(f, alice, token)
+	if _, perr := park(t, f, alice, true, "/a.png"); perr == nil || perr.Code != fault.Busy {
 		t.Fatalf("parked beside an answer still being written: %+v", perr)
 	}
 	close(w.proceed)
@@ -388,32 +415,71 @@ func TestHandoffCountedUntilWritten(t *testing.T) {
 	if err := json.Unmarshal(w.body.Bytes(), &out); err != nil || out.Size != fileSize {
 		t.Fatalf("handed out %d bytes: %v", w.body.Len(), err)
 	}
-	if _, perr := parkImage(t, f, "/a.png"); perr != nil {
+	if _, perr := park(t, f, alice, true, "/a.png"); perr != nil {
 		t.Fatalf("after the write: %+v", perr)
 	}
 }
 
-// Answers still being written out, as on a slow link, do not count as
-// parked answers of the user: the next one is parked, not refused.
-func TestHandoffWritesDoNotRefuseTheNextAnswer(t *testing.T) {
+// Answers being written out of one user take at most that user's share of
+// the handoff budget: a user with many slow fetches is refused, another
+// user is not.
+func TestHandoffWritesStayInUserShare(t *testing.T) {
 	t.Parallel()
-	f := newOpeningFixture(t, files.Options{HandoffInline: 4096}, alice)
+	// Image answers of about 40 kB; the budget holds five, a user's share
+	// two.
+	f := newOpeningFixture(t, files.Options{HandoffInline: 4096, HandoffBudget: 200000}, alice, bob)
 	f.b.PutFile("/a.png", textOf(30000))
 	var writes []*slowWriter
 	var served []chan struct{}
-	for range 6 {
-		token, perr := parkImage(t, f, "/a.png")
-		if perr != nil {
-			t.Fatalf("with %d answers being written: %+v", len(writes), perr)
+	defer func() {
+		for i, w := range writes {
+			close(w.proceed)
+			<-served[i]
 		}
-		w, done := slowFetch(f, token)
+	}()
+	for range 6 {
+		token, perr := park(t, f, alice, true, "/a.png")
+		if perr != nil {
+			if perr.Code != fault.Busy {
+				t.Fatal(perr)
+			}
+			break
+		}
+		w, done := slowFetch(f, alice, token)
 		writes, served = append(writes, w), append(served, done)
 	}
-	for i, w := range writes {
-		close(w.proceed)
-		<-served[i]
-		if w.body.Len() == 0 {
-			t.Fatalf("answer %d not written", i)
+	if len(writes) != 2 {
+		t.Fatalf("%d answers of one user written at once, want 2", len(writes))
+	}
+	if _, perr := park(t, f, bob, true, "/a.png"); perr != nil {
+		t.Fatalf("another user beside slow fetches: %+v", perr)
+	}
+}
+
+// A few answers of the largest size being written out at once, as on a
+// slow link, are not refused.
+func TestHandoffWritesDoNotRefuseTheNextAnswer(t *testing.T) {
+	t.Parallel()
+	const fileSize = files.DefaultMaxEditorBytes
+	f := newOpeningFixture(t, files.Options{}, alice)
+	f.b.put("/photo.png", textOf(fileSize-100))
+	for _, image := range []bool{true, false} {
+		var writes []*slowWriter
+		var served []chan struct{}
+		for range 5 {
+			token, perr := park(t, f, alice, image, "/photo.png")
+			if perr != nil {
+				t.Fatalf("image=%v with %d answers being written: %+v", image, len(writes), perr)
+			}
+			w, done := slowFetch(f, alice, token)
+			writes, served = append(writes, w), append(served, done)
+		}
+		for i, w := range writes {
+			close(w.proceed)
+			<-served[i]
+			if w.body.Len() < fileSize {
+				t.Fatalf("image=%v answer %d: %d bytes", image, i, w.body.Len())
+			}
 		}
 	}
 }

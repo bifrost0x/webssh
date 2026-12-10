@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	json "encoding/json/v2"
+	"slices"
 	"sync"
 	"time"
 
@@ -16,7 +17,11 @@ import (
 // the realtime connection, whose outbound queue stays bounded per
 // connection (8 MiB): the answer is parked here and the page fetches it
 // once over HTTP (GET /api/files/handoff/{token}). Parked answers are
-// bounded per user and in total and expire unless fetched.
+// bounded per user and in total and expire unless fetched. An answer
+// stays counted until it is written out; while answers of a user are
+// being written out, that user's answers together hold at most half of
+// the budget, so slow fetches of one user cannot take the budget of the
+// others.
 const (
 	// DefaultHandoffInline is the largest answer sent inline.
 	DefaultHandoffInline = 1 << 20
@@ -54,31 +59,39 @@ func newHandoffs(inline, budget int64) *handoffs {
 var errHandoffBusy = fault.New(fault.Busy, "Too many large files are being opened. Try again shortly.")
 
 // park keeps body for c's browser session and returns its token. Beyond
-// the per-user bound the oldest answer of the user that is not yet being
-// written out is dropped; answers being written out stay in the budget,
-// and a full budget refuses with busy.
+// the per-user bounds the oldest answers of the user that are not yet
+// being written out are dropped; answers being written out stay counted.
+// A full budget, or a user share still taken while answers are being
+// written out, refuses with busy.
 func (h *handoffs) park(c Caller, body []byte, now time.Time) (string, error) {
 	var raw [32]byte
 	_, _ = rand.Read(raw[:]) // never fails (crypto/rand)
 	token := base64.RawURLEncoding.EncodeToString(raw[:])
 	key := sha256.Sum256([]byte(token))
+	n := int64(len(body))
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	mine := 0
-	var oldest *[32]byte
+	var parked [][32]byte   // of the user, not being written out
+	var held, writing int64 // bytes of the user: all, being written out
 	for k, it := range h.items {
 		if it.user != c.P.UserID {
 			continue
 		}
-		mine++
-		if !it.taken && (oldest == nil || it.expires.Before(h.items[*oldest].expires)) {
-			oldest = &k
+		held += int64(len(it.body))
+		if it.taken {
+			writing += int64(len(it.body))
+		} else {
+			parked = append(parked, k)
 		}
 	}
-	if mine >= handoffsPerUser && oldest != nil {
-		h.dropLocked(*oldest)
+	slices.SortFunc(parked, func(a, b [32]byte) int { return h.items[a].expires.Compare(h.items[b].expires) })
+	overShare := func() bool { return writing > 0 && held+n > h.budget/2 }
+	for len(parked) > 0 && (len(parked) >= handoffsPerUser || overShare()) {
+		held -= int64(len(h.items[parked[0]].body))
+		h.dropLocked(parked[0])
+		parked = parked[1:]
 	}
-	if h.used+int64(len(body)) > h.budget {
+	if overShare() || h.used+n > h.budget {
 		return "", errHandoffBusy
 	}
 	it := &handoff{user: c.P.UserID, session: c.P.SessionID, body: body, expires: now.Add(handoffTTL)}
@@ -90,7 +103,7 @@ func (h *handoffs) park(c Caller, body []byte, now time.Time) (string, error) {
 		}
 	})
 	h.items[key] = it
-	h.used += int64(len(body))
+	h.used += n
 	return token, nil
 }
 
