@@ -951,6 +951,12 @@ const ProfileManager = {
         modal?.querySelector(retainEditor ? '#profileEditorName' : '#profileSearchInput')?.focus();
     },
 
+    // The host form is open and differs from what it was opened with.
+    hasUnsavedEditor() {
+        return Boolean(document.getElementById('profileManagementModal')?.classList.contains('has-profile-editor')
+            && this.editorBaseline !== null && this.editorSnapshot() !== this.editorBaseline);
+    },
+
     async requestManagementList() {
         const modal = document.getElementById('profileManagementModal');
         const snapshot = this.editorSnapshot();
@@ -2556,3 +2562,9 @@ const ProfileManager = {
 };
 
 window.ProfileManager = ProfileManager;
+window.addEventListener?.('beforeunload', event => {
+    if (window.ProfileManager.hasUnsavedEditor()) {
+        event.preventDefault();
+        event.returnValue = '';
+    }
+});
