@@ -41,8 +41,15 @@ type openings struct {
 	changed chan struct{}
 }
 
+// openingsShare is the per-user share for MAX_EDITOR_FILE_SIZE
+// maxEditorBytes: two editor opens of the largest file, at least
+// openingShare. The global budget is twice the share.
+func openingsShare(maxEditorBytes int64) int64 {
+	return max(openingShare, 2*editFactor*maxEditorBytes)
+}
+
 func newOpenings(maxEditorBytes int64) *openings {
-	perUser := max(openingShare, 2*editFactor*maxEditorBytes)
+	perUser := openingsShare(maxEditorBytes)
 	return &openings{
 		free: max(openingBudget, 2*perUser), perUser: perUser, wait: openingWait,
 		users: map[int64]int64{}, changed: make(chan struct{}),

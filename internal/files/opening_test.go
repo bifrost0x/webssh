@@ -483,3 +483,30 @@ func TestHandoffWritesDoNotRefuseTheNextAnswer(t *testing.T) {
 		}
 	}
 }
+
+// With a raised MAX_EDITOR_FILE_SIZE the handoff budget grows as well: a
+// second editor answer of the largest size is parked while the first is
+// still being written out, and other users are not held up.
+func TestHandoffBudgetGrowsWithEditorLimit(t *testing.T) {
+	t.Parallel()
+	const limit = 20 << 20
+	f := newOpeningFixture(t, files.Options{MaxEditorBytes: limit}, alice, bob)
+	f.b.put("/big.txt", textOf(limit-100))
+	token, perr := park(t, f, alice, false, "/big.txt")
+	if perr != nil {
+		t.Fatal(perr)
+	}
+	w, served := slowFetch(f, alice, token)
+	defer func() {
+		close(w.proceed)
+		<-served
+	}()
+	if _, perr := park(t, f, alice, false, "/big.txt"); perr != nil {
+		t.Fatalf("second open while the first is written out: %+v", perr)
+	}
+	for range 2 {
+		if _, perr := park(t, f, bob, false, "/big.txt"); perr != nil {
+			t.Fatalf("another user: %+v", perr)
+		}
+	}
+}

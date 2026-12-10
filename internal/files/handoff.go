@@ -25,7 +25,10 @@ import (
 const (
 	// DefaultHandoffInline is the largest answer sent inline.
 	DefaultHandoffInline = 1 << 20
-	// DefaultHandoffBudget bounds the bytes parked for all users.
+	// DefaultHandoffBudget bounds the bytes parked for all users. Without
+	// an explicit HandoffBudget the budget grows like that of openings
+	// with MAX_EDITOR_FILE_SIZE, so that several answers of the largest
+	// size per user, and those of other users, fit beside it.
 	DefaultHandoffBudget = 128 << 20
 	handoffTTL           = 60 * time.Second
 	handoffsPerUser      = 4

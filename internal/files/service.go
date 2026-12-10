@@ -81,7 +81,7 @@ func (o *Options) defaults() {
 	set64(&o.MaxPreviewTailLines, DefaultMaxPreviewTailLines)
 	set64(&o.MaxSupportedFileSize, DefaultMaxSupportedFileSize)
 	set64(&o.HandoffInline, DefaultHandoffInline)
-	set64(&o.HandoffBudget, DefaultHandoffBudget)
+	set64(&o.HandoffBudget, max(DefaultHandoffBudget, 2*openingsShare(o.MaxEditorBytes)))
 	if o.Now == nil {
 		o.Now = time.Now
 	}
