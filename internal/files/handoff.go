@@ -35,6 +35,9 @@ type handoff struct {
 	body    []byte
 	expires time.Time
 	timer   *time.Timer
+	// taken is set once the answer is being written out; it stays counted
+	// until the write returns.
+	taken bool
 }
 
 type handoffs struct {
@@ -50,9 +53,10 @@ func newHandoffs(inline, budget int64) *handoffs {
 
 var errHandoffBusy = fault.New(fault.Busy, "Too many large files are being opened. Try again shortly.")
 
-// park keeps body for c's browser session and returns its token. The
-// oldest parked answer of the user gives way beyond the per-user bound; a
-// full budget refuses with busy.
+// park keeps body for c's browser session and returns its token. Beyond
+// the per-user bound the oldest answer of the user that is not yet being
+// written out is dropped; answers being written out stay in the budget,
+// and a full budget refuses with busy.
 func (h *handoffs) park(c Caller, body []byte, now time.Time) (string, error) {
 	var raw [32]byte
 	_, _ = rand.Read(raw[:]) // never fails (crypto/rand)
@@ -60,18 +64,19 @@ func (h *handoffs) park(c Caller, body []byte, now time.Time) (string, error) {
 	key := sha256.Sum256([]byte(token))
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	var mine []*handoff
-	var oldest [32]byte
+	mine := 0
+	var oldest *[32]byte
 	for k, it := range h.items {
-		if it.user == c.P.UserID {
-			mine = append(mine, it)
-			if len(mine) == 1 || it.expires.Before(h.items[oldest].expires) {
-				oldest = k
-			}
+		if it.user != c.P.UserID {
+			continue
+		}
+		mine++
+		if !it.taken && (oldest == nil || it.expires.Before(h.items[*oldest].expires)) {
+			oldest = &k
 		}
 	}
-	if len(mine) >= handoffsPerUser {
-		h.dropLocked(oldest)
+	if mine >= handoffsPerUser && oldest != nil {
+		h.dropLocked(*oldest)
 	}
 	if h.used+int64(len(body)) > h.budget {
 		return "", errHandoffBusy
@@ -80,7 +85,7 @@ func (h *handoffs) park(c Caller, body []byte, now time.Time) (string, error) {
 	it.timer = time.AfterFunc(handoffTTL, func() {
 		h.mu.Lock()
 		defer h.mu.Unlock()
-		if h.items[key] == it {
+		if h.items[key] == it && !it.taken {
 			h.dropLocked(key)
 		}
 	})
@@ -98,17 +103,25 @@ func (h *handoffs) dropLocked(key [32]byte) {
 }
 
 // take hands the answer out once, only to the browser session it was
-// parked for.
-func (h *handoffs) take(p principal.Principal, token string) ([]byte, bool) {
+// parked for. The answer stays counted until done runs, after it was
+// written out.
+func (h *handoffs) take(p principal.Principal, token string) (body []byte, done func(), ok bool) {
 	key := sha256.Sum256([]byte(token))
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	it, ok := h.items[key]
-	if !ok || it.user != p.UserID || it.session != p.SessionID {
-		return nil, false
+	if !ok || it.taken || it.user != p.UserID || it.session != p.SessionID {
+		return nil, nil, false
 	}
-	h.dropLocked(key)
-	return it.body, true
+	it.taken = true
+	it.timer.Stop()
+	return it.body, func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		if h.items[key] == it {
+			h.dropLocked(key)
+		}
+	}, true
 }
 
 // revoke drops what was parked for a revoked session or user.
@@ -116,7 +129,7 @@ func (h *handoffs) revoke(rev principal.Revocation) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for k, it := range h.items {
-		if it.user == rev.UserID && (rev.SessionID == "" || it.session == rev.SessionID) {
+		if it.user == rev.UserID && (rev.SessionID == "" || it.session == rev.SessionID) && !it.taken {
 			h.dropLocked(k)
 		}
 	}
