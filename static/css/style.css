@@ -5918,7 +5918,8 @@ body[data-theme="paper"] .preview-line-numbers { background: rgba(0, 0, 0, 0.06)
 
 .notepad-save-status.offline,
 .notepad-save-status.failed,
-.notepad-save-status.tooLarge {
+.notepad-save-status.tooLarge,
+.notepad-save-status.conflict {
     opacity: 1;
     color: var(--error-color, #f87171);
 }

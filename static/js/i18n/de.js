@@ -1283,6 +1283,7 @@ window.i18n.registerLocales({
         'notes.retry': "Erneut speichern",
         'notes.offline': "Offline — nicht gespeichert",
         'notes.tooLarge': "Nicht gespeichert: maximal 100.000 Zeichen.",
+        'notes.conflict': "Deine Notizen wurden andernorts geändert. Dein Entwurf bleibt erhalten. Kopiere deine Änderungen oder verwirf den Entwurf und lade neu, bevor du erneut speicherst.",
         'validation.host': "Hostname oder IPv4-/IPv6-Adresse eingeben.",
         'validation.port': "Eine ganze Portnummer zwischen 1 und 65535 eingeben.",
         'validation.username': "1–32 Buchstaben, Ziffern, Unterstriche, Bindestriche oder Punkte verwenden.",

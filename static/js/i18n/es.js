@@ -1279,6 +1279,7 @@ window.i18n.registerLocales({
         'notes.retry': "Reintentar guardado",
         'notes.offline': "Sin conexión — no guardado",
         'notes.tooLarge': "No guardado: máximo 100.000 caracteres.",
+        'notes.conflict': "Tus notas cambiaron en otro lugar. Tu borrador se conserva. Copia tus cambios o descarta el borrador y recarga antes de volver a guardar.",
         'validation.host': "Introduce un nombre de host o una dirección IPv4/IPv6.",
         'validation.port': "Introduce un número de puerto entero entre 1 y 65535.",
         'validation.username': "Usa entre 1 y 32 letras, dígitos, guiones bajos, guiones o puntos.",

@@ -1278,6 +1278,7 @@ window.i18n.registerLocales({
         'notes.retry': "Thử lưu lại",
         'notes.offline': "Ngoại tuyến — chưa lưu",
         'notes.tooLarge': "Chưa lưu: tối đa 100.000 ký tự.",
+        'notes.conflict': "Ghi chú của bạn đã được thay đổi ở nơi khác. Bản nháp của bạn được giữ lại. Sao chép các thay đổi hoặc bỏ bản nháp và tải lại trước khi lưu tiếp.",
         'validation.host': "Nhập tên máy chủ hoặc địa chỉ IPv4/IPv6.",
         'validation.port': "Nhập số cổng nguyên từ 1 đến 65535.",
         'validation.username': "Dùng 1–32 chữ cái, chữ số, dấu gạch dưới, gạch nối hoặc dấu chấm.",

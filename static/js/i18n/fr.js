@@ -1279,6 +1279,7 @@ window.i18n.registerLocales({
         'notes.retry': "Réessayer l’enregistrement",
         'notes.offline': "Hors ligne — non enregistré",
         'notes.tooLarge': "Non enregistré : 100 000 caractères maximum.",
+        'notes.conflict': "Vos notes ont été modifiées ailleurs. Votre brouillon est conservé. Copiez vos modifications ou abandonnez le brouillon et rechargez avant d’enregistrer à nouveau.",
         'validation.host': "Saisissez un nom d’hôte ou une adresse IPv4/IPv6.",
         'validation.port': "Saisissez un numéro de port entier de 1 à 65535.",
         'validation.username': "Utilisez 1 à 32 lettres, chiffres, traits de soulignement, tirets ou points.",

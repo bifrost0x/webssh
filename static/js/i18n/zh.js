@@ -1278,6 +1278,7 @@ window.i18n.registerLocales({
         'notes.retry': "重试保存",
         'notes.offline': "离线 — 未保存",
         'notes.tooLarge': "未保存：最多 100,000 个字符。",
+        'notes.conflict': "你的笔记已在别处更改。你的草稿已保留。请复制更改，或放弃草稿并重新加载后再保存。",
         'validation.host': "请输入主机名或 IPv4/IPv6 地址。",
         'validation.port': "请输入 1 到 65535 之间的整数端口号。",
         'validation.username': "使用 1–32 个字母、数字、下划线、连字符或点。",

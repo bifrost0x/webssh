@@ -20,48 +20,67 @@ type Notes struct {
 
 var errNoteTooLarge = fault.New(fault.TooLarge, "Notepad content too large (max 100000 characters)")
 
-// Note returns the note of owner without a host, "" when there is none.
-func (n *Notes) Note(ctx context.Context, owner int64) (string, error) {
+// Note returns the note of owner without a host and its revision: "" and
+// 0 when there is none.
+func (n *Notes) Note(ctx context.Context, owner int64) (string, int64, error) {
 	var body string
+	var revision int64
 	err := n.DB.Read(ctx, func(tx *store.Tx) error {
-		err := tx.QueryRowContext(ctx, `SELECT body FROM hostops_notes WHERE user_id = ? AND profile_id IS NULL`, owner).Scan(&body)
+		err := tx.QueryRowContext(ctx, `SELECT body, revision FROM hostops_notes WHERE user_id = ? AND profile_id IS NULL`, owner).Scan(&body, &revision)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
 		return err
 	})
 	if err != nil {
-		return "", fault.Wrap(fault.StorageError, err, "Failed to load notepad")
+		return "", 0, fault.Wrap(fault.StorageError, err, "Failed to load notepad")
 	}
-	return body, nil
+	return body, revision, nil
 }
 
-// SaveNote replaces the note of owner without a host. It returns only
-// after the note is stored; an empty note removes it.
-func (n *Notes) SaveNote(ctx context.Context, owner int64, text string) (string, error) {
+var errNoteConflict = fault.New(fault.EditConflict, "The notes changed in another window.")
+
+// SaveNote replaces the note of owner without a host and returns the
+// stored text and its new revision. It returns only after the note is
+// stored; an empty note removes it (revision 0). With expected set, the
+// note is replaced only if its revision still equals *expected; pages
+// loaded before revisions were sent save without one and keep replacing
+// the note unconditionally.
+func (n *Notes) SaveNote(ctx context.Context, owner int64, text string, expected *int64) (string, int64, error) {
 	if utf8.RuneCountInString(text) > protocol.MaxNoteRunes {
-		return "", errNoteTooLarge
+		return "", 0, errNoteTooLarge
 	}
+	var revision int64
 	err := n.DB.Write(ctx, func(tx *store.Tx) error {
-		if text == "" {
-			_, err := tx.ExecContext(ctx, `DELETE FROM hostops_notes WHERE user_id = ? AND profile_id IS NULL`, owner)
+		var current int64
+		err := tx.QueryRowContext(ctx, `SELECT revision FROM hostops_notes WHERE user_id = ? AND profile_id IS NULL`, owner).Scan(&current)
+		exists := err == nil
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		res, err := tx.ExecContext(ctx, `UPDATE hostops_notes SET body = ?, revision = revision + 1
-WHERE user_id = ? AND profile_id IS NULL`, text, owner)
-		if err != nil {
-			return err
+		if expected != nil && *expected != current {
+			return errNoteConflict
 		}
-		if changed, err := res.RowsAffected(); err != nil || changed > 0 {
-			return err
+		switch {
+		case text == "":
+			revision = 0
+			_, err = tx.ExecContext(ctx, `DELETE FROM hostops_notes WHERE user_id = ? AND profile_id IS NULL`, owner)
+		case exists:
+			revision = current + 1
+			_, err = tx.ExecContext(ctx, `UPDATE hostops_notes SET body = ?, revision = ? WHERE user_id = ? AND profile_id IS NULL`, text, revision, owner)
+		default:
+			revision = 1
+			_, err = tx.ExecContext(ctx, `INSERT INTO hostops_notes (user_id, profile_id, body, revision) VALUES (?, NULL, ?, 1)`, owner, text)
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO hostops_notes (user_id, profile_id, body, revision) VALUES (?, NULL, ?, 1)`, owner, text)
 		return err
 	})
-	if err != nil {
-		return "", fault.Wrap(fault.StorageError, err, "Failed to save notepad")
+	if errors.Is(err, errNoteConflict) {
+		return "", 0, err
 	}
-	return text, nil
+	if err != nil {
+		return "", 0, fault.Wrap(fault.StorageError, err, "Failed to save notepad")
+	}
+	return text, revision, nil
 }
 
 // ImportNote stores one legacy note in the migration's transaction: the

@@ -390,6 +390,13 @@ column names the page event of each type.
 | `notes.get` | client | `internal/hostops` | `Empty` → `Note` | `get_notepad` → `notepad_data` |
 | `notes.save` | client | `internal/hostops` | `NotesSave` → `Note` | `save_notepad` |
 
+`Note` carries the stored `revision` (0 without a note). A `notes.save`
+with `revision` replaces the note only at that revision, otherwise it fails
+with `EDIT_CONFLICT`. Without `revision`, as pages loaded before the member
+existed send it, the note is replaced unconditionally. A page whose
+`revision` is refused as `invalid_request` (a server without the member)
+saves without it for the rest of the connection.
+
 ### Message types (keys)
 
 | Type | Direction | Owner | Payload | Page event |

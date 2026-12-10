@@ -24,8 +24,8 @@ func (n *Notes) handleGet(ctx context.Context, _ protocol.Peer, _ protocol.Empty
 	if err != nil {
 		return protocol.Note{}, err
 	}
-	text, err := n.Note(ctx, p.UserID)
-	return protocol.Note{Text: text}, err
+	text, revision, err := n.Note(ctx, p.UserID)
+	return protocol.Note{Text: text, Revision: revision}, err
 }
 
 func (n *Notes) handleSave(ctx context.Context, _ protocol.Peer, req protocol.NotesSave) (protocol.Note, error) {
@@ -33,6 +33,6 @@ func (n *Notes) handleSave(ctx context.Context, _ protocol.Peer, req protocol.No
 	if err != nil {
 		return protocol.Note{}, err
 	}
-	text, err := n.SaveNote(ctx, p.UserID, req.Text)
-	return protocol.Note{Text: text}, err
+	text, revision, err := n.SaveNote(ctx, p.UserID, req.Text, req.Revision)
+	return protocol.Note{Text: text, Revision: revision}, err
 }
