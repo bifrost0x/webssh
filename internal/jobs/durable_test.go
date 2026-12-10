@@ -216,3 +216,58 @@ func TestStoredRunInTheFutureDoesNotStallTheJob(t *testing.T) {
 		}
 	})
 }
+
+// An in-memory job runs on its interval without writing its state, and
+// the list still shows its last and next run.
+func TestInMemoryJobWritesNoRuns(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		st := newMemStore()
+		r := New(Options{Store: st})
+		var c counter
+		mustRegister(t, r, "tick", Spec{Every: 5 * time.Second, InMemory: true}, c.fn)
+		r.Start(t.Context())
+		time.Sleep(time.Minute + time.Second)
+		synctest.Wait()
+		if c.runs.Load() != 12 {
+			t.Fatalf("%d runs in a minute", c.runs.Load())
+		}
+		if n := st.saves.Load(); n != 0 {
+			t.Fatalf("%d writes of the job state", n)
+		}
+		if i := info(t, r, "tick"); i.LastRun.IsZero() || i.NextRun.IsZero() || i.LastErr {
+			t.Fatalf("info %+v", i)
+		}
+		shutdown(t, r)
+		if n := st.saves.Load(); n != 0 {
+			t.Fatalf("%d writes at shutdown", n)
+		}
+	})
+}
+
+// A record stored for the job by an earlier release, also one left as
+// running by a crash, is ignored and left as it is: no interrupted run
+// is reported, and the job runs on its interval from the start.
+func TestInMemoryJobIgnoresItsStoredRecord(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		st := newMemStore()
+		old := Record{Name: "tick", LastRun: time.Now().Add(-time.Minute), Running: 1}
+		st.recs["tick"] = old
+		r := New(Options{Store: st})
+		var c counter
+		mustRegister(t, r, "tick", Spec{Every: 5 * time.Second, InMemory: true}, c.fn)
+		r.Start(t.Context())
+		synctest.Wait()
+		if i := info(t, r, "tick"); i.LastErr || !i.LastRun.IsZero() {
+			t.Fatalf("after the start: %+v", i)
+		}
+		time.Sleep(6 * time.Second)
+		synctest.Wait()
+		if c.runs.Load() != 1 {
+			t.Fatalf("%d runs after one interval", c.runs.Load())
+		}
+		shutdown(t, r)
+		if n, rec := st.saves.Load(), st.get("tick"); n != 0 || rec != old {
+			t.Fatalf("%d writes, stored %+v", n, rec)
+		}
+	})
+}

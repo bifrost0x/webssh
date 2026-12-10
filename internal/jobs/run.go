@@ -67,7 +67,10 @@ func (r *Registry) claim(j *job) {
 	rec.Running++
 	rec.LastRun = now
 	r.mu.Unlock()
-	err := r.save(context.Background(), rec)
+	var err error
+	if !j.spec.InMemory {
+		err = r.save(context.Background(), rec)
+	}
 	r.mu.Lock()
 	started := false
 	switch {

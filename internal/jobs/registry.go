@@ -141,7 +141,7 @@ func (r *Registry) Start(ctx context.Context) {
 	var dirty []*job
 	for _, name := range r.order {
 		j := r.jobs[name]
-		if rec, ok := byName[name]; ok {
+		if rec, ok := byName[name]; ok && !j.spec.InMemory {
 			j.rec = rec
 			if rec.Running > 0 {
 				r.log.Warn("background job was interrupted by a restart and is not repeated", "job", name, "runs", rec.Running)
@@ -215,6 +215,9 @@ func (r *Registry) save(ctx context.Context, rec Record) error {
 // persist writes the current record of j; a failure is logged, the state
 // in memory stays authoritative until the next write.
 func (r *Registry) persist(j *job) {
+	if j.spec.InMemory {
+		return
+	}
 	j.saveMu.Lock()
 	defer j.saveMu.Unlock()
 	r.mu.Lock()

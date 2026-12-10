@@ -18,6 +18,10 @@ type Spec struct {
 	// Timeout ends one run (no bound when zero; the shutdown grace still
 	// applies).
 	Timeout time.Duration
+	// InMemory keeps the job's state in memory only: its runs are not
+	// stored and a stored record is ignored at Start. For a frequent job
+	// that guards its own work, so that it does not write on every run.
+	InMemory bool
 }
 
 // State of a job in the list.
