@@ -1067,6 +1067,43 @@ test('a partly loaded folder is sorted, counted and continued from the footer', 
     await page.locator('[data-footer-load-more="left"]').click();
     expect(await page.evaluate(() => window.__pages)).toBe(1);
 });
+test('a folder past the member limit keeps its loaded rows and stops offering more', async ({page}) => {
+    await openWorkspaceWithSources(page);
+    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await page.evaluate(() => {
+        const emit = window.socket.emit;
+        window.__pageRequests = [];
+        window.socket.emit = function limitedListing(event, payload, ...rest) {
+            if (event === 'list_directory' && payload?.cursor === 'next-page') {
+                window.__pageRequests.push(payload.cursor);
+                queueMicrotask(() => window.socket.listeners('error').forEach(listener => listener({
+                    operation: 'list_directory', source_id: payload.source_id, request_id: payload.request_id,
+                    path: payload.remote_path, cursor: payload.cursor,
+                    code: 'LIMIT_EXCEEDED', error: 'The directory exceeds the configured member limit.',
+                })));
+                return window.socket;
+            }
+            if (event === 'list_directory') window.__pageRequests.push(payload?.cursor ?? 0);
+            return emit.call(this, event, payload, ...rest);
+        };
+        const state = sftpFileManager.panes.left;
+        Object.assign(state, {path: '/srv/many', loading: false, error: null, nextDirectoryCursor: 'next-page',
+            files: Array.from({length: 40}, (_, i) => ({name: `f${String(i).padStart(2, '0')}.txt`, size: 1})),
+            selected: new Set([3, 4]), lastSelected: 4});
+        sftpFileManager.renderPane('left');
+    });
+    const loadMore = page.locator('#fmLeftList [data-load-more]');
+    await loadMore.click();
+    await expect(page.locator('.notification', {hasText: 'exceeds the configured member limit'})).toBeVisible();
+    await expect(page.locator('#fmLeftList .fm-file-item:not([data-type="parent"])')).toHaveCount(40);
+    await expect(page.locator('#fmLeftList .fm-file-item.selected')).toHaveCount(2);
+    await expect(page.locator('#fmLeftCount')).toHaveText('40 loaded, more available');
+    await expect(loadMore).toHaveCount(0);
+    await expect(page.locator('[data-footer-load-more="left"]')).toBeHidden();
+    await expect(page.locator('#fmLeftPane [data-sort="size"]')).toHaveAttribute('title', 'Sorts only the loaded entries');
+    await expect(page.locator('#fmLeftList')).toBeFocused();
+    expect(await page.evaluate(() => window.__pageRequests)).toEqual(['next-page']);
+});
 test('the connection chooser scrolls as a whole in a low window', async ({page}) => {
     await page.setViewportSize({width: 844, height: 390});
     await openWorkspaceWithSources(page);

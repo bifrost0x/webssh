@@ -250,7 +250,9 @@ Supported operations include:
 Large folders load in pages. The footer says when more entries are available
 and has a **Load more** button. Sorting by name, size or date and **Select all**
 cover only the entries loaded so far. Sorting uses the column headings of the
-File Manager; the panel beside a terminal sorts by name.
+File Manager; the panel beside a terminal sorts by name. A folder lists at
+most `MAX_TRANSFER_MEMBERS` entries: at that limit an error says so, the loaded
+entries stay and **Load more** is no longer offered.
 
 Deleting several items sends one request at a time and can be stopped. The
 summary counts what was deleted, what failed, what was not confirmed and what

@@ -1858,6 +1858,104 @@ test('a failed continuation restarts once from page zero', () => {
     assert.equal(state.nextDirectoryCursor, null);
 });
 
+test('a continuation at the member limit keeps the loaded rows and ends the listing', () => {
+    const listeners = {};
+    const emitted = [];
+    const notifications = [];
+    const token = `v1.abcdefghijklmnop.1.${'a'.repeat(32)}`;
+    const manager = Object.create(SFTPFileManager.prototype);
+    const files = [{ name: 'one' }, { name: 'two' }, { name: 'three' }];
+    const state = filePane(manager, 'sftp-session:session-a', {
+        path: '/srv',
+        files,
+        selected: new Set([0, 2]),
+        focusedIndex: 2,
+        lastSelected: 2,
+        loadingMore: true,
+        nextDirectoryCursor: token,
+        pendingDirectoryRequestId: 'left:directory-page:2',
+        pendingDirectoryPath: '/srv',
+        pendingDirectoryCursor: token,
+    });
+    const elements = {
+        fmLeftCount: { textContent: '' },
+        fmLeftSelected: { textContent: '' },
+    };
+    const footerLoadMore = { hidden: false, disabled: true };
+    global.document = {
+        getElementById: id => elements[id] || null,
+        querySelector: selector => (selector === '[data-footer-load-more="left"]' ? footerLoadMore : null),
+    };
+    let renders = 0;
+    let timeouts = 0;
+    Object.assign(manager, {
+        requestSequence: 2,
+        socket: {
+            on(event, callback) { listeners[event] = callback; },
+            emit(event, payload) { emitted.push({ event, payload }); },
+        },
+        isOpen: true,
+        panes: { left: state, right: manager.createEmptyPaneState() },
+        updatePathInput() {},
+        renderPane() { renders += 1; },
+        setLoadingTimeout() { timeouts += 1; },
+        updateWorkspaceActions() {},
+        showNotification(message, level) { notifications.push([message, level]); },
+        t(_key, fallback) { return fallback; },
+    });
+    manager.setupSocketListeners();
+
+    try {
+        listeners.error({
+            operation: 'list_directory',
+            source_id: 'sftp-session:session-a',
+            request_id: 'left:directory-page:2',
+            path: '/srv',
+            cursor: token,
+            code: 'LIMIT_EXCEEDED',
+            error: 'The directory exceeds the configured member limit.',
+        });
+
+        assert.deepEqual(emitted, []);
+        assert.equal(state.files, files);
+        assert.deepEqual([...state.selected], [0, 2]);
+        assert.equal(state.focusedIndex, 2);
+        assert.equal(state.loading, false);
+        assert.equal(state.loadingMore, false);
+        assert.equal(state.error, null);
+        assert.equal(state.nextDirectoryCursor, null);
+        assert.equal(state.pendingDirectoryRequestId, null);
+        assert.equal(state.memberLimitReached, true);
+        assert.equal(renders, 1);
+        assert.equal(timeouts, 0);
+        assert.deepEqual(notifications, [[
+            'The directory exceeds the configured member limit.', 'error',
+        ]]);
+        assert.equal(manager.requestNextDirectoryPage('left'), false);
+
+        manager.updatePaneStatus('left');
+        assert.equal(elements.fmLeftCount.textContent, '3 loaded, more available');
+        assert.equal(footerLoadMore.hidden, true);
+
+        // A new first page, after a refresh or navigation, clears the limit.
+        assert.ok(manager.requestDirectoryForState('left', state, '/srv'));
+        const listingRequest = emitted.find(item => item.event === 'list_directory');
+        listeners.directory_listing({
+            source_id: 'sftp-session:session-a',
+            request_id: listingRequest.payload.request_id,
+            path: '/srv',
+            cursor: 0,
+            files: [{ name: 'fresh' }],
+            next_cursor: null,
+        });
+        assert.equal(state.memberLimitReached, false);
+        manager.updatePaneStatus('left');
+        assert.equal(elements.fmLeftCount.textContent, '1 items');
+    } finally {
+        global.document = { getElementById: () => null };
+    }
+});
+
 test('a hidden continuation recovery keeps an exact state-bound timeout', () => {
     const previousSetTimeout = global.setTimeout;
     const previousClearTimeout = global.clearTimeout;

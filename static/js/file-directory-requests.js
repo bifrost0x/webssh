@@ -237,6 +237,12 @@ class FileDirectoryRequests {
         return true;
     }
 
+    // More entries exist than are loaded: a next page, or the member limit.
+    paneHasUnloadedEntries(state) {
+        return this.isDirectoryContinuationCursor(state?.nextDirectoryCursor)
+            || state?.memberLimitReached === true;
+    }
+
     isDirectoryContinuationCursor(cursor) {
         if (Number.isInteger(cursor)) return cursor > 0;
         return typeof cursor === 'string'

@@ -53,6 +53,11 @@ test('deleting many items lists some, counts the rest and says what is not loade
     }
     assert.ok(!message.includes('f10'));
     assert.ok(!text.deleteQuestion(instance, state, files.slice(0, 3)).message.includes('Only loaded'));
+    // A listing that ended at the member limit has no cursor but more entries.
+    Object.assign(state, { nextDirectoryCursor: null, memberLimitReached: true });
+    assert.ok(text.deleteQuestion(instance, state, files).message.includes('Only loaded entries'));
+    state.memberLimitReached = false;
+    assert.ok(!text.deleteQuestion(instance, state, files).message.includes('Only loaded entries'));
 });
 
 test('the delete request carries the true name', async () => {

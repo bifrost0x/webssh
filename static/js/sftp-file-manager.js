@@ -106,6 +106,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             pendingDirectoryPath: null,
             pendingDirectoryCursor: 0,
             nextDirectoryCursor: null,
+            // Set when "Load more" reached the server's member limit.
+            memberLimitReached: false,
             loadingMore: false,
             directoryContinuationView: null,
             directoryNeedsRefresh: false,
@@ -2279,6 +2281,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         state.focusedIndex = restoredIndex >= 0 ? restoredIndex : null;
                         state.lastSelected = -1;
                         state.restoreFocusName = null;
+                        state.memberLimitReached = false;
                     }
                     if (visible) {
                         this.updatePathInput(pane, data.path, {preserveDraft: true});
@@ -2501,6 +2504,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 state.loadingTimeout = null;
             }
             const wasLoadingMore = state.loadingMore;
+            // The server ends the listing at its member limit. The pages
+            // already loaded stay; a restart would only reach the limit again.
+            const atMemberLimit = wasLoadingMore && data?.code === 'LIMIT_EXCEEDED';
             if (!wasLoadingMore && state.pendingDirectoryCursor === 0) {
                 this.cancelDirectoryRequest(
                     this.getPaneSourceId(state),
@@ -2513,8 +2519,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             state.pendingDirectoryRequestId = null;
             state.pendingDirectoryPath = null;
             state.pendingDirectoryCursor = 0;
+            const continuationView = atMemberLimit ? state.directoryContinuationView : null;
             state.directoryContinuationView = null;
-            if (wasLoadingMore) {
+            if (atMemberLimit) {
+                state.nextDirectoryCursor = null;
+                state.memberLimitReached = true;
+            } else if (wasLoadingMore) {
                 // Continuation handles are intentionally short-lived. Restart
                 // once from page zero so an expired or retired snapshot cannot
                 // strand the pane on a dead cursor.
@@ -2528,7 +2538,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     this.setLoadingTimeout(pane, 10000, state);
                 }
             }
-            if (visible) this.renderPane(pane);
+            if (visible) {
+                this.renderPane(pane);
+                if (continuationView) {
+                    state.directoryContinuationView = continuationView;
+                    this.restorePaneContinuationView(pane, state, data);
+                }
+            }
             if (this.isOpen !== false) this.showNotification(errorMessage, 'error');
             consumed = true;
         });
@@ -3859,7 +3875,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
     updateSortHeaders(pane) {
         const { key, descending } = this.paneSort?.[pane] || { key: 'name', descending: false };
-        const partial = this.isDirectoryContinuationCursor(this.panes[pane]?.nextDirectoryCursor);
+        const partial = this.paneHasUnloadedEntries(this.panes[pane]);
         document.querySelectorAll?.(`[data-sort-pane="${pane}"]`).forEach(button => {
             const active = button.dataset.sort === key;
             const label = button.querySelector('[data-i18n]')?.textContent || '';
@@ -4383,7 +4399,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const state = this.panes[pane];
         if (selected) {
             state.files.forEach((_, index) => state.selected.add(index));
-            if (this.isDirectoryContinuationCursor(state.nextDirectoryCursor)) {
+            if (this.paneHasUnloadedEntries(state)) {
                 this.showNotification(this.t('fm.selectedLoadedOnly', 'Only loaded entries are selected. This folder contains more.'), 'info');
             }
         } else {
@@ -6832,7 +6848,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             .reduce((sum, i) => sum + (state.files[i]?.size || 0), 0);
 
         const ready = Boolean(this.getPaneSourceId(state)) && !state.loading && !state.error;
-        const partial = ready && this.isDirectoryContinuationCursor(state.nextDirectoryCursor);
+        const more = ready && this.isDirectoryContinuationCursor(state.nextDirectoryCursor);
+        const partial = ready && this.paneHasUnloadedEntries(state);
         this.updateSortHeaders(pane);
         document.getElementById(`fm${this.capitalize(pane)}Count`).textContent = state.loading
             ? this.t('fm.loading', 'Loading...')
@@ -6841,7 +6858,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     : `${count} ${this.t('fm.items', 'items')}`;
         const footerLoadMore = document.querySelector?.(`[data-footer-load-more="${pane}"]`);
         if (footerLoadMore) {
-            footerLoadMore.hidden = !partial;
+            footerLoadMore.hidden = !more;
             footerLoadMore.disabled = state.loadingMore === true;
         }
 
