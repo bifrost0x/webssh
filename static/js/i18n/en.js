@@ -2109,6 +2109,8 @@ window.i18n.registerLocales({
         'sshErrors.sessionLimitUser': 'You have reached your limit of SSH sessions ({limit}). Close a session you no longer need; sessions from other tabs and browsers count too.',
         'sshErrors.sessionLimitServer': 'The server has reached its limit of SSH sessions. Close a session you no longer need or try again later.',
         'sshErrors.hostKeyChanged': 'The server presented a different SSH host key. WebSSH blocked the connection. Verify the change before removing the stored trust entry.',
+        'sshErrors.hostKeyChangedPresented': 'Key presented by the server: {keyType} {fingerprint}',
+        'sshErrors.hostKeyChangedPresentedJump': 'Key presented by the jump host: {keyType} {fingerprint}',
         'sshErrors.jumpForwardingRefusedNamed': "Jump host {name} does not forward connections to this host. Allow TCP forwarding on the jump host (AllowTcpForwarding in its sshd_config) or choose another jump host.",
         'sshErrors.jumpForwardingRefused': "The jump host does not forward connections to this host. Allow TCP forwarding on the jump host (AllowTcpForwarding in its sshd_config) or choose another jump host.",
         'sshErrors.hostKeyNotAccepted': "The host key was not confirmed, so WebSSH did not connect. Connect again and compare the fingerprint before you trust the key.",

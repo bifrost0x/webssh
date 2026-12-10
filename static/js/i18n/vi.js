@@ -2067,6 +2067,8 @@ window.i18n.registerLocales({
         'sshErrors.sessionLimitUser': 'Bạn đã đạt giới hạn phiên SSH ({limit}). Hãy đóng một phiên không còn cần; các phiên ở thẻ và trình duyệt khác cũng được tính.',
         'sshErrors.sessionLimitServer': 'Máy chủ đã đạt giới hạn phiên SSH. Hãy đóng một phiên không còn cần hoặc thử lại sau.',
         'sshErrors.hostKeyChanged': 'Máy chủ đã cung cấp một khóa máy chủ SSH khác. WebSSH đã chặn kết nối. Hãy xác minh thay đổi trước khi xóa mục tin cậy đã lưu.',
+        'sshErrors.hostKeyChangedPresented': 'Khóa do máy chủ cung cấp: {keyType} {fingerprint}',
+        'sshErrors.hostKeyChangedPresentedJump': 'Khóa do máy chủ trung chuyển cung cấp: {keyType} {fingerprint}',
         'sshErrors.jumpForwardingRefusedNamed': "Máy chủ trung chuyển {name} không chuyển tiếp kết nối đến máy chủ này. Hãy cho phép chuyển tiếp TCP trên máy chủ trung chuyển (AllowTcpForwarding trong sshd_config của nó) hoặc chọn máy chủ trung chuyển khác.",
         'sshErrors.jumpForwardingRefused': "Máy chủ trung chuyển không chuyển tiếp kết nối đến máy chủ này. Hãy cho phép chuyển tiếp TCP trên máy chủ trung chuyển (AllowTcpForwarding trong sshd_config của nó) hoặc chọn máy chủ trung chuyển khác.",
         'sshErrors.hostKeyNotAccepted': "Khóa máy chủ chưa được xác nhận nên WebSSH không kết nối. Hãy kết nối lại và so sánh dấu vân tay trước khi tin cậy khóa.",

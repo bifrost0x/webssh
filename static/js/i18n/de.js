@@ -2109,6 +2109,8 @@ window.i18n.registerLocales({
         'sshErrors.sessionLimitUser': 'Du hast dein Limit an SSH-Sitzungen erreicht ({limit}). Schließe eine Sitzung, die du nicht mehr brauchst; Sitzungen aus anderen Tabs und Browsern zählen mit.',
         'sshErrors.sessionLimitServer': 'Der Server hat sein Limit an SSH-Sitzungen erreicht. Schließe eine Sitzung, die du nicht mehr brauchst, oder versuche es später erneut.',
         'sshErrors.hostKeyChanged': 'Der Server hat einen anderen SSH-Host-Schlüssel präsentiert. WebSSH hat die Verbindung blockiert. Prüfe die Änderung, bevor du den gespeicherten Vertrauenseintrag entfernst.',
+        'sshErrors.hostKeyChangedPresented': 'Vom Server präsentierter Schlüssel: {keyType} {fingerprint}',
+        'sshErrors.hostKeyChangedPresentedJump': 'Vom Jump Host präsentierter Schlüssel: {keyType} {fingerprint}',
         'sshErrors.jumpForwardingRefusedNamed': "Jump Host {name} leitet Verbindungen zu diesem Host nicht weiter. Erlaube TCP-Weiterleitung auf dem Jump Host (AllowTcpForwarding in seiner sshd_config) oder wähle einen anderen Jump Host.",
         'sshErrors.jumpForwardingRefused': "Der Jump Host leitet Verbindungen zu diesem Host nicht weiter. Erlaube TCP-Weiterleitung auf dem Jump Host (AllowTcpForwarding in seiner sshd_config) oder wähle einen anderen Jump Host.",
         'sshErrors.hostKeyNotAccepted': "Der Host-Schlüssel wurde nicht bestätigt, deshalb hat WebSSH keine Verbindung aufgebaut. Verbinde dich erneut und vergleiche den Fingerabdruck, bevor du dem Schlüssel vertraust.",

@@ -64,7 +64,9 @@ the transports map errors only through `fault.Status`.
 - `details` is optional and carries facts the page acts on, for example
   `requires_confirmation` for a host move, `usages` for a refused delete,
   `passphrase_required` for a key upload, `recovery_leaves` for an SMB
-  save. Like messages, details never hold secrets, remote text or paths.
+  save, `hop`, `key_type` and `fingerprint` (SHA256) of the key a host
+  presented for `host_key_changed`. Like messages, details never hold
+  secrets, remote text or paths.
 - One answer leaves the catalog on purpose: a wrong password or code on
   the administrator step-up routes is `403 {"code": "invalid_value"}`,
   written by `internal/auth/stepup/http.go`.

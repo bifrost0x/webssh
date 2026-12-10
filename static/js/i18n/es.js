@@ -2068,6 +2068,8 @@ window.i18n.registerLocales({
         'sshErrors.sessionLimitUser': 'Has alcanzado tu límite de sesiones SSH ({limit}). Cierra una sesión que ya no necesites; las sesiones de otras pestañas y navegadores también cuentan.',
         'sshErrors.sessionLimitServer': 'El servidor ha alcanzado su límite de sesiones SSH. Cierra una sesión que ya no necesites o inténtalo más tarde.',
         'sshErrors.hostKeyChanged': 'El servidor presentó una clave de host SSH distinta. WebSSH bloqueó la conexión. Verifica el cambio antes de eliminar la entrada de confianza guardada.',
+        'sshErrors.hostKeyChangedPresented': 'Clave presentada por el servidor: {keyType} {fingerprint}',
+        'sshErrors.hostKeyChangedPresentedJump': 'Clave presentada por el host de salto: {keyType} {fingerprint}',
         'sshErrors.jumpForwardingRefusedNamed': "El host de salto {name} no reenvía conexiones a este host. Permite el reenvío TCP en el host de salto (AllowTcpForwarding en su sshd_config) o elige otro host de salto.",
         'sshErrors.jumpForwardingRefused': "El host de salto no reenvía conexiones a este host. Permite el reenvío TCP en el host de salto (AllowTcpForwarding en su sshd_config) o elige otro host de salto.",
         'sshErrors.hostKeyNotAccepted': "La clave de host no se confirmó, así que WebSSH no se conectó. Vuelve a conectar y compara la huella antes de confiar en la clave.",

@@ -217,8 +217,11 @@ Do not immediately delete the record and retry. A change may indicate:
 - a load balancer reaching a different host;
 - interception.
 
-Verify the new fingerprint out of band with the system owner. Only then revoke
-the old record and reconnect.
+The error names the key type and SHA256 fingerprint the server (or the jump
+host) presented, in the same format as the first-use prompt. Compare that
+fingerprint out of band with the system owner. Only then revoke the old record
+and reconnect; the first-use prompt shows the fingerprint again before anything
+is trusted.
 
 ## Network and SSRF policy
 

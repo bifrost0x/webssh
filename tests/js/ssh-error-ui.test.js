@@ -142,3 +142,33 @@ test('a full session limit names the limit and the next step', () => {
     assert.match(server.message, /^The server has reached its limit/);
     assert.match(describeSSHError(data, () => null, '').message, /Maximum number of sessions reached\./);
 });
+
+
+test('a changed host key names the key the server presented', () => {
+    const fingerprint = 'SHA256:' + 'A'.repeat(42) + 'k';
+    const base = 'The server presented a different SSH host key. WebSSH blocked the connection. Verify the change before removing the stored trust entry.';
+    const describe = details => describeSSHError({ code: 'host_key_changed', error: 'SSH host key changed', details }, () => null, '');
+
+    assert.equal(describe({ hop: 'target', key_type: 'ssh-ed25519', fingerprint }).message,
+        `${base} Key presented by the server: ssh-ed25519 ${fingerprint}`);
+    assert.equal(describe({ hop: 'jump_host', key_type: 'ecdsa-sha2-nistp256', fingerprint }).message,
+        `${base} Key presented by the jump host: ecdsa-sha2-nistp256 ${fingerprint}`);
+    // Pages and servers without the details keep the message of today.
+    assert.equal(describe(undefined).message, base);
+    for (const details of [
+        { key_type: 'ssh-ed25519' },
+        { key_type: 'ssh-ed25519', fingerprint: 'MD5:aa:bb' },
+        { key_type: '<img src=x>', fingerprint },
+        { key_type: 'ssh-ed25519', fingerprint: `${fingerprint} <b>` },
+    ]) {
+        assert.equal(describe(details).message, base);
+    }
+
+    const values = { 'sshErrors.hostKeyChangedPresented': 'Vom Server präsentierter Schlüssel: {keyType} {fingerprint}' };
+    const translatedResult = describeSSHError(
+        { code: 'host_key_changed', details: { key_type: 'rsa-sha2-512', fingerprint } },
+        key => values[key] || key,
+        '',
+    );
+    assert.match(translatedResult.message, new RegExp(`Vom Server präsentierter Schlüssel: rsa-sha2-512 ${fingerprint.replace('+', '\\+')}$`));
+});

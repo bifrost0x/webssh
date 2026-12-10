@@ -88,3 +88,14 @@ test('a refused sign-in names the host that refused it', () => {
     assert.match(text('target', {}), /accepted the sign-in, but the target host inner\.lan refused it\./);
     assert.equal(text('target', {}, { host: 'inner.lan', jump_host_id: '' }), 'SSH error: Authentication failed.');
 });
+
+test('the presented host key is shown as text in the dialog', () => {
+    const { nodes, failure } = form();
+    const fingerprint = 'SHA256:' + 'b'.repeat(43);
+    const data = { code: 'host_key_changed', details: { hop: 'target', key_type: 'ssh-ed25519', fingerprint } };
+    failure.show('r1', data, describeSSHError(data, () => null, ''), () => {});
+    const [text, action] = nodes.connectionError.children;
+    assert.match(text.textContent, new RegExp(`Key presented by the server: ssh-ed25519 ${fingerprint}$`));
+    assert.equal(text.children.length, 0);
+    assert.equal(action.textContent, 'Review SSH host trust');
+});
