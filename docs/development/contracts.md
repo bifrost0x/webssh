@@ -631,6 +631,9 @@ none and refuse any other. The account routes are under
   request is redirected to the sign-in. A recovery session on other APIs
   gets `403 recovery_required`. A failure of the session store is `503
   unavailable`, never anonymous access.
+- An unknown path answers the mux's plain `404`. A GET or HEAD request
+  that asks for `text/html` outside the API paths gets the not-found error
+  page instead, with the same status.
 - CSRF tokens are MACs bound to the browser binding cookie
   `<SESSION_COOKIE_NAME>_binding`; an unsafe request from another origin is
   refused with 403.
