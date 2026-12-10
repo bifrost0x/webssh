@@ -62,100 +62,102 @@ async function notesPage(browser,width){
     return page;
 }
 
-// These tests share the notepad of e2e_user and run one after another.
-test.describe('notes of one account in two pages',()=>{
-    test.describe.configure({mode:'serial'});
+async function staleSaveShowsConflict(browser,width,testInfo){
+    const a=await notesPage(browser,width);
+    const notesA=a.locator('#sessionNotepad');
+    await notesA.fill('line from A\n');
+    await expect(a.locator('#notepadSaveStatus')).toHaveText('Saved');
+    const b=await notesPage(browser,width);
+    const notesB=b.locator('#sessionNotepad');
+    await expect(notesB).toHaveValue('line from A\n');
+    await notesB.fill('line from A\nline from B\n');
+    await expect(b.locator('#notepadSaveStatus')).toHaveText('Saved');
 
-    for (const width of [360,1280]) test(`a save from a stale page shows a conflict instead of overwriting at ${width}px`,async({browser},testInfo)=>{
-        const a=await notesPage(browser,width);
-        const notesA=a.locator('#sessionNotepad');
-        await notesA.fill('line from A\n');
-        await expect(a.locator('#notepadSaveStatus')).toHaveText('Saved');
-        const b=await notesPage(browser,width);
-        const notesB=b.locator('#sessionNotepad');
-        await expect(notesB).toHaveValue('line from A\n');
-        await notesB.fill('line from A\nline from B\n');
-        await expect(b.locator('#notepadSaveStatus')).toHaveText('Saved');
-
-        await notesA.fill('line from A\nsecond line from A\n');
-        const status=a.locator('#notepadSaveStatus');
-        const reload=a.locator('#notepadReloadBtn');
-        await expect(status).toHaveClass(/conflict/);
-        await expect(status).toHaveText('Your notes changed elsewhere. Your draft is preserved. Copy your changes or discard and reload before saving again.');
-        await expect(reload).toBeVisible();
-        await expect(reload).toBeInViewport();
-        await expect(a.locator('#notepadRetryBtn')).toBeHidden();
-        await expect(notesA).toHaveValue('line from A\nsecond line from A\n');
-        expect(await a.evaluate(()=>notepadController.hasUnsaved())).toBe(true);
-        expect(await storedNote(b)).toBe('line from A\nline from B\n');
-        // Typing on keeps the conflict and sends nothing.
-        await notesA.press('End');
-        await notesA.pressSequentially('more');
-        await a.waitForTimeout(600);
-        await expect(status).toHaveClass(/conflict/);
-        expect(await storedNote(b)).toBe('line from A\nline from B\n');
-        if (width===360) {
-            for (const language of ['de','fr','vi','es','zh','en']) {
-                await a.evaluate(value=>i18n.setLanguage(value),language);
-                await expect(reload).toBeInViewport();
-                expect(await reload.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
-                expect(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-            }
-            expect((await reload.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await notesA.fill('line from A\nsecond line from A\n');
+    const status=a.locator('#notepadSaveStatus');
+    const reload=a.locator('#notepadReloadBtn');
+    await expect(status).toHaveClass(/conflict/);
+    await expect(status).toHaveText('Your notes changed elsewhere. Your draft is preserved. Copy your changes or discard and reload before saving again.');
+    await expect(reload).toBeVisible();
+    await expect(reload).toBeInViewport();
+    await expect(a.locator('#notepadRetryBtn')).toBeHidden();
+    await expect(notesA).toHaveValue('line from A\nsecond line from A\n');
+    expect(await a.evaluate(()=>notepadController.hasUnsaved())).toBe(true);
+    expect(await storedNote(b)).toBe('line from A\nline from B\n');
+    // Typing on keeps the conflict and sends nothing.
+    await notesA.press('End');
+    await notesA.pressSequentially('more');
+    await a.waitForTimeout(600);
+    await expect(status).toHaveClass(/conflict/);
+    expect(await storedNote(b)).toBe('line from A\nline from B\n');
+    if (width===360) {
+        for (const language of ['de','fr','vi','es','zh','en']) {
+            await a.evaluate(value=>i18n.setLanguage(value),language);
+            await expect(reload).toBeInViewport();
+            expect(await reload.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+            expect(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
         }
-        await reviewScreenshot(a, {path:testInfo.outputPath(`notes-conflict-${width}.png`),animations:'disabled'});
+        expect((await reload.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
+    await reviewScreenshot(a, {path:testInfo.outputPath(`notes-conflict-${width}.png`),animations:'disabled'});
 
-        await reload.click();
-        await expect(notesA).toHaveValue('line from A\nline from B\n');
-        await expect(status).toHaveText('Saved');
-        await expect(reload).toBeHidden();
-        expect(await a.evaluate(()=>notepadController.hasUnsaved())).toBe(false);
-        await notesA.fill('line from A\nline from B\nthird line from A\n');
-        await expect(status).toHaveText('Saved');
-        expect(await storedNote(b)).toBe('line from A\nline from B\nthird line from A\n');
-        await assertNoExternalRequests(a);
-        await a.context().close();
-        await b.context().close();
-    });
+    await reload.click();
+    await expect(notesA).toHaveValue('line from A\nline from B\n');
+    await expect(status).toHaveText('Saved');
+    await expect(reload).toBeHidden();
+    expect(await a.evaluate(()=>notepadController.hasUnsaved())).toBe(false);
+    await notesA.fill('line from A\nline from B\nthird line from A\n');
+    await expect(status).toHaveText('Saved');
+    expect(await storedNote(b)).toBe('line from A\nline from B\nthird line from A\n');
+    await assertNoExternalRequests(a);
+    await a.context().close();
+    await b.context().close();
+}
 
-    // A server without the revision member (3.5.4) refuses it as an unknown
-    // member; the page then saves without it for the rest of the connection.
-    test('notes save without revision on a server that refuses the member',async({browser})=>{
-        const context=await browser.newContext({viewport:{width:1280,height:800}});
-        const page=await context.newPage();
-        const saves=[];
-        await page.routeWebSocket(/\/ws(\?.*)?$/,ws=>{
-            const server=ws.connectToServer();
-            ws.onMessage(message=>{
-                const frame=JSON.parse(message);
-                if (frame.t==='notes.save') {
-                    saves.push(frame.p);
-                    if (Object.hasOwn(frame.p,'revision')) {
-                        ws.send(JSON.stringify({v:1,t:'result',id:frame.id,p:{ok:false,err:{code:'invalid_request',message:'invalid payload'}}}));
-                        return;
-                    }
+// A server without the revision member (3.5.4) refuses it as an unknown
+// member; the page then saves without it for the rest of the connection.
+async function saveWithoutRevisionWhenRefused(browser){
+    const context=await browser.newContext({viewport:{width:1280,height:800}});
+    const page=await context.newPage();
+    const saves=[];
+    await page.routeWebSocket(/\/ws(\?.*)?$/,ws=>{
+        const server=ws.connectToServer();
+        ws.onMessage(message=>{
+            const frame=JSON.parse(message);
+            if (frame.t==='notes.save') {
+                saves.push(frame.p);
+                if (Object.hasOwn(frame.p,'revision')) {
+                    ws.send(JSON.stringify({v:1,t:'result',id:frame.id,p:{ok:false,err:{code:'invalid_request',message:'invalid payload'}}}));
+                    return;
                 }
-                server.send(message);
-            });
+            }
+            server.send(message);
         });
-        await login(page,'e2e_user');
-        await page.evaluate(()=>workspaceLayoutController.openContext('notes','user'));
-        await storedNote(page);
-        const notes=page.locator('#sessionNotepad');
-        await notes.fill('kept after a rollback');
-        await expect(page.locator('#notepadSaveStatus')).toHaveText('Saved');
-        await notes.fill('kept after a rollback, again');
-        await expect(page.locator('#notepadSaveStatus')).toHaveText('Saved');
-        expect(saves).toEqual([
-            {text:'kept after a rollback',revision:saves[0].revision},
-            {text:'kept after a rollback'},
-            {text:'kept after a rollback, again'},
-        ]);
-        expect(Number.isInteger(saves[0].revision)).toBe(true);
-        await expect(notes).toHaveValue('kept after a rollback, again');
-        expect(await storedNote(page)).toBe('kept after a rollback, again');
-        await expect(page.locator('.notification-error')).toHaveCount(0);
-        await assertNoExternalRequests(page);
-        await context.close();
     });
+    await login(page,'e2e_user');
+    await page.evaluate(()=>workspaceLayoutController.openContext('notes','user'));
+    await storedNote(page);
+    const notes=page.locator('#sessionNotepad');
+    await notes.fill('kept after a rollback');
+    await expect(page.locator('#notepadSaveStatus')).toHaveText('Saved');
+    await notes.fill('kept after a rollback, again');
+    await expect(page.locator('#notepadSaveStatus')).toHaveText('Saved');
+    expect(saves).toEqual([
+        {text:'kept after a rollback',revision:saves[0].revision},
+        {text:'kept after a rollback'},
+        {text:'kept after a rollback, again'},
+    ]);
+    expect(Number.isInteger(saves[0].revision)).toBe(true);
+    await expect(notes).toHaveValue('kept after a rollback, again');
+    expect(await storedNote(page)).toBe('kept after a rollback, again');
+    await expect(page.locator('.notification-error')).toHaveCount(0);
+    await assertNoExternalRequests(page);
+    await context.close();
+}
+
+// The steps share the notepad of e2e_user, so they run in one test, one
+// after another.
+test('a stale page shows a conflict, and a page keeps saving on a server without revisions',async({browser},testInfo)=>{
+    for (const width of [360,1280]) await test.step(`two pages at ${width}px`,()=>staleSaveShowsConflict(browser,width,testInfo));
+    await test.step('server that refuses the revision',()=>saveWithoutRevisionWhenRefused(browser));
 });
