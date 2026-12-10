@@ -277,22 +277,7 @@ code { font-family: var(--font-mono); }
 .demo-player { border: 1px solid var(--border-hover); border-radius: 10px; overflow: hidden; background: var(--bg-secondary); }
 .demo-player video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--bg-primary); }
 .demo-player figcaption { padding: .8rem 1.2rem; font-size: .85rem; color: var(--text-secondary); }
-.demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 2rem; margin-top: 1.5rem; }
-.demo-actions a { max-width: 100%; overflow-wrap: anywhere; }
-.demo-transcript { list-style: none; margin: 0; padding: 0; }
-.demo-transcript li { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1rem; padding-block: 1.1rem; border-bottom: 1px solid var(--border-color); }
-.demo-transcript time { color: var(--accent-text); font-family: var(--font-mono); }
-.demo-transcript h3 { font-size: 1.05rem; }
-.demo-transcript p { margin-top: .4rem; }
-@media (max-width: 800px) { .demo-page { padding-top: 1.5rem; } .demo-transcript li { grid-template-columns: 1fr; gap: .35rem; } }
-
-.youtube-poster { display: block; width: 100%; height: auto; }
-.youtube-stage iframe { display: block; width: 100%; height: auto; min-height: 200px; aspect-ratio: 16 / 9; border: 0; }
-.youtube-stage [hidden], .youtube-controls [hidden] { display: none; }
-.youtube-consent { padding: 1.2rem; border-top: 1px solid var(--border-color); }
-.youtube-consent p { max-width: 80ch; margin-top: .8rem; color: var(--text-secondary); font-size: .9rem; }
-.youtube-consent .button, .youtube-controls button { cursor: pointer; font: inherit; }
-.youtube-status { color: var(--text-secondary); font-size: .9rem; margin-top: .8rem; }
+@media (max-width: 800px) { .demo-page { padding-top: 1.5rem; } }
 
 /* The visual tour uses the same captures as the versioned documentation. */
 .demo-player video { display:block; width:100%; height:auto; background:#0b0d10; }
@@ -301,4 +286,3 @@ code { font-family: var(--font-mono); }
 .tour-slides img { display:block; width:100%; height:auto; border:1px solid var(--border,#30343a); border-radius:12px; }
 .tour-slides figcaption { padding:12px 0; }
 .demo-page details > img { max-width:100%; height:auto; }
-.narrated-tour { margin-block:32px; }

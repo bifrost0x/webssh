@@ -117,13 +117,13 @@ def add_search_metadata(output: Path) -> None:
             nodes[0]['mainEntity'] = {'@id': video_id}
             nodes.append({
                 '@type': 'VideoObject', '@id': video_id,
-                'name': 'WebSSH visual tour',
+                'name': 'WebSSH in 48 seconds',
                 'description': description,
-                'thumbnailUrl': [SITE_URL + 'assets/dashboard.png'],
-                'contentUrl': SITE_URL + 'assets/webssh-tour.webm',
+                'thumbnailUrl': [SITE_URL + 'assets/webssh-commercial-poster.jpg'],
+                'contentUrl': SITE_URL + 'assets/webssh-commercial.mp4',
                 'url': url,
-                'uploadDate': '2026-12-09T00:00:00+01:00',
-                'duration': 'PT20S', 'inLanguage': 'en',
+                'uploadDate': '2026-12-10T00:00:00+01:00',
+                'duration': 'PT48S', 'inLanguage': 'en',
                 'width': 1280, 'height': 720,
                 'about': {'@id': SITE_URL + '#software'},
             })
@@ -136,15 +136,17 @@ def add_search_metadata(output: Path) -> None:
         html = html.replace(policy, policy.replace("script-src 'self';", f"script-src 'self' 'sha256-{digest}';"), 1)
         image = SITE_URL + 'assets/session-workspace.png'
         image_alt = 'WebSSH browser workspace with an SSH terminal and SFTP files side by side'
+        image_type, image_size = 'image/png', ('2560', '1440')
         if filename == 'demo.html':
-            image = SITE_URL + 'assets/dashboard.png'
-            image_alt = 'WebSSH product walkthrough with terminals, SFTP files and command sets'
+            image = SITE_URL + 'assets/webssh-commercial-poster.jpg'
+            image_alt = 'WebSSH video: your shell, your rules, installed with one command'
+            image_type, image_size = 'image/jpeg', ('1280', '720')
         tags = {
             'og:type': 'website', 'og:site_name': 'WebSSH', 'og:locale': 'en_US',
             'og:title': title, 'og:description': description, 'og:url': url,
-            'og:image': image, 'og:image:type': 'image/png',
-            'og:image:width': '2560',
-            'og:image:height': '1440', 'og:image:alt': image_alt,
+            'og:image': image, 'og:image:type': image_type,
+            'og:image:width': image_size[0],
+            'og:image:height': image_size[1], 'og:image:alt': image_alt,
         }
         social = ''.join(f'  <meta property="{key}" content="{escape(value, quote=True)}">\n'
                          for key, value in tags.items())
