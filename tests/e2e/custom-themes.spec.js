@@ -178,6 +178,25 @@ test('borders, terminal and the ready state follow the same rules in every built
     }
 });
 
+// Reduced motion gives every element a short transition: the copy must still
+// read the colours of the theme, not the previous colour of its probe.
+test('a copy takes the colours of the theme with reduced motion', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await login(page, 'e2e_admin', {workspace: false});
+    await page.goto('/settings#preferences');
+    await page.locator('#settingsThemeSelect').selectOption('glass');
+    await expect(page.locator('#settingsThemeSelect')).toBeEnabled();
+    const surface = await cssVar(page, '--ws2-surface');
+    const text = await cssVar(page, '--ws2-text');
+    await page.locator('#themeCopy').click();
+    await expect(color(page, 'surface')).toHaveValue(surface);
+    await expect(color(page, 'text')).toHaveValue(text);
+    await expect(page.locator('#themeEditorIssue')).toBeHidden();
+    await expect(page.locator('#themeEditorSave')).toBeEnabled();
+    await page.locator('#themeEditorCancel').click();
+    await expect(page.locator('body')).not.toHaveAttribute('data-custom-theme');
+});
+
 test('a copy of every built-in theme can be saved as it is and fits a phone', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
     await page.setViewportSize({width: 360, height: 780});
