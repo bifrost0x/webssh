@@ -989,6 +989,61 @@ test('keyboard focus and actions follow the same pane in split files', async ({p
     await page.locator('#fmRightPath').focus();
     await expect.poll(()=>page.evaluate(()=>sftpFileManager.activePane)).toBe('right');
 });
+test('mouse and arrow selection keep one focusable row and follow the shown order', async ({page}) => {
+    await openWorkspaceWithSources(page);
+    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await page.locator('#fmLayoutSplit').click();
+    await chooseSource(page, 'right');
+    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await page.evaluate(() => {
+        // Server order differs from the name order shown: c a e b d.
+        const files = ['c', 'a', 'e', 'b', 'd'].map(name => ({name: `${name}.txt`, size: 1, modified: 1700000000}));
+        for (const pane of ['left', 'right']) {
+            Object.assign(sftpFileManager.panes[pane], {path: '/srv/source', loading: false, error: null,
+                files: files.map(file => ({...file})), selected: new Set(), lastSelected: -1, focusedIndex: null});
+            sftpFileManager.renderPane(pane);
+        }
+        sftpFileManager.setActivePane('left');
+    });
+    const rows = pane => page.locator(`#fm${pane}List .fm-file-item:not([data-type="parent"])`);
+    const row = (pane, name) => rows(pane).filter({has: page.locator('.fm-file-name', {hasText: name})});
+    const focusable = pane => page.locator(`#fm${pane}List .fm-file-item[tabindex="0"]`);
+    const selectedNames = pane => page.locator(`#fm${pane}List .fm-file-item.selected .fm-file-name`);
+    await expect(rows('Left').locator('.fm-file-name')).toHaveText(['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt']);
+
+    await row('Left', 'b.txt').click();
+    await row('Left', 'd.txt').click({modifiers: ['Shift']});
+    await expect(selectedNames('Left')).toHaveText(['b.txt', 'c.txt', 'd.txt']);
+    await expect(rows('Left').locator('.fm-file-checkbox[aria-checked="true"]')).toHaveCount(3);
+    await expect(page.locator('#fmLeftSelected')).toContainText('3');
+    await expect(focusable('Left')).toHaveCount(1);
+    await expect(focusable('Left')).toHaveAttribute('data-index', '4');
+
+    await row('Left', 'c.txt').click({modifiers: ['ControlOrMeta']});
+    await expect(selectedNames('Left')).toHaveText(['b.txt', 'd.txt']);
+    await expect(row('Left', 'c.txt').locator('.fm-file-checkbox')).toHaveText('check_box_outline_blank');
+    await row('Left', 'a.txt').click();
+    await expect(selectedNames('Left')).toHaveText(['a.txt']);
+    await expect(focusable('Left')).toHaveCount(1);
+
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(row('Left', 'c.txt')).toBeFocused();
+    await expect(focusable('Left')).toHaveCount(1);
+    await expect(focusable('Left')).toHaveAttribute('data-index', '0');
+    await page.keyboard.press('End');
+    await expect(row('Left', 'e.txt')).toBeFocused();
+    await expect(focusable('Left')).toHaveCount(1);
+
+    // A mouse click in the other pane makes it the active one.
+    await row('Right', 'd.txt').click();
+    await expect.poll(() => page.evaluate(() => sftpFileManager.activePane)).toBe('right');
+    await expect(page.locator('#fmRightPane')).toHaveClass(/\bactive\b/);
+    await expect(page.locator('#fmLeftPane')).not.toHaveClass(/\bactive\b/);
+    await expect(focusable('Right')).toHaveCount(1);
+    await expect(selectedNames('Right')).toHaveText(['d.txt']);
+    await expect(selectedNames('Left')).toHaveText(['a.txt']);
+});
 test('a partly loaded folder is sorted, counted and continued from the footer', async ({page}) => {
     await openWorkspaceWithSources(page);
     await page.locator('[data-source-key="sftp-session:workspace-source"]').click();

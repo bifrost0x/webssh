@@ -3879,7 +3879,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             return;
         }
         e.stopPropagation();
-        this.setActivePane(pane);
+        if (pane !== this.activePane) this.setActivePane(pane);
         this.setPaneFocus(pane, index, false);
 
         if (index === -1) return;
@@ -3958,6 +3958,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             const idx = parseInt(item.dataset.index);
             if (idx >= 0) {
                 const isSelected = state.selected.has(idx);
+                // Row state is only ever written here and in renderPane, all
+                // three parts together, so an unchanged row is skipped.
+                if (item.getAttribute('aria-selected') === String(isSelected)) return;
                 item.classList.toggle('selected', isSelected);
                 item.setAttribute('aria-selected', String(isSelected));
                 const checkbox = item.querySelector('.fm-file-checkbox.material-icons');
@@ -3977,9 +3980,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const target = container?.querySelector?.(`.fm-file-item[data-index="${index}"]`);
         if (!target) return false;
         state.focusedIndex = index;
-        container.querySelectorAll('.fm-file-item').forEach(item => {
-            item.tabIndex = item === target ? 0 : -1;
+        container.querySelectorAll('.fm-file-item[tabindex="0"]').forEach(item => {
+            if (item !== target) item.tabIndex = -1;
         });
+        if (target.tabIndex !== 0) target.tabIndex = 0;
         if (shouldFocus) target.focus({ preventScroll: false });
         return true;
     }
@@ -4000,7 +4004,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         else if (event.key === 'End') next = rows.length - 1;
         if (next !== null) {
             event.preventDefault();
-            this.setActivePane(pane);
+            if (pane !== this.activePane) this.setActivePane(pane);
             this.setPaneFocus(pane, Number(rows[next]?.dataset.index));
             return;
         }
