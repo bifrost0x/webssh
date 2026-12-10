@@ -89,7 +89,7 @@ type Registry struct {
 	kinds   map[SourceKind]Opener
 	sources map[sourceKey]*source
 	opening map[sourceKey]*opening
-	peers   map[int64]map[uint64]bool
+	peers   map[int64]map[uint64]string
 	onClose []func(session, sourceID string)
 	// tailnetPass counts the CloseRestrictedRoutes passes.
 	tailnetPass uint64
@@ -110,7 +110,7 @@ func NewRegistry(o RegistryOptions) *Registry {
 	}
 	return &Registry{
 		opts: o, kinds: map[SourceKind]Opener{}, sources: map[sourceKey]*source{},
-		opening: map[sourceKey]*opening{}, peers: map[int64]map[uint64]bool{}, rights: map[int64]uint64{},
+		opening: map[sourceKey]*opening{}, peers: map[int64]map[uint64]string{}, rights: map[int64]uint64{},
 	}
 }
 
@@ -321,10 +321,19 @@ func (r *Registry) Revoke(rev principal.Revocation) {
 // Sweep closes Quick SFTP, SMB and local sources without a hold (a
 // transfer) unused for longer than the idle limit, which frees their
 // quota; a local source checks its marker again when it is reopened.
+// A terminal session source is closed the same way once its browser
+// session has no open page, which frees the SFTP channel on the
+// terminal's connection; the next use opens it again.
 func (r *Registry) Sweep() {
 	now := r.opts.Now()
 	r.closeWhere(false, func(s *source) bool {
-		return (s.kind == SourceSMBQuick || s.kind == SourceSFTPQuick || s.kind == SourceLocal) && s.holds == 0 && now.Sub(s.lastUsed) > r.opts.QuickIdle
+		if s.holds > 0 || now.Sub(s.lastUsed) <= r.opts.QuickIdle {
+			return false
+		}
+		if s.kind == SourceSFTPSession {
+			return !r.sessionOnline(s.userID, s.key.session)
+		}
+		return s.kind == SourceSMBQuick || s.kind == SourceSFTPQuick || s.kind == SourceLocal
 	})
 }
 

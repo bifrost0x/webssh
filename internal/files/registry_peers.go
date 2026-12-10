@@ -1,14 +1,25 @@
 package files
 
-// PeerOpened notes a realtime connection of the user (realtime OnOpen);
-// PeerClosed forgets it again.
-func (r *Registry) PeerOpened(userID int64, peerID uint64) {
+// PeerOpened notes a realtime connection of the user and its browser
+// session (realtime OnOpen); PeerClosed forgets it again.
+func (r *Registry) PeerOpened(userID int64, sessionID string, peerID uint64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.peers[userID] == nil {
-		r.peers[userID] = map[uint64]bool{}
+		r.peers[userID] = map[uint64]string{}
 	}
-	r.peers[userID][peerID] = true
+	r.peers[userID][peerID] = sessionID
+}
+
+// sessionOnline reports whether the browser session has an open realtime
+// connection; r.mu is held.
+func (r *Registry) sessionOnline(userID int64, sessionID string) bool {
+	for _, s := range r.peers[userID] {
+		if s == sessionID {
+			return true
+		}
+	}
+	return false
 }
 
 // PeerClosed forgets a connection; when it was the user's last one,
