@@ -303,31 +303,34 @@ def test_metadata_build_rejects_drifted_page_contracts(tmp_path, replacement):
 
 
 
-def test_demo_is_opt_in_and_has_local_preview_and_text_alternatives(built_site):
+def test_demo_video_is_self_hosted_and_has_text_alternatives(built_site):
     html = (built_site / 'demo.html').read_text(encoding='utf-8')
     page = Page(html)
-    assert not any(tag == 'iframe' for tag, _ in page.tags)
+    assert not any(tag in {'iframe', 'noscript'} for tag, _ in page.tags)
     videos = [attrs for tag, attrs in page.tags if tag == 'video']
     assert len(videos) == 1 and videos[0].get('preload') == 'none'
     assert 'controls' in videos[0] and 'autoplay' not in videos[0]
-    assert [attrs.get('src') for tag, attrs in page.tags if tag == 'source'] == ['assets/webssh-tour.webm']
-    assert any(tag == 'button' and 'data-load-youtube' in attrs for tag, attrs in page.tags)
-    assert any(tag == 'button' and 'data-remove-youtube' in attrs and 'hidden' in attrs
-               for tag, attrs in page.tags)
-    assert any(tag == 'img' and attrs.get('src') == 'assets/webssh-youtube-tour.jpg'
-               for tag, attrs in page.tags)
-    assert 'https://www.youtube.com/watch?v=0G0Y6NdgKr0' in page.links()
-    assert 'assets/webssh-youtube-tour.en.vtt' in page.links()
-    assert '#transcript' in page.links() and 'privacy.html#youtube' in page.links()
-    assert len([tag for tag, _ in page.tags if tag == 'time']) == 8
+    assert videos[0].get('poster') == 'assets/webssh-commercial-poster.jpg'
+    assert [(attrs.get('src'), attrs.get('type')) for tag, attrs in page.tags if tag == 'source'] == [
+        ('assets/webssh-commercial.mp4', 'video/mp4')]
+    tracks = [attrs for tag, attrs in page.tags if tag == 'track']
+    assert len(tracks) == 1
+    assert tracks[0].get('kind') == 'captions' and tracks[0].get('srclang') == 'en'
+    assert tracks[0].get('src') == 'assets/webssh-commercial.en.vtt'
+    for name in ('webssh-commercial.mp4', 'webssh-commercial-poster.jpg', 'webssh-commercial.en.vtt'):
+        assert (built_site / 'assets' / name).is_file()
+    captions = (built_site / 'assets/webssh-commercial.en.vtt').read_text(encoding='utf-8')
+    assert captions.startswith('WEBVTT\n')
+    assert '#video-transcript' in page.links()
+    assert 'Meet WebSSH.' in html and 'Your shell. Your rules.' in captions
     assert 'example data' in html and 'English narration' in html
-    assert '2:17' in html and 'Historical' not in html and '60 seconds' not in html and 'no speech' not in html
-    assert "frame-src https://www.youtube-nocookie.com;" in packager().SearchMetadata(html).policies[0]
-    assert '<noscript>' in html
+    assert 'youtube' not in html.casefold() and 'video.js' not in html
+    policy = packager().SearchMetadata(html).policies[0]
+    assert 'frame-src' not in policy and "media-src 'self';" in policy
     privacy = (built_site / 'privacy.html').read_text(encoding='utf-8')
-    assert 'There are no third-party video embeds' not in privacy
-    assert 'Article 6(1)(a)' in privacy and 'Section 25(1)' in privacy
-    assert 'Remove YouTube player' in privacy
+    assert 'youtube' not in privacy.casefold() and 'Article 6(1)(a)' not in privacy
+    assert 'the demo video and its captions' in privacy
+    assert not (built_site / 'video.js').exists()
 
 
 def test_demo_video_metadata_matches_the_published_media(built_site):
@@ -338,12 +341,12 @@ def test_demo_video_metadata_matches_the_published_media(built_site):
     video = next(node for node in nodes if node['@type'] == 'VideoObject')
     webpage = next(node for node in nodes if node['@type'] == 'WebPage')
     assert webpage['mainEntity'] == {'@id': video['@id']}
-    assert video['duration'] == 'PT20S'
+    assert video['duration'] == 'PT48S'
     assert video['inLanguage'] == 'en'
-    assert video['uploadDate'] == '2026-12-09T00:00:00+01:00'
+    assert video['uploadDate'] == '2026-12-10T00:00:00+01:00'
     assert (video['width'], video['height']) == (1280, 720)
-    assert video['contentUrl'] == packager().SITE_URL + 'assets/webssh-tour.webm'
-    assert (built_site / 'assets/webssh-tour.webm').is_file()
+    assert video['contentUrl'] == packager().SITE_URL + 'assets/webssh-commercial.mp4'
+    assert (built_site / 'assets/webssh-commercial.mp4').is_file()
     assert video['url'] == packager().SITE_URL + 'demo.html'
     assert 'embedUrl' not in video and 'interactionStatistic' not in video
     for url in video['thumbnailUrl']:
@@ -352,12 +355,13 @@ def test_demo_video_metadata_matches_the_published_media(built_site):
     meta = {attrs.get('property'): attrs.get('content')
             for tag, attrs in Page(html).tags if tag == 'meta'}
     assert meta['og:image'] == video['thumbnailUrl'][0]
-    assert (meta['og:image:width'], meta['og:image:height']) == ('2560', '1440')
+    assert meta['og:image:type'] == 'image/jpeg'
+    assert (meta['og:image:width'], meta['og:image:height']) == ('1280', '720')
 
 
 def test_demo_links_bypass_previously_cached_tour(built_site):
-    video = (built_site / 'assets/webssh-tour.webm').read_bytes()
-    thumbnail = (built_site / 'assets/dashboard.png').read_bytes()
+    video = (built_site / 'assets/webssh-commercial.mp4').read_bytes()
+    thumbnail = (built_site / 'assets/webssh-commercial-poster.jpg').read_bytes()
     revision = hashlib.sha256(video + thumbnail).hexdigest()[:12]
     for name in packager().PUBLIC_PAGES:
         page = Page((built_site / name).read_text(encoding='utf-8'))
