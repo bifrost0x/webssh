@@ -5768,3 +5768,28 @@ test('the toast of a refused copy names its reason', () => {
     assert.match(notices[0][0], /^Transfer failed: A folder cannot be copied into itself/);
     assert.match(notices[1][0], /differ only in upper and lower case/);
 });
+
+test('the transfer history count uses the singular for one entry in every language', () => {
+    const {LOCALES, localeTable} = require('./i18n-locales.js');
+    const table = localeTable();
+    for (const locale of LOCALES) {
+        const manager = Object.create(SFTPFileManager.prototype);
+        manager.t = (key, fallback) => table[locale][key] ?? fallback;
+        const summary = count => {
+            manager.transferQueue = Array.from({length: count}, () => ({status: 'completed'}));
+            return manager.getTransferQueueSummary().text;
+        };
+        const one = summary(1);
+        const two = summary(2);
+        assert.ok(one.includes('1'), `${locale}: ${one}`);
+        assert.ok(two.includes('2'), `${locale}: ${two}`);
+        if (locale === 'en') {
+            assert.equal(one, '1 previous transfer');
+            assert.equal(two, '2 previous transfers');
+        }
+        if (locale === 'de') {
+            assert.equal(one, '1 bisherige Übertragung');
+            assert.equal(two, '2 bisherige Übertragungen');
+        }
+    }
+});

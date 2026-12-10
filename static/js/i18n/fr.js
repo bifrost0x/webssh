@@ -490,6 +490,7 @@ window.i18n.registerLocales({
         'fm.activeTransfers': '{count} en cours',
         'fm.failedTransfers': '{count} en échec',
         'fm.transferHistoryCount': '{count} transferts précédents',
+        'fm.transferHistoryCountOne': '{count} transfert précédent',
         'fm.chmodHelpOperator': "Désactivé par défaut. Activez-le dans Administration → Intégrations. Une valeur explicite de la variable d’environnement SFTP_CHMOD_ENABLED prévaut sur le réglage d’administration ; modifiez-la ou supprimez-la, puis recréez le conteneur pour déverrouiller le réglage.",
         'fm.chmodHelpRequirement': "Reconnectez-vous et ouvrez un dossier SFTP. Le serveur doit annoncer lsetstat@openssh.com version 1 ; SMB n’est pas pris en charge. Ce réglage n’est pas individuel.",
         'fm.chmodHelpUsage': "Sélectionnez des fichiers ou dossiers et ouvrez Permissions. Choisissez des modes rwx ou à trois chiffres distincts pour les fichiers et dossiers (par exemple 644 et 755). La récursion dans les dossiers est facultative et désactivée par défaut. Vérifiez l’aperçu, puis appliquez les modifications. Le compte distant doit être autorisé à modifier ces permissions.",

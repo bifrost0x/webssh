@@ -490,6 +490,7 @@ window.i18n.registerLocales({
         'fm.activeTransfers': '{count} en curso',
         'fm.failedTransfers': '{count} fallidas',
         'fm.transferHistoryCount': '{count} transferencias anteriores',
+        'fm.transferHistoryCountOne': '{count} transferencia anterior',
         'fm.chmodHelpOperator': "Desactivado por defecto. Actívalo en Administración → Integraciones. Un valor explícito de la variable de entorno SFTP_CHMOD_ENABLED tiene prioridad sobre el ajuste de administración; cámbialo o elimínalo y vuelve a crear el contenedor para desbloquear el ajuste.",
         'fm.chmodHelpRequirement': "Vuelve a conectar y abre una carpeta SFTP. El servidor debe anunciar lsetstat@openssh.com versión 1; SMB no es compatible. No es un ajuste individual por usuario.",
         'fm.chmodHelpUsage': "Selecciona archivos o carpetas y abre Permisos. Elige modos rwx o de tres dígitos separados para archivos y carpetas (por ejemplo 644 y 755). Incluir el contenido de las carpetas de forma recursiva es opcional y está desactivado por defecto. Revisa la vista previa y aplica los cambios. Tu cuenta remota debe poder modificar estos permisos.",

@@ -494,6 +494,7 @@ window.i18n.registerLocales({
         'fm.activeTransfers': '{count} active',
         'fm.failedTransfers': '{count} failed',
         'fm.transferHistoryCount': '{count} previous transfers',
+        'fm.transferHistoryCountOne': '{count} previous transfer',
         'fm.chmodHelpOperator': "Disabled by default. Enable in Administration → Integrations. An explicit SFTP_CHMOD_ENABLED environment value overrides the Admin setting; change or remove it and recreate the container to unlock the setting.",
         'fm.chmodHelpRequirement': "Reconnect and open an SFTP directory. The server must advertise lsetstat@openssh.com version 1; SMB is not supported. This is not a per-user switch.",
         'fm.chmodHelpUsage': "Select files or folders and open Permissions. Choose separate rwx or three-digit modes for files and folders (for example 644 and 755). Including folder contents recursively is optional and off by default. Review the preview, then apply the changes. Your remote account must be allowed to change these permissions.",

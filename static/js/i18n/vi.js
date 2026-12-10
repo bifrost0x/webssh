@@ -489,6 +489,7 @@ window.i18n.registerLocales({
         'fm.activeTransfers': '{count} đang chạy',
         'fm.failedTransfers': '{count} thất bại',
         'fm.transferHistoryCount': '{count} lượt truyền trước',
+        'fm.transferHistoryCountOne': '{count} lượt truyền trước',
         'fm.chmodHelpOperator': "Mặc định bị tắt. Bật trong Quản trị → Tích hợp. Giá trị biến môi trường SFTP_CHMOD_ENABLED được đặt rõ ràng sẽ ghi đè cài đặt quản trị; hãy thay đổi hoặc xóa giá trị đó rồi tạo lại container để mở khóa cài đặt.",
         'fm.chmodHelpRequirement': "Kết nối lại và mở thư mục SFTP. Máy chủ phải hỗ trợ lsetstat@openssh.com phiên bản 1; không hỗ trợ SMB. Đây không phải tùy chọn riêng của từng người dùng.",
         'fm.chmodHelpUsage': "Chọn tệp hoặc thư mục và mở Quyền. Đặt rwx hoặc chế độ ba chữ số riêng cho tệp và thư mục (ví dụ 644 và 755). Đệ quy nội dung thư mục là tùy chọn và mặc định tắt. Kiểm tra bản xem trước rồi áp dụng thay đổi. Tài khoản từ xa phải có quyền thay đổi các quyền này.",

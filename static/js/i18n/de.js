@@ -494,6 +494,7 @@ window.i18n.registerLocales({
         'fm.activeTransfers': '{count} laufend',
         'fm.failedTransfers': '{count} fehlgeschlagen',
         'fm.transferHistoryCount': '{count} bisherige Übertragungen',
+        'fm.transferHistoryCountOne': '{count} bisherige Übertragung',
         'fm.chmodHelpOperator': "Standardmäßig deaktiviert. Unter Administration → Integrationen aktivieren. Ein expliziter SFTP_CHMOD_ENABLED-Umgebungswert hat Vorrang. Zum Entsperren diesen Wert ändern oder entfernen und den Container neu erstellen.",
         'fm.chmodHelpRequirement': "Erneut verbinden und ein SFTP-Verzeichnis öffnen. Der Server muss lsetstat@openssh.com Version 1 anbieten; SMB wird nicht unterstützt. Dies ist keine Einstellung pro Benutzer.",
         'fm.chmodHelpUsage': "Dateien oder Ordner auswählen und Rechte öffnen. Getrennte rwx- oder dreistellige Modi für Dateien und Ordner wählen (zum Beispiel 644 und 755). Ordnerinhalte rekursiv einzubeziehen ist optional und standardmäßig aus. Vorschau prüfen, danach Änderungen anwenden. Der Remote-Account muss diese Rechte ändern dürfen.",

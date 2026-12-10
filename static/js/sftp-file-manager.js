@@ -6481,8 +6481,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             ? [this.t('fm.activeTransfers', '{count} active').replace('{count}', String(active)),
                 unconfirmed ? `${unconfirmed} ${this.t('transfer.unconfirmed', 'Unconfirmed')}` : '',
                 failed ? this.t('fm.failedTransfers', '{count} failed').replace('{count}', String(failed)) : ''].filter(Boolean).join(' · ')
+            : total === 1 ? this.t('fm.transferHistoryCountOne', '{count} previous transfer').replace('{count}', '1')
             : total ? this.t('fm.transferHistoryCount', '{count} previous transfers').replace('{count}', String(total))
-                : this.t('fm.noTransfers', 'No transfers');
+            : this.t('fm.noTransfers', 'No transfers');
         return {active, failed, unconfirmed, total, text};
     }
 

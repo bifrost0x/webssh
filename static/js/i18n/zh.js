@@ -489,6 +489,7 @@ window.i18n.registerLocales({
         'fm.activeTransfers': '{count} 项进行中',
         'fm.failedTransfers': '{count} 项失败',
         'fm.transferHistoryCount': '{count} 项历史传输',
+        'fm.transferHistoryCountOne': '{count} 项历史传输',
         'fm.chmodHelpOperator': "默认禁用。可在“管理 → 集成”中启用。显式设置的 SFTP_CHMOD_ENABLED 环境变量会覆盖管理设置；如需解锁此设置，请修改或删除该变量，然后重新创建容器。",
         'fm.chmodHelpRequirement': "重新连接并打开 SFTP 目录。服务器必须声明支持 lsetstat@openssh.com 版本 1；不支持 SMB。这不是每个用户的独立设置。",
         'fm.chmodHelpUsage': "选择文件或文件夹并打开权限。分别为文件和文件夹选择 rwx 或三位八进制模式（例如 644 和 755）。递归包含文件夹内容是可选的，默认关闭。检查预览后应用更改。远程账户必须有权修改这些权限。",
