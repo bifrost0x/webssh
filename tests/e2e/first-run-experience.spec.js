@@ -83,11 +83,23 @@ test('save and connect asks only for the password of the new host', async ({page
         await expect(page.locator(id)).toBeHidden();
     }
     await expect(page.locator('#hostInput')).toHaveValue('first-run.example');
+    // The hidden right column leaves no empty space: one column, narrow dialog.
+    const layout = () => page.evaluate(() => ({
+        columns: getComputedStyle(document.querySelector('#connectionForm .quick-connect-grid'))
+            .gridTemplateColumns.split(' ').length,
+        width: document.querySelector('#connectionModal .modal-content').getBoundingClientRect().width,
+    }));
+    const passwordOnly = await layout();
+    expect(passwordOnly.columns).toBe(1);
+    expect(passwordOnly.width).toBeLessThanOrEqual(640);
 
     await page.locator('#connectionShowAllFields').click();
     await expect(form).not.toHaveClass(/quick-connect-password-only/);
     await expect(page.locator('#hostInput')).toBeVisible();
     await expect(page.locator('#connectionShowAllFields')).toBeHidden();
+    const allFields = await layout();
+    expect(allFields.columns).toBe(2);
+    expect(allFields.width).toBeGreaterThan(1000);
 
     // A new Quick Connect shows every field again.
     await page.locator('#closeConnectionModal').click();
