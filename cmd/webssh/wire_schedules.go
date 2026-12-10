@@ -86,8 +86,10 @@ func wireSchedules(sys *system) error {
 		sys.automation.SetSchedules(scheduleCancel{sched})
 	}
 	if sched.Runs() {
+		// The tick runs every few seconds and each schedule carries its
+		// own claim, so its job state stays in memory.
 		if err := sys.jobs.Register("automation.schedules", jobs.Spec{Every: automation.ScheduleTickInterval,
-			Timeout: time.Minute}, sched.Tick); err != nil {
+			Timeout: time.Minute, InMemory: true}, sched.Tick); err != nil {
 			return err
 		}
 	}

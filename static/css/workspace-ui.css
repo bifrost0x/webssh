@@ -1,7 +1,7 @@
 /* The terminal receives all remaining space. Tool content is bounded; the rail
    stays available without moving session content or replacing its controllers. */
 @media (max-width: 767px), (pointer: coarse) {
-    .webssh-ui #notepadRetryBtn { min-height: 44px; }
+    .webssh-ui #notepadRetryBtn, .webssh-ui #notepadReloadBtn { min-height: 44px; }
 }
 .webssh-ui .workspace {
     --workspace-tool-rail: 64px;

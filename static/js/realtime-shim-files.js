@@ -181,6 +181,8 @@
     const quickError = (failed, data) => {
         const out = {error: failed.error};
         if (failed.code) out.code = failed.code;
+        // The changed-key message names the key the server presented.
+        if (failed.code === 'host_key_changed') out.details = pick(failed, ['hop', 'key_type', 'fingerprint']);
         if (data.client_request_id) out.client_request_id = data.client_request_id;
         return out;
     };

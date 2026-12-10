@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"io"
+	"maps"
 	"net"
 	"strings"
 	"syscall"
@@ -267,6 +268,59 @@ func TestHostKeyPrompt(t *testing.T) {
 	d, _ = newDialer(broken, nil)
 	if _, err := d.Dial(t.Context(), tgt, &prompts{accept: true}); fault.CodeOf(err) != fault.StorageError {
 		t.Fatalf("broken store: %v", err)
+	}
+}
+
+// A changed key is refused with the key the server presented, in the
+// format of the first-use prompt, and the hop that presented it.
+func TestChangedHostKeyCarriesThePresentedKey(t *testing.T) {
+	calls := 0
+	inner := startServer(t, passwordServer("in", "pw", &calls))
+	outer := startServer(t, passwordServer("out", "pw", &calls))
+	hk := trusting(inner, outer)
+	d, _ := newDialer(hk, nil)
+
+	stale := clientKey(t).PublicKey()
+	hk.keys[joinHostPort(inner.host, inner.port)] = stale
+	_, err := d.Dial(t.Context(), target(inner, "in", Auth{Password: "pw"}), &prompts{accept: true})
+	want := map[string]any{"hop": "target", "key_type": ssh.KeyAlgoED25519, "fingerprint": ssh.FingerprintSHA256(inner.hostKey)}
+	if role, code := hopOf(t, err); role != RoleTarget || code != fault.HostKeyChanged || !maps.Equal(fault.DetailsOf(err), want) {
+		t.Fatalf("target: %s %s %v", role, code, fault.DetailsOf(err))
+	}
+	if _, _, message := fault.Status(err); message != fault.HostKeyChanged.DefaultMessage() {
+		t.Fatalf("message changed: %q", message)
+	}
+
+	hk.keys[joinHostPort(inner.host, inner.port)] = inner.hostKey
+	hk.keys[joinHostPort(outer.host, outer.port)] = stale
+	tgt := Target{Owner: 1,
+		Jumps: []Hop{{Host: outer.host, Port: outer.port, User: "out", Auth: Auth{Password: "pw"}}},
+		Hop:   Hop{Host: inner.host, Port: inner.port, User: "in", Auth: Auth{Password: "pw"}},
+	}
+	_, err = d.Dial(t.Context(), tgt, &prompts{accept: true})
+	want = map[string]any{"hop": "jump_host", "key_type": ssh.KeyAlgoED25519, "fingerprint": ssh.FingerprintSHA256(outer.hostKey)}
+	if role, code := hopOf(t, err); role != RoleJump || code != fault.HostKeyChanged || !maps.Equal(fault.DetailsOf(err), want) {
+		t.Fatalf("jump host: %s %s %v", role, code, fault.DetailsOf(err))
+	}
+	if calls != 0 {
+		t.Fatalf("%d password attempts after a refused key", calls)
+	}
+}
+
+// fail keeps the details of a classified cause and still names the hop
+// of a refused sign-in.
+func TestFailKeepsDetailsOfTheCause(t *testing.T) {
+	cause := fault.New(fault.AuthFailed, "")
+	cause.Details = map[string]any{"extra": "x"}
+	err := fail(t.Context(), RoleJump, false, cause)
+	if got := fault.DetailsOf(err); !maps.Equal(got, map[string]any{"extra": "x", "hop": "jump_host"}) {
+		t.Fatalf("details %v", got)
+	}
+	if cause.Details["hop"] != nil {
+		t.Fatal("the cause was changed")
+	}
+	if got := fault.DetailsOf(fail(t.Context(), RoleTarget, false, fault.New(fault.HostKeyRevoked, ""))); got != nil {
+		t.Fatalf("details without a cause detail: %v", got)
 	}
 }
 

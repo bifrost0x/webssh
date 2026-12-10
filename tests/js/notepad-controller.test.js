@@ -143,3 +143,116 @@ test('retry after timeout ignores the old acknowledgement and waits while offlin
     h.requests[1].ack({success:true});
     assert.equal(h.controller.hasUnsaved(),false);
 });
+
+test('saves against the revision of the text it shows and keeps the draft on a conflict', () => {
+    const h = harness();
+    h.controller.receive('stored', 4);
+    assert.equal(h.state.text, 'stored');
+    h.edit('stored + mine'); h.tick(300);
+    assert.deepEqual(h.requests[0].payload, {text: 'stored + mine', revision: 4});
+    h.requests[0].ack({success: true, revision: 5});
+    h.edit('stored + mine + more'); h.tick(300);
+    assert.deepEqual(h.requests[1].payload, {text: 'stored + mine + more', revision: 5});
+    h.requests[1].ack({success: false, code: 'EDIT_CONFLICT'});
+    assert.equal(h.state.status, 'conflict');
+    assert.equal(h.state.text, 'stored + mine + more');
+    assert.equal(h.controller.hasUnsaved(), true);
+    // Autosave, reconnects and retries send nothing while the conflict is open.
+    h.edit('stored + mine + even more'); h.tick(300);
+    h.controller.retry(); h.controller.reconnect();
+    assert.equal(h.requests.length, 2);
+    assert.equal(h.state.status, 'conflict');
+    // A reconnect read does not replace the draft or move its base.
+    h.controller.receive('from another page', 9);
+    assert.equal(h.state.text, 'stored + mine + even more');
+    assert.equal(h.controller.hasUnsaved(), true);
+});
+
+test('discard loads the stored note and its revision', () => {
+    const h = harness();
+    h.controller.receive('stored', 1);
+    h.edit('mine'); h.tick(300);
+    h.requests[0].ack({success: false, code: 'EDIT_CONFLICT'});
+    h.controller.discard();
+    assert.equal(h.requests[1].name, 'get_notepad');
+    assert.equal(h.state.text, 'mine', 'the draft stays until the stored note arrives');
+    h.controller.receive('from another page', 2);
+    assert.equal(h.state.text, 'from another page');
+    assert.equal(h.state.status, 'saved');
+    assert.equal(h.controller.hasUnsaved(), false);
+    h.edit('from another page + mine'); h.tick(300);
+    assert.deepEqual(h.requests[2].payload, {text: 'from another page + mine', revision: 2});
+});
+
+test('a read whose text is not applied does not change the base revision', () => {
+    const h = harness();
+    h.controller.receive('stored', 3);
+    h.edit('mine'); h.disconnect();
+    h.controller.receive('newer elsewhere', 7);
+    h.socket.connected = true; h.controller.reconnect();
+    assert.deepEqual(h.requests.map(request => request.payload), [{text: 'mine', revision: 3}]);
+    assert.equal(h.state.text, 'mine');
+});
+
+test('a late answer to its own timed out save does not end in a conflict', () => {
+    const h = harness();
+    h.controller.receive('', 0);
+    h.edit('one'); h.tick(300); h.tick(10000);
+    assert.equal(h.state.status, 'failed');
+    h.controller.retry();
+    assert.deepEqual(h.requests[1].payload, {text: 'one', revision: 0});
+    h.requests[0].ack({success: true, revision: 1});
+    h.requests[1].ack({success: false, code: 'EDIT_CONFLICT'});
+    assert.deepEqual(h.requests[2].payload, {text: 'one', revision: 1});
+    h.requests[2].ack({success: true, revision: 2});
+    assert.equal(h.state.status, 'saved');
+    assert.equal(h.controller.hasUnsaved(), false);
+});
+
+test('a late answer to its own timed out clear does not end in a conflict', () => {
+    const h = harness();
+    h.controller.receive('note', 5);
+    h.edit(''); h.tick(300); h.tick(10000);
+    assert.equal(h.state.status, 'failed');
+    h.controller.retry();
+    assert.deepEqual(h.requests[1].payload, {text: '', revision: 5});
+    h.requests[0].ack({success: true, revision: 0});
+    h.requests[1].ack({success: false, code: 'EDIT_CONFLICT'});
+    assert.deepEqual(h.requests[2].payload, {text: '', revision: 0});
+    h.requests[2].ack({success: true, revision: 0});
+    assert.equal(h.state.status, 'saved');
+    assert.equal(h.controller.hasUnsaved(), false);
+});
+
+test('saves without a revision when the server does not send one', () => {
+    const h = harness();
+    h.controller.receive('stored');
+    h.edit('mine'); h.tick(300);
+    assert.deepEqual(h.requests[0].payload, {text: 'mine'});
+});
+
+test('retries once without revision when the server refuses the member, for that connection', () => {
+    const h = harness();
+    h.controller.receive('stored', 2);
+    h.edit('mine'); h.tick(300);
+    assert.deepEqual(h.requests[0].payload, {text: 'mine', revision: 2});
+    // The answer of a server that rejects unknown members.
+    h.requests[0].ack({success: false, code: 'invalid_request', error: 'invalid payload'});
+    assert.deepEqual(h.requests[1].payload, {text: 'mine'});
+    assert.equal(h.state.text, 'mine');
+    assert.equal(h.state.status, 'saving');
+    h.requests[1].ack({success: true});
+    assert.equal(h.state.status, 'saved');
+    assert.equal(h.controller.hasUnsaved(), false);
+    h.edit('mine, later'); h.tick(300);
+    assert.deepEqual(h.requests[2].payload, {text: 'mine, later'});
+    h.requests[2].ack({success: false, code: 'invalid_request', error: 'invalid payload'});
+    assert.equal(h.requests.length, 3, 'a save without revision is not retried');
+    assert.equal(h.state.status, 'failed');
+    assert.equal(h.state.text, 'mine, later');
+    // A new connection may reach an updated server again.
+    h.disconnect(); h.socket.connected = true;
+    h.controller.receive('mine, later', 6);
+    h.controller.reconnect();
+    assert.deepEqual(h.requests[3].payload, {text: 'mine, later'}, 'the base of an unapplied read is not taken');
+});

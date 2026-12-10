@@ -81,7 +81,7 @@ func (o *Options) defaults() {
 	set64(&o.MaxPreviewTailLines, DefaultMaxPreviewTailLines)
 	set64(&o.MaxSupportedFileSize, DefaultMaxSupportedFileSize)
 	set64(&o.HandoffInline, DefaultHandoffInline)
-	set64(&o.HandoffBudget, DefaultHandoffBudget)
+	set64(&o.HandoffBudget, max(DefaultHandoffBudget, 2*openingsShare(o.MaxEditorBytes)))
 	if o.Now == nil {
 		o.Now = time.Now
 	}
@@ -101,6 +101,7 @@ type Service struct {
 	editor     *byteBudget
 	challenges *challenges
 	handoff    *handoffs
+	openings   *openings
 }
 
 // New returns a Service. It drops the listings of a source when the
@@ -111,6 +112,7 @@ func New(o Options) *Service {
 		opts: o, reg: o.Registry, list: newListings(o),
 		control: newByteBudget(o.ControlBytesPerMin, o.Now), editor: newByteBudget(o.EditorBytesPerMinute, o.Now),
 		challenges: newChallenges(o.Now), handoff: newHandoffs(o.HandoffInline, o.HandoffBudget),
+		openings: newOpenings(o.MaxEditorBytes),
 	}
 	s.reg.OnClose(func(session, sourceID string) {
 		s.list.discard(func(sn *snapshot) bool { return sn.owner.session == session && sn.sourceID == sourceID })

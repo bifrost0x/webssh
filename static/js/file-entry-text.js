@@ -31,7 +31,7 @@
             }
             lines.push('');
             if (folders) lines.push(t('fm.deleteFoldersContent', 'Folders, with everything in them: {count}').replace('{count}', String(folders)));
-            if (items.length === state.files.length && manager.isDirectoryContinuationCursor(state.nextDirectoryCursor)) {
+            if (items.length === state.files.length && manager.paneHasUnloadedEntries(state)) {
                 lines.push(t('fm.selectedLoadedOnly', 'Only loaded entries are selected. This folder contains more.'));
             }
         }

@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/automation"
+	"github.com/bifrost0x/webssh/internal/jobs"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -74,5 +76,30 @@ func TestRecoveryCheckListsSchedules(t *testing.T) {
 	want := `"schedules":[{"id":"00000000-0000-4000-8000-000000000001","name":"Nightly","enabled":false,"status":"paused"}]`
 	if resp.StatusCode != http.StatusOK || !strings.Contains(body, want) {
 		t.Fatalf("recovery check: %d %s", resp.StatusCode, body)
+	}
+}
+
+// The schedule tick of an idle server writes nothing to jobs_state.
+func TestIdleScheduleTickWritesNoJobState(t *testing.T) {
+	sys, _ := openTestSystem(t, nil)
+	ran := func() bool {
+		for _, i := range sys.jobs.List() {
+			if i.Name == "automation.schedules" {
+				return !i.LastRun.IsZero() && i.Runs == 0
+			}
+		}
+		t.Fatal("the schedule tick is not registered")
+		return false
+	}
+	deadline := time.Now().Add(3 * automation.ScheduleTickInterval)
+	for !ran() {
+		if time.Now().After(deadline) {
+			t.Fatal("the schedule tick did not run")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	stored, err := (jobs.DBStore{DB: sys.db}).Load(t.Context())
+	if err != nil || len(stored) != 0 {
+		t.Fatalf("job state %+v, %v", stored, err)
 	}
 }

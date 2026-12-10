@@ -75,6 +75,9 @@
         const context = Object.assign(document.createElement('canvas'), {width: 1, height: 1})
             .getContext('2d', {willReadFrequently: true});
         const probe = document.body.appendChild(document.createElement('span'));
+        // With reduced motion every element has a short transition: the probe
+        // would still report the previous colour.
+        probe.style.transition = 'none';
         const resolve = variable => {
             probe.style.color = `var(${variable})`;
             return getComputedStyle(probe).color;

@@ -1021,6 +1021,16 @@ body:has(.auth-container) {
         content: none;
     }
 
+    /* Each child is its own grid item: keep notes in the value column and
+       badges at their own width instead of stretching them like fields. */
+    .admin-responsive-table td > .admin-muted {
+        grid-column: 2;
+    }
+
+    .admin-responsive-table td > .admin-badge {
+        justify-self: start;
+    }
+
     #adminUsersTable td:last-child {
         grid-template-columns: minmax(0, 1fr);
     }

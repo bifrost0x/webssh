@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"errors"
+	"maps"
 	"net"
 
 	"golang.org/x/crypto/ssh"
@@ -56,9 +57,15 @@ func fail(ctx context.Context, role Role, timedOut bool, err error) error {
 	}
 	code, message, detail := classify(ctx, timedOut, err)
 	e := fault.Wrap(code, &HopError{Role: role, Detail: detail, Err: err}, message)
+	if fe, ok := fault.From(err); ok && fe.Code == code && len(fe.Details) > 0 {
+		e.Details = maps.Clone(fe.Details)
+	}
 	if code == fault.AuthFailed {
 		// The page names the host that refused the sign-in.
-		e.Details = map[string]any{"hop": string(role)}
+		if e.Details == nil {
+			e.Details = map[string]any{}
+		}
+		e.Details["hop"] = string(role)
 	}
 	return e
 }

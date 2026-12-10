@@ -17,7 +17,10 @@ The terminal supports:
 - recent connections;
 - persistent session names;
 - a global notepad and notes for each saved host (in the session's context
-  area);
+  area); the notepad saves as you type, and when another page saved it in
+  the meantime it keeps your text and reports a conflict instead of
+  overwriting (copy your changes before choosing **Discard draft and
+  reload**);
 - manual reconnect.
 
 On macOS, use the platform's Command equivalents for copy and paste.

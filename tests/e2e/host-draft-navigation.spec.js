@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,waitForInventory}=require('./helpers');
+const {login,waitForInventory,openProfileManagement}=require('./helpers');
 for(const width of [390,1280]){
  for(const kind of ['new','existing']){
   test(`host ${kind} draft survives workspace navigation at ${width}px`,async({page})=>{
@@ -50,4 +50,33 @@ test('an unsaved role choice asks before it is discarded and a saved one shows o
  await expect(card.locator('.od-role')).toHaveText(/Backup/);
  await card.locator('[data-key^="head:"]').click();
  await expect(page.locator('#odHostDetails .od-host-profile dd').filter({hasText:/Backup/})).toHaveText(/Backup.*manual/);
+});
+
+test('leaving the page asks only while the host form has unsaved changes',async({page})=>{
+ await login(page);
+ const dialogs=[];
+ page.on('dialog',async dialog=>{dialogs.push(dialog.type());await dialog.dismiss();});
+ const reload=()=>page.evaluate(()=>setTimeout(()=>location.reload(),0));
+ await openProfileManagement(page);
+ await page.locator('#newProfileBtn').click();
+ const name=page.locator('#profileEditorName');
+ await expect(name).toBeVisible();
+ // An untouched form does not ask.
+ await page.reload();
+ expect(dialogs).toEqual([]);
+
+ await openProfileManagement(page);
+ await page.locator('#newProfileBtn').click();
+ await name.fill('Unsaved unload draft');
+ await reload();
+ await expect.poll(()=>dialogs).toEqual(['beforeunload']);
+ await expect(name).toHaveValue('Unsaved unload draft');
+
+ // Saved, the form no longer asks.
+ await page.locator('#profileEditorHost').fill('unload.example');
+ await page.locator('#profileEditorUsername').fill('unload');
+ await page.locator('.profile-editor-actions').getByRole('button',{name:'Save',exact:true}).click();
+ await expect(name).toBeHidden();
+ await page.reload();
+ expect(dialogs).toEqual(['beforeunload']);
 });

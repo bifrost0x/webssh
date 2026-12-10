@@ -989,6 +989,61 @@ test('keyboard focus and actions follow the same pane in split files', async ({p
     await page.locator('#fmRightPath').focus();
     await expect.poll(()=>page.evaluate(()=>sftpFileManager.activePane)).toBe('right');
 });
+test('mouse and arrow selection keep one focusable row and follow the shown order', async ({page}) => {
+    await openWorkspaceWithSources(page);
+    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await page.locator('#fmLayoutSplit').click();
+    await chooseSource(page, 'right');
+    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await page.evaluate(() => {
+        // Server order differs from the name order shown: c a e b d.
+        const files = ['c', 'a', 'e', 'b', 'd'].map(name => ({name: `${name}.txt`, size: 1, modified: 1700000000}));
+        for (const pane of ['left', 'right']) {
+            Object.assign(sftpFileManager.panes[pane], {path: '/srv/source', loading: false, error: null,
+                files: files.map(file => ({...file})), selected: new Set(), lastSelected: -1, focusedIndex: null});
+            sftpFileManager.renderPane(pane);
+        }
+        sftpFileManager.setActivePane('left');
+    });
+    const rows = pane => page.locator(`#fm${pane}List .fm-file-item:not([data-type="parent"])`);
+    const row = (pane, name) => rows(pane).filter({has: page.locator('.fm-file-name', {hasText: name})});
+    const focusable = pane => page.locator(`#fm${pane}List .fm-file-item[tabindex="0"]`);
+    const selectedNames = pane => page.locator(`#fm${pane}List .fm-file-item.selected .fm-file-name`);
+    await expect(rows('Left').locator('.fm-file-name')).toHaveText(['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt']);
+
+    await row('Left', 'b.txt').click();
+    await row('Left', 'd.txt').click({modifiers: ['Shift']});
+    await expect(selectedNames('Left')).toHaveText(['b.txt', 'c.txt', 'd.txt']);
+    await expect(rows('Left').locator('.fm-file-checkbox[aria-checked="true"]')).toHaveCount(3);
+    await expect(page.locator('#fmLeftSelected')).toContainText('3');
+    await expect(focusable('Left')).toHaveCount(1);
+    await expect(focusable('Left')).toHaveAttribute('data-index', '4');
+
+    await row('Left', 'c.txt').click({modifiers: ['ControlOrMeta']});
+    await expect(selectedNames('Left')).toHaveText(['b.txt', 'd.txt']);
+    await expect(row('Left', 'c.txt').locator('.fm-file-checkbox')).toHaveText('check_box_outline_blank');
+    await row('Left', 'a.txt').click();
+    await expect(selectedNames('Left')).toHaveText(['a.txt']);
+    await expect(focusable('Left')).toHaveCount(1);
+
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(row('Left', 'c.txt')).toBeFocused();
+    await expect(focusable('Left')).toHaveCount(1);
+    await expect(focusable('Left')).toHaveAttribute('data-index', '0');
+    await page.keyboard.press('End');
+    await expect(row('Left', 'e.txt')).toBeFocused();
+    await expect(focusable('Left')).toHaveCount(1);
+
+    // A mouse click in the other pane makes it the active one.
+    await row('Right', 'd.txt').click();
+    await expect.poll(() => page.evaluate(() => sftpFileManager.activePane)).toBe('right');
+    await expect(page.locator('#fmRightPane')).toHaveClass(/\bactive\b/);
+    await expect(page.locator('#fmLeftPane')).not.toHaveClass(/\bactive\b/);
+    await expect(focusable('Right')).toHaveCount(1);
+    await expect(selectedNames('Right')).toHaveText(['d.txt']);
+    await expect(selectedNames('Left')).toHaveText(['a.txt']);
+});
 test('a partly loaded folder is sorted, counted and continued from the footer', async ({page}) => {
     await openWorkspaceWithSources(page);
     await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
@@ -1011,6 +1066,43 @@ test('a partly loaded folder is sorted, counted and continued from the footer', 
     await expect(page.locator('#fmLeftCount')).toHaveText('3 loaded, more available');
     await page.locator('[data-footer-load-more="left"]').click();
     expect(await page.evaluate(() => window.__pages)).toBe(1);
+});
+test('a folder past the member limit keeps its loaded rows and stops offering more', async ({page}) => {
+    await openWorkspaceWithSources(page);
+    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await page.evaluate(() => {
+        const emit = window.socket.emit;
+        window.__pageRequests = [];
+        window.socket.emit = function limitedListing(event, payload, ...rest) {
+            if (event === 'list_directory' && payload?.cursor === 'next-page') {
+                window.__pageRequests.push(payload.cursor);
+                queueMicrotask(() => window.socket.listeners('error').forEach(listener => listener({
+                    operation: 'list_directory', source_id: payload.source_id, request_id: payload.request_id,
+                    path: payload.remote_path, cursor: payload.cursor,
+                    code: 'LIMIT_EXCEEDED', error: 'The directory exceeds the configured member limit.',
+                })));
+                return window.socket;
+            }
+            if (event === 'list_directory') window.__pageRequests.push(payload?.cursor ?? 0);
+            return emit.call(this, event, payload, ...rest);
+        };
+        const state = sftpFileManager.panes.left;
+        Object.assign(state, {path: '/srv/many', loading: false, error: null, nextDirectoryCursor: 'next-page',
+            files: Array.from({length: 40}, (_, i) => ({name: `f${String(i).padStart(2, '0')}.txt`, size: 1})),
+            selected: new Set([3, 4]), lastSelected: 4});
+        sftpFileManager.renderPane('left');
+    });
+    const loadMore = page.locator('#fmLeftList [data-load-more]');
+    await loadMore.click();
+    await expect(page.locator('.notification', {hasText: 'exceeds the configured member limit'})).toBeVisible();
+    await expect(page.locator('#fmLeftList .fm-file-item:not([data-type="parent"])')).toHaveCount(40);
+    await expect(page.locator('#fmLeftList .fm-file-item.selected')).toHaveCount(2);
+    await expect(page.locator('#fmLeftCount')).toHaveText('40 loaded, more available');
+    await expect(loadMore).toHaveCount(0);
+    await expect(page.locator('[data-footer-load-more="left"]')).toBeHidden();
+    await expect(page.locator('#fmLeftPane [data-sort="size"]')).toHaveAttribute('title', 'Sorts only the loaded entries');
+    await expect(page.locator('#fmLeftList')).toBeFocused();
+    expect(await page.evaluate(() => window.__pageRequests)).toEqual(['next-page']);
 });
 test('the connection chooser scrolls as a whole in a low window', async ({page}) => {
     await page.setViewportSize({width: 844, height: 390});

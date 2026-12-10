@@ -125,7 +125,7 @@ func (d *Dialer) checkHostKey(ctx context.Context, wd *watchdog, owner int64, h 
 	known, err := d.HostKeys.Known(ctx, owner, h.Host, h.Port, key)
 	switch {
 	case err != nil:
-		return err
+		return withPresentedKey(err, h.role, key)
 	case known:
 		return nil
 	case ix == nil:
@@ -145,7 +145,19 @@ func (d *Dialer) checkHostKey(ctx context.Context, wd *watchdog, owner int64, h 
 	case !accepted:
 		return fault.New(fault.HostKeyNotAccepted, "")
 	}
-	return d.HostKeys.Record(ctx, owner, h.Host, h.Port, key)
+	return withPresentedKey(d.HostKeys.Record(ctx, owner, h.Host, h.Port, key), h.role, key)
+}
+
+// withPresentedKey adds the key the server presented to a host_key_changed
+// refusal, so the page can show it in the format of the first-use prompt.
+// Type and fingerprint come from the parsed key; no remote text is passed on.
+func withPresentedKey(err error, role Role, key ssh.PublicKey) error {
+	if !fault.Is(err, fault.HostKeyChanged) {
+		return err
+	}
+	e := fault.Wrap(fault.HostKeyChanged, err, "")
+	e.Details = map[string]any{"hop": string(role), "key_type": key.Type(), "fingerprint": ssh.FingerprintSHA256(key)}
+	return e
 }
 
 // decideBanner asks the user to accept a pre-authentication banner before

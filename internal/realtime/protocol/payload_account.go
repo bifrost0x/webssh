@@ -26,9 +26,13 @@ const MaxNoteRunes = 100_000
 
 // NotesSave stores the user's note without a host (as today:
 // save_notepad). Notes of saved hosts use the same model but are not
-// part of schema v1.
+// part of schema v1. Revision, when set, is the revision the page last
+// read or stored; a save against a newer note fails with EDIT_CONFLICT.
+// Without it the note is replaced unconditionally, as pages loaded before
+// the member existed expect.
 type NotesSave struct {
-	Text string `json:"text"`
+	Text     string `json:"text"`
+	Revision *int64 `json:"revision,omitzero"`
 }
 
 // Validate implements Validator.
@@ -41,5 +45,6 @@ func (r *NotesSave) Validate() error {
 
 // Note is the result of notes.get (request payload Empty) and notes.save.
 type Note struct {
-	Text string `json:"text"`
+	Text     string `json:"text"`
+	Revision int64  `json:"revision"`
 }

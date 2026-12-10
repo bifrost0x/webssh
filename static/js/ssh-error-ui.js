@@ -25,6 +25,19 @@
             : '';
     }
 
+    // The key a host_key_changed refusal names, shown like the first-use
+    // prompt. Anything not shaped like a key type and SHA256 fingerprint is
+    // left out, so the message never carries other text.
+    function presentedKey(details) {
+        const keyType = details?.key_type;
+        const fingerprint = details?.fingerprint;
+        if (typeof keyType !== 'string' || !/^[A-Za-z0-9@._-]{1,64}$/.test(keyType)
+            || typeof fingerprint !== 'string' || !/^SHA256:[A-Za-z0-9+/]{43}$/.test(fingerprint)) {
+            return null;
+        }
+        return { keyType, fingerprint, hop: details.hop };
+    }
+
     // A UI hint only; the server enforces every admin permission.
     function currentUserIsAdmin() {
         if (typeof document === 'undefined') { return false; }
@@ -104,12 +117,20 @@
             };
         }
         if (data?.code === 'host_key_changed') {
+            const message = translated(
+                translate,
+                'sshErrors.hostKeyChanged',
+                'The server presented a different SSH host key. WebSSH blocked the connection. Verify the change before removing the stored trust entry.',
+            );
+            const presented = presentedKey(data.details);
             return {
-                message: translated(
-                    translate,
-                    'sshErrors.hostKeyChanged',
-                    'The server presented a different SSH host key. WebSSH blocked the connection. Verify the change before removing the stored trust entry.',
-                ),
+                message: presented
+                    ? `${message} ${presented.hop === 'jump_host'
+                        ? translated(translate, 'sshErrors.hostKeyChangedPresentedJump',
+                            'Key presented by the jump host: {keyType} {fingerprint}', presented)
+                        : translated(translate, 'sshErrors.hostKeyChangedPresented',
+                            'Key presented by the server: {keyType} {fingerprint}', presented)}`
+                    : message,
                 type: 'error',
                 duration: 12000,
                 action: {

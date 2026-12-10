@@ -32,18 +32,18 @@
 # previous release starts with the marker in place, and the administration
 # page shows the source ready in both.
 # The administrator also saves a custom theme with the candidate: the
-# previous release shows the built-in theme it started from and can change
-# other settings, and the candidate shows the custom theme again.
+# previous release keeps it in use and can change other settings, and the
+# candidate shows it again.
 # The target is the lab image tests/lab/images/ssh-sudo. Only containers,
 # volumes and the network named $P* are created, and removed again.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.5.3).
+# The newest published release before the candidate, by digest (3.5.4).
 # The checks assume a release with detached steps that keeps a run while
 # its job is open (3.4.4 and later).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.3@sha256:2ffd50219de8f9437e3accb57cc1b870eddbd51bf8539ceef6fc285330d66314}
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.4@sha256:411b3e4313baafb8a2f851faad8b2d0acc025da71eb1f6defe4cd977001a920f}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=${P:-rb-rollback}

@@ -30,14 +30,104 @@
         });
     }
 
+    // Toasts follow those of the main page (app.js showNotification):
+    // errors and warnings stay 8 s and can be closed, every toast waits while
+    // the pointer or focus is on it, and at most four are shown (two on narrow
+    // screens). Successes are dismissed first, so one never pushes out an
+    // error; a success that finds only errors waits for a free place.
+    const noticeDismissers = new WeakMap();
+    const queuedNotices = [];
+    let placingNotice = false;
+
     function notify(message, type) {
         const container = document.getElementById('notificationContainer');
         if (!container) { return; }
+        const kind = type || 'info';
+        const urgent = kind === 'error' || kind === 'warning';
         const el = document.createElement('div');
-        el.className = 'notification notification-' + (type || 'info');
-        el.textContent = message;
-        container.appendChild(el);
-        setTimeout(() => el.remove(), type === 'error' ? 4000 : 2500);
+        el.className = 'notification notification-' + kind;
+        el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+        const copy = document.createElement('span');
+        copy.className = 'notification-copy';
+        copy.textContent = message;
+        el.appendChild(copy);
+        let timer = null;
+        let remaining = urgent ? 8000 : 2500;
+        let startedAt = 0;
+        let holds = 0;
+        let returnFocus = null;
+        const dismiss = () => {
+            if (el.classList.contains('fade-out')) { return; }
+            clearTimeout(timer);
+            const hadFocus = el.contains(document.activeElement);
+            el.classList.add('fade-out');
+            setTimeout(() => el.remove(), 300);
+            if (hadFocus && returnFocus?.isConnected) { returnFocus.focus(); }
+            if (!placingNotice) { queuedNotices.shift()?.(); }
+        };
+        const run = () => {
+            if (holds || !el.isConnected || el.classList.contains('fade-out')) { return; }
+            startedAt = Date.now();
+            timer = setTimeout(dismiss, remaining);
+        };
+        const hold = () => {
+            if (holds++ > 0) { return; }
+            clearTimeout(timer);
+            remaining = Math.max(1000, remaining - (Date.now() - startedAt));
+        };
+        const release = () => { holds = Math.max(0, holds - 1); run(); };
+        el.addEventListener('mouseenter', hold);
+        el.addEventListener('mouseleave', release);
+        el.addEventListener('focusin', event => {
+            if (el.contains(event.relatedTarget)) { return; }
+            if (event.relatedTarget && !container.contains(event.relatedTarget)) { returnFocus = event.relatedTarget; }
+            hold();
+        });
+        el.addEventListener('focusout', event => { if (!el.contains(event.relatedTarget)) { release(); } });
+        if (urgent) {
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'notification-close';
+            close.setAttribute('aria-label', t('common.dismissNotification', 'Dismiss notification'));
+            const icon = document.createElement('span');
+            icon.className = 'material-icons';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = 'close';
+            close.appendChild(icon);
+            close.addEventListener('click', dismiss);
+            el.classList.add('notification-dismissible');
+            el.appendChild(close);
+            el.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') { return; }
+                event.preventDefault();
+                event.stopPropagation();
+                dismiss();
+            });
+        }
+        el.dataset.urgent = String(urgent);
+        noticeDismissers.set(el, dismiss);
+        const place = () => {
+            const limit = window.matchMedia?.('(max-width: 599px)').matches ? 2 : 4;
+            const visible = Array.from(container.children)
+                .filter(item => noticeDismissers.has(item) && !item.classList.contains('fade-out'));
+            const excess = visible.length + 1 - limit;
+            const calm = visible.filter(item => item.dataset.urgent !== 'true');
+            if (excess > 0 && !urgent && calm.length < excess) {
+                queuedNotices.push(place);
+                if (queuedNotices.length > 8) { queuedNotices.shift(); }
+                return;
+            }
+            placingNotice = true;
+            try {
+                [...calm, ...visible.filter(item => item.dataset.urgent === 'true')]
+                    .slice(0, Math.max(0, excess)).forEach(item => noticeDismissers.get(item)());
+            } finally {
+                placingNotice = false;
+            }
+            container.appendChild(el);
+            run();
+        };
+        place();
     }
 
     async function api(path, options) {
@@ -1314,6 +1404,19 @@
         // Escape closes the open administrator dialog like its Cancel button.
         // The step-up prompt handles its own Escape first and marks the event.
         document.addEventListener('keydown', event => {
+            // Tab stays inside the open Add User dialog, as in the step-up
+            // prompt, which handles Tab itself while it is open on top.
+            if (event.key === 'Tab' && modal?.classList.contains('show') && !activeStepUpPrompt) {
+                const fields = Array.from(modal.querySelectorAll('button, input'))
+                    .filter(field => !field.disabled && field.getClientRects().length);
+                const index = fields.indexOf(document.activeElement);
+                if (index < 0 || (event.shiftKey && index === 0)
+                    || (!event.shiftKey && index === fields.length - 1)) {
+                    event.preventDefault();
+                    (event.shiftKey ? fields.at(-1) : fields[0])?.focus();
+                }
+                return;
+            }
             if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) { return; }
             const isOpen = id => document.getElementById(id)?.classList.contains('show');
             const enabled = id => !document.getElementById(id)?.disabled;

@@ -139,6 +139,19 @@ func writePlain(w http.ResponseWriter, status int, message string) {
 // No route registers a redirect handler, so this type names those only.
 var muxRedirect = reflect.TypeOf(http.RedirectHandler("/", http.StatusMovedPermanently))
 
+// muxNotFound reports whether handler is the mux's answer to a path that
+// matches no route, as opposed to a wrong method or a redirect.
+func muxNotFound(handler http.Handler) bool {
+	f, ok := handler.(http.HandlerFunc)
+	return ok && reflect.ValueOf(f).Pointer() == reflect.ValueOf(http.NotFound).Pointer()
+}
+
+// acceptsHTML reports whether the request comes from a browser navigation,
+// which asks for text/html; scripts and asset loads do not.
+func acceptsHTML(r *http.Request) bool {
+	return strings.Contains(r.Header.Get("Accept"), "text/html")
+}
+
 // muxDispatch returns how serve hands a request to mux, given the handler
 // mux.Handler found for it. The mux's own redirects do not know the prefix
 // a proxy stripped (X-Forwarded-Prefix) and would send the browser out of

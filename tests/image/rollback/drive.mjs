@@ -470,7 +470,7 @@ async function themeSave() {
 
 async function themeBack() {
     const body = await bodyTag();
-    check('the built-in theme of the custom theme is shown', body.includes('data-theme="noir"'), body);
+    check('the custom theme stays in use', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
     await api('/api/account/preferences', { method: 'POST', body: { start_page: 'overview' } });
     check('settings can still be changed', true);
 }
