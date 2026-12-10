@@ -75,7 +75,7 @@ fails when it differs from the package map in
 | `internal/store/storetest` | foundation | Throw-away databases for store tests; imported by test files only | – |
 | `internal/cron` | foundation | Cron expressions and schedules (tier C) | – |
 | `internal/platform` | foundation | Data directory owner and mode, time zone check, the identity of the running process for the own-host probe of automation (Linux only) | – |
-| `internal/pyjson` | foundation | JSON text as the 3.3 release read and wrote it: duplicate member names (last wins), escaped lone surrogates, exact number texts, `ensure_ascii` strings; shared by the legacy migration and the settings import | – |
+| `internal/pyjson` | foundation | JSON text as the 3.3 release read and wrote it: duplicate member names (last wins), escaped lone surrogates, exact number texts, `ensure_ascii` strings; used by the legacy migration and by the capabilities that store or import 3.3-compatible documents | – |
 | `internal/pystr` | foundation | Text rules of the 3.3 release its data depends on: `str.strip`, `isspace`, `isprintable`, `datetime.isoformat`, `canonicalize_hostname` (with the narrower IPv6 scope rule for dialing and host-key identity) | – |
 | `internal/naming` | foundation | Comparison form of the names users give saved hosts, jump hosts, SOCKS5 proxies, SSH keys and saved passwords (trimmed, case-folded); unique per user | – |
 | `internal/session` | capability | Browser sessions: issue, validate, expire, revoke | – |
@@ -129,8 +129,15 @@ everything Go writes is sealed through `internal/keyring`
 the legacy automation vault in `internal/vault` is the one runtime reader
 of a legacy format, because only the user's passphrase opens it.
 
-There is no local file backend; the file backend registry allows one to be
-added as `internal/files/local`.
+Behaviour of the 3.3 release is not limited to the migration. Saved
+hosts, jump hosts and SOCKS5 proxies keep their member order and unknown
+members (`field_order`, `legacy_extra`); automations, commands,
+credentials, SMB shares and settings are read and written through
+`internal/pyjson`, and audit lines are encoded with it; the
+`*_MAX_BYTES` limits measure the JSON as 3.3 wrote it; runbook digests,
+which schedule approvals bind to, are computed over the 3.3 serialization;
+and port fields of the host APIs accept what 3.3 accepted. These rules keep
+stored data, limits and approvals unchanged across upgrades and a rollback.
 
 ## Extension points
 
@@ -142,7 +149,7 @@ kind-restricted peers.
 
 | Extension point | Interface and registry | Implementations |
 |---|---|---|
-| File backends | `internal/files` | `internal/files/sftp`, `internal/files/smb` |
+| File backends | `internal/files` | `internal/files/sftp`, `internal/files/smb`, `internal/files/local` |
 | Sign-in providers | `internal/auth` | `internal/auth/local`, `internal/auth/ldap`, `internal/auth/oidc`, `internal/auth/github` |
 | Second factors | `internal/auth` | `internal/auth/totp`, `internal/auth/webauthn` |
 | Realtime message types | contract and catalog in `internal/realtime/protocol`, registry in `internal/realtime` | capability packages, in their `realtime.go` file |

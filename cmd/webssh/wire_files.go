@@ -50,7 +50,9 @@ func fileOptions(f config.Files, reg *files.Registry, audit files.Audit) files.O
 func wireFiles(sys *system) error {
 	sys.realtime.Mount(sys.files.Routes()...)
 	sys.edge.Mux().HandleFunc(files.HandoffPath, sys.files.HandoffHTTP)
-	sys.realtime.OnOpen(func(p protocol.Peer) { sys.fileSources.PeerOpened(p.Principal().UserID, p.ID()) })
+	sys.realtime.OnOpen(func(p protocol.Peer) {
+		sys.fileSources.PeerOpened(p.Principal().UserID, p.Principal().SessionID, p.ID())
+	})
 	sys.realtime.OnClose(func(p protocol.Peer) {
 		sys.files.PeerClosed(files.Caller{P: p.Principal(), Peer: p.ID()})
 	})
@@ -64,8 +66,7 @@ func wireFiles(sys *system) error {
 	return nil
 }
 
-// fileSweepInterval is how often idle Quick SFTP and SMB sources are looked
-// for.
+// fileSweepInterval is how often idle file sources are looked for.
 const fileSweepInterval = 30 * time.Second
 
 func sweepFileSources(ctx context.Context, sys *system) {

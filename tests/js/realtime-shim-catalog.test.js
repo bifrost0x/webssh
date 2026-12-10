@@ -188,6 +188,38 @@ test('settings acknowledgements and the notepad keep their Python shapes', async
     socket.disconnect();
 });
 
+test('the notepad carries its revision and answers conflicts itself', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const acks = [];
+    const notes = [];
+    const errors = [];
+    socket.on('notepad_data', data => notes.push(plain(data)));
+    socket.on('error', data => errors.push(data));
+    socket.emit('get_notepad');
+    ws.reply(ws.lastRequest('notes.get').id, {text: 'todo', revision: 4});
+    socket.emit('save_notepad', {text: 'done', revision: 4}, ack => acks.push(ack));
+    assert.deepEqual(ws.lastRequest('notes.save').p, {text: 'done', revision: 4});
+    ws.reply(ws.lastRequest('notes.save').id, {text: 'done', revision: 5});
+    socket.emit('save_notepad', {text: 'stale', revision: 4}, ack => acks.push(ack));
+    ws.fail(ws.lastRequest('notes.save').id, {code: 'EDIT_CONFLICT', message: 'The notes changed in another window.'});
+    socket.emit('save_notepad', {text: 'old server', revision: 5}, ack => acks.push(ack));
+    ws.fail(ws.lastRequest('notes.save').id, {code: 'invalid_request', message: 'invalid payload'});
+    socket.emit('save_notepad', {text: 'x'}, ack => acks.push(ack));
+    assert.deepEqual(ws.lastRequest('notes.save').p, {text: 'x'}, 'no revision member without a revision');
+    ws.fail(ws.lastRequest('notes.save').id, {code: 'internal', message: 'Internal error'});
+    await tick();
+    assert.deepEqual(notes, [{notepad: 'todo', revision: 4}]);
+    assert.deepEqual(plain(acks), [
+        {success: true, revision: 5},
+        {success: false, code: 'EDIT_CONFLICT', error: 'The notes changed in another window.'},
+        {success: false, code: 'invalid_request', error: 'invalid payload'},
+        {success: false, code: 'internal', error: 'Internal error'},
+    ]);
+    assert.deepEqual(errors.map(error => error.code), ['internal'], 'only failures the notepad does not show are repeated');
+    socket.disconnect();
+});
+
 test('events without a v1 type are answered locally with unknown_type', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);

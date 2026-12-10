@@ -23,8 +23,7 @@ type note struct {
 	revision  int64
 }
 
-// notepadRevision is the revision of a migrated notepad; SaveNote starts
-// a new notepad at the same value.
+// notepadRevision is the revision of a migrated notepad.
 const notepadRevision = 1
 
 func (*notepadStep) Entity() string { return "A05" }

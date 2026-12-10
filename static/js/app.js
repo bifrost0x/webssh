@@ -1333,7 +1333,7 @@
             return;
         }
         if (window.notepadController) {
-            window.notepadController.receive(data?.notepad || '');
+            window.notepadController.receive(data?.notepad || '', data?.revision);
         } else {
             notepad.value = data?.notepad || '';
         }
@@ -2088,6 +2088,7 @@
         const notepad = document.getElementById('sessionNotepad');
         const status = document.getElementById('notepadSaveStatus');
         const retry = document.getElementById('notepadRetryBtn');
+        const reload = document.getElementById('notepadReloadBtn');
         if (!notepad || !window.NotepadController) return;
         window.notepadController = window.NotepadController.create({
             socket: window.socket,
@@ -2095,14 +2096,19 @@
             write: value => { notepad.value = value; },
             status: state => {
                 if (retry) retry.hidden = state !== 'failed';
+                if (reload) reload.hidden = state !== 'conflict';
                 if (!status) return;
                 status.textContent = window.i18n.t(`notes.${state}`);
                 status.className = `notepad-save-status ${state}`;
-                status.setAttribute('role', state === 'failed' ? 'alert' : 'status');
+                status.setAttribute('role', state === 'failed' || state === 'conflict' ? 'alert' : 'status');
             },
         });
         retry?.addEventListener('click', () => {
             window.notepadController.retry();
+            notepad.focus({preventScroll: true});
+        });
+        reload?.addEventListener('click', () => {
+            window.notepadController.discard();
             notepad.focus({preventScroll: true});
         });
         notepad.addEventListener('input', () => window.notepadController.changed());

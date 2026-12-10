@@ -43,6 +43,14 @@ key material. Imports that users trigger with their own files (old command
 set exports, profile exchange files) and the import of the automation vault
 are capabilities, not migration, and keep their readers.
 
+*Current state:* the legacy schema and the legacy encryption formats stay
+inside the migration, but several capabilities keep 3.3 behaviour at
+runtime so that stored data, byte limits and schedule approvals do not
+change: the JSON text rules of `internal/pyjson`, the member order and
+unknown members of saved hosts, the byte measure of the `*_MAX_BYTES`
+limits and the runbook digests. The
+[architecture map](../development/architecture.md#packages) lists them.
+
 **Target model.** All user data moves into the one SQLite database
 (`internal/store`); there are no per-user JSON files. Every secret is
 decrypted with the legacy scheme, encrypted with the keyring

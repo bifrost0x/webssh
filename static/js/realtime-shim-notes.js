@@ -15,8 +15,13 @@
 
     return Object.freeze({
         requests: Object.freeze({
-            get_notepad: {type: 'notes.get', payload: () => ({}), push: [['notepad_data', a => ({notepad: a.text || ''})]], errorEvent: true},
-            save_notepad: {type: 'notes.save', payload: data => ({text: data.text}), ack: () => ({success: true}), errorEvent: true},
+            get_notepad: {type: 'notes.get', payload: () => ({}), push: [['notepad_data', a => ({notepad: a.text || '', revision: a.revision})]], errorEvent: true},
+            // A stale revision and a server that does not know the revision
+            // member are answered by the notepad itself (conflict, or a save
+            // without revision).
+            save_notepad: {type: 'notes.save', payload: data => (data.revision === undefined ? {text: data.text} : {text: data.text, revision: data.revision}),
+                ack: r => ({success: true, revision: r.revision}), errorEvent: true,
+                answeredByPage: failed => failed.code === 'EDIT_CONFLICT' || failed.code === 'invalid_request'},
         }),
     });
 });

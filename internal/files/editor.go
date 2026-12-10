@@ -32,6 +32,14 @@ func (s *Service) tooLargeToEdit() error {
 // or with a lone CR is refused, so a later save cannot shorten or damage
 // it.
 func (s *Service) OpenEdit(ctx context.Context, c Caller, sourceID, path string) (EditDocument, error) {
+	res := s.openings.start(c.P.UserID, editFactor)
+	defer res.release()
+	return s.openEdit(ctx, c, sourceID, path, res)
+}
+
+// openEdit is OpenEdit within the reservation res, which the caller
+// releases once the answer is sent or parked.
+func (s *Service) openEdit(ctx context.Context, c Caller, sourceID, path string, res *reservation) (EditDocument, error) {
 	p, err := s.clean(path)
 	if err != nil {
 		return EditDocument{}, err
@@ -41,7 +49,7 @@ func (s *Service) OpenEdit(ctx context.Context, c Caller, sourceID, path string)
 		return EditDocument{}, err
 	}
 	defer r.release()
-	raw, err := s.readWhole(ctx, r, p, fmt.Sprintf("File too large to edit. Maximum: %dMB", s.mib()))
+	raw, err := s.readWhole(ctx, r, p, fmt.Sprintf("File too large to edit. Maximum: %dMB", s.mib()), res)
 	if err != nil {
 		return EditDocument{}, err
 	}
@@ -140,7 +148,7 @@ func (s *Service) save(ctx context.Context, r resolved, p string, req SaveReques
 	if req.ExpectedRevision == "" {
 		return Saved{}, errEditConflict
 	}
-	original, err := s.readWhole(ctx, r, p, fmt.Sprintf("File too large to edit. Maximum: %dMB", s.mib()))
+	original, err := s.readWhole(ctx, r, p, fmt.Sprintf("File too large to edit. Maximum: %dMB", s.mib()), nil)
 	if err != nil {
 		return Saved{}, err
 	}

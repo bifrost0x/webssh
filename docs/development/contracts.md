@@ -64,7 +64,9 @@ the transports map errors only through `fault.Status`.
 - `details` is optional and carries facts the page acts on, for example
   `requires_confirmation` for a host move, `usages` for a refused delete,
   `passphrase_required` for a key upload, `recovery_leaves` for an SMB
-  save. Like messages, details never hold secrets, remote text or paths.
+  save, `hop`, `key_type` and `fingerprint` (SHA256) of the key a host
+  presented for `host_key_changed`. Like messages, details never hold
+  secrets, remote text or paths.
 - One answer leaves the catalog on purpose: a wrong password or code on
   the administrator step-up routes is `403 {"code": "invalid_value"}`,
   written by `internal/auth/stepup/http.go`.
@@ -390,6 +392,13 @@ column names the page event of each type.
 | `notes.get` | client | `internal/hostops` | `Empty` → `Note` | `get_notepad` → `notepad_data` |
 | `notes.save` | client | `internal/hostops` | `NotesSave` → `Note` | `save_notepad` |
 
+`Note` carries the stored `revision` (0 without a note). A `notes.save`
+with `revision` replaces the note only at that revision, otherwise it fails
+with `EDIT_CONFLICT`. Without `revision`, as pages loaded before the member
+existed send it, the note is replaced unconditionally. A page whose
+`revision` is refused as `invalid_request` (a server without the member)
+saves without it for the rest of the connection.
+
 ### Message types (keys)
 
 | Type | Direction | Owner | Payload | Page event |
@@ -624,6 +633,9 @@ none and refuse any other. The account routes are under
   request is redirected to the sign-in. A recovery session on other APIs
   gets `403 recovery_required`. A failure of the session store is `503
   unavailable`, never anonymous access.
+- An unknown path answers the mux's plain `404`. A GET or HEAD request
+  that asks for `text/html` outside the API paths gets the not-found error
+  page instead, with the same status.
 - CSRF tokens are MACs bound to the browser binding cookie
   `<SESSION_COOKIE_NAME>_binding`; an unsafe request from another origin is
   refused with 403.

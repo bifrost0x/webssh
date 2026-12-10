@@ -3,6 +3,7 @@ package files
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 
@@ -159,6 +160,14 @@ func (s *Service) Preview(ctx context.Context, c Caller, q PreviewRequest) (Prev
 // Image reads a whole file of at most MAX_EDITOR_FILE_SIZE bytes for the
 // image preview (download_file_binary with for_preview).
 func (s *Service) Image(ctx context.Context, c Caller, sourceID, path string) ([]byte, error) {
+	res := s.openings.start(c.P.UserID, imageFactor)
+	defer res.release()
+	return s.image(ctx, c, sourceID, path, res)
+}
+
+// image is Image within the reservation res, which the caller releases
+// once the answer is sent or parked.
+func (s *Service) image(ctx context.Context, c Caller, sourceID, path string, res *reservation) ([]byte, error) {
 	p, err := s.clean(path)
 	if err != nil {
 		return nil, err
@@ -168,21 +177,52 @@ func (s *Service) Image(ctx context.Context, c Caller, sourceID, path string) ([
 		return nil, err
 	}
 	defer r.release()
-	data, err := s.readWhole(ctx, r, p, "File too large to preview.")
+	data, err := s.readWhole(ctx, r, p, "File too large to preview.", res)
 	s.audit(c, r, "binary_preview", err, p, int64(len(data)))
 	return data, err
 }
 
-// readWhole reads a regular file of at most MaxEditorBytes.
-func (s *Service) readWhole(ctx context.Context, r resolved, p, tooLarge string) ([]byte, error) {
+// readWhole reads a regular file of at most MaxEditorBytes. With a
+// reservation it first reserves for the reported size, and for
+// MaxEditorBytes before it reads past that size (a file that grows, or a
+// source that reports no size).
+func (s *Service) readWhole(ctx context.Context, r resolved, p, tooLarge string, res *reservation) ([]byte, error) {
 	rd, _, err := OpenFollow(ctx, r.b, p, Range{Length: -1})
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rd.Close() }()
 	limit := fault.New(fault.FileTooLarge, tooLarge)
-	if rd.Entry().Size > s.opts.MaxEditorBytes {
+	maxBytes := s.opts.MaxEditorBytes
+	if rd.Entry().Size > maxBytes {
 		return nil, limit
 	}
-	return readAtMost(rd, s.opts.MaxEditorBytes, limit)
+	if res == nil {
+		return readAtMost(rd, maxBytes, limit)
+	}
+	head := min(max(rd.Entry().Size, openingFloor), maxBytes)
+	if err := res.cover(ctx, head); err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	buf.Grow(int(head) + 1 + bytes.MinRead)
+	// One byte past head tells whether the file goes on.
+	if _, err := io.CopyN(&buf, rd, head+1); errors.Is(err, io.EOF) {
+		return buf.Bytes(), nil
+	} else if err != nil {
+		return nil, readFailure(err)
+	}
+	if head == maxBytes {
+		return nil, limit
+	}
+	if err := res.cover(ctx, maxBytes); err != nil {
+		return nil, err
+	}
+	if _, err := io.CopyN(&buf, rd, maxBytes-head); err != nil && !errors.Is(err, io.EOF) {
+		return nil, readFailure(err)
+	}
+	if int64(buf.Len()) > maxBytes {
+		return nil, limit
+	}
+	return buf.Bytes(), nil
 }

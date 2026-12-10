@@ -195,8 +195,8 @@ func TestQuickSourcesQuotaAndLastConnection(t *testing.T) {
 	if _, err := extra.Home(context.Background()); !fault.Is(err, fault.SourceUnavailable) {
 		t.Fatal("refused backend left open")
 	}
-	f.reg.PeerOpened(1, 7)
-	f.reg.PeerOpened(1, 8)
+	f.reg.PeerOpened(1, "sa", 7)
+	f.reg.PeerOpened(1, "sa", 8)
 	f.reg.PeerClosed(1, 7)
 	if f.q.used[1] != 3 {
 		t.Fatalf("sources closed while a connection remains: %d", f.q.used[1])
@@ -287,6 +287,81 @@ func TestOpenerOnFirstUse(t *testing.T) {
 		t.Fatalf("terminal source closed with the last connection: %v", err)
 	} else {
 		release()
+	}
+}
+
+// A terminal session source of a browser session without an open page
+// is closed once it was unused for the idle limit, which frees its SFTP
+// channel; an open page of that session or a hold keeps it, and the next
+// use opens it again.
+func TestSessionSourceOfClosedPageIsSwept(t *testing.T) {
+	t.Parallel()
+	now := time.Unix(1_800_000_000, 0)
+	reg := files.NewRegistry(files.RegistryOptions{Now: func() time.Time { return now }})
+	var mu sync.Mutex
+	var opened []*filestest.Backend
+	reg.RegisterKind(files.SourceSFTPSession, func(context.Context, principal.Principal, string) (files.Descriptor, files.Backend, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		b := filestest.New()
+		opened = append(opened, b)
+		return files.Descriptor{Kind: files.KindSFTP}, b, nil
+	})
+	const id = "sftp-session:term1"
+	use := func(p principal.Principal) func() {
+		t.Helper()
+		_, release, err := reg.Resolve(context.Background(), p, id, files.CapList)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return release
+	}
+	open := func(want int) *filestest.Backend {
+		t.Helper()
+		mu.Lock()
+		defer mu.Unlock()
+		if len(opened) != want {
+			t.Fatalf("opened %d times, want %d", len(opened), want)
+		}
+		return opened[want-1]
+	}
+	alive := func(b *filestest.Backend) bool {
+		_, err := b.Home(context.Background())
+		return err == nil
+	}
+
+	reg.PeerOpened(1, "sa", 7)
+	use(alice)()
+	first := open(1)
+	now = now.Add(301 * time.Second)
+	reg.Sweep()
+	if !alive(first) {
+		t.Fatal("source of a session with an open page swept")
+	}
+
+	release := use(alice)
+	reg.PeerOpened(1, "sa2", 9) // another sign-in of the same user
+	reg.PeerClosed(1, 7)
+	now = now.Add(301 * time.Second)
+	reg.Sweep()
+	if !alive(first) {
+		t.Fatal("held source swept")
+	}
+	release()
+	now = now.Add(299 * time.Second)
+	reg.Sweep()
+	if !alive(first) {
+		t.Fatal("source swept before the idle limit")
+	}
+	now = now.Add(2 * time.Second)
+	reg.Sweep()
+	if alive(first) {
+		t.Fatal("idle source of a session without an open page stays")
+	}
+
+	use(alice)()
+	if !alive(open(2)) {
+		t.Fatal("source not opened again on the next use")
 	}
 }
 

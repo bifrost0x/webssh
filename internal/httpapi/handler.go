@@ -250,7 +250,15 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if pattern == "" {
-		// Not found, wrong method or a redirect to the clean path.
+		// Not found, wrong method or a redirect to the clean path. A
+		// browser that opens an unknown page gets the error page with a
+		// link back; API calls, assets and other clients keep the plain
+		// answer.
+		if muxNotFound(handler) && (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+			!wantsJSON(r) && acceptsHTML(r) {
+			h.fail(w, r, errNotFound, kindNotFound, "")
+			return
+		}
 		dispatch(w, r)
 		return
 	}

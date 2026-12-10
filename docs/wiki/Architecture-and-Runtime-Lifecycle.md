@@ -88,7 +88,9 @@ reachability, schedules, transfer cleanup) runs as
 registered background jobs. Each job has one owner, a timeout and a bounded
 queue. Job state is stored in the database: a periodic job continues from
 its last run after a restart, a run missed during downtime runs once, and
-an interrupted run is reported instead of repeated. The operations view in
+an interrupted run is reported instead of repeated. The schedule tick,
+which runs every few seconds, keeps its state in memory; each schedule
+keeps its own claim. The operations view in
 Administration lists the jobs.
 
 ## SSH and SFTP lifecycle

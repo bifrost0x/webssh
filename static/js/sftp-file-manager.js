@@ -106,6 +106,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             pendingDirectoryPath: null,
             pendingDirectoryCursor: 0,
             nextDirectoryCursor: null,
+            // Set when "Load more" reached the server's member limit.
+            memberLimitReached: false,
             loadingMore: false,
             directoryContinuationView: null,
             directoryNeedsRefresh: false,
@@ -2279,6 +2281,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         state.focusedIndex = restoredIndex >= 0 ? restoredIndex : null;
                         state.lastSelected = -1;
                         state.restoreFocusName = null;
+                        state.memberLimitReached = false;
                     }
                     if (visible) {
                         this.updatePathInput(pane, data.path, {preserveDraft: true});
@@ -2501,6 +2504,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 state.loadingTimeout = null;
             }
             const wasLoadingMore = state.loadingMore;
+            // The server ends the listing at its member limit. The pages
+            // already loaded stay; a restart would only reach the limit again.
+            const atMemberLimit = wasLoadingMore && data?.code === 'LIMIT_EXCEEDED';
             if (!wasLoadingMore && state.pendingDirectoryCursor === 0) {
                 this.cancelDirectoryRequest(
                     this.getPaneSourceId(state),
@@ -2513,8 +2519,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             state.pendingDirectoryRequestId = null;
             state.pendingDirectoryPath = null;
             state.pendingDirectoryCursor = 0;
+            const continuationView = atMemberLimit ? state.directoryContinuationView : null;
             state.directoryContinuationView = null;
-            if (wasLoadingMore) {
+            if (atMemberLimit) {
+                state.nextDirectoryCursor = null;
+                state.memberLimitReached = true;
+            } else if (wasLoadingMore) {
                 // Continuation handles are intentionally short-lived. Restart
                 // once from page zero so an expired or retired snapshot cannot
                 // strand the pane on a dead cursor.
@@ -2528,7 +2538,13 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     this.setLoadingTimeout(pane, 10000, state);
                 }
             }
-            if (visible) this.renderPane(pane);
+            if (visible) {
+                this.renderPane(pane);
+                if (continuationView) {
+                    state.directoryContinuationView = continuationView;
+                    this.restorePaneContinuationView(pane, state, data);
+                }
+            }
             if (this.isOpen !== false) this.showNotification(errorMessage, 'error');
             consumed = true;
         });
@@ -3859,7 +3875,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
     updateSortHeaders(pane) {
         const { key, descending } = this.paneSort?.[pane] || { key: 'name', descending: false };
-        const partial = this.isDirectoryContinuationCursor(this.panes[pane]?.nextDirectoryCursor);
+        const partial = this.paneHasUnloadedEntries(this.panes[pane]);
         document.querySelectorAll?.(`[data-sort-pane="${pane}"]`).forEach(button => {
             const active = button.dataset.sort === key;
             const label = button.querySelector('[data-i18n]')?.textContent || '';
@@ -3879,7 +3895,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             return;
         }
         e.stopPropagation();
-        this.setActivePane(pane);
+        if (pane !== this.activePane) this.setActivePane(pane);
         this.setPaneFocus(pane, index, false);
 
         if (index === -1) return;
@@ -3958,6 +3974,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             const idx = parseInt(item.dataset.index);
             if (idx >= 0) {
                 const isSelected = state.selected.has(idx);
+                // Row state is only ever written here and in renderPane, all
+                // three parts together, so an unchanged row is skipped.
+                if (item.getAttribute('aria-selected') === String(isSelected)) return;
                 item.classList.toggle('selected', isSelected);
                 item.setAttribute('aria-selected', String(isSelected));
                 const checkbox = item.querySelector('.fm-file-checkbox.material-icons');
@@ -3977,9 +3996,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const target = container?.querySelector?.(`.fm-file-item[data-index="${index}"]`);
         if (!target) return false;
         state.focusedIndex = index;
-        container.querySelectorAll('.fm-file-item').forEach(item => {
-            item.tabIndex = item === target ? 0 : -1;
+        container.querySelectorAll('.fm-file-item[tabindex="0"]').forEach(item => {
+            if (item !== target) item.tabIndex = -1;
         });
+        if (target.tabIndex !== 0) target.tabIndex = 0;
         if (shouldFocus) target.focus({ preventScroll: false });
         return true;
     }
@@ -4000,7 +4020,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         else if (event.key === 'End') next = rows.length - 1;
         if (next !== null) {
             event.preventDefault();
-            this.setActivePane(pane);
+            if (pane !== this.activePane) this.setActivePane(pane);
             this.setPaneFocus(pane, Number(rows[next]?.dataset.index));
             return;
         }
@@ -4345,7 +4365,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 return;
             }
 
-            this.showNotification(`${this.t('fm.uploading', 'Uploading')} ${files.length} ${this.t('fm.files', 'file(s)')}...`, 'info');
             const batch = this.startUploadBatch(files.length, sourceId, state);
 
             Array.from(files).forEach(file => {
@@ -4379,7 +4398,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const state = this.panes[pane];
         if (selected) {
             state.files.forEach((_, index) => state.selected.add(index));
-            if (this.isDirectoryContinuationCursor(state.nextDirectoryCursor)) {
+            if (this.paneHasUnloadedEntries(state)) {
                 this.showNotification(this.t('fm.selectedLoadedOnly', 'Only loaded entries are selected. This folder contains more.'), 'info');
             }
         } else {
@@ -6462,8 +6481,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             ? [this.t('fm.activeTransfers', '{count} active').replace('{count}', String(active)),
                 unconfirmed ? `${unconfirmed} ${this.t('transfer.unconfirmed', 'Unconfirmed')}` : '',
                 failed ? this.t('fm.failedTransfers', '{count} failed').replace('{count}', String(failed)) : ''].filter(Boolean).join(' · ')
+            : total === 1 ? this.t('fm.transferHistoryCountOne', '{count} previous transfer').replace('{count}', '1')
             : total ? this.t('fm.transferHistoryCount', '{count} previous transfers').replace('{count}', String(total))
-                : this.t('fm.noTransfers', 'No transfers');
+            : this.t('fm.noTransfers', 'No transfers');
         return {active, failed, unconfirmed, total, text};
     }
 
@@ -6828,7 +6848,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             .reduce((sum, i) => sum + (state.files[i]?.size || 0), 0);
 
         const ready = Boolean(this.getPaneSourceId(state)) && !state.loading && !state.error;
-        const partial = ready && this.isDirectoryContinuationCursor(state.nextDirectoryCursor);
+        const more = ready && this.isDirectoryContinuationCursor(state.nextDirectoryCursor);
+        const partial = ready && this.paneHasUnloadedEntries(state);
         this.updateSortHeaders(pane);
         document.getElementById(`fm${this.capitalize(pane)}Count`).textContent = state.loading
             ? this.t('fm.loading', 'Loading...')
@@ -6837,7 +6858,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     : `${count} ${this.t('fm.items', 'items')}`;
         const footerLoadMore = document.querySelector?.(`[data-footer-load-more="${pane}"]`);
         if (footerLoadMore) {
-            footerLoadMore.hidden = !partial;
+            footerLoadMore.hidden = !more;
             footerLoadMore.disabled = state.loadingMore === true;
         }
 

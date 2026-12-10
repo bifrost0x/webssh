@@ -250,7 +250,9 @@ Supported operations include:
 Large folders load in pages. The footer says when more entries are available
 and has a **Load more** button. Sorting by name, size or date and **Select all**
 cover only the entries loaded so far. Sorting uses the column headings of the
-File Manager; the panel beside a terminal sorts by name.
+File Manager; the panel beside a terminal sorts by name. A folder lists at
+most `MAX_TRANSFER_MEMBERS` entries: at that limit an error says so, the loaded
+entries stay and **Load more** is no longer offered.
 
 Deleting several items sends one request at a time and can be stopped. The
 summary counts what was deleted, what failed, what was not confirmed and what
@@ -382,6 +384,14 @@ modification time; a backslash in a name becomes `_`.
 Preview loads only bounded content. Tail mode limits requested line count. The
 editor refuses files above its size cap and saves through the resolved, owned
 file source.
+
+Image previews and editor opens read the whole file. The memory they hold at
+the same time is bounded across requests: 128 MiB for all users and 64 MiB per
+user, both growing with `MAX_EDITOR_FILE_SIZE` so that one file of that size
+always fits (above about 5 MiB, twelve times the limit per user and twice that
+in total). A request beyond the bound waits for others to finish and, after
+30 seconds, is refused with "Too many large files are being opened. Try again
+shortly."
 
 Preview, editor, download, archive, and server-to-server reads bind their byte
 limits to the already-open remote object. SFTP obtains size and type through

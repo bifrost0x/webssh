@@ -144,7 +144,9 @@ func (s *Service) imageRoute(ctx context.Context, c Caller, rq protocol.FilesIma
 	if !rq.ForPreview {
 		return nil, fault.New(fault.InvalidRequest, "Missing required fields for binary download.")
 	}
-	data, err := s.Image(ctx, c, rq.SourceID, rq.RemotePath)
+	res := s.openings.start(c.P.UserID, imageFactor)
+	defer res.release()
+	data, err := s.image(ctx, c, rq.SourceID, rq.RemotePath, res)
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +164,9 @@ func (s *Service) editOpenRoute(ctx context.Context, c Caller, rq protocol.Files
 	if err := requireRef(rq.FileRef); err != nil {
 		return nil, err
 	}
-	doc, err := s.OpenEdit(ctx, c, rq.SourceID, rq.Path)
+	res := s.openings.start(c.P.UserID, editFactor)
+	defer res.release()
+	doc, err := s.openEdit(ctx, c, rq.SourceID, rq.Path, res)
 	if err != nil {
 		return nil, err
 	}
