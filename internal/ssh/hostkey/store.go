@@ -167,6 +167,9 @@ func (s *Store) Record(ctx context.Context, owner int64, host string, port int, 
 	if !recordableHost(host) {
 		return errRecordName
 	}
+	if !savable(key.Type()) {
+		return fault.New(fault.HostKeyNotAccepted, "")
+	}
 	name := LookupName(host, port)
 	return s.db.Write(ctx, func(tx *store.Tx) error {
 		f, err := s.load(ctx, tx, owner)

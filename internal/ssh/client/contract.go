@@ -139,6 +139,7 @@ type HostKeys interface {
 	Record(ctx context.Context, owner int64, host string, port int, key ssh.PublicKey) error
 	// Preferred orders the allowed host-key algorithms with the trusted
 	// key types first, so the server presents a key that can be verified.
+	// It may leave out algorithms whose keys it cannot record.
 	Preferred(ctx context.Context, owner int64, host string, port int, allowed []string) ([]string, error)
 }
 

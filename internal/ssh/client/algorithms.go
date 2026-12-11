@@ -8,11 +8,16 @@ import (
 
 // hostKeyOrder is the preference for hosts without stored trust. It is the
 // order paramiko used, so first contacts store the same key type as before.
-// Certificates and ML-DSA are left out: the trust store cannot hold them.
+// ssh-mldsa44-ed25519 comes last, as in OpenSSH 10.6, so a server that also
+// has a classical host key keeps presenting that one; the trust store
+// leaves it out for hosts without a trusted key of that type. Certificates
+// and the pure ML-DSA algorithms of x/crypto, which only Go implements, are
+// left out.
 var hostKeyOrder = []string{
 	ssh.KeyAlgoED25519,
 	ssh.KeyAlgoECDSA256, ssh.KeyAlgoECDSA384, ssh.KeyAlgoECDSA521,
 	ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256,
+	ssh.KeyAlgoMLDSA44Ed25519,
 }
 
 // legacyAlgorithms are offered only for a hop with the legacy setting: an

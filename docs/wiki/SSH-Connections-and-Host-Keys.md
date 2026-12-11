@@ -106,9 +106,11 @@ cancellation behavior applies.
 ## Stored SSH keys
 
 WebSSH accepts RSA (1024 to 16384 bits, the range of `ssh-keygen`), Ed25519 and ECDSA private keys in
-OpenSSH, PEM and unencrypted PKCS#8 form. Passphrase-protected OpenSSH and PEM
+OpenSSH, PEM and unencrypted PKCS#8 form, and `ssh-mldsa44-ed25519` keys
+(`ssh-keygen -t mldsa44-ed25519`, OpenSSH 10.6 or later) in OpenSSH form; the key
+manager lists them as `MLDSA44-Ed25519`. Passphrase-protected OpenSSH and PEM
 keys are decrypted once with the passphrase, which is never stored. DSA keys and
-encrypted PKCS#8 are refused. Uploading, replacing and deleting a key needs a
+encrypted PKCS#8 are refused. WebSSH does not generate keys. Uploading, replacing and deleting a key needs a
 step-up confirmation. Each user's keys belong to their account only.
 
 Private keys are stored sealed in the database with AES-256-GCM, under a key
@@ -121,6 +123,12 @@ database and the key material can decrypt the keys. Preserve the secret during
 updates and protect backups accordingly.
 
 The key manager supports upload/import, rename, replacement, and deletion.
+
+An `ssh-mldsa44-ed25519` key signs in only to servers that accept it (OpenSSH
+10.6 or later, where `PubkeyAcceptedAlgorithms` includes it, as it does by
+default). WebSSH releases before the one that added the key type list such a
+key after a downgrade but refuse to connect with it ("The SSH key cannot be
+used"); the other keys keep working.
 
 ## Host-key trust
 
@@ -249,12 +257,23 @@ Warpgate never show the shield, because the gateway opens its own connection
 to the backend and WebSSH cannot see how that one is protected. A tab without
 the shield makes no statement either way.
 
-Host keys and user keys are classical signatures (Ed25519, ECDSA, RSA).
-OpenSSH 10.6 added the hybrid signature `ssh-mldsa44-ed25519`; WebSSH does
-not support it. Signatures do not protect recorded traffic; they matter only
-for an active attack by a working quantum computer at connection time. The
-legacy algorithm setting does not change the order: the hybrid exchange stays
-first.
+OpenSSH 10.6 added the hybrid signature `ssh-mldsa44-ed25519`, which
+combines the post-quantum ML-DSA-44 with Ed25519. WebSSH signs with it when a
+stored user key has this type (see [Stored SSH keys](#stored-ssh-keys)).
+Signatures do not protect recorded traffic; they only make it harder to
+impersonate a server or a user in an active attack at connection time.
+
+For host keys, WebSSH verifies an `ssh-mldsa44-ed25519` key against a trusted
+record of that type, but does not save such records yet: a WebSSH release
+before this one rejects a whole known_hosts store that contains one, so every
+connection of its owner would fail after a downgrade. The algorithm is
+therefore offered only to hosts with such a trusted record. Other hosts
+present a classical host key (Ed25519, ECDSA or RSA) as before, so hosts
+trusted earlier get no changed-key warning when their server adds an
+`ssh-mldsa44-ed25519` key, and a server that has only an
+`ssh-mldsa44-ed25519` host key cannot be connected to. Global SSH trust
+refuses records of this type. The legacy algorithm setting does not change
+the order: the hybrid exchange stays first.
 
 ## Network and SSRF policy
 

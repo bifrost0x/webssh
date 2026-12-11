@@ -45,9 +45,14 @@ func TestAlgorithmsExcludeLegacyByDefault(t *testing.T) {
 		}
 	}
 	for _, a := range plain.HostKeys {
-		if a == ssh.KeyAlgoRSA || bytes.Contains([]byte(a), []byte("cert")) || bytes.Contains([]byte(a), []byte("mldsa")) {
+		if a == ssh.KeyAlgoRSA || bytes.Contains([]byte(a), []byte("cert")) || (bytes.Contains([]byte(a), []byte("mldsa")) && a != ssh.KeyAlgoMLDSA44Ed25519) {
 			t.Errorf("host key algorithm %s offered", a)
 		}
+	}
+	// The composite algorithm of OpenSSH 10.6 comes after every classical
+	// one, as in OpenSSH, and before the legacy additions.
+	if i := slices.Index(plain.HostKeys, ssh.KeyAlgoMLDSA44Ed25519); i != len(plain.HostKeys)-1 {
+		t.Errorf("%s at %d of %v", ssh.KeyAlgoMLDSA44Ed25519, i, plain.HostKeys)
 	}
 }
 

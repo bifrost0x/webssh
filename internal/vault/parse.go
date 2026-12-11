@@ -12,11 +12,13 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// Key types as stored and shown (the names of the Python release).
+// Key types as stored and shown (the names of the Python release; the
+// composite ML-DSA-44 and Ed25519 key after the name ssh-keygen shows).
 const (
-	KeyRSA     = "RSA"
-	KeyECDSA   = "ECDSA"
-	KeyEd25519 = "Ed25519"
+	KeyRSA            = "RSA"
+	KeyECDSA          = "ECDSA"
+	KeyEd25519        = "Ed25519"
+	KeyMLDSA44Ed25519 = "MLDSA44-Ed25519"
 )
 
 // Upload limits. MaxKeyBytes is the Python limit on the key text in UTF-8
@@ -141,6 +143,8 @@ func normalize(raw any) (crypto.Signer, string, bool) {
 		return k, KeyEd25519, true
 	case *ed25519.PrivateKey:
 		return *k, KeyEd25519, true
+	case *ssh.CompositePrivateKey:
+		return k, KeyMLDSA44Ed25519, k.Algorithm() == ssh.KeyAlgoMLDSA44Ed25519
 	}
 	return nil, "", false
 }

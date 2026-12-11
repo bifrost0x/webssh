@@ -113,9 +113,12 @@ does not.
   the Python release keep their bcrypt hash until the next sign-in. Known
   quantum algorithms do not threaten these at their sizes. Backups may
   contain `SECRET_KEY`; see [Data at rest and backups](#data-at-rest-and-backups).
-- **Signatures stay classical:** SSH host and user keys, TLS certificates and
-  passkeys. Their weakness matters only for an active attack at the time of
-  use, not for recorded traffic.
+- **Signatures are mostly classical:** SSH host keys, TLS certificates and
+  passkeys. Stored SSH user keys can be `ssh-mldsa44-ed25519` (ML-DSA-44
+  with Ed25519, OpenSSH 10.6); see
+  [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys#key-exchange-and-post-quantum-protection).
+  The weakness of a signature matters only for an active attack at the time
+  of use, not for recorded traffic.
 
 ## Identity-provider hardening
 

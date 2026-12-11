@@ -69,7 +69,7 @@ func storageLimit() error {
 
 func typeMismatch(stored string) error {
 	switch stored {
-	case KeyRSA, KeyECDSA, KeyEd25519:
+	case KeyRSA, KeyECDSA, KeyEd25519, KeyMLDSA44Ed25519:
 	default:
 		// A migrated key's type is whatever its metadata said; it is not
 		// echoed.
