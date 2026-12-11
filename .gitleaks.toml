@@ -38,6 +38,12 @@ condition = "AND"
 paths = ['''(^|/)internal/migrate/legacy/golden_legacy_test\.go$''']
 regexes = ['''^ed25519_pkcs8$''']
 
+# The stored type name of ssh-mldsa44-ed25519 vault keys, not a credential.
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''(^|/)internal/vault/parse\.go$''']
+regexes = ['''^MLDSA44-Ed25519$''']
+
 # The synthetic SECRET_KEY of the configuration vectors (testSecret in
 # internal/config/env_test.go). Gitleaks also reports cut-off prefixes of
 # it in single lines, which the optional tail covers.
