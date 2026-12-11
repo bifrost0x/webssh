@@ -81,11 +81,12 @@ func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
 	}
 	ip := f.clientIP(r)
 	if f.Limits.Enabled {
-		if ok, _ := f.Limiter.Allow("register:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Default); !ok {
+		if ok, after := f.Limiter.Allow("register:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Default); !ok {
 			if f.Audit != nil {
 				f.Audit.RateLimitExceeded("register", ip, "")
 			}
-			f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Too many registration attempts. Please try again later."}}, FirstAccount: bootstrap, RegistrationStaysOpen: ongoing})
+			setRetryAfter(w, after)
+			f.Pages.Register(w, r, http.StatusTooManyRequests, FormView{Flashes: []Flash{{"error", "Too many registration attempts. Please try again later."}}, FirstAccount: bootstrap, RegistrationStaysOpen: ongoing})
 			return
 		}
 	}
@@ -190,14 +191,15 @@ func (f *Flow) changePassword(w http.ResponseWriter, r *http.Request) {
 		f.Pages.ChangePassword(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", msg}}})
 	}
 	if f.Limits.Enabled {
-		okIP, _ := f.Limiter.Allow("change_password:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login)
-		okUser, _ := f.Limiter.AllowAccount("change_password_account:user:"+strconv.FormatInt(p.UserID, 10), f.Limits.Login)
-		okUserIP, _ := f.Limiter.Allow("change_password_account:ip:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login)
+		okIP, afterIP := f.Limiter.Allow("change_password:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login)
+		okUser, afterUser := f.Limiter.AllowAccount("change_password_account:user:"+strconv.FormatInt(p.UserID, 10), f.Limits.Login)
+		okUserIP, afterUserIP := f.Limiter.Allow("change_password_account:ip:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login)
 		if !okIP || !okUser || !okUserIP {
 			if f.Audit != nil {
 				f.Audit.RateLimitExceeded("change_password", ip, p.Username)
 			}
-			show("Too many attempts. Please try again later.")
+			setRetryAfter(w, max(afterIP, afterUser, afterUserIP))
+			f.Pages.ChangePassword(w, r, http.StatusTooManyRequests, FormView{Flashes: []Flash{{"error", "Too many attempts. Please try again later."}}})
 			return
 		}
 	}

@@ -432,10 +432,11 @@ func TestLoginRateLimits(t *testing.T) {
 	b2.do("POST", "/login", creds("alice", "password1"))
 	b2.principal(t) // success released its reservation
 	b.do("POST", "/login", creds("alice", "wrong"))
-	b.do("POST", "/login", creds("alice", "password1"))
+	rec := b.do("POST", "/login", creds("alice", "password1"))
 	if got := e.pages.last(); got.login.Flashes[0].Message != msgTooManyLogins || got.login.Username != "alice" {
 		t.Fatalf("name limit not applied: %+v", got)
 	}
+	requireThrottled(t, rec)
 	if b.cookies["session"] != "" {
 		t.Fatal("signed in despite the limit")
 	}
@@ -623,12 +624,13 @@ func TestChangePassword(t *testing.T) {
 			t.Errorf("%s: %+v", c.want, got)
 		}
 	}
-	b.do("POST", "/change-password", url.Values{"current_password": {"password1"}, "new_password": {"newpassword"}, "confirm_password": {"newpassword"}})
-	if got := e.pages.last(); got.form.Flashes[0].Message != "Too many attempts. Please try again later." {
+	rec := b.do("POST", "/change-password", url.Values{"current_password": {"password1"}, "new_password": {"newpassword"}, "confirm_password": {"newpassword"}})
+	if got := e.pages.last(); got.page != "change_password" || got.form.Flashes[0].Message != "Too many attempts. Please try again later." {
 		t.Fatalf("change-password limit: %+v", got)
 	}
+	requireThrottled(t, rec)
 	e.clock.add(time.Minute)
-	rec := b.do("POST", "/change-password", url.Values{"current_password": {"password1"}, "new_password": {"newpassword"}, "confirm_password": {"newpassword"}})
+	rec = b.do("POST", "/change-password", url.Values{"current_password": {"password1"}, "new_password": {"newpassword"}, "confirm_password": {"newpassword"}})
 	if rec.Code != 302 || rec.Header().Get("Location") != "/" {
 		t.Fatalf("change %d", rec.Code)
 	}

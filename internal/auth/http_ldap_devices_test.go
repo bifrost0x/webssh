@@ -101,10 +101,11 @@ func TestDirectorySignInCeilingPerEntry(t *testing.T) {
 		e.browser().from(10+i).do("POST", PathLDAPLogin, creds(name, "wrong"))
 	}
 	stranger := e.browser().from(30)
-	stranger.do("POST", PathLDAPLogin, creds("ｏｗner", "dirpass1"))
+	rec := stranger.do("POST", PathLDAPLogin, creds("ｏｗner", "dirpass1"))
 	if signedIn(stranger) || e.pages.last().login.LDAPError != msgTooManyLogins {
 		t.Fatal("a new spelling passed the ceiling of the directory entry")
 	}
+	requireThrottled(t, rec)
 	if got := e.pages.last().login.Username; got != "ｏｗner" {
 		t.Fatalf("the directory form loses the name: %q", got)
 	}

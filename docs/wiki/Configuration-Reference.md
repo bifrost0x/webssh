@@ -155,6 +155,15 @@ Connection, transfer and background-work limits form one capacity model. Before 
 
 Rate-limit counters live in the process and reset when it restarts.
 
+A sign-in, LDAP sign-in, registration or password-change form refused by a
+limit answers `429 Too Many Requests` with a `Retry-After` header in seconds;
+the page and message are unchanged. A wrong password still answers `200`.
+Tools such as fail2ban or CrowdSec can match either the `429` in the reverse
+proxy's access log or the audit log lines `LOGIN_FAILED` and
+`RATE_LIMIT_EXCEEDED`, both of which carry `ip=`. Behind a proxy, set
+`TRUSTED_PROXIES` and `TRUSTED_PROXY_CIDRS` so `ip=` is the client address,
+not the proxy's.
+
 ### Sign-in protection (Admin setting)
 
 **Settings → Administration → Authentication → Sign-in protection** holds three

@@ -70,24 +70,26 @@ func (d *DirectorySignIn) login(w http.ResponseWriter, r *http.Request) {
 	ip := f.clientIP(r)
 	presented, password := r.PostFormValue("username"), r.PostFormValue("password")
 	username := pystr.Strip(presented)
-	limited := func(endpoint, user string) {
+	limited := func(endpoint, user string, after time.Duration) {
 		if f.Audit != nil {
 			f.Audit.RateLimitExceeded(endpoint, ip, user)
 		}
+		setRetryAfter(w, after)
 		d.page(w, r, http.StatusTooManyRequests, msgTooManyLogins)
 	}
 	if f.Limits.Enabled {
-		if ok, _ := f.Limiter.Allow("ldap_login:"+SourceBucket(ip, f.ipPrefix(ctx)), d.Rule); !ok {
-			limited("ldap_login", "")
+		if ok, after := f.Limiter.Allow("ldap_login:"+SourceBucket(ip, f.ipPrefix(ctx)), d.Rule); !ok {
+			limited("ldap_login", "", after)
 			return
 		}
 	}
 	var reservation []Reservation
 	if f.Limits.Enabled {
 		var ok bool
+		var after time.Duration
 		device, deviceUser := f.Devices.Trusted(r, DeviceLDAP, username)
-		if reservation, ok = f.reserveUsername(ctx, "ldap_login", username, ip, device); !ok {
-			limited("ldap_login_username", username)
+		if reservation, ok, after = f.reserveUsername(ctx, "ldap_login", username, ip, device); !ok {
+			limited("ldap_login_username", username, after)
 			return
 		}
 		if device != "" {
@@ -98,7 +100,7 @@ func (d *DirectorySignIn) login(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case fault.Is(err, fault.RateLimited):
 		f.Limiter.Release(reservation...)
-		limited("ldap_login_username", username)
+		limited("ldap_login_username", username, fault.RetryAfter(err))
 		return
 	case fault.Is(err, fault.AuthFailed):
 		if f.Audit != nil {
