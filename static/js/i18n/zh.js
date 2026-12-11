@@ -2667,6 +2667,7 @@ window.i18n.registerLocales({
         'accessibility.commandManagement': '命令管理',
         'accessibility.operatingSystemFilter': '操作系统筛选器',
         'session.persistentTmux': '持久会话（tmux）',
+        'session.postQuantum': '后量子密钥交换',
         'session.persistentTmuxHint': '关闭浏览器或 WebSSH 服务器重启时，仍在远程主机上保持终端运行，并自动重新连接到现有的 tmux 会话。',
         'session.mode': "终端会话",
         'session.modeShell': "标准 Shell",

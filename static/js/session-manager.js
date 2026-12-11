@@ -286,6 +286,8 @@ const SessionManager = {
             authType: sessionData.auth_type || 'password',
             fileSource: sessionData.file_source || null,
             restored: sessionData.restored === true,
+            keyExchange: typeof sessionData.key_exchange === 'string' ? sessionData.key_exchange : null,
+            postQuantum: sessionData.post_quantum === true,
         };
 
         this.createSessionTab(session_id);
@@ -355,6 +357,14 @@ const SessionManager = {
             herdrBadge.textContent = 'view_quilt';
             herdrBadge.title = window.i18n ? i18n.t('herdr.sessionMode') : 'Herdr';
             tab.appendChild(herdrBadge);
+        }
+        if (sess && sess.postQuantum) {
+            const pqBadge = document.createElement('span');
+            pqBadge.className = 'tab-pq-badge material-icons';
+            pqBadge.textContent = 'shield';
+            pqBadge.title = (window.i18n ? i18n.t('session.postQuantum') : 'Post-quantum key exchange') + (sess.keyExchange ? ': ' + sess.keyExchange : '');
+            pqBadge.setAttribute('aria-label', pqBadge.title);
+            tab.appendChild(pqBadge);
         }
         if (sess && sess.useTmux) {
             const tmuxBadge = document.createElement('span');

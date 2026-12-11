@@ -160,6 +160,16 @@ func sessionInfo(t client.Target) protocol.SessionInfo {
 	return info
 }
 
+// withKeyExchange adds the key exchange negotiated with the target to info.
+func withKeyExchange(info protocol.SessionInfo, h remoteHost) protocol.SessionInfo {
+	if h == nil || h.sshConn() == nil {
+		return info
+	}
+	info.KeyExchange = h.sshConn().KeyExchange()
+	info.PostQuantum = client.PostQuantum(info.KeyExchange)
+	return info
+}
+
 // maxDisplayName is the length of a display name in characters, as the
 // Python release cut it.
 const maxDisplayName = 128

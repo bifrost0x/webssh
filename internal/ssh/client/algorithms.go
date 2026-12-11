@@ -43,3 +43,11 @@ func Algorithms(legacy bool) ssh.Algorithms {
 	}
 	return a
 }
+
+// postQuantumKeyExchanges are the hybrid key exchange methods that combine a
+// post-quantum KEM with a classical exchange. A session key agreed with one
+// of them stays secret even if the classical part is broken later.
+var postQuantumKeyExchanges = []string{ssh.KeyExchangeMLKEM768X25519}
+
+// PostQuantum reports whether kex is a hybrid post-quantum key exchange.
+func PostQuantum(kex string) bool { return slices.Contains(postQuantumKeyExchanges, kex) }

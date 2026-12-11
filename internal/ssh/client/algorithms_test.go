@@ -236,3 +236,44 @@ func TestRestrictSignerRSACertificate(t *testing.T) {
 		t.Fatal("unrestrictable certificate signer accepted")
 	}
 }
+
+// The hybrid post-quantum key exchange is offered first, with and without
+// the legacy setting, so every server that supports it negotiates it.
+func TestPostQuantumKeyExchangeOfferedFirst(t *testing.T) {
+	for _, legacy := range []bool{false, true} {
+		if kex := Algorithms(legacy).KeyExchanges; len(kex) == 0 || kex[0] != ssh.KeyExchangeMLKEM768X25519 {
+			t.Errorf("legacy=%v: key exchanges %v", legacy, kex)
+		}
+	}
+	if !PostQuantum(ssh.KeyExchangeMLKEM768X25519) || PostQuantum(ssh.KeyExchangeCurve25519) || PostQuantum("") {
+		t.Fatal("PostQuantum misclassifies key exchanges")
+	}
+}
+
+// KeyExchange reports what the target negotiated: the hybrid method with a
+// server that offers it, the classical one with a server that does not.
+func TestConnReportsNegotiatedKeyExchange(t *testing.T) {
+	for name, tc := range map[string]struct {
+		server []string
+		want   string
+	}{
+		"post-quantum": {nil, ssh.KeyExchangeMLKEM768X25519},
+		"classical":    {[]string{ssh.KeyExchangeCurve25519, ssh.KeyExchangeECDHP256}, ssh.KeyExchangeCurve25519},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var calls int
+			cfg := passwordServer("u", "pw", &calls)
+			cfg.KeyExchanges = tc.server
+			s := startServer(t, cfg)
+			d, _ := newDialer(trusting(s), nil)
+			c, err := d.Dial(t.Context(), target(s, "u", Auth{Password: "pw"}), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = c.Close() }()
+			if got := c.KeyExchange(); got != tc.want {
+				t.Fatalf("KeyExchange() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

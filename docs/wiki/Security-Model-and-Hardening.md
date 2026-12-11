@@ -85,6 +85,29 @@ WebSSH uses a per-user known-hosts store and trust-on-first-use workflow. A newl
 
 Do not train users to accept changed keys as routine. Validate the remote host's fingerprint through a separate channel.
 
+## Post-quantum readiness
+
+No quantum computer can break RSA or elliptic-curve cryptography today. The
+present risk is traffic recorded now and decrypted once one exists, and the
+key exchange is what protects against that.
+
+- **WebSSH to SSH servers:** the hybrid `mlkem768x25519-sha256` is offered
+  first and used with every server that supports it (OpenSSH 9.9 or later).
+  The session tab shows it; see
+  [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys#key-exchange-and-post-quantum-protection).
+- **Browser to WebSSH:** TLS ends at your reverse proxy. Current browsers
+  offer the hybrid `X25519MLKEM768`; whether it is used depends on the proxy.
+  See [Reverse Proxy](Reverse-Proxy-and-Subfolder-Deployment#post-quantum-tls).
+- **WebSSH to identity providers:** OIDC, LDAP over TLS and GitHub sign-in
+  use the Go TLS client, which offers `X25519MLKEM768` first; the provider
+  decides whether it is used.
+- **Stored data:** keys and secrets are sealed with AES-256-GCM and derived
+  with HKDF-SHA256; passwords are hashed with Argon2id. Known quantum
+  algorithms do not threaten these at their key sizes.
+- **Signatures stay classical:** SSH host and user keys, TLS certificates and
+  passkeys. Their weakness matters only for an active attack at the time of
+  use, not for recorded traffic.
+
 ## Identity-provider hardening
 
 - LDAP: use `ldaps://` or StartTLS, validate the server certificate, use a read-only least-privileged service account, and restrict user/group filters.

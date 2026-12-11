@@ -51,6 +51,11 @@ type SessionInfo struct {
 	UseTmux             bool   `json:"use_tmux"`
 	TmuxSessionName     string `json:"tmux_session_name"`
 	DisplayName         string `json:"display_name"`
+	// KeyExchange is the key exchange method negotiated with the target and
+	// PostQuantum whether it is a hybrid post-quantum method. Both are
+	// absent when the session has no live connection to describe.
+	KeyExchange string `json:"key_exchange,omitempty"`
+	PostQuantum bool   `json:"post_quantum,omitempty"`
 	// Herdr says the saved host grants the Herdr overview to this session
 	// and the integration is on; UseHerdr that the session runs Herdr as
 	// its program (herdr.session_flags of the Python release).

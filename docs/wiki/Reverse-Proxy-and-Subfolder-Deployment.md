@@ -338,6 +338,29 @@ Within that depth WebSSH also trusts `X-Forwarded-Host` and
 realtime origin check. The outermost proxy must set or remove these headers
 itself, never pass through values a client sent.
 
+## Post-quantum TLS
+
+Terminal output, typed passwords and file transfers cross the TLS connection
+between browser and proxy. Current browsers offer the hybrid key exchange
+`X25519MLKEM768`; the proxy decides whether it is used.
+
+- **Caddy and Traefik** use the Go TLS stack, which enables it by default in
+  builds with Go 1.24 or later.
+- **Nginx, HAProxy and Apache** use OpenSSL and get it by default with
+  OpenSSL 3.5 or later. A system-wide crypto policy or an explicit
+  `ssl_ecdh_curve`, `curves` or `SSLOpenSSLConfCmd Curves` setting can remove
+  it; list `X25519MLKEM768` first if you set the groups yourself.
+
+Check the result with OpenSSL 3.5 or later, which offers the hybrid first. With
+it in use, the command prints `Negotiated TLS1.3 group: X25519MLKEM768`:
+
+```bash
+openssl s_client -connect ssh.example.com:443 </dev/null 2>/dev/null | grep 'Negotiated'
+```
+
+In Chromium, the Security tab of the developer tools shows the key exchange
+of the page as `X25519MLKEM768`.
+
 ## Validation
 
 ```bash

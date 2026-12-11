@@ -795,7 +795,8 @@ body[data-theme="paper"] .terminal-pane {
 }
 
 .tab-tmux-badge,
-.tab-herdr-badge {
+.tab-herdr-badge,
+.tab-pq-badge {
     font-size: 11px;
     margin-left: 2px;
     opacity: 0.85;

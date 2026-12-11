@@ -91,6 +91,17 @@ func (c *Conn) Done() <-chan struct{} { return c.done }
 // host key was verified and on which the user authenticated.
 func (c *Conn) ServerVersion() string { return string(c.client.ServerVersion()) }
 
+// KeyExchange is the key exchange method negotiated with the target in the
+// last completed key exchange, as named in the SSH protocol. Jump hosts
+// only carry the target's encrypted transport, so the target's method is
+// the one that protects the session.
+func (c *Conn) KeyExchange() string {
+	if m, ok := c.client.Conn.(ssh.AlgorithmsConnMetadata); ok {
+		return m.Algorithms().KeyExchange
+	}
+	return ""
+}
+
 // guard closes the whole connection when ctx ends or the setup budget runs
 // out before disarm is called. x/crypto/ssh waits for the answer to a
 // channel open or a channel request without a context, so a peer that

@@ -114,7 +114,8 @@ func newLabManager(t *testing.T, profiles fakeProfiles) *Manager {
 	}
 	db := storetest.Open(t, hostkey.Schema())
 	dialer := &client.Dialer{Net: policy, HostKeys: hostkey.New(db, log)}
-	m, err := New(Config{}, Deps{Quotas: testQuotas(t, 10, 5), Shells: dialer, Profiles: profiles, Log: log})
+	// As in production, the dialer also serves the connection of each session.
+	m, err := New(Config{}, Deps{Quotas: testQuotas(t, 10, 5), Shells: dialer, Connections: dialer, Profiles: profiles, Log: log})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,6 +229,11 @@ func TestLabTerminal(t *testing.T) {
 			}
 			if tc.profile == "jump" && res.Info.ViaJump == "" || tc.profile == "socks" && !res.Info.ViaSOCKS {
 				t.Fatalf("info %+v", res.Info)
+			}
+			// The lab runs current OpenSSH, which negotiates the hybrid
+			// post-quantum key exchange first.
+			if res.Info.KeyExchange != "mlkem768x25519-sha256" || !res.Info.PostQuantum {
+				t.Fatalf("key exchange %q, post-quantum %v", res.Info.KeyExchange, res.Info.PostQuantum)
 			}
 			labRun(t, m, peer, ch, 1, "echo C8=$((6*7)); id -un\r", "C8=42")
 			labRun(t, m, peer, ch, 2, "printf '\\033[c'; echo DA-DONE\r", "DA-DONE")

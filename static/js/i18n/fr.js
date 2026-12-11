@@ -2679,6 +2679,7 @@ window.i18n.registerLocales({
         'accessibility.commandManagement': 'Gestion des commandes',
         'accessibility.operatingSystemFilter': 'Filtre du système d’exploitation',
         'session.persistentTmux': 'Session persistante (tmux)',
+        'session.postQuantum': 'Échange de clés post-quantique',
         'session.persistentTmuxHint': 'Maintient le terminal actif sur l’hôte distant lorsque vous fermez le navigateur ou que le serveur WebSSH redémarre. Se rattache automatiquement à une session tmux existante.',
         'session.mode': "Session du terminal",
         'session.modeShell': "Shell standard",

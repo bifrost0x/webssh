@@ -2651,6 +2651,7 @@ window.i18n.registerLocales({
         'accessibility.commandManagement': 'Quản lý lệnh',
         'accessibility.operatingSystemFilter': 'Bộ lọc hệ điều hành',
         'session.persistentTmux': 'Phiên liên tục (tmux)',
+        'session.postQuantum': 'Trao đổi khóa hậu lượng tử',
         'session.persistentTmuxHint': 'Giữ terminal hoạt động trên máy chủ từ xa khi bạn đóng trình duyệt hoặc máy chủ WebSSH khởi động lại. Tự động kết nối lại với phiên tmux hiện có.',
         'session.mode': "Phiên terminal",
         'session.modeShell': "Shell thông thường",
