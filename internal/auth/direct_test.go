@@ -41,7 +41,7 @@ func TestSignInDirect(t *testing.T) {
 	if _, err := e.flow.PendingUser(r); fault.CodeOf(err) != fault.MFARestart {
 		t.Fatal("pending sign-in survived the passkey sign-in")
 	}
-	if !e.audit.has("AUTHENTICATION_SUCCESS") {
+	if !e.audit.has("AUTHENTICATION_SUCCESS") || !e.audit.contains("ip_address") || !e.audit.contains("user_agent") {
 		t.Fatalf("audit %v", e.audit.events)
 	}
 	// Unknown and ineligible accounts get no session.

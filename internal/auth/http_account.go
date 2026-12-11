@@ -111,7 +111,7 @@ func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := Pending{UserID: acc.ID, Generation: acc.AuthGeneration, PrimaryMethod: f.Password.Name(), Assurance: session.Basic, Continuation: "/"}
-	if err := f.finalize(ctx, w, p, []string{p.PrimaryMethod}); err != nil {
+	if err := f.finalize(ctx, w, r, p, []string{p.PrimaryMethod}); err != nil {
 		f.fail(w, r, err)
 		return
 	}

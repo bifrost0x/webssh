@@ -147,7 +147,7 @@ func (d *DirectorySignIn) finish(w http.ResponseWriter, r *http.Request, userID 
 		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "ldap", MFARequired: true, MFAMethods: methods})
 		return nil
 	}
-	if err := f.finalize(ctx, w, p, []string{p.PrimaryMethod}); err != nil {
+	if err := f.finalize(ctx, w, r, p, []string{p.PrimaryMethod}); err != nil {
 		return err
 	}
 	f.redirect(w, r, PublicContinuation(f.Root, p.Continuation))

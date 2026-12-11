@@ -147,6 +147,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 		if m.cancelled(att) {
 			return protocol.TerminalOpened{}, errCancelled
 		}
+		m.auditConnectFailed(p, target, err)
 		return protocol.TerminalOpened{}, err
 	}
 	sh, tm := o.shell, o.tmux
@@ -191,6 +192,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 		}
 	}
 	info, _ = s.snapshot()
+	m.auditOpened(p, target, s, info, plan.reattach)
 	return protocol.TerminalOpened{SessionID: s.id, Info: m.withFileSource(p, info)}, nil
 }
 

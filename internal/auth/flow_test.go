@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json/jsontext"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -131,8 +132,14 @@ type audit struct {
 	events []string
 }
 
-func (a *audit) add(s string)                                { a.mu.Lock(); a.events = append(a.events, s); a.mu.Unlock() }
-func (a *audit) Security(e string, kv ...any)                { a.add(e) }
+func (a *audit) add(s string) { a.mu.Lock(); a.events = append(a.events, s); a.mu.Unlock() }
+func (a *audit) Security(e string, kv ...any) {
+	if e == "AUTHENTICATION_SUCCESS" {
+		// Record where the sign-in came from as well.
+		e += fmt.Sprint(kv...)
+	}
+	a.add(e)
+}
 func (a *audit) LoginAttempt(u string, ok bool, _, _ string) { a.add("LOGIN:" + u) }
 func (a *audit) Logout(u, _ string)                          { a.add("LOGOUT:" + u) }
 func (a *audit) Registration(u string, ok bool, _ string) {
@@ -144,6 +151,17 @@ func (a *audit) Registration(u string, ok bool, _ string) {
 }
 func (a *audit) PasswordChange(u string, _ bool, _ string) { a.add("PASSWORD_CHANGE:" + u) }
 func (a *audit) RateLimitExceeded(e, _, _ string)          { a.add("RATE_LIMIT:" + e) }
+func (a *audit) contains(part string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, e := range a.events {
+		if strings.Contains(e, part) {
+			return true
+		}
+	}
+	return false
+}
+
 func (a *audit) has(prefix string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()

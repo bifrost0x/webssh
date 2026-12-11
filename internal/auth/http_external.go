@@ -68,7 +68,7 @@ func (f *Flow) SignInExternal(w http.ResponseWriter, r *http.Request, in Externa
 	if err := f.pending().cancel(ctx, f.binding(r)); err != nil {
 		f.logger().WarnContext(ctx, "pending sign-in not discarded", "error", err)
 	}
-	if err := f.finalize(ctx, w, p, []string{in.Method}); err != nil {
+	if err := f.finalize(ctx, w, r, p, []string{in.Method}); err != nil {
 		return err
 	}
 	f.redirect(w, r, PublicContinuation(f.Root, p.Continuation))

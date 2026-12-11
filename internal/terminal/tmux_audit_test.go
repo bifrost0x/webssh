@@ -30,6 +30,20 @@ func (a *recordingAudit) SecurityWarning(event string, kv ...any) {
 	a.kv = append(a.kv, kv)
 }
 
+// only returns the recorded events named in names, in order.
+func (a *recordingAudit) only(names ...string) ([]string, [][]any) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	var events []string
+	var kv [][]any
+	for i, ev := range a.events {
+		if slices.Contains(names, ev) {
+			events, kv = append(events, ev), append(kv, a.kv[i])
+		}
+	}
+	return events, kv
+}
+
 func (a *recordingAudit) snapshot() ([]string, [][]any) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -102,7 +116,7 @@ func TestBannerDecisionAudited(t *testing.T) {
 		}
 	}
 	<-done
-	events, kv := audit.snapshot()
+	events, kv := audit.only("SSH_AUTH_BANNER_DECISION")
 	want := []string{"ACCEPTED", "DECLINED", "TIMED_OUT"}
 	if len(events) != len(want) {
 		t.Fatalf("audit %v %v", events, kv)

@@ -220,7 +220,7 @@ func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", MFARequired: true, MFAMethods: f.methods(ctx, userID)})
 		return
 	}
-	if err := f.finalize(ctx, w, p, []string{p.PrimaryMethod}); err != nil {
+	if err := f.finalize(ctx, w, r, p, []string{p.PrimaryMethod}); err != nil {
 		f.fail(w, r, err)
 		return
 	}

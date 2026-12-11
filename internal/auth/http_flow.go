@@ -243,7 +243,7 @@ func (f *Flow) factor(kind string) Factor {
 // must confirm it.
 // The caller answers with a redirect or JSON: the CSRF token of the page
 // changes with the new session.
-func (f *Flow) finalize(ctx context.Context, w http.ResponseWriter, p Pending, methods []string) error {
+func (f *Flow) finalize(ctx context.Context, w http.ResponseWriter, r *http.Request, p Pending, methods []string) error {
 	if err := f.confirm(ctx, p.UserID); err != nil {
 		return err
 	}
@@ -268,7 +268,8 @@ func (f *Flow) finalize(ctx context.Context, w http.ResponseWriter, p Pending, m
 			name = a.Username
 		}
 		f.Audit.Security("AUTHENTICATION_SUCCESS", "user", name, "primary_method", p.PrimaryMethod,
-			"assurance", string(p.Assurance), "methods", strings.Join(methods, ","))
+			"assurance", string(p.Assurance), "methods", strings.Join(methods, ","),
+			"ip_address", f.clientIP(r), "user_agent", r.UserAgent())
 	}
 	return nil
 }
@@ -297,7 +298,7 @@ func (f *Flow) CompletePending(w http.ResponseWriter, r *http.Request, userID in
 	if assurance.Rank() > p.Assurance.Rank() {
 		p.Assurance = assurance
 	}
-	if err := f.finalize(r.Context(), w, p, []string{p.PrimaryMethod, method}); err != nil {
+	if err := f.finalize(r.Context(), w, r, p, []string{p.PrimaryMethod, method}); err != nil {
 		return "", err
 	}
 	return PublicContinuation(f.Root, p.Continuation), nil
