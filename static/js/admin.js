@@ -1668,6 +1668,7 @@
         // Only servers that know the role permissions send these.
         ['settingDiscoveryUsers', 'host_discovery_users'],
         ['settingReachabilityUsers', 'host_reachability_users'],
+        ['settingRequirePostQuantum', 'ssh_require_post_quantum'],
     ];
     const SIGN_IN_PROTECTION_FIELDS = [
         ['signInUsernameLimit', 'login_username_limit'],

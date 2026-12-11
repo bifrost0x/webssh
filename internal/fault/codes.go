@@ -84,6 +84,10 @@ const (
 	// A jump host refused to forward to the next hop (forwarding turned
 	// off there, for example AllowTcpForwarding no or a permitopen rule).
 	JumpForwardingRefused Code = "jump_forwarding_refused"
+	// The connection requires the hybrid post-quantum key exchange and
+	// the server does not offer it. Details name the hop and, when the
+	// server sent a readable one, its software version.
+	PostQuantumUnavailable Code = "post_quantum_unavailable"
 
 	// The tailnet rule of the network policy refused the target or relay;
 	// the page shows its own hint (admins get a link to the setting).
@@ -186,6 +190,8 @@ var catalog = map[Code]entry{
 	ChannelRejected:     {statusBadGateway, "The host refused the session."},
 
 	JumpForwardingRefused: {statusBadGateway, "The jump host does not allow forwarding to this host."},
+
+	PostQuantumUnavailable: {statusBadGateway, "The host does not offer the post-quantum key exchange this connection requires."},
 
 	TailnetRouteRestricted: {statusForbidden, "This target is on the tailnet and requires Tailscale SSH."},
 

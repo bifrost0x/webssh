@@ -258,3 +258,55 @@ func TestAuditBackupCount(t *testing.T) {
 		t.Errorf("count %d", app.AuditBackupCount)
 	}
 }
+
+// The post-quantum requirement: off by default, only an administrator with
+// a step-up grant changes it, stored under its policy key, and turning it
+// off again is audited as a warning.
+func TestAdminRequirePostQuantum(t *testing.T) {
+	t.Parallel()
+	f := newAdmin(t, Environment{})
+	if _, body := f.do(t, f.admin, http.MethodGet, "", false); body[SettingRequirePostQuantum] != false {
+		t.Fatalf("default %v", body[SettingRequirePostQuantum])
+	}
+	if code, _ := f.do(t, principaltest.User(2), http.MethodPost, `{"ssh_require_post_quantum":true}`, true); code != 403 {
+		t.Errorf("non-admin POST %d", code)
+	}
+	if code, body := f.do(t, f.admin, http.MethodPost, `{"ssh_require_post_quantum":true}`, false); code != 403 || body["code"] != "step_up_required" {
+		t.Errorf("missing step-up %d %v", code, body)
+	}
+	if code, body := f.post(t, `{"ssh_require_post_quantum":"yes"}`); code != 400 || body["error"] != "ssh_require_post_quantum must be a boolean" {
+		t.Errorf("non-boolean %d %v", code, body)
+	}
+	if app, _ := f.h.Settings.App(t.Context()); app.Policy.RequirePostQuantum {
+		t.Fatal("refused requests turned the requirement on")
+	}
+	if code, body := f.post(t, `{"ssh_require_post_quantum":true}`); code != 200 || body[SettingRequirePostQuantum] != true {
+		t.Fatalf("turn on %d %v", code, body)
+	}
+	app, _ := f.h.Settings.App(t.Context())
+	if !app.Policy.RequirePostQuantum {
+		t.Fatal("requirement not in effect")
+	}
+	var value string
+	if err := f.db.Read(t.Context(), func(tx *store.Tx) error {
+		return tx.QueryRowContext(t.Context(), `SELECT value FROM settings_app WHERE key = ?`, PolicyRequirePostQuantum).Scan(&value)
+	}); err != nil || value != "true" {
+		t.Fatalf("stored %q %v", value, err)
+	}
+	if len(app.MaterialisedSettings()) != 0 {
+		t.Errorf("listed as materialised: %v", app.MaterialisedSettings())
+	}
+	f.post(t, `{"ssh_require_post_quantum":false}`)
+	if app, _ := f.h.Settings.App(t.Context()); app.Policy.RequirePostQuantum {
+		t.Fatal("requirement still in effect")
+	}
+	joined := strings.Join(f.audit.events, "\n")
+	for _, want := range []string{
+		"INFO APPLICATION_FEATURE_CHANGED adminuser1featuressh_require_post_quantumenabledtrue",
+		"WARNING APPLICATION_FEATURE_CHANGED adminuser1featuressh_require_post_quantumenabledfalse",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("audit misses %q in\n%s", want, joined)
+		}
+	}
+}

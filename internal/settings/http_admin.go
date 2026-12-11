@@ -124,6 +124,7 @@ func (h *AdminHTTP) view(a App) map[string]any {
 	body["automation_enabled"] = a.AutomationEnabled
 	body[SettingDiscoveryUsers] = slices.Contains(a.Policy.Discovery, RoleUser)
 	body[SettingReachabilityUsers] = slices.Contains(a.Policy.Reachability, RoleUser)
+	body[SettingRequirePostQuantum] = a.Policy.RequirePostQuantum
 	return body
 }
 
@@ -218,7 +219,8 @@ func (h *AdminHTTP) check(a App, data map[string]jsontext.Value) (map[string]any
 		changes[name] = b
 	}
 	for _, name := range []string{"credentials_enabled", "automation_enabled", "ssh_gateway_enabled", "herdr_enabled",
-		"support_links_enabled", "tailscale_ssh_restrict_tailnet_routes", SettingDiscoveryUsers, SettingReachabilityUsers} {
+		"support_links_enabled", "tailscale_ssh_restrict_tailnet_routes", SettingDiscoveryUsers, SettingReachabilityUsers,
+		SettingRequirePostQuantum} {
 		if v, ok := data[name]; ok {
 			b, isBool := asBool(v)
 			if !isBool {

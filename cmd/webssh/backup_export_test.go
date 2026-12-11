@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json/jsontext"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -8,6 +9,8 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/backup"
 	"github.com/bifrost0x/webssh/internal/keyring"
+	"github.com/bifrost0x/webssh/internal/realtime/protocol"
+	"github.com/bifrost0x/webssh/internal/settings"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -59,6 +62,15 @@ func TestExportScrubsEveryRemoteCredential(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	// The post-quantum requirements, global and per host, are carried.
+	if _, err := sys.settings.UpdateAdmin(t.Context(), map[string]any{settings.SettingRequirePostQuantum: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sys.hosts.SaveProfile(t.Context(), 1, protocol.HostsProfileSave{Name: jsontext.Value(`"pq"`),
+		Host: jsontext.Value(`"pq.example"`), Username: jsontext.Value(`"u"`), AuthType: jsontext.Value(`"password"`),
+		RequirePostQuantum: jsontext.Value(`true`)}); err != nil {
+		t.Fatal(err)
+	}
 	archive := filepath.Join(t.TempDir(), "export.tar")
 	_, material, err := keyring.MaterialLocation(sys.cfg.DataDir, false)
 	if err != nil {
@@ -81,6 +93,12 @@ func TestExportScrubsEveryRemoteCredential(t *testing.T) {
 		if n := countRows(t, edb, `SELECT count(*) FROM `+table); n != 0 {
 			t.Errorf("the export holds %d rows of %s", n, table)
 		}
+	}
+	if n := countRows(t, edb, `SELECT count(*) FROM settings_app WHERE key = 'ssh.require_post_quantum' AND value = 'true'`); n != 1 {
+		t.Error("the export lost the global post-quantum requirement")
+	}
+	if n := countRows(t, edb, `SELECT count(*) FROM hosts_profiles WHERE legacy_extra = '{"require_post_quantum":true}'`); n != 1 {
+		t.Error("the export lost the per-host post-quantum requirement")
 	}
 }
 

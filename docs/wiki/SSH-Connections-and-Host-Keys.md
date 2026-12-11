@@ -275,6 +275,36 @@ trusted earlier get no changed-key warning when their server adds an
 refuses records of this type. The legacy algorithm setting does not change
 the order: the hybrid exchange stays first.
 
+### Require the post-quantum key exchange
+
+By default WebSSH falls back to a classical exchange when a server does not
+offer the hybrid one. **Require post-quantum key exchange** in the host editor
+turns that fallback off for one saved host; the same switch in
+Administration → Integrations turns it off for every connection of every user,
+typed connections and Quick SFTP included. Both are off by default. A
+connection requires it when either is on.
+
+With the requirement WebSSH offers only `mlkem768x25519-sha256`, on the target
+and on its jump host. A server that does not offer it is refused during key
+exchange, before any password or key is sent, and the error names the hop
+(target or jump host) and, when the server sent a readable one, its software
+version, for example `OpenSSH_9.6p1`. Servers with OpenSSH 8.5 to 9.8 are
+refused too: their `sntrup761x25519-sha512@openssh.com` is not implemented.
+
+The requirement wins over **Allow legacy SSH algorithms**: the legacy setting
+then adds no key exchange, only its ciphers, MAC and the `ssh-rsa` host key.
+
+Through an SSH gateway such as Warpgate the requirement applies to the
+connection to the gateway only. The gateway opens its own connection to the
+backend; WebSSH cannot see or enforce how that one is protected. The
+requirement does not change host keys, user keys or the HTTPS connection of
+the browser.
+
+Turning the requirement on does not close established sessions; it applies to
+new connections and reconnects. Releases before this setting keep the stored
+values but ignore them, so after a rollback to such a release connections fall
+back to a classical exchange again.
+
 ## Network and SSRF policy
 
 `BLOCK_INTERNAL_SSH=true` blocks loopback, link-local, private, reserved, and

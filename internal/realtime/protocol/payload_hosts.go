@@ -42,6 +42,9 @@ type HostsProfileSave struct {
 	// RunsWebSSH marks the host that runs this WebSSH; automation runs it
 	// last and alone. A boolean.
 	RunsWebSSH jsontext.Value `json:"runs_webssh"`
+	// RequirePostQuantum offers only the hybrid post-quantum key exchange
+	// on every hop of the host, jump host included; a boolean.
+	RequirePostQuantum jsontext.Value `json:"require_post_quantum"`
 	// ExpectedUpdatedAt is the updated_at of the host as the editor loaded
 	// it; a string. An update whose stored host has another one is refused
 	// with precondition_failed, so an edit in another window is not lost

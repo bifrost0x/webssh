@@ -52,6 +52,8 @@ type hop struct {
 	role   Role
 	dest   string // what the previous relay is asked to reach
 	signer ssh.Signer
+	// requirePostQuantum is Target.RequirePostQuantum.
+	requirePostQuantum bool
 }
 
 func (d *Dialer) defaults() Dialer {
@@ -151,9 +153,9 @@ func (d *Dialer) prepare(ctx context.Context, t Target) ([]hop, error) {
 	}
 	hops := make([]hop, 0, len(t.Jumps)+1)
 	for _, j := range t.Jumps {
-		hops = append(hops, hop{Hop: j, role: RoleJump})
+		hops = append(hops, hop{Hop: j, role: RoleJump, requirePostQuantum: t.RequirePostQuantum})
 	}
-	hops = append(hops, hop{Hop: t.Hop, role: RoleTarget})
+	hops = append(hops, hop{Hop: t.Hop, role: RoleTarget, requirePostQuantum: t.RequirePostQuantum})
 	for i := range hops {
 		h := &hops[i]
 		canonical, err := netpolicy.CanonicalHost(h.Host)

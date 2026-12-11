@@ -73,9 +73,11 @@ func resolve(all stores, owner int64, profileID string, variants bool) (client.T
 	useTmux, _ := p.get("use_tmux")
 	useHerdr, _ := p.get("use_herdr")
 	herdr, _ := p.get("herdr")
+	requirePQ, _ := p.get("require_post_quantum")
 	t := client.Target{
-		Owner: owner,
-		Hop:   hop,
+		Owner:              owner,
+		Hop:                hop,
+		RequirePostQuantum: string(requirePQ) == "true",
 		Display: client.Display{
 			ProfileID:      profileID,
 			Name:           p.text("name"),

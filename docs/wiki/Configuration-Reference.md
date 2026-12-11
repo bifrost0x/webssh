@@ -484,6 +484,13 @@ administrator reauthentication. Each saved host opts in separately. Disabling
 it stops further Herdr status requests and Herdr session starts without
 disconnecting established sessions; saved host options are retained.
 
+**Require post-quantum key exchange** in Administration → Integrations offers
+only the hybrid `mlkem768x25519-sha256` key exchange on every SSH connection
+and refuses servers without it. It is off by default, has no environment
+variable and requires administrator reauthentication; turning it off again is
+audited as a warning. A saved host can require it on its own. See
+[Key exchange and post-quantum protection](SSH-Connections-and-Host-Keys#require-the-post-quantum-key-exchange).
+
 Signed-in users see links to support WebSSH development in the account menu
 and the Settings side panel. **Project support links** in Administration →
 Integrations hides them for all users; the links load nothing from external

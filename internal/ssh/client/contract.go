@@ -47,6 +47,12 @@ type Target struct {
 	// Variant is the SSH gateway or Tailscale SSH form of the connection
 	// (variant.go); nil for an ordinary one.
 	Variant *Variant
+	// RequirePostQuantum offers only the hybrid post-quantum key exchange
+	// on every hop, jump hosts included. A server without it fails with
+	// fault.PostQuantumUnavailable. For an SSH gateway (Variant.Relay)
+	// it covers the connection to the gateway, not the gateway's own
+	// connection onward.
+	RequirePostQuantum bool
 }
 
 // Hop is one SSH server on the way to the target.

@@ -1561,6 +1561,8 @@ const ProfileManager = {
         this.loadHerdrEditor(profile, useTmux?.dataset.default === 'true');
         const legacyAlgorithms = document.getElementById('profileEditorLegacyAlgorithms');
         if (legacyAlgorithms) legacyAlgorithms.checked = profile?.legacy_algorithms === true;
+        const requirePostQuantum = document.getElementById('profileEditorRequirePostQuantum');
+        if (requirePostQuantum) requirePostQuantum.checked = profile?.require_post_quantum === true;
         const runsWebSSH = document.getElementById('profileEditorRunsWebSSH');
         if (runsWebSSH) runsWebSSH.checked = profile?.runs_webssh === true;
 
@@ -1792,6 +1794,8 @@ const ProfileManager = {
         else if (useTmux) payload.use_tmux = useTmux.checked;
         const legacyAlgorithms = document.getElementById('profileEditorLegacyAlgorithms');
         if (legacyAlgorithms) payload.legacy_algorithms = legacyAlgorithms.checked;
+        const requirePostQuantum = document.getElementById('profileEditorRequirePostQuantum');
+        if (requirePostQuantum) payload.require_post_quantum = requirePostQuantum.checked;
         const runsWebSSH = document.getElementById('profileEditorRunsWebSSH');
         if (runsWebSSH) payload.runs_webssh = runsWebSSH.checked;
         if (this.editingProfileId) payload.id = this.editingProfileId;

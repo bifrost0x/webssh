@@ -14,7 +14,10 @@
 #     runs, a web backup, and a long step of each account that is still on
 #     the host when the container stops; its offline and its web backup
 #     restore with the previous release (on copies of the volumes), which
-#     then starts on them;
+#     then starts on them; on a copy it requires the post-quantum key
+#     exchange globally and for the saved host and refuses the classical
+#     target, the previous release keeps both through its own edit and
+#     connects, and the candidate refuses the target again;
 #   3 the previous release again: it starts, shows hosts, runs and
 #     schedules, collects the steps left on the host, keeps the mark
 #     through its own edit of the host, exports the hosts, runs the due
@@ -228,7 +231,16 @@ phase theme-again
 check "the candidate stops with exit 0" stop
 copy "$P" "$P-b" || bad "copy of the volumes"
 volumes "$P-b"
+check "the candidate starts on a copy of its data" start "$IMG"
+phase pq-save
+check "the candidate stops with exit 0" stop
 check "the previous release starts on a copy of the data of the candidate" start "$OLD_IMG"
+phase pq-back
+check "the previous release stops with exit 0" stop
+check "the candidate starts on the data the previous release changed" start "$IMG"
+phase pq-again
+check "the candidate stops with exit 0" stop
+check "the previous release starts again on the copy" start "$OLD_IMG"
 phase web-restore
 check "the previous release comes back after the web restore" restart_after_restore
 EXPECT_RESTORE=1 phase restored

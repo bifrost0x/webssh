@@ -38,6 +38,13 @@
         return { keyType, fingerprint, hop: details.hop };
     }
 
+    // The software version a post_quantum_unavailable refusal names, in the
+    // form the server checks it ("OpenSSH_9.6p1"); anything else is left out.
+    function serverVersion(details) {
+        const version = details?.server_version;
+        return typeof version === 'string' && /^[A-Za-z0-9._+-]{1,64}$/.test(version) ? version : '';
+    }
+
     // A UI hint only; the server enforces every admin permission.
     function currentUserIsAdmin() {
         if (typeof document === 'undefined') { return false; }
@@ -166,6 +173,21 @@
                 type: 'error',
                 duration: 12000,
             };
+        }
+        if (data?.code === 'post_quantum_unavailable') {
+            const jump = data.details?.hop === 'jump_host';
+            const parts = [jump
+                ? translated(translate, 'sshErrors.postQuantumUnavailableJump',
+                    'The jump host does not support the post-quantum key exchange mlkem768x25519-sha256 that this connection requires, so WebSSH did not connect.')
+                : translated(translate, 'sshErrors.postQuantumUnavailable',
+                    'The host does not support the post-quantum key exchange mlkem768x25519-sha256 that this connection requires, so WebSSH did not connect.')];
+            const version = serverVersion(data.details);
+            if (version) {
+                parts.push(translated(translate, 'sshErrors.postQuantumServerVersion', 'The server reports {version}.', { version }));
+            }
+            parts.push(translated(translate, 'sshErrors.postQuantumHint',
+                'It needs OpenSSH 9.9 or later. OpenSSH 8.5 to 9.8 offer only sntrup761x25519-sha512@openssh.com, which WebSSH does not support. To connect anyway, turn off "Require post-quantum key exchange" for this host, or ask your administrator if it is required for all hosts.'));
+            return { message: parts.join(' '), type: 'error', duration: 12000 };
         }
         if (data?.code === 'no_common_algorithm') {
             return {
