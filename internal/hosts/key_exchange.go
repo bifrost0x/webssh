@@ -161,6 +161,9 @@ func (k *KeyExchangeRecorder) write(owner int64) {
 			cancel()
 			switch {
 			case err == nil:
+			case stopped.Err() != nil:
+				// Shutdown gave up waiting and ended the write.
+				k.logger().Debug("key exchange of a saved host not stored", "profile_id", id, "error", err)
 			case isQuota(err):
 				// A full host store stays full until the user frees room;
 				// the record is not worth a warning on every connection.

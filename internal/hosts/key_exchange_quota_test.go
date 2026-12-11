@@ -62,7 +62,7 @@ func plainHost(name string) protocol.HostsProfileSave {
 
 // A key exchange record never takes room from the user: a save that fits
 // the limit without the records also succeeds with them, and the records
-// give way so that the stored data keeps the limit, which the previous
+// are dropped so that the stored data keeps the limit, which the previous
 // release checks with them.
 func TestKeyExchangeRecordsNeverBlockAUserWrite(t *testing.T) {
 	const hosts = 60
@@ -105,7 +105,7 @@ func TestKeyExchangeRecordsNeverBlockAUserWrite(t *testing.T) {
 
 // A jump host write that exceeds the combined limit only because of the
 // records of saved hosts drops those records.
-func TestKeyExchangeRecordsGiveWayToAJumpHost(t *testing.T) {
+func TestKeyExchangeRecordsAreDroppedForAJumpHost(t *testing.T) {
 	const hosts = 60
 	jump := protocol.HostsJumpSave{Name: v(`"Bastion"`), Host: v(`"bastion.example"`), Username: v(`"u"`), AuthType: v(`"password"`)}
 	plain, _, _ := manyHosts(t, hosts, false)
@@ -131,5 +131,35 @@ func TestKeyExchangeRecordsGiveWayToAJumpHost(t *testing.T) {
 	}
 	if !withinStoredLimits(s.Limits, jumpKind, all, all[jumpKind.key]) {
 		t.Fatal("the stored data exceeds the combined limit")
+	}
+}
+
+// When a new record does not fit, the host keeps no record rather than an
+// outdated one: a downgrade must not stay hidden in the report.
+func TestKeyExchangeWithoutRoomRemovesTheOutdatedRecord(t *testing.T) {
+	s := seeded(t, Legacy{})
+	id, login := saveHost(t, s, oracleUser, "Web", "web.example")
+	at := time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC)
+	pq := KeyExchange{Method: "mlkem768x25519-sha256", PostQuantum: true, ServerVersion: classicVersion, CheckedAt: at}
+	if changed, err := s.RecordKeyExchange(t.Context(), oracleUser, id, login, pq); !changed || err != nil {
+		t.Fatalf("record: %v %v", changed, err)
+	}
+	before := storedStores(t, s, oracleUser)
+	s.Limits.StoreMaxBytes = documentSize(profileKind, before[profileKind.key], false) - 50
+
+	classical := KeyExchange{Method: "curve25519-sha256", ServerVersion: classicVersion, CheckedAt: at.Add(time.Minute)}
+	if changed, err := s.RecordKeyExchange(t.Context(), oracleUser, id, login, classical); changed || !isQuota(err) {
+		t.Fatalf("record without room: %v %v", changed, err)
+	}
+	if got, ok := storedKeyExchange(t, s, oracleUser, id); ok {
+		t.Fatalf("outdated record kept: %+v", got)
+	}
+	after := storedStores(t, s, oracleUser)
+	if len(after[profileKind.key]) != len(before[profileKind.key]) {
+		t.Fatal("the host itself changed")
+	}
+	// Without a record, a refusal changes nothing.
+	if changed, err := s.RecordKeyExchange(t.Context(), oracleUser, id, login, classical); changed || !isQuota(err) {
+		t.Fatalf("second record without room: %v %v", changed, err)
 	}
 }

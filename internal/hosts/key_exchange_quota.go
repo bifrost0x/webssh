@@ -45,25 +45,38 @@ func withUserData(all stores) stores {
 }
 
 // withinStoredLimits reports whether the stores, with next as the records
-// of k, keep the byte limits as they are stored, key exchange records
-// included. Like checkGrowth it accepts the compact form.
+// of k and key exchange records included, keep the byte limits as an
+// earlier release counts them: every store passes the size check of
+// checkGrowth for a write of itself, its own size compact or indented and
+// the other stores indented, without the allowance for writes that do not
+// grow.
 func withinStoredLimits(l Limits, k kind, all stores, next []record) bool {
-	for _, indent := range []bool{true, false} {
-		total, fits := 0, true
-		for _, other := range allKinds {
-			records := all[other.key]
-			if other.key == k.key {
-				records = next
-			}
-			size := documentSize(other, records, indent)
-			fits = fits && size <= l.StoreMaxBytes
-			total += size
+	current := make(stores, len(allKinds))
+	indented := map[string]int{}
+	total := 0
+	for _, kind := range allKinds {
+		current[kind.key] = all[kind.key]
+		if kind.key == k.key {
+			current[kind.key] = next
 		}
-		if fits && total <= l.ConfigMaxBytes {
-			return true
+		indented[kind.key] = documentSize(kind, current[kind.key], true)
+		total += indented[kind.key]
+	}
+	for _, kind := range allKinds {
+		others := total - indented[kind.key]
+		fits := false
+		for _, indent := range []bool{true, false} {
+			size := documentSize(kind, current[kind.key], indent)
+			if size <= l.StoreMaxBytes && size+others <= l.ConfigMaxBytes {
+				fits = true
+				break
+			}
+		}
+		if !fits {
+			return false
 		}
 	}
-	return false
+	return true
 }
 
 // writeStore checks a user's write of next as the records of k and stores

@@ -75,14 +75,16 @@ func (s *Service) updateProfile(ctx context.Context, owner int64, id string, ep 
 }
 
 // changeProfile is updateProfile; with keyExchange the change stores a key
-// exchange record, which is refused when the stored data would no longer
-// keep the byte limits with it.
+// exchange record. When the stored data would no longer keep the byte
+// limits with it, the host's earlier record is removed instead, so that no
+// outdated record stays, and the call ends with a quota error.
 func (s *Service) changeProfile(ctx context.Context, owner int64, id string, ep Login,
 	change func(r *record) bool, keyExchange bool) (saved record, found, changed bool, err error) {
 	key := ep.key()
 	if key == "" {
 		return record{}, false, false, nil
 	}
+	refused := false
 	err = s.DB.Write(ctx, func(tx *store.Tx) error {
 		all, err := loadStores(ctx, tx, owner)
 		if err != nil {
@@ -102,13 +104,19 @@ func (s *Service) changeProfile(ctx context.Context, owner int64, id string, ep 
 		}
 		next[index] = r
 		if keyExchange {
-			if err := checkGrowth(s.Limits, profileKind, all, next); err != nil {
-				return err
+			if checkGrowth(s.Limits, profileKind, all, next) == nil && withinStoredLimits(s.Limits, profileKind, all, next) {
+				saved = r
+				return replace(ctx, tx, profileTable, owner, next)
 			}
-			if !withinStoredLimits(s.Limits, profileKind, all, next) {
-				return quotaError("no room for the key exchange record")
+			// Removing the earlier record only makes the store smaller.
+			refused, changed = true, false
+			saved = profiles[index]
+			if !saved.has(keyExchangeField) {
+				return nil
 			}
-			saved = r
+			saved = saved.clone()
+			saved.del(keyExchangeField)
+			next[index] = saved
 			return replace(ctx, tx, profileTable, owner, next)
 		}
 		_, trimmed, err := s.writeStore(ctx, tx, owner, profileKind, all, next)
@@ -120,6 +128,9 @@ func (s *Service) changeProfile(ctx context.Context, owner int64, id string, ep 
 	})
 	if err != nil {
 		return record{}, false, false, err
+	}
+	if refused {
+		return saved, found, false, quotaError("no room for the key exchange record")
 	}
 	return saved, found, changed, nil
 }
