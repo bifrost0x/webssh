@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 
 	"github.com/bifrost0x/webssh/internal/pystr"
 )
@@ -32,6 +33,8 @@ var cookieName = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
 
 // loadSessions follows config.py from ADMIN_USERS to the output flow
 // limits, then reads the limit of detached terminals the Go release adds.
+const defaultHSTSMaxAge = 31536000
+
 func loadSessions(p *parser, c *Config, in *pending) {
 	c.Accounts.AdminUsers = p.csvList("ADMIN_USERS", "ADMIN_USERS")
 	c.Accounts.AdminPanelEnabled = p.flag("ADMIN_PANEL_ENABLED", "ADMIN_PANEL_ENABLED", "true")
@@ -74,6 +77,14 @@ func loadSessions(p *parser, c *Config, in *pending) {
 		}
 	}
 	p.record("SESSION_COOKIE_SECURE", c.Cookies.Secure)
+	hstsAge := p.goBounded("HSTS_MAX_AGE", defaultHSTSMaxAge, 0, 2*defaultHSTSMaxAge)
+	hstsSub := p.goFlag("HSTS_INCLUDE_SUBDOMAINS", "true")
+	if hstsAge != defaultHSTSMaxAge || !hstsSub {
+		c.Cookies.HSTS = "max-age=" + strconv.FormatInt(hstsAge, 10)
+		if hstsSub && hstsAge > 0 {
+			c.Cookies.HSTS += "; includeSubDomains"
+		}
+	}
 
 	c.Proxies.HopsExplicit = p.present("TRUSTED_PROXIES")
 	c.Proxies.Hops = int(min(p.nonNegative("TRUSTED_PROXIES", 0), 1<<31-1))

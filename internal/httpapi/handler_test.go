@@ -34,7 +34,7 @@ func TestSecurityHeadersOnEveryResponse(t *testing.T) {
 		}
 		for name, want := range map[string]string{
 			"X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "0",
-			"Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+			"Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": permissionsPolicy,
 			"Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 		} {
 			if got := h.Get(name); got != want {

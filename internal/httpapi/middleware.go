@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"github.com/bifrost0x/webssh/internal/config"
 )
 
 // contentSecurityPolicy is the policy of the Python release with two
@@ -34,26 +36,41 @@ const contentSecurityPolicy = "default-src 'self'; " +
 	"object-src 'none'; " +
 	"frame-ancestors 'none';"
 
+// permissionsPolicy turns off browser features WebSSH never uses, so a
+// script that got in cannot reach them either. Clipboard stays allowed:
+// copy and paste are core terminal actions.
+const permissionsPolicy = "accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), " +
+	"hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()"
+
 // setSecurityHeaders adds the headers every response carries, as the
 // Python release's add_security_headers does. Cache-Control defaults to
 // no-store: pages and API answers carry account data; the static handler
-// sets its own policy.
-func setSecurityHeaders(h http.Header, debugMode bool) {
+// sets its own policy. Cross-Origin-Resource-Policy keeps other sites from
+// embedding answers; the static handler relaxes it for its files.
+func setSecurityHeaders(h http.Header, cfg config.Config) {
 	h.Set("Content-Security-Policy", contentSecurityPolicy)
 	h.Set("X-Frame-Options", "DENY")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-XSS-Protection", "0")
 	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-	h.Set("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
-	if !debugMode {
-		h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+	h.Set("Permissions-Policy", permissionsPolicy)
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	if !cfg.Debug {
+		h.Set("Strict-Transport-Security", hstsValue(cfg.Cookies))
 	}
 	h.Set("Cache-Control", "no-store")
 }
 
+func hstsValue(c config.Cookies) string {
+	if c.HSTS == "" {
+		return "max-age=31536000; includeSubDomains"
+	}
+	return c.HSTS
+}
+
 // SecurityHeaders adds the headers of every response to h, for answers
 // written before the edge runs (the maintenance answer).
-func SecurityHeaders(h http.Header, debugMode bool) { setSecurityHeaders(h, debugMode) }
+func SecurityHeaders(h http.Header, cfg config.Config) { setSecurityHeaders(h, cfg) }
 
 // Per-request deadlines. The listener has only a header timeout and an
 // idle timeout, because a server-wide read or write timeout would stay on

@@ -217,7 +217,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	info := h.proxy.resolve(r)
 	r = r.WithContext(withInfo(r.Context(), info))
-	setSecurityHeaders(w.Header(), h.cfg.Debug)
+	setSecurityHeaders(w.Header(), h.cfg)
 	rec := &statusRecorder{ResponseWriter: w}
 	if announcesBody(r) && r.ProtoMajor == 1 {
 		rec.body = &bodyTracker{ReadCloser: r.Body, want: r.ContentLength}

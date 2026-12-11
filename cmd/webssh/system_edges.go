@@ -133,7 +133,7 @@ func (s *system) handler() http.Handler {
 		if on && !isProbe(s.cfg.ApplicationRoot, r.URL.Path) &&
 			(reason != backup.MaintenanceRestore || strings.TrimPrefix(r.URL.Path, s.cfg.ApplicationRoot) != restoreStatusPath) {
 			httpapi.BoundAnswer(w, r, s.log)
-			httpapi.SecurityHeaders(w.Header(), s.cfg.Debug)
+			httpapi.SecurityHeaders(w.Header(), s.cfg)
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Retry-After", "60")
 			w.WriteHeader(http.StatusServiceUnavailable)
