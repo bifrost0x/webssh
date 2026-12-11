@@ -101,10 +101,7 @@ func (s *Service) saveSOCKSProxy(ctx context.Context, owner int64, req protocol.
 		if !validSOCKSProxy(&r) {
 			return fault.New(fault.ValidationError, "Failed to save SOCKS proxy")
 		}
-		if err := checkGrowth(s.Limits, socksKind, all, next); err != nil {
-			return err
-		}
-		if err := replace(ctx, tx, socksTable, owner, next); err != nil {
+		if _, _, err := s.writeStore(ctx, tx, owner, socksKind, all, next); err != nil {
 			return err
 		}
 		return runStored(ctx, tx, then, r)

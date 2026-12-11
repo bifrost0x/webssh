@@ -164,10 +164,8 @@ func (s *Service) CacheGreetingPlatforms(ctx context.Context, owner int64, obser
 		if changed == 0 {
 			return nil
 		}
-		if err := checkGrowth(s.Limits, profileKind, all, next); err != nil {
-			return err
-		}
-		return replace(ctx, tx, profileTable, owner, next)
+		_, _, err = s.writeStore(ctx, tx, owner, profileKind, all, next)
+		return err
 	})
 	if err != nil {
 		return 0, err

@@ -148,11 +148,12 @@ func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.Hos
 		if !validProfile(&saved) {
 			return fault.New(fault.ValidationError, "Failed to save profile")
 		}
-		if err := checkGrowth(s.Limits, profileKind, all, next); err != nil {
+		_, trimmed, err := s.writeStore(ctx, tx, owner, profileKind, all, next)
+		if err != nil {
 			return err
 		}
-		if err := replace(ctx, tx, profileTable, owner, next); err != nil {
-			return err
+		if trimmed {
+			saved.del(keyExchangeField)
 		}
 		return runStored(ctx, tx, then, saved)
 	})

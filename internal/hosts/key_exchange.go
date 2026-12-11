@@ -213,13 +213,13 @@ func (s *Service) RecordKeyExchange(ctx context.Context, owner int64, id string,
 	if err != nil || r == nil || !keyExchangeDue(r, kx) {
 		return false, err
 	}
-	_, _, changed, err = s.updateProfile(ctx, owner, id, ep, func(r *record) bool {
+	_, _, changed, err = s.changeProfile(ctx, owner, id, ep, func(r *record) bool {
 		if !keyExchangeDue(r, kx) {
 			return false
 		}
 		r.set(keyExchangeField, value)
 		return true
-	})
+	}, true)
 	return changed, err
 }
 

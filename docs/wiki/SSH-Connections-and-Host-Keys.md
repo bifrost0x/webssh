@@ -274,7 +274,10 @@ server's protocol and software version (for example
 time. Quick connections without a saved
 host and SSH gateway hosts are not recorded. An unchanged result is written
 again at most once a day. The record stays with the host while its address,
-user and route stay the same, and is not part of the host export.
+user and route stay the same, and is not part of the host export. It does
+not count against the user's connection storage limits: when a user's own
+change needs the room, WebSSH drops the records, and stores a new one only
+where it fits.
 Administrators see how many hosts last used a classical exchange, grouped by
 server version and without users or addresses, under
 **Settings → SSH key exchange** (see

@@ -71,6 +71,14 @@ func number(v jsontext.Value) (float64, bool) {
 // is gone or its endpoint changed meanwhile.
 func (s *Service) updateProfile(ctx context.Context, owner int64, id string, ep Login,
 	change func(r *record) bool) (saved record, found, changed bool, err error) {
+	return s.changeProfile(ctx, owner, id, ep, change, false)
+}
+
+// changeProfile is updateProfile; with keyExchange the change stores a key
+// exchange record, which is refused when the stored data would no longer
+// keep the byte limits with it.
+func (s *Service) changeProfile(ctx context.Context, owner int64, id string, ep Login,
+	change func(r *record) bool, keyExchange bool) (saved record, found, changed bool, err error) {
 	key := ep.key()
 	if key == "" {
 		return record{}, false, false, nil
@@ -93,11 +101,22 @@ func (s *Service) updateProfile(ctx context.Context, owner int64, id string, ep 
 			return nil
 		}
 		next[index] = r
-		if err := checkGrowth(s.Limits, profileKind, all, next); err != nil {
-			return err
+		if keyExchange {
+			if err := checkGrowth(s.Limits, profileKind, all, next); err != nil {
+				return err
+			}
+			if !withinStoredLimits(s.Limits, profileKind, all, next) {
+				return quotaError("no room for the key exchange record")
+			}
+			saved = r
+			return replace(ctx, tx, profileTable, owner, next)
+		}
+		_, trimmed, err := s.writeStore(ctx, tx, owner, profileKind, all, next)
+		if trimmed {
+			r.del(keyExchangeField)
 		}
 		saved = r
-		return replace(ctx, tx, profileTable, owner, next)
+		return err
 	})
 	if err != nil {
 		return record{}, false, false, err

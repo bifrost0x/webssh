@@ -131,10 +131,7 @@ func (s *Service) saveJumpHost(ctx context.Context, owner int64, req protocol.Ho
 		if !validJumpHost(&r) {
 			return fault.New(fault.ValidationError, "Failed to save jump host")
 		}
-		if err := checkGrowth(s.Limits, jumpKind, all, next); err != nil {
-			return err
-		}
-		if err := replace(ctx, tx, jumpTable, owner, next); err != nil {
+		if _, _, err := s.writeStore(ctx, tx, owner, jumpKind, all, next); err != nil {
 			return err
 		}
 		return runStored(ctx, tx, then, r)
