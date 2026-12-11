@@ -24,7 +24,7 @@
 # command forms of the Python image and its Compose files (ADR 0011,
 # cmd/webssh/legacy.go, pyshim.go, healthshim.go).
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4@sha256:5f1b98fa02fe396ebce2a0227a0e08309e11792915b9dd2e1f71053d7e7e6666 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5@sha256:136941523eae697a27517a6ecc060bdb3638096779dc6159a0760eb4f784a0cd AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 # The patched SMB client fork is bound by a replace directive in go.mod
