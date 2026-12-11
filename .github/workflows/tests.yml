@@ -105,7 +105,7 @@ jobs:
           python-version: '3.15'
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version-file: uv.toml
 
@@ -126,9 +126,9 @@ jobs:
         run: python -m pytest tests -q -p no:cacheprovider
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
 
       - name: Install locked Node dependencies
@@ -190,9 +190,9 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
 
       - name: Install locked Node dependencies
@@ -263,9 +263,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
       - name: Install locked Node dependencies
         run: npm ci
@@ -284,13 +284,13 @@ jobs:
           set -euo pipefail
           # The Microsoft Playwright image includes browser binaries and OS libraries.
           # This avoids invoking apt on ephemeral hosted runners during font E2E.
-          node -e 'if (require("playwright/package.json").version !== "1.65.1") process.exit(1)'
+          node -e 'if (require("playwright/package.json").version !== "1.66.0") process.exit(1)'
           docker run --detach --rm --init --network host --user pwuser \
             --name "$WEBSSH_FONT_BROWSER_CONTAINER" \
             --label "webssh.ci-run=$GITHUB_RUN_ID" \
             --mount "type=bind,source=$PWD/node_modules,target=/work/node_modules,readonly" \
             --workdir /work \
-            mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579 \
+            mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe \
             node /work/node_modules/playwright/cli.js run-server --host 127.0.0.1 --port 4355
           ready=false
           for _ in $(seq 1 60); do
@@ -423,9 +423,9 @@ jobs:
 
       - name: Set up Node.js
         if: ${{ !cancelled() }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
 
       # The pin of rollback.sh names the published image of its tag.
       - name: Check the pinned previous release
@@ -490,9 +490,9 @@ jobs:
           cache: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
 
       - name: Build the release archives twice and compare them
         run: |
