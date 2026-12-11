@@ -102,7 +102,14 @@ func (s *system) buildCapabilities(in bootInput) error {
 	if in.network != nil {
 		network = in.network(s.policy)
 	}
-	dialer := &client.Dialer{Net: network, HostKeys: s.hostkeys, Keys: s.vault, Logger: s.log}
+	keyExchanges := &hosts.KeyExchangeRecorder{Hosts: s.hosts, Log: s.log}
+	s.closers = append(s.closers, func() error {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		return keyExchanges.Shutdown(ctx)
+	})
+	dialer := &client.Dialer{Net: network, HostKeys: s.hostkeys, Keys: s.vault, Logger: s.log,
+		Connected: func(t client.Target, c *client.Conn) { keyExchanges.Connected(t, c) }}
 	routes := terminal.SavedRoutes(s.hosts)
 	if opt.terminalRoutes != nil {
 		routes = opt.terminalRoutes
@@ -210,6 +217,8 @@ func (s *system) registerHTTP(mux *http.ServeMux) {
 	(&settings.HTTP{Settings: s.settings, Gates: featureGates{s.gates}, Tour: tourDeployment(cfg, s.lookup, true),
 		BasePath: cfg.ApplicationRoot, Logger: s.log}).Register(mux)
 	(&hosts.HTTP{Service: s.hosts, Logger: s.log}).Register(mux)
+	(&hosts.KeyExchangeHTTP{Service: s.hosts, Users: s.userNames, Enabled: cfg.Accounts.AdminPanelEnabled,
+		Logger: s.log}).Register(mux)
 	(&hostops.OverviewHTTP{Inventory: overviewInventory{hosts: s.hosts, vault: s.vault}, Trust: hostTrust{s.hostkeys},
 		Reach: s.optional.reachability, Logger: s.log}).Register(mux)
 	(&hostkey.HTTP{Store: s.hostkeys, Targets: sshTargets{s.hosts}, StepUp: s.stepup, Enabled: cfg.Features.HostKeyManagement, Logger: s.log, Audit: s.audit}).Register(mux)
@@ -230,4 +239,17 @@ func clientAddrString(r *http.Request) string {
 		return a.String()
 	}
 	return ""
+}
+
+// userNames maps every account ID to its user name.
+func (s *system) userNames(ctx context.Context) (map[int64]string, error) {
+	all, err := s.accounts.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	names := make(map[int64]string, len(all))
+	for _, a := range all {
+		names[a.ID] = a.Username
+	}
+	return names, nil
 }

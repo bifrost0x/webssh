@@ -41,7 +41,7 @@ function loadManager() {
     manager.scrollTabIntoView = () => {};
     manager.updateSessionStatus = () => {};
     manager.hideReconnectOverlay = () => {};
-    return {manager, field: id => context.document.getElementById(id)};
+    return {manager, elements, field: id => context.document.getElementById(id)};
 }
 
 const base = {host: 'srv.example', port: 22, username: 'dev'};
@@ -82,4 +82,43 @@ test('assistive technology hears the post-quantum status of a tab', () => {
     assert.equal(manager.tabAccessibleName({username: 'dev', host: 'srv.example', postQuantum: true, keyExchange: 'mlkem768x25519-sha256'}),
         'dev@srv.example, Post-quantum key exchange: mlkem768x25519-sha256');
     assert.equal(manager.tabAccessibleName({username: 'dev', host: 'srv.example', postQuantum: false}), 'dev@srv.example');
+});
+
+test('a classical session tab carries a quiet notice; gateway and unknown sessions none', () => {
+    const {manager, field} = loadManager();
+    manager.createSession({...base, session_id: 'pq', key_exchange: 'mlkem768x25519-sha256', post_quantum: true});
+    manager.createSession({...base, session_id: 'classic', key_exchange: 'curve25519-sha256', post_quantum: false});
+    manager.createSession({...base, session_id: 'jump', key_exchange: 'mlkem768x25519-sha256', post_quantum: false});
+    manager.createSession({...base, session_id: 'gateway'});
+    const notices = field('sessionTabs').children.map(tab => tab.children
+        .filter(child => /tab-kex-notice/.test(child.className))
+        .map(child => ({icon: child.textContent, title: child.title, hidden: child.attributes['aria-hidden']})));
+    assert.deepEqual(notices, [
+        [],
+        [{icon: 'gpp_maybe', hidden: 'true',
+            title: 'Classical key exchange: curve25519-sha256. Recorded traffic could be decrypted later by a quantum computer; the server may need an update.'}],
+        [{icon: 'gpp_maybe', hidden: 'true', title: 'A jump host uses a classical key exchange; this session is not post-quantum on every hop.'}],
+        [],
+    ]);
+});
+
+test('assistive technology hears the classical key exchange of a tab', () => {
+    const {manager} = loadManager();
+    manager.profileNameFor = () => null;
+    assert.equal(manager.tabAccessibleName({username: 'dev', host: 'srv.example', postQuantum: false, keyExchange: 'curve25519-sha256'}),
+        'dev@srv.example, Classical key exchange: curve25519-sha256. Recorded traffic could be decrypted later by a quantum computer; the server may need an update.');
+    assert.equal(manager.tabAccessibleName({username: 'dev', host: 'srv.example', postQuantum: false, keyExchange: null}), 'dev@srv.example');
+});
+
+test('the notice follows a language change', () => {
+    const {manager, elements, field} = loadManager();
+    manager.createSession({...base, session_id: 'classic', key_exchange: 'curve25519-sha256', post_quantum: false});
+    const tab = field('sessionTabs').children[0];
+    elements.set('tab-classic', tab);
+    const notice = tab.children.find(child => /tab-kex-notice/.test(child.className));
+    tab.querySelector = selector => (selector.includes('.tab-kex-notice') ? notice : null);
+    manager.postQuantumLabel = () => 'Klassischer Schlüsselaustausch';
+    manager.refreshPostQuantumLabels();
+    assert.equal(notice.title, 'Klassischer Schlüsselaustausch');
+    assert.match(tab.attributes['aria-label'], /Klassischer Schlüsselaustausch$/);
 });

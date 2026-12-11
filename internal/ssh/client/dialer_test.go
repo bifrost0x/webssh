@@ -715,3 +715,29 @@ func TestRemoteTextNeverReachesTheMessage(t *testing.T) {
 		t.Fatalf("the cause is kept for logs: %v", errs[0])
 	}
 }
+
+// Connected sees each connection Dial returns, and nothing of a failed
+// attempt.
+func TestConnectedSeesEachConnection(t *testing.T) {
+	calls := 0
+	s := startServer(t, passwordServer("u", "pw", &calls))
+	d, _ := newDialer(trusting(s), nil)
+	var seen []*Conn
+	d.Connected = func(tg Target, c *Conn) {
+		if tg.Hop.User != "u" {
+			t.Errorf("target %+v", tg.Hop)
+		}
+		seen = append(seen, c)
+	}
+	c, err := d.Dial(t.Context(), target(s, "u", Auth{Password: "pw"}), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if _, err := d.Dial(t.Context(), target(s, "u", Auth{Password: "wrong"}), nil); err == nil {
+		t.Fatal("wrong password accepted")
+	}
+	if len(seen) != 1 || seen[0] != c || c.KeyExchange() == "" {
+		t.Fatalf("Connected saw %d connections", len(seen))
+	}
+}

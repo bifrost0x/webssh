@@ -44,6 +44,10 @@ type Dialer struct {
 	// renewed; 0 is the x/crypto default.
 	RekeyThreshold uint64
 	Logger         *slog.Logger
+	// Connected, when set, sees every connection Dial returns, before
+	// Dial returns it. It must not block and must not close the
+	// connection.
+	Connected func(Target, *Conn)
 }
 
 // hop is a validated hop with everything the handshake needs.
@@ -129,6 +133,9 @@ func (d *Dialer) Dial(ctx context.Context, t Target, ix Interaction) (*Conn, err
 			_ = c.Close()
 			return nil, fail(ctx, RoleTarget, false, err)
 		}
+	}
+	if cfg.Connected != nil {
+		cfg.Connected(t, c)
 	}
 	return c, nil
 }

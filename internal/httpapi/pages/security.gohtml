@@ -85,6 +85,7 @@
             <button class="admin-tab" type="button" data-tab="settings" data-settings-section="registration"><span class="material-icons" aria-hidden="true">person_add</span><span data-i18n="admin.registration">Registration</span></button>
             <button class="admin-tab" type="button" data-tab="settings" data-settings-section="integrations"><span class="material-icons" aria-hidden="true">extension</span><span data-i18n="admin.integrations">Integrations</span></button>
             {{if $.HostKeyManagementEnabled}}<button class="admin-tab" type="button" data-tab="settings" data-settings-section="host-trust"><span class="material-icons" aria-hidden="true">verified_user</span><span data-i18n="admin.globalSshTrust">Global SSH trust</span></button>{{end}}
+            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="key-exchange"><span class="material-icons" aria-hidden="true">shield</span><span data-i18n="admin.kexTitle">SSH key exchange</span></button>
             {{if $.AuditExportEnabled}}
             <button class="admin-tab" type="button" data-tab="audit"><span class="material-icons" aria-hidden="true">receipt_long</span><span data-i18n="admin.auditLogs">Audit Logs</span></button>
             <button class="admin-tab" type="button" data-tab="settings" data-settings-section="retention"><span class="material-icons" aria-hidden="true">inventory_2</span><span data-i18n="admin.auditRetention">Audit retention</span></button>
@@ -522,6 +523,7 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
     <script src="{{$.Asset "js/customer-workflows.js"}}"></script>
     <script src="{{$.Asset "js/restore-status-flow.js"}}"></script>
     <script src="{{$.Asset "js/byte-size.js"}}"></script>
+    <script src="{{$.Asset "js/key-exchange-report.js"}}"></script>
     <script src="{{$.Asset "js/visible-text.js"}}"></script>
     <script src="{{$.Asset "js/admin.js"}}"></script>
     {{end}}

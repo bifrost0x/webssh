@@ -254,8 +254,26 @@ the shield appears only when every hop uses it: the target's transport runs
 end to end through each jump host, but the login to a jump host is protected
 only by that hop's own exchange. Sessions through an SSH gateway such as
 Warpgate never show the shield, because the gateway opens its own connection
-to the backend and WebSSH cannot see how that one is protected. A tab without
-the shield makes no statement either way.
+to the backend and WebSSH cannot see how that one is protected.
+
+A session that uses a classical exchange shows a small, muted shield with an
+exclamation mark instead, in the spirit of the warning OpenSSH 10.1 prints.
+Its tooltip names the method and says that recorded traffic could be
+decrypted later by a quantum computer and that the server may need an update;
+through a jump host that uses a classical exchange it names the jump host. It
+never interrupts the session. Gateway sessions and sessions whose method is
+not known show neither mark.
+
+For each saved host WebSSH keeps the key exchange of the last connection to
+it: terminal sessions, file transfers and automation runs alike. It records
+the target's method, whether every hop used the hybrid exchange, the
+server's SSH version line and the time. Quick connections without a saved
+host and SSH gateway hosts are not recorded. An unchanged result is written
+again at most once a day. The record stays with the host while its address,
+user and route stay the same, and is not part of the host export.
+Administrators see the hosts whose last connection was classical under
+**Settings → SSH key exchange** (see
+[Administration, Audit and Diagnostics](Administration-Audit-and-Diagnostics#ssh-key-exchange-report)).
 
 OpenSSH 10.6 added the hybrid signature `ssh-mldsa44-ed25519`, which
 combines the post-quantum ML-DSA-44 with Ed25519. WebSSH signs with it when a

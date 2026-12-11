@@ -803,6 +803,14 @@ body[data-theme="paper"] .terminal-pane {
     cursor: help;
 }
 
+/* Muted on purpose: a hint about the server, not an alarm. */
+.tab-kex-notice {
+    font-size: 11px;
+    margin-left: 2px;
+    opacity: 0.45;
+    cursor: help;
+}
+
 .terminal-scrollbar {
     position: absolute;
     top: 0;

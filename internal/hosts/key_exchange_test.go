@@ -1,0 +1,354 @@
+package hosts
+
+import (
+	"context"
+	"encoding/json/jsontext"
+	json "encoding/json/v2"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/realtime/protocol"
+	"github.com/bifrost0x/webssh/internal/ssh/client"
+	"github.com/bifrost0x/webssh/internal/store"
+)
+
+type fakeKeyExchangeConn struct {
+	kex, version string
+	pq           bool
+}
+
+func (c fakeKeyExchangeConn) KeyExchange() string   { return c.kex }
+func (c fakeKeyExchangeConn) PostQuantum() bool     { return c.pq }
+func (c fakeKeyExchangeConn) ServerVersion() string { return c.version }
+
+const classicVersion = "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13"
+
+// saveHost saves a password host of owner and returns its id and login.
+func saveHost(t *testing.T, s *Service, owner int64, name, host string) (string, Login) {
+	t.Helper()
+	out, err := s.SaveProfile(t.Context(), owner, protocol.HostsProfileSave{Name: v(`"` + name + `"`), Host: v(`"` + host + `"`),
+		Username: v(`"u"`), AuthType: v(`"password"`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Trim(field(t, out, "id"), `"`), Login{Host: host, Port: 22, User: "u"}
+}
+
+func storedKeyExchange(t *testing.T, s *Service, owner int64, id string) (KeyExchange, bool) {
+	t.Helper()
+	var stored jsontext.Value
+	if err := s.DB.Read(t.Context(), func(tx *store.Tx) error {
+		profiles, err := load(t.Context(), tx, profileTable, owner)
+		if i := find(profiles, id); err == nil && i >= 0 {
+			stored, _ = profiles[i].get(keyExchangeField)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return parseKeyExchange(stored)
+}
+
+func TestRecordKeyExchange(t *testing.T) {
+	s := seeded(t, Legacy{})
+	ctx := t.Context()
+	id, login := saveHost(t, s, oracleUser, "Web", "web.example")
+	at := time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC)
+	kx := KeyExchange{Method: "curve25519-sha256", ServerVersion: classicVersion + "\r\x00\x7f", CheckedAt: at}
+
+	changed, err := s.RecordKeyExchange(ctx, oracleUser, id, login, kx)
+	if err != nil || !changed {
+		t.Fatalf("first connection not recorded: %v %v", changed, err)
+	}
+	got, ok := storedKeyExchange(t, s, oracleUser, id)
+	if !ok || got.Method != kx.Method || got.PostQuantum || got.ServerVersion != classicVersion || !got.CheckedAt.Equal(at) {
+		t.Fatalf("stored %+v %v", got, ok)
+	}
+
+	// The same exchange within a day is not written again.
+	kx.CheckedAt = at.Add(time.Hour)
+	if changed, err := s.RecordKeyExchange(ctx, oracleUser, id, login, kx); err != nil || changed {
+		t.Fatalf("unchanged exchange written: %v %v", changed, err)
+	}
+	// A day later it is, and a change at once.
+	kx.CheckedAt = at.Add(KeyExchangeRefresh)
+	if changed, _ := s.RecordKeyExchange(ctx, oracleUser, id, login, kx); !changed {
+		t.Fatal("a day-old record was not renewed")
+	}
+	kx.Method, kx.PostQuantum, kx.CheckedAt = "mlkem768x25519-sha256", true, kx.CheckedAt.Add(time.Minute)
+	if changed, _ := s.RecordKeyExchange(ctx, oracleUser, id, login, kx); !changed {
+		t.Fatal("a new method was not recorded")
+	}
+	if got, _ := storedKeyExchange(t, s, oracleUser, id); !got.PostQuantum || got.Method != kx.Method {
+		t.Fatalf("stored %+v", got)
+	}
+
+	// Another login, a missing host and an empty method write nothing.
+	other := login
+	other.User = "root"
+	for _, c := range []struct {
+		id    string
+		login Login
+		kx    KeyExchange
+	}{
+		{id, other, KeyExchange{Method: "curve25519-sha256", CheckedAt: at.Add(48 * time.Hour)}},
+		{"missing", login, KeyExchange{Method: "curve25519-sha256", CheckedAt: at}},
+		{id, login, KeyExchange{Method: "\x00", CheckedAt: at.Add(72 * time.Hour)}},
+	} {
+		if changed, err := s.RecordKeyExchange(ctx, oracleUser, c.id, c.login, c.kx); err != nil || changed {
+			t.Errorf("%s %+v: written %v %v", c.id, c.login, changed, err)
+		}
+	}
+}
+
+// The member has no column: it lives in legacy_extra, the hosts schema
+// keeps the version and the columns the previous release knows, and that
+// release reads the row with its own column list.
+func TestKeyExchangeKeepsTheSchemaOfThePreviousRelease(t *testing.T) {
+	if n := len(Schema().Migrations); n != 2 {
+		t.Fatalf("hosts schema has %d migrations; the previous release refuses a database past version 2", n)
+	}
+	previousColumns := []string{
+		"id", "name", "host", "port", "username", "auth_type", "key_id",
+		"jump_host_id", "socks_proxy_id", "startup_mode", "startup_commands",
+		"command_id", "command_set_id", "parameters_override", "use_tmux",
+		"herdr", "use_herdr", "group", "favorite", "created_at", "updated_at",
+		"sort_order", "platform_icon", "detected_platform", "greeting_platform",
+		"detected_services", "services_checked_at", "detected_maintenance",
+		"detected_family", "detected_os_id", "detected_os_version",
+		"detected_virt", "detected_container_access", "detected_guests",
+		"detected_graphical", "detection_state", "platform_checked_at",
+		"role_override", "authenticated_greeting", "legacy_algorithms",
+	}
+	if !slices.Equal(profileTable.fields, previousColumns) {
+		t.Fatalf("profile columns changed: %v", profileTable.fields)
+	}
+	s := seeded(t, Legacy{})
+	ctx := t.Context()
+	id, login := saveHost(t, s, oracleUser, "Web", "web.example")
+	if _, err := s.RecordKeyExchange(ctx, oracleUser, id, login, KeyExchange{Method: "curve25519-sha256",
+		ServerVersion: classicVersion, CheckedAt: time.Unix(1765400000, 0)}); err != nil {
+		t.Fatal(err)
+	}
+	var extra string
+	if err := s.DB.Read(ctx, func(tx *store.Tx) error {
+		return tx.QueryRowContext(ctx, `SELECT legacy_extra FROM hosts_profiles WHERE user_id = ? AND "id" = ?`,
+			oracleUser, `"`+id+`"`).Scan(&extra)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"key_exchange":{"method":"curve25519-sha256","post_quantum":false,"server_version":"` + classicVersion + `","checked_at":1765400000.0}}`
+	if extra != want {
+		t.Fatalf("legacy_extra = %s", extra)
+	}
+	previous := table{"hosts_profiles", previousColumns}
+	if err := s.DB.Read(ctx, func(tx *store.Tx) error {
+		profiles, err := load(ctx, tx, previous, oracleUser)
+		if err != nil {
+			return err
+		}
+		if i := find(profiles, id); i < 0 || !profiles[i].has(keyExchangeField) {
+			t.Fatal("the previous column list does not read the member")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// An edit keeps the key exchange while the route stays, and drops it with
+// a new address: that is another connection.
+func TestKeyExchangeFollowsTheRoute(t *testing.T) {
+	s := seeded(t, Legacy{})
+	ctx := t.Context()
+	id, login := saveHost(t, s, oracleUser, "Web", "web.example")
+	if _, err := s.RecordKeyExchange(ctx, oracleUser, id, login, KeyExchange{Method: "curve25519-sha256", CheckedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	edit := protocol.HostsProfileSave{ID: v(`"` + id + `"`), Name: v(`"Web 2"`), Host: v(`"web.example"`), Username: v(`"u"`), AuthType: v(`"password"`)}
+	if _, err := s.SaveProfile(ctx, oracleUser, edit); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := storedKeyExchange(t, s, oracleUser, id); !ok {
+		t.Fatal("a rename dropped the key exchange")
+	}
+	edit.Host = v(`"other.example"`)
+	if _, err := s.SaveProfile(ctx, oracleUser, edit); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := storedKeyExchange(t, s, oracleUser, id); ok {
+		t.Fatal("a new address kept the key exchange")
+	}
+}
+
+func TestKeyExchangeRecorder(t *testing.T) {
+	s := seeded(t, Legacy{})
+	id, _ := saveHost(t, s, oracleUser, "Web", "web.example")
+	rec := &KeyExchangeRecorder{Hosts: s}
+	target := client.Target{Owner: oracleUser, Hop: client.Hop{Host: "web.example", Port: 22, User: "u"},
+		Display: client.Display{ProfileID: id}}
+	conn := fakeKeyExchangeConn{kex: "curve25519-sha256", version: classicVersion}
+
+	gateway := target
+	gateway.Variant = &client.Variant{Relay: true}
+	quick := target
+	quick.Display.ProfileID = ""
+	rec.Connected(gateway, conn)
+	rec.Connected(quick, conn)
+	rec.Connected(target, fakeKeyExchangeConn{})
+	if err := rec.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := storedKeyExchange(t, s, oracleUser, id); ok {
+		t.Fatal("a gateway, quick or unknown exchange was recorded")
+	}
+
+	rec = &KeyExchangeRecorder{Hosts: s}
+	rec.Connected(target, conn)
+	if err := rec.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := storedKeyExchange(t, s, oracleUser, id); !ok || got.Method != "curve25519-sha256" {
+		t.Fatalf("not recorded: %+v", got)
+	}
+	// After Shutdown nothing starts.
+	rec.Connected(target, fakeKeyExchangeConn{kex: "mlkem768x25519-sha256", pq: true})
+	if got, _ := storedKeyExchange(t, s, oracleUser, id); got.PostQuantum {
+		t.Fatal("recorded after Shutdown")
+	}
+}
+
+// A storage failure is logged and never reaches the caller.
+func TestKeyExchangeRecorderSurvivesAClosedStore(t *testing.T) {
+	s := seeded(t, Legacy{})
+	id, _ := saveHost(t, s, oracleUser, "Web", "web.example")
+	if err := s.DB.Close(); err != nil {
+		t.Fatal(err)
+	}
+	rec := &KeyExchangeRecorder{Hosts: s, Log: slog.New(slog.DiscardHandler)}
+	rec.Connected(client.Target{Owner: oracleUser, Hop: client.Hop{Host: "web.example", Port: 22, User: "u"},
+		Display: client.Display{ProfileID: id}}, fakeKeyExchangeConn{kex: "curve25519-sha256"})
+	if err := rec.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestKeyExchangeCause(t *testing.T) {
+	for _, c := range []struct {
+		method, version, want string
+	}{
+		{"mlkem768x25519-sha256", "SSH-2.0-OpenSSH_10.0", CauseJumpHost},
+		{"curve25519-sha256", "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13", CauseSntrupOnly},
+		{"curve25519-sha256", "SSH-2.0-OpenSSH_8.5", CauseSntrupOnly},
+		{"curve25519-sha256", "SSH-2.0-OpenSSH_9.8p1", CauseSntrupOnly},
+		{"curve25519-sha256", "SSH-2.0-OpenSSH_8.4p1 Debian-5+deb11u3", CauseOldOpenSSH},
+		{"ecdh-sha2-nistp256", "SSH-2.0-OpenSSH_7.4", CauseOldOpenSSH},
+		{"curve25519-sha256", "SSH-2.0-OpenSSH_9.9", CauseServerConfig},
+		{"curve25519-sha256", "SSH-2.0-OpenSSH_10.2", CauseServerConfig},
+		{"curve25519-sha256", "SSH-2.0-OpenSSH_for_Windows_9.5", CauseSntrupOnly},
+		{"curve25519-sha256", "SSH-2.0-dropbear_2024.86", CauseOther},
+		{"curve25519-sha256", "SSH-2.0-Cisco-1.25", CauseOther},
+		{"curve25519-sha256", "", CauseOther},
+	} {
+		if got := KeyExchangeCause(KeyExchange{Method: c.method, ServerVersion: c.version}); got != c.want {
+			t.Errorf("%s %q: %s, want %s", c.method, c.version, got, c.want)
+		}
+	}
+}
+
+func TestKeyExchangeReport(t *testing.T) {
+	s := seeded(t, Legacy{})
+	ctx := t.Context()
+	at := time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC)
+	old, oldLogin := saveHost(t, s, oracleUser, "Old", "old.example")
+	pq, pqLogin := saveHost(t, s, oracleUser, "New", "new.example")
+	_, _ = saveHost(t, s, oracleUser, "Never", "never.example")
+	other, otherLogin := saveHost(t, s, 7, "Router", "router.example")
+	for _, c := range []struct {
+		owner int64
+		id    string
+		login Login
+		kx    KeyExchange
+	}{
+		{oracleUser, old, oldLogin, KeyExchange{Method: "curve25519-sha256", ServerVersion: "SSH-2.0-OpenSSH_8.2p1", CheckedAt: at}},
+		{oracleUser, pq, pqLogin, KeyExchange{Method: "mlkem768x25519-sha256", PostQuantum: true, ServerVersion: "SSH-2.0-OpenSSH_10.0", CheckedAt: at}},
+		{7, other, otherLogin, KeyExchange{Method: "curve25519-sha256", ServerVersion: "SSH-2.0-dropbear", CheckedAt: at}},
+	} {
+		if _, err := s.RecordKeyExchange(ctx, c.owner, c.id, c.login, c.kx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report, err := s.KeyExchangeReport(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.PostQuantum != 1 || report.Truncated || len(report.Classical) != 2 {
+		t.Fatalf("report %+v", report)
+	}
+	first, second := report.Classical[0], report.Classical[1]
+	if first.UserID != oracleUser || first.Name != "Old" || first.Host != "old.example" || first.Port != 22 ||
+		first.Cause != CauseOldOpenSSH || !first.CheckedAt.Equal(at) {
+		t.Errorf("first %+v", first)
+	}
+	if second.UserID != 7 || second.Name != "Router" || second.Cause != CauseOther {
+		t.Errorf("second %+v", second)
+	}
+
+	h := &KeyExchangeHTTP{Service: s, Enabled: true,
+		Users: func(context.Context) (map[int64]string, error) {
+			return map[int64]string{oracleUser: "alice", 7: "bob"}, nil
+		}}
+	mux := http.NewServeMux()
+	h.Register(mux)
+	get := func(p *principal.Principal) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodGet, "/admin/api/key-exchanges", nil)
+		if p != nil {
+			r = r.WithContext(principal.With(r.Context(), *p))
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+	for _, p := range []*principal.Principal{nil, {UserID: 3, SessionID: "s"}, {UserID: 3, SessionID: "s", IsAdmin: true, Recovery: true}} {
+		if w := get(p); w.Code != http.StatusForbidden && w.Code != http.StatusUnauthorized {
+			t.Errorf("%+v: %d %s", p, w.Code, w.Body)
+		}
+	}
+	w := get(&principal.Principal{UserID: 1, SessionID: "s", IsAdmin: true})
+	var body struct {
+		Hosts []struct {
+			User      string `json:"user"`
+			Cause     string `json:"cause"`
+			CheckedAt string `json:"checked_at"`
+		} `json:"hosts"`
+		PostQuantumHosts int `json:"post_quantum_hosts"`
+	}
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &body) != nil {
+		t.Fatalf("admin: %d %s", w.Code, w.Body)
+	}
+	if len(body.Hosts) != 2 || body.Hosts[0].User != "alice" || body.Hosts[1].User != "bob" || body.PostQuantumHosts != 1 ||
+		body.Hosts[0].CheckedAt != "2026-12-11T10:00:00Z" || body.Hosts[0].Cause != CauseOldOpenSSH {
+		t.Fatalf("admin body %s", w.Body)
+	}
+	h.Enabled = false
+	if w := get(&principal.Principal{UserID: 1, SessionID: "s", IsAdmin: true}); w.Code != http.StatusNotFound {
+		t.Fatalf("admin panel off: %d", w.Code)
+	}
+}
+
+func TestParseKeyExchangeRefusesOtherValues(t *testing.T) {
+	for _, bad := range []string{`null`, `"x"`, `{}`, `{"method":"","post_quantum":false,"server_version":"","checked_at":1}`,
+		`{"method":"a","post_quantum":"no","server_version":"","checked_at":1}`,
+		`{"method":"a","post_quantum":false,"server_version":"\u0001","checked_at":1}`,
+		`{"method":"a","post_quantum":false,"server_version":"","checked_at":-1}`} {
+		if _, ok := parseKeyExchange(jsontext.Value(bad)); ok {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+}

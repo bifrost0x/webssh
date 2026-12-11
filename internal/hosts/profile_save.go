@@ -254,6 +254,9 @@ func mergeProfile(profiles []record, index int, d draft, p payload, now jsontext
 		for _, field := range endpointFacts {
 			copyField(field)
 		}
+		// The key exchange belongs to the route as well: a new jump
+		// host or address is a new connection.
+		copyField(keyExchangeField)
 	}
 	if !p.has("role_override") {
 		copyField("role_override")
