@@ -25,6 +25,13 @@ type limiter struct {
 	// stuck counts calls that outlived their caller and are still in the
 	// kernel: the admin status shows the source as not responding.
 	stuck atomic.Int64
+
+	// running holds one channel per call that outlived its caller; it is
+	// closed when that call returns. A close of a file waits for the calls
+	// that were already abandoned, since one of them may still read the
+	// descriptor (cleanup).
+	runningMu sync.Mutex
+	running   map[chan struct{}]struct{}
 }
 
 func newLimiter(maxOps int, timeout time.Duration) *limiter {
@@ -69,6 +76,7 @@ func callFor[T any](ctx context.Context, l *limiter, limit time.Duration, fn fun
 	var (
 		mu        sync.Mutex
 		abandoned bool
+		finished  chan struct{}
 		done      = make(chan result, 1)
 	)
 	go func() {
@@ -88,6 +96,7 @@ func callFor[T any](ctx context.Context, l *limiter, limit time.Duration, fn fun
 			discard(v)
 		}
 		l.stuck.Add(-1)
+		l.release(finished)
 		<-l.slots
 	}()
 	select {
@@ -103,6 +112,7 @@ func callFor[T any](ctx context.Context, l *limiter, limit time.Duration, fn fun
 	default:
 	}
 	abandoned = true
+	finished = l.track()
 	l.stuck.Add(1)
 	return zero, stillRunning{waitErr(ctx)}
 }
@@ -125,6 +135,19 @@ func do(ctx context.Context, l *limiter, fn func() error) error {
 // in the background as soon as one does. A call that started and timed
 // out goes on by itself.
 func cleanup(l *limiter, fn func() error) {
+	if pending := l.abandoned(); len(pending) > 0 {
+		go func() {
+			for _, ch := range pending {
+				<-ch
+			}
+			cleanupNow(l, fn)
+		}()
+		return
+	}
+	cleanupNow(l, fn)
+}
+
+func cleanupNow(l *limiter, fn func() error) {
 	err := do(context.Background(), l, fn)
 	if _, started := errors.AsType[stillRunning](err); started || !errors.Is(err, errNotResponding) {
 		return
@@ -134,6 +157,35 @@ func cleanup(l *limiter, fn func() error) {
 		defer func() { <-l.slots }()
 		_ = fn()
 	}()
+}
+
+func (l *limiter) track() chan struct{} {
+	ch := make(chan struct{})
+	l.runningMu.Lock()
+	if l.running == nil {
+		l.running = make(map[chan struct{}]struct{})
+	}
+	l.running[ch] = struct{}{}
+	l.runningMu.Unlock()
+	return ch
+}
+
+func (l *limiter) release(ch chan struct{}) {
+	l.runningMu.Lock()
+	delete(l.running, ch)
+	l.runningMu.Unlock()
+	close(ch)
+}
+
+// abandoned returns the calls that outlived their caller and still run.
+func (l *limiter) abandoned() []chan struct{} {
+	l.runningMu.Lock()
+	defer l.runningMu.Unlock()
+	out := make([]chan struct{}, 0, len(l.running))
+	for ch := range l.running {
+		out = append(out, ch)
+	}
+	return out
 }
 
 // waitErr classifies the end of a wait: the caller's cancellation, or a
