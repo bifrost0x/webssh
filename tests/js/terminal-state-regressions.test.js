@@ -230,3 +230,7 @@ test('keys typed during a replay still reach the host', () => {
     assert.equal(manager.stripTerminalReports('\x1b[A\x1b[1;5D'), '\x1b[A\x1b[1;5D');
     assert.equal(manager.stripTerminalReports('x\x1b[11;15Ry\x1b]11;rgb:41/41/41\x1b\\z\x1bP1$r2;7r\x1b\\'), 'xyz');
 });
+
+test('saved transcripts drop C1 control characters', () => {
+    assert.equal(manager.normalizeControlChars('a\u009bb\u0085c\u00e9\u007f'), 'abc\u00e9');
+});

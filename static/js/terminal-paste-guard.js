@@ -105,9 +105,16 @@
             byId(options.focusCancel ? 'terminalPasteCancel' : 'terminalPasteConfirm').focus();
         });
     }
+    // Inside bracketed paste the program trusts everything up to ESC[201~;
+    // a pasted end marker would turn the rest into typed input. Drop ESC
+    // there, as xterm.js does from 6.1 on.
+    function bracketSafe(terminal, value) {
+        return terminal?.modes?.bracketedPasteMode ? value.replace(/\x1b/g, '') : value;
+    }
     function paste(binding, text) {
-        return review(binding, text, value => {
+        return review(binding, text, raw => {
             if (!valid(binding)) return false;
+            const value = bracketSafe(binding.terminal, raw);
             const original = binding.terminal && originalPastes.get(binding.terminal);
             if (original) { original(value); return true; }
             if (binding.terminal?.paste) { binding.terminal.paste(value); return true; }
@@ -124,7 +131,7 @@
             paste(capture(sessionId, terminal), event.clipboardData?.getData('text/plain') || '');
         }, true);
     }
-    root.TerminalPasteGuard = {capture, valid, label, needsReview, visibleText, trimTrailingNewlines, paste, review, attach, cancel, onWorkspaceChange};
+    root.TerminalPasteGuard = {bracketSafe, capture, valid, label, needsReview, visibleText, trimTrailingNewlines, paste, review, attach, cancel, onWorkspaceChange};
     document.addEventListener('DOMContentLoaded', () => {
         const dialog = byId('terminalPasteDialog');
         dialog?.addEventListener('keydown', event => event.stopPropagation());

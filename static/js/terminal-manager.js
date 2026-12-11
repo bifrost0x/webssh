@@ -1156,7 +1156,7 @@ const TerminalManager = {
                 output.push('\t');
                 continue;
             }
-            if (ch < ' ') {
+            if (ch < ' ' || (ch >= '\x7f' && ch <= '\x9f')) {
                 continue;
             }
             output.push(ch);
