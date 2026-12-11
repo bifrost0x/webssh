@@ -28,6 +28,7 @@ const TerminalManager = {
     osc52ClipboardAllowed: {},
     herdrMouseMenus: {},
     directorySyncReplayDepths: {},
+    replayWriteDepths: {},
     directorySyncDisposers: {},
     deferredReplayDisposers: {},
 
@@ -644,6 +645,34 @@ const TerminalManager = {
         window.SessionDirectorySync?.beginReplay(sessionId);
     },
 
+    // While stored output is written again, xterm answers the queries it
+    // contains (cursor position, colours, DECRQSS) a second time. Those
+    // answers belong to a past screen and must not reach the host as input.
+    beginReplayWrite(terminalKey) {
+        this.replayWriteDepths[terminalKey] = (this.replayWriteDepths[terminalKey] || 0) + 1;
+    },
+
+    endReplayWrite(terminalKey) {
+        const depth = this.replayWriteDepths[terminalKey] || 0;
+        if (depth <= 1) delete this.replayWriteDepths[terminalKey];
+        else this.replayWriteDepths[terminalKey] = depth - 1;
+    },
+
+    isReplayWriting(terminalKey) {
+        return (this.replayWriteDepths[terminalKey] || 0) > 0;
+    },
+
+    // Report shapes xterm sends on its own: OSC and DCS strings, cursor and
+    // status reports (CSI ... R / n), mode reports (CSI ... $y) and window
+    // reports (CSI ... t). Typed keys never take these shapes, except
+    // modified F3 (CSI 1;<mod>R), which is dropped only during a replay.
+    stripTerminalReports(data) {
+        return data
+            .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+            .replace(/\x1bP[^\x1b]*\x1b\\/g, '')
+            .replace(/\x1b\[[?]?[0-9;]*(?:R|n|\$y|t)/g, '');
+    },
+
     endDirectorySyncReplay(sessionId, terminalKey) {
         const depth = this.directorySyncReplayDepths[terminalKey] || 0;
         if (depth < 1) return;
@@ -782,10 +811,12 @@ const TerminalManager = {
         }
 
         let remainingWrites = replayOutput.length;
+        this.beginReplayWrite(key);
         replayOutput.forEach(data => {
             this.writeOutputToTerminal(key, data, () => {
                 remainingWrites -= 1;
                 if (remainingWrites === 0) {
+                    this.endReplayWrite(key);
                     this.endDirectorySyncReplay(sessionId, key);
                     acceptPendingOutput();
                     this.activateOsc52ClipboardHandler(key, terminal);
@@ -1040,7 +1071,9 @@ const TerminalManager = {
                     this.activateOsc52ClipboardHandler(key, terminal);
                     return;
                 }
+                this.beginReplayWrite(key);
                 this.writeOutputToTerminal(key, replayOutput, () => {
+                    this.endReplayWrite(key);
                     this.endDirectorySyncReplay(sessionId, key);
                     acceptPendingOutput();
                     this.activateOsc52ClipboardHandler(key, terminal);
@@ -1679,6 +1712,7 @@ const TerminalManager = {
             terminal.dispose();
         }
         delete this.terminals[terminalKey];
+        delete this.replayWriteDepths[terminalKey];
         delete this.fitAddons[terminalKey];
         delete this.searchAddons[terminalKey];
         delete this.terminalReady[terminalKey];
@@ -1716,7 +1750,13 @@ const TerminalManager = {
     setupInputHandlerForTerminal(terminalKey, callback) {
         const terminal = this.terminals[terminalKey];
         if (terminal) {
-            terminal.onData(callback);
+            terminal.onData(data => {
+                if (this.isReplayWriting(terminalKey)) {
+                    data = this.stripTerminalReports(data);
+                    if (!data) return;
+                }
+                callback(data);
+            });
         }
     },
 
