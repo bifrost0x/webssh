@@ -108,7 +108,8 @@ and is collected after the next update. A release that does not know the
 post-quantum requirement (per host or in Administration) keeps the stored
 values but does not enforce them: until the newer release runs again,
 connections fall back to a classical key exchange where a server lacks the
-hybrid one.
+hybrid one. Stored `ssh-mldsa44-ed25519` user keys stay in the vault but
+cannot be used for logins by a release that does not know the type.
 
 From 3.4 back to 3.3 the image-only rollback works until `webssh legacy purge`
 has run, because 3.4 keeps the 3.3 data unchanged. Changes made in 3.4 are not

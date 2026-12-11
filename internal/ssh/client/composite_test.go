@@ -83,10 +83,12 @@ func TestCompositeHostKeyDoesNotDisplaceTrustedKey(t *testing.T) {
 	}
 }
 
-// A trusted ssh-mldsa44-ed25519 host key is verified like any other,
-// also when the server has an Ed25519 key as well, and a different
-// composite key is refused as changed.
-func TestCompositeHostKeyTrusted(t *testing.T) {
+// The dialer verifies a trusted ssh-mldsa44-ed25519 host key like any
+// other, also when the server has an Ed25519 key as well, and refuses a
+// different composite key as changed. Only the dialer is covered here: the
+// host key store never saves such keys (see the hostkey package tests), so
+// the trusted key comes from the test's own callback.
+func TestCompositeHostKeyDialerVerification(t *testing.T) {
 	calls := 0
 	composite := compositeSigner(t)
 	only := startServerWithKeys(t, passwordServer("u", "pw", &calls), composite)

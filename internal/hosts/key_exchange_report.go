@@ -131,10 +131,6 @@ func (s *Service) KeyExchangeReport(ctx context.Context) (KeyExchangeReport, err
 			key := keyExchangeGroupKey{kx.Method, kx.ServerVersion, KeyExchangeCause(kx)}
 			g := groups[key]
 			if g == nil {
-				if len(groups) >= MaxKeyExchangeReport {
-					out.Truncated = true
-					continue
-				}
 				g = &KeyExchangeGroup{Method: key.method, ServerVersion: key.version, Cause: key.cause}
 				groups[key] = g
 			}
@@ -157,5 +153,9 @@ func (s *Service) KeyExchangeReport(ctx context.Context) (KeyExchangeReport, err
 		}
 		return cmp.Or(cmp.Compare(a.Cause, b.Cause), cmp.Compare(a.ServerVersion, b.ServerVersion), cmp.Compare(a.Method, b.Method))
 	})
+	// Cut after sorting, so many small groups cannot push a large one out.
+	if len(out.Classical) > MaxKeyExchangeReport {
+		out.Classical, out.Truncated = out.Classical[:MaxKeyExchangeReport], true
+	}
 	return out, nil
 }

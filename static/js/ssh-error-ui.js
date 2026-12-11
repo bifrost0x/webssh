@@ -186,7 +186,7 @@
                 parts.push(translated(translate, 'sshErrors.postQuantumServerVersion', 'The server reports {version}.', { version }));
             }
             parts.push(translated(translate, 'sshErrors.postQuantumHint',
-                'It needs OpenSSH 9.9 or later. OpenSSH 8.5 to 9.8 offer only sntrup761x25519-sha512@openssh.com, which WebSSH does not support. To connect anyway, turn off "Require post-quantum key exchange" for this host, or ask your administrator if it is required for all hosts.'));
+                'For OpenSSH servers it needs 9.9 or later with mlkem768x25519-sha256 allowed in KexAlgorithms. OpenSSH 8.5 to 9.8 offer only sntrup761x25519-sha512@openssh.com, which WebSSH does not support. To connect anyway, turn off "Require post-quantum key exchange" for this host, or ask your administrator if it is required for all hosts.'));
             return { message: parts.join(' '), type: 'error', duration: 12000 };
         }
         if (data?.code === 'no_common_algorithm') {

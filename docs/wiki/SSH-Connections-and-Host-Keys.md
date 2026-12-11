@@ -241,8 +241,10 @@ quantum computer alone.
 
 Servers with OpenSSH 9.9 or later negotiate it unless their `KexAlgorithms`
 setting leaves it out. Among common distributions that means Debian 13,
-Ubuntu 26.04 and RHEL 10; Debian 12, Proxmox VE 8 and Ubuntu 22.04 and
-24.04 ship older OpenSSH releases. OpenSSH 8.5 to 9.8 offer only the older
+Proxmox VE 9, Ubuntu 26.04 and RHEL 10.1; Debian 12, Proxmox VE 8 and
+Ubuntu 22.04 and 24.04 ship older OpenSSH releases. A system-wide crypto
+policy can still remove it: in FIPS mode RHEL allows only the NIST hybrids,
+which WebSSH does not implement. OpenSSH 8.5 to 9.8 offer only the older
 hybrid `sntrup761x25519-sha512@openssh.com`, which the SSH library of WebSSH
 does not implement; with those servers WebSSH uses a classical exchange,
 usually `curve25519-sha256`. Update OpenSSH on those servers to get the
@@ -292,8 +294,11 @@ connection of its owner would fail after a downgrade. Servers that also have
 a classical host key (Ed25519, ECDSA or RSA) present that one as before, so
 hosts trusted earlier get no changed-key warning when their server adds an
 `ssh-mldsa44-ed25519` key; a server that has only an `ssh-mldsa44-ed25519`
-host key cannot be connected to. The legacy algorithm setting does not change
-the order: the hybrid exchange stays first.
+host key cannot be connected to. Keys of the experimental type
+`ssh-mldsa44-ed25519@openssh.com` from OpenSSH 10.4 and 10.5 are not accepted
+either, neither as host keys nor as user keys; generate them again with
+OpenSSH 10.6 or later. The legacy algorithm setting does not change the
+order: the hybrid exchange stays first.
 
 ### Require the post-quantum key exchange
 

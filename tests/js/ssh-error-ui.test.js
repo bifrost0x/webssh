@@ -179,7 +179,7 @@ test('a host without the required post-quantum key exchange is explained with it
     assert.equal(target.type, 'error');
     assert.match(target.message, /^The host does not support the post-quantum key exchange mlkem768x25519-sha256/);
     assert.match(target.message, /The server reports OpenSSH_9\.6p1\./);
-    assert.match(target.message, /OpenSSH 9\.9 or later/);
+    assert.match(target.message, /For OpenSSH servers it needs 9\.9 or later with mlkem768x25519-sha256 allowed in KexAlgorithms\./);
     assert.match(target.message, /sntrup761x25519-sha512@openssh\.com/);
 
     const jump = describeSSHError({ code: 'post_quantum_unavailable', details: { hop: 'jump_host' } }, () => null, '');

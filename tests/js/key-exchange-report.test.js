@@ -34,6 +34,6 @@ test('rows count hosts per group and name no user or host', () => {
 
 test('the summary counts both kinds and says when the list was cut', () => {
     assert.equal(summary({groups: [{}], classical_hosts: 2, post_quantum_hosts: 5}, fallback),
-        '2 saved hosts used a classical key exchange at their last connection, 5 a post-quantum one.');
+        'Saved hosts whose last connection used a classical key exchange: 2. With a post-quantum key exchange: 5.');
     assert.match(summary({groups: [{}], classical_hosts: 4, post_quantum_hosts: 0, truncated: true}, fallback), /Only the first 1 groups are listed\.$/);
 });

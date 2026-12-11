@@ -371,8 +371,8 @@ hybrid. To test only the hybrid, add `-groups X25519MLKEM768`; the handshake
 then fails if the proxy does not support it.
 
 In the browser, the Security tab of the Chromium developer tools shows the
-key exchange of the page as `X25519MLKEM768`; the Security tab of a request
-in the Firefox network monitor shows `mlkem768x25519`.
+key exchange of the page as `X25519MLKEM768`; Firefox shows the key
+exchange in the Security tab of a request in its network monitor.
 
 ## Validation
 

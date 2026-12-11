@@ -76,10 +76,17 @@ func TestRecordKeyExchange(t *testing.T) {
 		t.Fatalf("stored %+v %v", got, ok)
 	}
 
-	// The same exchange within a day is not written again.
+	// The same exchange within a day is not written again, nor one that
+	// differs only in the server version: a server could change it on
+	// every connection.
 	kx.CheckedAt = at.Add(time.Hour)
 	if changed, err := s.RecordKeyExchange(ctx, oracleUser, id, login, kx); err != nil || changed {
 		t.Fatalf("unchanged exchange written: %v %v", changed, err)
+	}
+	moved := kx
+	moved.ServerVersion = "SSH-2.0-OpenSSH_9.7"
+	if changed, err := s.RecordKeyExchange(ctx, oracleUser, id, login, moved); err != nil || changed {
+		t.Fatalf("a new server version alone written at once: %v %v", changed, err)
 	}
 	// A day later it is, and a change at once.
 	kx.CheckedAt = at.Add(KeyExchangeRefresh)
@@ -222,8 +229,17 @@ func TestKeyExchangeRecorder(t *testing.T) {
 	if got, ok := storedKeyExchange(t, s, oracleUser, id); !ok || got.Method != "curve25519-sha256" {
 		t.Fatalf("not recorded: %+v", got)
 	}
-	// After Shutdown nothing starts.
+	// After Shutdown nothing is queued and no writer starts.
 	rec.Connected(target, fakeKeyExchangeConn{kex: "mlkem768x25519-sha256", pq: true})
+	rec.mu.Lock()
+	queued := len(rec.pending)
+	rec.mu.Unlock()
+	if queued != 0 {
+		t.Fatal("queued after Shutdown")
+	}
+	if err := rec.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	if got, _ := storedKeyExchange(t, s, oracleUser, id); got.PostQuantum {
 		t.Fatal("recorded after Shutdown")
 	}
@@ -394,6 +410,27 @@ func TestKeyExchangeReport(t *testing.T) {
 	h.Enabled = false
 	if w := get(&principal.Principal{UserID: 1, SessionID: "s", IsAdmin: true}); w.Code != http.StatusNotFound {
 		t.Fatalf("admin panel off: %d", w.Code)
+	}
+}
+
+// Only the protocol and software version of the identification line are
+// kept, in a conservative form; the rest is server text.
+func TestKeyExchangeKeepsOnlyTheSoftwareVersion(t *testing.T) {
+	for line, want := range map[string]string{
+		"SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13":           "SSH-2.0-OpenSSH_9.6p1",
+		"SSH-2.0-OpenSSH_for_Windows_9.5":                  "SSH-2.0-OpenSSH_for_Windows_9.5",
+		"SSH-2.0-dropbear_2025.88\r":                       "SSH-2.0-dropbear_2025.88",
+		"SSH-2.0-X\tsee evil.example":                      "SSH-2.0-X",
+		"SSH-2.0-Your/WebSSH/needs/an/update":              "SSH-2.0-Your",
+		"Please update at evil.example SSH-2.0-OpenSSH_10": "",
+		"": "",
+	} {
+		if got := (KeyExchange{Method: "m", ServerVersion: line}).clean().ServerVersion; got != want {
+			t.Errorf("%q: %q, want %q", line, got, want)
+		}
+	}
+	if _, ok := parseKeyExchange(jsontext.Value(`{"method":"m","post_quantum":false,"server_version":"SSH-2.0-X comment","checked_at":1}`)); ok {
+		t.Error("stored comment accepted")
 	}
 }
 

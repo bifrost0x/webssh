@@ -11,7 +11,7 @@
 
     const CAUSES = Object.freeze({
         jump_host: 'The target uses mlkem768x25519-sha256, but a jump host uses a classical key exchange.',
-        sntrup_only: 'OpenSSH 8.5 to 9.8 only offers sntrup761x25519-sha512@openssh.com, which WebSSH does not implement. OpenSSH 9.9 or later adds mlkem768x25519-sha256.',
+        sntrup_only: 'OpenSSH 8.5 to 9.8 offer only sntrup761x25519-sha512@openssh.com, which WebSSH does not implement. OpenSSH 9.9 or later adds mlkem768x25519-sha256.',
         openssh_old: 'OpenSSH before 8.5 has no post-quantum key exchange. OpenSSH 9.9 or later adds mlkem768x25519-sha256.',
         server_config: 'This OpenSSH supports mlkem768x25519-sha256; the server\'s KexAlgorithms setting leaves it out.',
         other: 'The server does not offer mlkem768x25519-sha256.',
@@ -41,7 +41,7 @@
     function summary(report, t) {
         const classical = Number(report?.classical_hosts) || 0;
         const postQuantum = Number(report?.post_quantum_hosts) || 0;
-        let text = t('admin.kexSummary', '{classical} saved hosts used a classical key exchange at their last connection, {postQuantum} a post-quantum one.',
+        let text = t('admin.kexSummary', 'Saved hosts whose last connection used a classical key exchange: {classical}. With a post-quantum key exchange: {postQuantum}.',
             {classical, postQuantum});
         if (report?.truncated) {
             const groups = Array.isArray(report?.groups) ? report.groups.length : 0;

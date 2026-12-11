@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"log/slog"
-	"strings"
+	"regexp"
 	"sync"
 	"time"
 
@@ -27,12 +27,8 @@ const keyExchangeField = "key_exchange"
 // again; a change is written at once.
 const KeyExchangeRefresh = 24 * time.Hour
 
-// Bounds of the stored texts. The SSH identification line may be 255
-// bytes (RFC 4253); the report needs its start.
-const (
-	maxServerVersion = 128
-	maxKeyExchange   = 64
-)
+// maxKeyExchange bounds the stored method name.
+const maxKeyExchange = 64
 
 // KeyExchangeConn is what the recorder reads from an authenticated
 // connection; *client.Conn provides it.
@@ -67,8 +63,10 @@ type KeyExchangeRecorder struct {
 	mu      sync.Mutex
 	pending map[int64]map[string]pendingKeyExchange
 	// closed refuses new results; abandoned, set when Shutdown gives up
-	// waiting, also drops the queued ones.
+	// waiting, also drops the queued ones and ends the running write.
 	closed, abandoned bool
+	stop              context.CancelFunc
+	stopped           context.Context
 	wg                sync.WaitGroup
 }
 
@@ -121,6 +119,7 @@ func (k *KeyExchangeRecorder) Connected(t client.Target, conn KeyExchangeConn) {
 	}
 	if k.pending == nil {
 		k.pending = map[int64]map[string]pendingKeyExchange{}
+		k.stopped, k.stop = context.WithCancel(context.Background())
 	}
 	queue, running := k.pending[owner]
 	if !running {
@@ -148,6 +147,7 @@ func (k *KeyExchangeRecorder) write(owner int64) {
 			return
 		}
 		k.pending[owner] = map[string]pendingKeyExchange{}
+		stopped := k.stopped
 		k.mu.Unlock()
 		for id, w := range queue {
 			k.mu.Lock()
@@ -156,7 +156,7 @@ func (k *KeyExchangeRecorder) write(owner int64) {
 			if abandoned {
 				break
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), keyExchangeTimeout)
+			ctx, cancel := context.WithTimeout(stopped, keyExchangeTimeout)
 			_, err := k.Hosts.RecordKeyExchange(ctx, owner, id, w.login, w.kx)
 			cancel()
 			switch {
@@ -183,10 +183,18 @@ func (k *KeyExchangeRecorder) Shutdown(ctx context.Context) error {
 	go func() { k.wg.Wait(); close(done) }()
 	select {
 	case <-done:
+		k.mu.Lock()
+		if k.stop != nil {
+			k.stop()
+		}
+		k.mu.Unlock()
 		return nil
 	case <-ctx.Done():
 		k.mu.Lock()
 		k.abandoned = true
+		if k.stop != nil {
+			k.stop()
+		}
 		k.mu.Unlock()
 		return ctx.Err()
 	}
@@ -215,8 +223,8 @@ func (s *Service) RecordKeyExchange(ctx context.Context, owner int64, id string,
 	return changed, err
 }
 
-// keyExchangeDue reports whether kx differs from what r holds or what r
-// holds is older than KeyExchangeRefresh.
+// keyExchangeDue reports whether the method or the post-quantum status of kx
+// differ from what r holds, or what r holds is older than KeyExchangeRefresh.
 func keyExchangeDue(r *record, kx KeyExchange) bool {
 	v, ok := r.get(keyExchangeField)
 	if !ok {
@@ -226,10 +234,12 @@ func keyExchangeDue(r *record, kx KeyExchange) bool {
 	if !ok {
 		return true
 	}
+	// The server version alone is not a reason to write at once: a server
+	// that changes it on every connection would rewrite the user's hosts
+	// each time. It is updated with the daily refresh.
 	clean := kx.clean()
 	return stored.Method != clean.Method || stored.PostQuantum != clean.PostQuantum ||
-		stored.ServerVersion != clean.ServerVersion || kx.CheckedAt.Sub(stored.CheckedAt) >= KeyExchangeRefresh ||
-		stored.CheckedAt.After(kx.CheckedAt)
+		kx.CheckedAt.Sub(stored.CheckedAt) >= KeyExchangeRefresh || stored.CheckedAt.After(kx.CheckedAt)
 }
 
 // printableASCII keeps the printable ASCII of s, at most limit bytes. The
@@ -244,16 +254,20 @@ func printableASCII(s string, limit int) string {
 	return string(b)
 }
 
-// clean bounds the texts of kx. The identification line keeps only the
-// protocol and software version ("SSH-2.0-OpenSSH_9.6p1"): the comment after
-// the first space is free text of the server, which the administrators'
-// report must not show.
+// clean bounds the texts of kx. Of the identification line only the
+// protocol and software version are kept ("SSH-2.0-OpenSSH_9.6p1"), and only
+// in the conservative form the refusal of a required post-quantum exchange
+// also uses; anything else, the comment after it included, is server text
+// that the administrators' report must not show, and is dropped.
 func (kx KeyExchange) clean() KeyExchange {
 	kx.Method = printableASCII(kx.Method, maxKeyExchange)
-	version, _, _ := strings.Cut(kx.ServerVersion, " ")
-	kx.ServerVersion = printableASCII(version, maxServerVersion)
+	kx.ServerVersion = softwareVersion.FindString(kx.ServerVersion)
 	return kx
 }
+
+// softwareVersion is the protocol and software version at the start of an
+// SSH identification line (RFC 4253, section 4.2).
+var softwareVersion = regexp.MustCompile(`^SSH-[0-9.]{1,8}-[A-Za-z0-9._+-]{1,64}`)
 
 func (kx KeyExchange) encode() (jsontext.Value, bool) {
 	kx = kx.clean()
@@ -284,7 +298,7 @@ func parseKeyExchange(v jsontext.Value) (KeyExchange, bool) {
 	}
 	pq, _ := r.get("post_quantum")
 	version, ok := r.str("server_version")
-	if !isBool(pq) || !ok || printableASCII(version, maxServerVersion) != version || strings.Contains(version, " ") {
+	if !isBool(pq) || !ok || version != "" && softwareVersion.FindString(version) != version {
 		return KeyExchange{}, false
 	}
 	checked, _ := r.get("checked_at")
