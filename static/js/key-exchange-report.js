@@ -1,6 +1,7 @@
-// Texts of the administrators' key exchange report: the saved hosts whose
-// last connection used a classical key exchange, with the cause derived
-// from the server's version (internal/hosts/key_exchange.go).
+// Texts of the administrators' key exchange report: how many saved hosts
+// last used a classical key exchange, grouped by method and server version,
+// with the cause derived from that version (internal/hosts/key_exchange.go).
+// The report names no user or host.
 (function(root, factory) {
     const api = factory();
     if (typeof module === 'object' && module.exports) module.exports = api;
@@ -25,28 +26,25 @@
 
     // rows turns a report into table rows of plain text, in report order.
     function rows(report, t, formatTime) {
-        const hosts = Array.isArray(report?.hosts) ? report.hosts : [];
-        return hosts.map(host => {
-            const address = `${host.host || ''}:${host.port || 22}`;
-            return {
-                user: host.user || `#${host.user_id}`,
-                host: host.name ? `${host.name} (${address})` : address,
-                keyExchange: host.key_exchange || '',
-                serverVersion: host.server_version || '',
-                cause: causeText(host.cause, t),
-                checkedAt: host.checked_at ? formatTime(host.checked_at) : '',
-            };
-        });
+        const groups = Array.isArray(report?.groups) ? report.groups : [];
+        return groups.map(group => ({
+            hosts: String(Number(group.hosts) || 0),
+            keyExchange: group.key_exchange || '',
+            serverVersion: group.server_version || '',
+            cause: causeText(group.cause, t),
+            checkedAt: group.last_checked_at ? formatTime(group.last_checked_at) : '',
+        }));
     }
 
     // summary counts the hosts of a report.
     function summary(report, t) {
-        const classical = Array.isArray(report?.hosts) ? report.hosts.length : 0;
+        const classical = Number(report?.classical_hosts) || 0;
         const postQuantum = Number(report?.post_quantum_hosts) || 0;
         let text = t('admin.kexSummary', '{classical} saved hosts used a classical key exchange at their last connection, {postQuantum} a post-quantum one.',
             {classical, postQuantum});
         if (report?.truncated) {
-            text += ' ' + t('admin.kexTruncated', 'Only the first {classical} classical hosts are listed.', {classical});
+            const groups = Array.isArray(report?.groups) ? report.groups.length : 0;
+            text += ' ' + t('admin.kexTruncated', 'Only the first {groups} groups are listed.', {groups});
         }
         return text;
     }

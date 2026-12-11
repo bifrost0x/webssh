@@ -217,7 +217,7 @@ func (s *system) registerHTTP(mux *http.ServeMux) {
 	(&settings.HTTP{Settings: s.settings, Gates: featureGates{s.gates}, Tour: tourDeployment(cfg, s.lookup, true),
 		BasePath: cfg.ApplicationRoot, Logger: s.log}).Register(mux)
 	(&hosts.HTTP{Service: s.hosts, Logger: s.log}).Register(mux)
-	(&hosts.KeyExchangeHTTP{Service: s.hosts, Users: s.userNames, Enabled: cfg.Accounts.AdminPanelEnabled,
+	(&hosts.KeyExchangeHTTP{Service: s.hosts, Enabled: cfg.Accounts.AdminPanelEnabled,
 		Logger: s.log}).Register(mux)
 	(&hostops.OverviewHTTP{Inventory: overviewInventory{hosts: s.hosts, vault: s.vault}, Trust: hostTrust{s.hostkeys},
 		Reach: s.optional.reachability, Logger: s.log}).Register(mux)
@@ -239,17 +239,4 @@ func clientAddrString(r *http.Request) string {
 		return a.String()
 	}
 	return ""
-}
-
-// userNames maps every account ID to its user name.
-func (s *system) userNames(ctx context.Context) (map[int64]string, error) {
-	all, err := s.accounts.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	names := make(map[int64]string, len(all))
-	for _, a := range all {
-		names[a.ID] = a.Username
-	}
-	return names, nil
 }

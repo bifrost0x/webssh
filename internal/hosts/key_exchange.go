@@ -1,12 +1,14 @@
 package hosts
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json/jsontext"
 	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -296,51 +298,56 @@ func KeyExchangeCause(kx KeyExchange) string {
 	return CauseOldOpenSSH
 }
 
-// KeyExchangeEntry is one saved host in the key exchange report.
-type KeyExchangeEntry struct {
-	UserID    int64
-	ProfileID string
-	Name      string
-	Host      string
-	Port      int
-	KeyExchange
-	Cause string
+// KeyExchangeGroup counts the saved hosts whose last connection used the
+// same classical key exchange with the same server version, and so the same
+// cause. It names no user, host or address: the report is for
+// administrators, who do not see other users' saved hosts otherwise.
+type KeyExchangeGroup struct {
+	Method        string
+	ServerVersion string
+	Cause         string
+	Hosts         int
+	// LastCheckedAt is the latest connection among the hosts.
+	LastCheckedAt time.Time
 }
 
-// KeyExchangeReport lists the saved hosts whose last connection did not
+// KeyExchangeReport groups the saved hosts whose last connection did not
 // use a post-quantum key exchange on every hop.
 type KeyExchangeReport struct {
-	Classical []KeyExchangeEntry
-	// PostQuantum counts the saved hosts whose last connection did.
-	PostQuantum int
-	// Truncated is set when more hosts than MaxKeyExchangeReport were
-	// classical.
+	Classical []KeyExchangeGroup
+	// ClassicalHosts and PostQuantum count the saved hosts of each kind.
+	ClassicalHosts int
+	PostQuantum    int
+	// Truncated is set when more than MaxKeyExchangeReport groups exist;
+	// the hosts of the groups left out still count in ClassicalHosts.
 	Truncated bool
 }
 
-// MaxKeyExchangeReport bounds the classical hosts of one report.
+// MaxKeyExchangeReport bounds the groups of one report.
 const MaxKeyExchangeReport = 1000
+
+type keyExchangeGroupKey struct{ method, version, cause string }
 
 // KeyExchangeReport reads the recorded key exchanges of every user's
 // saved hosts. Hosts never connected since the recording began are not
-// in it.
+// in it. Groups are ordered by host count, largest first.
 func (s *Service) KeyExchangeReport(ctx context.Context) (KeyExchangeReport, error) {
 	var out KeyExchangeReport
+	groups := map[keyExchangeGroupKey]*KeyExchangeGroup{}
 	err := s.DB.Read(ctx, func(tx *store.Tx) error {
 		// legacy_extra is canonical JSON, so the member name appears
 		// quoted exactly like this when the host has the member.
-		rows, err := tx.QueryContext(ctx, `SELECT user_id, field_order, legacy_extra, `+columns(profileTable)+
-			` FROM `+profileTable.name+` WHERE instr(legacy_extra, ?) > 0 ORDER BY user_id, position`,
+		rows, err := tx.QueryContext(ctx, `SELECT field_order, legacy_extra, `+columns(profileTable)+
+			` FROM `+profileTable.name+` WHERE instr(legacy_extra, ?) > 0`,
 			`"`+keyExchangeField+`":`)
 		if err != nil {
 			return fmt.Errorf("hosts: read %s: %w", profileTable.name, err)
 		}
 		defer rows.Close()
 		for rows.Next() {
-			var owner int64
 			var order, extra string
 			values := make([]sql.NullString, len(profileTable.fields))
-			dest := []any{&owner, &order, &extra}
+			dest := []any{&order, &extra}
 			for i := range values {
 				dest = append(dest, &values[i])
 			}
@@ -349,7 +356,7 @@ func (s *Service) KeyExchangeReport(ctx context.Context) (KeyExchangeReport, err
 			}
 			r, err := assemble(profileTable, order, extra, values)
 			if err != nil {
-				return fmt.Errorf("hosts: %s of user %d: %w", profileTable.name, owner, err)
+				return fmt.Errorf("hosts: read %s: %w", profileTable.name, err)
 			}
 			v, _ := r.get(keyExchangeField)
 			kx, ok := parseKeyExchange(v)
@@ -360,21 +367,35 @@ func (s *Service) KeyExchangeReport(ctx context.Context) (KeyExchangeReport, err
 				out.PostQuantum++
 				continue
 			}
-			if len(out.Classical) >= MaxKeyExchangeReport {
-				out.Truncated = true
-				continue
-			}
-			id, _ := r.str("id")
-			port := 22
-			if p, has := r.get("port"); has {
-				if n, ok := asInt(p); ok && n >= 1 && n <= 65535 {
-					port = int(n)
+			out.ClassicalHosts++
+			key := keyExchangeGroupKey{kx.Method, kx.ServerVersion, KeyExchangeCause(kx)}
+			g := groups[key]
+			if g == nil {
+				if len(groups) >= MaxKeyExchangeReport {
+					out.Truncated = true
+					continue
 				}
+				g = &KeyExchangeGroup{Method: key.method, ServerVersion: key.version, Cause: key.cause}
+				groups[key] = g
 			}
-			out.Classical = append(out.Classical, KeyExchangeEntry{UserID: owner, ProfileID: id, Name: r.text("name"),
-				Host: r.text("host"), Port: port, KeyExchange: kx, Cause: KeyExchangeCause(kx)})
+			g.Hosts++
+			if kx.CheckedAt.After(g.LastCheckedAt) {
+				g.LastCheckedAt = kx.CheckedAt
+			}
 		}
 		return rows.Err()
 	})
-	return out, err
+	if err != nil {
+		return KeyExchangeReport{}, err
+	}
+	for _, g := range groups {
+		out.Classical = append(out.Classical, *g)
+	}
+	slices.SortFunc(out.Classical, func(a, b KeyExchangeGroup) int {
+		if c := cmp.Compare(b.Hosts, a.Hosts); c != 0 {
+			return c
+		}
+		return cmp.Or(cmp.Compare(a.Cause, b.Cause), cmp.Compare(a.ServerVersion, b.ServerVersion), cmp.Compare(a.Method, b.Method))
+	})
+	return out, nil
 }

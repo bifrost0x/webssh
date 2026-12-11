@@ -16,25 +16,24 @@ test('each cause code has its own text; an unknown code reads as another server'
     assert.deepEqual(keys, ['admin.kexCause.server_config']);
 });
 
-test('rows name the user, host and address in report order', () => {
-    const report = {hosts: [
-        {user: 'alice', name: 'Web', host: 'web.example', port: 2222, key_exchange: 'curve25519-sha256',
-            server_version: 'SSH-2.0-OpenSSH_9.6p1', cause: 'sntrup_only', checked_at: '2026-12-11T10:00:00Z'},
-        {user: '', user_id: 7, name: '', host: 'router.example', port: 22, key_exchange: 'diffie-hellman-group14-sha256',
-            server_version: 'SSH-2.0-dropbear', cause: 'other', checked_at: ''},
+test('rows count hosts per group and name no user or host', () => {
+    const report = {groups: [
+        {hosts: 3, key_exchange: 'curve25519-sha256', server_version: 'SSH-2.0-OpenSSH_9.6p1', cause: 'sntrup_only',
+            last_checked_at: '2026-12-11T10:00:00Z', user: 'alice', host: 'web.example'},
+        {hosts: 'x', key_exchange: 'diffie-hellman-group14-sha256', server_version: 'SSH-2.0-dropbear', cause: 'other', last_checked_at: ''},
     ]};
     assert.deepEqual(rows(report, fallback, iso => `at ${iso}`), [
-        {user: 'alice', host: 'Web (web.example:2222)', keyExchange: 'curve25519-sha256', serverVersion: 'SSH-2.0-OpenSSH_9.6p1',
+        {hosts: '3', keyExchange: 'curve25519-sha256', serverVersion: 'SSH-2.0-OpenSSH_9.6p1',
             cause: CAUSES.sntrup_only, checkedAt: 'at 2026-12-11T10:00:00Z'},
-        {user: '#7', host: 'router.example:22', keyExchange: 'diffie-hellman-group14-sha256', serverVersion: 'SSH-2.0-dropbear',
+        {hosts: '0', keyExchange: 'diffie-hellman-group14-sha256', serverVersion: 'SSH-2.0-dropbear',
             cause: CAUSES.other, checkedAt: ''},
     ]);
     assert.deepEqual(rows(null, fallback, String), []);
-    assert.deepEqual(rows({hosts: 'x'}, fallback, String), []);
+    assert.deepEqual(rows({groups: 'x'}, fallback, String), []);
 });
 
 test('the summary counts both kinds and says when the list was cut', () => {
-    assert.equal(summary({hosts: [{}, {}], post_quantum_hosts: 5}, fallback),
+    assert.equal(summary({groups: [{}], classical_hosts: 2, post_quantum_hosts: 5}, fallback),
         '2 saved hosts used a classical key exchange at their last connection, 5 a post-quantum one.');
-    assert.match(summary({hosts: [{}], post_quantum_hosts: 0, truncated: true}, fallback), /Only the first 1 classical hosts are listed\.$/);
+    assert.match(summary({groups: [{}], classical_hosts: 4, post_quantum_hosts: 0, truncated: true}, fallback), /Only the first 1 groups are listed\.$/);
 });

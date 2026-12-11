@@ -1,7 +1,6 @@
 package hosts
 
 import (
-	"context"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"log/slog"
@@ -270,6 +269,8 @@ func TestKeyExchangeReport(t *testing.T) {
 	pq, pqLogin := saveHost(t, s, oracleUser, "New", "new.example")
 	_, _ = saveHost(t, s, oracleUser, "Never", "never.example")
 	other, otherLogin := saveHost(t, s, 7, "Router", "router.example")
+	same, sameLogin := saveHost(t, s, 7, "Switch", "switch.example")
+	later := at.Add(time.Hour)
 	for _, c := range []struct {
 		owner int64
 		id    string
@@ -279,6 +280,7 @@ func TestKeyExchangeReport(t *testing.T) {
 		{oracleUser, old, oldLogin, KeyExchange{Method: "curve25519-sha256", ServerVersion: "SSH-2.0-OpenSSH_8.2p1", CheckedAt: at}},
 		{oracleUser, pq, pqLogin, KeyExchange{Method: "mlkem768x25519-sha256", PostQuantum: true, ServerVersion: "SSH-2.0-OpenSSH_10.0", CheckedAt: at}},
 		{7, other, otherLogin, KeyExchange{Method: "curve25519-sha256", ServerVersion: "SSH-2.0-dropbear", CheckedAt: at}},
+		{7, same, sameLogin, KeyExchange{Method: "curve25519-sha256", ServerVersion: "SSH-2.0-dropbear", CheckedAt: later}},
 	} {
 		if _, err := s.RecordKeyExchange(ctx, c.owner, c.id, c.login, c.kx); err != nil {
 			t.Fatal(err)
@@ -288,22 +290,19 @@ func TestKeyExchangeReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.PostQuantum != 1 || report.Truncated || len(report.Classical) != 2 {
+	if report.PostQuantum != 1 || report.ClassicalHosts != 3 || report.Truncated || len(report.Classical) != 2 {
 		t.Fatalf("report %+v", report)
 	}
+	// Two hosts of user 7 share a server version: one group, listed first.
 	first, second := report.Classical[0], report.Classical[1]
-	if first.UserID != oracleUser || first.Name != "Old" || first.Host != "old.example" || first.Port != 22 ||
-		first.Cause != CauseOldOpenSSH || !first.CheckedAt.Equal(at) {
+	if first.Hosts != 2 || first.ServerVersion != "SSH-2.0-dropbear" || first.Cause != CauseOther || !first.LastCheckedAt.Equal(later) {
 		t.Errorf("first %+v", first)
 	}
-	if second.UserID != 7 || second.Name != "Router" || second.Cause != CauseOther {
+	if second.Hosts != 1 || second.Method != "curve25519-sha256" || second.Cause != CauseOldOpenSSH || !second.LastCheckedAt.Equal(at) {
 		t.Errorf("second %+v", second)
 	}
 
-	h := &KeyExchangeHTTP{Service: s, Enabled: true,
-		Users: func(context.Context) (map[int64]string, error) {
-			return map[int64]string{oracleUser: "alice", 7: "bob"}, nil
-		}}
+	h := &KeyExchangeHTTP{Service: s, Enabled: true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	get := func(p *principal.Principal) *httptest.ResponseRecorder {
@@ -322,19 +321,27 @@ func TestKeyExchangeReport(t *testing.T) {
 	}
 	w := get(&principal.Principal{UserID: 1, SessionID: "s", IsAdmin: true})
 	var body struct {
-		Hosts []struct {
-			User      string `json:"user"`
-			Cause     string `json:"cause"`
-			CheckedAt string `json:"checked_at"`
-		} `json:"hosts"`
+		Groups []struct {
+			Hosts         int    `json:"hosts"`
+			Cause         string `json:"cause"`
+			LastCheckedAt string `json:"last_checked_at"`
+		} `json:"groups"`
+		ClassicalHosts   int `json:"classical_hosts"`
 		PostQuantumHosts int `json:"post_quantum_hosts"`
 	}
 	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &body) != nil {
 		t.Fatalf("admin: %d %s", w.Code, w.Body)
 	}
-	if len(body.Hosts) != 2 || body.Hosts[0].User != "alice" || body.Hosts[1].User != "bob" || body.PostQuantumHosts != 1 ||
-		body.Hosts[0].CheckedAt != "2026-12-11T10:00:00Z" || body.Hosts[0].Cause != CauseOldOpenSSH {
+	if len(body.Groups) != 2 || body.Groups[0].Hosts != 2 || body.ClassicalHosts != 3 || body.PostQuantumHosts != 1 ||
+		body.Groups[1].LastCheckedAt != "2026-12-11T10:00:00Z" || body.Groups[1].Cause != CauseOldOpenSSH {
 		t.Fatalf("admin body %s", w.Body)
+	}
+	// Administrators do not see other users' saved hosts anywhere else, so
+	// the report names no user, host name or address.
+	for _, leaked := range []string{"alice", "bob", "Router", "router.example", "old.example", "user_id", "profile_id", `"name"`, `"host"`} {
+		if strings.Contains(w.Body.String(), leaked) {
+			t.Errorf("report contains %q: %s", leaked, w.Body)
+		}
 	}
 	h.Enabled = false
 	if w := get(&principal.Principal{UserID: 1, SessionID: "s", IsAdmin: true}); w.Code != http.StatusNotFound {

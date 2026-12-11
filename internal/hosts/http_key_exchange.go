@@ -1,7 +1,6 @@
 package hosts
 
 import (
-	"context"
 	"log/slog"
 	"net/http"
 	"time"
@@ -10,14 +9,13 @@ import (
 	"github.com/bifrost0x/webssh/internal/principal"
 )
 
-// KeyExchangeHTTP serves administrators the saved hosts whose last
-// connection used a classical key exchange (/admin/api/key-exchanges).
-// It only reads. The edge mounts it as an admin route; the handler checks
-// the administrator again, because the report names hosts of every user.
+// KeyExchangeHTTP serves administrators how many saved hosts last used a
+// classical key exchange, grouped by method, server version and cause
+// (/admin/api/key-exchanges). It only reads and names no user, host or
+// address. The edge mounts it as an admin route; the handler checks the
+// administrator again, because the counts cover every user.
 type KeyExchangeHTTP struct {
 	Service *Service
-	// Users maps user IDs to user names.
-	Users func(ctx context.Context) (map[int64]string, error)
 	// Enabled is ADMIN_PANEL_ENABLED; off answers 404.
 	Enabled bool
 	Logger  *slog.Logger
@@ -28,24 +26,19 @@ func (h *KeyExchangeHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /admin/api/key-exchanges", h.list)
 }
 
-type keyExchangeHostJSON struct {
-	UserID        int64  `json:"user_id"`
-	User          string `json:"user"`
-	ProfileID     string `json:"profile_id"`
-	Name          string `json:"name"`
-	Host          string `json:"host"`
-	Port          int    `json:"port"`
+type keyExchangeGroupJSON struct {
 	KeyExchange   string `json:"key_exchange"`
-	PostQuantum   bool   `json:"post_quantum"`
 	ServerVersion string `json:"server_version"`
 	Cause         string `json:"cause"`
-	CheckedAt     string `json:"checked_at"`
+	Hosts         int    `json:"hosts"`
+	LastCheckedAt string `json:"last_checked_at"`
 }
 
 type keyExchangeReportJSON struct {
-	Hosts            []keyExchangeHostJSON `json:"hosts"`
-	PostQuantumHosts int                   `json:"post_quantum_hosts"`
-	Truncated        bool                  `json:"truncated"`
+	Groups           []keyExchangeGroupJSON `json:"groups"`
+	ClassicalHosts   int                    `json:"classical_hosts"`
+	PostQuantumHosts int                    `json:"post_quantum_hosts"`
+	Truncated        bool                   `json:"truncated"`
 }
 
 func (h *KeyExchangeHTTP) list(w http.ResponseWriter, r *http.Request) {
@@ -62,19 +55,11 @@ func (h *KeyExchangeHTTP) list(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, fault.Wrap(fault.StorageError, err, ""))
 		return
 	}
-	names := map[int64]string{}
-	if h.Users != nil {
-		if names, err = h.Users(r.Context()); err != nil {
-			h.fail(w, r, fault.Wrap(fault.StorageError, err, ""))
-			return
-		}
-	}
-	out := keyExchangeReportJSON{Hosts: make([]keyExchangeHostJSON, 0, len(report.Classical)),
-		PostQuantumHosts: report.PostQuantum, Truncated: report.Truncated}
-	for _, e := range report.Classical {
-		out.Hosts = append(out.Hosts, keyExchangeHostJSON{UserID: e.UserID, User: names[e.UserID], ProfileID: e.ProfileID,
-			Name: e.Name, Host: e.Host, Port: e.Port, KeyExchange: e.Method, PostQuantum: e.PostQuantum,
-			ServerVersion: e.ServerVersion, Cause: e.Cause, CheckedAt: e.CheckedAt.UTC().Format(time.RFC3339)})
+	out := keyExchangeReportJSON{Groups: make([]keyExchangeGroupJSON, 0, len(report.Classical)),
+		ClassicalHosts: report.ClassicalHosts, PostQuantumHosts: report.PostQuantum, Truncated: report.Truncated}
+	for _, g := range report.Classical {
+		out.Groups = append(out.Groups, keyExchangeGroupJSON{KeyExchange: g.Method, ServerVersion: g.ServerVersion,
+			Cause: g.Cause, Hosts: g.Hosts, LastCheckedAt: g.LastCheckedAt.UTC().Format(time.RFC3339)})
 	}
 	writeJSON(w, http.StatusOK, out)
 }

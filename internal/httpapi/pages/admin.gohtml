@@ -345,13 +345,13 @@
 
             <section class="admin-settings-subpanel hidden" data-settings-panel="key-exchange">
                 <div class="admin-page-header">
-                    <div><h2 data-i18n="admin.kexTitle">SSH key exchange</h2><p data-i18n="admin.kexHint">Saved hosts whose last connection used a classical key exchange. WebSSH offers the hybrid post-quantum mlkem768x25519-sha256 first; the server decides whether it is used. Hosts appear here after their next connection.</p></div>
+                    <div><h2 data-i18n="admin.kexTitle">SSH key exchange</h2><p data-i18n="admin.kexHint">Saved hosts of all users whose last connection used a classical key exchange, grouped by key exchange and server version. Users, host names and addresses are not shown. WebSSH offers the hybrid post-quantum mlkem768x25519-sha256 first; the server decides whether it is used. Hosts are counted after their next connection.</p></div>
                     <div class="admin-page-actions"><button class="btn btn-secondary" id="keyExchangeRefresh"><span class="material-icons" aria-hidden="true">refresh</span><span data-i18n="admin.refresh">Refresh</span></button></div>
                 </div>
                 <p id="keyExchangeStatus" class="admin-muted" role="status" aria-live="polite" data-i18n="operations.notLoaded">Not loaded</p>
                 <div class="admin-table-wrap">
                     <table class="admin-table admin-responsive-table">
-                        <thead><tr><th data-i18n="admin.colUser">User</th><th data-i18n="security.host">Host</th><th data-i18n="admin.kexMethod">Key exchange</th><th data-i18n="admin.kexServerVersion">Server version</th><th data-i18n="admin.kexCauseColumn">Likely cause</th><th data-i18n="admin.kexLastConnection">Last connection</th></tr></thead>
+                        <thead><tr><th data-i18n="admin.kexHosts">Hosts</th><th data-i18n="admin.kexMethod">Key exchange</th><th data-i18n="admin.kexServerVersion">Server version</th><th data-i18n="admin.kexCauseColumn">Likely cause</th><th data-i18n="admin.kexLastConnection">Last connection</th></tr></thead>
                         <tbody id="keyExchangeList"></tbody>
                     </table>
                 </div>

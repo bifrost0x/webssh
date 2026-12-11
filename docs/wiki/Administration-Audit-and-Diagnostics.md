@@ -163,12 +163,15 @@ Host-key trust is stored per user. First-use trust, changed-key rejection, and e
 
 ## SSH key exchange report
 
-**Settings → SSH key exchange** lists, for every user, the saved hosts whose
+**Settings → SSH key exchange** counts the saved hosts of all users whose
 last connection used a classical key exchange instead of the hybrid
-post-quantum `mlkem768x25519-sha256`, and counts those that used the hybrid.
-Each row shows the user, the host, the negotiated method, the server's SSH
-version line, the time of the connection and a likely cause derived from the
-version:
+post-quantum `mlkem768x25519-sha256`, and those that used the hybrid. The
+classical hosts are grouped by negotiated method and the server's SSH
+version line; each row shows the number of hosts, the method, the version
+line, the latest connection and a likely cause derived from the version. The
+report names no user, host name or address: administrators do not see other
+users' saved hosts elsewhere either. Users see the key exchange of their own
+sessions on the session tab.
 
 | Server | Likely cause |
 | --- | --- |

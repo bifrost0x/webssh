@@ -2511,7 +2511,7 @@
         if (rows.length === 0) {
             const row = document.createElement('tr');
             const cell = document.createElement('td');
-            cell.colSpan = 6;
+            cell.colSpan = 5;
             cell.className = 'admin-muted ui-empty-table';
             cell.textContent = t('admin.kexNone', 'No saved host used a classical key exchange at its last connection.');
             row.appendChild(cell);
@@ -2520,7 +2520,7 @@
         }
         rows.forEach(item => {
             const row = document.createElement('tr');
-            [item.user, item.host, item.keyExchange, item.serverVersion, item.cause, item.checkedAt].forEach(text => {
+            [item.hosts, item.keyExchange, item.serverVersion, item.cause, item.checkedAt].forEach(text => {
                 const cell = document.createElement('td');
                 cell.textContent = text;
                 row.appendChild(cell);

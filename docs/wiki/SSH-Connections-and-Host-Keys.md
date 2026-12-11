@@ -271,7 +271,8 @@ server's SSH version line and the time. Quick connections without a saved
 host and SSH gateway hosts are not recorded. An unchanged result is written
 again at most once a day. The record stays with the host while its address,
 user and route stay the same, and is not part of the host export.
-Administrators see the hosts whose last connection was classical under
+Administrators see how many hosts last used a classical exchange, grouped by
+server version and without users or addresses, under
 **Settings → SSH key exchange** (see
 [Administration, Audit and Diagnostics](Administration-Audit-and-Diagnostics#ssh-key-exchange-report)).
 
@@ -282,8 +283,8 @@ Signatures do not protect recorded traffic; they only make it harder to
 impersonate a server or a user in an active attack at connection time.
 
 For host keys, WebSSH verifies an `ssh-mldsa44-ed25519` key against a trusted
-record of that type, but does not save such records yet: a WebSSH release
-before this one rejects a whole known_hosts store that contains one, so every
+record of that type, but does not save such records yet: earlier WebSSH
+releases reject a whole known_hosts store that contains one, so every
 connection of its owner would fail after a downgrade. The algorithm is
 therefore offered only to hosts with such a trusted record. Other hosts
 present a classical host key (Ed25519, ECDSA or RSA) as before, so hosts
@@ -319,7 +320,7 @@ requirement does not change host keys, user keys or the HTTPS connection of
 the browser.
 
 Turning the requirement on does not close established sessions; it applies to
-new connections and reconnects. Releases before this setting keep the stored
+new connections and reconnects. Earlier releases keep the stored
 values but ignore them, so after a rollback to such a release connections fall
 back to a classical exchange again.
 
