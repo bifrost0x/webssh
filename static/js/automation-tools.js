@@ -58,6 +58,20 @@
         };
     }
 
+    /**
+     * While automation is unavailable nothing else asks the server, so an
+     * administrator enabling it would only show up after opening its view:
+     * the state is asked for when the overview opens and otherwise at a slow
+     * interval. A state learned less than a tick ago is current, so opening
+     * the overview right then does not ask again; the overview opens while
+     * the page loads, just after the page has read the state from its own
+     * markup.
+     */
+    function unavailableStateDue({now, lastState = 0, overviewOpened = false}) {
+        const age = now - lastState;
+        return (overviewOpened && age >= POLL.tick) || age >= POLL.unavailableState;
+    }
+
     const isRunActive = run => ['queued', 'running'].includes(run?.status);
 
     /**
@@ -116,7 +130,7 @@
         return content(stored) === content(draft);
     }
 
-    const api = Object.freeze({sameWorkflow, compareRun, pollPlan, isRunActive, animatePanelEntry, groupSupport, hostOrder, canDeleteRun, targetNotice, POLL});
+    const api = Object.freeze({sameWorkflow, compareRun, pollPlan, unavailableStateDue, isRunActive, animatePanelEntry, groupSupport, hostOrder, canDeleteRun, targetNotice, POLL});
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.AutomationTools = api;
 })(typeof window !== 'undefined' ? window : globalThis);

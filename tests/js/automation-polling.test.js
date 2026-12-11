@@ -1,7 +1,7 @@
 const {test, mock} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const {pollPlan, isRunActive, POLL} = require('../../static/js/automation-tools.js');
+const {pollPlan, unavailableStateDue, isRunActive, POLL} = require('../../static/js/automation-tools.js');
 
 // Mirrors the polling loop in automation.js: one interval tick that asks the
 // plan what is due and records what it would have loaded.
@@ -79,6 +79,17 @@ test('the automation controller drives its interval through the shared plan', ()
     assert.match(source, /setInterval\(poll, schedule\.POLL\.tick\)/);
     assert.match(source, /'primary-workspace-change'/);
     assert.doesNotMatch(source, /lastStateRefresh >= 15000/);
+    assert.match(source, /schedule\.unavailableStateDue\(/);
+});
+
+test('every disabled or signed-out answer forgets the known runs', () => {
+    // A request can learn this anywhere, also in the schedule list, which
+    // returns quietly once automation is shown as off. The overview must not
+    // keep announcing runs from before.
+    const source = fs.readFileSync('static/js/automation.js', 'utf8');
+    const reset = source.match(/if \(\['disabled', 'authentication_required'\]\.includes\(data\.code\)\) \{([\s\S]*?)\n {12}\}/);
+    assert.ok(reset, 'api() resets on disabled and authentication_required');
+    assert.match(reset[1], /forgetRuns\(\);/);
 });
 
 test('a just started run is followed quickly before it appears in the history', () => {
@@ -89,4 +100,19 @@ test('a just started run is followed quickly before it appears in the history', 
     assert.equal(pollPlan({...waiting, runExpected: true}).runs, true);
     assert.equal(pollPlan({...waiting, runExpected: true, automationVisible: false}).runs, false);
     assert.ok(POLL.startedRunGrace >= POLL.activeRuns * 5);
+});
+
+test('an unavailable state is asked for when the overview opens, unless it was just learned', () => {
+    const now = 1_000_000;
+    // The page read the state from its markup a moment ago; the overview
+    // opening while the page loads does not ask again.
+    assert.equal(unavailableStateDue({now, lastState: now - 10, overviewOpened: true}), false);
+    assert.equal(unavailableStateDue({now, lastState: now - POLL.tick + 1, overviewOpened: true}), false);
+    // Opening the overview later asks, so an administrator enabling
+    // automation shows up.
+    assert.equal(unavailableStateDue({now, lastState: now - POLL.tick, overviewOpened: true}), true);
+    assert.equal(unavailableStateDue({now, lastState: 0, overviewOpened: true}), true);
+    // Without opening the overview it asks only at the slow interval.
+    assert.equal(unavailableStateDue({now, lastState: now - POLL.unavailableState + 1}), false);
+    assert.equal(unavailableStateDue({now, lastState: now - POLL.unavailableState}), true);
 });

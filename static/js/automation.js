@@ -99,6 +99,11 @@
     function publishRunSnapshot() {
         window.dispatchEvent(new CustomEvent('automation-runs-updated', {detail: getRunSnapshot()}));
     }
+    // Automation was turned off or the sign-in ended: the runs known so far
+    // are no longer shown, also in the overview.
+    function forgetRuns() {
+        knownRuns = []; historySignature = ''; runsEnabled = false; publishRunSnapshot();
+    }
     let promptResolve = null;
     let selectedTab = 'runbooks';
     let fieldSequence = 0;
@@ -153,6 +158,7 @@
                 renderTargets();
                 $('runPreview').close();
                 $('scheduleReview')?.close();
+                forgetRuns();
             }
             // Never fall back to an unexplained message: an unmapped code is
             // still shown so the user or an administrator can act on it.
@@ -1344,10 +1350,8 @@
                 runActive: available && knownRuns.some(schedule.isRunActive),
                 runExpected: available && Date.now() - runStartedAt < schedule.POLL.startedRunGrace});
             const refreshRuns = plan.runs || (overviewOpened && overviewVisible);
-            // While automation is unavailable nothing else asks the server, so an
-            // administrator enabling it would only show up after opening its view.
             const refreshState = plan.state || (!available
-                && (overviewOpened || Date.now() - lastStateRefresh >= schedule.POLL.unavailableState));
+                && schedule.unavailableStateDue({now: Date.now(), lastState: lastStateRefresh, overviewOpened}));
             if (!refreshRuns && !refreshState) return;
             polling = true;
             try {
@@ -1355,7 +1359,7 @@
                 if (refreshState) { lastStateRefresh = Date.now(); await loadState(); }
                 // A host, key or password changed elsewhere can end the approval of a schedule the overview announces.
                 if (overviewOpened && overviewVisible) await loadSchedules();
-            } catch (error) { if (['disabled','authentication_required'].includes(error.code)) { knownRuns=[]; historySignature=''; runsEnabled=false; publishRunSnapshot(); } if(error.code !== 'disabled')notify(error.message,true); else if(nativeCredentials)$('automationDisabled').hidden=false; } finally { polling = false; }
+            } catch (error) { if(error.code !== 'disabled')notify(error.message,true); else if(nativeCredentials)$('automationDisabled').hidden=false; } finally { polling = false; }
         }
         setInterval(poll, schedule.POLL.tick);
         // Entering automation refreshes through activate(); the overview gets its own immediate refresh.
