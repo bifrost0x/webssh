@@ -26,6 +26,10 @@ type Variant struct {
 	// Ready runs on the authenticated target before Dial returns (the
 	// gateway's readiness probe). An error closes the connection.
 	Ready func(ctx context.Context, target *ssh.Client) error
+	// Relay says the target is an SSH gateway that opens its own
+	// connection to the backend. The key exchange negotiated with it then
+	// says nothing about the gateway's connection onward.
+	Relay bool
 }
 
 // AuthRequest is what Variant.Auth gets for one hop.

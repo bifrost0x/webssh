@@ -161,12 +161,15 @@ func sessionInfo(t client.Target) protocol.SessionInfo {
 }
 
 // withKeyExchange adds the key exchange negotiated with the target to info.
-func withKeyExchange(info protocol.SessionInfo, h remoteHost) protocol.SessionInfo {
-	if h == nil || h.sshConn() == nil {
+// PostQuantum needs a hybrid exchange on every hop. Nothing is reported
+// for an SSH gateway: its onward connection to the backend is not visible.
+func withKeyExchange(info protocol.SessionInfo, t client.Target, h remoteHost) protocol.SessionInfo {
+	if h == nil || h.sshConn() == nil || t.Variant != nil && t.Variant.Relay {
 		return info
 	}
-	info.KeyExchange = h.sshConn().KeyExchange()
-	info.PostQuantum = client.PostQuantum(info.KeyExchange)
+	c := h.sshConn()
+	info.KeyExchange = c.KeyExchange()
+	info.PostQuantum = c.PostQuantum()
 	return info
 }
 

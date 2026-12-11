@@ -228,21 +228,33 @@ is trusted.
 WebSSH offers `mlkem768x25519-sha256` first: a hybrid of the post-quantum
 ML-KEM-768 and the classical X25519 exchange, the method OpenSSH uses by
 default since 10.0. A session key agreed this way stays secret unless both
-parts are broken, so traffic recorded today cannot be decrypted later with a
+parts are broken, so traffic recorded today cannot be decrypted later by a
 quantum computer alone.
 
-Servers with OpenSSH 9.9 or later negotiate it. The session tab then shows a
-shield; its tooltip names the method. A tab without the shield uses a
-classical exchange, usually `curve25519-sha256`. Servers running OpenSSH 9.0
-to 9.8 offer only the older hybrid `sntrup761x25519-sha512`, which the SSH
-library of WebSSH does not implement; update OpenSSH on those servers to get
-the post-quantum exchange. Through jump hosts, the tab shows the method of the
-target, whose encrypted transport runs end to end through every hop.
+Servers with OpenSSH 9.9 or later negotiate it unless their `KexAlgorithms`
+setting leaves it out. Among common distributions that means Debian 13,
+Ubuntu 26.04 and RHEL 10; Debian 12, Proxmox VE 8 and Ubuntu 22.04 and
+24.04 ship older OpenSSH releases. OpenSSH 8.5 to 9.8 offer only the older
+hybrid `sntrup761x25519-sha512@openssh.com`, which the SSH library of WebSSH
+does not implement; with those servers WebSSH uses a classical exchange,
+usually `curve25519-sha256`. Update OpenSSH on those servers to get the
+post-quantum exchange.
 
-Host keys and user keys remain classical signatures (Ed25519, ECDSA, RSA).
-Recorded traffic does not expose them; they matter only for an active attack
-by a working quantum computer at connection time. The legacy algorithm setting
-does not change the order: the hybrid exchange stays first.
+The session tab shows a shield when the connection uses the hybrid exchange;
+its tooltip and the screen-reader name of the tab say so. Through jump hosts
+the shield appears only when every hop uses it: the target's transport runs
+end to end through each jump host, but the login to a jump host is protected
+only by that hop's own exchange. Sessions through an SSH gateway such as
+Warpgate never show the shield, because the gateway opens its own connection
+to the backend and WebSSH cannot see how that one is protected. A tab without
+the shield makes no statement either way.
+
+Host keys and user keys are classical signatures (Ed25519, ECDSA, RSA).
+OpenSSH 10.6 added the hybrid signature `ssh-mldsa44-ed25519`; WebSSH does
+not support it. Signatures do not protect recorded traffic; they matter only
+for an active attack by a working quantum computer at connection time. The
+legacy algorithm setting does not change the order: the hybrid exchange stays
+first.
 
 ## Network and SSRF policy
 

@@ -52,8 +52,9 @@ type SessionInfo struct {
 	TmuxSessionName     string `json:"tmux_session_name"`
 	DisplayName         string `json:"display_name"`
 	// KeyExchange is the key exchange method negotiated with the target and
-	// PostQuantum whether it is a hybrid post-quantum method. Both are
-	// absent when the session has no live connection to describe.
+	// PostQuantum whether every hop, jump hosts included, negotiated a
+	// hybrid post-quantum method. Both are absent when the session has no
+	// live connection to describe or runs through an SSH gateway.
 	KeyExchange string `json:"key_exchange,omitempty"`
 	PostQuantum bool   `json:"post_quantum,omitempty"`
 	// Herdr says the saved host grants the Herdr overview to this session

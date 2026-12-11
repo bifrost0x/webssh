@@ -277,3 +277,39 @@ func TestConnReportsNegotiatedKeyExchange(t *testing.T) {
 		})
 	}
 }
+
+// A classical jump host makes the connection classical even when the target
+// negotiates the hybrid exchange: the login to the jump host is protected
+// only by the jump host's own exchange.
+func TestJumpHostKeyExchangeCountsForPostQuantum(t *testing.T) {
+	for name, tc := range map[string]struct {
+		jump []string
+		want bool
+	}{
+		"hybrid jump":    {nil, true},
+		"classical jump": {[]string{ssh.KeyExchangeCurve25519}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			calls := 0
+			inner := startServer(t, passwordServer("in", "pw", &calls))
+			jcfg := passwordServer("jump", "pw", &calls)
+			jcfg.KeyExchanges = tc.jump
+			jump := startServer(t, jcfg)
+			d, _ := newDialer(trusting(jump, inner), nil)
+			c, err := d.Dial(t.Context(), Target{Owner: 1,
+				Jumps: []Hop{{Host: jump.host, Port: jump.port, User: "jump", Auth: Auth{Password: "pw"}}},
+				Hop:   Hop{Host: inner.host, Port: inner.port, User: "in", Auth: Auth{Password: "pw"}},
+			}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = c.Close() }()
+			if got := c.KeyExchanges(); len(got) != 2 || got[1] != ssh.KeyExchangeMLKEM768X25519 {
+				t.Fatalf("KeyExchanges() = %v", got)
+			}
+			if c.KeyExchange() != ssh.KeyExchangeMLKEM768X25519 || c.PostQuantum() != tc.want {
+				t.Fatalf("KeyExchange() = %q, PostQuantum() = %v, want %v", c.KeyExchange(), c.PostQuantum(), tc.want)
+			}
+		})
+	}
+}

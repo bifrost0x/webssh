@@ -159,7 +159,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	// The overview is granted to the session only if it still holds now.
 	info.Herdr = hp.overview && m.herdr.Overview(context.WithoutCancel(actx), p.UserID, target.Display.ProfileID)
 	info.UseHerdr = o.herdr
-	info = withKeyExchange(info, o.host)
+	info = withKeyExchange(info, target, o.host)
 	s := m.newSession(p.UserID, sh, info, release)
 	s.opener, s.request, s.tmux, s.host = peer.ID(), req.RequestID, tm, o.host
 	if tm != nil {

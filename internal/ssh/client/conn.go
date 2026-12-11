@@ -92,11 +92,34 @@ func (c *Conn) Done() <-chan struct{} { return c.done }
 func (c *Conn) ServerVersion() string { return string(c.client.ServerVersion()) }
 
 // KeyExchange is the key exchange method negotiated with the target in the
-// last completed key exchange, as named in the SSH protocol. Jump hosts
-// only carry the target's encrypted transport, so the target's method is
-// the one that protects the session.
-func (c *Conn) KeyExchange() string {
-	if m, ok := c.client.Conn.(ssh.AlgorithmsConnMetadata); ok {
+// last completed key exchange, as named in the SSH protocol.
+func (c *Conn) KeyExchange() string { return keyExchange(c.client) }
+
+// KeyExchanges lists the key exchange method of every hop in connection
+// order: jump hosts first, the target last. The target's transport runs
+// end to end through the jump hosts and protects the session, but each
+// jump host's own exchange protects the login sent to that jump host.
+func (c *Conn) KeyExchanges() []string {
+	out := make([]string, len(c.chain))
+	for i, v := range c.chain {
+		out[i] = keyExchange(v)
+	}
+	return out
+}
+
+// PostQuantum reports whether every hop negotiated a hybrid post-quantum
+// key exchange.
+func (c *Conn) PostQuantum() bool {
+	for _, k := range c.KeyExchanges() {
+		if !PostQuantum(k) {
+			return false
+		}
+	}
+	return true
+}
+
+func keyExchange(v *ssh.Client) string {
+	if m, ok := v.Conn.(ssh.AlgorithmsConnMetadata); ok {
 		return m.Algorithms().KeyExchange
 	}
 	return ""

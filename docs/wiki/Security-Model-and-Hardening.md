@@ -88,22 +88,31 @@ Do not train users to accept changed keys as routine. Validate the remote host's
 ## Post-quantum readiness
 
 No quantum computer can break RSA or elliptic-curve cryptography today. The
-present risk is traffic recorded now and decrypted once one exists, and the
-key exchange is what protects against that.
+present risk is traffic recorded now and decrypted once one exists; the key
+exchange protects against that. WebSSH uses a hybrid post-quantum exchange
+where the other side supports it and falls back to a classical one where it
+does not.
 
 - **WebSSH to SSH servers:** the hybrid `mlkem768x25519-sha256` is offered
-  first and used with every server that supports it (OpenSSH 9.9 or later).
-  The session tab shows it; see
+  first and used with every server that supports it (OpenSSH 9.9 or later
+  with default settings). The session tab shows it; jump hosts count, SSH
+  gateways are not shown. See
   [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys#key-exchange-and-post-quantum-protection).
-- **Browser to WebSSH:** TLS ends at your reverse proxy. Current browsers
-  offer the hybrid `X25519MLKEM768`; whether it is used depends on the proxy.
-  See [Reverse Proxy](Reverse-Proxy-and-Subfolder-Deployment#post-quantum-tls).
+- **Browser to WebSSH:** WebSSH serves plain HTTP and relies on your reverse
+  proxy for TLS; the default `docker-compose.yml` has no TLS at all. Only an
+  HTTPS proxy that negotiates `X25519MLKEM768` protects terminal output,
+  typed passwords and file transfers on this path. See
+  [Reverse Proxy](Reverse-Proxy-and-Subfolder-Deployment#post-quantum-tls).
 - **WebSSH to identity providers:** OIDC, LDAP over TLS and GitHub sign-in
-  use the Go TLS client, which offers `X25519MLKEM768` first; the provider
-  decides whether it is used.
+  use the Go TLS client, which offers `X25519MLKEM768` first. Providers that
+  do not support it, or support only TLS 1.2, get a classical exchange
+  without a warning.
+- **WebSSH to SMB shares:** SMB connections have no post-quantum protection.
 - **Stored data:** keys and secrets are sealed with AES-256-GCM and derived
-  with HKDF-SHA256; passwords are hashed with Argon2id. Known quantum
-  algorithms do not threaten these at their key sizes.
+  with HKDF-SHA256. Passwords are hashed with Argon2id; accounts migrated from
+  the Python release keep their bcrypt hash until the next sign-in. Known
+  quantum algorithms do not threaten these at their sizes. Backups may
+  contain `SECRET_KEY`; see [Data at rest and backups](#data-at-rest-and-backups).
 - **Signatures stay classical:** SSH host and user keys, TLS certificates and
   passkeys. Their weakness matters only for an active attack at the time of
   use, not for recorded traffic.

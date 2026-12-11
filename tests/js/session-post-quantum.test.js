@@ -29,7 +29,7 @@ function loadManager() {
                 return elements.get(id);
             },
         },
-        TerminalManager: {createTerminal() {}, attachTerminal() {}, setupInputHandler() {}},
+        TerminalManager: {createTerminal() {}, attachTerminal() {}, setupInputHandler() {}, seedRestoredOutput() {}, resyncRestoredOutput() {}},
         window: {},
         setTimeout: fn => fn(),
     };
@@ -61,7 +61,25 @@ test('only a post-quantum session tab carries the shield badge, named with its m
     manager.createSession({...base, session_id: 'classic', key_exchange: 'curve25519-sha256', post_quantum: false});
     const badges = field('sessionTabs').children.map(tab => tab.children
         .filter(child => /tab-pq-badge/.test(child.className))
-        .map(child => ({icon: child.textContent, title: child.title, label: child.attributes['aria-label']})));
+        .map(child => ({icon: child.textContent, title: child.title, hidden: child.attributes['aria-hidden']})));
     const title = 'Post-quantum key exchange: mlkem768x25519-sha256';
-    assert.deepEqual(badges, [[{icon: 'shield', title, label: title}], []]);
+    // The glyph is decorative; the tab's accessible name carries the status.
+    assert.deepEqual(badges, [[{icon: 'shield', title, hidden: 'true'}], []]);
+});
+
+test('a restored session keeps its post-quantum status after a page reload', () => {
+    const {manager} = loadManager();
+    manager.assignSessionToPane = () => {};
+    manager.resolvePaneForNewSession = () => null;
+    manager.restoreSession({...base, session_id: 'r', key_exchange: 'mlkem768x25519-sha256', post_quantum: true});
+    assert.equal(manager.sessions.r.postQuantum, true);
+    assert.equal(manager.sessions.r.keyExchange, 'mlkem768x25519-sha256');
+});
+
+test('assistive technology hears the post-quantum status of a tab', () => {
+    const {manager} = loadManager();
+    manager.profileNameFor = () => null;
+    assert.equal(manager.tabAccessibleName({username: 'dev', host: 'srv.example', postQuantum: true, keyExchange: 'mlkem768x25519-sha256'}),
+        'dev@srv.example, Post-quantum key exchange: mlkem768x25519-sha256');
+    assert.equal(manager.tabAccessibleName({username: 'dev', host: 'srv.example', postQuantum: false}), 'dev@srv.example');
 });

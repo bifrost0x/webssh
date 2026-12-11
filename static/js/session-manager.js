@@ -50,6 +50,7 @@ const SessionManager = {
         window.addEventListener('languageChanged', () => {
             this.refreshEmptyPanes();
             this.refreshSessionIdentity();
+            this.refreshPostQuantumLabels();
         });
         const sessionBar = document.getElementById('sessionBar');
         if (sessionBar) {
@@ -141,6 +142,8 @@ const SessionManager = {
             tmux_session_name: data.tmux_session_name,
             herdr: data.herdr,
             use_herdr: data.use_herdr,
+            key_exchange: data.key_exchange,
+            post_quantum: data.post_quantum,
             restored: true,
         };
 
@@ -362,8 +365,8 @@ const SessionManager = {
             const pqBadge = document.createElement('span');
             pqBadge.className = 'tab-pq-badge material-icons';
             pqBadge.textContent = 'shield';
-            pqBadge.title = (window.i18n ? i18n.t('session.postQuantum') : 'Post-quantum key exchange') + (sess.keyExchange ? ': ' + sess.keyExchange : '');
-            pqBadge.setAttribute('aria-label', pqBadge.title);
+            pqBadge.setAttribute('aria-hidden', 'true');
+            pqBadge.title = this.postQuantumLabel(sess);
             tab.appendChild(pqBadge);
         }
         if (sess && sess.useTmux) {
@@ -864,7 +867,25 @@ const SessionManager = {
     tabAccessibleName(session) {
         const address = `${session.username}@${session.host}`;
         const name = session.displayName || this.profileNameFor(session);
-        return name ? `${name} (${address})` : address;
+        const label = name ? `${name} (${address})` : address;
+        return session.postQuantum ? `${label}, ${this.postQuantumLabel(session)}` : label;
+    },
+
+    // Names the post-quantum key exchange of a session and its method.
+    postQuantumLabel(session) {
+        const text = window.i18n ? i18n.t('session.postQuantum') : 'Post-quantum key exchange';
+        return session.keyExchange ? `${text}: ${session.keyExchange}` : text;
+    },
+
+    // The post-quantum label is translated text, so it follows a language change.
+    refreshPostQuantumLabels() {
+        Object.values(this.sessions).forEach(session => {
+            if (!session.postQuantum) return;
+            const tab = document.getElementById(`tab-${session.id}`);
+            const badge = tab?.querySelector('.tab-pq-badge');
+            if (badge) badge.title = this.postQuantumLabel(session);
+            tab?.setAttribute('aria-label', this.tabAccessibleName(session));
+        });
     },
 
     refreshSessionLabels() {
