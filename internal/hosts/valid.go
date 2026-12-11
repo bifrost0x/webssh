@@ -74,7 +74,7 @@ func validProfile(r *record) bool {
 		!optionalIn(r, "startup_mode", "none", "free_text", "command", "command_set") {
 		return false
 	}
-	for _, field := range []string{"use_tmux", "favorite", "herdr", "use_herdr", "legacy_algorithms", "runs_webssh"} {
+	for _, field := range []string{"use_tmux", "favorite", "herdr", "use_herdr", "legacy_algorithms", "runs_webssh", "require_post_quantum"} {
 		if !optionalBool(r, field) {
 			return false
 		}

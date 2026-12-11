@@ -172,3 +172,30 @@ test('a changed host key names the key the server presented', () => {
     );
     assert.match(translatedResult.message, new RegExp(`Vom Server präsentierter Schlüssel: rsa-sha2-512 ${fingerprint.replace('+', '\\+')}$`));
 });
+
+test('a host without the required post-quantum key exchange is explained with its version', () => {
+    const target = describeSSHError({ code: 'post_quantum_unavailable', error: 'x',
+        details: { hop: 'target', server_version: 'OpenSSH_9.6p1' } }, () => null, '');
+    assert.equal(target.type, 'error');
+    assert.match(target.message, /^The host does not support the post-quantum key exchange mlkem768x25519-sha256/);
+    assert.match(target.message, /The server reports OpenSSH_9\.6p1\./);
+    assert.match(target.message, /For OpenSSH servers it needs 9\.9 or later with mlkem768x25519-sha256 allowed in KexAlgorithms\./);
+    assert.match(target.message, /sntrup761x25519-sha512@openssh\.com/);
+
+    const jump = describeSSHError({ code: 'post_quantum_unavailable', details: { hop: 'jump_host' } }, () => null, '');
+    assert.match(jump.message, /^The jump host does not support/);
+    assert.doesNotMatch(jump.message, /server reports/);
+
+    // A version that is not shaped like one is left out.
+    const odd = describeSSHError({ code: 'post_quantum_unavailable',
+        details: { hop: 'target', server_version: '<img src=x>' } }, () => null, '');
+    assert.doesNotMatch(odd.message, /img|server reports/);
+
+    const german = describeSSHError({ code: 'post_quantum_unavailable', details: { server_version: 'OpenSSH_9.2p1' } },
+        key => ({
+            'sshErrors.postQuantumUnavailable': 'Kein PQ.',
+            'sshErrors.postQuantumServerVersion': 'Version {version}.',
+            'sshErrors.postQuantumHint': 'Hinweis.',
+        }[key] || key));
+    assert.equal(german.message, 'Kein PQ. Version OpenSSH_9.2p1. Hinweis.');
+});

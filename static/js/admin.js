@@ -470,6 +470,7 @@
                 if (name === 'audit') { loadAudit(); }
                 if (name === 'settings') { loadSettings(); }
                 if (name === 'settings' && settingsSection === 'integrations') { loadLocalSources(); }
+                if (name === 'settings' && settingsSection === 'key-exchange') { loadKeyExchanges(); }
                 if (name === 'backup') { loadRestoreStatus(); }
                 if (name === 'operations') { loadOperations(); }
                 const target = name === 'settings' ? settingsSection : name;
@@ -1668,6 +1669,7 @@
         // Only servers that know the role permissions send these.
         ['settingDiscoveryUsers', 'host_discovery_users'],
         ['settingReachabilityUsers', 'host_reachability_users'],
+        ['settingRequirePostQuantum', 'ssh_require_post_quantum'],
     ];
     const SIGN_IN_PROTECTION_FIELDS = [
         ['signInUsernameLimit', 'login_username_limit'],
@@ -2483,6 +2485,51 @@
         }
     }
 
+    // ---- Key exchange report (read-only) ----
+    let keyExchangeSnapshot = null;
+
+    async function loadKeyExchanges() {
+        const status = document.getElementById('keyExchangeStatus');
+        if (!document.getElementById('keyExchangeList')) { return; }
+        try {
+            keyExchangeSnapshot = await api('/admin/api/key-exchanges');
+            renderKeyExchanges();
+        } catch (err) {
+            if (status) { status.textContent = err.message; }
+        }
+    }
+
+    function renderKeyExchanges() {
+        const body = document.getElementById('keyExchangeList');
+        const status = document.getElementById('keyExchangeStatus');
+        const report = window.KeyExchangeReport;
+        if (!body || !keyExchangeSnapshot || !report) { return; }
+        const translate = (key, fallback, values) => window.i18n?.t(key, fallback, values) ?? fallback;
+        if (status) { status.textContent = report.summary(keyExchangeSnapshot, translate); }
+        body.replaceChildren();
+        const rows = report.rows(keyExchangeSnapshot, translate);
+        if (rows.length === 0) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 5;
+            cell.className = 'admin-muted ui-empty-table';
+            cell.textContent = t('admin.kexNone', 'No saved host used a classical key exchange at its last connection.');
+            row.appendChild(cell);
+            body.appendChild(row);
+            return;
+        }
+        rows.forEach(item => {
+            const row = document.createElement('tr');
+            [item.hosts, item.keyExchange, item.serverVersion, item.cause, item.checkedAt].forEach(text => {
+                const cell = document.createElement('td');
+                cell.textContent = text;
+                row.appendChild(cell);
+            });
+            body.appendChild(row);
+        });
+        labelResponsiveTableRows(body.closest('table'));
+    }
+
     async function addGlobalHostKey() {
         const input = document.getElementById('globalHostKeyEntry');
         const button = document.getElementById('globalHostKeyAdd');
@@ -2538,9 +2585,11 @@
         document.getElementById('globalHostKeyAdd')?.addEventListener(
             'click', addGlobalHostKey
         );
+        document.getElementById('keyExchangeRefresh')?.addEventListener('click', loadKeyExchanges);
         loadUsers();
         loadGlobalHostKeys();
         window.addEventListener('languageChanged', () => {
+            renderKeyExchanges();
             renderOperations();
             renderOperationDetails();
             renderSecurityFeatures(securityFeatureSnapshot);

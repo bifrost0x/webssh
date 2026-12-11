@@ -10,10 +10,11 @@ func itoa(n int) string { return strconv.Itoa(n) }
 
 // weakening are the values that open the instance further: they are
 // audited at level WARNING (self-registration, the SSH gateway, lifting
-// the tailnet block and the discovery and reachability role permissions).
+// the tailnet block, the discovery and reachability role permissions and
+// lifting the post-quantum requirement).
 var weakening = map[string]bool{
 	"registration_enabled": true, "ssh_gateway_enabled": true, "tailscale_ssh_restrict_tailnet_routes": false,
-	SettingDiscoveryUsers: true, SettingReachabilityUsers: true,
+	SettingDiscoveryUsers: true, SettingReachabilityUsers: true, SettingRequirePostQuantum: false,
 }
 
 var flagMessages = []struct{ name, message string }{
@@ -24,6 +25,7 @@ var flagMessages = []struct{ name, message string }{
 	{"tailscale_ssh_restrict_tailnet_routes", "Admin changed tailnet route restriction"},
 	{SettingDiscoveryUsers, "Admin changed host discovery permission"},
 	{SettingReachabilityUsers, "Admin changed reachability check permission"},
+	{SettingRequirePostQuantum, "Admin changed post-quantum key exchange requirement"},
 }
 
 // audit writes the events of admin_set_settings for one accepted write.

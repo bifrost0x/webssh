@@ -60,7 +60,8 @@ func (s *Store) GlobalList(ctx context.Context) ([]GlobalEntry, error) {
 // the line to store: the optional @revoked marker, the host patterns, the
 // key type and the key, joined by single spaces; a comment is dropped.
 // @cert-authority is refused: WebSSH does not use certificate authorities
-// for trust, and storing one would suggest it does.
+// for trust, and storing one would suggest it does. Key types that are not
+// saved yet (unsavedKeyTypes) are refused as well.
 func canonicalEntry(value string) (string, Entry, error) {
 	if value == "" || len(value) > maxGlobalEntryBytes || strings.ContainsAny(value, "\r\n") {
 		return "", Entry{}, errEntryNotOne
@@ -83,6 +84,9 @@ func canonicalEntry(value string) (string, Entry, error) {
 	entry, err := parseLine(line)
 	if err != nil {
 		return "", Entry{}, errEntryInvalid
+	}
+	if !savable(entry.Key.Type()) {
+		return "", Entry{}, errEntryUnsupported
 	}
 	return line, entry, nil
 }

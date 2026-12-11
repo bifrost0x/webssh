@@ -148,11 +148,12 @@ func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.Hos
 		if !validProfile(&saved) {
 			return fault.New(fault.ValidationError, "Failed to save profile")
 		}
-		if err := checkGrowth(s.Limits, profileKind, all, next); err != nil {
+		_, trimmed, err := s.writeStore(ctx, tx, owner, profileKind, all, next)
+		if err != nil {
 			return err
 		}
-		if err := replace(ctx, tx, profileTable, owner, next); err != nil {
-			return err
+		if trimmed {
+			saved.del(keyExchangeField)
 		}
 		return runStored(ctx, tx, then, saved)
 	})
@@ -254,6 +255,9 @@ func mergeProfile(profiles []record, index int, d draft, p payload, now jsontext
 		for _, field := range endpointFacts {
 			copyField(field)
 		}
+		// The key exchange belongs to the route as well: a new jump
+		// host or address is a new connection.
+		copyField(keyExchangeField)
 	}
 	if !p.has("role_override") {
 		copyField("role_override")
@@ -268,7 +272,7 @@ func mergeProfile(profiles []record, index int, d draft, p payload, now jsontext
 	if v, _ := existing.get("favorite"); !p.has("favorite") && string(v) == "true" {
 		r.set("favorite", jsonTrue)
 	}
-	for _, field := range []string{"use_tmux", "herdr", "use_herdr", "legacy_algorithms", "runs_webssh"} {
+	for _, field := range []string{"use_tmux", "herdr", "use_herdr", "legacy_algorithms", "runs_webssh", "require_post_quantum"} {
 		if !p.has(field) {
 			copyField(field)
 		}

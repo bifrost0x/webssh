@@ -27,7 +27,7 @@ func (d *Dialer) handshake(ctx context.Context, conn net.Conn, owner int64, h ho
 	stopClose := context.AfterFunc(hctx, func() { _ = conn.Close() })
 	wd := startWatchdog(conn, d.HandshakeTimeout)
 
-	algos := Algorithms(h.Legacy)
+	algos := hopAlgorithms(h.Legacy, h.requirePostQuantum)
 	hostKeyAlgos, err := d.HostKeys.Preferred(hctx, owner, h.Host, h.Port, algos.HostKeys)
 	if err != nil {
 		wd.stop()
@@ -73,7 +73,13 @@ func (d *Dialer) handshake(ctx context.Context, conn net.Conn, owner int64, h ho
 		},
 		AuthCallback: authCallback,
 	}
-	c, chans, reqs, err := ssh.NewClientConn(conn, joinHostPort(h.Host, h.Port), cfg)
+	transport := conn
+	var recorded *versionConn
+	if h.requirePostQuantum {
+		recorded = &versionConn{Conn: conn}
+		transport = recorded
+	}
+	c, chans, reqs, err := ssh.NewClientConn(transport, joinHostPort(h.Host, h.Port), cfg)
 	timedOut := wd.stop()
 	if !stopClose() && err == nil {
 		// The context ended in the moment the handshake finished.
@@ -82,6 +88,9 @@ func (d *Dialer) handshake(ctx context.Context, conn net.Conn, owner int64, h ho
 	}
 	if err != nil {
 		_ = conn.Close()
+		if recorded != nil {
+			err = postQuantumRefusal(err, h.role, recorded.softwareVersion())
+		}
 		return nil, fail(hctx, h.role, timedOut, err)
 	}
 	client := ssh.NewClient(c, chans, reqs)

@@ -85,6 +85,41 @@ WebSSH uses a per-user known-hosts store and trust-on-first-use workflow. A newl
 
 Do not train users to accept changed keys as routine. Validate the remote host's fingerprint through a separate channel.
 
+## Post-quantum readiness
+
+No quantum computer can break RSA or elliptic-curve cryptography today. The
+present risk is traffic recorded now and decrypted once one exists; the key
+exchange protects against that. WebSSH uses a hybrid post-quantum exchange
+where the other side supports it and falls back to a classical one where it
+does not.
+
+- **WebSSH to SSH servers:** the hybrid `mlkem768x25519-sha256` is offered
+  first and used with every server that supports it (OpenSSH 9.9 or later
+  with default settings). The session tab shows it; jump hosts count, SSH
+  gateways are not shown. See
+  [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys#key-exchange-and-post-quantum-protection).
+- **Browser to WebSSH:** WebSSH serves plain HTTP and relies on your reverse
+  proxy for TLS; the default `docker-compose.yml` has no TLS at all. Only an
+  HTTPS proxy that negotiates `X25519MLKEM768` protects terminal output,
+  typed passwords and file transfers on this path. See
+  [Reverse Proxy](Reverse-Proxy-and-Subfolder-Deployment#post-quantum-tls).
+- **WebSSH to identity providers:** OIDC, LDAP over TLS and GitHub sign-in
+  use the Go TLS client, which offers `X25519MLKEM768` first. Providers that
+  do not support it, or support only TLS 1.2, get a classical exchange
+  without a warning.
+- **WebSSH to SMB shares:** SMB connections have no post-quantum protection.
+- **Stored data:** keys and secrets are sealed with AES-256-GCM and derived
+  with HKDF-SHA256. Passwords are hashed with Argon2id; accounts migrated from
+  the Python release keep their bcrypt hash until the next sign-in. Known
+  quantum algorithms do not threaten these at their sizes. Backups may
+  contain `SECRET_KEY`; see [Data at rest and backups](#data-at-rest-and-backups).
+- **Signatures are mostly classical:** SSH host keys, TLS certificates and
+  passkeys. Stored SSH user keys can be `ssh-mldsa44-ed25519` (ML-DSA-44
+  with Ed25519, OpenSSH 10.6); see
+  [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys#key-exchange-and-post-quantum-protection).
+  The weakness of a signature matters only for an active attack at the time
+  of use, not for recorded traffic.
+
 ## Identity-provider hardening
 
 - LDAP: use `ldaps://` or StartTLS, validate the server certificate, use a read-only least-privileged service account, and restrict user/group filters.

@@ -161,6 +161,33 @@ and the [ps manual](https://man7.org/linux/man-pages/man1/ps.1.html).
 
 Host-key trust is stored per user. First-use trust, changed-key rejection, and explicit revocation are covered in [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys). Administrators should not globally bypass a user's trust decision to resolve a connection error.
 
+## SSH key exchange report
+
+**Settings → SSH key exchange** counts the saved hosts of all users whose
+last connection used a classical key exchange instead of the hybrid
+post-quantum `mlkem768x25519-sha256`, and those that used the hybrid. The
+classical hosts are grouped by negotiated method and the server's software
+version; each row shows the number of hosts, the method, the version, the
+date of the latest connection and a likely cause derived from the version. The
+report names no user, host name or address: administrators do not see other
+users' saved hosts elsewhere either. Users see the key exchange of their own
+sessions on the session tab.
+
+| Server | Likely cause |
+| --- | --- |
+| OpenSSH 9.9 or later | The server's `KexAlgorithms` setting leaves `mlkem768x25519-sha256` out. |
+| OpenSSH 8.5 to 9.8 | It offers only `sntrup761x25519-sha512@openssh.com`, which WebSSH does not implement. |
+| OpenSSH before 8.5 | No post-quantum key exchange. |
+| Other servers (Dropbear, network devices) | The server does not offer `mlkem768x25519-sha256`. |
+| Target uses the hybrid | A jump host on the route uses a classical exchange. |
+
+The cause is an estimate from the version; distributions may backport
+algorithms. Hosts appear after their next connection; hosts behind an SSH
+gateway are never listed. The report only reads and needs an administrator
+session; `GET /admin/api/key-exchanges` returns the same data as JSON and
+answers 404 while the admin panel is disabled. Connections are not written to
+the audit log for this report.
+
 ## Operational health
 
 - `GET /health` proves process liveness.

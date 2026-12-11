@@ -77,6 +77,8 @@ var keyTypeNames = map[string][]string{
 	ssh.KeyAlgoECDSA384: {ssh.KeyAlgoECDSA256, ssh.KeyAlgoECDSA384, ssh.KeyAlgoECDSA521},
 	ssh.KeyAlgoECDSA521: {ssh.KeyAlgoECDSA256, ssh.KeyAlgoECDSA384, ssh.KeyAlgoECDSA521},
 	ssh.KeyAlgoED25519:  {ssh.KeyAlgoED25519},
+	// Read, but not saved: see unsavedKeyTypes.
+	ssh.KeyAlgoMLDSA44Ed25519: {ssh.KeyAlgoMLDSA44Ed25519},
 }
 
 // Parse reads a whole known_hosts file.

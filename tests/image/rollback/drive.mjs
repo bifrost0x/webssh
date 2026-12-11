@@ -480,7 +480,48 @@ async function themeAgain() {
     check('the custom theme is in use again', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
 }
 
-const phases = { 'theme-save': themeSave, 'theme-back': themeBack, 'theme-again': themeAgain,
+// The post-quantum requirement, on a copy of the data: the global switch
+// and the saved host's opt-in. The target (Debian 12, OpenSSH 9.2) has no
+// hybrid key exchange, so the candidate refuses it; the previous release
+// does not know the requirement, keeps the stored values and connects.
+async function adminSettings() { return api('/admin/api/settings'); }
+
+async function runOutcome() {
+    const { id } = await startRun(state.book);
+    return waitRun(id, finished);
+}
+
+async function pqSave() {
+    const out = await api('/admin/api/settings', { method: 'POST', body: { ssh_require_post_quantum: true },
+        headers: await adminStepUp('settings.update', 'global') });
+    check('the post-quantum requirement is on', out.ssh_require_post_quantum === true, JSON.stringify(out));
+    const marked = await editHost({ require_post_quantum: true });
+    check('the host requires the post-quantum key exchange', marked.resource?.require_post_quantum === true,
+        JSON.stringify(marked.resource));
+    const r = await runOutcome();
+    check('the candidate does not connect to the classical host', r?.status === 'failed', JSON.stringify(r));
+}
+
+async function pqBack() {
+    const settings = await adminSettings();
+    check('the previous release shows its settings', typeof settings.herdr_enabled === 'boolean', JSON.stringify(settings));
+    const edited = await editHost({ name: 'Rollback target (edited)' });
+    check('the edit by the previous release keeps the requirement', edited.resource?.name === 'Rollback target (edited)' &&
+        edited.resource?.require_post_quantum === true, JSON.stringify(edited.resource));
+    const r = await runOutcome();
+    check('the previous release ignores the requirement and connects', r?.status === 'succeeded', JSON.stringify(r));
+}
+
+async function pqAgain() {
+    const settings = await adminSettings();
+    check('the requirement is still on', settings.ssh_require_post_quantum === true, JSON.stringify(settings));
+    const kept = await editHost({ name: 'Rollback target' });
+    check('the host still requires it', kept.resource?.require_post_quantum === true, JSON.stringify(kept.resource));
+    const r = await runOutcome();
+    check('the candidate refuses the classical host again', r?.status === 'failed', JSON.stringify(r));
+}
+
+const phases = { 'theme-save': themeSave, 'pq-save': pqSave, 'pq-back': pqBack, 'pq-again': pqAgain, 'theme-back': themeBack, 'theme-again': themeAgain,
     seed, 'seed-other': seedOther, upgrade, 'upgrade-other': upgradeOther, rollback, 'rollback-other': rollbackOther,
     again, 'again-other': againOther, hold, 'hold-delete': holdDelete, 'web-restore': webRestore, restored,
     'local-source': localSource };

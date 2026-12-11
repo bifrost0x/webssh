@@ -161,7 +161,10 @@ func deref(s *string) string {
 // algorithms (ssh-rsa, SHA-1 key exchange) on every hop while the
 // setting ssh.legacy_algorithms holds. The upgrade writes it for an
 // existing installation, because paramiko offered them to every
-// host; a profile may also opt in per host.
+// host; a profile may also opt in per host. While ssh.require_post_quantum
+// holds, every connection requires the hybrid post-quantum key exchange,
+// as a profile may require per host. A setting that cannot be read
+// refuses the connection.
 //
 // observe, when set, sees every connection once it is authenticated (the
 // platform detection of the area "discovery").
@@ -228,6 +231,9 @@ func (l legacyAlgorithmShells) target(ctx context.Context, t client.Target) (cli
 		for i := range t.Jumps {
 			t.Jumps[i].Legacy = true
 		}
+	}
+	if app.Policy.RequirePostQuantum {
+		t.RequirePostQuantum = true
 	}
 	return t, nil
 }

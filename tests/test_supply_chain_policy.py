@@ -43,8 +43,8 @@ PINNED_ACTIONS = {
         'v7.1.0',
     ),
     'actions/setup-node': (
-        '949feb2413d6458794dcd2491c4babbbce0c15c1',
-        'v7.1.0',
+        '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce',
+        'v7.2.0',
     ),
     'actions/setup-python': (
         '6d4fd22b20465ccc0f7354476588e8df7c9ca0e0',
@@ -67,8 +67,8 @@ PINNED_ACTIONS = {
         'v0.36.0',
     ),
     'astral-sh/setup-uv': (
-        '1db35dd8eee11c5894872e0b383ae6c406cf738d',
-        'v10.4.0',
+        '36300bab3f61b84e19f32b6bd26b7897f3c7e951',
+        'v10.4.2',
     ),
     'docker/build-push-action': (
         'c3c9e263c25d99ce0380d002d59b67737d91b0dc',
@@ -165,7 +165,7 @@ def test_node_workflows_use_current_lts():
     )
     for workflow in node_workflows:
         text = workflow.read_text(encoding='utf-8')
-        assert "node-version: '24'" in text, workflow
+        assert "node-version: '26'" in text, workflow
         assert "node-version: '22'" not in text, workflow
 
 
@@ -731,9 +731,9 @@ def test_graph_pages_toolchain_versions_are_explicit():
 
     assert 'version-file: uv.toml' in workflow
     assert 'uv pip install --require-hashes -r requirements-graph.txt' in workflow
-    assert 'graphifyy==0.9.105' in graph_input
+    assert 'graphifyy==0.9.129' in graph_input
     assert '--require-hashes' in graph_lock
-    assert 'graphifyy==0.9.105' in graph_lock
+    assert 'graphifyy==0.9.129' in graph_lock
 
 
 def test_workflows_use_an_explicit_runner_release():
@@ -802,12 +802,12 @@ def assert_pinned_remote_font_browsers(fonts):
     assert '--network host --user pwuser' in fonts
     assert '--mount "type=bind,source=$PWD/node_modules,target=/work/node_modules,readonly"' in fonts
     assert 'node /work/node_modules/playwright/cli.js run-server --host 127.0.0.1 --port 4355' in fonts
-    assert 'node -e \'if (require("playwright/package.json").version !== "1.65.1") process.exit(1)\'' in fonts
+    assert 'node -e \'if (require("playwright/package.json").version !== "1.66.0") process.exit(1)\'' in fonts
     # Image version is locked to package-lock.json; the digest prevents tag drift.
     lock = json.loads((ROOT / 'package-lock.json').read_text(encoding='utf-8'))
-    assert lock['packages']['node_modules/playwright']['version'] == '1.65.1'
-    assert ('mcr.microsoft.com/playwright:v1.65.1-noble@sha256:'
-            '1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579') in fonts
+    assert lock['packages']['node_modules/playwright']['version'] == '1.66.0'
+    assert ('mcr.microsoft.com/playwright:v1.66.0-noble@sha256:'
+            '34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe') in fonts
     assert 'install-deps' not in fonts and 'apt-get' not in fonts
     assert 'Stop pinned browser server' in fonts
     assert 'if: always()' in fonts
@@ -846,7 +846,7 @@ def test_font_job_uses_hosted_runtime_and_locked_browser_launch_checks():
     assert 'container:' not in fonts
     assert 'PLAYWRIGHT_BROWSERS_PATH:' not in fonts
     assert 'actions/setup-python@' not in fonts
-    assert "node-version: '24'" in fonts
+    assert "node-version: '26'" in fonts
     assert 'go-version-file: go.mod' in fonts
     assert 'run: npm ci' in fonts
     assert_pinned_remote_font_browsers(fonts)

@@ -191,9 +191,20 @@ func (t Trust) Verify(name string, key ssh.PublicKey) Verdict {
 	return Changed
 }
 
+// unsavedKeyTypes are host key types that are verified against a stored
+// line but never saved. The previous release refuses a whole known_hosts
+// file that holds a line of such a type, so after a downgrade every
+// connection of the file's owner (of all users for the global file) would
+// fail. A later release can save them once every supported way back reads
+// them.
+var unsavedKeyTypes = []string{ssh.KeyAlgoMLDSA44Ed25519}
+
+func savable(keyType string) bool { return !slices.Contains(unsavedKeyTypes, keyType) }
+
 // PreferredAlgorithms orders allowed host-key algorithms so the types already
 // trusted for name come first, which avoids a needless "changed" verdict when
-// a server offers several host keys. Nothing is added to allowed.
+// a server offers several host keys. Nothing is added to allowed; a type of
+// unsavedKeyTypes is kept only when a key of it is trusted for name.
 func (t Trust) PreferredAlgorithms(name string, allowed []string) []string {
 	var first []string
 	for _, k := range t.Lookup(name) {
@@ -203,7 +214,7 @@ func (t Trust) PreferredAlgorithms(name string, allowed []string) []string {
 			}
 		}
 	}
-	rest := slices.DeleteFunc(slices.Clone(allowed), func(a string) bool { return slices.Contains(first, a) })
+	rest := slices.DeleteFunc(slices.Clone(allowed), func(a string) bool { return slices.Contains(first, a) || !savable(a) })
 	return append(first, rest...)
 }
 

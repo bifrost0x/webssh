@@ -49,6 +49,13 @@ var rolePermissions = map[string]string{
 	SettingReachabilityUsers: PolicyReachability,
 }
 
+// SettingRequirePostQuantum is the administrator switch of
+// PolicyRequirePostQuantum; it has no Python counterpart.
+const SettingRequirePostQuantum = "ssh_require_post_quantum"
+
+// policySwitches are administrator switches stored under a policy key.
+var policySwitches = map[string]string{SettingRequirePostQuantum: PolicyRequirePostQuantum}
+
 // featurePolicies are the switches with a revision that prepared
 // background work is bound to.
 var featurePolicies = []string{"credentials_enabled", "automation_enabled"}
@@ -63,7 +70,7 @@ func AdminSettingNames() []string {
 	}
 	names = append(names, featurePolicies...)
 	names = append(names, runtimeFeatureOrder...)
-	return append(names, SettingDiscoveryUsers, SettingReachabilityUsers)
+	return append(names, SettingDiscoveryUsers, SettingReachabilityUsers, SettingRequirePostQuantum)
 }
 
 // runtimeFeatureOrder is the order of RUNTIME_FEATURES.
@@ -181,6 +188,8 @@ func (s *Service) applyAdmin(rows map[string]appRow, put func(string, jsontext.V
 	case rolePermissions[name] != "":
 		b, _ := v.(bool)
 		return put(rolePermissions[name], rolesWith(rows, rolePermissions[name], RoleUser, b))
+	case policySwitches[name] != "":
+		return put(policySwitches[name], marshalValue(v))
 	default:
 		return put(name, marshalValue(v))
 	}
@@ -222,6 +231,10 @@ func storedAdmin(rows map[string]appRow, name string) any {
 	}
 	if key := rolePermissions[name]; key != "" {
 		return slices.Contains(policyOf(rows).rolesOf(key), RoleUser)
+	}
+	if key := policySwitches[name]; key != "" {
+		r, ok := rows[key]
+		return ok && isBoolValue(r.value, true)
 	}
 	r, ok := rows[name]
 	if name == "tailscale_ssh_restrict_tailnet_routes" {

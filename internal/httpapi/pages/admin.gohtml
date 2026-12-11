@@ -265,6 +265,10 @@
                         <div><label for="settingTailnetRestriction"><strong data-i18n="admin.tailnetRestriction">Block ordinary SSH to tailnet nodes</strong></label><p id="tailnetRestrictionSettingHint" class="admin-muted" data-i18n="admin.tailnetRestrictionHint">When Tailscale SSH is on, normal password or key logins to Tailscale devices are blocked, because Tailscale would let them in without checking the password. Turn this off only if you reach your own SSH servers on Tailscale devices and none of them runs Tailscale SSH.</p><p id="tailnetRestrictionState" class="admin-muted admin-setting-state hidden"></p></div>
                         <label class="admin-switch"><input type="checkbox" id="settingTailnetRestriction" aria-describedby="tailnetRestrictionSettingHint tailnetRestrictionState" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
                     </div>
+                    <div class="admin-settings-row hidden" data-setting-optional="ssh_require_post_quantum">
+                        <div><label for="settingRequirePostQuantum"><strong data-i18n="admin.requirePostQuantum">Require post-quantum key exchange</strong></label><p id="requirePostQuantumSettingHint" class="admin-muted" data-i18n="admin.requirePostQuantumHint">Offers only mlkem768x25519-sha256 on every SSH connection of every user, jump hosts included, and refuses servers without it (OpenSSH 9.9 or later). Through an SSH gateway it covers only the connection to the gateway. Disabled by default. Established sessions remain connected.</p></div>
+                        <label class="admin-switch"><input type="checkbox" id="settingRequirePostQuantum" aria-describedby="requirePostQuantumSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
+                    </div>
                     <div class="admin-settings-row">
                         <div><label for="settingHerdr"><strong data-i18n="admin.herdr">Herdr</strong></label><p id="herdrSettingHint" class="admin-muted" data-i18n="admin.herdrHint">Show the agents that Herdr reports on hosts whose saved connection has Herdr turned on, and offer Herdr as a terminal session mode. Applies to all users. Disabled by default. Disabling stops all Herdr queries, including from browser tabs that are already open; established sessions remain connected.</p></div>
                         <label class="admin-switch"><input type="checkbox" id="settingHerdr" aria-describedby="herdrSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
@@ -338,6 +342,20 @@
                 </div>
             </section>
             {{end}}
+
+            <section class="admin-settings-subpanel hidden" data-settings-panel="key-exchange">
+                <div class="admin-page-header">
+                    <div><h2 data-i18n="admin.kexTitle">SSH key exchange</h2><p data-i18n="admin.kexHint">Saved hosts of all users whose last connection used a classical key exchange, grouped by key exchange and server version. Users, host names and addresses are not shown. WebSSH offers the hybrid post-quantum mlkem768x25519-sha256 first; the server decides whether it is used. Hosts are counted after their next connection.</p></div>
+                    <div class="admin-page-actions"><button class="btn btn-secondary" id="keyExchangeRefresh"><span class="material-icons" aria-hidden="true">refresh</span><span data-i18n="admin.refresh">Refresh</span></button></div>
+                </div>
+                <p id="keyExchangeStatus" class="admin-muted" role="status" aria-live="polite" data-i18n="operations.notLoaded">Not loaded</p>
+                <div class="admin-table-wrap">
+                    <table class="admin-table admin-responsive-table">
+                        <thead><tr><th data-i18n="admin.kexHosts">Hosts</th><th data-i18n="admin.kexMethod">Key exchange</th><th data-i18n="admin.kexServerVersion">Server version</th><th data-i18n="admin.kexCauseColumn">Likely cause</th><th data-i18n="admin.kexLastConnection">Last connection</th></tr></thead>
+                        <tbody id="keyExchangeList"></tbody>
+                    </table>
+                </div>
+            </section>
         </section>
 
         <section class="admin-panel hidden" id="tab-backup">

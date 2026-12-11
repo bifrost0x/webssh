@@ -11,6 +11,7 @@ const root = path.join(__dirname, '../..');
 
 // Prefix -> where the rest of the key comes from.
 const DYNAMIC_PREFIXES = {
+    'admin.kexCause.': 'key-exchange-report.js `admin.kexCause.${cause}`',
     'accountControls.': 'account-controls.js `accountControls.${key}` and `accountControls.method.${method}`',
     'automation.': 'automation.js tr() and session-diagnostics.js at()',
     'background.': 'theme-background.js `background.${name}`',

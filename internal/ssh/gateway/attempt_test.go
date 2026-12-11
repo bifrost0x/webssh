@@ -198,3 +198,19 @@ func TestDecodeCarriesSplitRunes(t *testing.T) {
 		t.Fatalf("invalid byte %q", got)
 	}
 }
+
+// A gateway opens its own connection to the backend, so the key exchange of
+// the connection to the gateway says nothing about the backend; every
+// gateway variant is marked as a relay and the terminal reports none.
+func TestGatewayVariantsAreRelays(t *testing.T) {
+	a := testAttempt(nil)
+	for name, v := range map[string]bool{
+		"terminal": a.Variant(true).Relay,
+		"plain":    a.Variant(false).Relay,
+		"file":     a.FileVariant().Relay,
+	} {
+		if !v {
+			t.Errorf("%s variant is not a relay", name)
+		}
+	}
+}

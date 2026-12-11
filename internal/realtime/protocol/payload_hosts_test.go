@@ -39,6 +39,8 @@ func TestHostsPayloadMembers(t *testing.T) {
 			"legacy_algorithms",
 			// the mark of the host that runs WebSSH (automation)
 			"runs_webssh",
+			// the post-quantum key exchange requirement
+			"require_post_quantum",
 			// the version the editor loaded (stale edit check)
 			"expected_updated_at",
 		}, "save_profile"},

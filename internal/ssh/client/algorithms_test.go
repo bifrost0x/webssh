@@ -45,9 +45,14 @@ func TestAlgorithmsExcludeLegacyByDefault(t *testing.T) {
 		}
 	}
 	for _, a := range plain.HostKeys {
-		if a == ssh.KeyAlgoRSA || bytes.Contains([]byte(a), []byte("cert")) || bytes.Contains([]byte(a), []byte("mldsa")) {
+		if a == ssh.KeyAlgoRSA || bytes.Contains([]byte(a), []byte("cert")) || (bytes.Contains([]byte(a), []byte("mldsa")) && a != ssh.KeyAlgoMLDSA44Ed25519) {
 			t.Errorf("host key algorithm %s offered", a)
 		}
+	}
+	// The composite algorithm of OpenSSH 10.6 comes after every classical
+	// one, as in OpenSSH, and before the legacy additions.
+	if i := slices.Index(plain.HostKeys, ssh.KeyAlgoMLDSA44Ed25519); i != len(plain.HostKeys)-1 {
+		t.Errorf("%s at %d of %v", ssh.KeyAlgoMLDSA44Ed25519, i, plain.HostKeys)
 	}
 }
 
@@ -234,5 +239,82 @@ func TestRestrictSignerRSACertificate(t *testing.T) {
 	}
 	if _, err := restrictSigner(plainSigner{cs}, false); err == nil {
 		t.Fatal("unrestrictable certificate signer accepted")
+	}
+}
+
+// The hybrid post-quantum key exchange is offered first, with and without
+// the legacy setting, so every server that supports it negotiates it.
+func TestPostQuantumKeyExchangeOfferedFirst(t *testing.T) {
+	for _, legacy := range []bool{false, true} {
+		if kex := Algorithms(legacy).KeyExchanges; len(kex) == 0 || kex[0] != ssh.KeyExchangeMLKEM768X25519 {
+			t.Errorf("legacy=%v: key exchanges %v", legacy, kex)
+		}
+	}
+	if !PostQuantum(ssh.KeyExchangeMLKEM768X25519) || PostQuantum(ssh.KeyExchangeCurve25519) || PostQuantum("") {
+		t.Fatal("PostQuantum misclassifies key exchanges")
+	}
+}
+
+// KeyExchange reports what the target negotiated: the hybrid method with a
+// server that offers it, the classical one with a server that does not.
+func TestConnReportsNegotiatedKeyExchange(t *testing.T) {
+	for name, tc := range map[string]struct {
+		server []string
+		want   string
+	}{
+		"post-quantum": {nil, ssh.KeyExchangeMLKEM768X25519},
+		"classical":    {[]string{ssh.KeyExchangeCurve25519, ssh.KeyExchangeECDHP256}, ssh.KeyExchangeCurve25519},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var calls int
+			cfg := passwordServer("u", "pw", &calls)
+			cfg.KeyExchanges = tc.server
+			s := startServer(t, cfg)
+			d, _ := newDialer(trusting(s), nil)
+			c, err := d.Dial(t.Context(), target(s, "u", Auth{Password: "pw"}), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = c.Close() }()
+			if got := c.KeyExchange(); got != tc.want {
+				t.Fatalf("KeyExchange() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// A classical jump host makes the connection classical even when the target
+// negotiates the hybrid exchange: the login to the jump host is protected
+// only by the jump host's own exchange.
+func TestJumpHostKeyExchangeCountsForPostQuantum(t *testing.T) {
+	for name, tc := range map[string]struct {
+		jump []string
+		want bool
+	}{
+		"hybrid jump":    {nil, true},
+		"classical jump": {[]string{ssh.KeyExchangeCurve25519}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			calls := 0
+			inner := startServer(t, passwordServer("in", "pw", &calls))
+			jcfg := passwordServer("jump", "pw", &calls)
+			jcfg.KeyExchanges = tc.jump
+			jump := startServer(t, jcfg)
+			d, _ := newDialer(trusting(jump, inner), nil)
+			c, err := d.Dial(t.Context(), Target{Owner: 1,
+				Jumps: []Hop{{Host: jump.host, Port: jump.port, User: "jump", Auth: Auth{Password: "pw"}}},
+				Hop:   Hop{Host: inner.host, Port: inner.port, User: "in", Auth: Auth{Password: "pw"}},
+			}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = c.Close() }()
+			if got := c.KeyExchanges(); len(got) != 2 || got[1] != ssh.KeyExchangeMLKEM768X25519 {
+				t.Fatalf("KeyExchanges() = %v", got)
+			}
+			if c.KeyExchange() != ssh.KeyExchangeMLKEM768X25519 || c.PostQuantum() != tc.want {
+				t.Fatalf("KeyExchange() = %q, PostQuantum() = %v, want %v", c.KeyExchange(), c.PostQuantum(), tc.want)
+			}
+		})
 	}
 }

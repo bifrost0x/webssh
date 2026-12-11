@@ -44,6 +44,10 @@ type Dialer struct {
 	// renewed; 0 is the x/crypto default.
 	RekeyThreshold uint64
 	Logger         *slog.Logger
+	// Connected, when set, sees every connection Dial returns, before
+	// Dial returns it. It must not block and must not close the
+	// connection.
+	Connected func(Target, *Conn)
 }
 
 // hop is a validated hop with everything the handshake needs.
@@ -52,6 +56,8 @@ type hop struct {
 	role   Role
 	dest   string // what the previous relay is asked to reach
 	signer ssh.Signer
+	// requirePostQuantum is Target.RequirePostQuantum.
+	requirePostQuantum bool
 }
 
 func (d *Dialer) defaults() Dialer {
@@ -128,6 +134,9 @@ func (d *Dialer) Dial(ctx context.Context, t Target, ix Interaction) (*Conn, err
 			return nil, fail(ctx, RoleTarget, false, err)
 		}
 	}
+	if cfg.Connected != nil {
+		cfg.Connected(t, c)
+	}
 	return c, nil
 }
 
@@ -151,9 +160,9 @@ func (d *Dialer) prepare(ctx context.Context, t Target) ([]hop, error) {
 	}
 	hops := make([]hop, 0, len(t.Jumps)+1)
 	for _, j := range t.Jumps {
-		hops = append(hops, hop{Hop: j, role: RoleJump})
+		hops = append(hops, hop{Hop: j, role: RoleJump, requirePostQuantum: t.RequirePostQuantum})
 	}
-	hops = append(hops, hop{Hop: t.Hop, role: RoleTarget})
+	hops = append(hops, hop{Hop: t.Hop, role: RoleTarget, requirePostQuantum: t.RequirePostQuantum})
 	for i := range hops {
 		h := &hops[i]
 		canonical, err := netpolicy.CanonicalHost(h.Host)

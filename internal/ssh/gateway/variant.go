@@ -15,7 +15,7 @@ import (
 // pass the readiness probe before the connection is used, as a terminal
 // through a gateway selector does; Quick SFTP uses FileVariant.
 func (a *Attempt) Variant(ready bool) *client.Variant {
-	v := &client.Variant{Auth: func(r client.AuthRequest) ssh.ClientAuthCallback {
+	v := &client.Variant{Relay: true, Auth: func(r client.AuthRequest) ssh.ClientAuthCallback {
 		ask := hopChallenger{attempt: a, req: r}
 		return NewAuth(r.Ctx, r.User, Credentials{Signer: r.Signer, Password: r.Password, Guard: r.Guard}, ask, a.Check).Callback
 	}}

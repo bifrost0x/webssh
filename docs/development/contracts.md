@@ -107,6 +107,7 @@ the transports map errors only through `fault.Status`.
 | `no_common_algorithm` | 502 | No common SSH algorithm. |
 | `not_available` | 501 | This function is not available on this server. |
 | `not_found` | 404 | Not found. |
+| `post_quantum_unavailable` | 502 | The host does not offer the post-quantum key exchange this connection requires. |
 | `precondition_failed` | 412 | The data has changed. Reload and try again. |
 | `quota_exceeded` | 413 | Connection storage quota exceeded. |
 | `rate_limited` | 429 | Too many attempts. Try again later. |

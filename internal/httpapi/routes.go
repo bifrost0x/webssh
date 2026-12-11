@@ -170,6 +170,7 @@ var coreRoutes = []route{
 	{"GET /admin/api/security-features", AccessAdmin},
 	{"GET /admin/api/security-features/{feature}/impact", AccessAdmin},
 	{"POST /admin/api/security-features/{feature}", AccessAdmin},
+	{"GET /admin/api/key-exchanges", AccessAdmin},
 }
 
 // wildcardName matches the name of a ServeMux wildcard, so that patterns

@@ -27,6 +27,13 @@ test('acceptance binds the displayed exact prompt and request', () => {
     assert.equal(sent[0][1].client_request_id, 'current');
     assert.equal(sent[0][1].accepted, true);
 });
+test('the fingerprint command names the host key file of the key type', () => {
+    for (const [type, file] of [['ssh-ed25519', 'ed25519'], ['ssh-mldsa44-ed25519', 'mldsa44_ed25519'], ['ecdsa-sha2-nistp256', 'ecdsa'], ['ssh-rsa', 'rsa']]) {
+        const {listeners, nodes} = setup();
+        listeners.ssh_host_key({prompt_id: 'p', client_request_id: 'current', fingerprint: 'SHA256:key', key_type: type});
+        assert.equal(nodes.sshHostKeyHowtoCommand.textContent, `ssh-keygen -lf /etc/ssh/ssh_host_${file}_key.pub`);
+    }
+});
 test('disconnect clears pending approval', () => {
     const {listeners, sent, nodes} = setup();
     listeners.ssh_host_key({prompt_id: 'p', client_request_id: 'current', fingerprint: 'SHA256:key'});

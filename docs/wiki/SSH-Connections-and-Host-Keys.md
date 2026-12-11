@@ -106,9 +106,11 @@ cancellation behavior applies.
 ## Stored SSH keys
 
 WebSSH accepts RSA (1024 to 16384 bits, the range of `ssh-keygen`), Ed25519 and ECDSA private keys in
-OpenSSH, PEM and unencrypted PKCS#8 form. Passphrase-protected OpenSSH and PEM
+OpenSSH, PEM and unencrypted PKCS#8 form, and `ssh-mldsa44-ed25519` keys
+(`ssh-keygen -t mldsa44-ed25519`, OpenSSH 10.6 or later) in OpenSSH form; the key
+manager lists them as `MLDSA44-Ed25519`. Passphrase-protected OpenSSH and PEM
 keys are decrypted once with the passphrase, which is never stored. DSA keys and
-encrypted PKCS#8 are refused. Uploading, replacing and deleting a key needs a
+encrypted PKCS#8 are refused. WebSSH does not generate keys. Uploading, replacing and deleting a key needs a
 step-up confirmation. Each user's keys belong to their account only.
 
 Private keys are stored sealed in the database with AES-256-GCM, under a key
@@ -121,6 +123,12 @@ database and the key material can decrypt the keys. Preserve the secret during
 updates and protect backups accordingly.
 
 The key manager supports upload/import, rename, replacement, and deletion.
+
+An `ssh-mldsa44-ed25519` key signs in only to servers that accept it (OpenSSH
+10.6 or later, where `PubkeyAcceptedAlgorithms` includes it, as it does by
+default). WebSSH releases before the one that added the key type list such a
+key after a downgrade but refuse to connect with it ("The SSH key cannot be
+used"); the other keys keep working.
 
 ## Host-key trust
 
@@ -222,6 +230,109 @@ host) presented, in the same format as the first-use prompt. Compare that
 fingerprint out of band with the system owner. Only then revoke the old record
 and reconnect; the first-use prompt shows the fingerprint again before anything
 is trusted.
+
+## Key exchange and post-quantum protection
+
+WebSSH offers `mlkem768x25519-sha256` first: a hybrid of the post-quantum
+ML-KEM-768 and the classical X25519 exchange, the method OpenSSH uses by
+default since 10.0. A session key agreed this way stays secret unless both
+parts are broken, so traffic recorded today cannot be decrypted later by a
+quantum computer alone.
+
+Servers with OpenSSH 9.9 or later negotiate it unless their `KexAlgorithms`
+setting leaves it out. Among common distributions that means Debian 13,
+Proxmox VE 9, Ubuntu 26.04 and RHEL 10.1; Debian 12, Proxmox VE 8 and
+Ubuntu 22.04 and 24.04 ship older OpenSSH releases. A system-wide crypto
+policy can still remove it: in FIPS mode RHEL allows only the NIST hybrids,
+which WebSSH does not implement. OpenSSH 8.5 to 9.8 offer only the older
+hybrid `sntrup761x25519-sha512@openssh.com`, which the SSH library of WebSSH
+does not implement; with those servers WebSSH uses a classical exchange,
+usually `curve25519-sha256`. Update OpenSSH on those servers to get the
+post-quantum exchange.
+
+The session tab shows a shield when the connection uses the hybrid exchange;
+its tooltip and the screen-reader name of the tab say so. Through jump hosts
+the shield appears only when every hop uses it: the target's transport runs
+end to end through each jump host, but the login to a jump host is protected
+only by that hop's own exchange. Sessions through an SSH gateway such as
+Warpgate never show the shield, because the gateway opens its own connection
+to the backend and WebSSH cannot see how that one is protected.
+
+A session that uses a classical exchange shows a small, muted shield with an
+exclamation mark instead, in the spirit of the warning OpenSSH 10.1 prints.
+Its tooltip names the method and says that recorded traffic could be
+decrypted later by a quantum computer and that the server may need an update;
+through a jump host that uses a classical exchange it names the jump host. It
+never interrupts the session. Gateway sessions and sessions whose method is
+not known show neither mark.
+
+For each saved host WebSSH keeps the key exchange of the last connection to
+it: terminal sessions, file transfers and automation runs alike. It records
+the target's method, whether every hop used the hybrid exchange, the
+server's protocol and software version (for example
+`SSH-2.0-OpenSSH_9.6p1`, without the free-text comment after it) and the
+time. Quick connections without a saved
+host and SSH gateway hosts are not recorded. An unchanged result is written
+again at most once a day. The record stays with the host while its address,
+user and route stay the same, and is not part of the host export. It does
+not count against the user's connection storage limits: when a user's own
+change needs the room, WebSSH drops the records, and stores a new one only
+where it fits; otherwise the host's earlier record is removed, so that no
+outdated record stays.
+Administrators see how many hosts last used a classical exchange, grouped by
+server version and without users or addresses, under
+**Settings → SSH key exchange** (see
+[Administration, Audit and Diagnostics](Administration-Audit-and-Diagnostics#ssh-key-exchange-report)).
+
+OpenSSH 10.6 added the hybrid signature `ssh-mldsa44-ed25519`, which
+combines the post-quantum ML-DSA-44 with Ed25519. WebSSH signs with it when a
+stored user key has this type (see [Stored SSH keys](#stored-ssh-keys)).
+Signatures do not protect recorded traffic; they only make it harder to
+impersonate a server or a user in an active attack at connection time.
+
+WebSSH does not accept `ssh-mldsa44-ed25519` host keys yet: it neither
+offers the algorithm nor saves such keys, and Global SSH trust and the
+migration of a Python known_hosts file refuse them. Earlier WebSSH releases
+reject a whole known_hosts store that contains such a line, so every
+connection of its owner would fail after a downgrade. Servers that also have
+a classical host key (Ed25519, ECDSA or RSA) present that one as before, so
+hosts trusted earlier get no changed-key warning when their server adds an
+`ssh-mldsa44-ed25519` key; a server that has only an `ssh-mldsa44-ed25519`
+host key cannot be connected to. Keys of the experimental type
+`ssh-mldsa44-ed25519@openssh.com` from OpenSSH 10.4 and 10.5 are not accepted
+either, neither as host keys nor as user keys; generate them again with
+OpenSSH 10.6 or later. The legacy algorithm setting does not change the
+order: the hybrid exchange stays first.
+
+### Require the post-quantum key exchange
+
+By default WebSSH falls back to a classical exchange when a server does not
+offer the hybrid one. **Require post-quantum key exchange** in the host editor
+turns that fallback off for one saved host; the same switch in
+Administration → Integrations turns it off for every connection of every user,
+typed connections and Quick SFTP included. Both are off by default. A
+connection requires it when either is on.
+
+With the requirement WebSSH offers only `mlkem768x25519-sha256`, on the target
+and on its jump host. A server that does not offer it is refused during key
+exchange, before any password or key is sent, and the error names the hop
+(target or jump host) and, when the server sent a readable one, its software
+version, for example `OpenSSH_9.6p1`. Servers with OpenSSH 8.5 to 9.8 are
+refused too: their `sntrup761x25519-sha512@openssh.com` is not implemented.
+
+The requirement wins over **Allow legacy SSH algorithms**: the legacy setting
+then adds no key exchange, only its ciphers, MAC and the `ssh-rsa` host key.
+
+Through an SSH gateway such as Warpgate the requirement applies to the
+connection to the gateway only. The gateway opens its own connection to the
+backend; WebSSH cannot see or enforce how that one is protected. The
+requirement does not change host keys, user keys or the HTTPS connection of
+the browser.
+
+Turning the requirement on does not close established sessions; it applies to
+new connections and reconnects. Earlier releases keep the stored
+values but ignore them, so after a rollback to such a release connections fall
+back to a classical exchange again.
 
 ## Network and SSRF policy
 

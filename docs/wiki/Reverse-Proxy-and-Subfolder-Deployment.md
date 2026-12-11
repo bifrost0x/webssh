@@ -338,6 +338,42 @@ Within that depth WebSSH also trusts `X-Forwarded-Host` and
 realtime origin check. The outermost proxy must set or remove these headers
 itself, never pass through values a client sent.
 
+## Post-quantum TLS
+
+Terminal output, typed passwords and file transfers cross the TLS connection
+between browser and proxy. Current Chrome, Edge, Firefox and Safari releases
+offer the hybrid key exchange `X25519MLKEM768`; the proxy decides whether it
+is used. Without HTTPS there is no protection on this path at all.
+
+- **Caddy and Traefik** use it by default in current releases (Caddy since
+  2.10). A `curves` option in Caddy or `curvePreferences` in Traefik
+  replaces the default list; remove it or add `X25519MLKEM768`.
+- **Nginx, HAProxy and Apache** use it by default when linked against
+  OpenSSL 3.5 or later, as the current official container images are. The
+  distribution packages of Debian 12 and Ubuntu 22.04 and 24.04 use older
+  OpenSSL releases and do not offer it. A system-wide crypto policy or an
+  explicit `ssl_ecdh_curve`, `curves` or `SSLOpenSSLConfCmd Curves` setting
+  can remove it. Remove such a line only once the proxy runs with OpenSSL
+  3.5 or later: older releases reject the unknown group name and the proxy
+  fails to start.
+
+Check the result with an OpenSSL 3.5 or later client, which offers the hybrid
+first:
+
+```bash
+openssl s_client -connect ssh.example.com:443 -brief </dev/null 2>&1 | grep -E 'Negotiated|Temp Key'
+```
+
+`Negotiated TLS1.3 group: X25519MLKEM768` means the hybrid is in use. A line
+such as `Peer Temp Key: X25519, 253 bits` means a classical exchange, as does
+the same result from an older OpenSSL client, which does not offer the
+hybrid. To test only the hybrid, add `-groups X25519MLKEM768`; the handshake
+then fails if the proxy does not support it.
+
+In the browser, the Security tab of the Chromium developer tools shows the
+key exchange of the page as `X25519MLKEM768`; Firefox shows the key
+exchange in the Security tab of a request in its network monitor.
+
 ## Validation
 
 ```bash

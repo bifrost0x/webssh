@@ -111,11 +111,12 @@ func (s *Service) OrganizeProfile(ctx context.Context, owner int64, req protocol
 			return err
 		}
 		profiles[index] = r
-		saved = r
-		if err := checkGrowth(s.Limits, profileKind, all, profiles); err != nil {
-			return err
+		_, trimmed, err := s.writeStore(ctx, tx, owner, profileKind, all, profiles)
+		if trimmed {
+			r.del(keyExchangeField)
 		}
-		return replace(ctx, tx, profileTable, owner, profiles)
+		saved = r
+		return err
 	})
 	if err != nil {
 		return nil, classify(err, "Failed to save profile")
@@ -167,11 +168,8 @@ func (s *Service) MoveProfile(ctx context.Context, owner int64, req protocol.Hos
 		if err != nil {
 			return err
 		}
-		if err := checkGrowth(s.Limits, profileKind, all, next); err != nil {
-			return err
-		}
-		moved = next
-		return replace(ctx, tx, profileTable, owner, next)
+		moved, _, err = s.writeStore(ctx, tx, owner, profileKind, all, next)
+		return err
 	})
 	if err != nil {
 		if fe, ok := fault.From(err); ok && fe.Code == fault.Conflict {

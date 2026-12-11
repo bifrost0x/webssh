@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -47,12 +48,21 @@ func startServer(t *testing.T, cfg *ssh.ServerConfig) *testServer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.AddHostKey(signer)
+	return startServerWithKeys(t, cfg, signer)
+}
+
+// startServerWithKeys starts a server with the given host keys; hostKey is
+// the first one.
+func startServerWithKeys(t *testing.T, cfg *ssh.ServerConfig, hostKeys ...ssh.Signer) *testServer {
+	t.Helper()
+	for _, k := range hostKeys {
+		cfg.AddHostKey(k)
+	}
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &testServer{host: "127.0.0.1", port: l.Addr().(*net.TCPAddr).Port, hostKey: signer.PublicKey(), silent: make(chan struct{}), sessionDone: make(chan struct{}, 64)}
+	s := &testServer{host: "127.0.0.1", port: l.Addr().(*net.TCPAddr).Port, hostKey: hostKeys[0].PublicKey(), silent: make(chan struct{}), sessionDone: make(chan struct{}, 64)}
 	var wg sync.WaitGroup
 	t.Cleanup(func() { _ = l.Close(); wg.Wait() })
 	wg.Go(func() {
@@ -274,8 +284,16 @@ func (m *memHostKeys) Record(_ context.Context, _ int64, host string, port int, 
 	return nil
 }
 
-func (m *memHostKeys) Preferred(_ context.Context, _ int64, _ string, _ int, allowed []string) ([]string, error) {
-	return allowed, nil
+// Preferred puts the trusted key type first, like the database-backed
+// store.
+func (m *memHostKeys) Preferred(_ context.Context, _ int64, host string, port int, allowed []string) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	k, ok := m.keys[joinHostPort(host, port)]
+	if !ok || !slices.Contains(allowed, k.Type()) || k.Type() == ssh.KeyAlgoRSA {
+		return allowed, nil
+	}
+	return append([]string{k.Type()}, slices.DeleteFunc(slices.Clone(allowed), func(a string) bool { return a == k.Type() })...), nil
 }
 
 // prompts is a scripted Interaction.

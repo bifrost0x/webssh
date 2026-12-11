@@ -250,6 +250,13 @@
                         {{end}}
                         <div class="form-group">
                             <label class="checkbox-label">
+                                <input type="checkbox" id="profileEditorRequirePostQuantum" aria-describedby="profileEditorRequirePostQuantumHint">
+                                <span data-i18n="connection.requirePostQuantum">Require post-quantum key exchange</span>
+                            </label>
+                            <div id="profileEditorRequirePostQuantumHint" class="field-hint" data-i18n="connection.requirePostQuantumHint">Offers only mlkem768x25519-sha256 to this host and its jump host and refuses the connection if a server does not support it (OpenSSH 9.9 or later). Through an SSH gateway it covers only the connection to the gateway.</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
                                 <input type="checkbox" id="profileEditorRunsWebSSH" aria-describedby="profileEditorRunsWebSSHHint">
                                 <span data-i18n="connection.runsWebSSH">This host runs WebSSH</span>
                             </label>

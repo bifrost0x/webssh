@@ -77,14 +77,17 @@ ALTER TABLE hosts_jump_hosts ADD COLUMN "legacy_algorithms" TEXT`,
 // Column sets of the record tables, in table order. The profile fields are
 // _PROFILE_FIELDS of app/profile_manager.py, the SOCKS fields
 // _SOCKS_PROXY_FIELDS of app/socks_proxy_manager.py, the jump-host fields
-// those add_jump_host writes. legacy_algorithms and runs_webssh are the
-// fields of the Go release that Python does not know.
+// those add_jump_host writes. legacy_algorithms, runs_webssh,
+// require_post_quantum and key_exchange (key_exchange.go) are the fields
+// of the Go release that Python does not know.
 //
-// runs_webssh (3.4.3) has no column: it is kept in legacy_extra, which
-// 3.4.2 reads and writes back unchanged, so the hosts schema stays at the
-// version 3.4.2 knows and an image-only return to 3.4.2 keeps the mark
-// (ADR 0012). A field added later goes the same way unless the schema is
-// allowed to move past the previous release.
+// runs_webssh (3.4.3), require_post_quantum and key_exchange have no
+// column: they are kept in legacy_extra, which 3.4.2 reads and writes back
+// unchanged, so the hosts schema stays at the version 3.4.2 knows and an image-only
+// return to 3.4.2 keeps the fields (ADR 0012). A release that does not
+// know require_post_quantum keeps it but does not enforce it. A field
+// added later goes the same way unless the schema is allowed to move past
+// the previous release.
 var (
 	profileFields = []string{
 		"id", "name", "host", "port", "username", "auth_type", "key_id",
@@ -97,10 +100,11 @@ var (
 		"detected_virt", "detected_container_access", "detected_guests",
 		"detected_graphical", "detection_state", "platform_checked_at",
 		"role_override", "authenticated_greeting", "legacy_algorithms", "runs_webssh",
+		"require_post_quantum", keyExchangeField,
 	}
 	// extraProfileFields are the known profile fields stored in
 	// legacy_extra instead of a column of their own.
-	extraProfileFields = []string{"runs_webssh"}
+	extraProfileFields = []string{"runs_webssh", "require_post_quantum", keyExchangeField}
 	jumpFields         = []string{"id", "name", "host", "port", "username", "auth_type", "key_id", "created_at", "legacy_algorithms"}
 	socksFields        = []string{"id", "name", "host", "port", "username", "auth_type", "remote_dns", "created_at"}
 )
