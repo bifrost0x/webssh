@@ -103,7 +103,7 @@ func TestPostQuantumKeyExchangeNotWeakened(t *testing.T) {
 			t.Error(p)
 		}
 	}
-	for _, line := range strings.Split(string(readRepoFile(t, root, "go.mod")), "\n") {
+	for line := range strings.SplitSeq(string(readRepoFile(t, root, "go.mod")), "\n") {
 		if strings.Contains(line, "mlkem") {
 			t.Errorf("go.mod changes the ML-KEM defaults: %s", strings.TrimSpace(line))
 		}
