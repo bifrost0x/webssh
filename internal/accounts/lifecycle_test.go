@@ -289,7 +289,8 @@ func TestConcurrentDemotionsKeepAnAdministrator(t *testing.T) {
 					mu.Lock()
 					ok++
 					mu.Unlock()
-				} else if !errors.Is(err, ErrDemoteLast) {
+				} else if !errors.Is(err, ErrDemoteLast) && !fault.Is(err, fault.Forbidden) {
+					// Forbidden: the actor was demoted by an earlier one.
 					t.Errorf("unexpected: %v", err)
 				}
 			})

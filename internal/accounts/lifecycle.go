@@ -84,7 +84,9 @@ func actorTx(ctx context.Context, tx *store.Tx, actor principal.Principal) error
 		return nil // a deletion waits for the requests of its account
 	case err != nil:
 		return err
-	case a.IsLocked:
+	case a.IsLocked, !a.IsAdmin:
+		// The route admitted an administrator; a demotion or lock that
+		// committed since then wins.
 		return fault.New(fault.Forbidden, "")
 	}
 	return nil
