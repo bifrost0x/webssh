@@ -2507,7 +2507,7 @@
         const translate = (key, fallback, values) => window.i18n?.t(key, fallback, values) ?? fallback;
         if (status) { status.textContent = report.summary(keyExchangeSnapshot, translate); }
         body.replaceChildren();
-        const rows = report.rows(keyExchangeSnapshot, translate, fmtDate);
+        const rows = report.rows(keyExchangeSnapshot, translate);
         if (rows.length === 0) {
             const row = document.createElement('tr');
             const cell = document.createElement('td');

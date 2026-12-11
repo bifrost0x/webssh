@@ -204,13 +204,23 @@ func (s *Store) Preferred(ctx context.Context, owner int64, host string, port in
 // ImportFile stores a known_hosts file taken over from the Python release,
 // inside the migration's transaction. The file must parse completely; an
 // invalid line fails with an *InvalidFileError that names it, and nothing
-// is stored. owner is 0 for the global file.
+// is stored. owner is 0 for the global file. A line of a type that is not
+// saved yet (unsavedKeyTypes) fails like an unknown key type, as in the
+// previous release, which would refuse the whole stored file.
 func ImportFile(ctx context.Context, tx *store.Tx, scope Scope, owner int64, raw []byte, modified time.Time) error {
 	if (scope == ScopeGlobal) != (owner == 0) || (scope != ScopeGlobal && scope != ScopeUser) || owner < 0 {
 		return fmt.Errorf("hostkey: import: invalid scope %q for owner %d", scope, owner)
 	}
-	if _, err := Parse(raw); err != nil {
+	parsed, err := Parse(raw)
+	if err != nil {
 		return err
+	}
+	for _, list := range [][]Entry{parsed.Trusted, parsed.Revoked, parsed.CertAuthorities} {
+		for _, e := range list {
+			if !savable(e.Key.Type()) {
+				return &InvalidFileError{Line: e.Line, Reason: errKey}
+			}
+		}
 	}
 	current, err := readFile(ctx, tx, scope, owner)
 	if err != nil {

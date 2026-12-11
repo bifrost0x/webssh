@@ -31,7 +31,9 @@ type keyExchangeGroupJSON struct {
 	ServerVersion string `json:"server_version"`
 	Cause         string `json:"cause"`
 	Hosts         int    `json:"hosts"`
-	LastCheckedAt string `json:"last_checked_at"`
+	// LastCheckedOn is a UTC date, not a time: a group of one host should
+	// not tell when its owner connected.
+	LastCheckedOn string `json:"last_checked_on"`
 }
 
 type keyExchangeReportJSON struct {
@@ -59,7 +61,7 @@ func (h *KeyExchangeHTTP) list(w http.ResponseWriter, r *http.Request) {
 		ClassicalHosts: report.ClassicalHosts, PostQuantumHosts: report.PostQuantum, Truncated: report.Truncated}
 	for _, g := range report.Classical {
 		out.Groups = append(out.Groups, keyExchangeGroupJSON{KeyExchange: g.Method, ServerVersion: g.ServerVersion,
-			Cause: g.Cause, Hosts: g.Hosts, LastCheckedAt: g.LastCheckedAt.UTC().Format(time.RFC3339)})
+			Cause: g.Cause, Hosts: g.Hosts, LastCheckedOn: g.LastCheckedAt.UTC().Format(time.DateOnly)})
 	}
 	writeJSON(w, http.StatusOK, out)
 }

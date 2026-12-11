@@ -3,11 +3,13 @@ package hosts
 import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -27,6 +29,10 @@ func (c fakeKeyExchangeConn) PostQuantum() bool     { return c.pq }
 func (c fakeKeyExchangeConn) ServerVersion() string { return c.version }
 
 const classicVersion = "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13"
+
+// storedVersion is classicVersion without the comment, which is server
+// text and not stored.
+const storedVersion = "SSH-2.0-OpenSSH_9.6p1"
 
 // saveHost saves a password host of owner and returns its id and login.
 func saveHost(t *testing.T, s *Service, owner int64, name, host string) (string, Login) {
@@ -66,7 +72,7 @@ func TestRecordKeyExchange(t *testing.T) {
 		t.Fatalf("first connection not recorded: %v %v", changed, err)
 	}
 	got, ok := storedKeyExchange(t, s, oracleUser, id)
-	if !ok || got.Method != kx.Method || got.PostQuantum || got.ServerVersion != classicVersion || !got.CheckedAt.Equal(at) {
+	if !ok || got.Method != kx.Method || got.PostQuantum || got.ServerVersion != storedVersion || !got.CheckedAt.Equal(at) {
 		t.Fatalf("stored %+v %v", got, ok)
 	}
 
@@ -142,7 +148,7 @@ func TestKeyExchangeKeepsTheSchemaOfThePreviousRelease(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	want := `{"key_exchange":{"method":"curve25519-sha256","post_quantum":false,"server_version":"` + classicVersion + `","checked_at":1765400000.0}}`
+	want := `{"key_exchange":{"method":"curve25519-sha256","post_quantum":false,"server_version":"` + storedVersion + `","checked_at":1765400000.0}}`
 	if extra != want {
 		t.Fatalf("legacy_extra = %s", extra)
 	}
@@ -220,6 +226,48 @@ func TestKeyExchangeRecorder(t *testing.T) {
 	rec.Connected(target, fakeKeyExchangeConn{kex: "mlkem768x25519-sha256", pq: true})
 	if got, _ := storedKeyExchange(t, s, oracleUser, id); got.PostQuantum {
 		t.Fatal("recorded after Shutdown")
+	}
+}
+
+// An automation run connects to many saved hosts of one user at once.
+// Every one is recorded, by one writer for the user, and a host connected
+// twice keeps the newer result. The comment of the identification line is
+// server text and is not stored.
+func TestKeyExchangeRecorderKeepsABurst(t *testing.T) {
+	s := seeded(t, Legacy{})
+	const count = 40
+	ids := make([]string, count)
+	for i := range ids {
+		ids[i], _ = saveHost(t, s, oracleUser, fmt.Sprintf("Host %d", i), fmt.Sprintf("h%d.example", i))
+	}
+	rec := &KeyExchangeRecorder{Hosts: s}
+	var wg sync.WaitGroup
+	for i, id := range ids {
+		wg.Go(func() {
+			rec.Connected(client.Target{Owner: oracleUser, Hop: client.Hop{Host: fmt.Sprintf("h%d.example", i), Port: 22, User: "u"},
+				Display: client.Display{ProfileID: id}}, fakeKeyExchangeConn{kex: "curve25519-sha256", version: "SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u3 contact admin@example.com"})
+		})
+	}
+	wg.Wait()
+	rec.Connected(client.Target{Owner: oracleUser, Hop: client.Hop{Host: "h0.example", Port: 22, User: "u"},
+		Display: client.Display{ProfileID: ids[0]}}, fakeKeyExchangeConn{kex: "mlkem768x25519-sha256", pq: true, version: "SSH-2.0-OpenSSH_10.0"})
+	if err := rec.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for i, id := range ids {
+		got, ok := storedKeyExchange(t, s, oracleUser, id)
+		if !ok {
+			t.Fatalf("host %d not recorded", i)
+		}
+		if i > 0 && got.ServerVersion != "SSH-2.0-OpenSSH_9.2p1" {
+			t.Fatalf("host %d: version %q", i, got.ServerVersion)
+		}
+	}
+	if got, _ := storedKeyExchange(t, s, oracleUser, ids[0]); !got.PostQuantum {
+		t.Fatalf("host 0 kept the older result: %+v", got)
+	}
+	if len(rec.pending) != 0 {
+		t.Fatalf("writers left: %v", rec.pending)
 	}
 }
 
@@ -324,7 +372,7 @@ func TestKeyExchangeReport(t *testing.T) {
 		Groups []struct {
 			Hosts         int    `json:"hosts"`
 			Cause         string `json:"cause"`
-			LastCheckedAt string `json:"last_checked_at"`
+			LastCheckedOn string `json:"last_checked_on"`
 		} `json:"groups"`
 		ClassicalHosts   int `json:"classical_hosts"`
 		PostQuantumHosts int `json:"post_quantum_hosts"`
@@ -333,7 +381,7 @@ func TestKeyExchangeReport(t *testing.T) {
 		t.Fatalf("admin: %d %s", w.Code, w.Body)
 	}
 	if len(body.Groups) != 2 || body.Groups[0].Hosts != 2 || body.ClassicalHosts != 3 || body.PostQuantumHosts != 1 ||
-		body.Groups[1].LastCheckedAt != "2026-12-11T10:00:00Z" || body.Groups[1].Cause != CauseOldOpenSSH {
+		body.Groups[1].LastCheckedOn != "2026-12-11" || body.Groups[1].Cause != CauseOldOpenSSH {
 		t.Fatalf("admin body %s", w.Body)
 	}
 	// Administrators do not see other users' saved hosts anywhere else, so

@@ -1,12 +1,15 @@
 package hostkey
 
 import (
+	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/store"
 )
 
 func newCompositeKey(t testing.TB) ssh.PublicKey {
@@ -26,12 +29,17 @@ var compositeAllowed = []string{ssh.KeyAlgoED25519, ssh.KeyAlgoECDSA256, ssh.Key
 
 // A stored ssh-mldsa44-ed25519 line, as OpenSSH 10.6 writes it, is read,
 // listed with its fingerprint and verified; the algorithm is offered
-// first for that host.
+// first for that host. No path of this release writes such a line; the
+// store is filled directly, as a later release that saves them would.
 func TestCompositeLineIsTrusted(t *testing.T) {
 	s, db := newStore(t)
 	ctx := t.Context()
 	key, other := newCompositeKey(t), newCompositeKey(t)
-	importRaw(t, db, ScopeUser, 1, FormatLine("pq.test", key)+FormatLine("pq.test", newKey(t)))
+	if err := db.Write(ctx, func(tx *store.Tx) error {
+		return writeFile(ctx, tx, ScopeUser, 1, []byte(FormatLine("pq.test", key)+FormatLine("pq.test", newKey(t))), time.Now())
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if ok, err := s.Known(ctx, 1, "pq.test", 22, key); !ok || err != nil {
 		t.Fatalf("trusted composite key: %v, %v", ok, err)
 	}
@@ -85,5 +93,23 @@ func TestCompositeKeyIsNeverSaved(t *testing.T) {
 	}
 	if raw := globalRaw(t, db); raw != nil {
 		t.Fatalf("global file written: %q", *raw)
+	}
+	// Nor through the migration of a Python known_hosts file: paramiko
+	// ignored the line, the previous release refused the file, and so does
+	// this one, naming the line.
+	for _, scope := range []struct {
+		scope Scope
+		owner int64
+	}{{ScopeUser, 2}, {ScopeGlobal, 0}} {
+		err := db.Write(ctx, func(tx *store.Tx) error {
+			return ImportFile(ctx, tx, scope.scope, scope.owner, []byte(FormatLine("ed.test", newKey(t))+FormatLine("pq.test", key)), time.Now())
+		})
+		var fe *InvalidFileError
+		if !errors.As(err, &fe) || fe.Line != 2 {
+			t.Fatalf("%s import: %v", scope.scope, err)
+		}
+	}
+	if raw := globalRaw(t, db); raw != nil {
+		t.Fatalf("global file imported: %q", *raw)
 	}
 }

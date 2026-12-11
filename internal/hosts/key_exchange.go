@@ -1,20 +1,14 @@
 package hosts
 
 import (
-	"cmp"
 	"context"
-	"database/sql"
 	"encoding/json/jsontext"
-	"fmt"
 	"log/slog"
-	"regexp"
-	"slices"
-	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/ssh/client"
-	"github.com/bifrost0x/webssh/internal/store"
 )
 
 // keyExchangeField is the member of a saved host that holds the key
@@ -60,19 +54,32 @@ type KeyExchange struct {
 // last connection to it: terminal, file transfer and automation all dial
 // through the one client.Dialer, whose Connected hook calls Connected.
 // The write runs in the background and never touches the connection; a
-// failure is logged. At most MaxActive writes run at once; a connection
-// that finds them all busy is not recorded, the next one is.
+// failure is logged. Each user has at most one writer, which writes that
+// user's pending hosts one after another, so a burst of connections (an
+// automation run over many hosts) is recorded in full without one write
+// per connection running at once. A host connected again before its write
+// keeps only the newest result.
 type KeyExchangeRecorder struct {
-	Hosts     *Service
-	Log       *slog.Logger
-	MaxActive int
-	now       func() time.Time
+	Hosts *Service
+	Log   *slog.Logger
+	now   func() time.Time
 
-	mu     sync.Mutex
-	active int
-	closed bool
-	wg     sync.WaitGroup
+	mu      sync.Mutex
+	pending map[int64]map[string]pendingKeyExchange
+	// closed refuses new results; abandoned, set when Shutdown gives up
+	// waiting, also drops the queued ones.
+	closed, abandoned bool
+	wg                sync.WaitGroup
 }
+
+type pendingKeyExchange struct {
+	login Login
+	kx    KeyExchange
+}
+
+// maxPendingKeyExchanges bounds the hosts of one user waiting for their
+// write; more are not recorded until the writer catches up.
+const maxPendingKeyExchanges = 4096
 
 // keyExchangeTimeout bounds one write.
 const keyExchangeTimeout = 10 * time.Second
@@ -105,42 +112,69 @@ func (k *KeyExchangeRecorder) Connected(t client.Target, conn KeyExchangeConn) {
 		return
 	}
 	kx := KeyExchange{Method: method, PostQuantum: conn.PostQuantum(), ServerVersion: conn.ServerVersion(), CheckedAt: k.clock()}
-	limit := k.MaxActive
-	if limit <= 0 {
-		limit = DefaultMaxActive
-	}
+	owner, id := t.Owner, t.Display.ProfileID
+	w := pendingKeyExchange{login: LoginOf(t), kx: kx}
 	k.mu.Lock()
-	if k.closed || k.active >= limit {
-		k.mu.Unlock()
+	defer k.mu.Unlock()
+	if k.closed {
 		return
 	}
-	k.active++
-	k.wg.Add(1)
-	k.mu.Unlock()
-	owner, id, login := t.Owner, t.Display.ProfileID, LoginOf(t)
-	go func() {
-		defer func() {
-			k.mu.Lock()
-			k.active--
-			k.mu.Unlock()
-			k.wg.Done()
-		}()
-		ctx, cancel := context.WithTimeout(context.Background(), keyExchangeTimeout)
-		defer cancel()
-		_, err := k.Hosts.RecordKeyExchange(ctx, owner, id, login, kx)
-		switch {
-		case err == nil:
-		case isQuota(err):
-			// A full host store stays full until the user frees room;
-			// the record is not worth a warning on every connection.
-			k.logger().Debug("key exchange of a saved host not stored", "profile_id", id, "error", err)
-		default:
-			k.logger().Warn("key exchange of a saved host not stored", "profile_id", id, "error", err)
-		}
-	}()
+	if k.pending == nil {
+		k.pending = map[int64]map[string]pendingKeyExchange{}
+	}
+	queue, running := k.pending[owner]
+	if !running {
+		queue = map[string]pendingKeyExchange{}
+		k.pending[owner] = queue
+		k.wg.Add(1)
+		go k.write(owner)
+	}
+	if _, has := queue[id]; !has && len(queue) >= maxPendingKeyExchanges {
+		return
+	}
+	queue[id] = w
 }
 
-// Shutdown stops new writes and waits for the running ones.
+// write stores the pending key exchanges of owner until none is left.
+// The user's entry in pending exists exactly while write runs.
+func (k *KeyExchangeRecorder) write(owner int64) {
+	defer k.wg.Done()
+	for {
+		k.mu.Lock()
+		queue := k.pending[owner]
+		if len(queue) == 0 || k.abandoned {
+			delete(k.pending, owner)
+			k.mu.Unlock()
+			return
+		}
+		k.pending[owner] = map[string]pendingKeyExchange{}
+		k.mu.Unlock()
+		for id, w := range queue {
+			k.mu.Lock()
+			abandoned := k.abandoned
+			k.mu.Unlock()
+			if abandoned {
+				break
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), keyExchangeTimeout)
+			_, err := k.Hosts.RecordKeyExchange(ctx, owner, id, w.login, w.kx)
+			cancel()
+			switch {
+			case err == nil:
+			case isQuota(err):
+				// A full host store stays full until the user frees room;
+				// the record is not worth a warning on every connection.
+				k.logger().Debug("key exchange of a saved host not stored", "profile_id", id, "error", err)
+			default:
+				k.logger().Warn("key exchange of a saved host not stored", "profile_id", id, "error", err)
+			}
+		}
+	}
+}
+
+// Shutdown refuses new results and waits until the queued ones are
+// written. When ctx ends first, the rest is dropped after the write in
+// progress.
 func (k *KeyExchangeRecorder) Shutdown(ctx context.Context) error {
 	k.mu.Lock()
 	k.closed = true
@@ -151,6 +185,9 @@ func (k *KeyExchangeRecorder) Shutdown(ctx context.Context) error {
 	case <-done:
 		return nil
 	case <-ctx.Done():
+		k.mu.Lock()
+		k.abandoned = true
+		k.mu.Unlock()
 		return ctx.Err()
 	}
 }
@@ -207,9 +244,14 @@ func printableASCII(s string, limit int) string {
 	return string(b)
 }
 
+// clean bounds the texts of kx. The identification line keeps only the
+// protocol and software version ("SSH-2.0-OpenSSH_9.6p1"): the comment after
+// the first space is free text of the server, which the administrators'
+// report must not show.
 func (kx KeyExchange) clean() KeyExchange {
 	kx.Method = printableASCII(kx.Method, maxKeyExchange)
-	kx.ServerVersion = printableASCII(kx.ServerVersion, maxServerVersion)
+	version, _, _ := strings.Cut(kx.ServerVersion, " ")
+	kx.ServerVersion = printableASCII(version, maxServerVersion)
 	return kx
 }
 
@@ -242,7 +284,7 @@ func parseKeyExchange(v jsontext.Value) (KeyExchange, bool) {
 	}
 	pq, _ := r.get("post_quantum")
 	version, ok := r.str("server_version")
-	if !isBool(pq) || !ok || printableASCII(version, maxServerVersion) != version {
+	if !isBool(pq) || !ok || printableASCII(version, maxServerVersion) != version || strings.Contains(version, " ") {
 		return KeyExchange{}, false
 	}
 	checked, _ := r.get("checked_at")
@@ -252,150 +294,4 @@ func parseKeyExchange(v jsontext.Value) (KeyExchange, bool) {
 	}
 	return KeyExchange{Method: method, PostQuantum: string(pq) == "true", ServerVersion: version,
 		CheckedAt: time.UnixMicro(int64(at * 1e6))}, true
-}
-
-// Causes of a classical key exchange, derived from the server's
-// identification line. WebSSH offers mlkem768x25519-sha256 first; it does
-// not implement sntrup761x25519-sha512@openssh.com.
-const (
-	// CauseJumpHost: the target negotiated the hybrid, a jump host did not.
-	CauseJumpHost = "jump_host"
-	// CauseSntrupOnly: OpenSSH 8.5 to 9.8, whose only post-quantum
-	// exchange is sntrup761x25519-sha512@openssh.com.
-	CauseSntrupOnly = "sntrup_only"
-	// CauseOldOpenSSH: OpenSSH before 8.5 has no post-quantum exchange.
-	CauseOldOpenSSH = "openssh_old"
-	// CauseServerConfig: OpenSSH 9.9 or later offers the hybrid by
-	// default, so its KexAlgorithms leaves it out.
-	CauseServerConfig = "server_config"
-	// CauseOther: another SSH server (Dropbear, network devices) that
-	// does not offer mlkem768x25519-sha256.
-	CauseOther = "other"
-)
-
-var openSSHVersion = regexp.MustCompile(`^SSH-[0-9.]+-OpenSSH_(?:for_Windows_)?([0-9]+)\.([0-9]+)`)
-
-// KeyExchangeCause explains a classical key exchange from the server's
-// identification line.
-func KeyExchangeCause(kx KeyExchange) string {
-	if client.PostQuantum(kx.Method) {
-		return CauseJumpHost
-	}
-	m := openSSHVersion.FindStringSubmatch(kx.ServerVersion)
-	if m == nil {
-		return CauseOther
-	}
-	major, err1 := strconv.Atoi(m[1])
-	minor, err2 := strconv.Atoi(m[2])
-	switch {
-	case err1 != nil || err2 != nil:
-		return CauseOther
-	case major > 9 || major == 9 && minor >= 9:
-		return CauseServerConfig
-	case major > 8 || major == 8 && minor >= 5:
-		return CauseSntrupOnly
-	}
-	return CauseOldOpenSSH
-}
-
-// KeyExchangeGroup counts the saved hosts whose last connection used the
-// same classical key exchange with the same server version, and so the same
-// cause. It names no user, host or address: the report is for
-// administrators, who do not see other users' saved hosts otherwise.
-type KeyExchangeGroup struct {
-	Method        string
-	ServerVersion string
-	Cause         string
-	Hosts         int
-	// LastCheckedAt is the latest connection among the hosts.
-	LastCheckedAt time.Time
-}
-
-// KeyExchangeReport groups the saved hosts whose last connection did not
-// use a post-quantum key exchange on every hop.
-type KeyExchangeReport struct {
-	Classical []KeyExchangeGroup
-	// ClassicalHosts and PostQuantum count the saved hosts of each kind.
-	ClassicalHosts int
-	PostQuantum    int
-	// Truncated is set when more than MaxKeyExchangeReport groups exist;
-	// the hosts of the groups left out still count in ClassicalHosts.
-	Truncated bool
-}
-
-// MaxKeyExchangeReport bounds the groups of one report.
-const MaxKeyExchangeReport = 1000
-
-type keyExchangeGroupKey struct{ method, version, cause string }
-
-// KeyExchangeReport reads the recorded key exchanges of every user's
-// saved hosts. Hosts never connected since the recording began are not
-// in it. Groups are ordered by host count, largest first.
-func (s *Service) KeyExchangeReport(ctx context.Context) (KeyExchangeReport, error) {
-	var out KeyExchangeReport
-	groups := map[keyExchangeGroupKey]*KeyExchangeGroup{}
-	err := s.DB.Read(ctx, func(tx *store.Tx) error {
-		// legacy_extra is canonical JSON, so the member name appears
-		// quoted exactly like this when the host has the member.
-		rows, err := tx.QueryContext(ctx, `SELECT field_order, legacy_extra, `+columns(profileTable)+
-			` FROM `+profileTable.name+` WHERE instr(legacy_extra, ?) > 0`,
-			`"`+keyExchangeField+`":`)
-		if err != nil {
-			return fmt.Errorf("hosts: read %s: %w", profileTable.name, err)
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var order, extra string
-			values := make([]sql.NullString, len(profileTable.fields))
-			dest := []any{&order, &extra}
-			for i := range values {
-				dest = append(dest, &values[i])
-			}
-			if err := rows.Scan(dest...); err != nil {
-				return fmt.Errorf("hosts: read %s: %w", profileTable.name, err)
-			}
-			r, err := assemble(profileTable, order, extra, values)
-			if err != nil {
-				return fmt.Errorf("hosts: read %s: %w", profileTable.name, err)
-			}
-			v, _ := r.get(keyExchangeField)
-			kx, ok := parseKeyExchange(v)
-			if !ok {
-				continue
-			}
-			if kx.PostQuantum {
-				out.PostQuantum++
-				continue
-			}
-			out.ClassicalHosts++
-			key := keyExchangeGroupKey{kx.Method, kx.ServerVersion, KeyExchangeCause(kx)}
-			g := groups[key]
-			if g == nil {
-				if len(groups) >= MaxKeyExchangeReport {
-					out.Truncated = true
-					continue
-				}
-				g = &KeyExchangeGroup{Method: key.method, ServerVersion: key.version, Cause: key.cause}
-				groups[key] = g
-			}
-			g.Hosts++
-			if kx.CheckedAt.After(g.LastCheckedAt) {
-				g.LastCheckedAt = kx.CheckedAt
-			}
-		}
-		return rows.Err()
-	})
-	if err != nil {
-		return KeyExchangeReport{}, err
-	}
-	for _, g := range groups {
-		out.Classical = append(out.Classical, *g)
-	}
-	slices.SortFunc(out.Classical, func(a, b KeyExchangeGroup) int {
-		if c := cmp.Compare(b.Hosts, a.Hosts); c != 0 {
-			return c
-		}
-		return cmp.Or(cmp.Compare(a.Cause, b.Cause), cmp.Compare(a.ServerVersion, b.ServerVersion), cmp.Compare(a.Method, b.Method))
-	})
-	return out, nil
 }

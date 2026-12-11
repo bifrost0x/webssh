@@ -19,17 +19,17 @@ test('each cause code has its own text; an unknown code reads as another server'
 test('rows count hosts per group and name no user or host', () => {
     const report = {groups: [
         {hosts: 3, key_exchange: 'curve25519-sha256', server_version: 'SSH-2.0-OpenSSH_9.6p1', cause: 'sntrup_only',
-            last_checked_at: '2026-12-11T10:00:00Z', user: 'alice', host: 'web.example'},
-        {hosts: 'x', key_exchange: 'diffie-hellman-group14-sha256', server_version: 'SSH-2.0-dropbear', cause: 'other', last_checked_at: ''},
+            last_checked_on: '2026-12-11', user: 'alice', host: 'web.example'},
+        {hosts: 'x', key_exchange: 'diffie-hellman-group14-sha256', server_version: 'SSH-2.0-dropbear', cause: 'other', last_checked_on: '<b>'},
     ]};
-    assert.deepEqual(rows(report, fallback, iso => `at ${iso}`), [
+    assert.deepEqual(rows(report, fallback), [
         {hosts: '3', keyExchange: 'curve25519-sha256', serverVersion: 'SSH-2.0-OpenSSH_9.6p1',
-            cause: CAUSES.sntrup_only, checkedAt: 'at 2026-12-11T10:00:00Z'},
+            cause: CAUSES.sntrup_only, checkedAt: '2026-12-11'},
         {hosts: '0', keyExchange: 'diffie-hellman-group14-sha256', serverVersion: 'SSH-2.0-dropbear',
             cause: CAUSES.other, checkedAt: ''},
     ]);
-    assert.deepEqual(rows(null, fallback, String), []);
-    assert.deepEqual(rows({groups: 'x'}, fallback, String), []);
+    assert.deepEqual(rows(null, fallback), []);
+    assert.deepEqual(rows({groups: 'x'}, fallback), []);
 });
 
 test('the summary counts both kinds and says when the list was cut', () => {

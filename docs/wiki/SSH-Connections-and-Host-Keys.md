@@ -267,7 +267,9 @@ not known show neither mark.
 For each saved host WebSSH keeps the key exchange of the last connection to
 it: terminal sessions, file transfers and automation runs alike. It records
 the target's method, whether every hop used the hybrid exchange, the
-server's SSH version line and the time. Quick connections without a saved
+server's protocol and software version (for example
+`SSH-2.0-OpenSSH_9.6p1`, without the free-text comment after it) and the
+time. Quick connections without a saved
 host and SSH gateway hosts are not recorded. An unchanged result is written
 again at most once a day. The record stays with the host while its address,
 user and route stay the same, and is not part of the host export.
@@ -282,16 +284,15 @@ stored user key has this type (see [Stored SSH keys](#stored-ssh-keys)).
 Signatures do not protect recorded traffic; they only make it harder to
 impersonate a server or a user in an active attack at connection time.
 
-For host keys, WebSSH verifies an `ssh-mldsa44-ed25519` key against a trusted
-record of that type, but does not save such records yet: earlier WebSSH
-releases reject a whole known_hosts store that contains one, so every
-connection of its owner would fail after a downgrade. The algorithm is
-therefore offered only to hosts with such a trusted record. Other hosts
-present a classical host key (Ed25519, ECDSA or RSA) as before, so hosts
-trusted earlier get no changed-key warning when their server adds an
-`ssh-mldsa44-ed25519` key, and a server that has only an
-`ssh-mldsa44-ed25519` host key cannot be connected to. Global SSH trust
-refuses records of this type. The legacy algorithm setting does not change
+WebSSH does not accept `ssh-mldsa44-ed25519` host keys yet: it neither
+offers the algorithm nor saves such keys, and Global SSH trust and the
+migration of a Python known_hosts file refuse them. Earlier WebSSH releases
+reject a whole known_hosts store that contains such a line, so every
+connection of its owner would fail after a downgrade. Servers that also have
+a classical host key (Ed25519, ECDSA or RSA) present that one as before, so
+hosts trusted earlier get no changed-key warning when their server adds an
+`ssh-mldsa44-ed25519` key; a server that has only an `ssh-mldsa44-ed25519`
+host key cannot be connected to. The legacy algorithm setting does not change
 the order: the hybrid exchange stays first.
 
 ### Require the post-quantum key exchange

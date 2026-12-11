@@ -25,14 +25,15 @@
     }
 
     // rows turns a report into table rows of plain text, in report order.
-    function rows(report, t, formatTime) {
+    // The last connection is a UTC date and shown as sent.
+    function rows(report, t) {
         const groups = Array.isArray(report?.groups) ? report.groups : [];
         return groups.map(group => ({
             hosts: String(Number(group.hosts) || 0),
             keyExchange: group.key_exchange || '',
             serverVersion: group.server_version || '',
             cause: causeText(group.cause, t),
-            checkedAt: group.last_checked_at ? formatTime(group.last_checked_at) : '',
+            checkedAt: typeof group.last_checked_on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(group.last_checked_on) ? group.last_checked_on : '',
         }));
     }
 
