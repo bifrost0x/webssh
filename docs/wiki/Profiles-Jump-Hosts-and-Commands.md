@@ -12,7 +12,9 @@ passwords are encrypted separately and assigned to the corresponding host or rou
 **Find hosts** in the Hosts view, or on the overview's Hosts panel, looks for
 SSH and SFTP servers in a network range you enter (at most 256 addresses and
 three ports). It runs only when you start it and is not offered in the
-`production` profile.
+`production` profile. On a new installation only administrators can scan;
+**Host discovery for all users** in Administration opens it to every account.
+Installations upgraded from 3.3 keep it open to everyone.
 
 - Each address and port gets one TCP connection. WebSSH reads the greeting an
   SSH server sends by itself and closes the connection; it never logs in and
@@ -26,6 +28,9 @@ three ports). It runs only when you start it and is not offered in the
   with name, address and port; leaving it asks before discarding the values.
 - One scan per account runs at a time; ten scans per account per hour. Logging
   out stops the account's scans.
+- The security audit log records `HOST_DISCOVERY_STARTED` with `user_id`,
+  `network`, `addresses` and `ports` (for example `[22, 2222]`), and
+  `HOST_DISCOVERY_FINISHED` with `state`, `checked`, `found` and `blocked`.
 
 ## Saved profiles
 

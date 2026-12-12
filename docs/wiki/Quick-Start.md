@@ -130,7 +130,7 @@ Then sign in and perform a small functional check:
 The base Compose file intentionally configures:
 
 - `DEPLOYMENT_PROFILE=homelab`
-- wildcard CORS for trusted-network convenience;
+- a wildcard realtime origin (`CORS_ORIGINS=*`) for trusted-network convenience;
 - non-secure browser cookies for HTTP;
 - tmux support enabled, with persistent sessions selected explicitly per connection;
 - one WebSSH process with bounded connection and session limits;
