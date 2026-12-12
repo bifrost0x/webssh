@@ -344,7 +344,7 @@ dependent transfer reaches a terminal state.
 |---|---:|---|
 | `MAX_UPLOAD_SIZE` | 5 GiB | Maximum single file upload |
 | `MAX_DOWNLOAD_SIZE` | 5 GiB | Maximum single file download |
-| `MAX_ZIP_DOWNLOAD_SIZE` | 5 GiB | Maximum generated folder archive and host-to-host copy |
+| `MAX_ZIP_DOWNLOAD_SIZE` | 5 GiB | Maximum file content read for a folder archive or host-to-host copy |
 | `MAX_TRANSFER_MEMBERS` | 10,000 | Maximum traversed entries |
 | `MAX_PREVIEW_SIZE` | 512,000 bytes | Maximum preview content in memory |
 | `MAX_PREVIEW_TAIL_LINES` | 10,000 | Maximum requested tail lines |

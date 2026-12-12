@@ -53,6 +53,12 @@ automation at a glance:
   scheduled run, a platform breakdown with detected services, and recent
   activity. Selecting a service shows the hosts that run it.
 
+An open session or a recent connection counts for a saved host when address,
+port, user and route match, compared as the server compares them: case, a
+trailing dot and IPv6 spellings do not matter. A direct host and a host behind
+a jump host with the same address are different hosts, and a session over a
+route that is not saved matches no saved host.
+
 ### Platform and service detection
 
 When a saved host connects, WebSSH reads a few fixed, read-only facts over a
