@@ -2,6 +2,7 @@ package local
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"runtime"
 	"sync/atomic"
@@ -81,5 +82,29 @@ func TestCleanupQueueWaitsForAbandonedCalls(t *testing.T) {
 	cleanup(l, func() error { direct.Store(true); return nil })
 	if !direct.Load() {
 		t.Fatal("a close with no running call did not run at once")
+	}
+}
+
+// While as many closes wait as the bound allows, the source takes no new
+// call; once the hanging call returned, it works again.
+func TestBackloggedSourceRefusesNewCalls(t *testing.T) {
+	l := newLimiter(4, time.Second)
+	stuck := l.track()
+	for range maxDeferredCleanups {
+		cleanup(l, func() error { return nil })
+	}
+	if err := do(t.Context(), l, func() error { return nil }); !errors.Is(err, errNotResponding) {
+		t.Fatalf("call on a backlogged source: %v", err)
+	}
+	l.release(stuck)
+	deadline := time.Now().Add(5 * time.Second)
+	for l.backlogged() {
+		if time.Now().After(deadline) {
+			t.Fatal("the queue did not drain")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if err := do(t.Context(), l, func() error { return nil }); err != nil {
+		t.Fatalf("call after the queue drained: %v", err)
 	}
 }

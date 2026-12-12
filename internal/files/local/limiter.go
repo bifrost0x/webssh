@@ -60,6 +60,16 @@ func call[T any](ctx context.Context, l *limiter, fn func() (T, error), discard 
 // callFor is call with its own time limit, for a call whose duration grows
 // with the data it handles (the final fsync of a large upload).
 func callFor[T any](ctx context.Context, l *limiter, limit time.Duration, fn func() (T, error), discard func(T)) (T, error) {
+	if l.backlogged() {
+		var zero T
+		return zero, errNotResponding
+	}
+	return run(ctx, l, limit, fn, discard)
+}
+
+// run is callFor without the backlog check, which a queued close must
+// not meet.
+func run[T any](ctx context.Context, l *limiter, limit time.Duration, fn func() (T, error), discard func(T)) (T, error) {
 	var zero T
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
@@ -182,19 +192,23 @@ func (l *limiter) drain() {
 			l.runningMu.Unlock()
 			return
 		}
+		// The entry stays queued until its close ran, so it counts
+		// against maxDeferredCleanups while it waits.
 		next := l.deferred[0]
-		l.deferred[0] = deferredCleanup{}
-		l.deferred = l.deferred[1:]
 		l.runningMu.Unlock()
 		for _, ch := range next.wait {
 			<-ch
 		}
 		cleanupNow(l, next.fn)
+		l.runningMu.Lock()
+		l.deferred[0] = deferredCleanup{}
+		l.deferred = l.deferred[1:]
+		l.runningMu.Unlock()
 	}
 }
 
 func cleanupNow(l *limiter, fn func() error) {
-	err := do(context.Background(), l, fn)
+	_, err := run(context.Background(), l, l.timeout, func() (struct{}, error) { return struct{}{}, fn() }, nil)
 	if _, started := errors.AsType[stillRunning](err); started || !errors.Is(err, errNotResponding) {
 		return
 	}
@@ -203,6 +217,18 @@ func cleanupNow(l *limiter, fn func() error) {
 		defer func() { <-l.slots }()
 		_ = fn()
 	}()
+}
+
+// maxDeferredCleanups bounds the closes that wait for calls that outlived
+// their caller. A call that never returns holds every close queued after
+// it, each with a descriptor; once this many wait, the source takes no new
+// calls (each could open another one) and answers as not responding.
+const maxDeferredCleanups = 256
+
+func (l *limiter) backlogged() bool {
+	l.runningMu.Lock()
+	defer l.runningMu.Unlock()
+	return len(l.deferred) >= maxDeferredCleanups
 }
 
 func (l *limiter) track() chan struct{} {

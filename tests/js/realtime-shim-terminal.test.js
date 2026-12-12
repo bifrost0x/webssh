@@ -137,6 +137,21 @@ test('closing a session the server no longer has is no error', async () => {
     socket.disconnect();
 });
 
+test('a refused detach is answered on the ack only', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const seen = [];
+    const acks = [];
+    for (const name of ['ssh_error', 'ssh_disconnected']) socket.on(name, data => seen.push([name, data.session_id]));
+    socket.emit('ssh_disconnect', {session_id: 'kept', detach: true}, response => acks.push(plain(response)));
+    ws.fail(ws.lastRequest('terminal.close').id, {code: 'internal', message: 'Failed.'});
+    await tick();
+    assert.deepEqual(seen, []);
+    assert.equal(acks.length, 1);
+    assert.equal(acks[0].success, false);
+    socket.disconnect();
+});
+
 test('a failed open keeps the details of the refusal', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);

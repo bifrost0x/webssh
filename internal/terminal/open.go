@@ -166,7 +166,13 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	if tm != nil {
 		m.recordTmux(s)
 	}
+	// The opener is recorded before the session is registered: from then
+	// on any close (a revocation, an administrator, a shell that ends at
+	// once) writes SSH_SESSION_CLOSED from these fields, and the
+	// registration orders the write before those reads.
+	m.auditOpened(p, target, s, info, plan.reattach)
 	if err := m.registerOpened(actx, s, att); err != nil {
+		s.auditClosed(reasonDiscarded)
 		release()
 		m.spawn(func() { m.finish(s.id, p.UserID, sh, tm, endDiscard) })
 		return protocol.TerminalOpened{}, err
@@ -177,10 +183,6 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	if startup != "" && !plan.reattach {
 		delivered = s.queueStartup(terminalInput(startup))
 	}
-	// The opener is recorded before the loops start: a shell that ends at
-	// once closes the session from the read loop, and SSH_SESSION_CLOSED
-	// reads these fields. Later failures here then close an opened session.
-	m.auditOpened(p, target, s, info, plan.reattach)
 	// Bind before the loops start: nothing is read yet, so the first
 	// output goes live to the channel without a replay.
 	_, attachErr := m.attach(peer, s, req.Ch, 0, true)

@@ -278,6 +278,9 @@ func (p *Policy) relayAddresses(ctx context.Context, all []Admitted) ([]Admitted
 		}
 	}
 	if len(kept) == 0 {
+		if err := ctx.Err(); err != nil {
+			return nil, err // the lookups failed because the caller gave up
+		}
 		return nil, tailnetRefusal(msgTailnetRelay)
 	}
 	return kept, nil

@@ -197,6 +197,19 @@ func TestRelaySkipsAddressesWithoutRoute(t *testing.T) {
 	if _, err := p.DialRelay(t.Context(), RoleSSH, "tcp", "v6.example:22"); !errors.Is(err, ErrTailnetRestricted) {
 		t.Fatalf("relay without any route: %v", err)
 	}
+	// A further jump host of a chain follows the same rule.
+	if got, err := p.JumpDestination(t.Context(), "relay.example", 22, true); err != nil || got != "8.8.8.8" {
+		t.Fatalf("further jump host: %q %v", got, err)
+	}
+	if _, err := p.JumpDestination(t.Context(), "v6.example", 22, true); !errors.Is(err, ErrTailnetRestricted) {
+		t.Fatalf("further jump host without any route: %v", err)
+	}
+	// A caller that gave up gets its own error, not the relay refusal.
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := p.relayAddresses(ctx, []Admitted{{Addr: netip.MustParseAddrPort("[2001:4860:4860::8888]:22")}}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled: %v", err)
+	}
 }
 
 func TestAttemptContextSharesTheRemainingTime(t *testing.T) {
