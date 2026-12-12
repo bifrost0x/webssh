@@ -19,8 +19,8 @@
         const jumpHostId = entry.jumpHostId || entry.jump_host_id || null;
         return socksProxyId === (profile.socks_proxy_id || null)
             && jumpHostId === (profile.jump_host_id || null)
-            && !(entry.viaSocks && !socksProxyId)
-            && !(entry.viaJump && !jumpHostId)
+            && !((entry.viaSocks || entry.via_socks) && !socksProxyId)
+            && !((entry.viaJump || entry.via_jump) && !jumpHostId)
             && String(entry.host || '') === String(profile.host || '')
             && Number(entry.port || 22) === Number(profile.port || 22)
             && String(entry.username || '') === String(profile.username || '');

@@ -40,6 +40,10 @@ test('a session or history entry counts only for the saved host with the same ro
     const events = Model.activity({hostList, now,
         history: [{host: '10.0.0.9', port: 22, username: 'u', jump_host_id: 'j1', timestamp: now - 1}]});
     assert.deepEqual(events.map(event => event.hostId), ['jumped']);
+    // A history entry through an unsaved jump host belongs to neither.
+    const adHoc = Model.activity({hostList, now,
+        history: [{host: '10.0.0.9', port: 22, username: 'u', via_jump: 'bastion', timestamp: now - 1}]});
+    assert.deepEqual(adHoc, []);
 });
 
 test('unknown readiness stays unknown until the server answers', () => {
