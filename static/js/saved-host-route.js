@@ -7,15 +7,22 @@
     'use strict';
 
     /**
-     * The host as the server compares it (internal/pystr CanonicalHost): trimmed,
-     * without brackets or trailing dots, IP literals canonical, names IDNA-encoded
-     * and lower-cased. Known limit: the URL parser also reads IPv4 shorthand such
-     * as "010.0.0.1" or "10.1" as an address, where the server keeps it as a name.
+     * The host as the server compares it (internal/pystr CanonicalHost), or a
+     * stricter form: two hosts may only compare equal when the server treats them
+     * as one destination, since a kept saved-host binding makes the server connect
+     * to the saved host instead of the typed one. Trimmed, without brackets or
+     * trailing dots; IPv6 literals canonical; ASCII names and IPv4 lower-cased as
+     * they are (the URL parser would read IPv4 shorthand such as "010.0.0.1" as an
+     * address, the server keeps it as a name). Names with other characters are
+     * compared exactly: the browser's IDNA rules differ from the server's IDNA
+     * 2003 ("straße.de" is "xn--strae-oqa.de" here and "strasse.de" there).
      */
     function canonicalHost(host) {
         let value = String(host || '').trim().replace(/\.+$/, '');
         if (value.startsWith('[') && value.endsWith(']')) value = value.slice(1, -1);
-        try { return new URL(value.includes(':') ? `http://[${value}]/` : `http://${value}/`).hostname; }
+        if (/[^\x00-\x7f]/.test(value)) return value;
+        if (!value.includes(':')) return value.toLowerCase();
+        try { return new URL(`http://[${value}]/`).hostname.slice(1, -1); }
         catch { return value.toLowerCase(); }
     }
 

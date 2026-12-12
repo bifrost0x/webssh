@@ -11,9 +11,18 @@ test('saved host route: the host compares as the server canonicalizes it', () =>
         ['  example.com  ', 'example.com', true],
         ['[::1]', '::1', true],
         ['2001:0db8:0000:0000:0000:0000:0000:0001', '2001:db8::1', true],
-        ['Bücher.example', 'xn--bcher-kva.example', true],
+        ['Bücher.example', 'Bücher.example', true],
         ['example.org', 'example.com', false],
         ['::2', '::1', false],
+        // Never equal unless the server agrees: its IDNA 2003 rules and its
+        // reading of IPv4 shorthand differ from the browser's URL parser.
+        ['straße.de', 'xn--strae-oqa.de', false],
+        ['straße.de', 'strasse.de', false],
+        ['Bücher.example', 'xn--bcher-kva.example', false],
+        ['010.0.0.1', '8.0.0.1', false],
+        ['10.1', '10.0.0.1', false],
+        ['0x7f.0.0.1', '127.0.0.1', false],
+        ['10.0.0.1', '10.0.0.1', true],
     ];
     for (const [a, b, same] of cases) {
         assert.equal(SavedHostRoute.sameEndpoint({host: a, username: 'u'}, {...saved, host: b}), same, `${a} vs ${b}`);
