@@ -3,12 +3,14 @@ const {login, openProfileManagement, assertNoExternalRequests} = require('./help
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
-test('restored session reconnect treats its old profile association as optional metadata', async ({page}) => {
+// R1: a direct reconnect needs a key from the loaded key list that is usable.
+test('restored session reconnect with a usable key treats its old profile association as optional metadata (R1)', async ({page}) => {
     await login(page);
+    await expect.poll(() => page.evaluate(() => ProfileManager.keysLoaded)).toBe(true);
     const connection = await page.evaluate(() => {
         SessionManager.sessions['restored-context'] = {id: 'restored-context', host: 'old.example',
             port: 22, username: 'deploy', connected: false, profileId: 'deleted-profile',
-            keyId: 'saved-key', authType: 'key', isPersistentCandidate: true, useTmux: true,
+            keyId: ProfileManager.keys.find(key => key.usable === true).id, authType: 'key', isPersistentCandidate: true, useTmux: true,
             tmuxSessionName: 'existing-tmux', reconnectRouteKnown: true};
         let captured;
         const emit = window.socket.emit;

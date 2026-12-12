@@ -3,12 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const SessionReconnectPlan = require('../../static/js/session-reconnect-plan.js');
 
-function setup(session = {}, { route = {}, started = true, usable = true } = {}) {
+function setup(session = {}, { started = true, usable = true, keysLoaded = true } = {}) {
     const result = { attempts: [], forms: 0, notices: [] };
     const context = { document: { body: { dataset: {} } }, window: {
-        ProfileManager: { keys: [{ id: 'key', usable }] },
-        prepareSessionReconnectJump: () => route,
+        ProfileManager: { keys: keysLoaded ? [{ id: 'key', usable }] : [], keysLoaded },
+        JumpHostManager: { loaded: true, getById: id => (id === 'j' ? { id, auth_type: 'key' } : null) },
+        SessionReconnectPlan,
         startConnection: (data, pane) => { result.attempts.push({ data, pane }); return started; },
         showNotification: (message, type) => result.notices.push(type),
     } };
@@ -23,7 +25,7 @@ function setup(session = {}, { route = {}, started = true, usable = true } = {})
 }
 
 test('an ended key session connects again in its pane without the form', () => {
-    const { attempts, forms } = setup({ useTmux: true, tmuxSessionName: 'work' }, { route: { proxyJump: { jump_host_id: 'j' } } });
+    const { attempts, forms } = setup({ useTmux: true, tmuxSessionName: 'work', jumpHostId: 'j', viaJump: 'bastion' });
     assert.equal(forms, 0);
     assert.equal(attempts.length, 1);
     assert.equal(attempts[0].pane, 1);
@@ -42,7 +44,8 @@ test('the form opens when something has to be entered or decided', () => {
     for (const [session, options] of [
         [{ authType: 'password', keyId: null }],
         [{}, { usable: false }],
-        [{}, { route: { requiresForm: true } }],
+        [{}, { keysLoaded: false }],
+        [{ jumpHostId: 'gone', viaJump: 'bastion' }],
         [{ closeReason: 'This host is on the tailnet and requires Tailscale SSH' }],
         [{ isPersistentCandidate: true }],
     ]) {

@@ -698,10 +698,11 @@
     }
 
     window.prepareSessionReconnectJump = (session, {applyToForm = false} = {}) => {
+        const {route} = window.SessionReconnectPlan.reconnectPlan(session,
+            {jumpHosts: window.JumpHostManager, socksProxies: window.SocksProxyManager});
+        const unresolved = route.unresolved;
         if (session.socksProxyId || session.viaSocks) {
             const manager = window.SocksProxyManager;
-            const proxy = manager?.loaded === true ? manager.getById(session.socksProxyId) : null;
-            const unresolved = !proxy || Boolean(session.jumpHostId || session.viaJump) || session.reconnectRouteKnown === false;
             if (applyToForm) {
                 selectedConnectionProfileState = {requiredSocksProxyId: session.socksProxyId || '', missingSocksProxy: unresolved};
                 const jumpSelect = document.getElementById('jumpHostSelect');
@@ -718,13 +719,11 @@
                 window.setConnectionAdvancedExpanded(true);
                 if (unresolved) window.showNotification?.(window.i18n?.t('connection.socksProxyMissing') || 'SOCKS5 proxy missing', 'error');
             }
-            return {requiresForm: unresolved || proxy?.auth_type === 'password', socksProxy: proxy && !unresolved ? {socks_proxy_id: proxy.id} : null};
+            return {requiresForm: route.requiresForm, socksProxy: route.socksProxy};
         }
         const requiredId = session.jumpHostId || '';
         const manager = window.JumpHostManager;
-        const jump = manager?.loaded === true && requiredId ? manager.getById(requiredId) : null;
-        const unresolved = Boolean((requiredId && !jump) || (session.viaJump && !requiredId)
-            || session.reconnectRouteKnown === false);
+        const jump = route.proxyJump ? manager.getById(requiredId) : null;
         if (applyToForm) {
             selectedConnectionProfileState = {missingJumpHost: unresolved};
             const socksSelect = document.getElementById('socksProxySelect');
@@ -749,10 +748,7 @@
                 document.getElementById('jumpHostPasswordInput')?.focus();
             }
         }
-        return {
-            requiresForm: unresolved || jump?.auth_type === 'password',
-            proxyJump: jump ? {jump_host_id: requiredId} : null,
-        };
+        return {requiresForm: route.requiresForm, proxyJump: route.proxyJump};
     };
 
     let connectionHistoryStorage = null;

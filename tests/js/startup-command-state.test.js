@@ -24,13 +24,12 @@ test('new connections and history targets clear command-set state', () => {
     assert.ok(at(historyClick, 'window.clearConnectionProfileState();') < at(historyClick, "document.getElementById('hostInput').value = conn.host"));
 });
 
-test('every session manager form prefill clears command-set state first', () => {
+// R2: a reconnect that needs the form goes through prefillConnectionForm only.
+test('every session manager form prefill clears command-set state first (R2)', () => {
     const source = read('static/js/session-manager.js');
-    const passwordReconnect = between(source, '// No key_id', '        }\n');
     const prefill = between(source, '    prefillConnectionForm(sessionId,', '    directReconnect(sessionId)');
-    for (const block of [passwordReconnect, prefill]) {
-        assert.ok(at(block, 'window.clearConnectionProfileState();') < at(block, "document.getElementById('hostInput')"));
-    }
+    assert.ok(at(prefill, 'window.clearConnectionProfileState();') < at(prefill, "document.getElementById('hostInput')"));
+    assert.equal(source.split('window.clearConnectionProfileState();').length - 1, 1);
 });
 
 test('submit does not clear commands before validation can finish', () => {
