@@ -1,8 +1,8 @@
 (function (root, factory) {
-    const api = factory();
+    const api = factory(root);
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root?.document) root.ConnectionHistoryFactory = api;
-}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
     'use strict';
 
     const DEFAULT_MAX_ITEMS = 10;
@@ -129,13 +129,8 @@
                 socks_proxy_id: route?.socks_proxy_id, jump_host_id: route?.jump_host_id,
                 via_socks: route?.via_socks, via_jump: route?.via_jump });
             if (!entry) return;
-            const history = getHistory().filter(item => !(
-                item.host === entry.host
-                && item.port === entry.port
-                && item.username === entry.username
-                && item.socks_proxy_id === entry.socks_proxy_id
-                && item.jump_host_id === entry.jump_host_id
-            ));
+            const savedHostRoute = root?.SavedHostRoute || require('./saved-host-route.js');
+            const history = getHistory().filter(item => !savedHostRoute.sameEndpoint(item, entry));
             history.unshift(entry);
             persist(history.slice(0, maxItems));
         }

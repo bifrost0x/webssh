@@ -5,13 +5,13 @@ const vm = require('node:vm');
 
 function api() {
     if (!fs.existsSync('static/js/host-context.js')) return {};
-    const context = {module: {exports: {}}, Map, structuredClone};
+    const context = {module: {exports: {}}, Map, structuredClone, SavedHostRoute: require('../../static/js/saved-host-route.js')};
     vm.runInNewContext(fs.readFileSync('static/js/host-context.js', 'utf8'), context);
     return context.module.exports;
 }
 
 test('connection context keeps the explicitly selected profile and drops binding after target edits', () => {
-    const context = {window: {}};
+    const context = {window: {SavedHostRoute: require('../../static/js/saved-host-route.js')}};
     vm.runInNewContext(fs.readFileSync('static/js/profile-manager.js', 'utf8'), context);
     const profiles = context.window.ProfileManager;
     profiles.profiles = [{id: 'one', host: 'example.com', port: 22, username: 'deploy'},
@@ -192,21 +192,6 @@ test('a failed background save keeps its own draft and error without disturbing 
     assert.equal(model.state.saving, false);
 });
 
-test('a session without its own saved host uses the saved host with the same destination and route', () => {
-    const {profileFor} = api();
-    const profiles = [
-        {id: 'direct', host: 'NAS.example.', port: 22, username: 'ops', updated_at: '2026-01-01'},
-        {id: 'via-jump', host: 'nas.example', port: 22, username: 'ops', jump_host_id: 'bastion'},
-        {id: 'other-user', host: 'nas.example', port: 22, username: 'root'},
-        {id: 'newer', host: 'nas.example', port: 22, username: 'ops', updated_at: '2026-05-01'},
-    ];
-    assert.equal(profileFor({profileId: 'own', host: 'nas.example', port: 22, username: 'ops'}, profiles), 'own');
-    assert.equal(profileFor({host: 'nas.example', port: 22, username: 'ops'}, profiles), 'newer');
-    assert.equal(profileFor({host: 'nas.example', port: 22, username: 'ops', jumpHostId: 'bastion'}, profiles), 'via-jump');
-    assert.equal(profileFor({host: 'nas.example', port: 2222, username: 'ops'}, profiles), null);
-    assert.equal(profileFor(null, profiles), null);
-});
-
 test('actions work for a matched session without its own saved host', async () => {
     const active = {id: 's1', connected: true, profileId: null, host: 'nas.example', port: 22, username: 'ops'};
     const calls = [];
@@ -218,4 +203,26 @@ test('actions work for a matched session without its own saved host', async () =
     assert.equal(await model.directory('/srv'), true);
     active.port = 2222;
     assert.equal(model.currentTarget(), null, 'a different destination is not this host');
+});
+
+test('a session over a jump host that is not saved does not belong to a direct saved host', async () => {
+    const active = {id: 's1', connected: true, profileId: null, host: 'nas.example', port: 22, username: 'ops', viaJump: 'bastion.example', jumpHostId: null};
+    const model = api().createController({request: async () => ({revision: 1, notes: '', directories: [], command_sets: []}),
+        getActiveSession: () => active, profiles: () => [{id: 'p', host: 'nas.example', port: 22, username: 'ops'}]});
+    await model.open('p', 's1');
+    assert.equal(model.currentTarget(), null);
+});
+
+test('the connect form keeps its saved host for a case-only difference and drops it after a real edit (D5)', () => {
+    const context = {window: {SavedHostRoute: require('../../static/js/saved-host-route.js')}};
+    vm.runInNewContext(fs.readFileSync('static/js/profile-manager.js', 'utf8'), context);
+    const profiles = context.window.ProfileManager;
+    profiles.profiles = [{id: 'p', host: 'example.com', port: 22, username: 'deploy', jump_host_id: 'j'}];
+    profiles.selectedProfileId = 'p';
+    const form = {host: 'Example.COM.', port: 22, username: 'deploy', proxy_jump: {jump_host_id: 'j'}};
+    assert.equal(profiles.connectionProfileId(form), 'p');
+    for (const edit of [{host: 'example.org'}, {port: 2222}, {username: 'Deploy'}, {proxy_jump: null}, {proxy_jump: {jump_host_id: 'k'}},
+        {proxy_jump: null, socks_proxy: {socks_proxy_id: 's'}}]) {
+        assert.equal(profiles.connectionProfileId({...form, ...edit}), null, JSON.stringify(edit));
+    }
 });

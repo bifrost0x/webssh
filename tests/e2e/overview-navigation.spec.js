@@ -7,6 +7,33 @@ async function overviewLayout(page, layout) {
     expect(response.ok()).toBe(true);
 }
 
+test('classic recent connections open the entry with the clicked route (D7)', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await overviewLayout(page, 'classic');
+    try {
+        await page.goto('/');
+        await expect.poll(() => page.evaluate(() => ProfileManager.profilesLoaded)).toBe(true);
+        await openWorkspace(page);
+        await page.evaluate(() => {
+            ConnectionHistory.addConnection('route.example.invalid', 22, 'route-user', {jump_host_id: 'route-jump'});
+            ConnectionHistory.addConnection('route.example.invalid', 22, 'route-user', {socks_proxy_id: 'route-socks'});
+            window.__reconnectRoutes = [];
+            window.prepareSessionReconnectJump = session => {
+                window.__reconnectRoutes.push({jump: session.jumpHostId || null, socks: session.socksProxyId || null});
+                return {requiresForm: true};
+            };
+        });
+        await page.locator('#overviewNavBtn').click();
+        await expect(page.locator('#overviewHistory button')).toHaveCount(2);
+        await page.locator('#overviewHistory button').nth(1).click();
+        await expect.poll(() => page.evaluate(() => window.__reconnectRoutes)).toEqual([{jump: 'route-jump', socks: null}]);
+        await expect(page.locator('#hostInput')).toHaveValue('route.example.invalid');
+    } finally {
+        await overviewLayout(page, 'dashboard');
+    }
+    await assertNoExternalRequests(page);
+});
+
 test('classic recent connections leave the form untouched while another connection is pending', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
     await overviewLayout(page, 'classic');

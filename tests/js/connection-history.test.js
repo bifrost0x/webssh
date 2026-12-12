@@ -217,3 +217,27 @@ test('inactive account cleanup preserves SOCKS route references', () => {
     createConnectionHistory({storage,scope:'active',now:()=>1_001});
     assert.deepEqual(JSON.parse(storage.getItem('recentConnections:other')),[entry]);
 });
+
+test('entries for the same endpoint and route replace each other and keep the latest typed host (D6)', () => {
+    let time = 1_000;
+    const storage = createStorage();
+    const history = createConnectionHistory({storage, scope: 'user-1', now: () => time++});
+    history.addConnection('example.com', 22, 'deploy');
+    history.addConnection('Example.com.', 22, 'deploy');
+    history.addConnection('example.com', 22, 'deploy', {jump_host_id: 'j'});
+    history.addConnection('example.com', 22, 'Deploy');
+    assert.deepEqual(history.getHistory().map(entry => [entry.host, entry.username, entry.jump_host_id || null]), [
+        ['example.com', 'Deploy', null],
+        ['example.com', 'deploy', 'j'],
+        ['Example.com.', 'deploy', null],
+    ]);
+});
+
+test('stored case-only duplicates stay as they are until a connection is added (D6)', () => {
+    const key = 'recentConnections:user-1';
+    const stored = JSON.stringify([{host: 'Example.com', port: 22, username: 'u', timestamp: 2_000},
+        {host: 'example.com', port: 22, username: 'u', timestamp: 1_000}]);
+    const storage = createStorage({[key]: stored});
+    const history = createConnectionHistory({storage, scope: 'user-1', now: () => 3_000});
+    assert.equal(history.getHistory().length, 2);
+});

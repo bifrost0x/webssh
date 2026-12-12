@@ -173,19 +173,10 @@
         }
         return element;
     }
-    function canonicalHost(host) {
-        let value = String(host || '').trim().replace(/\.+$/, '');
-        if (value.startsWith('[') && value.endsWith(']')) value = value.slice(1, -1);
-        try { return new URL(value.includes(':') ? `http://[${value}]/` : `http://${value}/`).hostname; }
-        catch { return value.toLowerCase(); }
-    }
     /** Whether a saved host still describes the endpoint and route of a session. */
     function sameEndpoint(session, profile) {
-        if (!profile || !session) return false;
-        return canonicalHost(profile.host) === canonicalHost(session.host) && profile.username === session.username
-            && Number(profile.port || 22) === Number(session.port || 22)
-            && (profile.socks_proxy_id || null) === (session.socksProxyId || null)
-            && (profile.jump_host_id || null) === (session.jumpHostId || null);
+        const route = globalThis.SavedHostRoute || require('./saved-host-route.js');
+        return route.sameEndpoint(session, profile);
     }
     function renderSession(session = {}, profile, doc = document) {
         const stored = sameEndpoint(session, profile) ? profile : {};
