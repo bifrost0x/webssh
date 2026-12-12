@@ -7,7 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -300,15 +299,4 @@ func (s *Store) Delete(ctx context.Context, owner int64, id, revision string, ch
 		}
 		return writeFile(ctx, tx, ScopeUser, owner, kept, s.now())
 	})
-}
-
-// pythonISOTime renders t like Python's datetime.isoformat() for an aware
-// UTC datetime: microseconds only when not zero.
-func pythonISOTime(t time.Time) string {
-	t = t.UTC()
-	s := t.Format("2006-01-02T15:04:05")
-	if us := t.Nanosecond() / 1000; us != 0 {
-		s += fmt.Sprintf(".%06d", us)
-	}
-	return s + "+00:00"
 }

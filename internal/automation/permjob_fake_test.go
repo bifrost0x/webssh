@@ -29,6 +29,7 @@ type permTree struct {
 	owner   principal.Principal
 	uids    map[string]uint32 // owner of a node; 1000 when absent
 	login   *uint32           // LoginUID; nil when the server reports none
+	lstats  int               // Lstat calls so far
 }
 
 func newPermTree(p principal.Principal) *permTree {
@@ -60,6 +61,7 @@ func (t *permTree) Lstat(ctx context.Context, p string) (PermEntry, error) {
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	t.lstats++
 	m, ok := t.nodes[p]
 	if !ok {
 		return PermEntry{}, fault.New(fault.FileNotFound, "")

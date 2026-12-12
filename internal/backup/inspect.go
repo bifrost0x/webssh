@@ -77,16 +77,20 @@ func Inspect(ctx context.Context, in *Installation, archive string) (Summary, er
 
 // applySchemas brings the database at path to schemas, as a restore
 // would, and compares the result with this build's schema. It reports
-// false when the schemas cannot be applied (a newer release wrote the
-// archive) and an error when the archive holds a schema this build never
-// creates.
+// false when the archive's schema ledger does not fit this build (a newer
+// release wrote the archive) and an error when the schemas fail for
+// another reason, such as a full disk or a cancelled check, or when the
+// archive holds a schema this build never creates.
 func applySchemas(ctx context.Context, path string, schemas []store.Schema, dir string) (bool, error) {
 	db, err := store.Open(ctx, path, store.Options{})
 	if err != nil {
 		return false, fmt.Errorf("%w: database: %w", ErrInvalid, err)
 	}
 	if err := db.ApplyAll(ctx, schemas...); err != nil {
-		return false, db.Close()
+		if errors.Is(err, store.ErrMigration) {
+			return false, db.Close()
+		}
+		return false, errors.Join(fmt.Errorf("backup: apply the schemas: %w", err), db.Close())
 	}
 	return true, errors.Join(matchReference(ctx, db, schemas, dir), db.Close())
 }

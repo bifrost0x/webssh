@@ -7,7 +7,6 @@ import (
 	"encoding/json/jsontext"
 	"slices"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -36,16 +35,6 @@ func randomHex(n int) string {
 	b := make([]byte, n)
 	_, _ = rand.Read(b) // crypto/rand.Read never fails
 	return hex.EncodeToString(b)
-}
-
-// pyISOTime is datetime.now(timezone.utc).isoformat(): microseconds only
-// when they are not zero.
-func pyISOTime(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05") + "+00:00"
-	}
-	return t.Format("2006-01-02T15:04:05.000000") + "+00:00"
 }
 
 // canonical returns the RFC 8785 form of a JSON value. Two values with

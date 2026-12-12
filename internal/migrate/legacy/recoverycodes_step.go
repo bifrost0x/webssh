@@ -13,9 +13,13 @@ import (
 
 // recoveryCodesStep migrates entity E11: the remaining recovery code
 // hashes (SHA-256 with the domain prefix) of every account, unchanged.
-// Consumed codes are already deleted in Python.
+// Consumed codes are already deleted in Python. Codes of an account that
+// does not exist are not migrated and are flagged: a later account with
+// that id would otherwise inherit them.
 type recoveryCodesStep struct {
-	hashes map[int64][][]byte
+	hashes  map[int64][][]byte
+	orphans []Flag
+	skipped int
 }
 
 func (*recoveryCodesStep) Entity() string { return "E11" }
@@ -24,8 +28,21 @@ func (*recoveryCodesStep) Version() int { return 1 }
 
 func (s *recoveryCodesStep) Read(ctx context.Context, src *Source) error {
 	var err error
-	s.hashes, err = src.RecoveryCodeHashes(ctx)
-	return err
+	if s.hashes, err = src.RecoveryCodeHashes(ctx); err != nil {
+		return err
+	}
+	_, ids, err := accountIDs(ctx, src)
+	if err != nil {
+		return err
+	}
+	for _, id := range slices.Sorted(maps.Keys(s.hashes)) {
+		if !ids[id] {
+			s.orphans = append(s.orphans, Flag{UserID: id, Reason: "recovery codes of a missing account, not migrated"})
+			s.skipped += len(s.hashes[id])
+			delete(s.hashes, id)
+		}
+	}
+	return nil
 }
 
 func (s *recoveryCodesStep) users() []int64 { return slices.Sorted(maps.Keys(s.hashes)) }
@@ -55,5 +72,5 @@ func (s *recoveryCodesStep) Report() StepReport {
 	for _, h := range s.hashes {
 		n += len(h)
 	}
-	return StepReport{Entity: "E11", Version: 1, Read: n, Written: n}
+	return StepReport{Entity: "E11", Version: 1, Read: n + s.skipped, Written: n, Flagged: slices.Clone(s.orphans)}
 }

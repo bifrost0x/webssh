@@ -11,7 +11,6 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/admincli"
-	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/auth/totp"
 	"github.com/bifrost0x/webssh/internal/backup"
 	"github.com/bifrost0x/webssh/internal/buildinfo"
@@ -217,8 +216,7 @@ func (r *secretRotator) writeBackup(ctx context.Context, dbPath string, material
 // audit records the rotation. It runs after the commit; a log that cannot
 // be opened does not undo or fail a completed rotation.
 func (r *secretRotator) audit(rep admincli.RotationReport) {
-	a, err := audit.Open(filepath.Join(r.cfg.DataDir, keyring.LogsDirName),
-		audit.Options{MaxBytes: r.cfg.Audit.LogMaxBytes, BackupCount: r.cfg.Audit.BackupCount})
+	a, err := openCommandAudit(r.cfg)
 	if err != nil {
 		return
 	}

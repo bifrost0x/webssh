@@ -17,7 +17,7 @@
 #     then starts on them; on a copy it requires the post-quantum key
 #     exchange globally and for the saved host and refuses the classical
 #     target, the previous release keeps both through its own edit and
-#     connects, and the candidate refuses the target again;
+#     refuses the target as well, and the candidate refuses it again;
 #   3 the previous release again: it starts, shows hosts, runs and
 #     schedules, collects the steps left on the host, keeps the mark
 #     through its own edit of the host, exports the hosts, runs the due
@@ -44,10 +44,10 @@ set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.5.5).
+# The newest published release before the candidate, by digest (3.5.6).
 # The checks assume a release with detached steps that keeps a run while
 # its job is open (3.4.4 and later).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.5@sha256:2a10b2ca5e1da9c0708d2ffa797fa27219abb08214f804bb908a55a969771c2d}
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.6@sha256:6a584f734885be2cb4f56a53cef41ddf62332010a62ebc0c2d78f869e3bb1348}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=${P:-rb-rollback}

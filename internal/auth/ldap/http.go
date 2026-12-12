@@ -11,6 +11,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // maxJSONBytes bounds the bodies of the administration routes
@@ -169,9 +170,9 @@ func (h *HTTP) identity(_ http.ResponseWriter, r *http.Request, _ principal.Prin
 	if !found {
 		return http.StatusOK, map[string]any{"identity": nil}, nil
 	}
-	out := identityJSON{ID: id.ID, Provider: id.Provider, DirectoryUsername: id.DirectoryUsername, CreatedAt: pyISO(id.CreatedAt)}
+	out := identityJSON{ID: id.ID, Provider: id.Provider, DirectoryUsername: id.DirectoryUsername, CreatedAt: pystr.Isoformat(id.CreatedAt)}
 	if !id.LastVerifiedAt.IsZero() {
-		v := pyISO(id.LastVerifiedAt)
+		v := pystr.Isoformat(id.LastVerifiedAt)
 		out.LastVerifiedAt = &v
 	}
 	return http.StatusOK, map[string]any{"identity": out}, nil
@@ -191,14 +192,4 @@ func (h *HTTP) unlink(_ http.ResponseWriter, r *http.Request, p principal.Princi
 		return 0, nil, err
 	}
 	return http.StatusOK, map[string]any{"ok": true}, nil
-}
-
-// pyISO renders t like Python's naive datetime.isoformat() in UTC, as the
-// stored times of the Python release were naive UTC.
-func pyISO(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05")
-	}
-	return t.Format("2006-01-02T15:04:05.000000")
 }

@@ -121,6 +121,14 @@ func (g *goData) Close() error {
 var errNotMigrated = errors.New("the legacy data has not been migrated yet; start WebSSH once, which migrates it, " +
 	"then repeat the command")
 
+// openCommandAudit opens the audit log for a command that runs beside the
+// server or before it starts. It never rotates the file: the server keeps
+// it open, and a rename here would leave the server appending to the
+// rotated copy. The server rotates it on its own writes.
+func openCommandAudit(cfg config.Config) (*audit.Logger, error) {
+	return audit.Open(filepath.Join(cfg.DataDir, keyring.LogsDirName), audit.Options{BackupCount: cfg.Audit.BackupCount})
+}
+
 // openGoData opens the Go database for an administrator command. When no
 // server runs, it runs the start-up state checks under the Go lock and
 // holds the lock until Close; while a server runs (the lock is held), the
@@ -178,8 +186,7 @@ func (g *goData) open(ctx context.Context, cfg config.Config, dbPath string, fre
 			return err
 		}
 	}
-	if g.audit, err = audit.Open(filepath.Join(cfg.DataDir, keyring.LogsDirName),
-		audit.Options{MaxBytes: cfg.Audit.LogMaxBytes, BackupCount: cfg.Audit.BackupCount}); err != nil {
+	if g.audit, err = openCommandAudit(cfg); err != nil {
 		return err
 	}
 	hasher, err := local.NewHasher(local.DefaultParams, 1)

@@ -31,6 +31,12 @@ test('key changes use acknowledgements and keep the local state', () => {
     ]) assert.ok(profileManager.includes(fragment), fragment);
 });
 
+test('cancelling the inline key uploader discards the pasted key', () => {
+    const cancel = between(profileManager, "getElementById('profileEditorCancelKeyBtn')", "getElementById('profileEditorUploadKeyBtn')");
+    assert.ok(cancel.includes("'profileEditorNewKeyContent'"));
+    assert.ok(cancel.includes("field.value = ''"));
+});
+
 test('a failed key rename keeps the submitted draft', () => {
     assert.ok(profileManager.includes('this.editingKeyName = name;'));
     assert.ok(profileManager.includes('input.value = this.editingKeyName ?? key.name;'));

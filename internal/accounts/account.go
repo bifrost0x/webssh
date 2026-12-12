@@ -117,12 +117,3 @@ func (a Admins) Reserves(name string) bool {
 func (a Admins) Manages(acc Account) bool {
 	return acc.IsAdmin && acc.Managed == ManagedLocal && slices.Contains(a, acc.Username)
 }
-
-// pyISO renders t like Python's naive datetime.isoformat() in UTC.
-func pyISO(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05")
-	}
-	return t.Format("2006-01-02T15:04:05.000000")
-}

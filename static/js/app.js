@@ -1204,7 +1204,12 @@
         if (!shownInForm) showNotification(presentation);
 
         if (!isCurrentRequest) {
-            if (isReconnectRequest) closeAuthBannerPrompt(requestId);
+            if (isReconnectRequest) {
+                closeAuthBannerPrompt(requestId);
+                // Without a form connection in progress the name was set by
+                // this reconnect; left behind, it would name the next session.
+                if (!currentConnectRequestId) SessionManager.pendingDisplayName = null;
+            }
             return;
         }
 

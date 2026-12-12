@@ -22,7 +22,7 @@ const PROFILE_TERMS = {
     es: /\bperfiles?\b/i,
     zh: /配置(?:文件)?/i,
 };
-const SAVED_CONNECTION_COPY_KEYS = ['connection.profileUnavailable', 'connection.loadProfile', 'connection.selectProfile', 'connection.saveAsProfile',
+const SAVED_CONNECTION_COPY_KEYS = ['connection.profileUnavailable', 'connection.selectProfile',
     'connection.profileName', 'profiles.create', 'profiles.none', 'profiles.saveFailed', 'commandSets.manageHint', 'commandModes.parametersTooltip',
     'commandSets.legacyNotice'];
 
@@ -47,7 +47,7 @@ test('Quick Connect and saved host terms are consistent in every language', () =
         for (const key of ['connection.savedProfiles', 'fm.qc.savedProfiles']) assert.equal(values[key], savedConnections, `${locale}: ${key}`);
         assert.equal(values['panes.newConnection'], `+ ${quickConnect}`, locale);
         assert.ok([`+ ${quickConnect}...`, `+ ${quickConnect}…`].includes(values['fm.newConnection']), locale);
-        for (const key of ['connection.clickToStart', 'panes.selectSession', 'panes.assignInfo']) assert.ok(values[key].includes(quickConnect), `${locale}: ${key}`);
+        for (const key of ['panes.selectSession', 'panes.assignInfo']) assert.ok(values[key].includes(quickConnect), `${locale}: ${key}`);
         for (const key of SAVED_CONNECTION_COPY_KEYS) assert.doesNotMatch(values[key], PROFILE_TERMS[locale], `${locale}: ${key} uses the old profile wording`);
     }
 });

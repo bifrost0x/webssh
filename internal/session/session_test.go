@@ -15,6 +15,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 	"github.com/bifrost0x/webssh/internal/store/storetest"
 )
@@ -408,7 +409,7 @@ func (f auditFunc) Security(event string, kv ...any) { f(event, kv...) }
 
 func TestPyISO(t *testing.T) {
 	t.Parallel()
-	if got := pyISO(time.Date(2026, 1, 2, 3, 4, 5, 250000000, time.UTC)); got != "2026-01-02T03:04:05.250000" {
+	if got := pystr.Isoformat(time.Date(2026, 1, 2, 3, 4, 5, 250000000, time.UTC)); got != "2026-01-02T03:04:05.250000" {
 		t.Fatal(got)
 	}
 }

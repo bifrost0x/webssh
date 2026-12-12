@@ -8,6 +8,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -171,7 +172,7 @@ func (s *Service) mutate(ctx context.Context, userID int64, op func(tx *store.Tx
 
 // newCredential seals a new password record. The secret is cleared.
 func (s *Service) newCredential(userID int64, name, username string, secret []byte) (credRow, error) {
-	c := credRow{ID: randomHex(16), Name: name, Username: username, Version: randomHex(32), UpdatedAt: pyISOTime(s.now())}
+	c := credRow{ID: randomHex(16), Name: name, Username: username, Version: randomHex(32), UpdatedAt: pystr.IsoformatUTC(s.now())}
 	sealed, err := s.sealSecret(userID, c.ID, secret)
 	if err != nil {
 		return credRow{}, err

@@ -149,15 +149,6 @@ func fromUnixSeconds(f float64) time.Time {
 	return time.Unix(int64(sec), int64(math.Round(frac*1e6))*1000).UTC()
 }
 
-// pythonISO is datetime.isoformat() of an aware UTC time.
-func pythonISO(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05") + "+00:00"
-	}
-	return t.Format("2006-01-02T15:04:05.000000") + "+00:00"
-}
-
 // storageFault keeps database failures out of answers.
 func storageFault(err error) error {
 	if err == nil {
