@@ -328,6 +328,17 @@ func TestInspectGoArchive(t *testing.T) {
 	}
 }
 
+// A migration that fails for another reason than the schema ledger is an
+// error of the check, not an archive of a newer release.
+func TestApplySchemasErrorIsNotANewerArchive(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	broken := []store.Schema{{Owner: "hosts", Migrations: []store.Migration{{Version: 1, SQL: `CREATE TABLE hosts_broken (`}}}}
+	if ok, err := applySchemas(t.Context(), filepath.Join(dir, "webssh.db"), broken, dir); ok || err == nil {
+		t.Fatalf("compatible %v, err %v", ok, err)
+	}
+}
+
 // The check of an archive works in Installation.Work, so an
 // archive in a read-only directory restores and nothing is left beside
 // it.
