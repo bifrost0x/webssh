@@ -23,6 +23,12 @@ const SessionManager = {
     disconnectSessionAction: ['retry', 'close'].includes(
         document.body?.dataset.disconnectSessionAction
     ) ? document.body.dataset.disconnectSessionAction : 'retry',
+    // What closing a tab with a persistent tmux session does: ask, detach
+    // (tmux keeps running) or end. Detached sessions wait under Resume.
+    tmuxCloseAction: ['ask', 'detach', 'end'].includes(
+        document.body?.dataset.tmuxCloseAction
+    ) ? document.body.dataset.tmuxCloseAction : 'ask',
+    detachedSessions: {},
     windowMode: false,
     windowModePreferred: false,
     windowDesktop: null,
@@ -166,6 +172,7 @@ const SessionManager = {
             session_id, host, port, username, key_id, auth_type,
             tmux_session_name, display_name
         } = data;
+        this.forgetDetached(session_id);
 
         if (this.sessions[session_id]) {
             return;
@@ -557,6 +564,11 @@ const SessionManager = {
             return;
         }
 
+        if (session.useTmux && session.connected && !session.isPersistentCandidate) {
+            await this.requestCloseTmuxSession(sessionId);
+            return;
+        }
+
         if (!this.confirmSessionClose) {
             this.closeSession(sessionId);
             return;
@@ -570,6 +582,111 @@ const SessionManager = {
             confirmLabel: window.i18n ? i18n.t('session.close') : 'Close session'})) {
             this.closeSession(sessionId);
         }
+    },
+
+    // A tab with a persistent tmux session either detaches, leaving tmux
+    // running for a later reattach, or ends tmux. The account's remembered
+    // answer applies; otherwise the user chooses and may keep the choice.
+    async requestCloseTmuxSession(sessionId) {
+        const session = this.sessions[sessionId];
+        const t = (key, fallback) => (window.i18n ? i18n.t(key, fallback) : fallback);
+        const label = this.getDisplayLabel(sessionId, session.username, session.host);
+        let action = this.tmuxCloseAction;
+        if (action === 'ask') {
+            const answer = await window.WebSSHConfirm.choose({
+                title: t('session.tmuxCloseTitle', 'Close session "{label}"?').replace('{label}', () => label),
+                message: t('session.tmuxCloseMessage', 'The tmux session can keep running on the host. You find it again under Continue working.'),
+                choices: [
+                    {value: null, label: t('common.cancel', 'Cancel')},
+                    {value: 'end', label: t('session.tmuxEnd', 'End tmux'), kind: 'danger'},
+                    {value: 'detach', label: t('session.tmuxDetach', 'Detach (keeps running)'), kind: 'primary'},
+                ],
+                focus: 'detach',
+                remember: {label: t('session.tmuxRemember', 'Remember my choice')},
+            });
+            if (!answer || !answer.value) {
+                return;
+            }
+            action = answer.value;
+            if (answer.remember) {
+                this.rememberTmuxCloseAction(action);
+            }
+        } else if (this.confirmSessionClose) {
+            const message = t('session.closeConfirm', 'Close session "{label}"?').replace('{label}', () => label);
+            if (!await window.WebSSHConfirm.ask({title: message, confirmLabel: t('session.close', 'Close session')})) {
+                return;
+            }
+        }
+        // The session may have ended or been replaced while the question was open.
+        if (this.sessions[sessionId] !== session) {
+            return;
+        }
+        if (action === 'detach' && session.connected) {
+            this.detachSession(sessionId);
+        } else {
+            this.closeSession(sessionId);
+        }
+    },
+
+    async rememberTmuxCloseAction(action) {
+        try {
+            const response = await window.WebSSHHttp.send('/api/account/preferences', {body: {tmux_close_action: action}});
+            if (!response.ok) {
+                return;
+            }
+            this.tmuxCloseAction = action;
+            document.body.dataset.tmuxCloseAction = action;
+        } catch {
+            // The choice applies to this close; it is asked again next time.
+        }
+    },
+
+    // Closes the tab and leaves tmux running. Once the server confirmed,
+    // the session is offered under Resume until it is reattached.
+    detachSession(sessionId) {
+        const session = this.sessions[sessionId];
+        if (!session) {
+            return;
+        }
+        const offer = {
+            session_id: sessionId, host: session.host, port: session.port, username: session.username,
+            display_name: session.displayName || null, key_id: session.keyId || null,
+            auth_type: session.authType || (session.keyId ? 'key' : 'password'),
+            tmux_session_name: session.tmuxSessionName, profile_id: session.profileId || null,
+            via_jump: session.viaJump || null, jump_host_id: session.jumpHostId || null,
+            via_socks: session.viaSocks === true, socks_proxy_id: session.socksProxyId || null,
+            reconnect_route_known: session.reconnectRouteKnown === true,
+        };
+        if (window.socket) {
+            window.socket.emit('ssh_disconnect', {session_id: sessionId, detach: true}, response => {
+                if (response?.success && !this.sessions[sessionId]) {
+                    this.detachedSessions[sessionId] = offer;
+                    this.notifyWorkspaceChange();
+                }
+            });
+        }
+        this.removeSessionUI(sessionId, {showNeighbour: true});
+    },
+
+    getDetachedSessions() {
+        return Object.values(this.detachedSessions);
+    },
+
+    forgetDetached(sessionId) {
+        if (this.detachedSessions[sessionId]) {
+            delete this.detachedSessions[sessionId];
+            this.notifyWorkspaceChange();
+        }
+    },
+
+    // Reopens a detached session as a reconnect tab and reattaches it.
+    resumeDetached(sessionId) {
+        const offer = this.detachedSessions[sessionId];
+        if (!offer) {
+            return;
+        }
+        this.showPersistentSessionTab(offer);
+        this.requestReconnect(sessionId);
     },
 
     async requestReconnect(sessionId) {

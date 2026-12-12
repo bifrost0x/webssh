@@ -65,7 +65,8 @@
         function connect(host) {
             state.returnKey = `connect:${host.id}`;
             showWorkspaces();
-            if (host.sessionId && sessionManager?.getSession?.(host.sessionId)) sessionManager.switchSession(host.sessionId);
+            if (host.detachedId) sessionManager?.resumeDetached?.(host.detachedId);
+            else if (host.sessionId && sessionManager?.getSession?.(host.sessionId)) sessionManager.switchSession(host.sessionId);
             else if (host.profile) win.launchProfileForPane?.(host.id);
         }
         function edit(hostId) {
@@ -152,7 +153,8 @@
         function renderWorkFirst(hosts) {
             const holder = $('overviewShortcuts');
             if (!holder) return;
-            const groups = Model.workFirst({hostList: visibleHosts(hosts), sessions: filtered() ? [] : sessions(), history: win.ConnectionHistory?.getHistory?.() || []});
+            const groups = Model.workFirst({hostList: visibleHosts(hosts), sessions: filtered() ? [] : sessions(),
+                detached: filtered() ? [] : sessionManager?.getDetachedSessions?.() || [], history: win.ConnectionHistory?.getHistory?.() || []});
             const signature = JSON.stringify([groups, win.i18n?.getLanguage?.()]);
             if (state.shortcutSignature !== signature) {
                 state.shortcutSignature = signature;

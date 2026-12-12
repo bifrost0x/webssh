@@ -70,7 +70,11 @@ func (m *Manager) closeRequest(ctx context.Context, peer protocol.Peer, req prot
 	if err != nil {
 		return nil, err
 	}
-	s.terminateAs(reasonUser, peer, endKill)
+	end := endKill
+	if req.Detach {
+		end = endDetach
+	}
+	s.terminateAs(reasonUser, peer, end)
 	return nil, nil
 }
 

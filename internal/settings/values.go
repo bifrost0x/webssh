@@ -15,6 +15,9 @@ var (
 	OverviewLayouts          = []string{"dashboard", "classic"}
 	OverviewReachabilityMode = []string{"off", "manual", "automatic"}
 	DisconnectSessionActions = []string{"retry", "close"}
+	// TmuxCloseActions are the answers to closing a tab with a persistent
+	// tmux session: ask each time, leave tmux running, or end it.
+	TmuxCloseActions = []string{"ask", "detach", "end"}
 	// SessionDurations are the sign-in durations in minutes.
 	SessionDurations = []int{30, 60, 120, 240, 480}
 	// OverviewPanels are the panels of the overview an account can arrange.
@@ -30,6 +33,7 @@ const (
 	DefaultOverviewLayout          = "dashboard"
 	DefaultOverviewReachability    = "manual"
 	DefaultDisconnectSessionAction = "retry"
+	DefaultTmuxCloseAction         = "ask"
 	DefaultSessionDuration         = 30
 	DefaultSyncTerminalDirectory   = true
 	// DefaultConfirmSessionClose holds for accounts created by this
@@ -67,6 +71,7 @@ const (
 	keyConfirmSessionClose  = "confirm_session_close"
 	keySyncTerminalDir      = "sync_terminal_directory"
 	keyDisconnectAction     = "disconnect_session_action"
+	keyTmuxCloseAction      = "tmux_close_action"
 	keySessionDuration      = "authentication_session_duration_minutes"
 	keyIntroTour            = "intro_tour"
 	keyIntroTourV3Ack       = "intro_tour_v3_acknowledged"

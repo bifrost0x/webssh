@@ -301,14 +301,18 @@
     }
 
     /** Saved-host shortcuts only: stale history can never resurrect a deleted host. */
-    function workFirst({hostList = [], history = [], sessions = [], limit = 6} = {}) {
+    function workFirst({hostList = [], history = [], sessions = [], detached = [], limit = 6} = {}) {
         const used = new Set();
         const take = list => list.filter(host => !used.has(host.id) && used.add(host.id)).slice(0, limit);
         const liveHosts = hostList.filter(host => host.sessionId);
         const adHoc = sessions.filter(session => session.connected === true && !liveHosts.some(host => host.sessionId === session.id))
             .map(session => ({id: `session:${session.id}`, sessionId: session.id,
                 name: String(session.displayName || session.host || ''), destination: destination(session)}));
-        const resume = take([...liveHosts, ...adHoc]);
+        // tmux sessions detached in this page wait here for a reattach.
+        const waiting = detached.filter(offer => typeof offer?.session_id === 'string')
+            .map(offer => ({id: `detached:${offer.session_id}`, detachedId: offer.session_id,
+                name: String(offer.display_name || offer.host || ''), destination: destination(offer)}));
+        const resume = take([...liveHosts, ...adHoc, ...waiting]);
         const favorites = take(hostList.filter(host => host.favorite));
         const recent = take([...history].filter(entry => Number.isFinite(Number(entry.timestamp)))
             .sort((a, b) => Number(b.timestamp) - Number(a.timestamp))

@@ -216,3 +216,19 @@ test('restart and security update facts become grouped attention items; unknown,
     // Grouped items count the hosts they cover.
     assert.equal(Model.headline({hostList, attentionItems: items}).count, 3);
 });
+
+test('detached tmux sessions are offered under resume and skip malformed offers', () => {
+    const groups = Model.workFirst({
+        detached: [
+            {session_id: 'abc', host: '10.0.0.9', port: 2222, username: 'ops', display_name: 'Build'},
+            {host: 'no-id'},
+            null,
+        ],
+    });
+    assert.equal(groups.resume.length, 1);
+    assert.equal(groups.resume[0].id, 'detached:abc');
+    assert.equal(groups.resume[0].detachedId, 'abc');
+    assert.equal(groups.resume[0].name, 'Build');
+    assert.equal(groups.resume[0].destination, 'ops@10.0.0.9:2222');
+    assert.equal(groups.saved.length, 0);
+});

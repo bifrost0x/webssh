@@ -82,6 +82,7 @@ type PageData struct {
 	SyncTerminalDirectory                bool                 `json:"sync_terminal_directory"`
 	ConfirmSessionClose                  bool                 `json:"confirm_session_close"`
 	DisconnectSessionAction              string               `json:"disconnect_session_action"`
+	TmuxCloseAction                      string               `json:"tmux_close_action"`
 	AuthenticationSessionDurationMinutes int                  `json:"authentication_session_duration_minutes"`
 
 	// Workspace page.

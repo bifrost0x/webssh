@@ -92,6 +92,7 @@ func TestUpdateRefusesInvalidValues(t *testing.T) {
 		msgInvalidLayout:     {OverviewLayout: new("grid")},
 		msgInvalidReach:      {OverviewReachability: new("always")},
 		msgInvalidDisconnect: {DisconnectSessionAction: new("reconnect")},
+		msgInvalidTmuxClose:  {TmuxCloseAction: new("keep")},
 		msgInvalidDuration:   {SessionDurationMinutes: new(45)},
 		msgInvalidAppearance: {TerminalAppearance: jsontext.Value(`{"font_size":99}`)},
 		msgInvalidPanels:     {OverviewPanels: jsontext.Value(`[{"id":"x","w":4}]`)},
@@ -168,5 +169,21 @@ func TestOnboarding(t *testing.T) {
 	}
 	if err := s.SetOnboarding(ctx, 2, "bogus", true); err == nil {
 		t.Error("unknown tour state accepted")
+	}
+}
+
+func TestTmuxCloseActionDefaultsToAskAndPersists(t *testing.T) {
+	s, _ := newService(t, Environment{})
+	u, err := s.User(t.Context(), 3)
+	if err != nil || u.TmuxCloseAction != DefaultTmuxCloseAction || DefaultTmuxCloseAction != "ask" {
+		t.Fatalf("default %q %v", u.TmuxCloseAction, err)
+	}
+	for _, v := range TmuxCloseActions {
+		if _, err := s.Update(t.Context(), 3, Changes{TmuxCloseAction: new(v)}); err != nil {
+			t.Fatalf("%s: %v", v, err)
+		}
+		if u, _ := s.User(t.Context(), 3); u.TmuxCloseAction != v {
+			t.Fatalf("stored %q, want %q", u.TmuxCloseAction, v)
+		}
 	}
 }

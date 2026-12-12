@@ -353,6 +353,29 @@
         });
     }
 
+    function initTmuxCloseAction() {
+        const select = document.getElementById('tmuxCloseActionSelect');
+        if (!select) { return; }
+        const current = () => document.body.dataset.tmuxCloseAction || 'ask';
+        select.value = current();
+        select.addEventListener('change', async () => {
+            const previous = current();
+            const requested = select.value;
+            select.disabled = true;
+            setPreferenceStatus(t('settings.saving', 'Saving setting…'));
+            try {
+                await savePreference({tmux_close_action: requested});
+                document.body.dataset.tmuxCloseAction = requested;
+                setPreferenceStatus(t('settings.saved', 'Setting saved.'));
+            } catch (error) {
+                select.value = previous;
+                setPreferenceStatus(error.message, true);
+            } finally {
+                select.disabled = false;
+            }
+        });
+    }
+
     function initAuthenticationSessionDuration() {
         const select = document.getElementById(
             'authenticationSessionDurationSelect'
@@ -411,6 +434,7 @@
         );
         initAuthenticationSessionDuration();
         initDisconnectAction();
+        initTmuxCloseAction();
         // Signing out here also tells open workspace tabs (see auth-session-guard.js).
         document.addEventListener('submit', event => {
             if (!/\/logout$/.test(new URL(event.target.action, window.location.href).pathname)) return;

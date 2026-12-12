@@ -17,6 +17,7 @@ type Changes struct {
 	OverviewLayout          *string
 	OverviewReachability    *string
 	DisconnectSessionAction *string
+	TmuxCloseAction         *string
 	ConfirmSessionClose     *bool
 	SyncTerminalDirectory   *bool
 	SessionDurationMinutes  *int
@@ -46,6 +47,7 @@ const (
 	msgInvalidSync        = "Invalid directory sync setting"
 	msgInvalidConfirm     = "Invalid close confirmation setting"
 	msgInvalidDisconnect  = "Invalid disconnect session action"
+	msgInvalidTmuxClose   = "Invalid tmux close action"
 	msgInvalidDuration    = "Invalid authentication session duration"
 	msgInvalidPanels      = "Invalid layout."
 	msgInvalidDismissed   = "Invalid acknowledgement list."
@@ -84,6 +86,7 @@ func (c Changes) rows() (map[string]jsontext.Value, error) {
 		{keyOverviewReachability, c.OverviewReachability, OverviewReachabilityMode, msgInvalidReach},
 		{keyTheme, c.Theme, Themes, msgInvalidTheme},
 		{keyDisconnectAction, c.DisconnectSessionAction, DisconnectSessionActions, msgInvalidDisconnect},
+		{keyTmuxCloseAction, c.TmuxCloseAction, TmuxCloseActions, msgInvalidTmuxClose},
 	} {
 		if err := choice(f.key, f.v, f.set, f.msg); err != nil {
 			return nil, err

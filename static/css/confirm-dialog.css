@@ -5,6 +5,8 @@
 .confirm-dialog :is(h3,p) { overflow-wrap: anywhere; }
 .confirm-dialog p { white-space: pre-line; }
 .confirm-dialog-field { display: grid; gap: 6px; margin: 0 0 18px; }
+.confirm-dialog-remember { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; cursor: pointer; }
+.confirm-dialog-remember input { width: 18px; height: 18px; margin: 0; accent-color: var(--ws2-accent, currentColor); }
 .confirm-dialog .modal-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 @media (max-width: 700px) {
     .confirm-dialog .btn { min-height: 44px; }

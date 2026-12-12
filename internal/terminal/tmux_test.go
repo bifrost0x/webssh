@@ -342,6 +342,28 @@ func TestTmuxCloseKillsSessionAndRow(t *testing.T) {
 	}
 }
 
+func TestTmuxCloseWithDetachKeepsSessionForReattach(t *testing.T) {
+	r := newTmuxRig(t)
+	peer := user(t, 1)
+	res := openTmux(t, r, peer, tmuxOpen(1, "r1", ""))
+	if werr := call(t, r.m, peer, protocol.TypeTerminalClose, protocol.SessionRef{SessionID: res.SessionID, Detach: true}, nil); werr != nil {
+		t.Fatal(werr)
+	}
+	h := r.host(t, 0)
+	eventually(t, "connection closed", func() bool { h.mu.Lock(); defer h.mu.Unlock(); return h.closed == 1 })
+	if h.ranAny("kill-session") {
+		t.Fatalf("detach ended tmux: %q", h.ran())
+	}
+	rows := r.rows(t, 1)
+	if len(rows) != 1 || rows[0].SessionID != res.SessionID || rows[0].Connected {
+		t.Fatalf("rows %+v", rows)
+	}
+	list, err := r.m.Persistent(t.Context(), principalOf(1))
+	if err != nil || len(list) != 1 || list[0].SessionID != res.SessionID || list[0].TmuxSessionName != res.Info.TmuxSessionName {
+		t.Fatalf("reattach offer %+v %v", list, err)
+	}
+}
+
 func TestTmuxCloseAfterReplacementKeepsTmux(t *testing.T) {
 	r := newTmuxRig(t)
 	const name = "webssh_u_h_example_22_0a0b0c0d"

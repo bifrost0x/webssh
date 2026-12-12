@@ -647,3 +647,125 @@ test('a session the tailnet block ended names the reason in its overlay', () => 
     assert.equal(ended.querySelectorAll('p')[0].dataset.i18n, 'session.closedTailnet');
     assert.deepEqual(text(dropped), ['Reconnect to resume your work.']);
 });
+
+function prepareTmuxSession(manager) {
+    manager.sessions = {
+        sessionA: {
+            username: 'alice', host: 'example.test', port: 2222, connected: true, useTmux: true,
+            tmuxSessionName: 'webssh_alice_0a0b0c0d', keyId: 'key-1', authType: 'key', displayName: 'Build',
+        },
+    };
+    manager.getDisplayLabel = () => 'Build';
+}
+
+test('closing a tmux tab asks whether to detach or end and keeps the choice when asked to', async () => {
+    const { manager, context } = loadSessionManager(false);
+    prepareTmuxSession(manager);
+    assert.equal(manager.tmuxCloseAction, 'ask');
+    let question = null;
+    context.window.WebSSHConfirm = {
+        choose: async options => { question = options; return {value: 'detach', remember: true}; },
+        ask: async () => { throw new Error('the plain question is not used for tmux'); },
+    };
+    const saved = [];
+    context.window.WebSSHHttp = {send: async (url, options) => { saved.push([url, options.body]); return {ok: true}; }};
+    const detached = [];
+    const closed = [];
+    manager.detachSession = id => detached.push(id);
+    manager.closeSession = id => closed.push(id);
+
+    await manager.requestCloseSession('sessionA');
+
+    assert.deepEqual(JSON.parse(JSON.stringify(question.choices.map(choice => choice.value))), [null, 'end', 'detach']);
+    assert.equal(question.focus, 'detach');
+    assert.ok(question.remember);
+    assert.deepEqual(detached, ['sessionA']);
+    assert.deepEqual(closed, []);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(JSON.parse(JSON.stringify(saved)), [['/api/account/preferences', {tmux_close_action: 'detach'}]]);
+    assert.equal(manager.tmuxCloseAction, 'detach');
+    assert.equal(context.document.body.dataset.tmuxCloseAction, 'detach');
+});
+
+test('a cancelled tmux question closes nothing and stores nothing', async () => {
+    const { manager, context } = loadSessionManager(false);
+    prepareTmuxSession(manager);
+    context.window.WebSSHConfirm = {choose: async () => ({value: null, remember: true})};
+    context.window.WebSSHHttp = {send: async () => { throw new Error('nothing to store'); }};
+    manager.detachSession = () => { throw new Error('detached'); };
+    manager.closeSession = () => { throw new Error('closed'); };
+
+    await manager.requestCloseSession('sessionA');
+
+    assert.equal(manager.tmuxCloseAction, 'ask');
+});
+
+test('a remembered tmux choice applies without the question', async () => {
+    const { manager, context } = loadSessionManager(false);
+    prepareTmuxSession(manager);
+    manager.tmuxCloseAction = 'end';
+    context.window.WebSSHConfirm = {choose: async () => { throw new Error('asked again'); }};
+    const closed = [];
+    manager.closeSession = id => closed.push(id);
+    manager.detachSession = () => { throw new Error('detached'); };
+
+    await manager.requestCloseSession('sessionA');
+
+    assert.deepEqual(closed, ['sessionA']);
+});
+
+test('a reconnect candidate closes without the tmux question', async () => {
+    const { manager, context } = loadSessionManager(false);
+    prepareTmuxSession(manager);
+    Object.assign(manager.sessions.sessionA, {connected: false, isPersistentCandidate: true});
+    context.window.WebSSHConfirm = {choose: async () => { throw new Error('asked'); }};
+    const closed = [];
+    manager.closeSession = id => closed.push(id);
+
+    await manager.requestCloseSession('sessionA');
+
+    assert.deepEqual(closed, ['sessionA']);
+});
+
+test('a detached session waits under Continue working once the server confirmed', () => {
+    const { manager, context } = loadSessionManager(false);
+    prepareTmuxSession(manager);
+    const emitted = [];
+    context.window.socket = {emit: (event, data, ack) => emitted.push({event, data, ack})};
+    manager.removeSessionUI = id => { delete manager.sessions[id]; };
+    const changes = [];
+    manager.notifyWorkspaceChange = () => changes.push(true);
+
+    manager.detachSession('sessionA');
+
+    assert.equal(emitted.length, 1);
+    assert.deepEqual(JSON.parse(JSON.stringify(emitted[0].data)), {session_id: 'sessionA', detach: true});
+    assert.equal(manager.getDetachedSessions().length, 0);
+    emitted[0].ack({success: true});
+    const [offer] = manager.getDetachedSessions();
+    assert.equal(offer.session_id, 'sessionA');
+    assert.equal(offer.tmux_session_name, 'webssh_alice_0a0b0c0d');
+    assert.equal(offer.key_id, 'key-1');
+    assert.equal(offer.port, 2222);
+    assert.equal(changes.length, 1);
+
+    const reopened = [];
+    manager.showPersistentSessionTab = data => { manager.forgetDetached(data.session_id); reopened.push(data.session_id); };
+    manager.requestReconnect = id => reopened.push(`reconnect:${id}`);
+    manager.resumeDetached('sessionA');
+    assert.deepEqual(reopened, ['sessionA', 'reconnect:sessionA']);
+    assert.equal(manager.getDetachedSessions().length, 0);
+});
+
+test('a refused detach is not offered under Continue working', () => {
+    const { manager, context } = loadSessionManager(false);
+    prepareTmuxSession(manager);
+    let ack = null;
+    context.window.socket = {emit: (event, data, callback) => { ack = callback; }};
+    manager.removeSessionUI = id => { delete manager.sessions[id]; };
+
+    manager.detachSession('sessionA');
+    ack({success: false, error: 'Session not found.'});
+
+    assert.equal(manager.getDetachedSessions().length, 0);
+});

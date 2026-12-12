@@ -26,8 +26,9 @@
     // value of the button that gets the initial focus, unless a field does.
     // field: {label, value, placeholder, accepts(text)} adds a text input;
     // a button with submit: true stays disabled until accepts() is true.
-    // className adds classes for callers and tests.
-    function open({title, message = '', buttons, focus, field = null, className = ''}) {
+    // remember: {label} adds a checkbox; a button then resolves {value, remember},
+    // Escape still null. className adds classes for callers and tests.
+    function open({title, message = '', buttons, focus, field = null, remember = null, className = ''}) {
         const doc = root.document;
         const previousFocus = doc.activeElement;
         const id = `confirmDialog${++sequence}`;
@@ -63,6 +64,17 @@
             input.value = field.value || '';
             if (field.placeholder) input.placeholder = field.placeholder;
             label.append(caption, input);
+            content.append(label);
+        }
+        let check = null;
+        if (remember) {
+            const label = doc.createElement('label');
+            label.className = 'confirm-dialog-remember';
+            check = doc.createElement('input');
+            check.type = 'checkbox';
+            const caption = doc.createElement('span');
+            caption.textContent = remember.label || '';
+            label.append(check, caption);
             content.append(label);
         }
         const footer = doc.createElement('div');
@@ -107,8 +119,9 @@
                 resolve(result);
             };
             const valueOf = spec => spec.submit && input ? input.value : spec.value;
+            const answer = spec => (check ? {value: valueOf(spec), remember: check.checked} : valueOf(spec));
             for (const {spec, button} of elements) {
-                button.addEventListener('click', () => finish(valueOf(spec)));
+                button.addEventListener('click', () => finish(answer(spec)));
             }
             if (input) {
                 input.addEventListener('input', syncSubmit);
@@ -146,9 +159,11 @@
     }
 
     // choices: [{value, label, kind}] in footer order; the first has the
-    // focus unless focus names another value. Escape resolves null.
-    function choose({title, message = '', choices = [], focus, className = ''} = {}) {
-        return open({title, message, className, focus: focus === undefined ? choices[0]?.value : focus, buttons: choices});
+    // focus unless focus names another value. Escape resolves null. With
+    // remember: {label} a checkbox follows the message and a button resolves
+    // {value, remember}.
+    function choose({title, message = '', choices = [], focus, remember = null, className = ''} = {}) {
+        return open({title, message, className, remember, focus: focus === undefined ? choices[0]?.value : focus, buttons: choices});
     }
 
     // A text input in place of prompt(). expected, when set, keeps the
