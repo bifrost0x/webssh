@@ -1417,6 +1417,6 @@ p.operations-metric-note { margin: 8px 0 0; }
 }
 
 .security-check-list li.needs-attention .material-icons {
-    color: var(--warning, #b7791f);
+    color: var(--warning-color, #d9a441);
     font-size: 18px;
 }

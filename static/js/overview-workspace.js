@@ -167,7 +167,8 @@
                         const action = button('od-shortcut', host.name, () => connect(host));
                         action.append(node('span', '', host.name));
                         action.dataset.key = `shortcut:${host.id}`;
-                        action.append(node('small', '', host.destination), icon(kind === 'resume' ? 'east' : 'terminal'));
+                        const where = host.detachedId ? `${wf('detached', 'Detached')} · ${host.destination}` : host.destination;
+                        action.append(node('small', '', where), icon(host.detachedId ? 'pause_circle' : kind === 'resume' ? 'east' : 'terminal'));
                         group.append(action);
                     });
                     holder.append(group);

@@ -733,7 +733,10 @@ const ProfileManager = {
             if (fingerprint) {
                 const fingerprintSpan = document.createElement('span');
                 fingerprintSpan.className = 'key-fingerprint';
-                fingerprintSpan.textContent = fingerprint;
+                const fingerprintLabel = document.createElement('span');
+                fingerprintLabel.className = 'sr-only';
+                fingerprintLabel.textContent = `${this.t('keys.fingerprint', 'Fingerprint')}: `;
+                fingerprintSpan.append(fingerprintLabel, fingerprint);
                 fingerprintSpan.title = this.t('keys.fingerprint', 'Fingerprint');
                 keyInfo.appendChild(fingerprintSpan);
             }
@@ -785,7 +788,7 @@ const ProfileManager = {
                     );
                     copyButton.setAttribute(
                         'aria-label',
-                        this.t('keys.copyPublicKeyNamed', 'Copy the public key of {name} as an authorized_keys line').replace('{name}', () => key.name),
+                        this.t('keys.copyPublicKeyNamed', 'Copy public key: {name}').replace('{name}', () => key.name),
                     );
                 }
                 const renameButton = addAction(

@@ -308,11 +308,13 @@
         const adHoc = sessions.filter(session => session.connected === true && !liveHosts.some(host => host.sessionId === session.id))
             .map(session => ({id: `session:${session.id}`, sessionId: session.id,
                 name: String(session.displayName || session.host || ''), destination: destination(session)}));
-        // tmux sessions detached in this page wait here for a reattach.
+        // tmux sessions detached in this page wait here for a reattach. They
+        // come first: the close dialog promises them here, and the limit
+        // must not drop them behind open sessions that have their own tabs.
         const waiting = detached.filter(offer => typeof offer?.session_id === 'string')
             .map(offer => ({id: `detached:${offer.session_id}`, detachedId: offer.session_id,
                 name: String(offer.display_name || offer.host || ''), destination: destination(offer)}));
-        const resume = take([...liveHosts, ...adHoc, ...waiting]);
+        const resume = take([...waiting, ...liveHosts, ...adHoc]);
         const favorites = take(hostList.filter(host => host.favorite));
         const recent = take([...history].filter(entry => Number.isFinite(Number(entry.timestamp)))
             .sort((a, b) => Number(b.timestamp) - Number(a.timestamp))

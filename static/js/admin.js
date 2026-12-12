@@ -607,12 +607,19 @@
                 item.appendChild(icon);
             }
             const body = document.createElement('span');
-            body.textContent = text + ' ';
+            if (attention) {
+                const label = document.createElement('span');
+                label.className = 'sr-only';
+                label.textContent = t('securityCheck.warning', 'Needs attention:') + ' ';
+                body.appendChild(label);
+            }
+            body.appendChild(document.createTextNode(text + ' '));
             const link = document.createElement('a');
             link.href = href;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
             link.textContent = t('securityCheck.learnMore', 'Learn more');
+            link.setAttribute('aria-label', t('securityCheck.learnMoreAbout', 'Learn more (opens in a new tab): {text}').replace('{text}', () => text));
             body.appendChild(link);
             item.appendChild(body);
             return item;
