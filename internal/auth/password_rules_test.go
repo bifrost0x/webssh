@@ -15,8 +15,8 @@ func TestChangePasswordNamesTheBrokenRule(t *testing.T) {
 	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	for next, want := range map[string]string{
 		"qwerty123": "New password is too common. Choose one that is harder to guess.",
-		"ALICE-1":     "New password must be at least 8 characters",
-		"Alice":       "New password must be at least 8 characters",
+		"ALICE-1":   "New password must be at least 8 characters",
+		"Alice":     "New password must be at least 8 characters",
 	} {
 		b.do("POST", "/change-password", url.Values{"current_password": {"fixture-pw1"}, "new_password": {next}, "confirm_password": {next}})
 		if got := e.pages.last(); got.page != "change_password" || got.form.Flashes[0].Message != want {

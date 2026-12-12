@@ -466,6 +466,9 @@ async function themeSave() {
     await api('/api/account/themes/rollback01', { method: 'PUT', body: { name: 'Rollback', base: 'noir', colors } });
     const body = await bodyTag();
     check('the custom theme is in use', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
+    // The remembered answer for closing a tmux tab (3.5.6).
+    await api('/api/account/preferences', { method: 'POST', body: { tmux_close_action: 'detach' } });
+    check('the tmux close answer is remembered', (await bodyTag()).includes('data-tmux-close-action="detach"'));
 }
 
 async function themeBack() {
@@ -478,6 +481,7 @@ async function themeBack() {
 async function themeAgain() {
     const body = await bodyTag();
     check('the custom theme is in use again', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
+    check('the tmux close answer is remembered again', body.includes('data-tmux-close-action="detach"'), body);
 }
 
 // The post-quantum requirement, on a copy of the data: the global switch

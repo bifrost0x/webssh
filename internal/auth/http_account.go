@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/accounts"
-	"github.com/bifrost0x/webssh/internal/auth/local"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/session"
@@ -156,6 +155,10 @@ func (f *Flow) passwordPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// maxPasswordBytes is local.MaxPasswordBytes, which this package must not
+// import; a test keeps the two equal.
+const maxPasswordBytes = 1024
+
 // passwordProblem checks the change-password form in the Python order.
 func (f *Flow) passwordProblem(r *http.Request, userID int64, username, current, next, confirm string) (string, error) {
 	ok, err := f.Passwords.Matches(r.Context(), userID, current)
@@ -168,7 +171,7 @@ func (f *Flow) passwordProblem(r *http.Request, userID int64, username, current,
 		return "New passwords do not match", nil
 	case utf8.RuneCountInString(next) < 8:
 		return "New password must be at least 8 characters", nil
-	case len(next) > local.MaxPasswordBytes || !utf8.ValidString(next):
+	case len(next) > maxPasswordBytes || !utf8.ValidString(next):
 		return "New password must not exceed 1024 bytes when encoded as UTF-8", nil
 	case next == current:
 		return "New password must be different from current password", nil

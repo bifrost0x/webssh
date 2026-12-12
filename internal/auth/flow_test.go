@@ -289,6 +289,12 @@ func (e *env) createUser(t *testing.T, name, pw string) accounts.Account {
 	return a
 }
 
+func TestPasswordByteLimitMatchesLocal(t *testing.T) {
+	if maxPasswordBytes != local.MaxPasswordBytes {
+		t.Fatalf("maxPasswordBytes = %d, local.MaxPasswordBytes = %d", maxPasswordBytes, local.MaxPasswordBytes)
+	}
+}
+
 func TestBootstrapRegistration(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
