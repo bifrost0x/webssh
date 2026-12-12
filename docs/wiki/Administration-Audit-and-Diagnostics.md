@@ -46,6 +46,7 @@ Sign-ins and SSH connections write these entries:
 | Event | Level | When | Fields |
 |---|---|---|---|
 | `LOGIN_SUCCESS`, `LOGIN_FAILED` | INFO | password sign-in | `user`, `ip`, `user_agent` |
+| `AUTHENTICATION_SUCCESS` | INFO | a sign-in is complete, including a second factor, with any method | `user`, `primary_method`, `assurance`, `methods`, `ip_address`, `user_agent` |
 | `RATE_LIMIT_EXCEEDED` | WARNING | a sign-in, registration or password change refused by a rate limit (the page answers `429`) | `endpoint`, `ip`, `user` when known |
 | `SSH_SESSION_OPENED` | INFO | a terminal session is connected | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `route`, `auth`, `key_id`, `tmux_session`, `tmux_reattach`, `kex` |
 | `SSH_SESSION_CLOSED` | INFO | a terminal session ends | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `reason`, `duration_seconds` |

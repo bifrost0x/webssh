@@ -37,7 +37,7 @@ COPY static ./static
 COPY scripts/stage-webassets.sh ./scripts/
 ARG TARGETOS=linux
 ARG TARGETARCH
-ARG VERSION=3.5.5
+ARG VERSION=3.5.6
 ARG VCS_REF=unknown
 # scripts/stage-webassets.sh copies the frontend assets from static/ to
 # internal/httpapi/webassets (a build output, ignored by Git and by the build
@@ -74,7 +74,7 @@ RUN apk upgrade --no-cache ca-certificates-bundle \
 FROM busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox
 
 FROM scratch AS runtime
-ARG VERSION=3.5.5
+ARG VERSION=3.5.6
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.source=https://github.com/bifrost0x/webssh \
       org.opencontainers.image.description="Self-hosted SSH, SFTP and SMB in the browser" \
