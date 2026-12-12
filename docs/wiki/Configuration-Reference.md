@@ -265,7 +265,7 @@ one realtime connection for all its terminals.
 | `REMOTE_LISTING_MAX_METADATA_BYTES` | `4194304` (4 MiB) |
 | `REMOTE_LISTING_PAGE_SIZE` | `500` entries |
 | `REMOTE_LISTING_SNAPSHOT_TTL_SECONDS` | `60` seconds |
-| `REMOTE_LISTING_SNAPSHOT_MAX_STATES` | `8` snapshots per process |
+| `REMOTE_LISTING_SNAPSHOT_MAX_STATES` | `32` snapshots per process |
 | `REMOTE_LISTING_SNAPSHOT_MAX_PER_USER` | `4` snapshots per user |
 | `CONNECTION_STORE_RECOVERY_MAX_BYTES` | `16777216` (16 MiB) |
 | `CONNECTION_STORE_RECOVERY_MAX_RECORDS` | `10000` |

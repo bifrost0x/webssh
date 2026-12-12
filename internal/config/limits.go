@@ -65,7 +65,10 @@ func loadLimits(p *parser, c *Config) {
 	c.Files.SFTP.MaxMetadataBytes = int(p.bounded("REMOTE_LISTING_MAX_METADATA_BYTES", 4*mib, 64*kib, 16*mib))
 	c.Files.ListingPageSize = int(p.bounded("REMOTE_LISTING_PAGE_SIZE", 500, 50, 1000))
 	c.Files.SnapshotTTL = seconds(p.bounded("REMOTE_LISTING_SNAPSHOT_TTL_SECONDS", 60, 10, 300))
-	c.Files.SnapshotsTotal = int(p.bounded("REMOTE_LISTING_SNAPSHOT_MAX_STATES", 8, 1, 64))
+	// 32, not the 8 of the Python release: 8 large directories open at
+	// once made every other user's listing answer Busy. Each snapshot
+	// holds at most REMOTE_LISTING_MAX_METADATA_BYTES.
+	c.Files.SnapshotsTotal = int(p.bounded("REMOTE_LISTING_SNAPSHOT_MAX_STATES", 32, 1, 64))
 	c.Files.SnapshotsPerUser = int(p.bounded("REMOTE_LISTING_SNAPSHOT_MAX_PER_USER", 4, 1, 8))
 	c.Files.SFTP.MaxPacketBytes = int(p.bounded("SFTP_MAX_PACKET_BYTES", mib, 64*kib, 4*mib))
 	c.Files.SFTP.MaxHandleBytes = int(p.bounded("SFTP_MAX_HANDLE_BYTES", 16*kib, 256, 64*kib))

@@ -9,7 +9,7 @@ func TestFileLimits(t *testing.T) {
 	c, _ := mustLoad(t, nil)
 	want := Files{
 		MaxEditorBytes: 5 << 20, EditorBytesPerMinute: 20 << 20, ControlBytesPerMin: 2 << 20,
-		ListingPageSize: 500, SnapshotTTL: time.Minute, SnapshotsTotal: 8, SnapshotsPerUser: 4,
+		ListingPageSize: 500, SnapshotTTL: time.Minute, SnapshotsTotal: 32, SnapshotsPerUser: 4,
 		MaxTransferMembers: 10000, MaxPreviewBytes: 512000, MaxPreviewTailLines: 10000, MaxSupportedFileSize: 1 << 30, MaxPathBytes: 4096,
 		SFTP: SFTP{MaxPacketBytes: 1 << 20, MaxHandleBytes: 16 << 10, MaxNameBytes: 4096, MaxMetadataBytes: 4 << 20,
 			OperationTimeout: 30 * time.Second},
