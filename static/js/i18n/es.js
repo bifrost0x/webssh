@@ -2705,6 +2705,8 @@ window.i18n.registerLocales({
         'session.postQuantum': 'Intercambio de claves poscuántico',
         "session.classicalKeyExchange": "Intercambio de claves clásico: {method}. El tráfico grabado podría descifrarse más adelante con un ordenador cuántico; puede que el servidor necesite una actualización.",
         "session.classicalJumpHost": "Un host de salto usa un intercambio de claves clásico; esta sesión no es poscuántica en todos los saltos.",
+        "session.keyExchangePostQuantum": "Poscuántico",
+        "session.keyExchangeClassical": "Intercambio de claves clásico",
         'session.persistentTmuxHint': 'Mantiene el terminal activo en el host remoto al cerrar el navegador o reiniciar el servidor WebSSH. Vuelve a conectarse automáticamente a una sesión tmux existente.',
         'session.mode': "Sesión del terminal",
         'session.modeShell': "Shell estándar",

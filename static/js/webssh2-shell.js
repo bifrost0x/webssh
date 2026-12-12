@@ -58,6 +58,7 @@
             statusState: documentRef.getElementById('workspaceStatusState'),
             statusTarget: documentRef.getElementById('workspaceStatusTarget'),
             statusTransport: documentRef.getElementById('workspaceStatusTransport'),
+            statusKeyExchange: documentRef.getElementById('workspaceStatusKeyExchange'),
             statusUser: documentRef.getElementById('workspaceStatusUser'),
             statusUserField: documentRef.getElementById('workspaceStatusUserField'),
             transfers: documentRef.getElementById('workspaceStatusTransfers'),
@@ -90,6 +91,13 @@
             if (elements.statusUserField) elements.statusUserField.hidden = !session?.username;
             if (elements.statusTarget?.parentElement) elements.statusTarget.parentElement.hidden = !session?.host;
             if (elements.statusTransport) elements.statusTransport.hidden = !session;
+            if (elements.statusKeyExchange) {
+                const keyExchange = session ? sessionManager.keyExchangeStatus?.(session) : null;
+                elements.statusKeyExchange.hidden = !keyExchange;
+                elements.statusKeyExchange.textContent = keyExchange?.text || '';
+                elements.statusKeyExchange.title = keyExchange?.label || '';
+                elements.statusKeyExchange.classList.toggle('is-post-quantum', Boolean(keyExchange?.postQuantum));
+            }
             if (elements.statusPersistence) elements.statusPersistence.hidden = !session;
             if (elements.statusPersistence) elements.statusPersistence.textContent = context.persistence;
             return context;

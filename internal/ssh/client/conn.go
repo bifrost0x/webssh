@@ -275,8 +275,7 @@ func (c *Conn) openPTY(ctx context.Context, rows, cols int, command string) (*sh
 	if err != nil {
 		return failWith(err)
 	}
-	modes := ssh.TerminalModes{ssh.ECHO: 1, ssh.TTY_OP_ISPEED: 38400, ssh.TTY_OP_OSPEED: 38400}
-	if err := s.RequestPty("xterm-256color", rows, cols, modes); err != nil {
+	if err := requestPTY(s, uint32(rows), uint32(cols)); err != nil {
 		return failWith(err)
 	}
 	if command == "" {
@@ -307,7 +306,41 @@ func (s *shell) Resize(rows, cols int) error {
 	if rows < 1 || cols < 1 || rows > maxPTYSize || cols > maxPTYSize {
 		return fault.New(fault.InvalidValue, "The terminal size is out of range.")
 	}
-	return s.session.WindowChange(rows, cols)
+	_, err := s.session.SendRequest("window-change", false, ssh.Marshal(&windowChange{Columns: uint32(cols), Rows: uint32(rows)}))
+	return err
+}
+
+// The terminal requests of RFC 4254 sections 6.2 and 6.7. x/crypto's
+// RequestPty and WindowChange report eight pixels per cell; the browser
+// terminal draws text only, so WebSSH reports the pixel size as unknown
+// (zero). Programs such as fastfetch take a known pixel size as leave to
+// send sixel images, which the terminal cannot show.
+type ptyRequest struct {
+	Term                         string
+	Columns, Rows, Width, Height uint32
+	Modes                        string
+}
+
+type windowChange struct {
+	Columns, Rows, Width, Height uint32
+}
+
+// terminalModes are ECHO on and 38400 baud, each opcode with a uint32
+// value, ended by TTY_OP_END.
+var terminalModes = string([]byte{
+	ssh.ECHO, 0, 0, 0, 1,
+	ssh.TTY_OP_ISPEED, 0, 0, 0x96, 0,
+	ssh.TTY_OP_OSPEED, 0, 0, 0x96, 0,
+	0,
+})
+
+func requestPTY(s *ssh.Session, rows, cols uint32) error {
+	req := ptyRequest{Term: "xterm-256color", Columns: cols, Rows: rows, Modes: terminalModes}
+	ok, err := s.SendRequest("pty-req", true, ssh.Marshal(&req))
+	if err == nil && !ok {
+		err = errors.New("ssh: pty-req failed")
+	}
+	return err
 }
 
 // Wait returns when the remote shell ends.

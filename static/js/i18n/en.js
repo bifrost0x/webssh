@@ -2682,6 +2682,8 @@ window.i18n.registerLocales({
         'session.postQuantum': 'Post-quantum key exchange',
         "session.classicalKeyExchange": "Classical key exchange: {method}. Recorded traffic could be decrypted later by a quantum computer; the server may need an update.",
         "session.classicalJumpHost": "A jump host uses a classical key exchange; this session is not post-quantum on every hop.",
+        "session.keyExchangePostQuantum": "Post-quantum",
+        "session.keyExchangeClassical": "Classical key exchange",
         'session.persistentTmuxHint': 'Keeps the terminal alive on the remote host when you close the browser or the WebSSH server restarts. Automatically reattaches to an existing tmux session.',
         'session.mode': "Terminal session",
         'session.modeShell': "Standard shell",

@@ -242,10 +242,11 @@
      * The identity line above a terminal pane: role, host name, system, machine
      * and the names of its services. Left out when the session does not match
      * its saved host or the host has no role, system, machine or service to
-     * show; rebuilt only when what it shows changes. The service names give
+     * show; rebuilt only when what it shows changes. The key exchange of the
+     * session follows the machine when it is known. The service names give
      * way to the host name when the pane is narrow.
      */
-    function markIdentityBar(pane, session, profile, doc = document) {
+    function markIdentityBar(pane, session, profile, doc = document, keyExchange = null) {
         if (!pane) return null;
         const current = [...(pane.children || [])].find(child => child.classList?.contains('session-identity-bar')) || null;
         const identity = sessionIdentity(session, profile);
@@ -253,9 +254,11 @@
             current?.remove();
             return null;
         }
+        // The key exchange (from SessionManager.keyExchangeStatus) is no reason
+        // on its own to show the line.
         const parts = [identity.label, identity.name, identity.system, identity.virt].filter(Boolean);
-        const summary = [...parts, identity.services].filter(Boolean).join(' · ');
-        const key = JSON.stringify([identity.role, parts, identity.services]);
+        const summary = [...parts, keyExchange?.label, identity.services].filter(Boolean).join(' · ');
+        const key = JSON.stringify([identity.role, parts, identity.services, keyExchange]);
         if (current?.dataset.identity === key) {
             if (pane.firstElementChild !== current) pane.insertBefore(current, pane.firstElementChild);
             return current;
@@ -281,6 +284,12 @@
                 item.textContent = value;
                 text.append(item);
             });
+        if (keyExchange) {
+            const item = doc.createElement('span');
+            item.className = keyExchange.postQuantum ? 'session-identity-key-exchange is-post-quantum' : 'session-identity-key-exchange';
+            item.textContent = keyExchange.text;
+            text.append(item);
+        }
         bar.append(glyph, text);
         if (identity.services) {
             const apps = doc.createElement('span');

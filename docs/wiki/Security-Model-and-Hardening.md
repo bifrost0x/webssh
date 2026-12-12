@@ -95,7 +95,7 @@ does not.
 
 - **WebSSH to SSH servers:** the hybrid `mlkem768x25519-sha256` is offered
   first and used with every server that supports it (OpenSSH 9.9 or later
-  with default settings). The session tab shows it; jump hosts count, SSH
+  with default settings). The status bar of the session shows it; jump hosts count, SSH
   gateways are not shown. See
   [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys#key-exchange-and-post-quantum-protection).
 - **Browser to WebSSH:** WebSSH serves plain HTTP and relies on your reverse

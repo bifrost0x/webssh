@@ -472,6 +472,8 @@ body.webssh-ui .context-workspace .session-command-popover-footer > .btn { flex:
 .session-identity-text > * + *::before { content: "·" / ""; margin: 0 6px; color: var(--ws2-text-muted); font-weight: 400; }
 .session-identity-role { color: var(--role-ink, inherit); font-weight: 600; }
 .session-identity-name { color: var(--ws2-text); font-weight: 600; }
+.session-identity-key-exchange { color: var(--ws2-text-muted); }
+.session-identity-key-exchange.is-post-quantum { color: var(--ws2-success); }
 /* The service names shrink first: the host name stays whole as long as it can. */
 .session-identity-apps {
     flex: 0 1000 auto;
@@ -496,7 +498,7 @@ body.webssh-ui .context-workspace .session-command-popover-footer > .btn { flex:
 }
 @media (forced-colors: active) {
     .session-identity-bar { border-color: CanvasText; background: Canvas; color: CanvasText; }
-    .session-identity-role, .session-identity-name { color: CanvasText; }
+    .session-identity-role, .session-identity-name, .session-identity-key-exchange { color: CanvasText; }
     .session-identity-apps { border-color: CanvasText; color: CanvasText; }
     .ws-window[data-role] > .ws-window-titlebar,
     .ws-window.is-focused[data-role] > .ws-window-titlebar { background: Canvas; }

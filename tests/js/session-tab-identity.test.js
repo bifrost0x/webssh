@@ -253,6 +253,28 @@ test('the identity line names the services as text, apps first, from the shared 
     assert.equal(plain.querySelector('.session-identity-apps'), null);
 });
 
+test('the identity line names the key exchange after the machine, and only when it is known', () => {
+    const pq = {postQuantum: true, text: 'Post-quantum', label: 'label mlkem768x25519-sha256'};
+    const pane = createElement('div');
+    pane.append(createElement('div'));
+    const quantum = HostPlatform.markIdentityBar(pane, session(), PAPERLESS, {createElement}, pq);
+    const item = quantum.querySelector('.session-identity-key-exchange');
+    assert.equal(item.textContent, 'Post-quantum');
+    assert.match(item.className, /is-post-quantum/);
+    assert.match(quantum.attributes['aria-label'], /label mlkem768x25519-sha256/);
+    // A changed key exchange rebuilds the line.
+    const classical = HostPlatform.markIdentityBar(pane, session(), PAPERLESS, {createElement},
+        {postQuantum: false, text: 'Classical key exchange', label: 'label curve25519-sha256'});
+    assert.notEqual(classical, quantum);
+    assert.equal(classical.querySelector('.session-identity-key-exchange').textContent, 'Classical key exchange');
+    assert.doesNotMatch(classical.querySelector('.session-identity-key-exchange').className, /is-post-quantum/);
+    const unknown = HostPlatform.markIdentityBar(pane, session(), PAPERLESS, {createElement});
+    assert.equal(unknown.querySelector('.session-identity-key-exchange'), null);
+    // The key exchange alone does not bring up the line.
+    const bare = {id: 'plain', name: 'plainhost', host: 'paper.example.test', username: 'ops', port: 22};
+    assert.equal(HostPlatform.markIdentityBar(createElement('div'), session({profileId: 'plain'}), bare, {createElement}, pq), null);
+});
+
 test('closing a session removes its tab', () => {
     const {manager, tabs} = setup([PAPERLESS], {
         TerminalManager: {destroyTerminal() {}},

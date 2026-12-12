@@ -516,6 +516,20 @@ func TestShell(t *testing.T) {
 	if len(s.resizes) != 1 || s.resizes[0] != [2]uint32{132, 43} {
 		t.Fatalf("window changes %v", s.resizes)
 	}
+	// The browser terminal draws text only, so the pixel size stays
+	// unknown (zero, as RFC 4254 allows); programs that would send images
+	// for a known size print text instead.
+	if s.pty.Term != "xterm-256color" || s.pty.Columns != 80 || s.pty.Rows != 24 || s.pty.Width != 0 || s.pty.Height != 0 {
+		t.Fatalf("pty-req %+v", s.pty)
+	}
+	// ECHO on, 38400 baud both ways, TTY_OP_END: the modes x/crypto sent.
+	wantModes := string([]byte{ssh.ECHO, 0, 0, 0, 1, ssh.TTY_OP_ISPEED, 0, 0, 0x96, 0, ssh.TTY_OP_OSPEED, 0, 0, 0x96, 0, 0})
+	if s.pty.Modes != wantModes {
+		t.Fatalf("terminal modes %x, want %x", s.pty.Modes, wantModes)
+	}
+	if len(s.resizePixels) != 1 || s.resizePixels[0] != [2]uint32{0, 0} {
+		t.Fatalf("window change pixels %v", s.resizePixels)
+	}
 	if _, err := d.OpenShell(t.Context(), target(s, "u", Auth{Password: "pw"}), nil, 0, 0); fault.CodeOf(err) != fault.InvalidValue {
 		t.Fatalf("bad size: %v", err)
 	}
