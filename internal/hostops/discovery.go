@@ -181,9 +181,19 @@ func (s *Scanner) Start(ctx context.Context, p principal.Principal, network neti
 	}()
 	if s.Audit != nil {
 		s.Audit.Security("HOST_DISCOVERY_STARTED", "user_id", p.UserID, "network", sc.network,
-			"addresses", len(addrs), "ports", ports)
+			"addresses", len(addrs), "ports", portList(ports))
 	}
 	return view, nil
+}
+
+// portList renders ports as the audit log shows a list, "[22, 2222]"; the
+// log takes only strings, numbers and booleans.
+func portList(ports []int) string {
+	parts := make([]string, len(ports))
+	for i, port := range ports {
+		parts[i] = strconv.Itoa(port)
+	}
+	return "[" + strings.Join(parts, ", ") + "]"
 }
 
 func (s *Scanner) prune() {

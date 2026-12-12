@@ -75,7 +75,7 @@ func TestScanReportsOnlySSHServersAndNeverSends(t *testing.T) {
 	if peak := prober.peak.Load(); peak > scanInFlight {
 		t.Fatalf("%d probes in flight", peak)
 	}
-	if got := audit.all(); !slices.Equal(got, []string{"HOST_DISCOVERY_STARTED", "HOST_DISCOVERY_FINISHED"}) {
+	if got := audit.all(); !slices.Equal(got, []string{"HOST_DISCOVERY_STARTED", "ports=[22, 2222]", "HOST_DISCOVERY_FINISHED"}) {
 		t.Fatalf("audit events %v", got)
 	}
 }
