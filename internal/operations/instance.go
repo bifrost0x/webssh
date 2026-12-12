@@ -5,6 +5,8 @@ import (
 	"context"
 	"slices"
 	"time"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // maxDetails bounds the rows of each list of the details view, as the
@@ -269,9 +271,5 @@ func isoTime(t time.Time) any {
 	if t.IsZero() {
 		return nil
 	}
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05") + "Z"
-	}
-	return t.Format("2006-01-02T15:04:05.000000") + "Z"
+	return pystr.Isoformat(t) + "Z"
 }

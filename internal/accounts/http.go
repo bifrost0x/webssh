@@ -11,6 +11,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // StepUpHeader carries the step-up grant of a request.
@@ -88,11 +89,11 @@ func (s *Service) userJSON(a Account) userJSON {
 	u := userJSON{ID: a.ID, Username: a.Username, IsAdmin: a.IsAdmin, IsLocked: a.IsLocked, MFAEnabled: a.MFARequired,
 		LDAPManaged: a.Managed == ManagedLDAP, GitHubManaged: a.Managed == ManagedGitHub, AdminManagedByConfig: s.Admins.Manages(a)}
 	if !a.CreatedAt.IsZero() {
-		v := pyISO(a.CreatedAt)
+		v := pystr.Isoformat(a.CreatedAt)
 		u.CreatedAt = &v
 	}
 	if !a.LastLogin.IsZero() {
-		v := pyISO(a.LastLogin)
+		v := pystr.Isoformat(a.LastLogin)
 		u.LastLogin = &v
 	}
 	return u

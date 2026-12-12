@@ -10,6 +10,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // StepUpHeader carries the step-up grant of a request.
@@ -138,7 +139,7 @@ func (h *HTTP) list(ctx context.Context, p principal.Principal, _ *http.Request)
 	for _, e := range entries {
 		j := entryJSON{
 			ID: e.ID, Algorithm: e.Algorithm, Fingerprint: e.Fingerprint, Scope: string(ScopeUser),
-			OwnerID: &e.Owner, FirstSeen: pythonISOTime(e.Modified), LastSeen: pythonISOTime(e.Modified),
+			OwnerID: &e.Owner, FirstSeen: pystr.IsoformatUTC(e.Modified), LastSeen: pystr.IsoformatUTC(e.Modified),
 			Hosts: make([]hostJSON, 0, len(e.Hosts)),
 		}
 		if e.Marker != MarkerNone {

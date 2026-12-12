@@ -1,6 +1,10 @@
 package automation
 
-import "context"
+import (
+	"context"
+
+	"github.com/bifrost0x/webssh/internal/pystr"
+)
 
 // finish is the finally block of _work: open entries become skipped or
 // unknown, the run gets its outcome and end time, the record is stored
@@ -46,7 +50,7 @@ func (s *Service) finish(rs *runState) {
 				r.Status = StatusFailed
 			}
 		}
-		r.Finished, r.FinishedAt = true, new(pyISOTime(s.o.Now()))
+		r.Finished, r.FinishedAt = true, new(pystr.IsoformatUTC(s.o.Now()))
 	})
 	final := rs.a.snapshot()
 	if err := s.persist(context.Background(), rs.j.userID, final); err != nil {

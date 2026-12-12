@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
 	"github.com/bifrost0x/webssh/internal/store"
@@ -268,7 +269,7 @@ func (s *Service) amendRun(ctx context.Context, r jobRow, out *StepResult, ended
 			resettle(&run, r.Target, r.Step)
 			// The run ends with the last step that ended: a collected step
 			// moves the end recorded at the interruption to its own.
-			run.Finished, run.FinishedAt = true, new(pyISOTime(laterEnd(run.FinishedAt, ended)))
+			run.Finished, run.FinishedAt = true, new(pystr.IsoformatUTC(laterEnd(run.FinishedAt, ended)))
 			amended = &run
 			return storeRecovered(ctx, tx, r.UserID, []storedRun{st}, []Run{run})
 		}

@@ -6,9 +6,9 @@ import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
-	"fmt"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -20,23 +20,12 @@ const keyRecoveryCheck = "recovery_check"
 // asked once to review its hosts and credentials (mark_restore_recovery).
 // The restore calls it on the restored database.
 func MarkRestoredTx(ctx context.Context, tx *store.Tx, at time.Time) error {
-	v, err := json.Marshal(map[string]any{"restored_at": PythonISOTime(at), "remote_credentials_excluded": true},
+	v, err := json.Marshal(map[string]any{"restored_at": pystr.IsoformatUTC(at), "remote_credentials_excluded": true},
 		json.Deterministic(true))
 	if err != nil {
 		return err
 	}
 	return putApp(ctx, tx, keyRecoveryCheck, v, SourceAdmin, "", at.UnixMicro())
-}
-
-// PythonISOTime is datetime.isoformat() of an aware UTC time: microseconds
-// only when they are not zero, and the offset +00:00.
-func PythonISOTime(t time.Time) string {
-	t = t.UTC()
-	out := t.Format("2006-01-02T15:04:05")
-	if us := t.Nanosecond() / 1000; us != 0 {
-		out += fmt.Sprintf(".%06d", us)
-	}
-	return out + "+00:00"
 }
 
 // ValidRecoveryTime is valid_recovery_timestamp: a string of 1 to 64
