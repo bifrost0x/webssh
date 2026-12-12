@@ -1,0 +1,79 @@
+name: Release vulnerability check
+
+# The Go gates run govulncheck when code changes. A vulnerability published
+# later can affect the release users run without any new commit, so this
+# workflow checks the code of the newest release tag every week against the
+# current vulnerability database. A red run means the release needs a
+# patch release, not that main is broken.
+on:
+  schedule:
+    - cron: '41 3 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-vulncheck-${{ github.repository }}
+  cancel-in-progress: true
+
+env:
+  GO_PACKAGES: ./cmd/... ./internal/...
+  GOVULNCHECK_VERSION: v1.11.0
+  GOTOOLCHAIN: local
+  GOFLAGS: -mod=readonly
+  GOWORK: "off"
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository with tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Only final releases count; pre-release tags are not offered as
+      # supported versions.
+      - name: Check out the newest release tag
+        id: release
+        run: |
+          tag="$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)"
+          if [ -z "$tag" ]; then
+            echo "No release tag found" >&2
+            exit 1
+          fi
+          git checkout --quiet --detach "refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Checking $tag ($(git rev-parse HEAD))"
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Stage static assets for embedding
+        run: scripts/stage-webassets.sh
+
+      - name: Install pinned govulncheck
+        run: go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"
+
+      - name: Govulncheck of the release
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          for target in linux/amd64 linux/arm64; do
+            echo "govulncheck of $RELEASE_TAG for $target"
+            # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
+            GOOS="${target%/*}" GOARCH="${target#*/}" govulncheck $GO_PACKAGES
+          done
+
+      - name: Govulncheck of the go-smb2 fork in the release
+        working-directory: third_party/go-smb2
+        run: |
+          for target in linux/amd64 linux/arm64; do
+            GOOS="${target%/*}" GOARCH="${target#*/}" govulncheck ./...
+          done
