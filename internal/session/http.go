@@ -13,6 +13,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -46,9 +47,9 @@ func (h *HTTP) extend(w http.ResponseWriter, r *http.Request) {
 		var moved bool
 		if end, moved, err = h.Service.Extend(r.Context(), p); err == nil {
 			if moved && h.Audit != nil {
-				h.Audit.Security("SESSION_EXTENDED", "user", p.Username, "expires_at", pyISO(end)+"Z")
+				h.Audit.Security("SESSION_EXTENDED", "user", p.Username, "expires_at", pystr.Isoformat(end)+"Z")
 			}
-			writeJSON(w, http.StatusOK, map[string]any{"extended": moved, "expires_at": pyISO(end) + "Z",
+			writeJSON(w, http.StatusOK, map[string]any{"extended": moved, "expires_at": pystr.Isoformat(end) + "Z",
 				"expires_at_ms": end.UnixMilli(), "server_now_ms": h.Service.now().UnixMilli()})
 			return
 		}
@@ -83,11 +84,11 @@ func (h *HTTP) list(w http.ResponseWriter, r *http.Request) {
 	for _, s := range sessions {
 		row := sessionJSON{
 			Handle: Handle(h.Service.mac, s.ID), Current: s.ID == p.SessionID, Methods: s.Methods,
-			StartedAt: pyISO(s.AuthenticatedAt) + "Z", ExpiresAt: pyISO(s.ExpiresAt) + "Z",
+			StartedAt: pystr.Isoformat(s.AuthenticatedAt) + "Z", ExpiresAt: pystr.Isoformat(s.ExpiresAt) + "Z",
 			Remember: s.Remember,
 		}
 		if !s.StrongAt.IsZero() {
-			row.SecondFactorAt = pyISO(s.StrongAt) + "Z"
+			row.SecondFactorAt = pystr.Isoformat(s.StrongAt) + "Z"
 		}
 		out = append(out, row)
 	}

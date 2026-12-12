@@ -11,6 +11,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // maxGlobalBody bounds the body of an add request: one entry of at most
@@ -61,7 +62,7 @@ func adminOnly(fn handler) handler {
 func globalJSON(e GlobalEntry) entryJSON {
 	j := entryJSON{
 		ID: e.ID, Algorithm: e.Algorithm, Fingerprint: e.Fingerprint, Scope: string(ScopeGlobal),
-		FirstSeen: pythonISOTime(e.Modified), LastSeen: pythonISOTime(e.Modified),
+		FirstSeen: pystr.IsoformatUTC(e.Modified), LastSeen: pystr.IsoformatUTC(e.Modified),
 		Hosts: make([]hostJSON, 0, len(e.Hosts)),
 	}
 	if e.Marker != MarkerNone {

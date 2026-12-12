@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 )
 
 // Support report: an allowlisted snapshot the signed-in user
@@ -107,7 +108,7 @@ func (f supportFeatures) MarshalJSONTo(enc *jsontext.Encoder) error {
 func BuildSupportReport(ctx context.Context, facts SupportFacts, req SupportRequest, admin, https bool, now time.Time) SupportReport {
 	failed := facts.ReadinessFailures(ctx)
 	r := SupportReport{
-		Schema: 1, GeneratedAt: pyISO(now),
+		Schema: 1, GeneratedAt: pystr.IsoformatUTC(now),
 		Version: facts.Version(), Area: req.Area, HTTPS: https,
 		Readiness: SupportReadiness{Status: "ready", Failed: []string{}},
 		Features:  supportFeatures{},
@@ -137,14 +138,4 @@ func BuildSupportReport(ctx context.Context, facts SupportFacts, req SupportRequ
 		r.Deployment = &d
 	}
 	return r
-}
-
-// pyISO is datetime.now(timezone.utc).isoformat(): microseconds only
-// when they are not zero.
-func pyISO(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05") + "+00:00"
-	}
-	return t.Format("2006-01-02T15:04:05.000000") + "+00:00"
 }

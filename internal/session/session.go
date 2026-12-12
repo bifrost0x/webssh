@@ -165,13 +165,3 @@ func tokenMAC(m MAC, token string) []byte {
 func Handle(m MAC, id string) string {
 	return hex.EncodeToString(m.MAC(keyring.SessionToken, []byte("webssh-session-inventory-v1\x00"+id)))
 }
-
-// pyISO renders t like Python's naive datetime.isoformat() in UTC:
-// microseconds only when they are not zero.
-func pyISO(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05")
-	}
-	return t.Format("2006-01-02T15:04:05.000000")
-}

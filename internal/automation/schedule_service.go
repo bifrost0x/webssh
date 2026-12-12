@@ -13,6 +13,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -142,7 +143,7 @@ func public(r scheduleRow) jsontext.Value {
 	}
 	next := jsontext.Value("null")
 	if r.NextAt != 0 {
-		next = pyjson.String(pythonISO(fromUnixSeconds(r.NextAt)))
+		next = pyjson.String(pystr.IsoformatUTC(fromUnixSeconds(r.NextAt)))
 	}
 	boolean := func(b bool) jsontext.Value { return jsontext.Value(strconv.FormatBool(b)) }
 	return pyjson.Object([]pyjson.Member{
@@ -251,12 +252,12 @@ func (s *Schedules) Prepare(ctx context.Context, p principal.Principal, body jso
 	if err != nil {
 		return nil, err
 	}
-	runs := []jsontext.Value{pyjson.String(pythonISO(due))}
+	runs := []jsontext.Value{pyjson.String(pystr.IsoformatUTC(due))}
 	for range 2 {
 		if due, err = NextDue(expr, zone, due); err != nil {
 			return nil, err
 		}
-		runs = append(runs, pyjson.String(pythonISO(due)))
+		runs = append(runs, pyjson.String(pystr.IsoformatUTC(due)))
 	}
 	var self []bool
 	if m, ok := s.o.Workflows.(selfMarker); ok {

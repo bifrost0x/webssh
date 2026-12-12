@@ -220,25 +220,6 @@
         });
     }
 
-    function initStartPage() {
-        const select = document.getElementById('settingsStartPage');
-        if (!select) return;
-        select.addEventListener('change', async () => {
-            const previous = select.dataset.saved;
-            const requested = select.value;
-            select.disabled = true;
-            setPreferenceStatus(t('settings.saving', 'Saving setting…'));
-            try {
-                await savePreference({start_page: requested});
-                select.dataset.saved = requested;
-                setPreferenceStatus(t('settings.saved', 'Setting saved.'));
-            } catch (error) {
-                select.value = previous;
-                setPreferenceStatus(error.message, true);
-            } finally { select.disabled = false; }
-        });
-    }
-
     function initTheme() {
         const select = document.getElementById('settingsThemeSelect');
         if (!select) { return; }
@@ -420,7 +401,7 @@
         initLanguage();
         initTheme();
         initOverviewLayout();
-        initStartPage();
+        bindPreferenceSelect('settingsStartPage', 'start_page');
         initScrollback();
         initBooleanPreference(
             'directorySyncDefaultInput',

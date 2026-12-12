@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/backup"
 	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/keyring"
@@ -50,8 +49,7 @@ func activateRestore(cfg config.Config, log *slog.Logger) func(context.Context) 
 // auditActivation records the outcome of a restore. The restore has
 // already finished; a log that cannot be written is reported only.
 func auditActivation(cfg config.Config, log *slog.Logger, j *backup.Journal) {
-	a, err := audit.Open(filepath.Join(cfg.DataDir, keyring.LogsDirName),
-		audit.Options{MaxBytes: cfg.Audit.LogMaxBytes, BackupCount: cfg.Audit.BackupCount})
+	a, err := openCommandAudit(cfg)
 	if err != nil {
 		log.Error("restore outcome not written to the audit log", "err", err)
 		return

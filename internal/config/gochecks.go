@@ -19,8 +19,13 @@ func goChecks(p *parser, c *Config, lookup LookupFunc) {
 	}
 	c.Proxies.CIDRs = cidrs
 	for _, cidr := range cidrs {
-		if cidr.Bits() == 0 {
+		switch {
+		case cidr.Bits() == 0:
 			p.warn(WarnProxy, "TRUSTED_PROXY_CIDRS", "%s trusts forwarding headers from every address", cidr)
+		case cidr.Addr().Is4In6() && cidr.Bits() == 96:
+			// Peers are compared in their IPv4 form, so the mapped
+			// range is 0.0.0.0/0.
+			p.warn(WarnProxy, "TRUSTED_PROXY_CIDRS", "%s trusts forwarding headers from every IPv4 address", cidr)
 		}
 	}
 	switch {

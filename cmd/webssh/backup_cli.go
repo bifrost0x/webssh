@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/backup"
 	"github.com/bifrost0x/webssh/internal/buildinfo"
 	"github.com/bifrost0x/webssh/internal/config"
@@ -267,8 +266,7 @@ func backupVerify(ctx context.Context, args []string, s streams) int {
 // as _audit_operation did. The command has already succeeded; a log that
 // cannot be written is reported, not turned into a failure.
 func auditCLI(cfg config.Config, s streams, event string, kv ...any) {
-	a, err := audit.Open(filepath.Join(cfg.DataDir, keyring.LogsDirName),
-		audit.Options{MaxBytes: cfg.Audit.LogMaxBytes, BackupCount: cfg.Audit.BackupCount})
+	a, err := openCommandAudit(cfg)
 	if err == nil {
 		a.Security(event, kv...)
 		err = a.Close()

@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -71,7 +72,7 @@ type job struct {
 
 func (s *Service) newRecord(j job) Run {
 	r := Run{ID: newUUID(), RunbookID: new(j.frozen.Runbook.ID), Name: j.frozen.Runbook.Name,
-		CreatedAt: pyISOTime(s.o.Now()), Status: StatusQueued}
+		CreatedAt: pystr.IsoformatUTC(s.o.Now()), Status: StatusQueued}
 	for _, t := range j.frozen.Targets {
 		tr := Target{ID: t.ResourceID, Name: t.Name, Host: t.Host, Port: t.Port, Username: t.Username,
 			Group: t.Group, Status: StatusQueued}
@@ -186,13 +187,4 @@ func (s *Service) Start(ctx context.Context, userID int64, sessionID, token, con
 		return Run{}, err
 	}
 	return run, nil
-}
-
-// pyISOTime is datetime.now(timezone.utc).isoformat().
-func pyISOTime(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05+00:00")
-	}
-	return t.Format("2006-01-02T15:04:05.000000+00:00")
 }

@@ -89,3 +89,38 @@ test('mkdir failure or disconnect stops children and releases response listeners
         assert.equal(read, false); assert.equal(h.uploads.length, 0); assert.equal(h.listenerCount(), 0);
     }
 });
+
+test('a folder that already exists is filled; a file of that name still stops the drop', async () => {
+    const tick = () => new Promise(resolve => setImmediate(resolve));
+    const run = async listing => {
+        const h = harness(); let reads = 0;
+        const directory = {name: 'folder', createReader: () => ({readEntries(done) {
+            reads++; done(reads === 1 ? [{name: 'a.txt', isFile: true, file: done2 => done2({name: 'a.txt', size: 1})}] : []);
+        }})};
+        const operation = h.manager.uploadDirectory(directory, h.active, '.');
+        h.receive('error', {...h.requests[0].payload, code: 'CONFLICT', error: 'already exists'});
+        await tick();
+        assert.equal(h.requests[1].name, 'list_directory');
+        assert.equal(h.requests[1].payload.remote_path, './folder');
+        h.receive(listing, {...h.requests[1].payload, error: 'Not a directory', code: 'NOT_A_DIRECTORY', files: []});
+        return {h, operation, reads: () => reads};
+    };
+    const closesProbe = h => {
+        const cancel = h.requests.find(r => r.name === 'cancel_directory_listing');
+        assert.ok(cancel, 'the probe listing is closed');
+        assert.equal(cancel.payload.listing_request_id, h.requests[1].payload.request_id);
+        assert.equal(cancel.payload.source_id, h.requests[1].payload.source_id);
+    };
+    const exists = await run('directory_listing');
+    await exists.operation;
+    closesProbe(exists.h);
+    assert.equal(exists.h.uploads.length, 1);
+    assert.equal(exists.h.uploads[0][2], './folder/a.txt');
+    assert.equal(exists.h.listenerCount(), 0);
+    const file = await run('error');
+    await assert.rejects(file.operation, /already exists/);
+    closesProbe(file.h);
+    assert.equal(file.reads(), 0);
+    assert.equal(file.h.uploads.length, 0);
+    assert.equal(file.h.listenerCount(), 0);
+});
