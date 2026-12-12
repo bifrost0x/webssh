@@ -2359,6 +2359,7 @@ window.i18n.registerLocales({
         'settings.disconnectClose': 'Đóng thẻ và chuyển sang phiên khác',
         "session.tmuxCloseTitle": "Đóng phiên \"{label}\"?",
         "session.tmuxCloseMessage": "Phiên tmux có thể tiếp tục chạy trên máy chủ. Bạn sẽ tìm lại nó trong Tiếp tục làm việc.",
+        "session.detachFailed": "Việc tách phiên chưa được xác nhận. Phiên tmux có thể vẫn chạy trên máy chủ: hãy kết nối lại để tiếp tục.",
         "session.tmuxDetach": "Tách (vẫn chạy)",
         "session.tmuxEnd": "Kết thúc tmux",
         "session.tmuxRemember": "Ghi nhớ lựa chọn",

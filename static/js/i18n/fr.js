@@ -2390,6 +2390,7 @@ window.i18n.registerLocales({
         'settings.disconnectClose': 'Fermer l’onglet et passer à une autre session',
         "session.tmuxCloseTitle": "Fermer la session « {label} » ?",
         "session.tmuxCloseMessage": "La session tmux peut continuer sur l’hôte. Vous la retrouvez sous Reprendre le travail.",
+        "session.detachFailed": "Le détachement n’a pas été confirmé. La session tmux tourne peut-être encore sur l’hôte : reconnectez-vous pour la reprendre.",
         "session.tmuxDetach": "Détacher (continue)",
         "session.tmuxEnd": "Terminer tmux",
         "session.tmuxRemember": "Mémoriser mon choix",

@@ -659,7 +659,13 @@ const SessionManager = {
         };
         if (window.socket) {
             window.socket.emit('ssh_disconnect', {session_id: sessionId, detach: true}, response => {
-                if (response?.success && !this.sessions[sessionId]) {
+                if (!response?.success) {
+                    window.showNotification?.(window.i18n
+                        ? i18n.t('session.detachFailed')
+                        : 'Detaching was not confirmed. The tmux session may still run on the host: connect to it again to pick it up.', 'warning');
+                    return;
+                }
+                if (!this.sessions[sessionId]) {
                     this.detachedSessions[sessionId] = offer;
                     this.notifyWorkspaceChange();
                 }

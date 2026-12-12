@@ -657,7 +657,12 @@ const ProfileManager = {
         const line = authorizedKeyLine(this.keys.find(key => key.id === keyId));
         if (!line) return;
         try {
-            await navigator.clipboard.writeText(line + '\n');
+            // Over plain HTTP the Clipboard API is missing; the terminal's
+            // copy helper falls back to a hidden textarea there.
+            const copy = window.TerminalManager?.writeTextToClipboard
+                ? text => window.TerminalManager.writeTextToClipboard(text)
+                : text => navigator.clipboard.writeText(text);
+            await copy(line + '\n');
             window.showNotification?.(this.t('keys.publicKeyCopied', 'Public key copied. Add the line to ~/.ssh/authorized_keys on the host.'), 'success');
         } catch {
             window.showNotification?.(this.t('keys.publicKeyCopyFailed', 'The public key could not be copied.'), 'error');

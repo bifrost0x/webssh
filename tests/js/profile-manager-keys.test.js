@@ -215,3 +215,15 @@ test('a refused clipboard is reported', async () => {
     await manager.copyPublicKey('k');
     assert.deepEqual(notes, ['error']);
 });
+
+test('without the Clipboard API the terminal copy fallback is used', async () => {
+    const notes = [];
+    const copied = [];
+    const {manager, window} = loadProfileManager({navigator: {}});
+    window.TerminalManager = {writeTextToClipboard: async text => { copied.push(text); }};
+    window.showNotification = (text, kind) => notes.push(kind);
+    manager.keys = [{id: 'k', name: 'K', authorized_key: 'ssh-rsa AAAAB3NzaC1yc2E='}];
+    await manager.copyPublicKey('k');
+    assert.deepEqual(copied, ['ssh-rsa AAAAB3NzaC1yc2E=\n']);
+    assert.deepEqual(notes, ['success']);
+});

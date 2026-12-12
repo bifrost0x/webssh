@@ -2383,6 +2383,7 @@ window.i18n.registerLocales({
         'settings.disconnectClose': 'Tab schließen und zu einer anderen Sitzung wechseln',
         "session.tmuxCloseTitle": "Sitzung „{label}“ schließen?",
         "session.tmuxCloseMessage": "Die tmux-Sitzung kann auf dem Host weiterlaufen. Du findest sie dann unter Weiterarbeiten.",
+        "session.detachFailed": "Das Abkoppeln wurde nicht bestätigt. Die tmux-Sitzung läuft womöglich auf dem Host weiter: Verbinde dich erneut, um sie aufzunehmen.",
         "session.tmuxDetach": "Trennen (läuft weiter)",
         "session.tmuxEnd": "tmux beenden",
         "session.tmuxRemember": "Auswahl merken",

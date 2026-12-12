@@ -2378,6 +2378,7 @@ window.i18n.registerLocales({
         'settings.disconnectClose': '关闭标签页并切换到其他会话',
         "session.tmuxCloseTitle": "关闭会话“{label}”？",
         "session.tmuxCloseMessage": "tmux 会话可以在主机上继续运行。之后可在“继续工作”中找到它。",
+        "session.detachFailed": "未确认分离。tmux 会话可能仍在主机上运行：请重新连接以继续使用。",
         "session.tmuxDetach": "分离（继续运行）",
         "session.tmuxEnd": "结束 tmux",
         "session.tmuxRemember": "记住我的选择",

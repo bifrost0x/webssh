@@ -2364,6 +2364,7 @@ window.i18n.registerLocales({
         'settings.disconnectClose': 'Close the tab and switch to another session',
         "session.tmuxCloseTitle": "Close session \"{label}\"?",
         "session.tmuxCloseMessage": "The tmux session can keep running on the host. You find it again under Continue working.",
+        "session.detachFailed": "Detaching was not confirmed. The tmux session may still run on the host: connect to it again to pick it up.",
         "session.tmuxDetach": "Detach (keeps running)",
         "session.tmuxEnd": "End tmux",
         "session.tmuxRemember": "Remember my choice",
