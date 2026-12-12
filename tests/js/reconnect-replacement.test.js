@@ -150,3 +150,19 @@ test('a missing Herdr is mentioned once per host, not on every reconnect', () =>
     assert.equal(herdrNotices().length, 2);
     assert.match(herdrNotices()[1][0], /two\.example/);
 });
+
+test('a failed direct reconnect does not name the next session', () => {
+    const {manager, handlers} = setup();
+    manager.pendingDisplayName = 'Reconnected host';
+    handlers.ssh_error({client_request_id: 'reconnect_1', error: 'failed'});
+    assert.equal(manager.pendingDisplayName, null);
+});
+
+test('a failed direct reconnect keeps the name of a form connection in progress', () => {
+    const {manager, handlers, sent, submit} = setup();
+    manager.pendingDisplayName = 'Form host';
+    submit();
+    assert.ok(sent[0].data.client_request_id);
+    handlers.ssh_error({client_request_id: 'reconnect_1', error: 'failed'});
+    assert.equal(manager.pendingDisplayName, 'Form host');
+});
