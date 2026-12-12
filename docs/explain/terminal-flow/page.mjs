@@ -14,8 +14,8 @@ export const page = {
   themeDefault: "dark",
   modelSrc: readFileSync(join(HERE, "model.mjs"), "utf8"),
   variants: [
-    { name: "busy", label: "Busy tab (64 KiB/s)", defaults: { tabRate: 64 } },
-    { name: "slow", label: "Slow tab (32 KiB/s)", defaults: { tabRate: 32 } },
+    { name: "busy", label: "Busy tab (64 KiB/s)", defaults: { hostRate: 128, tabRate: 64 } },
+    { name: "slow", label: "Slow tab (32 KiB/s)", defaults: { hostRate: 128, tabRate: 32 } },
   ],
   controls: [
     { id: "tick", label: "Seconds", min: 0, max: 16, step: 1, unit: " s" },

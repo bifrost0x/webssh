@@ -85,7 +85,20 @@ export function sealPage(html, options) {
   );
 }
 
+// The kit only moves a slider when the active variant or step names its
+// parameter, so a control without one would show a value the model ignores.
+export function assertControlsSeeded(options) {
+  for (const control of options.controls || []) {
+    const inVariants = (options.variants || []).every((v) => control.id in (v.defaults || {}));
+    const inSteps = (options.steps || []).every((s) => control.id in (s.sim || {}));
+    if (!inVariants && !inSteps) {
+      throw new Error(`Control "${control.id}" has no start value in every variant or every step`);
+    }
+  }
+}
+
 export async function buildPage({ slug, scene, ...options }) {
+  assertControlsSeeded(options);
   const vis = visualizeDir();
   const { buildSync } = createRequire(join(vis, "package.json"))("esbuild");
   const { studioPage } = await import(pathToFileURL(join(vis, "src", "studio", "director.mjs")).href);
