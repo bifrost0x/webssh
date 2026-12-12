@@ -406,38 +406,14 @@ def test_demo_links_bypass_previously_cached_tour(built_site):
     assert 'Music:' not in readme
 
 
-EXPLAINERS = ('ssh-keys', 'carry-on', 'server-copy', 'night-runs')
+QUESTION_DIAGRAMS = ('ssh-keys', 'carry-on', 'server-copy', 'night-runs')
 
 
-def test_published_explainers_admit_only_their_own_script_and_style(built_site):
-    """The explainer pages run offline under a hash-pinned policy without eval."""
-    import re
-    for slug in EXPLAINERS:
-        html = (built_site / 'explain' / f'{slug}.html').read_text(encoding='utf-8')
-        policy = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html).group(1)
-        directives = dict(part.strip().split(' ', 1) for part in policy.split(';'))
-        assert directives['default-src'] == "'none'"
-        assert directives['connect-src'] == "'none'"
-        assert 'unsafe' not in policy
-        for tag in ('script', 'style'):
-            assert len(re.findall(rf'<{tag}\b', html, re.IGNORECASE)) == 1
-            assert html.count(f'<{tag}>') == 1
-        scripts = re.findall(r'<script\b[^>]*>([\s\S]*?)</script\b[^>]*>', html, re.IGNORECASE)
-        styles = re.findall(r'<style\b[^>]*>([\s\S]*?)</style\b[^>]*>', html, re.IGNORECASE)
-        digest = lambda text: base64.b64encode(hashlib.sha256(text.encode()).digest()).decode()
-        assert directives['script-src'] == f"'sha256-{digest(scripts[0])}'"
-        assert directives['style-src'] == f"'sha256-{digest(styles[0])}'"
-        assert 'new Function' not in html
-        assert not re.search(r'(src|href)="https?://', html)
-        for forbidden in ('localStorage', 'sessionStorage', 'document.cookie', 'sendBeacon'):
-            assert forbidden not in html
-
-
-def test_readme_and_wiki_link_every_explainer():
+def test_readme_shows_every_question_diagram_without_a_published_page(built_site):
+    """The question diagrams are static images; no interactive page is published."""
     readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-    wiki = ''.join(path.read_text(encoding='utf-8') for path in (ROOT / 'docs/wiki').glob('*.md'))
-    for slug in EXPLAINERS:
-        url = f'https://getwebssh.com/explain/{slug}.html'
-        assert url in readme and url in wiki
-        assert (ROOT / 'docs/media/explain' / f'{slug}.png').is_file()
-        assert (ROOT / 'docs/explain' / slug / 'model.test.mjs').is_file()
+    for slug in QUESTION_DIAGRAMS:
+        assert f'src="docs/media/diagrams/{slug}.png"' in readme
+    assert 'getwebssh.com/explain/' not in readme
+    assert not (ROOT / 'site' / 'explain').exists()
+    assert not (built_site / 'explain').exists()

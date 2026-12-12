@@ -14,6 +14,10 @@ DIAGRAM_NAMES = {
     "authentication-assurance",
     "session-and-transfer-lifecycle",
     "backup-restore-safety",
+    "ssh-keys",
+    "carry-on",
+    "server-copy",
+    "night-runs",
 }
 DESKTOP_PRODUCT_CAPTURES = {
     "dashboard.png",
@@ -374,6 +378,10 @@ def test_current_diagrams_are_embedded_on_the_relevant_wiki_pages():
         "backup-restore-safety.png": (
             "Backup-Restore-and-Secret-Rotation.md",
         ),
+        "ssh-keys.png": ("Security-Model-and-Hardening.md",),
+        "carry-on.png": ("Terminal-and-Persistent-tmux-Sessions.md",),
+        "server-copy.png": ("SFTP-File-Workspace-and-Transfers.md",),
+        "night-runs.png": ("Automation.md",),
     }
     for image, pages in placements.items():
         for page in pages:

@@ -29,9 +29,9 @@ Sudo uses `sudo -n` and requires remote noninteractive permission: the command r
 
 ## Several hosts
 
-[![Interactive explainer: a scheduled workflow on six hosts with a canary, the WebSSH host last and a restart during the run](https://github.com/bifrost0x/webssh/blob/main/docs/media/explain/night-runs.png?raw=true)](https://getwebssh.com/explain/night-runs.html)
+![Diagram: a scheduled workflow on six hosts with a canary host first and the WebSSH host last](https://github.com/bifrost0x/webssh/blob/main/docs/media/diagrams/night-runs.png?raw=true)
 
-See a scheduled run with a canary host, a failing canary and a WebSSH restart during the run ([open the explainer](https://getwebssh.com/explain/night-runs.html)).
+A scheduled run on six hosts: the canary host first, then at most four at a time, the WebSSH host last and alone, and what a failing canary or a WebSSH restart does to the run.
 
 The hosts of a run work in parallel, at most `AUTOMATION_MAX_PARALLEL_HOSTS` at a time (default 4; see the [configuration reference](Configuration-Reference#runtime-capacity)). The steps on one host still run one after the other, in their order. `1` runs the hosts one after the other in the order of the review, as before 3.4.3, except that a host that runs WebSSH still comes last (see below).
 

@@ -170,17 +170,17 @@ on the [product site](https://getwebssh.com/features.html).
 
 ## How It Works
 
-Four short interactive explainers answer the questions people ask before they
-install WebSSH. Each is built from the code and the Wiki.
+Four diagrams answer the questions people ask before they install WebSSH.
+Each is drawn from the code and the Wiki; open one for full size.
 
 <table>
   <tr>
-    <td align="center" width="50%"><a href="https://getwebssh.com/explain/ssh-keys.html"><img src="docs/media/explain/ssh-keys.png" alt="Interactive explainer: where WebSSH stores SSH keys and what each kind of theft reaches" width="480"></a><br><a href="https://getwebssh.com/explain/ssh-keys.html">Where do my SSH keys live?</a></td>
-    <td align="center" width="50%"><a href="https://getwebssh.com/explain/carry-on.html"><img src="docs/media/explain/carry-on.png" alt="Interactive explainer: a terminal that keeps running when the laptop closes and continues on a phone" width="480"></a><br><a href="https://getwebssh.com/explain/carry-on.html">Close the laptop, carry on from your phone</a></td>
+    <td align="center" width="50%"><a href="docs/media/diagrams/ssh-keys.png"><img src="docs/media/diagrams/ssh-keys.png" alt="Diagram: where WebSSH stores SSH keys and what a stolen sign-in, a stolen backup or a taken-over server reaches" width="480"></a><br>Where do my SSH keys live?</td>
+    <td align="center" width="50%"><a href="docs/media/diagrams/carry-on.png"><img src="docs/media/diagrams/carry-on.png" alt="Diagram: a terminal that keeps running when the laptop closes and continues on a phone, with and without tmux" width="480"></a><br>Close the laptop, carry on from your phone</td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="https://getwebssh.com/explain/server-copy.html"><img src="docs/media/explain/server-copy.png" alt="Interactive explainer: copying a file from one server to another without downloading it" width="480"></a><br><a href="https://getwebssh.com/explain/server-copy.html">Copy from server A to server B without downloading</a></td>
-    <td align="center" width="50%"><a href="https://getwebssh.com/explain/night-runs.html"><img src="docs/media/explain/night-runs.png" alt="Interactive explainer: a scheduled workflow on six hosts with a canary host first" width="480"></a><br><a href="https://getwebssh.com/explain/night-runs.html">One workflow, six hosts, 3 a.m.</a></td>
+    <td align="center" width="50%"><a href="docs/media/diagrams/server-copy.png"><img src="docs/media/diagrams/server-copy.png" alt="Diagram: copying a file from one server to another through WebSSH, with replace, skip and cancel" width="480"></a><br>Copy from server A to server B without downloading</td>
+    <td align="center" width="50%"><a href="docs/media/diagrams/night-runs.png"><img src="docs/media/diagrams/night-runs.png" alt="Diagram: a scheduled workflow on six hosts with a canary host first and the WebSSH host last" width="480"></a><br>One workflow, six hosts, 3 a.m.</td>
   </tr>
 </table>
 
