@@ -45,6 +45,17 @@ function expressionSources(options) {
   return [...new Set(sources)];
 }
 
+// The CSP pins exactly one plain inline script and one style; any other tag of
+// either kind, in any case or with attributes, fails the build.
+function inlineBlocks(page, tag) {
+  const blocks = [...page.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}\\b[^>]*>`, "gi"))];
+  const opening = page.match(new RegExp(`<${tag}\\b`, "gi")) || [];
+  if (blocks.length !== 1 || opening.length !== 1 || blocks[0][0].slice(1, tag.length + 1) !== tag || blocks[0][1] !== "") {
+    throw new Error(`Expected exactly one plain inline <${tag}>`);
+  }
+  return [blocks[0][2]];
+}
+
 export function sealPage(html, options) {
   if (html.split(COMPILE).length !== 2) throw new Error("Unexpected kit runtime: compile step not found");
   const table = expressionSources(options)
@@ -53,9 +64,8 @@ export function sealPage(html, options) {
   let page = html.replace(COMPILE, LOOKUP);
   page = page.replace("<script>\n", `<script>\nconst STUDIO_FUNCTIONS = Object.freeze({\n${table}\n});\n`);
   if (/new Function|\beval\(/.test(page)) throw new Error("Page still evaluates code at run time");
-  const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-  const styles = [...page.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
-  if (scripts.length !== 1 || styles.length !== 1) throw new Error("Expected one inline script and one style");
+  const scripts = inlineBlocks(page, "script");
+  const styles = inlineBlocks(page, "style");
   const policy = [
     "default-src 'none'",
     `script-src 'sha256-${sha256(scripts[0])}'`,

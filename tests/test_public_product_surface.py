@@ -419,9 +419,11 @@ def test_published_explainers_admit_only_their_own_script_and_style(built_site):
         assert directives['default-src'] == "'none'"
         assert directives['connect-src'] == "'none'"
         assert 'unsafe' not in policy
-        scripts = re.findall(r'<script>([\s\S]*?)</script>', html)
-        styles = re.findall(r'<style>([\s\S]*?)</style>', html)
-        assert len(scripts) == len(styles) == 1
+        for tag in ('script', 'style'):
+            assert len(re.findall(rf'<{tag}\b', html, re.IGNORECASE)) == 1
+            assert html.count(f'<{tag}>') == 1
+        scripts = re.findall(r'<script\b[^>]*>([\s\S]*?)</script\b[^>]*>', html, re.IGNORECASE)
+        styles = re.findall(r'<style\b[^>]*>([\s\S]*?)</style\b[^>]*>', html, re.IGNORECASE)
         digest = lambda text: base64.b64encode(hashlib.sha256(text.encode()).digest()).decode()
         assert directives['script-src'] == f"'sha256-{digest(scripts[0])}'"
         assert directives['style-src'] == f"'sha256-{digest(styles[0])}'"
