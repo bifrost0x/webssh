@@ -343,6 +343,90 @@ func TestScheduleDispatchFailures(t *testing.T) {
 	}
 }
 
+// A slot skipped because every run slot was in use stays due and starts
+// once a run ends; the next slot follows it as usual.
+func TestScheduleBusySlotStartsLater(t *testing.T) {
+	t.Parallel()
+	e := newScheduleEnv(t)
+	id := e.approve(t, "0 9 * * *", "UTC")
+	e.wf.startErr = &NotDispatchedError{Code: fault.Busy}
+	e.tickAt(t, nine.Add(time.Second))
+	got := e.one(t, id)
+	if jsonMember(got, "last_status") != StatusSkipped || jsonMember(got, "next_due") != "2026-03-01T09:00:00+00:00" {
+		t.Fatalf("busy slot %s", got)
+	}
+	e.tickAt(t, nine.Add(5*time.Minute))
+	e.wf.startErr = nil
+	e.tickAt(t, nine.Add(10*time.Minute))
+	got = e.one(t, id)
+	if len(e.wf.runs()) != 1 || !boolMember(got, "running") || jsonMember(got, "next_due") != "2026-03-02T09:00:00+00:00" {
+		t.Fatalf("retried slot %s, %d runs", got, len(e.wf.runs()))
+	}
+}
+
+// The retry ends 30 minutes after the slot, or at the next slot of the
+// schedule when that comes first; the slot is then skipped, and no later
+// slot is lost.
+func TestScheduleBusyRetryEnds(t *testing.T) {
+	t.Parallel()
+	e := newScheduleEnv(t)
+	id := e.approve(t, "0 9 * * *", "UTC")
+	e.wf.startErr = &NotDispatchedError{Code: fault.Busy}
+	e.tickAt(t, nine.Add(time.Second))
+	e.tickAt(t, nine.Add(29*time.Minute))
+	if got := e.one(t, id); jsonMember(got, "next_due") != "2026-03-01T09:00:00+00:00" {
+		t.Fatalf("within the retry %s", got)
+	}
+	e.tickAt(t, nine.Add(30*time.Minute))
+	got := e.one(t, id)
+	if len(e.wf.runs()) != 0 || jsonMember(got, "last_status") != StatusSkipped || jsonMember(got, "next_due") != "2026-03-02T09:00:00+00:00" {
+		t.Fatalf("after the retry %s", got)
+	}
+
+	e2 := newScheduleEnv(t)
+	e2.clock.set(nine.Add(-time.Minute))
+	id2 := e2.approve(t, "*/5 * * * *", "UTC")
+	e2.wf.startErr = &NotDispatchedError{Code: fault.Busy}
+	e2.tickAt(t, nine.Add(time.Second))
+	e2.tickAt(t, nine.Add(5*time.Minute+time.Second))
+	if got := e2.one(t, id2); jsonMember(got, "last_status") != StatusSkipped || jsonMember(got, "next_due") != "2026-03-01T09:05:00+00:00" {
+		t.Fatalf("five-minute schedule %s", got)
+	}
+	e2.wf.startErr = nil
+	e2.tickAt(t, nine.Add(5*time.Minute+6*time.Second))
+	if len(e2.wf.runs()) != 1 {
+		t.Fatal("the next slot did not run")
+	}
+}
+
+// The retry is kept in memory: after a restart the late slot is missed,
+// as before, and only a lack of capacity is retried.
+func TestScheduleBusyRetryIsNotKeptAcrossRestart(t *testing.T) {
+	t.Parallel()
+	e := newScheduleEnv(t)
+	id := e.approve(t, "0 9 * * *", "UTC")
+	e.wf.startErr = &NotDispatchedError{Code: fault.Busy}
+	e.tickAt(t, nine.Add(time.Second))
+	restarted, err := NewSchedules(e.s.o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.s = restarted
+	e.wf.startErr = nil
+	e.tickAt(t, nine.Add(2*time.Minute))
+	if got := e.one(t, id); len(e.wf.runs()) != 0 || jsonMember(got, "last_status") != StatusMissed {
+		t.Fatalf("after a restart %s", got)
+	}
+
+	e2 := newScheduleEnv(t)
+	id2 := e2.approve(t, "0 9 * * *", "UTC")
+	e2.wf.startErr = &NotDispatchedError{Code: fault.Unavailable}
+	e2.tickAt(t, nine.Add(time.Second))
+	if got := e2.one(t, id2); jsonMember(got, "next_due") != "2026-03-02T09:00:00+00:00" {
+		t.Fatalf("unavailable is retried %s", got)
+	}
+}
+
 func TestScheduleStaleClaimIsRecoveredAsUnknown(t *testing.T) {
 	t.Parallel()
 	e := newScheduleEnv(t)
