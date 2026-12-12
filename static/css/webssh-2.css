@@ -4468,8 +4468,7 @@ body[data-theme="paper"]:has(.auth-access-dock) {
     .tab-reconnect,
     .tab-row-actions .split-controls,
     .tab-row-actions #broadcastToggleBtn,
-    .tab-row-actions #saveTranscriptBtn,
-    .tab-row-actions .tab-row-divider {
+    .tab-row-actions #saveTranscriptBtn {
         display: none;
     }
 

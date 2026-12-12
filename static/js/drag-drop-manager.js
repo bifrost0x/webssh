@@ -126,7 +126,7 @@ class DragDropManager {
 
     if (this.dragCounter === 1) {
       this.showOverlay();
-      this.updateOverlayMessage();
+      this.updateOverlayMessage(e.dataTransfer?.items?.length ?? 0);
     }
   }
 
@@ -135,16 +135,6 @@ class DragDropManager {
 
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
-
-    const items = e.dataTransfer?.items;
-    if (items && items.length > 0) {
-      const count = items.length;
-      const hint = this.overlay.querySelector('#dragDropHint');
-      if (hint) {
-        const plural = count > 1 ? 's' : '';
-        hint.textContent = `${count} file${plural} ready to upload`;
-      }
-    }
   }
 
   handleDragLeave(e) {
@@ -349,13 +339,23 @@ class DragDropManager {
     this.hideOverlay();
   }
 
-  updateOverlayMessage() {
+  // count is the number of dragged items as the browser reports them; a
+  // folder is one item.
+  updateOverlayMessage(count = 0) {
     const session = this.getActiveSession();
+    const title = this.overlay.querySelector('.drag-drop-overlay__text');
     const hint = this.overlay.querySelector('#dragDropHint');
 
+    if (title) {
+      title.textContent = this.t('dropUpload.overlayTitle', 'Drop files to upload');
+    }
     if (hint) {
       if (session) {
-        hint.textContent = `${session.username}@${session.host} — ${this.t('dropUpload.chooseFolder', 'Choose a destination folder after dropping.')}`;
+        const items = count === 1
+          ? this.t('dropUpload.item', '1 item')
+          : this.t('dropUpload.items', '{count} items').replace('{count}', () => String(count));
+        const target = `${session.username}@${session.host}`;
+        hint.textContent = `${count > 0 ? `${items} → ` : ''}${target} — ${this.t('dropUpload.chooseFolder', 'Choose a destination folder after dropping.')}`;
       } else {
         hint.textContent = this.t('dropUpload.noSession', 'Connect to a server first');
       }

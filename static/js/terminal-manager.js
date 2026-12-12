@@ -225,6 +225,14 @@ const TerminalManager = {
             : visible.join('');
     },
 
+    // The size of text whose preview is shortened, so line breaks past the
+    // preview are not hidden; null when the preview shows all of it.
+    osc52ClipboardSize(text, limit = 80) {
+        const characters = Array.from(String(text)).length;
+        if (characters <= limit) return null;
+        return {characters, lines: String(text).split('\n').length};
+    },
+
     decodeOsc52Clipboard(data, maxBytes = 128 * 1024) {
         if (typeof data !== 'string') return null;
         const separator = data.indexOf(';');
@@ -295,11 +303,17 @@ const TerminalManager = {
 
             const request = {text};
             pendingRequest = request;
+            const size = this.osc52ClipboardSize(text);
+            const sizeText = size
+                ? ` (${translation('terminal.remoteClipboardSize', '{characters} characters, {lines} lines')
+                    .replace('{characters}', () => String(size.characters))
+                    .replace('{lines}', () => String(size.lines))})`
+                : '';
             request.dismiss = window.showNotification?.({
                 message: `${translation(
                     'terminal.remoteClipboardPrompt',
                     'The remote tmux session wants to copy text to your clipboard.',
-                )} “${this.osc52ClipboardPreview(text)}”`,
+                )} “${this.osc52ClipboardPreview(text)}”${sizeText}`,
                 type: 'info',
                 duration: 15000,
                 action: {
