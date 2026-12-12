@@ -136,7 +136,7 @@ func (d *DirectorySignIn) finish(w http.ResponseWriter, r *http.Request, userID 
 	}
 	f.Devices.Remember(w, acc, DeviceLDAP, username)
 	p := Pending{UserID: userID, Generation: acc.AuthGeneration, PrimaryMethod: d.Provider.Name(), Assurance: session.Basic,
-		Remember: r.PostFormValue("remember") == "on", Continuation: "/"}
+		Remember: r.PostFormValue("remember") == "on", Continuation: SafeContinuation(r.URL.Query().Get("next"))}
 	if acc.MFARequired {
 		if err := f.pending().begin(ctx, f.binding(r), p); err != nil {
 			return err

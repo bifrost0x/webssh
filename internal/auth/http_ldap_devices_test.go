@@ -200,3 +200,21 @@ func TestLocalSignInForeignDirectoryDeviceCookie(t *testing.T) {
 		t.Fatal("a directory cookie lifted the name ceiling of a local account")
 	}
 }
+
+// The directory sign-in returns to the checked next= of its form, like the
+// local one; an open redirect target becomes the root.
+func TestDirectorySignInFollowsNext(t *testing.T) {
+	t.Parallel()
+	e := newDeviceEnv(t)
+	acc := e.createUser(t, "owner", "localpass1")
+	d := &DirectorySignIn{Flow: e.flow, Provider: fakeDirectory{"owner", "dirpass1", acc.ID}, Rule: Rule{Limit: 1000, Window: time.Minute}}
+	d.Register(e.mux)
+	rec := e.browser().do("POST", PathLDAPLogin+"?next=/files%3Fpath%3D%2Fsrv", creds("owner", "dirpass1"))
+	if rec.Code != 302 || rec.Header().Get("Location") != "/files?path=/srv" {
+		t.Fatalf("next: %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	rec = e.browser().from(2).do("POST", PathLDAPLogin+"?next=//evil.example", creds("owner", "dirpass1"))
+	if rec.Header().Get("Location") != "/" {
+		t.Fatalf("open redirect: %q", rec.Header().Get("Location"))
+	}
+}
