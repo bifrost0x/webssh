@@ -52,6 +52,26 @@ func TestDAFilterHoldBack(t *testing.T) {
 	}
 }
 
+// A host sending a candidate one byte at a time must not make every read
+// rescan a long held prefix: the bytes carried from read to read stay
+// within a small multiple of the stream.
+func TestDAFilterTrickleBounded(t *testing.T) {
+	var f daFilter
+	var out []byte
+	stream := "\x1b[" + strings.Repeat("1", 8192)
+	carried := 0
+	for i := range len(stream) {
+		out = append(out, f.write([]byte{stream[i]})...)
+		carried += len(f.held)
+	}
+	if carried > 300*len(stream) {
+		t.Fatalf("carried %d bytes for a %d-byte stream", carried, len(stream))
+	}
+	if string(append(out, f.flush()...)) != stream {
+		t.Fatal("trickled candidate changed")
+	}
+}
+
 func TestFilterInput(t *testing.T) {
 	if got := filterInput([]byte("ls\x1b[?1;2c\r")); string(got) != "ls\r" {
 		t.Fatalf("%q", got)

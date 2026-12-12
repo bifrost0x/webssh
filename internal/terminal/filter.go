@@ -10,12 +10,14 @@ import "bytes"
 // bytes across reads; ESC never occurs inside a UTF-8 sequence, so
 // the raw stream can be filtered without decoding it.
 
-// maxHeld bounds the possible DA prefix kept at the end of a read. It is
-// the size of one read, so a sequence split across reads is filtered like
-// the expression on the whole stream whatever its length; only a
-// candidate longer than a read is sent unchanged. DA3 (ESC [ = c) is not
-// matched, as in the Python release.
-const maxHeld = DefaultReadSize
+// maxHeld bounds the possible DA prefix kept at the end of a read. Every
+// read copies and scans the held bytes again, so a host that sends a
+// candidate one byte at a time costs held² work; the bound keeps that
+// small. A real DA sequence is far shorter. A longer candidate is sent
+// unchanged; should it end as a DA query, xterm.js answers it and
+// filterInput removes that reply. DA3 (ESC [ = c) is not matched, as in
+// the Python release.
+const maxHeld = 256
 
 type daMatch int
 
