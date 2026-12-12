@@ -36,6 +36,18 @@ type endpoint interface {
 
 // Mount adds routes. It panics on a duplicate or invalid type, a wiring
 // error found at start.
+// Specs returns the spec of every mounted message type, with the
+// defaults Mount applied. Tests pin them, so a change of the rules of a
+// message (session re-validation, rate bucket, payload bound) is made on
+// purpose.
+func (s *Server) Specs() map[string]protocol.Spec {
+	out := make(map[string]protocol.Spec, len(s.reg.routes))
+	for name, rt := range s.reg.routes {
+		out[name] = rt.Spec
+	}
+	return out
+}
+
 func (s *Server) Mount(routes ...protocol.Route) {
 	s.mustNotServe()
 	for _, rt := range routes {
