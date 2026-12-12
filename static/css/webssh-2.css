@@ -405,6 +405,15 @@ textarea {
     font-size: 14px;
 }
 
+.workspace-status-key-exchange {
+    color: var(--ws2-text-muted);
+    cursor: help;
+}
+
+.workspace-status-key-exchange.is-post-quantum {
+    color: var(--ws2-success);
+}
+
 .workspace-status-spacer {
     flex: 1 1 auto;
     border-right: 0 !important;
@@ -923,9 +932,7 @@ body:has(.auth-container) {
         padding-right: 8px;
     }
 
-    .workspace-status-bar > span:nth-of-type(3),
-    .workspace-status-bar > span:nth-of-type(4),
-    .workspace-status-bar > span:nth-of-type(5) {
+    .workspace-status-bar > span:nth-of-type(n + 3):not(.workspace-status-spacer) {
         display: none;
     }
 }

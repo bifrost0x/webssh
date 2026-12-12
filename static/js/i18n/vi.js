@@ -2677,6 +2677,8 @@ window.i18n.registerLocales({
         'session.postQuantum': 'Trao đổi khóa hậu lượng tử',
         "session.classicalKeyExchange": "Trao đổi khóa cổ điển: {method}. Lưu lượng bị ghi lại có thể bị giải mã sau này bằng máy tính lượng tử; máy chủ có thể cần cập nhật.",
         "session.classicalJumpHost": "Một máy chủ trung gian dùng trao đổi khóa cổ điển; phiên này không hậu lượng tử trên mọi chặng.",
+        "session.keyExchangePostQuantum": "Hậu lượng tử",
+        "session.keyExchangeClassical": "Trao đổi khóa cổ điển",
         'session.persistentTmuxHint': 'Giữ terminal hoạt động trên máy chủ từ xa khi bạn đóng trình duyệt hoặc máy chủ WebSSH khởi động lại. Tự động kết nối lại với phiên tmux hiện có.',
         'session.mode': "Phiên terminal",
         'session.modeShell': "Shell thông thường",

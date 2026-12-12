@@ -63,3 +63,43 @@ test('session context accepts localized product copy', () => {
         },
     );
 });
+
+test('the status bar names the key exchange of the active session and hides it when unknown', () => {
+    const fields = new Map();
+    const field = id => {
+        if (!fields.has(id)) {
+            const classes = new Set();
+            fields.set(id, {hidden: true, textContent: '', title: '', parentElement: null,
+                classList: {toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), contains: name => classes.has(name)},
+                addEventListener() {}});
+        }
+        return fields.get(id);
+    };
+    let active = null;
+    const sessionManager = {
+        getActiveSession: () => active?.id,
+        getSession: () => active,
+        keyExchangeStatus: session => (session.keyExchange
+            ? {postQuantum: session.postQuantum, text: session.postQuantum ? 'Post-quantum' : 'Classical key exchange', label: `label ${session.keyExchange}`}
+            : null),
+    };
+    const shell = require('../../static/js/webssh2-shell.js').init({document: {getElementById: field}, sessionManager, translate: () => null});
+    const status = field('workspaceStatusKeyExchange');
+
+    active = {id: 'pq', host: 'srv', username: 'dev', connected: true, postQuantum: true, keyExchange: 'mlkem768x25519-sha256'};
+    shell.render();
+    assert.deepEqual([status.hidden, status.textContent, status.title, status.classList.contains('is-post-quantum')],
+        [false, 'Post-quantum', 'label mlkem768x25519-sha256', true]);
+
+    active = {id: 'classic', host: 'srv', username: 'dev', connected: true, postQuantum: false, keyExchange: 'curve25519-sha256'};
+    shell.render();
+    assert.deepEqual([status.hidden, status.textContent, status.classList.contains('is-post-quantum')], [false, 'Classical key exchange', false]);
+
+    active = {id: 'gateway', host: 'srv', username: 'dev', connected: true, postQuantum: false, keyExchange: null};
+    shell.render();
+    assert.deepEqual([status.hidden, status.textContent, status.title], [true, '', '']);
+
+    active = null;
+    shell.render();
+    assert.equal(status.hidden, true);
+});

@@ -171,7 +171,7 @@ version; each row shows the number of hosts, the method, the version, the
 date of the latest connection and a likely cause derived from the version. The
 report names no user, host name or address: administrators do not see other
 users' saved hosts elsewhere either. Users see the key exchange of their own
-sessions on the session tab.
+sessions in the status bar of the session.
 
 | Server | Likely cause |
 | --- | --- |

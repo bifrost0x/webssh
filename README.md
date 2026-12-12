@@ -145,7 +145,7 @@ depth.
 - Action-bound confirmation for protected account and administrative changes.
 - Encrypted SSH private keys and per-user host-key trust.
 - Hybrid post-quantum key exchange (`mlkem768x25519-sha256`) with SSH
-  servers that support it (OpenSSH 9.9 or later), shown on the session tab.
+  servers that support it (OpenSSH 9.9 or later), shown in the session's status bar.
 - Audit log, online backup and restore, health and readiness endpoints.
 
 ## Screenshots

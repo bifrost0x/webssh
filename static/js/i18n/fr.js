@@ -2705,6 +2705,8 @@ window.i18n.registerLocales({
         'session.postQuantum': 'Échange de clés post-quantique',
         "session.classicalKeyExchange": "Échange de clés classique : {method}. Un trafic enregistré pourrait être déchiffré plus tard par un ordinateur quantique ; le serveur a peut-être besoin d'une mise à jour.",
         "session.classicalJumpHost": "Un hôte de rebond utilise un échange de clés classique ; cette session n'est pas post-quantique sur chaque saut.",
+        "session.keyExchangePostQuantum": "Post-quantique",
+        "session.keyExchangeClassical": "Échange de clés classique",
         'session.persistentTmuxHint': 'Maintient le terminal actif sur l’hôte distant lorsque vous fermez le navigateur ou que le serveur WebSSH redémarre. Se rattache automatiquement à une session tmux existante.',
         'session.mode': "Session du terminal",
         'session.modeShell': "Shell standard",

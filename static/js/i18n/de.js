@@ -2698,6 +2698,8 @@ window.i18n.registerLocales({
         'session.postQuantum': 'Post-Quanten-Schlüsselaustausch',
         "session.classicalKeyExchange": "Klassischer Schlüsselaustausch: {method}. Mitgeschnittener Datenverkehr könnte später mit einem Quantencomputer entschlüsselt werden; der Server braucht eventuell ein Update.",
         "session.classicalJumpHost": "Ein Jump Host verwendet einen klassischen Schlüsselaustausch; diese Sitzung nutzt nicht auf jeder Strecke einen Post-Quanten-Schlüsselaustausch.",
+        "session.keyExchangePostQuantum": "Post-Quanten",
+        "session.keyExchangeClassical": "Klassischer Schlüsselaustausch",
         'session.persistentTmuxHint': 'Hält das Terminal auf dem entfernten Host aktiv, wenn du den Browser schließt oder der WebSSH-Server neu startet. Verbindet sich automatisch wieder mit einer bestehenden tmux-Sitzung.',
         'session.mode': "Terminal-Sitzung",
         'session.modeShell': "Normale Shell",
