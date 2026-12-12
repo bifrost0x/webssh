@@ -124,20 +124,24 @@ type system struct {
 	local    *local.Provider
 	sessions *session.Service
 	settings *settings.Service
-	gates    *operations.Gates
-	mfa      *auth.MFA
-	recovery *auth.Recovery
-	throttle *auth.Throttle
-	totp     *totp.Service
-	stepup   *stepup.Service
-	flow     *auth.Flow
-	limiter  *auth.Limiter
-	vault    *vault.Service
-	hosts    *hosts.Service
-	notes    *hostops.Notes
-	hostkeys *hostkey.Store
-	policy   *netpolicy.Policy
-	terminal *terminal.Manager
+	// chmodSwitch is the cached admin switch sftp_chmod_enabled the file
+	// sources read on every use (chmodSwitchOf).
+	chmodSwitch     func() bool
+	chmodSwitchOnce sync.Once
+	gates           *operations.Gates
+	mfa             *auth.MFA
+	recovery        *auth.Recovery
+	throttle        *auth.Throttle
+	totp            *totp.Service
+	stepup          *stepup.Service
+	flow            *auth.Flow
+	limiter         *auth.Limiter
+	vault           *vault.Service
+	hosts           *hosts.Service
+	notes           *hostops.Notes
+	hostkeys        *hostkey.Store
+	policy          *netpolicy.Policy
+	terminal        *terminal.Manager
 	// shells is the SSH dialer with the per-host legacy setting; Quick
 	// SFTP dials through it like the terminal.
 	shells   legacyAlgorithmShells

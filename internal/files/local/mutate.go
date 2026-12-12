@@ -249,7 +249,7 @@ func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *f
 	if err := b.writable(ctx); err != nil {
 		return err
 	}
-	if !b.caps.Ops.Has(files.CapChmod) || perm&^fs.ModePerm != 0 {
+	if !b.Capabilities().Ops.Has(files.CapChmod) || perm&^fs.ModePerm != 0 {
 		return fault.New(fault.UnsupportedOperation, "")
 	}
 	dirPath, name, err := leaf(p)

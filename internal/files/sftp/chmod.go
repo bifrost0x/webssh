@@ -36,7 +36,7 @@ func (b *Backend) ChmodExpect(ctx context.Context, p string, perm fs.FileMode, w
 }
 
 func (b *Backend) chmod(ctx context.Context, p string, perm fs.FileMode, want *files.Entry) error {
-	if !b.caps.Ops.Has(files.CapChmod) {
+	if !b.Capabilities().Ops.Has(files.CapChmod) {
 		return fault.New(fault.UnsupportedOperation, "")
 	}
 	if perm&^fs.ModePerm != 0 {

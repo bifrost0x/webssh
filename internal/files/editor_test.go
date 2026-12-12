@@ -356,6 +356,13 @@ func TestPublicSource(t *testing.T) {
 	if string(raw) != want {
 		t.Fatalf("got  %s\nwant %s", raw, want)
 	}
+	off := files.PublicSource(files.Descriptor{SourceID: "sftp-session:a", Kind: files.KindSFTP}, files.Capabilities{Ops: files.CapAll, ChmodOff: true})
+	if off.Chmod != "off" {
+		t.Fatalf("switched off: %+v", off)
+	}
+	if on := files.PublicSource(files.Descriptor{Kind: files.KindSFTP}, files.Capabilities{Ops: files.CapAll | files.CapChmod}); on.Chmod != "" {
+		t.Fatalf("switched on: %+v", on)
+	}
 }
 
 // FILE_CONTROL_MAX_PATH_BYTES lowers the path limit of every operation.

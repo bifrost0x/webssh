@@ -40,6 +40,9 @@ type Options struct {
 	MutationTimeout time.Duration
 	// ChmodEnabled is the admin switch sftp_chmod_enabled.
 	ChmodEnabled bool
+	// ChmodSwitch, when set, reads that switch on every use instead, so a
+	// change applies to open sources as well.
+	ChmodSwitch func() bool
 	// ChunkBytes is the size of one read or write request; the server's
 	// limits@openssh.com lowers it.
 	ChunkBytes int

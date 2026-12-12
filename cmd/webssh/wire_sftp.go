@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"sync"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/config"
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -24,12 +26,10 @@ func sftpArea() extension {
 
 func wireSFTP(sys *system) error {
 	opts := sftpOptions(sys.cfg.Files)
-	chmod := sftpChmod(sys)
+	opts.ChmodSwitch = chmodSwitchOf(sys)
 	sessions := terminalFiles{sys.terminal}
 	sys.fileSources.RegisterKind(files.SourceSFTPSession, func(ctx context.Context, p principal.Principal, handle string) (files.Descriptor, files.Backend, error) {
-		o := opts
-		o.ChmodEnabled = chmod(ctx)
-		return sftp.SessionOpener(sessions, o)(ctx, p, handle)
+		return sftp.SessionOpener(sessions, opts)(ctx, p, handle)
 	})
 	sys.terminal.SetFileSources(sessions.fileSource(sys.fileSources))
 	sys.realtime.Mount(newSFTPArea(sys).Routes()...)
@@ -40,7 +40,7 @@ func wireSFTP(sys *system) error {
 func newSFTPArea(sys *system) *sftp.Area {
 	sessions := terminalFiles{sys.terminal}
 	return &sftp.Area{
-		Quick:    &sftp.Quick{Dialer: sys.shells, Options: sftpOptions(sys.cfg.Files), Chmod: sftpChmod(sys)},
+		Quick:    &sftp.Quick{Dialer: sys.shells, Options: quickOptions(sys)},
 		Registry: sys.fileSources, Connector: sessions, Sessions: sessions,
 	}
 }
@@ -51,6 +51,42 @@ func sftpChmod(sys *system) func(context.Context) bool {
 		app, err := sys.settings.App(ctx)
 		return err == nil && app.RuntimeFeature("sftp_chmod_enabled").Enabled
 	}
+}
+
+func quickOptions(sys *system) sftp.Options {
+	o := sftpOptions(sys.cfg.Files)
+	o.ChmodSwitch = chmodSwitchOf(sys)
+	return o
+}
+
+// chmodSwitchRefresh is how long the file sources trust a read of the
+// admin switch sftp_chmod_enabled; a change reaches open sources within it.
+const chmodSwitchRefresh = 2 * time.Second
+
+// chmodSwitchOf returns the admin switch sftp_chmod_enabled as the file
+// sources read it on every listing and permission change. A failed read
+// counts as off.
+func chmodSwitchOf(sys *system) func() bool {
+	sys.chmodSwitchOnce.Do(func() {
+		read := sftpChmod(sys)
+		var (
+			mu    sync.Mutex
+			value bool
+			at    time.Time
+		)
+		sys.chmodSwitch = func() bool {
+			mu.Lock()
+			defer mu.Unlock()
+			if !at.IsZero() && time.Since(at) < chmodSwitchRefresh {
+				return value
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			value, at = read(ctx), time.Now()
+			return value
+		}
+	})
+	return sys.chmodSwitch
 }
 
 // sftpOptions are the protocol limits of the configuration.

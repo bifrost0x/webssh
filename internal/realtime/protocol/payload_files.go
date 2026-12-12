@@ -40,6 +40,9 @@ type FileSource struct {
 	Security     map[string]bool   `json:"security"`
 	Access       map[string]string `json:"access"`
 	Notice       string            `json:"notice,omitzero"`
+	// Chmod is "off" when the source could change permissions but the
+	// admin switch sftp_chmod_enabled is off; empty otherwise.
+	Chmod string `json:"chmod,omitzero"`
 }
 
 // FileEntry is one directory entry as the page lists it.

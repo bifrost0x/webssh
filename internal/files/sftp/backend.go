@@ -29,6 +29,9 @@ type Backend struct {
 	o     Options
 	caps  files.Capabilities
 	chunk int
+	// lsetstat: the server offers lsetstat@openssh.com, which permission
+	// changes need.
+	lsetstat bool
 
 	// onClose runs once after the channel closed (Quick SFTP closes its
 	// connection and releases its quota there).
@@ -114,14 +117,28 @@ func (b *Backend) capabilities() files.Capabilities {
 	if ext[extPosixRename] == "1" {
 		c.Replace = []files.Strategy{files.StrategyAtomic}
 	}
-	if b.o.ChmodEnabled && ext[extLsetstat] == "1" {
-		c.Ops |= files.CapChmod
-	}
+	b.lsetstat = ext[extLsetstat] == "1"
 	return c
 }
 
-// Capabilities implements files.Backend.
-func (b *Backend) Capabilities() files.Capabilities { return b.caps }
+// Capabilities implements files.Backend. Permission changes follow the
+// admin switch as it is now.
+func (b *Backend) Capabilities() files.Capabilities {
+	c := b.caps
+	if !b.lsetstat {
+		return c
+	}
+	on := b.o.ChmodEnabled
+	if b.o.ChmodSwitch != nil {
+		on = b.o.ChmodSwitch()
+	}
+	if on {
+		c.Ops |= files.CapChmod
+	} else {
+		c.ChmodOff = true
+	}
+	return c
+}
 
 // Extensions returns the extensions the server announced (name to data).
 func (b *Backend) Extensions() map[string]string {

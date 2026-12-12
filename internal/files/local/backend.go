@@ -35,6 +35,9 @@ type Backend struct {
 	set    *protectedSet // the protected directories, as the open found them
 	rootID ident
 	caps   files.Capabilities
+	// chmodSwitch, when set, reads the admin switch sftp_chmod_enabled on
+	// every use; off, the backend offers no permission changes.
+	chmodSwitch func() bool
 
 	lost     chan struct{} // closed when the path no longer leads to root (anchored)
 	lostOnce sync.Once
@@ -61,12 +64,24 @@ func newBackend(s *Source, o opened) *Backend {
 
 // withoutChmod takes permission changes away from a backend that is not
 // shared yet: the admin switch sftp_chmod_enabled is off.
-func (b *Backend) withoutChmod() { b.caps.Ops &^= files.CapChmod }
+func (b *Backend) withoutChmod() {
+	if b.caps.Ops.Has(files.CapChmod) {
+		b.caps.Ops &^= files.CapChmod
+		b.caps.ChmodOff = true
+	}
+}
 
 // Capabilities implements files.Backend. A read-only source offers
 // listing, reading and copying out; every mutating method also refuses
-// on its own.
-func (b *Backend) Capabilities() files.Capabilities { return b.caps }
+// on its own. Permission changes follow the admin switch as it is now.
+func (b *Backend) Capabilities() files.Capabilities {
+	c := b.caps
+	if c.Ops.Has(files.CapChmod) && b.chmodSwitch != nil && !b.chmodSwitch() {
+		c.Ops &^= files.CapChmod
+		c.ChmodOff = true
+	}
+	return c
+}
 
 // Home implements files.Backend: the root of the directory.
 func (b *Backend) Home(context.Context) (string, error) {

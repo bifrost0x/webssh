@@ -45,8 +45,10 @@ type Service struct {
 	Logger   *slog.Logger
 	// Chmod reads the admin switch sftp_chmod_enabled when a source is
 	// opened, as for SFTP; off, the source offers no permission changes.
-	// Nil leaves them on.
-	Chmod func(context.Context) bool
+	// Nil leaves them on. ChmodSwitch, when set, reads it on every use
+	// instead, so a change applies to open sources as well.
+	Chmod       func(context.Context) bool
+	ChmodSwitch func() bool
 
 	// scans runs the discovery scans of the sources until Close.
 	scans *scanGroup
@@ -119,7 +121,11 @@ func (s *Service) open(ctx context.Context, p principal.Principal, handle string
 		return files.Descriptor{}, nil, errUnavailable
 	}
 	b, err := src.Open(ctx)
-	if err == nil && s.Chmod != nil && !s.Chmod(ctx) {
+	switch {
+	case err != nil:
+	case s.ChmodSwitch != nil:
+		b.chmodSwitch = s.ChmodSwitch
+	case s.Chmod != nil && !s.Chmod(ctx):
 		b.withoutChmod()
 	}
 	if err != nil {
