@@ -42,6 +42,12 @@ func TestUploadListSigner(t *testing.T) {
 	if !bytes.Equal(signer.PublicKey().Marshal(), want.Marshal()) {
 		t.Error("signer has another public key")
 	}
+	// The list names the public key, so the page can show its fingerprint
+	// and authorized_keys line.
+	w := wire(list[0])
+	if w.Fingerprint != ssh.FingerprintSHA256(want) || w.AuthorizedKey != strings.TrimSpace(string(ssh.MarshalAuthorizedKey(want))) {
+		t.Errorf("wire %+v", w)
+	}
 	// Another user sees nothing and cannot use the key.
 	bob := principaltest.User(2)
 	if list, err := r.svc.List(as(bob)); err != nil || len(list) != 0 {

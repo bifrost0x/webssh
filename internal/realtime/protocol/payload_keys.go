@@ -15,6 +15,10 @@ type KeySummary struct {
 	Encrypted  bool   `json:"encrypted"`
 	UploadedAt string `json:"uploaded_at"`
 	Usable     bool   `json:"usable"`
+	// Fingerprint (SHA256:…) and AuthorizedKey (the public key as one
+	// authorized_keys line, without a comment) are set for a usable key.
+	Fingerprint   string `json:"fingerprint,omitzero"`
+	AuthorizedKey string `json:"authorized_key,omitzero"`
 }
 
 // KeysList is the result of keys.list.

@@ -76,6 +76,14 @@ func TestRoutesWire(t *testing.T) {
 	}
 	id, _ := up.Key["id"].(string)
 	wantKey := map[string]any{"id": id, "name": "k", "filename": id + ".pem", "key_type": "Ed25519", "encrypted": true, "uploaded_at": "2026-11-26T10:11:12.345678+00:00", "usable": true}
+	// The public key is shown by fingerprint and as an authorized_keys line.
+	if fp, _ := up.Key["fingerprint"].(string); !strings.HasPrefix(fp, "SHA256:") {
+		t.Errorf("fingerprint %v", up.Key["fingerprint"])
+	}
+	if line, _ := up.Key["authorized_key"].(string); !strings.HasPrefix(line, "ssh-ed25519 ") || strings.ContainsAny(line, "\n") {
+		t.Errorf("authorized_key %q", line)
+	}
+	wantKey["fingerprint"], wantKey["authorized_key"] = up.Key["fingerprint"], up.Key["authorized_key"]
 	if len(up.Key) != len(wantKey) {
 		t.Fatalf("key members %v", up.Key)
 	}

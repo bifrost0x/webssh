@@ -17,7 +17,7 @@ import (
 // never next to DATA_DIR, and the archive restores from there.
 func TestBackupCreateDefaultDestination(t *testing.T) {
 	dir := adminEnv(t)
-	if code, _, e := runIn(t, "fixture-pw1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw1\nfixture-pw1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
 		t.Fatal(e)
 	}
 	code, out, e := runIn(t, "", "webssh", "backup", "create", "--confirm-offline")

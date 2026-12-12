@@ -22,7 +22,7 @@ import (
 // GitHub created, and the code then confirms that account's first factor.
 func TestIssueFactorBootstrapCommand(t *testing.T) {
 	adminEnv(t)
-	if code, _, e := runIn(t, "fixture-pw1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw1\nfixture-pw1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
 		t.Fatal(e)
 	}
 	cfg, _ := loadConfig()
@@ -74,7 +74,7 @@ func TestIssueFactorBootstrapCommand(t *testing.T) {
 // written into a database the activation replaces.
 func TestIssueFactorBootstrapRefusedDuringRestore(t *testing.T) {
 	adminEnv(t)
-	if code, _, e := runIn(t, "fixture-pw1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw1\nfixture-pw1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
 		t.Fatal(e)
 	}
 	cfg, _ := loadConfig()
@@ -100,7 +100,7 @@ func TestIssueFactorBootstrapRefusedDuringRestore(t *testing.T) {
 	// The other administrator commands run, but do not report success for
 	// a change the activation discards.
 	for _, args := range [][]string{{"reset-password", "--username", "admin1"}, {"create-admin", "--username", "admin2"}, {"create-admin", "--username", "admin1"}} {
-		code, out, e := runIn(t, "fixture-pw2\npassword2\n", append([]string{"webssh"}, args...)...)
+		code, out, e := runIn(t, "fixture-pw2\nfixture-pw2\n", append([]string{"webssh"}, args...)...)
 		if code != 1 || strings.Contains(out, "admin") || !strings.Contains(e, "its change may be lost") {
 			t.Errorf("%v during a restore: %d %q %q", args, code, out, e)
 		}

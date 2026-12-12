@@ -20,6 +20,7 @@
 .webssh-ui .host-resource-library .key-info strong { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .webssh-ui .host-resource-library .key-type { background: transparent; color: var(--ws2-text-secondary); padding: 0; font-size: 13px; }
 .webssh-ui .host-resource-library .key-date { color: var(--ws2-text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.webssh-ui .host-resource-library .key-fingerprint { color: var(--ws2-text-secondary); font-size: 12px; }
 .webssh-ui .host-resource-library .no-items { padding: 24px; }
 .webssh-ui .host-resource-view:not(.has-resource-editor) .host-resource-editor { display: none; }
 .webssh-ui #primaryWorkspaceSurface .host-resource-view .host-resource-editor { padding: 0 0 16px 24px; margin-left: 24px; border-left: 1px solid var(--ws2-border); }

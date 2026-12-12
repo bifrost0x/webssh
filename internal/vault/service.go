@@ -78,6 +78,10 @@ type Summary struct {
 	KeyType    string
 	UploadedAt string
 	Usable     bool
+	// Fingerprint (SHA256:…) and AuthorizedKey (the public key as one
+	// authorized_keys line) are those stored with a usable key.
+	Fingerprint   string
+	AuthorizedKey string
 }
 
 // List returns the caller's keys in their stored order. A key is usable
@@ -109,7 +113,15 @@ func (s *Service) summary(r keyRow) Summary {
 			usable = true
 		}
 	}
-	return Summary{ID: r.ID, Name: r.Name, KeyType: r.KeyType, UploadedAt: r.UploadedAt, Usable: usable}
+	return withPublicKey(Summary{ID: r.ID, Name: r.Name, KeyType: r.KeyType, UploadedAt: r.UploadedAt, Usable: usable}, r)
+}
+
+// withPublicKey adds the stored public key of a usable key.
+func withPublicKey(out Summary, r keyRow) Summary {
+	if out.Usable {
+		out.Fingerprint, out.AuthorizedKey = r.Fingerprint, r.PublicKey
+	}
+	return out
 }
 
 // Upload is a new key. Passphrase opens a protected key; it is not stored.
@@ -174,7 +186,7 @@ func (s *Service) upload(ctx context.Context, p principal.Principal, u Upload) (
 	}); err != nil {
 		return Summary{}, storage(err)
 	}
-	return Summary{ID: r.ID, Name: r.Name, KeyType: r.KeyType, UploadedAt: r.UploadedAt, Usable: true}, nil
+	return withPublicKey(Summary{ID: r.ID, Name: r.Name, KeyType: r.KeyType, UploadedAt: r.UploadedAt, Usable: true}, r), nil
 }
 
 // Rename changes a key's name; it needs no step-up (step-up covers only the
@@ -294,7 +306,7 @@ func (s *Service) replace(ctx context.Context, p principal.Principal, rq Replace
 	}); err != nil {
 		return Summary{}, storage(err)
 	}
-	return Summary{ID: current.ID, Name: current.Name, KeyType: next.KeyType, UploadedAt: current.UploadedAt, Usable: true}, nil
+	return withPublicKey(Summary{ID: current.ID, Name: current.Name, KeyType: next.KeyType, UploadedAt: current.UploadedAt, Usable: true}, next), nil
 }
 
 // Delete removes a key after a step-up for key.delete bound to its ID.

@@ -154,7 +154,7 @@ func TestBuildRefusesAPythonBackupWithAnOutdatedSecret(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Unsetenv("SECRET_KEY")
-	if code, _, e := runIn(t, "fixture-pw1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw1\nfixture-pw1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
 		t.Fatalf("create-admin: %s", e)
 	}
 	before := storedUsernames(t)

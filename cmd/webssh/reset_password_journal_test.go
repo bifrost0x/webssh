@@ -14,7 +14,7 @@ import (
 // the account's SSH terminals as the command says.
 func TestResetPasswordWithoutSessionJournalsAccountRevocation(t *testing.T) {
 	adminEnv(t)
-	if code, _, e := runIn(t, "fixture-pw1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw1\nfixture-pw1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
 		t.Fatalf("create-admin: %s", e)
 	}
 	ctx := t.Context()
@@ -29,7 +29,7 @@ func TestResetPasswordWithoutSessionJournalsAccountRevocation(t *testing.T) {
 	if _, err := server.FollowRevocations(ctx); err != nil {
 		t.Fatal(err)
 	}
-	code, out, e := runIn(t, "fixture-pw2\npassword2\n", "webssh", "reset-password", "--username", "admin1")
+	code, out, e := runIn(t, "fixture-pw2\nfixture-pw2\n", "webssh", "reset-password", "--username", "admin1")
 	if code != 0 {
 		t.Fatalf("reset: %d %s", code, e)
 	}

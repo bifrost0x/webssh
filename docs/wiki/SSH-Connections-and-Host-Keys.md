@@ -122,7 +122,10 @@ unusable and named in the migration report.
 database and the key material can decrypt the keys. Preserve the secret during
 updates and protect backups accordingly.
 
-The key manager supports upload/import, rename, replacement, and deletion.
+The key manager supports upload/import, rename, replacement, and deletion. It
+shows the SHA256 fingerprint of each usable key, and **Copy public key** puts
+its public key on the clipboard as one `authorized_keys` line, ready to add to
+`~/.ssh/authorized_keys` on a host.
 
 An `ssh-mldsa44-ed25519` key signs in only to servers that accept it (OpenSSH
 10.6 or later, where `PubkeyAcceptedAlgorithms` includes it, as it does by
