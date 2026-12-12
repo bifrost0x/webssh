@@ -1,22 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { assertControlsSeeded } from "./kit.mjs";
-import { page as hostKeyTrust } from "./host-key-trust/page.mjs";
-import { page as terminalFlow } from "./terminal-flow/page.mjs";
-import { simModel as terminalFlowModel } from "./terminal-flow/model.mjs";
-import { page as tmuxSessions } from "./tmux-sessions/page.mjs";
+import { pages } from "./pages.mjs";
 
 test("every slider starts at a value the model uses", () => {
-  for (const page of [terminalFlow, tmuxSessions, hostKeyTrust]) assert.doesNotThrow(() => assertControlsSeeded(page), page.slug);
+  for (const page of pages) assert.doesNotThrow(() => assertControlsSeeded(page), page.slug);
 });
 
 test("a slider without a start value fails the build", () => {
-  const page = { ...terminalFlow, variants: terminalFlow.variants.map((v) => ({ ...v, defaults: { tabRate: v.defaults.tabRate } })) };
-  assert.throws(() => assertControlsSeeded(page), /hostRate/);
+  const [first] = pages;
+  const page = { ...first, steps: first.steps.map((s) => ({ ...s, sim: {} })) };
+  assert.throws(() => assertControlsSeeded(page), /moment/);
 });
 
-test("terminal flow variants seed the model's host rate", () => {
-  for (const variant of terminalFlow.variants) {
-    assert.equal(variant.defaults.hostRate, terminalFlowModel({}, variant.name).hostRate);
+test("steps never override what a variant chooses", () => {
+  for (const page of pages) {
+    const variantKeys = new Set(page.variants.flatMap((v) => Object.keys(v.defaults)));
+    for (const step of page.steps) {
+      for (const key of Object.keys(step.sim)) assert.ok(!variantKeys.has(key), `${page.slug} step ${step.step} sets ${key}`);
+    }
+  }
+});
+
+test("every variant leads to a different result in the model", async () => {
+  for (const page of pages) {
+    const { simModel } = await import(`./${page.slug}/model.mjs`);
+    const last = page.steps.at(-1).sim;
+    const results = page.variants.map((v) => JSON.stringify(simModel({ ...last, ...v.defaults }, v.name)));
+    assert.equal(new Set(results).size, results.length, page.slug);
+  }
+});
+
+test("the last step's challenge is reachable with one of the variants", async () => {
+  for (const page of pages) {
+    const { simModel } = await import(`./${page.slug}/model.mjs`);
+    const last = page.steps.at(-1);
+    const check = new Function(`return (${last.tryOut.checkSrc});`)();
+    const solved = page.variants.some((v) => check(simModel({ ...last.sim, ...v.defaults }, v.name)));
+    assert.ok(solved, page.slug);
   }
 });

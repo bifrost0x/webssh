@@ -170,13 +170,17 @@ on the [product site](https://getwebssh.com/features.html).
 
 ## How It Works
 
-Three short interactive explainers, each built from the code and the Wiki:
+Four short interactive explainers answer the questions people ask before they
+install WebSSH. Each is built from the code and the Wiki.
 
 <table>
   <tr>
-    <td align="center" width="33%"><a href="https://getwebssh.com/explain/terminal-flow.html"><img src="docs/media/explain/terminal-flow.png" alt="Interactive explainer: how terminal output flows from the SSH host to the browser with backpressure" width="360"></a><br><a href="https://getwebssh.com/explain/terminal-flow.html">Terminal output and backpressure</a></td>
-    <td align="center" width="33%"><a href="https://getwebssh.com/explain/tmux-sessions.html"><img src="docs/media/explain/tmux-sessions.png" alt="Interactive explainer: detaching, ending and resuming a tmux session" width="360"></a><br><a href="https://getwebssh.com/explain/tmux-sessions.html">Detach, end and resume tmux</a></td>
-    <td align="center" width="33%"><a href="https://getwebssh.com/explain/host-key-trust.html"><img src="docs/media/explain/host-key-trust.png" alt="Interactive explainer: trusting an SSH host key on first use and handling a changed key" width="360"></a><br><a href="https://getwebssh.com/explain/host-key-trust.html">Host-key trust</a></td>
+    <td align="center" width="50%"><a href="https://getwebssh.com/explain/ssh-keys.html"><img src="docs/media/explain/ssh-keys.png" alt="Interactive explainer: where WebSSH stores SSH keys and what each kind of theft reaches" width="480"></a><br><a href="https://getwebssh.com/explain/ssh-keys.html">Where do my SSH keys live?</a></td>
+    <td align="center" width="50%"><a href="https://getwebssh.com/explain/carry-on.html"><img src="docs/media/explain/carry-on.png" alt="Interactive explainer: a terminal that keeps running when the laptop closes and continues on a phone" width="480"></a><br><a href="https://getwebssh.com/explain/carry-on.html">Close the laptop, carry on from your phone</a></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><a href="https://getwebssh.com/explain/server-copy.html"><img src="docs/media/explain/server-copy.png" alt="Interactive explainer: copying a file from one server to another without downloading it" width="480"></a><br><a href="https://getwebssh.com/explain/server-copy.html">Copy from server A to server B without downloading</a></td>
+    <td align="center" width="50%"><a href="https://getwebssh.com/explain/night-runs.html"><img src="docs/media/explain/night-runs.png" alt="Interactive explainer: a scheduled workflow on six hosts with a canary host first" width="480"></a><br><a href="https://getwebssh.com/explain/night-runs.html">One workflow, six hosts, 3 a.m.</a></td>
   </tr>
 </table>
 
