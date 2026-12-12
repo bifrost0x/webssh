@@ -2987,6 +2987,8 @@
             }
         });
 
+        const terminalWorkspaceShown = () => (document.body.dataset.primaryWorkspace || 'workspaces') === 'workspaces';
+
         document.addEventListener('keydown', (e) => {
             // Before the text-field early return: Tab from the last enabled
             // field of a dialog must stay inside it as well.
@@ -3001,8 +3003,10 @@
                 CommandLibrary.openLibrary();
             }
 
+            // The terminal search belongs to the session workspace; elsewhere
+            // Ctrl+F stays the browser's own search.
             if (e.ctrlKey && e.key.toLowerCase() === 'f') {
-                if (SessionManager.hasAnySessions()) {
+                if (SessionManager.hasAnySessions() && terminalWorkspaceShown()) {
                     e.preventDefault();
                     TerminalSearch.toggle();
                 }
