@@ -675,13 +675,14 @@ const TerminalManager = {
 
     // Report shapes xterm sends on its own: OSC and DCS strings, cursor and
     // status reports (CSI ... R / n), mode reports (CSI ... $y) and window
-    // reports (CSI ... t). Typed keys never take these shapes, except
-    // modified F3 (CSI 1;<mod>R), which is dropped only during a replay.
+    // reports (CSI ... t), device attributes (CSI ? ... c, CSI > ... c).
+    // Typed keys never take these shapes, except modified F3
+    // (CSI 1;<mod>R), which is dropped only during a replay.
     stripTerminalReports(data) {
         return data
             .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
             .replace(/\x1bP[^\x1b]*\x1b\\/g, '')
-            .replace(/\x1b\[[?]?[0-9;]*(?:R|n|\$y|t)/g, '');
+            .replace(/\x1b\[[?>]?[0-9;]*(?:R|n|c|\$y|t)/g, '');
     },
 
     endDirectorySyncReplay(sessionId, terminalKey) {
@@ -1061,6 +1062,9 @@ const TerminalManager = {
             // reconstruct modes or control sequences after transcript eviction.
             const rebuildTerminal = () => {
                 if (this.terminals[key] !== terminal) return;
+                // The writes in flight have passed the barrier. A replay
+                // among them was retired and never reaches its end.
+                delete this.replayWriteDepths[key];
 
                 const pendingOutput = this.pendingOutput[key] || [];
                 this.pendingOutput[key] = [];
