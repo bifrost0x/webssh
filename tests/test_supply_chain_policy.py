@@ -1183,3 +1183,10 @@ def test_staged_web_assets_leave_stray_secrets_out(tmp_path):
     staged = tmp_path / 'internal' / 'httpapi' / 'webassets'
     found = {path.relative_to(staged).as_posix() for path in staged.rglob('*') if path.is_file()}
     assert found == set(kept)
+
+
+def test_dependabot_skips_the_x509roots_fallback_pseudo_module():
+    config = (ROOT / '.github' / 'dependabot.yml').read_text(encoding='utf-8')
+    root = config.split('package-ecosystem: "gomod"')[1]
+    assert 'directory: "/"' in root
+    assert 'dependency-name: "golang.org/x/crypto/x509roots/fallback"' in root
