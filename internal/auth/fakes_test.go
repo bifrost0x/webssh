@@ -71,10 +71,11 @@ func (s *fakeSessions) EndRecovery(_ context.Context, _ *store.Tx, sessionID, re
 }
 
 type fakePending struct {
-	login     PendingLogin
-	err       error
-	completed []string
-	discarded int
+	login      PendingLogin
+	err        error
+	completed  []string
+	discarded  int
+	confirmErr error
 }
 
 func (f *fakePending) Pending(*http.Request) (PendingLogin, error) { return f.login, f.err }
@@ -83,6 +84,8 @@ func (f *fakePending) Complete(_ http.ResponseWriter, _ *http.Request, userID in
 	f.completed = append(f.completed, itoa(userID)+"|"+factor+"|"+string(a))
 	return "/", nil
 }
+
+func (f *fakePending) Confirm(context.Context, int64) error { return f.confirmErr }
 
 func (f *fakePending) Discard(http.ResponseWriter, *http.Request) error {
 	f.discarded++

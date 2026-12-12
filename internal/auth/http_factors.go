@@ -216,6 +216,12 @@ func (h *FactorHTTP) recoverySignIn(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, errRecoveryFailed)
 		return
 	}
+	// The account is confirmed before the code is spent: a directory that
+	// does not answer must not cost the user a recovery code.
+	if err := h.Pending.Confirm(ctx, pending.UserID); err != nil {
+		h.fail(w, r, errRecoveryFailed)
+		return
+	}
 	ok, err := h.Recovery.Consume(ctx, pending.UserID, code)
 	if err != nil {
 		h.fail(w, r, err)

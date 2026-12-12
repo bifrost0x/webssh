@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"time"
 )
@@ -23,6 +24,10 @@ type PendingSignIn interface {
 	// Complete turns the pending sign-in into a browser session with factor
 	// added to its methods and returns the continuation path.
 	Complete(w http.ResponseWriter, r *http.Request, userID int64, factor string, assurance Assurance) (continuation string, err error)
+	// Confirm checks at once that the account may still sign in, as
+	// Complete will; a factor spent on use (a recovery code) asks first,
+	// so a refused or unanswered check does not cost it.
+	Confirm(ctx context.Context, userID int64) error
 	// Discard drops the pending sign-in and queues the "Sign in again"
 	// notice with the name hint for the password form.
 	Discard(w http.ResponseWriter, r *http.Request) error

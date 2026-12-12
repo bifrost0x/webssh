@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/bifrost0x/webssh/internal/session"
@@ -28,6 +29,8 @@ func (s flowSignIn) Pending(r *http.Request) (PendingLogin, error) {
 func (s flowSignIn) Complete(w http.ResponseWriter, r *http.Request, userID int64, factor string, assurance Assurance) (string, error) {
 	return s.f.CompletePending(w, r, userID, factor, session.Assurance(assurance))
 }
+
+func (s flowSignIn) Confirm(ctx context.Context, userID int64) error { return s.f.confirm(ctx, userID) }
 
 // Discard drops the pending sign-in. Like the Python release it leaves
 // the one-shot hint for the password form: the source and the name the

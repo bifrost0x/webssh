@@ -136,6 +136,13 @@ func TestRecoveryCodeRoutes(t *testing.T) {
 	if code, _ := e.do(t, nil, "POST", "/api/auth/recovery", `{"code": "0000-0000-0000-0000-0000"}`, ""); code != 401 {
 		t.Fatalf("wrong code: %d", code)
 	}
+	// An account check that fails (a directory that does not answer)
+	// refuses the sign-in but leaves the code unspent.
+	e.pending.confirmErr = errors.New("directory unavailable")
+	if code, _ := e.do(t, nil, "POST", "/api/auth/recovery", `{"code": "`+codes[0].(string)+`"}`, ""); code != 401 || len(e.pending.completed) != 0 {
+		t.Fatalf("unconfirmed account: %d %v", code, e.pending.completed)
+	}
+	e.pending.confirmErr = nil
 	code, out = e.do(t, nil, "POST", "/api/auth/recovery", `{"code": "`+codes[0].(string)+`"}`, "")
 	if code != 200 || out["recovery_required"] != true || out["continuation"] != "/ssh/security" {
 		t.Fatalf("recovery: %d %v", code, out)
