@@ -3,6 +3,7 @@ package local
 import (
 	"context"
 	"path/filepath"
+	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -47,5 +48,38 @@ func TestCloseWaitsForAbandonedCall(t *testing.T) {
 			t.Fatal("abandoned call never finished")
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// Closes queued behind a call that does not return wait in one queue,
+// not in a goroutine each, run only after the call returned, and a close
+// queued while no call runs is not held back.
+func TestCleanupQueueWaitsForAbandonedCalls(t *testing.T) {
+	l := newLimiter(4, time.Second)
+	stuck := l.track()
+	before := runtime.NumGoroutine()
+	var closed atomic.Int64
+	for range 200 {
+		cleanup(l, func() error { closed.Add(1); return nil })
+	}
+	if n := runtime.NumGoroutine() - before; n > 2 {
+		t.Fatalf("%d goroutines for 200 queued closes", n)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if n := closed.Load(); n != 0 {
+		t.Fatalf("%d closes ran while the call still used the descriptor", n)
+	}
+	l.release(stuck)
+	deadline := time.Now().Add(5 * time.Second)
+	for closed.Load() != 200 {
+		if time.Now().After(deadline) {
+			t.Fatalf("closes after release: %d of 200", closed.Load())
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	var direct atomic.Bool
+	cleanup(l, func() error { direct.Store(true); return nil })
+	if !direct.Load() {
+		t.Fatal("a close with no running call did not run at once")
 	}
 }

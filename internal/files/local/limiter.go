@@ -32,6 +32,15 @@ type limiter struct {
 	// descriptor (cleanup).
 	runningMu sync.Mutex
 	running   map[chan struct{}]struct{}
+	// deferred holds the cleanups that wait for abandoned calls, in
+	// order; draining is true while one goroutine works through them.
+	deferred []deferredCleanup
+	draining bool
+}
+
+type deferredCleanup struct {
+	wait []chan struct{}
+	fn   func() error
 }
 
 func newLimiter(maxOps int, timeout time.Duration) *limiter {
@@ -134,17 +143,54 @@ func do(ctx context.Context, l *limiter, fn func() error) error {
 // a slot: now when one frees up within the operation timeout, otherwise
 // in the background as soon as one does. A call that started and timed
 // out goes on by itself.
+//
+// While calls that outlived their caller still run, the cleanup waits
+// for them in a queue that one goroutine per source works through. A
+// call that never returns (a hard mount whose server is gone) then holds
+// back the closes queued after it, but not a goroutine for each: closing
+// earlier is unsafe, as the call may still use the descriptor's number.
 func cleanup(l *limiter, fn func() error) {
-	if pending := l.abandoned(); len(pending) > 0 {
-		go func() {
-			for _, ch := range pending {
-				<-ch
-			}
-			cleanupNow(l, fn)
-		}()
+	l.runningMu.Lock()
+	if len(l.running) == 0 {
+		l.runningMu.Unlock()
+		cleanupNow(l, fn)
 		return
 	}
-	cleanupNow(l, fn)
+	wait := make([]chan struct{}, 0, len(l.running))
+	for ch := range l.running {
+		wait = append(wait, ch)
+	}
+	l.deferred = append(l.deferred, deferredCleanup{wait: wait, fn: fn})
+	start := !l.draining
+	l.draining = true
+	l.runningMu.Unlock()
+	if start {
+		go l.drain()
+	}
+}
+
+// drain runs the queued cleanups in order. Each waits for the calls that
+// ran when it was queued. A later entry waits at least for those calls of
+// an earlier one that were still running, so it is never ready first and
+// the order costs no time.
+func (l *limiter) drain() {
+	for {
+		l.runningMu.Lock()
+		if len(l.deferred) == 0 {
+			l.draining = false
+			l.deferred = nil
+			l.runningMu.Unlock()
+			return
+		}
+		next := l.deferred[0]
+		l.deferred[0] = deferredCleanup{}
+		l.deferred = l.deferred[1:]
+		l.runningMu.Unlock()
+		for _, ch := range next.wait {
+			<-ch
+		}
+		cleanupNow(l, next.fn)
+	}
 }
 
 func cleanupNow(l *limiter, fn func() error) {
