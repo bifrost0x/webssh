@@ -3,6 +3,7 @@ package automation
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -99,6 +100,31 @@ func TestPermissionJobRefusesSpecialBitsAndChangedState(t *testing.T) {
 	st = e.wait(t, id, permCompleted, permFailed)
 	if jsonMember(st, "code") != string(fault.MetadataChanged) || len(e.tree.chmods) != 0 {
 		t.Fatalf("changed object: %s %v", st, e.tree.chmods)
+	}
+}
+
+// A deep tree must be planned with about two reads per object: each parent
+// is read once per pass, not once per object below it, so the documented
+// member limit stays within the scan time over a slow link.
+func TestPermissionJobReadsEachParentOncePerPass(t *testing.T) {
+	t.Parallel()
+	e := newPermEnv(t)
+	delete(e.tree.nodes, "/work/setuid")
+	deep := "/work/a/b/c/d"
+	for _, d := range []string{"/work/a", "/work/a/b", "/work/a/b/c", deep} {
+		e.tree.nodes[d] = 0o040755
+	}
+	const files = 200
+	for i := range files {
+		e.tree.nodes[deep+"/f"+strconv.Itoa(i)] = 0o100644
+	}
+	id := e.prepare(t, true, deep)
+	e.wait(t, id, permReady)
+	e.tree.mu.Lock()
+	reads := e.tree.lstats
+	e.tree.mu.Unlock()
+	if members := files + 1; reads > 3*members {
+		t.Fatalf("%d reads for %d objects", reads, members)
 	}
 }
 
