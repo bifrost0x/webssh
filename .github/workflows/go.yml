@@ -334,7 +334,7 @@ jobs:
           cache: false
 
       - name: Build an image with iproute2
-        run: printf 'FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf\nRUN apk add --no-cache iproute2\n' | docker build -t webssh-netns-tools -
+        run: printf 'FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc\nRUN apk add --no-cache iproute2\n' | docker build -t webssh-netns-tools -
 
       - name: Route tests in a crafted namespace
         env:

@@ -48,7 +48,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
        -ldflags "-s -w -X github.com/bifrost0x/webssh/internal/buildinfo.version=${VERSION} -X github.com/bifrost0x/webssh/internal/buildinfo.revision=${VCS_REF}" \
        -o /out/webssh ./cmd/webssh
 
-FROM --platform=$BUILDPLATFORM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS rootfs
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS rootfs
 # CI changes this value per run so the CA bundle cannot come from a stale
 # layer; Trivy does not see the bundle in a scratch image.
 ARG OS_PACKAGE_REFRESH=local
