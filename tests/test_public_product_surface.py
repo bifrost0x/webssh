@@ -177,9 +177,12 @@ def test_published_site_uses_the_fixed_capture_theme_logo_and_accent(built_site)
     assert published == (ROOT / 'assets/webssh-logo.svg').read_bytes()
     assert b'var(' not in published
     styles = (ROOT / 'site/styles.css').read_text(encoding='utf-8')
-    assert '--accent-primary: #48a3b1;' in styles
-    for blue in ('#5b9cf6', '#8dbcfb', '#9bc6ff'):
-        assert blue not in styles
+    # The captures show the glass theme, so the site takes its accent.
+    assert '--accent-primary: #5b9cf6;' in styles
+    assert b'#5b9cf6' in published
+    for teal in ('#48a3b1', '#62b8c4', '#7cc3cd'):
+        assert teal not in styles
+        assert teal.encode() not in published
 
 
 def test_public_site_avoids_tracking_and_browser_storage():
@@ -401,3 +404,38 @@ def test_demo_links_bypass_previously_cached_tour(built_site):
     assert 'assets/webssh-themes.gif' in readme
     assert 'Watch the 60-second' not in readme
     assert 'Music:' not in readme
+
+
+EXPLAINERS = ('terminal-flow', 'tmux-sessions', 'host-key-trust')
+
+
+def test_published_explainers_admit_only_their_own_script_and_style(built_site):
+    """The explainer pages run offline under a hash-pinned policy without eval."""
+    import re
+    for slug in EXPLAINERS:
+        html = (built_site / 'explain' / f'{slug}.html').read_text(encoding='utf-8')
+        policy = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html).group(1)
+        directives = dict(part.strip().split(' ', 1) for part in policy.split(';'))
+        assert directives['default-src'] == "'none'"
+        assert directives['connect-src'] == "'none'"
+        assert 'unsafe' not in policy
+        scripts = re.findall(r'<script>([\s\S]*?)</script>', html)
+        styles = re.findall(r'<style>([\s\S]*?)</style>', html)
+        assert len(scripts) == len(styles) == 1
+        digest = lambda text: base64.b64encode(hashlib.sha256(text.encode()).digest()).decode()
+        assert directives['script-src'] == f"'sha256-{digest(scripts[0])}'"
+        assert directives['style-src'] == f"'sha256-{digest(styles[0])}'"
+        assert 'new Function' not in html
+        assert not re.search(r'(src|href)="https?://', html)
+        for forbidden in ('localStorage', 'sessionStorage', 'document.cookie', 'sendBeacon'):
+            assert forbidden not in html
+
+
+def test_readme_and_wiki_link_every_explainer():
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    wiki = ''.join(path.read_text(encoding='utf-8') for path in (ROOT / 'docs/wiki').glob('*.md'))
+    for slug in EXPLAINERS:
+        url = f'https://getwebssh.com/explain/{slug}.html'
+        assert url in readme and url in wiki
+        assert (ROOT / 'docs/media/explain' / f'{slug}.png').is_file()
+        assert (ROOT / 'docs/explain' / slug / 'model.test.mjs').is_file()
