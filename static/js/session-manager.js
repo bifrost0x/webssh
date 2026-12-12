@@ -729,8 +729,14 @@ const SessionManager = {
             if (this.sessions[sessionId] !== session || !session.connected) {
                 return;
             }
+            // The key or route may have been deleted while the question was open.
+            const confirmed = this.reconnectPlan(session);
+            if (confirmed.mode === 'form') {
+                this.prefillConnectionForm(sessionId, true);
+                return;
+            }
 
-            const connectionData = window.SessionReconnectPlan.reconnectPayload(session, plan);
+            const connectionData = window.SessionReconnectPlan.reconnectPayload(session, confirmed);
             // app.js treats a reconnect_ request id as the reconnect of an
             // existing tab; startConnection would give it a req_ id instead.
             connectionData.client_request_id = `reconnect_${Date.now().toString(36)}`;

@@ -21,7 +21,7 @@ function setup({jumps = {bastion: {id: 'bastion', auth_type: 'key'}}, keys = [{i
     manager.sessions.test = {host: 'private.example', port: 22, username: 'test', keyId: 'key',
         authType: 'key', viaJump: 'bastion.example', jumpHostId: 'bastion', connected: true,
         useTmux: true, tmuxSessionName: 'test'};
-    return {manager, sent};
+    return {manager, sent, window: context.window};
 }
 
 for (const persistent of [false, true]) {
@@ -61,6 +61,18 @@ for (const persistent of [false, true]) {
         });
     }
 }
+
+test('a key deleted while the reconnect question is open keeps the session and opens the form (R2)', async () => {
+    const keys = [{id: 'key', usable: true}];
+    const {manager, sent, window} = setup({keys});
+    window.WebSSHConfirm.ask = async () => { keys.length = 0; return true; };
+    let form = false;
+    manager.prefillConnectionForm = (_id, force) => { form = force; };
+    manager.closeSession = () => assert.fail('closed although the key was deleted meanwhile');
+    await manager.requestReconnect('test');
+    assert.equal(form, true);
+    assert.equal(sent.length, 0);
+});
 
 test('a deleted key sends a persistent candidate to the form instead of dialing (R1)', () => {
     const {manager, sent} = setup({keys: []});
