@@ -57,6 +57,15 @@ func TestProxyCIDRsTrustEveryone(t *testing.T) {
 	if !hasWarning(warns, WarnProxy, "TRUSTED_PROXY_CIDRS", "every address") {
 		t.Errorf("warns %v", warns)
 	}
+	// The IPv4-mapped range matches every IPv4 peer.
+	_, warns = mustLoad(t, map[string]string{"TRUSTED_PROXIES": "1", "TRUSTED_PROXY_CIDRS": "::ffff:0:0/96"})
+	if !hasWarning(warns, WarnProxy, "TRUSTED_PROXY_CIDRS", "every IPv4 address") {
+		t.Errorf("mapped range: warns %v", warns)
+	}
+	_, warns = mustLoad(t, map[string]string{"TRUSTED_PROXIES": "1", "TRUSTED_PROXY_CIDRS": "::ffff:10.0.0.0/104"})
+	if warningFor(warns, WarnProxy, "TRUSTED_PROXY_CIDRS") {
+		t.Errorf("a narrow mapped range: warns %v", warns)
+	}
 }
 
 func TestSecretFileCreation(t *testing.T) {
