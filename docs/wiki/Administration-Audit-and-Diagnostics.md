@@ -47,10 +47,10 @@ Sign-ins and SSH connections write these entries:
 |---|---|---|---|
 | `LOGIN_SUCCESS`, `LOGIN_FAILED` | INFO | password sign-in | `user`, `ip`, `user_agent` |
 | `AUTHENTICATION_SUCCESS` | INFO | a sign-in is complete, including a second factor, with any method | `user`, `primary_method`, `assurance`, `methods`, `ip_address`, `user_agent` |
-| `RATE_LIMIT_EXCEEDED` | WARNING | a sign-in, registration or password change refused by a rate limit (the page answers `429`) | `endpoint`, `ip`, `user` when known |
-| `SSH_SESSION_OPENED` | INFO | a terminal session is connected | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `route`, `auth`, `key_id`, `tmux_session`, `tmux_reattach`, `kex` |
+| `RATE_LIMIT_EXCEEDED` | WARNING | a request refused by a rate limit; password and directory sign-in, registration and password change answer `429` | `endpoint`; `ip`, `user` or `dn` when known |
+| `SSH_SESSION_OPENED` | INFO | a terminal session is connected | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `route`, `jump_host` (via a jump host), `auth`, `key_id`, `tmux_session`, `tmux_reattach`, `kex` |
 | `SSH_SESSION_CLOSED` | INFO | a terminal session ends | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `reason`, `duration_seconds` |
-| `SSH_CONNECT_FAILED` | WARNING | a terminal connection attempt fails | `user`, `user_id`, `ip_address`, `host`, `port`, `ssh_user`, `route`, `error` (the error code) |
+| `SSH_CONNECT_FAILED` | WARNING | a terminal connection attempt fails | `user`, `user_id`, `ip_address`, `host`, `port`, `ssh_user`, `route`, `jump_host` (via a jump host), `error` (the error code) |
 | `SSH_HOST_KEY_TRUSTED` | INFO | a user confirmed an unknown host key and it was saved | `user_id`, `host`, `port`, `hop`, `key_type`, `fingerprint` |
 | `SSH_HOST_KEY_MISMATCH` | WARNING | a host presented a key other than the saved one; the connection was refused | as above, plus `pinned` (the saved keys as `type fingerprint`, comma-separated) |
 | `SSH_HOST_KEY_REVOKED_PRESENTED` | WARNING | a host presented a revoked key; the connection was refused | as `SSH_HOST_KEY_TRUSTED` |
