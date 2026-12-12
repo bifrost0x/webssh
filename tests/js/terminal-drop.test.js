@@ -105,13 +105,21 @@ test('a folder that already exists is filled; a file of that name still stops th
         h.receive(listing, {...h.requests[1].payload, error: 'Not a directory', code: 'NOT_A_DIRECTORY', files: []});
         return {h, operation, reads: () => reads};
     };
+    const closesProbe = h => {
+        const cancel = h.requests.find(r => r.name === 'cancel_directory_listing');
+        assert.ok(cancel, 'the probe listing is closed');
+        assert.equal(cancel.payload.listing_request_id, h.requests[1].payload.request_id);
+        assert.equal(cancel.payload.source_id, h.requests[1].payload.source_id);
+    };
     const exists = await run('directory_listing');
     await exists.operation;
+    closesProbe(exists.h);
     assert.equal(exists.h.uploads.length, 1);
     assert.equal(exists.h.uploads[0][2], './folder/a.txt');
     assert.equal(exists.h.listenerCount(), 0);
     const file = await run('error');
     await assert.rejects(file.operation, /already exists/);
+    closesProbe(file.h);
     assert.equal(file.reads(), 0);
     assert.equal(file.h.uploads.length, 0);
     assert.equal(file.h.listenerCount(), 0);

@@ -242,10 +242,10 @@ class DragDropManager {
 
   // Sends one file request and waits for its answer: the success event or
   // an error with the same request id.
-  fileRequest(event, payload, successEvent, session, timeoutMessage) {
+  fileRequest(event, payload, successEvent, session, timeoutMessage,
+    requestId = `terminal-drop:${event}:${Date.now()}:${++this.directoryRequestSequence}`) {
     this.assertConnected(session);
     const socket = window.socket;
-    const requestId = `terminal-drop:${event}:${Date.now()}:${++this.directoryRequestSequence}`;
     return new Promise((resolve, reject) => {
       const cleanup = () => {
         clearTimeout(timer);
@@ -278,10 +278,19 @@ class DragDropManager {
       await this.fileRequest('create_directory', {source_id: sourceId, remote_path: path}, 'directory_created', session, timeout);
     } catch (error) {
       if (error.code !== 'CONFLICT') throw error;
+      const listingId = `terminal-drop:list_directory:${Date.now()}:${++this.directoryRequestSequence}`;
       try {
-        await this.fileRequest('list_directory', {source_id: sourceId, remote_path: path, cursor: 0}, 'directory_listing', session, timeout);
+        await this.fileRequest('list_directory', {source_id: sourceId, remote_path: path, cursor: 0}, 'directory_listing', session, timeout, listingId);
       } catch {
         throw error;
+      } finally {
+        // Only the first page is read: a larger folder would otherwise keep
+        // one of the few open listings of this user until it expires.
+        try {
+          window.socket.emit('cancel_directory_listing', {
+            source_id: sourceId, request_id: `${listingId}:cancel`, listing_request_id: listingId,
+          });
+        } catch { /* the listing expires on its own */ }
       }
     }
   }
