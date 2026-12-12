@@ -46,7 +46,7 @@ const permissionsPolicy = "accelerometer=(), camera=(), display-capture=(), geol
 // Python release's add_security_headers does. Cache-Control defaults to
 // no-store: pages and API answers carry account data; the static handler
 // sets its own policy. Cross-Origin-Resource-Policy keeps other sites from
-// embedding answers; the static handler relaxes it for its files.
+// embedding answers, static files included.
 func setSecurityHeaders(h http.Header, cfg config.Config) {
 	h.Set("Content-Security-Policy", contentSecurityPolicy)
 	h.Set("X-Frame-Options", "DENY")
