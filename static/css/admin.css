@@ -1129,6 +1129,21 @@
     padding-bottom: 16px;
 }
 
+.admin-local-sources > #localSourcesEmpty {
+    margin: 0;
+    padding: 12px 0 0;
+}
+
+.admin-local-sources > .admin-table-wrap {
+    border: 0;
+    border-radius: 0;
+}
+
+.admin-local-sources > .admin-toolbar {
+    margin: 0;
+    padding: 14px 0 0;
+}
+
 #signInProtection .form-control {
     width: min(100%, 160px);
 }
