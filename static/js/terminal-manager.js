@@ -59,6 +59,16 @@ const TerminalManager = {
         return url.href;
     },
 
+    // A very long address would push the buttons out of the dialog. The
+    // middle of it is left out; the host line above names the target in
+    // full, and the link opens with the whole address.
+    shortLinkAddress(address, limit = 300) {
+        const chars = Array.from(address);
+        if (chars.length <= limit) return address;
+        const tail = Math.floor(limit / 4);
+        return `${chars.slice(0, limit - tail - 1).join('')}…${chars.slice(-tail).join('')}`;
+    },
+
     async activateTerminalLink(event, uri) {
         const target = this.terminalLinkTarget(uri);
         if (!target) return false;
@@ -66,10 +76,11 @@ const TerminalManager = {
         // registrable domain. The address stays on its own line so no
         // punctuation reads as part of it.
         const host = new URL(target).host;
+        const shown = this.shortLinkAddress(target);
         const template = window.i18n?.t('terminal.openLinkConfirm');
         const message = template && template !== 'terminal.openLinkConfirm'
-            ? template.replace(/\{(host|url)\}/g, (_match, name) => (name === 'host' ? host : target))
-            : `Do you want to open this link?\n\nHost: ${host}\n${target}\n\nWARNING: This link could potentially be dangerous`;
+            ? template.replace(/\{(host|url)\}/g, (_match, name) => (name === 'host' ? host : shown))
+            : `Do you want to open this link?\n\nHost: ${host}\n${shown}\n\nWARNING: This link could potentially be dangerous`;
         // The question is the title; host, address and warning follow it.
         const [question, ...details] = message.split('\n\n');
         const openLabel = window.i18n?.t('terminal.openLink');
