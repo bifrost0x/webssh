@@ -2909,6 +2909,8 @@ window.i18n.registerLocales({
         "admin.featureAdminDisabled": "{feature}：可用，但尚未在管理面板中启用。",
         'admin.deploymentConfiguration': '部署配置',
         'admin.openSetupGuide': '打开设置指南',
+        'admin.passkeyAddressUnusable': '通行密钥需要主机名和 HTTPS。当前页面所用的地址无法使用通行密钥；请先通过 WebSSH 的 HTTPS 主机名打开。',
+        'admin.passkeyAddressLines': '请为此地址在环境中设置以下几行并重启 WebSSH。之后所有人只能通过此地址使用通行密钥登录。',
         'admin.featureStatusLoaded': '功能状态已加载',
         'admin.noAuthenticationFeatures': '未报告身份验证功能',
         'admin.featureStatusLoading': '正在加载功能状态…',

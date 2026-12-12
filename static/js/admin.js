@@ -1580,6 +1580,30 @@
         return definition ? t(...definition) : name;
     }
 
+    // Why passkeys cannot be switched on here, for the address this page is
+    // open on: an IP address or plain HTTP cannot carry them at all; a host
+    // name over HTTPS gets the three lines to set before a restart.
+    function passkeyAddressAdvice() {
+        const advice = window.WebSSHSecurityUI.passkeyAddress(window.location);
+        const box = document.createElement('div');
+        box.className = 'admin-passkey-advice';
+        const text = document.createElement('p');
+        text.className = 'admin-muted';
+        if (!advice.usable) {
+            text.textContent = t('admin.passkeyAddressUnusable',
+                'Passkeys need a host name and HTTPS. The address this page is open on cannot use them; open WebSSH through its HTTPS host name first.');
+            box.appendChild(text);
+            return box;
+        }
+        text.textContent = t('admin.passkeyAddressLines',
+            'For this address, set these lines in the environment and restart WebSSH. Everyone then signs in with passkeys through this address only.');
+        const lines = document.createElement('pre');
+        lines.className = 'admin-passkey-lines';
+        lines.textContent = advice.lines.join('\n');
+        box.append(text, lines);
+        return box;
+    }
+
     function renderSecurityFeatures(features) {
         const list = document.getElementById('securityFeatureList');
         const status = document.getElementById('securityFeatureStatus');
@@ -1632,6 +1656,9 @@
                 guide.textContent = t('admin.openSetupGuide', 'Open setup guide');
                 configurationBody.appendChild(guide);
                 configuration.append(summary, configurationBody);
+                if (state.name === 'passkey' && !feature.deployment_allowed) {
+                    configuration.appendChild(passkeyAddressAdvice());
+                }
                 row.appendChild(configuration);
             }
             list.appendChild(row);

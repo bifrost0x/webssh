@@ -2910,6 +2910,8 @@ window.i18n.registerLocales({
         "admin.featureAdminDisabled": "{feature}: khả dụng nhưng chưa được bật trong bảng quản trị.",
         'admin.deploymentConfiguration': 'Cấu hình triển khai',
         'admin.openSetupGuide': 'Mở hướng dẫn thiết lập',
+        'admin.passkeyAddressUnusable': 'Passkey cần tên máy chủ và HTTPS. Địa chỉ đang mở trang này không dùng được passkey; hãy mở WebSSH qua tên máy chủ HTTPS trước.',
+        'admin.passkeyAddressLines': 'Với địa chỉ này, hãy đặt các dòng sau trong môi trường rồi khởi động lại WebSSH. Sau đó mọi người chỉ đăng nhập bằng passkey qua địa chỉ này.',
         'admin.featureStatusLoaded': 'Đã tải trạng thái tính năng',
         'admin.noAuthenticationFeatures': 'Không có tính năng xác thực nào được báo cáo',
         'admin.featureStatusLoading': 'Đang tải trạng thái tính năng…',

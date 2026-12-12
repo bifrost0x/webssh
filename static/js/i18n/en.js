@@ -2915,6 +2915,8 @@ window.i18n.registerLocales({
         "admin.featureAdminDisabled": "{feature}: available but not activated in the admin panel.",
         'admin.deploymentConfiguration': 'Deployment configuration',
         'admin.openSetupGuide': 'Open setup guide',
+        'admin.passkeyAddressUnusable': 'Passkeys need a host name and HTTPS. The address this page is open on cannot use them; open WebSSH through its HTTPS host name first.',
+        'admin.passkeyAddressLines': 'For this address, set these lines in the environment and restart WebSSH. Everyone then signs in with passkeys through this address only.',
         'admin.featureStatusLoaded': 'Feature status loaded',
         'admin.noAuthenticationFeatures': 'No authentication features reported',
         'admin.featureStatusLoading': 'Loading feature status…',

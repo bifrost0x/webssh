@@ -1049,6 +1049,17 @@
     overflow-wrap: anywhere;
 }
 
+.admin-passkey-lines {
+    margin: 6px 0 0;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
 .admin-settings-status {
     margin: 0;
     padding: 10px 18px;
