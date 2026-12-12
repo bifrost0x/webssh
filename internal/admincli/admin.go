@@ -210,7 +210,7 @@ func (a *Admin) resetPassword(ctx context.Context, p parsed, o IO) error {
 	if err != nil {
 		return err
 	}
-	if msg := local.ValidateNew(password); msg != "" {
+	if _, msg := local.ValidateNew(acc.Username, password); msg != "" {
 		return fail("%s", msg)
 	}
 	hash, err := a.Passwords.Hash(ctx, password)

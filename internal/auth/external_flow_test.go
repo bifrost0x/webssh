@@ -100,7 +100,7 @@ func externalRequest(b *browser) (*httptest.ResponseRecorder, *http.Request) {
 func TestSignInExternal(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	a := e.createUser(t, "alice", "password1")
+	a := e.createUser(t, "alice", "fixture-pw1")
 	b := e.browser()
 	b.do("GET", "/login", nil)
 	authTime := e.clock.now().Add(-time.Minute)

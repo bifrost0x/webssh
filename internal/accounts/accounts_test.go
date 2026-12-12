@@ -3,6 +3,7 @@ package accounts
 import (
 	"context"
 	json "encoding/json/v2"
+	"github.com/bifrost0x/webssh/internal/auth/local"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -26,11 +27,8 @@ type fakeCredentials struct {
 	hashes atomic.Int32
 }
 
-func (f *fakeCredentials) ValidateNew(pw string) string {
-	if len([]rune(pw)) < 8 {
-		return "Password must be at least 8 characters"
-	}
-	return ""
+func (f *fakeCredentials) ValidateNew(username, pw string) (string, string) {
+	return local.ValidateNew(username, pw)
 }
 
 func (f *fakeCredentials) Hash(_ context.Context, pw string) (string, error) {
@@ -94,7 +92,7 @@ func message(err error) string {
 func TestCreateFirstAccountIsAdmin(t *testing.T) {
 	t.Parallel()
 	s, audit := newService(t)
-	a, err := s.Create(t.Context(), CreateRequest{Username: "admin", Password: "password1", FirstOnly: true})
+	a, err := s.Create(t.Context(), CreateRequest{Username: "admin", Password: "fixture-pw1", FirstOnly: true})
 	if err != nil || !a.IsAdmin || a.ID != 1 {
 		t.Fatalf("%+v %v", a, err)
 	}
@@ -104,10 +102,10 @@ func TestCreateFirstAccountIsAdmin(t *testing.T) {
 	if got := audit.list(); len(got) != 1 || got[0] != "INITIAL_ADMIN_REGISTERED" {
 		t.Fatalf("audit %v", got)
 	}
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "second", Password: "password1", FirstOnly: true}); message(err) != "Registration is currently disabled." {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "second", Password: "fixture-pw1", FirstOnly: true}); message(err) != "Registration is currently disabled." {
 		t.Fatalf("bootstrap reopened: %v", err)
 	}
-	b, err := s.Create(t.Context(), CreateRequest{Username: "second", Password: "password1"})
+	b, err := s.Create(t.Context(), CreateRequest{Username: "second", Password: "fixture-pw1"})
 	if err != nil || b.IsAdmin {
 		t.Fatalf("%+v %v", b, err)
 	}
@@ -124,13 +122,13 @@ func TestCreateValidation(t *testing.T) {
 		req  CreateRequest
 		want string
 	}{
-		{CreateRequest{Username: "ab", Password: "password1"}, "Username must be between 3 and 32 characters"},
-		{CreateRequest{Username: strings.Repeat("a", 33), Password: "password1"}, "Username must be between 3 and 32 characters"},
-		{CreateRequest{Username: "jörg", Password: "password1"}, "Username can only contain letters, numbers, and underscores"},
-		{CreateRequest{Username: "a b", Password: "password1"}, "Username can only contain letters, numbers, and underscores"},
-		{CreateRequest{Username: "STRASSE", Password: "password1"}, "Username already exists"},
-		{CreateRequest{Username: "boss", Password: "password1"}, "Username already exists"}, // reserved by ADMIN_USERS
-		{CreateRequest{Username: "GHOST", Password: "password1"}, "Username already exists"},
+		{CreateRequest{Username: "ab", Password: "fixture-pw1"}, "Username must be between 3 and 32 characters"},
+		{CreateRequest{Username: strings.Repeat("a", 33), Password: "fixture-pw1"}, "Username must be between 3 and 32 characters"},
+		{CreateRequest{Username: "jörg", Password: "fixture-pw1"}, "Username can only contain letters, numbers, and underscores"},
+		{CreateRequest{Username: "a b", Password: "fixture-pw1"}, "Username can only contain letters, numbers, and underscores"},
+		{CreateRequest{Username: "STRASSE", Password: "fixture-pw1"}, "Username already exists"},
+		{CreateRequest{Username: "boss", Password: "fixture-pw1"}, "Username already exists"}, // reserved by ADMIN_USERS
+		{CreateRequest{Username: "GHOST", Password: "fixture-pw1"}, "Username already exists"},
 		{CreateRequest{Username: "valid_1", Password: "short"}, "Password must be at least 8 characters"},
 	} {
 		_, err := s.Create(t.Context(), c.req)
@@ -139,7 +137,7 @@ func TestCreateValidation(t *testing.T) {
 		}
 	}
 	// An administrator may create a reserved name.
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "boss", Password: "password1", ByAdmin: true}); err != nil {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "boss", Password: "fixture-pw1", ByAdmin: true}); err != nil {
 		t.Fatal(err)
 	}
 	if s.Credentials.(*fakeCredentials).hashes.Load() != 1 {
@@ -152,17 +150,17 @@ func TestCreateValidation(t *testing.T) {
 func TestCreateRefusesOtherReservedNames(t *testing.T) {
 	t.Parallel()
 	s, _ := newService(t)
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "first", Password: "password1", FirstOnly: true}); err != nil {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "first", Password: "fixture-pw1", FirstOnly: true}); err != nil {
 		t.Fatal(err)
 	}
 	s.Reserved = func(name string) (string, bool) { return "LOCAL_SOURCES_FILE", FoldName(name) == "media_user" }
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "Media_User", Password: "password1"}); message(err) != "Username already exists" {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "Media_User", Password: "fixture-pw1"}); message(err) != "Username already exists" {
 		t.Fatalf("reserved name registered: %v", err)
 	}
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "other_user", Password: "password1"}); err != nil {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "other_user", Password: "fixture-pw1"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "media_user", Password: "password1", ByAdmin: true}); err != nil {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "media_user", Password: "fixture-pw1", ByAdmin: true}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -173,7 +171,7 @@ func TestCreateRefusesOtherReservedNames(t *testing.T) {
 func TestCreateRefusesGrantedNames(t *testing.T) {
 	t.Parallel()
 	s, _ := newService(t)
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "first", Password: "password1", FirstOnly: true}); err != nil {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "first", Password: "fixture-pw1", FirstOnly: true}); err != nil {
 		t.Fatal(err)
 	}
 	s.Reserved = func(string) (string, bool) { return "LOCAL_SOURCES_FILE", false }
@@ -181,11 +179,11 @@ func TestCreateRefusesGrantedNames(t *testing.T) {
 		return "TAILSCALE_SSH_ALLOWED_WEBSSH_USERS", FoldName(name) == "operator"
 	}
 	for _, name := range []string{"operator", "Operator"} {
-		if _, err := s.Create(t.Context(), CreateRequest{Username: name, Password: "password1"}); message(err) != "Username already exists" {
+		if _, err := s.Create(t.Context(), CreateRequest{Username: name, Password: "fixture-pw1"}); message(err) != "Username already exists" {
 			t.Fatalf("%s registered: %v", name, err)
 		}
 	}
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "operator", Password: "password1", ByAdmin: true}); err != nil {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "operator", Password: "fixture-pw1", ByAdmin: true}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -194,7 +192,7 @@ func TestCreateRefusesGrantedNames(t *testing.T) {
 func TestFirstAccountMayTakeReservedName(t *testing.T) {
 	t.Parallel()
 	s, _ := newService(t, "root_admin")
-	if a, err := s.Create(t.Context(), CreateRequest{Username: "root_admin", Password: "password1", FirstOnly: true}); err != nil || !a.IsAdmin {
+	if a, err := s.Create(t.Context(), CreateRequest{Username: "root_admin", Password: "fixture-pw1", FirstOnly: true}); err != nil || !a.IsAdmin {
 		t.Fatalf("%+v %v", a, err)
 	}
 }
@@ -207,7 +205,7 @@ func TestBootstrapRace(t *testing.T) {
 	var ok atomic.Int32
 	for i := range 16 {
 		wg.Go(func() {
-			_, err := s.Create(context.Background(), CreateRequest{Username: "user" + string(rune('a'+i)), Password: "password1", FirstOnly: true})
+			_, err := s.Create(context.Background(), CreateRequest{Username: "user" + string(rune('a'+i)), Password: "fixture-pw1", FirstOnly: true})
 			if err == nil {
 				ok.Add(1)
 			} else if message(err) != "Registration is currently disabled." {
@@ -229,7 +227,7 @@ func TestNameRace(t *testing.T) {
 	insertLegacy(t, s, 1, "first", true, false, ManagedLocal, "x")
 	var wg sync.WaitGroup
 	for _, n := range []string{"Same", "same", "SAME", "sAme"} {
-		wg.Go(func() { _, _ = s.Create(context.Background(), CreateRequest{Username: n, Password: "password1"}) })
+		wg.Go(func() { _, _ = s.Create(context.Background(), CreateRequest{Username: n, Password: "fixture-pw1"}) })
 	}
 	wg.Wait()
 	if all, _ := s.List(t.Context()); len(all) != 2 {
@@ -244,7 +242,7 @@ func TestIDsAreNeverReused(t *testing.T) {
 	if err := s.DB.Write(t.Context(), func(tx *store.Tx) error { return s.RaiseIDFloorTx(t.Context(), tx, 12) }); err != nil {
 		t.Fatal(err)
 	}
-	a, err := s.Create(t.Context(), CreateRequest{Username: "newbie", Password: "password1"})
+	a, err := s.Create(t.Context(), CreateRequest{Username: "newbie", Password: "fixture-pw1"})
 	if err != nil || a.ID != 13 {
 		t.Fatalf("id %d %v", a.ID, err)
 	}
@@ -253,7 +251,7 @@ func TestIDsAreNeverReused(t *testing.T) {
 		_, err := tx.ExecContext(t.Context(), `DELETE FROM accounts_users WHERE id = 13`)
 		return err
 	})
-	b, _ := s.Create(t.Context(), CreateRequest{Username: "later", Password: "password1"})
+	b, _ := s.Create(t.Context(), CreateRequest{Username: "later", Password: "fixture-pw1"})
 	if b.ID != 14 {
 		t.Fatalf("id reused: %d", b.ID)
 	}
@@ -417,7 +415,7 @@ func TestAdminHTTP(t *testing.T) {
 		t.Fatalf("disabled panel %d", rec.Code)
 	}
 
-	body := `{"username": " newadmin ", "password": "password1", "is_admin": true}`
+	body := `{"username": " newadmin ", "password": "fixture-pw1", "is_admin": true}`
 	if rec := serveHTTP(t, h, &admin, "POST", body, "g1"); rec.Code != 403 || !strings.Contains(rec.Body.String(), "step_up_required") {
 		t.Fatalf("without grant %d %s", rec.Code, rec.Body)
 	}
@@ -433,7 +431,7 @@ func TestAdminHTTP(t *testing.T) {
 	if rec := serveHTTP(t, h, &admin, "POST", body, "g1"); rec.Code != 403 {
 		t.Fatalf("replay %d", rec.Code)
 	}
-	for _, bad := range []string{`not json`, `{"username": null, "password": "password1"}`, `{"username": "abc", "password": 5}`, `{"username": "abc", "password": "password1", "is_admin": "yes"}`} {
+	for _, bad := range []string{`not json`, `{"username": null, "password": "fixture-pw1"}`, `{"username": "abc", "password": 5}`, `{"username": "abc", "password": "fixture-pw1", "is_admin": "yes"}`} {
 		target := "invalid-payload"
 		if strings.Contains(bad, `"abc"`) {
 			target = "abc"
@@ -444,7 +442,7 @@ func TestAdminHTTP(t *testing.T) {
 		}
 	}
 	step.Issue(admin, principal.ActionUserCreate, "x", "g3")
-	if rec := serveHTTP(t, h, &admin, "POST", `{"username": "x", "password": "password1"}`, "g3"); rec.Code != 400 || !strings.Contains(rec.Body.String(), "between 3 and 32") {
+	if rec := serveHTTP(t, h, &admin, "POST", `{"username": "x", "password": "fixture-pw1"}`, "g3"); rec.Code != 400 || !strings.Contains(rec.Body.String(), "between 3 and 32") {
 		t.Fatalf("validation %d %s", rec.Code, rec.Body)
 	}
 }
@@ -485,16 +483,16 @@ func TestPromote(t *testing.T) {
 func TestCreateNotFirstRefusesTheFirstAccount(t *testing.T) {
 	t.Parallel()
 	s, audit := newService(t)
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "rebind", Password: "password1", NotFirst: true}); !fault.Is(err, fault.Forbidden) {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "rebind", Password: "fixture-pw1", NotFirst: true}); !fault.Is(err, fault.Forbidden) {
 		t.Fatalf("first account with NotFirst: %v", err)
 	}
 	if has, _ := s.HasAccounts(t.Context()); has || len(audit.list()) != 0 {
 		t.Fatal("an account was created")
 	}
-	if _, err := s.Create(t.Context(), CreateRequest{Username: "admin", Password: "password1"}); err != nil {
+	if _, err := s.Create(t.Context(), CreateRequest{Username: "admin", Password: "fixture-pw1"}); err != nil {
 		t.Fatal(err)
 	}
-	if b, err := s.Create(t.Context(), CreateRequest{Username: "second", Password: "password1", NotFirst: true}); err != nil || b.IsAdmin {
+	if b, err := s.Create(t.Context(), CreateRequest{Username: "second", Password: "fixture-pw1", NotFirst: true}); err != nil || b.IsAdmin {
 		t.Fatalf("%+v %v", b, err)
 	}
 }

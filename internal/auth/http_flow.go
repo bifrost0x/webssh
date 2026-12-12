@@ -20,7 +20,7 @@ import (
 // (provided by internal/auth/local).
 type Passwords interface {
 	Matches(ctx context.Context, userID int64, password string) (bool, error)
-	ValidateNew(password string) string
+	ValidateNew(username, password string) (reason, message string)
 	Hash(ctx context.Context, password string) (string, error)
 	StoreTx(ctx context.Context, tx *store.Tx, userID int64, hash string) error
 }

@@ -16,7 +16,7 @@ import (
 func TestSignInDirectRefusedAfterConcurrentFactorReset(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	a := e.createUser(t, "alice", "password1")
+	a := e.createUser(t, "alice", "fixture-pw1")
 	reset := func() {
 		err := e.flow.DB.Write(t.Context(), func(tx *store.Tx) error {
 			_, err := e.flow.Accounts.InvalidateTx(t.Context(), tx, a.ID, principal.ReasonFactorChanged)

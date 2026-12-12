@@ -10,7 +10,7 @@ import (
 func TestMFARequiredTxReadsTheFlagInTheTransaction(t *testing.T) {
 	t.Parallel()
 	s, _ := newService(t)
-	a, err := s.Create(t.Context(), CreateRequest{Username: "admin", Password: "password1", FirstOnly: true})
+	a, err := s.Create(t.Context(), CreateRequest{Username: "admin", Password: "fixture-pw1", FirstOnly: true})
 	if err != nil {
 		t.Fatal(err)
 	}

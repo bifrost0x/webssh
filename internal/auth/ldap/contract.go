@@ -75,7 +75,7 @@ type StepUp interface {
 // Passwords checks and hashes the new local password of an unlinked
 // account (internal/auth/local).
 type Passwords interface {
-	ValidateNew(password string) string
+	ValidateNew(username, password string) (reason, message string)
 	Hash(ctx context.Context, password string) (string, error)
 }
 

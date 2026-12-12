@@ -83,10 +83,10 @@ func cliCases() []cliCase {
 			{Args: pw("--username", "admin1", "--password-file", "{tmp}/good")},
 			{Args: pw("--username", "ADMIN1", "--password-file", "{tmp}/good")},
 		}},
-		{Name: "prompt", Tool: "flask", Steps: []cliStep{{Args: pw("--username", "admin2"), Stdin: "password1\npassword1\n"}}},
-		{Name: "prompt mismatch", Tool: "flask", Steps: []cliStep{{Args: pw("--username", "admin2"), Stdin: "password1\npassword2\npassword3\r\npassword3\r\n"}}},
+		{Name: "prompt", Tool: "flask", Steps: []cliStep{{Args: pw("--username", "admin2"), Stdin: "fixture-pw1\npassword1\n"}}},
+		{Name: "prompt mismatch", Tool: "flask", Steps: []cliStep{{Args: pw("--username", "admin2"), Stdin: "fixture-pw1\npassword2\npassword3\r\npassword3\r\n"}}},
 		{Name: "prompt empty lines", Tool: "flask", Steps: []cliStep{{Args: pw("--username", "admin2"), Stdin: "\n\npassword1\n\npassword1\n"}}},
-		{Name: "prompt end of input", Tool: "flask", Steps: []cliStep{{Args: pw("--username", "admin2"), Stdin: "password1\n"}}},
+		{Name: "prompt end of input", Tool: "flask", Steps: []cliStep{{Args: pw("--username", "admin2"), Stdin: "fixture-pw1\n"}}},
 		{Name: "prompt nothing", Tool: "flask", Steps: []cliStep{{Args: pw("--username", "admin2")}}},
 		{Name: "prompt short", Tool: "flask", Steps: []cliStep{{Args: pw("--username", "admin2"), Stdin: "short\nshort\n"}}},
 		{Name: "bootstrap help", Tool: "flask", Steps: []cliStep{{Args: fb("--help")}}},
@@ -103,8 +103,8 @@ func cliCases() []cliCase {
 			{Args: pw("--username", "admin1", "--password-file", "{tmp}/good")},
 			{Args: []string{"reset-password", "--username", "admin1", "--password-file", "{tmp}/short"}},
 			{Args: []string{"reset-password", "--username", "admin1", "--password-file", "{tmp}/other"}, Deviation: resetDeviation},
-			{Args: []string{"reset-password", "--username", "admin1"}, Stdin: "password9\npassword9\n", Deviation: resetDeviation},
-			{Args: []string{"reset-password", "--username", "admin1"}, Stdin: "password9\n"},
+			{Args: []string{"reset-password", "--username", "admin1"}, Stdin: "fixture-pw9\nfixture-pw9\n", Deviation: resetDeviation},
+			{Args: []string{"reset-password", "--username", "admin1"}, Stdin: "fixture-pw9\n"},
 		}},
 		{Name: "connection-store group", Tool: "flask", Steps: []cliStep{{Args: cs()}, {Args: cs("--help")}, {Args: cs("bogus")},
 			{Args: cs("--foo")}, {Args: cs("list", "--help")}, {Args: cs("delete", "--help")}}},
@@ -181,7 +181,7 @@ func writeCaseFiles(t *testing.T, dir string, names []string, ca []byte) {
 		var err error
 		switch n {
 		case "link":
-			if err = os.WriteFile(filepath.Join(dir, "target"), []byte("password1\n"), 0o600); err == nil {
+			if err = os.WriteFile(filepath.Join(dir, "target"), []byte("fixture-pw1\n"), 0o600); err == nil {
 				err = os.Symlink(filepath.Join(dir, "target"), p)
 			}
 		case "dir":
@@ -191,11 +191,11 @@ func writeCaseFiles(t *testing.T, dir string, names []string, ca []byte) {
 		case "short":
 			err = os.WriteFile(p, []byte("short\n"), 0o600)
 		case "good":
-			err = os.WriteFile(p, []byte("password1\n"), 0o600)
+			err = os.WriteFile(p, []byte("fixture-pw1\n"), 0o600)
 		case "crlf":
-			err = os.WriteFile(p, []byte("password1\r\n"), 0o600)
+			err = os.WriteFile(p, []byte("fixture-pw1\r\n"), 0o600)
 		case "other":
-			err = os.WriteFile(p, []byte("password2"), 0o600)
+			err = os.WriteFile(p, []byte("fixture-pw2"), 0o600)
 		case "ca.pem":
 			err = os.WriteFile(p, ca, 0o600)
 		case "garbage.pem":

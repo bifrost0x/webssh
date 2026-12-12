@@ -3,6 +3,7 @@ package ldap
 import (
 	"context"
 	"fmt"
+	"github.com/bifrost0x/webssh/internal/auth/local"
 	"log/slog"
 	"strings"
 	"sync"
@@ -225,11 +226,8 @@ func (s *fakeSessions) count(id int64) int {
 
 type fakePasswords struct{}
 
-func (fakePasswords) ValidateNew(p string) string {
-	if len(p) < 8 {
-		return "Password must be at least 8 characters"
-	}
-	return ""
+func (fakePasswords) ValidateNew(username, p string) (string, string) {
+	return local.ValidateNew(username, p)
 }
 
 func (fakePasswords) Hash(_ context.Context, p string) (string, error) { return "hash:" + p, nil }

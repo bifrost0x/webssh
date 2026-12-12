@@ -54,7 +54,7 @@ func TestDeleteRemovesEveryRowOfTheAccount(t *testing.T) {
 		t.Fatal("legacy directory not indexed")
 	}
 	// The id is never handed out again.
-	acc, err := l.s.Create(t.Context(), CreateRequest{Username: "dave", Password: "password1"})
+	acc, err := l.s.Create(t.Context(), CreateRequest{Username: "dave", Password: "fixture-pw1"})
 	if err != nil || acc.ID != 4 {
 		t.Fatalf("%+v %v", acc, err)
 	}

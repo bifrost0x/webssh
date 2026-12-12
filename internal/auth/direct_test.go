@@ -14,11 +14,11 @@ import (
 func TestSignInDirect(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	a := e.createUser(t, "alice", "password1")
+	a := e.createUser(t, "alice", "fixture-pw1")
 	// MFA on: a passkey sign-in still completes in one step.
 	_ = e.flow.DB.Write(t.Context(), func(tx *store.Tx) error { return e.flow.Accounts.SetMFARequiredTx(t.Context(), tx, a.ID, true) })
 	b := e.browser()
-	b.do("POST", "/login", creds("alice", "password1")) // leaves a pending sign-in
+	b.do("POST", "/login", creds("alice", "fixture-pw1")) // leaves a pending sign-in
 	req := func() (*httptest.ResponseRecorder, *http.Request) {
 		r := httptest.NewRequest("POST", "/api/webauthn/auth/verify", nil)
 		r.AddCookie(&http.Cookie{Name: "session_binding", Value: b.cookies["session_binding"]})

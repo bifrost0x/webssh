@@ -42,7 +42,7 @@ func archiveMembers(t *testing.T, path string) map[string]bool {
 // same environment. --include-secret-key adds the key on request.
 func TestBackupCreateLeavesOutTheEnvironmentSecret(t *testing.T) {
 	dir := adminEnv(t)
-	if code, _, e := runIn(t, "password1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
 		t.Fatal(e)
 	}
 	if _, err := os.Lstat(filepath.Join(dir, "secret_key")); !os.IsNotExist(err) {
@@ -68,7 +68,7 @@ func TestBackupCreateLeavesOutTheEnvironmentSecret(t *testing.T) {
 		"--include-secret-key", "--without-secret-key", "--confirm-offline"); code != 2 || !strings.Contains(e, "usage") {
 		t.Fatalf("both flags: %d %q", code, e)
 	}
-	if code, _, e := runIn(t, "password2\npassword2\n", "webssh", "create-admin", "--username", "late"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw2\npassword2\n", "webssh", "create-admin", "--username", "late"); code != 0 {
 		t.Fatal(e)
 	}
 	if code, out, e := runIn(t, "", "webssh", "backup", "restore", plain, "--confirm-offline"); code != 0 || out != "Backup restored and verified.\n" {

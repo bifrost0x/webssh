@@ -39,7 +39,7 @@ func TestRegistrationLimitAnswers429(t *testing.T) {
 	e := newEnv(t, false)
 	e.flow.Limits.Default = Rule{Limit: 2, Window: time.Minute}
 	b := e.browser()
-	mismatch := url.Values{"username": {"bob"}, "password": {"password1"}, "confirm_password": {"other"}}
+	mismatch := url.Values{"username": {"bob"}, "password": {"fixture-pw1"}, "confirm_password": {"other"}}
 	for range 2 {
 		if rec := b.do("POST", "/register", mismatch); rec.Code != http.StatusOK {
 			t.Fatalf("before the limit: %d", rec.Code)

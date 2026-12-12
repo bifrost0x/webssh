@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/store"
@@ -112,7 +113,7 @@ func TestArgon2RoundTripAndRehash(t *testing.T) {
 func TestMalformedHashesFailClosed(t *testing.T) {
 	t.Parallel()
 	h := testHasher(t)
-	good, _ := h.Hash(t.Context(), "password1")
+	good, _ := h.Hash(t.Context(), "fixture-pw1")
 	bad := []struct{ alg, hash string }{
 		{"md5", good},
 		{AlgorithmArgon2id, ""},
@@ -130,7 +131,7 @@ func TestMalformedHashesFailClosed(t *testing.T) {
 		{AlgorithmBcrypt, "$2b$12$" + strings.Repeat("!", 53)},
 	}
 	for _, b := range bad {
-		if ok, _, err := h.Verify(t.Context(), b.alg, b.hash, "password1"); ok || err != ErrFormat {
+		if ok, _, err := h.Verify(t.Context(), b.alg, b.hash, "fixture-pw1"); ok || err != ErrFormat {
 			t.Errorf("%s %q: ok=%v err=%v", b.alg, b.hash, ok, err)
 		}
 	}
@@ -162,7 +163,7 @@ func TestConcurrencyBound(t *testing.T) {
 	h.slots <- struct{}{}
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
 	defer cancel()
-	if _, err := h.Hash(ctx, "password1"); err == nil {
+	if _, err := h.Hash(ctx, "fixture-pw1"); err == nil {
 		t.Fatal("hash ran beyond the bound")
 	}
 	<-h.slots
@@ -283,7 +284,7 @@ func TestStoreTxRefusesNonArgon2(t *testing.T) {
 	if err == nil {
 		t.Fatal("stored a bcrypt hash as new password")
 	}
-	hash, _ := p.Hash(t.Context(), "password1")
+	hash, _ := p.Hash(t.Context(), "fixture-pw1")
 	if err := p.DB.Write(t.Context(), func(tx *store.Tx) error { return p.StoreTx(t.Context(), tx, 1, hash) }); err != nil {
 		t.Fatal(err)
 	}
@@ -297,14 +298,50 @@ func TestValidateNew(t *testing.T) {
 	for pw, want := range map[string]string{
 		"1234567":                 "Password must be at least 8 characters",
 		"ääääääää":                "",
-		"12345678":                "",
+		"k7#Qm2vX":                "",
 		strings.Repeat("a", 1024): "",
 		strings.Repeat("a", 1025): "Password must not exceed 1024 bytes when encoded as UTF-8",
 		"12345678\xff":            "Password must not exceed 1024 bytes when encoded as UTF-8",
 		strings.Repeat("ä", 40):   "", // 80 bytes: above bcrypt's 72, allowed now
 	} {
-		if got := ValidateNew(pw); got != want {
+		if _, got := ValidateNew("alice", pw); got != want {
 			t.Errorf("%q: %q, want %q", pw, got, want)
+		}
+	}
+}
+
+func TestValidateNewRefusesCommonPasswordsAndTheUsername(t *testing.T) {
+	t.Parallel()
+	cases := []struct{ user, pw, reason string }{
+		{"alice", "12345678", ReasonPasswordCommon},
+		{"alice", "password1", ReasonPasswordCommon},
+		{"alice", "PassWord1", ReasonPasswordCommon},
+		{"alice", "qwertyui", ReasonPasswordCommon},
+		{"administrator", "administrator", ReasonPasswordUsername},
+		{"Operator_01", "operator_01", ReasonPasswordUsername},
+		{"", "k7#Qm2vX", ""},
+		{"alice", "alice-k7#Qm2vX", ""},
+		{"alice", "1234567", ReasonPasswordRules},
+	}
+	for _, c := range cases {
+		reason, msg := ValidateNew(c.user, c.pw)
+		if reason != c.reason || (reason == "") != (msg == "") || (msg != "" && !strings.HasPrefix(msg, "Password ")) {
+			t.Errorf("%s/%s: %q %q, want reason %q", c.user, c.pw, reason, msg, c.reason)
+		}
+	}
+}
+
+// The list is searched by binary search: it has to stay sorted, lower-case,
+// without duplicates and without entries short enough to be refused anyway.
+func TestCommonPasswordListShape(t *testing.T) {
+	t.Parallel()
+	list := commonPasswords()
+	if len(list) < 1000 {
+		t.Fatalf("%d entries", len(list))
+	}
+	for i, w := range list {
+		if utf8.RuneCountInString(w) < MinPasswordRunes || w != strings.ToLower(w) || (i > 0 && list[i-1] >= w) {
+			t.Fatalf("entry %d %q breaks the order or the rules", i, w)
 		}
 	}
 }
@@ -350,7 +387,7 @@ func TestLegacyTimingPaths(t *testing.T) {
 		t.Fatal("bcrypt rows not seen")
 	}
 	start := time.Now()
-	_, err := p.Authenticate(t.Context(), "nobody", "password1")
+	_, err := p.Authenticate(t.Context(), "nobody", "fixture-pw1")
 	if fault.CodeOf(err) != fault.AuthFailed || time.Since(start) < 50*time.Millisecond {
 		t.Fatalf("unknown name answered in %v (%v)", time.Since(start), err)
 	}

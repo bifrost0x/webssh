@@ -4,10 +4,12 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/accounts"
+	"github.com/bifrost0x/webssh/internal/auth/local"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/session"
@@ -155,7 +157,7 @@ func (f *Flow) passwordPage(w http.ResponseWriter, r *http.Request) {
 }
 
 // passwordProblem checks the change-password form in the Python order.
-func (f *Flow) passwordProblem(r *http.Request, userID int64, current, next, confirm string) (string, error) {
+func (f *Flow) passwordProblem(r *http.Request, userID int64, username, current, next, confirm string) (string, error) {
 	ok, err := f.Passwords.Matches(r.Context(), userID, current)
 	switch {
 	case err != nil:
@@ -166,10 +168,14 @@ func (f *Flow) passwordProblem(r *http.Request, userID int64, current, next, con
 		return "New passwords do not match", nil
 	case utf8.RuneCountInString(next) < 8:
 		return "New password must be at least 8 characters", nil
-	case f.Passwords.ValidateNew(next) != "":
+	case len(next) > local.MaxPasswordBytes || !utf8.ValidString(next):
 		return "New password must not exceed 1024 bytes when encoded as UTF-8", nil
 	case next == current:
 		return "New password must be different from current password", nil
+	}
+	// The remaining rules (common password, user name) with their own text.
+	if _, msg := f.Passwords.ValidateNew(username, next); msg != "" {
+		return "New p" + strings.TrimPrefix(msg, "P"), nil
 	}
 	return "", nil
 }
@@ -204,7 +210,7 @@ func (f *Flow) changePassword(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	current, next := r.PostFormValue("current_password"), r.PostFormValue("new_password")
-	problem, err := f.passwordProblem(r, p.UserID, current, next, r.PostFormValue("confirm_password"))
+	problem, err := f.passwordProblem(r, p.UserID, p.Username, current, next, r.PostFormValue("confirm_password"))
 	if err == nil && problem != "" {
 		show(problem)
 		return

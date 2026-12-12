@@ -54,16 +54,16 @@ func TestLocalSourcesWired(t *testing.T) {
 		{"id": "share", "path": "`+share+`", "mode": "read-write", "users": ["alice"], "roles": ["admin"]},
 		{"id": "data", "path": "`+data+`", "require_marker": false, "roles": ["admin"]}]}`)
 	sys, ts := openTestSystem(t, map[string]string{"DATA_DIR": data, "LOCAL_SOURCES_FILE": p, "REGISTRATION_ENABLED": "true"})
-	if _, err := sys.accounts.Create(t.Context(), accounts.CreateRequest{Username: "boss", Password: "password1", FirstOnly: true}); err != nil {
+	if _, err := sys.accounts.Create(t.Context(), accounts.CreateRequest{Username: "boss", Password: "fixture-pw1", FirstOnly: true}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := sys.accounts.Create(t.Context(), accounts.CreateRequest{Username: "Alice", Password: "password1"}); err == nil {
+	if _, err := sys.accounts.Create(t.Context(), accounts.CreateRequest{Username: "Alice", Password: "fixture-pw1"}); err == nil {
 		t.Fatal("a name listed in LOCAL_SOURCES_FILE was registered")
 	}
-	if _, err := sys.accounts.Create(t.Context(), accounts.CreateRequest{Username: "alice", Password: "password1", ByAdmin: true}); err != nil {
+	if _, err := sys.accounts.Create(t.Context(), accounts.CreateRequest{Username: "alice", Password: "fixture-pw1", ByAdmin: true}); err != nil {
 		t.Fatal(err)
 	}
-	c := signIn(t, ts.URL, "boss", "password1")
+	c := signIn(t, ts.URL, "boss", "fixture-pw1")
 	status, body := apiCall(t, c, ts.URL, http.MethodGet, "/admin/api/local-sources", nil, "")
 	var out struct {
 		Configured bool `json:"configured"`
@@ -81,7 +81,7 @@ func TestLocalSourcesWired(t *testing.T) {
 		t.Fatalf("sources %s", body)
 	}
 	// Users without the admin role get no view.
-	alice := signIn(t, ts.URL, "alice", "password1")
+	alice := signIn(t, ts.URL, "alice", "fixture-pw1")
 	if status, _ := apiCall(t, alice, ts.URL, http.MethodGet, "/admin/api/local-sources", nil, ""); status != http.StatusForbidden && status != http.StatusNotFound {
 		t.Fatalf("non-admin status %d", status)
 	}

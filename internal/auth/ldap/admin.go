@@ -177,8 +177,8 @@ func (s *Service) AdminUnlink(ctx context.Context, p principal.Principal, userID
 	if !req.HasPassword {
 		return errNewPassword
 	}
-	if msg := s.Passwords.ValidateNew(req.NewPassword); msg != "" {
-		return fault.Refused(fault.InvalidValue, "password_rules", "New p"+strings.TrimPrefix(msg, "P"))
+	if reason, msg := s.Passwords.ValidateNew(acc.Username, req.NewPassword); msg != "" {
+		return fault.Refused(fault.InvalidValue, reason, "New p"+strings.TrimPrefix(msg, "P"))
 	}
 	hash, err := s.Passwords.Hash(ctx, req.NewPassword)
 	if err != nil {

@@ -108,8 +108,8 @@ func (s *Service) validate(req CreateRequest, first bool, names []string) error 
 			}
 		}
 	}
-	if msg := s.Credentials.ValidateNew(req.Password); msg != "" {
-		return fault.Refused(fault.InvalidValue, "password_rules", msg)
+	if reason, msg := s.Credentials.ValidateNew(req.Username, req.Password); msg != "" {
+		return fault.Refused(fault.InvalidValue, reason, msg)
 	}
 	return nil
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"fmt"
+	"github.com/bifrost0x/webssh/internal/auth/local"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -32,14 +33,8 @@ type fakePasswords struct {
 	accs *accounts.Service
 }
 
-func (f *fakePasswords) ValidateNew(pw string) string {
-	if len([]rune(pw)) < 8 {
-		return "Password must be at least 8 characters"
-	}
-	if len(pw) > 1024 {
-		return "Password must not exceed 1024 bytes when encoded as UTF-8"
-	}
-	return ""
+func (f *fakePasswords) ValidateNew(username, pw string) (string, string) {
+	return local.ValidateNew(username, pw)
 }
 func (f *fakePasswords) Hash(_ context.Context, pw string) (string, error) { return "h:" + pw, nil }
 func (f *fakePasswords) StoreTx(_ context.Context, _ *store.Tx, id int64, h string) error {
@@ -301,12 +296,12 @@ func TestBootstrapRegistration(t *testing.T) {
 	if rec := b.do("GET", "/login", nil); rec.Code != 302 || rec.Header().Get("Location") != "/register" {
 		t.Fatalf("login before bootstrap: %d %s", rec.Code, rec.Header().Get("Location"))
 	}
-	form := url.Values{"username": {"admin"}, "password": {"password1"}, "confirm_password": {"password2"}}
+	form := url.Values{"username": {"admin"}, "password": {"fixture-pw1"}, "confirm_password": {"fixture-pw2"}}
 	b.do("POST", "/register", form)
 	if c := e.pages.last(); c.page != "register" || c.form.Flashes[0].Message != "Passwords do not match" {
 		t.Fatalf("%+v", c)
 	}
-	form.Set("confirm_password", "password1")
+	form.Set("confirm_password", "fixture-pw1")
 	rec := b.do("POST", "/register", form)
 	if rec.Code != 302 || rec.Header().Get("Location") != "/" {
 		t.Fatalf("register %d %s", rec.Code, rec.Header().Get("Location"))
@@ -325,7 +320,7 @@ func TestBootstrapRegistration(t *testing.T) {
 	}
 	// The bootstrap is closed now; registration is off.
 	other := e.browser()
-	rec = other.do("POST", "/register", url.Values{"username": {"second"}, "password": {"password1"}, "confirm_password": {"password1"}})
+	rec = other.do("POST", "/register", url.Values{"username": {"second"}, "password": {"fixture-pw1"}, "confirm_password": {"fixture-pw1"}})
 	if rec.Code != 302 || rec.Header().Get("Location") != "/login" {
 		t.Fatalf("second registration: %d", rec.Code)
 	}
@@ -344,7 +339,7 @@ func TestBootstrapRaceHTTP(t *testing.T) {
 		wg.Go(func() {
 			b := e.browser()
 			name := "admin" + string(rune('a'+i))
-			rec := b.do("POST", "/register", url.Values{"username": {name}, "password": {"password1"}, "confirm_password": {"password1"}})
+			rec := b.do("POST", "/register", url.Values{"username": {name}, "password": {"fixture-pw1"}, "confirm_password": {"fixture-pw1"}})
 			if rec.Code == 302 && rec.Header().Get("Location") == "/" {
 				created.Add(1)
 			}
@@ -360,13 +355,13 @@ func TestBootstrapRaceHTTP(t *testing.T) {
 func TestLoginSuccessAndFailure(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	e.createUser(t, "alice", "password1")
-	locked := e.createUser(t, "locked", "password1")
+	e.createUser(t, "alice", "fixture-pw1")
+	locked := e.createUser(t, "locked", "fixture-pw1")
 	_ = e.flow.DB.Write(t.Context(), func(tx *store.Tx) error {
 		_, err := tx.ExecContext(t.Context(), `UPDATE accounts_users SET is_locked = 1 WHERE id = ?`, locked.ID)
 		return err
 	})
-	for _, c := range [][2]string{{"alice", "wrong"}, {"nobody", "password1"}, {"locked", "password1"}, {"ALICE", "password1"}} {
+	for _, c := range [][2]string{{"alice", "wrong"}, {"nobody", "fixture-pw1"}, {"locked", "fixture-pw1"}, {"ALICE", "fixture-pw1"}} {
 		b := e.browser()
 		rec := b.do("POST", "/login", creds(c[0], c[1]))
 		got := e.pages.last()
@@ -381,7 +376,7 @@ func TestLoginSuccessAndFailure(t *testing.T) {
 		}
 	}
 	b := e.browser()
-	rec := b.do("POST", "/login?next=/index%3Ftab%3D2", creds("alice", "password1"))
+	rec := b.do("POST", "/login?next=/index%3Ftab%3D2", creds("alice", "fixture-pw1"))
 	if rec.Code != 302 || rec.Header().Get("Location") != "/index?tab=2" {
 		t.Fatalf("login %d %q", rec.Code, rec.Header().Get("Location"))
 	}
@@ -395,7 +390,7 @@ func TestLoginSuccessAndFailure(t *testing.T) {
 	// An open redirect target is replaced by the root.
 	b2 := e.browser()
 	b2.ip = "198.51.100.2:1"
-	if rec := b2.do("POST", "/login?next=//evil.example", creds("alice", "password1")); rec.Header().Get("Location") != "/" {
+	if rec := b2.do("POST", "/login?next=//evil.example", creds("alice", "fixture-pw1")); rec.Header().Get("Location") != "/" {
 		t.Fatalf("open redirect: %s", rec.Header().Get("Location"))
 	}
 	// Signed in: the login page redirects home.
@@ -407,9 +402,9 @@ func TestLoginSuccessAndFailure(t *testing.T) {
 func TestRememberMeLifetime(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	e.createUser(t, "alice", "password1")
+	e.createUser(t, "alice", "fixture-pw1")
 	b := e.browser()
-	form := creds("alice", "password1")
+	form := creds("alice", "fixture-pw1")
 	form.Set("remember", "on")
 	b.do("POST", "/login", form)
 	p := b.principal(t)
@@ -422,17 +417,17 @@ func TestRememberMeLifetime(t *testing.T) {
 func TestLoginRateLimits(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	e.createUser(t, "alice", "password1")
+	e.createUser(t, "alice", "fixture-pw1")
 	b := e.browser()
 	// The per-name limit (3 per minute here) counts failures only.
 	for range 2 {
 		b.do("POST", "/login", creds("alice", "wrong"))
 	}
 	b2 := e.browser()
-	b2.do("POST", "/login", creds("alice", "password1"))
+	b2.do("POST", "/login", creds("alice", "fixture-pw1"))
 	b2.principal(t) // success released its reservation
 	b.do("POST", "/login", creds("alice", "wrong"))
-	rec := b.do("POST", "/login", creds("alice", "password1"))
+	rec := b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	if got := e.pages.last(); got.login.Flashes[0].Message != msgTooManyLogins || got.login.Username != "alice" {
 		t.Fatalf("name limit not applied: %+v", got)
 	}
@@ -443,7 +438,7 @@ func TestLoginRateLimits(t *testing.T) {
 	// Another source keeps its own budget for the same name.
 	c := e.browser()
 	c.ip = "198.51.100.7:1"
-	c.do("POST", "/login", creds("alice", "password1"))
+	c.do("POST", "/login", creds("alice", "fixture-pw1"))
 	c.principal(t)
 	// The per-source limit (5 per minute) counts every attempt.
 	d := e.browser()
@@ -451,23 +446,23 @@ func TestLoginRateLimits(t *testing.T) {
 	for i := range 5 {
 		d.do("POST", "/login", creds("nobody"+string(rune('a'+i)), "x"))
 	}
-	d.do("POST", "/login", creds("alice", "password1"))
+	d.do("POST", "/login", creds("alice", "fixture-pw1"))
 	if d.cookies["session"] != "" || !e.audit.has("RATE_LIMIT:login") {
 		t.Fatal("source limit not applied")
 	}
 	e.clock.add(time.Minute)
-	d.do("POST", "/login", creds("alice", "password1"))
+	d.do("POST", "/login", creds("alice", "fixture-pw1"))
 	d.principal(t)
 }
 
 func TestPendingSecondFactor(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	a := e.createUser(t, "alice", "password1")
+	a := e.createUser(t, "alice", "fixture-pw1")
 	e.totp.enrolled[a.ID] = true
 	_ = e.flow.DB.Write(t.Context(), func(tx *store.Tx) error { return e.flow.Accounts.SetMFARequiredTx(t.Context(), tx, a.ID, true) })
 	b := e.browser()
-	rec := b.do("POST", "/login?next=/x", creds("alice", "password1"))
+	rec := b.do("POST", "/login?next=/x", creds("alice", "fixture-pw1"))
 	got := e.pages.last()
 	if rec.Code != 200 || !got.login.MFARequired || len(got.login.MFAMethods) != 1 || got.login.MFAMethods[0] != "totp" {
 		t.Fatalf("%d %+v", rec.Code, got)
@@ -498,7 +493,7 @@ func TestPendingSecondFactor(t *testing.T) {
 		t.Fatal("completed for another user")
 	}
 	// The failed attempt above consumed the pending sign-in.
-	b.do("POST", "/login?next=/x", creds("alice", "password1"))
+	b.do("POST", "/login?next=/x", creds("alice", "fixture-pw1"))
 	w, r = req(b)
 	next, err := e.flow.CompletePending(w, r, a.ID, "totp", session.MFA)
 	if err != nil || next != "/x" {
@@ -522,10 +517,10 @@ func TestPendingSecondFactor(t *testing.T) {
 func TestPendingExpiresAndCancel(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	a := e.createUser(t, "alice", "password1")
+	a := e.createUser(t, "alice", "fixture-pw1")
 	_ = e.flow.DB.Write(t.Context(), func(tx *store.Tx) error { return e.flow.Accounts.SetMFARequiredTx(t.Context(), tx, a.ID, true) })
 	b := e.browser()
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	r := httptest.NewRequest("POST", "/", nil)
 	r.AddCookie(&http.Cookie{Name: "session_binding", Value: b.cookies["session_binding"]})
 	e.clock.add(PendingTTL)
@@ -533,7 +528,7 @@ func TestPendingExpiresAndCancel(t *testing.T) {
 		t.Fatal("pending sign-in outlived its TTL")
 	}
 	e.clock.add(-PendingTTL)
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	if rec := b.do("POST", "/login/cancel", url.Values{}); rec.Header().Get("Location") != "/login" {
 		t.Fatalf("cancel %d", rec.Code)
 	}
@@ -543,7 +538,7 @@ func TestPendingExpiresAndCancel(t *testing.T) {
 		t.Fatal("pending sign-in survived cancel")
 	}
 	// A password change between the password and the factor voids it.
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	_ = e.flow.DB.Write(t.Context(), func(tx *store.Tx) error {
 		_, err := e.flow.Accounts.PasswordChangedTx(t.Context(), tx, a.ID, "h")
 		return err
@@ -559,10 +554,10 @@ func TestPendingExpiresAndCancel(t *testing.T) {
 func TestDiscardPendingFlashes(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	a := e.createUser(t, "alice", "password1")
+	a := e.createUser(t, "alice", "fixture-pw1")
 	_ = e.flow.DB.Write(t.Context(), func(tx *store.Tx) error { return e.flow.Accounts.SetMFARequiredTx(t.Context(), tx, a.ID, true) })
 	b := e.browser()
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("POST", "/", nil)
 	r.AddCookie(&http.Cookie{Name: "session_binding", Value: b.cookies["session_binding"]})
@@ -580,10 +575,10 @@ func TestDiscardPendingFlashes(t *testing.T) {
 func TestLogoutRevokesOnlyThisSession(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	e.createUser(t, "alice", "password1")
+	e.createUser(t, "alice", "fixture-pw1")
 	b, other := e.browser(), e.browser()
-	b.do("POST", "/login", creds("alice", "password1"))
-	other.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
+	other.do("POST", "/login", creds("alice", "fixture-pw1"))
 	tok := b.cookies["session"]
 	rec := b.do("POST", "/logout", url.Values{})
 	if rec.Code != 302 || rec.Header().Get("Location") != "/login" || b.cookies["session"] != "" {
@@ -605,18 +600,18 @@ func TestLogoutRevokesOnlyThisSession(t *testing.T) {
 func TestChangePassword(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	e.createUser(t, "alice", "password1")
+	e.createUser(t, "alice", "fixture-pw1")
 	b, other := e.browser(), e.browser()
-	b.do("POST", "/login", creds("alice", "password1"))
-	other.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
+	other.do("POST", "/login", creds("alice", "fixture-pw1"))
 	old := b.principal(t)
 	signIn, _ := e.flow.Sessions.Lookup(t.Context(), old.SessionID)
 	cases := []struct{ cur, next, confirm, want string }{
-		{"wrong", "newpassword", "newpassword", "Current password is incorrect"},
-		{"password1", "newpassword", "different", "New passwords do not match"},
-		{"password1", "short", "short", "New password must be at least 8 characters"},
-		{"password1", strings.Repeat("a", 1025), strings.Repeat("a", 1025), "New password must not exceed 1024 bytes when encoded as UTF-8"},
-		{"password1", "password1", "password1", "New password must be different from current password"},
+		{"wrong", "fixture-new1", "fixture-new1", "Current password is incorrect"},
+		{"fixture-pw1", "fixture-new1", "different", "New passwords do not match"},
+		{"fixture-pw1", "short", "short", "New password must be at least 8 characters"},
+		{"fixture-pw1", strings.Repeat("a", 1025), strings.Repeat("a", 1025), "New password must not exceed 1024 bytes when encoded as UTF-8"},
+		{"fixture-pw1", "fixture-pw1", "fixture-pw1", "New password must be different from current password"},
 	}
 	for _, c := range cases {
 		b.do("POST", "/change-password", url.Values{"current_password": {c.cur}, "new_password": {c.next}, "confirm_password": {c.confirm}})
@@ -624,13 +619,13 @@ func TestChangePassword(t *testing.T) {
 			t.Errorf("%s: %+v", c.want, got)
 		}
 	}
-	rec := b.do("POST", "/change-password", url.Values{"current_password": {"password1"}, "new_password": {"newpassword"}, "confirm_password": {"newpassword"}})
+	rec := b.do("POST", "/change-password", url.Values{"current_password": {"fixture-pw1"}, "new_password": {"fixture-new1"}, "confirm_password": {"fixture-new1"}})
 	if got := e.pages.last(); got.page != "change_password" || got.form.Flashes[0].Message != "Too many attempts. Please try again later." {
 		t.Fatalf("change-password limit: %+v", got)
 	}
 	requireThrottled(t, rec)
 	e.clock.add(time.Minute)
-	rec = b.do("POST", "/change-password", url.Values{"current_password": {"password1"}, "new_password": {"newpassword"}, "confirm_password": {"newpassword"}})
+	rec = b.do("POST", "/change-password", url.Values{"current_password": {"fixture-pw1"}, "new_password": {"fixture-new1"}, "confirm_password": {"fixture-new1"}})
 	if rec.Code != 302 || rec.Header().Get("Location") != "/" {
 		t.Fatalf("change %d", rec.Code)
 	}
@@ -652,7 +647,7 @@ func TestChangePassword(t *testing.T) {
 	if !oldS.AuthenticatedAt.Equal(signIn.AuthenticatedAt) {
 		t.Fatalf("rotated session started at %v, signed in at %v", oldS.AuthenticatedAt, signIn.AuthenticatedAt)
 	}
-	if ok, _ := e.pw.Matches(t.Context(), fresh.UserID, "newpassword"); !ok {
+	if ok, _ := e.pw.Matches(t.Context(), fresh.UserID, "fixture-new1"); !ok {
 		t.Fatal("password not stored")
 	}
 	if !e.audit.has("PASSWORD_CHANGE:alice") {
@@ -663,10 +658,10 @@ func TestChangePassword(t *testing.T) {
 func TestChangePasswordRefusals(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	e.createUser(t, "first", "password1")
-	a := e.createUser(t, "dir", "password1")
+	e.createUser(t, "first", "fixture-pw1")
+	a := e.createUser(t, "dir", "fixture-pw1")
 	b := e.browser()
-	b.do("POST", "/login", creds("dir", "password1"))
+	b.do("POST", "/login", creds("dir", "fixture-pw1"))
 	_ = e.flow.DB.Write(t.Context(), func(tx *store.Tx) error {
 		_, err := tx.ExecContext(t.Context(), `UPDATE accounts_users SET managed_by = 'ldap' WHERE id = ?`, a.ID)
 		return err
@@ -683,18 +678,18 @@ func TestChangePasswordRefusals(t *testing.T) {
 func TestOngoingRegistration(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, true)
-	e.createUser(t, "first", "password1")
+	e.createUser(t, "first", "fixture-pw1")
 	e.flow.Accounts.Admins = accounts.Admins{"reserved"}
 	b := e.browser()
 	b.do("GET", "/register", nil)
 	if e.pages.last().page != "register" {
 		t.Fatal("registration page not shown")
 	}
-	b.do("POST", "/register", url.Values{"username": {"Reserved"}, "password": {"password1"}, "confirm_password": {"password1"}})
+	b.do("POST", "/register", url.Values{"username": {"Reserved"}, "password": {"fixture-pw1"}, "confirm_password": {"fixture-pw1"}})
 	if got := e.pages.last(); got.form.Flashes[0].Message != "Username already exists" || !e.audit.has("REGISTRATION_FAILED:Reserved") {
 		t.Fatalf("%+v", got)
 	}
-	rec := b.do("POST", "/register", url.Values{"username": {"second"}, "password": {"password1"}, "confirm_password": {"password1"}})
+	rec := b.do("POST", "/register", url.Values{"username": {"second"}, "password": {"fixture-pw1"}, "confirm_password": {"fixture-pw1"}})
 	if rec.Code != 302 || b.principal(t).IsAdmin {
 		t.Fatal("ongoing registration")
 	}
@@ -708,7 +703,7 @@ func TestRegistrationWithoutBootstrapNeverCreatesAdministrator(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, true)
 	e.flow.Bootstrap = false
-	form := url.Values{"username": {"mallory"}, "password": {"password1"}, "confirm_password": {"password1"}}
+	form := url.Values{"username": {"mallory"}, "password": {"fixture-pw1"}, "confirm_password": {"fixture-pw1"}}
 	b := e.browser()
 	rec := b.do("POST", "/register", form)
 	if rec.Code == 302 || b.cookies["session"] != "" {
@@ -720,7 +715,7 @@ func TestRegistrationWithoutBootstrapNeverCreatesAdministrator(t *testing.T) {
 	if has, err := e.flow.Accounts.HasAccounts(t.Context()); err != nil || has {
 		t.Fatalf("account created: %v %v", has, err)
 	}
-	e.createUser(t, "admin", "password1")
+	e.createUser(t, "admin", "fixture-pw1")
 	if rec := b.do("POST", "/register", form); rec.Code != 302 || b.principal(t).IsAdmin {
 		t.Fatalf("later registration: %d", rec.Code)
 	}
@@ -731,11 +726,11 @@ func TestRegistrationWithoutBootstrapNeverCreatesAdministrator(t *testing.T) {
 func TestChangePasswordDoesNotReviveEndedSession(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	e.createUser(t, "alice", "password1")
+	e.createUser(t, "alice", "fixture-pw1")
 	b := e.browser()
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	p := b.principal(t)
-	r := httptest.NewRequest("POST", "/change-password", strings.NewReader(url.Values{"current_password": {"password1"}, "new_password": {"newpassword"}, "confirm_password": {"newpassword"}}.Encode()))
+	r := httptest.NewRequest("POST", "/change-password", strings.NewReader(url.Values{"current_password": {"fixture-pw1"}, "new_password": {"fixture-new1"}, "confirm_password": {"fixture-new1"}}.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r = r.WithContext(principal.With(r.Context(), p))
 	// End the session after the edge resolved the principal.
@@ -752,7 +747,7 @@ func TestChangePasswordDoesNotReviveEndedSession(t *testing.T) {
 			t.Fatal("new session issued")
 		}
 	}
-	if ok, _ := e.pw.Matches(t.Context(), p.UserID, "password1"); !ok {
+	if ok, _ := e.pw.Matches(t.Context(), p.UserID, "fixture-pw1"); !ok {
 		t.Fatal("password changed without a session")
 	}
 }
