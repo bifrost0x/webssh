@@ -252,7 +252,8 @@ test('a changed host key on Quick SFTP keeps the presented key for the message',
     const {socket, ws} = await connected(window);
     const seen = [];
     socket.on('quick_connect_error', data => seen.push(data));
-    const details = {hop: 'target', key_type: 'ssh-ed25519', fingerprint: 'SHA256:abc'};
+    const details = {hop: 'target', key_type: 'ssh-ed25519', fingerprint: 'SHA256:abc',
+        pinned: [{key_type: 'ssh-ed25519', fingerprint: 'SHA256:def', scope: 'user'}]};
     socket.emit('quick_connect', {host: 'h', username: 'u', password: 'p', client_request_id: 'quick_1'});
     ws.fail(ws.lastRequest('files.quick.open').id, {code: 'host_key_changed', message: 'SSH host key changed', details});
     socket.emit('quick_connect', {host: 'h', username: 'u', password: 'p', client_request_id: 'quick_2'});
@@ -261,6 +262,21 @@ test('a changed host key on Quick SFTP keeps the presented key for the message',
     assert.deepEqual(plain(seen), [
         {error: 'SSH host key changed', code: 'host_key_changed', details, client_request_id: 'quick_1'},
         {error: 'Authentication failed', code: 'auth_failed', client_request_id: 'quick_2'},
+    ]);
+    socket.disconnect();
+});
+
+test('a revoked host key on Quick SFTP keeps the presented key for the message', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const seen = [];
+    socket.on('quick_connect_error', data => seen.push(data));
+    const details = {hop: 'target', key_type: 'ssh-ed25519', fingerprint: 'SHA256:abc'};
+    socket.emit('quick_connect', {host: 'h', username: 'u', password: 'p', client_request_id: 'quick_1'});
+    ws.fail(ws.lastRequest('files.quick.open').id, {code: 'host_key_revoked', message: 'The host key is revoked.', details});
+    await tick();
+    assert.deepEqual(plain(seen), [
+        {error: 'The host key is revoked.', code: 'host_key_revoked', details, client_request_id: 'quick_1'},
     ]);
     socket.disconnect();
 });

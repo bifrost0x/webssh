@@ -2115,6 +2115,8 @@ window.i18n.registerLocales({
         'sshErrors.hostKeyChanged': 'Der Server hat einen anderen SSH-Host-Schlüssel präsentiert. WebSSH hat die Verbindung blockiert. Prüfe die Änderung, bevor du den gespeicherten Vertrauenseintrag entfernst.',
         'sshErrors.hostKeyChangedPresented': 'Vom Server präsentierter Schlüssel: {keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': 'Vom Jump Host präsentierter Schlüssel: {keyType} {fingerprint}',
+        'sshErrors.hostKeyPinned': 'Gespeicherter Schlüssel: {keyType} {fingerprint}',
+        'sshErrors.hostKeyRevoked': 'Der Server hat einen Host-Schlüssel präsentiert, der für diesen Host gesperrt ist. WebSSH hat die Verbindung blockiert.',
         'sshErrors.jumpForwardingRefusedNamed': "Jump Host {name} leitet Verbindungen zu diesem Host nicht weiter. Erlaube TCP-Weiterleitung auf dem Jump Host (AllowTcpForwarding in seiner sshd_config) oder wähle einen anderen Jump Host.",
         'sshErrors.jumpForwardingRefused': "Der Jump Host leitet Verbindungen zu diesem Host nicht weiter. Erlaube TCP-Weiterleitung auf dem Jump Host (AllowTcpForwarding in seiner sshd_config) oder wähle einen anderen Jump Host.",
         'sshErrors.hostKeyNotAccepted': "Der Host-Schlüssel wurde nicht bestätigt, deshalb hat WebSSH keine Verbindung aufgebaut. Verbinde dich erneut und vergleiche den Fingerabdruck, bevor du dem Schlüssel vertraust.",

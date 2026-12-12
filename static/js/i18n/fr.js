@@ -2074,6 +2074,8 @@ window.i18n.registerLocales({
         'sshErrors.hostKeyChanged': "Le serveur a présenté une autre clé d'hôte SSH. WebSSH a bloqué la connexion. Vérifiez le changement avant de supprimer l'entrée de confiance enregistrée.",
         'sshErrors.hostKeyChangedPresented': 'Clé présentée par le serveur : {keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': 'Clé présentée par l’hôte de rebond : {keyType} {fingerprint}',
+        'sshErrors.hostKeyPinned': 'Clé enregistrée : {keyType} {fingerprint}',
+        'sshErrors.hostKeyRevoked': 'Le serveur a présenté une clé d’hôte révoquée pour cet hôte. WebSSH a bloqué la connexion.',
         'sshErrors.jumpForwardingRefusedNamed': "L’hôte de rebond {name} ne transfère pas les connexions vers cet hôte. Autorisez le transfert TCP sur l’hôte de rebond (AllowTcpForwarding dans son sshd_config) ou choisissez un autre hôte de rebond.",
         'sshErrors.jumpForwardingRefused': "L’hôte de rebond ne transfère pas les connexions vers cet hôte. Autorisez le transfert TCP sur l’hôte de rebond (AllowTcpForwarding dans son sshd_config) ou choisissez un autre hôte de rebond.",
         'sshErrors.hostKeyNotAccepted': "La clé d’hôte n’a pas été confirmée, WebSSH ne s’est donc pas connecté. Reconnectez-vous et comparez l’empreinte avant de faire confiance à la clé.",

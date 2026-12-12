@@ -41,6 +41,22 @@ Security-relevant actions are written to `DATA_DIR/logs/security_audit.log`. Rot
 
 File operations and transfers, permission changes, SSH key changes (with the key name), Tailscale SSH decisions, authentication-banner decisions and backup actions carry the client address (`ip`, `ip_address` for banner decisions) as WebSSH determined it for the browser session; behind proxies listed in `TRUSTED_PROXIES` or `TRUSTED_PROXY_CIDRS` it is the forwarded address. Command-line backup verification and restore are recorded as `BACKUP_VERIFY_SUCCESS` and `BACKUP_RESTORE_SUCCESS`. An online restore finishes on the next start: that start records `RESTORE_SUCCEEDED`, or `RESTORE_FAILED` with `rollback_failed`, with the `operation_id` of the `RESTORE_STARTED` entry that names the administrator and the address.
 
+Sign-ins and SSH connections write these entries:
+
+| Event | Level | When | Fields |
+|---|---|---|---|
+| `LOGIN_SUCCESS`, `LOGIN_FAILED` | INFO | password sign-in | `user`, `ip`, `user_agent` |
+| `RATE_LIMIT_EXCEEDED` | WARNING | a sign-in, registration or password change refused by a rate limit (the page answers `429`) | `endpoint`, `ip`, `user` when known |
+| `SSH_SESSION_OPENED` | INFO | a terminal session is connected | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `route`, `auth`, `key_id`, `tmux_session`, `tmux_reattach`, `kex` |
+| `SSH_SESSION_CLOSED` | INFO | a terminal session ends | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `reason`, `duration_seconds` |
+| `SSH_CONNECT_FAILED` | WARNING | a terminal connection attempt fails | `user`, `user_id`, `ip_address`, `host`, `port`, `ssh_user`, `route`, `error` (the error code) |
+| `SSH_HOST_KEY_TRUSTED` | INFO | a user confirmed an unknown host key and it was saved | `user_id`, `host`, `port`, `hop`, `key_type`, `fingerprint` |
+| `SSH_HOST_KEY_MISMATCH` | WARNING | a host presented a key other than the saved one; the connection was refused | as above, plus `pinned` (the saved keys as `type fingerprint`, comma-separated) |
+| `SSH_HOST_KEY_REVOKED_PRESENTED` | WARNING | a host presented a revoked key; the connection was refused | as `SSH_HOST_KEY_TRUSTED` |
+
+Host-key entries cover terminal, SFTP and automation connections; `hop` is
+`target` or `jump_host`.
+
 Audit records are intended for investigation and accountability. They do not contain passwords, authentication tokens, private-key material, or file contents. Protect the log directory because event metadata can still reveal usernames, hosts, IP addresses, and administrative activity.
 
 ## Audit export

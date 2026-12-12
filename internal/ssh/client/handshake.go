@@ -134,7 +134,9 @@ func (d *Dialer) checkHostKey(ctx context.Context, wd *watchdog, owner int64, h 
 	known, err := d.HostKeys.Known(ctx, owner, h.Host, h.Port, key)
 	switch {
 	case err != nil:
-		return withPresentedKey(err, h.role, key)
+		err = withPresentedKey(err, h.role, key)
+		d.auditRefusedKey(owner, h, key, err)
+		return err
 	case known:
 		return nil
 	case ix == nil:
@@ -154,18 +156,64 @@ func (d *Dialer) checkHostKey(ctx context.Context, wd *watchdog, owner int64, h 
 	case !accepted:
 		return fault.New(fault.HostKeyNotAccepted, "")
 	}
-	return withPresentedKey(d.HostKeys.Record(ctx, owner, h.Host, h.Port, key), h.role, key)
+	err = withPresentedKey(d.HostKeys.Record(ctx, owner, h.Host, h.Port, key), h.role, key)
+	if err == nil && d.Audit != nil {
+		d.Audit.Security("SSH_HOST_KEY_TRUSTED", hostKeyKV(owner, h, key)...)
+	}
+	d.auditRefusedKey(owner, h, key, err)
+	return err
+}
+
+func hostKeyKV(owner int64, h hop, key ssh.PublicKey) []any {
+	return []any{"user_id", owner, "host", h.Host, "port", h.Port, "hop", string(h.role),
+		"key_type", key.Type(), "fingerprint", ssh.FingerprintSHA256(key)}
+}
+
+// auditRefusedKey records a presented key that trust refused: a changed key
+// with the fingerprints trusted for the host, or a revoked key.
+func (d *Dialer) auditRefusedKey(owner int64, h hop, key ssh.PublicKey, err error) {
+	if d.Audit == nil || err == nil {
+		return
+	}
+	switch {
+	case fault.Is(err, fault.HostKeyChanged):
+		kv := hostKeyKV(owner, h, key)
+		if pinned := pinnedFingerprints(fault.DetailsOf(err)); pinned != "" {
+			kv = append(kv, "pinned", pinned)
+		}
+		d.Audit.SecurityWarning("SSH_HOST_KEY_MISMATCH", kv...)
+	case fault.Is(err, fault.HostKeyRevoked):
+		d.Audit.SecurityWarning("SSH_HOST_KEY_REVOKED_PRESENTED", hostKeyKV(owner, h, key)...)
+	}
+}
+
+// pinnedFingerprints joins the trusted keys of a refusal as "type fp"
+// pairs separated by commas.
+func pinnedFingerprints(details map[string]any) string {
+	list, _ := details["pinned"].([]map[string]any)
+	parts := make([]string, 0, len(list))
+	for _, k := range list {
+		keyType, _ := k["key_type"].(string)
+		fp, _ := k["fingerprint"].(string)
+		parts = append(parts, keyType+" "+fp)
+	}
+	return strings.Join(parts, ",")
 }
 
 // withPresentedKey adds the key the server presented to a host_key_changed
-// refusal, so the page can show it in the format of the first-use prompt.
-// Type and fingerprint come from the parsed key; no remote text is passed on.
+// or host_key_revoked refusal, so the page can show it in the format of the
+// first-use prompt next to the keys trusted for the host. Type and
+// fingerprint come from the parsed key; no remote text is passed on.
 func withPresentedKey(err error, role Role, key ssh.PublicKey) error {
-	if !fault.Is(err, fault.HostKeyChanged) {
+	if !fault.Is(err, fault.HostKeyChanged) && !fault.Is(err, fault.HostKeyRevoked) {
 		return err
 	}
-	e := fault.Wrap(fault.HostKeyChanged, err, "")
-	e.Details = map[string]any{"hop": string(role), "key_type": key.Type(), "fingerprint": ssh.FingerprintSHA256(key)}
+	details := map[string]any{"hop": string(role), "key_type": key.Type(), "fingerprint": ssh.FingerprintSHA256(key)}
+	if pinned, ok := fault.DetailsOf(err)["pinned"]; ok {
+		details["pinned"] = pinned
+	}
+	e := fault.Wrap(fault.CodeOf(err), err, "")
+	e.Details = details
 	return e
 }
 

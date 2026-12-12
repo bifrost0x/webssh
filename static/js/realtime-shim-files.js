@@ -181,8 +181,11 @@
     const quickError = (failed, data) => {
         const out = {error: failed.error};
         if (failed.code) out.code = failed.code;
-        // The changed-key message names the key the server presented.
-        if (failed.code === 'host_key_changed') out.details = pick(failed, ['hop', 'key_type', 'fingerprint']);
+        // The changed- or revoked-key message names the key the server
+        // presented and the keys trusted for the host.
+        if (failed.code === 'host_key_changed' || failed.code === 'host_key_revoked') {
+            out.details = pick(failed, ['hop', 'key_type', 'fingerprint', 'pinned']);
+        }
         if (data.client_request_id) out.client_request_id = data.client_request_id;
         return out;
     };

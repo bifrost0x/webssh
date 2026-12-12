@@ -2073,6 +2073,8 @@ window.i18n.registerLocales({
         'sshErrors.hostKeyChanged': 'Máy chủ đã cung cấp một khóa máy chủ SSH khác. WebSSH đã chặn kết nối. Hãy xác minh thay đổi trước khi xóa mục tin cậy đã lưu.',
         'sshErrors.hostKeyChangedPresented': 'Khóa do máy chủ cung cấp: {keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': 'Khóa do máy chủ trung chuyển cung cấp: {keyType} {fingerprint}',
+        'sshErrors.hostKeyPinned': 'Khóa đã lưu: {keyType} {fingerprint}',
+        'sshErrors.hostKeyRevoked': 'Máy chủ đã cung cấp một khóa máy chủ đã bị thu hồi cho máy chủ này. WebSSH đã chặn kết nối.',
         'sshErrors.jumpForwardingRefusedNamed': "Máy chủ trung chuyển {name} không chuyển tiếp kết nối đến máy chủ này. Hãy cho phép chuyển tiếp TCP trên máy chủ trung chuyển (AllowTcpForwarding trong sshd_config của nó) hoặc chọn máy chủ trung chuyển khác.",
         'sshErrors.jumpForwardingRefused': "Máy chủ trung chuyển không chuyển tiếp kết nối đến máy chủ này. Hãy cho phép chuyển tiếp TCP trên máy chủ trung chuyển (AllowTcpForwarding trong sshd_config của nó) hoặc chọn máy chủ trung chuyển khác.",
         'sshErrors.hostKeyNotAccepted': "Khóa máy chủ chưa được xác nhận nên WebSSH không kết nối. Hãy kết nối lại và so sánh dấu vân tay trước khi tin cậy khóa.",

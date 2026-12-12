@@ -2073,6 +2073,8 @@ window.i18n.registerLocales({
         'sshErrors.hostKeyChanged': '服务器提供了不同的 SSH 主机密钥。WebSSH 已阻止连接。请先验证更改，再删除已保存的信任条目。',
         'sshErrors.hostKeyChangedPresented': '服务器提供的密钥：{keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': '跳板机提供的密钥：{keyType} {fingerprint}',
+        'sshErrors.hostKeyPinned': '已保存的密钥：{keyType} {fingerprint}',
+        'sshErrors.hostKeyRevoked': '服务器提供的主机密钥已针对此主机吊销。WebSSH 已阻止连接。',
         'sshErrors.jumpForwardingRefusedNamed': "跳板机 {name} 不转发到此主机的连接。请在跳板机上允许 TCP 转发（其 sshd_config 中的 AllowTcpForwarding），或选择其他跳板机。",
         'sshErrors.jumpForwardingRefused': "跳板机不转发到此主机的连接。请在跳板机上允许 TCP 转发（其 sshd_config 中的 AllowTcpForwarding），或选择其他跳板机。",
         'sshErrors.hostKeyNotAccepted': "主机密钥未被确认，因此 WebSSH 没有建立连接。请重新连接，并在信任该密钥前核对指纹。",

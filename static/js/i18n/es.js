@@ -2074,6 +2074,8 @@ window.i18n.registerLocales({
         'sshErrors.hostKeyChanged': 'El servidor presentó una clave de host SSH distinta. WebSSH bloqueó la conexión. Verifica el cambio antes de eliminar la entrada de confianza guardada.',
         'sshErrors.hostKeyChangedPresented': 'Clave presentada por el servidor: {keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': 'Clave presentada por el host de salto: {keyType} {fingerprint}',
+        'sshErrors.hostKeyPinned': 'Clave guardada: {keyType} {fingerprint}',
+        'sshErrors.hostKeyRevoked': 'El servidor presentó una clave de host revocada para este host. WebSSH bloqueó la conexión.',
         'sshErrors.jumpForwardingRefusedNamed': "El host de salto {name} no reenvía conexiones a este host. Permite el reenvío TCP en el host de salto (AllowTcpForwarding en su sshd_config) o elige otro host de salto.",
         'sshErrors.jumpForwardingRefused': "El host de salto no reenvía conexiones a este host. Permite el reenvío TCP en el host de salto (AllowTcpForwarding en su sshd_config) o elige otro host de salto.",
         'sshErrors.hostKeyNotAccepted': "La clave de host no se confirmó, así que WebSSH no se conectó. Vuelve a conectar y compara la huella antes de confiar en la clave.",
