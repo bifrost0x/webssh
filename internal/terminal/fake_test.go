@@ -107,6 +107,7 @@ type fakeShells struct {
 	opened  []*fakeShell
 	targets []client.Target
 	before  func(ctx context.Context, ix client.Interaction) error
+	ended   bool // shells end before their first read
 }
 
 func (s *fakeShells) OpenShell(ctx context.Context, t client.Target, ix client.Interaction, _, _ int) (client.Shell, error) {
@@ -122,6 +123,9 @@ func (s *fakeShells) OpenShell(ctx context.Context, t client.Target, ix client.I
 	sh := newFakeShell()
 	s.mu.Lock()
 	s.opened = append(s.opened, sh)
+	if s.ended {
+		_ = sh.Close()
+	}
 	s.mu.Unlock()
 	return sh, nil
 }
