@@ -54,3 +54,32 @@ func TestDemotedActorCannotManageAccounts(t *testing.T) {
 		}
 	}
 }
+
+// Add user by an administrator that was demoted after the route admitted
+// it. Expected: no account is created, least of all a new administrator.
+func TestDemotedActorCannotCreateAccounts(t *testing.T) {
+	for _, admin := range []bool{true, false} {
+		l := newLifecycle(t)
+		insertLegacy(t, l.s, 1, "alice", true, false, ManagedLocal, "x")
+		insertLegacy(t, l.s, 2, "bob", true, false, ManagedLocal, "x")
+		if _, err := l.s.Manage(t.Context(), principaltest.Admin(1), 2, ActionDemote); err != nil {
+			t.Fatalf("demote: %v", err)
+		}
+		actor := principaltest.Admin(2)
+		_, err := l.s.Create(t.Context(), CreateRequest{Username: "mallory", Password: "fixture-pw1", ByAdmin: true, Admin: admin, Actor: &actor})
+		created := l.count(t, `SELECT count(*) FROM accounts_users WHERE username = 'mallory'`)
+		if !fault.Is(err, fault.Forbidden) || created != 0 {
+			t.Errorf("admin=%v: a demoted account created an account (err=%v, rows=%d)", admin, err, created)
+		}
+	}
+}
+
+// The same request by an administrator that still holds the role works.
+func TestActorCreatesAccount(t *testing.T) {
+	l := newLifecycle(t)
+	insertLegacy(t, l.s, 1, "alice", true, false, ManagedLocal, "x")
+	actor := principaltest.Admin(1)
+	if _, err := l.s.Create(t.Context(), CreateRequest{Username: "carol", Password: "fixture-pw1", ByAdmin: true, Actor: &actor}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+}

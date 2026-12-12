@@ -51,6 +51,22 @@ func storageFault(err error) error {
 	return fault.Wrap(fault.Unavailable, err, messageOf(errStorage))
 }
 
+// actorTx refuses an administrator that was demoted, locked or deleted
+// since the route admitted it; the conversion would otherwise run on the
+// rights of a stale principal.
+func (s *Service) actorTx(ctx context.Context, tx *store.Tx, p principal.Principal) error {
+	a, err := s.Accounts.GetTx(ctx, tx, p.UserID)
+	switch {
+	case fault.Is(err, fault.NotFound):
+		return fault.New(fault.Forbidden, "")
+	case err != nil:
+		return err
+	case a.IsLocked, !a.IsAdmin:
+		return fault.New(fault.Forbidden, "")
+	}
+	return nil
+}
+
 // AdminLink binds the directory entry of a name to a local account
 // (link_ldap_identity). The grant of ldap.link for the account id is
 // consumed first. The account becomes LDAP-managed: its local password is
@@ -97,6 +113,9 @@ func (s *Service) AdminLink(ctx context.Context, p principal.Principal, userID i
 		DistinguishedName: entry.DN, CreatedAt: now, LastVerifiedAt: now}
 	var revs []principal.Revocation
 	err = s.DB.Write(ctx, func(tx *store.Tx) error {
+		if err := s.actorTx(ctx, tx, p); err != nil {
+			return err
+		}
 		if _, err := identityBySubjectTx(ctx, tx, id.Provider, id.Subject); err == nil {
 			return errIdentityTaken
 		} else if !errors.Is(err, errNoIdentity) {
@@ -126,7 +145,9 @@ func (s *Service) AdminLink(ctx context.Context, p principal.Principal, userID i
 		return err
 	})
 	if err != nil {
-		s.audit("LDAP_IDENTITY_STORAGE_FAILED", "admin", p.Username, "user", target.Username)
+		if !fault.Is(err, fault.Forbidden) {
+			s.audit("LDAP_IDENTITY_STORAGE_FAILED", "admin", p.Username, "user", target.Username)
+		}
 		return 0, storageFault(err)
 	}
 	s.Sessions.Publish(revs)
@@ -186,6 +207,9 @@ func (s *Service) AdminUnlink(ctx context.Context, p principal.Principal, userID
 	}
 	var revs []principal.Revocation
 	err = s.DB.Write(ctx, func(tx *store.Tx) error {
+		if err := s.actorTx(ctx, tx, p); err != nil {
+			return err
+		}
 		res, err := tx.ExecContext(ctx, `DELETE FROM authldap_identities WHERE id = ? AND user_id = ?`, identityID, userID)
 		if err != nil {
 			return fmt.Errorf("ldap: delete identity: %w", err)
@@ -203,7 +227,9 @@ func (s *Service) AdminUnlink(ctx context.Context, p principal.Principal, userID
 		return err
 	})
 	if err != nil {
-		s.audit("LDAP_IDENTITY_STORAGE_FAILED", "admin", p.Username, "user", acc.Username)
+		if !fault.Is(err, fault.Forbidden) {
+			s.audit("LDAP_IDENTITY_STORAGE_FAILED", "admin", p.Username, "user", acc.Username)
+		}
 		return storageFault(err)
 	}
 	s.Sessions.Publish(revs)
