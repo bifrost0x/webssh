@@ -13,9 +13,14 @@
         return `${profile.username ? `${profile.username}@` : ''}${profile.host || ''}${port === 22 ? '' : `:${port}`}`;
     }
 
+    // Sessions name the route in camelCase, history entries in snake_case.
     function sameEndpoint(entry, profile) {
-        return (entry.socksProxyId || null) === (profile.socks_proxy_id || null)
-            && !(entry.viaSocks && !entry.socksProxyId)
+        const socksProxyId = entry.socksProxyId || entry.socks_proxy_id || null;
+        const jumpHostId = entry.jumpHostId || entry.jump_host_id || null;
+        return socksProxyId === (profile.socks_proxy_id || null)
+            && jumpHostId === (profile.jump_host_id || null)
+            && !(entry.viaSocks && !socksProxyId)
+            && !(entry.viaJump && !jumpHostId)
             && String(entry.host || '') === String(profile.host || '')
             && Number(entry.port || 22) === Number(profile.port || 22)
             && String(entry.username || '') === String(profile.username || '');
