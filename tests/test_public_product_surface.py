@@ -406,7 +406,7 @@ def test_demo_links_bypass_previously_cached_tour(built_site):
     assert 'Music:' not in readme
 
 
-EXPLAINERS = ('terminal-flow', 'tmux-sessions', 'host-key-trust')
+EXPLAINERS = ('ssh-keys', 'carry-on', 'server-copy', 'night-runs')
 
 
 def test_published_explainers_admit_only_their_own_script_and_style(built_site):

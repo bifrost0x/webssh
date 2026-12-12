@@ -69,10 +69,6 @@ Rate limits live in memory and start empty after a restart.
 
 ## Live connections and capacity
 
-[![Interactive explainer of terminal output flow control](https://github.com/bifrost0x/webssh/blob/main/docs/media/explain/terminal-flow.png?raw=true)](https://getwebssh.com/explain/terminal-flow.html)
-
-Step through how terminal output, acknowledgements and backpressure work ([open the explainer](https://getwebssh.com/explain/terminal-flow.html)).
-
 The realtime endpoint admits at most `MAX_SOCKET_CONNECTIONS` connections
 (48 by default) and `MAX_SOCKET_CONNECTIONS_PER_USER` per account (8).
 A refused connection is closed with code 1013 and a message that names the
