@@ -108,7 +108,7 @@ func (s *system) buildCapabilities(in bootInput) error {
 		defer cancel()
 		return keyExchanges.Shutdown(ctx)
 	})
-	dialer := &client.Dialer{Net: network, HostKeys: s.hostkeys, Keys: s.vault, Logger: s.log,
+	dialer := &client.Dialer{Net: network, HostKeys: s.hostkeys, Keys: s.vault, Logger: s.log, Audit: s.audit,
 		Connected: func(t client.Target, c *client.Conn) { keyExchanges.Connected(t, c) }}
 	routes := terminal.SavedRoutes(s.hosts)
 	if opt.terminalRoutes != nil {

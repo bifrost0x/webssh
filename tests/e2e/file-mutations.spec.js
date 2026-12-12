@@ -584,3 +584,21 @@ for (const kind of ['sftp','smb']) test(`folder creation uses a bound name dialo
     expect(box.x+box.width).toBeLessThanOrEqual(kind === 'smb' ? 360 : 1280);
     await assertNoExternalRequests(page);
 });
+
+test('the permission reason follows the source, not the page loaded before an admin change', async ({ page }) => {
+    // The page was loaded with the switch on; the admin turned it off since.
+    await workspace(page, 'sftp', false, true);
+    const reason = () => page.evaluate(() => {
+        const manager = window.sftpFileManager;
+        manager.updateWorkspaceActions();
+        return document.querySelector('#fmLeftPane .fm-permission-access-help > span, [data-pane-toolbar="left"] .fm-permission-access-help > span')?.textContent || '';
+    });
+    await page.evaluate(() => { window.sftpFileManager.panes.left.source.chmodOff = true; });
+    expect(await reason()).toContain('Disabled for this instance');
+    // A server without lsetstat stays unsupported even while the page says off.
+    await page.evaluate(() => {
+        document.body.dataset.sftpChmodEnabled = 'false';
+        delete window.sftpFileManager.panes.left.source.chmodOff;
+    });
+    expect(await reason()).toContain('does not support safe Unix permission changes');
+});

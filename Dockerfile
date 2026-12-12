@@ -37,7 +37,7 @@ COPY static ./static
 COPY scripts/stage-webassets.sh ./scripts/
 ARG TARGETOS=linux
 ARG TARGETARCH
-ARG VERSION=3.5.5
+ARG VERSION=3.5.6
 ARG VCS_REF=unknown
 # scripts/stage-webassets.sh copies the frontend assets from static/ to
 # internal/httpapi/webassets (a build output, ignored by Git and by the build
@@ -48,7 +48,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
        -ldflags "-s -w -X github.com/bifrost0x/webssh/internal/buildinfo.version=${VERSION} -X github.com/bifrost0x/webssh/internal/buildinfo.revision=${VCS_REF}" \
        -o /out/webssh ./cmd/webssh
 
-FROM --platform=$BUILDPLATFORM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS rootfs
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS rootfs
 # CI changes this value per run so the CA bundle cannot come from a stale
 # layer; Trivy does not see the bundle in a scratch image.
 ARG OS_PACKAGE_REFRESH=local
@@ -74,7 +74,7 @@ RUN apk upgrade --no-cache ca-certificates-bundle \
 FROM busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS busybox
 
 FROM scratch AS runtime
-ARG VERSION=3.5.5
+ARG VERSION=3.5.6
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.source=https://github.com/bifrost0x/webssh \
       org.opencontainers.image.description="Self-hosted SSH, SFTP and SMB in the browser" \

@@ -15,7 +15,7 @@ func TestRegisterPageWithoutBootstrapNamesCreateAdmin(t *testing.T) {
 	if rec.Code != 302 || rec.Header().Get("Location") != "/login" {
 		t.Fatalf("register page on an empty instance: %d %s", rec.Code, rec.Header().Get("Location"))
 	}
-	e.createUser(t, "admin", "password1")
+	e.createUser(t, "admin", "fixture-pw1")
 	b.do("GET", "/register", nil)
 	if e.pages.last().page != "register" {
 		t.Fatal("registration page not shown once an account exists")

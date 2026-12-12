@@ -121,6 +121,11 @@ type Cookies struct {
 	RememberName string
 	// Secure sets the Secure attribute on the session and remember cookies.
 	Secure bool
+	// HSTS is the Strict-Transport-Security value built from HSTS_MAX_AGE
+	// and HSTS_INCLUDE_SUBDOMAINS; empty means the default one year with
+	// includeSubDomains. HSTS_MAX_AGE=0 sends max-age=0, which makes
+	// browsers forget an earlier pin.
+	HSTS string
 }
 
 // Origins holds the realtime origin settings.

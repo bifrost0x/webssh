@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"context"
+	"errors"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
@@ -147,6 +148,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 		if m.cancelled(att) {
 			return protocol.TerminalOpened{}, errCancelled
 		}
+		m.auditConnectFailed(p, target, err)
 		return protocol.TerminalOpened{}, err
 	}
 	sh, tm := o.shell, o.tmux
@@ -165,7 +167,17 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	if tm != nil {
 		m.recordTmux(s)
 	}
+	// The opener is recorded before the session is registered: from then
+	// on any close (a revocation, an administrator, a shell that ends at
+	// once) writes SSH_SESSION_CLOSED from these fields, and the
+	// registration orders the write before those reads.
+	m.auditOpened(p, target, s, info, plan.reattach)
 	if err := m.registerOpened(actx, s, att); err != nil {
+		reason := reasonDiscarded
+		if errors.Is(err, errTailnetRoute) {
+			reason = reasonTailnet
+		}
+		s.auditClosed(reason)
 		release()
 		m.spawn(func() { m.finish(s.id, p.UserID, sh, tm, endDiscard) })
 		return protocol.TerminalOpened{}, err

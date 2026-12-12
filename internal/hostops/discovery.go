@@ -6,14 +6,12 @@ import (
 	"encoding/base64"
 	"log/slog"
 	"net/netip"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
 )
 
@@ -181,9 +179,19 @@ func (s *Scanner) Start(ctx context.Context, p principal.Principal, network neti
 	}()
 	if s.Audit != nil {
 		s.Audit.Security("HOST_DISCOVERY_STARTED", "user_id", p.UserID, "network", sc.network,
-			"addresses", len(addrs), "ports", ports)
+			"addresses", len(addrs), "ports", portList(ports))
 	}
 	return view, nil
+}
+
+// portList renders ports as the audit log shows a list, "[22, 2222]"; the
+// log takes only strings, numbers and booleans.
+func portList(ports []int) string {
+	parts := make([]string, len(ports))
+	for i, port := range ports {
+		parts[i] = strconv.Itoa(port)
+	}
+	return "[" + strings.Join(parts, ", ") + "]"
 }
 
 func (s *Scanner) prune() {
@@ -242,57 +250,6 @@ func (s *Scanner) run(ctx context.Context, sc *scan) {
 		s.Audit.Security("HOST_DISCOVERY_FINISHED", "user_id", sc.owner, "network", sc.network, "state", state,
 			"checked", checked, "found", found, "blocked", blocked)
 	}
-}
-
-type probeOutcome struct {
-	state  string // ssh, closed, blocked
-	banner Banner
-}
-
-// probe connects under the network policy, reads the greeting and closes.
-// It never sends anything.
-func (s *Scanner) probe(ctx context.Context, t target) probeOutcome {
-	dctx, cancel := context.WithTimeout(ctx, scanConnectTimeout)
-	conn, err := s.Dialer.DialProbe(dctx, t.addr.String(), t.port)
-	cancel()
-	if err != nil {
-		if refusedByPolicy(err) {
-			return probeOutcome{state: "blocked"}
-		}
-		return probeOutcome{state: "closed"}
-	}
-	raw := readGreeting(ctx, conn, scanBannerLimit, scanBannerTimeout, func(b []byte) bool {
-		return slices.Contains(b, '\n')
-	})
-	if b, ok := DescribeBanner(raw); ok {
-		// Only SSH servers are results; other listeners are not reported.
-		return probeOutcome{state: "ssh", banner: b}
-	}
-	return probeOutcome{state: "closed"}
-}
-
-func refusedByPolicy(err error) bool {
-	code := fault.CodeOf(err)
-	return code == fault.TargetBlocked || code == fault.TailnetRouteRestricted || code == fault.InvalidValue
-}
-
-var reverseName = regexp.MustCompile(`^[A-Za-z0-9.-]{1,253}$`)
-
-func (s *Scanner) name(ctx context.Context, addr netip.Addr) *string {
-	if s.Resolver == nil {
-		return nil
-	}
-	rctx, cancel := context.WithTimeout(ctx, scanReverseTimeout)
-	defer cancel()
-	names, err := s.Resolver.LookupAddr(rctx, addr.String())
-	if err != nil || len(names) == 0 {
-		return nil
-	}
-	name := strings.TrimRight(names[0], ".")
-	if !reverseName.MatchString(name) {
-		return nil
-	}
-	return &name
 }
 
 func (s *Scanner) record(ctx context.Context, sc *scan, t target, out probeOutcome) {

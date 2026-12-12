@@ -33,6 +33,8 @@ Treat `SECRET_KEY` as long-lived installation state. Replacing it without the su
 | `SESSION_COOKIE_SECURE` | Sends the session cookie only over HTTPS. Default `true` (`false` only with `DEBUG=true`); the homelab Compose file sets `false`. With `true`, browsers drop the cookie on plain `http://` addresses other than localhost and sign-in fails; the homelab profile warns at start while the value is not set explicitly |
 | `SESSION_TIMEOUT` | Idle SSH session timeout in seconds; positive integer, default `1800` |
 | `SESSION_DETACHED_TIMEOUT_SECONDS` | Ends a terminal without an attached browser tab after this many seconds, even while it prints output; with tmux only WebSSH's connection ends and the tmux session stays for a reattach. Counts from the last detach, or from the start if no tab attached. Whole number from `0` to `2592000` (30 days), default `86400`; `0` turns it off. Other values stop the start. New in 3.4.1; see [Capacity](Terminal-and-Persistent-tmux-Sessions#capacity) |
+| `HSTS_MAX_AGE` | `max-age` of the `Strict-Transport-Security` header in seconds. Whole number from `0` to `63072000`, default `31536000` (one year). `0` tells browsers to forget an earlier pin at their next HTTPS visit. The header is not sent with `DEBUG=true`. New in 3.5.6 |
+| `HSTS_INCLUDE_SUBDOMAINS` | Adds `includeSubDomains` to the header. Default `true`; set `false` when WebSSH runs on a name whose sibling names must stay reachable over plain HTTP. New in 3.5.6 |
 | `SESSION_COOKIE_NAME` / `REMEMBER_COOKIE_NAME` | Cookie names, default `session` and `remember_token`. Give each instance its own names when several run on one host name, so they do not overwrite each other's sign-ins; the two names must differ. The known-device cookie follows the session name as `<SESSION_COOKIE_NAME>_device`, the CSRF binding cookie as `<SESSION_COOKIE_NAME>_binding`; `REMEMBER_COOKIE_NAME` must not use either |
 
 The production profile requires explicit HTTPS origins, secure cookies, and explicit trusted proxies. Wildcard origins are not a production configuration. See [Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment).
@@ -152,6 +154,15 @@ Connection, transfer and background-work limits form one capacity model. Before 
 | `RATELIMIT_BACKUP_RESTORE` | `3 per hour` |
 
 Rate-limit counters live in the process and reset when it restarts.
+
+A sign-in, LDAP sign-in, registration or password-change form refused by a
+limit answers `429 Too Many Requests` with a `Retry-After` header in seconds;
+the page and message are unchanged. A wrong password still answers `200`.
+Tools such as fail2ban or CrowdSec can match either the `429` in the reverse
+proxy's access log or the audit log lines `LOGIN_FAILED` and
+`RATE_LIMIT_EXCEEDED`, both of which carry `ip=`. Behind a proxy, set
+`TRUSTED_PROXIES` and `TRUSTED_PROXY_CIDRS` so `ip=` is the client address,
+not the proxy's.
 
 ### Sign-in protection (Admin setting)
 

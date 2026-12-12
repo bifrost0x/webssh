@@ -28,6 +28,7 @@ const TerminalManager = {
     osc52ClipboardAllowed: {},
     herdrMouseMenus: {},
     directorySyncReplayDepths: {},
+    replayWriteDepths: {},
     directorySyncDisposers: {},
     deferredReplayDisposers: {},
 
@@ -58,6 +59,16 @@ const TerminalManager = {
         return url.href;
     },
 
+    // A very long address would push the buttons out of the dialog. The
+    // middle of it is left out; the host line above names the target in
+    // full, and the link opens with the whole address.
+    shortLinkAddress(address, limit = 300) {
+        const chars = Array.from(address);
+        if (chars.length <= limit) return address;
+        const tail = Math.floor(limit / 4);
+        return `${chars.slice(0, limit - tail - 1).join('')}…${chars.slice(-tail).join('')}`;
+    },
+
     async activateTerminalLink(event, uri) {
         const target = this.terminalLinkTarget(uri);
         if (!target) return false;
@@ -65,10 +76,11 @@ const TerminalManager = {
         // registrable domain. The address stays on its own line so no
         // punctuation reads as part of it.
         const host = new URL(target).host;
+        const shown = this.shortLinkAddress(target);
         const template = window.i18n?.t('terminal.openLinkConfirm');
         const message = template && template !== 'terminal.openLinkConfirm'
-            ? template.replace(/\{(host|url)\}/g, (_match, name) => (name === 'host' ? host : target))
-            : `Do you want to open this link?\n\nHost: ${host}\n${target}\n\nWARNING: This link could potentially be dangerous`;
+            ? template.replace(/\{(host|url)\}/g, (_match, name) => (name === 'host' ? host : shown))
+            : `Do you want to open this link?\n\nHost: ${host}\n${shown}\n\nWARNING: This link could potentially be dangerous`;
         // The question is the title; host, address and warning follow it.
         const [question, ...details] = message.split('\n\n');
         const openLabel = window.i18n?.t('terminal.openLink');
@@ -644,6 +656,35 @@ const TerminalManager = {
         window.SessionDirectorySync?.beginReplay(sessionId);
     },
 
+    // While stored output is written again, xterm answers the queries it
+    // contains (cursor position, colours, DECRQSS) a second time. Those
+    // answers belong to a past screen and must not reach the host as input.
+    beginReplayWrite(terminalKey) {
+        this.replayWriteDepths[terminalKey] = (this.replayWriteDepths[terminalKey] || 0) + 1;
+    },
+
+    endReplayWrite(terminalKey) {
+        const depth = this.replayWriteDepths[terminalKey] || 0;
+        if (depth <= 1) delete this.replayWriteDepths[terminalKey];
+        else this.replayWriteDepths[terminalKey] = depth - 1;
+    },
+
+    isReplayWriting(terminalKey) {
+        return (this.replayWriteDepths[terminalKey] || 0) > 0;
+    },
+
+    // Report shapes xterm sends on its own: OSC and DCS strings, cursor and
+    // status reports (CSI ... R / n), mode reports (CSI ... $y) and window
+    // reports (CSI ... t), device attributes (CSI ? ... c, CSI > ... c).
+    // Typed keys never take these shapes, except modified F3
+    // (CSI 1;<mod>R), which is dropped only during a replay.
+    stripTerminalReports(data) {
+        return data
+            .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+            .replace(/\x1bP[^\x1b]*\x1b\\/g, '')
+            .replace(/\x1b\[[?>]?[0-9;]*(?:R|n|c|\$y|t)/g, '');
+    },
+
     endDirectorySyncReplay(sessionId, terminalKey) {
         const depth = this.directorySyncReplayDepths[terminalKey] || 0;
         if (depth < 1) return;
@@ -782,10 +823,12 @@ const TerminalManager = {
         }
 
         let remainingWrites = replayOutput.length;
+        this.beginReplayWrite(key);
         replayOutput.forEach(data => {
             this.writeOutputToTerminal(key, data, () => {
                 remainingWrites -= 1;
                 if (remainingWrites === 0) {
+                    this.endReplayWrite(key);
                     this.endDirectorySyncReplay(sessionId, key);
                     acceptPendingOutput();
                     this.activateOsc52ClipboardHandler(key, terminal);
@@ -1019,6 +1062,9 @@ const TerminalManager = {
             // reconstruct modes or control sequences after transcript eviction.
             const rebuildTerminal = () => {
                 if (this.terminals[key] !== terminal) return;
+                // The writes in flight have passed the barrier. A replay
+                // among them was retired and never reaches its end.
+                delete this.replayWriteDepths[key];
 
                 const pendingOutput = this.pendingOutput[key] || [];
                 this.pendingOutput[key] = [];
@@ -1040,7 +1086,9 @@ const TerminalManager = {
                     this.activateOsc52ClipboardHandler(key, terminal);
                     return;
                 }
+                this.beginReplayWrite(key);
                 this.writeOutputToTerminal(key, replayOutput, () => {
+                    this.endReplayWrite(key);
                     this.endDirectorySyncReplay(sessionId, key);
                     acceptPendingOutput();
                     this.activateOsc52ClipboardHandler(key, terminal);
@@ -1123,7 +1171,7 @@ const TerminalManager = {
                 output.push('\t');
                 continue;
             }
-            if (ch < ' ') {
+            if (ch < ' ' || (ch >= '\x7f' && ch <= '\x9f')) {
                 continue;
             }
             output.push(ch);
@@ -1679,6 +1727,7 @@ const TerminalManager = {
             terminal.dispose();
         }
         delete this.terminals[terminalKey];
+        delete this.replayWriteDepths[terminalKey];
         delete this.fitAddons[terminalKey];
         delete this.searchAddons[terminalKey];
         delete this.terminalReady[terminalKey];
@@ -1716,7 +1765,13 @@ const TerminalManager = {
     setupInputHandlerForTerminal(terminalKey, callback) {
         const terminal = this.terminals[terminalKey];
         if (terminal) {
-            terminal.onData(callback);
+            terminal.onData(data => {
+                if (this.isReplayWriting(terminalKey)) {
+                    data = this.stripTerminalReports(data);
+                    if (!data) return;
+                }
+                callback(data);
+            });
         }
     },
 

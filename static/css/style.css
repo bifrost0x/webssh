@@ -2830,6 +2830,14 @@ textarea.form-control {
     color: var(--text-secondary);
 }
 
+.key-fingerprint {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
 .key-type {
     display: inline-block;
     padding: 2px 8px;
@@ -4556,6 +4564,7 @@ body[data-theme="paper"] .preview-line-numbers { background: rgba(0, 0, 0, 0.06)
     margin: 0;
     padding: 12px 24px 0;
     overflow-wrap: anywhere;
+    white-space: pre-line;
 }
 
 .connection-error-action {

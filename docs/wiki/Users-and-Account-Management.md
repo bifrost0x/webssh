@@ -140,8 +140,15 @@ Use **Administration → Users** to create a standard account. Generate a unique
 initial password, deliver it over a separate trusted channel, and require the
 user to change it.
 
-New and changed passwords are stored as Argon2id hashes and may have up to
-1024 bytes in UTF-8. Passwords migrated from 3.3 keep their bcrypt hash until
+New and changed passwords need at least 8 characters and may have up to
+1024 bytes in UTF-8. A new password is also refused when it equals the user
+name (ignoring case) or is on the built-in list of about 38,000 common
+passwords (from SecLists, compared ignoring case). The rule applies to
+registration, **Add user**, the own password change, `webssh create-admin`,
+`webssh reset-password` and the conversion of a directory account to a local
+one; scripts that pass a weak password to the CLI now exit with an error.
+Existing passwords are not checked and keep working. New and changed passwords
+are stored as Argon2id hashes. Passwords migrated from 3.3 keep their bcrypt hash until
 the next successful sign-in, which replaces it with an Argon2id hash.
 
 ## Browser logins

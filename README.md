@@ -95,7 +95,8 @@ depth.
 - Status overview with host readiness, open sessions, automation results,
   reachability and recent activity, in a layout you arrange per account.
 - **Find hosts** scans a network range you name for SSH and SFTP servers, only
-  on request, and opens the host form prefilled.
+  on request, and opens the host form prefilled. On a new installation only
+  administrators can scan until they open it to all users.
 - [Automation](https://github.com/bifrost0x/webssh/wiki/Automation) runs
   commands, command sets and templates now or on a cron schedule, for saved
   hosts or complete groups. Administrators enable it; it needs HTTPS.
@@ -147,6 +148,8 @@ depth.
 - Hybrid post-quantum key exchange (`mlkem768x25519-sha256`) with SSH
   servers that support it (OpenSSH 9.9 or later), shown in the session's status bar.
 - Audit log, online backup and restore, health and readiness endpoints.
+- Interface in English, German, French, Spanish, Vietnamese and Simplified
+  Chinese.
 
 ## Screenshots
 

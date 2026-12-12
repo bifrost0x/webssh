@@ -183,3 +183,47 @@ test('the key list waits for the realtime connection instead of failing before i
     assert.deepEqual(sent, ['list_keys']);
     assert.equal(manager.keysLoaded, true);
 });
+
+test('the public key of a stored key is copied as one authorized_keys line', async () => {
+    const copied = [];
+    const notes = [];
+    const {manager, window} = loadProfileManager({
+        navigator: {clipboard: {writeText: async text => { copied.push(text); }}},
+    });
+    window.showNotification = (text, kind) => notes.push(kind);
+    const line = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGiazroUmGitK3SmwEVAe9SUaTkRWyCvs9E6F7vFagT';
+    manager.keys = [
+        {id: 'good', name: 'K', authorized_key: line},
+        {id: 'bad', name: 'B', authorized_key: 'ssh-ed25519 AAAA\ncommand="x"'},
+        {id: 'none', name: 'N'},
+    ];
+    await manager.copyPublicKey('good');
+    await manager.copyPublicKey('bad');
+    await manager.copyPublicKey('none');
+    await manager.copyPublicKey('missing');
+    assert.deepEqual(copied, [line + '\n']);
+    assert.deepEqual(notes, ['success']);
+});
+
+test('a refused clipboard is reported', async () => {
+    const notes = [];
+    const {manager, window} = loadProfileManager({
+        navigator: {clipboard: {writeText: async () => { throw new Error('denied'); }}},
+    });
+    window.showNotification = (text, kind) => notes.push(kind);
+    manager.keys = [{id: 'k', name: 'K', authorized_key: 'ssh-rsa AAAAB3NzaC1yc2E='}];
+    await manager.copyPublicKey('k');
+    assert.deepEqual(notes, ['error']);
+});
+
+test('without the Clipboard API the terminal copy fallback is used', async () => {
+    const notes = [];
+    const copied = [];
+    const {manager, window} = loadProfileManager({navigator: {}});
+    window.TerminalManager = {writeTextToClipboard: async text => { copied.push(text); }};
+    window.showNotification = (text, kind) => notes.push(kind);
+    manager.keys = [{id: 'k', name: 'K', authorized_key: 'ssh-rsa AAAAB3NzaC1yc2E='}];
+    await manager.copyPublicKey('k');
+    assert.deepEqual(copied, ['ssh-rsa AAAAB3NzaC1yc2E=\n']);
+    assert.deepEqual(notes, ['success']);
+});

@@ -197,3 +197,62 @@ test('screen restoration continues to forward user input while xterm rebuilds hi
         manager.destroyTerminal('s');
     }
 });
+
+test('replayed output does not answer its queries to the host again', async () => {
+    const {terminal} = setup();
+    manager.replayWriteDepths = {};
+    const sent = [];
+    manager.setupInputHandlerForTerminal('k', data => sent.push(data));
+    const queries = 'a\x1b[6n\x1b]11;?\x1b\\\x1bP$qr\x1b\\b';
+
+    manager.transcripts.s = [queries];
+    manager.terminalReady.k = false;
+    await new Promise(resolve => {
+        manager.replayAttachedTerminal('s', 'k', terminal);
+        terminal.write('', resolve);
+    });
+    await drained(terminal);
+    assert.deepEqual(sent, [], 'attach replay must stay silent');
+
+    manager.resyncRestoredOutput('s', queries);
+    await drained(terminal);
+    await drained(terminal);
+    assert.deepEqual(sent, [], 'resync replay must stay silent');
+
+    terminal.write('\x1b[6n');
+    await drained(terminal);
+    assert.equal(sent.length, 1, 'live queries are still answered');
+    assert.match(sent[0], /^\x1b\[\d+;\d+R$/);
+});
+
+test('a reconnect during a replay does not keep reports suppressed', async () => {
+    const {terminal} = setup();
+    manager.replayWriteDepths = {};
+    const sent = [];
+    manager.setupInputHandlerForTerminal('k', data => sent.push(data));
+    manager.transcripts.s = ['a\x1b[6n'];
+    manager.terminalReady.k = false;
+    manager.replayAttachedTerminal('s', 'k', terminal);
+    // The socket drops before xterm has written the attach replay; the
+    // resync retires its callback without running it.
+    manager.resyncRestoredOutput('s', 'b');
+    await drained(terminal);
+    await drained(terminal);
+    await drained(terminal);
+    assert.equal(manager.isReplayWriting('k'), false);
+
+    terminal.write('\x1b[6n');
+    await drained(terminal);
+    assert.equal(sent.length, 1, 'live queries are answered after the resync');
+});
+
+test('keys typed during a replay still reach the host', () => {
+    assert.equal(manager.stripTerminalReports('ls\r'), 'ls\r');
+    assert.equal(manager.stripTerminalReports('\x1b[A\x1b[1;5D'), '\x1b[A\x1b[1;5D');
+    assert.equal(manager.stripTerminalReports('x\x1b[11;15Ry\x1b]11;rgb:41/41/41\x1b\\z\x1bP1$r2;7r\x1b\\'), 'xyz');
+    assert.equal(manager.stripTerminalReports('p\x1b[?1;2cq\x1b[>0;276;0cr'), 'pqr', 'device attribute replies');
+});
+
+test('saved transcripts drop C1 control characters', () => {
+    assert.equal(manager.normalizeControlChars('a\u009bb\u0085c\u00e9\u007f'), 'abc\u00e9');
+});

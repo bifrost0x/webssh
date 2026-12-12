@@ -154,7 +154,11 @@
         notification.className = `notification notification-${notificationType}`;
         notification.setAttribute('role', notificationType === 'error' ? 'alert' : 'status');
         const copy = document.createElement('span');
-        copy.className = 'notification-copy';
+        // Only messages built for several lines keep their line breaks;
+        // others may carry names from a remote host.
+        copy.className = presentation.multiline === true
+            ? 'notification-copy notification-copy-lines'
+            : 'notification-copy';
         copy.textContent = String(presentation.message || '');
         notification.appendChild(copy);
         let dismissed = false;
@@ -2987,6 +2991,8 @@
             }
         });
 
+        const terminalWorkspaceShown = () => (document.body.dataset.primaryWorkspace || 'workspaces') === 'workspaces';
+
         document.addEventListener('keydown', (e) => {
             // Before the text-field early return: Tab from the last enabled
             // field of a dialog must stay inside it as well.
@@ -3001,8 +3007,10 @@
                 CommandLibrary.openLibrary();
             }
 
+            // The terminal search belongs to the session workspace; elsewhere
+            // Ctrl+F stays the browser's own search.
             if (e.ctrlKey && e.key.toLowerCase() === 'f') {
-                if (SessionManager.hasAnySessions()) {
+                if (SessionManager.hasAnySessions() && terminalWorkspaceShown()) {
                     e.preventDefault();
                     TerminalSearch.toggle();
                 }

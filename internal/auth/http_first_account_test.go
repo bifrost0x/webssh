@@ -25,7 +25,7 @@ func TestFirstAccountNeedsATrustedHost(t *testing.T) {
 		var logs syncBuffer
 		e.flow.FirstAccountHost = func(*http.Request) bool { return trusted.Load() }
 		e.flow.Logger = slog.New(slog.NewTextHandler(&logs, nil))
-		form := url.Values{"username": {"rebind"}, "password": {"password1"}, "confirm_password": {"password1"}}
+		form := url.Values{"username": {"rebind"}, "password": {"fixture-pw1"}, "confirm_password": {"fixture-pw1"}}
 
 		b := e.browser()
 		b.do("GET", "/register", nil)
@@ -49,8 +49,8 @@ func TestFirstAccountNeedsATrustedHost(t *testing.T) {
 		}
 
 		trusted.Store(true)
-		if rec := e.browser().do("POST", "/register", url.Values{"username": {"admin"}, "password": {"password1"},
-			"confirm_password": {"password1"}}); rec.Code != http.StatusFound || rec.Header().Get("Location") != "/" {
+		if rec := e.browser().do("POST", "/register", url.Values{"username": {"admin"}, "password": {"fixture-pw1"},
+			"confirm_password": {"fixture-pw1"}}); rec.Code != http.StatusFound || rec.Header().Get("Location") != "/" {
 			t.Fatalf("ongoing=%v: registration from a trusted host: %d", ongoing, rec.Code)
 		}
 		if !ongoing {
@@ -104,11 +104,11 @@ func TestFirstAccountRegistrationPage(t *testing.T) {
 	} else if !c.form.RegistrationStaysOpen {
 		t.Fatal("open registration is not passed to the page")
 	}
-	b.do("POST", "/register", url.Values{"username": {"admin"}, "password": {"password1"}, "confirm_password": {"password2"}})
+	b.do("POST", "/register", url.Values{"username": {"admin"}, "password": {"fixture-pw1"}, "confirm_password": {"fixture-pw2"}})
 	if c := e.pages.last(); !c.form.FirstAccount || !c.form.RegistrationStaysOpen {
 		t.Fatalf("a failed first registration loses the notice: %+v", c)
 	}
-	b.do("POST", "/register", url.Values{"username": {"admin"}, "password": {"password1"}, "confirm_password": {"password1"}})
+	b.do("POST", "/register", url.Values{"username": {"admin"}, "password": {"fixture-pw1"}, "confirm_password": {"fixture-pw1"}})
 	e.browser().do("GET", "/register", nil)
 	if c := e.pages.last(); c.page != "register" || c.form.FirstAccount {
 		t.Fatalf("later registration page: %+v", c)

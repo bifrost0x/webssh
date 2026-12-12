@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -221,4 +222,30 @@ func TestKeepMetadataHiddenFormChecksLstat(t *testing.T) {
 	if got, _ := os.ReadFile(p); string(got) != "old" {
 		t.Fatalf("target %q", got)
 	}
+}
+
+// The admin switch applies to an open source: turning it on offers
+// permission changes without reopening, turning it off refuses them and
+// says why.
+func TestChmodFollowsTheSwitchOfAnOpenSource(t *testing.T) {
+	var on atomic.Bool
+	b, root := newRuled(t, Options{ChmodSwitch: on.Load}, statRules{})
+	p := root + "/f"
+	put(t, p, []byte("x"), 0o640)
+	if c := b.Capabilities(); c.Ops.Has(files.CapChmod) || !c.ChmodOff {
+		t.Fatalf("switch off: %+v", c)
+	}
+	wantCode(t, b.Chmod(ctx(t), p, 0o600), fault.UnsupportedOperation)
+	on.Store(true)
+	if c := b.Capabilities(); !c.Ops.Has(files.CapChmod) || c.ChmodOff {
+		t.Fatalf("switch on: %+v", c)
+	}
+	if err := b.Chmod(ctx(t), p, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Stat(p); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("mode %v %v", fi.Mode(), err)
+	}
+	on.Store(false)
+	wantCode(t, b.Chmod(ctx(t), p, 0o644), fault.UnsupportedOperation)
 }

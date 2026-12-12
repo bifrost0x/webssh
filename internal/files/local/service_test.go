@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -223,4 +224,25 @@ func TestChmodFollowsTheAdminSwitch(t *testing.T) {
 	if _, _, err := reg.Resolve(ctx, who(1), "local:share", files.CapChmod); err == nil {
 		t.Fatal("resolved for chmod with the switch off")
 	}
+}
+
+// With ChmodSwitch, the switch applies to a source that is already open.
+func TestChmodSwitchAppliesToAnOpenSource(t *testing.T) {
+	svc, reg, _, _, f := newService(t)
+	var on atomic.Bool
+	svc.ChmodSwitch = on.Load
+	ctx := context.Background()
+	writeFile(t, f.root+"/f", "x")
+	b, release, err := reg.Resolve(ctx, who(1), "local:share", files.CapWrite)
+	must(t, err)
+	defer release()
+	if c := b.Capabilities(); c.Ops.Has(files.CapChmod) || !c.ChmodOff {
+		t.Fatalf("switch off: %+v", c)
+	}
+	wantCode(t, b.(*Backend).Chmod(ctx, "/f", 0o600), fault.UnsupportedOperation)
+	on.Store(true)
+	if c := b.Capabilities(); !c.Ops.Has(files.CapChmod) || c.ChmodOff {
+		t.Fatalf("switch on: %+v", c)
+	}
+	must(t, b.(*Backend).Chmod(ctx, "/f", 0o600))
 }

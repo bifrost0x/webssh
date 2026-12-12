@@ -60,3 +60,27 @@ test('terminal search opens from the phone menu and stays inside the screen', as
     expect(box.x + box.width).toBeLessThanOrEqual(320);
     expect((await page.locator('#terminalSearchInput').boundingBox()).width).toBeGreaterThan(100);
 });
+
+test('Ctrl+F outside the session workspace leaves the terminal search closed', async ({page}) => {
+    await openTerminals(page);
+    await page.locator('#tab-term-1').focus();
+    await page.keyboard.press('Control+f');
+    await expect(page.locator('#terminalSearchBar')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#terminalSearchBar')).toBeHidden();
+
+    await page.evaluate(() => window.primaryWorkspaceController.open('overview', document.getElementById('connectionOverview')));
+    await expect(page.locator('body')).toHaveAttribute('data-primary-workspace', 'overview');
+    await page.evaluate(() => {
+        window.__searchKey = null;
+        window.addEventListener('keydown', event => {
+            if (event.key.toLowerCase() === 'f') window.__searchKey = event.defaultPrevented;
+        });
+        document.activeElement?.blur();
+    });
+    await page.keyboard.press('Control+f');
+    // The browser keeps its own search, and no hidden terminal search opens.
+    await expect.poll(() => page.evaluate(() => window.__searchKey)).toBe(false);
+    await page.evaluate(() => window.primaryWorkspaceController.showWorkspaces());
+    await expect(page.locator('#terminalSearchBar')).toBeHidden();
+});

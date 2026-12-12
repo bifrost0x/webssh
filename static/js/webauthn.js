@@ -902,7 +902,9 @@
                     method: 'POST',
                     body: { credential: serializeAssertion(credential) }
                 });
-                window.location.assign(result.continuation || root + '/');
+                // A direct sign-in has no stored continuation; the page carries the
+                // checked next= of its address.
+                window.location.assign(result.continuation || document.body.dataset.loginContinuation || root + '/');
                 return true;
             };
             const configuredOrigin = document.querySelector(

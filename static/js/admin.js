@@ -532,9 +532,118 @@
         document.getElementById('tab-operations').setAttribute('aria-busy', String(operationsLoading));
     }
 
+    // The security check: one line per fact, a warning mark only where the
+    // administrator may want to act, and a link to the page that explains it.
+    const SECURITY_CHECK_WIKI = 'https://github.com/bifrost0x/webssh/wiki/';
+    function securityCheckLines(check) {
+        const line = (attention, key, fallback, page, values = {}) => ({
+            attention,
+            text: Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key, fallback)),
+            href: SECURITY_CHECK_WIKI + page,
+        });
+        const admins = check.administrators;
+        const without = check.administrators_without_second_factor;
+        return [
+            check.browser_https
+                ? line(false, 'securityCheck.httpsOn', 'This page reached WebSSH over HTTPS.', 'Reverse-Proxy-and-Subfolder-Deployment')
+                : line(true, 'securityCheck.httpsOff', 'This page reached WebSSH over plain HTTP. Sign-in data crosses the network unencrypted; saved passwords and passkeys need HTTPS.', 'Reverse-Proxy-and-Subfolder-Deployment'),
+            check.secure_cookie
+                ? line(false, 'securityCheck.cookieSecure', 'Sign-in cookies are sent over HTTPS only.', 'Security-Model-and-Hardening')
+                : line(check.browser_https, 'securityCheck.cookieNotSecure', 'Sign-in cookies are also sent over plain HTTP (SESSION_COOKIE_SECURE is off).', 'Security-Model-and-Hardening'),
+            check.host_restriction
+                ? line(false, 'securityCheck.hostsSet', 'ALLOWED_HOSTS limits the host names WebSSH answers to.', 'Configuration-Reference')
+                : line(true, 'securityCheck.hostsUnset', 'ALLOWED_HOSTS is not set: WebSSH answers to every host name, which leaves it open to DNS rebinding.', 'Configuration-Reference'),
+            {
+                off: line(false, 'securityCheck.proxyOff', 'Forwarded client addresses are not trusted (TRUSTED_PROXIES is 0).', 'Reverse-Proxy-and-Subfolder-Deployment'),
+                restricted: line(false, 'securityCheck.proxyRestricted', 'Forwarded client addresses are trusted only from TRUSTED_PROXY_CIDRS.', 'Reverse-Proxy-and-Subfolder-Deployment'),
+                any_peer: line(true, 'securityCheck.proxyAnyPeer', 'Forwarded client addresses are trusted from any sender. Set TRUSTED_PROXY_CIDRS, or audit addresses and rate limits can be forged.', 'Reverse-Proxy-and-Subfolder-Deployment'),
+            }[check.proxy_trust],
+            check.registration_open
+                ? line(true, 'securityCheck.registrationOpen', 'Registration is open: anyone who reaches the sign-in page can create an account.', 'Users-and-Account-Management')
+                : line(false, 'securityCheck.registrationClosed', 'Registration is closed.', 'Users-and-Account-Management'),
+            without > 0
+                ? line(true, 'securityCheck.adminsWithoutFactor', '{count} of {total} administrators sign in without a second factor.', 'Passkeys-and-Recovery-Codes', {count: without, total: admins})
+                : line(false, 'securityCheck.adminsWithFactor', 'Every administrator signs in with a second factor.', 'Passkeys-and-Recovery-Codes'),
+            check.internal_ssh_blocked
+                ? line(false, 'securityCheck.internalBlocked', 'SSH to internal and private addresses is blocked.', 'Security-Model-and-Hardening')
+                : line(false, 'securityCheck.internalAllowed', 'SSH to internal and private addresses is allowed.', 'Security-Model-and-Hardening'),
+            line(false, 'securityCheck.profile', 'Deployment profile {profile}, version {version}.', 'Production-Deployment', {profile: check.profile, version: check.version}),
+        ].filter(Boolean);
+    }
+
+    function validSecurityCheck(check) {
+        return check && ['browser_https', 'secure_cookie', 'host_restriction', 'registration_open', 'internal_ssh_blocked']
+            .every(key => typeof check[key] === 'boolean')
+            && ['off', 'restricted', 'any_peer'].includes(check.proxy_trust)
+            && Number.isInteger(check.administrators) && Number.isInteger(check.administrators_without_second_factor)
+            && /^[a-z]{1,16}$/.test(check.profile) && typeof check.version === 'string' && check.version.length <= 64;
+    }
+
+    // The last answer, kept so a language change renders it again; null
+    // until one arrived, false after a failed load.
+    let securityCheckSnapshot = null;
+    let securityCheckRequest = 0;
+
+    async function loadSecurityCheck() {
+        const list = document.getElementById('securityCheckList');
+        const status = document.getElementById('securityCheckStatus');
+        if (!list || !status) return;
+        const request = ++securityCheckRequest;
+        status.textContent = t('operations.loading', 'Loading…');
+        let check = null;
+        try {
+            check = await api('/admin/api/security-check', { cache: 'no-store' });
+        } catch {
+            check = null;
+        }
+        if (request !== securityCheckRequest) return; // a newer load answers
+        securityCheckSnapshot = validSecurityCheck(check) ? check : false;
+        renderSecurityCheck();
+    }
+
+    function renderSecurityCheck() {
+        const list = document.getElementById('securityCheckList');
+        const status = document.getElementById('securityCheckStatus');
+        if (!list || !status || securityCheckSnapshot === null) return;
+        if (securityCheckSnapshot === false) {
+            list.replaceChildren();
+            status.textContent = t('securityCheck.failed', 'The security check could not be loaded.');
+            return;
+        }
+        status.textContent = '';
+        list.replaceChildren(...securityCheckLines(securityCheckSnapshot).map(({attention, text, href}) => {
+            const item = document.createElement('li');
+            item.classList.toggle('needs-attention', attention);
+            // Every row has the icon column, so the texts line up.
+            const icon = document.createElement('span');
+            icon.className = 'material-icons security-check-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = attention ? 'warning' : '';
+            item.appendChild(icon);
+            const body = document.createElement('span');
+            if (attention) {
+                const label = document.createElement('span');
+                label.className = 'sr-only';
+                label.textContent = t('securityCheck.warning', 'Needs attention:') + ' ';
+                body.appendChild(label);
+            }
+            body.appendChild(document.createTextNode(text + ' '));
+            const link = document.createElement('a');
+            link.href = href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = t('securityCheck.learnMore', 'Learn more');
+            link.setAttribute('aria-label', t('securityCheck.learnMoreAbout', 'Learn more (opens in a new tab): {text}').replace('{text}', () => text));
+            body.appendChild(link);
+            item.appendChild(body);
+            return item;
+        }));
+    }
+
     async function loadOperations() {
         if (operationsLoading || operationsActionBusy || !document.getElementById('tab-operations')) return;
         operationsLoading = true;
+        loadSecurityCheck();
         operationsFailed = false;
         operationsMaintenance = false;
         operationsSnapshot = null;
@@ -1580,6 +1689,30 @@
         return definition ? t(...definition) : name;
     }
 
+    // Why passkeys cannot be switched on here, for the address this page is
+    // open on: an IP address or plain HTTP cannot carry them at all; a host
+    // name over HTTPS gets the three lines to set before a restart.
+    function passkeyAddressAdvice() {
+        const advice = window.WebSSHSecurityUI.passkeyAddress(window.location);
+        const box = document.createElement('div');
+        box.className = 'admin-passkey-advice';
+        const text = document.createElement('p');
+        text.className = 'admin-muted';
+        if (!advice.usable) {
+            text.textContent = t('admin.passkeyAddressUnusable',
+                'Passkeys need a host name and HTTPS. The address this page is open on cannot use them; open WebSSH through its HTTPS host name first.');
+            box.appendChild(text);
+            return box;
+        }
+        text.textContent = t('admin.passkeyAddressLines',
+            'For this address, set these lines in the environment and restart WebSSH. Everyone then signs in with passkeys through this address only.');
+        const lines = document.createElement('pre');
+        lines.className = 'admin-passkey-lines';
+        lines.textContent = advice.lines.join('\n');
+        box.append(text, lines);
+        return box;
+    }
+
     function renderSecurityFeatures(features) {
         const list = document.getElementById('securityFeatureList');
         const status = document.getElementById('securityFeatureStatus');
@@ -1632,6 +1765,9 @@
                 guide.textContent = t('admin.openSetupGuide', 'Open setup guide');
                 configurationBody.appendChild(guide);
                 configuration.append(summary, configurationBody);
+                if (state.name === 'passkey' && !feature.deployment_allowed) {
+                    configuration.appendChild(passkeyAddressAdvice());
+                }
                 row.appendChild(configuration);
             }
             list.appendChild(row);
@@ -2486,23 +2622,33 @@
     }
 
     // ---- Key exchange report (read-only) ----
+    // null until an answer arrived, false after a failed load.
     let keyExchangeSnapshot = null;
+    let keyExchangeRequest = 0;
 
     async function loadKeyExchanges() {
-        const status = document.getElementById('keyExchangeStatus');
         if (!document.getElementById('keyExchangeList')) { return; }
+        const request = ++keyExchangeRequest;
+        let snapshot = false;
         try {
-            keyExchangeSnapshot = await api('/admin/api/key-exchanges');
-            renderKeyExchanges();
-        } catch (err) {
-            if (status) { status.textContent = err.message; }
+            snapshot = await api('/admin/api/key-exchanges');
+        } catch {
+            snapshot = false;
         }
+        if (request !== keyExchangeRequest) { return; } // a newer load answers
+        keyExchangeSnapshot = snapshot;
+        renderKeyExchanges();
     }
 
     function renderKeyExchanges() {
         const body = document.getElementById('keyExchangeList');
         const status = document.getElementById('keyExchangeStatus');
         const report = window.KeyExchangeReport;
+        if (body && keyExchangeSnapshot === false) {
+            body.replaceChildren();
+            if (status) { status.textContent = t('admin.kexLoadFailed', 'The key exchange report could not be loaded.'); }
+            return;
+        }
         if (!body || !keyExchangeSnapshot || !report) { return; }
         const translate = (key, fallback, values) => window.i18n?.t(key, fallback, values) ?? fallback;
         if (status) { status.textContent = report.summary(keyExchangeSnapshot, translate); }
@@ -2590,6 +2736,7 @@
         loadGlobalHostKeys();
         window.addEventListener('languageChanged', () => {
             renderKeyExchanges();
+            renderSecurityCheck();
             renderOperations();
             renderOperationDetails();
             renderSecurityFeatures(securityFeatureSnapshot);

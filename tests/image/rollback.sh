@@ -36,7 +36,8 @@
 # page shows the source ready in both.
 # The administrator also saves a custom theme with the candidate: the
 # previous release keeps it in use and can change other settings, and the
-# candidate shows it again.
+# candidate shows it again. The same holds for the remembered answer for
+# closing a tmux tab.
 # The target is the lab image tests/lab/images/ssh-sudo. Only containers,
 # volumes and the network named $P* are created, and removed again.
 set -uo pipefail

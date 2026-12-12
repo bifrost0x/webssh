@@ -81,7 +81,7 @@ func (pg *pages) account(w http.ResponseWriter, r *http.Request) (httpapi.PageDa
 	}
 	d.StartPage, d.OverviewLayout, d.OverviewReachability = page.StartPage, page.OverviewLayout, page.OverviewReachability
 	d.SyncTerminalDirectory, d.ConfirmSessionClose = page.SyncTerminalDirectory, page.ConfirmSessionClose
-	d.DisconnectSessionAction = page.DisconnectSessionAction
+	d.DisconnectSessionAction, d.TmuxCloseAction = page.DisconnectSessionAction, page.TmuxCloseAction
 	d.AuthenticationSessionDurationMinutes = page.SessionDurationMinutes
 	return d, page, sess, true
 }

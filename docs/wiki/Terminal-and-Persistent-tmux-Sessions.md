@@ -292,6 +292,21 @@ connection was open, but the host did not confirm that the session ended, for
 example because the connection had already dropped. End it on that host with
 `tmux kill-session -t <name>`.
 
+### Closing a tmux tab
+
+Closing the tab of a connected tmux session asks what to do with tmux:
+
+- **Detach (keeps running)** closes the tab and leaves tmux running on the
+  host. The session waits under **Continue working** on the Overview and, after
+  a reload, as a reconnect tab. Reconnecting attaches the same tmux session.
+- **End tmux** closes the tab and ends the tmux session on the host, as earlier
+  releases always did.
+
+**Remember my choice** stores the answer for the account. **Settings → When
+closing a tmux tab** changes it again or returns to asking each time. A
+remembered choice still follows **Ask before closing a session**. Tabs without
+tmux and reconnect tabs close as before.
+
 Configuration:
 
 ```bash

@@ -101,10 +101,11 @@ func TestDirectorySignInCeilingPerEntry(t *testing.T) {
 		e.browser().from(10+i).do("POST", PathLDAPLogin, creds(name, "wrong"))
 	}
 	stranger := e.browser().from(30)
-	stranger.do("POST", PathLDAPLogin, creds("ｏｗner", "dirpass1"))
+	rec := stranger.do("POST", PathLDAPLogin, creds("ｏｗner", "dirpass1"))
 	if signedIn(stranger) || e.pages.last().login.LDAPError != msgTooManyLogins {
 		t.Fatal("a new spelling passed the ceiling of the directory entry")
 	}
+	requireThrottled(t, rec)
 	if got := e.pages.last().login.Username; got != "ｏｗner" {
 		t.Fatalf("the directory form loses the name: %q", got)
 	}
@@ -197,5 +198,23 @@ func TestLocalSignInForeignDirectoryDeviceCookie(t *testing.T) {
 	attacker.from(20).do("POST", "/login", creds("bob", "bobpass1"))
 	if signedIn(attacker) {
 		t.Fatal("a directory cookie lifted the name ceiling of a local account")
+	}
+}
+
+// The directory sign-in returns to the checked next= of its form, like the
+// local one; an open redirect target becomes the root.
+func TestDirectorySignInFollowsNext(t *testing.T) {
+	t.Parallel()
+	e := newDeviceEnv(t)
+	acc := e.createUser(t, "owner", "localpass1")
+	d := &DirectorySignIn{Flow: e.flow, Provider: fakeDirectory{"owner", "dirpass1", acc.ID}, Rule: Rule{Limit: 1000, Window: time.Minute}}
+	d.Register(e.mux)
+	rec := e.browser().do("POST", PathLDAPLogin+"?next=/files%3Fpath%3D%2Fsrv", creds("owner", "dirpass1"))
+	if rec.Code != 302 || rec.Header().Get("Location") != "/files?path=/srv" {
+		t.Fatalf("next: %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	rec = e.browser().from(2).do("POST", PathLDAPLogin+"?next=//evil.example", creds("owner", "dirpass1"))
+	if rec.Header().Get("Location") != "/" {
+		t.Fatalf("open redirect: %q", rec.Header().Get("Location"))
 	}
 }

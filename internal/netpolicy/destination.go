@@ -36,10 +36,8 @@ func (p *Policy) JumpDestination(ctx context.Context, host string, port int, rel
 	if relay {
 		hop = HopJump
 	}
-	adm, err := p.Admit(WithHop(ctx, hop), RoleSSH, canonical, port)
+	adm, err := p.admitHop(WithHop(ctx, hop), canonical, port, relay)
 	switch {
-	case err == nil && relay && p.cfg.Tailnet.relayRestricted(ctx, adm.Addr.Addr()):
-		return "", tailnetRefusal(msgTailnetRelay)
 	case err == nil:
 		return adm.Addr.Addr().WithZone("").String(), nil
 	case errors.Is(err, ErrTailnetRestricted) || !refusedHere(err):
@@ -115,4 +113,22 @@ func remoteDNSAllowed(canonical string, allowlist []string) bool {
 		return false
 	}
 	return slices.Contains(allowlist, canonical)
+}
+
+// admitHop admits the next hop of a jump chain. A further jump host passes
+// the relay rule as the first one does (relayAddresses) and is reached at
+// its first remaining address.
+func (p *Policy) admitHop(ctx context.Context, canonical string, port int, relay bool) (Admitted, error) {
+	if !relay {
+		return p.Admit(ctx, RoleSSH, canonical, port)
+	}
+	all, err := p.AdmitAll(ctx, RoleSSH, canonical, port)
+	if err != nil {
+		return Admitted{}, err
+	}
+	if all, err = p.relayAddresses(ctx, all); err != nil {
+		return Admitted{}, err
+	}
+	p.noteAllowance(ctx, RoleSSH, all[0])
+	return all[0], nil
 }

@@ -82,6 +82,7 @@ type PageData struct {
 	SyncTerminalDirectory                bool                 `json:"sync_terminal_directory"`
 	ConfirmSessionClose                  bool                 `json:"confirm_session_close"`
 	DisconnectSessionAction              string               `json:"disconnect_session_action"`
+	TmuxCloseAction                      string               `json:"tmux_close_action"`
 	AuthenticationSessionDurationMinutes int                  `json:"authentication_session_duration_minutes"`
 
 	// Workspace page.
@@ -98,6 +99,11 @@ type PageData struct {
 	MFARequired bool     `json:"mfa_required"`
 	MFAMethods  []string `json:"mfa_methods"`
 	LDAPError   string   `json:"ldap_error"`
+	// LoginNext is the checked next= of the sign-in page, carried into every
+	// sign-in path; LoginContinuation is where it leads, with the base path,
+	// for the passkey sign-in. Both are empty without a next= other than "/".
+	LoginNext         string `json:"login_next"`
+	LoginContinuation string `json:"login_continuation"`
 
 	// Settings page.
 	RecoveryMode                bool         `json:"recovery_mode"`

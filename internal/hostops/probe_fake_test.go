@@ -3,6 +3,7 @@ package hostops
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"strconv"
 	"sync"
@@ -101,9 +102,20 @@ type discoveryAudit struct {
 	events []string
 }
 
-func (a *discoveryAudit) Security(event string, _ ...any) {
+func (a *discoveryAudit) Security(event string, kv ...any) {
 	a.mu.Lock()
 	a.events = append(a.events, event)
+	for i := 1; i < len(kv); i += 2 {
+		switch kv[i].(type) {
+		case nil, string, bool, int, int64:
+		default:
+			// The audit log writes other types as [UNSUPPORTED].
+			a.events = append(a.events, fmt.Sprintf("unsupported %v=%T", kv[i-1], kv[i]))
+		}
+		if kv[i-1] == "ports" {
+			a.events = append(a.events, fmt.Sprint("ports=", kv[i]))
+		}
+	}
 	a.mu.Unlock()
 }
 

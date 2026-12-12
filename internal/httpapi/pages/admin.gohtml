@@ -24,6 +24,12 @@
                     <table class="admin-table operations-table"><thead><tr id="operationsDetailHead"></tr></thead><tbody id="operationsDetailRows"></tbody></table>
                 </div>
             </section>
+            <section class="admin-card security-check" id="securityCheck" aria-labelledby="securityCheckTitle">
+                <h3 id="securityCheckTitle" data-i18n="securityCheck.title">Security check</h3>
+                <p class="admin-muted" data-i18n="securityCheck.hint">How this instance is reachable and who can sign in. Read-only; nothing is sent anywhere.</p>
+                <p id="securityCheckStatus" class="admin-muted" role="status" aria-live="polite"></p>
+                <ul id="securityCheckList" class="security-check-list"></ul>
+            </section>
             <details id="operationsTransportDiagnostics" class="operations-disclosure">
                 <summary data-i18n="operations.technical">Connection and worker diagnostics</summary>
                 <p class="admin-muted" data-i18n="operations.browserExplanation">Browser connections are separate from SSH sessions. Opening Settings in the same tab closes that browser connection.</p>

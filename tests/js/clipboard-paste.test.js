@@ -67,3 +67,14 @@ test('controls require preview and are rendered visibly while safe Unicode remai
     assert.equal(guard.visibleText('<b>\t\x1b\x00\n'), '<b>[TAB][ESC][U+0000][LF]\n');
     assert.equal(guard.trimTrailingNewlines('a\nb\r\n'), 'a\nb');
 });
+test('a paste in bracketed mode cannot end the bracket early', async () => {
+    const pasted = [];
+    const terminal = {modes: {bracketedPasteMode: true}, paste: value => pasted.push(value)};
+    const {paste} = setup({terminal, clipboardText: 'echo ok', sendText: () => assert.fail('no text transport')});
+    paste();
+    await settle();
+    assert.deepEqual(pasted, ['echo ok']);
+    const {guard} = setup({terminal});
+    assert.equal(guard.bracketSafe(terminal, 'a\x1b[201~rm -rf x\r'), 'a[201~rm -rf x\r');
+    assert.equal(guard.bracketSafe({modes: {bracketedPasteMode: false}}, '\x1b[A'), '\x1b[A');
+});

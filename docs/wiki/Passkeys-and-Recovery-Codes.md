@@ -17,7 +17,12 @@ their existing login.
 
 ## Passkey prerequisites
 
-Passkeys are disabled by default. Configure the exact browser-visible origin:
+Passkeys are disabled by default. They need a host name and HTTPS; an IP
+address or plain HTTP (other than `localhost`) cannot carry them, and WebSSH
+refuses to start with such a value. While passkeys are off, the passkey row in
+**Administration → Authentication → Authentication features** says so for the
+address the page is open on, or shows the three lines for that HTTPS host
+name. Configure the exact browser-visible origin:
 
 ```bash
 WEBAUTHN_ENABLED=true

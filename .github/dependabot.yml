@@ -33,10 +33,8 @@ updates:
           - "minor"
           - "patch"
 
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
+    # Major versions arrive as separate pull requests, so a new major line
+    # (xterm.js, say) is reviewed on its own instead of never being offered.
 
   # Node.js tools and vendored frontend assets
   - package-ecosystem: "npm"
@@ -67,10 +65,8 @@ updates:
           - "minor"
           - "patch"
 
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
+    # Major versions arrive as separate pull requests, so a new major line
+    # (xterm.js, say) is reviewed on its own instead of never being offered.
 
   # Base images of the release image (golang, alpine with the CA bundle,
   # busybox for the debug target)

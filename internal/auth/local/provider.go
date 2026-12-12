@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -215,18 +216,43 @@ func (p *Provider) StoreTx(ctx context.Context, tx *store.Tx, userID int64, hash
 	return nil
 }
 
-// ValidateNew returns the reason a new password is refused, or "". The
-// texts are those of the Python release; the byte limit is MaxPasswordBytes.
-func ValidateNew(password string) string {
-	if utf8.RuneCountInString(password) < MinPasswordRunes {
-		return "Password must be at least 8 characters"
+// Reasons a new password is refused, as API refusals carry them.
+const (
+	ReasonPasswordRules    = "password_rules"
+	ReasonPasswordCommon   = "password_common"
+	ReasonPasswordUsername = "password_username"
+)
+
+// Refusal texts of a new password. Each starts with "Password" so the
+// change form can say "New password" instead.
+const (
+	msgPasswordTooShort = "Password must be at least 8 characters"
+	msgPasswordTooLong  = "Password must not exceed 1024 bytes when encoded as UTF-8"
+	msgPasswordCommon   = "Password is too common. Choose one that is harder to guess."
+	msgPasswordUsername = "Password must not be the same as the username"
+)
+
+// ValidateNew returns why a new password for the account username is
+// refused, as a reason and a text, or two empty strings. The length texts
+// are those of the Python release; the byte limit is MaxPasswordBytes.
+// A password on the list of common passwords or equal to the user name
+// (ignoring case) is refused as well. Existing passwords are never checked.
+func ValidateNew(username, password string) (reason, message string) {
+	switch {
+	case utf8.RuneCountInString(password) < MinPasswordRunes:
+		return ReasonPasswordRules, msgPasswordTooShort
+	case len(password) > MaxPasswordBytes || !utf8.ValidString(password):
+		return ReasonPasswordRules, msgPasswordTooLong
+	case username != "" && strings.EqualFold(password, username):
+		return ReasonPasswordUsername, msgPasswordUsername
+	case isCommonPassword(password):
+		return ReasonPasswordCommon, msgPasswordCommon
 	}
-	if len(password) > MaxPasswordBytes || !utf8.ValidString(password) {
-		return "Password must not exceed 1024 bytes when encoded as UTF-8"
-	}
-	return ""
+	return "", ""
 }
 
 // ValidateNew is the package function as a method, for consumers that
-// declare it in an interface (internal/accounts).
-func (*Provider) ValidateNew(password string) string { return ValidateNew(password) }
+// declare it in an interface.
+func (*Provider) ValidateNew(username, password string) (reason, message string) {
+	return ValidateNew(username, password)
+}

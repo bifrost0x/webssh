@@ -18,7 +18,8 @@ test('host-key changes get a fail-closed explanation and same-origin trust actio
     assert.deepEqual(result, {
         message: values['sshErrors.hostKeyChanged'],
         type: 'error',
-        duration: 12000,
+        multiline: true,
+        duration: 30000,
         action: {
             label: values['sshErrors.reviewTrust'],
             url: '/webssh/security#ssh-host-trust',
@@ -150,9 +151,9 @@ test('a changed host key names the key the server presented', () => {
     const describe = details => describeSSHError({ code: 'host_key_changed', error: 'SSH host key changed', details }, () => null, '');
 
     assert.equal(describe({ hop: 'target', key_type: 'ssh-ed25519', fingerprint }).message,
-        `${base} Key presented by the server: ssh-ed25519 ${fingerprint}`);
+        `${base}\nKey presented by the server: ssh-ed25519 ${fingerprint}`);
     assert.equal(describe({ hop: 'jump_host', key_type: 'ecdsa-sha2-nistp256', fingerprint }).message,
-        `${base} Key presented by the jump host: ecdsa-sha2-nistp256 ${fingerprint}`);
+        `${base}\nKey presented by the jump host: ecdsa-sha2-nistp256 ${fingerprint}`);
     // Pages and servers without the details keep the message of today.
     assert.equal(describe(undefined).message, base);
     for (const details of [
@@ -198,4 +199,38 @@ test('a host without the required post-quantum key exchange is explained with it
             'sshErrors.postQuantumHint': 'Hinweis.',
         }[key] || key));
     assert.equal(german.message, 'Kein PQ. Version OpenSSH_9.2p1. Hinweis.');
+});
+
+test('a changed host key lists the saved keys next to the presented one', () => {
+    const presented = 'SHA256:' + 'A'.repeat(42) + 'k';
+    const saved = 'SHA256:' + 'B'.repeat(42) + 'Q';
+    const base = 'The server presented a different SSH host key. WebSSH blocked the connection. Verify the change before removing the stored trust entry.';
+    const result = describeSSHError({
+        code: 'host_key_changed',
+        details: {
+            hop: 'target', key_type: 'ssh-ed25519', fingerprint: presented,
+            pinned: [
+                { key_type: 'ssh-ed25519', fingerprint: saved, scope: 'user' },
+                { key_type: '<script>', fingerprint: saved },
+                'junk',
+            ],
+        },
+    }, () => null, '/w');
+    assert.equal(result.message,
+        `${base}\nKey presented by the server: ssh-ed25519 ${presented}\nSaved key: ssh-ed25519 ${saved}`);
+    assert.equal(result.action.url, '/w/security#ssh-host-trust');
+    const notAList = describeSSHError({ code: 'host_key_changed', details: { pinned: 'x' } }, () => null, '');
+    assert.equal(notAList.message, base);
+});
+
+test('a revoked host key is explained with the presented key and the trust action', () => {
+    const presented = 'SHA256:' + 'C'.repeat(42) + 'g';
+    const result = describeSSHError({
+        code: 'host_key_revoked', error: 'The host key is revoked.',
+        details: { hop: 'jump_host', key_type: 'ssh-ed25519', fingerprint: presented },
+    }, () => null, '');
+    assert.equal(result.message,
+        `The server presented a host key that is revoked for this host. WebSSH blocked the connection.\nKey presented by the jump host: ssh-ed25519 ${presented}`);
+    assert.equal(result.type, 'error');
+    assert.equal(result.action.url, '/security#ssh-host-trust');
 });

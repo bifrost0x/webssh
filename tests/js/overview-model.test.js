@@ -216,3 +216,26 @@ test('restart and security update facts become grouped attention items; unknown,
     // Grouped items count the hosts they cover.
     assert.equal(Model.headline({hostList, attentionItems: items}).count, 3);
 });
+
+test('detached tmux sessions stay listed when open sessions fill the resume limit', () => {
+    const hostList = Array.from({length: 7}, (_, index) => ({id: `h${index}`, name: `Host ${index}`, sessionId: `s${index}`}));
+    const groups = Model.workFirst({hostList, detached: [{session_id: 'kept', host: '10.0.0.9', username: 'ops'}]});
+    assert.equal(groups.resume.length, 6);
+    assert.equal(groups.resume[0].id, 'detached:kept');
+});
+
+test('detached tmux sessions are offered under resume and skip malformed offers', () => {
+    const groups = Model.workFirst({
+        detached: [
+            {session_id: 'abc', host: '10.0.0.9', port: 2222, username: 'ops', display_name: 'Build'},
+            {host: 'no-id'},
+            null,
+        ],
+    });
+    assert.equal(groups.resume.length, 1);
+    assert.equal(groups.resume[0].id, 'detached:abc');
+    assert.equal(groups.resume[0].detachedId, 'abc');
+    assert.equal(groups.resume[0].name, 'Build');
+    assert.equal(groups.resume[0].destination, 'ops@10.0.0.9:2222');
+    assert.equal(groups.saved.length, 0);
+});

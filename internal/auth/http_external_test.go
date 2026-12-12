@@ -30,7 +30,7 @@ func (e *env) externalRoutes(userID *int64, change func(context.Context, *store.
 func TestSignInExternalBasic(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, true)
-	acc := e.createUser(t, "alice", "password1")
+	acc := e.createUser(t, "alice", "fixture-pw1")
 	var uid = acc.ID
 	var got error
 	e.externalRoutes(&uid, nil, &got)
@@ -70,7 +70,7 @@ func TestSignInExternalBasic(t *testing.T) {
 func TestRenewAfter(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, true)
-	acc := e.createUser(t, "alice", "password1")
+	acc := e.createUser(t, "alice", "fixture-pw1")
 	uid := acc.ID
 	var got error
 	failing := false
@@ -81,9 +81,9 @@ func TestRenewAfter(t *testing.T) {
 		return nil
 	}, &got)
 	b := e.browser()
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	other := e.browser()
-	other.do("POST", "/login", creds("alice", "password1"))
+	other.do("POST", "/login", creds("alice", "fixture-pw1"))
 	before := b.principal(t)
 
 	failing = true

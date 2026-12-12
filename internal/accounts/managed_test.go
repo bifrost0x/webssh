@@ -12,7 +12,7 @@ func TestProvisionAndRelease(t *testing.T) {
 	t.Parallel()
 	s, _ := newService(t, "cfg_admin")
 	ctx := t.Context()
-	if _, err := s.Create(ctx, CreateRequest{Username: "Alice", Password: "password1", ByAdmin: true}); err != nil {
+	if _, err := s.Create(ctx, CreateRequest{Username: "Alice", Password: "fixture-pw1", ByAdmin: true}); err != nil {
 		t.Fatal(err)
 	}
 	var id int64

@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="{{$.Asset "css/customer-workflows.css"}}">
     {{end}}
 </head>
-<body class="webssh-ui webssh-account" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "glass"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-ldap-managed="{{if $.LDAPManaged}}true{{else}}false{{end}}" data-recovery-mode="{{if $.RecoveryMode}}true{{else}}false{{end}}" data-account-mfa-enabled="{{if $.AccountMFAEnabled}}true{{else}}false{{end}}" data-recovery-enabled="{{if $.RecoveryCodesEnabled}}true{{else}}false{{end}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-authentication-session-duration-minutes="{{$.AuthenticationSessionDurationMinutes}}">
+<body class="webssh-ui webssh-account" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "glass"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-ldap-managed="{{if $.LDAPManaged}}true{{else}}false{{end}}" data-recovery-mode="{{if $.RecoveryMode}}true{{else}}false{{end}}" data-account-mfa-enabled="{{if $.AccountMFAEnabled}}true{{else}}false{{end}}" data-recovery-enabled="{{if $.RecoveryCodesEnabled}}true{{else}}false{{end}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-tmux-close-action="{{$.TmuxCloseAction}}" data-authentication-session-duration-minutes="{{$.AuthenticationSessionDurationMinutes}}">
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
     <header class="header">
         <div class="header-content">
@@ -203,6 +203,10 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
                     <div><label for="disconnectSessionActionSelect"><strong data-i18n="settings.disconnectBehavior">When an SSH connection ends</strong></label><p class="admin-muted" data-i18n="settings.disconnectBehaviorHint">Controls what happens after exit, logout, or an unexpected disconnect.</p></div>
                     <select id="disconnectSessionActionSelect" class="form-control settings-preference-control"><option value="retry" data-i18n="settings.disconnectRetry">Keep the tab open and offer Retry</option><option value="close" data-i18n="settings.disconnectClose">Close the tab and switch to another session</option></select>
                 </div>
+                {{if $.TmuxEnabled}}<div class="admin-settings-row">
+                    <div><label for="tmuxCloseActionSelect"><strong data-i18n="settings.tmuxClose">When closing a tmux tab</strong></label><p class="admin-muted" data-i18n="settings.tmuxCloseHint">Detached tmux sessions keep running on the host and wait under Continue working.</p></div>
+                    <select id="tmuxCloseActionSelect" class="form-control settings-preference-control"><option value="ask" data-i18n="settings.tmuxCloseAsk">Ask each time</option><option value="detach" data-i18n="settings.tmuxCloseDetach">Detach, keep tmux running</option><option value="end" data-i18n="settings.tmuxCloseEnd">End the tmux session</option></select>
+                </div>{{end}}
                 <p id="settingsPreferenceStatus" class="admin-muted admin-settings-status" role="status" aria-live="polite"></p>
             </div>
         </section>

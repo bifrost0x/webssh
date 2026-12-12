@@ -4,7 +4,13 @@
 
 | Version | Supported |
 | ------- | --------- |
-| latest  | yes       |
+| Newest release | yes |
+| Older releases | no  |
+
+Security fixes ship as patch releases of the newest minor version. Upgrade to
+the newest release to receive them; older releases do not get backports.
+Release tags are never moved to a different image once published, and the
+newest release is checked weekly against the Go vulnerability database.
 
 ## Reporting a Vulnerability
 
@@ -24,6 +30,8 @@ one, a suggested fix.
 
 - Allow reasonable time for a fix before public disclosure.
 - Reporters are credited in the release notes unless they prefer to stay anonymous.
+- Every fixed vulnerability rated medium or higher gets a published GitHub
+  security advisory that names the affected and the fixed versions.
 
 ## Security Model
 
@@ -35,10 +43,11 @@ one, a suggested fix.
 | Session Management | Server-side sessions; the cookie holds a random token, the database only its MAC |
 | WebSocket Auth | Session-based with ownership verification |
 | CSRF Protection | Token bound to the browser and the session, required on every state-changing request |
-| Rate Limiting | Sign-in attempts per client, by default 5 per minute (`RATELIMIT_LOGIN_LIMIT`) |
+| Rate Limiting | Sign-in attempts per client, by default 5 per minute (`RATELIMIT_LOGIN_LIMIT`); a throttled request is answered with 429 and `Retry-After` |
+| Password Policy | New passwords that are on an embedded list of common passwords or equal the user name are refused |
 | Passkeys | Optional WebAuthn with exact RP ID/origin checks, user verification, and one-use server-side challenges |
 | TOTP | Optional authenticator-app MFA with per-user encrypted secrets, bounded enrollment, and replay-safe time-step consumption |
-| Recovery | Single-use codes hashed at rest; usable only after valid primary authentication and restricted until factor replacement or explicit MFA disable |
+| Recovery | Single-use codes with 128 random bits, hashed at rest; usable only after valid primary authentication and restricted until factor replacement or explicit MFA disable |
 | LDAP | Optional StartTLS/LDAPS authentication with certificate verification, stable directory identities, and fail-closed session revalidation |
 | OIDC | Optional authorization-code flow with PKCE, nonce/state validation, explicit issuer/subject linking, and operator-defined signed `acr`/`amr` assurance |
 | GitHub | Optional admin-configured GitHub App flow with PKCE, server-side one-use state, immutable numeric identity links, fail-closed organization policy, and non-admin-only provisioning |
@@ -57,9 +66,9 @@ one, a suggested fix.
 
 | Feature | Implementation |
 |---------|----------------|
-| Security Headers | CSP, X-Frame-Options (DENY), X-Content-Type-Options, HSTS |
-| CORS | Configurable, safe localhost-only default if unset |
-| WebSocket | One authenticated connection at `/ws` with an `Origin` check; every message is checked against the owner of the session or source it names |
+| Security Headers | CSP, X-Frame-Options (DENY), X-Content-Type-Options, Permissions-Policy, Cross-Origin-Resource-Policy, HSTS (one year with includeSubDomains unless `DEBUG`; tune with `HSTS_MAX_AGE` and `HSTS_INCLUDE_SUBDOMAINS`) |
+| Cross-origin access | WebSSH sends no `Access-Control-*` headers, so browsers block cross-origin reads of its API |
+| WebSocket | One authenticated connection at `/ws`; its `Origin` must be WebSSH's own origin or listed in `CORS_ORIGINS` (default `http://localhost:5000` and `http://127.0.0.1:5000`); every message is checked against the owner of the session or source it names |
 | Reverse Proxy | Forwarded headers trusted only with `TRUSTED_PROXIES` and from `TRUSTED_PROXY_CIDRS` |
 | Request Bodies | Unsafe control requests are capped at 64 KiB before CSRF parsing; Recovery uses 4 KiB, WebAuthn uses 64 KiB, and SFTP uploads retain their separate streaming limit |
 
@@ -117,10 +126,13 @@ one, a suggested fix.
 
 4. **Use TLS** - Deploy behind a reverse proxy with HTTPS
 
-5. **Set specific CORS origins**
+5. **Set the allowed browser origins of the realtime connection**
    ```bash
    export CORS_ORIGINS=https://your-domain.com
    ```
+   Despite its name, `CORS_ORIGINS` adds no CORS headers. It lists the
+   browser origins that may open the `/ws` connection; WebSSH's own origin is
+   always allowed.
 
 ### Recommended
 

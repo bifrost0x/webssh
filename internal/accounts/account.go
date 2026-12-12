@@ -44,7 +44,7 @@ type Account struct {
 
 // Credentials creates local passwords (provided by internal/auth/local).
 type Credentials interface {
-	ValidateNew(password string) string
+	ValidateNew(username, password string) (reason, message string)
 	Hash(ctx context.Context, password string) (string, error)
 	StoreTx(ctx context.Context, tx *store.Tx, userID int64, hash string) error
 }

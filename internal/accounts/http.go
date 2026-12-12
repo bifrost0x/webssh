@@ -146,7 +146,7 @@ func (h *HTTP) create(ctx context.Context, p principal.Principal, r *http.Reques
 	if !valid || !okPassword || !okAdmin {
 		return 0, nil, errPayload
 	}
-	acc, err := h.Accounts.Create(ctx, CreateRequest{Username: target, Password: password, ByAdmin: true, Admin: makeAdmin})
+	acc, err := h.Accounts.Create(ctx, CreateRequest{Username: target, Password: password, ByAdmin: true, Admin: makeAdmin, Actor: &p})
 	if err != nil {
 		return 0, nil, err
 	}

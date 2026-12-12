@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -99,9 +100,9 @@ func (f *Flow) usernameKey(name string) string {
 // known-device cookie (device is its nonce) or the per-name ceiling across
 // all sources. Only failed attempts keep their reservations. The buckets
 // belong to one endpoint ("login", "ldap_login"), as in Python.
-func (f *Flow) reserveUsername(ctx context.Context, endpoint, name, source, device string) ([]Reservation, bool) {
+func (f *Flow) reserveUsername(ctx context.Context, endpoint, name, source, device string) ([]Reservation, bool, time.Duration) {
 	if strings.TrimSpace(name) == "" {
-		return nil, true
+		return nil, true, 0
 	}
 	perSource, global, prefix := DefaultUsernameRule.Limit, DefaultGlobalRule.Limit, 128
 	if f.Settings != nil {
@@ -110,21 +111,21 @@ func (f *Flow) reserveUsername(ctx context.Context, endpoint, name, source, devi
 		}
 	}
 	key := endpoint + ":username:" + f.usernameKey(name)
-	src, ok, _ := f.Limiter.Reserve(key+":"+SourceBucket(source, prefix), Rule{Limit: perSource, Window: time.Minute})
+	src, ok, after := f.Limiter.Reserve(key+":"+SourceBucket(source, prefix), Rule{Limit: perSource, Window: time.Minute})
 	if !ok {
-		return nil, false
+		return nil, false, after
 	}
 	if device != "" {
 		if dev, ok, _ := f.Limiter.ReserveAccount(DeviceBudgetKey(endpoint, device), Rule{Limit: DeviceFailureBudget, Window: DeviceFailureWindow}); ok {
-			return []Reservation{src, dev}, true
+			return []Reservation{src, dev}, true, 0
 		}
 	}
-	all, ok, _ := f.Limiter.ReserveAccount(key, Rule{Limit: global, Window: time.Minute})
+	all, ok, after := f.Limiter.ReserveAccount(key, Rule{Limit: global, Window: time.Minute})
 	if !ok {
 		f.Limiter.Release(src)
-		return nil, false
+		return nil, false, after
 	}
-	return []Reservation{src, all}, true
+	return []Reservation{src, all}, true, 0
 }
 
 func (f *Flow) ipPrefix(ctx context.Context) int {
@@ -141,6 +142,14 @@ func sourcePrefix(ctx context.Context, s SignInSettings) int {
 	return 128
 }
 
+// setRetryAfter tells a client refused by a rate limit how many whole
+// seconds to wait. A sign-in page answers 429 with it, so a reverse proxy
+// or fail2ban/CrowdSec can tell throttled sign-ins from failed ones.
+func setRetryAfter(w http.ResponseWriter, after time.Duration) {
+	seconds := max(int64((after+time.Second-1)/time.Second), 1)
+	w.Header().Set("Retry-After", strconv.FormatInt(seconds, 10))
+}
+
 func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if f.signedIn(r) {
@@ -149,15 +158,16 @@ func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
 	ip := f.clientIP(r)
-	limited := func(endpoint, user string) {
+	limited := func(endpoint, user string, after time.Duration) {
 		if f.Audit != nil {
 			f.Audit.RateLimitExceeded(endpoint, ip, user)
 		}
-		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", Username: r.PostFormValue("username"), Flashes: []Flash{{"error", msgTooManyLogins}}})
+		setRetryAfter(w, after)
+		f.Pages.Login(w, r, http.StatusTooManyRequests, LoginView{AuthSource: "local", Username: r.PostFormValue("username"), Flashes: []Flash{{"error", msgTooManyLogins}}})
 	}
 	if f.Limits.Enabled {
-		if ok, _ := f.Limiter.Allow("login:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login); !ok {
-			limited("login", "")
+		if ok, after := f.Limiter.Allow("login:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login); !ok {
+			limited("login", "", after)
 			return
 		}
 	}
@@ -165,9 +175,10 @@ func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 	var reservation []Reservation
 	if f.Limits.Enabled {
 		var ok bool
+		var after time.Duration
 		device, _ := f.Devices.Trusted(r, DeviceLocal, username)
-		if reservation, ok = f.reserveUsername(ctx, "login", username, ip, device); !ok {
-			limited("login_username", username)
+		if reservation, ok, after = f.reserveUsername(ctx, "login", username, ip, device); !ok {
+			limited("login_username", username, after)
 			return
 		}
 	}
@@ -220,7 +231,7 @@ func (f *Flow) login(w http.ResponseWriter, r *http.Request) {
 		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "local", MFARequired: true, MFAMethods: f.methods(ctx, userID)})
 		return
 	}
-	if err := f.finalize(ctx, w, p, []string{p.PrimaryMethod}); err != nil {
+	if err := f.finalize(ctx, w, r, p, []string{p.PrimaryMethod}); err != nil {
 		f.fail(w, r, err)
 		return
 	}

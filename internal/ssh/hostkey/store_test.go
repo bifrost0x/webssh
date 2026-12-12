@@ -62,6 +62,9 @@ func TestKnownAndRecord(t *testing.T) {
 	}
 	if ok, err := s.Known(ctx, 1, "h.test", 2222, other); ok || !fault.Is(err, fault.HostKeyChanged) {
 		t.Fatalf("other key: %v, %v", ok, err)
+	} else if pinned, _ := fault.DetailsOf(err)["pinned"].([]map[string]any); len(pinned) != 1 ||
+		pinned[0]["fingerprint"] != Fingerprint(first) || pinned[0]["key_type"] != first.Type() || pinned[0]["scope"] != "user" {
+		t.Fatalf("pinned keys of the refusal: %v", fault.DetailsOf(err))
 	}
 	if ok, err := s.Known(ctx, 1, "h.test", 22, first); ok || err != nil {
 		t.Fatalf("other port is another host: %v, %v", ok, err)

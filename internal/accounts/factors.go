@@ -45,6 +45,9 @@ func (s *Service) ResetMFA(ctx context.Context, actor principal.Principal, targe
 	var acc Account
 	var revs []principal.Revocation
 	err := s.DB.Write(ctx, func(tx *store.Tx) error {
+		if err := actorTx(ctx, tx, actor); err != nil {
+			return err
+		}
 		var err error
 		if acc, err = getTx(ctx, tx, targetID); err != nil {
 			return err
@@ -80,6 +83,9 @@ func (s *Service) ReplaceRecovery(ctx context.Context, actor principal.Principal
 	var acc Account
 	var codes []string
 	err := s.DB.Write(ctx, func(tx *store.Tx) error {
+		if err := actorTx(ctx, tx, actor); err != nil {
+			return err
+		}
 		var err error
 		if acc, err = getTx(ctx, tx, targetID); err != nil {
 			return err

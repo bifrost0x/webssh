@@ -397,11 +397,13 @@
                 release(sessions.get(data.session_id), 'discarded');
                 settle('terminal.discard_late', {session_id: data.session_id, request_id: data.client_request_id}, ack, () => ({success: true}));
             },
-            ssh_disconnect: (data, ack) => settle('terminal.close', {session_id: data.session_id}, ack, () => ({success: true}))
+            ssh_disconnect: (data, ack) => settle('terminal.close',
+                data.detach === true ? {session_id: data.session_id, detach: true} : {session_id: data.session_id}, ack, () => ({success: true}))
                 .then(result => {
                     // A session the server no longer has is closed as well.
                     if (result.ok || result.err.code === 'not_found') closed(data.session_id, 'closed');
-                    else host.dispatch('ssh_error', acks.failure(result.err, {session_id: data.session_id}));
+                    // A refused detach is reported by the page from the ack.
+                    else if (data.detach !== true) host.dispatch('ssh_error', acks.failure(result.err, {session_id: data.session_id}));
                 }),
             ssh_host_key_decision: (data, ack) => settle('prompt.answer',
                 {prompt_id: data.prompt_id, kind: 'host_key', accepted: data.accepted === true}, ack, () => ({success: true})),

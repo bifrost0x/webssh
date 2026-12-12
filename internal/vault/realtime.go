@@ -69,5 +69,6 @@ func wire(k Summary) protocol.KeySummary {
 	return protocol.KeySummary{
 		ID: k.ID, Name: k.Name, Filename: k.ID + ".pem", KeyType: k.KeyType,
 		Encrypted: true, UploadedAt: k.UploadedAt, Usable: k.Usable,
+		Fingerprint: k.Fingerprint, AuthorizedKey: k.AuthorizedKey,
 	}
 }

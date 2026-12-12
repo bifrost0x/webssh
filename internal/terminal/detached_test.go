@@ -79,7 +79,7 @@ func TestDetachedSessionEndsDespiteOutput(t *testing.T) {
 	}
 	open(t, m, user(t, 1), 1)
 
-	events, kv := audit.snapshot()
+	events, kv := audit.only("SSH_SESSION_DETACHED_TIMEOUT")
 	if len(events) != 1 || events[0] != "SSH_SESSION_DETACHED_TIMEOUT" || !slices.Contains(kv[0], "detached_timeout") ||
 		slices.Contains(kv[0], "tmux_session") {
 		t.Fatalf("audit %v %v", events, kv)
@@ -208,7 +208,7 @@ func TestDetachedTmuxSessionStaysRestorable(t *testing.T) {
 	if st := r.m.Stats(); st.Reserved != 0 {
 		t.Fatalf("quota not released: %+v", st)
 	}
-	events, kv := audit.snapshot()
+	events, kv := audit.only("SSH_SESSION_DETACHED_TIMEOUT")
 	if len(events) != 1 || events[0] != "SSH_SESSION_DETACHED_TIMEOUT" || !slices.Contains(kv[0], any(res.Info.TmuxSessionName)) {
 		t.Fatalf("audit %v %v", events, kv)
 	}

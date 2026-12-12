@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 )
@@ -138,29 +139,45 @@ type Admitted struct {
 // rule, Unreachable for a name that
 // does not resolve, or InvalidValue for a malformed host or port.
 func (p *Policy) Admit(ctx context.Context, role Role, host string, port int) (Admitted, error) {
-	canonical, err := CanonicalHost(host)
+	all, err := p.AdmitAll(ctx, role, host, port)
 	if err != nil {
 		return Admitted{}, err
 	}
+	p.noteAllowance(ctx, role, all[0])
+	return all[0], nil
+}
+
+// AdmitAll is Admit with every allowed address of host, in the order of
+// the resolver and without repeats, so that a caller can fall back to the
+// next one as the dialer of the standard library does. Each address passed
+// the same checks; the name is resolved once. Callers record the address
+// they use with noteAllowance.
+func (p *Policy) AdmitAll(ctx context.Context, role Role, host string, port int) ([]Admitted, error) {
+	canonical, err := CanonicalHost(host)
+	if err != nil {
+		return nil, err
+	}
 	if port < 1 || port > 65535 {
-		return Admitted{}, errPort
+		return nil, errPort
 	}
 	// The tailnet rule is about SSH to tailnet nodes, whose tailssh
 	// authorizes the WebSSH node instead of the offered credential; SMB
 	// servers are not subject to it, as in the Python release
 	// (smb_network_policy.py).
-	adm, err := p.admit(ctx, canonical, port, role)
-	if err != nil {
-		return Admitted{}, err
+	return p.admit(ctx, canonical, port, role)
+}
+
+// noteAllowance records an address that only SSH_ALLOWED_INTERNAL_NETWORKS
+// admitted, before it is used.
+func (p *Policy) noteAllowance(ctx context.Context, role Role, adm Admitted) {
+	if !adm.ViaAllowance {
+		return
 	}
-	if adm.ViaAllowance {
-		kv := []any{"role", admissionRole(ctx, role), "host", adm.Host, "ip", adm.Addr.Addr().String(), "port", port}
-		p.cfg.Logger.InfoContext(ctx, "SSH target admitted by internal network allowlist", kv...)
-		if p.cfg.Audit != nil {
-			p.cfg.Audit.Security("SSH_INTERNAL_ALLOWLIST_ADMITTED", kv...)
-		}
+	kv := []any{"role", admissionRole(ctx, role), "host", adm.Host, "ip", adm.Addr.Addr().String(), "port", int(adm.Addr.Port())}
+	p.cfg.Logger.InfoContext(ctx, "SSH target admitted by internal network allowlist", kv...)
+	if p.cfg.Audit != nil {
+		p.cfg.Audit.Security("SSH_INTERNAL_ALLOWLIST_ADMITTED", kv...)
 	}
-	return adm, nil
 }
 
 func (p *Policy) decide(addr netip.Addr) (allowed, viaAllowance bool) {
@@ -173,27 +190,27 @@ func (p *Policy) decide(addr netip.Addr) (allowed, viaAllowance bool) {
 	return false, false
 }
 
-func (p *Policy) admit(ctx context.Context, canonical string, port int, role Role) (Admitted, error) {
+func (p *Policy) admit(ctx context.Context, canonical string, port int, role Role) ([]Admitted, error) {
 	tailnetRule := role != RoleSMB
 	if literal, ok := policyAddr(canonical); ok {
 		if role == RoleSMB && SMBRefused(literal) {
-			return Admitted{}, errBlocked
+			return nil, errBlocked
 		}
 		allowed, via := p.decide(literal)
 		if !allowed {
-			return Admitted{}, errBlocked
+			return nil, errBlocked
 		}
 		if tailnetRule && p.cfg.Tailnet.targetRestricted(ctx, literal) {
-			return Admitted{}, tailnetRefusal(msgTailnetTarget)
+			return nil, tailnetRefusal(msgTailnetTarget)
 		}
-		return Admitted{Host: canonical, Addr: netip.AddrPortFrom(literal, uint16(port)), ViaAllowance: via}, nil // #nosec G115 -- port checked by the caller
+		return []Admitted{{Host: canonical, Addr: netip.AddrPortFrom(literal, uint16(port)), ViaAllowance: via}}, nil // #nosec G115 -- port checked by the caller
 	}
 	candidates, err := Lookup(ctx, p.cfg.Resolver, canonical)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return Admitted{}, ctxErr
+			return nil, ctxErr
 		}
-		return Admitted{}, fault.Wrap(errUnresolved.Code, err, errUnresolved.Message)
+		return nil, fault.Wrap(errUnresolved.Code, err, errUnresolved.Message)
 	}
 	if role == RoleSMB && slices.ContainsFunc(candidates, func(a netip.Addr) bool {
 		allowed, _ := p.decide(a)
@@ -202,9 +219,10 @@ func (p *Policy) admit(ctx context.Context, canonical string, port int, role Rol
 		// One refused answer refuses the name: a name on the SMB allowlist
 		// that also points at the WebSSH host or a metadata service is not
 		// trusted for its other answers either.
-		return Admitted{}, errBlocked
+		return nil, errBlocked
 	}
 	var seen []netip.Addr
+	var out []Admitted
 	tailnet := false
 	for _, addr := range candidates {
 		if !addr.IsValid() || slices.Contains(seen, addr) {
@@ -219,12 +237,15 @@ func (p *Policy) admit(ctx context.Context, canonical string, port int, role Rol
 			tailnet = true
 			continue
 		}
-		return Admitted{Host: canonical, Addr: netip.AddrPortFrom(addr, uint16(port)), ViaAllowance: via}, nil // #nosec G115 -- port checked by the caller
+		out = append(out, Admitted{Host: canonical, Addr: netip.AddrPortFrom(addr, uint16(port)), ViaAllowance: via}) // #nosec G115 -- port checked by the caller
+	}
+	if len(out) > 0 {
+		return out, nil
 	}
 	if tailnet {
-		return Admitted{}, tailnetRefusal(msgTailnetTarget)
+		return nil, tailnetRefusal(msgTailnetTarget)
 	}
-	return Admitted{}, errBlocked
+	return nil, errBlocked
 }
 
 // DialContext connects to the target named by addr ("host:port") after
@@ -240,6 +261,31 @@ func (p *Policy) DialRelay(ctx context.Context, role Role, network, addr string)
 	return p.dial(ctx, role, network, addr, true)
 }
 
+// relayAddresses applies the relay rule to every address of a jump host
+// or SOCKS5 proxy, not only the one that happens to answer: one that falls
+// under it refuses the relay. An address whose route cannot be read (an
+// IPv6 address on a host without an IPv6 route) is left out instead, as
+// it could not be reached either; the relay is refused when none is left.
+func (p *Policy) relayAddresses(ctx context.Context, all []Admitted) ([]Admitted, error) {
+	kept := make([]Admitted, 0, len(all))
+	for _, a := range all {
+		restricted, known := p.cfg.Tailnet.relayRoute(ctx, a.Addr.Addr())
+		if restricted {
+			return nil, tailnetRefusal(msgTailnetRelay)
+		}
+		if known {
+			kept = append(kept, a)
+		}
+	}
+	if len(kept) == 0 {
+		if err := ctx.Err(); err != nil {
+			return nil, err // the lookups failed because the caller gave up
+		}
+		return nil, tailnetRefusal(msgTailnetRelay)
+	}
+	return kept, nil
+}
+
 func (p *Policy) dial(ctx context.Context, role Role, network, addr string, relay bool) (net.Conn, error) {
 	if network != "tcp" && network != "tcp4" && network != "tcp6" {
 		return nil, errNetwork
@@ -252,12 +298,48 @@ func (p *Policy) dial(ctx context.Context, role Role, network, addr string, rela
 	if err != nil {
 		return nil, errPort
 	}
-	adm, err := p.Admit(ctx, role, host, port)
+	all, err := p.AdmitAll(ctx, role, host, port)
 	if err != nil {
 		return nil, err
 	}
-	if relay && p.cfg.Tailnet.relayRestricted(ctx, adm.Addr.Addr()) {
-		return nil, tailnetRefusal(msgTailnetRelay)
+	if relay {
+		if all, err = p.relayAddresses(ctx, all); err != nil {
+			return nil, err
+		}
 	}
-	return p.cfg.Dial(ctx, "tcp", adm.Addr.String())
+	// The addresses are tried in turn, as net.Dialer does for a name:
+	// "localhost" answers ::1 first while many servers listen on 127.0.0.1
+	// only.
+	var firstErr error
+	for i, adm := range all {
+		p.noteAllowance(ctx, role, adm)
+		attempt, cancel := attemptContext(ctx, len(all)-i)
+		conn, err := p.cfg.Dial(attempt, "tcp", adm.Addr.String())
+		cancel()
+		if err == nil {
+			return conn, nil
+		}
+		if firstErr == nil {
+			firstErr = err
+		}
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	return nil, firstErr
+}
+
+// minAttempt is the least time an address gets before the next is tried.
+const minAttempt = 2 * time.Second
+
+// attemptContext gives one of the remaining addresses its share of the
+// time left, at least minAttempt, so an address that never answers does
+// not use up the time of the others. The last address gets the rest.
+func attemptContext(ctx context.Context, remaining int) (context.Context, context.CancelFunc) {
+	deadline, ok := ctx.Deadline()
+	if !ok || remaining <= 1 {
+		return ctx, func() {}
+	}
+	share := max(time.Until(deadline)/time.Duration(remaining), minAttempt)
+	return context.WithTimeout(ctx, share)
 }

@@ -38,6 +38,45 @@
         return { keyType, fingerprint, hop: details.hop };
     }
 
+    // The keys trusted for the host, which a host_key_changed refusal lists
+    // so the user can compare them with the presented key. Entries of
+    // another shape are dropped.
+    function pinnedKeys(details) {
+        const list = Array.isArray(details?.pinned) ? details.pinned.slice(0, 8) : [];
+        return list.map(entry => presentedKey(entry)).filter(Boolean);
+    }
+
+    // describeKeyRefusal builds the message of a changed or revoked key:
+    // the reason, the presented key and, for a changed key, the trusted ones.
+    function describeKeyRefusal(data, translate, appRoot, message) {
+        const presented = presentedKey(data.details);
+        const parts = [message];
+        if (presented) {
+            parts.push(presented.hop === 'jump_host'
+                ? translated(translate, 'sshErrors.hostKeyChangedPresentedJump',
+                    'Key presented by the jump host: {keyType} {fingerprint}', presented)
+                : translated(translate, 'sshErrors.hostKeyChangedPresented',
+                    'Key presented by the server: {keyType} {fingerprint}', presented));
+        }
+        for (const pinned of pinnedKeys(data.details)) {
+            parts.push(translated(translate, 'sshErrors.hostKeyPinned',
+                'Saved key: {keyType} {fingerprint}', pinned));
+        }
+        // One key per line, so the presented and the saved ones can be
+        // compared; the notice stays longer, as it is read slowly, and
+        // pauses while it has focus or the pointer.
+        return {
+            message: parts.join('\n'),
+            type: 'error',
+            multiline: true,
+            duration: 30000,
+            action: {
+                label: translated(translate, 'sshErrors.reviewTrust', 'Review SSH host trust'),
+                url: `${safeAppRoot(appRoot)}/security#ssh-host-trust`,
+            },
+        };
+    }
+
     // The software version a post_quantum_unavailable refusal names, in the
     // form the server checks it ("OpenSSH_9.6p1"); anything else is left out.
     function serverVersion(details) {
@@ -124,31 +163,18 @@
             };
         }
         if (data?.code === 'host_key_changed') {
-            const message = translated(
+            return describeKeyRefusal(data, translate, appRoot, translated(
                 translate,
                 'sshErrors.hostKeyChanged',
                 'The server presented a different SSH host key. WebSSH blocked the connection. Verify the change before removing the stored trust entry.',
-            );
-            const presented = presentedKey(data.details);
-            return {
-                message: presented
-                    ? `${message} ${presented.hop === 'jump_host'
-                        ? translated(translate, 'sshErrors.hostKeyChangedPresentedJump',
-                            'Key presented by the jump host: {keyType} {fingerprint}', presented)
-                        : translated(translate, 'sshErrors.hostKeyChangedPresented',
-                            'Key presented by the server: {keyType} {fingerprint}', presented)}`
-                    : message,
-                type: 'error',
-                duration: 12000,
-                action: {
-                    label: translated(
-                        translate,
-                        'sshErrors.reviewTrust',
-                        'Review SSH host trust',
-                    ),
-                    url: `${safeAppRoot(appRoot)}/security#ssh-host-trust`,
-                },
-            };
+            ));
+        }
+        if (data?.code === 'host_key_revoked') {
+            return describeKeyRefusal(data, translate, appRoot, translated(
+                translate,
+                'sshErrors.hostKeyRevoked',
+                'The server presented a host key that is revoked for this host. WebSSH blocked the connection.',
+            ));
         }
         if (data?.code === 'jump_forwarding_refused') {
             const name = String(jumpHostName || '');

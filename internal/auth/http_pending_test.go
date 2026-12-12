@@ -12,11 +12,11 @@ import (
 func TestFlowSignInAdaptsThePendingSignIn(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)
-	a := e.createUser(t, "alice", "password1")
+	a := e.createUser(t, "alice", "fixture-pw1")
 	e.totp.enrolled[a.ID] = true
 	_ = e.flow.DB.Write(t.Context(), func(tx *store.Tx) error { return e.flow.Accounts.SetMFARequiredTx(t.Context(), tx, a.ID, true) })
 	b := e.browser()
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	req := func(br *browser) (*httptest.ResponseRecorder, *http.Request) {
 		r := httptest.NewRequest("POST", "/api/totp/auth/verify", nil)
 		for k, v := range br.cookies {
@@ -56,7 +56,7 @@ func TestFlowSignInAdaptsThePendingSignIn(t *testing.T) {
 	}
 
 	// Complete issues the session with the factor's assurance.
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	w, r = req(b)
 	next, err := signIn.Complete(w, r, a.ID, "totp", AssuranceMFA)
 	if err != nil || next != "/" {

@@ -68,6 +68,9 @@ type Capabilities struct {
 	// RootWritable: the source root itself may be changed. An SMB share
 	// root may not (only its children).
 	RootWritable bool
+	// ChmodOff: the source could change permissions, but the admin switch
+	// sftp_chmod_enabled is off.
+	ChmodOff bool
 }
 
 // Kind is the protocol of a backend.

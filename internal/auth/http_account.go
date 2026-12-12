@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -81,11 +82,12 @@ func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
 	}
 	ip := f.clientIP(r)
 	if f.Limits.Enabled {
-		if ok, _ := f.Limiter.Allow("register:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Default); !ok {
+		if ok, after := f.Limiter.Allow("register:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Default); !ok {
 			if f.Audit != nil {
 				f.Audit.RateLimitExceeded("register", ip, "")
 			}
-			f.Pages.Register(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", "Too many registration attempts. Please try again later."}}, FirstAccount: bootstrap, RegistrationStaysOpen: ongoing})
+			setRetryAfter(w, after)
+			f.Pages.Register(w, r, http.StatusTooManyRequests, FormView{Flashes: []Flash{{"error", "Too many registration attempts. Please try again later."}}, FirstAccount: bootstrap, RegistrationStaysOpen: ongoing})
 			return
 		}
 	}
@@ -111,7 +113,7 @@ func (f *Flow) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := Pending{UserID: acc.ID, Generation: acc.AuthGeneration, PrimaryMethod: f.Password.Name(), Assurance: session.Basic, Continuation: "/"}
-	if err := f.finalize(ctx, w, p, []string{p.PrimaryMethod}); err != nil {
+	if err := f.finalize(ctx, w, r, p, []string{p.PrimaryMethod}); err != nil {
 		f.fail(w, r, err)
 		return
 	}
@@ -153,8 +155,12 @@ func (f *Flow) passwordPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// maxPasswordBytes is local.MaxPasswordBytes, which this package must not
+// import; a test keeps the two equal.
+const maxPasswordBytes = 1024
+
 // passwordProblem checks the change-password form in the Python order.
-func (f *Flow) passwordProblem(r *http.Request, userID int64, current, next, confirm string) (string, error) {
+func (f *Flow) passwordProblem(r *http.Request, userID int64, username, current, next, confirm string) (string, error) {
 	ok, err := f.Passwords.Matches(r.Context(), userID, current)
 	switch {
 	case err != nil:
@@ -165,10 +171,14 @@ func (f *Flow) passwordProblem(r *http.Request, userID int64, current, next, con
 		return "New passwords do not match", nil
 	case utf8.RuneCountInString(next) < 8:
 		return "New password must be at least 8 characters", nil
-	case f.Passwords.ValidateNew(next) != "":
+	case len(next) > maxPasswordBytes || !utf8.ValidString(next):
 		return "New password must not exceed 1024 bytes when encoded as UTF-8", nil
 	case next == current:
 		return "New password must be different from current password", nil
+	}
+	// The remaining rules (common password, user name) with their own text.
+	if _, msg := f.Passwords.ValidateNew(username, next); msg != "" {
+		return "New p" + strings.TrimPrefix(msg, "P"), nil
 	}
 	return "", nil
 }
@@ -190,19 +200,20 @@ func (f *Flow) changePassword(w http.ResponseWriter, r *http.Request) {
 		f.Pages.ChangePassword(w, r, http.StatusOK, FormView{Flashes: []Flash{{"error", msg}}})
 	}
 	if f.Limits.Enabled {
-		okIP, _ := f.Limiter.Allow("change_password:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login)
-		okUser, _ := f.Limiter.AllowAccount("change_password_account:user:"+strconv.FormatInt(p.UserID, 10), f.Limits.Login)
-		okUserIP, _ := f.Limiter.Allow("change_password_account:ip:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login)
+		okIP, afterIP := f.Limiter.Allow("change_password:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login)
+		okUser, afterUser := f.Limiter.AllowAccount("change_password_account:user:"+strconv.FormatInt(p.UserID, 10), f.Limits.Login)
+		okUserIP, afterUserIP := f.Limiter.Allow("change_password_account:ip:"+SourceBucket(ip, f.ipPrefix(ctx)), f.Limits.Login)
 		if !okIP || !okUser || !okUserIP {
 			if f.Audit != nil {
 				f.Audit.RateLimitExceeded("change_password", ip, p.Username)
 			}
-			show("Too many attempts. Please try again later.")
+			setRetryAfter(w, max(afterIP, afterUser, afterUserIP))
+			f.Pages.ChangePassword(w, r, http.StatusTooManyRequests, FormView{Flashes: []Flash{{"error", "Too many attempts. Please try again later."}}})
 			return
 		}
 	}
 	current, next := r.PostFormValue("current_password"), r.PostFormValue("new_password")
-	problem, err := f.passwordProblem(r, p.UserID, current, next, r.PostFormValue("confirm_password"))
+	problem, err := f.passwordProblem(r, p.UserID, p.Username, current, next, r.PostFormValue("confirm_password"))
 	if err == nil && problem != "" {
 		show(problem)
 		return

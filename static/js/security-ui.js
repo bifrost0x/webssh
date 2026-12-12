@@ -77,6 +77,26 @@
         };
     }
 
+    // passkeyAddress tells whether the address the page is open on could
+    // carry passkeys: a host name over HTTPS (or localhost) can, an IP
+    // address or plain HTTP cannot. For a usable address it returns the
+    // configuration lines for exactly that address. Nothing is sent; the
+    // values come from the administrator's own address bar.
+    function passkeyAddress(location) {
+        const protocol = String(location?.protocol || '');
+        const hostname = String(location?.hostname || '').toLowerCase();
+        const origin = String(location?.origin || '');
+        const local = hostname === 'localhost';
+        const ip = /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || hostname.includes(':') || hostname.startsWith('[');
+        if (!hostname || ip || (protocol !== 'https:' && !(local && protocol === 'http:'))) {
+            return {usable: false};
+        }
+        if (!/^[a-z0-9.-]{1,253}$/.test(hostname) || !/^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/.test(origin)) {
+            return {usable: false};
+        }
+        return {usable: true, lines: ['WEBAUTHN_ENABLED=true', `WEBAUTHN_RP_ID=${hostname}`, `WEBAUTHN_ORIGIN=${origin}`]};
+    }
+
     function featureStatusReason(feature, label, translate) {
         const item = feature || {};
         const name = String(label || item.name || 'Authentication feature');
@@ -463,6 +483,7 @@
         featureStatusReason,
         featureToggleState,
         hostKeyConfirmation,
+        passkeyAddress,
         parseServerTime,
         serializeAssertion,
         withStepUpRetry

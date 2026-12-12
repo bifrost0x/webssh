@@ -488,3 +488,18 @@ test('authorization windows start blank, lose their opener, then load the provid
     assert.equal(securityUi.openAuthorizationWindow('https://idp.example/2', 'webssh-test', () => reused), reused);
     assert.deepEqual(calls.at(-1), ['reused', 'https://idp.example/2']);
 });
+
+test('the passkey row tells whether the address in use can carry passkeys', () => {
+    const { passkeyAddress } = require('../../static/js/security-ui.js');
+    const at = url => { const u = new URL(url); return { protocol: u.protocol, hostname: u.hostname, origin: u.origin }; };
+    for (const url of ['http://192.168.1.10:5000/admin', 'https://192.168.1.10/admin', 'http://nas.lan:5000/', 'https://[fd00::1]/', 'http://[::1]:5000/']) {
+        assert.deepEqual(passkeyAddress(at(url)), { usable: false }, url);
+    }
+    assert.deepEqual(passkeyAddress(at('https://ssh.example.com/admin')), {
+        usable: true,
+        lines: ['WEBAUTHN_ENABLED=true', 'WEBAUTHN_RP_ID=ssh.example.com', 'WEBAUTHN_ORIGIN=https://ssh.example.com'],
+    });
+    assert.deepEqual(passkeyAddress(at('https://SSH.Example.com:8443/x')).lines[2], 'WEBAUTHN_ORIGIN=https://ssh.example.com:8443');
+    assert.equal(passkeyAddress(at('http://localhost:5000/')).usable, true);
+    assert.deepEqual(passkeyAddress(undefined), { usable: false });
+});

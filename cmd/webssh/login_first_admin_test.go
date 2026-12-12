@@ -28,3 +28,27 @@ func TestLoginPageWithoutAccountsNamesCreateAdmin(t *testing.T) {
 		t.Fatalf("login page with an account:\n%s", body)
 	}
 }
+
+// The sign-in page carries a checked next= into every sign-in path: the
+// forms, the provider links and, for the passkey, the page itself. An
+// open redirect target is dropped.
+func TestLoginPageCarriesNext(t *testing.T) {
+	sys, ts := openTestSystem(t, nil)
+	if _, err := sys.accounts.Create(t.Context(), accounts.CreateRequest{Username: "admin1", Password: "password-admin1"}); err != nil {
+		t.Fatal(err)
+	}
+	anon := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	_, body := get(t, anon, ts.URL+"/login?next=%2Fsettings%3Ftab%3Dkeys")
+	for _, want := range []string{
+		`action="/login?next=%2fsettings%3ftab%3dkeys"`,
+		`data-login-continuation="/settings?tab=keys"`,
+	} {
+		if !strings.Contains(strings.ToLower(body), strings.ToLower(want)) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	_, body = get(t, anon, ts.URL+"/login?next=%2F%2Fevil.example")
+	if strings.Contains(body, "evil.example") || strings.Contains(body, "data-login-continuation") || strings.Contains(body, `/login?next=`) {
+		t.Fatal("open redirect target carried into the page")
+	}
+}

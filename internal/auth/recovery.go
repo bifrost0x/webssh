@@ -76,12 +76,21 @@ func (rc *Recovery) now() time.Time {
 	return time.Now()
 }
 
-// newRecoveryCode returns 20 random hex digits in five groups of four.
+// recoveryCodeBytes is the entropy of a new code: 128 bits, so the stored
+// unsalted hashes cannot be reversed by search. Codes of earlier releases
+// (80 bits, five groups) keep working; verification only hashes the input.
+const recoveryCodeBytes = 16
+
+// newRecoveryCode returns 32 random hex digits in eight groups of four.
 func newRecoveryCode() string {
-	var raw [10]byte
+	var raw [recoveryCodeBytes]byte
 	_, _ = rand.Read(raw[:]) // crypto/rand.Read never fails
 	h := strings.ToUpper(hex.EncodeToString(raw[:]))
-	return h[0:4] + "-" + h[4:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20]
+	groups := make([]string, 0, len(h)/4)
+	for i := 0; i < len(h); i += 4 {
+		groups = append(groups, h[i:i+4])
+	}
+	return strings.Join(groups, "-")
 }
 
 // ReplaceTx replaces the codes of userID with count new ones in the

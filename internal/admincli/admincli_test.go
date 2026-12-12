@@ -95,10 +95,10 @@ func TestReadPasswordFile(t *testing.T) {
 	tests := []struct {
 		name, data, want, err string
 	}{
-		{"lf", "password1\n", "password1", ""},
-		{"crlf", "password1\r\n", "password1", ""},
-		{"only one line end", "password1\n\n", "password1\n", ""},
-		{"cr only kept", "password1\r", "password1\r", ""},
+		{"lf", "fixture-pw1\n", "fixture-pw1", ""},
+		{"crlf", "fixture-pw1\r\n", "fixture-pw1", ""},
+		{"only one line end", "fixture-pw1\n\n", "fixture-pw1\n", ""},
+		{"cr only kept", "fixture-pw1\r", "fixture-pw1\r", ""},
 		{"empty", "", "", ""},
 		{"at limit with line end", strings.Repeat("a", 10) + "\r\n", strings.Repeat("a", 10), ""},
 		{"three bytes over", strings.Repeat("a", 13), strings.Repeat("a", 13), ""},

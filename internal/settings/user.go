@@ -30,6 +30,7 @@ type User struct {
 	ConfirmSessionClose     bool
 	SyncTerminalDirectory   bool
 	DisconnectSessionAction string
+	TmuxCloseAction         string
 	SessionDurationMinutes  int
 	// Tour is the stored state of the introduction tour, "" when unset.
 	Tour             string
@@ -52,6 +53,7 @@ func defaultUser() User {
 		ConfirmSessionClose:     DefaultConfirmSessionClose,
 		SyncTerminalDirectory:   DefaultSyncTerminalDirectory,
 		DisconnectSessionAction: DefaultDisconnectSessionAction,
+		TmuxCloseAction:         DefaultTmuxCloseAction,
 		SessionDurationMinutes:  DefaultSessionDuration,
 		stored:                  map[string]jsontext.Value{},
 	}
@@ -71,6 +73,8 @@ func validStored(key string, v jsontext.Value) bool {
 		return validChoice(v, OverviewReachabilityMode)
 	case keyDisconnectAction:
 		return validChoice(v, DisconnectSessionActions)
+	case keyTmuxCloseAction:
+		return validChoice(v, TmuxCloseActions)
 	case keyOverviewPanels:
 		return isNull(v) || v.Kind() == '['
 	case keyOverviewDismissed, keyCustomThemes:
@@ -137,6 +141,7 @@ func buildUser(stored map[string]jsontext.Value) (User, bool) {
 	str(keyOverviewLayout, &u.OverviewLayout)
 	str(keyOverviewReachability, &u.OverviewReachability)
 	str(keyDisconnectAction, &u.DisconnectSessionAction)
+	str(keyTmuxCloseAction, &u.TmuxCloseAction)
 	boolean(keyConfirmSessionClose, &u.ConfirmSessionClose)
 	boolean(keySyncTerminalDir, &u.SyncTerminalDirectory)
 	if v, ok := stored[keyOverviewPanels]; ok {

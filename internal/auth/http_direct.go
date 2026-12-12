@@ -39,7 +39,7 @@ func (f *Flow) SignInDirect(w http.ResponseWriter, r *http.Request, userID int64
 	}
 	p := Pending{UserID: userID, Generation: acc.AuthGeneration, PrimaryMethod: method,
 		Assurance: session.Assurance(assurance), Continuation: "/"}
-	if err := f.finalize(ctx, w, p, []string{method}); err != nil {
+	if err := f.finalize(ctx, w, r, p, []string{method}); err != nil {
 		return err
 	}
 	return nil

@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+from datetime import datetime, timedelta, timezone
 import hashlib
 from html import escape
 from html.parser import HTMLParser
@@ -13,6 +14,11 @@ import shutil
 GRAPH_CDN = 'https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js'
 GRAPH_VENDOR = 'vendor/vis-network-9.1.6/vis-network.min.js'
 SITE_URL = 'https://getwebssh.com/'
+SECURITY_CONTACT = 'dwight@scranton.de'
+SECURITY_ADVISORY = 'https://github.com/bifrost0x/webssh/security/advisories/new'
+SECURITY_POLICY = 'https://github.com/bifrost0x/webssh/blob/main/SECURITY.md'
+# RFC 9116 asks for an expiry under one year. Every deployment renews it.
+SECURITY_TXT_LIFETIME = timedelta(days=335)
 PUBLIC_PAGES = {
     'index.html': 'Home',
     'features.html': 'Features',
@@ -205,7 +211,19 @@ class RuntimeAssets(HTMLParser):
             raise ValueError('Unclosed inline script in Graphify output')
 
 
-def prepare_pages(root: Path, graph_source: Path, output: Path) -> None:
+def security_txt(now: datetime) -> str:
+    """Point researchers to the private reporting channels of SECURITY.md."""
+    expires = (now.astimezone(timezone.utc) + SECURITY_TXT_LIFETIME).replace(microsecond=0)
+    return (f'Contact: mailto:{SECURITY_CONTACT}\n'
+            f'Contact: {SECURITY_ADVISORY}\n'
+            f'Expires: {expires.strftime("%Y-%m-%dT%H:%M:%SZ")}\n'
+            f'Policy: {SECURITY_POLICY}\n'
+            'Preferred-Languages: en, de\n'
+            f'Canonical: {SITE_URL}.well-known/security.txt\n')
+
+
+def prepare_pages(root: Path, graph_source: Path, output: Path,
+                  now: datetime | None = None) -> None:
     graph_html = graph_source.read_text(encoding='utf-8')
     if graph_html.count(GRAPH_CDN) != 1:
         raise ValueError('Graphify vis-network URL was missing or appeared more than once')
@@ -273,6 +291,9 @@ def prepare_pages(root: Path, graph_source: Path, output: Path) -> None:
     (output / 'code-graph').mkdir()
     (output / 'code-graph/index.html').write_text(graph_html, encoding='utf-8', newline='\n')
     (output / '.nojekyll').touch()
+    (output / '.well-known').mkdir()
+    (output / '.well-known/security.txt').write_text(
+        security_txt(now or datetime.now(timezone.utc)), encoding='utf-8', newline='\n')
 
 
 def main() -> None:

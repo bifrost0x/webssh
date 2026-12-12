@@ -5,6 +5,18 @@ const KEY_LIST_RETRY_MAX_MS = 60000;
 // Sends of one key change: the request, a step-up, up to three passphrases.
 const KEY_CHANGE_MAX_ATTEMPTS = 5;
 
+// The fingerprint and authorized_keys line of a listed key, when they have
+// the shape the server sends; anything else is not shown or copied.
+function keyFingerprint(key) {
+    const value = key?.fingerprint;
+    return typeof value === 'string' && /^SHA256:[A-Za-z0-9+/]{43}$/.test(value) ? value : '';
+}
+
+function authorizedKeyLine(key) {
+    const value = key?.authorized_key;
+    return typeof value === 'string' && /^[a-z0-9@.-]{1,64} [A-Za-z0-9+/]+={0,2}$/.test(value) && value.length <= 16384 ? value : '';
+}
+
 const ProfileManager = {
     profiles: [],
     keys: [],
@@ -216,6 +228,7 @@ const ProfileManager = {
                 this.submitKeyReplacement(keyId, input?.value || '');
             }
             if (button.dataset.keyAction === 'delete') this.deleteKey(keyId);
+            if (button.dataset.keyAction === 'copy-public') this.copyPublicKey(keyId);
         });
         document.getElementById('keysList')?.addEventListener('keydown', event => {
             const replacementInput = event.target.closest('.key-replace-input');
@@ -638,6 +651,24 @@ const ProfileManager = {
         });
     },
 
+    // copyPublicKey puts the public key of a stored key on the clipboard as
+    // one authorized_keys line, for the target host's ~/.ssh/authorized_keys.
+    async copyPublicKey(keyId) {
+        const line = authorizedKeyLine(this.keys.find(key => key.id === keyId));
+        if (!line) return;
+        try {
+            // Over plain HTTP the Clipboard API is missing; the terminal's
+            // copy helper falls back to a hidden textarea there.
+            const copy = window.TerminalManager?.writeTextToClipboard
+                ? text => window.TerminalManager.writeTextToClipboard(text)
+                : text => navigator.clipboard.writeText(text);
+            await copy(line + '\n');
+            window.showNotification?.(this.t('keys.publicKeyCopied', 'Public key copied. Add the line to ~/.ssh/authorized_keys on the host.'), 'success');
+        } catch {
+            window.showNotification?.(this.t('keys.publicKeyCopyFailed', 'The public key could not be copied.'), 'error');
+        }
+    },
+
     renderKeysList() {
         const container = document.getElementById('keysList');
         if (!container) return;
@@ -703,6 +734,17 @@ const ProfileManager = {
 
             keyInfo.appendChild(typeSpan);
             keyInfo.appendChild(dateSpan);
+            const fingerprint = keyFingerprint(key);
+            if (fingerprint) {
+                const fingerprintSpan = document.createElement('span');
+                fingerprintSpan.className = 'key-fingerprint';
+                const fingerprintLabel = document.createElement('span');
+                fingerprintLabel.className = 'sr-only';
+                fingerprintLabel.textContent = `${this.t('keys.fingerprint', 'Fingerprint')}: `;
+                fingerprintSpan.append(fingerprintLabel, fingerprint);
+                fingerprintSpan.title = this.t('keys.fingerprint', 'Fingerprint');
+                keyInfo.appendChild(fingerprintSpan);
+            }
 
             const actions = document.createElement('div');
             actions.className = 'key-item-actions';
@@ -743,6 +785,17 @@ const ProfileManager = {
                     'btn-secondary',
                 );
             } else {
+                if (authorizedKeyLine(key)) {
+                    const copyButton = addAction(
+                        'copy-public',
+                        this.t('keys.copyPublicKey', 'Copy public key'),
+                        'btn-secondary',
+                    );
+                    copyButton.setAttribute(
+                        'aria-label',
+                        this.t('keys.copyPublicKeyNamed', 'Copy public key: {name}').replace('{name}', () => key.name),
+                    );
+                }
                 const renameButton = addAction(
                     'rename',
                     this.t('keys.rename', 'Rename'),

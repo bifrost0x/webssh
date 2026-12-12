@@ -50,7 +50,7 @@ func prepareLocal(sys *system) error {
 	}
 	svc := local.NewService(defs, protected)
 	svc.Accounts, svc.Registry, svc.Audit, svc.Logger = sys.accounts, sys.fileSources, sys.audit, sys.log
-	svc.Chmod = sftpChmod(sys)
+	svc.ChmodSwitch = chmodSwitchOf(sys)
 	svc.Register()
 	sys.closers = append(sys.closers, func() error { svc.Close(); return nil })
 	if len(defs) > 0 {

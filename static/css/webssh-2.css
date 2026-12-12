@@ -2691,6 +2691,11 @@ body[data-theme="paper"]:has(.auth-access-dock) {
 
 .notification-copy {
     min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.notification-copy-lines {
+    white-space: pre-line;
 }
 
 .notification.notification-dismissible {

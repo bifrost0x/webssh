@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -26,6 +27,11 @@ type CreateRequest struct {
 	// Admin grants administrator rights; the first account always gets
 	// them.
 	Admin bool
+	// Actor is the administrator of an Add user request. The write
+	// transaction refuses an actor that was demoted or locked since the
+	// route admitted it, as the other account changes do. Nil for the
+	// command line and for registration.
+	Actor *principal.Principal
 }
 
 var (
@@ -108,8 +114,8 @@ func (s *Service) validate(req CreateRequest, first bool, names []string) error 
 			}
 		}
 	}
-	if msg := s.Credentials.ValidateNew(req.Password); msg != "" {
-		return fault.Refused(fault.InvalidValue, "password_rules", msg)
+	if reason, msg := s.Credentials.ValidateNew(req.Username, req.Password); msg != "" {
+		return fault.Refused(fault.InvalidValue, reason, msg)
 	}
 	return nil
 }
@@ -132,6 +138,11 @@ func existing(ctx context.Context, tx *store.Tx) (int, []string, error) {
 }
 
 func (s *Service) createTx(ctx context.Context, tx *store.Tx, req CreateRequest, hash string) (Account, bool, error) {
+	if req.Actor != nil {
+		if err := actorTx(ctx, tx, *req.Actor); err != nil {
+			return Account{}, false, err
+		}
+	}
 	count, names, err := existing(ctx, tx)
 	if err != nil {
 		return Account{}, false, err

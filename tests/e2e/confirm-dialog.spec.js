@@ -112,3 +112,22 @@ test('Escape cancels a dialog whose opening timers have not run yet', async ({pa
     await expect(dialog).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.__choice)).toBeNull();
 });
+
+test('a choice with a remember box reports the box with the chosen button', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await page.evaluate(() => {
+        window.__choice = 'pending';
+        window.WebSSHConfirm.choose({
+            title: 'Close tmux tab',
+            choices: [{value: null, label: 'Cancel'}, {value: 'end', label: 'End'}, {value: 'detach', label: 'Detach', kind: 'primary'}],
+            focus: 'detach',
+            remember: {label: 'Remember my choice'},
+        }).then(choice => { window.__choice = choice; });
+    });
+    const dialog = page.getByRole('dialog', {name: 'Close tmux tab'});
+    await expect(dialog.getByRole('button', {name: 'Detach'})).toBeFocused();
+    await dialog.getByRole('checkbox', {name: 'Remember my choice'}).check();
+    await dialog.getByRole('button', {name: 'Detach'}).click();
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__choice)).toEqual({value: 'detach', remember: true});
+});

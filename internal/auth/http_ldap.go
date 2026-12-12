@@ -70,24 +70,26 @@ func (d *DirectorySignIn) login(w http.ResponseWriter, r *http.Request) {
 	ip := f.clientIP(r)
 	presented, password := r.PostFormValue("username"), r.PostFormValue("password")
 	username := pystr.Strip(presented)
-	limited := func(endpoint, user string) {
+	limited := func(endpoint, user string, after time.Duration) {
 		if f.Audit != nil {
 			f.Audit.RateLimitExceeded(endpoint, ip, user)
 		}
+		setRetryAfter(w, after)
 		d.page(w, r, http.StatusTooManyRequests, msgTooManyLogins)
 	}
 	if f.Limits.Enabled {
-		if ok, _ := f.Limiter.Allow("ldap_login:"+SourceBucket(ip, f.ipPrefix(ctx)), d.Rule); !ok {
-			limited("ldap_login", "")
+		if ok, after := f.Limiter.Allow("ldap_login:"+SourceBucket(ip, f.ipPrefix(ctx)), d.Rule); !ok {
+			limited("ldap_login", "", after)
 			return
 		}
 	}
 	var reservation []Reservation
 	if f.Limits.Enabled {
 		var ok bool
+		var after time.Duration
 		device, deviceUser := f.Devices.Trusted(r, DeviceLDAP, username)
-		if reservation, ok = f.reserveUsername(ctx, "ldap_login", username, ip, device); !ok {
-			limited("ldap_login_username", username)
+		if reservation, ok, after = f.reserveUsername(ctx, "ldap_login", username, ip, device); !ok {
+			limited("ldap_login_username", username, after)
 			return
 		}
 		if device != "" {
@@ -98,7 +100,7 @@ func (d *DirectorySignIn) login(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case fault.Is(err, fault.RateLimited):
 		f.Limiter.Release(reservation...)
-		limited("ldap_login_username", username)
+		limited("ldap_login_username", username, fault.RetryAfter(err))
 		return
 	case fault.Is(err, fault.AuthFailed):
 		if f.Audit != nil {
@@ -134,7 +136,7 @@ func (d *DirectorySignIn) finish(w http.ResponseWriter, r *http.Request, userID 
 	}
 	f.Devices.Remember(w, acc, DeviceLDAP, username)
 	p := Pending{UserID: userID, Generation: acc.AuthGeneration, PrimaryMethod: d.Provider.Name(), Assurance: session.Basic,
-		Remember: r.PostFormValue("remember") == "on", Continuation: "/"}
+		Remember: r.PostFormValue("remember") == "on", Continuation: SafeContinuation(r.URL.Query().Get("next"))}
 	if acc.MFARequired {
 		if err := f.pending().begin(ctx, f.binding(r), p); err != nil {
 			return err
@@ -147,7 +149,7 @@ func (d *DirectorySignIn) finish(w http.ResponseWriter, r *http.Request, userID 
 		f.Pages.Login(w, r, http.StatusOK, LoginView{AuthSource: "ldap", MFARequired: true, MFAMethods: methods})
 		return nil
 	}
-	if err := f.finalize(ctx, w, p, []string{p.PrimaryMethod}); err != nil {
+	if err := f.finalize(ctx, w, r, p, []string{p.PrimaryMethod}); err != nil {
 		return err
 	}
 	f.redirect(w, r, PublicContinuation(f.Root, p.Continuation))

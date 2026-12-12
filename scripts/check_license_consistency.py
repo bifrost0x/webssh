@@ -22,10 +22,11 @@ FILES = {
 # Apache: https://www.apache.org/licenses/LICENSE-2.0.txt
 # THIRD-PARTY-NOTICES: the retained MIT terms with the current project
 # attribution, the go-smb2 BSD-2-Clause notice (third_party/go-smb2/LICENSE),
-# then the licenses of the Go modules linked into the binary.
+# then the licenses of the Go modules linked into the binary, and the SecLists
+# MIT notice of the embedded common-password list.
 LICENSE_DIGESTS = {
     "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-    "THIRD-PARTY-NOTICES": "ad2b27d224cb7f427ec603e8e7560c53a2d2d4aff17394bd73d991e0de5096f5",
+    "THIRD-PARTY-NOTICES": "96912706bf40b214af0c12b225993c62b38f821523387de453384108001b6b1c",
 }
 
 

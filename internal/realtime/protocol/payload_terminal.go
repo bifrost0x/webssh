@@ -215,9 +215,12 @@ type TerminalCancel struct {
 // terminal.close). RequestID is the request_id of the terminal.open that
 // created the session; terminal.discard_late discards only a session whose
 // attempt carried it, as the Python release matched client_request_id.
+// Detach asks terminal.close to leave a persistent tmux session running
+// for a later reattach; other requests and sessions without tmux ignore it.
 type SessionRef struct {
 	SessionID string `json:"session_id"`
 	RequestID string `json:"request_id,omitzero"`
+	Detach    bool   `json:"detach,omitzero"`
 }
 
 // Validate implements Validator.

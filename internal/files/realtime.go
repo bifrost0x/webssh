@@ -263,8 +263,12 @@ func PublicSource(d Descriptor, c Capabilities) protocol.FileSource {
 	if caps == nil {
 		caps = []string{}
 	}
-	return protocol.FileSource{
+	src := protocol.FileSource{
 		SourceID: d.SourceID, Kind: string(d.Kind), Label: d.Label, Endpoint: d.Endpoint, Protocol: d.Protocol,
 		Capabilities: caps, Ephemeral: d.Ephemeral, Security: sec, Access: acc, Notice: d.Notice,
 	}
+	if c.ChmodOff {
+		src.Chmod = "off"
+	}
+	return src
 }

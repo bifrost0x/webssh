@@ -3,6 +3,7 @@ package auth
 import (
 	"encoding/hex"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -123,7 +124,7 @@ func TestRecoveryCodes(t *testing.T) {
 	if err != nil || len(codes) != RecoveryCodeCount {
 		t.Fatalf("Generate = %d codes, %v", len(codes), err)
 	}
-	format := regexp.MustCompile(`^[0-9A-F]{4}(-[0-9A-F]{4}){4}$`)
+	format := regexp.MustCompile(`^[0-9A-F]{4}(-[0-9A-F]{4}){7}$`)
 	seen := map[string]bool{}
 	for _, c := range codes {
 		if !format.MatchString(c) || seen[c] {
@@ -255,4 +256,23 @@ func FuzzNormalizeRecoveryCode(f *testing.F) {
 			t.Fatalf("not idempotent: %q", code)
 		}
 	})
+}
+
+// A code of an earlier release (80 bits, five groups) stays usable after
+// new codes grew to 128 bits.
+func TestRecoveryCodeOfEarlierReleaseStillWorks(t *testing.T) {
+	t.Parallel()
+	rc := &Recovery{DB: openDB(t), iterations: 1}
+	ctx := t.Context()
+	const old = "1A2B-3C4D-5E6F-7A8B-9C0D"
+	if err := rc.DB.Write(ctx, func(tx *store.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO auth_recovery_codes (user_id, algorithm, hash, created_at) VALUES (?, ?, ?, ?)`,
+			7, RecoveryAlgorithm, HashRecoveryCode(old), int64(1))
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := rc.Consume(ctx, 7, strings.ToLower(old)); !ok || err != nil {
+		t.Fatalf("earlier code refused: %v", err)
+	}
 }

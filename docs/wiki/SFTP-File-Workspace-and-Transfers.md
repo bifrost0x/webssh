@@ -125,8 +125,10 @@ Existing Compose files remain supported. Their explicit value is preserved as
 an initial Admin value if no saved value exists. Removing the environment override
 reveals the saved value; inspect it in Settings before changing deployment policy.
 
-After activation, users reload WebSSH, reconnect their SSH/SFTP source and open
-a directory. No WebSSH administrator role is required for using the action;
+The switch applies to open sources as well, within two seconds: after turning
+it on, open or refresh a directory and the action becomes available; after
+turning it off, further permission changes are refused. No reload or reconnect
+is needed. No WebSSH administrator role is required for using the action;
 the remote account must have permission to change the selected object's mode.
 Disable it in Administration when there is no environment override, or set the
 explicit environment value to false and recreate the service. Unavailable actions

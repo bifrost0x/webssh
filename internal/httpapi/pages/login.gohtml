@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="{{$.Asset "css/theme-scenes.css"}}">
     <script src="{{$.Asset "js/branding.js"}}" defer></script>
 </head>
-<body class="webssh-ui webssh-auth" data-theme="glass" data-use-theme-preference data-defer-theme-background>
+<body class="webssh-ui webssh-auth" data-theme="glass" data-use-theme-preference data-defer-theme-background{{if $.LoginContinuation}} data-login-continuation="{{$.LoginContinuation}}"{{end}}>
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
 
     <div class="auth-shell">
@@ -225,7 +225,7 @@
             </div>
             {{end}}
 
-            <form method="POST" action="{{$.URL "/login"}}" id="localLoginForm" class="auth-source-form{{if ne $.SelectedAuthSource "local"}} hidden{{end}}">
+            <form method="POST" action="{{$.URL "/login"}}{{if $.LoginNext}}?next={{$.LoginNext}}{{end}}" id="localLoginForm" class="auth-source-form{{if ne $.SelectedAuthSource "local"}} hidden{{end}}">
                 <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"/>
                 <div class="form-group">
                     <label for="username" data-i18n="auth.username">Username</label>
@@ -257,7 +257,7 @@
             </form>
 
             {{if $.LDAPEnabled}}
-            <form method="POST" action="{{$.URL "/login/ldap"}}" id="ldapLoginForm" class="auth-source-form{{if ne $.SelectedAuthSource "ldap"}} hidden{{end}}">
+            <form method="POST" action="{{$.URL "/login/ldap"}}{{if $.LoginNext}}?next={{$.LoginNext}}{{end}}" id="ldapLoginForm" class="auth-source-form{{if ne $.SelectedAuthSource "ldap"}} hidden{{end}}">
                 <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
                 <div class="form-group">
                     <label for="ldapUsername" data-i18n="auth.directoryUsername">Directory username</label>
@@ -299,7 +299,7 @@
                 <span class="auth-provider-mode-icon material-icons" aria-hidden="true">verified_user</span>
                 <h2 data-i18n="auth.identityProviderPrompt">Continue with your identity provider</h2>
                 <p data-i18n="auth.identityProviderPromptHint">WebSSH redirects you to the configured provider. Provider credentials are never entered here.</p>
-                <a class="auth-provider-button" id="oidcLoginBtn" href="{{$.URL "/oidc/login"}}"><span class="material-icons" aria-hidden="true">verified_user</span><span data-i18n="auth.signInWithIdentityProvider">Sign in with identity provider</span></a>
+                <a class="auth-provider-button" id="oidcLoginBtn" href="{{$.URL "/oidc/login"}}{{if $.LoginNext}}?next={{$.LoginNext}}{{end}}"><span class="material-icons" aria-hidden="true">verified_user</span><span data-i18n="auth.signInWithIdentityProvider">Sign in with identity provider</span></a>
             </section>
             {{end}}
             {{if and $.GitHubAuthEnabled (not $.MFARequired)}}
@@ -307,7 +307,7 @@
                 <span class="auth-provider-mode-icon material-icons" aria-hidden="true">code</span>
                 <h2 data-i18n="auth.githubPrompt">Continue with GitHub</h2>
                 <p data-i18n="auth.githubPromptHint">WebSSH uses your GitHub App authorization only to verify your identity and configured organization membership.</p>
-                <a class="auth-provider-button" id="githubLoginBtn" href="{{$.URL "/auth/github/login"}}"><span class="material-icons" aria-hidden="true">code</span><span data-i18n="auth.signInWithGithub">Sign in with GitHub</span></a>
+                <a class="auth-provider-button" id="githubLoginBtn" href="{{$.URL "/auth/github/login"}}{{if $.LoginNext}}?next={{$.LoginNext}}{{end}}"><span class="material-icons" aria-hidden="true">code</span><span data-i18n="auth.signInWithGithub">Sign in with GitHub</span></a>
             </section>
             {{end}}
             </div>

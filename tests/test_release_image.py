@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import json
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -154,6 +155,73 @@ def test_version_tag_promotion_does_not_require_current_main():
     registry.main_revision = '2' * 40
     promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0'], runner=registry)
     assert all(call[0] == 'docker' for call in registry.calls)
+
+
+class PublishedRegistry(Registry):
+    """Registry whose release tag holds `existing` until the promotion writes."""
+
+    def __init__(self, existing):
+        super().__init__()
+        self.existing = existing
+        self.created = False
+
+    def __call__(self, args, **kwargs):
+        if args[:4] == ['docker', 'buildx', 'imagetools', 'create']:
+            self.created = True
+        if (args[:4] == ['docker', 'buildx', 'imagetools', 'inspect'] and '@' not in args[-1]
+                and not self.created and args[-1].endswith(':2.4.0')):
+            self.calls.append(args)
+            if isinstance(self.existing, Exception):
+                raise self.existing
+            return SimpleNamespace(stdout=self.existing + '\n')
+        return super().__call__(args, **kwargs)
+
+
+def test_a_release_tag_naming_another_image_is_never_moved():
+    registry = PublishedRegistry('sha256:' + 'f' * 64)
+    with pytest.raises(ValueError, match='already names another image'):
+        promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0', IMAGE + ':2.4', IMAGE + ':latest'], runner=registry)
+    assert not registry.created
+
+
+def test_a_rerun_of_the_same_release_may_write_its_tags_again():
+    registry = PublishedRegistry(DIGEST)
+    promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0', IMAGE + ':latest'], runner=registry)
+    assert registry.created
+
+
+def test_a_new_release_tag_is_written():
+    missing = subprocess.CalledProcessError(1, 'docker', stderr=f'ERROR: {IMAGE}:2.4.0: not found')
+    registry = PublishedRegistry(missing)
+    promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0'], runner=registry)
+    assert registry.created
+
+
+@pytest.mark.parametrize('stderr', [
+    'ERROR: unauthorized',
+    'ERROR: dial tcp: lookup ghcr.io: no such host',
+    'ERROR: unexpected status from HEAD request: 404 Not Found',
+    'ERROR: proxy: not found',
+])
+def test_an_unreadable_release_tag_stops_the_promotion(stderr):
+    failure = subprocess.CalledProcessError(1, 'docker', stderr=stderr)
+    registry = PublishedRegistry(failure)
+    with pytest.raises(ValueError, match='could not be read'):
+        promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0'], runner=registry)
+    assert not registry.created
+
+
+@pytest.mark.parametrize('stderr', ['ERROR: MANIFEST_UNKNOWN: manifest unknown', 'ERROR: NAME_UNKNOWN: repository name not known to registry'])
+def test_a_registry_answer_for_a_missing_tag_allows_publication(stderr):
+    registry = PublishedRegistry(subprocess.CalledProcessError(1, 'docker', stderr=stderr))
+    promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0'], runner=registry)
+    assert registry.created
+
+
+def test_rolling_tags_move_without_the_release_check():
+    registry = PublishedRegistry('sha256:' + 'f' * 64)
+    promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4', IMAGE + ':latest'], runner=registry)
+    assert registry.created
 
 
 class NativeRegistry(Registry):

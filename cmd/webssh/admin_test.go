@@ -42,7 +42,7 @@ func runIn(t *testing.T, stdin string, argv ...string) (int, string, string) {
 // and ends every session of the account in one transaction.
 func TestResetPasswordEndsSessions(t *testing.T) {
 	dir := adminEnv(t)
-	if code, _, e := runIn(t, "password1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw1\nfixture-pw1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
 		t.Fatalf("create-admin: %s", e)
 	}
 	ctx := t.Context()
@@ -66,11 +66,11 @@ func TestResetPasswordEndsSessions(t *testing.T) {
 	if err := g.Close(); err != nil {
 		t.Fatal(err)
 	}
-	code, out, e := runIn(t, "password2\npassword2\n", "/app/entrypoint.sh", "flask", "--app", "start:app", "reset-password", "--username", "admin1")
+	code, out, e := runIn(t, "fixture-pw2\nfixture-pw2\n", "/app/entrypoint.sh", "flask", "--app", "start:app", "reset-password", "--username", "admin1")
 	if code != 0 || !strings.Contains(out, "Password reset for admin1.") {
 		t.Fatalf("reset: %d %q %q", code, out, e)
 	}
-	if strings.Contains(out+e, "password2") {
+	if strings.Contains(out+e, "fixture-pw2") {
 		t.Error("the password was echoed")
 	}
 	g, err = openGoData(ctx, cfg)
@@ -85,7 +85,7 @@ func TestResetPasswordEndsSessions(t *testing.T) {
 	if after.AuthGeneration <= acc.AuthGeneration {
 		t.Errorf("generation %d -> %d", acc.AuthGeneration, after.AuthGeneration)
 	}
-	for pw, want := range map[string]bool{"password1": false, "password2": true} {
+	for pw, want := range map[string]bool{"fixture-pw1": false, "fixture-pw2": true} {
 		if ok, err := g.local.Matches(ctx, acc.ID, pw); err != nil || ok != want {
 			t.Errorf("Matches(%s) = %v, %v", pw, ok, err)
 		}
@@ -98,7 +98,7 @@ func TestResetPasswordEndsSessions(t *testing.T) {
 // Managed accounts are neither promoted nor reset.
 func TestAdminCommandsRefuseManagedAccounts(t *testing.T) {
 	adminEnv(t)
-	if code, _, e := runIn(t, "password1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw1\nfixture-pw1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
 		t.Fatal(e)
 	}
 	cfg, _ := loadConfig()
@@ -120,7 +120,7 @@ func TestAdminCommandsRefuseManagedAccounts(t *testing.T) {
 		{"reset-password --username dir1", "Error: The password of an LDAP-managed account is set in the directory.\n"},
 		{"reset-password --username gh1", "Error: GitHub-managed accounts sign in through GitHub and have no local password.\n"},
 	} {
-		code, _, e := runIn(t, "password1\npassword1\n", append([]string{"webssh"}, strings.Fields(tt.args)...)...)
+		code, _, e := runIn(t, "fixture-pw1\nfixture-pw1\n", append([]string{"webssh"}, strings.Fields(tt.args)...)...)
 		if code != 1 || e != tt.want {
 			t.Errorf("%s: %d %q", tt.args, code, e)
 		}
@@ -154,7 +154,7 @@ func TestAdminCommandsBesideRunningServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if code, _, e := runIn(t, "password1\npassword1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
+	if code, _, e := runIn(t, "fixture-pw1\nfixture-pw1\n", "webssh", "create-admin", "--username", "admin1"); code != 0 {
 		t.Fatal(e)
 	}
 	o, err := migrationOptions(cfg, os.LookupEnv)

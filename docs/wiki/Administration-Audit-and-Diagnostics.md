@@ -41,7 +41,38 @@ Security-relevant actions are written to `DATA_DIR/logs/security_audit.log`. Rot
 
 File operations and transfers, permission changes, SSH key changes (with the key name), Tailscale SSH decisions, authentication-banner decisions and backup actions carry the client address (`ip`, `ip_address` for banner decisions) as WebSSH determined it for the browser session; behind proxies listed in `TRUSTED_PROXIES` or `TRUSTED_PROXY_CIDRS` it is the forwarded address. Command-line backup verification and restore are recorded as `BACKUP_VERIFY_SUCCESS` and `BACKUP_RESTORE_SUCCESS`. An online restore finishes on the next start: that start records `RESTORE_SUCCEEDED`, or `RESTORE_FAILED` with `rollback_failed`, with the `operation_id` of the `RESTORE_STARTED` entry that names the administrator and the address.
 
+Sign-ins and SSH connections write these entries:
+
+| Event | Level | When | Fields |
+|---|---|---|---|
+| `LOGIN_SUCCESS`, `LOGIN_FAILED` | INFO | password sign-in | `user`, `ip`, `user_agent` |
+| `AUTHENTICATION_SUCCESS` | INFO | a sign-in is complete, including a second factor, with any method | `user`, `primary_method`, `assurance`, `methods`, `ip_address`, `user_agent` |
+| `RATE_LIMIT_EXCEEDED` | WARNING | a request refused by a rate limit; password and directory sign-in, registration and password change answer `429` | `endpoint`; `ip`, `user` or `dn` when known |
+| `SSH_SESSION_OPENED` | INFO | a terminal session is connected | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `route`, `jump_host` (via a jump host), `auth`, `key_id`, `tmux_session`, `tmux_reattach`, `kex` |
+| `SSH_SESSION_CLOSED` | INFO | a terminal session ends | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `reason`, `duration_seconds` |
+| `SSH_CONNECT_FAILED` | WARNING | a terminal connection attempt fails | `user`, `user_id`, `ip_address`, `host`, `port`, `ssh_user`, `route`, `jump_host` (via a jump host), `error` (the error code) |
+| `SSH_HOST_KEY_TRUSTED` | INFO | a user confirmed an unknown host key and it was saved | `user_id`, `host`, `port`, `hop`, `key_type`, `fingerprint` |
+| `SSH_HOST_KEY_MISMATCH` | WARNING | a host presented a key other than the saved one; the connection was refused | as above, plus `pinned` (the saved keys as `type fingerprint`, comma-separated) |
+| `SSH_HOST_KEY_REVOKED_PRESENTED` | WARNING | a host presented a revoked key; the connection was refused | as `SSH_HOST_KEY_TRUSTED` |
+
+Host-key entries cover terminal, SFTP and automation connections; `hop` is
+`target` or `jump_host`.
+
 Audit records are intended for investigation and accountability. They do not contain passwords, authentication tokens, private-key material, or file contents. Protect the log directory because event metadata can still reveal usernames, hosts, IP addresses, and administrative activity.
+
+## Security check
+
+**Instance status** has a read-only **Security check** card. It states how the
+page reached WebSSH (HTTPS or plain HTTP, as the browser saw it, so a TLS proxy
+with `TRUSTED_PROXIES=0` still counts as HTTPS), whether sign-in cookies are
+HTTPS-only, whether `ALLOWED_HOSTS` is set, how forwarded client addresses are
+trusted (not at all, only from `TRUSTED_PROXY_CIDRS`, or from any sender),
+whether registration is open, how many administrators sign in without a second
+factor, whether SSH to internal addresses is blocked, and the profile and
+version. Lines that may need action carry a warning mark; each links to the page
+that explains it. The card shows states only, never host names, networks or
+paths, and WebSSH sends nothing anywhere to build it. The production overlay
+passes `TRUSTED_PROXY_CIDRS` and `ALLOWED_HOSTS` from the environment.
 
 ## Audit export
 

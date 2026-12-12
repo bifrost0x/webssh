@@ -43,6 +43,9 @@ type Session struct {
 	opener      uint64 // the connection whose terminal.open created it
 	request     string // the request_id of that terminal.open
 	release     func() // quota slot
+	// auditUser and auditIP name the opener in SSH_SESSION_CLOSED; empty
+	// for sessions that were never announced as opened (restored, fixtures).
+	auditUser, auditIP string
 
 	mu       sync.Mutex
 	info     protocol.SessionInfo
@@ -306,6 +309,7 @@ func (s *Session) terminateIf(cond func() bool, reason string, requester protoco
 	close(s.done)
 	s.m.remove(s)
 	s.release()
+	s.auditClosed(reason)
 	ev := protocol.TerminalClosed{SessionID: s.id, Reason: reason}
 	told := map[uint64]bool{}
 	for _, a := range targets {

@@ -55,6 +55,7 @@ type Page struct {
 	SyncTerminalDirectory   bool
 	ConfirmSessionClose     bool
 	DisconnectSessionAction string
+	TmuxCloseAction         string
 	SessionDurationMinutes  int
 	// ConnectionHistoryScope is also the background scope of the page.
 	ConnectionHistoryScope string
@@ -101,6 +102,7 @@ func (pp PageProvider) Page(ctx context.Context, acct Account) (Page, error) {
 		OverviewReachability: u.OverviewReachability, OverviewPanels: u.overviewPanelsValue(),
 		OverviewDismissed: u.OverviewDismissed, OverviewHostOrder: u.OverviewHostOrder, SyncTerminalDirectory: u.SyncTerminalDirectory,
 		ConfirmSessionClose: u.ConfirmSessionClose, DisconnectSessionAction: u.DisconnectSessionAction,
+		TmuxCloseAction:        u.TmuxCloseAction,
 		SessionDurationMinutes: u.SessionDurationMinutes,
 		ConnectionHistoryScope: pp.Scope.BrowserScope(acct.ID, acct.Username, acct.HistoryGeneration),
 		SupportLinksEnabled:    app.SupportLinksEnabled, SSHGatewayEnabled: app.SSHGatewayEnabled,

@@ -24,7 +24,7 @@ WebSSH includes:
 
 - CSRF protection and an origin check for every state-changing HTTP request, and an `Origin` check on the realtime WebSocket;
 - `HttpOnly`, `SameSite=Lax` session cookies and `Secure` cookies in production;
-- Content Security Policy, HSTS in production, frame denial, MIME sniffing prevention, referrer policy, and permissions policy;
+- Content Security Policy, HSTS (in every profile unless `DEBUG=true`; see `HSTS_MAX_AGE`), frame denial, MIME sniffing prevention, referrer policy, a permissions policy that turns off unused browser features, and a same-origin resource policy;
 - per-user ownership checks for sessions, transfers, files, profiles, keys, and host-key data;
 - bounded connection, transfer, temporary-storage, and background-work quotas;
 - login, reauthentication, connection, backup, and default rate limits; second

@@ -102,7 +102,7 @@ test('the address stands on its own line in the fallback and every locale', asyn
 
 test('the host is named on its own line before a long address', async () => {
     const host = `${'a'.repeat(40)}.${'b'.repeat(40)}.${'c'.repeat(40)}.attacker.example:8443`;
-    const address = `https://${host}/login?next=${'x'.repeat(200)}`;
+    const address = `https://${host}/login?next=${'x'.repeat(100)}`;
     await withBrowser({}, async ({ prompts }) => {
         await TerminalManager.activateTerminalLink(new Event('click'), address);
         const lines = prompts[0].split('\n');
@@ -144,4 +144,19 @@ test('every terminal is created with the restricted link handler', async () => {
         await new Promise(resolve => setImmediate(resolve));
         assert.deepEqual(opened, [['https://host.example/', '_blank', 'noopener,noreferrer']]);
     });
+});
+
+test('a very long address is shortened in the middle and opened in full', async () => {
+    const address = `https://host.example/start/${'x'.repeat(1000)}/end-of-path`;
+    await withBrowser({}, async ({ opened, prompts }) => {
+        await TerminalManager.activateTerminalLink(new Event('click'), address);
+        const line = prompts[0].split('\n').find(text => text.startsWith('https://'));
+        assert.equal(Array.from(line).length, 300);
+        assert.ok(line.startsWith('https://host.example/start/'), line);
+        assert.ok(line.endsWith('/end-of-path'), line);
+        assert.ok(line.includes('…'), line);
+        assert.match(prompts[0], /^Host: host\.example$/m);
+        assert.deepEqual(opened, [[address, '_blank', 'noopener,noreferrer']]);
+    });
+    assert.equal(TerminalManager.shortLinkAddress('https://host.example/short'), 'https://host.example/short');
 });

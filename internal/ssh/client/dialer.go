@@ -48,6 +48,15 @@ type Dialer struct {
 	// Dial returns it. It must not block and must not close the
 	// connection.
 	Connected func(Target, *Conn)
+	// Audit, when set, records host keys the user trusted and host keys
+	// that trust refused.
+	Audit Auditor
+}
+
+// Auditor writes security audit events (audit.Logger).
+type Auditor interface {
+	Security(event string, kv ...any)
+	SecurityWarning(event string, kv ...any)
 }
 
 // hop is a validated hop with everything the handshake needs.

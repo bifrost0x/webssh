@@ -152,11 +152,32 @@ func (s *Store) Known(ctx context.Context, owner int64, host string, port int, k
 	if err != nil {
 		return false, err
 	}
-	v := f.trust().Verify(LookupName(host, port), key)
+	trust, name := f.trust(), LookupName(host, port)
+	v := trust.Verify(name, key)
 	if v == Trusted {
 		return true, nil
 	}
-	return false, verdictError(v)
+	err = verdictError(v)
+	if v == Changed {
+		if e, ok := fault.From(err); ok {
+			e.Details = map[string]any{"pinned": pinnedJSON(trust.Lookup(name))}
+		}
+	}
+	return false, err
+}
+
+// maxPinnedShown bounds the trusted keys a host_key_changed refusal names;
+// one per key type, so a real file never reaches it.
+const maxPinnedShown = 8
+
+// pinnedJSON lists the keys trusted for a host by type, fingerprint and
+// store, so the refusal can show them next to the presented key.
+func pinnedJSON(keys []TrustedKey) []map[string]any {
+	out := make([]map[string]any, 0, min(len(keys), maxPinnedShown))
+	for _, k := range keys[:min(len(keys), maxPinnedShown)] {
+		out = append(out, map[string]any{"key_type": k.Type, "fingerprint": Fingerprint(k.Key), "scope": string(k.Scope)})
+	}
+	return out
 }
 
 // Record trusts key for host:port after the user accepted it. It re-checks

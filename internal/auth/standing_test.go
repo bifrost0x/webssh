@@ -42,7 +42,7 @@ func TestPasskeySignInAsksStanding(t *testing.T) {
 	e := newEnv(t, false)
 	st := &standing{}
 	e.flow.Standing = st.check
-	a := e.createUser(t, "alice", "password1")
+	a := e.createUser(t, "alice", "fixture-pw1")
 	b := e.browser()
 	sign := func() (*httptest.ResponseRecorder, error) {
 		w := httptest.NewRecorder()
@@ -73,11 +73,11 @@ func TestSecondFactorAndRenewalAskStanding(t *testing.T) {
 	e := newEnv(t, false)
 	st := &standing{}
 	e.flow.Standing = st.check
-	a := e.createUser(t, "alice", "password1")
+	a := e.createUser(t, "alice", "fixture-pw1")
 	_ = e.flow.DB.Write(t.Context(), func(tx *store.Tx) error { return e.flow.Accounts.SetMFARequiredTx(t.Context(), tx, a.ID, true) })
 	e.totp.enrolled[a.ID] = true
 	b := e.browser()
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	st.set(fault.New(fault.AuthenticationNeeded, ""))
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("POST", "/login/mfa", nil)
@@ -91,7 +91,7 @@ func TestSecondFactorAndRenewalAskStanding(t *testing.T) {
 
 	st.set(nil)
 	b = e.browser()
-	b.do("POST", "/login", creds("alice", "password1"))
+	b.do("POST", "/login", creds("alice", "fixture-pw1"))
 	w = httptest.NewRecorder()
 	r = httptest.NewRequest("POST", "/login/mfa", nil)
 	r.AddCookie(&http.Cookie{Name: "session_binding", Value: b.cookies["session_binding"]})
