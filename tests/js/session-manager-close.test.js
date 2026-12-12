@@ -100,6 +100,8 @@ function loadSessionManager(
     const context = {
         console,
         localStorage,
+        setTimeout,
+        clearTimeout,
         document: {
             body,
             createElement,
@@ -764,8 +766,35 @@ test('a refused detach is not offered under Continue working', () => {
     context.window.socket = {emit: (event, data, callback) => { ack = callback; }};
     manager.removeSessionUI = id => { delete manager.sessions[id]; };
 
+    const notes = [];
+    context.window.showNotification = (text, kind) => notes.push(kind);
+
     manager.detachSession('sessionA');
     ack({success: false, error: 'Session not found.'});
 
     assert.equal(manager.getDetachedSessions().length, 0);
+    assert.deepEqual(notes, ['warning']);
+});
+
+test('a detach without an answer or without a connection is reported once', async () => {
+    const { manager, context } = loadSessionManager(false);
+    prepareTmuxSession(manager);
+    let ack = null;
+    context.window.socket = {emit: (event, data, callback) => { ack = callback; }};
+    manager.removeSessionUI = id => { delete manager.sessions[id]; };
+    manager.detachAckTimeoutMs = 1;
+    const notes = [];
+    context.window.showNotification = (text, kind) => notes.push(kind);
+
+    manager.detachSession('sessionA');
+    await new Promise(resolve => setTimeout(resolve, 20));
+    ack({success: true});
+    assert.deepEqual(notes, ['warning']);
+    assert.equal(manager.getDetachedSessions().length, 1, 'a late confirmation still offers the session');
+    manager.forgetDetached('sessionA');
+
+    prepareTmuxSession(manager);
+    delete context.window.socket;
+    manager.detachSession('sessionA');
+    assert.deepEqual(notes, ['warning', 'warning']);
 });

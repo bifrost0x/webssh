@@ -23,6 +23,7 @@ const SessionManager = {
     disconnectSessionAction: ['retry', 'close'].includes(
         document.body?.dataset.disconnectSessionAction
     ) ? document.body.dataset.disconnectSessionAction : 'retry',
+    detachAckTimeoutMs: 10000,
     // What closing a tab with a persistent tmux session does: ask, detach
     // (tmux keeps running) or end. Detached sessions wait under Resume.
     tmuxCloseAction: ['ask', 'detach', 'end'].includes(
@@ -657,12 +658,26 @@ const SessionManager = {
             via_socks: session.viaSocks === true, socks_proxy_id: session.socksProxyId || null,
             reconnect_route_known: session.reconnectRouteKnown === true,
         };
+        const notConfirmed = () => window.showNotification?.(window.i18n
+            ? i18n.t('session.detachFailed')
+            : 'Detaching was not confirmed. The tmux session may still run on the host: connect to it again to pick it up.', 'warning');
         if (window.socket) {
+            // An answer that does not come in time (a connection lost in
+            // between) is reported like a refusal; a late confirmation still
+            // offers the session under Continue working.
+            let answered = false;
+            const timer = setTimeout(() => {
+                if (!answered) {
+                    answered = true;
+                    notConfirmed();
+                }
+            }, this.detachAckTimeoutMs);
             window.socket.emit('ssh_disconnect', {session_id: sessionId, detach: true}, response => {
+                const late = answered;
+                answered = true;
+                clearTimeout(timer);
                 if (!response?.success) {
-                    window.showNotification?.(window.i18n
-                        ? i18n.t('session.detachFailed')
-                        : 'Detaching was not confirmed. The tmux session may still run on the host: connect to it again to pick it up.', 'warning');
+                    if (!late) notConfirmed();
                     return;
                 }
                 if (!this.sessions[sessionId]) {
@@ -670,6 +685,8 @@ const SessionManager = {
                     this.notifyWorkspaceChange();
                 }
             });
+        } else {
+            notConfirmed();
         }
         this.removeSessionUI(sessionId, {showNeighbour: true});
     },

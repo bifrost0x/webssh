@@ -14,7 +14,6 @@ TAG = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}')
 # A tag naming one exact release (3.5.6, 3.5.6-debug, 3.6.0-rc.1) is
 # written once; rolling tags such as 3.5, latest and main move.
 RELEASE_TAG = re.compile(r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?')
-# What the registry answers for a tag that does not exist yet.
 # Registry answers for a tag that does not exist. A bare "not found" can
 # also come from a proxy or an unknown host, so it counts only after the
 # tag itself, as buildx prints it.

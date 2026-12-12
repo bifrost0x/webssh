@@ -62,10 +62,12 @@
             parts.push(translated(translate, 'sshErrors.hostKeyPinned',
                 'Saved key: {keyType} {fingerprint}', pinned));
         }
+        // One key per line, so the presented and the saved ones can be
+        // compared; the notice stays until dismissed, as it is read slowly.
         return {
-            message: parts.join(' '),
+            message: parts.join('\n'),
             type: 'error',
-            duration: 12000,
+            persistent: true,
             action: {
                 label: translated(translate, 'sshErrors.reviewTrust', 'Review SSH host trust'),
                 url: `${safeAppRoot(appRoot)}/security#ssh-host-trust`,

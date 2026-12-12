@@ -579,10 +579,16 @@
             && /^[a-z]{1,16}$/.test(check.profile) && typeof check.version === 'string' && check.version.length <= 64;
     }
 
+    // The last answer, kept so a language change renders it again; null
+    // until one arrived, false after a failed load.
+    let securityCheckSnapshot = null;
+    let securityCheckRequest = 0;
+
     async function loadSecurityCheck() {
         const list = document.getElementById('securityCheckList');
         const status = document.getElementById('securityCheckStatus');
         if (!list || !status) return;
+        const request = ++securityCheckRequest;
         status.textContent = t('operations.loading', 'Loading…');
         let check = null;
         try {
@@ -590,22 +596,30 @@
         } catch {
             check = null;
         }
-        if (!validSecurityCheck(check)) {
+        if (request !== securityCheckRequest) return; // a newer load answers
+        securityCheckSnapshot = validSecurityCheck(check) ? check : false;
+        renderSecurityCheck();
+    }
+
+    function renderSecurityCheck() {
+        const list = document.getElementById('securityCheckList');
+        const status = document.getElementById('securityCheckStatus');
+        if (!list || !status || securityCheckSnapshot === null) return;
+        if (securityCheckSnapshot === false) {
             list.replaceChildren();
             status.textContent = t('securityCheck.failed', 'The security check could not be loaded.');
             return;
         }
         status.textContent = '';
-        list.replaceChildren(...securityCheckLines(check).map(({attention, text, href}) => {
+        list.replaceChildren(...securityCheckLines(securityCheckSnapshot).map(({attention, text, href}) => {
             const item = document.createElement('li');
             item.classList.toggle('needs-attention', attention);
-            if (attention) {
-                const icon = document.createElement('span');
-                icon.className = 'material-icons';
-                icon.setAttribute('aria-hidden', 'true');
-                icon.textContent = 'warning';
-                item.appendChild(icon);
-            }
+            // Every row has the icon column, so the texts line up.
+            const icon = document.createElement('span');
+            icon.className = 'material-icons security-check-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = attention ? 'warning' : 'check';
+            item.appendChild(icon);
             const body = document.createElement('span');
             if (attention) {
                 const label = document.createElement('span');
@@ -2616,8 +2630,10 @@
         try {
             keyExchangeSnapshot = await api('/admin/api/key-exchanges');
             renderKeyExchanges();
-        } catch (err) {
-            if (status) { status.textContent = err.message; }
+        } catch {
+            keyExchangeSnapshot = null;
+            document.getElementById('keyExchangeList').replaceChildren();
+            if (status) { status.textContent = t('admin.kexLoadFailed', 'The key exchange report could not be loaded.'); }
         }
     }
 
@@ -2712,6 +2728,7 @@
         loadGlobalHostKeys();
         window.addEventListener('languageChanged', () => {
             renderKeyExchanges();
+            renderSecurityCheck();
             renderOperations();
             renderOperationDetails();
             renderSecurityFeatures(securityFeatureSnapshot);
