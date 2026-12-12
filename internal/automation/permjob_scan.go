@@ -32,6 +32,9 @@ func (j *PermissionJobs) scan(ctx context.Context, job *permJob, roots []string,
 	}
 	members := 0
 	visited := map[string]bool{}
+	// Each parent is read once per scan; preflight and apply compare
+	// them again.
+	checked := map[string]bool{}
 	pending := make([]pendingPath, 0, len(roots))
 	for _, r := range slices.Backward(roots) {
 		pending = append(pending, pendingPath{r, 0})
@@ -52,7 +55,7 @@ func (j *PermissionJobs) scan(ctx context.Context, job *permJob, roots []string,
 		if members++; members > PermMaxMembers || names > PermMaxNameBytes {
 			return invalid
 		}
-		if err := j.guard(ctx, job, src, next.path, check); err != nil {
+		if err := j.guard(ctx, job, src, next.path, check, checked); err != nil {
 			return err
 		}
 		if err := check(); err != nil {
@@ -98,9 +101,6 @@ func (j *PermissionJobs) scan(ctx context.Context, job *permJob, roots []string,
 		j.mu.Unlock()
 		if !snap.Dir || !job.recursive {
 			continue
-		}
-		if err := j.guard(ctx, job, src, next.path, check); err != nil {
-			return err
 		}
 		if err := check(); err != nil {
 			return err
@@ -155,6 +155,7 @@ func (j *PermissionJobs) preflight(ctx context.Context, job *permJob, src PermSo
 	plan := slices.Clone(job.plan)
 	j.mu.Unlock()
 	changed := fault.New(fault.MetadataChanged, "")
+	checked := map[string]bool{}
 	for p, want := range guards {
 		if err := check(); err != nil {
 			return err
@@ -168,7 +169,7 @@ func (j *PermissionJobs) preflight(ctx context.Context, job *permJob, src PermSo
 		}
 	}
 	for _, item := range plan {
-		if err := j.guard(ctx, job, src, item.path, check); err != nil {
+		if err := j.guard(ctx, job, src, item.path, check, checked); err != nil {
 			return err
 		}
 		if err := check(); err != nil {
@@ -195,7 +196,7 @@ func (j *PermissionJobs) apply(ctx context.Context, c PermCaller, job *permJob, 
 	plan := slices.Clone(job.plan)
 	j.mu.Unlock()
 	for _, item := range plan {
-		if err := j.guard(ctx, job, src, item.path, check); err != nil {
+		if err := j.guard(ctx, job, src, item.path, check, nil); err != nil {
 			return err
 		}
 		if err := check(); err != nil {

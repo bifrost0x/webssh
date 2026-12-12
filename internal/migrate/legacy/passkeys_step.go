@@ -18,8 +18,11 @@ import (
 // EdDSA and their curves) on read and again at import. The user handle
 // stays the ASCII decimal user id, which the capability derives
 // from the owner.
+// A passkey of an account that does not exist is not migrated and is
+// flagged: a later account with that id would otherwise inherit it.
 type passkeysStep struct {
-	keys []webauthn.Imported
+	keys    []webauthn.Imported
+	orphans []Flag
 }
 
 func (*passkeysStep) Entity() string { return "E10" }
@@ -35,7 +38,15 @@ func (s *passkeysStep) Read(ctx context.Context, src *Source) error {
 	if err != nil {
 		return err
 	}
+	_, ids, err := accountIDs(ctx, src)
+	if err != nil {
+		return err
+	}
 	for _, p := range rows {
+		if !ids[p.UserID] {
+			s.orphans = append(s.orphans, Flag{UserID: p.UserID, ID: fmt.Sprint(p.ID), Reason: "passkey of a missing account, not migrated"})
+			continue
+		}
 		k := webauthn.Imported{ID: p.ID, UserID: p.UserID, CredentialID: p.CredentialID, COSEKey: p.COSEKey,
 			SignCount: p.SignCount, Transports: p.Transports, Name: p.Name}
 		if k.CreatedAt, err = dbTime(sql.NullString{String: p.CreatedAt, Valid: true}); err == nil {
@@ -116,5 +127,6 @@ func samePasskey(a, b webauthn.Imported) bool {
 }
 
 func (s *passkeysStep) Report() StepReport {
-	return StepReport{Entity: "E10", Version: 1, Read: len(s.keys), Written: len(s.keys)}
+	return StepReport{Entity: "E10", Version: 1, Read: len(s.keys) + len(s.orphans), Written: len(s.keys),
+		Flagged: slices.Clone(s.orphans)}
 }

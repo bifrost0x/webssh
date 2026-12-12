@@ -5,12 +5,12 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/bifrost0x/webssh/internal/accounts"
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -78,15 +78,6 @@ type identityJSON struct {
 	Login        string  `json:"login"`
 }
 
-// pyISO renders t like Python's naive datetime.isoformat() in UTC.
-func pyISO(t time.Time) string {
-	t = t.UTC()
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05")
-	}
-	return t.Format("2006-01-02T15:04:05.000000")
-}
-
 // status is GET /api/account/github.
 func (s *Service) status(w http.ResponseWriter, r *http.Request) {
 	p, err := principal.Require(r.Context())
@@ -103,7 +94,7 @@ func (s *Service) status(w http.ResponseWriter, r *http.Request) {
 		auth.WriteJSON(w, http.StatusOK, map[string]any{"identity": nil})
 		return
 	}
-	out := identityJSON{ID: i.ID, GitHubUserID: i.GitHubUserID, Login: i.Login, CreatedAt: pyISO(i.CreatedAt)}
+	out := identityJSON{ID: i.ID, GitHubUserID: i.GitHubUserID, Login: i.Login, CreatedAt: pystr.Isoformat(i.CreatedAt)}
 	if i.HasName {
 		out.DisplayName = &i.DisplayName
 	}

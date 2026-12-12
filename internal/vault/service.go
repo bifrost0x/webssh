@@ -14,6 +14,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -103,7 +104,7 @@ func (s *Service) upload(ctx context.Context, p principal.Principal, u Upload) (
 	if err != nil {
 		return Summary{}, err
 	}
-	r := keyRow{ID: uuid.NewV4().String(), UserID: p.UserID, Name: u.Name, UploadedAt: isoTime(s.now())}
+	r := keyRow{ID: uuid.NewV4().String(), UserID: p.UserID, Name: u.Name, UploadedAt: pystr.IsoformatUTC(s.now())}
 	if err := s.fill(&r, key); err != nil {
 		return Summary{}, err
 	}

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/bifrost0x/webssh/internal/auth/totp"
 	"github.com/bifrost0x/webssh/internal/otp"
@@ -14,10 +15,13 @@ import (
 // totpStep migrates entity E08: every TOTP authenticator with its legacy
 // id, its secret decrypted with the per-user Fernet key and sealed with
 // the keyring, and its replay state (last_accepted_step). Unfinished
-// enrolments are E09 and are not imported.
+// enrolments are E09 and are not imported. An authenticator of an account
+// that does not exist is not migrated and is flagged: a later account with
+// that id would otherwise inherit it.
 type totpStep struct {
 	authenticators []totp.Imported
 	keys           map[int64][]byte // decoded legacy secrets, for the code check
+	orphans        []Flag
 }
 
 func (*totpStep) Entity() string { return "E08" }
@@ -33,8 +37,16 @@ func (s *totpStep) Read(ctx context.Context, src *Source) error {
 	if err != nil {
 		return err
 	}
+	_, ids, err := accountIDs(ctx, src)
+	if err != nil {
+		return err
+	}
 	for _, t := range secrets {
 		if t.Pending {
+			continue
+		}
+		if !ids[t.UserID] {
+			s.orphans = append(s.orphans, Flag{UserID: t.UserID, ID: fmt.Sprint(t.ID), Reason: "TOTP authenticator of a missing account, not migrated"})
 			continue
 		}
 		if s.keys == nil {
@@ -121,7 +133,8 @@ func (s *totpStep) Verify(ctx context.Context, tx *store.Tx, open Opener) error 
 }
 
 func (s *totpStep) Report() StepReport {
-	return StepReport{Entity: "E08", Version: 1, Read: len(s.authenticators), Written: len(s.authenticators)}
+	return StepReport{Entity: "E08", Version: 1, Read: len(s.authenticators) + len(s.orphans), Written: len(s.authenticators),
+		Flagged: slices.Clone(s.orphans)}
 }
 
 // sameCodes reports whether two secrets yield the same codes for a few

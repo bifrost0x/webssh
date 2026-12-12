@@ -206,6 +206,12 @@ const ProfileManager = {
             document.getElementById('profileEditorNewKeyName')?.focus();
         });
         document.getElementById('profileEditorCancelKeyBtn')?.addEventListener('click', () => {
+            // Cancel discards the draft; a pasted private key must not stay
+            // in the hidden form until the editor is opened again.
+            for (const id of ['profileEditorNewKeyName', 'profileEditorNewKeyContent']) {
+                const field = document.getElementById(id);
+                if (field) field.value = '';
+            }
             this.setInlineKeyPanelExpanded(false);
         });
         document.getElementById('profileEditorUploadKeyBtn')?.addEventListener('click', () => {
@@ -1035,7 +1041,6 @@ const ProfileManager = {
 
     showManagementList() {
         this.nativeCredentialSaveGeneration = (this.nativeCredentialSaveGeneration || 0) + 1;
-        this.nativeCredentialSavePending = false;
         const credentialPassword = document.getElementById('profileEditorCredentialPassword');
         if (credentialPassword) credentialPassword.value = '';
         this.editorBaseline = null;
@@ -1887,9 +1892,7 @@ const ProfileManager = {
         const editorId = this.editingProfileId;
         const snapshot = this.editorSnapshot();
         const generation = this.nativeCredentialSaveGeneration || 0;
-        const releasePending=()=>{if(generation===(this.nativeCredentialSaveGeneration||0))this.nativeCredentialSavePending=false;};
         const current = () => this.editingProfileId === editorId && (this.nativeCredentialSaveGeneration || 0) === generation && this.editorSnapshot() === snapshot && !document.getElementById('profileEditorView')?.classList.contains('hidden') && !document.getElementById('profileManagementModal')?.hidden && document.getElementById('profileManagementModal')?.classList.contains('show');
-        this.nativeCredentialSavePending = Boolean(credentialChoice || assigned);
         this.showProfileNameError('');
         // A host the server created while the editor moved on (another
         // render changed the form) still exists: a later save of the same
@@ -1902,7 +1905,6 @@ const ProfileManager = {
             }
         };
         const completeSave = acknowledgement => {
-            releasePending();
             if (!acknowledgement?.success && acknowledgement?.code === 'duplicate_name') {
                 this.showProfileNameError(this.t('profiles.duplicateName', 'A saved host with this name already exists. Choose another name.'));
                 return;
@@ -1960,7 +1962,7 @@ const ProfileManager = {
                 if (!current()) return;
                 completeSave({success: true, profile: result.resource});
             } catch (error) { failCreate(error); }
-            finally { releasePending(); this.setProfileSavePending(false); }
+            finally { this.setProfileSavePending(false); }
             return;
         }
         // An edit that changes the password assignment: the host and its
@@ -1976,7 +1978,7 @@ const ProfileManager = {
                 if (!current()) return;
                 completeSave({success: true, profile: result.resource});
             } catch (error) { failCreate(error); }
-            finally { releasePending(); this.setProfileSavePending(false); }
+            finally { this.setProfileSavePending(false); }
             return;
         }
         // Without a password to bind, the host is saved on its own.
@@ -1984,7 +1986,6 @@ const ProfileManager = {
         window.socket.emit('save_profile', payload, async acknowledgement => {
             try {
                 if (!current()) {
-                    releasePending();
                     if (acknowledgement?.success === false) window.showNotification?.(this.failureText(acknowledgement), 'error');
                     else adoptCreated(acknowledgement);
                     return;
@@ -1995,7 +1996,6 @@ const ProfileManager = {
                     if (!current()) return;
                     completeSave(acknowledgement);
                 } catch (error) {
-                    releasePending();
                     if (error.name === 'AbortError') return;
                     window.showNotification?.(this.t('credentials.assignmentFailed', 'Host saved, but password assignment failed. Your password draft is preserved. Review the saved target and try again.'), 'error');
                     this.editingProfileId = acknowledgement.profile.id;

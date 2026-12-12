@@ -13,7 +13,7 @@ const jumps = [{id: 'j1', name: 'bastion'}];
 test('host states combine readiness, routes, reachability and open sessions', () => {
     const readiness = [{id: 'web', state: 'ready', host_key: 'trusted'}, {id: 'db', state: 'action', host_key: 'unknown'}, {id: 'nas', state: 'ready'}];
     const hosts = Model.hosts({profiles, jumps, jumpsLoaded: true, readiness, reachability: {web: {state: 'unreachable'}},
-        sessions: [{id: 's1', connected: true, host: '10.0.0.2', port: 2222, username: 'pg'}]});
+        sessions: [{id: 's1', connected: true, host: '10.0.0.2', port: 2222, username: 'pg', jumpHostId: 'j1'}]});
     const byId = Object.fromEntries(hosts.map(host => [host.id, host]));
     assert.equal(byId.web.state, 'unreachable');
     assert.equal(byId.db.state, 'live');
@@ -22,6 +22,28 @@ test('host states combine readiness, routes, reachability and open sessions', ()
     assert.equal(byId.db.destination, 'pg@10.0.0.2:2222');
     assert.equal(hosts[0].id, 'db', 'favorites sort first');
     assert.deepEqual(byId.db.route, {kind: 'jump', name: 'bastion', id: 'j1'});
+});
+
+test('a session or history entry counts only for the saved host with the same route', () => {
+    const now = Date.parse('2026-11-07T10:00:00Z');
+    const pair = [{id: 'direct', name: 'direct', host: '10.0.0.9', username: 'u'},
+        {id: 'jumped', name: 'jumped', host: '10.0.0.9', username: 'u', jump_host_id: 'j1'}];
+    const byId = sessions => Object.fromEntries(Model.hosts({profiles: pair, jumps, jumpsLoaded: true, sessions})
+        .map(host => [host.id, host]));
+    const direct = byId([{id: 's1', connected: true, host: '10.0.0.9', port: 22, username: 'u'}]);
+    assert.equal(direct.direct.sessionId, 's1');
+    assert.equal(direct.jumped.sessionId, null);
+    const jumped = byId([{id: 's2', connected: true, host: '10.0.0.9', port: 22, username: 'u', jumpHostId: 'j1', viaJump: 'bastion'}]);
+    assert.equal(jumped.jumped.sessionId, 's2');
+    assert.equal(jumped.direct.sessionId, null);
+    const hostList = Model.hosts({profiles: pair, jumps, jumpsLoaded: true});
+    const events = Model.activity({hostList, now,
+        history: [{host: '10.0.0.9', port: 22, username: 'u', jump_host_id: 'j1', timestamp: now - 1}]});
+    assert.deepEqual(events.map(event => event.hostId), ['jumped']);
+    // A history entry through an unsaved jump host belongs to neither.
+    const adHoc = Model.activity({hostList, now,
+        history: [{host: '10.0.0.9', port: 22, username: 'u', via_jump: 'bastion', timestamp: now - 1}]});
+    assert.deepEqual(adHoc, []);
 });
 
 test('unknown readiness stays unknown until the server answers', () => {
@@ -141,7 +163,7 @@ test('activity merges sessions, saved-host connections and runs, newest first', 
     const hosts = Model.hosts({profiles, jumps, jumpsLoaded: true,
         sessions: [{id: 's1', connected: true, host: '10.0.0.1', port: 22, username: 'root'}]});
     const events = Model.activity({hostList: hosts, now, sessions: [{id: 's1', connected: true, host: '10.0.0.1', port: 22, username: 'root'}],
-        history: [{host: '192.168.1.5', port: 22, username: 'admin', timestamp: now - 3600000}, {host: 'unknown', port: 22, username: 'x', timestamp: now}],
+        history: [{host: '192.168.1.5', port: 22, username: 'admin', jump_host_id: 'gone', timestamp: now - 3600000}, {host: 'unknown', port: 22, username: 'x', timestamp: now}],
         runs: [{id: 'r', name: 'Updates', outcome: 'succeeded', created_at: '2026-11-07T09:30:00Z'}]});
     assert.deepEqual(events.map(event => event.kind), ['session', 'run-succeeded', 'connection']);
 });

@@ -513,7 +513,7 @@ async function pqBack() {
     check('the edit by the previous release keeps the requirement', edited.resource?.name === 'Rollback target (edited)' &&
         edited.resource?.require_post_quantum === true, JSON.stringify(edited.resource));
     const r = await runOutcome();
-    check('the previous release ignores the requirement and connects', r?.status === 'succeeded', JSON.stringify(r));
+    check('the previous release refuses the classical host as well', r?.status === 'failed', JSON.stringify(r));
 }
 
 async function pqAgain() {

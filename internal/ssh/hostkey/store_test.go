@@ -217,18 +217,6 @@ func TestDeleteChecksRevision(t *testing.T) {
 	}
 }
 
-func TestPythonISOTime(t *testing.T) {
-	for in, want := range map[time.Time]string{
-		time.Date(2026, 11, 26, 7, 38, 39, 0, time.UTC):                 "2026-11-26T07:38:39+00:00",
-		time.Date(2026, 11, 26, 7, 38, 39, 123456789, time.UTC):         "2026-11-26T07:38:39.123456+00:00",
-		time.Date(2026, 1, 2, 3, 4, 5, 1000, time.FixedZone("x", 3600)): "2026-01-02T02:04:05.000001+00:00",
-	} {
-		if got := pythonISOTime(in); got != want {
-			t.Errorf("%v: %s, want %s", in, got, want)
-		}
-	}
-}
-
 func TestHostPortUnicodeDigits(t *testing.T) {
 	for in, want := range map[string]struct {
 		host string

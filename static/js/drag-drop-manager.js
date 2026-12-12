@@ -240,32 +240,59 @@ class DragDropManager {
     }
   }
 
-  createDirectory(path, session) {
+  // Sends one file request and waits for its answer: the success event or
+  // an error with the same request id.
+  fileRequest(event, payload, successEvent, session, timeoutMessage,
+    requestId = `terminal-drop:${event}:${Date.now()}:${++this.directoryRequestSequence}`) {
     this.assertConnected(session);
     const socket = window.socket;
-    const sourceId = session.fileSource?.sourceId || `sftp-session:${session.id}`;
-    const requestId = `terminal-drop:mkdir:${Date.now()}:${++this.directoryRequestSequence}`;
     return new Promise((resolve, reject) => {
       const cleanup = () => {
         clearTimeout(timer);
-        socket.off('directory_created', created);
+        socket.off(successEvent, succeeded);
         socket.off('error', failed);
         socket.off('disconnect', disconnected);
       };
-      const finish = error => {
+      const matches = data => data?.request_id === requestId && data?.source_id === payload.source_id;
+      const succeeded = data => { if (matches(data)) { cleanup(); resolve(data); } };
+      const failed = data => {
+        if (!matches(data)) return;
         cleanup();
-        if (error) reject(error); else resolve();
+        reject(Object.assign(new Error(data.error), {code: data.code}));
       };
-      const matches = data => data?.request_id === requestId && data?.source_id === sourceId;
-      const created = data => { if (matches(data)) finish(); };
-      const failed = data => { if (matches(data)) finish(new Error(data.error)); };
-      const disconnected = () => finish(new Error(this.t('fm.noActiveSession', 'No active SSH session')));
-      const timer = setTimeout(() => finish(new Error(this.t('dropUpload.timeout', 'Creating the destination folder timed out.'))), 15000);
-      socket.on('directory_created', created);
+      const disconnected = () => { cleanup(); reject(new Error(this.t('fm.noActiveSession', 'No active SSH session'))); };
+      const timer = setTimeout(() => { cleanup(); reject(new Error(timeoutMessage)); }, 15000);
+      socket.on(successEvent, succeeded);
       socket.on('error', failed);
       socket.on('disconnect', disconnected);
-      socket.emit('create_directory', {source_id: sourceId, remote_path: path, request_id: requestId});
+      socket.emit(event, {...payload, request_id: requestId});
     });
+  }
+
+  // A folder that already exists is fine: the drop adds to it, as an
+  // upload through the file manager does.
+  async createDirectory(path, session) {
+    const sourceId = session.fileSource?.sourceId || `sftp-session:${session.id}`;
+    const timeout = this.t('dropUpload.timeout', 'Creating the destination folder timed out.');
+    try {
+      await this.fileRequest('create_directory', {source_id: sourceId, remote_path: path}, 'directory_created', session, timeout);
+    } catch (error) {
+      if (error.code !== 'CONFLICT') throw error;
+      const listingId = `terminal-drop:list_directory:${Date.now()}:${++this.directoryRequestSequence}`;
+      try {
+        await this.fileRequest('list_directory', {source_id: sourceId, remote_path: path, cursor: 0}, 'directory_listing', session, timeout, listingId);
+      } catch {
+        throw error;
+      } finally {
+        // Only the first page is read: a larger folder would otherwise keep
+        // one of the few open listings of this user until it expires.
+        try {
+          window.socket.emit('cancel_directory_listing', {
+            source_id: sourceId, request_id: `${listingId}:cancel`, listing_request_id: listingId,
+          });
+        } catch { /* the listing expires on its own */ }
+      }
+    }
   }
 
   async uploadDirectory(directoryEntry, session, basePath) {

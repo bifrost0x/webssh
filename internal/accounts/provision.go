@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -85,7 +86,7 @@ func (s *Service) ProvisionTx(ctx context.Context, tx *store.Tx, username, manag
 		return 0, errProvisionInternal
 	}
 	now := s.now()
-	inc := pyISO(now)
+	inc := pystr.Isoformat(now)
 	if _, err := tx.ExecContext(ctx, `INSERT INTO accounts_users (id, username, incarnation, history_generation, created_us, managed_by)
 		VALUES (?, ?, ?, ?, ?, ?)`, id, username, inc, inc, now.Truncate(time.Microsecond).UnixMicro(), manager); err != nil {
 		return 0, fmt.Errorf("accounts: provision: %w", err)

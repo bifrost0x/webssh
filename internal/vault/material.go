@@ -93,16 +93,3 @@ func validID(id string) bool {
 // userTarget is the step-up target of key.upload: the user ID, the
 // default target of the account step-up intents.
 func userTarget(p principal.Principal) string { return strconv.FormatInt(p.UserID, 10) }
-
-// isoTime renders t like Python's datetime.isoformat() for an aware UTC
-// datetime: microseconds only when not zero. The Python release wrote
-// naive UTC times, which the page showed as local time; new keys carry the
-// offset.
-func isoTime(t time.Time) string {
-	t = t.UTC()
-	s := t.Format("2006-01-02T15:04:05")
-	if us := t.Nanosecond() / 1000; us != 0 {
-		s += fmt.Sprintf(".%06d", us)
-	}
-	return s + "+00:00"
-}

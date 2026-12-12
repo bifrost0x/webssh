@@ -267,9 +267,14 @@ func safeAncestor(e PermEntry, loginUID uint32) bool {
 }
 
 // guard freezes, or compares, the state of every parent of p, and refuses
-// a parent that safeAncestor rejects (UNSAFE_PATH).
-func (j *PermissionJobs) guard(ctx context.Context, job *permJob, src PermSource, p string, check func() error) error {
+// a parent that safeAncestor rejects (UNSAFE_PATH). A parent in checked
+// was already compared in the same pass and is not read again; apply
+// passes nil, so every change re-reads all its parents right before it.
+func (j *PermissionJobs) guard(ctx context.Context, job *permJob, src PermSource, p string, check func() error, checked map[string]bool) error {
 	for _, parent := range parents(p) {
+		if checked[parent] {
+			continue
+		}
 		if err := check(); err != nil {
 			return err
 		}
@@ -300,6 +305,9 @@ func (j *PermissionJobs) guard(ctx context.Context, job *permJob, src PermSource
 			job.nameBytes += len(parent)
 		}
 		j.mu.Unlock()
+		if checked != nil {
+			checked[parent] = true
+		}
 	}
 	return nil
 }

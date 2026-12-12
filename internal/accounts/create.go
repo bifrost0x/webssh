@@ -7,6 +7,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -157,7 +158,7 @@ func (s *Service) createTx(ctx context.Context, tx *store.Tx, req CreateRequest,
 		return Account{}, false, fmt.Errorf("accounts: next id: %w", err)
 	}
 	now := s.now()
-	inc := pyISO(now)
+	inc := pystr.Isoformat(now)
 	acc := Account{ID: id, Username: req.Username, Incarnation: inc, HistoryGeneration: inc, CreatedAt: now.Truncate(time.Microsecond), IsAdmin: first || req.Admin}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO accounts_users (id, username, incarnation, history_generation, created_us, is_admin)
 		VALUES (?, ?, ?, ?, ?, ?)`, id, acc.Username, inc, inc, now.UnixMicro(), acc.IsAdmin); err != nil {

@@ -9,6 +9,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/naming"
 	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/pystr"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -258,7 +259,7 @@ func (s *Service) updateNamed(userID int64, d *credDoc, rid string, data jsontex
 		}
 		rec.Secret, rec.Version = sealed, randomHex(32)
 	}
-	rec.UpdatedAt = pyISOTime(s.now())
+	rec.UpdatedAt = pystr.IsoformatUTC(s.now())
 	return nil
 }
 
