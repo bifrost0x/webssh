@@ -115,3 +115,19 @@ test('the route helper applies the plan to the form', () => {
     assert.equal(element('jumpHostSelect').value, 'saved');
     assert.equal(context.blocked(), false);
 });
+
+for (const [name, options, ask] of [['a password session', {}, false], ['a session with a deleted key', {keys: []}, false],
+    ['a key deleted during the question', {}, true]]) {
+    test(`the form reconnect of ${name} keeps the tab's own name`, async () => {
+        const keys = [{id: 'key', usable: true}];
+        const {manager, window} = setup(name.includes('deleted key') ? options : {keys});
+        Object.assign(manager.sessions.test, {viaJump: null, jumpHostId: null, displayName: 'prod shell'});
+        if (name.includes('password')) Object.assign(manager.sessions.test, {authType: 'password', keyId: null});
+        if (ask) window.WebSSHConfirm.ask = async () => { keys.length = 0; return true; };
+        manager.pendingDisplayNames = {[manager.endpointKey('private.example', 22, 'test')]: 'other tab'};
+        manager.prefillConnectionForm = () => {};
+        await manager.requestReconnect('test');
+        assert.equal(manager.pendingDisplayName, 'prod shell');
+        assert.equal(manager.pendingDisplayNames[manager.endpointKey('private.example', 22, 'test')], 'prod shell');
+    });
+}

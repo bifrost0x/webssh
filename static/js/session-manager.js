@@ -675,6 +675,16 @@ const SessionManager = {
         this.removeSessionUI(sessionId, {showNeighbour: true});
     },
 
+    // The session that replaces this one in a reconnect keeps its name; the
+    // endpoint key is the fallback when the server answers with a new id.
+    rememberDisplayName(session) {
+        this.pendingDisplayName = session.displayName;
+        this.pendingDisplayNames = this.pendingDisplayNames || {};
+        if (session.displayName) {
+            this.pendingDisplayNames[this.endpointKey(session.host, session.port, session.username)] = session.displayName;
+        }
+    },
+
     getDetachedSessions() {
         return Object.values(this.detachedSessions);
     },
@@ -706,6 +716,7 @@ const SessionManager = {
         // reconnect needs the form (a deleted key, a password, an unsaved route).
         const plan = this.reconnectPlan(session);
         if (plan.mode === 'form') {
+            if (!session.isPersistentCandidate) this.rememberDisplayName(session);
             this.prefillConnectionForm(sessionId, true);
             return;
         }
@@ -732,6 +743,7 @@ const SessionManager = {
             // The key or route may have been deleted while the question was open.
             const confirmed = this.reconnectPlan(session);
             if (confirmed.mode === 'form') {
+                this.rememberDisplayName(session);
                 this.prefillConnectionForm(sessionId, true);
                 return;
             }
@@ -740,14 +752,7 @@ const SessionManager = {
             // app.js treats a reconnect_ request id as the reconnect of an
             // existing tab; startConnection would give it a req_ id instead.
             connectionData.client_request_id = `reconnect_${Date.now().toString(36)}`;
-            const displayName = session.displayName;
-
-            // Store display name for reconnect
-            this.pendingDisplayName = displayName;
-            this.pendingDisplayNames = this.pendingDisplayNames || {};
-            if (displayName) {
-                this.pendingDisplayNames[this.endpointKey(session.host, session.port, session.username)] = displayName;
-            }
+            this.rememberDisplayName(session);
 
             // Disconnect the current session (sends ssh_disconnect to server)
             this.closeSession(sessionId, {showNeighbour: false});
