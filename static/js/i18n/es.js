@@ -3065,6 +3065,7 @@ window.i18n.registerLocales({
         "automation.noSchedules": "No hay programaciones. Selecciona un flujo de trabajo y destinos y elige Programar.",
         "automation.nextRun": "Próxima ejecución",
         "automation.nextRuns": "Próximas ejecuciones",
+        "automation.waitingForSlot": "Pendiente, esperando un hueco de ejecución libre",
         "automation.lastResult": "Último resultado",
         "automation.pauseSchedule": "Pausar programación",
         "automation.deleteSchedule": "¿Eliminar la programación?",

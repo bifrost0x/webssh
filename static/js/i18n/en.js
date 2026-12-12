@@ -3070,6 +3070,7 @@ window.i18n.registerLocales({
         "automation.noSchedules": "No schedules. Select a workflow and targets, then choose Schedule.",
         "automation.nextRun": "Next run",
         "automation.nextRuns": "Next runs",
+        "automation.waitingForSlot": "Due, waiting for a free run slot",
         "automation.lastResult": "Last result",
         "automation.pauseSchedule": "Pause schedule",
         "automation.deleteSchedule": "Delete schedule?",

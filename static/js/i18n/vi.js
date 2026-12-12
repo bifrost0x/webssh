@@ -3065,6 +3065,7 @@ window.i18n.registerLocales({
         "automation.noSchedules": "Chưa có lịch chạy. Chọn một quy trình và đích, rồi chọn Lịch chạy.",
         "automation.nextRun": "Lần chạy tiếp theo",
         "automation.nextRuns": "Các lần chạy tiếp theo",
+        "automation.waitingForSlot": "Đến hạn, đang chờ lượt chạy trống",
         "automation.lastResult": "Kết quả gần nhất",
         "automation.pauseSchedule": "Tạm dừng lịch chạy",
         "automation.deleteSchedule": "Xóa lịch chạy?",

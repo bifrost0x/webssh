@@ -3069,6 +3069,7 @@ window.i18n.registerLocales({
         "automation.noSchedules": "Keine Zeitpläne. Ablauf und Ziele auswählen, dann Zeitplan öffnen.",
         "automation.nextRun": "Nächste Ausführung",
         "automation.nextRuns": "Nächste Ausführungen",
+        "automation.waitingForSlot": "Fällig, wartet auf einen freien Ausführungsplatz",
         "automation.lastResult": "Letztes Ergebnis",
         "automation.pauseSchedule": "Zeitplan pausieren",
         "automation.deleteSchedule": "Zeitplan löschen?",

@@ -270,8 +270,11 @@ func (s *Schedules) settleFailedStart(ctx context.Context, r scheduleRow, claim 
 		switch {
 		case notDispatched && retry:
 			var ok bool
-			ok, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = ?, next_at = ?
-				WHERE id = ? AND claim_id = ?`, StatusSkipped, r.NextAt, r.ID, claim)
+			// The revision goes back too: no run started under this claim,
+			// and a review prepared while the slot waits stays valid.
+			ok, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = ?, next_at = ?,
+				revision = CASE WHEN revision = ? THEN ? ELSE revision END
+				WHERE id = ? AND claim_id = ?`, StatusSkipped, r.NextAt, r.Revision+1, r.Revision, r.ID, claim)
 			if err == nil && ok {
 				s.retryMu.Lock()
 				s.retries[r.ID] = retrySlot{at: r.NextAt, until: until}

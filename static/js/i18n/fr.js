@@ -3065,6 +3065,7 @@ window.i18n.registerLocales({
         "automation.noSchedules": "Aucune planification. Sélectionnez un workflow et des cibles, puis choisissez Planification.",
         "automation.nextRun": "Prochaine exécution",
         "automation.nextRuns": "Prochaines exécutions",
+        "automation.waitingForSlot": "Prévue, en attente d’un créneau d’exécution libre",
         "automation.lastResult": "Dernier résultat",
         "automation.pauseSchedule": "Mettre la planification en pause",
         "automation.deleteSchedule": "Supprimer la planification ?",

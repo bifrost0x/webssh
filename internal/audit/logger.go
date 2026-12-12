@@ -221,9 +221,9 @@ func (l *Logger) line(level Level, message string) string {
 	return b.String()
 }
 
-// write appends the line to the file before the console copy: a console
-// whose reader stalls must not keep the event out of the file. A failure
-// is reported on the console after the line, as before.
+// write appends the line to the file before the console copy, so the event
+// being written reaches the file even when the console reader stalls. A
+// failure is reported on the console after the line, as before.
 func (l *Logger) write(level Level, message string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

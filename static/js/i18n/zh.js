@@ -3064,6 +3064,7 @@ window.i18n.registerLocales({
         "automation.noSchedules": "暂无计划。请选择工作流和目标，然后选择“计划”。",
         "automation.nextRun": "下次运行",
         "automation.nextRuns": "接下来的运行",
+        "automation.waitingForSlot": "已到期，等待空闲的运行名额",
         "automation.lastResult": "上次结果",
         "automation.pauseSchedule": "暂停计划",
         "automation.deleteSchedule": "删除计划？",

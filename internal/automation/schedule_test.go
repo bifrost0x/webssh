@@ -399,6 +399,27 @@ func TestScheduleBusyRetryEnds(t *testing.T) {
 	}
 }
 
+// A waiting slot does not change the schedule's revision on each attempt,
+// so an edit reviewed while it waits can still be approved.
+func TestScheduleBusyRetryKeepsTheRevision(t *testing.T) {
+	t.Parallel()
+	e := newScheduleEnv(t)
+	id := e.approve(t, "0 9 * * *", "UTC")
+	e.wf.startErr = &NotDispatchedError{Code: fault.Busy}
+	e.tickAt(t, nine.Add(time.Second))
+	pv, err := e.s.Prepare(t.Context(), e.p, jsontext.Value(`{"runbook_id":"b1","cron":"0 10 * * *","timezone":"UTC","schedule_id":"`+id+`"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.tickAt(t, nine.Add(10*time.Second))
+	e.tickAt(t, nine.Add(2*time.Minute))
+	token := jsonMember(pv, "intent")
+	e.stepUp.Issue(e.p, principal.ActionAutomationSchedule, token, "g")
+	if _, err := e.s.Approve(t.Context(), e.p, token, "2", "g"); err != nil {
+		t.Fatalf("approval while the slot waits: %v", err)
+	}
+}
+
 // The retry is kept in memory: after a restart the late slot is missed,
 // as before, and only a lack of capacity is retried.
 func TestScheduleBusyRetryIsNotKeptAcrossRestart(t *testing.T) {

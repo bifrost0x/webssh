@@ -84,7 +84,7 @@ A schedule is a durable, scoped authorization. Assigned passwords work without a
 Any saved change to a workflow ends its approval, a new name included, and stops a scheduled run of it that is in progress. The editor asks before it stops such a run and names the schedules to approve again after saving. Deleting a workflow names the schedules that can no longer run. A schedule whose approval no longer holds shows **Review required** and no next run as soon as the list is loaded.
 
 - Pause stops future dispatch and further active steps. Delete removes the schedule, preserving run history.
-- Missed occurrences during downtime are not replayed. There is no backlog or automatic retry.
+- Missed occurrences during downtime are not replayed. Apart from the short wait for a free run slot described below, there is no backlog or automatic retry.
 - An occurrence that comes due while every run slot is in use (one active run per user, four globally) is shown as **Skipped** and stays due: it starts as soon as a slot is free, at most 30 minutes after its time and never after the next occurrence of the same schedule. After that it stays skipped and the schedule continues with its next occurrence. This waiting is not kept across a restart; an occurrence that was still waiting is then missed.
 - Overlapping occurrences are skipped while a previous claim remains active, and while a step of an earlier run may still be running on its host (a detached step whose outcome WebSSH has not collected yet, also after a restart).
 - Missing spring-forward local times are skipped; repeated autumn times fire only at their first occurrence.
