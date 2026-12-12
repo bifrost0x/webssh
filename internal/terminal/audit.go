@@ -68,7 +68,8 @@ func (m *Manager) auditConnectFailed(p principal.Principal, t client.Target, err
 	m.audit.SecurityWarning("SSH_CONNECT_FAILED", kv...)
 }
 
-// auditClosed runs once per session, from terminateIf.
+// auditClosed runs once per session: from terminateIf, or from open when
+// the session could not be registered.
 func (s *Session) auditClosed(reason string) {
 	if s.m.audit == nil || s.auditUser == "" {
 		return

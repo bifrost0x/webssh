@@ -587,7 +587,7 @@ const SessionManager = {
                     {value: 'detach', label: t('session.tmuxDetach', 'Detach (keeps running)'), kind: 'primary'},
                 ],
                 focus: 'detach',
-                remember: {label: t('session.tmuxRemember', 'Remember my choice')},
+                remember: {label: t('session.tmuxRemember', 'Remember my choice (change it under Settings)')},
             });
             if (!answer || !answer.value) {
                 return;

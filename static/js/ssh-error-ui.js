@@ -63,11 +63,13 @@
                 'Saved key: {keyType} {fingerprint}', pinned));
         }
         // One key per line, so the presented and the saved ones can be
-        // compared; the notice stays until dismissed, as it is read slowly.
+        // compared; the notice stays longer, as it is read slowly, and
+        // pauses while it has focus or the pointer.
         return {
             message: parts.join('\n'),
             type: 'error',
-            persistent: true,
+            multiline: true,
+            duration: 30000,
             action: {
                 label: translated(translate, 'sshErrors.reviewTrust', 'Review SSH host trust'),
                 url: `${safeAppRoot(appRoot)}/security#ssh-host-trust`,

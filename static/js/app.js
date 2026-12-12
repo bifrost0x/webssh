@@ -154,7 +154,11 @@
         notification.className = `notification notification-${notificationType}`;
         notification.setAttribute('role', notificationType === 'error' ? 'alert' : 'status');
         const copy = document.createElement('span');
-        copy.className = 'notification-copy';
+        // Only messages built for several lines keep their line breaks;
+        // others may carry names from a remote host.
+        copy.className = presentation.multiline === true
+            ? 'notification-copy notification-copy-lines'
+            : 'notification-copy';
         copy.textContent = String(presentation.message || '');
         notification.appendChild(copy);
         let dismissed = false;

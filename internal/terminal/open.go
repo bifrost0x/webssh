@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"context"
+	"errors"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
@@ -172,7 +173,11 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	// registration orders the write before those reads.
 	m.auditOpened(p, target, s, info, plan.reattach)
 	if err := m.registerOpened(actx, s, att); err != nil {
-		s.auditClosed(reasonDiscarded)
+		reason := reasonDiscarded
+		if errors.Is(err, errTailnetRoute) {
+			reason = reasonTailnet
+		}
+		s.auditClosed(reason)
 		release()
 		m.spawn(func() { m.finish(s.id, p.UserID, sh, tm, endDiscard) })
 		return protocol.TerminalOpened{}, err

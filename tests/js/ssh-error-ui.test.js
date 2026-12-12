@@ -18,7 +18,8 @@ test('host-key changes get a fail-closed explanation and same-origin trust actio
     assert.deepEqual(result, {
         message: values['sshErrors.hostKeyChanged'],
         type: 'error',
-        persistent: true,
+        multiline: true,
+        duration: 30000,
         action: {
             label: values['sshErrors.reviewTrust'],
             url: '/webssh/security#ssh-host-trust',

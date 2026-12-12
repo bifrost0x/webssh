@@ -618,7 +618,7 @@
             const icon = document.createElement('span');
             icon.className = 'material-icons security-check-icon';
             icon.setAttribute('aria-hidden', 'true');
-            icon.textContent = attention ? 'warning' : 'check';
+            icon.textContent = attention ? 'warning' : '';
             item.appendChild(icon);
             const body = document.createElement('span');
             if (attention) {
@@ -2622,25 +2622,33 @@
     }
 
     // ---- Key exchange report (read-only) ----
+    // null until an answer arrived, false after a failed load.
     let keyExchangeSnapshot = null;
+    let keyExchangeRequest = 0;
 
     async function loadKeyExchanges() {
-        const status = document.getElementById('keyExchangeStatus');
         if (!document.getElementById('keyExchangeList')) { return; }
+        const request = ++keyExchangeRequest;
+        let snapshot = false;
         try {
-            keyExchangeSnapshot = await api('/admin/api/key-exchanges');
-            renderKeyExchanges();
+            snapshot = await api('/admin/api/key-exchanges');
         } catch {
-            keyExchangeSnapshot = null;
-            document.getElementById('keyExchangeList').replaceChildren();
-            if (status) { status.textContent = t('admin.kexLoadFailed', 'The key exchange report could not be loaded.'); }
+            snapshot = false;
         }
+        if (request !== keyExchangeRequest) { return; } // a newer load answers
+        keyExchangeSnapshot = snapshot;
+        renderKeyExchanges();
     }
 
     function renderKeyExchanges() {
         const body = document.getElementById('keyExchangeList');
         const status = document.getElementById('keyExchangeStatus');
         const report = window.KeyExchangeReport;
+        if (body && keyExchangeSnapshot === false) {
+            body.replaceChildren();
+            if (status) { status.textContent = t('admin.kexLoadFailed', 'The key exchange report could not be loaded.'); }
+            return;
+        }
         if (!body || !keyExchangeSnapshot || !report) { return; }
         const translate = (key, fallback, values) => window.i18n?.t(key, fallback, values) ?? fallback;
         if (status) { status.textContent = report.summary(keyExchangeSnapshot, translate); }
