@@ -3,6 +3,7 @@ package transfer_test
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/rand"
 	json "encoding/json/v2"
 	"io"
 	"net/http"
@@ -306,6 +307,47 @@ func TestFolderDownloadNamesTheLink(t *testing.T) {
 		if ev.Failure == nil || ev.Failure.LinkPath != c.link {
 			t.Errorf("%s: finished %+v", c.path, ev.Failure)
 		}
+	}
+	e.idle()
+}
+
+// A folder holding a pipe is refused before the archive starts, and the
+// answer names the pipe with its reason, so the page can tell it from a
+// link.
+func TestFolderDownloadNamesTheSpecialFile(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.a.PutFile("/srv/app/a.txt", []byte("a"))
+	e.a.PutSpecial("/srv/app/run/fifo", 0o010644)
+	pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Download, Path: "/srv/app", Archive: true})
+	r := e.do(e.owner, http.MethodGet, pr.URL, nil, 0)
+	got := failureBody(t, r)
+	if r.Code != 500 || got["error_code"] != "TRANSFER_UNAVAILABLE" || got["link_path"] != "run/fifo" || got["reason"] != "special_file" {
+		t.Fatalf("%d %v", r.Code, got)
+	}
+	if ev := e.ev.wait(t, pr.TransferID); ev.Failure == nil || ev.Failure.LinkPath != "run/fifo" || ev.Failure.Reason != "special_file" {
+		t.Fatalf("finished %+v", ev.Failure)
+	}
+	e.idle()
+}
+
+// The limit bounds the file bytes, not the archive: incompressible
+// content right at the limit downloads although headers make the archive
+// larger.
+func TestArchiveAtTheLimitDownloads(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, func(o *transfer.Options) { o.Limits = transfer.DefaultLimits; o.Limits.MaxArchive = 4096 })
+	data := make([]byte, 4096)
+	_, _ = rand.Read(data) // random bytes do not compress
+	e.a.PutFile("/d/f", data)
+	pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Download, Path: "/d", Archive: true})
+	r := e.do(e.owner, http.MethodGet, pr.URL, nil, 0)
+	if r.Code != http.StatusOK || r.Body.Len() <= len(data) {
+		t.Fatalf("%d, %d bytes", r.Code, r.Body.Len())
+	}
+	zr, err := zip.NewReader(bytes.NewReader(r.Body.Bytes()), int64(r.Body.Len()))
+	if err != nil || len(zr.File) != 1 {
+		t.Fatalf("zip %v %v", zr, err)
 	}
 	e.idle()
 }

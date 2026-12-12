@@ -74,3 +74,26 @@ test('the file manager names the link in the translated message', () => {
         'The transfer could not be completed.',
     );
 });
+
+test('a special file is named with its own message, through shim and client', async () => {
+    const special = {...refused, link_path: 'run/fifo', reason: 'special_file'};
+    const [, payload] = transferShim.events['transfer.finished'](special);
+    assert.equal(payload.reason, 'special_file');
+    assert.equal(payload.link_path, 'run/fifo');
+
+    const client = new BinaryTransferClient({on() {}, emit() {}});
+    const failure = client.normalizeFailure(special);
+    assert.equal(failure.linkPath, 'run/fifo');
+    assert.equal(failure.reason, 'special_file');
+
+    const manager = Object.create(SFTPFileManager.prototype);
+    manager.t = (key, fallback) => ({
+        'transfer.error.link': 'link {path}',
+        'transfer.error.special': 'special {path}',
+    }[key] || fallback);
+    assert.equal(
+        manager.transferFailureMessage('TRANSFER_UNAVAILABLE', null, {linkPath: 'run/fifo', reason: 'special_file'}),
+        'special run/fifo',
+    );
+    assert.equal(manager.transferFailureMessage('TRANSFER_UNAVAILABLE', null, {linkPath: 'docs/latest'}), 'link docs/latest');
+});

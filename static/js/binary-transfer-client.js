@@ -17,7 +17,7 @@ const TRANSFER_FAILURES = Object.freeze({
 // of a proxy in front of WebSSH, a connection that broke).
 const TRANSFER_REASONS = Object.freeze([
     'read_only', 'no_space', 'write_refused', 'transfer_quota', 'length_required',
-    'proxy_size', 'proxy_unavailable', 'interrupted',
+    'proxy_size', 'proxy_unavailable', 'interrupted', 'special_file',
 ]);
 
 const DOWNLOAD_BURST = Object.freeze({count: 9, windowMs: 1200});
@@ -157,7 +157,8 @@ class BinaryTransferClient {
                 failure.actualBytes = actualBytes;
             }
         }
-        // The link that refused a folder download, relative to the folder.
+        // The link or special file that refused a folder download, relative
+        // to the folder.
         const linkPath = payload?.link_path ?? payload?.linkPath;
         if (
             errorCode === 'TRANSFER_UNAVAILABLE'

@@ -6187,6 +6187,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             return this.t(reason[0], reason[1]);
         }
         const linkPath = details?.link_path ?? details?.linkPath;
+        if (code === 'TRANSFER_UNAVAILABLE' && typeof linkPath === 'string' && linkPath && details?.reason === 'special_file') {
+            return this.t(
+                'transfer.error.special',
+                'Folder downloads include only regular files and folders. "{path}" is a pipe, socket or device; move it out and try again.',
+            ).replace('{path}', () => linkPath);
+        }
         if (code === 'TRANSFER_UNAVAILABLE' && typeof linkPath === 'string' && linkPath) {
             return this.t(
                 'transfer.error.link',
