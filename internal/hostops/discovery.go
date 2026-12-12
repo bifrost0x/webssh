@@ -27,7 +27,6 @@ const (
 	scanConnectTimeout  = 1500 * time.Millisecond
 	scanBannerTimeout   = 2 * time.Second
 	scanReverseTimeout  = time.Second
-	scanBannerLimit     = 255
 	maxRunningScans     = 2
 	scanResultRetention = 15 * time.Minute
 )

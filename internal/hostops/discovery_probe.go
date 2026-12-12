@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/netip"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -27,10 +26,12 @@ func (s *Scanner) probe(ctx context.Context, t target) probeOutcome {
 		}
 		return probeOutcome{state: "closed"}
 	}
-	raw := readGreeting(ctx, conn, scanBannerLimit, scanBannerTimeout, func(b []byte) bool {
-		return slices.Contains(b, '\n')
+	// Lines may precede the identification line (RFC 4253); read the
+	// greeting as the reachability check does, so both agree on a host.
+	raw := readGreeting(ctx, conn, greetingLimit, scanBannerTimeout, func(b []byte) bool {
+		return identificationLine(b) != nil
 	})
-	if b, ok := DescribeBanner(raw); ok {
+	if b, ok := DescribeBanner(identificationLine(raw)); ok {
 		// Only SSH servers are results; other listeners are not reported.
 		return probeOutcome{state: "ssh", banner: b}
 	}
