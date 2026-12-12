@@ -147,7 +147,9 @@ func pythonModePolicy(t *testing.T, v pyVectors, m pyMode, dialed *string) *Poli
 		},
 		Resolver: mapResolver(v.Names),
 		Dial: func(_ context.Context, _, addr string) (net.Conn, error) {
-			*dialed = addr
+			if *dialed == "" { // the first address tried is the admitted one
+				*dialed = addr
+			}
 			return nil, errDialed
 		},
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),

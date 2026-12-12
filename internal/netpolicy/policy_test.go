@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 )
@@ -95,18 +96,98 @@ func TestBlockInternalAppliesToEveryRole(t *testing.T) {
 }
 
 // The name is resolved once and the connection goes to the admitted
-// address, never to a refused earlier candidate.
+// addresses in turn, never to a refused candidate.
 func TestDialUsesTheAdmittedAddress(t *testing.T) {
 	p, rec, res := newTestPolicy(t, Config{BlockInternal: true, AllowedInternal: []netip.Prefix{netip.MustParsePrefix("192.168.0.0/16")}})
 	if _, err := p.DialContext(t.Context(), RoleSSH, "tcp", "mixed.example:2222"); !errors.Is(err, errDialed) {
 		t.Fatal(err)
 	}
-	if len(rec.addrs) != 1 || rec.addrs[0] != "192.168.1.5:2222" || res.calls.Load() != 1 {
+	if len(rec.addrs) != 2 || rec.addrs[0] != "192.168.1.5:2222" || rec.addrs[1] != "8.8.8.8:2222" || res.calls.Load() != 1 {
 		t.Fatalf("dialed %v after %d lookups", rec.addrs, res.calls.Load())
 	}
 	adm, err := p.Admit(t.Context(), RoleSSH, "lan.example", 22)
 	if err != nil || !adm.ViaAllowance || adm.Host != "lan.example" {
 		t.Fatalf("admitted %+v, %v", adm, err)
+	}
+}
+
+// A name with several addresses falls back to the next one when an
+// address refuses, as net.Dialer does: "localhost" answers ::1 first while
+// many servers listen on 127.0.0.1 only.
+func TestDialFallsBackToTheNextAddress(t *testing.T) {
+	var tried []string
+	res := mapResolver{"localhost": {"::1", "127.0.0.1"}}
+	p, err := New(Config{
+		Resolver: res, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Tailnet: Tailnet{Interface: "tailscale0", InterfacePresent: func(string) bool { return false }, Lookup: labRoutes.lookup},
+		Dial: func(ctx context.Context, _, addr string) (net.Conn, error) {
+			tried = append(tried, addr)
+			if _, ok := ctx.Deadline(); !ok {
+				t.Error("an attempt without its share of the deadline")
+			}
+			if addr == "[::1]:22" {
+				return nil, errors.New("connection refused")
+			}
+			client, server := net.Pipe()
+			_ = server.Close()
+			return client, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	conn, err := p.DialContext(ctx, RoleSSH, "tcp", "localhost:22")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.Close()
+	if strings.Join(tried, " ") != "[::1]:22 127.0.0.1:22" {
+		t.Fatalf("tried %q", tried)
+	}
+	// Every address failing reports the first failure.
+	tried = nil
+	if _, err := p.DialContext(ctx, RoleSSH, "tcp", "[::1]:22"); err == nil || err.Error() != "connection refused" || len(tried) != 1 {
+		t.Fatalf("single address: %v %q", err, tried)
+	}
+}
+
+// A relay whose name also points at a restricted address is refused, even
+// when another address would answer first.
+func TestRelayRefusedWhenAnyAddressIsRestricted(t *testing.T) {
+	p, err := New(Config{
+		Resolver: mapResolver{"relay.example": {"8.8.8.8", "127.0.0.1"}},
+		Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Tailnet:  Tailnet{Interface: "tailscale0", InterfacePresent: func(string) bool { return true }, Lookup: labRoutes.lookup},
+		Dial:     (&recordingDial{}).dial,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DialRelay(t.Context(), RoleSSH, "tcp", "relay.example:22"); !errors.Is(err, ErrTailnetRestricted) {
+		t.Fatalf("relay: %v", err)
+	}
+}
+
+func TestAttemptContextSharesTheRemainingTime(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	attempt, done := attemptContext(ctx, 3)
+	defer done()
+	deadline, _ := attempt.Deadline()
+	if left := time.Until(deadline); left > 11*time.Second || left < 9*time.Second {
+		t.Fatalf("share %s", left)
+	}
+	short, cancelShort := context.WithTimeout(t.Context(), time.Second)
+	defer cancelShort()
+	attempt, done2 := attemptContext(short, 4)
+	defer done2()
+	if d, _ := attempt.Deadline(); d.After(time.Now().Add(1100 * time.Millisecond)) {
+		t.Fatal("an attempt outlived its caller")
+	}
+	if last, _ := attemptContext(ctx, 1); last != ctx {
+		t.Fatal("the last address did not get the rest")
 	}
 }
 
