@@ -18,7 +18,8 @@ SECURITY_CONTACT = 'dwight@scranton.de'
 SECURITY_ADVISORY = 'https://github.com/bifrost0x/webssh/security/advisories/new'
 SECURITY_POLICY = 'https://github.com/bifrost0x/webssh/blob/main/SECURITY.md'
 # RFC 9116 asks for an expiry under one year. Every deployment renews it.
-SECURITY_TXT_LIFETIME = timedelta(days=365)
+# RFC 9116 asks for less than a year; each Pages deployment renews it.
+SECURITY_TXT_LIFETIME = timedelta(days=335)
 PUBLIC_PAGES = {
     'index.html': 'Home',
     'features.html': 'Features',

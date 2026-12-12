@@ -70,7 +70,7 @@ def test_security_txt_names_the_private_reporting_channels(tmp_path):
         name, value = line.split(': ', 1)
         fields.setdefault(name, []).append(value)
     policy = (ROOT / 'SECURITY.md').read_text(encoding='utf-8')
-    assert fields['Expires'] == ['2027-12-12T08:30:00Z']
+    assert fields['Expires'] == ['2027-11-12T08:30:00Z']
     assert fields['Canonical'] == ['https://getwebssh.com/.well-known/security.txt']
     for contact in fields['Contact']:
         assert contact.removeprefix('mailto:') in policy
