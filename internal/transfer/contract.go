@@ -122,9 +122,9 @@ type Failure struct {
 	LimitKind   LimitKind
 	LimitBytes  int64
 	ActualBytes int64
-	// LinkPath names the link that refused a folder download, relative to
-	// the folder (link_path); empty when there is none or it cannot be
-	// shown safely.
+	// LinkPath names the link or, with ReasonSpecialFile, the special file
+	// that refused a folder download, relative to the folder (link_path);
+	// empty when there is none or it cannot be shown safely.
 	LinkPath string
 	// Reason tells why the destination or WebSSH refused a transfer when
 	// Code alone does not (reason): a files.WriteReason, ReasonQuota,
@@ -145,6 +145,9 @@ const (
 	// ReasonOverlap: a folder copy onto itself, into its own subtree or
 	// onto a folder that contains it; nothing was written.
 	ReasonOverlap = "overlap"
+	// ReasonSpecialFile: a folder download holds a pipe, socket or device,
+	// named by LinkPath; nothing was sent.
+	ReasonSpecialFile = "special_file"
 )
 
 // Retryable reports whether trying again may succeed (app/transfer_errors.py).

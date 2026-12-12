@@ -29,7 +29,7 @@
     // Why a transfer was refused, where the code alone does not say; a
     // fixed set, never text of the server.
     const REASONS = new Set(['read_only', 'no_space', 'write_refused', 'transfer_quota', 'length_required', 'case_collision',
-        'overlap']);
+        'overlap', 'special_file']);
     const reasonOf = source => (REASONS.has(source?.reason) ? {reason: source.reason} : {});
     const publicFailure = source => {
         const out = {};

@@ -3,6 +3,7 @@ package transfer
 import (
 	"archive/zip"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"path"
@@ -99,19 +100,17 @@ func folderName(p string) string {
 	return "download"
 }
 
-// counter counts the bytes written to the response and keeps the
-// archive within its limit.
+// counter writes the archive to the response. The limit bounds the file
+// bytes read (archiveFile), not the compressed output: headers and an
+// incompressible file may make the archive slightly larger than its
+// content.
 type counter struct {
-	w     io.Writer
-	c     *conn
-	n     int64
-	limit int64
+	w io.Writer
+	c *conn
+	n int64
 }
 
 func (c *counter) Write(p []byte) (int, error) {
-	if c.n+int64(len(p)) > c.limit {
-		return 0, errLimit
-	}
 	c.c.beforeWrite()
 	k, err := c.w.Write(p)
 	c.n += int64(k)
@@ -125,20 +124,18 @@ func (c *counter) Write(p []byte) (int, error) {
 // and returns the bytes of file content it read.
 func (m *Manager) writeArchive(ctx context.Context, w http.ResponseWriter, b files.Backend, r *record, src pin, entries []files.Entry, total int64) (int64, error) {
 	limit := m.archiveLimit()
-	out := &counter{w: w, c: m.conn(w), limit: limit}
+	out := &counter{w: w, c: m.conn(w)}
 	zw := zip.NewWriter(out)
 	pg := m.progress(r, total)
 	defer pg.done()
-	root, top := strings.TrimSuffix(r.path, "/")+"/", strings.ReplaceAll(folderName(r.path), `\`, "_")
+	names := archiveNames(path.Clean(r.path), strings.ReplaceAll(folderName(r.path), `\`, "_"), entries)
 	buf := make([]byte, m.o.ChunkSize)
 	var read int64
 	for _, e := range entries {
 		if err := ctx.Err(); err != nil {
 			return read, err
 		}
-		// A backslash is an ordinary character of a POSIX name, but a
-		// separator to some extractors; it never leaves the folder.
-		name := top + "/" + strings.ReplaceAll(strings.TrimPrefix(e.Path, root), `\`, "_")
+		name := names[e.Path]
 		if e.IsDir {
 			if _, err := zw.CreateHeader(&zip.FileHeader{Name: name + "/", Modified: e.ModTime}); err != nil {
 				return read, err
@@ -155,6 +152,57 @@ func (m *Manager) writeArchive(ctx context.Context, w http.ResponseWriter, b fil
 		}
 	}
 	return read, zw.Close()
+}
+
+// archiveNames maps each entry (parents first) to its name in the archive
+// below top. A backslash is an ordinary character of a POSIX name, but a
+// separator to some extractors, so it becomes "_". Should that give the
+// name of a sibling, a number is added before the extension ("a_b (2).txt"),
+// so no entry overwrites another when the archive is extracted.
+func archiveNames(root, top string, entries []files.Entry) map[string]string {
+	used := make(map[string]map[string]struct{})
+	for _, e := range entries {
+		if base := path.Base(e.Path); !strings.ContainsRune(base, '\\') {
+			dir := path.Dir(e.Path)
+			if used[dir] == nil {
+				used[dir] = make(map[string]struct{})
+			}
+			used[dir][base] = struct{}{}
+		}
+	}
+	names := map[string]string{root: top}
+	for _, e := range entries {
+		dir, base := path.Dir(e.Path), path.Base(e.Path)
+		if strings.ContainsRune(base, '\\') {
+			if used[dir] == nil {
+				used[dir] = make(map[string]struct{})
+			}
+			base = freeName(strings.ReplaceAll(base, `\`, "_"), e.IsDir, used[dir])
+			used[dir][base] = struct{}{}
+		}
+		names[e.Path] = names[dir] + "/" + base
+	}
+	return names
+}
+
+// freeName returns name, or name with " (n)" before its extension, that
+// is not in used.
+func freeName(name string, isDir bool, used map[string]struct{}) string {
+	if _, taken := used[name]; !taken {
+		return name
+	}
+	stem, ext := name, ""
+	if !isDir {
+		if x := path.Ext(name); x != name {
+			stem, ext = strings.TrimSuffix(name, x), x
+		}
+	}
+	for n := 2; ; n++ {
+		c := fmt.Sprintf("%s (%d)%s", stem, n, ext)
+		if _, taken := used[c]; !taken {
+			return c
+		}
+	}
 }
 
 // archiveFile adds one file of at most room bytes.

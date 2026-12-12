@@ -63,6 +63,8 @@ func (f *fakePending) Complete(http.ResponseWriter, *http.Request, int64, string
 	return "/next", nil
 }
 
+func (f *fakePending) Confirm(context.Context, int64) error { return nil }
+
 func (f *fakePending) Discard(http.ResponseWriter, *http.Request) error {
 	f.discarded++
 	return nil

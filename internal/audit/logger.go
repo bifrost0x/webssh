@@ -221,27 +221,41 @@ func (l *Logger) line(level Level, message string) string {
 	return b.String()
 }
 
+// write appends the line to the file before the console copy, so the event
+// being written reaches the file even when the console reader stalls. A
+// failure is reported on the console after the line, as before.
 func (l *Logger) write(level Level, message string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	text := l.line(level, message)
+	errs := l.append(text)
 	if l.opts.Console != nil {
 		_, _ = io.WriteString(l.opts.Console, text)
 	}
-	if l.file == nil {
-		return
-	}
-	if err := l.rolloverIfNeeded(int64(len(text))); err != nil {
+	for _, err := range errs {
 		l.fail(err)
+	}
+}
+
+// append writes text to the file, rotating it first when due, and returns
+// the failures in the order they happened.
+func (l *Logger) append(text string) []error {
+	if l.file == nil {
+		return nil
+	}
+	var errs []error
+	if err := l.rolloverIfNeeded(int64(len(text))); err != nil {
+		errs = append(errs, err)
 		if l.file == nil {
-			return
+			return errs
 		}
 	}
 	n, err := io.WriteString(l.file, text)
 	l.size += int64(n)
 	if err != nil {
-		l.fail(fmt.Errorf("audit: write: %w", err))
+		errs = append(errs, fmt.Errorf("audit: write: %w", err))
 	}
+	return errs
 }
 
 func (l *Logger) fail(err error) {

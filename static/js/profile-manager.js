@@ -942,11 +942,7 @@ const ProfileManager = {
 
     connectionProfileId(data) {
         const profile = this.profiles.find(item => item.id === this.selectedProfileId);
-        if (!profile || profile.host !== data.host || Number(profile.port || 22) !== Number(data.port)
-                || profile.username !== data.username
-                || (profile.jump_host_id || null) !== (data.proxy_jump?.jump_host_id || null)
-                || (profile.socks_proxy_id || null) !== (data.socks_proxy?.socks_proxy_id || null)) return null;
-        return profile.id;
+        return profile && window.SavedHostRoute.sameEndpoint(data, profile) ? profile.id : null;
     },
 
     clearLegacyCommands() {

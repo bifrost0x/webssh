@@ -373,15 +373,18 @@ WebSSH builds every folder archive itself, for SFTP and SMB alike, and writes
 it to the response while it reads the files; no temporary file is created and
 no remote `zip` command is run. Before the first byte is sent it walks the
 folder: links are not followed, and a folder that contains a symbolic link
-(on SMB a reparse point) is refused; the message names the first such entry
-by its path inside the folder. The member limit (`MAX_TRANSFER_MEMBERS`,
+(on SMB a reparse point) or a special file (a named pipe, socket or device)
+is refused; the message names the first such entry by its path inside the
+folder. The member limit (`MAX_TRANSFER_MEMBERS`,
 10,000), a depth of 50 and the declared total size refuse the download up
 front as well. The bytes read stay within the smaller of `MAX_ZIP_DOWNLOAD_SIZE` and
 `QUOTA_TEMP_BYTES_PER_USER`; the start-up log warns when `MAX_ZIP_DOWNLOAD_SIZE` is
 not positive (every folder download is refused) or larger than that quota. A
 limit that is only exceeded while streaming, for
 example because a file grows, ends the download. Entries carry each file's
-modification time; a backslash in a name becomes `_`.
+modification time; a backslash in a name becomes `_`. When that gives the name
+of another entry in the same folder, a number is added before the extension
+(`a_b (2).txt`), so extracting the archive overwrites nothing.
 
 ## Preview and editor safety
 
@@ -453,7 +456,9 @@ A folder is never copied onto itself, into its own subfolder or onto a folder
 that contains it on the same source; two connections to the same server with
 the same account count as one source. A folder copy to an SMB share is refused before anything is
 written when two names in the folder differ only in upper and lower case,
-because the share would store them as one.
+because the share would store them as one. A folder that holds a named pipe,
+socket or device is refused before anything is written, too; such an entry
+cannot be read as a file.
 
 Folder copies, folder downloads and recursive deletes on SFTP never follow
 links. Each folder is checked again right before it is entered, and before a

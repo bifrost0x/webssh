@@ -49,6 +49,7 @@ func TestScanReportsOnlySSHServersAndNeverSends(t *testing.T) {
 		"10.0.0.2:22":   "text:HTTP/1.1 400 Bad Request\r\n",
 		"10.0.0.4:22":   "blocked",
 		"10.0.0.5:22":   "silent",
+		"10.0.0.6:22":   "ssh:Authorized use only\r\nSSH-2.0-OpenSSH_9.6p1 Debian-4\r\n",
 	}}
 	audit := &discoveryAudit{}
 	s := &Scanner{Dialer: prober, Audit: audit, interval: time.Millisecond}
@@ -62,7 +63,8 @@ func TestScanReportsOnlySSHServersAndNeverSends(t *testing.T) {
 	if v.State != "done" || v.Checked != 12 || v.Blocked != 1 || v.FinishedAt == nil {
 		t.Fatalf("finished scan: %+v", v)
 	}
-	if len(v.Found) != 2 || v.Found[0].Address != "10.0.0.1" || v.Found[1].Address != "10.0.0.3" {
+	if len(v.Found) != 3 || v.Found[0].Address != "10.0.0.1" || v.Found[1].Address != "10.0.0.3" ||
+		v.Found[2].Address != "10.0.0.6" || *v.Found[2].Platform != "debian" {
 		t.Fatalf("found: %+v", v.Found)
 	}
 	if !v.Found[0].Known || v.Found[1].Known || *v.Found[0].Platform != "embedded" || *v.Found[1].Platform != "ubuntu" ||

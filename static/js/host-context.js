@@ -7,22 +7,8 @@
 
     function copy(value) { return JSON.parse(JSON.stringify(value)); }
 
-    /**
-     * The saved host a session belongs to. A session started without one (Quick
-     * Connect, or reopened by its destination) uses the saved host with exactly
-     * the same destination, user and route; with several, the latest edited.
-     */
     function profileFor(session, profiles = []) {
-        if (!session || (session.viaSocks && !session.socksProxyId)) return null;
-        if (session.profileId) return session.profileId;
-        const host = value => String(value || '').trim().replace(/\.+$/, '').toLowerCase();
-        const matches = profiles.filter(profile => profile?.id && host(profile.host) === host(session.host)
-            && Number(profile.port || 22) === Number(session.port || 22)
-            && profile.username === session.username
-            && (profile.socks_proxy_id || null) === (session.socksProxyId || null)
-            && (profile.jump_host_id || null) === (session.jumpHostId || null));
-        matches.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
-        return matches[0]?.id || null;
+        return (root.SavedHostRoute || require('./saved-host-route.js')).ownerId(session, profiles);
     }
 
     function createController(deps) {
@@ -250,5 +236,5 @@
             session ? `${session.username}@${session.host}:${session.port}` : null);
     }
 
-    return {createController, profileFor, init, open, openActive, hasUnsaved: () => controller?.hasUnsaved() || false};
+    return {createController, init, open, openActive, hasUnsaved: () => controller?.hasUnsaved() || false};
 }));

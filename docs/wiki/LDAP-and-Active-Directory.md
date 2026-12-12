@@ -412,6 +412,15 @@ Restore directory and TLS service. Periodic directory revalidation is
 intentionally fail-closed and revokes the affected LDAP-managed account when
 the directory cannot verify it. Do not add a password fallback.
 
+Every signed-in LDAP account is checked at each revalidation
+(`LDAP_SESSION_REVALIDATION_SECONDS`, 5 minutes by default). A directory that
+does not answer during one check, or a service account whose password expired
+or was changed in the directory but not in WebSSH, therefore ends the sessions
+of all LDAP users at once, with their SSH terminals and persistent tmux
+sessions. Change the service account password in WebSSH at the same time as in
+the directory, and plan directory maintenance outside working hours of WebSSH
+users.
+
 ### Provider ID changed
 
 Restore the original `LDAP_PROVIDER_ID`. It is part of every mapping and must

@@ -22,6 +22,9 @@ const (
 	scheduleBatch = 200
 	// missedAfter: a slot found this late is recorded as missed, not run.
 	missedAfter = 60 * time.Second
+	// retryFor is how long a slot skipped for lack of capacity is tried
+	// again, at most until the next slot of its schedule.
+	retryFor = 30 * time.Minute
 	// staleClaim: a claim older than this belongs to a run that cannot
 	// still be going (the run deadline of 30 minutes plus a minute). Its
 	// schedule is paused with an unknown outcome.

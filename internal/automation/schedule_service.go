@@ -50,6 +50,12 @@ type Schedules struct {
 	// of its host was unreadable.
 	warnMu sync.Mutex
 	warned map[string]time.Time
+
+	// retryMu guards retries: the slots skipped for lack of capacity that
+	// the tick tries again, by schedule. They live in memory only; after a
+	// restart such a slot is late like any other and recorded as missed.
+	retryMu sync.Mutex
+	retries map[string]retrySlot
 }
 
 // NewSchedules returns the schedules.
@@ -69,7 +75,7 @@ func NewSchedules(o ScheduleOptions) (*Schedules, error) {
 	if o.Logger == nil {
 		o.Logger = slog.New(slog.DiscardHandler)
 	}
-	return &Schedules{o: o, intents: newScheduleIntents(o.Now), warned: map[string]time.Time{}}, nil
+	return &Schedules{o: o, intents: newScheduleIntents(o.Now), warned: map[string]time.Time{}, retries: map[string]retrySlot{}}, nil
 }
 
 // Runs reports whether the run side is wired, so that Tick can be

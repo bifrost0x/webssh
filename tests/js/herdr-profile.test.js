@@ -221,6 +221,8 @@ function sessionManager(session) {
     }}, Event: function Event() {}, window: { WebSSHConfirm: {ask: async () => true},
         socket: {emit: (event, payload) => sent.push({event, payload})},
         showNotification() {}, prepareSessionReconnectJump: () => ({}), clearConnectionProfileState() {},
+        SessionReconnectPlan: require('../../static/js/session-reconnect-plan.js'),
+        ProfileManager: {keysLoaded: true, keys: [{id: 'key', usable: true}]},
     }, setTimeout: fn => fn()};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/session-manager.js'), 'utf8')
         + '\n globalThis.manager = SessionManager;', context);

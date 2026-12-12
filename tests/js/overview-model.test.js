@@ -261,3 +261,15 @@ test('detached tmux sessions are offered under resume and skip malformed offers'
     assert.equal(groups.resume[0].destination, 'ops@10.0.0.9:2222');
     assert.equal(groups.saved.length, 0);
 });
+
+test('one session lights up only the saved host it belongs to (D3)', () => {
+    const twins = [{id: 'a', name: 'a', host: 'twin.example', username: 'u', updated_at: '2026-01-01'},
+        {id: 'b', name: 'b', host: 'Twin.example.', username: 'u', updated_at: '2026-02-01'}];
+    const byId = sessions => Object.fromEntries(Model.hosts({profiles: twins, sessions}).map(host => [host.id, host]));
+    const opened = byId([{id: 's1', connected: true, profileId: 'a', host: 'twin.example', port: 22, username: 'u'}]);
+    assert.equal(opened.a.sessionId, 's1');
+    assert.equal(opened.b.sessionId, null);
+    const typed = byId([{id: 's2', connected: true, host: 'TWIN.example', port: 22, username: 'u'}]);
+    assert.equal(typed.b.sessionId, 's2', 'without a saved host of its own the latest edited match owns the session');
+    assert.equal(typed.a.sessionId, null);
+});

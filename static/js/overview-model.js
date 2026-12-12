@@ -13,17 +13,8 @@
         return `${profile.username ? `${profile.username}@` : ''}${profile.host || ''}${port === 22 ? '' : `:${port}`}`;
     }
 
-    // Sessions name the route in camelCase, history entries in snake_case.
-    function sameEndpoint(entry, profile) {
-        const socksProxyId = entry.socksProxyId || entry.socks_proxy_id || null;
-        const jumpHostId = entry.jumpHostId || entry.jump_host_id || null;
-        return socksProxyId === (profile.socks_proxy_id || null)
-            && jumpHostId === (profile.jump_host_id || null)
-            && !((entry.viaSocks || entry.via_socks) && !socksProxyId)
-            && !((entry.viaJump || entry.via_jump) && !jumpHostId)
-            && String(entry.host || '') === String(profile.host || '')
-            && Number(entry.port || 22) === Number(profile.port || 22)
-            && String(entry.username || '') === String(profile.username || '');
+    function savedHostRoute() {
+        return root?.SavedHostRoute || require('./saved-host-route.js');
     }
 
     /**
@@ -36,7 +27,10 @@
         const socksById = new Map(socks.map(proxy => [proxy.id, proxy]));
         const ready = new Map((readiness || []).map(item => [item.id, item]));
         const seen = new Set();
-        return profiles.filter(profile => profile && typeof profile.id === 'string' && !seen.has(profile.id) && seen.add(profile.id))
+        const saved = profiles.filter(profile => profile && typeof profile.id === 'string' && !seen.has(profile.id) && seen.add(profile.id));
+        const {ownerId} = savedHostRoute();
+        const owned = sessions.filter(item => item.connected === true).map(item => ({item, owner: ownerId(item, saved)}));
+        return saved
             .map(profile => {
                 const jump = profile.jump_host_id ? jumpById.get(profile.jump_host_id) : null;
                 const proxy = socksById.get(profile.socks_proxy_id);
@@ -46,8 +40,7 @@
                     : !profile.jump_host_id ? {kind: 'direct', name: null, id: null}
                     : jump ? {kind: 'jump', name: String(jump.name || jump.host || ''), id: jump.id}
                         : {kind: jumpsLoaded ? 'missing' : 'loading', name: null, id: profile.jump_host_id};
-                const session = sessions.find(item => item.connected === true
-                    && (item.profileId === profile.id || sameEndpoint(item, profile)));
+                const session = owned.find(entry => entry.owner === profile.id)?.item;
                 const status = ready.get(profile.id) || null;
                 const reach = reachability?.[profile.id] || null;
                 let state = status ? status.state : 'unknown';
@@ -227,7 +220,7 @@
             events.push({kind: 'session', name: host?.name || session.displayName || session.host || '', at: now, sessionId: session.id});
         });
         history.forEach(entry => {
-            const host = hostList.find(item => sameEndpoint(entry, item.profile));
+            const host = hostList.find(item => savedHostRoute().sameEndpoint(entry, item.profile));
             if (host && !host.sessionId) events.push({kind: 'connection', name: host.name, at: Number(entry.timestamp), hostId: host.id});
         });
         runs.forEach(run => {
@@ -323,7 +316,7 @@
         const favorites = take(hostList.filter(host => host.favorite));
         const recent = take([...history].filter(entry => Number.isFinite(Number(entry.timestamp)))
             .sort((a, b) => Number(b.timestamp) - Number(a.timestamp))
-            .map(entry => hostList.find(host => sameEndpoint(entry, host.profile))).filter(Boolean));
+            .map(entry => hostList.find(host => savedHostRoute().sameEndpoint(entry, host.profile))).filter(Boolean));
         const saved = resume.length || favorites.length || recent.length ? [] : hostList.slice(0, limit);
         return {resume, favorites, recent, saved};
     }

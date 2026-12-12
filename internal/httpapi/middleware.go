@@ -261,7 +261,9 @@ func (h *Handler) logRequest(w *statusRecorder, r *http.Request, started time.Ti
 }
 
 // recoverPanic turns a panicking handler into a 500 with a log entry;
-// http.ErrAbortHandler keeps its meaning.
+// http.ErrAbortHandler keeps its meaning. Once the response has started,
+// the panic aborts the connection instead, so the client sees a broken
+// download rather than a truncated body that ends like a complete one.
 func (h *Handler) recoverPanic(w *statusRecorder, r *http.Request) {
 	v := recover()
 	if v == nil {
@@ -271,9 +273,10 @@ func (h *Handler) recoverPanic(w *statusRecorder, r *http.Request) {
 		panic(v)
 	}
 	h.log.ErrorContext(r.Context(), "handler panicked", "path", LogPath(r.URL.Path), "panic", fmt.Sprint(v), "stack", string(debug.Stack()))
-	if w.status == 0 {
-		writePlain(w, http.StatusInternalServerError, "An internal error occurred.")
+	if w.status != 0 {
+		panic(http.ErrAbortHandler)
 	}
+	writePlain(w, http.StatusInternalServerError, "An internal error occurred.")
 }
 
 // tokenPaths are the path prefixes whose next segment is a bearer

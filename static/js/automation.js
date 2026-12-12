@@ -1133,7 +1133,9 @@
             const state = !schedule.enabled ? 'paused' : schedule.last_status || 'waiting';
             heading.append(node('span',tr(`scheduleState.${state}`),'automation-state'));
             row.append(heading,node('p',scheduleDescription(schedule),'automation-hint'));
-            if (schedule.next_due && schedule.enabled) row.append(node('p',tr('nextRun') + ': ' + scheduleTime(schedule.next_due,schedule.timezone) + ' · ' + schedule.timezone,'automation-hint'));
+            // A due time in the past is an occurrence waiting for a free run slot.
+            const waiting = Date.parse(schedule.next_due) < Date.now();
+            if (schedule.next_due && schedule.enabled) row.append(node('p',tr(waiting ? 'waitingForSlot' : 'nextRun') + ': ' + scheduleTime(schedule.next_due,schedule.timezone) + ' · ' + schedule.timezone,'automation-hint'));
             if (schedule.last_status && state !== schedule.last_status) row.append(node('p',tr('lastResult') + ': ' + tr(`scheduleState.${schedule.last_status}`),'automation-hint'));
             const tools=node('div',undefined,'automation-actions');
             if (schedule.enabled || schedule.running) {

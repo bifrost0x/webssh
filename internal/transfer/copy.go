@@ -51,9 +51,9 @@ func addCapped(a, b int64) int64 {
 }
 
 // tree walks dir within the budget and returns the entries below it
-// (not dir itself), parents first. A link anywhere refuses the copy
-// before anything is written, as do the depth limit and declared sizes
-// beyond the byte limit.
+// (not dir itself), parents first. A link or a special file (pipe,
+// socket, device) anywhere refuses the copy before anything is written,
+// as do the depth limit and declared sizes beyond the byte limit.
 func (b *budget) tree(ctx context.Context, src files.Backend, dir string) ([]files.Entry, error) {
 	var out []files.Entry
 	var declared int64
@@ -67,6 +67,9 @@ func (b *budget) tree(ctx context.Context, src files.Backend, dir string) ([]fil
 		}
 		if e.IsSymlink {
 			return &linkError{rel: strings.TrimPrefix(e.Path, strings.TrimSuffix(dir, "/")+"/")}
+		}
+		if special(e) {
+			return &specialError{rel: strings.TrimPrefix(e.Path, strings.TrimSuffix(dir, "/")+"/")}
 		}
 		if !e.IsDir {
 			if e.Size < 0 {
@@ -90,10 +93,29 @@ type linkError struct{ rel string }
 func (e *linkError) Error() string { return errLink.Error() + ": " + e.rel }
 func (e *linkError) Unwrap() error { return errLink }
 
+// special reports a pipe, socket or device. Only type bits the server
+// states count: an SFTP server may send no permissions at all (mode 0),
+// and such an entry is still read as a file.
+func special(e files.Entry) bool {
+	switch e.Mode & 0o170000 {
+	case 0o010000, 0o020000, 0o060000, 0o140000:
+		return !e.IsDir
+	}
+	return false
+}
+
+// specialError is errSpecial for a pipe, socket or device below the
+// walked folder; rel is its path relative to that folder.
+type specialError struct{ rel string }
+
+func (e *specialError) Error() string { return errSpecial.Error() + ": " + e.rel }
+func (e *specialError) Unwrap() error { return errSpecial }
+
 var (
-	errLink   = fault.New(fault.TransferUnavailable, "Reparse points are not supported")
-	errUnsafe = fault.New(fault.TransferUnavailable, "Unsafe recursive source path")
-	errSame   = fault.New(fault.FileConflict, "Source and destination are identical")
+	errLink    = fault.New(fault.TransferUnavailable, "Reparse points are not supported")
+	errSpecial = fault.New(fault.TransferUnavailable, "Only regular files and folders can be transferred")
+	errUnsafe  = fault.New(fault.TransferUnavailable, "Unsafe recursive source path")
+	errSame    = fault.New(fault.FileConflict, "Source and destination are identical")
 	// errOverlap has the code of a refused move (files.Service.Rename);
 	// its reason lets the page tell it from a malformed request.
 	errOverlap = &fault.Error{

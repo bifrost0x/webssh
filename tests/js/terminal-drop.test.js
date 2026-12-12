@@ -124,3 +124,32 @@ test('a folder that already exists is filled; a file of that name still stops th
     assert.equal(file.h.uploads.length, 0);
     assert.equal(file.h.listenerCount(), 0);
 });
+
+test('the overlay names the items and the target, translated, and dragover keeps it', () => {
+    const nodes = {'.drag-drop-overlay__text': {textContent: ''}, '#dragDropHint': {textContent: ''}};
+    const manager = new DragDropManager();
+    manager.overlay = {style: {}, querySelector: selector => nodes[selector]};
+    let session = {username: 'root', host: 'web1'};
+    manager.getActiveSession = () => session;
+    global.window = {i18n: {t: (key, fallback) => ({
+        'dropUpload.overlayTitle': 'Dateien zum Hochladen ablegen',
+        'dropUpload.items': '{count} Elemente',
+        'dropUpload.chooseFolder': 'Zielordner nach dem Ablegen wählen',
+    }[key] ?? fallback)}};
+    const drag = count => ({preventDefault() {}, dataTransfer: {types: ['Files'], items: {length: count}}});
+
+    manager.handleDragEnter(drag(3));
+    manager.handleDragOver(drag(3));
+    assert.equal(nodes['.drag-drop-overlay__text'].textContent, 'Dateien zum Hochladen ablegen');
+    assert.equal(nodes['#dragDropHint'].textContent, '3 Elemente → root@web1 — Zielordner nach dem Ablegen wählen');
+
+    manager.reset();
+    manager.handleDragEnter(drag(1));
+    assert.equal(nodes['#dragDropHint'].textContent, '1 item → root@web1 — Zielordner nach dem Ablegen wählen');
+
+    manager.reset();
+    session = null;
+    manager.handleDragEnter(drag(2));
+    manager.handleDragOver(drag(2));
+    assert.equal(nodes['#dragDropHint'].textContent, 'Connect to a server first');
+});

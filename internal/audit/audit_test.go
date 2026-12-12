@@ -311,3 +311,34 @@ func TestSecurityPairs(t *testing.T) {
 		t.Fatalf("%s", raw)
 	}
 }
+
+// fileFirst is a console that records whether the audit file already held
+// each line when its copy arrived.
+type fileFirst struct {
+	path    string
+	missing int
+}
+
+func (c *fileFirst) Write(p []byte) (int, error) {
+	if data, err := os.ReadFile(c.path); err != nil || !strings.Contains(string(data), string(p)) {
+		c.missing++
+	}
+	return len(p), nil
+}
+
+// The line reaches the file before its console copy, so a console that
+// stalls cannot keep an event out of the file.
+func TestAuditFileBeforeConsole(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	console := &fileFirst{path: filepath.Join(dir, FileName)}
+	l, err := Open(dir, Options{BackupCount: 3, Console: console})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Logout("a", "::1")
+	l.LoginAttempt("b", false, "10.0.0.1", "UA")
+	if console.missing != 0 {
+		t.Fatalf("%d console copies came before the file line", console.missing)
+	}
+}

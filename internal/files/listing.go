@@ -20,7 +20,7 @@ const (
 	DefaultPageSize        = 500
 	DefaultSnapshotTTL     = 60 * time.Second
 	DefaultSnapshotsUser   = 4
-	DefaultSnapshotsGlobal = 8
+	DefaultSnapshotsGlobal = 32
 )
 
 var (

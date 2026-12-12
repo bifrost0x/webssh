@@ -132,7 +132,8 @@ func nonNil(v []string) []string {
 }
 
 // decidedDefaults are defaults that differ from config.py on purpose:
-// 3.5.2 raised the transfer limits to 5 GiB. They apply to every recorded
+// 3.5.2 raised the transfer limits to 5 GiB, 3.5.7 the directory
+// snapshots of the instance to 32. They apply to every recorded
 // environment that does not set the variable.
 var decidedDefaults = map[string]string{
 	"MAX_UPLOAD_SIZE":           "5368709120",
@@ -140,6 +141,8 @@ var decidedDefaults = map[string]string{
 	"MAX_ZIP_DOWNLOAD_SIZE":     "5368709120",
 	"QUOTA_TEMP_BYTES_PER_USER": "5368709120",
 	"QUOTA_TEMP_BYTES_GLOBAL":   "10737418240",
+
+	"REMOTE_LISTING_SNAPSHOT_MAX_STATES": "32",
 }
 
 // The checked-in file holds the view of the default environment on its

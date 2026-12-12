@@ -28,6 +28,7 @@ func (s *Schedules) Tick(ctx context.Context) error {
 	}
 	now := s.o.Now()
 	nowSec := unixSeconds(now)
+	s.expireRetries(now)
 	err := s.o.DB.Write(ctx, func(tx *store.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE automation_schedules SET enabled = 0, last_status = ?,
 			claim_id = NULL, claimed_at = NULL, revision = revision + 1
@@ -69,7 +70,13 @@ func (s *Schedules) dispatch(ctx context.Context, r scheduleRow) {
 		}
 		return
 	}
-	future, err := NextDue(r.Cron, r.Zone, now)
+	// A retried slot is followed by the next slot after it, so ending the
+	// retry never skips a slot that came due meanwhile.
+	from := now
+	if _, retry := s.retryOf(r); retry {
+		from = fromUnixSeconds(r.NextAt)
+	}
+	future, err := NextDue(r.Cron, r.Zone, from)
 	if err != nil {
 		s.needsReview(ctx, r, r.Revision, 1)
 		return
@@ -86,12 +93,66 @@ func (s *Schedules) dispatch(ctx context.Context, r scheduleRow) {
 			unixSeconds(future), status, c.revision, c.id, c.at, r.ID, r.Revision, r.NextAt)
 		return err
 	})
+	if err == nil && ok {
+		s.forgetRetry(r.ID)
+	}
 	if err != nil || !ok || status != StatusRunning {
 		return
 	}
 	if err := s.o.Workflows.StartScheduled(ctx, s.scheduledRun(r, c)); err != nil {
-		s.settleFailedStart(ctx, r, c.id.String, err)
+		s.settleFailedStart(ctx, r, c.id.String, now, err)
 	}
+}
+
+// retrySlot is a slot skipped for lack of capacity: its time (next_at)
+// and until when it is tried again.
+type retrySlot struct {
+	at    float64
+	until time.Time
+}
+
+// retryOf reports whether r's due slot is one skipped for lack of
+// capacity, and until when it may still start.
+func (s *Schedules) retryOf(r scheduleRow) (time.Time, bool) {
+	s.retryMu.Lock()
+	defer s.retryMu.Unlock()
+	rs, ok := s.retries[r.ID]
+	if !ok || rs.at != r.NextAt {
+		delete(s.retries, r.ID)
+		return time.Time{}, false
+	}
+	return rs.until, true
+}
+
+// expireRetries drops the retries that ended unseen, such as those of a
+// deleted or edited schedule; one whose slot is still due is decided by
+// slotStatus first, which needs it.
+func (s *Schedules) expireRetries(now time.Time) {
+	s.retryMu.Lock()
+	defer s.retryMu.Unlock()
+	for id, rs := range s.retries {
+		if now.Sub(rs.until) > time.Hour {
+			delete(s.retries, id)
+		}
+	}
+}
+
+func (s *Schedules) forgetRetry(id string) {
+	s.retryMu.Lock()
+	delete(s.retries, id)
+	s.retryMu.Unlock()
+}
+
+// retryUntil is until when a slot of r skipped at now may be tried again:
+// retryFor after the slot, never past the next slot of the schedule. ok is
+// false when that time has passed.
+func retryUntil(r scheduleRow, now time.Time) (time.Time, bool) {
+	slot := fromUnixSeconds(r.NextAt)
+	until := slot.Add(retryFor)
+	if next, err := NextDue(r.Cron, r.Zone, slot); err == nil && next.Before(until) {
+		until = next
+	}
+	return until, now.Before(until)
 }
 
 // slotStatus decides how a due slot is recorded: running, missed, or an
@@ -103,7 +164,13 @@ func (s *Schedules) slotStatus(ctx context.Context, r scheduleRow, now time.Time
 	case r.ClaimID.Valid:
 		return StatusOverlap, true
 	case now.Sub(fromUnixSeconds(r.NextAt)) >= missedAfter:
-		return StatusMissed, true
+		until, retry := s.retryOf(r)
+		if !retry {
+			return StatusMissed, true
+		}
+		if !now.Before(until) {
+			return StatusSkipped, true
+		}
 	}
 	// A detached step outlives the claim of its run (a restart during the
 	// step). Unless it is known to be over, the slot waits.
@@ -189,13 +256,30 @@ func (s *Schedules) scheduledRun(r scheduleRow, c slotClaim) ScheduledRun {
 
 // settleFailedStart records a run that did not start: lack of capacity
 // skips the slot, a refused start pauses the schedule for review, and an
-// ambiguous start pauses it with an unknown outcome.
-func (s *Schedules) settleFailedStart(ctx context.Context, r scheduleRow, claim string, err error) {
+// ambiguous start pauses it with an unknown outcome. A slot skipped
+// because every run slot was in use (busy) stays due, so a later tick
+// starts it once a run ends (retryUntil).
+func (s *Schedules) settleFailedStart(ctx context.Context, r scheduleRow, claim string, now time.Time, err error) {
 	notDispatched, skip := transient(err)
+	var nd *NotDispatchedError
+	until, retry := retryUntil(r, now)
+	retry = retry && errors.As(err, &nd) && nd.Code == fault.Busy
 	ctx = context.WithoutCancel(ctx)
 	_ = s.o.DB.Write(ctx, func(tx *store.Tx) error {
 		var err error
 		switch {
+		case notDispatched && retry:
+			var ok bool
+			// The revision goes back too: no run started under this claim,
+			// and a review prepared while the slot waits stays valid.
+			ok, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = ?, next_at = ?,
+				revision = CASE WHEN revision = ? THEN ? ELSE revision END
+				WHERE id = ? AND claim_id = ?`, StatusSkipped, r.NextAt, r.Revision+1, r.Revision, r.ID, claim)
+			if err == nil && ok {
+				s.retryMu.Lock()
+				s.retries[r.ID] = retrySlot{at: r.NextAt, until: until}
+				s.retryMu.Unlock()
+			}
 		case notDispatched && skip:
 			// Capacity only skips this slot.
 			_, err = execOne(ctx, tx, `UPDATE automation_schedules SET claim_id = NULL, claimed_at = NULL, last_status = ?

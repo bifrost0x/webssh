@@ -984,14 +984,6 @@ body[data-theme="paper"] .terminal-pane {
     border-color: var(--accent-primary);
 }
 
-.tab-row-divider {
-    width: 1px;
-    height: 16px;
-    background: var(--border-color);
-    margin: 0 2px;
-    flex-shrink: 0;
-}
-
 .tab-row-icon-btn {
     display: flex;
     align-items: center;

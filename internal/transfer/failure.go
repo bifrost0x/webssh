@@ -80,6 +80,12 @@ func failureOf(err error, op operation) Failure {
 			f.LinkPath, f.Message = rel, "Folder downloads do not include symbolic links: "+rel
 		}
 	}
+	if se, ok := errors.AsType[*specialError](err); ok && op == opFolder && code == fault.TransferUnavailable {
+		if rel, shown := showablePath(se.rel); shown {
+			f.LinkPath, f.Reason = rel, ReasonSpecialFile
+			f.Message = "Folder downloads include only regular files and folders: " + rel
+		}
+	}
 	return f
 }
 

@@ -43,6 +43,8 @@ function loadManager({disconnectSessionAction = 'retry'} = {}) {
             socket: {emit: (event, payload) => sent.push({event, payload})},
             showNotification() {}, clearConnectionProfileState() {},
             prepareSessionReconnectJump: () => ({}),
+            SessionReconnectPlan: require('../../static/js/session-reconnect-plan.js'),
+            ProfileManager: {profiles: [], keysLoaded: true, keys: [{id: 'key', usable: true}]},
         },
         setTimeout: fn => fn(),
     };
@@ -129,7 +131,6 @@ test('key reconnect of a Herdr session sends the Herdr mode with its profile and
     const {manager, sent} = loadManager();
     manager.getDisplayLabel = () => 'label';
     manager.closeSession = () => {};
-    manager.reconnectRoute = () => ({});
     manager.sessions.h = {host: 'agents.example', port: 22, username: 'dev', connected: true,
         profileId: 'saved', herdr: true, useHerdr: true, keyId: 'key', authType: 'key'};
     await manager.requestReconnect('h');
@@ -147,7 +148,6 @@ test('form reconnect of a Herdr session clears a default tmux choice so Herdr is
         manager.getDisplayLabel = () => 'label';
         manager.closeSession = () => {};
         manager.removeSessionUI = () => {};
-        manager.reconnectRoute = () => ({});
         field('useTmuxCheck').checked = true;
         manager.sessions.h = {host: 'agents.example', port: 22, username: 'dev', connected: true,
             profileId: 'saved', herdr: true, useHerdr: true, authType: 'password'};

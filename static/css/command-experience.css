@@ -94,8 +94,7 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
 #commandSetForm .command-set-steps-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; color: var(--command-set-accent); }
 #commandSetForm .command-set-step { padding: 18px; margin-bottom: 16px; border: 1px solid var(--ws2-border-strong); border-radius: 10px; background: var(--ws2-panel); animation: command-step-appear 180ms ease-out; }
 #commandSetForm .command-set-step textarea { min-height: 74px; font-family: var(--font-mono); }
-#commandSetForm :is(.command-set-step-header,.command-set-step-actions) { flex-wrap: wrap; gap: 8px; }
-#commandSetForm .command-set-step-actions button { min-width: 44px; min-height: 44px; }
+#commandSetForm .command-set-step-header { flex-wrap: wrap; gap: 8px; }
 #commandSetForm .command-set-step-number { border-radius: 7px; background: color-mix(in srgb, var(--command-set-accent) 15%, var(--ws2-surface)); color: var(--command-set-accent); padding: 6px 10px; }
 #commandSetForm :is(.command-set-advanced,.command-set-draft-preview) { margin-block: 20px; padding: 16px; border: 1px solid var(--ws2-border); border-radius: 10px; background: var(--ws2-surface); }
 #commandSetForm .command-set-advanced summary { cursor: pointer; padding-block: 8px; min-height: 44px; box-sizing: border-box; }

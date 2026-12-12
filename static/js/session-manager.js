@@ -675,6 +675,16 @@ const SessionManager = {
         this.removeSessionUI(sessionId, {showNeighbour: true});
     },
 
+    // The session that replaces this one in a reconnect keeps its name; the
+    // endpoint key is the fallback when the server answers with a new id.
+    rememberDisplayName(session) {
+        this.pendingDisplayName = session.displayName;
+        this.pendingDisplayNames = this.pendingDisplayNames || {};
+        if (session.displayName) {
+            this.pendingDisplayNames[this.endpointKey(session.host, session.port, session.username)] = session.displayName;
+        }
+    },
+
     getDetachedSessions() {
         return Object.values(this.detachedSessions);
     },
@@ -702,29 +712,23 @@ const SessionManager = {
             return;
         }
 
-        const route = this.reconnectRoute(session);
-        if (route.requiresForm || ((session.viaJump || session.jumpHostId || session.viaSocks || session.socksProxyId)
-                && !session.keyId && session.authType !== 'tailscale')) {
+        // Decide before anything is closed: a live session stays open when its
+        // reconnect needs the form (a deleted key, a password, an unsaved route).
+        const plan = this.reconnectPlan(session);
+        if (plan.mode === 'form') {
+            if (!session.isPersistentCandidate) this.rememberDisplayName(session);
             this.prefillConnectionForm(sessionId, true);
             return;
         }
 
-        const label = this.getDisplayLabel(sessionId, session.username, session.host);
-
-        // Persistent key and Tailscale sessions can reconnect directly. A
-        // password-backed candidate must reopen the form for its password.
         if (session.isPersistentCandidate) {
-            const authType = session.authType || (session.keyId ? 'key' : 'password');
-            if (session.keyId || authType === 'tailscale') {
-                this.directReconnect(sessionId);
-            } else {
-                this.prefillConnectionForm(sessionId);
-            }
+            this.directReconnect(sessionId);
             return;
         }
 
         // Active session — disconnect first, then reconnect
         if (session.connected) {
+            const label = this.getDisplayLabel(sessionId, session.username, session.host);
             const message = window.i18n
                 ? i18n.t('session.reconnectConfirm').replace('{label}', () => label)
                 : `Reconnect session "${label}"?`;
@@ -736,100 +740,33 @@ const SessionManager = {
             if (this.sessions[sessionId] !== session || !session.connected) {
                 return;
             }
-
-            const host = session.host;
-            const port = session.port;
-            const username = session.username;
-            const displayName = session.displayName;
-            const useTmux = session.useTmux;
-            const tmuxSessionName = session.tmuxSessionName;
-            const useHerdr = session.useHerdr === true && !useTmux;
-            const keyId = session.keyId;
-            const authType = session.authType || (keyId ? 'key' : 'password');
-
-            // Store display name for reconnect
-            this.pendingDisplayName = displayName;
-            this.pendingDisplayNames = this.pendingDisplayNames || {};
-            if (displayName) {
-                this.pendingDisplayNames[this.endpointKey(host, port, username)] = displayName;
+            // The key or route may have been deleted while the question was open.
+            const confirmed = this.reconnectPlan(session);
+            if (confirmed.mode === 'form') {
+                this.rememberDisplayName(session);
+                this.prefillConnectionForm(sessionId, true);
+                return;
             }
+
+            const connectionData = window.SessionReconnectPlan.reconnectPayload(session, confirmed);
+            // app.js treats a reconnect_ request id as the reconnect of an
+            // existing tab; startConnection would give it a req_ id instead.
+            connectionData.client_request_id = `reconnect_${Date.now().toString(36)}`;
+            this.rememberDisplayName(session);
 
             // Disconnect the current session (sends ssh_disconnect to server)
             this.closeSession(sessionId, {showNeighbour: false});
 
-            // Key and Tailscale sessions can reconnect without prompting for a
-            // password. Password sessions reopen the pre-filled modal.
-            if (keyId || authType === 'tailscale') {
-                setTimeout(() => {
-                    if (window.socket) {
-                        const connectionData = {
-                            host: host,
-                            port: parseInt(port),
-                            username: username,
-                            profile_id: session.profileId || null,
-                            profile_context_optional: true,
-                            client_request_id: `reconnect_${Date.now().toString(36)}`,
-                            auth_type: authType,
-                            display_name: displayName
-                        };
-                        if (useHerdr) {
-                            connectionData.use_herdr = true;
-                        } else {
-                            connectionData.use_tmux = useTmux;
-                            connectionData.reconnect_tmux_name = useTmux ? tmuxSessionName : null;
-                        }
-                        if (authType === 'key') {
-                            connectionData.key_id = keyId;
-                        }
-                        if (route.proxyJump) connectionData.proxy_jump = route.proxyJump;
-                        if (route.socksProxy) connectionData.socks_proxy = route.socksProxy;
-                        window.SSHGatewayDialog?.prepare(connectionData);
-                        window.socket.emit('ssh_connect', connectionData);
-                        const message = window.i18n
-                            ? i18n.t('session.reconnecting').replace('{label}', () => label)
-                            : `Reconnecting to ${label}...`;
-                        window.showNotification(message, 'info');
-                    }
-                }, 500);
-            } else {
-                // No key_id — open pre-filled connection modal
-                setTimeout(() => {
-                    window.clearConnectionProfileState();
-                    this.pendingReconnectProfileId = session.profileId || null;
-                    this.pendingReconnectHerdr = useHerdr;
-                    const hostInput = document.getElementById('hostInput');
-                    const portInput = document.getElementById('portInput');
-                    const userInput = document.getElementById('usernameInput');
-                    if (hostInput) hostInput.value = host;
-                    if (portInput) portInput.value = port;
-                    if (userInput) userInput.value = username;
-
-                    const authTypeSelect = document.getElementById('authTypeSelect');
-                    if (authTypeSelect) {
-                        authTypeSelect.value = authType;
-                        authTypeSelect.dispatchEvent(new Event('change'));
-                    }
-
-                    if (useTmux) {
-                        const tmuxCheck = document.getElementById('useTmuxCheck');
-                        if (tmuxCheck) tmuxCheck.checked = true;
-                        this.pendingReconnectTmux = tmuxSessionName || null;
-                    } else if (useHerdr) {
-                        // A deployment-wide tmux default would otherwise win over Herdr.
-                        const tmuxCheck = document.getElementById('useTmuxCheck');
-                        if (tmuxCheck) tmuxCheck.checked = false;
-                        this.pendingReconnectTmux = null;
-                    }
-
-                    const modal = document.getElementById('connectionModal');
-                    if (window.ModalManager && modal) {
-                        window.ModalManager.open(modal);
-                    } else if (modal) {
-                        modal.classList.add('show');
-                    }
-                    this.focusReconnectForm();
-                }, 300);
-            }
+            setTimeout(() => {
+                if (window.socket) {
+                    window.SSHGatewayDialog?.prepare(connectionData);
+                    window.socket.emit('ssh_connect', connectionData);
+                    const message = window.i18n
+                        ? i18n.t('session.reconnecting').replace('{label}', () => label)
+                        : `Reconnecting to ${label}...`;
+                    window.showNotification(message, 'info');
+                }
+            }, 500);
         }
     },
 
@@ -1963,12 +1900,11 @@ const SessionManager = {
         }
     },
 
-    reconnectRoute(session) {
-        if (window.prepareSessionReconnectJump) {
-            return window.prepareSessionReconnectJump(session);
-        }
-        return {requiresForm: Boolean(session.viaJump || session.jumpHostId || session.viaSocks || session.socksProxyId
-            || session.reconnectRouteKnown === false)};
+    reconnectPlan(session) {
+        const profiles = window.ProfileManager;
+        return window.SessionReconnectPlan.reconnectPlan(session, {keys: profiles?.keys || [],
+            keysLoaded: profiles?.keysLoaded === true,
+            jumpHosts: window.JumpHostManager, socksProxies: window.SocksProxyManager});
     },
 
     prefillConnectionForm(sessionId, forceForm = false) {
@@ -1979,10 +1915,7 @@ const SessionManager = {
 
         const authType = session.authType || (session.keyId ? 'key' : 'password');
 
-        // Key and Tailscale persistent sessions can reconnect directly without
-        // opening the connection modal.
-        if (!forceForm && session.isPersistentCandidate && session.useTmux
-                && (session.keyId || authType === 'tailscale')) {
+        if (!forceForm && session.isPersistentCandidate && this.reconnectPlan(session).mode === 'direct') {
             this.directReconnect(sessionId);
             return;
         }
@@ -2085,31 +2018,13 @@ const SessionManager = {
     retryEndedSession(sessionId) {
         const session = this.sessions[sessionId];
         if (!session) return;
-        const authType = session.authType || (session.keyId ? 'key' : 'password');
-        const ready = authType === 'tailscale' || (authType === 'key'
-            && window.ProfileManager?.keys?.some(key => key.id === session.keyId && key.usable === true));
-        const route = ready && this.reconnectRoute(session);
+        const plan = this.reconnectPlan(session);
         if (session.isPersistentCandidate || session.closeReason === this.TAILNET_CLOSE_REASON
-                || !ready || route.requiresForm || !window.startConnection) {
+                || plan.mode === 'form' || !window.startConnection) {
             this.prefillConnectionForm(sessionId);
             return;
         }
-        const connectionData = {
-            host: session.host,
-            port: parseInt(session.port),
-            username: session.username,
-            profile_id: session.profileId || null,
-            profile_context_optional: true,
-            auth_type: authType,
-            display_name: session.displayName,
-        };
-        if (authType === 'key') connectionData.key_id = session.keyId;
-        if (session.useTmux) {
-            connectionData.use_tmux = true;
-            connectionData.reconnect_tmux_name = session.tmuxSessionName;
-        } else if (session.useHerdr) connectionData.use_herdr = true;
-        if (route.proxyJump) connectionData.proxy_jump = route.proxyJump;
-        if (route.socksProxy) connectionData.socks_proxy = route.socksProxy;
+        const connectionData = window.SessionReconnectPlan.reconnectPayload(session, plan);
         const pane = this.paneAssignments.indexOf(sessionId);
         if (!window.startConnection(connectionData, pane === -1 ? null : pane)) {
             window.showNotification(window.i18n
@@ -2133,20 +2048,16 @@ const SessionManager = {
         if (!session || !session.isPersistentCandidate) {
             return;
         }
-        const route = this.reconnectRoute(session);
-        if (route.requiresForm) {
+        const plan = this.reconnectPlan(session);
+        if (plan.mode === 'form') {
             this.prefillConnectionForm(sessionId, true);
             return;
         }
 
-        const host = session.host;
-        const port = session.port;
-        const username = session.username;
-        const keyId = session.keyId;
-        const authType = session.authType || (keyId ? 'key' : 'password');
-        const tmuxSessionName = session.tmuxSessionName;
-        const displayName = session.displayName;
-
+        const {host, port, username, displayName} = session;
+        // Built before the tab is removed; reconnect_ marks it as the reconnect of a tab.
+        const connectionData = window.SessionReconnectPlan.reconnectPayload(session, plan);
+        connectionData.client_request_id = `reconnect_${Date.now().toString(36)}`;
 
         // Store display name BEFORE removing UI so it survives the reconnect
         this.pendingDisplayName = displayName;
@@ -2161,23 +2072,6 @@ const SessionManager = {
 
         // Emit reconnect directly
         if (window.socket) {
-            const connectionData = {
-                host: host,
-                port: parseInt(port),
-                username: username,
-                profile_id: session.profileId || null,
-                profile_context_optional: true,
-                client_request_id: `reconnect_${Date.now().toString(36)}`,
-                auth_type: authType,
-                use_tmux: true,
-                reconnect_tmux_name: tmuxSessionName,
-                display_name: displayName
-            };
-            if (authType === 'key') {
-                connectionData.key_id = keyId;
-            }
-            if (route.proxyJump) connectionData.proxy_jump = route.proxyJump;
-            if (route.socksProxy) connectionData.socks_proxy = route.socksProxy;
             window.SSHGatewayDialog?.prepare(connectionData);
             window.socket.emit('ssh_connect', connectionData);
             const label = `${username}@${host}`;

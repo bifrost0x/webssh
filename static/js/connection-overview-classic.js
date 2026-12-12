@@ -527,8 +527,7 @@
                         // Re-resolve after opening the existing dialog; its handlers own
                         // profile clearing, credential review and connection selection.
                         const current = win.ConnectionHistory.getHistory();
-                        const index = current.findIndex(value => value.host === entry.host
-                            && value.port === entry.port && value.username === entry.username);
+                        const index = current.findIndex(value => win.SavedHostRoute.sameEndpoint(value, entry));
                         if (index >= 0) byId('recentConnectionsList').children[index]?.click();
                     });
                     item.dataset.overviewKey = JSON.stringify([entry.host, entry.port, entry.username]);

@@ -119,6 +119,7 @@ func (f *fakePending) Complete(_ http.ResponseWriter, r *http.Request, userID in
 	return "/next", nil
 }
 
+func (f *fakePending) Confirm(context.Context, int64) error             { return nil }
 func (f *fakePending) Discard(http.ResponseWriter, *http.Request) error { return nil }
 
 type fakeDirect struct {
