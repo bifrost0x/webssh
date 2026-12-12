@@ -206,6 +206,12 @@ const ProfileManager = {
             document.getElementById('profileEditorNewKeyName')?.focus();
         });
         document.getElementById('profileEditorCancelKeyBtn')?.addEventListener('click', () => {
+            // Cancel discards the draft; a pasted private key must not stay
+            // in the hidden form until the editor is opened again.
+            for (const id of ['profileEditorNewKeyName', 'profileEditorNewKeyContent']) {
+                const field = document.getElementById(id);
+                if (field) field.value = '';
+            }
             this.setInlineKeyPanelExpanded(false);
         });
         document.getElementById('profileEditorUploadKeyBtn')?.addEventListener('click', () => {
