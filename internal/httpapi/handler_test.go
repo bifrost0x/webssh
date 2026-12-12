@@ -254,6 +254,24 @@ func TestPanicBecomes500(t *testing.T) {
 	}
 }
 
+func TestPanicAfterWriteAborts(t *testing.T) {
+	e := newEdge(t)
+	e.h.Mux().HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("part one;"))
+		panic("boom")
+	})
+	defer func() {
+		if v := recover(); v != http.ErrAbortHandler {
+			t.Fatalf("recovered %v, want http.ErrAbortHandler", v)
+		}
+		if !strings.Contains(e.logs.String(), "handler panicked") {
+			t.Fatal("panic not logged")
+		}
+	}()
+	e.do(req{target: "/login"})
+	t.Fatal("a panic after the first write ended as a complete response")
+}
+
 func TestRequestLogHasNoSecrets(t *testing.T) {
 	e := newEdge(t)
 	e.h.Mux().HandleFunc("GET /login", echo)
