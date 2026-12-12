@@ -57,6 +57,31 @@ def test_pages_workflow_publishes_product_root_and_code_graph_subpath():
     assert 'python scripts/prepare_pages.py' in PAGES_WORKFLOW.read_text(encoding='utf-8')
 
 
+def test_security_txt_names_the_private_reporting_channels(tmp_path):
+    from datetime import datetime, timezone
+    graph = tmp_path / 'graph.html'
+    graph.write_text('''<!doctype html><html><head><title>Code graph</title>
+<script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js" integrity="sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"></script>
+</head><body><input type="checkbox" id="select-all-cb" checked></body></html>''', encoding='utf-8')
+    output = tmp_path / 'public'
+    packager().prepare_pages(ROOT, graph, output, now=datetime(2026, 12, 12, 8, 30, tzinfo=timezone.utc))
+    fields = {}
+    for line in (output / '.well-known/security.txt').read_text(encoding='utf-8').splitlines():
+        name, value = line.split(': ', 1)
+        fields.setdefault(name, []).append(value)
+    policy = (ROOT / 'SECURITY.md').read_text(encoding='utf-8')
+    assert fields['Expires'] == ['2027-12-12T08:30:00Z']
+    assert fields['Canonical'] == ['https://getwebssh.com/.well-known/security.txt']
+    for contact in fields['Contact']:
+        assert contact.removeprefix('mailto:') in policy
+    assert fields['Policy'][0].endswith('/SECURITY.md')
+
+
+def test_pages_upload_keeps_the_well_known_directory():
+    workflow = PAGES_WORKFLOW.read_text(encoding='utf-8')
+    assert 'include-hidden-files: true' in workflow
+
+
 def test_packaged_site_preserves_project_and_font_license_notices(built_site):
     for name in ('LICENSE', 'THIRD-PARTY-NOTICES', 'NOTICE'):
         assert (built_site / name).read_bytes() == (ROOT / name).read_bytes()
