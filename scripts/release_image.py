@@ -11,6 +11,11 @@ DIGEST = re.compile(r'sha256:[0-9a-f]{64}')
 REVISION = re.compile(r'[0-9a-f]{40}')
 REPOSITORY = re.compile(r'[a-z0-9.-]+(?::[0-9]+)?/[a-z0-9._/-]+')
 TAG = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}')
+# A tag naming one exact release (3.5.6, 3.5.6-debug, 3.6.0-rc.1) is
+# written once; rolling tags such as 3.5, latest and main move.
+RELEASE_TAG = re.compile(r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?')
+# What the registry answers for a tag that does not exist yet.
+MISSING_TAG = re.compile(r'not found|manifest unknown|name unknown', re.IGNORECASE)
 PLATFORMS = frozenset({'linux/amd64', 'linux/arm64'})
 # Dockerfile targets published from one run; each keeps its own candidate tag.
 VARIANTS = {'release': '', 'debug': '-debug'}
@@ -189,12 +194,32 @@ def promote(image, digest, revision, tags, *, require_current_main=False,
         ).stdout.strip()
         if remote != revision + '\trefs/heads/main':
             raise ValueError('Source revision is no longer the current main commit')
+    for tag in tags:
+        if RELEASE_TAG.fullmatch(tag[len(prefix):]):
+            _require_unpublished_or_same(tag, digest, runner)
     _docker(arguments, runner)
     for tag in tags:
         actual = _docker(['inspect', '--format', '{{.Manifest.Digest}}', tag], runner)
         if actual != digest:
             raise ValueError(f'Published tag has an unexpected digest: {tag}')
     return {**evidence, 'tags': tags}
+
+
+def _require_unpublished_or_same(tag, digest, runner):
+    """Refuse to move a release tag that already names another image.
+
+    A rerun of the same release finds the tag on the same digest and passes;
+    a second workflow run with a rebuilt image does not. Any other failure to
+    read the tag stops the promotion as well.
+    """
+    try:
+        current = _docker(['inspect', '--format', '{{.Manifest.Digest}}', tag], runner)
+    except subprocess.CalledProcessError as error:
+        if MISSING_TAG.search(f'{error.stderr or ""}{error.stdout or ""}'):
+            return
+        raise ValueError(f'Release tag could not be read before publication: {tag}') from error
+    if current != digest:
+        raise ValueError(f'Release tag already names another image: {tag}')
 
 
 def main():
