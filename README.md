@@ -168,6 +168,18 @@ on the [product site](https://getwebssh.com/features.html).
   <img src="assets/mobile-workspace.png" alt="WebSSH mobile terminal workspace with responsive session controls and connection status" width="360">
 </p>
 
+## How It Works
+
+Three short interactive explainers, each built from the code and the Wiki:
+
+<table>
+  <tr>
+    <td align="center" width="33%"><a href="https://getwebssh.com/explain/terminal-flow.html"><img src="docs/media/explain/terminal-flow.png" alt="Interactive explainer: how terminal output flows from the SSH host to the browser with backpressure" width="360"></a><br><a href="https://getwebssh.com/explain/terminal-flow.html">Terminal output and backpressure</a></td>
+    <td align="center" width="33%"><a href="https://getwebssh.com/explain/tmux-sessions.html"><img src="docs/media/explain/tmux-sessions.png" alt="Interactive explainer: detaching, ending and resuming a tmux session" width="360"></a><br><a href="https://getwebssh.com/explain/tmux-sessions.html">Detach, end and resume tmux</a></td>
+    <td align="center" width="33%"><a href="https://getwebssh.com/explain/host-key-trust.html"><img src="docs/media/explain/host-key-trust.png" alt="Interactive explainer: trusting an SSH host key on first use and handling a changed key" width="360"></a><br><a href="https://getwebssh.com/explain/host-key-trust.html">Host-key trust</a></td>
+  </tr>
+</table>
+
 ## Security Boundary
 
 <p align="center">

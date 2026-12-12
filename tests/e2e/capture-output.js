@@ -23,7 +23,7 @@ const PUBLISHED_CAPTURE_ASSETS = new Set([
 ]);
 
 // Every published capture shows the same theme, so the README reads as one product.
-const CAPTURE_THEME = 'arctic-ice';
+const CAPTURE_THEME = 'glass';
 
 /** Switch the page to the capture theme and let its scene and fonts settle. */
 async function applyCaptureTheme(page) {

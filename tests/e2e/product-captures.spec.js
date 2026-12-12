@@ -8,7 +8,7 @@ const {
     openKeyManagement,
     THEMES,
 } = require('./helpers');
-const { applyCaptureTheme, captureOutputPath: repositoryCaptureOutputPath } = require('./capture-output');
+const { CAPTURE_THEME, applyCaptureTheme, captureOutputPath: repositoryCaptureOutputPath } = require('./capture-output');
 
 const DESKTOP_VIEWPORT = { width: 1920, height: 1080 };
 const DESKTOP_DEVICE_SCALE_FACTOR = 4 / 3;
@@ -1118,7 +1118,7 @@ test('captures the theme editor with a copy of a built-in theme', async ({ page 
     await login(page);
     await page.goto('/settings#preferences');
     const select = page.locator('#settingsThemeSelect');
-    await select.selectOption('arctic-ice');
+    await select.selectOption(CAPTURE_THEME);
     await expect(select).toBeEnabled();
     await page.locator('#themeCopy').click();
     await page.locator('#themeEditorName').fill('Amber lodge');
@@ -1230,7 +1230,7 @@ test('captures the dashboard and every supported theme', async ({page}, info) =>
         }
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
     }
-    await page.evaluate(()=>{ThemePreference.store('arctic-ice');document.body.dataset.theme='arctic-ice';});
+    await page.evaluate(t=>{ThemePreference.store(t);document.body.dataset.theme=t;}, CAPTURE_THEME);
     if (captureAssetsEnabled()) await page.waitForTimeout(700);
     await captureDesktopStill(page,'dashboard.png',info);
     await assertCaptureNetworkClean(page);
@@ -1242,7 +1242,7 @@ test('captures dashboard arrangement and host discovery', async ({page}, info) =
     await login(page);
     await installSshConnectTrap(page);
     await sanitizeSeededCatalog(page);
-    await page.evaluate(()=>{ThemePreference.store('arctic-ice');document.body.dataset.theme='arctic-ice';});
+    await page.evaluate(t=>{ThemePreference.store(t);document.body.dataset.theme=t;}, CAPTURE_THEME);
     await page.locator('#overviewNavBtn').click();
     await expect(page.locator('#overviewHostList .od-host').first()).toBeVisible();
     await page.evaluate(()=>{document.querySelector('#connectionOverview').dataset.username='operator';window.dispatchEvent(new Event('languageChanged'));});

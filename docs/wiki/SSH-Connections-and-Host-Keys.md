@@ -135,6 +135,10 @@ used"); the other keys keep working.
 
 ## Host-key trust
 
+[![Interactive explainer of host-key trust on first use](https://github.com/bifrost0x/webssh/blob/main/docs/media/explain/host-key-trust.png?raw=true)](https://getwebssh.com/explain/host-key-trust.html)
+
+Step through the first-use prompt, a matching key and a changed key ([open the explainer](https://getwebssh.com/explain/host-key-trust.html)).
+
 WebSSH uses persistent trust on first use (TOFU):
 
 1. On the first terminal connection to a host identity, review the SHA-256

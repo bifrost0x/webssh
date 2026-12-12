@@ -294,6 +294,10 @@ example because the connection had already dropped. End it on that host with
 
 ### Closing a tmux tab
 
+[![Interactive explainer of detaching, ending and resuming a tmux session](https://github.com/bifrost0x/webssh/blob/main/docs/media/explain/tmux-sessions.png?raw=true)](https://getwebssh.com/explain/tmux-sessions.html)
+
+Step through Detach, End tmux and Continue working, with and without tmux ([open the explainer](https://getwebssh.com/explain/tmux-sessions.html)).
+
 Closing the tab of a connected tmux session asks what to do with tmux:
 
 - **Detach (keeps running)** closes the tab and leaves tmux running on the
