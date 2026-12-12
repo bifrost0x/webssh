@@ -119,6 +119,14 @@ updates:
           - "minor"
           - "patch"
 
+    # golang.org/x/crypto/x509roots/fallback is a module of its own inside
+    # the x/crypto repository with pseudo-versions only. Dependabot reads it
+    # as part of the golang.org/x/crypto release, offers that version and
+    # fails the whole update job; the fallback roots are bumped by hand
+    # with the other dependencies of a batch.
+    ignore:
+      - dependency-name: "golang.org/x/crypto/x509roots/fallback"
+
   # Modules of the go-smb2 fork (third_party/README.md); the root go.mod
   # replaces the module with this directory, so its go.mod pins what the
   # fork links.
