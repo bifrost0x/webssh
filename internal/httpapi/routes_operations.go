@@ -11,6 +11,7 @@ var operationsBuilt = []route{
 	{"GET /admin/api/operations/details", AccessAdmin},
 	{"POST /admin/api/operations/sessions/{session_ref}/disconnect", AccessAdmin},
 	{"POST /admin/api/operations/transfers/{transfer_id}/cancel", AccessAdmin},
+	{"GET /admin/api/security-check", AccessAdmin},
 	{"GET /admin/api/settings", AccessAdmin},
 	{"POST /admin/api/settings", AccessAdmin},
 	{"POST /api/account/support-report", AccessUser},

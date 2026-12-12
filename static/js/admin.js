@@ -532,9 +532,97 @@
         document.getElementById('tab-operations').setAttribute('aria-busy', String(operationsLoading));
     }
 
+    // The security check: one line per fact, a warning mark only where the
+    // administrator may want to act, and a link to the page that explains it.
+    const SECURITY_CHECK_WIKI = 'https://github.com/bifrost0x/webssh/wiki/';
+    function securityCheckLines(check) {
+        const line = (attention, key, fallback, page, values = {}) => ({
+            attention,
+            text: Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key, fallback)),
+            href: SECURITY_CHECK_WIKI + page,
+        });
+        const admins = check.administrators;
+        const without = check.administrators_without_second_factor;
+        return [
+            check.browser_https
+                ? line(false, 'securityCheck.httpsOn', 'This page reached WebSSH over HTTPS.', 'Reverse-Proxy-and-Subfolder-Deployment')
+                : line(true, 'securityCheck.httpsOff', 'This page reached WebSSH over plain HTTP. Sign-in data crosses the network unencrypted; saved passwords and passkeys need HTTPS.', 'Reverse-Proxy-and-Subfolder-Deployment'),
+            check.secure_cookie
+                ? line(false, 'securityCheck.cookieSecure', 'Sign-in cookies are sent over HTTPS only.', 'Security-Model-and-Hardening')
+                : line(check.browser_https, 'securityCheck.cookieNotSecure', 'Sign-in cookies are also sent over plain HTTP (SESSION_COOKIE_SECURE is off).', 'Security-Model-and-Hardening'),
+            check.host_restriction
+                ? line(false, 'securityCheck.hostsSet', 'ALLOWED_HOSTS limits the host names WebSSH answers to.', 'Configuration-Reference')
+                : line(true, 'securityCheck.hostsUnset', 'ALLOWED_HOSTS is not set: WebSSH answers to every host name, which leaves it open to DNS rebinding.', 'Configuration-Reference'),
+            {
+                off: line(false, 'securityCheck.proxyOff', 'Forwarded client addresses are not trusted (TRUSTED_PROXIES is 0).', 'Reverse-Proxy-and-Subfolder-Deployment'),
+                restricted: line(false, 'securityCheck.proxyRestricted', 'Forwarded client addresses are trusted only from TRUSTED_PROXY_CIDRS.', 'Reverse-Proxy-and-Subfolder-Deployment'),
+                any_peer: line(true, 'securityCheck.proxyAnyPeer', 'Forwarded client addresses are trusted from any sender. Set TRUSTED_PROXY_CIDRS, or audit addresses and rate limits can be forged.', 'Reverse-Proxy-and-Subfolder-Deployment'),
+            }[check.proxy_trust],
+            check.registration_open
+                ? line(true, 'securityCheck.registrationOpen', 'Registration is open: anyone who reaches the sign-in page can create an account.', 'Users-and-Account-Management')
+                : line(false, 'securityCheck.registrationClosed', 'Registration is closed.', 'Users-and-Account-Management'),
+            without > 0
+                ? line(true, 'securityCheck.adminsWithoutFactor', '{count} of {total} administrators sign in without a second factor.', 'Passkeys-and-Recovery-Codes', {count: without, total: admins})
+                : line(false, 'securityCheck.adminsWithFactor', 'Every administrator signs in with a second factor.', 'Passkeys-and-Recovery-Codes'),
+            check.internal_ssh_blocked
+                ? line(false, 'securityCheck.internalBlocked', 'SSH to internal and private addresses is blocked.', 'Security-Model-and-Hardening')
+                : line(false, 'securityCheck.internalAllowed', 'SSH to internal and private addresses is allowed.', 'Security-Model-and-Hardening'),
+            line(false, 'securityCheck.profile', 'Deployment profile {profile}, version {version}.', 'Production-Deployment', {profile: check.profile, version: check.version}),
+        ].filter(Boolean);
+    }
+
+    function validSecurityCheck(check) {
+        return check && ['browser_https', 'secure_cookie', 'host_restriction', 'registration_open', 'internal_ssh_blocked']
+            .every(key => typeof check[key] === 'boolean')
+            && ['off', 'restricted', 'any_peer'].includes(check.proxy_trust)
+            && Number.isInteger(check.administrators) && Number.isInteger(check.administrators_without_second_factor)
+            && /^[a-z]{1,16}$/.test(check.profile) && typeof check.version === 'string' && check.version.length <= 64;
+    }
+
+    async function loadSecurityCheck() {
+        const list = document.getElementById('securityCheckList');
+        const status = document.getElementById('securityCheckStatus');
+        if (!list || !status) return;
+        status.textContent = t('operations.loading', 'Loading…');
+        let check = null;
+        try {
+            check = await api('/admin/api/security-check', { cache: 'no-store' });
+        } catch {
+            check = null;
+        }
+        if (!validSecurityCheck(check)) {
+            list.replaceChildren();
+            status.textContent = t('securityCheck.failed', 'The security check could not be loaded.');
+            return;
+        }
+        status.textContent = '';
+        list.replaceChildren(...securityCheckLines(check).map(({attention, text, href}) => {
+            const item = document.createElement('li');
+            item.classList.toggle('needs-attention', attention);
+            if (attention) {
+                const icon = document.createElement('span');
+                icon.className = 'material-icons';
+                icon.setAttribute('aria-hidden', 'true');
+                icon.textContent = 'warning';
+                item.appendChild(icon);
+            }
+            const body = document.createElement('span');
+            body.textContent = text + ' ';
+            const link = document.createElement('a');
+            link.href = href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = t('securityCheck.learnMore', 'Learn more');
+            body.appendChild(link);
+            item.appendChild(body);
+            return item;
+        }));
+    }
+
     async function loadOperations() {
         if (operationsLoading || operationsActionBusy || !document.getElementById('tab-operations')) return;
         operationsLoading = true;
+        loadSecurityCheck();
         operationsFailed = false;
         operationsMaintenance = false;
         operationsSnapshot = null;

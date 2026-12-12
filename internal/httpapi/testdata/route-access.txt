@@ -24,6 +24,7 @@ GET /admin/api/ldap/status	admin
 GET /admin/api/local-sources	admin
 GET /admin/api/operations	admin
 GET /admin/api/operations/details	admin
+GET /admin/api/security-check	admin
 GET /admin/api/security-features	admin
 GET /admin/api/security-features/{feature}/impact	admin
 GET /admin/api/settings	admin

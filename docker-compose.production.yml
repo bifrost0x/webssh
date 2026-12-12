@@ -18,6 +18,12 @@ services:
       # each admitted connection is audited. Empty means no exceptions.
       SSH_ALLOWED_INTERNAL_NETWORKS: "${SSH_ALLOWED_INTERNAL_NETWORKS:-}"
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
+      # Addresses of the reverse proxy, e.g. 172.18.0.1 or 172.18.0.0/16.
+      # Without them forwarding headers are trusted from every client that
+      # reaches the port. Empty keeps that behaviour and a start warning.
+      TRUSTED_PROXY_CIDRS: "${TRUSTED_PROXY_CIDRS:-}"
+      # Host names WebSSH answers to, e.g. ssh.example.com; empty serves all.
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-}"
       # Optional chmod: uncomment to enable instance-wide, then recreate the service.
       # Requires SFTP lsetstat@openssh.com v1; see the file workspace manual.
       # Separate file/folder modes; optional recursion requires a bounded preview.

@@ -59,6 +59,20 @@ Host-key entries cover terminal, SFTP and automation connections; `hop` is
 
 Audit records are intended for investigation and accountability. They do not contain passwords, authentication tokens, private-key material, or file contents. Protect the log directory because event metadata can still reveal usernames, hosts, IP addresses, and administrative activity.
 
+## Security check
+
+**Instance status** has a read-only **Security check** card. It states how the
+page reached WebSSH (HTTPS or plain HTTP, as the browser saw it, so a TLS proxy
+with `TRUSTED_PROXIES=0` still counts as HTTPS), whether sign-in cookies are
+HTTPS-only, whether `ALLOWED_HOSTS` is set, how forwarded client addresses are
+trusted (not at all, only from `TRUSTED_PROXY_CIDRS`, or from any sender),
+whether registration is open, how many administrators sign in without a second
+factor, whether SSH to internal addresses is blocked, and the profile and
+version. Lines that may need action carry a warning mark; each links to the page
+that explains it. The card shows states only, never host names, networks or
+paths, and WebSSH sends nothing anywhere to build it. The production overlay
+passes `TRUSTED_PROXY_CIDRS` and `ALLOWED_HOSTS` from the environment.
+
 ## Audit export
 
 The administrator export endpoint applies server-side filtering and scans at most 50,000 records per request. If a result is incomplete, WebSSH marks it as truncated in metadata and response headers. Narrow the time range or filters instead of assuming a truncated export is complete.

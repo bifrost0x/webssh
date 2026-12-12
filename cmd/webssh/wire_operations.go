@@ -50,7 +50,9 @@ func wireOperations(sys *system) error {
 	if sys.transfers != nil {
 		in.Transfers = transferOps{sys.transfers}
 	}
-	(&operations.InstanceHTTP{Instance: in, StepUp: sys.stepup, Audit: sys.audit, Enabled: adminPanel, Logger: sys.log}).Register(mux)
+	instanceHTTP := &operations.InstanceHTTP{Instance: in, StepUp: sys.stepup, Audit: sys.audit, Enabled: adminPanel, Logger: sys.log}
+	instanceHTTP.Register(mux)
+	(&operations.SecurityCheckHTTP{InstanceHTTP: instanceHTTP, Facts: securityFacts{sys}, HTTPS: httpapi.ReachedOverHTTPS}).Register(mux)
 	(&audit.HTTP{Logger: sys.audit, Retention: sys.settings, StepUp: sys.stepup, Enabled: sys.cfg.Audit.ExportEnabled,
 		Log: sys.log}).Register(mux)
 	(&operations.SupportHTTP{Facts: supportFacts{sys}, HTTPS: httpapi.ReachedOverHTTPS}).Register(mux)
@@ -254,4 +256,41 @@ func (f supportFacts) Features(ctx context.Context) map[string]bool {
 func (f supportFacts) Deployment() operations.SupportDeployment {
 	return operations.SupportDeployment{Profile: string(f.sys.cfg.Profile), SecureCookie: f.sys.cfg.Cookies.Secure,
 		InternalSSHBlocked: f.sys.cfg.Network.BlockInternalSSH}
+}
+
+// securityFacts are the local facts of the administrator's security check.
+type securityFacts struct{ sys *system }
+
+func (f securityFacts) SecurityCheck(ctx context.Context) (operations.SecurityCheck, error) {
+	cfg := f.sys.cfg
+	c := operations.SecurityCheck{
+		Version: buildinfo.Read().Version, Profile: string(cfg.Profile), SecureCookie: cfg.Cookies.Secure,
+		HostRestriction: len(cfg.Origins.AllowedHosts) > 0, InternalSSHBlocked: cfg.Network.BlockInternalSSH,
+		ProxyTrust: operations.ProxyTrustOff,
+	}
+	switch {
+	case cfg.Proxies.Hops > 0 && len(cfg.Proxies.CIDRs) > 0:
+		c.ProxyTrust = operations.ProxyTrustRestricted
+	case cfg.Proxies.Hops > 0:
+		c.ProxyTrust = operations.ProxyTrustAnyPeer
+	}
+	app, err := f.sys.settings.App(ctx)
+	if err != nil {
+		return c, err
+	}
+	c.RegistrationOpen = app.RegistrationEnabled
+	all, err := f.sys.accounts.List(ctx)
+	if err != nil {
+		return c, err
+	}
+	for _, acc := range all {
+		if !acc.IsAdmin || acc.IsLocked {
+			continue
+		}
+		c.Administrators++
+		if !acc.MFARequired {
+			c.AdministratorsWithoutSecondFactor++
+		}
+	}
+	return c, nil
 }

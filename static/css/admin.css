@@ -1396,3 +1396,27 @@ p.operations-metric-note { margin: 8px 0 0; }
 
 /* The label states what the switch currently does. */
 .admin-switch input:not(:checked) ~ .admin-switch-on, .admin-switch input:checked ~ .admin-switch-off { display: none; }
+
+.security-check {
+    margin: 16px 0;
+}
+
+.security-check-list {
+    display: grid;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.security-check-list li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    overflow-wrap: anywhere;
+}
+
+.security-check-list li.needs-attention .material-icons {
+    color: var(--warning, #b7791f);
+    font-size: 18px;
+}
