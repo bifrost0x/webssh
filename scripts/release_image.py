@@ -15,7 +15,10 @@ TAG = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}')
 # written once; rolling tags such as 3.5, latest and main move.
 RELEASE_TAG = re.compile(r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?')
 # What the registry answers for a tag that does not exist yet.
-MISSING_TAG = re.compile(r'not found|manifest unknown|name unknown', re.IGNORECASE)
+# Registry answers for a tag that does not exist. A bare "not found" can
+# also come from a proxy or an unknown host, so it counts only after the
+# tag itself, as buildx prints it.
+MISSING_TAG = re.compile(r'manifest unknown|name unknown|manifest_unknown|name_unknown', re.IGNORECASE)
 PLATFORMS = frozenset({'linux/amd64', 'linux/arm64'})
 # Dockerfile targets published from one run; each keeps its own candidate tag.
 VARIANTS = {'release': '', 'debug': '-debug'}
@@ -215,7 +218,8 @@ def _require_unpublished_or_same(tag, digest, runner):
     try:
         current = _docker(['inspect', '--format', '{{.Manifest.Digest}}', tag], runner)
     except subprocess.CalledProcessError as error:
-        if MISSING_TAG.search(f'{error.stderr or ""}{error.stdout or ""}'):
+        output = f'{error.stderr or ""}{error.stdout or ""}'
+        if MISSING_TAG.search(output) or f'{tag}: not found' in output:
             return
         raise ValueError(f'Release tag could not be read before publication: {tag}') from error
     if current != digest:

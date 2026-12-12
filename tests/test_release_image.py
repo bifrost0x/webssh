@@ -191,18 +191,31 @@ def test_a_rerun_of_the_same_release_may_write_its_tags_again():
 
 
 def test_a_new_release_tag_is_written():
-    missing = subprocess.CalledProcessError(1, 'docker', stderr='ERROR: ghcr.io/x:2.4.0: not found')
+    missing = subprocess.CalledProcessError(1, 'docker', stderr=f'ERROR: {IMAGE}:2.4.0: not found')
     registry = PublishedRegistry(missing)
     promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0'], runner=registry)
     assert registry.created
 
 
-def test_an_unreadable_release_tag_stops_the_promotion():
-    failure = subprocess.CalledProcessError(1, 'docker', stderr='ERROR: unauthorized')
+@pytest.mark.parametrize('stderr', [
+    'ERROR: unauthorized',
+    'ERROR: dial tcp: lookup ghcr.io: no such host',
+    'ERROR: unexpected status from HEAD request: 404 Not Found',
+    'ERROR: proxy: not found',
+])
+def test_an_unreadable_release_tag_stops_the_promotion(stderr):
+    failure = subprocess.CalledProcessError(1, 'docker', stderr=stderr)
     registry = PublishedRegistry(failure)
     with pytest.raises(ValueError, match='could not be read'):
         promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0'], runner=registry)
     assert not registry.created
+
+
+@pytest.mark.parametrize('stderr', ['ERROR: MANIFEST_UNKNOWN: manifest unknown', 'ERROR: NAME_UNKNOWN: repository name not known to registry'])
+def test_a_registry_answer_for_a_missing_tag_allows_publication(stderr):
+    registry = PublishedRegistry(subprocess.CalledProcessError(1, 'docker', stderr=stderr))
+    promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0'], runner=registry)
+    assert registry.created
 
 
 def test_rolling_tags_move_without_the_release_check():
