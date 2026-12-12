@@ -281,9 +281,9 @@ asks for its values after connecting.
 
 ## Persistent tmux sessions
 
-[![Interactive explainer: a terminal that keeps running when the laptop closes and continues on a phone, with and without tmux](https://github.com/bifrost0x/webssh/blob/main/docs/media/explain/carry-on.png?raw=true)](https://getwebssh.com/explain/carry-on.html)
+![Diagram: a terminal that keeps running when the laptop closes and continues on a phone, with and without tmux](https://github.com/bifrost0x/webssh/blob/main/docs/media/diagrams/carry-on.png?raw=true)
 
-See what happens to a running terminal when the laptop closes, a phone signs in and WebSSH restarts, with and without tmux ([open the explainer](https://getwebssh.com/explain/carry-on.html)).
+What happens to a running terminal when the laptop closes and the session continues on a phone, with and without tmux.
 
 tmux runs on the remote SSH host. It keeps the remote shell and commands alive
 when the browser closes, the WebSSH transport disconnects, WebSSH restarts, or

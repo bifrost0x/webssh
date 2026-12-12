@@ -70,9 +70,9 @@ For Internet exposure:
 
 ## SSH credentials and private keys
 
-[![Interactive explainer: where WebSSH stores SSH keys and what a stolen sign-in, a stolen backup or a taken-over server reaches](https://github.com/bifrost0x/webssh/blob/main/docs/media/explain/ssh-keys.png?raw=true)](https://getwebssh.com/explain/ssh-keys.html)
+![Diagram: where WebSSH stores SSH keys and what a stolen sign-in, a stolen backup or a taken-over server reaches](https://github.com/bifrost0x/webssh/blob/main/docs/media/diagrams/ssh-keys.png?raw=true)
 
-See where a key lives and what a stolen sign-in, a stolen backup or a taken-over server reaches ([open the explainer](https://getwebssh.com/explain/ssh-keys.html)).
+Where a key lives and what a stolen sign-in, a stolen backup or a taken-over server reaches.
 
 Stored SSH private keys, saved passwords, TOTP secrets and provider secrets
 are sealed with AES-256-GCM. The keys are derived with HKDF-SHA256 from

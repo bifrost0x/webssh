@@ -294,9 +294,9 @@ security-relevant size from that same handle, and keeps that handle for the
 whole stream. Renaming or replacing the pathname while a response is active
 therefore cannot switch the stream to another object.
 
-[![Interactive explainer: copying a file from one server to another through WebSSH, with a conflict and a cancel](https://github.com/bifrost0x/webssh/blob/main/docs/media/explain/server-copy.png?raw=true)](https://getwebssh.com/explain/server-copy.html)
+![Diagram: copying a file from one server to another through WebSSH, with replace, skip and cancel](https://github.com/bifrost0x/webssh/blob/main/docs/media/diagrams/server-copy.png?raw=true)
 
-See a server-to-server copy, an existing target and a cancel ([open the explainer](https://getwebssh.com/explain/server-copy.html)).
+A server-to-server copy streams through WebSSH without passing your own connection; replace, skip and cancel never leave a partial file.
 
 Server-to-server work runs as a bounded cancellable background job. The
 transfer queue tracks progress, errors, cancellation, and conflict choices such

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Copy from server A to server B without downloading</title>
+  <style>
+    html, body { margin: 0; background: #0b0d10; }
+    svg { display: block; width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+<!--
+Server-to-server copies; see internal/transfer (copy.go streams the file in
+chunks through the destination's atomic writer), internal/files
+(StrategyAtomic: temporary file beside the target, one rename; the
+temporary file is removed when a write is interrupted) and
+docs/wiki/SFTP-File-Workspace-and-Transfers.md (no-overwrite default,
+replace/skip/cancel, Cancelling, permissions of new files).
+Colors: the glass theme of the README captures and logo. Fonts: Segoe UI and
+Cascadia Mono stand in for Sora and IBM Plex Mono, which are not vendored.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" role="img" aria-labelledby="server-copy-title server-copy-desc">
+  <title id="server-copy-title">Copy from server A to server B without downloading</title>
+  <desc id="server-copy-desc">Compares downloading and uploading a file through your own computer with a WebSSH server-to-server copy, where WebSSH streams the file and the browser only sees progress. Three cards show replace, skip and cancel when the target already exists.</desc>
+  <defs>
+    <style>
+      .title{font:700 34px "Segoe UI Variable Display","Segoe UI",Arial,sans-serif;fill:#eef2f6}
+      .answer{font:600 21px "Segoe UI",Arial,sans-serif;fill:#8dbcfb}
+      .brand{font:700 26px "Segoe UI Variable Display","Segoe UI",Arial,sans-serif;fill:#eef2f6}
+      .zone{font:600 12px "Cascadia Mono",Consolas,monospace;letter-spacing:2px;fill:#818c9b}
+      .head{font:700 19px "Segoe UI",Arial,sans-serif;fill:#eef2f6}
+      .node{font:600 18px "Segoe UI",Arial,sans-serif;fill:#eef2f6}
+      .meta{font:400 13px "Cascadia Mono",Consolas,monospace;fill:#aeb8c5}
+      .label{font:600 12px "Cascadia Mono",Consolas,monospace;letter-spacing:1px}
+      .body{font:400 15px "Segoe UI",Arial,sans-serif;fill:#aeb8c5}
+      .row{font:400 15px "Segoe UI",Arial,sans-serif;fill:#eef2f6}
+      .pill{font:600 12.5px "Segoe UI",Arial,sans-serif}
+      .badge{font:700 16px "Segoe UI",Arial,sans-serif;fill:#0b0d10}
+      .note{font:400 14px "Segoe UI",Arial,sans-serif;fill:#aeb8c5}
+      .foot{font:400 13px "Cascadia Mono",Consolas,monospace;fill:#818c9b}
+    </style>
+    <marker id="arrow-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b9cf6"/></marker><marker id="arrow-soft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8b96a6"/></marker><marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#db7376"/></marker><marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d4ad61"/></marker><marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7cc49a"/></marker>
+  </defs>
+  <rect width="1440" height="900" fill="#0b0d10"/>
+  <text class="title" x="56" y="76">Copy from server A to server B without downloading</text>
+  <text class="answer" x="56" y="112">WebSSH streams the file from A to B. It never passes through your browser.</text>
+  <g transform="translate(1222 46) scale(0.359375)"><rect x="6" y="6" width="116" height="116" rx="11" fill="#0b0d10" stroke="#5b9cf6" stroke-width="6"/><path d="m34 35 28 28-28 28" stroke="#5b9cf6" stroke-width="8" stroke-linecap="square" fill="none"/><path d="M70 92h29" stroke="#5b9cf6" stroke-width="8"/></g>
+  <text class="brand" x="1280" y="79">WebSSH</text>
+  <rect x="40" y="140" width="1360" height="352" rx="14" fill="#0f1216" stroke="#2c3442" stroke-width="1.5" stroke-dasharray="7 7"/><text class="zone" x="60" y="170">TWO WAYS TO MOVE AN 800 MB BACKUP</text>
+  <rect x="56" y="176" width="652" height="300" rx="12" fill="#12151a" stroke="#2a313c" stroke-width="1.5"/><text class="head" x="84" y="214">The usual way</text><rect x="454" y="194" width="230" height="28" rx="14" fill="#2a1517" stroke="#db7376" stroke-width="1.5"/><text class="pill" x="569" y="213" text-anchor="middle" fill="#db7376">1.6 GB over your line</text><g transform="translate(96 248) scale(0.9)" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="48" height="16" rx="3" stroke="#eef2f6" stroke-width="3"/><rect x="8" y="26" width="48" height="16" rx="3" stroke="#eef2f6" stroke-width="3"/><rect x="8" y="46" width="48" height="12" rx="3" stroke="#eef2f6" stroke-width="3"/><circle cx="16" cy="14" r="2" fill="#eef2f6"/><circle cx="16" cy="34" r="2" fill="#eef2f6"/></g><text class="meta" x="125" y="336" text-anchor="middle">server A</text><g transform="translate(353 248) scale(0.9)" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="12" width="44" height="30" rx="4" stroke="#eef2f6" stroke-width="3"/><path d="M2 50h60l-6-8H8z" stroke="#eef2f6" stroke-width="3"/></g><text class="meta" x="382" y="336" text-anchor="middle">your computer</text><g transform="translate(612 248) scale(0.9)" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="48" height="16" rx="3" stroke="#eef2f6" stroke-width="3"/><rect x="8" y="26" width="48" height="16" rx="3" stroke="#eef2f6" stroke-width="3"/><rect x="8" y="46" width="48" height="12" rx="3" stroke="#eef2f6" stroke-width="3"/><circle cx="16" cy="14" r="2" fill="#eef2f6"/><circle cx="16" cy="34" r="2" fill="#eef2f6"/></g><text class="meta" x="641" y="336" text-anchor="middle">server B</text><path d="M164 278 H342" fill="none" stroke="#db7376" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-red)"/><path d="M424 278 H604" fill="none" stroke="#db7376" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-red)"/><text class="label" x="253" y="266" text-anchor="middle" fill="#db7376">DOWNLOAD</text><text class="label" x="514" y="266" text-anchor="middle" fill="#db7376">UPLOAD AGAIN</text>
+  <rect x="732" y="176" width="652" height="300" rx="12" fill="#12233d" stroke="#5b9cf6" stroke-width="2"/><text class="head" x="760" y="214">With WebSSH</text><rect x="1130" y="194" width="230" height="28" rx="14" fill="#14261d" stroke="#7cc49a" stroke-width="1.5"/><text class="pill" x="1245" y="213" text-anchor="middle" fill="#7cc49a">0 bytes over your line</text><g transform="translate(772 248) scale(0.9)" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="48" height="16" rx="3" stroke="#eef2f6" stroke-width="3"/><rect x="8" y="26" width="48" height="16" rx="3" stroke="#eef2f6" stroke-width="3"/><rect x="8" y="46" width="48" height="12" rx="3" stroke="#eef2f6" stroke-width="3"/><circle cx="16" cy="14" r="2" fill="#eef2f6"/><circle cx="16" cy="34" r="2" fill="#eef2f6"/></g><text class="meta" x="801" y="336" text-anchor="middle">server A</text><g transform="translate(1027 252) scale(0.46875)"><rect x="6" y="6" width="116" height="116" rx="11" fill="#0b0d10" stroke="#5b9cf6" stroke-width="6"/><path d="m34 35 28 28-28 28" stroke="#5b9cf6" stroke-width="8" stroke-linecap="square" fill="none"/><path d="M70 92h29" stroke="#5b9cf6" stroke-width="8"/></g><text class="meta" x="1057" y="336" text-anchor="middle">WebSSH</text><g transform="translate(1035 372) scale(0.7)" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="56" height="44" rx="6" stroke="#aeb8c5" stroke-width="3"/><path d="M4 22h56" stroke="#aeb8c5" stroke-width="3"/><circle cx="12" cy="16" r="2" fill="#aeb8c5"/><circle cx="19" cy="16" r="2" fill="#aeb8c5"/><path d="M16 36l6 5-6 5M28 46h12" stroke="#5b9cf6" stroke-width="3"/></g><path d="M1057 350 V376" fill="none" stroke="#8b96a6" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-soft)"/><text class="meta" x="1093" y="404">your browser: progress only</text><g transform="translate(1288 248) scale(0.9)" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="48" height="16" rx="3" stroke="#eef2f6" stroke-width="3"/><rect x="8" y="26" width="48" height="16" rx="3" stroke="#eef2f6" stroke-width="3"/><rect x="8" y="46" width="48" height="12" rx="3" stroke="#eef2f6" stroke-width="3"/><circle cx="16" cy="14" r="2" fill="#eef2f6"/><circle cx="16" cy="34" r="2" fill="#eef2f6"/></g><text class="meta" x="1317" y="336" text-anchor="middle">server B</text><path d="M840 278 H1018" fill="none" stroke="#5b9cf6" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-main)"/><path d="M1100 278 H1280" fill="none" stroke="#5b9cf6" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-main)"/><text class="label" x="929" y="266" text-anchor="middle" fill="#5b9cf6">CHUNKS</text><text class="label" x="1190" y="266" text-anchor="middle" fill="#5b9cf6">CHUNKS</text>
+  <text class="body" x="84" y="430">Your own connection, usually the slowest link,</text>
+  <text class="body" x="84" y="454">carries the file twice.</text>
+  <text class="body" x="760" y="454">Drag from pane A to pane B. SFTP, SMB and local sources alike.</text>
+  <text class="zone" x="56" y="520">NOTHING IS OVERWRITTEN WITHOUT ASKING</text>
+  <rect x="56" y="534" width="424" height="222" rx="12" fill="#12151a" stroke="#2a313c" stroke-width="1.5"/><g transform="translate(78 548) scale(0.6)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h24l14 14v42H14z" stroke="#eef2f6" stroke-width="3"/><path d="M38 4v14h14" stroke="#eef2f6" stroke-width="3"/><path d="M22 34h22M22 44h22" stroke="#eef2f6" stroke-width="2.5"/></g><text class="head" x="128" y="580">Replace</text><rect x="288" y="560" width="170" height="28" rx="14" fill="#14261d" stroke="#7cc49a" stroke-width="1.5"/><text class="pill" x="373" y="579" text-anchor="middle" fill="#7cc49a">new file in place</text><text class="body" x="80" y="640">The new file is written next to the old one</text><text class="body" x="80" y="664">and swapped in with one rename: B never</text><text class="body" x="80" y="688">holds half a file.</text>
+  <rect x="508" y="534" width="424" height="222" rx="12" fill="#12151a" stroke="#2a313c" stroke-width="1.5"/><g transform="translate(530 548) scale(0.6)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h24l14 14v42H14z" stroke="#eef2f6" stroke-width="3"/><path d="M38 4v14h14" stroke="#eef2f6" stroke-width="3"/><path d="M22 34h22M22 44h22" stroke="#eef2f6" stroke-width="2.5"/></g><text class="head" x="580" y="580">Skip</text><rect x="740" y="560" width="170" height="28" rx="14" fill="#14261d" stroke="#7cc49a" stroke-width="1.5"/><text class="pill" x="825" y="579" text-anchor="middle" fill="#7cc49a">old file kept</text><text class="body" x="532" y="640">The file on B stays as it was. Your answer</text><text class="body" x="532" y="664">can apply to the rest of a batch.</text>
+  <rect x="960" y="534" width="424" height="222" rx="12" fill="#12151a" stroke="#2a313c" stroke-width="1.5"/><g transform="translate(982 548) scale(0.6)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h24l14 14v42H14z" stroke="#eef2f6" stroke-width="3"/><path d="M38 4v14h14" stroke="#eef2f6" stroke-width="3"/><path d="M22 34h22M22 44h22" stroke="#eef2f6" stroke-width="2.5"/></g><text class="head" x="1032" y="580">Cancel</text><rect x="1192" y="560" width="170" height="28" rx="14" fill="#14261d" stroke="#7cc49a" stroke-width="1.5"/><text class="pill" x="1277" y="579" text-anchor="middle" fill="#7cc49a">no partial file</text><text class="body" x="984" y="640">One click; the queue shows Cancelling until</text><text class="body" x="984" y="664">the job has stopped. The temporary copy is</text><text class="body" x="984" y="688">removed, finished files stay.</text>
+  <text class="note" x="720" y="800" text-anchor="middle">Good to know: the copy gets server B's default permissions, not A's. A private 0600 file can arrive as 0644,</text>
+  <text class="note" x="720" y="822" text-anchor="middle">so copy private files only into private folders.</text>
+  <line x1="40" y1="852" x2="1400" y2="852" stroke="#2c3442" stroke-width="1"/>
+  <text class="foot" x="1384" y="878" text-anchor="end">getwebssh.com</text>
+</svg>
+</body>
+</html>
