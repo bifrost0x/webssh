@@ -94,7 +94,9 @@ When tmux mouse mode owns the selection, WebSSH accepts tmux's bounded OSC 52
 clipboard request for that persistent session. A visible WebSSH notification
 requires a fresh **Copy** click before the remote text reaches the browser
 clipboard. Replayed output and ordinary non-tmux SSH sessions cannot request a
-clipboard write. Browser clipboard permissions still apply.
+clipboard write. Browser clipboard permissions still apply. When the text is
+longer than the preview in the notification, the notification also shows how
+many characters and lines it holds.
 
 Remote OSC 52 clipboard requests are limited to 128 KiB of decoded UTF-8 text.
 Oversized OSC/DCS control strings are discarded by the terminal parser before
@@ -260,7 +262,12 @@ asks you to check what you typed last. Other tabs and browsers stay connected.
 Manual reconnect behavior depends on authentication:
 
 - stored-key and Tailscale sessions can reconnect directly when authorized;
-- password sessions reopen a pre-filled connection form at the password field.
+- password sessions reopen a pre-filled connection form at the password field;
+- a session whose key was deleted or cannot be used, or whose saved jump host
+  is gone, opens the pre-filled form as well.
+
+A live session stays open while the form is shown, and the session the form
+opens keeps the tab's name.
 
 Passwords are not retained in the session object for reconnect.
 
