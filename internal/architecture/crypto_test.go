@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -110,33 +111,57 @@ func TestPostQuantumKeyExchangeNotWeakened(t *testing.T) {
 	}
 	// GODEBUG=tlsmlkem=0 turns the TLS hybrid off; no Dockerfile, compose
 	// file, CI workflow, template or document may set or suggest it.
+	for _, rel := range sourceFiles(t, root) {
+		if strings.HasPrefix(rel, "internal/architecture/") {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Contains(bytes.ToLower(raw), []byte("tlsmlkem")) {
+			t.Errorf("%s: mentions the tlsmlkem switch", rel)
+		}
+	}
+}
+
+// sourceFiles lists the regular files of the checkout that git tracks or
+// would track: build output and other ignored files are left out, because
+// every Go binary names the tlsmlkem setting of its runtime. Without git
+// (an unpacked source archive) every file outside .git, node_modules and
+// vendor is listed.
+func sourceFiles(t *testing.T, root string) []string {
+	t.Helper()
+	cmd := exec.Command("git", "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+	cmd.Dir = root
+	if out, err := cmd.Output(); err == nil {
+		var files []string
+		for rel := range strings.SplitSeq(strings.TrimSuffix(string(out), "\x00"), "\x00") {
+			info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel)))
+			if rel != "" && err == nil && info.Mode().IsRegular() {
+				files = append(files, rel)
+			}
+		}
+		return files
+	}
+	var files []string
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		rel, _ := filepath.Rel(root, p)
-		rel = filepath.ToSlash(rel)
-		if d.IsDir() {
-			if rel == "internal/architecture" || d.Name() == ".git" || d.Name() == "node_modules" || d.Name() == "vendor" {
-				return filepath.SkipDir
-			}
-			return nil
+		if d.IsDir() && (d.Name() == ".git" || d.Name() == "node_modules" || d.Name() == "vendor") {
+			return filepath.SkipDir
 		}
-		if !d.Type().IsRegular() {
-			return nil
-		}
-		raw, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		if bytes.Contains(bytes.ToLower(raw), []byte("tlsmlkem")) {
-			t.Errorf("%s: mentions the tlsmlkem switch", rel)
+		if d.Type().IsRegular() {
+			rel, _ := filepath.Rel(root, p)
+			files = append(files, filepath.ToSlash(rel))
 		}
 		return nil
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	return files
 }
 
 func TestCryptoViolations(t *testing.T) {

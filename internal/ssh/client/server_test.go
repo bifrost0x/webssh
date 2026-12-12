@@ -30,7 +30,11 @@ type testServer struct {
 
 	mu      sync.Mutex
 	resizes [][2]uint32
-	forward []string
+	// pty and resizePixels record what the client said about its terminal:
+	// the payload of pty-req and the pixel size of each window change.
+	pty          ptyRequest
+	resizePixels [][2]uint32
+	forward      []string
 	// refuse, when set, rejects every direct-tcpip channel with this
 	// reason, like a jump host with forwarding turned off.
 	refuse ssh.RejectionReason
@@ -169,11 +173,20 @@ func (s *testServer) session(nc ssh.NewChannel) {
 	for req := range reqs {
 		switch req.Type {
 		case "pty-req":
+			var pty ptyRequest
+			if err := ssh.Unmarshal(req.Payload, &pty); err != nil {
+				_ = req.Reply(false, nil)
+				continue
+			}
+			s.mu.Lock()
+			s.pty = pty
+			s.mu.Unlock()
 			_ = req.Reply(true, nil)
 		case "window-change":
-			if len(req.Payload) >= 8 {
+			if len(req.Payload) >= 16 {
 				s.mu.Lock()
 				s.resizes = append(s.resizes, [2]uint32{binary.BigEndian.Uint32(req.Payload), binary.BigEndian.Uint32(req.Payload[4:])})
+				s.resizePixels = append(s.resizePixels, [2]uint32{binary.BigEndian.Uint32(req.Payload[8:]), binary.BigEndian.Uint32(req.Payload[12:])})
 				s.mu.Unlock()
 			}
 		case "shell":

@@ -369,22 +369,6 @@ const SessionManager = {
             herdrBadge.title = window.i18n ? i18n.t('herdr.sessionMode') : 'Herdr';
             tab.appendChild(herdrBadge);
         }
-        if (sess && sess.postQuantum) {
-            const pqBadge = document.createElement('span');
-            pqBadge.className = 'tab-pq-badge material-icons';
-            pqBadge.textContent = 'shield';
-            pqBadge.setAttribute('aria-hidden', 'true');
-            pqBadge.title = this.postQuantumLabel(sess);
-            tab.appendChild(pqBadge);
-        } else if (sess && this.classicalKeyExchange(sess)) {
-            // A quiet hint, like OpenSSH 10.1's warning, never a prompt.
-            const kexNotice = document.createElement('span');
-            kexNotice.className = 'tab-kex-notice material-icons';
-            kexNotice.textContent = 'gpp_maybe';
-            kexNotice.setAttribute('aria-hidden', 'true');
-            kexNotice.title = this.postQuantumLabel(sess);
-            tab.appendChild(kexNotice);
-        }
         if (sess && sess.useTmux) {
             const tmuxBadge = document.createElement('span');
             tmuxBadge.className = 'tab-tmux-badge material-icons';
@@ -1041,14 +1025,24 @@ const SessionManager = {
             {method: session.keyExchange});
     },
 
+    /**
+     * The key exchange of a session as the status bar and the identity line show
+     * it: a short text, its full explanation and whether it is post-quantum on
+     * every hop. Null when the method is not known, as for gateway sessions.
+     */
+    keyExchangeStatus(session) {
+        if (!session || (!session.postQuantum && !this.classicalKeyExchange(session))) return null;
+        const translate = (key, fallback) => (window.i18n ? i18n.t(key, fallback) : fallback);
+        return session.postQuantum
+            ? {postQuantum: true, text: translate('session.keyExchangePostQuantum', 'Post-quantum'), label: this.postQuantumLabel(session)}
+            : {postQuantum: false, text: translate('session.keyExchangeClassical', 'Classical key exchange'), label: this.postQuantumLabel(session)};
+    },
+
     // The key exchange label is translated text, so it follows a language change.
     refreshPostQuantumLabels() {
         Object.values(this.sessions).forEach(session => {
             if (!session.postQuantum && !this.classicalKeyExchange(session)) return;
-            const tab = document.getElementById(`tab-${session.id}`);
-            const badge = tab?.querySelector('.tab-pq-badge, .tab-kex-notice');
-            if (badge) badge.title = this.postQuantumLabel(session);
-            tab?.setAttribute('aria-label', this.tabAccessibleName(session));
+            document.getElementById(`tab-${session.id}`)?.setAttribute('aria-label', this.tabAccessibleName(session));
         });
     },
 
@@ -1480,7 +1474,7 @@ const SessionManager = {
             const pane = grid?.querySelector(`.terminal-pane[data-pane-index="${index}"]`);
             if (!pane || !sessionId || this.connectionLauncherSessions.has(index)) return;
             const session = this.sessions[sessionId];
-            if (session) window.HostPlatform?.markIdentityBar?.(pane, session, this.savedHostFor(session), document);
+            if (session) window.HostPlatform?.markIdentityBar?.(pane, session, this.savedHostFor(session), document, this.keyExchangeStatus(session));
         });
     },
 
@@ -1529,7 +1523,7 @@ const SessionManager = {
             }
             // A window names its host in the title bar instead.
             if (!this.windowMode) {
-                window.HostPlatform?.markIdentityBar?.(pane, session, this.savedHostFor(session), document);
+                window.HostPlatform?.markIdentityBar?.(pane, session, this.savedHostFor(session), document, this.keyExchangeStatus(session));
             }
             TerminalManager.fitTerminal(sessionId);
             TerminalManager.resumeVisibleOutput?.(sessionId);

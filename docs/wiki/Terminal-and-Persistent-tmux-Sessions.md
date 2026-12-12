@@ -23,6 +23,10 @@ The terminal supports:
   reload**);
 - manual reconnect.
 
+The terminal shows text only, no images (sixel or inline images). WebSSH
+therefore reports the pixel size of the terminal as unknown, so programs such as
+`fastfetch` print a text logo instead of an image that would leave empty lines.
+
 On macOS, use the platform's Command equivalents for copy and paste.
 
 `Ctrl+C` copies selected text. With no selection, it sends the normal interrupt

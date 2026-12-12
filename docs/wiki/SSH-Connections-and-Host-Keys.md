@@ -257,21 +257,24 @@ does not implement; with those servers WebSSH uses a classical exchange,
 usually `curve25519-sha256`. Update OpenSSH on those servers to get the
 post-quantum exchange.
 
-The session tab shows a shield when the connection uses the hybrid exchange;
-its tooltip and the screen-reader name of the tab say so. Through jump hosts
-the shield appears only when every hop uses it: the target's transport runs
-end to end through each jump host, but the login to a jump host is protected
-only by that hop's own exchange. Sessions through an SSH gateway such as
-Warpgate never show the shield, because the gateway opens its own connection
-to the backend and WebSSH cannot see how that one is protected.
+The status bar below the terminal shows **Post-quantum** next to `SSH` when
+the connection uses the hybrid exchange; the identity line above the terminal
+of a saved host shows the same word after the machine. Their tooltips name the
+method, and the screen-reader name of the session tab says so. Through jump
+hosts it reads post-quantum only when every hop uses the hybrid exchange: the
+target's transport runs end to end through each jump host, but the login to a
+jump host is protected only by that hop's own exchange. Sessions through an
+SSH gateway such as Warpgate show no key exchange, because the gateway opens
+its own connection to the backend and WebSSH cannot see how that one is
+protected.
 
-A session that uses a classical exchange shows a small, muted shield with an
-exclamation mark instead, in the spirit of the warning OpenSSH 10.1 prints.
-Its tooltip names the method and says that recorded traffic could be
-decrypted later by a quantum computer and that the server may need an update;
-through a jump host that uses a classical exchange it names the jump host. It
-never interrupts the session. Gateway sessions and sessions whose method is
-not known show neither mark.
+A session that uses a classical exchange shows a muted **Classical key
+exchange** in the same places instead, in the spirit of the warning OpenSSH
+10.1 prints. Its tooltip names the method and says that recorded traffic could
+be decrypted later by a quantum computer and that the server may need an
+update; through a jump host that uses a classical exchange it names the jump
+host. It never interrupts the session. Gateway sessions and sessions whose
+method is not known show neither.
 
 For each saved host WebSSH keeps the key exchange of the last connection to
 it: terminal sessions, file transfers and automation runs alike. It records

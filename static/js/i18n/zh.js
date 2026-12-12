@@ -2740,6 +2740,8 @@ window.i18n.registerLocales({
         'session.postQuantum': '后量子密钥交换',
         "session.classicalKeyExchange": "经典密钥交换：{method}。被记录的流量将来可能被量子计算机解密；服务器可能需要更新。",
         "session.classicalJumpHost": "某个跳板主机使用经典密钥交换；此会话并非每一跳都是后量子的。",
+        "session.keyExchangePostQuantum": "后量子",
+        "session.keyExchangeClassical": "经典密钥交换",
         'session.persistentTmuxHint': '关闭浏览器或 WebSSH 服务器重启时，仍在远程主机上保持终端运行，并自动重新连接到现有的 tmux 会话。',
         'session.mode': "终端会话",
         'session.modeShell': "标准 Shell",
