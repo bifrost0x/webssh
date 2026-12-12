@@ -146,10 +146,7 @@ func sourcePrefix(ctx context.Context, s SignInSettings) int {
 // seconds to wait. A sign-in page answers 429 with it, so a reverse proxy
 // or fail2ban/CrowdSec can tell throttled sign-ins from failed ones.
 func setRetryAfter(w http.ResponseWriter, after time.Duration) {
-	seconds := int64((after + time.Second - 1) / time.Second)
-	if seconds < 1 {
-		seconds = 1
-	}
+	seconds := max(int64((after+time.Second-1)/time.Second), 1)
 	w.Header().Set("Retry-After", strconv.FormatInt(seconds, 10))
 }
 

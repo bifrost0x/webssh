@@ -315,9 +315,6 @@ func attemptContext(ctx context.Context, remaining int) (context.Context, contex
 	if !ok || remaining <= 1 {
 		return ctx, func() {}
 	}
-	share := time.Until(deadline) / time.Duration(remaining)
-	if share < minAttempt {
-		share = minAttempt
-	}
+	share := max(time.Until(deadline)/time.Duration(remaining), minAttempt)
 	return context.WithTimeout(ctx, share)
 }
