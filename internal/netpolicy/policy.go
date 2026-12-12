@@ -261,6 +261,28 @@ func (p *Policy) DialRelay(ctx context.Context, role Role, network, addr string)
 	return p.dial(ctx, role, network, addr, true)
 }
 
+// relayAddresses applies the relay rule to every address of a jump host
+// or SOCKS5 proxy, not only the one that happens to answer: one that falls
+// under it refuses the relay. An address whose route cannot be read (an
+// IPv6 address on a host without an IPv6 route) is left out instead, as
+// it could not be reached either; the relay is refused when none is left.
+func (p *Policy) relayAddresses(ctx context.Context, all []Admitted) ([]Admitted, error) {
+	kept := make([]Admitted, 0, len(all))
+	for _, a := range all {
+		restricted, known := p.cfg.Tailnet.relayRoute(ctx, a.Addr.Addr())
+		if restricted {
+			return nil, tailnetRefusal(msgTailnetRelay)
+		}
+		if known {
+			kept = append(kept, a)
+		}
+	}
+	if len(kept) == 0 {
+		return nil, tailnetRefusal(msgTailnetRelay)
+	}
+	return kept, nil
+}
+
 func (p *Policy) dial(ctx context.Context, role Role, network, addr string, relay bool) (net.Conn, error) {
 	if network != "tcp" && network != "tcp4" && network != "tcp6" {
 		return nil, errNetwork
@@ -277,10 +299,10 @@ func (p *Policy) dial(ctx context.Context, role Role, network, addr string, rela
 	if err != nil {
 		return nil, err
 	}
-	// A relay is refused when any of its addresses falls under the relay
-	// rule, not only the one that happens to answer.
-	if relay && slices.ContainsFunc(all, func(a Admitted) bool { return p.cfg.Tailnet.relayRestricted(ctx, a.Addr.Addr()) }) {
-		return nil, tailnetRefusal(msgTailnetRelay)
+	if relay {
+		if all, err = p.relayAddresses(ctx, all); err != nil {
+			return nil, err
+		}
 	}
 	// The addresses are tried in turn, as net.Dialer does for a name:
 	// "localhost" answers ::1 first while many servers listen on 127.0.0.1

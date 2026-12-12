@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -167,6 +168,34 @@ func TestRelayRefusedWhenAnyAddressIsRestricted(t *testing.T) {
 	}
 	if _, err := p.DialRelay(t.Context(), RoleSSH, "tcp", "relay.example:22"); !errors.Is(err, ErrTailnetRestricted) {
 		t.Fatalf("relay: %v", err)
+	}
+}
+
+// An address whose route cannot be read (IPv6 on a host without an IPv6
+// route) is left out of a relay instead of refusing the name; a name with
+// only such addresses stays refused.
+func TestRelaySkipsAddressesWithoutRoute(t *testing.T) {
+	noV6 := func(ctx context.Context, addr netip.Addr) (Route, error) {
+		if addr.Is6() {
+			return Route{}, errors.New("network is unreachable")
+		}
+		return Route{Interface: "eth0", Table: 254}, nil
+	}
+	rec := &recordingDial{}
+	p, err := New(Config{
+		Resolver: mapResolver{"relay.example": {"8.8.8.8", "2001:4860:4860::8888"}, "v6.example": {"2001:4860:4860::8888"}},
+		Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Tailnet:  Tailnet{Interface: "tailscale0", InterfacePresent: func(string) bool { return true }, Lookup: noV6},
+		Dial:     rec.dial,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DialRelay(t.Context(), RoleSSH, "tcp", "relay.example:22"); !errors.Is(err, errDialed) || !slices.Equal(rec.addrs, []string{"8.8.8.8:22"}) {
+		t.Fatalf("relay: %v, dialled %q", err, rec.addrs)
+	}
+	if _, err := p.DialRelay(t.Context(), RoleSSH, "tcp", "v6.example:22"); !errors.Is(err, ErrTailnetRestricted) {
+		t.Fatalf("relay without any route: %v", err)
 	}
 }
 

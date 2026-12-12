@@ -137,18 +137,25 @@ func (t Tailnet) targetRestricted(ctx context.Context, addr netip.Addr) bool {
 // own addresses), so its onward connections would leave with the node
 // identity. A relay on a node address is refused by targetRestricted.
 func (t Tailnet) relayRestricted(ctx context.Context, addr netip.Addr) bool {
+	restricted, known := t.relayRoute(ctx, addr)
+	return restricted || !known // an unknown route fails closed
+}
+
+// relayRoute is relayRestricted that tells an address whose route could
+// not be read (known false) apart from one that is restricted.
+func (t Tailnet) relayRoute(ctx context.Context, addr netip.Addr) (restricted, known bool) {
 	if !t.active() {
-		return false
+		return false, true
 	}
 	addr = addr.Unmap().WithZone("")
 	if !addr.IsValid() || addr.IsLoopback() || addr.IsUnspecified() {
-		return true
+		return true, true
 	}
 	route, err := t.lookup(ctx, addr)
 	if err != nil {
-		return true // an unknown route fails closed
+		return false, false
 	}
-	return route.Local || route.Interface == "lo"
+	return route.Local || route.Interface == "lo", true
 }
 
 // remoteNameRestricted reports whether a name that a relay will resolve
