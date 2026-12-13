@@ -125,7 +125,7 @@
             }, {once: true});
             const redraw = () => { const focused = notice.contains(document.activeElement); const done = draw(); if (focused) done.focus(); };
             window.addEventListener('languageChanged', redraw);
-            const done = draw(); document.body.append(notice); notice.showModal(); done.focus();
+            const done = draw(); document.body.prepend(notice); notice.showModal(); done.focus();
         });
     }
     // A language switch redraws the open dialog without re-clicking the anchor.
@@ -189,7 +189,7 @@
         if (dialog) return;
         index = 0; dialog = node('dialog', '', 'intro-tour'); dialog.setAttribute('aria-labelledby', 'introTitle');
         dialog.addEventListener('cancel', event => { event.preventDefault(); finish('dismissed'); });
-        document.body.append(dialog); dialog.showModal(); render();
+        document.body.prepend(dialog); dialog.showModal(); render();
     }
     async function init() {
         const restart = document.getElementById('restartTour'); if (!restart) return;

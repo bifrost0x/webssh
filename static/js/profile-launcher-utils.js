@@ -277,6 +277,15 @@
             && session?.herdr === true && session?.use_herdr !== true && session?.use_tmux !== true;
     }
 
+    /** user@host or user@host:port as typed into the host search, or null. */
+    function parseDestination(text) {
+        const match = /^([^\s@]+)@(\[[0-9a-f:.]+\]|[^\s@:/]+)(?::(\d{1,5}))?$/i.exec(String(text || '').trim());
+        if (!match) return null;
+        const port = match[3] === undefined ? null : normalizedPort(match[3]);
+        if (match[3] !== undefined && port === null) return null;
+        return {username: match[1], host: match[2].replace(/^\[|\]$/g, ''), port};
+    }
+
     function formatEndpoint(profile) {
         const value = profile && typeof profile === 'object' ? profile : {};
         const username = String(value.username || '');
@@ -356,6 +365,7 @@
                     profile.host,
                     profile.username,
                     normalizedGroup(profile),
+                    needle.includes('@') ? formatEndpoint(profile) : '',
                 ].some(value => String(value || '')
                     .toLocaleLowerCase()
                     .includes(needle))
@@ -519,6 +529,7 @@
         herdrEditorPayload,
         herdrEditorState,
         herdrFellBack,
+        parseDestination,
         requestsHerdrSession,
         resolveProfileDrop,
         sessionModeOf,

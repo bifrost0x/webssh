@@ -89,13 +89,6 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
 
 .webssh-ui[data-theme="werkbank"]:where(:not([data-custom-theme])) .auth-access-dock { background: var(--ws2-surface); border-color: var(--ws2-border); box-shadow: var(--ws2-shadow); }
 .webssh-ui .pane-empty { --bg-primary:var(--ws2-canvas); --bg-secondary:var(--ws2-surface); --bg-hover:var(--ws2-raised); --border-color:var(--ws2-border); --text-primary:var(--ws2-text); --text-secondary:var(--ws2-text-secondary); --text-muted:var(--ws2-text-muted); --accent-primary:var(--ws2-accent); background:var(--ws2-canvas); }
-.webssh-ui .profile-launcher-list { grid-template-columns: repeat(auto-fit,minmax(min(260px,100%),1fr)); }
-.webssh-ui .profile-launcher-card { min-height:52px; padding:8px 12px; border:1px solid var(--ws2-border); border-radius:5px; box-shadow:none; background:var(--ws2-surface); }
-.webssh-ui .profile-launcher-card.is-favorite { padding-inline-start: 34px; }
-.webssh-ui .profile-launcher-name { font-size: 15px; font-weight: 500; }
-.webssh-ui .profile-launcher-card:hover { transform: none; }
-.webssh-ui .profile-launcher-section-title { text-transform:none; letter-spacing:0; color:var(--ws2-text-secondary); }
-.webssh-ui .profile-launcher-endpoint { font-size:13px; }
 .workspace-access-rail,.shell-search-button,.shell-connect-button { display:none; }
 @media (min-width:768px) and (not ((max-height:520px) and (pointer:coarse))) {
     body.webssh-shell { padding-left:0; --shell-header-height:44px; }

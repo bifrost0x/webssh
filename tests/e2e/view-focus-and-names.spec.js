@@ -72,7 +72,7 @@ test('a listing that arrives late leaves the focus where the user went', async (
 
 test('Quick Connect opens on the host field', async ({page}) => {
     await login(page);
-    await page.locator('.profile-launcher-new').first().click();
+    await page.locator('#newTabBtn').click();
     await expect(page.locator('#hostInput')).toBeFocused();
 });
 

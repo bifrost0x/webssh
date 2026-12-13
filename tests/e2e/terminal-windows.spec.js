@@ -117,7 +117,8 @@ test('a normal window keeps saved hosts usable alongside session tools', async (
     const sections = launcher.locator('.profile-launcher-sections');
     expect((await sections.boundingBox()).height).toBeGreaterThanOrEqual(100);
     await expect(launcher.locator('.profile-launcher-card').first()).toBeInViewport();
-    await launcher.locator('.profile-launcher-new').click();
+    await launcher.locator('.profile-launcher-search').fill('operator@typed.example');
+    await launcher.locator('.profile-launcher-typed').click();
     await expect(page.locator('#connectionModal')).toBeVisible();
 });
 
@@ -160,6 +161,8 @@ test('windows drag, resize, maximize and snap on the desktop', async ({ page }) 
     await enterWindowMode(page);
     await connect(page, 'win-alpha', 'alpha.example');
     const frame = windowFor(page, 'win-alpha');
+    // The tools open beside the first session and narrow the desktop.
+    await panelsAtRest(page);
     const desktop = await box(page.locator('#terminalGrid'));
 
     const start = await box(frame);
@@ -493,6 +496,7 @@ for (const zones of [['left', 'right'], ['top-left', 'top-right', 'bottom-left',
         // overlays intentionally preserve terminal geometry instead.
         await page.setViewportSize({width:1440,height:800});
         await enterWindowMode(page);
+        await page.locator('#contextNotesTab').click();
         await page.locator('#contextWorkspaceResizer').press('End');
         const desktop = page.locator('#terminalGrid');
         await expect.poll(async () => (await box(desktop)).width).toBeLessThan(664);

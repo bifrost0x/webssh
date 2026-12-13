@@ -79,6 +79,8 @@ test.describe('touch phone', () => {
     test('a key never overtakes a word the keyboard is still composing', async ({page}) => {
         await openSession(page);
         await page.locator('#mobileCommandToggle').tap();
+        // The command input takes the focus one frame later; without this wait it could take the word.
+        await expect(page.locator('#mobileInput')).toBeFocused();
         const terminal = page.locator('.terminal-pane.active .xterm-helper-textarea');
         await terminal.focus();
         const cdp = await page.context().newCDPSession(page);

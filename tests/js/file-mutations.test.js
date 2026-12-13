@@ -350,6 +350,7 @@ function dialogFixture({ directory = false, file = null, kind = 'sftp' } = {}) {
         querySelectorAll() { return this.children.flatMap(child => child.children || []).filter(child => child.type === 'checkbox'); }
         append(...nodes) { this.children.push(...nodes); }
         appendChild(node) { this.children.push(node); }
+        prepend(node) { this.children.unshift(node); }
         setAttribute() {}
         addEventListener() {}
         showModal() {}

@@ -2068,15 +2068,8 @@ body.broadcast-active .terminal-wrapper:not(.unassigned) {
 }
 
 .profile-launcher-favorite {
-    position: absolute;
-    top: 5px;
-    left: 5px;
     color: var(--warning-color);
     font-size: 16px;
-}
-
-.profile-launcher-card.is-favorite {
-    padding-left: 34px;
 }
 
 .profile-launcher-endpoint {
@@ -2093,15 +2086,6 @@ body.broadcast-active .terminal-wrapper:not(.unassigned) {
     color: var(--text-secondary);
     font-size: 11px;
     white-space: nowrap;
-}
-
-.profile-launcher-action.mode-connect {
-    color: var(--success-color);
-}
-
-.profile-launcher-action.mode-password,
-.profile-launcher-action.mode-jump-host-password {
-    color: var(--warning-color);
 }
 
 .profile-launcher-new {

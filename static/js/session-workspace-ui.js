@@ -33,6 +33,7 @@
         let lastInsightsState = { status: 'disconnected', sessionId: null };
         let lastInventoryState = { status: 'disconnected', sessionId: null, inventory: null };
         let inventorySessionId = null;
+        let hadSessions = false;
         let inventoryConnected = false;
         let transportReady = socket.connected !== false;
         let fitScheduled = false;
@@ -252,6 +253,11 @@
                 sessionCount: sessionManager.getAllSessions().length,
                 sftpCapability: sftpCapabilityTracker.get(activeId),
             });
+            // The tools belong to a session: with the last one the panel closes,
+            // and it can still be opened by hand.
+            const hasSessions = sessionManager.getAllSessions().length > 0;
+            if (hadSessions && !hasSessions) root.workspaceLayoutController?.closeContext?.('no-session');
+            hadSessions = hasSessions;
             filesController.setTransportReady?.(transportReady);
             syncContextControllers();
             if (activeId !== inventorySessionId || connected !== inventoryConnected) {

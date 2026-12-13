@@ -157,6 +157,24 @@ func TestCredentialsWiring(t *testing.T) {
 	if _, err := saved.TargetPassword(conn, p1, "jump:"+jr.ID, "", "jump.example", 22, "u", "", ""); fault.CodeOf(err) != fault.CredentialTargetChanged {
 		t.Errorf("jump host as a typed target: %v", err)
 	}
+	if err := apply(vault.MethodCreateForResource, map[string]any{"resource_kind": "ssh", "confirm_target": true, "name": "H", "password": "host-secret",
+		"resource": map[string]any{"name": "Host", "host": "host.example", "port": 22, "username": "u", "auth_type": "password"}}); err != nil {
+		t.Fatal(err)
+	}
+	profiles, err := sys.hosts.Profiles(t.Context(), 1)
+	if err != nil || len(profiles) != 2 {
+		t.Fatalf("hosts %v %v", profiles, err)
+	}
+	var hr struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(profiles[1], &hr)
+	if pw, err := saved.TargetPassword(conn, p1, hr.ID, "", "host.example", 22, "u", "", ""); err != nil || pw != "host-secret" {
+		t.Errorf("assigned password of the host: %q %v", pw, err)
+	}
+	if _, err := saved.TargetPassword(conn, p1, hr.ID, "", "other.example", 22, "u", "", ""); fault.CodeOf(err) != fault.CredentialTargetChanged {
+		t.Errorf("assigned password for another address: %v", err)
+	}
 	if err := apply(vault.MethodCreateForResource, map[string]any{"resource_kind": "smb", "confirm_target": true, "name": "S2", "password": "x",
 		"resource": map[string]any{"name": "Leak", "host": "nas.example", "share": "Data", "username": "u", "password": "no"}}); err == nil {
 		t.Error("a share with a password member was saved")

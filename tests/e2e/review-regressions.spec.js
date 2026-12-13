@@ -6,7 +6,7 @@ test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
 test('Quick Connect accepts IPv6 and dotted usernames with localized validation', async ({page}) => {
     await login(page);
-    await page.locator('.profile-launcher-new').click();
+    await page.locator('#newTabBtn').click();
     await page.locator('#hostInput').fill('2001:db8::10');
     await page.locator('#usernameInput').fill('first.last');
     await expect(page.locator('#hostInput')).not.toHaveClass(/is-invalid/);
@@ -44,11 +44,13 @@ test('German settings navigation stays within the sidebar at intermediate widths
 test('notes confirm real persistence and remain unsaved while offline', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 900});
     await login(page);
+    await page.locator('#contextNotesTab').click();
     await expect(page.locator('#sessionNotepad')).toBeVisible();
     await page.locator('#sessionNotepad').fill('Review note persisted');
     await expect(page.locator('#notepadSaveStatus')).toHaveText('Saved');
     await page.reload();
     await openWorkspace(page);
+    await page.locator('#contextNotesTab').click();
     await expect(page.locator('#sessionNotepad')).toHaveValue('Review note persisted');
     await page.evaluate(() => window.socket.disconnect());
     await page.locator('#sessionNotepad').fill('Offline review edit');
@@ -57,6 +59,7 @@ test('notes confirm real persistence and remain unsaved while offline', async ({
     await expect(page.locator('#notepadSaveStatus')).toHaveText('Saved');
     await page.reload();
     await openWorkspace(page);
+    await page.locator('#contextNotesTab').click();
     await expect(page.locator('#sessionNotepad')).toHaveValue('Offline review edit');
 });
 

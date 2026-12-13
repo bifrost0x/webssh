@@ -96,7 +96,7 @@
             remove.onclick = () => { confirmed = true; dialog.close(); };
             dialog.onclose = () => { dialog.remove(); if (opener?.isConnected) opener.focus(); resolve(confirmed); };
             dialog.addEventListener('keydown', event => event.stopPropagation());
-            document.body.append(dialog);
+            document.body.prepend(dialog);
             dialog.showModal();
             cancel.focus();
         });

@@ -668,6 +668,7 @@ const SessionManager = {
                 if (!this.sessions[sessionId]) {
                     this.detachedSessions[sessionId] = offer;
                     this.notifyWorkspaceChange();
+                    this.refreshEmptyPanes();
                 }
             });
         } else {
@@ -694,6 +695,7 @@ const SessionManager = {
         if (this.detachedSessions[sessionId]) {
             delete this.detachedSessions[sessionId];
             this.notifyWorkspaceChange();
+            this.refreshEmptyPanes();
         }
     },
 
@@ -1914,6 +1916,7 @@ const SessionManager = {
         const profiles = window.ProfileManager;
         return window.SessionReconnectPlan.reconnectPlan(session, {keys: profiles?.keys || [],
             keysLoaded: profiles?.keysLoaded === true,
+            savedPassword: item => profiles?.savedPasswordFits?.(item) === true,
             jumpHosts: window.JumpHostManager, socksProxies: window.SocksProxyManager});
     },
 

@@ -155,7 +155,7 @@
             cancel.addEventListener('click', () => finish(false));
             confirm.addEventListener('click', () => finish(true));
             dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); });
-            actions.append(cancel, confirm); dialog.append(actions); document.body.append(dialog);
+            actions.append(cancel, confirm); dialog.append(actions); document.body.prepend(dialog);
             dialog.showModal(); cancel.focus();
         });
     }

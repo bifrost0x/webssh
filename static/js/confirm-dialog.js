@@ -89,7 +89,9 @@
         });
         content.append(footer);
         dialog.append(content);
-        doc.body.append(dialog);
+        // First in the page, like every modal dialog: Bitwarden keeps its menu last in
+        // the page and moves the element behind it, and a moved dialog stops being modal.
+        doc.body.prepend(dialog);
         const accepts = () => !field?.accepts || field.accepts(input.value);
         const syncSubmit = () => {
             for (const {spec, button} of elements) {

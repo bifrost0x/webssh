@@ -234,7 +234,7 @@ test('connection launcher preserves the live session and Files context until rep
         disconnects: 0,
     });
 
-    await launcher.locator('.profile-launcher-new').click();
+    await page.locator('#newTabBtn').click();
     await expect(page.locator('#connectionModal')).toHaveClass(/show/);
     await page.locator('#cancelConnectionBtn').click();
     await expect(page.locator('#connectionModal')).not.toHaveClass(/show/);
@@ -660,7 +660,7 @@ test('a lost cancellation acknowledgement stays retryable and clears a finished 
     });
 
     await page.locator('#newTabBtn').click();
-    await page.locator('.terminal-pane.active .profile-launcher-new').click();
+    await page.locator('#newTabBtn').click();
     await page.locator('#hostInput').fill('cancel-recovery.example');
     await page.locator('#usernameInput').fill('deploy');
     await page.locator('#passwordInput').fill('replacement-password');
@@ -721,7 +721,7 @@ test('a lost cancellation acknowledgement stays retryable and clears a finished 
         .toBe('workspace-linux');
 
     await page.locator('#newTabBtn').click();
-    await expect(page.locator('.terminal-pane.active .profile-launcher-new')).toBeVisible();
+    await expect(page.locator('.terminal-pane.active .profile-launcher-search')).toBeVisible();
     await assertNoExternalRequests(page);
 });
 
@@ -752,7 +752,7 @@ test('a failed late replacement leaves the preserved terminal active', async ({ 
     });
 
     await page.locator('#newTabBtn').click();
-    await page.locator('.terminal-pane.active .profile-launcher-new').click();
+    await page.locator('#newTabBtn').click();
     await page.locator('#hostInput').fill('late-replacement.example');
     await page.locator('#usernameInput').fill('deploy');
     await page.locator('#passwordInput').fill('replacement-password');
@@ -873,7 +873,7 @@ test('failed and cancelled replacements preserve the current session until a suc
     });
 
     await page.locator('#newTabBtn').click();
-    await page.locator('.terminal-pane.active .profile-launcher-new').click();
+    await page.locator('#newTabBtn').click();
     await page.locator('#hostInput').fill('replacement.example');
     await page.locator('#usernameInput').fill('replacement-user');
     await page.locator('#passwordInput').fill('replacement-password');
@@ -917,7 +917,7 @@ test('failed and cancelled replacements preserve the current session until a suc
         .toBe('workspace-linux');
 
     await page.locator('#newTabBtn').click();
-    await page.locator('.terminal-pane.active .profile-launcher-new').click();
+    await page.locator('#newTabBtn').click();
     await page.locator('#passwordInput').fill('replacement-password');
     await page.locator('#connectBtn').click();
     await expect.poll(() => page.evaluate(() => window.__heldConnectAttempts.length))
@@ -936,7 +936,7 @@ test('failed and cancelled replacements preserve the current session until a suc
     ))).toEqual([cancelledRequestId]);
 
     await page.locator('#newTabBtn').click();
-    await page.locator('.terminal-pane.active .profile-launcher-new').click();
+    await page.locator('#newTabBtn').click();
     await page.locator('#hostInput').fill('replacement.example');
     await page.locator('#usernameInput').fill('replacement-user');
     await page.locator('#passwordInput').fill('replacement-password');
@@ -1021,7 +1021,7 @@ test('failed and cancelled replacements preserve the current session until a suc
     );
 
     await page.locator('#newTabBtn').click();
-    await page.locator('.terminal-pane.active .profile-launcher-new').click();
+    await page.locator('#newTabBtn').click();
     await page.locator('#hostInput').fill('replacement.example');
     await page.locator('#usernameInput').fill('replacement-user');
     await page.locator('#passwordInput').fill('replacement-password');
@@ -1250,7 +1250,7 @@ test('first-contact trust shows exact fingerprint and closes stale approval', as
         };
     });
     await page.locator('#newTabBtn').click();
-    await page.locator('.terminal-pane.active .profile-launcher-new').click();
+    await page.locator('#newTabBtn').click();
     await page.locator('#hostInput').fill('trust.example');
     await page.locator('#usernameInput').fill('tester');
     await page.locator('#passwordInput').fill('not-sent');

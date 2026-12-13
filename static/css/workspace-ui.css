@@ -203,8 +203,6 @@ body.webssh-ui .main-content, body.webssh-ui .main-content > .workspace { overfl
     .webssh-ui .workspace.layout-desktop .context-workspace-tabs { gap: 4px; }
     .webssh-ui .workspace.layout-desktop .context-workspace-tab { min-height: 58px; gap: 4px; padding-block: 7px; }
     .webssh-ui .workspace.layout-desktop .context-workspace-tab > span:not(.material-icons) { font-size: 12px; }
-    .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) { padding: 20px; gap: 8px; }
-    .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-title { font-size: 24px; }
 }
 
 /* File sources, selection and transfers retain their existing state and DOM.

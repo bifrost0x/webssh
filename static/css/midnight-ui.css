@@ -222,8 +222,6 @@ body.webssh-ui[data-theme="glass"] {
 .overview-graph .overview-group-heading { font-size: 15px; }
 .webssh-ui .primary-workspace-surface .profile-management-section-toggle { color: var(--group-accent); }
 .webssh-ui .primary-workspace-surface .profile-management-item,
-.webssh-ui .profile-launcher-card { border-color: color-mix(in srgb, var(--group-accent) 32%, var(--ws2-border)); box-shadow: inset 3px 0 color-mix(in srgb, var(--group-accent) 75%, transparent); }
-.webssh-ui .profile-launcher-card:hover { border-color: var(--group-accent); }
 .webssh-shell .context-workspace-tab .material-icons { font-size: 23px; }
 .webssh-shell .context-workspace-tab { min-height: 52px; font-size: 13px; }
 .webssh-shell .context-workspace-tab[aria-selected="true"] { border-color: var(--ws2-border-strong); box-shadow: inset 0 -2px var(--ws2-accent); background: var(--ws2-panel); }

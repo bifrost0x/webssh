@@ -32,9 +32,8 @@ test('keeps Quick Connect in the workspace without a duplicate header action', a
     const newTab = page.locator('#newTabBtn');
     const centralLauncher = page.locator('.profile-launcher-new');
     await expect(newTab).toBeVisible();
-    await expect(centralLauncher).toBeVisible();
-    await expect(centralLauncher).toHaveClass(/btn-secondary/);
-    await expect(centralLauncher).not.toHaveClass(/btn-primary/);
+    // With saved hosts the field takes user@host, so there is no second button.
+    await expect(centralLauncher).toHaveCount(0);
 
     const savedProfiles = await page.evaluate(() =>
         window.ProfileManager.profiles.map(profile => ({...profile}))
@@ -53,10 +52,6 @@ test('keeps Quick Connect in the workspace without a duplicate header action', a
         'aria-label',
         'Select a session or use Quick Connect',
     );
-
-    await centralLauncher.click();
-    await expect(page.locator('#connectionModal')).toHaveClass(/show/);
-    await page.locator('#cancelConnectionBtn').click();
 
     await page.keyboard.press('Control+Shift+N');
     await expect(page.locator('#connectionModal')).toHaveClass(/show/);

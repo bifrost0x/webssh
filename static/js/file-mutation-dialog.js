@@ -123,7 +123,7 @@
                 this.update();
             });
             this.mode.addEventListener('input', () => { this.syncChecks(); this.update(); });
-            document.body.appendChild(this.dialog);
+            document.body.prepend(this.dialog);
             this.dialog.showModal();
             (this.permissions ? this.dialog.querySelector('[data-close]') : this.name).focus();
             if (this.rename) {

@@ -23,6 +23,13 @@ The terminal supports:
   reload**);
 - manual reconnect.
 
+A pane without a session asks where to connect. The field finds saved hosts by
+name, address, user or group; `user@host` or `user@host:port` opens Quick
+Connect with that target filled in, unless a saved host already matches. Below
+it are tmux sessions you detached in this tab, the hosts this browser connected
+to last (favorites until there are any) and the remaining hosts. A lock marks a
+host that asks for its password.
+
 The terminal shows text only, no images (sixel or inline images). WebSSH
 therefore reports the pixel size of the terminal as unknown, so programs such as
 `fastfetch` print a text logo instead of an image that would leave empty lines.
@@ -286,7 +293,10 @@ asks you to check what you typed last. Other tabs and browsers stay connected.
 Manual reconnect behavior depends on authentication:
 
 - stored-key and Tailscale sessions can reconnect directly when authorized;
-- password sessions reopen a pre-filled connection form at the password field;
+- a session of a saved host connects directly with the password assigned to
+  that host, as long as the host still has the same address, user and route;
+- other password sessions reopen a pre-filled connection form at the password
+  field;
 - a session whose key was deleted or cannot be used, or whose saved jump host
   is gone, opens the pre-filled form as well.
 
@@ -297,8 +307,8 @@ Passwords are not retained in the session object for reconnect.
 
 The output of an ended session stays readable: you can scroll, select and copy
 it above the bar with **Retry** and **Close tab**. **Retry** follows the same
-rules: key and Tailscale sessions connect at once, password sessions open the
-form.
+rules: sessions with a key, Tailscale or a password assigned to the saved host
+connect at once, other password sessions open the form.
 
 ## Startup commands
 

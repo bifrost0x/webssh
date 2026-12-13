@@ -486,9 +486,6 @@
                 contextWidthMode = 'auto';
                 contextWidth = defaultContextWidth(windowRef.innerWidth);
             }
-            if (mode === 'desktop') {
-                activeContext = fallbackContext();
-            }
             applyContextWidth();
             render();
 
