@@ -433,8 +433,8 @@ test('only auto-connects profiles whose credentials and references are currently
     });
 
     await expect(page.locator(
-        '.profile-launcher-card[data-profile-id="missing-key"] .profile-launcher-action',
-    )).toHaveClass(/mode-review/);
+        '.profile-launcher-card[data-profile-id="missing-key"]',
+    )).toHaveAccessibleName(/ · Review$/);
     await launchProfile(page, 'Missing key');
     await expectReviewDialogState(page, {
         host: 'missing-key.local',
@@ -450,8 +450,8 @@ test('only auto-connects profiles whose credentials and references are currently
     await page.locator('#cancelConnectionBtn').click();
 
     await expect(page.locator(
-        '.profile-launcher-card[data-profile-id="missing-jump-host"] .profile-launcher-action',
-    )).toHaveClass(/mode-review/);
+        '.profile-launcher-card[data-profile-id="missing-jump-host"]',
+    )).toHaveAccessibleName(/ · Review$/);
     await launchProfile(page, 'Missing jump host');
     await expectReviewDialogState(page, {
         host: 'missing-jump.local',
@@ -490,9 +490,8 @@ test('an unauthorized Tailscale profile opens for review without an SSH attempt'
     await installSshConnectTrap(page);
 
     await expect(page.locator(
-        '.profile-launcher-card[data-profile-id="unauthorized-tailscale"] '
-        + '.profile-launcher-action',
-    )).toHaveClass(/mode-review/);
+        '.profile-launcher-card[data-profile-id="unauthorized-tailscale"]',
+    )).toHaveAccessibleName(/ · Review$/);
     await launchProfile(page, 'Unauthorized Tailscale');
     await expectReviewDialogState(page, {
         host: 'tail-node',
@@ -766,22 +765,19 @@ test('the profile launcher remains contained and readable at 375px', async ({ pa
     const layout = await card.evaluate(element => {
         const name = element.querySelector('.profile-launcher-name').getBoundingClientRect();
         const endpoint = element.querySelector('.profile-launcher-endpoint').getBoundingClientRect();
-        const action = element.querySelector('.profile-launcher-action').getBoundingClientRect();
         const bounds = element.getBoundingClientRect();
         return {
             documentWidth: document.documentElement.scrollWidth,
             viewportWidth: window.innerWidth,
-            gridTemplateColumns: getComputedStyle(element).gridTemplateColumns,
             nameContained: name.left >= bounds.left && name.right <= bounds.right,
             endpointContained: endpoint.left >= bounds.left && endpoint.right <= bounds.right,
-            actionBelowEndpoint: action.top >= endpoint.bottom,
+            endpointBelowName: endpoint.top >= name.bottom,
         };
     });
     expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
-    expect(layout.gridTemplateColumns.split(' ')).toHaveLength(1);
     expect(layout.nameContained).toBe(true);
     expect(layout.endpointContained).toBe(true);
-    expect(layout.actionBelowEndpoint).toBe(true);
+    expect(layout.endpointBelowName).toBe(true);
 });
 
 test('inline key upload and rename actions stay touchable at 375px', async ({ page }, testInfo) => {
@@ -915,25 +911,82 @@ for (const width of [390, 1440]) {
         const styles = await launcher.evaluate(element => {
             const launcherStyle = getComputedStyle(element);
             const launcherRect = element.getBoundingClientRect();
-            const actionRect = element.querySelector('.profile-launcher-new').getBoundingClientRect();
-            const contentRight = launcherRect.left + element.clientLeft + element.clientWidth - parseFloat(launcherStyle.paddingRight);
+            const searchRect = element.querySelector('.profile-launcher-search').getBoundingClientRect();
             return {
                 titleSize: getComputedStyle(element.querySelector('.profile-launcher-title')).fontSize,
                 sectionsFlex: getComputedStyle(element.querySelector('.profile-launcher-sections')).flexGrow,
                 sectionsMaxHeight: getComputedStyle(element.querySelector('.profile-launcher-sections')).maxHeight,
-                actionRightGap: contentRight - actionRect.right,
-                actionWidth: actionRect.width,
-                searchWidth: element.querySelector('.profile-launcher-search').getBoundingClientRect().width,
+                searchOffset: (searchRect.left + searchRect.right) / 2 - launcherRect.left - element.clientLeft - element.clientWidth / 2,
+                searchWidth: searchRect.width,
                 contentWidth: element.clientWidth - parseFloat(launcherStyle.paddingLeft) - parseFloat(launcherStyle.paddingRight),
             };
         });
         expect(styles.titleSize).toBe(width < 768 ? '24px' : '28px');
         expect(styles.sectionsFlex).toBe('1');
         expect(styles.sectionsMaxHeight).toBe('none');
-        // Assert the end alignment geometrically: browsers differ in how they
-        // serialize the computed align-self keyword (flex-end vs flow-end).
-        expect(Math.abs(styles.actionRightGap)).toBeLessThanOrEqual(1);
-        expect(styles.actionWidth).toBeLessThan(styles.contentWidth - 1);
-        expect(Math.abs(styles.searchWidth - styles.contentWidth)).toBeLessThanOrEqual(1);
+        expect(Math.abs(styles.searchOffset)).toBeLessThanOrEqual(1);
+        expect(Math.abs(styles.searchWidth - Math.min(920, styles.contentWidth))).toBeLessThanOrEqual(1);
     });
 }
+
+test('an empty pane asks for the destination and offers what was used last', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    const launcher = page.locator('.terminal-pane.active .profile-launcher');
+    const titles = launcher.locator('.profile-launcher-section-title:visible');
+    await expect(page.locator('#sessionNotepad')).toBeHidden();
+    await expect(launcher.locator('.profile-launcher-title')).toHaveText('Where do you want to connect?');
+    await expect(titles.first()).toHaveText('Favorites');
+
+    await page.evaluate(() => {
+        const {host, port, username} = window.ProfileManager.profiles.find(profile => profile.name === 'Ops second');
+        window.ConnectionHistory.addConnection(host, port, username, 'key');
+        SessionManager.detachedSessions['waiting'] = {session_id: 'waiting', host: 'detached.example', port: 22,
+            username: 'tester', display_name: 'Nightly build'};
+        SessionManager.refreshEmptyPanes();
+        window.__resumed = [];
+        SessionManager.resumeDetached = id => window.__resumed.push(id);
+    });
+    await expect(titles.nth(0)).toHaveText('Continue working');
+    await expect(titles.nth(1)).toHaveText('Recently connected');
+    await expect(launcher.locator('.profile-launcher-section').nth(1).locator('.profile-launcher-name')).toHaveText([/Ops second$/]);
+    await expect(launcher.locator('.profile-launcher-card[data-profile-id="ops-second"]')).toHaveCount(1);
+    await launcher.getByRole('button', {name: /Nightly build/}).click();
+    expect(await page.evaluate(() => window.__resumed)).toEqual(['waiting']);
+
+    // A split pane has room for the field and the last hosts only.
+    await page.locator('#workspaceLayoutPicker > summary').click();
+    await page.locator('.split-btn[data-layout="2"]').click();
+    await expect(launcher.locator('.profile-launcher-search')).toBeVisible();
+    await expect(titles).toHaveText(['Recently connected']);
+    // A search still reaches every host.
+    await launcher.locator('.profile-launcher-search').fill('passworduser');
+    await expect(launcher.locator('.profile-launcher-card:visible')).toHaveCount(1);
+});
+
+test('a typed user@host opens the form unless a saved host fits', async ({page}) => {
+    const launcher = page.locator('.terminal-pane.active .profile-launcher');
+    const search = launcher.locator('.profile-launcher-search');
+    await search.fill('operator@typed.example:2200');
+    await search.press('Enter');
+    await expectReviewDialogState(page, {host: 'typed.example', port: '2200', username: 'operator', authType: 'password'});
+    await expect(page.locator('#passwordInput')).toBeFocused();
+    await expect.poll(() => sshAttempts(page)).toHaveLength(0);
+    await page.locator('#cancelConnectionBtn').click();
+
+    const saved = await page.evaluate(() => window.ProfileManager.profiles.find(profile => profile.name === 'Usable key'));
+    await search.fill(`${saved.username}@${saved.host}`);
+    await expect(launcher.locator('.profile-launcher-typed')).toHaveCount(0);
+    await search.press('Enter');
+    await expect.poll(() => sshAttempts(page)).toHaveLength(1);
+    expect((await sshAttempts(page))[0].payload).toMatchObject({host: saved.host, username: saved.username, auth_type: 'key'});
+});
+
+test('the workspace leaves out the hosts that the open host list shows', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    const others = page.locator('.terminal-pane.active .profile-launcher-all');
+    await expect(others).toBeVisible();
+    await page.locator('#toggleHostRail').click();
+    await expect(others).toBeHidden();
+    await page.locator('#toggleHostRail').click();
+    await expect(others).toBeVisible();
+});

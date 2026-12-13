@@ -8,6 +8,7 @@ const {
     filterAndSortProfiles,
     formatEndpoint,
     getProfileReadiness,
+    parseDestination,
     resolveProfileDrop,
     usesAdvancedConnectionSettings,
 } = require('../../static/js/profile-launcher-utils.js');
@@ -456,4 +457,24 @@ test('readiness counts an assigned saved password as ready for every hop that ne
     assert.equal(getProfileReadiness({...host, jump_host_id: 'jh'}, context).state, 'saved');
     ready.delete('jump:jh');
     assert.equal(getProfileReadiness({...host, jump_host_id: 'jh'}, context).state, 'password-needed');
+});
+
+test('a typed user@host is a destination, with or without a port', () => {
+    assert.deepEqual(parseDestination(' root@10.0.0.5 '), {username: 'root', host: '10.0.0.5', port: null});
+    assert.deepEqual(parseDestination('root@box.example:2222'), {username: 'root', host: 'box.example', port: 2222});
+    assert.deepEqual(parseDestination('root@[fe80::1]:2222'), {username: 'root', host: 'fe80::1', port: 2222});
+    for (const text of ['', 'box.example', 'root@', '@box', 'root@box:0', 'root@box:70000', 'root@box/path', 'root @box']) {
+        assert.equal(parseDestination(text), null, text);
+    }
+});
+
+test('the host search understands user@host without matching every port', () => {
+    const profiles = [
+        {id: 'a', name: 'Alpha', host: 'a.example', username: 'root', port: 22},
+        {id: 'b', name: 'Beta', host: 'b.example', username: 'root', port: 2200},
+    ];
+    const ids = query => filterAndSortProfiles(profiles, query).map(profile => profile.id);
+    assert.deepEqual(ids('root@a'), ['a']);
+    assert.deepEqual(ids('root@b.example:2200'), ['b']);
+    assert.deepEqual(ids('22'), []);
 });

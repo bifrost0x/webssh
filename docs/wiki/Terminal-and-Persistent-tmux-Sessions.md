@@ -23,6 +23,13 @@ The terminal supports:
   reload**);
 - manual reconnect.
 
+A pane without a session asks where to connect. The field finds saved hosts by
+name, address, user or group; `user@host` or `user@host:port` opens Quick
+Connect with that target filled in, unless a saved host already matches. Below
+it are tmux sessions you detached in this tab, the hosts this browser connected
+to last (favorites until there are any) and the remaining hosts. A lock marks a
+host that asks for its password.
+
 The terminal shows text only, no images (sixel or inline images). WebSSH
 therefore reports the pixel size of the terminal as unknown, so programs such as
 `fastfetch` print a text logo instead of an image that would leave empty lines.

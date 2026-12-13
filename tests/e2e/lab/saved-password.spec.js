@@ -189,7 +189,7 @@ test('over HTTPS a saved host signs in with its saved password and nothing is ty
         const id = await page.evaluate(name => window.ProfileManager.profiles.find(p => p.name === name)?.id, hostName);
         const card = page.locator(`.profile-launcher-card[data-profile-id="${id}"]`).first();
         await expect(card).toHaveAttribute('data-readiness', 'password-needed');
-        await expect(card.locator('.profile-launcher-action')).toHaveText('Password needed · Connect');
+        await expect(card).toHaveAccessibleName(/Password needed · Connect$/);
     });
 
     await test.step('the host connects without a password prompt', async () => {

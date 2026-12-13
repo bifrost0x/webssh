@@ -56,11 +56,15 @@ test('host cards in the workspace count an assigned saved password as saved', as
             {id: 'ops-first', credential_id: 'named-test', credential_status: 'review'},
         ]}}));
     await login(page);
-    const action = id => page.locator(`.terminal-pane.active .profile-launcher-card[data-profile-id="${id}"] .profile-launcher-action`);
-    await expect(action('password-review')).toHaveText('Saved · Connect');
+    const card = id => page.locator(`.terminal-pane.active .profile-launcher-card[data-profile-id="${id}"]`);
+    await expect(card('password-review')).toHaveAccessibleName(/Saved · Connect$/);
+    await expect(card('password-review').locator('.profile-launcher-action')).toHaveCount(0);
     // An assignment that needs review and a host without one still ask.
-    await expect(action('ops-first')).toHaveText('Password needed · Connect');
-    await expect(action('ops-second')).toHaveText('Password needed · Connect');
+    for (const id of ['ops-first', 'ops-second']) {
+        await expect(card(id)).toHaveAccessibleName(/Password needed · Connect$/);
+        await expect(card(id)).toHaveAttribute('title', 'Password needed');
+        await expect(card(id).locator('.profile-launcher-action')).toHaveText('lock');
+    }
     await assertNoExternalRequests(page);
 });
 
@@ -121,7 +125,7 @@ test('a password assigned to the host needs no confirmation, neither to connect 
     await page.reload();
     await openWorkspace(page);
     await installSshConnectTrap(page);
-    await expect(page.locator('.profile-launcher-card[data-profile-id="password-review"] .profile-launcher-action').first()).toHaveText('Saved · Connect');
+    await expect(page.locator('.profile-launcher-card[data-profile-id="password-review"]').first()).toHaveAttribute('data-readiness', 'saved');
     await page.evaluate(() => {
         SessionManager.createSession({session_id: 'ended', host: 'password.local', port: 22, username: 'passworduser',
             auth_type: 'password', profile_id: 'password-review'});

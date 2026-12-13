@@ -668,6 +668,7 @@ const SessionManager = {
                 if (!this.sessions[sessionId]) {
                     this.detachedSessions[sessionId] = offer;
                     this.notifyWorkspaceChange();
+                    this.refreshEmptyPanes();
                 }
             });
         } else {
@@ -694,6 +695,7 @@ const SessionManager = {
         if (this.detachedSessions[sessionId]) {
             delete this.detachedSessions[sessionId];
             this.notifyWorkspaceChange();
+            this.refreshEmptyPanes();
         }
     },
 

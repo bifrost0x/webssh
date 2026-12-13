@@ -352,17 +352,44 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
     .webssh-account .admin-settings-surface > .admin-settings-row { background: var(--ws2-surface); }
 }
 
-/* The empty pane is a connection picker, with a title/search header and a
- * bounded scrolling record area. Split panes retain their compact geometry. */
-.webssh-ui .profile-launcher-card { background: var(--ws2-surface); border-color: var(--ws2-border); box-shadow: none; }
+/* An empty pane asks for the destination: one field, then what this browser used
+ * last. Split panes keep the compact geometry of the base stylesheet. */
+/* Themes with a dark terminal on a light page would frame the start area. */
+body.webssh-ui[data-theme] .terminal-grid > .terminal-pane:has(> .profile-launcher) { background: var(--ws2-canvas); }
+.webssh-ui .profile-launcher-list { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.webssh-ui .profile-launcher-section-title { text-transform: none; letter-spacing: 0; color: var(--ws2-text-secondary); }
+.webssh-ui .profile-launcher-card { min-height: 60px; padding: 8px 14px; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; background: var(--ws2-surface); border-color: var(--ws2-border); border-radius: 10px; box-shadow: none; }
 .webssh-ui .profile-launcher-card:hover { background: var(--ws2-row-hover); border-color: var(--ws2-accent); transform: none; }
-.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) { align-items: stretch; justify-content: flex-start; text-align: left; padding: 28px; gap: 12px; }
-.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) > .pane-empty-icon { display: none; }
-.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-title { font-size: 28px; letter-spacing: -.03em; }
-.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-search { width: 100%; margin-top: 8px; }
-.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-sections { flex: 1 1 auto; max-height: none; width: 100%; padding: 12px 4px; }
-.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-new { align-self: flex-end; min-height: 40px; }
-.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-section-title { margin-bottom: 12px; }
+.webssh-ui .profile-launcher-name { font-size: 15px; font-weight: 500; }
+.webssh-ui :is(.profile-launcher-resume, .profile-launcher-typed) .profile-launcher-name > .material-icons { margin-inline-end: 8px; font-size: 18px; vertical-align: -4px; color: var(--ws2-accent); }
+.webssh-ui .profile-launcher-endpoint { grid-column: 1; font-size: 13px; }
+.webssh-ui .profile-launcher-favorite { grid-column: 2; grid-row: 1 / span 2; font-size: 15px; }
+.webssh-ui .profile-launcher-favorite:last-child { grid-column: 3; }
+.webssh-ui .profile-launcher-action { grid-column: 3; grid-row: 1 / span 2; max-width: 104px; font-size: 12px; line-height: 1.3; text-align: end; white-space: normal; color: var(--ws2-warning); }
+.webssh-ui .profile-launcher-action.material-icons { font-size: 15px; color: var(--ws2-text-muted); }
+.webssh-ui .profile-launcher-resume .profile-launcher-action { color: var(--ws2-accent); font-weight: 600; }
+/* The remaining hosts are plain rows, not another wall of cards. */
+.webssh-ui .profile-launcher-section + .profile-launcher-all,
+.webssh-ui .profile-launcher-all > .profile-launcher-section + .profile-launcher-section { margin-top: 18px; }
+.webssh-ui .profile-launcher-all .profile-launcher-list { grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); gap: 2px 12px; }
+.webssh-ui .profile-launcher-all .profile-launcher-card { min-height: 40px; border-color: transparent; background: none; }
+.webssh-ui .profile-launcher-all .profile-launcher-card:hover { background: var(--ws2-row-hover); }
+@media (min-width: 768px) {
+    .webssh-ui .profile-launcher-all .profile-launcher-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; padding-block: 4px; }
+    .webssh-ui .profile-launcher-all .profile-launcher-endpoint { grid-column: 2; }
+    .webssh-ui .profile-launcher-all .profile-launcher-favorite { grid-column: 3; grid-row: 1; }
+    .webssh-ui .profile-launcher-all .profile-launcher-action { grid-column: 4; grid-row: 1; }
+    /* With the host list open beside the terminals they would be there twice. */
+    .webssh-shell:not(.hosts-collapsed):has(.shell-groups:not([hidden])) .profile-launcher-all { display: none; }
+}
+.webssh-ui .terminal-grid:is(.split-2, .split-4) :is(.profile-launcher-all, .profile-launcher-waiting) { display: none; }
+.webssh-ui .profile-launcher:has(.profile-launcher-sections) > .pane-empty-icon { display: none; }
+.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) { justify-content: flex-start; text-align: left; padding: clamp(28px, 9vh, 96px) 32px 20px; gap: 18px; }
+.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) > :is(.profile-launcher-title, .profile-launcher-hint, .profile-launcher-search, .profile-launcher-sections) { width: min(920px, 100%); }
+.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-title { font-size: 28px; font-weight: 600; letter-spacing: -.025em; }
+.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-search { min-height: 50px; padding-inline: 16px; border-radius: 12px; font-size: 16px; }
+.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-sections { flex: 1 1 auto; width: min(928px, 100% + 8px); max-height: none; margin-inline: -4px; scrollbar-gutter: auto; }
+.webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) .profile-launcher-section-title { margin-bottom: 10px; }
 /* Short windows scroll the whole connection picker instead of a strip of it. */
 @media (max-height: 520px) {
     .webssh-ui .terminal-grid:not(.split-2):not(.split-4) .profile-launcher:has(.profile-launcher-sections) { padding: 12px; gap: 8px; overflow-y: auto; }

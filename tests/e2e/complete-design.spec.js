@@ -57,7 +57,7 @@ for (const width of [1440, 1024, 390]) {
     test(`complete management presentation at ${width}px`, async ({page}) => {
         await page.setViewportSize({width, height: 960});
         await login(page);
-        await page.locator('.profile-launcher-new').click();
+        await page.locator('#newTabBtn').click();
         await expect(page.locator('#connectionModal')).toBeVisible();
         await capture(page, 'quick-connect', width);
         await page.locator('#cancelConnectionBtn').click();

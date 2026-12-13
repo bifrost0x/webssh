@@ -5,7 +5,8 @@ does not connect directly to the SSH server.
 
 ## Connection methods
 
-Open **Quick Connect** or launch a saved profile. A connection includes:
+Open **Quick Connect**, type `user@host` into an empty workspace pane, or launch
+a saved profile. A connection includes:
 
 - hostname or IP address;
 - SSH port, normally `22`;

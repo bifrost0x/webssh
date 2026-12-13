@@ -1153,6 +1153,7 @@
             socks_proxy_id: data.socks_proxy_id, via_socks: data.via_socks,
             jump_host_id: data.jump_host_id, via_jump: data.via_jump,
         });
+        SessionManager.refreshEmptyPanes?.();
 
     });
 
@@ -1785,6 +1786,13 @@
     );
 
     window.openConnectionModalForPane = openConnectionModalForPane;
+    window.openConnectionFormFor = ({host, port, username}, paneIndex) => {
+        if (!openConnectionModalForPane(paneIndex)) return;
+        document.getElementById('hostInput').value = host;
+        document.getElementById('portInput').value = port;
+        document.getElementById('usernameInput').value = username;
+        document.getElementById('passwordInput').focus();
+    };
 
     function setConnectLoading(isLoading) {
         const connectBtn = document.getElementById('connectBtn');
@@ -2528,11 +2536,12 @@
         const newTabBtn = document.getElementById('newTabBtn');
         if (newTabBtn) {
             newTabBtn.addEventListener('click', () => {
+                const paneIndex = SessionManager.getActivePaneIndex();
                 const launcher = document.querySelector(
-                    `.terminal-pane.active[data-pane-index="${SessionManager.getActivePaneIndex()}"] .profile-launcher-new`,
+                    `.terminal-pane.active[data-pane-index="${paneIndex}"] .profile-launcher`,
                 );
                 if (!SessionManager.windowMode && launcher) {
-                    launcher.click();
+                    openConnectionModalForPane(paneIndex);
                     return;
                 }
                 SessionManager.showConnectionLauncher(

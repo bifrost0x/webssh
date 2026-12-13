@@ -935,6 +935,7 @@ test('desktop context width survives a page reload without affecting mobile layo
     });
     await page.reload();
     await openWorkspace(page);
+    await page.locator('#contextNotesTab').click();
 
     await expect(page.locator('#contextWorkspace')).toBeVisible();
     await expect.poll(() => page.locator('#contextWorkspace').evaluate(
@@ -958,6 +959,7 @@ test('automatic context width follows live desktop resizes without a reload', as
     });
     await page.reload();
     await openWorkspace(page);
+    await page.locator('#contextNotesTab').click();
 
     const contextWidth = () => page.locator('#contextWorkspace').evaluate(
         element => Math.round(element.getBoundingClientRect().width),

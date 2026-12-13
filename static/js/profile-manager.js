@@ -484,33 +484,31 @@ const ProfileManager = {
             empty.classList.add('profile-launcher-replacement');
         }
 
+        const profiles = this.profilesLoaded ? this.profiles : [];
         const icon = document.createElement('div');
         icon.className = 'pane-empty-icon material-icons';
         icon.setAttribute('aria-hidden', 'true');
         icon.textContent = 'dns';
-        empty.appendChild(icon);
-
-        const profiles = this.profilesLoaded ? this.profiles : [];
         const title = document.createElement('div');
         title.className = 'profile-launcher-title';
         title.textContent = canReturn
             ? this.t('panes.selectSession', 'Select a session or use Quick Connect')
             : profiles.length
-            ? (window.i18n ? i18n.t('connection.savedProfiles') : 'Hosts')
-            : (window.i18n ? i18n.t('panes.emptyPane') : 'Empty pane');
-        empty.appendChild(title);
+            ? this.t('panes.whereTo', 'Where do you want to connect?')
+            : this.t('panes.emptyPane', 'Empty pane');
+        empty.append(icon, title);
 
-        const hint = document.createElement('div');
-        hint.className = 'profile-launcher-hint';
-        hint.textContent = canReturn
-            ? this.t(
-                'panes.sessionPreserved',
-                '{label} remains open. This pane changes only after another connection succeeds.',
-            ).replace('{label}', () => returnLabel)
-            : profiles.length
-            ? (window.i18n ? i18n.t('connection.savedProfilesHint') : 'Choose a saved connection to connect')
-            : (window.i18n ? i18n.t('panes.selectSession') : 'Select a session or open a connection');
-        empty.appendChild(hint);
+        if (canReturn || !profiles.length) {
+            const hint = document.createElement('div');
+            hint.className = 'profile-launcher-hint';
+            hint.textContent = canReturn
+                ? this.t(
+                    'panes.sessionPreserved',
+                    '{label} remains open. This pane changes only after another connection succeeds.',
+                ).replace('{label}', () => returnLabel)
+                : this.t('panes.selectSession', 'Select a session or open a connection');
+            empty.appendChild(hint);
+        }
 
         if (canReturn) {
             const returnButton = document.createElement('button');
@@ -539,14 +537,10 @@ const ProfileManager = {
             search.type = 'search';
             search.className = 'form-control profile-launcher-search';
             search.value = typeof options.searchQuery === 'string' ? options.searchQuery : '';
-            search.placeholder = this.t(
-                'profiles.searchPlaceholder',
-                'Search by name, host, user, or group',
-            );
-            search.setAttribute(
-                'aria-label',
-                this.t('profiles.search', 'Search saved connections'),
-            );
+            search.autocomplete = 'off';
+            search.spellcheck = false;
+            search.placeholder = this.t('panes.whereToPlaceholder', 'Find a host or type user@host');
+            search.setAttribute('aria-label', this.t('profiles.search', 'Search saved connections'));
             search.addEventListener('click', event => event.stopPropagation());
             const sectionContainer = document.createElement('div');
             sectionContainer.className = 'profile-launcher-sections';
@@ -562,15 +556,6 @@ const ProfileManager = {
                 name.className = 'profile-launcher-name';
                 name.textContent = profile.name;
                 if (window.HostPlatform) name.prepend(window.HostPlatform.render(profile));
-                let favorite = null;
-                if (profile.favorite === true) {
-                    button.classList.add('is-favorite');
-                    favorite = document.createElement('span');
-                    favorite.className = 'material-icons profile-launcher-favorite';
-                    favorite.setAttribute('aria-hidden', 'true');
-                    favorite.textContent = 'star';
-                }
-
                 const endpoint = document.createElement('span');
                 endpoint.className = 'profile-launcher-endpoint';
                 endpoint.textContent = ProfileLauncherUtils.formatEndpoint(profile);
@@ -585,21 +570,33 @@ const ProfileManager = {
                     socksProxiesLoaded: window.SocksProxyManager?.loaded,
                     savedPasswordReady: id => this.savedPasswordReady(id),
                 });
-                const mode = readiness.launchMode;
-                const action = document.createElement('span');
-                action.className = `profile-launcher-action mode-${mode}`;
-                action.textContent = readiness.pending
-                    ? this.t(readiness.labelKey, readiness.label)
-                    : `${this.t(readiness.labelKey, readiness.label)} · ${this.t(readiness.actionKey, readiness.action)}`;
+                const label = this.t(readiness.labelKey, readiness.label);
+                const summary = readiness.pending
+                    ? label : `${label} · ${this.t(readiness.actionKey, readiness.action)}`;
                 button.disabled = readiness.pending === true;
                 button.dataset.readiness = readiness.state;
-
                 button.setAttribute(
                     'aria-label',
-                    `${String(profile.name || '')}, ${ProfileLauncherUtils.formatEndpoint(profile)}, ${action.textContent}`,
+                    `${String(profile.name || '')}, ${endpoint.textContent}, ${summary}`,
                 );
-                button.append(name, endpoint, action);
-                if (favorite) button.appendChild(favorite);
+                button.append(name, endpoint);
+                if (profile.favorite === true) {
+                    const favorite = document.createElement('span');
+                    favorite.className = 'material-icons profile-launcher-favorite';
+                    favorite.setAttribute('aria-hidden', 'true');
+                    favorite.textContent = 'star';
+                    button.appendChild(favorite);
+                }
+                // A host that connects right away needs no remark.
+                if (readiness.state !== 'saved') {
+                    const locked = readiness.state === 'password-needed';
+                    const action = document.createElement('span');
+                    action.className = `profile-launcher-action${locked ? ' material-icons' : ''}`;
+                    action.setAttribute('aria-hidden', 'true');
+                    action.textContent = locked ? 'lock' : label;
+                    if (locked) button.title = label;
+                    button.appendChild(action);
+                }
                 button.addEventListener('click', event => {
                     event.stopPropagation();
                     if (window.launchProfileForPane) {
@@ -609,17 +606,63 @@ const ProfileManager = {
                 return button;
             };
 
-            const renderSections = () => {
-                sectionContainer.replaceChildren();
-                const sections = ProfileLauncherUtils.buildProfileSections(
-                    profiles,
-                    search.value,
-                    {
-                        favorites: this.t('profiles.favorites', 'Favorites'),
-                        ungrouped: this.t('profiles.ungrouped', 'Ungrouped'),
-                    },
-                );
-                if (!sections.length) {
+            const createSection = (label, cards, className = '') => {
+                const section = document.createElement('section');
+                section.className = `profile-launcher-section ${className}`.trim();
+                const heading = document.createElement('h3');
+                heading.className = 'profile-launcher-section-title';
+                heading.textContent = label;
+                heading.title = label;
+                const list = document.createElement('div');
+                list.className = 'profile-launcher-list';
+                list.append(...cards);
+                section.append(heading, list);
+                return section;
+            };
+            const createEntry = (className, iconName, text, detail, onClick) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `profile-launcher-card ${className}`;
+                const name = document.createElement('span');
+                name.className = 'profile-launcher-name';
+                const entryIcon = document.createElement('span');
+                entryIcon.className = 'material-icons';
+                entryIcon.setAttribute('aria-hidden', 'true');
+                entryIcon.textContent = iconName;
+                name.append(entryIcon, text);
+                const endpoint = document.createElement('span');
+                endpoint.className = 'profile-launcher-endpoint';
+                endpoint.textContent = detail;
+                button.append(name, endpoint);
+                button.addEventListener('click', event => {
+                    event.stopPropagation();
+                    onClick();
+                });
+                return button;
+            };
+            const groupLabels = {
+                favorites: this.t('profiles.favorites', 'Favorites'),
+                ungrouped: this.t('profiles.ungrouped', 'Ungrouped'),
+            };
+            const groupSections = list => ProfileLauncherUtils.buildProfileSections(list, search.value, groupLabels)
+                .map(section => createSection(section.label, section.profiles.map(createProfileCard)));
+
+            const renderMatches = () => {
+                const destination = ProfileLauncherUtils.parseDestination(search.value);
+                // Without a typed port the saved host decides about it.
+                const matches = ProfileLauncherUtils.filterAndSortProfiles(profiles, search.value);
+                const exact = destination ? matches.filter(profile => window.SavedHostRoute?.sameEndpoint(
+                    {...destination, port: destination.port || profile.port}, profile,
+                )) : [];
+                if (destination && !exact.length) {
+                    const target = {...destination, port: destination.port || 22};
+                    sectionContainer.append(createEntry('profile-launcher-typed', 'terminal',
+                        this.t('panes.connectTo', 'Connect to {target}').replace('{target}', () => search.value.trim()),
+                        this.t('connection.newConnection', 'Quick Connect'),
+                        () => window.openConnectionFormFor?.(target, paneIndex)));
+                }
+                sectionContainer.append(...groupSections(profiles));
+                if (!sectionContainer.childElementCount) {
                     const noMatches = document.createElement('p');
                     noMatches.className = 'no-items';
                     noMatches.textContent = this.t(
@@ -627,29 +670,48 @@ const ProfileManager = {
                         'No saved connections match this search.',
                     );
                     sectionContainer.appendChild(noMatches);
-                    return;
                 }
-                sections.forEach(section => {
-                    const sectionElement = document.createElement('section');
-                    sectionElement.className = 'profile-launcher-section';
-                    const heading = document.createElement('h3');
-                    heading.className = 'profile-launcher-section-title';
-                    heading.textContent = section.label;
-                    heading.title = section.label;
-                    const list = document.createElement('div');
-                    list.className = 'profile-launcher-list';
-                    section.profiles.forEach(profile => {
-                        list.appendChild(createProfileCard(profile));
-                    });
-                    sectionElement.append(heading, list);
-                    sectionContainer.appendChild(sectionElement);
-                });
+                return exact.map(profile => profile.id);
             };
+            const renderStart = () => {
+                const {resume, recent, favorites, rest} = this.launcherStart(profiles);
+                if (resume.length) {
+                    sectionContainer.append(createSection(this.t('workFirst.title', 'Continue working'), resume.map(offer => {
+                        const entry = createEntry('profile-launcher-resume', 'pause_circle', offer.name, offer.destination,
+                            () => SessionManager.resumeDetached(offer.detachedId));
+                        const action = document.createElement('span');
+                        action.className = 'profile-launcher-action';
+                        action.textContent = this.t('panes.resume', 'Resume');
+                        entry.append(action);
+                        return entry;
+                    }), 'profile-launcher-waiting'));
+                }
+                if (recent.length) sectionContainer.append(createSection(this.t('panes.recent', 'Recently connected'), recent.map(createProfileCard)));
+                if (favorites.length) sectionContainer.append(createSection(groupLabels.favorites, favorites.map(createProfileCard)));
+                // The host list beside the terminals shows the same hosts; the
+                // stylesheet leaves this part out while that list is open.
+                const others = document.createElement('div');
+                others.className = 'profile-launcher-all';
+                others.append(...groupSections(rest));
+                sectionContainer.append(others);
+            };
+            let exactIds = [];
+            const renderSections = () => {
+                sectionContainer.replaceChildren();
+                exactIds = (search.value.trim() ? renderMatches() : renderStart()) || [];
+            };
+            search.addEventListener('keydown', event => {
+                if (event.key !== 'Enter' || event.isComposing || !search.value.trim()) return;
+                event.preventDefault();
+                const cards = [...sectionContainer.querySelectorAll('.profile-launcher-card')];
+                (cards.find(card => exactIds.includes(card.dataset.profileId)) || cards[0])?.click();
+            });
             search.addEventListener('input', renderSections);
             renderSections();
             empty.append(search, sectionContainer);
         }
 
+        if (profiles.length) return empty;
         const newConnection = document.createElement('button');
         newConnection.type = 'button';
         newConnection.className = 'btn btn-secondary profile-launcher-new';
@@ -662,6 +724,20 @@ const ProfileManager = {
         });
         empty.appendChild(newConnection);
         return empty;
+    },
+
+    // What an empty pane offers first: detached tmux sessions, then the hosts
+    // this browser connected to last or, before there are any, the favorites.
+    launcherStart(profiles) {
+        const model = window.OverviewModel;
+        if (!model) return {resume: [], recent: [], favorites: [], rest: profiles};
+        const hostList = model.hosts({profiles}).map(host => ({...host, favorite: false}));
+        const {resume} = model.workFirst({detached: SessionManager.getDetachedSessions?.() || []});
+        const recent = model.workFirst({hostList, history: window.ConnectionHistory?.getHistory?.() || []})
+            .recent.map(host => host.profile);
+        const favorites = recent.length ? [] : profiles.filter(profile => profile.favorite === true).slice(0, 6);
+        const shown = new Set([...recent, ...favorites]);
+        return {resume, recent, favorites, rest: profiles.filter(profile => !shown.has(profile))};
     },
 
     renderProfileSelect() {
