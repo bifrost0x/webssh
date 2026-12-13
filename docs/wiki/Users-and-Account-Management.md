@@ -130,7 +130,7 @@ Two settings serve different purposes:
   exists and the bootstrap is disabled, registration is refused, and the
   administrator comes from `webssh create-admin`.
 
-Registration can also be switched under **Administration → Registration**. The
+Registration can also be switched under **Administration → Authentication → Registration**. The
 later change wins:
 
 - A choice saved in Administration applies at once and survives restarts.
@@ -145,8 +145,8 @@ and recreate the container (`docker compose up -d`; a plain `restart` does not
 read a changed Compose file). Registered accounts are standard users; restore
 administrator access with `webssh create-admin` or `ADMIN_USERS`.
 
-The first start after an update from 3.5.7 or older cannot tell which change came
-last and keeps the saved choice. If registration is then open although
+The first start after a restore or after an update from 3.5.7 or older cannot tell
+which change came last and keeps the saved choice. If registration is then open although
 `REGISTRATION_ENABLED` is false, the start-up log says so; turn it off in
 Administration.
 
@@ -173,7 +173,7 @@ the next successful sign-in, which replaces it with an Argon2id hash.
 ## Browser logins
 
 To end selected browser access without locking the account, open **Settings →
-Security overview → Active logins**. Revoke one other login or all other logins.
+Sign-in & security → Security overview → Active logins**. Revoke one other login or all other logins.
 The current login and account-owned SSH/tmux sessions remain available; the
 selected browser connections, transfers and login-bound jobs are interrupted.
 See [account access controls](Account-Access-Controls)

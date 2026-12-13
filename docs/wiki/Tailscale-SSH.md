@@ -91,7 +91,7 @@ address (`ip`); a denied attempt also carries the reason (`error`).
 ## Ordinary SSH over the tailnet
 
 The admin setting **Block ordinary SSH to tailnet nodes** (Settings →
-Administration → Integrations) is enabled by default. It applies whenever the WebSSH host is a
+Administration → SSH security) is enabled by default. It applies whenever the WebSSH host is a
 tailnet node, that is, the `TAILSCALE_SSH_INTERFACE` interface (default
 `tailscale0`) exists or the variable is set explicitly, whether or not
 `TAILSCALE_SSH_ENABLED` is set. An explicitly set interface also covers

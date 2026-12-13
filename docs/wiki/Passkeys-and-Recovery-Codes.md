@@ -59,7 +59,7 @@ Passkeys can be used in two distinct ways:
 
 Merely enrolling a Passkey does not make the account password path require a
 second factor. After adding and testing a Passkey, choose **Require MFA after
-password sign-in** under **Settings → Passkeys & MFA**. WebSSH requires recent action-bound
+password sign-in** under **Settings → Sign-in & security → Passkeys & MFA**. WebSSH requires recent action-bound
 Step-up, enables account MFA atomically, and returns a new ten-code Recovery set
 once. Store those codes before leaving the page.
 
@@ -78,7 +78,7 @@ lockout.
 
 1. Sign in with the local password or LDAP. If MFA is already enabled, complete
    another available factor or Recovery after that primary step.
-2. Open **Settings → Passkeys & MFA**.
+2. Open **Settings → Sign-in & security → Passkeys & MFA**.
 3. Start passkey enrollment.
 4. Complete the authenticator prompt.
 5. Give the credential a recognizable name where supported.
@@ -95,7 +95,7 @@ Older WebSSH releases could create non-discoverable credentials. They cannot be
 used by the current username-less flow.
 
 Complete primary login and another available factor, or use Recovery after
-primary verification, open **Settings → Passkeys & MFA**, and choose **Replace legacy passkey**.
+primary verification, open **Settings → Sign-in & security → Passkeys & MFA**, and choose **Replace legacy passkey**.
 After recent primary authentication, WebSSH permits the same authenticator to
 create a discoverable replacement. Test the new credential before deleting the
 old record.
@@ -109,7 +109,7 @@ TOTP_ENABLED=true
 ```
 
 Then switch TOTP on under **Settings → Administration → Authentication**. Under
-**Settings → Passkeys & MFA**, the user chooses **Add
+**Settings → Sign-in & security → Passkeys & MFA**, the user chooses **Add
 authenticator**, confirms the recent primary credential when required, scans
 the locally rendered QR code (or enters the setup key), and verifies one
 six-digit code. The enrollment expires after five minutes. The secret is
@@ -145,7 +145,7 @@ differences.
 
 ## Generate and store codes
 
-1. Open **Settings → Recovery codes** while signed in.
+1. Open **Settings → Sign-in & security → Recovery codes** while signed in.
 2. Generate a recovery set.
 3. Copy or download the codes and save them in an encrypted password manager or another offline secure location.
 4. Confirm the storage can be accessed without the WebSSH instance.

@@ -246,7 +246,7 @@ refused and the file stays as it was.
 ### Unix permissions
 
 Changing permissions in the file workspace needs the instance switch for Unix
-permissions (**Administration → Integrations**, `SFTP_CHMOD_ENABLED`) and a
+permissions (**Administration → Features**, `SFTP_CHMOD_ENABLED`) and a
 read-write source. Only the nine permission bits of regular files and folders
 can be set, never through a link.
 
@@ -370,7 +370,7 @@ placeholder in the moment before the rename is then replaced.
 
 ## Operation
 
-- **Status.** **Administration → Integrations → Local directories** lists each
+- **Status.** **Administration → Features → Local directories** lists each
   source with path, access, who it is shared with and its state: *Ready*,
   *Directory missing*, *No access for the WebSSH account*, *Marker file missing (mount missing?)*, *Blocked:
   overlaps a protected directory*, *Not responding* or *Error, see the server

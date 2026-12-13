@@ -56,6 +56,8 @@ When you close the tab shown in a single pane, the tab beside it takes over.
 When a connection has ended and the terminal has the focus, `R` retries it and
 `Enter` closes the tab, like the buttons below the output. Both work one second
 after the end, so that a line you were still typing does not close the tab.
+After `Enter` the focus is on the next tab, not in its terminal, so nothing you
+still type reaches another host; `Enter` again opens it.
 
 Outside terminals and text fields these work as well:
 `Ctrl+K` opens the command palette, `Ctrl+F` the terminal search, `F1` the

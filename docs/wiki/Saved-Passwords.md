@@ -1,6 +1,6 @@
 # Saved Passwords
 
-Administrators enable **Save passwords** in **Administration → Integrations**. No Compose change or restart is required. New installations require explicit activation. Passwords belong to individual users; enabling the feature does not grant administrators access to another user's secrets.
+Administrators enable **Save passwords** in **Administration → SSH security → Connection rules**. No Compose change or restart is required. New installations require explicit activation. Passwords belong to individual users; enabling the feature does not grant administrators access to another user's secrets.
 
 ## HTTPS is required
 

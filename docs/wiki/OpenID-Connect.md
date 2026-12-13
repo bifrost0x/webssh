@@ -131,7 +131,7 @@ The recommended path does not require copying a provider subject:
 
 1. Enable OIDC and check that it is ready.
 2. Sign in to the target WebSSH account with an existing sign-in method.
-3. Open **Settings → Security methods → Identity provider**.
+3. Open **Settings → Sign-in & security → Security methods → Identity provider**.
 4. Choose **Connect identity provider** and complete the action-bound WebSSH
    confirmation.
 5. Sign in to the configured provider.
@@ -193,7 +193,7 @@ and subject.
 | Admin toggle disabled | Deployment flag or provider readiness failed; fix Compose/secret/discovery and recreate the container |
 | Provider unavailable | discovery URL, DNS, TLS, secret file, egress |
 | Callback rejected | exact callback, state cookie, proxy origin, system time |
-| Identity not linked | Sign in locally and use **Settings → Security methods → Identity provider**, or verify the administrator mapping for the exact issuer and subject |
+| Identity not linked | Sign in locally and use **Settings → Sign-in & security → Security methods → Identity provider**, or verify the administrator mapping for the exact issuer and subject |
 | Domain rejected | email claim and `OIDC_ALLOWED_DOMAINS` |
 | User rejected after link | locked, LDAP-managed, or GitHub-provisioned account state |
 

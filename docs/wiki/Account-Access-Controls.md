@@ -2,11 +2,11 @@
 
 ## Sign-in duration
 
-A normal sign-in lasts the duration set in **Settings → Preferences → Sign-in duration** (30 minutes by default, up to 8 hours); **Remember me** keeps it for seven days. The sign-in ends at that time even while an SSH session is open. Five minutes and one minute before the end, a notice offers **Stay signed in**. Only that click extends the sign-in, by one sign-in duration from the moment of the click; typing in a terminal or using the page does not. The server accepts an extension only in the last minutes before the end, so a script cannot keep a sign-in open by asking again and again. Extensions stop 12 hours after the password, passkey or provider sign-in that started it; after that the notice asks you to sign in again when the sign-in ends. A **Remember me** sign-in keeps its seven days and is not extended. Each extension is recorded in the audit log as `SESSION_EXTENDED`. Closing the notice keeps the original end.
+A normal sign-in lasts the duration set in **Settings → Sign-in & security → Sign-in duration** (30 minutes by default, up to 8 hours); **Remember me** keeps it for seven days. The sign-in ends at that time even while an SSH session is open. Five minutes and one minute before the end, a notice offers **Stay signed in**. Only that click extends the sign-in, by one sign-in duration from the moment of the click; typing in a terminal or using the page does not. The server accepts an extension only in the last minutes before the end, so a script cannot keep a sign-in open by asking again and again. Extensions stop 12 hours after the password, passkey or provider sign-in that started it; after that the notice asks you to sign in again when the sign-in ends. A **Remember me** sign-in keeps its seven days and is not extended. Each extension is recorded in the audit log as `SESSION_EXTENDED`. Closing the notice keeps the original end.
 
 ## Browser logins
 
-Settings → Security overview lists this account's active server-side browser
+Settings → Sign-in & security → Security overview lists this account's active server-side browser
 logins, their authentication methods, start and expiry times, and the current
 login. An entry also says whether "Remember me" was chosen and when a second
 factor was last confirmed. Browser and address are not stored with a login; an
