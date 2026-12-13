@@ -132,6 +132,7 @@
     function availability(enabled) {
         $('automationApp').hidden = !enabled;
         $('automationDisabled').hidden = enabled;
+        $('automationInsecure').hidden = true;
         const schedules = $('auto-schedules');
         if (schedules) {
             if (!scheduleHome) { scheduleHome = document.createComment('schedule section'); schedules.before(scheduleHome); }
@@ -139,8 +140,15 @@
             else { $('automationDisabled').append(schedules); schedules.hidden = false; }
         }
     }
+    // Without HTTPS nothing on the page works, so the explanation takes its place.
+    function showInsecure() {
+        if (!$('automationDisabled').hidden) return;
+        $('automationApp').hidden = true;
+        $('automationInsecure').hidden = false;
+    }
     async function api(path, options = {}) {
         if (path.startsWith('/api/automation/') && httpsRefused()) {
+            showInsecure();
             const error = new Error(tr('error.https_required', {hosts: tr('hostsSelected')}));
             error.code = 'https_required';
             throw error;
@@ -150,6 +158,7 @@
         if (data === null) throw new Error(tr('requestFailed'));
         if (!response.ok) {
             if (data.code === 'disabled') availability(false);
+            if (data.code === 'https_required' && path.startsWith('/api/automation/')) showInsecure();
             if (['disabled', 'authentication_required'].includes(data.code)) {
                 authorizationGeneration += 1;
                 stateRequestSequence += 1;
@@ -185,7 +194,7 @@
         controls.forEach(button => { button.disabled = true; });
         document.body.setAttribute('aria-busy', 'true');
         try { await task(); } catch (error) {
-            if (error.name !== 'AbortError') {
+            if (error.name !== 'AbortError' && $('automationInsecure').hidden) {
                 if (automationPreviewError && $('runPreview').open) {
                     $('automationPreviewError').textContent = error.message;
                     $('automationPreviewError').hidden = false;
@@ -339,7 +348,7 @@
     // "runbooks" is the editor; it belongs to the list of workflows.
     function tab(name) {
         if (nativeCredentials && name === 'credentials') { window.dispatchEvent(new CustomEvent('webssh:credentials')); return; }
-        if (!['library', 'runbooks', 'runs'].includes(name)) name = 'library';
+        if (!['library', 'runbooks', 'schedules', 'runs'].includes(name)) name = 'library';
         selectedTab = name;
         document.querySelectorAll('[data-auto-tab]').forEach(button => {
             if (button.dataset.autoTab === (name === 'runbooks' ? 'library' : name)) button.setAttribute('aria-current', 'page');
@@ -347,13 +356,14 @@
         });
         const panel = $(`auto-${name}`);
         const entering = panel.hidden;
-        ['library', 'runbooks', 'runs'].forEach(key => { $(`auto-${key}`).hidden = key !== name; });
+        ['library', 'runbooks', 'schedules', 'runs'].forEach(key => { $(`auto-${key}`).hidden = key !== name; });
         if (window.AutomationTools.animatePanelEntry({entering, reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches})) {
             panel.getAnimations?.().forEach(animation => animation.cancel());
             panel.animate?.([{opacity:.5,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'cubic-bezier(.16,1,.3,1)'});
         }
         if (!document.getElementById('automationNativeView')) history.replaceState(null, '', `#${name}`);
         if (name === 'library') { renderBooks(); renderDetail(); }
+        if (name === 'schedules') { renderSchedules(); action(loadSchedules); }
         if (name === 'runs') action(loadRuns);
     }
     function iconButton(icon, label, callback) {
@@ -515,13 +525,14 @@
     const schedulesOf = bookId => knownSchedules.filter(schedule => schedule.runbook_id === bookId);
     const runsOf = bookId => knownRuns.filter(run => run.runbook_id === bookId);
     const scheduleState = schedule => schedule.last_status === 'needs_review' ? 'needs_review' : schedule.running ? 'running' : !schedule.enabled ? 'paused' : 'waiting';
+    const scheduledHosts = schedules => model.profiles.filter(profile => schedules.some(schedule =>
+        (schedule.profile_ids || []).includes(profile.id) || (schedule.groups || []).includes(profile.group)));
     // Where the workflow runs by schedule, otherwise where it ran last.
     function usualHosts(bookId) {
         const scheduled = schedulesOf(bookId);
-        const ids = new Set(scheduled.flatMap(schedule => schedule.profile_ids || []));
-        const groups = new Set(scheduled.flatMap(schedule => schedule.groups || []));
-        if (!scheduled.length) runsOf(bookId)[0]?.targets.forEach(target => ids.add(target.id));
-        return model.profiles.filter(profile => ids.has(profile.id) || groups.has(profile.group));
+        if (scheduled.length) return scheduledHosts(scheduled);
+        const ids = new Set(runsOf(bookId)[0]?.targets.map(target => target.id));
+        return model.profiles.filter(profile => ids.has(profile.id));
     }
     function relativeTime(value) {
         const seconds = (Date.parse(value) - Date.now()) / 1000;
@@ -621,18 +632,62 @@
             grid.append(block('terminal', tr('detailWhat'), steps), side);
             parts.push(grid);
         } else parts.push(node('p', tr('scheduleWorkflowDeleted'), 'automation-warning'), block('schedule', tr('detailWhen'), ...schedules.map(scheduleRow)));
-        const history = node('ol', undefined, 'automation-recent');
-        runs.slice(0, 5).forEach(run => {
-            const item = node('li');
-            const open = button('run-' + run.id, '', 'automation-recent-run', () => openRun(run.id)); open.dataset.state = run.status;
-            open.replaceChildren(icon(stateIcons[run.status] || stateIcons.none), node('strong', tr(`state.${run.status}`)),
-                node('span', [tr(run.schedule_id ? 'scheduledRun' : 'manualRun'), hostNames(run.targets), runDuration(run)].filter(Boolean).join(' · ')), node('time', relativeTime(run.created_at)));
-            item.append(open); history.append(item);
-        });
-        parts.push(block('history', tr('detailResults'), ...(runs.length ? [history] : [node('p', tr('neverRan'), 'automation-hint')])));
+        parts.push(block('history', tr('detailResults'), runs.length ? recentRuns(runs.slice(0, 5)) : node('p', tr('neverRan'), 'automation-hint')));
         mount.replaceChildren(...parts);
         if (focusKey) [...mount.querySelectorAll('[data-key]')].find(item => item.dataset.key === focusKey)?.focus({preventScroll:true});
         if (switched) motion(mount);
+    }
+    function recentRuns(runs) {
+        const history = node('ol', undefined, 'automation-recent');
+        runs.forEach(run => {
+            const item = node('li'), open = node('button', undefined, 'automation-recent-run');
+            open.type = 'button'; open.dataset.key = 'run-' + run.id; open.dataset.state = run.status;
+            open.append(icon(stateIcons[run.status] || stateIcons.none), node('strong', tr(`state.${run.status}`)),
+                node('span', [tr(run.schedule_id ? 'scheduledRun' : 'manualRun'), hostNames(run.targets), runDuration(run)].filter(Boolean).join(' · ')), node('time', relativeTime(run.created_at)));
+            open.addEventListener('click', () => openRun(run.id));
+            item.append(open); history.append(item);
+        });
+        return history;
+    }
+    // What is planned: what needs a person first, then by the next time, paused ones last.
+    let schedulesSignature = '';
+    function renderSchedules() {
+        const off = $('automationApp').hidden, mount = $('scheduleList');
+        const active = knownSchedules.filter(schedule => ['waiting', 'running'].includes(scheduleState(schedule))).length;
+        const review = knownSchedules.some(schedule => scheduleState(schedule) === 'needs_review');
+        $('scheduleCount').hidden = !active && !review;
+        $('scheduleCount').textContent = review ? '!' : String(active);
+        $('scheduleCount').dataset.state = review ? 'needs_review' : 'waiting';
+        if (off) { schedulesSignature = ''; mount.replaceChildren(...knownSchedules.map(schedule => scheduleRow(schedule, {named:true}))); return; }
+        $('newSchedule').hidden = !model.runbooks.length;
+        const signature = JSON.stringify([knownSchedules, knownRuns.filter(run => run.schedule_id), model.runbooks, model.profiles, Math.floor(Date.now() / 60000)]);
+        if (signature === schedulesSignature) return;
+        schedulesSignature = signature;
+        const focusKey = mount.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+        const rank = {needs_review:0, running:1, waiting:2, paused:3};
+        const order = schedule => [rank[scheduleState(schedule)], Date.parse(schedule.next_due) || 0];
+        mount.replaceChildren(...[...knownSchedules].sort((a, b) => order(a)[0] - order(b)[0] || order(a)[1] - order(b)[1]).map(schedule => {
+            const row = scheduleRow(schedule, {named:true});
+            const results = node('div', undefined, 'automation-schedule-results');
+            const runs = knownRuns.filter(run => run.schedule_id === schedule.id).slice(0, 3);
+            results.append(node('h4', tr('plannedRuns')), runs.length ? recentRuns(runs) : node('p', tr('noPlannedRun'), 'automation-hint'));
+            row.append(results);
+            return row;
+        }));
+        if (!knownSchedules.length) {
+            const empty = node('div', undefined, 'automation-results-empty'), start = node('button', tr(model.runbooks.length ? 'newSchedule' : 'newRunbook'), 'btn btn-primary');
+            start.type = 'button'; start.addEventListener('click', () => action(planWorkflow));
+            empty.append(icon('event_repeat'), node('h3', tr('noSchedulesTitle')), node('p', tr('noSchedules'), 'automation-hint'), start);
+            mount.append(empty);
+        }
+        if (focusKey) [...mount.querySelectorAll('[data-key]')].find(item => item.dataset.key === focusKey)?.focus({preventScroll:true});
+    }
+    // A schedule belongs to a workflow, so that is asked first.
+    async function planWorkflow() {
+        if (!model.runbooks.length) { starting = true; tab('library'); $('workflowStartTitle').focus(); return; }
+        const bookId = model.runbooks.length === 1 ? model.runbooks[0].id
+            : await question(tr('newSchedule'), tr('newScheduleHint'), {choices:model.runbooks.map(book => ({value:book.id, label:book.name}))});
+        if (bookId) await openEditor(bookId, {when:'schedule', section:'schedule'});
     }
     // With known hosts the review opens at once; it names them and can change them.
     async function runNow(book, hosts) {
@@ -648,16 +703,18 @@
         assertAuthorizationCurrent(generation);
         showRunPreview(result, chooseHosts);
     }
-    function scheduleRow(schedule) {
+    function scheduleRow(schedule, {named = false} = {}) {
         const row = node('section', undefined, 'automation-schedule'), state = scheduleState(schedule), off = $('automationApp').hidden;
         row.dataset.state = state; row.dataset.scheduleId = schedule.id;
         const heading = node('div', undefined, 'automation-schedule-heading');
-        heading.append(node('strong', off ? schedule.name + ' · ' + scheduleDescription(schedule) : scheduleDescription(schedule)), node('span', tr(`scheduleState.${state}`), 'automation-state'));
+        heading.append(node('strong', named ? schedule.name : scheduleDescription(schedule)), node('span', tr(`scheduleState.${state}`), 'automation-state'));
         row.append(heading);
+        if (named) row.append(node('p', [scheduleDescription(schedule), hostNames(scheduledHosts([schedule]))].filter(Boolean).join(' · '), 'automation-hint'));
         // A due time in the past is an occurrence waiting for a free run slot.
         const waiting = Date.parse(schedule.next_due) < Date.now();
-        if (schedule.next_due && schedule.enabled) row.append(node('p', waiting ? tr('waitingForSlot') : `${tr('nextRun')}: ${relativeTime(schedule.next_due)} · ${scheduleTime(schedule.next_due, schedule.timezone)}`, 'automation-hint'));
-        if (schedule.last_status && schedule.last_status !== state) row.append(node('p', tr('lastResult') + ': ' + tr(`scheduleState.${schedule.last_status}`), 'automation-hint'));
+        if (schedule.next_due && schedule.enabled) row.append(node('p', waiting ? tr('waitingForSlot') : `${tr('nextRun')}: ${relativeTime(schedule.next_due)} · ${scheduleTime(schedule.next_due, schedule.timezone)}`, 'automation-hint automation-schedule-next'));
+        if (schedule.last_status && schedule.last_status !== state) row.append(node('p', tr('lastResult') + ': ' + tr(`scheduleState.${schedule.last_status}`)
+            + (['missed', 'overlap', 'skipped'].includes(schedule.last_status) ? '. ' + tr(`notRun.${schedule.last_status}`) : ''), 'automation-hint'));
         const needsReview = state === 'needs_review';
         if (needsReview) row.append(node('p', scheduleReviewReason(schedule), 'automation-warning'));
         const tools = node('div', undefined, 'automation-actions');
@@ -666,14 +723,17 @@
             button.addEventListener('click', () => action(task)); tools.append(button);
         };
         const path = '/api/automation/schedules/' + encodeURIComponent(schedule.id);
+        // Both a review and a resumed schedule need the approval of exactly what will run.
+        const approve = () => previewSchedule({runbook_id: schedule.runbook_id,
+            profile_ids: schedule.profile_ids || [], groups: [], cron: schedule.cron, timezone: schedule.timezone, schedule_id: schedule.id});
         // Without its workflow or a host there is nothing to approve as it was.
         if (needsReview && !off && !['workflow_deleted', 'host_deleted'].includes(schedule.review_reason)) {
-            tool('approve', 'approveAgain', 'btn btn-primary', () => previewSchedule({runbook_id: schedule.runbook_id,
-                profile_ids: schedule.profile_ids || [], groups: [], cron: schedule.cron, timezone: schedule.timezone, schedule_id: schedule.id}));
+            tool('approve', 'approveAgain', 'btn btn-primary', approve);
         }
+        if (state === 'paused' && !off && model.runbooks.some(book => book.id === schedule.runbook_id)) tool('resume', 'resumeSchedule', 'btn btn-primary', approve);
         if (!off && model.runbooks.some(book => book.id === schedule.runbook_id)) tool('change', 'changeSchedule', 'btn btn-secondary', () => openEditor(schedule.runbook_id, {schedule, section:'schedule'}));
         // With several schedules the run of the workflow covers the hosts of all; this one covers its own, as approved.
-        if (!off && schedulesOf(schedule.runbook_id).length > 1) tool('execute', 'executeNow', 'btn btn-secondary', async () => {
+        if (!off && (named || schedulesOf(schedule.runbook_id).length > 1) && model.runbooks.some(book => book.id === schedule.runbook_id)) tool('execute', 'executeNow', 'btn btn-secondary', async () => {
             const generation = authorizationGeneration;
             const result = await api(path + '/preview-run', {method:'POST', body:{}});
             assertAuthorizationCurrent(generation); showRunPreview(result);
@@ -698,7 +758,7 @@
         if (!schedules.length) return;
         notify(tr('schedulesNeedApproval', {schedules: schedules.map(scheduleDescription).join('; ')}) + ' ');
         const open = node('button', tr('openSchedules'), 'automation-text-button'); open.type = 'button';
-        open.addEventListener('click', () => { shownId = schedules[0].runbook_id; tab('library'); $('workflowDetail').focus(); });
+        open.addEventListener('click', () => { tab('schedules'); $('auto-schedules').focus(); });
         $('automationNotice').append(open);
         $('automationNotice').scrollIntoView({block: 'center'});
     }
@@ -807,7 +867,7 @@
         lastStateRefresh = Date.now();
         if (initial || targetsChanged) renderTargets();
         if (initial) edit();
-        if (initial || booksChanged || targetsChanged) { renderBooks(); renderDetail(); }
+        if (initial || booksChanged || targetsChanged) { renderBooks(); renderDetail(); renderSchedules(); }
     }
     function settlePrompt(value) {
         $('promptInput').value = '';
@@ -978,7 +1038,7 @@
         const signature = JSON.stringify(result.runs);
         if (signature === historySignature) return;
         historySignature = signature;
-        knownRuns = result.runs; renderBooks(); renderDetail();
+        knownRuns = result.runs; renderBooks(); renderDetail(); renderSchedules();
         publishRunSnapshot();
         const history = $('runHistory');
         const retained = new Set(result.runs.map(run => run.id));
@@ -1252,7 +1312,7 @@
         // While automation is off, existing schedules are listed only so they can be paused or deleted.
         if ($('disabledSchedulesHint')) $('disabledSchedulesHint').hidden = !off();
         if (off() && $('auto-schedules')) $('auto-schedules').hidden = !knownSchedules.length;
-        $('scheduleList').replaceChildren(...(off() ? knownSchedules.map(scheduleRow) : []));
+        renderSchedules();
         if (!off()) renderDetail();
     }
     // What changed since the approval, as the server found it.
@@ -1292,6 +1352,7 @@
         $('scheduleConfirmationLabel').textContent=tr('typeCount',{count:schedulePreview.targets.length});$('scheduleConfirmation').value='';$('scheduleReviewError').hidden=true;$('scheduleReview').showModal();
     }
     document.querySelectorAll('[name="automationWhen"]').forEach(input => input.addEventListener('change', () => setWhen(input.value)));
+    $('newSchedule').addEventListener('click', () => action(planWorkflow));
     $('refreshSchedules')?.addEventListener('click',()=>action(loadSchedules));
     $('scheduleForm')?.addEventListener('submit',event=>{event.preventDefault();action(reviewSchedule);});
     $('closeScheduleReview')?.addEventListener('click',()=>{if(!busy){$('scheduleReview').close();schedulePreview=null;}});
@@ -1303,13 +1364,13 @@
             const generation=authorizationGeneration;const intent=schedulePreview.intent;
             const headers=await authorize('automation.schedule',intent,generation);assertAuthorizationCurrent(generation);
             await api('/api/automation/schedules',{method:'POST',headers,body:{intent,confirmation:$('scheduleConfirmation').value}});assertAuthorizationCurrent(generation);
-            const bookId=schedulePreview.runbook.id;schedulePreview=null;$('scheduleReview').close();dirty=false;edit();shownId=bookId;starting=false;tab('library');await loadSchedules();notify(tr('scheduleEnabled'));
+            const bookId=schedulePreview.runbook.id;schedulePreview=null;$('scheduleReview').close();dirty=false;edit();shownId=bookId;starting=false;tab('schedules');await loadSchedules();notify(tr('scheduleEnabled'));
         }catch(error){if(error.name==='AbortError')return;$('scheduleReviewError').textContent=error.message;$('scheduleReviewError').hidden=false;}
     });});
     document.querySelectorAll('[data-auto-tab]').forEach(button => { button.addEventListener('click', () => {
-        // An unsaved draft waits while the runs are open; leaving the editor for the list asks first.
-        if (button.dataset.autoTab === 'runs' || !dirty) tab(button.dataset.autoTab);
-        else if (selectedTab === 'runs') tab('runbooks');
+        // An unsaved draft waits while the schedules or runs are open; leaving the editor for the list asks first.
+        if (['runs', 'schedules'].includes(button.dataset.autoTab) || !dirty) tab(button.dataset.autoTab);
+        else if (selectedTab !== 'runbooks') tab('runbooks');
         else $('backToWorkflows').click();
     }); });
     $('runbookForm').addEventListener('input', event => { if (!event.target.closest('.automation-source-picker')) changed(); });
@@ -1380,7 +1441,7 @@
     window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
     window.addEventListener('languageChanged', () => {
         const currentDraft = draft(); const wasDirty = dirty; 
-        translate(); edit(currentDraft, {preserveSchedule:true}); dirty = wasDirty; renderTargets(); updateScheduleBuilder({preserveCron:true}); detailSignature = ''; renderBooks(); renderDetail();
+        translate(); edit(currentDraft, {preserveSchedule:true}); dirty = wasDirty; renderTargets(); updateScheduleBuilder({preserveCron:true}); detailSignature = ''; schedulesSignature = ''; renderBooks(); renderDetail(); renderSchedules();
         historySignature = ''; if (selectedTab === 'runs') action(loadRuns);
     });
     // Open a built-in template as an unsaved draft with the given hosts selected.
@@ -1407,7 +1468,7 @@
                 // The page already says when automation is off; skip the state request that would only answer 403.
                 if (nativeCredentials && document.querySelector('main[data-native-automation]')?.dataset.automationEnabled === 'false') { lastStateRefresh = Date.now(); availability(false); await loadSchedules(); return; }
                 try { await loadState({initial:true}); tab(location.hash.slice(1)); await loadRuns(); await loadSchedules(); }
-                catch(error) { if(error.code !== 'disabled' || !nativeCredentials)throw error; availability(false); await loadSchedules(); return; }
+                catch(error) { if(error.code !== 'disabled' || !nativeCredentials) { if (selectedTab === 'library') tab('library'); throw error; } availability(false); await loadSchedules(); return; }
             }
             finally { $('automationApp').inert = false; }
         });
@@ -1419,7 +1480,7 @@
             const overviewVisible = available && view === 'overview';
             const plan = schedule.pollPlan({now: Date.now(), lastRuns: lastRunsRefresh, lastState: lastStateRefresh,
                 automationVisible: view === 'automation', overviewVisible, runsTabOpen: available && selectedTab !== 'runbooks',
-                runActive: available && knownRuns.some(schedule.isRunActive),
+                runActive: available && (knownRuns.some(schedule.isRunActive) || knownSchedules.some(item => item.running)),
                 runExpected: available && Date.now() - runStartedAt < schedule.POLL.startedRunGrace});
             const refreshRuns = plan.runs || (overviewOpened && overviewVisible);
             const refreshState = plan.state || (!available
@@ -1430,8 +1491,8 @@
                 if (refreshRuns) await loadRuns();
                 if (refreshState) { lastStateRefresh = Date.now(); await loadState(); }
                 // A host, key or password changed elsewhere can end the approval of a schedule the overview announces.
-                if ((overviewOpened && overviewVisible) || (refreshState && selectedTab === 'library')) await loadSchedules();
-            } catch (error) { if(error.code !== 'disabled')notify(error.message,true); else if(nativeCredentials)$('automationDisabled').hidden=false; } finally { polling = false; }
+                if ((overviewOpened && overviewVisible) || (refreshState && ['library', 'schedules'].includes(selectedTab))) await loadSchedules();
+            } catch (error) { if(!['disabled','https_required'].includes(error.code))notify(error.message,true); else if(error.code==='disabled'&&nativeCredentials)$('automationDisabled').hidden=false; } finally { polling = false; }
         }
         setInterval(poll, schedule.POLL.tick);
         // Entering automation refreshes through activate(); the overview gets its own immediate refresh.

@@ -10,9 +10,16 @@
         {{if $.User.IsAdmin}}<a class="btn btn-primary" href="{{$.URL "/admin"}}#integrations" data-auto-i18n="adminEnable"></a>{{end}}
 
     </section>
+    <section id="automationInsecure" class="automation-explanation" hidden>
+        <h2 data-auto-i18n="insecureTitle">Automation requires HTTPS</h2>
+        <p data-auto-i18n="insecureWhy">Workflows use your saved passwords and SSH keys and run commands on your hosts. Over plain HTTP, anyone on the network could read or change that, so automation stays off on this address.</p>
+        <p data-auto-i18n="insecureHow">Open WebSSH at its https:// address. If you already do, the server does not trust your reverse proxy yet: set TRUSTED_PROXIES.</p>
+        <a class="btn btn-primary" href="https://github.com/bifrost0x/webssh/wiki/Reverse-Proxy-and-Subfolder-Deployment" target="_blank" rel="noopener noreferrer" data-auto-i18n="insecureGuide">Set up HTTPS</a>
+    </section>
     <div id="automationApp" {{if not $.AutomationEnabled}}hidden{{end}}>
         <nav class="automation-tabs" aria-label="Automation">
             <button type="button" data-auto-tab="library" aria-current="page"><span class="material-icons" aria-hidden="true">playlist_play</span><span data-auto-i18n="runbooks">Workflows</span></button>
+            <button type="button" data-auto-tab="schedules"><span class="material-icons" aria-hidden="true">event_repeat</span><span data-auto-i18n="schedules">Schedules</span><span id="scheduleCount" class="automation-count" hidden></span></button>
             <button type="button" data-auto-tab="runs"><span class="material-icons" aria-hidden="true">history</span><span data-auto-i18n="runs">Runs</span></button>
         </nav>
         <section id="auto-library" class="automation-home" hidden>
@@ -82,7 +89,7 @@
                 <button type="button" id="deleteRunbook" class="automation-text-button danger" hidden data-auto-i18n="delete">Delete</button>
             </aside>
         </section>
-        <section id="auto-schedules" hidden><div class="automation-section-heading"><h2 data-auto-i18n="schedules">Schedules</h2><button type="button" id="refreshSchedules" class="btn btn-secondary" data-auto-i18n="refresh">Refresh</button></div><p id="disabledSchedulesHint" class="automation-hint" data-auto-i18n="disabledSchedulesHint" hidden></p><div id="scheduleList" aria-live="polite"></div></section>
+        <section id="auto-schedules" tabindex="-1" hidden><div class="automation-section-heading"><h2 data-auto-i18n="schedules">Schedules</h2><div class="automation-run-actions"><button type="button" id="newSchedule" class="btn btn-secondary" data-auto-i18n="newSchedule" hidden>New schedule</button><button type="button" id="refreshSchedules" class="btn btn-secondary" data-auto-i18n="refresh">Refresh</button></div></div><p id="disabledSchedulesHint" class="automation-hint" data-auto-i18n="disabledSchedulesHint" hidden></p><div id="scheduleList" aria-live="polite"></div></section>
         <section id="auto-runs" hidden><div class="automation-section-heading"><h2 data-auto-i18n="runs">Runs</h2><div class="automation-run-actions"><button type="button" id="clearRuns" class="btn btn-secondary" data-auto-i18n="clearRuns">Delete finished runs</button><button type="button" id="refreshRuns" class="btn btn-secondary" data-auto-i18n="refresh">Refresh</button></div></div><div class="automation-history-tools"><label><span data-auto-i18n="searchRuns">Find a run</span><input id="runSearch" type="search" class="form-control" data-auto-placeholder="searchRunsHint"></label><label><span data-auto-i18n="runStatus">Status</span><select id="runStatusFilter" class="form-control"><option value="" data-auto-i18n="allRuns">All runs</option><option value="attention" data-auto-i18n="needsAttention">Failed or uncertain</option><option value="running" data-auto-i18n="state.running">Running</option><option value="succeeded" data-auto-i18n="state.succeeded">Succeeded</option><option value="cancelled" data-auto-i18n="state.cancelled">Cancelled</option></select></label></div><p id="runFilterEmpty" class="automation-hint" data-auto-i18n="noMatches" hidden>No matches. Change your search or filter.</p><div id="runHistory"></div><details class="automation-results-help"><summary data-auto-i18n="resultsHelp">Output, retention &amp; exports</summary><p class="automation-hint" data-auto-i18n="resultsHint"></p><p class="automation-hint" data-auto-i18n="stepOutputExplanation"></p><p class="automation-hint" data-auto-i18n="retentionExplanation"></p></details></section>
 
     </div>
