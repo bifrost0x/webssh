@@ -981,6 +981,19 @@ test('a typed user@host opens the form unless a saved host fits', async ({page})
     expect((await sshAttempts(page))[0].payload).toMatchObject({host: saved.host, username: saved.username, auth_type: 'key'});
 });
 
+test('a typed IPv6 address in brackets finds the saved host', async ({page}) => {
+    await page.evaluate(() => window.ProfileManager.setProfiles(window.ProfileManager.profiles.map(profile => (
+        profile.id === 'usable-key' ? {...profile, host: '2001:db8::1'} : profile))));
+    const launcher = page.locator('.terminal-pane.active .profile-launcher');
+    for (const typed of ['keyuser@[2001:db8::1]', 'keyuser@[2001:db8::1]:22']) {
+        await launcher.locator('.profile-launcher-search').fill(typed);
+        await expect(launcher.locator('.profile-launcher-card')).toHaveCount(1);
+        await expect(launcher.locator('.profile-launcher-card')).toHaveAttribute('data-profile-id', 'usable-key');
+    }
+    await launcher.locator('.profile-launcher-search').press('Enter');
+    await expect.poll(() => sshAttempts(page)).toHaveLength(1);
+});
+
 test('the workspace leaves out the hosts that the open host list shows', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 900});
     const others = page.locator('.terminal-pane.active .profile-launcher-all');

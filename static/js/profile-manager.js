@@ -644,14 +644,13 @@ const ProfileManager = {
                 favorites: this.t('profiles.favorites', 'Favorites'),
                 ungrouped: this.t('profiles.ungrouped', 'Ungrouped'),
             };
-            const groupSections = list => ProfileLauncherUtils.buildProfileSections(list, search.value, groupLabels)
+            const groupSections = list => ProfileLauncherUtils.buildProfileSections(list, '', groupLabels)
                 .map(section => createSection(section.label, section.profiles.map(createProfileCard)));
 
             const renderMatches = () => {
                 const destination = ProfileLauncherUtils.parseDestination(search.value);
                 // Without a typed port the saved host decides about it.
-                const matches = ProfileLauncherUtils.filterAndSortProfiles(profiles, search.value);
-                const exact = destination ? matches.filter(profile => window.SavedHostRoute?.sameEndpoint(
+                const exact = destination ? profiles.filter(profile => window.SavedHostRoute?.sameEndpoint(
                     {...destination, port: destination.port || profile.port}, profile,
                 )) : [];
                 if (destination && !exact.length) {
@@ -661,7 +660,9 @@ const ProfileManager = {
                         this.t('connection.newConnection', 'Quick Connect'),
                         () => window.openConnectionFormFor?.(target, paneIndex)));
                 }
-                sectionContainer.append(...groupSections(profiles));
+                // The endpoint decides too: a typed [address] is saved without brackets.
+                const shown = new Set([...ProfileLauncherUtils.filterAndSortProfiles(profiles, search.value), ...exact]);
+                sectionContainer.append(...groupSections(profiles.filter(profile => shown.has(profile))));
                 if (!sectionContainer.childElementCount) {
                     const noMatches = document.createElement('p');
                     noMatches.className = 'no-items';
