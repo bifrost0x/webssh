@@ -121,6 +121,18 @@
             return root.SSHInput?.sendText(binding.id, value) || false;
         });
     }
+    // The session is captured before the read, so a late answer of the browser
+    // cannot reach another session.
+    function pasteClipboard(sessionId, terminal) {
+        const binding = capture(sessionId, terminal);
+        const denied = () => {
+            root.showNotification?.(root.i18n ? root.i18n.t('toast.clipboardDenied') : 'Clipboard access denied', 'error');
+            return false;
+        };
+        let read;
+        try { read = navigator.clipboard.readText(); } catch { return Promise.resolve(denied()); }
+        return Promise.resolve(read).then(text => text ? paste(binding, text) : false).catch(denied);
+    }
     function attach(sessionId, terminal) {
         if (originalPastes.has(terminal)) return;
         originalPastes.set(terminal, terminal.paste.bind(terminal));
@@ -131,7 +143,7 @@
             paste(capture(sessionId, terminal), event.clipboardData?.getData('text/plain') || '');
         }, true);
     }
-    root.TerminalPasteGuard = {bracketSafe, capture, valid, label, needsReview, visibleText, trimTrailingNewlines, paste, review, attach, cancel, onWorkspaceChange};
+    root.TerminalPasteGuard = {bracketSafe, capture, valid, label, needsReview, visibleText, trimTrailingNewlines, paste, pasteClipboard, review, attach, cancel, onWorkspaceChange};
     document.addEventListener('DOMContentLoaded', () => {
         const dialog = byId('terminalPasteDialog');
         dialog?.addEventListener('keydown', event => event.stopPropagation());

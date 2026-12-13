@@ -3,7 +3,7 @@ const {assertNoExternalRequests, login, openWorkspace, waitForInventory} = requi
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
-test('selecting terminal text copies it only after the setting is turned on', async ({page}) => {
+test('selecting terminal text copies it until the setting is turned off', async ({page}) => {
     const openTerminal = async () => {
         await page.evaluate(() => {
             window.__copied = [];
@@ -25,22 +25,6 @@ test('selecting terminal text copies it only after the setting is turned on', as
     await login(page);
     await openTerminal();
     await selectWord();
-    expect(await copied()).toEqual([]);
-
-    await page.goto('/settings#preferences');
-    const input = page.locator('#copyOnSelectInput');
-    await expect(input).not.toBeChecked();
-    await input.check();
-    await expect(page.locator('#settingsPreferenceStatus')).toHaveText('Setting saved.');
-    await page.reload();
-    await expect(input).toBeChecked();
-    await expect(input.locator('..').locator('span')).toHaveText('Enabled');
-
-    await page.goto('/');
-    await waitForInventory(page);
-    await openWorkspace(page);
-    await openTerminal();
-    await selectWord();
     expect((await copied()).at(-1)).toContain('first');
 
     // A drag counts when the button is released outside the terminal.
@@ -57,4 +41,20 @@ test('selecting terminal text copies it only after the setting is turned on', as
     // A plain click selects nothing and leaves the clipboard alone.
     await page.mouse.click(screen.x + 200, screen.y + 100);
     expect(await copied()).toHaveLength(1);
+
+    await page.goto('/settings#preferences');
+    const input = page.locator('#copyOnSelectInput');
+    await expect(input).toBeChecked();
+    await input.uncheck();
+    await expect(page.locator('#settingsPreferenceStatus')).toHaveText('Setting saved.');
+    await page.reload();
+    await expect(input).not.toBeChecked();
+    await expect(input.locator('..').locator('span')).toHaveText('Disabled');
+
+    await page.goto('/');
+    await waitForInventory(page);
+    await openWorkspace(page);
+    await openTerminal();
+    await selectWord();
+    expect(await copied()).toEqual([]);
 });

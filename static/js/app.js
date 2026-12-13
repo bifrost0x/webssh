@@ -1943,23 +1943,7 @@
             showNotification((window.i18n ? window.i18n.t('toast.noActiveSession') : 'No active session'), 'warning');
             return;
         }
-        if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
-            showNotification((window.i18n ? window.i18n.t('toast.clipboardDenied') : 'Clipboard access denied'), 'error');
-            return;
-        }
-        const binding = window.TerminalPasteGuard?.capture(active, TerminalManager.terminals[active]);
-        let clipboardText;
-        try {
-            clipboardText = navigator.clipboard.readText();
-        } catch {
-            showNotification((window.i18n ? window.i18n.t('toast.clipboardDenied') : 'Clipboard access denied'), 'error');
-            return;
-        }
-        Promise.resolve(clipboardText)
-            .then(text => {
-                if (text) return window.TerminalPasteGuard?.paste(binding, text);
-            })
-            .catch(() => showNotification((window.i18n ? window.i18n.t('toast.clipboardDenied') : 'Clipboard access denied'), 'error'));
+        window.TerminalPasteGuard?.pasteClipboard(active, TerminalManager.terminals[active]);
     }
 
     function setupClipboardActions() {

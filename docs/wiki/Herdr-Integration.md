@@ -75,7 +75,7 @@ panes. If Herdr is not installed, WebSSH falls back to a standard shell.
   must still select Herdr.
 - Folder synchronization with the terminal is unavailable in a Herdr session.
 - Remote clipboard requests (OSC 52) are accepted for persistent tmux sessions
-  only, not for Herdr sessions. Hold Shift while dragging to select and copy
+  only, not for Herdr sessions. Hold Shift (Option on a Mac) while dragging to select and copy
   with the browser terminal.
 - Herdr's prefix key is `Ctrl+B` by default. A control bar above the terminal
   sends the prefix and one key for actions that are hard to type in a browser
@@ -86,7 +86,8 @@ panes. If Herdr is not installed, WebSSH falls back to a standard shell.
   toggle and the same actions while a Herdr session is active, also on phones. Each button sends only its fixed
   key sequence as terminal input.
 - A right click in a Herdr session that uses the mouse opens Herdr's pane menu.
-  Hold Shift for the browser's context menu.
+  Hold Shift (Option on a Mac) to paste the clipboard instead. If you turned off
+  **Paste with the right mouse button**, Shift opens the browser's context menu.
 - Broadcast input reaches a Herdr session like typed input and goes to the pane
   Herdr currently focuses. Review the recipients before sending.
 
