@@ -38,17 +38,6 @@ body[data-theme] .terminal-grid > .terminal-pane { background-image: none; }
 .context-workspace :is(.session-diagnostics-secondary article, .session-diagnostics-chart-panel) { border: 1px solid var(--ws2-border); border-radius: 4px; box-shadow: none; background: var(--ws2-surface); }
 @media (max-width: 680px) {
     #sftpFileManager.fm-embedded-mode .fm-toolbar { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
-    #commandLibraryPanel { flex: 0 0 100%; width: 100%; align-self: flex-start; overflow: visible; }
-    #commandLibraryPanel > .management-panel-heading { display: none; }
-    #commandLibraryPanel .commands-table-wrapper, #commandLibraryPanel .commands-table-body { flex: 0 0 auto; overflow: visible; }
-    #commandLibraryPanel .commands-table-header { display: none; }
-    #commandLibraryPanel .os-filter-toolbar { display: block; padding: 8px; }
-    #commandLibraryPanel .os-filter-toolbar > span { display: none; }
-    #commandLibraryPanel .os-filter-buttons { overflow-x: auto; padding-bottom: 2px; }
-    #commandLibraryPanel .os-filter-btn { flex: 0 0 auto; min-height: 36px; }
-    #commandLibraryPanel .command-actions { flex-direction: row; gap: 8px; }
-    #commandLibraryPanel .command-actions button { min-width: 44px; min-height: 44px; }
-    #commandLibraryPanel .command-row:hover { transform: none; }
 }
 .fm-source-action { font-size: 13px; overflow-wrap: anywhere; white-space: normal; }
 .terminal-file-content { width: min(560px, calc(100vw - 24px)); }

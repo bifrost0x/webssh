@@ -36,11 +36,12 @@
                                 <button type="button" id="exportProfilesBtn" class="btn btn-secondary" data-i18n="exchange.export">Export host metadata</button>
                             </div></details>
                             <button type="button" id="findHostsBtn" class="btn btn-secondary" data-host-discovery hidden><span class="material-icons" aria-hidden="true">radar</span><span data-i18n="discovery.open">Find hosts</span></button>
-                            <button type="button" id="newProfileBtn" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="profiles.newHost">New host</span></button>
                         </div>
+                        <button type="button" id="newProfileBtn" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="profiles.newHost">New host</span></button>
                     </div>
                     <div id="profileManagementList" class="profile-management-list"></div>
                 </section>
+                <section id="profileDetailView" class="detail-view" aria-labelledby="profileDetailTitle" tabindex="-1"></section>
 
                 <section id="profileEditorView" class="hidden">
                     <form id="profileEditorForm" class="profile-editor-form">

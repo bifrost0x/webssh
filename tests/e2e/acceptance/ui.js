@@ -173,6 +173,11 @@ function hostRow(page, name) {
     return page.locator('.profile-inspect-button').filter({hasText: new RegExp(`^${escapeRegExp(name)}$`)});
 }
 
+async function editHost(page, name) {
+    await hostRow(page, name).click();
+    await page.locator('#profileDetailView [data-profile-action="edit"]').click();
+}
+
 // Creates a saved host through the host manager; returns its id.
 async function createHost(page, fields) {
     await openHosts(page);
@@ -313,7 +318,7 @@ function cssEscape(value) {
 
 module.exports = {
     signIn, signOut, dismissTour, answerStepUp, enableSecurityFeature, enrolTotp,
-    watchHostKeyPrompts, hostKeyPrompts, openHosts, fillHostEditor, hostRow, createHost,
+    watchHostKeyPrompts, hostKeyPrompts, openHosts, fillHostEditor, hostRow, editHost, createHost,
     connectSavedHost, sessionIds, terminalText, shellRoundTrip, closeSessionTab, uploadKey,
     createJumpHost,
 };

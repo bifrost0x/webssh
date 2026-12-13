@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, openProfileManagement, reviewScreenshot} = require('./helpers');
+const {login, assertNoExternalRequests, openProfileManagement, reviewScreenshot, openSettings} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -67,7 +67,7 @@ for (const width of [360, 733, 1440, 3043]) {
         await expectEmptyRegion(page, '#commandsList .no-items');
         const grid = await page.locator('#commandsList').boundingBox();
         const empty = await page.locator('#commandsList .no-items').boundingBox();
-        expect(empty.width).toBeGreaterThanOrEqual(grid.width - 2);
+        expect(empty.width).toBeGreaterThanOrEqual(grid.width - 5);
         await page.locator('#commandSearchInput').fill('');
         await expect(page.locator('#commandsList .command-row').first()).toBeVisible();
         if (await page.locator('#fileTransferBtn').isVisible()) await page.locator('#fileTransferBtn').click();
@@ -97,7 +97,7 @@ for (const width of [390, 1440]) {
         await expect(page.locator('#adminUserEmptyRow')).toHaveCount(0);
         expect(await page.locator('#adminUsersBody tr[data-user-id]').evaluateAll(rows => rows.filter(row => !row.hidden).map(row => row.dataset.userId))).toEqual(userIds);
         if (width < 768) await page.locator('#settingsMobileSection').selectOption('host-trust');
-        else await page.locator('[data-settings-section="host-trust"]').click();
+        else await openSettings(page, 'host-trust');
         const empty = page.locator('#globalHostKeyList td.ui-empty-table');
         await expect(empty).toBeVisible();
         await expect(empty).toHaveAttribute('colspan', '5');

@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login, setPageTransport, answerConfirm, reviewScreenshot}=require('./helpers');
+const {editHost, login, setPageTransport, answerConfirm, reviewScreenshot}=require('./helpers');
 // The specs answer the password endpoints themselves, as over HTTPS.
 test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 const fs=require('node:fs');
@@ -11,7 +11,7 @@ for (const code of ['https_required', 'unavailable']) {
   let mutations=0;
   await page.route('**/api/credentials/intents',route=>{mutations++;return route.fulfill({status:500,json:{code:'unexpected'}});});
   await page.locator('#manageProfilesBtn').click();
-  await page.locator('.profile-inspect-button').first().click();
+  await editHost(page, page.locator('.profile-inspect-button').first());
   await page.locator('#profileEditorAuthType').selectOption('password');
   await expect(page.locator('#profileEditorCredential')).not.toHaveAttribute('data-loading','true');
   await page.evaluate(()=>{window.__metadataSaves=[];const original=window.socket.emit.bind(window.socket);window.socket.emit=(event,payload,ack)=>{if(event==='save_profile'){window.__metadataSaves.push(payload);return;}return original(event,payload,ack);};});
@@ -86,7 +86,7 @@ test('direct jump-host selection restores its assigned password reference',async
 test('SSH credential metadata ignores stale editor responses and preserves missing assigned references',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});const pending=[];
  await page.route('**/api/credentials/state',route=>{pending.push(route);});
- await page.locator('#manageProfilesBtn').click();const buttons=page.locator('.profile-inspect-button');await buttons.first().click();await expect.poll(()=>pending.length).toBe(1);
+ await page.locator('#manageProfilesBtn').click();const buttons=page.locator('.profile-inspect-button');await editHost(page,buttons.first());await expect.poll(()=>pending.length).toBe(1);
  // The second editor joins the request that is still in flight; each editor applies the shared
  // response only to its own resource.
  await page.evaluate(()=>{window.ProfileManager.showManagementList();window.ProfileManager.openEditor('ops-first');});

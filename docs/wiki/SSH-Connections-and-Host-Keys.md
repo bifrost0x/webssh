@@ -44,7 +44,7 @@ password/key authentication path.
 ## SSH gateways (Warpgate)
 
 The integration is disabled by default. An administrator enables
-**Administration → Integrations → Warpgate / SSH gateway**. The setting applies
+**Administration → Features → Warpgate / SSH gateway**. The setting applies
 to all WebSSH users, is stored with the other application settings and needs
 the normal administrator step-up to change. Reload open workspaces after a
 change. Turning it off blocks new gateway terminal and Quick SFTP connections,
@@ -176,7 +176,7 @@ previously blocked key again. Verify fingerprints before reconnecting.
 ## Add global host trust
 
 Administrators can add a verified OpenSSH `known_hosts` record under **Settings →
-Administration → Global SSH trust**. The import accepts exactly one bounded
+Administration → SSH security → Global SSH trust**. The import accepts exactly one bounded
 record, validates the hostname pattern and public key, requires action-bound
 administrator Step-up, and returns only fingerprint metadata to the browser.
 
@@ -291,7 +291,7 @@ where it fits; otherwise the host's earlier record is removed, so that no
 outdated record stays.
 Administrators see how many hosts last used a classical exchange, grouped by
 server version and without users or addresses, under
-**Settings → SSH key exchange** (see
+**Settings → SSH security → SSH key exchange** (see
 [Administration, Audit and Diagnostics](Administration-Audit-and-Diagnostics#ssh-key-exchange-report)).
 
 OpenSSH 10.6 added the hybrid signature `ssh-mldsa44-ed25519`, which
@@ -319,7 +319,7 @@ order: the hybrid exchange stays first.
 By default WebSSH falls back to a classical exchange when a server does not
 offer the hybrid one. **Require post-quantum key exchange** in the host editor
 turns that fallback off for one saved host; the same switch in
-Administration → Integrations turns it off for every connection of every user,
+Administration → SSH security turns it off for every connection of every user,
 typed connections and Quick SFTP included. Both are off by default. A
 connection requires it when either is on.
 

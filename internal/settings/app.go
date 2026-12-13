@@ -133,8 +133,8 @@ func effectiveApp(rows map[string]appRow, env Environment) App {
 		}
 		return def
 	}
-	// A saved administrator choice wins over REGISTRATION_ENABLED, which
-	// was always only the initial value; production never registers.
+	// A saved administrator choice wins until REGISTRATION_ENABLED changes
+	// (syncRegistration); production never registers.
 	switch v, ok := boolean("registration_enabled"); {
 	case env.Production:
 	case ok:

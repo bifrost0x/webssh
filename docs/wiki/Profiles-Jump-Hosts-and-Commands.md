@@ -288,9 +288,27 @@ All of this uses only what detection read while you were connected anyway.
 Facts that are missing or outside the fixed catalogs are left out, and a host
 that was never detected is shown as a Server without services.
 
+## Hosts view
+
+![Hosts view with a card per saved host and the connection, host profile and notes of the chosen one beside them](https://github.com/bifrost0x/webssh/blob/main/assets/hosts.png?raw=true)
+
+**Hosts** shows a card per saved host with its address, sign-in method, route
+and detected services, and a **Connect** button. A missing key, jump host or
+proxy is named on the card. **View → Compact view** shows the same values as
+one row per host.
+
+A click on a card opens the details beside the list: what runs after
+connecting, the detected platform and the private notes, with **Connect** and
+**Edit**. The editor opens there as well and asks before it discards changes.
+Escape or the cross closes the details. On narrow screens the list and the
+details take turns, and **Back to list** returns to the same host.
+
+**Jump Hosts**, **SOCKS5 Proxies**, **SSH Keys** and **Passwords** name the
+hosts that use each entry, so you see what a change affects.
+
 ## Favorites and groups
 
-The connection manager provides:
+The host list provides:
 
 - a Favorites section;
 - named flat groups;
@@ -428,6 +446,16 @@ The command library stores named commands and optional operating-system scope:
 OS-aware filtering helps present relevant commands after the remote system is
 detected. A stored command remains text; review it before sending it to a
 terminal.
+
+**Commands** shows the library by topic, with the text of each command and a
+button that copies it. The topics above the list narrow it and combine with the
+search and the filters. A click on a command opens its details beside the list:
+the exact text, its known effect, the required tool, and the command sets and
+hosts that use it. Other parameters can be tried there; they change the preview, not
+the saved command. With a connected session, **Insert into** puts the text at
+its prompt, and nothing runs before you press Enter in the terminal. Favorites
+have the same layout; a command set also shows its first steps and the hosts
+that run it after connecting.
 
 ## Command sets
 

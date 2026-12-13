@@ -43,7 +43,7 @@ The production profile requires explicit HTTPS origins, secure cookies, and expl
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `REGISTRATION_ENABLED` | Allows public creation of additional local accounts | `False`; production rejects `True` |
+| `REGISTRATION_ENABLED` | Allows public creation of additional local accounts. Can also be switched in Administration; the later change wins, see [Registration modes](Users-and-Account-Management#registration-modes) | `False`; production rejects `True` |
 | `BOOTSTRAP_REGISTRATION_ENABLED` | Allows exactly one first administrator to be created in a fresh homelab database | Homelab default; disabled and rejected by the production profile |
 | `ADMIN_PANEL_ENABLED` | Can disable the administrator panel | Enabled |
 | `ADMIN_USERS` | Comma-separated existing usernames promoted at startup; listed names cannot be self-registered and these administrators cannot be demoted in the admin panel | Empty |
@@ -58,9 +58,9 @@ Prefer `webssh create-admin` for controlled deployments. Public registration is 
 | `SSH_ALLOWED_INTERNAL_NETWORKS` | Comma-separated private networks (CIDR or single addresses) that stay reachable while `BLOCK_INTERNAL_SSH=true`; see below |
 | `PROXY_JUMP_REMOTE_DNS_ALLOWLIST` | Comma-separated exact hostnames a trusted bastion may resolve remotely; compared without case and final dot, entries that are not exact hostnames (IP literals, wildcards) are ignored with a startup warning |
 | `SOCKS_REMOTE_DNS_ALLOWLIST` | Comma-separated exact target hostnames a trusted SOCKS5 proxy may resolve when `remote_dns=true` and internal targets are blocked; empty by default |
-| `SERVER_OPERATIONS_ENABLED` | Optional authoritative environment override; otherwise Settings → Administration → Integrations controls reviewed, step-up protected service/container actions, process TERM and reboot. Product default: `false` |
+| `SERVER_OPERATIONS_ENABLED` | Optional authoritative environment override; otherwise Settings → Administration → Features controls reviewed, step-up protected service/container actions, process TERM and reboot. Product default: `false` |
 
-While `TAILSCALE_SSH_ENABLED=true`, the Admin setting **Block ordinary SSH to tailnet nodes** (Settings → Administration → Integrations, enabled by default, no environment variable) refuses every non-Tailscale-SSH connection and probe to a Tailscale node address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) that routes through `TAILSCALE_SSH_INTERFACE`; subnet-route and exit-node destinations are unaffected. See [Tailscale SSH](Tailscale-SSH#ordinary-ssh-over-the-tailnet).
+While `TAILSCALE_SSH_ENABLED=true`, the Admin setting **Block ordinary SSH to tailnet nodes** (Settings → Administration → SSH security, enabled by default, no environment variable) refuses every non-Tailscale-SSH connection and probe to a Tailscale node address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) that routes through `TAILSCALE_SSH_INTERFACE`; subnet-route and exit-node destinations are unaffected. See [Tailscale SSH](Tailscale-SSH#ordinary-ssh-over-the-tailnet).
 
 `TAILSCALE_SSH_ALLOWED_REMOTE_USERS` lists the exact remote OS users Tailscale SSH may log in as; keep it in line with the tailnet SSH policy. Empty means no filter: every user the tailnet policy permits, `root` included, can be used, and the start logs a warning. See [Tailscale SSH](Tailscale-SSH#webssh-settings).
 
@@ -254,7 +254,7 @@ one realtime connection for all its terminals.
 | `MAX_PREVIEW_TAIL_LINES` | `10000` |
 | `MAX_SUPPORTED_FILE_SIZE` | `1073741824` (1 GiB) |
 | `SFTP_OPERATION_TIMEOUT` | `30` seconds |
-| `SFTP_CHMOD_ENABLED` | Optional authoritative override; otherwise Settings → Administration → Integrations controls SFTP Unix permissions (product default `false`), requiring `lsetstat@openssh.com` v1; separate file/folder modes, optional recursive preview jobs with bounded resource use; SFTP only |
+| `SFTP_CHMOD_ENABLED` | Optional authoritative override; otherwise Settings → Administration → Features controls SFTP Unix permissions (product default `false`), requiring `lsetstat@openssh.com` v1; separate file/folder modes, optional recursive preview jobs with bounded resource use; SFTP only |
 | `SFTP_MAX_PACKET_BYTES` | `1048576` (1 MiB) |
 | `SFTP_MAX_HANDLE_BYTES` | `16384` (16 KiB) |
 | `MAX_EDITOR_FILE_SIZE` | `5242880` (5 MiB) |
@@ -286,7 +286,7 @@ limits in effect in one line, `msg="transfer limits"`.
 
 Bulk uploads and downloads are streamed over HTTP; the realtime connection carries control events and bounded editor content rather than entire files. Align proxy request-body and timeout limits with WebSSH when increasing an application limit.
 
-Enable file permission changes under **Settings → Administration → Integrations**.
+Enable file permission changes under **Settings → Administration → Features**.
 `SFTP_CHMOD_ENABLED` is an optional authoritative environment override, not a
 required activation step. See [Unix permissions](SFTP-File-Workspace-and-Transfers#unix-permissions).
 
@@ -341,15 +341,15 @@ blocked while profiles reference the record.
 
 | Variable | Default or purpose |
 |---|---|
-| `TMUX_ENABLED` | Optional override of Settings → Administration → Integrations; product default `true` (tmux available) |
-| `TMUX_DEFAULT` | Optional override of Settings → Administration → Integrations; product default `false` (not preselected) |
+| `TMUX_ENABLED` | Optional override of Settings → Administration → Features; product default `true` (tmux available) |
+| `TMUX_DEFAULT` | Optional override of Settings → Administration → Features; product default `false` (not preselected) |
 | `TMUX_SESSION_PREFIX` | `webssh`; characters other than letters, digits and `_` become `_` |
 | `HOST_KEY_MANAGEMENT_ENABLED` | `true` |
 | `RECOVERY_CODES_ENABLED` | `true` |
 | `AUDIT_EXPORT_ENABLED` | `true` |
 | `MAX_RECOVERY_JSON_SIZE` | `4096` bytes |
 | `TOTP_ENABLED` | `true`; `false` is the operator kill switch for authenticator apps, see below |
-| `AUTOMATION_ENABLED` | Optional override of Settings → Administration → Integrations; product default `false`. See [Automation](Automation) |
+| `AUTOMATION_ENABLED` | Optional override of Settings → Administration → Features; product default `false`. See [Automation](Automation) |
 | `AUTOMATION_ALLOW_INSECURE_LOOPBACK` | `false`; `true` admits automation from a browser on the same machine over plain HTTP, only together with `DEBUG=true` in the homelab profile |
 | `STEP_UP_MAX_AGE_SECONDS` | `300`; how long a fresh re-authentication counts for sensitive actions, `60` to `900` seconds |
 | `SMB_ENABLED` | `false`; enables SMB shares in the file browser |
@@ -452,7 +452,7 @@ production profile each of these stays a warning or stops the start.
 ## Runtime settings and existing Compose files
 
 Manage file permission changes, server operations, tmux availability and the
-initial tmux selection under **Settings → Administration → Integrations**.
+initial tmux selection under **Settings → Administration → Features**.
 Sensitive changes require administrator reauthentication and are audited.
 
 For `SFTP_CHMOD_ENABLED`, `SERVER_OPERATIONS_ENABLED`, `TMUX_ENABLED` and
@@ -479,8 +479,8 @@ sent to a server. Remote account privileges are never expanded by these switches
 `AUTOMATION_ENABLED` follows the same rule, applied at every start. When its
 effective value differs from the one of the previous start, every schedule
 approval is revoked, so schedules approved before an environment disable need
-a new approval after a later re-enable. `REGISTRATION_ENABLED` remains only
-the initial value, as in 2.x: a choice saved in Administration wins, and the
+a new approval after a later re-enable. For `REGISTRATION_ENABLED` and the
+switch in Administration the later change wins, and the
 production profile always prohibits public self-registration. Password storage
 remains an Admin policy. Authentication features retain their separate deployment-capability,
 readiness and Admin-activation checks: allowing a capability does not enroll users
@@ -488,14 +488,14 @@ or bypass provider, HTTPS, origin, RP-ID or recovery checks. Networking, identit
 provider trust, secrets, resource ceilings, mounts and backup recovery paths remain
 deployment configuration. Audit retention is already managed in Administration.
 
-**Herdr** in Administration → Integrations enables the optional
+**Herdr** in Administration → Features enables the optional
 [Herdr integration](Herdr-Integration)
 for all users. It is off by default, has no environment variable and requires
 administrator reauthentication. Each saved host opts in separately. Disabling
 it stops further Herdr status requests and Herdr session starts without
 disconnecting established sessions; saved host options are retained.
 
-**Require post-quantum key exchange** in Administration → Integrations offers
+**Require post-quantum key exchange** in Administration → SSH security offers
 only the hybrid `mlkem768x25519-sha256` key exchange on every SSH connection
 and refuses servers without it. It is off by default, has no environment
 variable and requires administrator reauthentication; turning it off again is
@@ -504,7 +504,7 @@ audited as a warning. A saved host can require it on its own. See
 
 Signed-in users see links to support WebSSH development in the account menu
 and the Settings side panel. **Project support links** in Administration →
-Integrations hides them for all users; the links load nothing from external
+Features hides them for all users; the links load nothing from external
 sites until a user follows one.
 
 TOTP capability is available by default in 3.0; Admin activation remains off
@@ -525,7 +525,7 @@ This behavior also applies to `TMUX_DEFAULT`, file permissions and server action
 
 The current example Compose is for new installations. It leaves the runtime
 feature overrides commented out so administrators can manage them immediately
-in Administration → Integrations. Product defaults apply until an Admin value
+in Administration → Features. Product defaults apply until an Admin value
 is saved: tmux available but not preselected; file permissions and server
 operations off. The defaults match the previous example Compose, so replacing
 an old Compose file does not change tmux behavior. The table shows every

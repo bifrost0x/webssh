@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, openProfileManagement, panelsAtRest, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 for (const width of [360, 390, 870, 1440, 3043]) {
     test(`Hosts keeps search and grouped actions reachable at ${width}px`, async ({page}, testInfo) => {
@@ -17,10 +17,13 @@ for (const width of [360, 390, 870, 1440, 3043]) {
         const actions = page.locator('#profileManagementView .management-panel-actions');
         const searchBox = await search.boundingBox();
         const actionsBox = await actions.boundingBox();
-        if (width > 1150) {
-            expect(Math.abs(actionsBox.y - searchBox.y)).toBeLessThanOrEqual(1);
-            expect(actionsBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width);
-        } else expect(actionsBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
+        // "New host" closes the line of the search; the menus stand between
+        // them, or below both where the window is narrow.
+        const newHostBox = await page.locator('#newProfileBtn').boundingBox();
+        expect(Math.abs(newHostBox.y - searchBox.y)).toBeLessThanOrEqual(4);
+        expect(newHostBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width);
+        if (width > 600) expect(Math.abs(actionsBox.y + actionsBox.height / 2 - searchBox.y - searchBox.height / 2)).toBeLessThanOrEqual(4);
+        else expect(actionsBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
         const menus = actions.locator('.management-toolbar-menu');
         await expect(menus).toHaveCount(2);
         await expect(menus.nth(0).locator('summary')).toBeInViewport();
@@ -48,6 +51,10 @@ for (const width of [360, 390, 870, 1440, 3043]) {
         await page.keyboard.press('Enter');
         await page.keyboard.press('Tab');
         await expect(page.locator('#profileDensityBtn')).toBeFocused();
+        const menuBox = await page.locator('#profileDensityBtn').boundingBox();
+        const pageBox = await page.locator('#profileManagementModal').boundingBox();
+        expect(menuBox.x).toBeGreaterThanOrEqual(pageBox.x);
+        expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(pageBox.x + pageBox.width);
         await page.locator('#profileDensityBtn').click();
         await expect(page.locator('#profileDensityBtn')).toHaveAttribute('aria-pressed', 'true');
         await menus.nth(0).locator('summary').click();
@@ -80,6 +87,7 @@ for (const width of [360, 870, 3043]) {
         await page.locator('#jhNameInput').fill('Navigation draft');
         await page.locator('#jumpHostForm button[type="submit"]').scrollIntoViewIfNeeded();
         await expect(page.locator('#jumpHostForm button[type="submit"]')).toBeInViewport();
+        await panelsAtRest(page);
         expect(await page.locator('#jumpHostManagementModal .connection-asset-layout').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
         await page.locator('#jumpHostManagementModal [data-connection-asset="keys"]').click();
         await expect(page.locator('#keyManagementModal')).toBeVisible();
@@ -88,13 +96,14 @@ for (const width of [360, 870, 3043]) {
         await page.locator('#keyContentInput').focus();
         await page.keyboard.press('Tab');
         await expect(page.locator('#keyManagementModal button[type="submit"]')).toBeFocused();
+        await panelsAtRest(page);
         expect(await page.locator('#keyManagementModal .connection-asset-layout').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
         await page.locator('#keyManagementModal [data-connection-asset="hosts"]').click();
         await expect(page.locator('#profileSearchInput')).toBeVisible();
         await expect(page.locator('#newProfileBtn')).toBeInViewport();
         const search = await page.locator('#profileSearchInput').boundingBox();
         const actions = await page.locator('#profileManagementView .management-panel-actions').boundingBox();
-        if (width > 1150) expect(Math.abs(actions.y - search.y)).toBeLessThanOrEqual(1);
+        if (width > 600) expect(actions.x).toBeGreaterThanOrEqual(search.x + search.width);
         else expect(actions.y).toBeGreaterThanOrEqual(search.y + search.height);
         await assertNoExternalRequests(page);
     });

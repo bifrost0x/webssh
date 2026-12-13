@@ -19,7 +19,7 @@ test('narrow desktop tools contain German diagnostics and commands inside every 
     await page.locator('#contextWorkspaceResizer').press('Home');
     await expect.poll(() => page.locator('#contextWorkspace').evaluate(
         element => Math.round(element.getBoundingClientRect().width),
-    )).toBe(384);
+    )).toBe(396);
 
     await page.locator('#contextDiagnosticsTab').click();
     await expect(page.locator('#sessionDiagnosticsOverlay')).toBeVisible();

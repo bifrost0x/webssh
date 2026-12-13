@@ -9,7 +9,7 @@ test('system command arguments are explicitly library defaults, not discovered h
  await page.locator('#commandSearchInput').fill('ip addr add');
  await page.locator('.command-inspect-button[data-cmd-id="net-022"]').click();
  await expect(page.locator('#commandLibraryDetails .command-template-hint').filter({hasText:'not values detected'})).toBeVisible();
- await expect(page.locator('#commandLibraryDetails')).toContainText('192.168.1.10/24 dev eth0');
+ await expect(page.locator('#commandLibraryDetails .detail-code')).toContainText('192.168.1.10/24 dev eth0');
  await page.evaluate(()=>i18n.setLanguage('de'));
  await expect(page.locator('#commandLibraryDetails .command-template-hint').filter({hasText:'keine erkannten Serverwerte'})).toBeVisible();
  expect(await sshAttempts(page)).toEqual([]);

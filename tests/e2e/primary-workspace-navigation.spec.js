@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { assertNoExternalRequests, login } = require('./helpers');
+const { assertNoExternalRequests, login, openSettings, pageEntered } = require('./helpers');
 
 test.use({ viewport: { width: 1440, height: 1024 } });
 
@@ -12,6 +12,7 @@ test.afterEach(async ({ page }) => {
 });
 
 async function resourceNavigationGeometry(page, modalId) {
+    await pageEntered(page);
     return page.locator(`${modalId} .connection-asset-nav`).evaluate(nav => {
         const navRect = nav.getBoundingClientRect();
         const titleRect = nav.querySelector('.management-resource-title').getBoundingClientRect();
@@ -28,6 +29,7 @@ async function resourceNavigationGeometry(page, modalId) {
 }
 
 async function managementPanelGeometry(page, panelId, contentSelector) {
+    await pageEntered(page);
     return page.locator(panelId).evaluate((panel, contentSelector) => {
         const heading = panel.querySelector('.management-panel-heading').getBoundingClientRect();
         const toolbar = panel.querySelector('.management-panel-toolbar').getBoundingClientRect();
@@ -55,15 +57,9 @@ async function managementPanelGeometry(page, panelId, contentSelector) {
     }, contentSelector);
 }
 
-function expectManagementPanelHierarchy(geometry, { stackedActions = false } = {}) {
+function expectManagementPanelHierarchy(geometry) {
     expect(geometry.headingBottom).toBeLessThanOrEqual(geometry.toolbarTop);
-    if (stackedActions) {
-        expect(geometry.actionsTop).toBeGreaterThanOrEqual(geometry.searchBottom);
-        expect(Math.abs(geometry.searchLeft - geometry.actionsLeft)).toBeLessThanOrEqual(1);
-        expect(geometry.searchWidth).toBeGreaterThanOrEqual(geometry.toolbarWidth - 1);
-    } else {
-        expect(Math.abs(geometry.searchCenter - geometry.actionsCenter)).toBeLessThanOrEqual(1);
-    }
+    expect(Math.abs(geometry.searchCenter - geometry.actionsCenter)).toBeLessThanOrEqual(1);
     expect(geometry.toolbarBottom).toBeLessThanOrEqual(geometry.contentTop);
 }
 
@@ -266,7 +262,7 @@ test('Settings presents GitHub as a security method and collapses its admin guid
     await expect(page.locator('#githubIdentityAction')).toContainText('GitHub trennen');
     await page.evaluate(() => window.i18n.setLanguage('en'));
 
-    await page.locator('[data-settings-section="authentication"]').click();
+    await openSettings(page, 'github');
     const githubGuide = page.locator('#githubAuthSetupGuide');
     await expect(githubGuide).toBeVisible();
     await expect(githubGuide).not.toHaveAttribute('open', '');

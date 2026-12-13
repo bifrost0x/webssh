@@ -555,7 +555,7 @@ test('retry overlay closes the server session when the user dismisses the tab', 
     manager.showReconnectOverlay('sessionA');
 
     const buttons = terminal.querySelectorAll('button');
-    assert.deepEqual(buttons.map(button => button.textContent), ['Retry', 'Close tab']);
+    assert.deepEqual(buttons.map(button => button.children.map(part => part.textContent)), [['Retry', 'R'], ['Close tab', 'Enter']]);
     buttons[1].click();
     assert.deepEqual(closed, ['sessionA']);
 });

@@ -85,13 +85,13 @@
 
     <nav id="workspaceAccessRail" class="workspace-access-rail" aria-label="Workspace shortcuts" data-i18n-aria-label="workspace.shortcuts">
         <button id="toggleHostRail" class="workspace-access-button" type="button" aria-controls="shellHostAccess" aria-expanded="false" data-i18n-title="connectionAssets.hosts"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
-        <button id="workspaceFavoritesBtn" class="workspace-access-button" type="button" title="Favorites" data-i18n-title="sessionCommands.favorites"><span class="material-icons" aria-hidden="true">star_outline</span><span class="sr-only" data-i18n="sessionCommands.favorites">Favorites</span></button>
-        <button id="workspaceRecentBtn" class="workspace-access-button" type="button" title="Quick Connect" data-i18n-title="connection.newConnection"><span class="material-icons" aria-hidden="true">terminal</span><span class="sr-only" data-i18n="connection.newConnection">Quick Connect</span></button>
-        <a class="workspace-access-button workspace-access-settings" href="{{$.URL "/settings"}}" title="Settings" data-i18n-title="settings.title"><span class="material-icons" aria-hidden="true">settings</span><span class="sr-only" data-i18n="settings.title">Settings</span></a>
+        <button id="workspaceFavoritesBtn" class="workspace-access-button" type="button" title="Favorites" data-i18n-title="sessionCommands.favorites"><span class="material-icons" aria-hidden="true">star_outline</span><span data-i18n="sessionCommands.favorites">Favorites</span></button>
+        <button id="workspaceRecentBtn" class="workspace-access-button" type="button" title="Quick Connect" data-i18n-title="connection.newConnection"><span class="material-icons" aria-hidden="true">terminal</span><span data-i18n="connection.connect">Connect</span></button>
+        <a class="workspace-access-button workspace-access-settings" href="{{$.URL "/settings"}}" title="Settings" data-i18n-title="settings.title"><span class="material-icons" aria-hidden="true">settings</span><span data-i18n="settings.title">Settings</span></a>
     </nav>
     <aside id="shellHostAccess" class="shell-groups" aria-labelledby="shellGroupsTitle">
         <div class="shell-groups-heading">
-            <span id="shellGroupsTitle" data-i18n="profiles.savedConnections">Saved Connections</span>
+            <span id="shellGroupsTitle" data-i18n="connectionAssets.hosts">Hosts</span>
             {{if ne $.OverviewLayout "classic"}}
             <div class="shell-grouping" role="radiogroup" aria-label="Group hosts by" data-i18n-aria-label="profiles.groupBy">
                 <button type="button" role="radio" aria-checked="true" tabindex="0" data-grouping="group" data-i18n="profiles.groupByGroup">Group</button>
@@ -231,6 +231,9 @@
     <script src="{{$.Asset "js/broadcast-input.js"}}"></script>
     <script src="{{$.Asset "js/host-platform.js"}}"></script>
     <script src="{{$.Asset "js/host-identity.js"}}"></script>
+    <script src="{{$.Asset "js/detail-view.js"}}"></script>
+    <script src="{{$.Asset "js/host-details.js"}}"></script>
+    <script src="{{$.Asset "js/command-details.js"}}"></script>
     <script src="{{$.Asset "js/profile-manager.js"}}"></script>
     <script src="{{$.Asset "js/host-discovery.js"}}"></script>
     <script src="{{$.Asset "js/profile-exchange.js"}}"></script>

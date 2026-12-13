@@ -82,7 +82,9 @@ func (h *HTTP) view(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, fault.Wrap(fault.StorageError, err, ""))
 		return
 	}
-	writeRaw(w, http.StatusOK, v.JSON())
+	// The page shows the retention setting next to the records.
+	body := strconv.AppendInt([]byte(`{"backup_count":`), int64(h.Logger.BackupCount()), 10)
+	writeRaw(w, http.StatusOK, append(append(body, ','), v.JSON()[1:]...))
 }
 
 func first(values []string) (string, bool) {

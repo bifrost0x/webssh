@@ -53,6 +53,9 @@ type scheduleRow struct {
 	ClaimID    sql.NullString
 	ClaimedAt  sql.NullFloat64
 	Approval   scheduleApproval
+	// Reason and ReasonHost say why the approval no longer holds; they are
+	// found when the schedule is listed and not stored.
+	Reason, ReasonHost string
 }
 
 const scheduleColumns = `id, user_id, revision, enabled, cron, timezone, next_at, last_status, claim_id, claimed_at, approval`

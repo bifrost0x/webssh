@@ -28,7 +28,8 @@ test('leaving a host editor protects dirty edits and ignores a stale discard dec
     let confirmCount = 0;
     let left = 0;
     const manager = loadProfileManager({document: {
-        getElementById: () => ({classList: {contains: () => true}}),
+        getElementById: () => ({classList: {contains: () => true}, getClientRects: () => []}),
+        querySelector: () => null,
         querySelectorAll: () => [],
     }});
     manager.editorBaseline = 'saved';
@@ -78,6 +79,7 @@ test('profile upsert replaces fields cleared by the authoritative server record'
     const manager = loadProfileManager();
     manager.renderProfileSelect = () => {};
     manager.renderManagementList = () => {};
+    manager.renderKeysList = () => {};
     manager.refreshEmptyPanes = () => {};
     manager.profiles = [{
         id: 'profile-1',
@@ -107,6 +109,7 @@ test('profile refresh updates existing session icons through the lexical session
     }});
     manager.renderProfileSelect = () => {};
     manager.renderManagementList = () => {};
+    manager.renderKeysList = () => {};
     manager.refreshEmptyPanes = () => {};
     manager.setProfiles([{id: 'profile-1', platform_icon: 'debian'}]);
     assert.equal(refreshed.sessionManager, sessions);
@@ -187,6 +190,7 @@ test('favorite acknowledgement replaces cleared organization fields', () => {
         tailscale_authorized: true,
     }];
     manager.renderManagementList = () => {};
+    manager.renderKeysList = () => {};
     manager.refreshEmptyPanes = () => {};
     manager.renderProfileSelect = () => {};
     manager.organizationPending = new Set();
@@ -216,6 +220,7 @@ test('favorite acknowledgement adopts fresh tailscale authorization', () => {
         tailscale_authorized: true,
     }];
     manager.renderManagementList = () => {};
+    manager.renderKeysList = () => {};
     manager.refreshEmptyPanes = () => {};
     manager.renderProfileSelect = () => {};
     manager.organizationPending = new Set();
@@ -241,6 +246,7 @@ test('collapsed group state toggles for the session but search keeps matches vis
     manager.collapsedGroups = new Set();
     manager.profileSearchQuery = '';
     manager.renderManagementList = () => {};
+    manager.renderKeysList = () => {};
 
     assert.equal(manager.isGroupCollapsed('group:production'), false);
     manager.toggleGroupCollapsed('group:production');
@@ -268,6 +274,7 @@ test('collapse all records every rendered profile section', () => {
     manager.collapsedGroups = new Set();
     let renders = 0;
     manager.renderManagementList = () => { renders += 1; };
+    manager.renderKeysList = () => {};
 
     assert.equal(manager.collapseAllGroups(), true);
     assert.deepEqual([...manager.collapsedGroups].sort(), [
@@ -287,6 +294,7 @@ test('collapse all stays inactive while search results are expanded', () => {
     manager.profileSearchQuery = 'api';
     manager.collapsedGroups = new Set();
     manager.renderManagementList = () => {
+    manager.renderKeysList = () => {};
         throw new Error('search must not collapse or rerender groups');
     };
 
@@ -297,7 +305,7 @@ test('collapse all stays inactive while search results are expanded', () => {
 test('opening Hosts focuses the saved connection search', () => {
     let focused = null;
     const modal = {
-        classList: {contains() { return false; }},
+        classList: {contains() { return false; }, remove() {}},
         querySelector(selector) {
             if (selector === '#profileSearchInput') {
                 return {focus() { focused = 'search'; }};
@@ -335,6 +343,7 @@ test('moving a profile applies only the authoritative successful response', () =
     }];
     manager.organizationPending = new Set();
     manager.renderManagementList = () => {};
+    manager.renderKeysList = () => {};
     manager.renderProfileSelect = () => {};
     manager.refreshEmptyPanes = () => {};
     manager.t = (_key, fallback) => fallback;
@@ -373,6 +382,7 @@ test('move failure keeps the original state and adopts authoritative stale state
     manager.profiles = [{id: 'profile-1', name: 'API', group: 'Production'}];
     manager.organizationPending = new Set();
     manager.renderManagementList = () => {};
+    manager.renderKeysList = () => {};
     manager.renderProfileSelect = () => {};
     manager.refreshEmptyPanes = () => {};
     manager.t = (_key, fallback) => fallback;
@@ -398,6 +408,7 @@ test('group removal acknowledgement opens confirmation and retries explicitly', 
     manager.profiles = [{id: 'profile-1', name: 'DB', group: 'Databases'}];
     manager.organizationPending = new Set();
     manager.renderManagementList = () => {};
+    manager.renderKeysList = () => {};
     manager.renderProfileSelect = () => {};
     manager.refreshEmptyPanes = () => {};
     manager.openProfileMoveConfirmation = () => {};
@@ -478,6 +489,7 @@ test('compact profile inspector retains persistence while advanced options start
         manager.setInlineKeyPanelExpanded = () => {};
         manager.updateEditorVisibility = () => {};
         manager.renderManagementList = () => {};
+        manager.renderKeysList = () => {};
         manager.profiles = scenario.profile ? [scenario.profile] : [];
 
         manager.openEditor(scenario.profile?.id, {duplicate: scenario.duplicate});

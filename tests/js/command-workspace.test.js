@@ -27,6 +27,7 @@ function fixture() {
     for(const file of ['session-command-launcher','command-workspace']) vm.runInContext(fs.readFileSync(`static/js/${file}.js`,'utf8'),context);
     return {context,elements,document,storage};
 }
+const entryName=card=>card.querySelectorAll('button').find(button=>button.dataset.commandEntryId);
 test('workspace guards unsaved sets and gives three tabs keyboard focus',async()=>{
     const {context,elements,document}=fixture(); const workspace=context.CommandWorkspace; workspace.init(); workspace.select('sets');
     context.CommandSetManager={hasUnsavedChanges:()=>true,confirmDiscard:async()=>false};
@@ -43,14 +44,22 @@ test('shared stars synchronize and reload account scope before mutation',()=>{
     context.SessionCommandLauncher.toggleFavorite({type:'set',id:'two'});
     assert.deepEqual(JSON.parse(storage.get('webssh:session-commands:bob')).favorites,['set:two']); assert.equal(first.attributes['aria-pressed'],'false');
 });
-test('favorites render literal names and route command copy and set edit',async()=>{
-    const {context,elements}=fixture(),calls=[];
-    context.CommandLibrary={commands:[{id:'c',isSystem:true,name:'<img src=x>',command:'echo x',description:'Literal'}],openEditor:id=>calls.push(['command',id])};
-    context.CommandSetManager={commandSets:[{id:'s',name:'Set',steps:[{}]}],openBuilder:id=>calls.push(['set',id])};
+test('favorites render literal names and show the chosen entry',()=>{
+    const {context,elements}=fixture(),shown=[];
+    context.CommandDetails={show:(panel,type,item)=>shown.push([type,item?.id]),open(){},impactIcon:()=>null};
+    context.CommandLibrary={commands:[{id:'c',isSystem:true,name:'<img src=x>',command:'echo x',description:'Literal'}]};
+    context.CommandSetManager={commandSets:[{id:'s',name:'Set',steps:[{}]}]};
     context.CommandWorkspace.init(); context.SessionCommandLauncher.toggleFavorite({type:'command',id:'c'}); context.SessionCommandLauncher.toggleFavorite({type:'set',id:'s'}); context.CommandWorkspace.select('favorites');
-    const cards=elements.commandFavoritesList.children; assert.equal(cards.length,2); assert.ok(cards.some(card=>card.children.some(node=>node.textContent==='<img src=x>')));
-    await cards.find(card=>card.children[0].textContent==='<img src=x>').children.at(-1).listeners.click(); await cards.find(card=>card.children[0].textContent==='Set').children.at(-1).listeners.click(); assert.deepEqual(calls,[['command','c'],['set','s']]);
-    elements.commandFavoritesSearch.value='Literal'; elements.commandFavoritesSearch.listeners.input(); assert.equal(elements.commandFavoritesList.children.length,1);
+    const list=elements.commandFavoritesList,cards=()=>list.children.filter(card=>!card.className.includes('library-section')),row=name=>cards().find(card=>entryName(card).textContent===name);
+    assert.equal(cards().length,2); assert.deepEqual(shown.at(-1),[undefined,undefined]);
+    for(const [name,expected] of [['<img src=x>',['command','c']],['Set',['set','s']]]) {
+        row(name).listeners.click({target:{closest:()=>null}});
+        assert.deepEqual(shown.at(-1),expected);
+        assert.equal(entryName(row(name)).attributes['aria-current'],'true');
+        assert.equal(list.children.filter(card=>card.className.includes('is-selected')).length,1);
+    }
+    row('<img src=x>').listeners.click({target:{closest:()=>({})}}); assert.deepEqual(shown.at(-1),['set','s']);
+    elements.commandFavoritesSearch.value='Literal'; elements.commandFavoritesSearch.listeners.input(); assert.equal(cards().length,1); assert.equal(shown.at(-1)[1],undefined);
 });
 test('sidebar sections separate types and favorite store is bounded',()=>{
     const {context}=fixture(),launcher=context.SessionCommandLauncher; launcher.loadPreferences(); launcher.toggleFavorite({type:'command',id:'c'}); launcher.toggleFavorite({type:'set',id:'s'});
@@ -98,19 +107,6 @@ test('Escape requests guarded close before generic modal dismissal and respects 
 });
 
 
-test('favorite edit waits for section selection and never opens after rejected selection',async()=>{
-    const {context,elements}=fixture(); let opened=0,finish;
-    context.CommandSetManager={commandSets:[{id:'s',name:'Set'}],openBuilder:()=>opened++};
-    context.CommandWorkspace.init(); context.SessionCommandLauncher.toggleFavorite({type:'set',id:'s'});
-    const edit=elements.commandFavoritesList.children[0].children.at(-1);
-    context.CommandWorkspace.select=()=>new Promise(resolve=>{finish=resolve;});
-    const pending=edit.listeners.click(); assert.equal(opened,0);
-    finish(false); await pending; assert.equal(opened,0);
-    const allowed=edit.listeners.click(); assert.equal(opened,0);
-    finish(true); await allowed; assert.equal(opened,1);
-});
-
-
 test('removing a favorite preserves keyboard focus on the next remaining favorite',()=>{
     const {context,elements,document}=fixture();
     context.CommandLibrary={commands:[{id:'a',name:'Alpha',command:'pwd'},{id:'b',name:'Beta',command:'date'}]};
@@ -136,16 +132,16 @@ test('favorite background updates preserve focus outside the replaced cards',()=
 });
 
 
-test('a favorite edit button retains its entry identity through background updates',()=>{
+test('a favorite name retains its entry identity through background updates',()=>{
     const {context,elements,document}=fixture();
     context.CommandLibrary={commands:[{id:'a',name:'Alpha',command:'pwd'}]};
     context.CommandWorkspace.init();
     context.SessionCommandLauncher.toggleFavorite({type:'command',id:'a'});
-    const oldEdit=elements.commandFavoritesList.children[0].children.at(-1);
-    oldEdit.focus(); context.CommandWorkspace.renderFavorites();
-    const newEdit=elements.commandFavoritesList.children[0].children.at(-1);
-    assert.notEqual(oldEdit,newEdit);
-    assert.equal(document.activeElement,newEdit);
+    const oldName=entryName(elements.commandFavoritesList.children[0]);
+    oldName.focus(); context.CommandWorkspace.renderFavorites();
+    const newName=entryName(elements.commandFavoritesList.children[0]);
+    assert.notEqual(oldName,newName);
+    assert.equal(document.activeElement,newName);
 });
 
 

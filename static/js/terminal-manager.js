@@ -493,11 +493,27 @@ const TerminalManager = {
             && terminal.hasSelection()
             && this.isCopyShortcut(event, isMac)
         ) {
-            this.copySelectionToClipboard(terminal).catch(() => {
-                window.showNotification?.((window.i18n ? window.i18n.t('toast.clipboardDenied') : 'Clipboard access denied'), 'error');
-            });
+            this.copySelectionOrNotify(terminal);
         }
         return shouldProcess;
+    },
+
+    copySelectionOrNotify(terminal) {
+        return this.copySelectionToClipboard(terminal).catch(() => {
+            window.showNotification?.((window.i18n ? window.i18n.t('toast.clipboardDenied') : 'Clipboard access denied'), 'error');
+        });
+    },
+
+    // Copies a selection when the mouse button is released. The release can
+    // happen outside the terminal. While a remote program tracks the mouse,
+    // only Shift selects text; a plain click belongs to that program.
+    handleSelectionStart(event, terminal) {
+        if (event.button !== 0
+            || (terminal.modes?.mouseTrackingMode !== 'none' && !event.shiftKey)
+            || window.BrowserPreferences?.get('terminalCopyOnSelect', 'off') !== 'on') return;
+        window.addEventListener('mouseup', () => {
+            if (terminal.hasSelection()) this.copySelectionOrNotify(terminal);
+        }, {once: true});
     },
 
     // The only chords WebSSH takes from the remote program. Returns false for
@@ -625,6 +641,7 @@ const TerminalManager = {
         const isMac = this.isMacPlatform();
         terminal.attachCustomKeyEventHandler(event => (
             this.handleAppShortcut(event)
+            && options.handleKey?.(event) !== false
             && this.handleClipboardKeyEvent(event, terminal, isMac)
         ));
 
@@ -738,6 +755,7 @@ const TerminalManager = {
             terminal.element.addEventListener('contextmenu', event => {
                 this.handleHerdrContextMenu(event, terminal, this.herdrMouseMenus[key]);
             });
+            terminal.element.addEventListener('mousedown', event => this.handleSelectionStart(event, terminal), true);
         }
 
         this.compositionDisposers[key]?.();

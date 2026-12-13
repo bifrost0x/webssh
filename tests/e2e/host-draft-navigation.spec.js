@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,waitForInventory,openProfileManagement}=require('./helpers');
+const {editHost,login,waitForInventory,openProfileManagement}=require('./helpers');
 for(const width of [390,1280]){
  for(const kind of ['new','existing']){
   test(`host ${kind} draft survives workspace navigation at ${width}px`,async({page})=>{
@@ -11,7 +11,7 @@ for(const width of [390,1280]){
    };
    await navigate('hosts');
    if(kind==='new') await page.locator('#newProfileBtn').click();
-   else await page.getByRole('button',{name:'Usable key',exact:true}).click();
+   else await editHost(page,page.getByRole('button',{name:'Usable key',exact:true}));
    const name=page.locator('#profileEditorName');
    await name.fill('Unsaved navigation draft');
    await navigate('commands');
@@ -27,7 +27,7 @@ test('an unsaved role choice asks before it is discarded and a saved one shows o
  await page.setViewportSize({width:1280,height:900});
  await login(page);
  await page.locator('#manageProfilesBtn').click();
- await page.getByRole('button',{name:'Usable key',exact:true}).click();
+ await editHost(page,page.getByRole('button',{name:'Usable key',exact:true}));
  await page.locator('#profileAdvancedSettingsCard > summary').click();
  const role=page.locator('#profileEditorRole');
  await expect(role).toHaveValue('auto');

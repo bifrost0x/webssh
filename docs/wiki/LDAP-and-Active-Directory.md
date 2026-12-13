@@ -299,7 +299,7 @@ has enabled MFA, WebSSH creates a short-lived pending transaction and offers
 the account's active Passkey, TOTP, and Recovery methods. The LDAP password is
 discarded after the bind and is never stored for the second step.
 
-An LDAP-managed user can enroll a Passkey or authenticator app under **Settings → Passkeys & MFA**
+An LDAP-managed user can enroll a Passkey or authenticator app under **Settings → Sign-in & security → Passkeys & MFA**
 after a recent successful directory login. Recovery Codes can then recover the
 second factor, but only after LDAP primary verification succeeds.
 

@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login: baseLogin, openWorkspace, openProfileManagement, assertNoExternalRequests, installExternalRequestGuard, reviewScreenshot} = require('./helpers');
+const {login: baseLogin, openWorkspace, openProfileManagement, assertNoExternalRequests, installExternalRequestGuard, openSettings, reviewScreenshot} = require('./helpers');
 
 async function login(page) {
     await baseLogin(page);
@@ -132,9 +132,9 @@ for (const width of [1440, 1024, 390]) {
         await page.goto('/admin');
         await expect(page.locator('#adminUsersTable')).toBeVisible();
         await capture(page, 'admin-users', width);
-        for (const section of ['authentication', 'registration', 'integrations', 'host-trust', 'retention']) {
+        for (const section of ['authentication', 'sign-in-protection', 'github', 'integrations', 'ssh-rules', 'host-trust', 'key-exchange']) {
             if (width < 768) await page.locator('#settingsMobileSection').selectOption(section);
-            else await page.locator(`[data-settings-section="${section}"]`).click();
+            else await openSettings(page, section);
             await expect(page.locator(`[data-settings-panel="${section}"]`)).toBeVisible();
             await capture(page, `admin-${section}`, width);
         }

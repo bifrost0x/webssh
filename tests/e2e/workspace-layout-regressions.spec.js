@@ -27,7 +27,7 @@ async function seedCommands(page) {
     // This layout fixture includes system templates without catalog safety metadata.
     // Exercise the complete list through the same filter available to users.
     await page.locator('#commandImpactFilter').selectOption('all');
-    await expect(page.locator('#commandsList .command-row')).toHaveCount(40);
+    await expect(page.locator('#commandsList .command-row')).toHaveCount(48);
 }
 
 async function assertContained(page, panelSelector) {
@@ -45,20 +45,29 @@ async function assertContained(page, panelSelector) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 }
 
+// The list scrolls beside the details; on a small screen the whole page does.
+async function scroller(page, panelSelector) {
+    const list = page.locator({'#commandLibraryPanel': '#commandLibraryPanel .commands-table-wrapper',
+        '#commandFavoritesPanel': '#commandFavoritesList'}[panelSelector] || '#commandSetManagementList');
+    const listScrolls = await list.evaluate(element => element.getClientRects().length > 0
+        && /auto|scroll/.test(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight);
+    return listScrolls ? list : page.locator('#commandWorkspaceModal .command-workspace-body');
+}
+
 async function wheelToEnd(page, last, panelSelector) {
-    const table = page.locator('#commandLibraryPanel .commands-table-wrapper');
-    const tableScrolls = panelSelector === '#commandLibraryPanel' && await table.evaluate(element =>
-        /auto|scroll/.test(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight);
-    const body = tableScrolls ? table : page.locator('#commandWorkspaceModal .command-workspace-body');
+    const body = await scroller(page, panelSelector);
     const box = await body.boundingBox();
     expect(box.height).toBeGreaterThan(80);
     expect(box.y + box.height).toBeLessThanOrEqual((await page.viewportSize()).height + 1);
-    const before = await body.evaluate(element => element.scrollTop);
     await page.mouse.move(box.x + box.width - 12, box.y + Math.min(100, box.height / 2));
-    await page.mouse.wheel(0, 420);
-    await expect.poll(() => body.evaluate(element => element.scrollTop), {
-        message: 'Wheel input must scroll the visible command list',
-    }).toBeGreaterThan(before);
+    // On a very wide window the cards stand in so many columns that all of them fit.
+    if (await body.evaluate(element => element.scrollHeight - element.clientHeight > 1)) {
+        const before = await body.evaluate(element => element.scrollTop);
+        await page.mouse.wheel(0, 420);
+        await expect.poll(() => body.evaluate(element => element.scrollTop), {
+            message: 'Wheel input must scroll the visible command list',
+        }).toBeGreaterThan(before);
+    }
     // Browsers may clamp a wheel event to one viewport, regardless of delta.
     // Exercise successive real gestures and require progress on every step.
     for (let gesture = 0; gesture < 100; gesture++) {
@@ -97,11 +106,13 @@ for (const width of [360, 733, 1440, 3043]) {
         if (width === 3043) {
             const geometry = await page.locator('#commandLibraryPanel').evaluate(panel => ({
                 panelWidth: panel.getBoundingClientRect().width,
-                gridWidth: panel.querySelector('#commandsList').getBoundingClientRect().width,
-                cardHeight: panel.querySelector('.command-row:last-child').getBoundingClientRect().height,
+                listWidth: panel.querySelector('#commandsList').getBoundingClientRect().width,
+                rowHeight: panel.querySelector('.command-row:last-child').getBoundingClientRect().height,
             }));
-            expect(geometry.gridWidth).toBeGreaterThanOrEqual(geometry.panelWidth * 0.9);
-            expect(geometry.cardHeight, 'Short system cards should not have large empty vertical regions').toBeLessThan(340);
+            // The list has the whole width until a command is chosen.
+            await expect(page.locator('#commandLibraryDetails')).toBeHidden();
+            expect(geometry.listWidth).toBeGreaterThanOrEqual(geometry.panelWidth * 0.9);
+            expect(geometry.rowHeight, 'A card holds the name and the command').toBeLessThan(80);
         }
         await wheelToEnd(page, page.locator('#commandsList .command-row').last(), '#commandLibraryPanel');
         const libraryFavorite = page.locator('#commandsList .command-row').last().locator('button.command-favorite');
@@ -117,29 +128,29 @@ for (const width of [360, 733, 1440, 3043]) {
         await page.keyboard.press('ArrowRight');
         await expect(page.locator('#commandFavoritesTab')).toBeFocused();
         await expect(page.locator('#commandFavoritesPanel')).toBeVisible();
-        await expect(page.locator('#commandFavoritesList article')).toHaveCount(48);
+        await expect(page.locator('#commandFavoritesList .library-entry')).toHaveCount(48);
         const favoriteWidths = await page.locator('#commandFavoritesList').evaluate(list => ({
             available: list.clientWidth,
-            cards: [...list.querySelectorAll('article')].map(card => card.getBoundingClientRect().width),
+            cards: [...list.querySelectorAll('.library-entry')].map(card => card.getBoundingClientRect().width),
         }));
-        expect(Math.min(...favoriteWidths.cards), 'Favorite cards must use the list width, not icon-button dimensions')
-            .toBeGreaterThanOrEqual(favoriteWidths.available * 0.9);
-        await wheelToEnd(page, page.locator('#commandFavoritesList article').last(), '#commandFavoritesPanel');
-        const workspaceBody = page.locator('#commandWorkspaceModal .command-workspace-body');
+        expect(Math.min(...favoriteWidths.cards), 'Favorite cards must stay readable, not shrink to icon-button dimensions')
+            .toBeGreaterThanOrEqual(Math.min(260, favoriteWidths.available * 0.9));
+        await wheelToEnd(page, page.locator('#commandFavoritesList .library-entry').last(), '#commandFavoritesPanel');
+        const workspaceBody = await scroller(page, '#commandFavoritesPanel');
         const favoriteScroll = await workspaceBody.evaluate(element => element.scrollTop);
         await page.locator('#commandLibraryTab').click();
         await page.locator('#commandFavoritesTab').click();
         await expect.poll(() => workspaceBody.evaluate(element => element.scrollTop)).toBe(favoriteScroll);
 
-        await page.locator('#commandFavoritesList article').last().locator('button.command-favorite').focus();
+        await page.locator('#commandFavoritesList .library-entry').last().locator('button.command-favorite').focus();
         await page.keyboard.press('Space');
-        await expect(page.locator('#commandFavoritesList article')).toHaveCount(47);
-        await expect(page.locator('#commandFavoritesList article').last().locator('button.command-favorite')).toBeFocused();
+        await expect(page.locator('#commandFavoritesList .library-entry')).toHaveCount(47);
+        await expect(page.locator('#commandFavoritesList .library-entry').last().locator('button.command-favorite')).toBeFocused();
         await page.locator('#commandFavoritesSearch').fill('Layout command 46');
-        await expect(page.locator('#commandFavoritesList article')).toHaveCount(1);
-        await page.locator('#commandFavoritesList article button.command-favorite').focus();
+        await expect(page.locator('#commandFavoritesList .library-entry')).toHaveCount(1);
+        await page.locator('#commandFavoritesList .library-entry button.command-favorite').focus();
         await page.keyboard.press('Space');
-        await expect(page.locator('#commandFavoritesList article')).toHaveCount(0);
+        await expect(page.locator('#commandFavoritesList .library-entry')).toHaveCount(0);
         await expect(page.locator('#commandFavoritesSearch')).toBeFocused();
     });
 

@@ -172,5 +172,17 @@ func (s *system) syncSettingsEnvironment(ctx context.Context) error {
 	if sync.AutomationRevoked {
 		s.log.Warn("AUTOMATION_ENABLED changed since the last start; every approved schedule needs a new approval")
 	}
+	if sync.RegistrationFollowed {
+		s.log.Warn("REGISTRATION_ENABLED changed since the last start and replaces the registration choice saved in Administration",
+			"registration_enabled", s.cfg.Accounts.RegistrationEnabled)
+	}
+	app, err := s.settings.App(ctx)
+	if err != nil {
+		return fmt.Errorf("application settings: %w", err)
+	}
+	if app.RegistrationEnabled && !s.cfg.Accounts.RegistrationEnabled && s.cfg.Explicit("REGISTRATION_ENABLED") {
+		s.log.Warn("Registration is open although REGISTRATION_ENABLED is false: the choice saved in Administration applies until the variable changes. Turn registration off under Administration > Authentication > Registration.",
+			"kind", string(config.WarnSecurity), "variable", "REGISTRATION_ENABLED")
+	}
 	return nil
 }

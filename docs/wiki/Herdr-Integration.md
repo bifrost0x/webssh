@@ -6,7 +6,7 @@ those terminals alive in a background server. WebSSH can show the agents Herdr
 reports and can open the Herdr client as the terminal session of a saved host.
 
 The integration is **disabled by default**. An administrator must enable
-**Settings → Administration → Integrations → Herdr** first. This global setting
+**Settings → Administration → Features → Herdr** first. This global setting
 applies to all WebSSH users and is saved in the existing application settings
 store. Changing it requires the normal admin step-up verification. Reload open
 workspaces after changing the setting.

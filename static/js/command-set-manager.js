@@ -2,6 +2,8 @@
 window.CommandSetManager = {
     commandSets: [],
     selectedId: '',
+    // The set whose details are beside the list.
+    shownId: null,
     draftSteps: [],
     editingId: null,
     convertingProfileId: null,
@@ -103,10 +105,15 @@ window.CommandSetManager = {
         });
         document.getElementById('commandSetManagementList')?.addEventListener('click', event => {
             const button = event.target.closest('button[data-command-set-action]');
-            if (!button) return;
+            const row = event.target.closest('.command-set-management-item');
+            if (!button) {
+                if (row && !event.target.closest('button, summary, details')) this.showSet(row.dataset.commandSetId);
+                return;
+            }
             button.closest('.command-set-management-item')?.querySelector('details')?.removeAttribute('open');
             const id = button.dataset.commandSetId;
-            if (['edit', 'edit-primary'].includes(button.dataset.commandSetAction)) this.openBuilder(id);
+            if (button.dataset.commandSetAction === 'show') this.showSet(id);
+            if (button.dataset.commandSetAction === 'edit') this.openBuilder(id);
             if (button.dataset.commandSetAction === 'duplicate') this.duplicate(id);
             if (button.dataset.commandSetAction === 'delete') this.delete(id);
         });
@@ -369,7 +376,9 @@ window.CommandSetManager = {
             if (activeMenu) (focusTarget || document.getElementById('commandSetManagementSearch'))?.focus({preventScroll: true});
         };
         container.replaceChildren();
+        const panel = document.getElementById('commandSetManagementView');
         if (!this.commandSets.length) {
+            window.CommandDetails?.show(panel, 'set', null);
             const empty = document.createElement('p');
             empty.className = 'no-items';
             empty.textContent = this.t('commandSets.empty', 'No command sets saved.');
@@ -390,6 +399,9 @@ window.CommandSetManager = {
                 || String(commandSet.name || '').toLowerCase().includes(managementQuery)
                 || String(commandSet.description || '').toLowerCase().includes(managementQuery);
         });
+        const shown = visibleCommandSets.find(commandSet => commandSet.id === this.shownId) || null;
+        this.shownId = shown?.id || null;
+        window.CommandDetails?.show(panel, 'set', shown, () => { this.shownId = null; this.renderManagementList(); });
         if (!visibleCommandSets.length) {
             const empty = document.createElement('p');
             empty.className = 'no-items';
@@ -400,52 +412,35 @@ window.CommandSetManager = {
         }
         visibleCommandSets.forEach(commandSet => {
             const row = document.createElement('div');
-            row.className = 'command-set-management-item';
+            row.className = 'command-set-management-item library-entry';
+            row.dataset.commandSetId = commandSet.id;
+            row.classList.toggle('is-selected', commandSet.id === this.shownId);
             const info = document.createElement('div');
-            const name = document.createElement('strong');
+            info.className = 'library-entry-copy';
+            const name = document.createElement('button');
+            name.type = 'button';
+            name.className = 'library-entry-name';
+            name.dataset.commandSetAction = 'show';
+            name.dataset.commandSetId = commandSet.id;
+            name.setAttribute('aria-controls', 'commandSetDetails');
+            if (commandSet.id === this.shownId) name.setAttribute('aria-current', 'true');
             name.textContent = commandSet.name;
-            const description = document.createElement('span');
-            const stepLabel = commandSet.steps.length === 1
-                ? this.t('commandSets.step', 'step')
-                : this.t('commandSets.steps', 'steps');
-            description.textContent = commandSet.description || '';
-            const badge = document.createElement('span');
-            badge.className = 'command-type-badge command-type-badge-set';
-            badge.textContent = this.t('commandSets.type', 'Command set');
             const count = document.createElement('span');
             count.className = 'command-set-step-count';
-            count.textContent = `${commandSet.steps.length} ${stepLabel}`;
-            info.className = 'command-set-card-content';
-            info.append(badge, name);
-            if (commandSet.parameters?.length) {
-                const interactive = document.createElement('span');
-                interactive.className = 'command-set-interactive-badge';
-                interactive.textContent = this.t('commandSets.interactiveOnly', 'Requires manual launch');
-                info.append(interactive);
-            }
-            if (commandSet.description) info.append(description);
-            info.append(count);
-            const preview = document.createElement('code');
-            preview.className = 'command-set-card-preview';
-            preview.textContent = commandSet.steps.map(step => this.stepSummary(step)).join('\n');
-            info.append(preview);
-            if (commandSet.use_sudo === true) {
-                const sudoBadge = document.createElement('span');
-                sudoBadge.className = 'command-set-sudo-badge';
-                sudoBadge.textContent = this.t('commandSets.sudoBadge', 'sudo');
-                info.appendChild(sudoBadge);
-            }
+            count.textContent = [
+                this.t('commandSets.stepCount', 'Command steps: {count}').replace('{count}', String(commandSet.steps.length)),
+                commandSet.parameters?.length && this.t('commandSets.interactiveOnly', 'Requires manual launch'),
+                commandSet.use_sudo === true && this.t('commandSets.sudoBadge', 'sudo'),
+            ].filter(Boolean).join(' · ');
+            info.append(name, count);
+            const icon = document.createElement('span');
+            icon.className = 'material-icons library-entry-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = 'account_tree';
             const actions = document.createElement('div');
-            actions.className = 'command-set-actions';
+            actions.className = 'library-entry-actions';
             const favorite = window.CommandWorkspace?.favoriteButton?.('set', commandSet.id);
             if (favorite) actions.append(favorite);
-            const edit = document.createElement('button');
-            edit.type = 'button';
-            edit.className = 'btn btn-secondary btn-sm';
-            edit.dataset.commandSetAction = 'edit-primary';
-            edit.dataset.commandSetId = commandSet.id;
-            edit.textContent = this.t('common.edit', 'Edit');
-            actions.append(edit);
             const menu = document.createElement('details');
             menu.className = 'command-set-action-menu';
             menu.dataset.commandSetId = commandSet.id;
@@ -474,10 +469,31 @@ window.CommandSetManager = {
                     : summary;
             }
             actions.appendChild(menu);
-            row.append(info, actions);
+            row.append(icon, info, actions);
+            this.appendSetSummary(row, commandSet);
             container.appendChild(row);
         });
         restoreFocus();
+    },
+
+    // What the set runs and where, readable without opening it.
+    appendSetSummary(row, commandSet) {
+        if (!window.DetailView) return;
+        const {node, usedBy} = window.DetailView, limit = 4;
+        const steps = node('ol', 'command-set-steps-preview');
+        commandSet.steps.slice(0, limit).forEach(step => steps.append(node('li', '', this.stepSummary(step))));
+        row.append(steps);
+        if (commandSet.steps.length > limit) row.append(node('p', 'detail-hint command-set-more', `+${commandSet.steps.length - limit}`));
+        const hosts = (window.ProfileManager?.profiles || []).filter(profile => profile.command_set_id === commandSet.id);
+        if (hosts.length) row.append(usedBy(hosts));
+    },
+
+    showSet(id) {
+        this.shownId = id;
+        this.renderManagementList();
+        window.CommandDetails.open(document.getElementById('commandSetManagementView'));
+        const name = document.querySelector('#commandSetManagementList .library-entry.is-selected .library-entry-name');
+        if (name?.getClientRects().length) name.focus({preventScroll: true});
     },
 
     renderLibraryResults() {

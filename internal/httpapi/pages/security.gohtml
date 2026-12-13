@@ -67,14 +67,7 @@
             {{else}}
             <p class="admin-nav-group" data-i18n="settings.myAccount">My account</p>
             <button class="admin-tab" type="button" data-account-section="preferences"><span class="material-icons" aria-hidden="true">tune</span><span data-i18n="account.preferences">Preferences</span></button>
-            <button class="admin-tab active" type="button" data-account-section="security-overview"><span class="material-icons" aria-hidden="true">shield</span><span data-i18n="settings.securityOverview">Security overview</span></button>
-            <button class="admin-tab" type="button" data-account-section="factors"><span class="material-icons" aria-hidden="true">fingerprint</span><span data-i18n="security.passkeysAndMfa">Passkeys &amp; MFA</span></button>
-            {{if $.RecoveryCodesEnabled}}
-            <button class="admin-tab" type="button" data-account-section="recovery"><span class="material-icons" aria-hidden="true">key</span><span data-i18n="security.recoveryCodes">Recovery codes</span></button>
-            {{end}}
-            {{if and (and (ne $.AuthenticationPrimaryMethod "oidc") (not $.LDAPManaged)) (not $.GitHubManaged)}}
-            <button class="admin-tab" type="button" data-account-section="password"><span class="material-icons" aria-hidden="true">lock</span><span data-i18n="security.password">Password</span></button>
-            {{end}}
+            <button class="admin-tab active" type="button" data-account-section="security-overview"><span class="material-icons" aria-hidden="true">shield</span><span data-i18n="settings.signInSecurity">Sign-in &amp; security</span></button>
             {{if $.HostKeyManagementEnabled}}
             <button class="admin-tab" type="button" data-account-section="ssh-host-trust"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="security.personalSshTrust">Personal SSH trust</span></button>
             {{end}}
@@ -82,14 +75,11 @@
             <p class="admin-nav-group"><span data-i18n="settings.administration">Administration</span><small data-i18n="settings.adminOnly">Admin only</small></p>
             <button class="admin-tab" type="button" data-tab="operations"><span class="material-icons" aria-hidden="true">monitor_heart</span><span data-i18n="operations.title">Instance status</span></button>
             <button class="admin-tab" type="button" data-tab="users"><span class="material-icons" aria-hidden="true">group</span><span data-i18n="admin.users">Users</span></button>
-            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="authentication"><span class="material-icons" aria-hidden="true">key</span><span data-i18n="admin.authentication">Authentication</span></button>
-            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="registration"><span class="material-icons" aria-hidden="true">person_add</span><span data-i18n="admin.registration">Registration</span></button>
-            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="integrations"><span class="material-icons" aria-hidden="true">extension</span><span data-i18n="admin.integrations">Integrations</span></button>
-            {{if $.HostKeyManagementEnabled}}<button class="admin-tab" type="button" data-tab="settings" data-settings-section="host-trust"><span class="material-icons" aria-hidden="true">verified_user</span><span data-i18n="admin.globalSshTrust">Global SSH trust</span></button>{{end}}
-            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="key-exchange"><span class="material-icons" aria-hidden="true">shield</span><span data-i18n="admin.kexTitle">SSH key exchange</span></button>
+            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="authentication" data-settings-alias="registration"><span class="material-icons" aria-hidden="true">key</span><span data-i18n="admin.authentication">Authentication</span></button>
+            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="integrations"><span class="material-icons" aria-hidden="true">toggle_on</span><span data-i18n="admin.integrations">Features</span></button>
+            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="ssh-rules"><span class="material-icons" aria-hidden="true">verified_user</span><span data-i18n="admin.sshSecurity">SSH security</span></button>
             {{if $.AuditExportEnabled}}
-            <button class="admin-tab" type="button" data-tab="audit"><span class="material-icons" aria-hidden="true">receipt_long</span><span data-i18n="admin.auditLogs">Audit Logs</span></button>
-            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="retention"><span class="material-icons" aria-hidden="true">inventory_2</span><span data-i18n="admin.auditRetention">Audit retention</span></button>
+            <button class="admin-tab" type="button" data-tab="audit" data-settings-alias="retention"><span class="material-icons" aria-hidden="true">receipt_long</span><span data-i18n="admin.auditLogs">Audit Logs</span></button>
             {{end}}
             <button class="admin-tab" type="button" data-tab="backup"><span class="material-icons" aria-hidden="true">backup</span><span data-i18n="backup.title">Backup &amp; Restore</span></button>
             {{end}}
@@ -98,6 +88,30 @@
         </aside>
 
         <div class="admin-content settings-center-content">
+        {{if not $.RecoveryMode}}
+        <nav class="settings-subtabs" data-subtabs-of="security-overview" aria-label="Sign-in &amp; security" data-i18n-aria-label="settings.signInSecurity" hidden>
+            <button class="admin-tab" type="button" data-subtab-first><span data-i18n="settings.securityOverview">Security overview</span></button>
+            <button class="admin-tab" type="button" data-account-section="factors"><span data-i18n="security.passkeysAndMfa">Passkeys &amp; MFA</span></button>
+            {{if $.RecoveryCodesEnabled}}
+            <button class="admin-tab" type="button" data-account-section="recovery"><span data-i18n="security.recoveryCodes">Recovery codes</span></button>
+            {{end}}
+            {{if and (and (ne $.AuthenticationPrimaryMethod "oidc") (not $.LDAPManaged)) (not $.GitHubManaged)}}
+            <button class="admin-tab" type="button" data-account-section="password"><span data-i18n="security.password">Password</span></button>
+            {{end}}
+        </nav>
+        {{if and $.AdminPanelEnabled $.User.IsAdmin}}
+        <nav class="settings-subtabs" data-subtabs-of="authentication" aria-label="Authentication" data-i18n-aria-label="admin.authentication" hidden>
+            <button class="admin-tab" type="button" data-subtab-first><span data-i18n="admin.signInMethods">Sign-in methods</span></button>
+            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="sign-in-protection"><span data-i18n="admin.signInProtection">Sign-in protection</span></button>
+            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="github"><span data-i18n="admin.githubAuthentication">GitHub authentication</span></button>
+        </nav>
+        <nav class="settings-subtabs" data-subtabs-of="ssh-rules" aria-label="SSH security" data-i18n-aria-label="admin.sshSecurity" hidden>
+            <button class="admin-tab" type="button" data-subtab-first><span data-i18n="admin.sshRules">Connection rules</span></button>
+            {{if $.HostKeyManagementEnabled}}<button class="admin-tab" type="button" data-tab="settings" data-settings-section="host-trust"><span data-i18n="admin.globalSshTrust">Global SSH trust</span></button>{{end}}
+            <button class="admin-tab" type="button" data-tab="settings" data-settings-section="key-exchange"><span data-i18n="admin.kexTitle">SSH key exchange</span></button>
+        </nav>
+        {{end}}
+        {{end}}
         {{if not $.RecoveryMode}}
         <section class="admin-panel settings-account-panel hidden" data-account-panel="preferences">
             <div class="admin-page-header"><div><h2 data-i18n="account.preferences">Preferences</h2><p data-i18n="settings.preferencesHint">Personalize WebSSH and choose how terminal sessions behave.</p></div></div>
@@ -137,28 +151,6 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
                         <button type="submit" id="themeEditorSave" class="btn btn-primary" data-i18n="common.save">Save</button>
                     </div>
                 </form>
-                <div class="admin-settings-row">
-                    <div><label for="settingsOverviewLayout"><strong data-i18n="settings.overviewLayout">Overview layout</strong></label><p class="admin-muted" data-i18n="settings.overviewLayoutHint">Choose the dashboard or the classic host, route and session overview. Saved for your account; applies when you next open Overview.</p></div>
-                    <select id="settingsOverviewLayout" class="form-control settings-preference-control" data-saved="{{or $.OverviewLayout "dashboard"}}">
-                        <option value="dashboard" data-i18n="settings.overviewDashboard"{{if ne $.OverviewLayout "classic"}} selected{{end}}>Dashboard</option>
-                        <option value="classic" data-i18n="settings.overviewClassic"{{if eq $.OverviewLayout "classic"}} selected{{end}}>Classic overview</option>
-                    </select>
-                </div>
-                <div class="admin-settings-row">
-                    <div><label for="settingsOverviewReachability"><strong data-i18n="settings.overviewReachability">Host reachability on Overview</strong></label><p class="admin-muted" data-i18n="settings.overviewReachabilityHint">Checks whether your saved hosts accept connections on their SSH port. Only a TCP connection is opened; no login is attempted. Jump-host routes check the jump host.</p></div>
-                    <select id="settingsOverviewReachability" class="form-control settings-preference-control" data-saved="{{or $.OverviewReachability "manual"}}">
-                        <option value="manual" data-i18n="settings.reachabilityManual"{{if not (or (eq $.OverviewReachability "off") (eq $.OverviewReachability "automatic"))}} selected{{end}}>When I ask</option>
-                        <option value="automatic" data-i18n="settings.reachabilityAutomatic"{{if eq $.OverviewReachability "automatic"}} selected{{end}}>Automatically while Overview is open</option>
-                        <option value="off" data-i18n="settings.reachabilityOff"{{if eq $.OverviewReachability "off"}} selected{{end}}>Never</option>
-                    </select>
-                </div>
-                <div class="admin-settings-row">
-                    <div><label for="settingsStartPage"><strong data-i18n="settings.startPage">Start page</strong></label><p class="admin-muted" data-i18n="settings.startPageHint">Choose where WebSSH opens after sign-in. Direct links still open their destination.</p></div>
-                    <select id="settingsStartPage" class="form-control settings-preference-control" data-saved="{{or $.StartPage "overview"}}">
-                        <option value="overview" data-i18n="overview.title"{{if ne $.StartPage "workspaces"}} selected{{end}}>Overview</option>
-                        <option value="workspaces" data-i18n="navigation.workspaces"{{if eq $.StartPage "workspaces"}} selected{{end}}>Workspaces</option>
-                    </select>
-                </div>
                 <div class="admin-settings-row theme-background-settings">
                     <div><label for="themeBackgroundFile"><strong data-i18n="background.title">Custom theme background</strong></label><p id="themeBackgroundHint" class="admin-muted" data-i18n="background.hint">JPEG or static PNG, exactly 1920 × 1080 pixels, up to 5 MiB. Saved for this account and theme in this browser only. Not shown on the public login page.</p></div>
                     <div class="theme-background-controls">
@@ -174,15 +166,27 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
                 </div>
             </div>
             <div class="admin-settings-surface settings-preferences-surface">
-                <div class="admin-settings-intro"><h3 data-i18n="settings.signInSession">Sign-in session</h3><p class="admin-muted" data-i18n="settings.signInSessionHint">Control how long a normal WebSSH sign-in remains valid.</p></div>
+                <div class="admin-settings-intro"><h3 data-i18n="settings.startAndOverview">Start and overview</h3></div>
                 <div class="admin-settings-row">
-                    <div><label for="authenticationSessionDurationSelect"><strong data-i18n="settings.signInDuration">Sign-in duration</strong></label><p class="admin-muted" data-i18n="settings.signInDurationHint">A normal WebSSH sign-in expires after this time, even while an SSH session is active. This is separate from the SSH idle timeout. Changes apply to the next sign-in; Remember me continues to use seven days. Five minutes before the end, a notice offers to stay signed in.</p></div>
-                    <select id="authenticationSessionDurationSelect" class="form-control settings-preference-control">
-                        <option value="30" data-i18n="settings.duration30Minutes">30 minutes (default)</option>
-                        <option value="60" data-i18n="settings.duration1Hour">1 hour</option>
-                        <option value="120" data-i18n="settings.duration2Hours">2 hours</option>
-                        <option value="240" data-i18n="settings.duration4Hours">4 hours</option>
-                        <option value="480" data-i18n="settings.duration8Hours">8 hours</option>
+                    <div><label for="settingsStartPage"><strong data-i18n="settings.startPage">Start page</strong></label><p class="admin-muted" data-i18n="settings.startPageHint">Choose where WebSSH opens after sign-in. Direct links still open their destination.</p></div>
+                    <select id="settingsStartPage" class="form-control settings-preference-control" data-saved="{{or $.StartPage "overview"}}">
+                        <option value="overview" data-i18n="overview.title"{{if ne $.StartPage "workspaces"}} selected{{end}}>Overview</option>
+                        <option value="workspaces" data-i18n="navigation.workspaces"{{if eq $.StartPage "workspaces"}} selected{{end}}>Workspaces</option>
+                    </select>
+                </div>
+                <div class="admin-settings-row">
+                    <div><label for="settingsOverviewLayout"><strong data-i18n="settings.overviewLayout">Overview layout</strong></label><p class="admin-muted" data-i18n="settings.overviewLayoutHint">Choose the dashboard or the classic host, route and session overview. Saved for your account; applies when you next open Overview.</p></div>
+                    <select id="settingsOverviewLayout" class="form-control settings-preference-control" data-saved="{{or $.OverviewLayout "dashboard"}}">
+                        <option value="dashboard" data-i18n="settings.overviewDashboard"{{if ne $.OverviewLayout "classic"}} selected{{end}}>Dashboard</option>
+                        <option value="classic" data-i18n="settings.overviewClassic"{{if eq $.OverviewLayout "classic"}} selected{{end}}>Classic overview</option>
+                    </select>
+                </div>
+                <div class="admin-settings-row">
+                    <div><label for="settingsOverviewReachability"><strong data-i18n="settings.overviewReachability">Host reachability on Overview</strong></label><p class="admin-muted" data-i18n="settings.overviewReachabilityHint">Checks whether your saved hosts accept connections on their SSH port. Only a TCP connection is opened; no login is attempted. Jump-host routes check the jump host.</p></div>
+                    <select id="settingsOverviewReachability" class="form-control settings-preference-control" data-saved="{{or $.OverviewReachability "manual"}}">
+                        <option value="manual" data-i18n="settings.reachabilityManual"{{if not (or (eq $.OverviewReachability "off") (eq $.OverviewReachability "automatic"))}} selected{{end}}>When I ask</option>
+                        <option value="automatic" data-i18n="settings.reachabilityAutomatic"{{if eq $.OverviewReachability "automatic"}} selected{{end}}>Automatically while Overview is open</option>
+                        <option value="off" data-i18n="settings.reachabilityOff"{{if eq $.OverviewReachability "off"}} selected{{end}}>Never</option>
                     </select>
                 </div>
             </div>
@@ -191,6 +195,10 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
                 <div class="admin-settings-row">
                     <div><label for="scrollbackInput"><strong data-i18n="account.scrollback">Scrollback</strong></label><p class="admin-muted" data-i18n="settings.scrollbackHint">Number of terminal lines kept in this browser.</p></div>
                     <div class="admin-inline-control"><input type="number" id="scrollbackInput" class="form-control" min="50" max="10000" step="50"><span data-i18n="account.lines">lines</span></div>
+                </div>
+                <div class="admin-settings-row">
+                    <div><strong id="copyOnSelectInputLabel" data-i18n="settings.copyOnSelect">Copy selected terminal text</strong><p id="copyOnSelectInputHint" class="admin-muted" data-i18n="settings.copyOnSelectHint">Copies text to the clipboard as soon as you release the mouse button. Saved in this browser.</p></div>
+                    <label class="admin-switch"><input type="checkbox" id="copyOnSelectInput" aria-labelledby="copyOnSelectInputLabel" aria-describedby="copyOnSelectInputHint"><span data-i18n="common.disabled">Disabled</span></label>
                 </div>
                 <div class="admin-settings-row">
                     <div><strong id="directorySyncDefaultLabel" data-i18n="settings.directorySyncDefault">Synchronize folders with terminal by default</strong><p id="directorySyncDefaultHint" class="admin-muted" data-i18n="settings.directorySyncDefaultHint">Applies when opening or reloading the workspace.</p></div>
@@ -208,7 +216,7 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
                     <div><label for="tmuxCloseActionSelect"><strong data-i18n="settings.tmuxClose">When closing a tmux tab</strong></label><p class="admin-muted" data-i18n="settings.tmuxCloseHint">Detached tmux sessions keep running on the host and wait under Continue working.</p></div>
                     <select id="tmuxCloseActionSelect" class="form-control settings-preference-control"><option value="ask" data-i18n="settings.tmuxCloseAsk">Ask each time</option><option value="detach" data-i18n="settings.tmuxCloseDetach">Detach, keep tmux running</option><option value="end" data-i18n="settings.tmuxCloseEnd">End the tmux session</option></select>
                 </div>{{end}}
-                <p id="settingsPreferenceStatus" class="admin-muted admin-settings-status" role="status" aria-live="polite"></p>
+                <p id="settingsPreferenceStatus" data-preference-status class="admin-muted admin-settings-status" role="status" aria-live="polite"></p>
             </div>
         </section>
         {{end}}
@@ -284,6 +292,22 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
             <ul id="accountLoginList" class="account-login-list"></ul>
             <p id="accountLoginStatus" role="status" aria-live="polite" class="admin-muted"></p>
         </section>
+        {{end}}
+        {{if not $.RecoveryMode}}
+            <div class="admin-settings-surface settings-sign-in-session">
+                <div class="admin-settings-intro"><h3 data-i18n="settings.signInSession">Sign-in session</h3><p class="admin-muted" data-i18n="settings.signInSessionHint">Control how long a normal WebSSH sign-in remains valid.</p></div>
+                <div class="admin-settings-row">
+                    <div><label for="authenticationSessionDurationSelect"><strong data-i18n="settings.signInDuration">Sign-in duration</strong></label><p class="admin-muted" data-i18n="settings.signInDurationHint">A normal WebSSH sign-in expires after this time, even while an SSH session is active. This is separate from the SSH idle timeout. Changes apply to the next sign-in; Remember me continues to use seven days. Five minutes before the end, a notice offers to stay signed in.</p></div>
+                    <select id="authenticationSessionDurationSelect" class="form-control settings-preference-control">
+                        <option value="30" data-i18n="settings.duration30Minutes">30 minutes (default)</option>
+                        <option value="60" data-i18n="settings.duration1Hour">1 hour</option>
+                        <option value="120" data-i18n="settings.duration2Hours">2 hours</option>
+                        <option value="240" data-i18n="settings.duration4Hours">4 hours</option>
+                        <option value="480" data-i18n="settings.duration8Hours">8 hours</option>
+                    </select>
+                </div>
+                <p data-preference-status class="admin-muted admin-settings-status" role="status" aria-live="polite"></p>
+            </div>
         {{end}}
         <section class="admin-settings-surface settings-security-methods" aria-labelledby="settingsSecurityMethodsTitle">
             <div class="admin-settings-intro"><h3 id="settingsSecurityMethodsTitle" data-i18n="settings.securityMethods">Security methods</h3><p class="admin-muted" data-i18n="settings.securityMethodsHint">Review the credentials and recovery options available to this account.</p></div>

@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, openSettings} = require('./helpers');
 
 // Deleting the last passkey of an account that requires MFA is refused by
 // the server after the step-up. The page knows it from the security state
@@ -22,7 +22,7 @@ test('the last passkey of an MFA account is refused before the step-up', async (
         dialog.dismiss();
     });
     await page.goto('/security');
-    await page.locator('[data-account-section="factors"]').click();
+    await openSettings(page, 'factors');
     const row = page.locator('#passkeyList .security-factor-row', {hasText: 'Only passkey'});
     await expect(row).toBeVisible();
     await row.getByRole('button', {name: 'Delete Only passkey'}).click();
@@ -35,7 +35,7 @@ test('the last passkey of an MFA account is refused before the step-up', async (
     state.totp_count = 1;
     state.total = 2;
     await page.reload();
-    await page.locator('[data-account-section="factors"]').click();
+    await openSettings(page, 'factors');
     await page.locator('#passkeyList').getByRole('button', {name: 'Delete Only passkey'}).click();
     await expect.poll(async () => dialogs.length + await page.getByRole('dialog').count() + await page.getByRole('alertdialog').count())
         .toBeGreaterThan(0);

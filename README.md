@@ -56,9 +56,8 @@ supplied systemd unit
 Then open `http://<ip-address>:5000` and create the administrator account; the
 first account becomes the administrator. Use the IP address or `localhost`
 for this step: through a DNS name the first account needs that name in
-`ALLOWED_HOSTS`. This setup serves plain HTTP for a
-trusted network. Saved passwords and automation need HTTPS, and nothing of it
-belongs on the Internet unchanged. The
+`ALLOWED_HOSTS`. This setup serves plain HTTP for a trusted network. Saved
+passwords and automation need HTTPS, and nothing of it belongs on the Internet unchanged. The
 [Quick Start guide](https://github.com/bifrost0x/webssh/wiki/Quick-Start) has
 the first steps and the defaults; the
 [Production Deployment](https://github.com/bifrost0x/webssh/wiki/Production-Deployment)
@@ -70,7 +69,7 @@ first.
   <summary>Preview the animated product tour</summary>
 
   <p align="center">
-    <img src="assets/webssh-demo.gif" alt="WebSSH tour showing a focused terminal, split sessions, the SFTP workspace, and account security" width="1100">
+    <img src="assets/webssh-demo.gif" alt="WebSSH tour showing a focused terminal, split sessions, the SFTP workspace, saved hosts, commands and a scheduled workflow" width="1100">
   </p>
 </details>
 
@@ -107,11 +106,10 @@ depth.
   [copies of them with your own colours](https://github.com/bifrost0x/webssh/wiki/Overview-and-Dashboard#themes)
   for the interface and the terminal.
 
-<details>
-  <summary>See all thirteen themes</summary>
-
-  <img src="assets/webssh-themes.gif" alt="WebSSH dashboard cycling through thirteen themes" width="1100">
-</details>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/dashboard.png">
+  <img src="assets/webssh-themes.webp" alt="WebSSH dashboard in thirteen themes, each with its own moving scene" width="1100">
+</picture>
 
 ### Terminal workspace
 
@@ -162,6 +160,10 @@ on the [product site](https://getwebssh.com/features.html).
 
 <p align="center">
   <img src="assets/workspace-overview.png" alt="WebSSH session workspace with a connected terminal, files, commands and notes beside it" width="1100">
+</p>
+
+<p align="center">
+  <img src="assets/automation.png" alt="WebSSH automation with a list of workflows and the steps, schedule, hosts and last results of the chosen one" width="1100">
 </p>
 
 <p align="center">

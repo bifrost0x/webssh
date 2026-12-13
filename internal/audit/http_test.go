@@ -132,7 +132,7 @@ func TestViewHTTP(t *testing.T) {
 		"/admin/api/audit?offset=+1_0":       `"limit":100,"offset":10,"total":4}`,
 	} {
 		w := serve(mux, &admin, "GET", target, "", nil)
-		if w.Code != http.StatusOK || !strings.HasSuffix(w.Body.String(), want) || !strings.HasPrefix(w.Body.String(), `{"items":[`) {
+		if w.Code != http.StatusOK || !strings.HasSuffix(w.Body.String(), want) || !strings.HasPrefix(w.Body.String(), `{"backup_count":5,"items":[`) {
 			t.Errorf("%s: %d %s", target, w.Code, w.Body)
 		}
 	}
@@ -168,6 +168,9 @@ func TestRetentionHTTP(t *testing.T) {
 	}
 	if w := post(`{"backup_count":2}`); w.Code != http.StatusOK || w.Body.String() != `{"backup_count":2}` || ret.n != 2 {
 		t.Fatalf("valid: %d %s", w.Code, w.Body)
+	}
+	if w := serve(mux, &admin, "GET", "/admin/api/audit", "", nil); !strings.HasPrefix(w.Body.String(), `{"backup_count":2,`) {
+		t.Errorf("the view does not show the saved count: %s", w.Body)
 	}
 	if _, err := os.Stat(filepath.Join(logs, FileName+".3")); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("rotated file beyond the count kept: %v", err)

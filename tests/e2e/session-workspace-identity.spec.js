@@ -88,7 +88,7 @@ test('workspace tabs carry the role of their saved host and no service tiles', a
     await assertNoExternalRequests(page);
 });
 
-test('the role edge of a workspace tab stays visible in every theme, active or not', async ({page}) => {
+test('the role edge of an inactive tab and the marker of the active one show in every theme', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 900});
     await login(page);
     await seedIdentityTabs(page);
@@ -128,15 +128,18 @@ test('the role edge of a workspace tab stays visible in every theme, active or n
                 for (const role of HostIdentity.ROLES) {
                     tab.dataset.role = role;
                     const style = getComputedStyle(tab);
-                    const own = parse(style.backgroundColor);
+                    // The active tab lies on the plate that glides between the tabs.
+                    const active = tab.classList.contains('active');
+                    const face = active ? getComputedStyle(document.getElementById('sessionTabs'), '::before') : style;
+                    const own = parse(face.backgroundColor);
                     const surface = mix(own.channels, own.alpha, behind.channels);
                     const edge = parse(getComputedStyle(tab, '::after').backgroundColor);
                     const opacity = Number(style.opacity);
                     const shown = mix(mix(edge.channels, edge.alpha, surface), opacity, behind.channels);
                     // The tab name stays legible on the role-tinted tab.
                     const name = parse(getComputedStyle(tab.querySelector('.tab-host-name')).color);
-                    results.push({role, active: tab.classList.contains('active'), height: getComputedStyle(tab, '::after').height,
-                        background: style.backgroundColor, marker: tab.classList.contains('active') ? style.boxShadow : '',
+                    results.push({role, active, height: getComputedStyle(tab, '::after').height,
+                        background: face.backgroundColor, marker: active ? face.boxShadow : '',
                         ratio: ratio(shown, mix(surface, opacity, behind.channels)),
                         name: ratio(mix(mix(name.channels, name.alpha, surface), opacity, behind.channels),
                             mix(surface, opacity, behind.channels))});
@@ -148,9 +151,12 @@ test('the role edge of a workspace tab stays visible in every theme, active or n
         expect(results.filter(result => result.active)).toHaveLength(17);
         expect(results.filter(result => !result.active)).toHaveLength(17);
         for (const result of results) {
-            expect(result.height).toBe('2px');
             const state = `${theme} ${result.role} ${result.active ? 'active' : 'inactive'} on ${result.background}`;
-            expect.soft(result.ratio, `${state} edge`).toBeGreaterThanOrEqual(3);
+            // The line below the active tab names the role; the tab keeps one marker.
+            if (!result.active) {
+                expect(result.height).toBe('2px');
+                expect.soft(result.ratio, `${state} edge`).toBeGreaterThanOrEqual(3);
+            }
             expect.soft(result.name, `${state} name`).toBeGreaterThanOrEqual(4.5);
             // The theme's own marker for the active tab is kept.
             if (result.active) expect(result.marker, state).toMatch(/inset/);

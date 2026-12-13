@@ -91,7 +91,7 @@ address (`ip`); a denied attempt also carries the reason (`error`).
 ## Ordinary SSH over the tailnet
 
 The admin setting **Block ordinary SSH to tailnet nodes** (Settings →
-Administration → Integrations) is enabled by default. It applies whenever the WebSSH host is a
+Administration → SSH security) is enabled by default. It applies whenever the WebSSH host is a
 tailnet node, that is, the `TAILSCALE_SSH_INTERFACE` interface (default
 `tailscale0`) exists or the variable is set explicitly, whether or not
 `TAILSCALE_SSH_ENABLED` is set. An explicitly set interface also covers
@@ -325,8 +325,8 @@ Do not enable Tailscale SSH on a fresh, publicly reachable WebSSH database.
    always disables it. On an otherwise empty homelab installation the first
    registered account would become administrator; once an administrator
    exists, later registered accounts are non-administrative. In the homelab
-   profile a registration setting saved in the Admin Panel takes precedence
-   over the environment default.
+   profile the later change of `REGISTRATION_ENABLED` and the switch in
+   Administration wins.
 4. Configure tailnet policy and exact WebSSH allowlists.
 5. Enable Tailscale SSH.
 6. Recreate the service and test one narrow target/user combination.

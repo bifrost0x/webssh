@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, newWorkflow, stepCommand} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -7,11 +7,10 @@ test.afterEach(async ({page}) => assertNoExternalRequests(page));
 test('review warns about the host that runs WebSSH', async ({page}) => {
     await login(page, 'e2e_user', {workspace:false});
     await page.goto('/automation');
-    await page.locator('#newRunbook').click();
+    await newWorkflow(page);
     await page.locator('#runbookName').fill('Upgrade own host');
     await page.locator('[data-field=name]').fill('Identity');
-    await page.locator('#automationStepDetail textarea').fill('id');
-    await page.locator('[data-workspace-view=targets]').click();
+    await stepCommand(page).fill('id');
     await page.locator('#targetGroups').getByLabel('Automation lab (1)', {exact:true}).check();
     let marked = true, detached = true, served = null, name = '';
     await page.route('**/api/automation/preview', async route => {
@@ -66,20 +65,21 @@ test('run view shows parallel hosts and a recovered step', async ({page}) => {
     await login(page, 'e2e_admin', {workspace:false});
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
-    const run = page.locator('.automation-run').first();
-    await expect(run).toBeVisible();
+    const run = page.locator('#runDetail'), output = run.locator('.automation-run-output');
+    await page.locator('.automation-run').first().click();
     await expect(run.locator('.automation-run-target[data-state="running"]')).toHaveCount(2);
     await expect(run.locator('.automation-run-target[data-state="queued"]')).toHaveCount(1);
     await expect(run.locator('.automation-run-target').nth(3)).toContainText('Waiting for a free SSH session');
-    const recovered = run.locator('.automation-run-target').nth(2).locator('.automation-run-recovered');
-    await run.locator('.automation-run-target').nth(2).locator('.automation-run-diagnostic > summary').click();
+    // The step at work is on display first.
+    await expect(output).toHaveAttribute('data-state', 'running');
+    const recovered = output.locator('.automation-run-recovered');
+    await expect(recovered).toBeHidden();
+    await run.locator('.automation-run-target').nth(2).locator('.automation-run-step').click();
     await expect(recovered).toBeVisible();
     await expect(recovered).toContainText('collected after WebSSH restarted');
-    await expect(run.locator('.automation-run-target').nth(0).locator('.automation-run-recovered')).toBeHidden();
     // A step the host ended on a cancel has a known end.
-    const ended = run.locator('.automation-run-target').nth(4);
-    await ended.locator('.automation-run-diagnostic > summary').click();
-    await expect(ended.locator('.automation-run-output')).toContainText('the host ended the command');
+    await run.locator('.automation-run-target').nth(4).locator('.automation-run-step').click();
+    await expect(output).toContainText('the host ended the command');
 });
 
 // After a restart, a run whose detached step may still run on its host
@@ -102,8 +102,8 @@ test('run with a step still on its host after a restart can be stopped', async (
     await login(page, 'e2e_admin', {workspace:false});
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
-    // The newest card starts open.
-    const open = page.locator('.automation-run').first();
+    const open = page.locator('#runDetail');
+    await page.locator('.automation-run').first().click();
     const stop = open.locator('[data-result-key="cancel"]');
     await expect(stop).toBeVisible();
     await stop.click();
@@ -111,9 +111,9 @@ test('run with a step still on its host after a restart can be stopped', async (
     // Deleted, the step would run on unseen: the run is deleted only after Stop.
     await expect(open.locator('.automation-run-delete')).toBeHidden();
     await expect(open.locator('[data-result-key="onHost"]')).toContainText('Stop it before you delete the run');
-    const done = page.locator('.automation-run').nth(1);
-    await done.locator('summary').first().click();
-    await expect(done.locator('[data-result-key="summary"] strong')).toBeVisible();
+    const done = open;
+    await page.locator('.automation-run').nth(1).click();
+    await expect(done.locator('h3')).toHaveText('Done');
     await expect(done.locator('[data-result-key="cancel"]')).toBeHidden();
     await expect(done.locator('.automation-run-delete')).toBeVisible();
     await expect(done.locator('[data-result-key="onHost"]')).toBeHidden();
@@ -136,7 +136,8 @@ test('run view explains a restart and a refused collection', async ({page}) => {
     await login(page, 'e2e_admin', {workspace:false});
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
-    const run = page.locator('.automation-run').first();
+    const run = page.locator('#runDetail');
+    await page.locator('.automation-run').first().click();
     await expect(run.locator('.automation-run-target').nth(0).locator('> [data-result-key="reason"]')).toContainText('WebSSH restarted during this run');
     const refused = run.locator('.automation-run-target').nth(1).locator('> [data-result-key="reason"]');
     await expect(refused).toContainText('Needs attention');
@@ -147,11 +148,10 @@ test('run view explains a restart and a refused collection', async ({page}) => {
 test('review names the canary of stop on error', async ({page}) => {
     await login(page, 'e2e_user', {workspace:false});
     await page.goto('/automation');
-    await page.locator('#newRunbook').click();
+    await newWorkflow(page);
     await page.locator('#runbookName').fill('Canary');
     await page.locator('[data-field=name]').fill('Identity');
-    await page.locator('#automationStepDetail textarea').fill('id');
-    await page.locator('[data-workspace-view=targets]').click();
+    await stepCommand(page).fill('id');
     await page.locator('#targetGroups').getByLabel('Automation lab (1)', {exact:true}).check();
     await page.route('**/api/automation/preview', async route => {
         const response = await route.fetch();

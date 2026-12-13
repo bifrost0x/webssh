@@ -25,8 +25,9 @@ the upgrade moves accounts that still use Glass Ops to Volt Mesh, once. Every
 other theme stays, also a copy of Glass Ops with your own colours, and Glass Ops
 can be chosen again at any time.
 
-Each built-in theme has a slowly moving scene on the sign-in page and behind the
-heading of the overview. It stops when it is out of view, after a minute without
+Each built-in theme has its own moving scene on the sign-in page and behind the
+heading of the overview: falling characters in Emerald Matrix, northern lights in
+Arctic Ice, star trails over the observatory of Solarized Dark. It stops when it is out of view, after a minute without
 pointer or keyboard input, and with your own background image. Browsers set to
 reduced motion show the still image instead.
 

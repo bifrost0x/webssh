@@ -952,6 +952,13 @@
                                 state.profiles?.find(resource => resource.id === (use.resource_id || use.id))
                             )
                     ).length;
+                    const hosts = (item.uses || [])
+                        .map(use => state.profiles?.find(resource => resource.id === (use.resource_id || use.id))?.name)
+                        .filter(Boolean);
+                    const usage = el('span', null, 'detail-chips');
+                    usage.append(...hosts.slice(0, 6).map(name => el('span', name)));
+                    if (hosts.length > 6) usage.append(el('span', `+${hosts.length - 6}`));
+                    if (hosts.length) button.append(usage);
                     if (invalid)
                         button.append(
                             el(

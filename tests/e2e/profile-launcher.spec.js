@@ -113,7 +113,8 @@ test('legacy key profile clears a previously selected SSH key', async ({ page })
 
 test('saved host and command set controls include their names', async ({ page }) => {
     await openProfileManagement(page);
-    const host = page.locator('.profile-management-item').filter({ hasText: 'Usable key' });
+    const host = page.locator('.profile-management-item')
+        .filter({ has: page.locator('.profile-inspect-button', { hasText: /^Usable key$/ }) });
     await expect(host.locator('[data-profile-action="connect"]')).toHaveAccessibleName(
         'Connect Usable key'
     );
@@ -523,7 +524,7 @@ test('key jump hosts and management actions launch directly without Quick Connec
 
     await expect(page.locator('.profile-launcher-name', { hasText: 'Usable key' })).toBeVisible();
     await openProfileManagement(page);
-    const usable = page.locator('.profile-management-item').filter({ hasText: 'Usable key' });
+    const usable = page.locator('.profile-management-item').filter({ has: page.locator('.profile-inspect-button', { hasText: 'Usable key' }) });
     await usable.locator('[data-profile-action="connect"]').click();
     await expect.poll(() => sshAttempts(page)).toHaveLength(2);
     await expect(page.locator('#profileManagementModal')).not.toHaveClass(/show/);
@@ -537,7 +538,7 @@ test('key jump hosts and management actions launch directly without Quick Connec
 test('inline key upload preserves the saved connection draft and focuses the new key', async ({ page }) => {
     await installKeyUploadTrap(page);
     await openProfileManagement(page);
-    const usable = page.locator('.profile-management-item').filter({ hasText: 'Usable key' });
+    const usable = page.locator('.profile-management-item').filter({ has: page.locator('.profile-inspect-button', { hasText: 'Usable key' }) });
     await clickProfileMenuAction(usable, 'edit');
     await page.locator('#profileEditorName').fill('Unsaved browser draft');
     await page.locator('#profileEditorHost').fill('draft.local');

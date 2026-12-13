@@ -77,7 +77,8 @@
                 tabs[next].focus();
                 tabs[next].scrollIntoView?.({block: 'nearest', inline: 'nearest'});
             } else if (event.key === 'Enter' || event.key === ' ') {
-                tab.click();
+                // A held key would go on into the terminal the tab opens.
+                if (!event.repeat) tab.click();
             } else if (ACTIONS[event.key] && tab.querySelector(ACTIONS[event.key])) {
                 tab.querySelector(ACTIONS[event.key]).click();
             } else {

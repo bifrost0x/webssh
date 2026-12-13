@@ -194,7 +194,7 @@ Host-key trust is stored per user. First-use trust, changed-key rejection, and e
 
 ## SSH key exchange report
 
-**Settings → SSH key exchange** counts the saved hosts of all users whose
+**Settings → SSH security → SSH key exchange** counts the saved hosts of all users whose
 last connection used a classical key exchange instead of the hybrid
 post-quantum `mlkem768x25519-sha256`, and those that used the hybrid. The
 classical hosts are grouped by negotiated method and the server's software
@@ -266,7 +266,7 @@ remote permissions still apply.
 
 Mutating controls are disabled by default. An administrator enables service
 and container start/stop/restart, process TERM and reboot requests under
-**Settings → Administration → Integrations → Server operations**; no restart is
+**Settings → Administration → Features → Server operations**; no restart is
 needed. Setting `SERVER_OPERATIONS_ENABLED` in the environment fixes the switch
 to that value, and Administration then shows it as controlled by the
 environment.

@@ -4,10 +4,10 @@
     const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback ?? key;
 
     function setPreferenceStatus(message, isError) {
-        const status = document.getElementById('settingsPreferenceStatus');
-        if (!status) { return; }
-        status.textContent = message || '';
-        status.classList.toggle('text-error', Boolean(isError));
+        document.querySelectorAll('[data-preference-status]').forEach(status => {
+            status.textContent = message || '';
+            status.classList.toggle('text-error', Boolean(isError));
+        });
     }
 
     async function savePreference(payload) {
@@ -32,6 +32,7 @@
 
         const adminTabFor = requested => adminTabs.find(tab => (
             tab.dataset.settingsSection === requested || tab.dataset.tab === requested
+                || (requested && tab.dataset.settingsAlias === requested)
         ));
         const hideAccountPanels = () => {
             buttons.forEach(button => {
@@ -49,6 +50,28 @@
                 panel.classList.add('hidden');
             });
         };
+        // Sections that belong together share one entry on the left and a row of tabs
+        // above the page. The first tab stands for the entry itself.
+        const subtabRows = Array.from(document.querySelectorAll('.settings-subtabs'));
+        const ownerOf = row => document.querySelector(
+            `.settings-center-navigation [data-account-section="${row.dataset.subtabsOf}"], .settings-center-navigation [data-settings-section="${row.dataset.subtabsOf}"]`
+        );
+        const syncSubtabs = () => {
+            subtabRows.forEach(row => {
+                const owner = ownerOf(row);
+                const first = row.querySelector('[data-subtab-first]');
+                const chosen = row.querySelector('.admin-tab.active:not([data-subtab-first])');
+                if (chosen) { owner.classList.add('active'); }
+                row.hidden = !owner.classList.contains('active');
+                first.classList.toggle('active', !row.hidden && !chosen);
+            });
+            document.querySelectorAll('.admin-tab').forEach(tab => {
+                tab.setAttribute('aria-current', tab.classList.contains('active') ? 'page' : 'false');
+            });
+        };
+        subtabRows.forEach(row => {
+            row.querySelector('[data-subtab-first]').addEventListener('click', () => ownerOf(row).click());
+        });
         const valueForAdminTab = tab => tab.dataset.settingsSection || tab.dataset.tab;
         const updateMobileSelect = value => {
             if (mobileSelect && mobileSelect.value !== value) {
@@ -73,11 +96,15 @@
                         return;
                     }
                     if (!item.matches('.admin-tab')) { return; }
-                    const option = document.createElement('option');
-                    option.value = item.dataset.settingsLink || item.dataset.accountSection || valueForAdminTab(item);
-                    option.textContent = item.querySelector('span:last-child')?.textContent
-                        || item.textContent.trim();
-                    (currentGroup || mobileSelect).appendChild(option);
+                    const row = subtabRows.find(entry => ownerOf(entry) === item);
+                    (row ? Array.from(row.querySelectorAll('.admin-tab')) : [item]).forEach(tab => {
+                        const target = tab.matches('[data-subtab-first]') ? item : tab;
+                        const option = document.createElement('option');
+                        option.value = target.dataset.settingsLink || target.dataset.accountSection || valueForAdminTab(target);
+                        option.textContent = tab.querySelector('span:last-child')?.textContent
+                            || tab.textContent.trim();
+                        (currentGroup || mobileSelect).appendChild(option);
+                    });
                 });
             if (selected) { mobileSelect.value = selected; }
         };
@@ -108,6 +135,7 @@
                 panel.classList.toggle('hidden', panel.dataset.accountPanel !== section);
             });
             updateMobileSelect(section);
+            syncSubtabs();
             if (updateHistory) {
                 history.replaceState(null, '', `#${section}`);
             }
@@ -120,6 +148,10 @@
         });
         adminTabs.forEach(tab => {
             tab.addEventListener('click', hideAccountPanels);
+        });
+        // Runs after the tab's own handlers, which set the open page.
+        document.addEventListener('click', event => {
+            if (event.target.closest?.('.admin-tab')) { syncSubtabs(); }
         });
         mobileSelect?.addEventListener('change', () => {
             const link = navigationLinks.find(item => item.dataset.settingsLink === mobileSelect.value);
@@ -280,10 +312,8 @@
         });
     }
 
-    function initBooleanPreference(id, datasetKey, payloadKey) {
-        const input = document.getElementById(id);
-        if (!input) { return; }
-        input.checked = document.body.dataset[datasetKey] === 'true';
+    // Keeps the word beside a switch in step with it; returns the update.
+    function switchLabel(input) {
         const renderState = () => {
             const label = input.nextElementSibling;
             if (!label) { return; }
@@ -293,6 +323,34 @@
         };
         renderState();
         window.addEventListener('languageChanged', renderState);
+        return renderState;
+    }
+
+    // A setting of this browser, because clipboard access is granted per browser.
+    function initCopyOnSelect() {
+        const input = document.getElementById('copyOnSelectInput');
+        if (!input) { return; }
+        input.checked = window.BrowserPreferences?.get('terminalCopyOnSelect', 'off') === 'on';
+        const renderState = switchLabel(input);
+        input.addEventListener('change', () => {
+            if (window.BrowserPreferences?.set('terminalCopyOnSelect', input.checked ? 'on' : 'off') === true) {
+                setPreferenceStatus(t('settings.saved', 'Setting saved.'));
+            } else {
+                input.checked = !input.checked;
+                setPreferenceStatus(t(
+                    'settings.browserStorageFailed',
+                    'Browser storage is unavailable or full. The setting is unchanged.'
+                ), true);
+            }
+            renderState();
+        });
+    }
+
+    function initBooleanPreference(id, datasetKey, payloadKey) {
+        const input = document.getElementById(id);
+        if (!input) { return; }
+        input.checked = document.body.dataset[datasetKey] === 'true';
+        const renderState = switchLabel(input);
         input.addEventListener('change', async () => {
             const previous = document.body.dataset[datasetKey] === 'true';
             const requested = input.checked;
@@ -404,6 +462,7 @@
         initOverviewLayout();
         bindPreferenceSelect('settingsStartPage', 'start_page');
         initScrollback();
+        initCopyOnSelect();
         initBooleanPreference(
             'directorySyncDefaultInput',
             'syncTerminalDirectory',

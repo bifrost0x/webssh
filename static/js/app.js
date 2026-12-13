@@ -2146,6 +2146,8 @@
             { keys: 'Delete', labelKey: 'shortcuts.closeSessionTab' },
             { keys: 'F2', labelKey: 'shortcuts.renameSessionTab' },
             { keys: 'F5', labelKey: 'shortcuts.reconnectSessionTab' },
+            { keys: 'R', labelKey: 'shortcuts.retryEnded' },
+            { keys: 'Enter', labelKey: 'shortcuts.closeEnded' },
             { keys: 'F2', labelKey: 'shortcuts.renameFile' },
             { keys: 'F5', labelKey: 'shortcuts.transferFile' },
             { keys: 'F7', labelKey: 'shortcuts.newFolder' },

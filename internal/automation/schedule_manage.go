@@ -49,9 +49,12 @@ func (s *Schedules) Delete(ctx context.Context, userID int64, id string) error {
 	return nil
 }
 
-// PrepareRun reviews a manual run of a schedule's approved workflow for
-// the session (preview-run). The run needs the normal confirmation and
-// step-up of a manual run; it holds only while the schedule is unchanged.
+// PrepareRun reviews a manual run of a schedule's workflow on its hosts
+// for the session (preview-run), as both are now: the user reads and
+// confirms the current commands, so the run does not need the approval of
+// the schedule and works when that has ended. It needs the confirmation
+// and step-up of a manual run and holds only while the schedule, the
+// account and the policy are unchanged.
 func (s *Schedules) PrepareRun(ctx context.Context, p principal.Principal, id string) (jsontext.Value, error) {
 	var r scheduleRow
 	err := s.o.DB.Read(ctx, func(tx *store.Tx) error {
@@ -63,12 +66,25 @@ func (s *Schedules) PrepareRun(ctx context.Context, p principal.Principal, id st
 		return nil, storageFault(err)
 	}
 	frozen := r
+	if frozen.Approval.Account, frozen.Approval.Policy, err = s.binding(ctx, p.UserID); err != nil {
+		return nil, err
+	}
+	ids := make([]jsontext.Value, len(r.Approval.Targets))
+	for i, t := range r.Approval.Targets {
+		ids[i] = field(t, "id")
+	}
+	snap, err := s.o.Workflows.Review(ctx, p, pyjson.Object([]pyjson.Member{
+		{Name: "runbook_id", Value: field(r.Approval.Book, "id")}, {Name: "profile_ids", Value: pyjson.Array(ids)},
+	}))
+	if err != nil {
+		return nil, err
+	}
 	check := func(ctx context.Context) error { return s.validateManual(ctx, p.UserID, frozen) }
-	return s.o.Workflows.PrepareManual(ctx, p, r.Approval.snapshot(), check)
+	return s.o.Workflows.PrepareManual(ctx, p, snap, check)
 }
 
 // validateManual is validate_manual: the schedule is the one reviewed,
-// with the same approval, account and policy.
+// and the account and policy are those of the review.
 func (s *Schedules) validateManual(ctx context.Context, userID int64, frozen scheduleRow) error {
 	changed := fault.New(fault.PreviewChanged, "")
 	var r scheduleRow

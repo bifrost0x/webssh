@@ -480,7 +480,7 @@
 
         const requested = String(location.hash || '').slice(1);
         const requestedTab = Array.from(document.querySelectorAll('.admin-tab[data-tab]')).find(tab => (
-            tab.dataset.settingsSection === requested || tab.dataset.tab === requested
+            tab.dataset.settingsSection === requested || tab.dataset.tab === requested || (requested && tab.dataset.settingsAlias === requested)
         ));
         if (requestedTab && !requestedTab.classList.contains('active')) {
             requestedTab.click();
@@ -1141,6 +1141,7 @@
         }
         const sources = Array.isArray(data?.sources) ? data.sources : [];
         document.getElementById('localSourcesEmpty')?.classList.toggle('hidden', sources.length > 0);
+        document.getElementById('localSourcesHint')?.classList.toggle('hidden', sources.length === 0);
         document.getElementById('localSourcesTableWrap')?.classList.toggle('hidden', sources.length === 0);
         body.textContent = '';
         for (const source of sources) {
@@ -1620,6 +1621,8 @@
             const data = await api('/admin/api/audit?' + params.toString());
             if (generation !== auditRequestGeneration) { return; }
             audit.total = data.total || 0;
+            const retention = document.getElementById('auditRetention');
+            if (data.backup_count && retention.dataset.draft !== 'true') { retention.value = data.backup_count; }
             audit.offset = data.offset || 0;
             renderAudit(data.items || []);
             updateAuditPageInfo();
@@ -1933,8 +1936,6 @@
 
     function renderRuntimeFeatures(policies) {
         runtimeFeatureSnapshot = policies || null;
-        const root = document.getElementById('runtimeFeatureSettings');
-        if (!root) return;
         const fill = (text, values) => Object.entries(values).reduce((out, [name, value]) => out.replaceAll(`{${name}}`, String(value)), text);
         const features = {
             sftp_chmod_enabled: ['admin.runtimeChmod', 'Change file permissions', 'admin.runtimeChmodHint', 'Change Unix permissions over SFTP. Safe server support and SSH account permissions remain required.'],
@@ -1942,10 +1943,12 @@
             tmux_enabled: ['admin.runtimeTmux', 'Persistent terminals (tmux)', 'admin.runtimeTmuxHint', 'Keep sessions on the destination server. Applies to new connections; existing sessions stay open.'],
             tmux_default: ['admin.runtimeTmuxDefault', 'Preselect tmux for new connections', 'admin.runtimeTmuxDefaultHint', 'Users can change this per connection. Only applies when tmux is enabled.'],
         };
-        root.replaceChildren();
         for (const [name, [labelKey, label, hintKey, hintText]] of Object.entries(features)) {
-            const policy = policies?.[name]; if (!policy) continue;
-            const row = document.createElement('div'); row.className = 'admin-settings-row';
+            const row = document.querySelector(`[data-runtime-feature="${name}"]`);
+            const policy = policies?.[name];
+            if (!row) continue;
+            row.hidden = !policy;
+            if (!policy) continue;
             const copy = document.createElement('div');
             const title = document.createElement('label'); title.htmlFor = 'runtime-' + name;
             const strong = document.createElement('strong'); strong.textContent = t(labelKey, label); title.append(strong);
@@ -1975,7 +1978,7 @@
             // The label states what the switch currently does (admin.css).
             const on = document.createElement('span'); on.className = 'admin-switch-on'; on.textContent = t('common.enabled', 'Enabled');
             const off = document.createElement('span'); off.className = 'admin-switch-off'; off.textContent = t('common.disabled', 'Disabled');
-            control.append(input, on, off); row.append(copy, control); root.append(row);
+            control.append(input, on, off); row.replaceChildren(copy, control);
         }
     }
 
@@ -2233,6 +2236,7 @@
                 await loadSettings();
             }
         });
+        document.getElementById('auditRetention')?.addEventListener('input', event => { event.target.dataset.draft = 'true'; });
         document.getElementById('auditRetentionSave')?.addEventListener('click', async () => {
             const value = Number(document.getElementById('auditRetention').value);
             if (!Number.isInteger(value) || value < 1 || value > 90) {
@@ -2245,7 +2249,9 @@
                     method: 'POST',
                     body: { backup_count: value }
                 });
-                document.getElementById('auditRetention').value = data.backup_count;
+                const input = document.getElementById('auditRetention');
+                input.value = data.backup_count;
+                delete input.dataset.draft;
                 notify(t('admin.auditRetentionSaved', 'Audit retention saved'), 'success');
             } catch (err) {
                 notify(err.message, 'error');

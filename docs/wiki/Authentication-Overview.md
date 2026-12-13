@@ -91,7 +91,7 @@ sensitive action and target.
 A normal WebSSH browser sign-in expires after 30 minutes by default, even while
 an SSH session is active. This authentication lifetime is separate from the SSH
 idle timeout. Each user can select 30 minutes, 1 hour, 2 hours, 4 hours, or 8
-hours under **Settings → Preferences → Sign-in session**. The selected duration
+hours under **Settings → Sign-in & security → Sign-in session**. The selected duration
 applies to the next sign-in. Shortly before the end, a notice offers **Stay
 signed in**; only that click extends the sign-in, and never beyond 12 hours
 after the authentication that started it

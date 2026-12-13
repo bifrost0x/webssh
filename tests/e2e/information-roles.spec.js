@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {editHost, login, assertNoExternalRequests} = require('./helpers');
 
 test.use({viewport: {width: 1600, height: 900}, deviceScaleFactor: 1});
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
@@ -32,7 +32,7 @@ test('host resource navigation and editor avoid duplicate captions', async ({pag
     await login(page, 'e2e_admin', {workspace: false});
     await page.locator('#manageProfilesBtn').click();
     await expect(page.locator('#profileManagementModal .management-resource-title')).not.toBeVisible();
-    await page.locator('.profile-inspect-button').first().click();
+    await editHost(page, page.locator('.profile-inspect-button').first());
     await expect(page.locator('#profileConnectionDetailsCard [data-i18n="profiles.editProfile"]')).toHaveCount(0);
     await expect(page.locator('#profileEditorName')).toBeVisible();
     await expect(page.locator('#saveConnectProfileBtn')).toBeVisible();
@@ -45,7 +45,7 @@ test('a command without parameters has one authoritative code display', async ({
     const command = await page.evaluate(() => CommandLibrary.filteredCommands.find(item => !item.parameters && item.command && item.isSystem));
     expect(command).toBeTruthy();
     await page.locator(`.command-inspect-button[data-cmd-id="${command.id}"]`).click();
-    await expect(page.locator('#commandLibraryDetails .command-detail-field pre')).toHaveCount(1);
-    await expect(page.locator('#commandLibraryDetails .command-detail-field pre')).toHaveText(command.command);
+    await expect(page.locator('#commandLibraryDetails .detail-code')).toHaveCount(1);
+    await expect(page.locator('#commandLibraryDetails .detail-code')).toHaveText(command.command);
     await expect(page.locator('#commandLibraryDetails').getByRole('button', {name: 'Add to my commands', exact: true})).toBeVisible();
 });

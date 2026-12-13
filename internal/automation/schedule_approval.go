@@ -186,16 +186,18 @@ func (s *Schedules) passwordBinding(ctx context.Context, userID int64, targets [
 // the account, the policy, the frozen run and the password binding are
 // unchanged. Any difference is preview_changed.
 func (s *Schedules) validateApproval(ctx context.Context, userID int64, a scheduleApproval) error {
-	changed := fault.New(fault.PreviewChanged, "")
 	if a.Stale {
-		return changed
+		return fault.New(fault.PreviewChanged, "")
 	}
 	account, policy, err := s.binding(ctx, userID)
 	if err != nil {
 		return err
 	}
-	if !sameJSON(account, a.Account) || policy != a.Policy {
-		return changed
+	if !sameJSON(account, a.Account) {
+		return approvalChanged(reasonAccountChanged, "")
+	}
+	if policy != a.Policy {
+		return approvalChanged(reasonPolicyChanged, "")
 	}
 	if err := s.o.Workflows.Current(ctx, userID, a.snapshot()); err != nil {
 		return err
@@ -205,20 +207,22 @@ func (s *Schedules) validateApproval(ctx context.Context, userID int64, a schedu
 		return err
 	}
 	if !sameJSON(b, a.Binding) {
-		return changed
+		return approvalChanged(reasonPasswordChanged, "")
 	}
 	return nil
 }
 
 // displayed is the schedule as listed: one that is enabled but whose
 // approval no longer holds needs a review now, not only after its next
-// slot. Nothing is stored; the dispatch decides.
+// slot. Nothing is stored; the dispatch decides. A schedule that needs a
+// review says what changed, also after the dispatch paused it.
 func (s *Schedules) displayed(ctx context.Context, r scheduleRow) scheduleRow {
-	if !r.Enabled || r.ClaimID.Valid || r.LastStatus == StatusUnknown || !s.Runs() || s.o.Draining() {
+	if !r.Enabled && r.LastStatus != StatusNeedsReview || r.ClaimID.Valid || r.LastStatus == StatusUnknown || !s.Runs() || s.o.Draining() {
 		return r
 	}
 	if err := s.validateApproval(ctx, r.UserID, r.Approval); err != nil && !transientFailure(ctx, err) {
 		r.LastStatus, r.NextAt = StatusNeedsReview, 0
+		r.Reason, r.ReasonHost = approvalReason(err)
 	}
 	return r
 }

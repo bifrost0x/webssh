@@ -11,8 +11,8 @@ content versions, size budget, appearance, and saved-theme behavior.
 
 ## Theme scenes
 
-The separate `../theme-scenes/` directory contains ten landscape and
-architecture scenes and two drawn ones for authentication pages, the Overview list header,
+The separate `../theme-scenes/` directory contains nine landscape and
+architecture scenes and three drawn ones for authentication pages, the Overview list header,
 and the floating-window desktop. Midnight Homelab uses the matching 1672 x 941 alpine scene in
 `../redesign/midnight-lodge.webp` (WebP quality 82, below 220,000 bytes). Dense
 data panels and settings keep the subtle textures from this directory.
@@ -28,7 +28,7 @@ data panels and settings keep the subtle textures from this directory.
 | Obsidian | `obsidian-coast.webp` | Basalt coast at violet twilight |
 | Retro | `retro-lounge.webp` | Amber mid-century listening lounge |
 | Cyberpunk Neon | `cyberpunk-city.webp` | Rainy skyline with cyan and magenta light |
-| Emerald Matrix | `emerald-forest.webp` | Glass pavilion in a misty forest |
+| Emerald Matrix | `emerald-rain.webp` | Falling green characters, the still of its moving scene |
 | Volt Mesh | `volt-mesh.webp` | Globe of lime points and lines, also its panel texture |
 | Letterpress | `letterpress-sheets.webp` | Stacked paper and metal sheets, also its panel texture |
 

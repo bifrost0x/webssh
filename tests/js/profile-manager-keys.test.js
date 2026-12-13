@@ -18,6 +18,7 @@ function loadProfileManager(overrides = {}) {
     const manager = context.window.ProfileManager;
     manager.renderKeySelect = () => {};
     manager.renderKeysList = () => {};
+    manager.renderManagementList = () => {};
     manager.renderEditorSelects = () => {};
     manager.refreshEmptyPanes = () => {};
     manager.t = (_key, fallback) => fallback;

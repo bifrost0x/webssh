@@ -113,7 +113,7 @@ the created file.
 ### Unix permissions
 
 Permissions are disabled by default. Enable **Settings → Administration →
-Integrations → Change file permissions**. This is an instance-wide setting;
+Features → Change file permissions**. This is an instance-wide setting;
 remote SSH permissions and safe SFTP server support are still required.
 
 An explicitly supplied `SFTP_CHMOD_ENABLED=true` or `false` in Compose/environment

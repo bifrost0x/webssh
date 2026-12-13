@@ -19,25 +19,26 @@ for (const width of [1440,390]) {
         await expect(page.locator('.automation-run')).toHaveCount(2);
         await expect(page.locator('#workflowNotifications')).toHaveCount(0);
         await expect(page.locator('.automation-results-help')).not.toHaveAttribute('open','');
-        await page.locator('.automation-run-diagnostic > summary').first().click();
-        await expect(page.locator('.automation-run-output').first()).toContainText('Available storage is below');
-        await expect(page.locator('.automation-run').first().getByRole('link',{name:'Export JSON'})).toHaveAttribute('href',/failed-fixture\/export\?format=json$/);
+        // The step that failed is on display without another click.
+        await page.locator('.automation-run').first().click();
+        await expect(page.locator('.automation-run-output')).toContainText('Available storage is below');
+        await expect(page.locator('#runDetail').getByRole('link',{name:'Export JSON'})).toHaveAttribute('href',/failed-fixture\/export\?format=json$/);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
         const folder=test.info().outputPath(); fs.mkdirSync(folder,{recursive:true});
         await reviewScreenshot(page, {path:path.join(folder,`results-detail-${width}.png`),fullPage:true});
         if (width < 600) {
-            await page.locator('.automation-run').first().locator(':scope > summary').click();
+            await page.locator('#runDetail .detail-back').click();
             await page.locator('.automation-main').evaluate(element => { element.scrollTop = 0; });
             await page.evaluate(() => window.scrollTo(0, 0));
         }
         await reviewScreenshot(page, {path:path.join(folder,`results-populated-${width}.png`),fullPage:true});
-        await page.locator('#runStatusFilter').selectOption('succeeded');
+        await page.locator('[data-run-status="succeeded"]').click();
         await expect(page.locator('.automation-run:visible')).toHaveCount(1);
         await expect(page.locator('.automation-run:visible')).toContainText('Inspect system health');
         await page.locator('#runSearch').fill('missing fixture');
         await expect(page.locator('#runFilterEmpty')).toBeVisible();
         await page.locator('#runSearch').fill('');
-        await page.locator('#runStatusFilter').selectOption('');
+        await page.locator('[data-run-status=""]').click();
         await page.locator('.automation-results-help > summary').click();
         await expect(page.locator('[data-auto-i18n="retentionExplanation"]')).toBeVisible();
         await page.locator('.automation-results-help > summary').click();

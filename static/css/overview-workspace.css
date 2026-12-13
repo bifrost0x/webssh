@@ -53,12 +53,21 @@
     z-index: -1;
     background-image: var(--theme-scene-image, none);
     background-size: cover;
-    background-position: center 55%;
+    background-position: center var(--hero-scene, 55%);
     opacity: .62;
     -webkit-mask-image: linear-gradient(100deg, transparent 8%, #000 62%);
     mask-image: linear-gradient(100deg, transparent 8%, #000 62%);
     transform-origin: 70% 50%;
 }
+/* The strip shows the part of the image where the theme moves: sky, surf, water or sand. */
+[data-theme="glass"] .od-scene { --hero-scene: 24%; }
+[data-theme="solar"] .od-scene { --hero-scene: 22%; }
+[data-theme="arctic-ice"] .od-scene { --hero-scene: 8%; }
+[data-theme="obsidian"] .od-scene { --hero-scene: 82%; }
+[data-theme="rose-gold"] .od-scene { --hero-scene: 66%; }
+[data-theme="retro"] .od-scene { --hero-scene: 26%; }
+[data-theme="paper"] .od-scene { --hero-scene: 88%; }
+[data-custom-background] .od-scene { --hero-scene: 55%; }
 /* Glass keeps its plain workspace; the hero shows the scene of its sign-in page. */
 body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { background-image: url('../images/redesign/midnight-lodge.webp?v=93faabcdae43379b'); }
 .od-hero::after {

@@ -121,7 +121,13 @@ func (w workflows) reviewed(ctx context.Context, userID int64, snap Snapshot) (R
 		return Reviewed{}, scheduleFault(err)
 	}
 	i := slices.IndexFunc(books, func(b Runbook) bool { return b.ID == id })
-	if i < 0 || !sameJSON(books[i].Value(), snap.Book) || len(snap.Targets) == 0 {
+	if i < 0 {
+		return Reviewed{}, approvalChanged(reasonWorkflowDeleted, "")
+	}
+	if !sameJSON(books[i].Value(), snap.Book) {
+		return Reviewed{}, approvalChanged(reasonWorkflowChanged, "")
+	}
+	if len(snap.Targets) == 0 {
 		return Reviewed{}, changed
 	}
 	inv, err := w.s.inventory(ctx, userID)
@@ -132,23 +138,28 @@ func (w workflows) reviewed(ctx context.Context, userID int64, snap Snapshot) (R
 	for _, t := range snap.Targets {
 		cur, ok := inv.byID(jsonMember(t, "id"))
 		if !ok {
-			return Reviewed{}, changed
+			return Reviewed{}, approvalChanged(reasonHostDeleted, jsonMember(t, "name"))
 		}
 		f := Frozen{hop: cur, Route: inv.route(cur)}
 		if !samePrint(f.resource(), t) || !inv.targetSupported(cur) {
-			return Reviewed{}, changed
+			return Reviewed{}, approvalChanged(reasonHostChanged, cur.Name)
 		}
 		targets = append(targets, f)
 	}
 	digests, err := w.s.keyDigests(ctx, userID, targets)
 	if err != nil {
 		if Code(err) == "key_unavailable" {
-			return Reviewed{}, changed
+			return Reviewed{}, approvalChanged(reasonKeyChanged, "")
 		}
 		return Reviewed{}, scheduleFault(err)
 	}
 	if !maps.Equal(digests, snap.KeyDigests) {
-		return Reviewed{}, changed
+		for _, h := range hops(targets) {
+			if digests[h.ResourceID] != snap.KeyDigests[h.ResourceID] {
+				return Reviewed{}, approvalChanged(reasonKeyChanged, h.Name)
+			}
+		}
+		return Reviewed{}, approvalChanged(reasonKeyChanged, "")
 	}
 	bindings, err := w.s.bindings(ctx, userID, targets, false)
 	if err != nil {

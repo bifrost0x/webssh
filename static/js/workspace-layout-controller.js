@@ -129,7 +129,10 @@
             cleanup.push(() => target?.removeEventListener?.(name, listener));
         }
 
-        function scheduleTerminalSync(force = false) {
+        // Opening and closing slides the panel; the terminal takes its size after that.
+        const PANEL_MOTION_MS = 360;
+
+        function scheduleTerminalSync(force = false, delay = 120) {
             if (syncTimer !== null) {
                 windowRef.clearTimeout?.(syncTimer);
             }
@@ -142,7 +145,7 @@
                     ),
                     force,
                 });
-            }, 120) ?? null;
+            }, delay) ?? null;
         }
 
         function contextEvent(previousContext) {
@@ -274,7 +277,7 @@
             }
             render();
             if (previousContext !== activeContext) contextEvent(previousContext);
-            scheduleTerminalSync(true);
+            scheduleTerminalSync(true, PANEL_MOTION_MS);
             return true;
         }
 
@@ -289,7 +292,7 @@
             activeContext = null;
             render();
             contextEvent(previousContext);
-            scheduleTerminalSync(true);
+            scheduleTerminalSync(true, PANEL_MOTION_MS);
             if (reason === 'user' || (reason === 'responsive' && focusedInside)) {
                 const target = mode === 'desktop' ? elements.tabs[lastContext] : elements.launcher;
                 target?.focus?.();

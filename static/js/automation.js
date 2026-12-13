@@ -105,7 +105,10 @@
         knownRuns = []; historySignature = ''; runsEnabled = false; publishRunSnapshot();
     }
     let promptResolve = null;
-    let selectedTab = 'runbooks';
+    let selectedTab = 'library';
+    let shownId = null;
+    let starting = false;
+    let detailSignature = '';
     let fieldSequence = 0;
     let authorizationGeneration = 0;
     let stateRequestSequence = 0;
@@ -129,6 +132,7 @@
     function availability(enabled) {
         $('automationApp').hidden = !enabled;
         $('automationDisabled').hidden = enabled;
+        $('automationInsecure').hidden = true;
         const schedules = $('auto-schedules');
         if (schedules) {
             if (!scheduleHome) { scheduleHome = document.createComment('schedule section'); schedules.before(scheduleHome); }
@@ -136,8 +140,15 @@
             else { $('automationDisabled').append(schedules); schedules.hidden = false; }
         }
     }
+    // Without HTTPS nothing on the page works, so the explanation takes its place.
+    function showInsecure() {
+        if (!$('automationDisabled').hidden) return;
+        $('automationApp').hidden = true;
+        $('automationInsecure').hidden = false;
+    }
     async function api(path, options = {}) {
         if (path.startsWith('/api/automation/') && httpsRefused()) {
+            showInsecure();
             const error = new Error(tr('error.https_required', {hosts: tr('hostsSelected')}));
             error.code = 'https_required';
             throw error;
@@ -147,6 +158,7 @@
         if (data === null) throw new Error(tr('requestFailed'));
         if (!response.ok) {
             if (data.code === 'disabled') availability(false);
+            if (data.code === 'https_required' && path.startsWith('/api/automation/')) showInsecure();
             if (['disabled', 'authentication_required'].includes(data.code)) {
                 authorizationGeneration += 1;
                 stateRequestSequence += 1;
@@ -178,11 +190,11 @@
         busy = true;
         notify('', true);
         notify('');
-        const controls = [...document.querySelectorAll('#automationApp button[type="submit"], .automation-dialog button[type="submit"], #previewRun, #reviewWorkspace, #scheduleList button, #openSchedule, #runbookList button, #newRunbook, #inventoryTemplate, #useWorkflowTemplate')];
+        const controls = [...document.querySelectorAll('#automationApp button[type="submit"], .automation-dialog button[type="submit"], #changeRunHosts, #reviewWorkspace, #scheduleList button, #workflowDetail button, #newRunbook, #workflowTemplates button, #editorSources button')].filter(button => !button.disabled);
         controls.forEach(button => { button.disabled = true; });
         document.body.setAttribute('aria-busy', 'true');
         try { await task(); } catch (error) {
-            if (error.name !== 'AbortError') {
+            if (error.name !== 'AbortError' && $('automationInsecure').hidden) {
                 if (automationPreviewError && $('runPreview').open) {
                     $('automationPreviewError').textContent = error.message;
                     $('automationPreviewError').hidden = false;
@@ -202,52 +214,58 @@
         document.querySelectorAll('main[data-native-automation], .automation-dialog').forEach(element => {
             element.lang = language;
         });
-        updateSectionHint();
         renderTemplates();
     }
-    function selectedTemplate(value = $('workflowTemplate')?.value || '') {
+    function selectedTemplate(value) {
         if (!value.startsWith('set:')) return builtInTemplate(value);
         const set = window.CommandSetManager?.commandSets.find(item => item.id === value.slice(4));
         if (!set) return null;
         return {title:set.name, requires:set.description || '', writes:true, commandSet:set,
             steps:[{name:set.name, command:set.resolved_command || '', timeout:30, sudo:false}]};
     }
+    const icon = name => { const glyph = node('span', name, 'material-icons'); glyph.setAttribute('aria-hidden', 'true'); return glyph; };
+    const groupIcons = {system:'monitor_heart', network:'lan', services:'settings_suggest', containers:'view_in_ar', packages:'system_update_alt'};
     function renderTemplates() {
-        const select = $('workflowTemplate');
-        if (!select || !window.AutomationTemplates) return;
-        const previous = select.value;
-        select.replaceChildren();
+        const mount = $('workflowTemplates');
+        if (!mount || !window.AutomationTemplates) return;
+        const card = ({id, glyph, title, hint, writes}) => {
+            const button = node('button', undefined, 'automation-template'); button.type = 'button'; button.dataset.template = id;
+            const copy = node('span', undefined, 'automation-template-copy');
+            copy.append(node('strong', title), node('small', hint));
+            button.append(icon(glyph), copy);
+            if (writes) button.append(node('span', tr('templateChanges'), 'automation-template-writes'));
+            button.addEventListener('click', () => action(() => startFrom(id)));
+            return button;
+        };
+        const section = (title, cards) => {
+            const group = node('section', undefined, 'automation-template-group');
+            const list = node('div', undefined, 'automation-template-list'); list.append(...cards);
+            group.append(node('h3', title), list);
+            return group;
+        };
         const groups = {};
         window.AutomationTemplates.list().forEach(template => {
-            if (!groups[template.group]) {
-                const group = node('optgroup');
-                const labelKey = 'templateGroup' + template.group[0].toUpperCase() + template.group.slice(1);
-                group.label = tr(labelKey);
-                groups[template.group] = group; select.append(group);
-            }
-            const option = node('option', templateText(template, 'title')); option.value = template.id;
-            groups[template.group].append(option);
+            (groups[template.group] ||= []).push(card({id:template.id, glyph:groupIcons[template.group], title:templateText(template, 'title'),
+                hint:templateText(template, 'requires'), writes:template.writes}));
         });
-        const sets = window.CommandSetManager?.commandSets || [];
-        if (sets.length) {
-            const group = node('optgroup'); group.label = tr('ownCommandSets');
-            sets.forEach(set => { const option = node('option', set.name); option.value = 'set:' + set.id; group.append(option); });
-            select.append(group);
-        }
-        if (previous && ![...select.options].some(option => option.value === previous)) {
-            const missing=node('option',tr('commandSetUnavailable')); missing.value=previous; missing.disabled=true; select.append(missing);
-        }
-        if (previous) select.value = previous;
-        previewTemplate();
+        const own = (window.CommandSetManager?.commandSets || []).map(set => card({id:'set:' + set.id, glyph:'account_tree', title:set.name, hint:set.description || tr('commandSetCopy')}));
+        mount.replaceChildren(card({id:'', glyph:'add', title:tr('startEmpty'), hint:tr('startEmptyHint')}));
+        if (own.length) mount.append(section(tr('ownCommandSets'), own));
+        Object.entries(groups).forEach(([name, cards]) => mount.append(section(tr(`templateGroup${name[0].toUpperCase()}${name.slice(1)}`), cards)));
         renderEditorSources();
     }
-    function previewTemplate() {
-        const template = selectedTemplate();
-        if (!template) { $('workflowTemplateEffect').textContent=tr('commandSetUnavailable'); $('workflowTemplateRequirements').textContent=''; $('workflowTemplateSteps').replaceChildren(); return; }
-        $('workflowTemplateEffect').textContent = tr(template.commandSet ? 'commandSetCopy' : template.writes ? 'templateChanges' : 'templateReadOnly');
-        $('workflowTemplateEffect').dataset.writes = String(template.writes);
-        $('workflowTemplateRequirements').textContent = template.commandSet ? tr('commandSetCopyHint') + ' ' + templateText(template, 'requires') : templateText(template, 'requires');
-        $('workflowTemplateSteps').replaceChildren(...template.steps.map(step => node('li', step.name)));
+    async function startFrom(id) {
+        const template = id ? selectedTemplate(id) : null;
+        if (id && !template) throw new Error(tr('commandSetUnavailable'));
+        if (!await discardChanges()) return;
+        const revision = editRevision, generation = authorizationGeneration;
+        if (template && !await resolveSource(template)) return;
+        assertAuthorizationCurrent(generation);
+        if (editRevision !== revision || selectedTab !== 'library') throw new Error(tr('importChanged'));
+        edit(template ? {name:templateText(template, 'title'), steps:template.steps, stop_on_error:true} : undefined);
+        $('editorTitle').textContent = tr('newRunbook');
+        if (template) changed();
+        tab('runbooks'); $('runbookName').focus();
     }
     async function resolveSource(template) {
         if (template.commandSet) {
@@ -272,68 +290,81 @@
         }
         return true;
     }
-    function editorSource() {
-        const value = $('editorSource')?.value || '';
-        if (!value) return null;
+    function editorSource(value) {
         if (!value.startsWith('command:')) return selectedTemplate(value);
         const command = window.CommandLibrary?.commands.find(item => String(item.id) === value.slice(8));
         if (!command) return null;
-        return {steps:[{name:command.name, command:command.command + (command.parameters ? ' ' + command.parameters : ''), timeout:30, sudo:false}], libraryCommand:command, requires:command.description || ''};
-    }
-    function previewEditorSource() {
-        const mount = $('editorSourcePreview');
-        if (!mount) return;
-        const source = editorSource();
-        mount.replaceChildren();
-        $('addEditorSource').disabled = !source;
-        if (!source) return;
-        mount.append(node('p',source.commandSet ? tr('commandSetCopyHint') : templateText(source, 'requires') || tr('commandCopyHint'),'automation-hint'));
-        const list=node('ol');
-        source.steps.forEach(step=>{const item=node('li');item.append(node('strong',step.name),node('code',step.command));list.append(item);});
-        mount.append(list);motion(mount);
+        return {steps:[{name:command.name, command:command.command + (command.parameters ? ' ' + command.parameters : ''), timeout:30, sudo:false}], libraryCommand:command};
     }
     function renderEditorSources() {
-        const select=$('editorSource');if(!select)return;
-        const selectedSource=editorSource();
-        const previous=select.value;
-        const placeholder=node('option',tr('editorSourceChoose'));placeholder.value='';select.replaceChildren(placeholder);
-        const groups=[
-            [tr('editorSourceCommands'),(window.CommandLibrary?.commands || []).map(c=>({id:'command:'+c.id,name:c.name}))],
-            [tr('ownCommandSets'),(window.CommandSetManager?.commandSets || []).map(c=>({id:'set:'+c.id,name:c.name}))],
-            [tr('editorSourceTemplates'),(window.AutomationTemplates?.list() || []).map(c=>({id:c.id,name:templateText(c, 'title')}))]
+        const mount = $('editorSources');
+        if (!mount || $('editorLibrary').hidden) return;
+        const search = $('editorSourceSearch').value.trim().toLocaleLowerCase();
+        const groups = [
+            [tr('ownCommandSets'), 'account_tree', (window.CommandSetManager?.commandSets || []).map(set => ({id:'set:' + set.id, name:set.name, text:set.resolved_command || set.description || ''}))],
+            [tr('editorSourceCommands'), 'code', (window.CommandLibrary?.commands || []).map(command => ({id:'command:' + command.id, name:command.name, text:command.command + (command.parameters ? ' ' + command.parameters : '')}))],
+            [tr('editorSourceTemplates'), 'playlist_play', (window.AutomationTemplates?.list() || []).map(template => ({id:template.id, name:templateText(template, 'title'), text:tr('stepCount', {count:template.stepCount})}))],
         ];
-        const search = ($('editorSourceSearch')?.value || '').trim().toLocaleLowerCase();
-        groups.forEach(([label,items])=>{items=items.filter(item=>!search || item.name.toLocaleLowerCase().includes(search));if(!items.length)return;const group=node('optgroup');group.label=label;items.forEach(item=>{const option=node('option',item.name);option.value=item.id;group.append(option);});select.append(group);});
-        if (previous && ![...select.options].some(option=>option.value===previous)) {
-            const source=selectedSource;
-            if(source) { const option=node('option', (source.libraryCommand ? source.libraryCommand.name : templateText(source, 'title')) || source.steps[0].name); option.value=previous; select.append(option); }
+        mount.replaceChildren();
+        groups.forEach(([label, glyph, items]) => {
+            const matches = items.filter(item => !search || `${item.name} ${item.text}`.toLocaleLowerCase().includes(search));
+            if (!matches.length) return;
+            mount.append(node('h4', label), ...matches.map(item => {
+                const button = node('button', undefined, 'automation-source'); button.type = 'button'; button.dataset.source = item.id;
+                button.append(icon(glyph), node('strong', item.name), node('code', item.text), icon('add'));
+                button.addEventListener('click', () => action(() => addSource(item.id)));
+                return button;
+            }));
+        });
+        if (!mount.children.length) mount.append(node('p', tr('noMatches'), 'automation-hint'));
+    }
+    async function addSource(value) {
+        const source = editorSource(value);
+        if (!source) throw new Error(tr('commandSetUnavailable'));
+        const revision = editRevision, generation = authorizationGeneration;
+        const first = $('runbookSteps').firstElementChild, detail = first && stepDetails.get(first);
+        const emptyStarter = $('runbookSteps').children.length === 1 && !first.querySelector('[data-field="name"]').value
+            && !detail.querySelector('[data-field="command"]').value && detail.querySelector('[data-field="timeout"]').value === '30'
+            && !detail.querySelector('[data-field="sudo"]').checked;
+        if ($('runbookSteps').children.length - (emptyStarter ? 1 : 0) + source.steps.length > 20) throw new Error(tr('editorSourceLimit'));
+        if (source.libraryCommand?.parameters) {
+            const parameters = await question(tr('commandParameters'), tr('commandParametersHint'), {initialValue:source.libraryCommand.parameters, allowEmpty:true});
+            if (parameters === null) return;
+            source.steps[0].command = source.libraryCommand.command + (parameters ? ' ' + parameters : '');
         }
-        if([...select.options].some(option=>option.value===previous))select.value=previous;
-        previewEditorSource();
+        if (!await resolveSource(source)) return;
+        assertAuthorizationCurrent(generation);
+        if (editRevision !== revision || selectedTab !== 'runbooks') throw new Error(tr('importChanged'));
+        const rows = source.steps.map(step => stepElement(step));
+        if (emptyStarter) first.remove();
+        $('runbookSteps').append(...rows); renumber(); changed(); selectStep(rows[0], true);
+        notify(tr('editorSourceAdded', {count:rows.length}));
     }
-    function updateSectionHint() {
-        if ($('automationSectionHint')) $('automationSectionHint').textContent = tr(`sectionHint.${['library', 'runs', 'schedules'].includes(selectedTab) ? selectedTab : 'runbooks'}`);
+    function showLibrary(open) {
+        $('editorLibrary').hidden = !open;
+        $('toggleEditorLibrary').setAttribute('aria-expanded', String(open));
+        if (open) { renderEditorSources(); $('editorSourceSearch').focus(); }
     }
+    // "runbooks" is the editor; it belongs to the list of workflows.
     function tab(name) {
-        if (!['library', 'runbooks', 'runs', 'schedules', 'credentials'].includes(name)) name = $('auto-library') ? 'library' : 'runbooks';
         if (nativeCredentials && name === 'credentials') { window.dispatchEvent(new CustomEvent('webssh:credentials')); return; }
+        if (!['library', 'runbooks', 'schedules', 'runs'].includes(name)) name = 'library';
         selectedTab = name;
-        updateSectionHint();
-        $('workspaceViews').hidden = name !== 'runbooks';
         document.querySelectorAll('[data-auto-tab]').forEach(button => {
-            if (button.dataset.autoTab === name) button.setAttribute('aria-current', 'page');
+            if (button.dataset.autoTab === (name === 'runbooks' ? 'library' : name)) button.setAttribute('aria-current', 'page');
             else button.removeAttribute('aria-current');
         });
         const panel = $(`auto-${name}`);
-        const entering = Boolean(panel?.hidden);
-        ['library', 'runbooks', 'runs', 'schedules', 'credentials'].forEach(key => { if ($(`auto-${key}`)) $(`auto-${key}`).hidden = key !== name; });
-        if (panel && window.AutomationTools.animatePanelEntry({entering, reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches})) {
+        const entering = panel.hidden;
+        ['library', 'runbooks', 'schedules', 'runs'].forEach(key => { $(`auto-${key}`).hidden = key !== name; });
+        if (window.AutomationTools.animatePanelEntry({entering, reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches})) {
             panel.getAnimations?.().forEach(animation => animation.cancel());
             panel.animate?.([{opacity:.5,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'cubic-bezier(.16,1,.3,1)'});
         }
         if (!document.getElementById('automationNativeView')) history.replaceState(null, '', `#${name}`);
+        if (name === 'library') { renderBooks(); renderDetail(); }
+        if (name === 'schedules') { renderSchedules(); action(async () => { await loadSchedules(); await loadRuns(); }); }
         if (name === 'runs') action(loadRuns);
-        if (name === 'schedules') action(loadSchedules);
     }
     function iconButton(icon, label, callback) {
         const button = node('button', undefined, 'automation-icon-button');
@@ -351,76 +382,53 @@
             row.animate([{transform: `translateY(${direction * 12}px)`, opacity: .65}, {transform: 'translateY(0)', opacity: 1}], {duration:260, easing:'cubic-bezier(.16,1,.3,1)'});
         }
     }
-    function setStage(name, {focus = false, animate = true} = {}) {
-        const workspace = $('auto-runbooks'), stages = ['editor', 'targets', 'schedule'];
-        const previous = workspace.dataset.view || 'editor';
-        const panels = [document.querySelector('.automation-editor'), document.querySelector('.automation-target-section'), $('automationScheduleInspector')];
-        workspace.dataset.view = name;
-        workspace.dataset.inspector = name === 'editor' ? 'step' : name;
-        if (nativeCredentials) panels.forEach((panel, index) => {
-            panel.getAnimations?.().forEach(animation => animation.cancel());
-            panel.hidden = stages[index] !== name;
-            panel.inert = panel.hidden;
-        });
-        document.querySelectorAll('[data-workspace-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.workspaceView === name)));
-        $('openSchedule')?.setAttribute('aria-pressed', String(name === 'schedule'));
-        if ($('automationStageHint')) {
-            $('automationStageHint').textContent = tr(`stageHint.${name}`);
-            $('previousStage').hidden = name === 'editor';
-            $('nextStage').hidden = name === 'schedule';
-            $('nextStage').textContent = tr(name === 'editor' ? 'nextTargets' : 'nextSchedule');
-            $('reviewWorkspace').hidden = name !== 'targets';
-        }
-        updateReviewAction();
-        const panel = panels[stages.indexOf(name)];
-        if (nativeCredentials && animate && previous !== name && panel.animate) {
-            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const direction = stages.indexOf(name) > stages.indexOf(previous) ? 1 : -1;
-            panel.animate(reduced ? [{opacity:.7}, {opacity:1}] : [
-                {transform:'translateX(' + direction * 28 + 'px)', opacity:.65, filter:'blur(2px)'},
-                {transform:'translateX(0)', opacity:1, filter:'blur(0)'}
-            ], {duration:reduced ? 0 : 360, easing:'cubic-bezier(.16,1,.3,1)'});
-        }
-        if (focus || panels.some(item => item?.hidden && item.contains(document.activeElement))) {
-            (name === 'editor' ? $('runbookName') : name === 'targets' ? $('targetSearch') : $('scheduleFrequency') || $('scheduleCron')).focus({preventScroll:true});
-        }
+    const scheduling = () => $('auto-runbooks').dataset.when === 'schedule';
+    // The editor asks three questions on one page; this moves to one of them.
+    function showSection(name) {
+        const section = document.querySelector(`.automation-question[data-section="${name}"]`);
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        section.scrollIntoView({block:'start', behavior:reduced ? 'auto' : 'smooth'});
+        (name === 'editor' ? $('runbookName') : name === 'targets' ? $('targetSearch') : document.querySelector('[name="automationWhen"]:checked')).focus({preventScroll:true});
     }
-    function updateReviewAction() {
-        const button = $('reviewWorkspace');
-        if (!button) return;
-        const key = $('auto-runbooks').dataset.inspector === 'schedule' ? 'reviewSchedule' : 'review';
-        button.dataset.autoI18n = key;
-        button.textContent = tr(key);
+    function setWhen(value) {
+        $('auto-runbooks').dataset.when = value;
+        document.querySelectorAll('[name="automationWhen"]').forEach(input => { input.checked = input.value === value; });
+        $('scheduleForm').hidden = value !== 'schedule';
+        const key = value === 'schedule' ? 'reviewSchedule' : 'review';
+        $('reviewWorkspace').dataset.autoI18n = key; $('reviewWorkspace').textContent = tr(key);
+        updateSummary();
+    }
+    const hostNames = targets => targets.slice(0, 3).map(target => target.name || target.host).join(', ') + (targets.length > 3 ? ' +' + (targets.length - 3) : '');
+    // What the workflow does so far, and what is still missing for a run.
+    function updateSummary() {
+        const steps = [...$('runbookSteps').children];
+        if (!steps.length) return;
+        const complete = steps.filter(row => stepDetails.get(row).querySelector('[data-field="command"]').value.trim() && row.querySelector('[data-field="name"]').value.trim()).length;
+        const {targets} = selectedTargets();
+        const names = hostNames(targets);
+        const entry = (section, glyph, done, text) => {
+            const item = node('li'); const button = node('button', undefined, 'automation-summary-entry'); button.type = 'button';
+            button.dataset.done = String(done); button.append(icon(done ? glyph : 'radio_button_unchecked'), node('span', text));
+            button.addEventListener('click', () => showSection(section)); item.append(button);
+            return item;
+        };
+        $('automationSummary').replaceChildren(
+            entry('editor', 'check_circle', complete === steps.length, complete === steps.length ? tr(steps.length === 1 ? 'oneStep' : 'stepCount', {count:steps.length}) : tr('missingSteps')),
+            entry('targets', 'check_circle', targets.length > 0, targets.length ? names : tr('missingHosts')),
+            entry('schedule', 'check_circle', !scheduling() || $('scheduleSummary').textContent !== tr('scheduleChooseTime'), scheduling() ? $('scheduleSummary').textContent : tr('whenOnce')));
     }
     function selectStep(row, focus = false) {
-        if (nativeCredentials) {
-            setStage('editor');
-            document.querySelectorAll('.automation-step-detail').forEach(detail => detail.removeAttribute('id'));
-            stepDetails.get(row).id = 'automationStepDetail';
-        }
         document.querySelectorAll('.automation-step').forEach(step => {
             const active = step === row;
             step.classList.toggle('is-active', active);
             stepDetails.get(step).hidden = !active;
-            if ($('activeStepEditor') && !active) step.append(stepDetails.get(step));
             step.querySelector('.automation-step-toggle').setAttribute('aria-expanded', String(active));
             step.querySelector('.automation-step-preview').hidden = active;
         });
-        if ($('activeStepEditor')) {
-            $('activeStepEditor').replaceChildren(stepDetails.get(row));
-            updateActiveStepTitle();
-        }
         motion(stepDetails.get(row));
         if (focus) row.querySelector('[data-field="name"]').focus();
     }
-    function updateWorkflowName() {
-        if ($('automationCurrentWorkflow')) $('automationCurrentWorkflow').textContent = $('runbookName').value.trim() || tr('newRunbook');
-    }
-    function updateActiveStepTitle() {
-        const row = $('runbookSteps').querySelector('.is-active');
-        if ($('activeStepTitle') && row) $('activeStepTitle').textContent = row.querySelector('.automation-step-number').textContent + ' · ' + (row.querySelector('[data-field="name"]').value.trim() || tr('stepName'));
-    }
-    function changed() { updateWorkflowName(); updateActiveStepTitle(); editRevision += 1; dirty = true; $('saveState').textContent = tr('unsaved'); }
+    function changed() { updateSummary(); editRevision += 1; dirty = true; $('saveState').textContent = tr('unsaved'); }
     function stepElement(step = {}) {
         const row = node('section', undefined, 'automation-step');
         const index = $('runbookSteps').children.length + 1;
@@ -480,7 +488,6 @@
         snippet.addEventListener('click', () => { selectStep(row); command.focus(); });
         command.addEventListener('input', () => { snippet.textContent = command.value || tr('command'); });
         stepDetails.set(row, detail);
-        if (nativeCredentials) detail.querySelectorAll('input,textarea').forEach(field => field.setAttribute('form', 'runbookForm'));
         row.append(heading, snippet);
         row.append(detail);
         return row;
@@ -488,7 +495,6 @@
     function renumber() {
         [...$('runbookSteps').children].forEach((row, index) => { row.querySelector('.automation-step-number').textContent = String(index + 1); });
         $('addStep').disabled = $('runbookSteps').children.length >= 20;
-        if ($('copyLibraryCommand')) $('copyLibraryCommand').disabled = $('runbookSteps').children.length >= 20;
     }
     function draft() {
         return { ...(selectedId ? {id: selectedId} : {}), name: $('runbookName').value.trim(),
@@ -502,63 +508,245 @@
     }
     function edit(book, {preserveSchedule = false} = {}) {
         if (!preserveSchedule) {
-            scheduleDraftInitialized = false; editingScheduleId = null;
+            editingScheduleId = null; setScheduleDraft(); setWhen('once');
             document.querySelectorAll('#targetHosts input, #targetGroups input').forEach(input => { input.checked = false; });
             updateTargetCount();
         }
         selectedId = book?.id || null;
         $('runbookName').value = book?.name || '';
-        updateWorkflowName();
         $('stopOnError').checked = book?.stop_on_error !== false;
         $('runbookSteps').replaceChildren();
-        $('activeStepEditor')?.replaceChildren();
         (book?.steps || [{}]).forEach(step => { $('runbookSteps').append(stepElement(step)); });
         $('editorTitle').textContent = book ? tr('editRunbook') : tr('newRunbook');
         $('deleteRunbook').hidden = !selectedId;
         dirty = false; $('saveState').textContent = '';
-        renumber(); renderBooks(); selectStep($('runbookSteps').firstElementChild);
+        renumber(); selectStep($('runbookSteps').firstElementChild); updateSummary();
     }
+    const schedulesOf = bookId => knownSchedules.filter(schedule => schedule.runbook_id === bookId);
+    const runsOf = bookId => knownRuns.filter(run => run.runbook_id === bookId);
+    const scheduleState = schedule => schedule.last_status === 'needs_review' ? 'needs_review' : schedule.running ? 'running' : !schedule.enabled ? 'paused' : 'waiting';
+    const scheduledHosts = schedules => model.profiles.filter(profile => schedules.some(schedule =>
+        (schedule.profile_ids || []).includes(profile.id) || (schedule.groups || []).includes(profile.group)));
+    // Where the workflow runs by schedule, otherwise where it ran last.
+    function usualHosts(bookId) {
+        const scheduled = schedulesOf(bookId);
+        if (scheduled.length) return scheduledHosts(scheduled);
+        const ids = new Set(runsOf(bookId)[0]?.targets.map(target => target.id));
+        return model.profiles.filter(profile => ids.has(profile.id));
+    }
+    function relativeTime(value) {
+        const seconds = (Date.parse(value) - Date.now()) / 1000;
+        const [unit, size] = [['day', 86400], ['hour', 3600], ['minute', 60]].find(([, length]) => Math.abs(seconds) >= length) || ['minute', 60];
+        return new Intl.RelativeTimeFormat(window.i18n.getLanguage(), {numeric:'auto'}).format(Math.round(seconds / size), unit);
+    }
+    // What the list says about a workflow: what needs a person first, then what comes next, then the last result.
+    function workflowState(bookId) {
+        const schedules = schedulesOf(bookId), last = runsOf(bookId)[0];
+        if (last && ['running', 'queued'].includes(last.status)) return {state:last.status, text:tr(`state.${last.status}`)};
+        if (schedules.some(schedule => scheduleState(schedule) === 'needs_review')) return {state:'needs_review', text:tr('scheduleState.needs_review')};
+        const next = schedules.filter(schedule => schedule.enabled && schedule.next_due).sort((a, b) => Date.parse(a.next_due) - Date.parse(b.next_due))[0];
+        const state = last?.status || 'none';
+        if (last && ['failed', 'unknown'].includes(last.status)) return {state, text:`${tr(`state.${last.status}`)} · ${relativeTime(last.created_at)}`};
+        if (next) return {state, text:`${tr('nextRun')}: ${Date.parse(next.next_due) < Date.now() ? tr('waitingForSlot') : relativeTime(next.next_due)}`};
+        if (schedules.length) return {state, text:tr('scheduleState.paused')};
+        return {state, text:last ? `${tr(`state.${last.status}`)} · ${relativeTime(last.created_at)}` : tr('neverRan')};
+    }
+    // A schedule outlives its workflow until it is deleted, so it stays in the list.
+    function listedBooks() {
+        const orphans = knownSchedules.filter(schedule => !model.runbooks.some(book => book.id === schedule.runbook_id));
+        return [...model.runbooks, ...new Map(orphans.map(schedule => [schedule.runbook_id, {id:schedule.runbook_id, name:schedule.name, steps:null}])).values()];
+    }
+    const stateIcons = {needs_review:'assignment_late', succeeded:'check_circle', failed:'error', unknown:'help', running:'sync', queued:'schedule', cancelled:'cancel', none:'radio_button_unchecked'};
     function renderBooks() {
-        $('runbookList').replaceChildren();
-        if (!model.runbooks.length) $('runbookList').append(node('p', tr('noRunbooks'), 'automation-hint'));
-        const search = $('runbookSearch').value.toLowerCase();
-        if (model.runbooks.length && !model.runbooks.some(book => book.name.toLowerCase().includes(search))) $('runbookList').append(node('p', tr('noMatches'), 'automation-hint'));
-        model.runbooks.filter(book => book.name.toLowerCase().includes(search)).forEach(book => {
-            const button = node('button', book.name, 'automation-library-entry'); button.type = 'button';
-            if (book.id === selectedId) button.setAttribute('aria-current', 'true');
-            button.append(node('small', tr(book.steps.length === 1 ? 'oneStep' : 'stepCount', {count: book.steps.length})));
-            const sequence = node('span', book.steps.slice(0,3).map(step => step.name).join(' → ') + (book.steps.length > 3 ? ' …' : ''), 'automation-workflow-sequence');
-            button.append(sequence);
-            const lastRun = knownRuns.find(run => run.runbook_id === book.id);
-            if (lastRun) { const status = node('small', tr(`state.${lastRun.status}`), 'automation-state'); status.dataset.state = lastRun.status; button.append(status); }
-            button.addEventListener('click', () => action(async () => {
-                if (await discardChanges()) { edit(book); tab('runbooks'); $('runbookName').focus(); }
-            }));
-            const entry = node('div', undefined, 'automation-library-item');
-            entry.setAttribute('role', 'group');
-            entry.setAttribute('aria-label', book.name);
-            const execute = node('button', tr('executeNow'), 'btn btn-primary'); execute.type = 'button';
-            execute.addEventListener('click', () => action(async () => {
-                if (!await discardChanges()) return;
-                const retained = selectedId === book.id ? selectedTargets() : null;
-                edit(book); tab('runbooks');
-                if (retained) {
-                    document.querySelectorAll('#targetHosts input').forEach(input => { input.checked = !input.disabled && retained.ids.includes(input.value); });
-                    document.querySelectorAll('#targetGroups input').forEach(input => { input.checked = retained.groups.includes(input.value); });
-                    updateTargetCount();
-                }
-                setStage('targets', {focus:true});
-                if (selectedTargets().targets.length) await review();
-                else notify(tr('chooseRunTargets'));
-            }));
-            const actions = node('div', undefined, 'automation-workflow-actions');
-            const editButton = node('button', tr('editWorkflow'), 'btn btn-secondary'); editButton.type = 'button';
-            editButton.addEventListener('click', () => button.click());
-            const remove = node('button', tr('delete'), 'btn btn-secondary danger'); remove.type = 'button';
-            remove.addEventListener('click', () => action(() => deleteBook(book)));
-            actions.append(execute, editButton, remove);
-            entry.append(button, actions); $('runbookList').append(entry);
+        const search = $('runbookSearch').value.trim().toLocaleLowerCase();
+        const books = listedBooks(), shown = books.filter(book => book.name.toLocaleLowerCase().includes(search));
+        const focused = $('runbookList').contains(document.activeElement) ? document.activeElement.dataset.bookId : null;
+        $('runbookList').replaceChildren(...shown.map(book => {
+            const button = node('button', undefined, 'automation-library-entry'); button.type = 'button'; button.dataset.bookId = book.id;
+            if (book.id === shownId && !starting) button.setAttribute('aria-current', 'true');
+            const {state, text} = workflowState(book.id);
+            button.dataset.state = state;
+            const copy = node('span', undefined, 'automation-library-copy');
+            copy.append(node('strong', book.name), node('small', text));
+            button.append(icon(stateIcons[state] || stateIcons.none), copy);
+            button.addEventListener('click', () => { shownId = book.id; starting = false; renderBooks(); renderDetail(); $('auto-library').dataset.pane = 'detail'; $('workflowDetail').focus({preventScroll:true}); });
+            return button;
+        }));
+        if (books.length && !shown.length) $('runbookList').append(node('p', tr('noMatches'), 'automation-hint'));
+        if (focused) [...$('runbookList').children].find(button => button.dataset.bookId === focused)?.focus({preventScroll:true});
+    }
+    function renderDetail() {
+        const books = listedBooks(), mount = $('workflowDetail');
+        if (!books.some(book => book.id === shownId)) { shownId = books[0]?.id || null; $('auto-library').dataset.pane = 'list'; detailSignature = ''; }
+        const start = starting || !books.length;
+        if (start) $('auto-library').dataset.pane = 'start';
+        else if ($('auto-library').dataset.pane === 'start') $('auto-library').dataset.pane = 'list';
+        $('workflowStart').hidden = !start; mount.hidden = start; $('closeWorkflowStart').hidden = !books.length;
+        renderBooks();
+        if (start) return;
+        const book = books.find(item => item.id === shownId), schedules = schedulesOf(book.id), runs = runsOf(book.id), hosts = usualHosts(book.id);
+        // Polling rebuilds the view only for a change, so the focus and a selection survive. The minute keeps relative times current.
+        const signature = JSON.stringify([book, schedules, runs, hosts, Math.floor(Date.now() / 60000)]);
+        if (signature === detailSignature) return;
+        const switched = mount.dataset.bookId !== book.id;
+        const focusKey = mount.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+        detailSignature = signature; mount.dataset.bookId = book.id; mount.setAttribute('aria-label', book.name);
+        const button = (key, label, className, callback, glyph) => {
+            const element = node('button', undefined, className); element.type = 'button'; element.dataset.key = key;
+            if (glyph) element.append(icon(glyph));
+            element.append(node('span', label)); element.addEventListener('click', callback);
+            return element;
+        };
+        const back = button('back', tr('backToWorkflows'), 'btn btn-secondary automation-back automation-detail-back', () => { $('auto-library').dataset.pane = 'list'; [...$('runbookList').children].find(item => item.dataset.bookId === book.id)?.focus(); }, 'arrow_back');
+        const heading = node('header', undefined, 'automation-detail-heading');
+        const tools = node('div', undefined, 'automation-detail-actions');
+        heading.append(node('h2', book.name), tools);
+        const block = (glyph, title, ...content) => {
+            const section = node('section', undefined, 'automation-block'); const head = node('h3'); head.append(icon(glyph), node('span', title));
+            section.append(head, ...content);
+            return section;
+        };
+        const parts = [back, heading];
+        if (book.steps) {
+            tools.append(button('run', tr('executeNow'), 'btn btn-primary', () => action(() => runNow(book, hosts)), 'play_arrow'),
+                button('edit', tr('editWorkflow'), 'btn btn-secondary', () => action(() => openEditor(book.id, {schedule:schedules.length === 1 ? schedules[0] : null})), 'edit'));
+            const remove = iconButton('delete_outline', tr('deleteRunbook'), () => action(() => deleteBook(book))); remove.dataset.key = 'delete'; tools.append(remove);
+            const last = runs[0];
+            const steps = node('ol', undefined, 'automation-flow');
+            book.steps.forEach((step, index) => {
+                const item = node('li');
+                // The worst result of this step on any host of the last run.
+                const results = last?.targets.map(target => target.steps?.[index]?.status).filter(Boolean) || [];
+                const state = ['failed', 'unknown', 'running', 'cancelled', 'queued', 'skipped', 'succeeded'].find(value => results.includes(value));
+                if (state) { item.dataset.state = state; item.title = tr(`state.${state}`); }
+                const copy = node('div'); copy.append(node('strong', step.name), node('code', (step.sudo ? 'sudo ' : '') + step.command.split('\n')[0]));
+                item.append(copy); steps.append(item);
+            });
+            const where = node('ul', undefined, 'automation-hosts');
+            hosts.forEach(host => { const item = node('li'); item.append(icon('dns'), node('strong', host.name || host.host), node('small', `${host.username}@${host.host}`)); where.append(item); });
+            const when = schedules.length ? schedules.map(scheduleRow) : [node('p', tr('onlyByHand'), 'automation-hint')];
+            when.push(button('add-schedule', tr('addSchedule'), 'automation-text-button', () => action(() => openEditor(book.id, {when:'schedule', section:'schedule'})), 'add'));
+            const grid = node('div', undefined, 'automation-blocks');
+            const side = node('div', undefined, 'automation-blocks-side');
+            side.append(block('schedule', tr('detailWhen'), ...when), block('dns', tr('detailWhere'), ...(hosts.length ? [where] : [node('p', tr('hostsWhenRun'), 'automation-hint')])));
+            grid.append(block('terminal', tr('detailWhat'), steps), side);
+            parts.push(grid);
+        } else parts.push(node('p', tr('scheduleWorkflowDeleted'), 'automation-warning'), block('schedule', tr('detailWhen'), ...schedules.map(scheduleRow)));
+        parts.push(block('history', tr('detailResults'), runs.length ? recentRuns(runs.slice(0, 5)) : node('p', tr('neverRan'), 'automation-hint')));
+        mount.replaceChildren(...parts);
+        if (focusKey) [...mount.querySelectorAll('[data-key]')].find(item => item.dataset.key === focusKey)?.focus({preventScroll:true});
+        if (switched) motion(mount);
+    }
+    function recentRuns(runs, {planned = false} = {}) {
+        const history = node('ol', undefined, 'automation-recent');
+        runs.forEach(run => {
+            const item = node('li'), open = node('button', undefined, 'automation-recent-run');
+            open.type = 'button'; open.dataset.key = 'run-' + run.id; open.dataset.state = run.status;
+            open.append(icon(stateIcons[run.status] || stateIcons.none), node('strong', tr(`state.${run.status}`)),
+                node('span', [!planned && tr(run.schedule_id ? 'scheduledRun' : 'manualRun'), hostNames(run.targets), runDuration(run)].filter(Boolean).join(' · ')), node('time', relativeTime(run.created_at)));
+            open.addEventListener('click', () => openRun(run.id));
+            item.append(open); history.append(item);
         });
+        return history;
+    }
+    // What is planned: what needs a person first, then by the next time, paused ones last.
+    let schedulesSignature = '';
+    function renderSchedules() {
+        const off = $('automationApp').hidden, mount = $('scheduleList');
+        const active = knownSchedules.filter(schedule => ['waiting', 'running'].includes(scheduleState(schedule))).length;
+        const review = knownSchedules.some(schedule => scheduleState(schedule) === 'needs_review');
+        $('scheduleCount').hidden = !active && !review;
+        $('scheduleCount').textContent = review ? '!' : String(active);
+        $('scheduleCount').dataset.state = review ? 'needs_review' : 'waiting';
+        $('newSchedule').hidden = off || !model.runbooks.length;
+        if (off) { schedulesSignature = ''; mount.replaceChildren(...knownSchedules.map(schedule => scheduleRow(schedule, {named:true}))); return; }
+        const signature = JSON.stringify([knownSchedules, knownRuns.filter(run => run.schedule_id), model.runbooks, model.profiles, Math.floor(Date.now() / 60000)]);
+        if (signature === schedulesSignature) return;
+        schedulesSignature = signature;
+        const focusKey = mount.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+        const rank = {needs_review:0, running:1, waiting:2, paused:3};
+        const order = schedule => [rank[scheduleState(schedule)], Date.parse(schedule.next_due) || 0];
+        mount.replaceChildren(...[...knownSchedules].sort((a, b) => order(a)[0] - order(b)[0] || order(a)[1] - order(b)[1]).map(schedule => {
+            const row = scheduleRow(schedule, {named:true});
+            const results = node('div', undefined, 'automation-schedule-results');
+            const runs = knownRuns.filter(run => run.schedule_id === schedule.id).slice(0, 3);
+            results.append(node('h4', tr('plannedRuns')), runs.length ? recentRuns(runs, {planned:true}) : node('p', tr('noPlannedRun'), 'automation-hint'));
+            row.append(results);
+            return row;
+        }));
+        if (!knownSchedules.length) {
+            const empty = node('div', undefined, 'automation-results-empty'), start = node('button', tr(model.runbooks.length ? 'newSchedule' : 'newRunbook'), 'btn btn-primary');
+            start.type = 'button'; start.addEventListener('click', () => action(planWorkflow));
+            empty.append(icon('event_repeat'), node('h3', tr('noSchedulesTitle')), node('p', tr('noSchedules'), 'automation-hint'), start);
+            mount.append(empty);
+        }
+        if (focusKey) [...mount.querySelectorAll('[data-key]')].find(item => item.dataset.key === focusKey)?.focus({preventScroll:true});
+    }
+    // A schedule belongs to a workflow, so that is asked first.
+    async function planWorkflow() {
+        if (!model.runbooks.length) { starting = true; tab('library'); $('workflowStartTitle').focus(); return; }
+        const bookId = model.runbooks.length === 1 ? model.runbooks[0].id
+            : await question(tr('newSchedule'), tr('newScheduleHint'), {choices:model.runbooks.map(book => ({value:book.id, label:book.name}))});
+        if (bookId) await openEditor(bookId, {when:'schedule', section:'schedule'});
+    }
+    // With known hosts the review opens at once; it names them and can change them.
+    async function runNow(book, hosts) {
+        const chooseHosts = () => action(() => openEditor(book.id, {when:'once', section:'targets'}));
+        const ids = hosts.filter(host => host.supported).map(host => host.id);
+        if (!ids.length) {
+            await openEditor(book.id, {when:'once', section:'targets'});
+            if (selectedTab === 'runbooks') notify(tr('chooseRunTargets'));
+            return;
+        }
+        const generation = authorizationGeneration;
+        const result = await api('/api/automation/preview', {method:'POST', body:{runbook_id:book.id, profile_ids:ids, groups:[]}});
+        assertAuthorizationCurrent(generation);
+        showRunPreview(result, chooseHosts);
+    }
+    function scheduleRow(schedule, {named = false} = {}) {
+        const row = node('section', undefined, 'automation-schedule'), state = scheduleState(schedule), off = $('automationApp').hidden;
+        row.dataset.state = state; row.dataset.scheduleId = schedule.id;
+        const heading = node('div', undefined, 'automation-schedule-heading');
+        heading.append(node('strong', named ? schedule.name : scheduleDescription(schedule)), node('span', tr(`scheduleState.${state}`), 'automation-state'));
+        row.append(heading);
+        if (named) row.append(node('p', [scheduleDescription(schedule), hostNames(scheduledHosts([schedule]))].filter(Boolean).join(' · '), 'automation-hint'));
+        // A due time in the past is an occurrence waiting for a free run slot.
+        const waiting = Date.parse(schedule.next_due) < Date.now();
+        if (schedule.next_due && schedule.enabled) row.append(node('p', waiting ? tr('waitingForSlot') : `${tr('nextRun')}: ${relativeTime(schedule.next_due)} · ${scheduleTime(schedule.next_due, schedule.timezone)}`, 'automation-hint automation-schedule-next'));
+        // The last planned runs stand beside a named schedule; only a time without a run needs words there.
+        const notRun = ['missed', 'overlap', 'skipped'].includes(schedule.last_status);
+        if (schedule.last_status && schedule.last_status !== state && (notRun || !named)) row.append(node('p', tr('lastResult') + ': ' + tr(`scheduleState.${schedule.last_status}`)
+            + (notRun ? '. ' + tr(`notRun.${schedule.last_status}`) : ''), 'automation-hint'));
+        const needsReview = state === 'needs_review';
+        if (needsReview) row.append(node('p', scheduleReviewReason(schedule), 'automation-warning'));
+        const tools = node('div', undefined, 'automation-actions');
+        const tool = (key, label, className, task) => {
+            const button = node('button', tr(label), className); button.type = 'button'; button.dataset.key = `${key}-${schedule.id}`;
+            button.addEventListener('click', () => action(task)); tools.append(button);
+        };
+        const path = '/api/automation/schedules/' + encodeURIComponent(schedule.id);
+        // Both a review and a resumed schedule need the approval of exactly what will run.
+        const approve = () => previewSchedule({runbook_id: schedule.runbook_id,
+            profile_ids: schedule.profile_ids || [], groups: [], cron: schedule.cron, timezone: schedule.timezone, schedule_id: schedule.id});
+        // Without its workflow or a host there is nothing to approve as it was.
+        if (needsReview && !off && !['workflow_deleted', 'host_deleted'].includes(schedule.review_reason)) {
+            tool('approve', 'approveAgain', 'btn btn-primary', approve);
+        }
+        if (state === 'paused' && !off && model.runbooks.some(book => book.id === schedule.runbook_id)) tool('resume', 'resumeSchedule', 'btn btn-primary', approve);
+        if (!off && model.runbooks.some(book => book.id === schedule.runbook_id)) tool('change', 'changeSchedule', 'btn btn-secondary', () => openEditor(schedule.runbook_id, {schedule, section:'schedule'}));
+        // With several schedules the run of the workflow covers the hosts of all; this one covers its own, as approved.
+        if (!off && (named || schedulesOf(schedule.runbook_id).length > 1) && model.runbooks.some(book => book.id === schedule.runbook_id)) tool('execute', 'executeNow', 'btn btn-secondary', async () => {
+            const generation = authorizationGeneration;
+            const result = await api(path + '/preview-run', {method:'POST', body:{}});
+            assertAuthorizationCurrent(generation); showRunPreview(result);
+        });
+        if (!needsReview && (schedule.enabled || schedule.running)) tool('pause', 'pauseSchedule', 'btn btn-secondary', async () => { await api(path + '/pause', {method:'POST', body:{}}); await loadSchedules(); });
+        tool('remove', 'delete', 'automation-text-button danger', async () => {
+            if (await question(tr('deleteSchedule'), tr('deleteScheduleHint'), {confirm:true, submitLabel:tr('delete'), danger:true}) !== '') return;
+            await api(path, {method:'DELETE'}); await loadSchedules();
+        });
+        row.append(tools);
+        return row;
     }
     async function discardChanges() {
         return !dirty || await question(tr('unsavedTitle'), tr('discardHint'), {confirm: true}) === '';
@@ -572,7 +760,7 @@
         if (!schedules.length) return;
         notify(tr('schedulesNeedApproval', {schedules: schedules.map(scheduleDescription).join('; ')}) + ' ');
         const open = node('button', tr('openSchedules'), 'automation-text-button'); open.type = 'button';
-        open.addEventListener('click', () => tab('schedules'));
+        open.addEventListener('click', () => { tab('schedules'); $('auto-schedules').focus(); });
         $('automationNotice').append(open);
         $('automationNotice').scrollIntoView({block: 'center'});
     }
@@ -580,10 +768,10 @@
         if (nativeCredentials) {
             for (const row of $('runbookSteps').children) {
                 const invalid = [...stepDetails.get(row).querySelectorAll('input,textarea')].find(field => !field.checkValidity());
-                if (invalid) { selectStep(row); invalid.reportValidity(); throw new DOMException('Invalid form', 'AbortError'); }
+                if (invalid) { showSection('editor'); selectStep(row); invalid.reportValidity(); throw new DOMException('Invalid form', 'AbortError'); }
             }
         }
-        if (!$('runbookForm').checkValidity()) { setStage('editor'); $('runbookForm').reportValidity(); throw new DOMException('Invalid form', 'AbortError'); }
+        if (!$('runbookForm').checkValidity()) { showSection('editor'); $('runbookForm').reportValidity(); throw new DOMException('Invalid form', 'AbortError'); }
         // A schedule approves the exact workflow, its name included: a change stops its run and its next runs.
         const stored = model.runbooks.find(book => book.id === selectedId);
         const changesStored = Boolean(stored) && !window.AutomationTools.sameWorkflow(stored, draft());
@@ -594,7 +782,7 @@
         selectedId = result.runbook.id;
         model.runbooks = model.runbooks.filter(book => book.id !== selectedId).concat(result.runbook);
         dirty = editRevision !== revision; $('saveState').textContent = tr(dirty ? 'unsaved' : 'saved'); $('deleteRunbook').hidden = false;
-        $('editorTitle').textContent = tr('editRunbook'); renderBooks();
+        $('editorTitle').textContent = tr('editRunbook'); shownId = selectedId; renderBooks();
         if (changesStored) notifySchedulesToApprove((await workflowSchedules(selectedId)).filter(schedule => schedule.enabled && (schedule.running || schedule.last_status === 'needs_review')));
         return result.runbook;
     }
@@ -605,8 +793,8 @@
         return {ids, groups, targets};
     }
     function updateTargetCount() {
-        $('mobileTargetCount').textContent = String(selectedTargets().targets.length);
-        $('targetCount').textContent = tr('hostCount', {count: selectedTargets().targets.length});
+        $('targetCount').textContent = String(selectedTargets().targets.length);
+        updateSummary();
         const selectedIds = new Set(selectedTargets().targets.map(profile => profile.id));
         document.querySelectorAll('#targetGroups input').forEach(input => {
             const members = model.profiles.filter(profile => profile.group === input.value);
@@ -680,8 +868,8 @@
         model = {...result, runbooks: result.runbooks || []};
         lastStateRefresh = Date.now();
         if (initial || targetsChanged) renderTargets();
-        if (initial) edit(model.runbooks[0]);
-        else if (booksChanged) renderBooks();
+        if (initial) edit();
+        if (initial || booksChanged || targetsChanged) { renderBooks(); renderDetail(); renderSchedules(); }
     }
     function settlePrompt(value) {
         $('promptInput').value = '';
@@ -744,7 +932,7 @@
     function reviewContext(scheduled = false) {
         const selected = selectedTargets();
         return JSON.stringify({revision:editRevision, tab:selectedTab,
-            view:window.primaryWorkspaceController?.getActiveView(), stage:$('auto-runbooks').dataset.view,
+            view:window.primaryWorkspaceController?.getActiveView(), when:$('auto-runbooks').dataset.when,
             targets:selected.ids, groups:selected.groups,
             ...(scheduled ? {schedule:editingScheduleId, cron:$('scheduleCron').value, timezone:$('scheduleTimezone').value} : {})});
     }
@@ -754,7 +942,7 @@
     async function review() {
         const generation = authorizationGeneration;
         const context = reviewContext();
-        if (!selectedTargets().targets.length) throw new Error(tr('error.invalid_targets'));
+        if (!selectedTargets().targets.length) { showSection('targets'); throw new Error(tr('error.invalid_targets')); }
         const book = await saveBook();
         assertAuthorizationCurrent(generation);
         assertReviewCurrent(context);
@@ -764,22 +952,37 @@
         assertReviewCurrent(context);
         showRunPreview(result);
     }
-    function showRunPreview(result) {
-        preview = result;
-        const content = $('automationPreviewContent'); content.replaceChildren(node('h3', preview.runbook.name));
-        content.append(node('h3', tr('hostCount', {count: preview.targets.length})));
-        const targets = node('ul');
-        preview.targets.forEach(target => { targets.append(node('li', `${target.name} · ${target.username}@${target.host}:${target.port || 22}` + (target.runs_webssh === true ? ` · ${tr('selfHostBadge')}` : ''))); });
-        content.append(targets);
-        appendHostOrder(content, preview);
-        appendSelfHostWarning(content, preview);
-        preview.runbook.steps.forEach((step, index) => {
-            content.append(node('h3', `${index+1}. ${step.name} · ${step.timeout}s${step.sudo ? ' · sudo -n' : ''}`), node('pre', step.command));
+    // What is approved fits on one screen: hosts, commands and what cannot be undone. The rest opens on request.
+    function reviewContent(content, review, {lines = [], notice, more}) {
+        const disclosure = (className, ...summary) => {
+            const element = node('details', undefined, className), head = node('summary');
+            head.append(...summary); element.append(head);
+            return element;
+        };
+        const hosts = node('ul');
+        review.targets.forEach(target => hosts.append(node('li', `${target.name} · ${target.username}@${target.host}:${target.port || 22}` + (target.runs_webssh === true ? ` · ${tr('selfHostBadge')}` : ''))));
+        const hostList = disclosure('automation-review-hosts', node('span', tr('hostCount', {count: review.targets.length})), node('small', hostNames(review.targets)));
+        hostList.open = review.targets.length <= 3;
+        hostList.append(hosts);
+        const steps = review.runbook.steps.map((step, index) => {
+            const element = disclosure('automation-review-step', node('span', `${index + 1}. ${step.name}`), node('code', (step.sudo ? 'sudo -n ' : '') + step.command));
+            element.append(node('pre', (step.sudo ? 'sudo -n ' : '') + step.command), node('p', `${tr('timeout')}: ${step.timeout}`, 'automation-hint'));
+            return element;
         });
-        content.append(node('p', tr('resultsHint'), 'automation-hint'));
-        content.append(node('p', tr(preview.runbook.stop_on_error ? 'stopOnError' : 'continueOnError'), 'automation-hint'));
+        const details = disclosure('automation-review-more', node('span', tr('reviewMore')));
+        appendHostOrder(details, review);
+        [tr(review.runbook.stop_on_error === false ? 'continueOnError' : 'stopOnError'), ...more, tr('resultsHint')].forEach(text => details.append(node('p', text, 'automation-hint')));
+        content.replaceChildren(node('h3', review.runbook.name), ...lines.map(line => node('p', line, 'automation-review-line')), hostList, ...steps);
+        appendSelfHostWarning(content, review);
+        content.append(node('p', notice, 'automation-review-notice'), details);
+    }
+    function showRunPreview(result, chooseHosts = null) {
+        preview = result;
+        reviewContent($('automationPreviewContent'), preview, {notice: tr('runNoUndo'), more: [tr('previewWarning')]});
         $('runConfirmationLabel').textContent = tr('typeCount', {count: preview.confirmation});
         $('runConfirmation').value = ''; $('automationPreviewError').hidden = true;
+        $('changeRunHosts').hidden = !chooseHosts;
+        $('changeRunHosts').onclick = chooseHosts && (() => { $('runPreview').close(); preview = null; chooseHosts(); });
         $('runPreview').showModal(); $('runConfirmation').focus();
     }
     // Preserve disclosure, focus, selection and output scroll during polling.
@@ -812,11 +1015,18 @@
         content.append(warning);
     }
     const runIcons = {succeeded:'check_circle', failed:'error', unknown:'help', running:'sync', queued:'schedule', cancelled:'cancel', skipped:'remove_circle_outline'};
+    const runIcon = state => runIcons[state] || 'radio_button_unchecked';
+    const runFilters = {attention:['failed','unknown'], running:['queued','running'], succeeded:['succeeded'], cancelled:['cancelled']};
+    const stepState = step => step.status === 'succeeded' && step.exit_code !== 0 ? 'unknown' : step.status;
+    // The run on display: its step follows the work until a person picks one.
+    let shownRun = null, runFilter = '';
+    function duration(seconds) {
+        return seconds < 60 ? tr('durationSeconds', {seconds}) : tr('durationMinutes', {minutes: Math.floor(seconds / 60), seconds: Math.round(seconds % 60)});
+    }
     function runDuration(run) {
         if (!run.finished_at) return '';
         const seconds = Math.max(0, Math.round((Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000));
-        if (!Number.isFinite(seconds)) return '';
-        return seconds < 60 ? tr('durationSeconds', {seconds}) : tr('durationMinutes', {minutes: Math.floor(seconds / 60), seconds: seconds % 60});
+        return Number.isFinite(seconds) ? duration(seconds) : '';
     }
     async function deleteRun(run) {
         if (await question(tr('deleteRun'), run.name + '\n\n' + tr('deleteRunHint'), {confirm:true, submitLabel:tr('delete'), danger:true}) !== '') return;
@@ -850,160 +1060,274 @@
         const signature = JSON.stringify(result.runs);
         if (signature === historySignature) return;
         historySignature = signature;
-        knownRuns = result.runs; renderBooks();
+        knownRuns = result.runs; renderBooks(); renderDetail(); renderSchedules();
         publishRunSnapshot();
-        const history = $('runHistory');
-        const retained = new Set(result.runs.map(run => run.id));
-        [...history.children].forEach(child => { if (!retained.has(child.dataset.resultKey)) child.remove(); });
-        if (!result.runs.length) {
-            const empty = runPart(history, 'empty', 'div', 'automation-results-empty');
-            const icon = runText(empty, 'icon', 'span', 'history', 'material-icons'); icon.setAttribute('aria-hidden', 'true');
-            runText(empty, 'title', 'h3', tr('noResultsTitle'));
-            runText(empty, 'hint', 'p', tr('noRuns'), 'automation-hint');
-            const browse = runPart(empty, 'browse', 'button', 'btn btn-secondary');
-            browse.type = 'button'; browse.textContent = tr('browseWorkflows');
-            browse.onclick = () => tab('library');
+        renderRuns(); renderRun(); filterRuns();
+    }
+    function dayLabel(value) {
+        const day = new Date(value), today = new Date(), language = window.i18n.getLanguage();
+        const days = Math.round((new Date(day).setHours(0, 0, 0, 0) - today.setHours(0, 0, 0, 0)) / 86400000);
+        const text = Math.abs(days) < 2 ? new Intl.RelativeTimeFormat(language, {numeric:'auto'}).format(days, 'day')
+            : new Intl.DateTimeFormat(language, {weekday:'long', day:'numeric', month:'long', year:'numeric'}).format(day);
+        return text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
+    }
+    function emptyRuns(history) {
+        const empty = runPart(history, 'empty', 'div', 'automation-results-empty');
+        runText(empty, 'icon', 'span', 'history', 'material-icons').setAttribute('aria-hidden', 'true');
+        runText(empty, 'title', 'h3', tr('noResultsTitle'));
+        runText(empty, 'hint', 'p', tr('noRuns'), 'automation-hint');
+        const browse = runText(empty, 'browse', 'button', tr('browseWorkflows'), 'btn btn-secondary');
+        browse.type = 'button'; browse.onclick = () => tab('library');
+        return empty;
+    }
+    // One line per run; the bars show its steps, grouped by host.
+    function runRow(history, run) {
+        const row = runPart(history, run.id, 'button', 'automation-run');
+        if (!row.dataset.runId) {
+            row.type = 'button'; row.dataset.runId = run.id; row.setAttribute('aria-controls', 'runDetail');
+            row.addEventListener('click', () => showRun(run.id));
         }
-        $('clearRuns').disabled = !result.runs.some(window.AutomationTools.canDeleteRun);
-        result.runs.forEach((run, index) => {
-            const exists = [...history.children].some(item => item.dataset.resultKey === run.id);
-            const details = runPart(history, run.id, 'details', 'automation-run'); details.dataset.runId = run.id;
-            const active = ['queued','running'].includes(run.status);
-            // Older cards start collapsed so a long history stays scannable; the newest and running work stay open.
-            if (!exists) { details.open = index === 0 || active; history.insertBefore(details, history.children[index] || null); }
-            details.dataset.state = run.status;
-            const steps = run.targets.flatMap(target => target.steps);
-            const confirmed = steps.filter(step => step.status === 'succeeded' && step.exit_code === 0).length;
-            const summary = runPart(details, 'summary', 'summary', 'automation-run-summary');
-            const badge = runText(summary, 'badge', 'span', runIcons[run.status] || 'radio_button_unchecked', 'material-icons automation-run-badge');
-            badge.setAttribute('aria-hidden', 'true');
-            const heading = runPart(summary, 'heading', 'span', 'automation-run-heading');
-            runText(heading, 'name', 'strong', run.name);
-            runText(heading, 'meta', 'span', [tr(run.schedule_id ? 'scheduledRun' : 'manualRun'),
-                tr('runTotals', {hosts:run.targets.length, confirmed, total:steps.length}), runDuration(run)].filter(Boolean).join(' · '), 'automation-run-meta');
-            const hosts = runPart(summary, 'hosts', 'span', 'automation-run-hosts');
-            const shown = run.targets.slice(0, 4);
-            [...hosts.children].forEach(child => { if (!shown.some((_target, i) => child.dataset.resultKey === 'host-' + i) && child.dataset.resultKey !== 'more') child.remove(); });
-            shown.forEach((target, i) => { runText(hosts, 'host-' + i, 'span', target.name, 'automation-run-host').dataset.state = target.status; });
-            const more = runText(hosts, 'more', 'span', run.targets.length > 4 ? '+' + (run.targets.length - 4) : '', 'automation-run-host');
-            more.hidden = run.targets.length <= 4;
-            const date = runText(summary, 'date', 'time', new Date(run.created_at).toLocaleString(window.i18n?.getLanguage?.() || undefined)); date.dateTime = run.created_at;
-            runText(summary, 'status', 'span', tr(`state.${run.status}`), 'automation-state automation-run-status').dataset.state = run.status;
-            const remove = runPart(summary, 'delete', 'button', 'automation-icon-button automation-run-delete');
-            if (!remove.firstChild) {
-                remove.type = 'button';
-                const glyph = node('span', 'delete', 'material-icons'); glyph.setAttribute('aria-hidden', 'true'); remove.append(glyph);
-                remove.addEventListener('click', event => {
-                    // A button inside <summary> would otherwise also toggle the card.
-                    event.preventDefault(); event.stopPropagation();
-                    action(() => deleteRun(run));
-                });
-            }
-            remove.title = tr('deleteRun'); remove.setAttribute('aria-label', tr('deleteRunLabel', {name: run.name}));
-            remove.hidden = !window.AutomationTools.canDeleteRun(run);
-            const exports=runPart(details,'exports','div','automation-run-actions');
-            ['json','csv'].forEach(format=>{
-                const link=runPart(exports,format,'a','btn btn-secondary');
-                link.textContent=tr('exportRun',{format:format.toUpperCase()});
-                link.href=(document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/,'')+'/api/automation/runs/'+encodeURIComponent(run.id)+'/export?format='+format;
-                link.setAttribute('download','workflow-run.'+format);
+        row.dataset.state = run.status;
+        runText(row, 'icon', 'span', runIcon(run.status), 'material-icons automation-run-badge').setAttribute('aria-hidden', 'true');
+        const heading = runPart(row, 'heading', 'span', 'automation-run-heading');
+        runText(heading, 'name', 'strong', run.name);
+        runText(heading, 'meta', 'span', [tr(run.schedule_id ? 'scheduledRun' : 'manualRun'), hostNames(run.targets)].filter(Boolean).join(' · '), 'automation-run-meta');
+        const progress = runPart(row, 'progress', 'span', 'automation-run-progress');
+        progress.setAttribute('aria-hidden', 'true');
+        // Many hosts or steps: one bar per host.
+        const perStep = run.targets.reduce((sum, target) => sum + target.steps.length, 0) <= 24;
+        progress.replaceChildren(...run.targets.slice(0, 24).map(target => {
+            const host = node('span');
+            host.title = `${target.name}: ${tr(`state.${target.status}`)}`;
+            (perStep && target.steps.length ? target.steps.map(stepState) : [target.status]).forEach(state => {
+                const bar = node('i'); bar.dataset.state = state; host.append(bar);
             });
-            // After a restart of WebSSH, a step may still run on its host; the server says so while it holds an open job not stopped yet.
-            const onHost = run.stoppable === true;
-            // A stop that has not reached the host yet can be sent again, for example once its host key or password is fixed.
-            const stopping = run.stopping === true;
-            const cancel = runPart(details, 'cancel', 'button', 'btn btn-secondary');
-            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active && !onHost && !stopping;
-            // Such a run is deleted only after Stop: deleted, the step would run on unseen and could no longer be stopped.
-            runText(details, 'onHost', 'p', tr('runOnHostHint'), 'automation-hint').hidden = active || !onHost;
-            runText(details, 'stopping', 'p', tr('runStoppingHint'), 'automation-hint').hidden = active || onHost || !stopping;
-            if (!exists) cancel.addEventListener('click', () => action(async () => {
-                await api('/api/automation/runs/' + encodeURIComponent(run.id) + '/cancel', {method:'POST',body:{}});
-                notify(tr('cancellationRequested')); await loadRuns();
-            }));
-            // Identical results across hosts, grouped per step; differences stand out.
-            const comparison = runPart(details, 'compare', 'details', 'automation-run-compare');
-            comparison.hidden = run.targets.length < 2 || active || !window.AutomationTools;
-            if (!comparison.hidden) {
-                const result = window.AutomationTools.compareRun(run);
-                const differing = result.steps.filter(step => !step.uniform).length;
-                runText(comparison, 'summary', 'summary', differing ? tr(differing === 1 ? 'compareDiffersOne' : 'compareDiffers', {count: differing}) : tr('compareUniform'), 'automation-run-compare-summary');
-                // Long workflows: show only the steps that differ, unless all agree.
-                const filter = runPart(comparison, 'filter', 'label', 'automation-check automation-compare-filter');
-                if (!filter.firstChild) {
-                    const toggle = node('input'); toggle.type = 'checkbox'; toggle.checked = true;
-                    toggle.addEventListener('change', () => { comparison.dataset.onlyDiffering = String(toggle.checked); });
-                    filter.append(toggle, node('span', tr('compareOnlyDiffering')));
-                    comparison.dataset.onlyDiffering = 'true';
-                }
-                filter.hidden = !differing || differing === result.steps.length;
-                comparison.dataset.filterActive = String(!filter.hidden);
-                const steps = runPart(comparison, 'steps', 'div', 'automation-compare-steps');
-                steps.replaceChildren(...result.steps.map(step => {
-                    const section = node('section', undefined, 'automation-compare-step');
-                    section.dataset.uniform = String(step.uniform);
-                    section.append(node('h5', step.name));
-                    step.groups.forEach(group => {
-                        const entry = node('div', undefined, 'automation-compare-group');
-                        entry.dataset.state = group.status;
-                        entry.append(node('p', tr(group.hosts.length === 1 ? 'compareGroupOne' : 'compareGroup', {count: group.hosts.length, hosts: group.hosts.join(', '),
-                            exit: group.exitCode ?? '—', state: tr(`state.${group.status}`)}), 'automation-compare-hosts'));
-                        if (group.output !== null) {
-                            const pre = node('pre', group.output.length > 2000 ? group.output.slice(0, 2000) + '…' : group.output || tr('diagnostic.empty'));
-                            pre.tabIndex = 0;
-                            entry.append(pre);
-                        }
-                        if (group.errors) {
-                            const errors = node('pre', group.errors.length > 2000 ? group.errors.slice(0, 2000) + '…' : group.errors, 'automation-compare-stderr');
-                            errors.tabIndex = 0; errors.setAttribute('aria-label', 'stderr');
-                            entry.append(errors);
-                        }
-                        if (group.truncated) entry.append(node('p', tr('diagnostic.truncated'), 'automation-warning'));
-                        section.append(entry);
-                    });
-                    return section;
-                }));
-            }
-            run.targets.forEach((target, targetIndex) => {
-                const section = runPart(details, 'target-' + targetIndex, 'section', 'automation-run-target');
-                section.dataset.state = target.status;
-                const title = runPart(section, 'title', 'h4', 'automation-run-target-title');
-                runText(title, 'name', 'span', target.name, 'automation-run-target-name');
-                runText(title, 'address', 'span', target.username + '@' + target.host, 'automation-run-target-address');
-                runText(title, 'status', 'span', tr(`state.${target.status}`), 'automation-state').dataset.state = target.status;
-                const waiting = target.waiting_for_session === true && !target.reason;
-                const notice = window.AutomationTools.targetNotice(target, errors).map(key => tr(key)).join(' ');
-                runText(section, 'reason', 'p', waiting ? tr('waitingForSession') : notice, 'automation-hint').hidden = !notice && !waiting;
-                target.steps.forEach((step, stepIndex) => {
-                    const state = step.status === 'succeeded' && step.exit_code !== 0 ? 'unknown' : step.status;
-                    const item = runPart(section, 'step-' + stepIndex, 'details', 'automation-run-diagnostic');
-                    const row = runPart(item, 'summary', 'summary', 'automation-run-step'); row.dataset.state = state;
-                    const symbol = runText(row, 'icon', 'span', ({succeeded:'check_circle',failed:'error',unknown:'help',running:'sync',cancelled:'cancel'})[state] || 'radio_button_unchecked', 'material-icons automation-run-symbol'); symbol.setAttribute('aria-hidden','true');
-                    runText(row, 'name', 'span', step.name, 'automation-run-step-name');
-                    runText(row, 'status', 'span', tr(`state.${state}`));
-                    runText(row, 'metrics', 'span', tr('stepMetrics', {exit:step.exit_code ?? '—', duration:step.duration ?? '—'}), 'automation-run-metrics');
-                    const chevron = runText(row, 'chevron', 'span', 'expand_more', 'material-icons automation-run-chevron'); chevron.setAttribute('aria-hidden','true');
-                    const body = runPart(item, 'body', 'div', 'automation-run-output');
-                    const specificReason = window.AutomationGuidance?.resultHint(step);
-                    // A detached step that the host ended has a known end, unlike one that lost its session.
-                    const hostEnded = ['systemd','systemd-user','setsid'].includes(step.execution) && ['failed','cancelled'].includes(step.status) && ['timeout','cancelled'].includes(step.reason);
-                    const reason = specificReason ? tr(specificReason) : hostEnded ? tr(`diagnostic.${step.reason}Ended`) : diagnosticReasons.has(step.reason) ? tr(`diagnostic.${step.reason}`) : state === 'succeeded' ? tr('diagnostic.confirmed') : tr('diagnostic.unconfirmed');
-                    runText(body, 'reason', 'p', reason, 'automation-hint');
-                    const captured = typeof step.stdout === 'string' && typeof step.stderr === 'string';
-                    runText(body, 'legacy', 'p', tr('diagnostic.legacy'), 'automation-hint').hidden = captured;
-                    runText(body, 'truncated', 'p', tr('diagnostic.truncated'), 'automation-warning').hidden = !step.output_truncated;
-                    runText(body, 'recovered', 'p', tr('diagnostic.recovered'), 'automation-hint automation-run-recovered').hidden = step.recovered !== true;
-                    runText(body, 'attached', 'p', tr('diagnostic.attached'), 'automation-hint').hidden = step.execution !== 'attached';
-                    ['stdout','stderr'].forEach(stream => {
-                        const output = runPart(body, stream, 'section', 'automation-output-stream'); output.hidden = !captured;
-                        runText(output, 'label', 'h5', stream);
-                        const pre = runText(output, 'text', 'pre', captured ? step[stream] || tr(['queued','running'].includes(state) ? 'diagnostic.pending' : 'diagnostic.empty') : '');
-                        pre.tabIndex = 0; pre.setAttribute('aria-label', step.name + ': ' + stream);
-                    });
-                });
+            return host;
+        }));
+        runText(row, 'status', 'span', tr(`state.${run.status}`), 'automation-run-status');
+        runText(row, 'duration', 'span', runDuration(run), 'automation-run-duration');
+        const date = new Date(run.created_at), language = window.i18n.getLanguage();
+        const time = runText(row, 'date', 'time', date.toLocaleTimeString(language, {hour:'2-digit', minute:'2-digit'}));
+        time.dateTime = run.created_at; time.title = date.toLocaleString(language);
+        return row;
+    }
+    function renderRuns() {
+        const history = $('runHistory'), entries = [];
+        let day = '';
+        knownRuns.forEach(run => {
+            const key = 'day-' + new Date(run.created_at).toDateString();
+            if (key !== day) { day = key; entries.push(runText(history, key, 'h3', dayLabel(run.created_at), 'automation-run-day')); }
+            entries.push(runRow(history, run));
+        });
+        if (!entries.length) entries.push(emptyRuns(history));
+        [...history.children].forEach(child => { if (!entries.includes(child)) child.remove(); });
+        entries.forEach((entry, index) => { if (history.children[index] !== entry) history.insertBefore(entry, history.children[index] || null); });
+        $('clearRuns').disabled = !knownRuns.some(window.AutomationTools.canDeleteRun);
+    }
+    function showRun(runId, targetIndex = -1) {
+        shownRun = {id: runId, only: targetIndex};
+        renderRun();
+        $('runDetail').scrollTop = 0;
+        const row = [...$('runHistory').children].find(item => item.dataset.runId === runId);
+        row?.scrollIntoView({block:'nearest'});
+        // On a narrow screen the run takes the place of the list.
+        if (!row?.getClientRects().length) $('runDetail').focus();
+    }
+    function closeRun() {
+        const id = shownRun?.id;
+        shownRun = null; renderRun();
+        [...$('runHistory').children].find(item => item.dataset.runId === id)?.focus();
+    }
+    // Shows the step at work, otherwise the one that failed, and stays with a step a person picked.
+    function followRun(run) {
+        if (shownRun.picked) return;
+        const places = run.targets.flatMap((target, host) => target.steps.map((step, index) => ({host, index, state: stepState(step)})))
+            .filter(place => shownRun.only < 0 || place.host === shownRun.only);
+        const same = place => place.host === shownRun.host;
+        const wanted = ['running', 'failed', 'unknown'].map(state => places.find(place => place.state === state && same(place)) || places.find(place => place.state === state)).find(Boolean)
+            || places.find(place => same(place) && place.index === shownRun.index) || places[0];
+        shownRun.host = wanted?.host ?? 0; shownRun.index = wanted?.index ?? 0;
+    }
+    function pick(place) {
+        Object.assign(shownRun, {compare:false, picked:true}, place);
+        renderRun();
+        if (window.matchMedia('(max-width: 800px)').matches) $('runDetail').querySelector('.automation-run-output')?.scrollIntoView({block:'nearest'});
+    }
+    function renderRun() {
+        const run = knownRuns.find(item => item.id === shownRun?.id), detail = $('runDetail');
+        $('runsLayout').classList.toggle('has-run', Boolean(run));
+        detail.hidden = !run;
+        document.querySelectorAll('#runHistory > .automation-run').forEach(row => {
+            if (row.dataset.runId === run?.id) row.setAttribute('aria-current', 'true'); else row.removeAttribute('aria-current');
+        });
+        if (!run) { shownRun = null; detail.replaceChildren(); delete detail.dataset.runId; return; }
+        if (detail.dataset.runId !== run.id || detail.lang !== window.i18n.getLanguage()) {
+            detail.dataset.runId = run.id; detail.lang = window.i18n.getLanguage();
+            detail.replaceChildren(window.DetailView.closeButton(closeRun));
+        }
+        followRun(run);
+        renderRunHeading(detail, run);
+        const active = window.AutomationTools.isRunActive(run);
+        const comparison = run.targets.length > 1 && !active ? window.AutomationTools.compareRun(run) : null;
+        if (!comparison) shownRun.compare = false;
+        const body = runPart(detail, 'body', 'div', 'automation-run-body');
+        renderRunSteps(runPart(body, 'steps', 'nav', 'automation-run-steps'), run, comparison);
+        const place = shownRun.compare ? 'compare' : `${shownRun.host}-${shownRun.index}`;
+        const output = runPart(body, 'output', 'section', 'automation-run-output');
+        if (output.dataset.place !== place) { output.dataset.place = place; output.replaceChildren(); }
+        if (shownRun.compare) renderComparison(output, comparison);
+        else renderOutput(output, run);
+    }
+    function renderRunHeading(detail, run) {
+        const heading = runPart(detail, 'heading', 'header', 'automation-run-header');
+        heading.dataset.state = run.status;
+        const active = window.AutomationTools.isRunActive(run);
+        const title = runPart(heading, 'title', 'div', 'automation-run-title');
+        runText(title, 'name', 'h3', run.name).id = 'runDetailTitle';
+        runText(title, 'status', 'span', tr(`state.${run.status}`), 'automation-run-status');
+        const steps = run.targets.flatMap(target => target.steps);
+        runText(heading, 'meta', 'p', [tr(run.schedule_id ? 'scheduledRun' : 'manualRun'), new Date(run.created_at).toLocaleString(window.i18n.getLanguage()), runDuration(run),
+            tr('runTotals', {hosts: run.targets.length, confirmed: steps.filter(step => step.status === 'succeeded' && step.exit_code === 0).length, total: steps.length})].filter(Boolean).join(' · '), 'automation-run-meta');
+        const actions = runPart(heading, 'actions', 'div', 'automation-run-actions');
+        // After a restart of WebSSH, a step may still run on its host; the server says so while it holds an open job not stopped yet.
+        const onHost = run.stoppable === true;
+        // A stop that has not reached the host yet can be sent again, for example once its host key or password is fixed.
+        const stopping = run.stopping === true;
+        const button = (key, label, callback, className) => {
+            const element = runText(actions, key, 'button', label, className);
+            element.type = 'button'; element.onclick = () => action(callback);
+            return element;
+        };
+        button('cancel', tr('cancelRun'), async () => {
+            await api('/api/automation/runs/' + encodeURIComponent(run.id) + '/cancel', {method:'POST',body:{}});
+            notify(tr('cancellationRequested')); await loadRuns();
+        }, 'btn btn-secondary').hidden = !active && !onHost && !stopping;
+        const book = model.runbooks.find(item => item.id === run.runbook_id);
+        const hosts = model.profiles.filter(profile => run.targets.some(target => target.id === profile.id));
+        button('again', tr('runAgain'), () => runNow(book, hosts), 'btn btn-secondary').hidden = active || !book || !hosts.length;
+        ['json','csv'].forEach(format => {
+            const link = runText(actions, format, 'a', tr('exportRun', {format: format.toUpperCase()}), 'automation-text-button');
+            link.href = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '') + '/api/automation/runs/' + encodeURIComponent(run.id) + '/export?format=' + format;
+            link.setAttribute('download', 'workflow-run.' + format);
+        });
+        button('delete', tr('deleteRun'), () => deleteRun(run), 'automation-text-button danger automation-run-delete').hidden = !window.AutomationTools.canDeleteRun(run);
+        // Such a run is deleted only after Stop: deleted, the step would run on unseen and could no longer be stopped.
+        runText(heading, 'onHost', 'p', tr('runOnHostHint'), 'automation-hint').hidden = active || !onHost;
+        runText(heading, 'stopping', 'p', tr('runStoppingHint'), 'automation-hint').hidden = active || onHost || !stopping;
+    }
+    function renderRunSteps(nav, run, comparison) {
+        nav.setAttribute('aria-label', tr('runSteps'));
+        const entry = (parent, key, state, icon, text, aside, current, callback) => {
+            const button = runPart(parent, key, 'button', 'automation-run-step');
+            button.type = 'button'; button.dataset.state = state; button.onclick = callback;
+            if (current) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
+            runText(button, 'icon', 'span', icon, 'material-icons').setAttribute('aria-hidden', 'true');
+            runText(button, 'name', 'span', text, 'automation-run-step-name');
+            runText(button, 'status', 'span', tr(`state.${state}`), 'automation-sr-only');
+            runText(button, 'duration', 'span', aside, 'automation-run-duration');
+            return button;
+        };
+        // Identical results across hosts, grouped per step; differences stand out.
+        const compare = runPart(nav, 'compare', 'div', 'automation-run-compare-entry');
+        compare.hidden = !comparison;
+        if (comparison) {
+            const differing = comparison.steps.filter(step => !step.uniform).length;
+            entry(compare, 'open', differing ? 'unknown' : 'succeeded', 'compare_arrows', tr(!differing ? 'compareUniform' : differing === 1 ? 'compareDiffersOne' : 'compareDiffers', {count: differing}), '',
+                shownRun.compare, () => pick({compare:true})).querySelector('.automation-sr-only').hidden = true;
+        }
+        run.targets.forEach((target, host) => {
+            const section = runPart(nav, 'target-' + host, 'section', 'automation-run-target');
+            section.dataset.state = target.status;
+            const title = runPart(section, 'title', 'h4', 'automation-run-target-title');
+            runText(title, 'name', 'span', target.name, 'automation-run-target-name');
+            runText(title, 'status', 'span', tr(`state.${target.status}`), 'automation-state').dataset.state = target.status;
+            runText(title, 'address', 'span', target.username + '@' + target.host, 'automation-run-target-address');
+            const waiting = target.waiting_for_session === true && !target.reason;
+            const notice = window.AutomationTools.targetNotice(target, errors).map(key => tr(key)).join(' ');
+            runText(section, 'reason', 'p', waiting ? tr('waitingForSession') : notice, 'automation-hint').hidden = !notice && !waiting;
+            target.steps.forEach((step, index) => {
+                const state = stepState(step);
+                entry(section, 'step-' + index, state, runIcon(state), step.name, Number.isFinite(step.duration) ? duration(step.duration) : '',
+                    !shownRun.compare && shownRun.host === host && shownRun.index === index, () => pick({host, index}));
             });
         });
-        filterRuns();
+    }
+    function renderOutput(output, run) {
+        const target = run.targets[shownRun.host], step = target?.steps[shownRun.index];
+        if (!step) return;
+        const state = stepState(step);
+        output.dataset.state = state;
+        output.setAttribute('aria-label', `${target.name}: ${step.name}`);
+        const title = runPart(output, 'title', 'h4', 'automation-run-output-title');
+        runText(title, 'name', 'span', step.name);
+        runText(title, 'host', 'span', target.name, 'automation-run-target-address');
+        runText(title, 'status', 'span', tr(`state.${state}`), 'automation-state').dataset.state = state;
+        runText(output, 'metrics', 'p', tr('stepMetrics', {exit:step.exit_code ?? '—', duration:step.duration ?? '—'}), 'automation-run-metrics');
+        const specificReason = window.AutomationGuidance?.resultHint(step);
+        // A detached step that the host ended has a known end, unlike one that lost its session.
+        const hostEnded = ['systemd','systemd-user','setsid'].includes(step.execution) && ['failed','cancelled'].includes(step.status) && ['timeout','cancelled'].includes(step.reason);
+        const reason = specificReason ? tr(specificReason) : hostEnded ? tr(`diagnostic.${step.reason}Ended`) : diagnosticReasons.has(step.reason) ? tr(`diagnostic.${step.reason}`) : tr('diagnostic.unconfirmed');
+        const open = ['queued','running'].includes(state);
+        runText(output, 'reason', 'p', reason, 'automation-hint').hidden = state === 'succeeded' || (open && !step.reason);
+        const captured = typeof step.stdout === 'string' && typeof step.stderr === 'string';
+        runText(output, 'legacy', 'p', tr('diagnostic.legacy'), 'automation-hint').hidden = captured;
+        runText(output, 'truncated', 'p', tr('diagnostic.truncated'), 'automation-warning').hidden = !step.output_truncated;
+        runText(output, 'recovered', 'p', tr('diagnostic.recovered'), 'automation-hint automation-run-recovered').hidden = step.recovered !== true;
+        runText(output, 'attached', 'p', tr('diagnostic.attached'), 'automation-hint').hidden = step.execution !== 'attached';
+        // An empty stream is named only when the step wrote nothing at all.
+        ['stdout','stderr'].forEach(stream => {
+            const section = runPart(output, stream, 'section', 'automation-output-stream');
+            section.hidden = !captured || (!step[stream] && (stream === 'stderr' || Boolean(step.stderr)));
+            const bar = runPart(section, 'bar', 'div', 'automation-output-bar');
+            runText(bar, 'label', 'h5', stream);
+            const copy = runText(bar, 'copy', 'button', tr('copyOutput'), 'automation-text-button');
+            copy.type = 'button'; copy.hidden = !step[stream]; copy.onclick = () => window.DetailView.copy(step[stream]);
+            const pre = runText(section, 'text', 'pre', captured ? step[stream] || tr(open ? 'diagnostic.pending' : 'diagnostic.empty') : '');
+            pre.tabIndex = 0; pre.setAttribute('aria-label', step.name + ': ' + stream);
+        });
+    }
+    function renderComparison(output, result) {
+        const comparison = runPart(output, 'compare', 'div', 'automation-run-compare');
+        delete output.dataset.state;
+        const differing = result.steps.filter(step => !step.uniform).length;
+        output.setAttribute('aria-label', tr('compareHosts'));
+        runText(comparison, 'title', 'h4', tr('compareHosts'), 'automation-run-output-title');
+        // Long workflows: show only the steps that differ, unless all agree.
+        const filter = runPart(comparison, 'filter', 'label', 'automation-check automation-compare-filter');
+        if (!filter.firstChild) {
+            const toggle = node('input'); toggle.type = 'checkbox'; toggle.checked = true;
+            toggle.addEventListener('change', () => { comparison.dataset.onlyDiffering = String(toggle.checked); });
+            filter.append(toggle, node('span', tr('compareOnlyDiffering')));
+            comparison.dataset.onlyDiffering = 'true';
+        }
+        filter.hidden = !differing || differing === result.steps.length;
+        comparison.dataset.filterActive = String(!filter.hidden);
+        const steps = runPart(comparison, 'steps', 'div', 'automation-compare-steps');
+        const text = value => value.length > 2000 ? value.slice(0, 2000) + '…' : value;
+        steps.replaceChildren(...result.steps.map(step => {
+            const section = node('section', undefined, 'automation-compare-step');
+            section.dataset.uniform = String(step.uniform);
+            section.append(node('h5', step.name));
+            step.groups.forEach(group => {
+                const entry = node('div', undefined, 'automation-compare-group');
+                entry.dataset.state = group.status;
+                entry.append(node('p', tr(group.hosts.length === 1 ? 'compareGroupOne' : 'compareGroup', {count: group.hosts.length, hosts: group.hosts.join(', '),
+                    exit: group.exitCode ?? '—', state: tr(`state.${group.status}`)}), 'automation-compare-hosts'));
+                if (group.output !== null) {
+                    const pre = node('pre', text(group.output) || tr('diagnostic.empty'));
+                    pre.tabIndex = 0;
+                    entry.append(pre);
+                }
+                if (group.errors) {
+                    const errors = node('pre', text(group.errors), 'automation-compare-stderr');
+                    errors.tabIndex = 0; errors.setAttribute('aria-label', 'stderr');
+                    entry.append(errors);
+                }
+                if (group.truncated) entry.append(node('p', tr('diagnostic.truncated'), 'automation-warning'));
+                section.append(entry);
+            });
+            return section;
+        }));
     }
     function setRunsStale(value) {
         runsStale = value;
@@ -1012,35 +1336,39 @@
     function openRun(runId, targetProfileId) {
         return action(async()=>{
             window.primaryWorkspaceController?.open('automation',$('automationNativeView'));
-            $('runSearch').value=''; $('runStatusFilter').value=''; tab('runs'); await loadRuns(); filterRuns();
-            const detail=[...$('runHistory').children].find(item=>item.dataset.runId===runId);
-            if (!detail) {notify(tr('runUnavailable'),true);return;}
-            detail.open=true;
+            $('runSearch').value=''; runFilter=''; tab('runs'); await loadRuns(); filterRuns();
             const run=knownRuns.find(item=>item.id===runId);
-            const targetIndex=targetProfileId ? run?.targets.findIndex(target=>target.id===targetProfileId) : -1;
-            const target=targetIndex >= 0 ? [...detail.children].find(item=>item.dataset.resultKey==='target-'+targetIndex) : detail;
-            (target || detail).querySelectorAll('.automation-run-diagnostic').forEach(item=>item.open=true);
-            (target || detail).scrollIntoView({block:'start'});
-            detail.querySelector('summary')?.focus({preventScroll:true});
+            if (!run) {notify(tr('runUnavailable'),true);return;}
+            showRun(runId, targetProfileId ? run.targets.findIndex(target=>target.id===targetProfileId) : -1);
+            $('runDetail').focus({preventScroll:true});
         });
     }
     function filterRuns() {
-        const query = ($('runSearch')?.value || '').trim().toLocaleLowerCase();
-        const status = $('runStatusFilter')?.value || '';
-        let matches = 0;
-        for (const item of document.querySelectorAll('#runHistory > .automation-run')) {
+        const query = $('runSearch').value.trim().toLocaleLowerCase();
+        const counts = Object.fromEntries(Object.entries(runFilters).map(([name, states]) => [name, knownRuns.filter(run => states.includes(run.status)).length]));
+        if (runFilter && !counts[runFilter]) runFilter = '';
+        document.querySelectorAll('#runStatusFilter button').forEach(button => {
+            const name = button.dataset.runStatus;
+            button.hidden = Boolean(name) && !counts[name];
+            button.setAttribute('aria-pressed', String(name === runFilter));
+            button.querySelector('small').textContent = name ? counts[name] : knownRuns.length;
+        });
+        let matches = 0, day = null;
+        for (const item of $('runHistory').children) {
+            if (item.matches('.automation-run-day')) { day = item; day.hidden = true; continue; }
             const run = knownRuns.find(entry => entry.id === item.dataset.runId);
-            const names = run ? [run.name, ...run.targets.map(target => target.name + ' ' + target.host)].join(' ').toLocaleLowerCase() : '';
-            item.hidden = !run || Boolean(status && (status === 'attention' ? !['failed','unknown'].includes(run.status) : run.status !== status)) || !names.includes(query);
-            if (!item.hidden) matches++;
+            if (!run) continue;
+            const names = [run.name, ...run.targets.map(target => target.name + ' ' + target.host)].join(' ').toLocaleLowerCase();
+            item.hidden = Boolean(runFilter && !runFilters[runFilter].includes(run.status)) || !names.includes(query);
+            if (!item.hidden) { matches++; if (day) day.hidden = false; }
         }
-        if ($('runFilterEmpty')) $('runFilterEmpty').hidden = !knownRuns.length || matches > 0;
+        $('runFilterEmpty').hidden = !knownRuns.length || matches > 0;
     }
-    $('runSearch')?.addEventListener('input', filterRuns);
-    $('runStatusFilter')?.addEventListener('change', filterRuns);
+    $('runSearch').addEventListener('input', filterRuns);
+    document.querySelectorAll('#runStatusFilter button').forEach(button => button.addEventListener('click', () => { runFilter = button.dataset.runStatus; filterRuns(); }));
+    $('runsLayout').addEventListener('keydown', event => { if (event.key === 'Escape' && shownRun) { event.preventDefault(); closeRun(); } });
     let schedulePreview = null;
     let editingScheduleId = null;
-    let scheduleDraftInitialized = false;
     const scheduleTime = (value, timezone) => {
         try { return new Intl.DateTimeFormat(document.documentElement.lang, {dateStyle:'medium',timeStyle:'short',timeZone:timezone || undefined}).format(new Date(value)); }
         catch { return String(value || '—'); }
@@ -1063,6 +1391,7 @@
         let summary = '';
         if (cron !== null) summary = tr(`summary.${frequency}`, {...options, day: tr(`weekday.${options.weekday}`), cron:options.custom});
         $('scheduleSummary').textContent = summary ? summary + ' · ' + $('scheduleTimezone').value : tr('scheduleChooseTime');
+        updateSummary();
     }
     function setScheduleBuilder(expression) {
         const values = scheduleBuilder.parse(expression);
@@ -1075,33 +1404,33 @@
     }
     $('scheduleForm')?.addEventListener('input', () => updateScheduleBuilder());
     $('scheduleFrequency')?.addEventListener('change', () => updateScheduleBuilder());
-    function openSchedule(schedule) {
-        if (busy) return;
+    function setScheduleDraft(schedule) {
+        $('scheduleCron').value = schedule?.cron || '0 9 * * 1-5';
+        $('scheduleTimezone').value = schedule?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        setScheduleBuilder($('scheduleCron').value);
+    }
+    function selectHosts(ids = [], groups = []) {
+        document.querySelectorAll('#targetHosts input').forEach(input => { input.checked = !input.disabled && ids.includes(input.value); });
+        document.querySelectorAll('#targetGroups input').forEach(input => { input.checked = !input.disabled && groups.includes(input.value); });
+        updateTargetCount();
+    }
+    // Open a saved workflow in the editor, with the hosts and the time of one of its schedules.
+    async function openEditor(bookId, {schedule = null, section = null, when = null} = {}) {
+        if (!await discardChanges()) return;
+        if (!model.runbooks.some(item => item.id === bookId)) await loadState();
+        const book = model.runbooks.find(item => item.id === bookId);
+        if (!book) throw new Error(tr('scheduleWorkflowDeleted'));
+        edit(book);
         if (schedule) {
-            const book = model.runbooks.find(item => item.id === schedule.runbook_id);
-            if (!book) {
-                // Another tab may have saved the workflow; otherwise it is deleted.
-                action(async () => { await loadState(); if (!model.runbooks.some(item => item.id === schedule.runbook_id)) throw new Error(tr('scheduleWorkflowDeleted')); })
-                    .then(() => { if (model.runbooks.some(item => item.id === schedule.runbook_id)) openSchedule(schedule); });
-                return;
-            }
-            if (dirty) { notify(tr('scheduleSaveDraft'),true); return; }
-            edit(book);
-            const ids = new Set(schedule.profile_ids || []);
-            document.querySelectorAll('#targetHosts input').forEach(input => { input.checked = !input.disabled && ids.has(input.value); });
-            document.querySelectorAll('#targetGroups input').forEach(input => { input.checked = (schedule.groups || []).includes(input.value); });
-            updateTargetCount();
+            selectHosts(schedule.profile_ids, schedule.groups);
+            editingScheduleId = schedule.id; setScheduleDraft(schedule); setWhen('schedule');
+        } else {
+            selectHosts(usualHosts(bookId).map(host => host.id));
+            if (when) setWhen(when);
         }
-        if (schedule || !scheduleDraftInitialized) {
-            editingScheduleId = schedule?.id || null;
-            $('scheduleCron').value = schedule?.cron || '0 9 * * 1-5';
-            $('scheduleTimezone').value = schedule?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-            if ($('scheduleFrequency')) setScheduleBuilder($('scheduleCron').value);
-            scheduleDraftInitialized = true;
-        }
+        dirty = false; $('saveState').textContent = '';
         tab('runbooks');
-        setStage('schedule');
-        if ($('scheduleFrequency')) $('scheduleFrequency').focus(); else $('scheduleCron').focus();
+        if (section) showSection(section); else $('runbookName').focus({preventScroll:true});
     }
     let schedulesRequest = 0;
     async function loadSchedules() {
@@ -1124,62 +1453,39 @@
         // While automation is off, existing schedules are listed only so they can be paused or deleted.
         if ($('disabledSchedulesHint')) $('disabledSchedulesHint').hidden = !off();
         if (off() && $('auto-schedules')) $('auto-schedules').hidden = !knownSchedules.length;
-        $('scheduleList').replaceChildren();
-        if (!result.schedules.length && !off()) $('scheduleList').append(node('p',tr('noSchedules'),'automation-hint'));
-        result.schedules.forEach(schedule => {
-            const row = node('section',undefined,'automation-run');
-            const heading = node('div',undefined,'automation-section-heading');
-            heading.append(node('h3',schedule.name));
-            const state = !schedule.enabled ? 'paused' : schedule.last_status || 'waiting';
-            heading.append(node('span',tr(`scheduleState.${state}`),'automation-state'));
-            row.append(heading,node('p',scheduleDescription(schedule),'automation-hint'));
-            // A due time in the past is an occurrence waiting for a free run slot.
-            const waiting = Date.parse(schedule.next_due) < Date.now();
-            if (schedule.next_due && schedule.enabled) row.append(node('p',tr(waiting ? 'waitingForSlot' : 'nextRun') + ': ' + scheduleTime(schedule.next_due,schedule.timezone) + ' · ' + schedule.timezone,'automation-hint'));
-            if (schedule.last_status && state !== schedule.last_status) row.append(node('p',tr('lastResult') + ': ' + tr(`scheduleState.${schedule.last_status}`),'automation-hint'));
-            const tools=node('div',undefined,'automation-actions');
-            if (schedule.enabled || schedule.running) {
-                const pause=node('button',tr('pauseSchedule'),'btn btn-secondary');pause.type='button';
-                pause.addEventListener('click',()=>action(async()=>{await api('/api/automation/schedules/'+encodeURIComponent(schedule.id)+'/pause',{method:'POST',body:{}});await loadSchedules();}));tools.append(pause);
-            }
-            const execute = node('button', tr('executeNow'), 'btn btn-primary'); execute.type = 'button';
-            execute.addEventListener('click', () => action(async () => {
-                const generation = authorizationGeneration;
-                const result = await api('/api/automation/schedules/' + encodeURIComponent(schedule.id) + '/preview-run', {method:'POST', body:{}});
-                assertAuthorizationCurrent(generation); showRunPreview(result);
-            })); execute.disabled = $('automationApp').hidden; tools.append(execute);
-            const review=node('button',tr('reviewSchedule'),'btn btn-secondary');review.type='button';
-            review.addEventListener('click',()=>openSchedule(schedule));review.disabled=$('automationApp').hidden;tools.append(review);
-            const remove=node('button',tr('delete'),'automation-text-button danger');remove.type='button';
-            remove.addEventListener('click',()=>action(async()=>{if(await question(tr('deleteSchedule'),tr('deleteScheduleHint'),{confirm:true,submitLabel:tr('delete'),danger:true})!== '')return;await api('/api/automation/schedules/'+encodeURIComponent(schedule.id),{method:'DELETE'});await loadSchedules();}));tools.append(remove);
-            row.append(tools);$('scheduleList').append(row);
-        });
+        renderSchedules();
+        if (!off()) renderDetail();
+    }
+    // What changed since the approval, as the server found it.
+    function scheduleReviewReason(schedule) {
+        const reason = ['workflow_changed', 'workflow_deleted', 'host_changed', 'host_deleted', 'key_changed', 'password_changed',
+            'account_changed', 'policy_changed'].includes(schedule.review_reason) ? schedule.review_reason
+            : ['credential_missing', 'credential_target_changed', 'credentials_disabled'].includes(schedule.review_reason) ? 'password_changed' : 'other';
+        const named = schedule.review_host && ['host_changed', 'host_deleted', 'key_changed'].includes(reason);
+        return (named ? schedule.review_host + ': ' : '') + tr(`reviewReason.${reason}`);
     }
     async function reviewSchedule() {
         const context = reviewContext(true);
-        if (!selectedTargets().targets.length) throw new Error(tr('error.invalid_targets'));
+        if (!selectedTargets().targets.length) { showSection('targets'); throw new Error(tr('error.invalid_targets')); }
         const book=await saveBook();
         assertReviewCurrent(context, true);
         const selected=selectedTargets();
         const cron = $('scheduleCron').value.trim(), timezone = $('scheduleTimezone').value.trim();
-        const result=await api('/api/automation/schedules/preview',{method:'POST',body:{runbook_id:book.id,profile_ids:selected.ids,groups:selected.groups,cron,timezone,...(editingScheduleId?{schedule_id:editingScheduleId}:{})}});
-        assertReviewCurrent(context, true);
+        await previewSchedule({runbook_id:book.id,profile_ids:selected.ids,groups:selected.groups,cron,timezone,...(editingScheduleId?{schedule_id:editingScheduleId}:{})}, () => assertReviewCurrent(context, true));
+    }
+    async function previewSchedule(body, assertCurrent = () => {}) {
+        const {cron, timezone} = body, generation = authorizationGeneration;
+        const result=await api('/api/automation/schedules/preview',{method:'POST',body});
+        assertAuthorizationCurrent(generation); assertCurrent();
         schedulePreview=result;
-        const content=$('scheduleReviewContent');content.replaceChildren(node('h3',schedulePreview.runbook.name));
-        const pattern = scheduleBuilder.parse(cron);
+        const pattern = scheduleBuilder.parse(cron), times = schedulePreview.next_runs.map(value => scheduleTime(value, timezone));
         const summary = pattern.frequency === 'custom' ? cron : tr(`summary.${pattern.frequency}`, {...pattern,day:tr(`weekday.${pattern.weekday}`)});
-        content.append(node('p',summary+' · '+timezone));
-        const hosts=node('ul');schedulePreview.targets.forEach(target=>hosts.append(node('li',target.name+' · '+target.username+'@'+target.host+':'+(target.port||22)+(target.runs_webssh===true?' · '+tr('selfHostBadge'):''))));content.append(hosts);
-        appendHostOrder(content, schedulePreview);
-        appendSelfHostWarning(content, schedulePreview);
-        schedulePreview.runbook.steps.forEach(step=>{content.append(node('h3',step.name),node('pre',(step.sudo?'sudo -n ':'')+step.command),node('p',tr('timeout')+': '+step.timeout));});
-        content.append(node('p',tr(schedulePreview.runbook.stop_on_error!==false ? 'stopOnError' : 'continueOnError')));
-        content.append(node('p',tr('resultsHint'),'automation-hint'));
-        content.append(node('h3',tr('nextRuns')));const times=node('ul');schedulePreview.next_runs.forEach(value=>times.append(node('li',scheduleTime(value,timezone)+' · '+timezone)));content.append(times);
-        content.append(node('p',tr('previewExpires',{minutes:Math.ceil((schedulePreview.expires_in||300)/60)}),'automation-hint'));
+        reviewContent($('scheduleReviewContent'), schedulePreview, {lines: [summary + ' · ' + timezone, ...times.slice(0, 1).map(time => `${tr('nextRun')}: ${time}`)], notice: tr('scheduleUnattended'),
+            more: [...(times.length > 1 ? [`${tr('nextRuns')}: ${times.join(' · ')}`] : []), tr('scheduleBoundary'), tr('previewExpires',{minutes:Math.ceil((schedulePreview.expires_in||300)/60)})]});
         $('scheduleConfirmationLabel').textContent=tr('typeCount',{count:schedulePreview.targets.length});$('scheduleConfirmation').value='';$('scheduleReviewError').hidden=true;$('scheduleReview').showModal();
     }
-    $('openSchedule')?.addEventListener('click',()=>openSchedule());
+    document.querySelectorAll('[name="automationWhen"]').forEach(input => input.addEventListener('change', () => setWhen(input.value)));
+    $('newSchedule').addEventListener('click', () => action(planWorkflow));
     $('refreshSchedules')?.addEventListener('click',()=>action(loadSchedules));
     $('scheduleForm')?.addEventListener('submit',event=>{event.preventDefault();action(reviewSchedule);});
     $('closeScheduleReview')?.addEventListener('click',()=>{if(!busy){$('scheduleReview').close();schedulePreview=null;}});
@@ -1191,53 +1497,28 @@
             const generation=authorizationGeneration;const intent=schedulePreview.intent;
             const headers=await authorize('automation.schedule',intent,generation);assertAuthorizationCurrent(generation);
             await api('/api/automation/schedules',{method:'POST',headers,body:{intent,confirmation:$('scheduleConfirmation').value}});assertAuthorizationCurrent(generation);
-            schedulePreview=null;editingScheduleId=null;scheduleDraftInitialized=false;$('scheduleReview').close();tab('schedules');await loadSchedules();notify(tr('scheduleEnabled'));
+            const bookId=schedulePreview.runbook.id;schedulePreview=null;$('scheduleReview').close();
+            // An approval from the list of schedules leaves an unsaved draft alone.
+            if(!dirty)edit();
+            shownId=bookId;starting=false;tab('schedules');await loadSchedules();notify(tr('scheduleEnabled'));
         }catch(error){if(error.name==='AbortError')return;$('scheduleReviewError').textContent=error.message;$('scheduleReviewError').hidden=false;}
     });});
-    document.querySelectorAll('[data-auto-tab]').forEach(button => { button.addEventListener('click', () => tab(button.dataset.autoTab)); });
+    document.querySelectorAll('[data-auto-tab]').forEach(button => { button.addEventListener('click', () => {
+        // An unsaved draft waits while the schedules or runs are open; leaving the editor for the list asks first.
+        if (['runs', 'schedules'].includes(button.dataset.autoTab) || !dirty) tab(button.dataset.autoTab);
+        else if (selectedTab !== 'runbooks') tab('runbooks');
+        else $('backToWorkflows').click();
+    }); });
     $('runbookForm').addEventListener('input', event => { if (!event.target.closest('.automation-source-picker')) changed(); });
+    // Enter in the search of the library must not save the workflow.
+    $('editorSourceSearch').addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
+    $('toggleEditorLibrary').addEventListener('click', () => showLibrary($('editorLibrary').hidden));
 
     $('runbookForm').addEventListener('invalid', event => { const row = event.target.closest('.automation-step'); if (row) selectStep(row); }, true);
     $('runbookForm').addEventListener('submit', event => { event.preventDefault(); action(saveBook); });
     $('addStep').addEventListener('click', () => { if ($('runbookSteps').children.length < 20) { const row = stepElement(); $('runbookSteps').append(row); renumber(); changed(); selectStep(row, true); } });
-    $('editorSource')?.addEventListener('change',previewEditorSource);
-    $('addEditorSource')?.addEventListener('click',()=>action(async()=>{
-        const source=editorSource();if(!source)return;
-        const revision=editRevision,generation=authorizationGeneration,selection=$('editorSource').value;
-        const first=$('runbookSteps').firstElementChild, detail=first&&stepDetails.get(first);
-        const emptyStarter=$('runbookSteps').children.length===1 && !first.querySelector('[data-field="name"]').value
-            && !detail.querySelector('[data-field="command"]').value && detail.querySelector('[data-field="timeout"]').value==='30'
-            && !detail.querySelector('[data-field="sudo"]').checked;
-        if($('runbookSteps').children.length-(emptyStarter?1:0)+source.steps.length>20)throw new Error(tr('editorSourceLimit'));
-        if(source.libraryCommand?.parameters){
-            const parameters=await question(tr('commandParameters'),tr('commandParametersHint'),{initialValue:source.libraryCommand.parameters,allowEmpty:true});
-            if(parameters===null)return;
-            source.steps[0].command=source.libraryCommand.command+(parameters?' '+parameters:'');
-        }
-        if(!await resolveSource(source))return;
-        assertAuthorizationCurrent(generation);
-        if(editRevision!==revision || $('editorSource').value!==selection || selectedTab!=='runbooks' || $('auto-runbooks').dataset.view!=='editor')throw new Error(tr('importChanged'));
-        const rows=source.steps.map(step=>stepElement(step));
-        if(emptyStarter)first.remove();
-        $('runbookSteps').append(...rows);renumber();changed();selectStep(rows[0],true);
-        notify(tr('editorSourceAdded',{count:rows.length}));
-    }));
-    $('newRunbook').addEventListener('click', () => action(async () => { if (await discardChanges()) { edit(); tab('runbooks'); $('runbookName').focus(); } }));
-    $('workflowTemplate')?.addEventListener('change', previewTemplate);
-    $('useWorkflowTemplate')?.addEventListener('click', () => action(async () => {
-        const template = selectedTemplate();
-        if (!template || !await discardChanges()) return;
-        const importRevision = editRevision, importSelection = $('workflowTemplate').value;
-        const importGeneration = authorizationGeneration;
-        if (!await resolveSource(template)) return;
-        assertAuthorizationCurrent(importGeneration);
-        if (editRevision !== importRevision || $('workflowTemplate').value !== importSelection || selectedTab !== 'library') throw new Error(tr('importChanged'));
-        edit({name:templateText(template, 'title'),steps:template.steps,stop_on_error:true});
-        $('editorTitle').textContent = tr('newRunbook'); changed(); tab('runbooks'); $('runbookName').focus();
-    }));
-    $('inventoryTemplate').addEventListener('click', () => action(async () => {
-        if (await discardChanges()) { edit({name: tr('inventoryName'), steps: [{name:tr('inventoryStep'),command:'uname -a && uptime && df -hP',timeout:30,sudo:false}],stop_on_error:true}); changed(); tab('runbooks'); }
-    }));
+    $('newRunbook').addEventListener('click', () => { starting = true; renderDetail(); $('workflowStartTitle').focus(); });
+    $('closeWorkflowStart').addEventListener('click', () => { starting = false; renderDetail(); $('newRunbook').focus(); });
     async function deleteBook(book) {
         if (!book || (book.id === selectedId && !await discardChanges())) return;
         const schedules = (await workflowSchedules(book.id)).filter(schedule => schedule.enabled || schedule.running);
@@ -1247,9 +1528,9 @@
         if (await question(tr('deleteRunbook'), hint.join('\n\n'), {confirm:true, submitLabel:tr('delete'), danger:true}) !== '') return;
         await api(`/api/automation/runbooks/${encodeURIComponent(book.id)}`, {method:'DELETE'});
         model.runbooks = model.runbooks.filter(item => item.id !== book.id);
-        if (book.id === selectedId) edit(); else renderBooks();
+        if (book.id === selectedId) edit();
         if (schedules.length) await workflowSchedules(book.id);
-        if ($('auto-library')) { tab('library'); $('runbookSearch').focus(); }
+        shownId = null; tab('library'); $('runbookSearch').focus();
         notify(tr('deleted'));
     }
     $('deleteRunbook').addEventListener('click', () => action(() => deleteBook(model.runbooks.find(book => book.id === selectedId))));
@@ -1257,27 +1538,15 @@
         const search = $('targetSearch').value.toLowerCase();
         document.querySelectorAll('.automation-host[data-search]').forEach(row => { row.hidden = !row.dataset.search.includes(search); });
     }
-    $('backToWorkflows')?.addEventListener('click', () => { tab('library'); $('runbookSearch').focus(); });
-    $('toggleLibrary')?.addEventListener('click', () => {
-        const open = $('toggleLibrary').getAttribute('aria-expanded') !== 'true';
-        $('toggleLibrary').setAttribute('aria-expanded', String(open));
-        document.querySelector('.automation-library').classList.toggle('is-open', open);
-        if (open) $('runbookSearch').focus();
-    });
+    $('backToWorkflows').addEventListener('click', () => action(async () => {
+        if (!await discardChanges()) return;
+        edit(); tab('library'); $('runbookSearch').focus();
+    }));
     $('editorSourceSearch')?.addEventListener('input', renderEditorSources);
     $('runbookSearch').addEventListener('input', renderBooks);
-    document.querySelectorAll('[data-workspace-view]').forEach(button => button.addEventListener('click', () => {
-        setStage(button.dataset.workspaceView, {focus:true});
-    }));
-    $('previousStage')?.addEventListener('click', () => setStage($('auto-runbooks').dataset.view === 'schedule' ? 'targets' : 'editor', {focus:true}));
-    $('nextStage')?.addEventListener('click', () => {
-        if ($('auto-runbooks').dataset.view === 'editor') setStage('targets', {focus:true});
-        else openSchedule();
-    });
     $('targetSearch').addEventListener('input', filterTargets);
-    $('previewRun').addEventListener('click', () => action(review));
-    $('reviewWorkspace')?.addEventListener('click', () => {
-        if ($('auto-runbooks').dataset.inspector === 'schedule') $('scheduleForm').requestSubmit();
+    $('reviewWorkspace').addEventListener('click', () => {
+        if (scheduling()) $('scheduleForm').requestSubmit();
         else action(review);
     });
     $('closePreview').addEventListener('click', () => { if (!busy) { $('runPreview').close(); preview = null; } });
@@ -1290,11 +1559,11 @@
             const payload = {intent: preview.intent, confirmation: $('runConfirmation').value};
             const headers = await authorize('automation.run', payload.intent, generation);
             assertAuthorizationCurrent(generation);
-            await api('/api/automation/start', {method:'POST',headers,body:payload});
+            const started = await api('/api/automation/start', {method:'POST',headers,body:payload});
             runStartedAt = Date.now();
             assertAuthorizationCurrent(generation);
             preview = null; $('runPreview').close(); tab('runs'); await loadRuns();
-            assertAuthorizationCurrent(generation); notify(tr('runStarted'));
+            assertAuthorizationCurrent(generation); showRun(started.run?.id);
         }, {automationPreviewError:true});
     });
     $('promptForm').addEventListener('submit', event => { event.preventDefault(); settlePrompt($('promptSelect').hidden ? $('promptInput').value : $('promptSelect').value); });
@@ -1307,8 +1576,8 @@
     });
     window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
     window.addEventListener('languageChanged', () => {
-        const currentDraft = draft(); const wasDirty = dirty; const currentStage = $('auto-runbooks').dataset.view;
-        translate(); if ($('scheduleFrequency')) updateScheduleBuilder({preserveCron:true}); edit(currentDraft, {preserveSchedule:true}); dirty = wasDirty; renderTargets(); setStage(currentStage, {animate:false});
+        const currentDraft = draft(); const wasDirty = dirty; 
+        translate(); edit(currentDraft, {preserveSchedule:true}); dirty = wasDirty; renderTargets(); updateScheduleBuilder({preserveCron:true}); detailSignature = ''; schedulesSignature = ''; renderBooks(); renderDetail(); renderSchedules();
         historySignature = ''; if (selectedTab === 'runs') action(loadRuns);
     });
     // Open a built-in template as an unsaved draft with the given hosts selected.
@@ -1321,9 +1590,7 @@
             if (!model.profiles.length) await loadState();
             edit({name: templateText(template, 'title'), steps: template.steps, stop_on_error: true});
             changed(); tab('runbooks');
-            const wanted = new Set(hostIds);
-            document.querySelectorAll('#targetHosts input').forEach(input => { input.checked = !input.disabled && wanted.has(input.value); });
-            updateTargetCount();
+            selectHosts(hostIds);
             notify(tr('templateOpenedFor', {count: [...document.querySelectorAll('#targetHosts input:checked')].length}));
         });
     }
@@ -1337,7 +1604,7 @@
                 // The page already says when automation is off; skip the state request that would only answer 403.
                 if (nativeCredentials && document.querySelector('main[data-native-automation]')?.dataset.automationEnabled === 'false') { lastStateRefresh = Date.now(); availability(false); await loadSchedules(); return; }
                 try { await loadState({initial:true}); tab(location.hash.slice(1)); await loadRuns(); await loadSchedules(); }
-                catch(error) { if(error.code !== 'disabled' || !nativeCredentials)throw error; availability(false); await loadSchedules(); return; }
+                catch(error) { if(error.code !== 'disabled' || !nativeCredentials) { if (selectedTab === 'library') tab('library'); throw error; } availability(false); await loadSchedules(); return; }
             }
             finally { $('automationApp').inert = false; }
         });
@@ -1348,8 +1615,8 @@
             const available = !$('automationApp').hidden;
             const overviewVisible = available && view === 'overview';
             const plan = schedule.pollPlan({now: Date.now(), lastRuns: lastRunsRefresh, lastState: lastStateRefresh,
-                automationVisible: view === 'automation', overviewVisible, runsTabOpen: available && selectedTab === 'runs',
-                runActive: available && knownRuns.some(schedule.isRunActive),
+                automationVisible: view === 'automation', overviewVisible, runsTabOpen: available && selectedTab !== 'runbooks',
+                runActive: available && (knownRuns.some(schedule.isRunActive) || knownSchedules.some(item => item.running)),
                 runExpected: available && Date.now() - runStartedAt < schedule.POLL.startedRunGrace});
             const refreshRuns = plan.runs || (overviewOpened && overviewVisible);
             const refreshState = plan.state || (!available
@@ -1360,8 +1627,8 @@
                 if (refreshRuns) await loadRuns();
                 if (refreshState) { lastStateRefresh = Date.now(); await loadState(); }
                 // A host, key or password changed elsewhere can end the approval of a schedule the overview announces.
-                if (overviewOpened && overviewVisible) await loadSchedules();
-            } catch (error) { if(error.code !== 'disabled')notify(error.message,true); else if(nativeCredentials)$('automationDisabled').hidden=false; } finally { polling = false; }
+                if ((overviewOpened && overviewVisible) || (refreshState && ['library', 'schedules'].includes(selectedTab))) await loadSchedules();
+            } catch (error) { if(!['disabled','https_required'].includes(error.code))notify(error.message,true); else if(error.code==='disabled'&&nativeCredentials)$('automationDisabled').hidden=false; } finally { polling = false; }
         }
         setInterval(poll, schedule.POLL.tick);
         // Entering automation refreshes through activate(); the overview gets its own immediate refresh.

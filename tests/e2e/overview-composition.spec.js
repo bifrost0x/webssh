@@ -1,15 +1,15 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests,csrfToken}=require('./helpers');
+const {login,pageEntered,assertNoExternalRequests,csrfToken}=require('./helpers');
 test.afterEach(async({page})=>assertNoExternalRequests(page));
 async function defaultPanels(page){const token=await csrfToken(page);expect((await page.request.put('/api/overview/preferences',{data:{panels:null},headers:{'X-CSRFToken':token}})).ok()).toBe(true);}
 async function overviewLayout(page,layout){const token=await csrfToken(page);const response=await page.request.post('/api/account/preferences',{data:{overview_layout:layout},headers:{'X-CSRFToken':token}});expect(response.ok()).toBe(true);}
 test('welcome aligns key figures, routes, hosts and side panels in the responsive dashboard grid',async({page})=>{
- await page.setViewportSize({width:2126,height:836});await login(page,'e2e_admin',{workspace:false});
+ await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:2126,height:836});await login(page,'e2e_admin',{workspace:false});
  await defaultPanels(page);await page.reload();
  const hero=page.locator('.od-hero');await expect(hero).toBeVisible();
  await expect(page.locator('#overviewHostList .od-host:not(.od-skeleton)').first()).toBeVisible();
  // Measure the settled layout, not the entrance animation.
- await expect(page.locator('#connectionOverview')).toHaveAttribute('data-settled',/.*/);
+ await expect(page.locator('#connectionOverview')).toHaveAttribute('data-settled',/.*/);await pageEntered(page);
  for(const size of [{width:2126,height:836},{width:1280,height:720},{width:390,height:844},{width:3440,height:1440}]){
   await page.setViewportSize(size);await expect(hero).toBeVisible();
   const bounds=await hero.boundingBox();expect(bounds.height).toBeGreaterThanOrEqual(80);
@@ -26,12 +26,16 @@ test('welcome aligns key figures, routes, hosts and side panels in the responsiv
   expect(await page.locator('#connectionOverview').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  }
 });
-test('command code and description clicks open the matching right inspector without taking over action buttons',async({page})=>{
- await page.setViewportSize({width:2126,height:836});await login(page,'e2e_admin',{workspace:false});await page.locator('#commandLibraryBtn').click();const rows=page.locator('#commandsList .command-row');await expect(rows.first()).toBeVisible();
- const first=rows.first();const id=await first.getAttribute('data-command-id');await first.locator('.command-text').click();await expect(first).toHaveClass(/is-selected/);await expect(page.locator('#commandLibraryDetails')).toBeVisible();const list=await page.locator('#commandsList').boundingBox();const details=await page.locator('#commandLibraryDetails').boundingBox();expect(details.x).toBeGreaterThanOrEqual(list.x+list.width);await expect(page.locator('#commandFormModal')).toBeHidden();
- const next=rows.nth(1);await next.locator('.command-desc').click();await expect(next).toHaveClass(/is-selected/);expect(await page.evaluate(()=>CommandLibrary.selectedCommandId)).not.toBe(id);
- const selected=await page.evaluate(()=>CommandLibrary.selectedCommandId);await first.locator('.command-favorite').click();expect(await page.evaluate(()=>CommandLibrary.selectedCommandId)).toBe(selected);
- await page.locator('#commandLibraryDetails .inspector-return').click();await expect(page.locator('#commandLibraryDetails')).toHaveCount(0);await first.locator('.command-inspect-button').focus();await page.keyboard.press('Enter');await expect(page.locator('#commandLibraryDetails')).toBeVisible();
+test('a click on the code of a command shows its details without taking over action buttons',async({page})=>{
+ await page.setViewportSize({width:2126,height:836});await login(page,'e2e_admin',{workspace:false});await page.locator('#commandLibraryBtn').click();
+ const rows=page.locator('#commandsList .command-row'),details=page.locator('#commandLibraryDetails');await expect(rows.first()).toBeVisible();
+ // The list has the whole width until a command is chosen.
+ await expect(page.locator('#commandsList .is-selected')).toHaveCount(0);await expect(details).toBeHidden();
+ const next=rows.nth(1);const id=await next.getAttribute('data-command-id');await next.locator('code').click();await expect(next).toHaveClass(/is-selected/);
+ expect(await page.evaluate(()=>CommandLibrary.selectedCommandId)).toBe(id);await expect(page.locator('#commandFormModal')).toBeHidden();
+ const list=await page.locator('#commandsList').boundingBox();expect((await details.boundingBox()).x).toBeGreaterThanOrEqual(list.x+list.width);
+ await rows.first().hover();await rows.first().locator('.command-favorite').click();expect(await page.evaluate(()=>CommandLibrary.selectedCommandId)).toBe(id);await rows.first().locator('.command-favorite').click();
+ await rows.nth(2).locator('.command-inspect-button').focus();await page.keyboard.press('Enter');await expect(rows.nth(2)).toHaveClass(/is-selected/);await expect(details.locator('h2')).toHaveText(await rows.nth(2).locator('.command-inspect-button').innerText());
 });
 
 test('classic session list retains long session names and resumes the same terminal',async({page})=>{

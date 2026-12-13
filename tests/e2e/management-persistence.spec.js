@@ -43,7 +43,7 @@ for (const width of [1536, 390]) {
         const set = page.locator('.command-set-management-item').filter({
             has: page.getByText(name, {exact: true}),
         });
-        await expect(set).toContainText(/2 steps/i);
+        await expect(set).toContainText(/Command steps: 2/i);
         await set.locator('summary').click();
         await set.locator('[data-command-set-action="edit"]').click();
         await page.locator('#commandSetSteps textarea').nth(1).fill('printf changed');
@@ -61,7 +61,7 @@ for (const width of [1536, 390]) {
         const copy = page.locator('.command-set-management-item').filter({
             has: page.getByText(`${name} Copy`, {exact: true}),
         });
-        await expect(copy).toContainText(/2 steps/i);
+        await expect(copy).toContainText(/Command steps: 2/i);
         await copy.locator('summary').click();
         await copy.locator('[data-command-set-action="edit"]').click();
         await expect(page.locator('#commandSetSteps textarea').nth(1)).toHaveValue('printf changed');

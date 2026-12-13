@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, assertNoExternalRequests, newWorkflow, reviewScreenshot, stepCommand} = require('./helpers');
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
 const step = (stdout, exit_code = 0, status = 'succeeded') => ({name: 'OpenSSL version', status, exit_code, duration: 0.2,
@@ -18,8 +18,10 @@ test('a finished run compares hosts per step and renders remote output only as t
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
     const compare = page.locator('.automation-run-compare');
-    await expect(compare.locator('summary')).toHaveText('Compare hosts: 1 step differs between hosts');
-    await compare.locator('summary').click();
+    await page.locator('.automation-run').click();
+    const open = page.locator('.automation-run-compare-entry button');
+    await expect(open).toContainText('Compare hosts: 1 step differs between hosts');
+    await open.click();
     const groups = compare.locator('.automation-compare-group');
     await expect(groups).toHaveCount(3);
     await expect(groups.first()).toContainText('2 hosts');
@@ -49,7 +51,11 @@ test('a single-host run and active runs show no comparison', async ({page}) => {
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
     await expect(page.locator('.automation-run')).toHaveCount(2);
-    await expect(page.locator('.automation-run-compare:visible')).toHaveCount(0);
+    for (const index of [0, 1]) {
+        await page.locator('.automation-run').nth(index).click();
+        await expect(page.locator('#runDetail .automation-run-step').first()).toBeVisible();
+        await expect(page.locator('.automation-run-compare-entry')).toBeHidden();
+    }
 });
 
 
@@ -64,7 +70,8 @@ test('compare hides identical steps by default', async ({page}) => {
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
     const compare = page.locator('.automation-run-compare');
-    await compare.locator('summary').click();
+    await page.locator('.automation-run').click();
+    await page.locator('.automation-run-compare-entry button').click();
     await expect(compare.locator('.automation-compare-step:visible')).toHaveCount(1);
     await expect(compare.locator('.automation-compare-step:visible h5')).toHaveText('OpenSSL');
     await compare.locator('.automation-compare-filter input').uncheck();
@@ -75,10 +82,9 @@ test('compare hides identical steps by default', async ({page}) => {
 test('the maintenance template keeps the exact probe through the editor', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
     await page.goto('/automation');
-    await page.locator('#workflowTemplate').selectOption('maintenance');
-    await page.locator('#useWorkflowTemplate').click();
+    await newWorkflow(page, 'maintenance');
     await page.locator('#runbookSteps > .automation-step').nth(1).locator('.automation-step-preview').click();
-    const command = await page.locator('#automationStepDetail textarea').inputValue();
+    const command = await stepCommand(page).inputValue();
     expect(command).toBe(await page.evaluate(() => window.AutomationTemplates.MAINTENANCE_COMMAND));
 });
 

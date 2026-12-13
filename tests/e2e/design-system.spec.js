@@ -49,9 +49,11 @@ test('surface and tool motion have a visible authored duration with an immediate
  await expect(page.locator('#profileManagementModal')).toHaveCSS('animation-name','ws-surface-open');
  await page.locator('#workspaceNavBtn').click();
  if (!await page.locator('#contextNotesPanel').isVisible()) await page.locator('#contextNotesTab').click();
- await expect(page.locator('#contextNotesPanel')).toHaveCSS('animation-duration','0.32s');
+ await expect(page.locator('#contextNotesPanel')).toBeVisible();
+ await expect(page.locator('#notepadPanel')).toHaveCSS('animation-name','ws-panel-content');
+ await expect(page.locator('#notepadPanel')).toHaveCSS('animation-duration','0.32s');
  await page.emulateMedia({reducedMotion:'reduce'});
- await expect(page.locator('#contextNotesPanel')).toHaveCSS('animation-name','none');
+ await expect(page.locator('#notepadPanel')).toHaveCSS('animation-name','none');
  await page.locator('#manageProfilesBtn').click();
  await expect(page.locator('#profileManagementModal')).toHaveCSS('animation-name','none');
 });
@@ -68,7 +70,7 @@ test('reduced motion keeps selected routes and usable tool panels immediately vi
  await page.locator('#workspaceNavBtn').click();
  if (!await page.locator('#contextNotesPanel').isVisible()) await page.locator('#contextNotesTab').click();
  await expect(page.locator('#contextNotesPanel')).toBeVisible();
- await expect(page.locator('#contextNotesPanel')).toHaveCSS('animation-name','none');
+ await expect(page.locator('#notepadPanel')).toHaveCSS('animation-name','none');
  await page.locator('#sessionNotepad').fill('Notes remain editable with reduced motion.');
  await expect(page.locator('#sessionNotepad')).toHaveValue('Notes remain editable with reduced motion.');
 });

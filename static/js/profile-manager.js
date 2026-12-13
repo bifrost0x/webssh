@@ -28,6 +28,8 @@ const ProfileManager = {
     keyLoadTimer: null,
     profilesLoaded: false,
     selectedProfileId: null,
+    // The host whose details are beside the list.
+    shownProfileId: null,
     editingProfileId: null,
     editorBaseline: null,
     editingKeyId: null,
@@ -122,18 +124,19 @@ const ProfileManager = {
                 return;
             }
             const button = event.target.closest('[data-profile-action]');
-            if (!button) return;
-            button.closest('details')?.removeAttribute('open');
-            const profileId = button.dataset.profileId;
-            if (button.dataset.profileAction === 'connect') this.connect(profileId);
-            if (button.dataset.profileAction === 'favorite') this.toggleFavorite(profileId);
-            if (button.dataset.profileAction === 'edit') this.openEditor(profileId);
-            if (button.dataset.profileAction === 'context') {
-                const profile = this.profiles.find(item => item.id === profileId);
-                if (profile) window.HostContext?.open(profile.id, `${profile.name} · ${profile.username}@${profile.host}:${profile.port}`);
-            }
-            if (button.dataset.profileAction === 'duplicate') this.duplicateProfile(profileId);
-            if (button.dataset.profileAction === 'delete') this.deleteProfile(profileId);
+            if (button) { this.runProfileAction(button); return; }
+            const row = event.target.closest('[data-profile-card-id]');
+            if (row && !event.target.closest('button, summary, details')) this.showProfile(row.dataset.profileCardId);
+        });
+        document.getElementById('profileDetailView')?.addEventListener('click', event => {
+            const button = event.target.closest('[data-profile-action]');
+            if (button) this.runProfileAction(button);
+        });
+        document.getElementById('profileDetailView')?.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || event.defaultPrevented || !this.shownProfileId) return;
+            event.preventDefault();
+            event.stopPropagation();
+            this.hideProfile(this.shownProfileId);
         });
         document.getElementById('profileManagementList')?.addEventListener('dragstart', event => {
             const handle = event.target.closest('[data-profile-drag-handle]');
@@ -338,6 +341,48 @@ const ProfileManager = {
         this.refreshEmptyPanes();
     },
 
+    runProfileAction(button) {
+        button.closest('details')?.removeAttribute('open');
+        const {profileAction: action, profileId} = button.dataset;
+        const profile = this.profiles.find(item => item.id === profileId);
+        if (action === 'show') this.showProfile(profileId);
+        if (action === 'back') this.hideProfile(profileId);
+        if (action === 'connect') this.connect(profileId);
+        if (action === 'favorite') this.toggleFavorite(profileId);
+        if (action === 'edit') this.openEditor(profileId);
+        if (action === 'context' && profile) window.HostContext?.open(profile.id, `${profile.name} · ${profile.username}@${profile.host}:${profile.port}`);
+        if (action === 'copy-address' && profile) window.HostDetails?.copyAddress(profile);
+        if (action === 'duplicate') this.duplicateProfile(profileId);
+        if (action === 'delete') this.deleteProfile(profileId);
+    },
+
+    // Choosing a host shows its details; an open editor with changes asks first.
+    async showProfile(profileId) {
+        const modal = document.getElementById('profileManagementModal');
+        if (modal?.classList.contains('has-profile-editor')) {
+            await this.requestManagementList();
+            if (modal.classList.contains('has-profile-editor')) return;
+        }
+        this.shownProfileId = profileId;
+        // On a narrow screen the list and the details take turns.
+        modal?.classList.add('has-host-details');
+        this.renderManagementList();
+        const list = document.getElementById('profileManagementList');
+        if (list?.getClientRects().length) this.inspectButton(profileId)?.focus({preventScroll: true});
+        else document.getElementById('profileDetailView')?.focus({preventScroll: true});
+    },
+
+    hideProfile(profileId) {
+        this.shownProfileId = null;
+        this.renderManagementList();
+        this.inspectButton(profileId)?.focus();
+    },
+
+    inspectButton(profileId) {
+        return Array.from(document.querySelectorAll('#profileManagementList .profile-inspect-button'))
+            .find(button => button.dataset.profileId === profileId);
+    },
+
     setProfiles(profiles) {
         this.profiles = Array.isArray(profiles) ? profiles : [];
         this.profilesLoaded = true;
@@ -345,6 +390,10 @@ const ProfileManager = {
         if (typeof SessionManager !== 'undefined') SessionManager.refreshSessionLabels?.();
         this.renderProfileSelect();
         this.renderManagementList();
+        // The other resources name the hosts that use them.
+        if (!this.editingKeyId && !this.replacingKeyId) this.renderKeysList();
+        window.JumpHostManager?.renderList?.();
+        window.SocksProxyManager?.renderList?.();
         this.refreshEmptyPanes();
         if (
             typeof window.dispatchEvent === 'function'
@@ -378,6 +427,7 @@ const ProfileManager = {
         this.renderKeySelect();
         this.renderKeysList();
         this.renderEditorSelects();
+        this.renderManagementList();
         this.refreshEmptyPanes();
     },
 
@@ -823,7 +873,12 @@ const ProfileManager = {
                 addAction('delete', this.t('common.delete', 'Delete'), 'btn-danger');
             }
 
+            if (window.DetailView) keyItem.append(window.DetailView.icon('key', 'key-item-icon'));
             keyItem.appendChild(keyInfo);
+            if (window.DetailView) {
+                keyItem.append(window.DetailView.usedBy([...this.profiles, ...(window.JumpHostManager?.jumpHosts || [])]
+                    .filter(entry => entry.auth_type === 'key' && entry.key_id === key.id)));
+            }
             keyItem.appendChild(actions);
 
             if (replacing) {
@@ -992,8 +1047,10 @@ const ProfileManager = {
         const modal = document.getElementById('profileManagementModal');
         const retainEditor = modal?.classList.contains('has-profile-editor')
             && this.editorBaseline !== null;
+        window.HostDetails?.forgetNotes();
         if (!retainEditor) {
             this.editingProfileId = null;
+            modal?.classList.remove('has-host-details');
             this.showManagementList();
         }
         this.loadProfiles();
@@ -1031,8 +1088,9 @@ const ProfileManager = {
         this.returnAfterSave = null;
         this.returnAfterClose = null;
         if (back) { back(); return; }
-        const buttons = document.querySelectorAll('#profileManagementList .profile-inspect-button');
-        Array.from(buttons).find(button => button.dataset.profileId === profileId)?.focus({preventScroll: true});
+        const list = document.getElementById('profileManagementList');
+        if (list?.getClientRects().length) this.inspectButton(profileId)?.focus({preventScroll: true});
+        else document.querySelector('#profileDetailView [data-profile-action="edit"]')?.focus({preventScroll: true});
     },
 
     showManagementList() {
@@ -1102,7 +1160,10 @@ const ProfileManager = {
         const card = event.target.closest?.('[data-profile-position]');
         if (!card) return null;
         const bounds = card.getBoundingClientRect();
-        const after = Number(event.clientY) >= bounds.top + (bounds.height / 2);
+        // Cards stand beside each other, the rows of the compact view below each other.
+        const compact = document.getElementById('profileManagementList')?.classList.contains('is-compact');
+        const after = compact ? Number(event.clientY) >= bounds.top + (bounds.height / 2)
+            : Number(event.clientX) >= bounds.left + (bounds.width / 2);
         const index = Number(card.dataset.profilePosition) + Number(after);
         return card.parentElement?.querySelector(
             `[data-profile-drop-index="${index}"]`,
@@ -1131,23 +1192,9 @@ const ProfileManager = {
             if (activeMenu) (focusTarget || document.getElementById('profileSearchInput'))?.focus({preventScroll: true});
         };
         container.replaceChildren();
-        const columns = document.createElement('div');
-        columns.className = 'profile-management-columns';
-        columns.setAttribute('aria-hidden', 'true');
-        [
-            ['star_border', 'material-icons'], ['', ''],
-            [this.t('commands.name', 'Name'), ''],
-            [this.t('profiles.destination', 'Destination'), ''],
-            [this.t('connection.authMethod', 'Authentication'), ''],
-            [this.t('common.actions', 'Actions'), ''],
-        ].forEach(([text, className]) => {
-            const label = document.createElement('span');
-            label.className = className;
-            label.textContent = text;
-            columns.append(label);
-        });
-        container.append(columns);
+        document.getElementById('profileManagementModal')?.classList.toggle('has-no-hosts', !this.profiles.length);
         if (!this.profiles.length) {
+            window.HostDetails?.render(null);
             this.updateCollapseAllState([]);
             const empty = document.createElement('p');
             empty.className = 'no-items';
@@ -1163,6 +1210,13 @@ const ProfileManager = {
 
         const sections = this.buildManagementSections();
         this.updateCollapseAllState(sections);
+        const editing = document.getElementById('profileManagementModal')?.classList.contains('has-profile-editor');
+        const listed = sections.flatMap(section => section.profiles);
+        const shown = listed.find(profile => profile.id === this.shownProfileId) || null;
+        this.shownProfileId = shown?.id || null;
+        if (!shown) document.getElementById('profileManagementModal')?.classList.remove('has-host-details');
+        window.HostDetails?.render(shown);
+        const currentId = editing ? this.editingProfileId : this.shownProfileId;
         if (!sections.length) {
             const empty = document.createElement('p');
             empty.className = 'no-items';
@@ -1191,10 +1245,14 @@ const ProfileManager = {
             container.appendChild(notice);
         }
 
+        const groups = document.createElement('div');
+        groups.className = 'profile-management-list-groups';
+        container.appendChild(groups);
         sections.forEach(section => {
             const sectionElement = document.createElement('section');
             sectionElement.className = 'profile-management-section';
             sectionElement.dataset.tone = window.ConnectionOverview?.groupTone(section.label || '') || '3';
+            sectionElement.style?.setProperty('--hosts', String(Math.max(1, section.profiles.length)));
             const targetGroup = section.key === 'ungrouped' ? '' : section.label;
             const acceptsDrop = (
                 section.key !== 'favorites'
@@ -1229,18 +1287,17 @@ const ProfileManager = {
             items.hidden = collapsed;
             sectionElement.appendChild(items);
 
-            const appendDropSlot = index => {
+            const appendDropSlot = (parent, index) => {
                 if (!acceptsDrop) return;
                 const slot = document.createElement('div');
                 slot.className = 'profile-drop-slot';
                 slot.dataset.profileDropGroup = targetGroup;
                 slot.dataset.profileDropIndex = String(index);
                 slot.setAttribute('aria-hidden', 'true');
-                items.appendChild(slot);
+                parent.append(slot);
             };
 
             section.profiles.forEach((profile, profileIndex) => {
-                appendDropSlot(profileIndex);
                 const card = document.createElement('article');
                 card.className = 'profile-management-item';
                 card.dataset.tone = window.ConnectionOverview?.groupTone(profile.group || '') || '3';
@@ -1286,14 +1343,13 @@ const ProfileManager = {
                 const name = document.createElement('button');
                 name.type = 'button';
                 name.className = 'profile-inspect-button';
-                name.dataset.profileAction = 'edit';
+                name.dataset.profileAction = 'show';
                 name.dataset.profileId = profile.id;
-                name.setAttribute('aria-controls', 'profileEditorView');
-                name.setAttribute('aria-expanded', String(this.editingProfileId === profile.id
-                    && document.getElementById('profileManagementModal')?.classList.contains('has-profile-editor')));
-                card.classList.toggle('is-selected', this.editingProfileId === profile.id
-                    && document.getElementById('profileManagementModal')?.classList.contains('has-profile-editor'));
+                name.setAttribute('aria-controls', 'profileDetailView');
+                if (profile.id === currentId) name.setAttribute('aria-current', 'true');
+                card.classList.toggle('is-selected', profile.id === currentId);
                 name.textContent = profile.name;
+                name.title = profile.name;
                 const platform = window.HostPlatform?.render(profile);
                 if (platform) platform.classList.add('profile-row-platform');
                 if (profile.group && profile.favorite === true) {
@@ -1308,45 +1364,7 @@ const ProfileManager = {
                 target.className = 'profile-management-target';
                 target.textContent = `${profile.username}@${profile.host}:${profile.port || 22}`;
                 target.title = target.textContent;
-                const details = document.createElement('span');
-                details.className = 'profile-management-post-connect';
-                const mode = this.inferPostConnectMode(profile);
-                const modeKey = {
-                    none: 'commandModes.none',
-                    command_set: 'commandModes.commandSet',
-                    command: 'commandModes.command',
-                    free_text: 'commandModes.freeText',
-                }[mode];
-                let modeLabel = this.t(
-                    modeKey, mode.replace('_', ' ')
-                );
-                if (mode === 'command') {
-                    const command = (window.CommandLibrary?.commands || []).find(
-                        item => item.id === profile.command_id
-                    );
-                    if (command) modeLabel += `: ${command.name}`;
-                }
-                if (mode === 'command_set') {
-                    const commandSet = (window.CommandSetManager?.commandSets || []).find(
-                        item => item.id === profile.command_set_id
-                    );
-                    if (commandSet) modeLabel += `: ${commandSet.name}`;
-                }
-                const authLabels = {
-                    password: ['auth.password', 'Password'],
-                    key: ['fm.qc.sshKey', 'SSH key'],
-                    tailscale: ['connection.tailscaleSSH', 'Tailscale SSH'],
-                };
-                const authLabel = authLabels[profile.auth_type] || ['connection.authMethod', 'Authentication'];
-                details.title = this.t(...authLabel) + (mode === 'none' ? '' : ` · ${modeLabel}`);
-                const authIcon = document.createElement('span');
-                authIcon.className = 'material-icons';
-                authIcon.setAttribute('aria-hidden', 'true');
-                authIcon.textContent = profile.auth_type === 'key' ? 'key' : profile.auth_type === 'tailscale' ? 'verified_user' : 'lock';
-                const authText = document.createElement('span');
-                authText.textContent = this.t(...authLabel);
-                details.append(authIcon, authText);
-                info.append(target, details);
+                info.append(target);
 
                 const actions = document.createElement('div');
                 actions.className = 'profile-management-actions';
@@ -1375,7 +1393,7 @@ const ProfileManager = {
                 favorite.appendChild(star);
                 const connect = document.createElement('button');
                 connect.type = 'button';
-                connect.className = 'btn-icon profile-row-connect';
+                connect.className = 'btn btn-secondary profile-row-connect';
                 connect.dataset.profileAction = 'connect';
                 connect.dataset.profileId = profile.id;
                 const connectLabel = `${this.t('connection.connect', 'Connect')} ${profile.name || profile.host}`;
@@ -1385,8 +1403,10 @@ const ProfileManager = {
                 connectIcon.className = 'material-icons';
                 connectIcon.setAttribute('aria-hidden', 'true');
                 connectIcon.textContent = 'arrow_forward';
-                connect.append(connectIcon);
-                actions.appendChild(connect);
+                const connectText = document.createElement('span');
+                connectText.textContent = this.t('connection.connect', 'Connect');
+                connect.append(connectText, connectIcon);
+                actions.append(favorite);
 
                 const actionMenu = document.createElement('details');
                 actionMenu.className = 'profile-action-menu';
@@ -1419,13 +1439,15 @@ const ProfileManager = {
                         : actionSummary;
                 }
                 actions.appendChild(actionMenu);
-                card.append(favorite);
                 if (platform) card.append(platform);
-                card.append(dragHandle, info, actions);
+                card.append(dragHandle, info);
+                if (window.HostDetails?.summary) card.append(window.HostDetails.summary(profile), window.HostDetails.services(profile));
+                card.append(connect, actions);
+                appendDropSlot(card, profileIndex);
+                if (profileIndex === section.profiles.length - 1) appendDropSlot(card, profileIndex + 1);
                 items.appendChild(card);
             });
-            appendDropSlot(section.profiles.length);
-            container.appendChild(sectionElement);
+            groups.appendChild(sectionElement);
         });
         restoreFocus();
     },
@@ -1544,6 +1566,7 @@ const ProfileManager = {
         if (profileId && !profile) return;
         const duplicating = options?.duplicate === true;
         this.editingProfileId = duplicating ? null : (profile?.id || null);
+        if (this.editingProfileId) this.shownProfileId = this.editingProfileId;
         // The version the form shows; a save names it so that a change made
         // in another window meanwhile is reported instead of undone.
         this.editingProfileStamp = !duplicating && typeof profile?.updated_at === 'string' ? profile.updated_at : null;
@@ -1922,6 +1945,7 @@ const ProfileManager = {
                 saved,
             ];
             this.renderProfileSelect();
+            this.shownProfileId = saved.id;
             this.showManagementList();
             const back = this.returnAfterSave;
             this.returnAfterSave = null;

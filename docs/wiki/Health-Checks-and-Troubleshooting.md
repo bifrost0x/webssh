@@ -198,7 +198,7 @@ Slow or refused work can result from realtime-connection, SSH, transfer or backg
 
 ## Safe evidence collection
 
-Open **Settings → Security overview → Support report** to generate a
+Open **Settings → Sign-in & security → Security overview → Support report** to generate a
 local snapshot on demand. Select the affected area and optionally enter the
 SMB reference shown by an error. Review the full JSON preview before copying
 or downloading it. Nothing is sent to a support service automatically.

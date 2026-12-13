@@ -242,6 +242,7 @@ const SessionManager = {
             ),
             restoredOutput: sessionData.restored === true,
             herdrMouseMenu: sessionData.use_herdr === true && !sessionData.use_tmux,
+            handleKey: event => !this.handleEndedKey(session_id, event),
         });
         TerminalManager.attachTerminal(session_id, terminalId);
         TerminalManager.setupInputHandler(session_id, (data) => {
@@ -456,7 +457,7 @@ const SessionManager = {
         this.assignSessionToPane(sessionId, targetIndex);
     },
 
-    closeSession(sessionId, {showNeighbour = true} = {}) {
+    closeSession(sessionId, {showNeighbour = true, focusTab = false} = {}) {
         if (!this.sessions[sessionId]) {
             return;
         }
@@ -465,7 +466,7 @@ const SessionManager = {
             window.socket.emit('ssh_disconnect', { session_id: sessionId });
         }
 
-        this.removeSessionUI(sessionId, {showNeighbour});
+        this.removeSessionUI(sessionId, {showNeighbour, focusTab});
     },
 
     // The tab that takes over a single pane when its session is closed: the
@@ -482,7 +483,7 @@ const SessionManager = {
 
     // showNeighbour is for a tab the user closes. A session that ends or is
     // replaced leaves its pane empty, so typing never reaches another host.
-    removeSessionUI(sessionId, {keepWindow = false, showNeighbour = false} = {}) {
+    removeSessionUI(sessionId, {keepWindow = false, showNeighbour = false, focusTab = false} = {}) {
         window.SSHInput?.cancelSession?.(sessionId);
         if (!this.sessions[sessionId]) {
             return;
@@ -498,7 +499,7 @@ const SessionManager = {
         const neighbour = showNeighbour ? this.neighbourForSinglePane(sessionId) : null;
         const tab = document.getElementById(`tab-${sessionId}`);
         // A click on the close icon focuses the tab too, but not visibly.
-        const closedByKey = showNeighbour && Boolean(tab?.matches?.(':focus-visible'));
+        const closedByKey = focusTab || (showNeighbour && Boolean(tab?.matches?.(':focus-visible')));
         if (tab) tab.remove();
 
         const paneIndex = this.paneAssignments.findIndex(id => id === sessionId);
@@ -815,6 +816,7 @@ const SessionManager = {
         }
 
         if (status === 'disconnected') {
+            if (this.sessions[sessionId]) this.sessions[sessionId].endedKeysFrom = (window.performance?.now() || 0) + 1000;
             this.showReconnectOverlay(sessionId);
         } else if (status === 'connected') {
             this.hideReconnectOverlay(sessionId);
@@ -1854,10 +1856,8 @@ const SessionManager = {
             const retryButton = document.createElement('button');
             retryButton.className = 'btn btn-primary';
             retryButton.dataset.sessionId = sessionId;
-            retryButton.dataset.i18n = isPersistent ? 'session.reconnect' : 'session.retry';
-            retryButton.textContent = isPersistent
-                ? (window.i18n ? i18n.t('session.reconnect') : 'Reconnect')
-                : (window.i18n ? i18n.t('session.retry') : 'Retry');
+            this.labelOverlayButton(retryButton, isPersistent ? 'session.reconnect' : 'session.retry',
+                isPersistent ? 'Reconnect' : 'Retry', isPersistent ? null : 'R');
             retryButton.addEventListener('click', () => {
                 this.retryEndedSession(sessionId);
             });
@@ -1865,10 +1865,7 @@ const SessionManager = {
             const closeButton = document.createElement('button');
             closeButton.className = 'btn btn-secondary session-overlay-close-tab';
             closeButton.dataset.sessionId = sessionId;
-            closeButton.dataset.i18n = 'session.closeTab';
-            closeButton.textContent = window.i18n
-                ? i18n.t('session.closeTab')
-                : 'Close tab';
+            this.labelOverlayButton(closeButton, 'session.closeTab', 'Close tab', isPersistent ? null : 'Enter');
             closeButton.addEventListener('click', () => {
                 this.closeSession(sessionId);
             });
@@ -1882,6 +1879,19 @@ const SessionManager = {
         }
         overlay.classList.remove('hidden');
         if (overlay.classList.contains('session-overlay-ended')) this.reserveEndedBar(sessionId, container, overlay);
+    },
+
+    labelOverlayButton(button, key, fallback, shortcut) {
+        const label = document.createElement('span');
+        label.dataset.i18n = key;
+        label.textContent = window.i18n ? i18n.t(key) : fallback;
+        button.appendChild(label);
+        if (!shortcut) return;
+        button.setAttribute('aria-keyshortcuts', shortcut);
+        const hint = document.createElement('kbd');
+        hint.setAttribute('aria-hidden', 'true');
+        hint.textContent = shortcut;
+        button.appendChild(hint);
     },
 
     hideReconnectOverlay(sessionId) {
@@ -2030,6 +2040,31 @@ const SessionManager = {
             window.showNotification(window.i18n
                 ? i18n.t('connection.connectBusy') : 'A connection attempt is already in progress.', 'info');
         }
+    },
+
+    // R retries and Enter closes the tab while the terminal of an ended session
+    // has the focus. Keys of a line that was still being typed when the
+    // connection broke do not count.
+    handleEndedKey(sessionId, event) {
+        const session = this.sessions[sessionId];
+        if (event.type !== 'keydown' || !session || session.connected || !(session.endedKeysFrom >= 0)) return false;
+        if (event.timeStamp < session.endedKeysFrom) {
+            session.endedKeysFrom = Math.max(session.endedKeysFrom, event.timeStamp + 500);
+            return false;
+        }
+        if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return false;
+        const retry = event.key.toLowerCase() === 'r';
+        if (!retry && event.key !== 'Enter') return false;
+        event.preventDefault();
+        event.stopPropagation();
+        if (retry) {
+            this.retryEndedSession(sessionId);
+        } else {
+            // The focus goes to the next tab, not into its terminal: whatever is
+            // still typed must not reach another host.
+            this.closeSession(sessionId, {focusTab: true});
+        }
+        return true;
     },
 
     // The bar of an ended session sits below the last lines, not on them.

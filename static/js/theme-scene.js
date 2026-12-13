@@ -1,7 +1,8 @@
 /* The moving part of every theme scene, drawn over its image in the overview
- * heading and on the sign-in pages: snow on the fjord, rain in the city, mist,
- * fireflies. Volt Mesh draws its whole scene. Nothing moves with reduced
- * motion, and nothing is drawn while the scene is out of view or unused. */
+ * heading and on the sign-in pages: northern lights over the fjord, surf on the
+ * coast, wind over the dunes. Volt Mesh and Emerald Matrix draw their whole
+ * scene. Nothing moves with reduced motion, and nothing is drawn while the scene
+ * is out of view or unused. */
 (function () {
     'use strict';
     const host = document.querySelector('.od-scene')
@@ -16,52 +17,66 @@
     const FULL = [0, 0, 1, 1];
     const SCENES = {
         glass: [
-            {draw: 'dot', area: [0, 0, 1, 0.3], count: 90, colors: ['#dbe7ff'], size: [2, 6], pulse: 1.6, shooting: true},
+            {draw: 'dot', area: [0, 0, 1, 0.34], count: 100, colors: ['#dbe7ff'], size: [2, 6], pulse: 1.6, shooting: true},
             {draw: 'mist', area: [0, 0.36, 1, 0.72], count: 9, colors: ['#7da6e0'], size: [220, 460], speed: [9, 0], alpha: 0.22},
-            {draw: 'dot', area: [0.56, 0.3, 0.92, 0.72], count: 22, colors: ['#ffb45c'], size: [3, 8], speed: [4, -13], sway: 9, pulse: 2.2},
+            {draw: 'mist', area: [0.62, 0.2, 0.86, 0.5], count: 7, colors: ['#b4c1d6'], size: [70, 190], speed: [7, -12], alpha: 0.16},
         ],
         solar: [
-            {draw: 'dot', area: [0, 0, 1, 0.34], count: 100, colors: ['#dceaff', '#ffe2b0'], size: [2, 6], speed: [1.5, 0], pulse: 1.4, shooting: true},
-            {draw: 'glint', area: [0, 0.5, 0.5, 0.82], count: 55, colors: ['#ffc46b', '#9cc4ff'], size: [8, 26], pulse: 1.8},
+            {draw: 'trails', area: [0, 0, 1, 0.46], count: 130, colors: ['#dceaff', '#ffe2b0'], center: [0.79, 0.12], alpha: 0.85},
+            {draw: 'glint', area: [0, 0.5, 0.5, 0.82], count: 45, colors: ['#ffc46b', '#9cc4ff'], size: [8, 26], pulse: 1.8},
         ],
         'arctic-ice': [
-            {draw: 'dot', area: FULL, count: 130, colors: ['#ffffff', '#d6f3ff'], size: [3, 11], speed: [-12, 30], sway: 12},
-            {draw: 'glint', area: [0.1, 0.6, 0.75, 0.95], count: 30, colors: ['#7df0d2'], size: [8, 26], pulse: 1.5},
+            {draw: 'aurora', area: [0, 0, 1, 0.36], count: 3, colors: ['#4dffc3', '#39d7e8', '#6fa8ff'], alpha: 0.55},
+            {draw: 'dot', area: FULL, count: 70, colors: ['#ffffff', '#d6f3ff'], size: [2, 7], speed: [-12, 26], sway: 12, alpha: 0.8},
         ],
         'cyberpunk-neon': [
-            {draw: 'rain', area: FULL, count: 160, colors: ['#ff7be9', '#7fdcff', '#c9b6ff'], size: [10, 26], speed: [-70, 620], alpha: 0.65},
+            {draw: 'rain', area: FULL, count: 160, colors: ['#ff7be9', '#7fdcff', '#c9b6ff'], size: [10, 26], speed: [-70, 620], alpha: 0.55},
+            {draw: 'streak', area: [0, 0.34, 1, 0.6], count: 9, colors: ['#ff5fd2', '#7fe7ff'], size: [50, 150], speed: [190, 0]},
+            {draw: 'streak', area: [0, 0.36, 1, 0.62], count: 7, colors: ['#ffd9f5', '#62c8ff'], size: [40, 120], speed: [-150, 0]},
             {draw: 'mist', area: [0.2, 0.4, 1, 0.8], count: 8, colors: ['#d545c9'], size: [200, 420], speed: [12, 0], alpha: 0.2},
         ],
         'emerald-matrix': [
-            {draw: 'dot', area: [0, 0.25, 1, 1], count: 46, colors: ['#d8ff7a', '#ffe08a'], size: [7, 17], speed: [5, -4], sway: 26, pulse: 1.9},
-            {draw: 'mist', area: [0, 0.3, 0.8, 0.66], count: 8, colors: ['#a9c9b4'], size: [200, 420], speed: [8, 0], alpha: 0.18},
+            {draw: 'code', area: FULL, colors: ['#1fae58', '#d9ffe6'], size: [12, 12], speed: [4, 9], alpha: 0.34},
+            {draw: 'code', area: FULL, colors: ['#35e07a', '#f2fff6'], size: [20, 20], speed: [7, 17]},
         ],
         noir: [
-            {draw: 'mist', area: [0, 0.38, 1, 0.85], count: 15, colors: ['#c3c9d6'], size: [240, 520], speed: [15, 0], alpha: 0.26},
+            {draw: 'mist', area: [0, 0.02, 0.62, 0.36], count: 8, colors: ['#08090b'], size: [240, 460], speed: [11, 0], alpha: 0.5},
+            {draw: 'mist', area: [0, 0.38, 1, 0.85], count: 16, colors: ['#c3c9d6'], size: [240, 520], speed: [17, 0], alpha: 0.32},
         ],
         obsidian: [
-            {draw: 'mist', area: [0, 0.6, 0.9, 1], count: 14, colors: ['#bda9dc'], size: [200, 460], speed: [24, -3], alpha: 0.24},
-            {draw: 'dot', area: [0.1, 0.45, 0.8, 0.95], count: 40, colors: ['#d9ccf2'], size: [2, 6], speed: [26, -16], sway: 6, pulse: 1.5},
+            {draw: 'surf', area: [0, 0.56, 0.72, 1], count: 7, colors: ['#e2d6f7'], alpha: 0.42},
+            {draw: 'mist', area: [0.25, 0.55, 0.8, 0.95], count: 11, colors: ['#bda9dc'], size: [120, 320], speed: [12, -14], alpha: 0.22},
         ],
         'rose-gold': [
-            {draw: 'dot', area: [0, 0.25, 1, 1], count: 80, colors: ['#ffd9b8', '#ffb9a0'], size: [2, 8], speed: [42, -5], sway: 8, pulse: 1.1},
-            {draw: 'mist', area: [0, 0.5, 0.7, 0.8], count: 8, colors: ['#f0a58e'], size: [220, 460], speed: [20, 0], alpha: 0.18},
+            {draw: 'streak', area: [0, 0.42, 1, 1], count: 46, colors: ['#ffd9b8', '#f5b79c'], size: [60, 200], speed: [120, 0], sway: 7, alpha: 0.5},
+            {draw: 'mist', area: [0, 0.5, 0.8, 0.95], count: 10, colors: ['#f0a58e'], size: [220, 460], speed: [38, 0], alpha: 0.2},
         ],
         retro: [
-            {draw: 'dot', area: [0, 0.2, 1, 1], count: 55, colors: ['#ffce85'], size: [3, 9], speed: [4, -6], sway: 14, pulse: 0.9},
+            {draw: 'scope', area: [0, 0.1, 0.62, 0.42], colors: ['#ffbf66'], alpha: 0.8},
             {draw: 'dot', area: [0, 0.5, 0.5, 0.63], count: 60, colors: ['#ffb04a', '#ffe0a3'], size: [3, 7], pulse: 2.4},
         ],
         werkbank: [
-            {draw: 'dot', area: [0.3, 0.05, 1, 0.95], count: 70, colors: ['#ffe6b8'], size: [3, 9], speed: [-5, 5], sway: 14, pulse: 0.9},
+            {draw: 'beam', area: FULL, count: 5, colors: ['#ffdfa6'], alpha: 0.2},
+            {draw: 'speck', area: FULL, count: 70, colors: ['#ffe6b8'], size: [0.6, 1.7], speed: [-5, 4], sway: 14, pulse: 0.9, alpha: 0.7},
         ],
         paper: [
-            {draw: 'glint', area: [0, 0.62, 0.85, 1], count: 70, colors: ['#ffffff'], size: [12, 44], speed: [6, 0], pulse: 1.5},
+            {draw: 'ripple', area: [0, 0.6, 0.85, 1], count: 8, colors: ['#ffffff', '#5f86a3'], size: [60, 190], alpha: 0.75},
             {draw: 'leaf', area: FULL, count: 16, colors: ['#7f9470', '#a9b48c'], size: [5, 10], speed: [-24, 18], sway: 22, alpha: 0.8},
         ],
         letterpress: [
             {draw: 'line', area: FULL, count: 9, colors: ['#b14828', '#176eb5', '#8d8775'], size: [90, 260], speed: [46, 0], alpha: 0.6},
         ],
     };
+    // Strokes of the falling characters on a grid of six by six, so that they
+    // look the same without a font for them: points as "xy", strokes by spaces.
+    const GLYPHS = [
+        '0151 5133 3326', '4013 3136', '1151 5135 3516 3032', '1252 3236 0656', '0252 4046 4216', '1151 3036 1151 0353',
+        '2011 1151 5146', '0151 5156 5606', '0252 2126 4145 4536', '1021 1323 5116', '1151 5116 3346', '3016 1151 5136 2243',
+        '1021 3042 5136', '1050 0353 3336', '2026 2254', '1151 0656', '1151 5126 1335', '3036 1252 2416', '2116 4156',
+        '1015 1555 5313', '0151 5136', '0332 3255', '0252 3036 1416 5456', '1141 4126 2446', '1031 1333 1536', '3016 1656 4355',
+        '1050 1252 5236', '1014 5036 3616', '2016 4046 4655', '1016 1653', '1151 5155 5515 1511', '1121 5116',
+        '1050 5056 5610 1610', '3036 2130', '1050 5052 5216 1656', '1050 5056 5610 1353', '1013 1353 5056', '5010 1013 1353 5356 5616',
+    ].map(glyph => glyph.split(' ').map(stroke => [...stroke].map(Number)));
     const FRAME = 30;
     // Without input for this long the scene stands still, so that a page left open costs nothing.
     const REST = 60_000;
@@ -118,12 +133,250 @@
         return {left: (width - size[0]) * x / 100, top: (height - size[1]) * y / 100, width: size[0], height: size[1]};
     }
 
-    function layer({draw, area, count, colors, size, speed = [0, 0], sway = 0, pulse = 0, alpha = 1, shooting}) {
+    function part(area) {
         const image = frame();
-        const box = {
+        return {
             left: Math.max(0, image.left + area[0] * image.width), right: Math.min(width, image.left + area[2] * image.width),
             top: Math.max(0, image.top + area[1] * image.height), bottom: Math.min(height, image.top + area[3] * image.height),
         };
+    }
+
+    // A motif that carries the scene uses the whole strip where the image shows
+    // less than a quarter of the height.
+    function motif(area) {
+        const box = part(area);
+        if (box.right - box.left < width / 3 || box.bottom - box.top < height / 4) return {left: 0, top: 0, right: width, bottom: height};
+        return box;
+    }
+
+    // Characters fall in columns: bright at the front, fading behind, and now and
+    // then one changes. Columns near the pointer are brighter.
+    function code({colors: [tail, head], size: [cell], speed, alpha = 1}) {
+        const scale = Math.min(1.5, window.devicePixelRatio || 1);
+        const print = (glyph, color) => {
+            const sprite = Object.assign(document.createElement('canvas'), {width: cell * scale, height: cell * scale});
+            const brush = sprite.getContext('2d');
+            brush.scale(cell * scale / 7.4, cell * scale / 7.4);
+            brush.strokeStyle = color;
+            brush.lineWidth = 0.75;
+            brush.lineCap = 'round';
+            brush.beginPath();
+            glyph.forEach(([fromX, fromY, toX, toY]) => {
+                brush.moveTo(fromX + 0.9, fromY + 0.7);
+                brush.lineTo(toX + 0.9, toY + 0.7);
+            });
+            brush.stroke();
+            return sprite;
+        };
+        const [tails, heads] = [tail, head].map(color => GLYPHS.map(glyph => print(glyph, color)));
+        const light = glow(tail, 0);
+        const columns = Math.ceil(width / cell);
+        const rows = Math.ceil(height / cell) + 1;
+        const glyphs = Array.from({length: columns * rows}, () => Math.floor(Math.random() * GLYPHS.length));
+        const renew = drop => Object.assign(drop, {length: 7 + Math.floor(Math.random() * Math.max(12, rows * 0.55)), rate: between(speed)});
+        const drops = Array.from({length: columns}, () => renew({row: Math.random() * rows * 1.8 - rows * 0.4}));
+        return step => {
+            for (let change = 0; change < columns / 4; change += 1) {
+                glyphs[Math.floor(Math.random() * glyphs.length)] = Math.floor(Math.random() * GLYPHS.length);
+            }
+            drops.forEach((drop, column) => {
+                drop.row += drop.rate * step;
+                if (drop.row - drop.length > rows) renew(drop).row = -Math.random() * rows * 0.5;
+                const front = Math.floor(drop.row);
+                const x = column * cell;
+                const near = Math.abs(x - pointer.x) < 70 ? 1 : 0.72;
+                for (let back = 0; back < drop.length; back += 1) {
+                    const row = front - back;
+                    if (row < 0 || row >= rows) continue;
+                    context.globalAlpha = alpha * (back ? near * (1 - back / drop.length) ** 1.3 : 1);
+                    context.drawImage((back ? tails : heads)[glyphs[column * rows + row]], x, row * cell, cell, cell);
+                }
+                if (front >= 0 && front < rows) stamp(light, x + cell / 2, (front + 0.5) * cell, cell * 2.6, alpha * 0.26);
+            });
+        };
+    }
+
+    // Curtains of light that wave and brighten in places.
+    function aurora({area, count, colors, alpha}) {
+        const box = motif(area);
+        const [wide, high] = [box.right - box.left, box.bottom - box.top];
+        const strips = colors.map(color => {
+            const sprite = Object.assign(document.createElement('canvas'), {width: 1, height: 128});
+            const brush = sprite.getContext('2d');
+            const light = brush.createLinearGradient(0, 0, 0, 128);
+            [[0, '00'], [0.55, '66'], [0.88, 'ff'], [1, '00']].forEach(([at, opacity]) => light.addColorStop(at, color + opacity));
+            brush.fillStyle = light;
+            brush.fillRect(0, 0, 1, 128);
+            return sprite;
+        });
+        const stride = 4;
+        let time = Math.random() * 60;
+        return step => {
+            time += step;
+            context.globalCompositeOperation = 'screen';
+            for (let band = 0; band < count; band += 1) {
+                for (let x = 0; x < wide; x += stride) {
+                    const at = x / wide * 7 + band * 2.1;
+                    const wave = Math.sin(at + time * 0.32) + 0.5 * Math.sin(at * 2.3 - time * 0.45) + 0.2 * Math.sin(at * 6.1 + time * 0.8);
+                    const fold = 0.5 + 0.5 * Math.sin(at * 3.4 - time * 0.6 + Math.sin(at * 1.3 + time * 0.2) * 2);
+                    const length = high * (0.46 + 0.16 * fold);
+                    context.globalAlpha = alpha * (0.2 + 0.8 * fold * fold) * Math.sin(Math.PI * x / wide) * (1 - band * 0.2);
+                    context.drawImage(strips[band], box.left + x - pointer.turn * 30 * (band + 1),
+                        box.top + high * (0.62 + 0.1 * band + 0.11 * wave) - length, stride, length);
+                }
+            }
+            context.globalCompositeOperation = 'source-over';
+        };
+    }
+
+    // Stars circle the pole of the sky and leave an arc behind them.
+    function trails({area, count, colors, center, alpha}) {
+        const box = motif(area);
+        const image = frame();
+        const pole = [image.left + center[0] * image.width, Math.min(box.top + (box.bottom - box.top) * 0.3, image.top + center[1] * image.height)];
+        const reach = Math.max(pole[0] - box.left, box.right - pole[0]);
+        const stars = Array.from({length: count}, () => ({
+            radius: 14 + reach * Math.random() ** 0.8, angle: Math.random() * 6.3, length: 0.14 + Math.random() * 0.34,
+            ink: colors[Math.floor(Math.random() * colors.length)], light: 0.25 + 0.75 * Math.random(), width: 0.6 + Math.random() * 0.9,
+        }));
+        return step => {
+            context.save();
+            context.beginPath();
+            context.rect(0, 0, width, box.bottom);
+            context.clip();
+            stars.forEach(star => {
+                star.angle += step * 0.045;
+                const y = pole[1] + Math.sin(star.angle) * star.radius;
+                const x = pole[0] + Math.cos(star.angle) * star.radius;
+                // Towards the horizon the sky is too bright for them.
+                const shown = Math.min(1, (box.bottom - y) / ((box.bottom - box.top) * 0.4));
+                if (shown <= 0 || x < -200 || x > width + 200 || y < -200) return;
+                context.strokeStyle = star.ink;
+                context.lineWidth = star.width;
+                for (let piece = 0; piece < 3; piece += 1) {
+                    context.globalAlpha = alpha * star.light * shown * (1 - piece * 0.32);
+                    context.beginPath();
+                    context.arc(pole[0], pole[1], star.radius, star.angle - star.length * (piece + 1) / 3, star.angle - star.length * piece / 3);
+                    context.stroke();
+                }
+            });
+            context.restore();
+        };
+    }
+
+    // Foam that comes in from the horizon and grows towards the rocks, dense in
+    // some places of a wave and torn open in others.
+    function surf({area, count, colors: [color], alpha}) {
+        const box = motif(area);
+        const [wide, high] = [box.right - box.left, box.bottom - box.top];
+        const foam = glow(color, 0);
+        let time = Math.random() * 60;
+        return step => {
+            time += step;
+            for (let index = 0; index < count; index += 1) {
+                const progress = (index / count + time * 0.04) % 1;
+                const near = progress ** 1.6;
+                const size = 26 + 90 * near;
+                for (let x = 0; x < wide; x += size * 0.3) {
+                    const at = x / wide * (14 - 8 * near) + index * 2.7;
+                    const torn = Math.max(0, 0.35 + 0.4 * Math.sin(at * 1.9 + time * 0.25) + 0.3 * Math.sin(at * 5.3 - time * 0.4));
+                    const wave = Math.sin(at + time * 0.5) + 0.5 * Math.sin(at * 2.7 - time * 0.8);
+                    const shore = Math.min(1, (wide - x) / (wide * 0.35));
+                    stamp(foam, box.left + x, box.top + high * near + (1.5 + 12 * near) * wave, size, alpha * torn * shore * Math.sin(Math.PI * progress), 0.16);
+                }
+            }
+        };
+    }
+
+    // The trace of an oscilloscope: a main line and its fading echoes.
+    function scope({area, colors: [color], alpha}) {
+        const box = motif(area);
+        const [wide, high] = [box.right - box.left, box.bottom - box.top];
+        const middle = box.top + high / 2;
+        let time = Math.random() * 60;
+        return step => {
+            time += step;
+            context.strokeStyle = color;
+            context.lineJoin = 'round';
+            for (let echo = 4; echo >= 0; echo -= 1) {
+                const then = time - echo * 0.09;
+                const path = new Path2D();
+                for (let x = 0; x <= wide; x += 3) {
+                    const at = x / wide;
+                    const beat = 0.45 + 0.55 * Math.sin(then * 1.3 + at * 4) ** 2;
+                    const y = middle + high * 0.4 * beat * Math.sin(Math.PI * at) ** 2
+                        * (0.6 * Math.sin(at * 26 - then * 2.6) + 0.3 * Math.sin(at * 61 + then * 3.7) + 0.1 * Math.sin(at * 140 - then * 6));
+                    if (x) path.lineTo(box.left + x, y);
+                    else path.moveTo(box.left, y);
+                }
+                context.globalAlpha = alpha * [0.95, 0.3, 0.2, 0.12, 0.07][echo];
+                context.lineWidth = 1.5;
+                context.stroke(path);
+                if (echo) continue;
+                context.globalAlpha = alpha * 0.16;
+                context.lineWidth = 7;
+                context.stroke(path);
+            }
+        };
+    }
+
+    // Sunlight that falls through in slanted shafts and wanders over the wall.
+    function beam({count, colors: [color], alpha}) {
+        const sprite = Object.assign(document.createElement('canvas'), {width: 128, height: 1});
+        const brush = sprite.getContext('2d');
+        const light = brush.createLinearGradient(0, 0, 128, 0);
+        [[0, '00'], [0.3, 'cc'], [0.6, 'ff'], [1, '00']].forEach(([at, opacity]) => light.addColorStop(at, color + opacity));
+        brush.fillStyle = light;
+        brush.fillRect(0, 0, 128, 1);
+        const shafts = Array.from({length: count}, (_, index) => ({at: (index + 0.5) / count, wide: 0.05 + Math.random() * 0.12, phase: Math.random() * 6.3}));
+        let time = 0;
+        return step => {
+            time += step;
+            context.save();
+            context.transform(1, 0, -0.9, 1, 0, 0);
+            const span = width + height * 0.9;
+            shafts.forEach(shaft => {
+                context.globalAlpha = alpha * (0.35 + 0.65 * Math.sin(time * 0.28 + shaft.phase) ** 2);
+                const x = span * (shaft.at + 0.05 * Math.sin(time * 0.11 + shaft.phase)) - pointer.turn * 40;
+                context.drawImage(sprite, x, 0, span * shaft.wide, height);
+            });
+            context.restore();
+        };
+    }
+
+    // Rings that open on the water, flat as seen from the shore.
+    function ripple({area, count, colors, size, alpha}) {
+        const box = motif(area);
+        const fall = (ring, age) => {
+            const depth = Math.random();
+            return Object.assign(ring, {x: between([box.left, box.right]), y: box.top + (box.bottom - box.top) * depth, depth, age, life: 4 + Math.random() * 3});
+        };
+        const rings = Array.from({length: count}, () => fall({}, Math.random()));
+        return step => {
+            rings.forEach(ring => {
+                ring.age += step / ring.life;
+                if (ring.age >= 1) fall(ring, -Math.random() * 0.4);
+                [0, 0.16, 0.32].forEach(delay => {
+                    const age = (ring.age - delay) / (1 - delay);
+                    if (age <= 0) return;
+                    const radius = between(size, ring.depth) * (1 - (1 - age) ** 2);
+                    colors.forEach((color, shade) => {
+                        context.globalAlpha = alpha * (1 - age) * (shade ? 0.5 : 1);
+                        context.strokeStyle = color;
+                        context.lineWidth = 1 + ring.depth;
+                        context.beginPath();
+                        context.ellipse(ring.x, ring.y + shade * (1 + ring.depth), radius, radius * 0.22, 0, 0, 6.3);
+                        context.stroke();
+                    });
+                });
+            });
+        };
+    }
+
+    const MOTIFS = {code, aurora, trails, surf, scope, beam, ripple};
+
+    function particles({draw, area, count, colors, size, speed = [0, 0], sway = 0, pulse = 0, alpha = 1, shooting}) {
+        const box = part(area);
         const [wide, high] = [box.right - box.left, box.bottom - box.top];
         if (wide < 40 || high < 12) return () => {};
         // A heading is a narrow strip of the image: fewer, but never none.
@@ -141,7 +394,7 @@
             items.forEach(item => {
                 const length = between(size, item.depth);
                 const pace = 0.45 + 0.55 * item.depth;
-                const margin = draw === 'mist' ? length / 2 : draw === 'line' ? length : 12;
+                const margin = draw === 'mist' ? length / 2 : ['line', 'streak'].includes(draw) ? length : 12;
                 const [w, h] = [wide + 2 * margin, high + (speed[1] ? 2 * margin : 0)];
                 item.x = (item.x + speed[0] * pace * step + w) % w;
                 item.y = (item.y + speed[1] * pace * step + h) % h;
@@ -151,7 +404,25 @@
                 if (draw === 'dot') stamp(item.ink, x, y, length * 2.4, light);
                 else if (draw === 'glint') stamp(item.ink, x, y, length * 2, light, 0.14);
                 else if (draw === 'mist') stamp(item.ink, x, y, length, light, 0.42);
-                else if (draw === 'leaf') {
+                else if (draw === 'speck') {
+                    context.globalAlpha = light;
+                    context.fillStyle = item.ink;
+                    context.beginPath();
+                    context.arc(x, y, length, 0, 6.3);
+                    context.fill();
+                } else if (draw === 'streak') {
+                    const back = x - Math.sign(speed[0]) * length;
+                    const trail = context.createLinearGradient(x, 0, back, 0);
+                    trail.addColorStop(0, item.ink);
+                    trail.addColorStop(1, `${item.ink}00`);
+                    context.globalAlpha = light;
+                    context.strokeStyle = trail;
+                    context.lineWidth = 0.8 + item.depth * 1.2;
+                    context.beginPath();
+                    context.moveTo(x, y + sway * Math.sin(x / 90 + item.phase));
+                    context.quadraticCurveTo((x + back) / 2, y + sway * Math.sin((x + back) / 180 + item.phase), back, y + sway * Math.sin(back / 90 + item.phase));
+                    context.stroke();
+                } else if (draw === 'leaf') {
                     context.globalAlpha = light;
                     context.fillStyle = item.ink;
                     context.beginPath();
@@ -299,7 +570,7 @@
         const step = Math.min(passed, 100) / 1000;
         pointer.turn += (pointer.lean - pointer.turn) * Math.min(1, step * 3);
         if (!paint) {
-            const layers = shown === 'volt' ? [sphere()] : SCENES[shown].map(layer);
+            const layers = shown === 'volt' ? [sphere()] : SCENES[shown].map(layer => (MOTIFS[layer.draw] || particles)(layer));
             paint = time => layers.forEach(part => part(time));
         }
         context.clearRect(0, 0, width, height);

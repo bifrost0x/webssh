@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login } = require('./helpers');
+const { login, openSettings } = require('./helpers');
 
 async function authGeometry(page) {
     return page.evaluate(() => {
@@ -180,7 +180,7 @@ test('admin security actions and empty host trust use user-facing copy', async (
     await page.goto('/admin');
 
     await expect(page.locator('button[data-act="recovery"]').first()).toHaveText('Recovery');
-    await page.locator('.admin-tab[data-settings-section="host-trust"]').click();
+    await openSettings(page, 'host-trust');
     await expect(page.locator('#globalHostKeyList')).toContainText(
         'No global host keys stored.'
     );
@@ -203,15 +203,15 @@ test('new login, security, and admin controls honor the stored locale', async ({
     await page.locator('[data-account-section="ssh-host-trust"]').click();
     await expect(page.locator('#hostKeyRefresh')).toHaveText('Aktualisieren');
 
-    await page.locator('[data-account-section="factors"]').click();
+    await openSettings(page, 'factors');
     await expect(page.locator('#passkeyAddBtn')).toHaveText('Passkey hinzufügen');
 
-    await page.locator('[data-account-section="recovery"]').click();
+    await openSettings(page, 'recovery');
     await expect(page.locator('#recoveryGenerateBtn')).toHaveText(
         'Wiederherstellungscodes erstellen'
     );
 
-    await page.locator('[data-account-section="factors"]').click();
+    await openSettings(page, 'factors');
     await page.locator('#passkeyAddBtn').click();
     await expect(page.locator('#securityConfirmationTitle')).toHaveText(
         'Sicherheitsaktion bestätigen'
@@ -220,11 +220,11 @@ test('new login, security, and admin controls honor the stored locale', async ({
     await page.locator('#securityConfirmationCancel').click();
 
     await page.goto('/admin');
-    await page.locator('.admin-tab[data-settings-section="retention"]').click();
+    await openSettings(page, 'retention');
     await expect(page.locator('label[for="auditRetention"]')).toContainText(
         'Audit-Aufbewahrungssicherungen'
     );
-    await page.locator('.admin-tab[data-settings-section="host-trust"]').click();
+    await openSettings(page, 'host-trust');
     await expect(page.locator('#globalHostKeyRefresh')).toContainText('Aktualisieren');
     await expect(page.locator('#globalHostKeyList')).toContainText(
         'Keine globalen Host-Schlüssel gespeichert.'
@@ -266,10 +266,10 @@ test('stored keys keep a readable name next to the open upload form', async ({ p
     const name = page.locator('#keysList .key-info strong').first();
     for (const width of [1100, 1300, 1450, 1650]) {
         await page.setViewportSize({ width, height: 900 });
-        // The name gets the full row of the list column; the actions wrap below it.
+        // The name gets the row beside the icon; the actions stand below it.
         await expect.poll(() => name.evaluate(element => {
             const row = element.closest('.key-item');
-            return element.closest('.key-info').getBoundingClientRect().width / (row.clientWidth - 32);
+            return element.closest('.key-info').getBoundingClientRect().width / (row.clientWidth - 32 - 36);
         })).toBeGreaterThan(0.95);
     }
 });

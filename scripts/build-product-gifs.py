@@ -4,7 +4,8 @@ Run after WEBSSH_CAPTURE_ASSETS=1 product-captures.spec.js. No app data or
 network access is used. Each frame is a real capture; transitions only crossfade.
 ffmpeg then re-encodes every tour with one shared palette and only the changed
 rectangle per frame, which keeps the GIFs a third to a half smaller. The theme
-GIF cuts between its frames and has one palette per theme.
+tour is an animated WebP, because its scenes move and a GIF of them would be
+several times as large.
 """
 
 import argparse
@@ -18,6 +19,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1280, 720)
+THEMES = 13
+THEME_FRAMES = 25
 
 
 def encode(paths, destination):
@@ -58,24 +61,19 @@ def compress(destination, colors):
 
 
 def encode_themes(paths, destination):
-    """Show one theme after the other, each with a palette of its own.
-
-    A palette shared by thirteen themes turns their accent colours grey. Cuts
-    instead of crossfades keep the file below the repository's size limit.
-    """
+    """Show one theme after the other, with its scene in motion."""
     with tempfile.TemporaryDirectory() as temporary:
         sequence = Path(temporary)
         for index, source in enumerate(paths):
-            with Image.open(source) as image:
-                image.convert('RGB').resize(SIZE, Image.Resampling.LANCZOS).save(sequence / f'{index:02d}.png')
+            (sequence / f'{index:04d}.png').symlink_to(source.resolve())
+        width, height = SIZE
         subprocess.run([
-            'ffmpeg', '-y', '-loglevel', 'error', '-framerate', '10/26',
-            '-i', str(sequence / '%02d.png'),
-            '-vf', 'split[a][b];[a]palettegen=max_colors=256:stats_mode=single:reserve_transparent=0[p];'
-                   '[b][p]paletteuse=new=1:dither=none',
-            '-gifflags', '-transdiff', '-final_delay', '260', '-loop', '0', str(destination),
+            'ffmpeg', '-y', '-loglevel', 'error', '-framerate', '12.5',
+            '-i', str(sequence / '%04d.png'), '-vf', f'scale={width}:{height}:flags=lanczos',
+            '-c:v', 'libwebp_anim', '-quality', '70', '-compression_level', '6',
+            '-loop', '0', str(destination),
         ], check=True)
-    print(f"{destination.name}: {len(paths)} themes, {destination.stat().st_size // 1024} KiB")
+    print(f"{destination.name}: {len(paths)} frames, {destination.stat().st_size // 1024} KiB")
 
 
 def main():
@@ -88,7 +86,7 @@ def main():
     tours = {
         'webssh-demo.gif': [assets / name for name in (
             'workspace-overview.png', 'multi-session.png', 'sftp-workspace.png',
-            'commandlibrary.png', 'command-set-builder.png', 'security-center.png',
+            'hosts.png', 'commandlibrary.png', 'automation.png',
         )],
         'file-editing.gif': [
             frames / 'file-editing-frames' / '01-dual-pane-overview.png',
@@ -107,9 +105,9 @@ def main():
         encode(sources, assets / name)
         compress(assets / name, 80)
     themes = sorted((frames / 'theme-frames').glob('*.png'))
-    if len(themes) != 13:
+    if len(themes) != THEMES * THEME_FRAMES:
         raise ValueError('Capture all thirteen themes before encoding')
-    encode_themes(themes, assets / 'webssh-themes.gif')
+    encode_themes(themes, assets / 'webssh-themes.webp')
 
 
 if __name__ == '__main__':

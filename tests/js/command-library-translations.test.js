@@ -24,6 +24,7 @@ function load({language = 'de', table = null} = {}) {
     vm.runInNewContext(fs.readFileSync(path.join(root, 'static/js/command-library.js'), 'utf8'), {window, document, fetch, i18n: window.i18n});
     const library = window.CommandLibrary;
     library.renderCommandsList = () => {};
+    library.renderTopics = () => {};
     return {library, requests, setLanguage: value => { language = value; }};
 }
 

@@ -3,20 +3,27 @@
 .webssh-ui #primaryWorkspaceSurface .host-resource-view > .modal-content > .modal-body {
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden;
 }
-.webssh-ui #primaryWorkspaceSurface .host-resource-toolbar { display: flex; align-items: center; gap: 12px; padding: 20px 24px 16px; margin: 0; }
-.host-resource-toolbar .management-search-control { position: relative; flex: 1; min-width: 0; }
+.webssh-ui #primaryWorkspaceSurface .host-resource-toolbar { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 20px 24px 12px; margin: 0; border: 0; }
+.host-resource-toolbar .management-search-control { position: relative; flex: 0 1 420px; min-width: 0; }
 .host-resource-toolbar .management-search-control > .material-icons { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--ws2-text-muted); }
 .host-resource-toolbar .form-control { width: 100%; padding-left: 40px; }
 .webssh-ui #primaryWorkspaceSurface .host-resource-view .connection-asset-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 24px 20px; min-height: 0; overflow: auto; align-items: start; }
 .webssh-ui #primaryWorkspaceSurface .host-resource-view.has-resource-editor .connection-asset-layout { grid-template-columns: minmax(0, 1fr) 420px; }
 .webssh-ui .host-resource-view .connection-asset-layout > .manager-card { padding: 0; border: 0; background: transparent; border-radius: 0; box-shadow: none; min-width: 0; }
 .webssh-ui .host-resource-library > .manager-card-header { display: none; }
-.webssh-ui .host-resource-library .keys-list { max-height: none; padding: 0; gap: 0; border: 1px solid var(--ws2-border); border-radius: 5px; }
-.webssh-ui .host-resource-library .key-item { margin: 0; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--ws2-border); border-radius: 0; background: transparent; gap: 16px; min-height: 60px; }
-.webssh-ui .host-resource-library .key-item:last-child { border-bottom: 0; }
+.webssh-ui .host-resource-library .keys-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 12px; max-height: none; padding: 2px; border: 0; }
+.webssh-ui .host-resource-library .keys-list > .no-items { grid-column: 1 / -1; }
+.webssh-ui .host-resource-library .key-item { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-content: start; align-items: start; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--ws2-border); border-radius: 12px; background: var(--ws2-panel); }
+.webssh-ui .host-resource-library .key-item.replacing { grid-column: 1 / -1; }
+.webssh-ui .host-resource-library .key-item-icon { font-size: 22px; color: var(--ws2-accent); }
+.webssh-ui .host-resource-library .key-item > :is(.used-by, .key-item-actions, .key-replace-editor) { grid-column: 1 / -1; margin: 0; }
+.webssh-ui .host-resource-library .key-item > .key-item-actions { align-self: end; justify-content: flex-start; padding-top: 12px; border-top: 1px solid var(--ws2-border); }
+.webssh-ui .host-resource-library .key-item-actions .btn { min-height: 34px; padding: 4px 12px; font-size: 13px; font-weight: 400; }
+.webssh-ui .host-resource-library .key-item-actions .btn-danger { margin-left: auto; }
 .webssh-ui .host-resource-library .key-item[hidden] { display: none; }
 .webssh-ui .host-resource-library .key-info { min-width: 0; flex: 1; gap: 4px; }
-.webssh-ui .host-resource-library .key-info:not(:has(.key-rename-editor,.key-replace-editor)) { display: grid; grid-template-columns: minmax(100px,1fr) minmax(100px,1fr) minmax(100px,1fr); align-items: center; gap: 16px; }
+.webssh-ui .host-resource-library .key-info:not(:has(.key-rename-editor,.key-replace-editor)) { display: flex; flex-flow: row wrap; align-items: baseline; gap: 2px 12px; }
+.webssh-ui .host-resource-library .key-info:not(:has(.key-rename-editor,.key-replace-editor)) > :is(strong, .key-fingerprint) { flex: 1 0 100%; }
 .webssh-ui .host-resource-library .key-info strong { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .webssh-ui .host-resource-library .key-type { background: transparent; color: var(--ws2-text-secondary); padding: 0; font-size: 13px; }
 .webssh-ui .host-resource-library .key-date { color: var(--ws2-text-secondary); font-size: 13px; overflow-wrap: anywhere; }
@@ -35,17 +42,21 @@
 .webssh-ui #credentialManagementView .native-credential-toolbar h2 { display: none; }
 .webssh-ui #credentialManagementView > [role="status"] { max-width: none; width: auto; margin: 0; padding: 0 24px 16px; }
 .webssh-ui #credentialManagementView > [role="status"]:empty { display: none; }
-.webssh-ui #credentialManagementView .native-credential-toolbar input { max-width: none; }
+.webssh-ui #credentialManagementView .native-credential-toolbar .btn-primary { margin-left: auto; }
+.webssh-ui #credentialManagementView .native-credential-toolbar input { flex: 0 1 420px; max-width: 420px; }
 .webssh-ui #credentialManagementView .native-credential-workspace { max-width: none; width: auto; margin: 0 24px 20px; grid-template-columns: minmax(0, 1fr) 420px; min-height: 0; background: transparent; border: 0; overflow: visible; }
 .webssh-ui #credentialManagementView:not(.has-credential-detail) .native-credential-workspace { grid-template-columns: minmax(0, 1fr); }
 .webssh-ui #credentialManagementView:not(.has-credential-detail) .native-credential-workspace > aside { display: none; }
-.webssh-ui #credentialManagementView .native-credential-list { padding: 0; border: 1px solid var(--ws2-border); border-radius: 5px; gap: 0; align-self: start; }
-.webssh-ui #credentialManagementView .native-credential-row { min-height: 60px; padding: 12px 16px; }
+.webssh-ui #credentialManagementView .native-credential-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; padding: 2px; align-self: start; }
+.webssh-ui #credentialManagementView .native-credential-row { gap: 6px; min-height: 60px; padding: 16px; border: 1px solid var(--ws2-border); border-radius: 12px; background: var(--ws2-panel); }
+.webssh-ui #credentialManagementView .native-credential-row:hover { border-color: var(--ws2-border-strong); background: var(--ws2-row-hover); }
+.webssh-ui #credentialManagementView.has-credential-detail .native-credential-row[aria-pressed="true"] { border-color: var(--ws2-accent); background: var(--ui-selected); }
+.webssh-ui #credentialManagementView .native-credential-row .detail-chips { margin-top: 4px; }
+.webssh-ui #credentialManagementView .native-credential-row .detail-chips > span { padding: 2px 8px; border: 1px solid var(--ws2-border); border-radius: 8px; font-size: 12px; }
 .webssh-ui #credentialManagementView .native-credential-workspace > aside { padding: 0 0 16px 24px; margin-left: 24px; }
 .webssh-ui #credentialManagementView.has-credential-detail .credential-back { display: inline-flex; }
 .webssh-ui #credentialManagementView .native-credential-legacy { max-width: none; padding: 0 24px; }
-.webssh-ui .host-resource-view.has-resource-editor .host-resource-editor { animation: resource-reveal 220ms cubic-bezier(.16,1,.3,1); }
-@keyframes resource-reveal { from { opacity: .65; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+.webssh-ui .host-resource-view.has-resource-editor .host-resource-editor { animation: ws-panel-content var(--ui-slide); }
 @media(max-width:1000px) {
  .webssh-ui .host-resource-library .key-info:not(:has(.key-rename-editor,.key-replace-editor)) { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
  .webssh-ui #primaryWorkspaceSurface .host-resource-view.has-resource-editor .connection-asset-layout { grid-template-columns: minmax(0, 1fr); }
@@ -56,9 +67,9 @@
  .webssh-ui #credentialManagementView .native-credential-workspace > aside { padding: 0; margin: 0; border: 0; }
 }
 @media(max-width:600px) {
- .webssh-ui #primaryWorkspaceSurface .host-resource-toolbar { padding: 16px 12px; flex-wrap: wrap; }
+ .webssh-ui #primaryWorkspaceSurface .host-resource-toolbar { justify-content: flex-start; padding: 16px 12px; flex-wrap: wrap; }
  .host-resource-toolbar .management-search-control { flex-basis: 100%; }
- .webssh-ui #primaryWorkspaceSurface .host-resource-view .connection-asset-layout { padding-inline: 12px; }
+ .webssh-ui #primaryWorkspaceSurface .host-resource-view .connection-asset-layout { padding: 0 12px 20px; }
  .webssh-ui #credentialManagementView .native-credential-workspace { margin-inline: 12px; }
  .webssh-ui #credentialManagementView .native-credential-toolbar { padding: 16px 12px; }
  .webssh-ui #credentialManagementView > [role="status"] { padding-inline: 12px; }
@@ -84,7 +95,7 @@
  .webssh-ui #credentialManagementView .native-credential-editor > label:has(input[type=password]) { grid-column: 1/-1; max-width: 720px; }
 }
 .webssh-ui #credentialManagementView .native-credential-editor > ul { padding: 0; margin: 16px 0; list-style: none; }
-.webssh-ui #credentialManagementView .native-credential-editor > ul > li { display: grid; grid-template-columns: minmax(140px,1fr) minmax(0,1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--ws2-border); }
+.webssh-ui #credentialManagementView .native-credential-editor > ul > li { display: grid; grid-template-columns: minmax(140px,1fr) minmax(0,1fr) auto auto; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--ws2-border); }
 .webssh-ui #credentialManagementView .credential-target-address { overflow-wrap: anywhere; }
 .webssh-ui #credentialManagementView .native-credential-editor > ul > li > button:first-child { justify-self: start; text-align: left; }
 @media(max-width:1200px) {

@@ -464,8 +464,7 @@
     min-width: 0;
 }
 
-.settings-account-panel[data-account-panel="factors"] > .admin-setting-row + .admin-setting-row,
-.admin-settings-subpanel[data-settings-panel="authentication"] > .admin-settings-surface + .admin-settings-surface {
+.settings-account-panel[data-account-panel="factors"] > .admin-setting-row + .admin-setting-row {
     margin-top: 18px;
 }
 
@@ -1127,21 +1126,6 @@
 
 #signInProtection > .admin-toolbar {
     padding-bottom: 16px;
-}
-
-.admin-local-sources > #localSourcesEmpty {
-    margin: 0;
-    padding: 12px 0 0;
-}
-
-.admin-local-sources > .admin-table-wrap {
-    border: 0;
-    border-radius: 0;
-}
-
-.admin-local-sources > .admin-toolbar {
-    margin: 0;
-    padding: 14px 0 0;
 }
 
 #signInProtection .form-control {

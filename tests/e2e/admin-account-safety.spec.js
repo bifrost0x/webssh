@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, openSettings} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -101,7 +101,7 @@ test.describe('west of UTC', () => {
 test('a wrong account password is asked for again in place', async ({page}) => {
     await login(page, 'e2e_user', {workspace: false});
     await page.goto('/security');
-    await page.locator('[data-account-section="recovery"]').click();
+    await openSettings(page, 'recovery');
     await page.locator('#recoveryGenerateBtn').click();
     await page.locator('#securityConfirmationPassword').fill('not the password');
     await page.locator('#securityConfirmationSubmit').click();

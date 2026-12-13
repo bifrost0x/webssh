@@ -42,7 +42,7 @@ test('diagnostics canvas renders correlated inventory and keeps controls clipboa
     await expect(diagnosticsTab).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#sessionDiagnosticsOverlay')).toBeVisible();
 
-    const drawerWidth = await page.locator('.session-diagnostics-drawer').evaluate(
+    const drawerWidth = await page.locator('.context-workspace-panels').evaluate(
         element => element.getBoundingClientRect().width,
     );
     expect(drawerWidth).toBe(340);
