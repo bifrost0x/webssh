@@ -30,10 +30,11 @@
             proxyJump: jump ? {jump_host_id: requiredId} : null, socksProxy: null};
     }
 
-    function formReason(session, route, {keys = [], keysLoaded = false}) {
+    function formReason(session, route, {keys = [], keysLoaded = false, savedPassword}) {
         if (route.requiresForm) return route.unresolved ? 'route-unresolved' : 'route-password';
         const authType = authTypeOf(session);
         if (authType === 'tailscale') return null;
+        if (authType === 'password' && savedPassword?.(session)) return null;
         if (authType !== 'key' || !session.keyId) return 'password';
         // Until the key list is loaded nobody knows whether the key still works,
         // and a reconnect with a deleted key fails after the session is gone.
@@ -45,10 +46,11 @@
     }
 
     /**
-     * How a session reconnects: `direct` only for Tailscale or a usable saved key
-     * over a route that needs no form, and for a persistent candidate only in
-     * tmux. Everything else reopens the pre-filled connection form.
-     * state: {keys, keysLoaded, jumpHosts: {loaded, getById}, socksProxies: {loaded, getById}}
+     * How a session reconnects: `direct` only for Tailscale, a usable saved key or
+     * the password assigned to its saved host, over a route that needs no form,
+     * and for a persistent candidate only in tmux. Everything else reopens the
+     * pre-filled connection form.
+     * state: {keys, keysLoaded, savedPassword(session), jumpHosts: {loaded, getById}, socksProxies: {loaded, getById}}
      */
     function reconnectPlan(session, state = {}) {
         const route = routeOf(session, state);
@@ -71,6 +73,8 @@
             display_name: session.displayName,
         };
         if (authType === 'key') payload.key_id = session.keyId;
+        // The saved host stands for the password assigned to it.
+        if (authType === 'password') payload.credential_id = session.profileId;
         if (session.useTmux) {
             payload.use_tmux = true;
             payload.reconnect_tmux_name = session.tmuxSessionName;

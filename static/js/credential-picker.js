@@ -2,9 +2,10 @@
     'use strict';
     const bindings = new Map();
     const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
+    const assignedTo = (state, id) => state?.credentials?.find(item => item.uses?.some(use => String(use.resource_id || use.id) === String(id) && use.valid !== false));
     function available(state, id, target) {
         const resource = state?.profiles?.find(item => String(item.id) === String(id));
-        const assigned = state?.enabled && state.credentials?.some(item => item.uses?.some(use => String(use.resource_id || use.id) === String(id) && use.valid !== false));
+        const assigned = state?.enabled && assignedTo(state, id);
         return Boolean(id && resource && assigned
             && String(resource.socks_proxy_id || '') === String(target.socks_proxy_id || '')
             && Object.entries(target).every(([key, value]) => key === 'port'
@@ -64,14 +65,21 @@
             if (!id || input.value || method.value !== 'password') return;
             const state = await load();
             if (generation !== binding.generation || snapshot !== JSON.stringify(target()) || id !== resource() || input.value || !available(state, id, target())) return;
-            const credential = state.credentials?.find(item => item.uses?.some(use => String(use.resource_id || use.id) === String(id) && use.valid !== false));
-            if (!credential) return;
+            const credential = assignedTo(state, id);
             method.value = 'saved-password'; window.ProfileManager?.handleAuthTypeChange?.(method.value); sync(); select.value = credential.id;
         };
         binding.resolve = async () => {
             if (!active() || select.disabled || !select.value) throw new Error(t('credentials.choosePassword', 'Choose a saved password'));
             const selected = select.value, snapshot = JSON.stringify(target()), id = resource(), generation = binding.generation;
             const current = () => active() && select.value === selected && snapshot === JSON.stringify(target()) && resource() === id && generation === binding.generation;
+            // A password assigned to this host is approved for it already: the
+            // server takes the host as the reference and compares the destination.
+            const state = await window.NativeCredentials.load();
+            if (!current()) throw new DOMException('Cancelled', 'AbortError');
+            if (available(state, id, target()) && assignedTo(state, id)?.id === selected) {
+                binding.id = id; binding.resourceId = id; binding.snapshot = snapshot; binding.token = null;
+                return id;
+            }
             const result = await window.NativeCredentials.authorizeTarget(selected, target(), current);
             if (!current()) throw new DOMException('Cancelled', 'AbortError');
             if (!result?.credential_target_token) throw new Error(t('credentials.failed', 'Passwords could not be saved. Check your authorization and try again.'));

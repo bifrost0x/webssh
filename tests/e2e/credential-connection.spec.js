@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, assertNoExternalRequests, setPageTransport} = require('./helpers');
+const {login, installSshConnectTrap, assertNoExternalRequests, openWorkspace, setPageTransport} = require('./helpers');
 // The specs answer the password endpoints themselves, as over HTTPS.
 test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 
@@ -68,9 +68,7 @@ test('host cards in the workspace count an assigned saved password as saved', as
 // that follows is moved before it, which takes a modal dialog out of the top layer.
 test('the identity question stays on top and usable next to the Bitwarden menu', async ({page}) => {
     await page.route('**/api/credentials/state', route => route.fulfill({json: {enabled: true,
-        credentials: [{id: 'named-test', name: 'Connection password', uses: [{id: 'password-review', valid: true}]}],
-        profiles: [{id: 'password-review', host: 'password.local', port: 22, username: 'passworduser', auth_type: 'password',
-            credential_id: 'named-test', credential_status: 'ready'}]}}));
+        credentials: [{id: 'named-test', name: 'Connection password', uses: []}], profiles: []}}));
     await page.route('**/api/credentials/intents', route => route.fulfill({json: {intent: 'intent'}}));
     await page.route('**/api/credentials/authorize-target', route => (route.request().headers()['x-webssh-step-up'] === 'grant'
         ? route.fulfill({json: {credential_target_token: 'target-token'}})
@@ -90,7 +88,12 @@ test('the identity question stays on top and usable next to the Bitwarden menu',
         }).observe(document.body, {childList: true});
     });
 
-    await page.locator('[data-host-id="password-review"] .od-connect').first().click();
+    await page.evaluate(() => window.ModalManager.open(document.getElementById('connectionModal')));
+    await page.locator('#hostInput').fill('one-off.local');
+    await page.locator('#usernameInput').fill('operator');
+    await page.locator('#authTypeSelect').selectOption('saved-password');
+    await page.locator('#savedPasswordSelect').selectOption('named-test');
+    await page.locator('#connectBtn').click();
     const question = page.locator('.credential-question');
     await expect(question).toBeVisible();
     expect(await question.evaluate(dialog => dialog.matches(':modal'))).toBe(true);
@@ -98,4 +101,36 @@ test('the identity question stays on top and usable next to the Bitwarden menu',
     await question.getByRole('button', {name: 'Confirm', exact: true}).click();
     await expect.poll(() => page.evaluate(() => window.__sshConnectAttempts.length)).toBe(1);
     expect((await page.evaluate(() => window.__sshConnectAttempts))[0].payload.credential_target_token).toBe('target-token');
+});
+
+test('a password assigned to the host needs no confirmation, neither to connect nor to retry', async ({page}) => {
+    await page.route('**/api/credentials/state', route => route.fulfill({json: {enabled: true,
+        credentials: [{id: 'named-test', name: 'Connection password', uses: [{id: 'password-review', valid: true}]}],
+        profiles: [{id: 'password-review', host: 'password.local', port: 22, username: 'passworduser', auth_type: 'password',
+            credential_id: 'named-test', credential_status: 'ready'}]}}));
+    const asked = [];
+    page.on('request', request => { if (/credentials\/(intents|authorize-target)/.test(request.url())) asked.push(request.url()); });
+    await login(page);
+    await installSshConnectTrap(page);
+    await page.locator('.terminal-pane.active .profile-launcher-card[data-profile-id="password-review"]').click();
+    const attempts = () => page.evaluate(() => window.__sshConnectAttempts.map(({payload}) => payload));
+    await expect.poll(async () => (await attempts()).length).toBe(1);
+    expect((await attempts())[0]).toMatchObject({host: 'password.local', credential_id: 'password-review'});
+    expect((await attempts())[0]).not.toHaveProperty('credential_target_token');
+
+    await page.reload();
+    await openWorkspace(page);
+    await installSshConnectTrap(page);
+    await expect(page.locator('.profile-launcher-card[data-profile-id="password-review"] .profile-launcher-action').first()).toHaveText('Saved · Connect');
+    await page.evaluate(() => {
+        SessionManager.createSession({session_id: 'ended', host: 'password.local', port: 22, username: 'passworduser',
+            auth_type: 'password', profile_id: 'password-review'});
+        SessionManager.assignSessionToPane('ended', 0);
+        SessionManager.updateSessionStatus('ended', 'disconnected', 'Connection closed');
+    });
+    await page.locator('#terminal-ended .session-overlay').getByRole('button', {name: 'Retry'}).click();
+    await expect.poll(async () => (await attempts()).length).toBe(1);
+    expect((await attempts())[0]).toMatchObject({profile_id: 'password-review', credential_id: 'password-review'});
+    await expect(page.locator('#connectionModal')).not.toHaveClass(/show/);
+    expect(asked).toEqual([]);
 });

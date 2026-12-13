@@ -461,6 +461,14 @@ const ProfileManager = {
         return ready === true;
     },
 
+    // Whether the password assigned to the saved host of a session is usable
+    // and the host still is the destination the session connected to.
+    savedPasswordFits(session) {
+        const profile = session.profileId ? this.getProfile(session.profileId) : null;
+        return profile?.auth_type === 'password' && window.SavedHostRoute.sameEndpoint(session, profile)
+            && this.savedPasswordReady(session.profileId);
+    },
+
     getProfile(profileId) {
         return this.profiles.find(profile => profile && profile.id === profileId) || null;
     },

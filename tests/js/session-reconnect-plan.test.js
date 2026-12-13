@@ -15,6 +15,8 @@ const base = {host: 'host.example', port: 22, username: 'ops', connected: true};
 test('reconnect plan: each kind of authentication', () => {
     const cases = [
         ['password', {authType: 'password'}, {}, 'form', 'password'],
+        ['password assigned to the host', {authType: 'password'}, {savedPassword: () => true}, 'direct', 'password'],
+        ['password not assigned', {authType: 'password'}, {savedPassword: () => false}, 'form', 'password'],
         ['key usable', {authType: 'key', keyId: 'usable'}, {}, 'direct', 'key'],
         ['key without authType', {keyId: 'usable'}, {}, 'direct', 'key'],
         ['key unusable', {authType: 'key', keyId: 'unusable'}, {}, 'form', 'key-unusable'],
@@ -101,6 +103,9 @@ test('reconnect payload: field for field for every direct reconnect', () => {
         assert.equal(plan.mode, 'direct', name);
         assert.deepEqual(reconnectPayload(target, plan), {...common, ...expected}, name);
     }
+    const assigned = {...session, authType: 'password'};
+    assert.deepEqual(reconnectPayload(assigned, reconnectPlan(assigned, state({savedPassword: () => true}))),
+        {...common, auth_type: 'password', credential_id: 'saved'});
     const quick = {...base, keyId: 'usable'};
     assert.deepEqual(reconnectPayload(quick, reconnectPlan(quick, state())), {host: 'host.example', port: 22, username: 'ops',
         profile_id: null, profile_context_optional: true, auth_type: 'key', display_name: undefined, key_id: 'usable'});

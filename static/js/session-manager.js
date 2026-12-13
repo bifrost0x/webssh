@@ -1914,6 +1914,7 @@ const SessionManager = {
         const profiles = window.ProfileManager;
         return window.SessionReconnectPlan.reconnectPlan(session, {keys: profiles?.keys || [],
             keysLoaded: profiles?.keysLoaded === true,
+            savedPassword: item => profiles?.savedPasswordFits?.(item) === true,
             jumpHosts: window.JumpHostManager, socksProxies: window.SocksProxyManager});
     },
 

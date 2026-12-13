@@ -31,7 +31,8 @@ test('a host whose target and jump host passwords are assigned connects without 
     await expect.poll(() => page.evaluate(() => window.__sshConnectAttempts.length)).toBe(1);
     const [{payload: attempt}] = await page.evaluate(() => window.__sshConnectAttempts);
     expect(attempt.profile_id).toBe(profile.id);
-    expect(attempt.credential_id).toBe('target-password');
+    expect(attempt.credential_id).toBe(profile.id);
+    expect(attempt).not.toHaveProperty('credential_target_token');
     expect(attempt.proxy_jump).toMatchObject({jump_host_id: jump.id, credential_id: `jump:${jump.id}`});
     expect(attempt.proxy_jump.password).toBeUndefined();
     await assertNoExternalRequests(page);

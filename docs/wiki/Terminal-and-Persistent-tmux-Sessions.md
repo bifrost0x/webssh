@@ -286,7 +286,10 @@ asks you to check what you typed last. Other tabs and browsers stay connected.
 Manual reconnect behavior depends on authentication:
 
 - stored-key and Tailscale sessions can reconnect directly when authorized;
-- password sessions reopen a pre-filled connection form at the password field;
+- a session of a saved host connects directly with the password assigned to
+  that host, as long as the host still has the same address, user and route;
+- other password sessions reopen a pre-filled connection form at the password
+  field;
 - a session whose key was deleted or cannot be used, or whose saved jump host
   is gone, opens the pre-filled form as well.
 
@@ -297,8 +300,8 @@ Passwords are not retained in the session object for reconnect.
 
 The output of an ended session stays readable: you can scroll, select and copy
 it above the bar with **Retry** and **Close tab**. **Retry** follows the same
-rules: key and Tailscale sessions connect at once, password sessions open the
-form.
+rules: sessions with a key, Tailscale or a password assigned to the saved host
+connect at once, other password sessions open the form.
 
 ## Startup commands
 
