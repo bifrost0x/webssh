@@ -98,6 +98,27 @@ test('a schedule that stopped names the change and is approved again in place', 
     expect(previews).toEqual([{runbook_id: 'patch', profile_ids: ['host'], groups: [], cron: '0 3 * * *', timezone: 'UTC', schedule_id: 'nightly'}]);
 });
 
+test('an approval from the list of schedules keeps an unsaved draft', async ({page}) => {
+    await openWorkflow(page, {enabled: false, last_status: 'needs_review', review_reason: 'host_changed', review_host: 'Host'});
+    await page.route('**/api/automation/schedules/preview', route => route.fulfill({json: {intent: 'again', confirmation: '1', expires_in: 300,
+        next_runs: ['2030-01-01T03:00:00Z'], runbook: {id: 'patch', name: 'Patch', steps: [{name: 'Identity', command: 'id', timeout: 30}]},
+        targets: [{name: 'Host', host: 'host.invalid', username: 'op', port: 22}]}}));
+    await page.route('**/api/account/step-up/intents', route => route.fulfill({json: {intent: 'account-intent', methods: ['password'], preferred_method: 'password'}}));
+    await page.route('**/api/account/step-up/password', route => route.fulfill({json: {grant: 'synthetic-grant'}}));
+    await editWorkflow(page, 'Patch');
+    await page.locator('#runbookName').fill('Unsaved name');
+    await page.locator('[data-auto-tab="schedules"]').click();
+    await page.locator('#auto-schedules').getByRole('button', {name: 'Approve again', exact: true}).click();
+    await page.locator('#scheduleConfirmation').fill('1');
+    await page.locator('#scheduleStartForm button[type="submit"]').click();
+    await page.locator('#automationPrompt input:visible').fill('synthetic-password');
+    await page.locator('#automationPrompt button[type="submit"]').click();
+    await expect(page.locator('#scheduleReview')).toBeHidden();
+    await expect(page.locator('#automationNotice')).toContainText('Schedule enabled');
+    await page.locator('[data-auto-tab="library"]').click();
+    await expect(page.locator('#runbookName')).toHaveValue('Unsaved name');
+});
+
 test('a schedule without its workflow offers no new approval', async ({page}) => {
     await openWorkflow(page, {enabled: false, last_status: 'needs_review', review_reason: 'workflow_deleted', review_host: null});
     const detail = await showWorkflow(page, 'Patch');

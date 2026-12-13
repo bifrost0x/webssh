@@ -1497,7 +1497,10 @@
             const generation=authorizationGeneration;const intent=schedulePreview.intent;
             const headers=await authorize('automation.schedule',intent,generation);assertAuthorizationCurrent(generation);
             await api('/api/automation/schedules',{method:'POST',headers,body:{intent,confirmation:$('scheduleConfirmation').value}});assertAuthorizationCurrent(generation);
-            const bookId=schedulePreview.runbook.id;schedulePreview=null;$('scheduleReview').close();dirty=false;edit();shownId=bookId;starting=false;tab('schedules');await loadSchedules();notify(tr('scheduleEnabled'));
+            const bookId=schedulePreview.runbook.id;schedulePreview=null;$('scheduleReview').close();
+            // An approval from the list of schedules leaves an unsaved draft alone.
+            if(!dirty)edit();
+            shownId=bookId;starting=false;tab('schedules');await loadSchedules();notify(tr('scheduleEnabled'));
         }catch(error){if(error.name==='AbortError')return;$('scheduleReviewError').textContent=error.message;$('scheduleReviewError').hidden=false;}
     });});
     document.querySelectorAll('[data-auto-tab]').forEach(button => { button.addEventListener('click', () => {
