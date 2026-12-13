@@ -1,6 +1,6 @@
 const {test, expect} = require('playwright/test');
 const fs = require('node:fs/promises');
-const {login, openProfileManagement, assertNoExternalRequests} = require('./helpers');
+const {editHost, login, openProfileManagement, assertNoExternalRequests} = require('./helpers');
 
 for (const layout of ['single', 'split']) {
     for (const kind of ['sftp', 'smb']) {
@@ -61,7 +61,7 @@ for (const width of [390, 1440]) {
         await page.reload();
         await expect.poll(() => page.evaluate(name => ProfileManager.profiles.find(p => p.name === name)?.use_tmux, `Tmux regression ${width}`)).toBe(true);
         await openProfileManagement(page);
-        await page.locator('.profile-management-item').filter({hasText: `Tmux regression ${width}`}).locator('.profile-inspect-button').click();
+        await editHost(page, page.locator('.profile-management-item').filter({hasText: `Tmux regression ${width}`}).locator('.profile-inspect-button'));
         if (!await option.isVisible()) await option.locator('xpath=ancestor::details').locator('summary').click();
         await expect(option).toBeChecked();
         await option.uncheck();

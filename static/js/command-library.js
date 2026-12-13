@@ -176,7 +176,7 @@ const CommandLibrary = {
                 this.searchCommands(this.searchQuery);
             });
             label.append(text, select);
-            toolbar.insertBefore(label, toolbar.querySelector('.management-panel-actions'));
+            toolbar.append(label);
         }
         if (!document.getElementById('commandImpactFilter')) {
             const label = document.createElement('label');
@@ -200,25 +200,7 @@ const CommandLibrary = {
                 this.searchCommands(this.searchQuery);
             });
             label.append(text, select);
-            toolbar.insertBefore(label, toolbar.querySelector('.management-panel-actions'));
-        }
-        const header = document.querySelector('#commandLibraryPanel .commands-table-header');
-        if (header) {
-            header.replaceChildren();
-            [
-                ['star_border', 'material-icons', null],
-                [window.i18n?.t('commands.name') || 'Name', '', 'commands.name'],
-                [window.i18n?.t('commands.preview') || 'Preview', '', 'commands.preview'],
-                [window.i18n?.t('commands.operatingSystems') || 'Operating systems', '', 'commands.operatingSystems'],
-                [window.i18n?.t('commands.source') || 'Source', '', 'commands.source'],
-                [window.i18n?.t('common.actions') || 'Actions', '', 'common.actions'],
-            ].forEach(([text, className, key]) => {
-                const cell = document.createElement('span');
-                cell.textContent = text;
-                cell.className = className;
-                if (key) cell.setAttribute('data-i18n', key);
-                header.append(cell);
-            });
+            toolbar.append(label);
         }
     },
 
@@ -342,10 +324,11 @@ const CommandLibrary = {
 
     renderCommandsList() {
         const container = document.getElementById('commandsList');
-        if (!this.filteredCommands.some(command => command.id === this.selectedCommandId)) {
-            this.selectedCommandId = null;
-        }
-        this.renderCommandDetails();
+        const panel = document.getElementById('commandLibraryPanel');
+        const shown = this.filteredCommands.find(command => command.id === this.selectedCommandId) || this.filteredCommands[0] || null;
+        if (shown?.id !== this.selectedCommandId) panel?.classList.remove('has-details');
+        this.selectedCommandId = shown?.id || null;
+        window.CommandDetails?.show(panel, 'command', shown);
 
         if (this.filteredCommands.length === 0) {
             container.innerHTML = '';
@@ -394,46 +377,32 @@ const CommandLibrary = {
 
         this.filteredCommands.slice(start, end).forEach(cmd => {
             const row = document.createElement('div');
-            row.className = 'command-row';
+            row.className = 'command-row library-entry';
             row.dataset.commandId = cmd.id;
-            row.classList.toggle('is-selected', cmd.id === this.selectedCommandId);
+            const selected = cmd.id === this.selectedCommandId;
+            row.classList.toggle('is-selected', selected);
             if (cmd.isSystem) {
                 row.classList.add('system-command');
             }
+            const action = cmd.isSystem
+                ? ['cmd-copy', 'library_add', window.SessionCommandLauncher.t('commands.copyToMine', 'Add to my commands')]
+                : ['cmd-edit', 'edit', window.SessionCommandLauncher.t('commands.edit', 'Edit')];
 
             row.innerHTML = `
-                <div class="command-cell command-star"></div>
-                <div class="command-cell command-name">
-                    <button type="button" class="command-inspect-button" data-cmd-id="${this.escapeHtml(cmd.id)}" aria-controls="commandLibraryDetails" aria-expanded="${cmd.id === this.selectedCommandId}">${this.escapeHtml(cmd.name)}</button>
-                    <div class="command-desc">${this.escapeHtml(cmd.description)}</div>
-                    <span class="command-impact-label">${this.escapeHtml(this.impactLabel(cmd))}</span>
-                </div>
-                <div class="command-cell command-text">
+                <div class="library-entry-copy">
+                    <button type="button" class="command-inspect-button library-entry-name" data-cmd-id="${this.escapeHtml(cmd.id)}" aria-controls="commandLibraryDetails"${selected ? ' aria-current="true"' : ''}>${this.escapeHtml(cmd.name)}</button>
                     <code>${this.escapeHtml(cmd.command + (cmd.parameters ? ` ${cmd.parameters}` : ''))}</code>
                 </div>
-                <div class="command-cell command-os-badges">
-                    ${cmd.os.map(os => `<span class="os-badge">${this.escapeHtml(this.osLabel(os))}</span>`).join('')}
-                </div>
-                <div class="command-cell command-source-label">
-                    <span class="material-icons" aria-hidden="true">${cmd.isSystem ? 'lock' : 'person'}</span>
-                    <span>${this.escapeHtml(window.i18n?.t(cmd.isSystem ? 'commands.sourceSystem' : 'commands.sourcePersonal') || (cmd.isSystem ? 'System' : 'Personal'))}</span>
-                </div>
-                <div class="command-cell command-actions">
-                    ${cmd.isSystem ? `
-                        <button type="button" class="btn-icon cmd-copy" data-cmd-id="${this.escapeHtml(cmd.id)}" title="${this.escapeHtml(window.SessionCommandLauncher.t('commands.copyToMine', 'Add to my commands'))}" aria-label="${this.escapeHtml(window.SessionCommandLauncher.t('commands.copyToMine', 'Add to my commands'))}"><span class="material-icons" aria-hidden="true">content_copy</span></button>
-                    ` : `
-                        <button type="button" class="btn-icon cmd-edit" data-cmd-id="${this.escapeHtml(cmd.id)}" title="${this.escapeHtml(window.SessionCommandLauncher.t('commands.edit', 'Edit'))}" aria-label="${this.escapeHtml(window.SessionCommandLauncher.t('commands.edit', 'Edit'))}"><span class="material-icons" aria-hidden="true">edit</span></button>
-                    `}
-                    <details class="command-row-menu"><summary class="btn-icon" aria-label="${this.escapeHtml(window.i18n?.t('common.actions') || 'Actions')}"><span class="material-icons" aria-hidden="true">more_horiz</span></summary><div class="command-row-menu-items" popover="auto">
-                        <button type="button" class="btn btn-secondary cmd-details" data-cmd-id="${this.escapeHtml(cmd.id)}">${this.escapeHtml(window.i18n?.t('commands.details') || 'Command details')}</button>
-                        ${cmd.isSystem ? '' : `<button type="button" class="btn btn-secondary cmd-delete" data-cmd-id="${this.escapeHtml(cmd.id)}">${this.escapeHtml(window.i18n?.t('commands.delete') || 'Delete')}</button>`}
-                    </div></details>
+                <div class="library-entry-actions">
+                    <button type="button" class="btn-icon ${action[0]}" data-cmd-id="${this.escapeHtml(cmd.id)}" title="${this.escapeHtml(action[2])}" aria-label="${this.escapeHtml(action[2])}"><span class="material-icons" aria-hidden="true">${action[1]}</span></button>
+                    ${cmd.isSystem ? '' : `<details class="command-row-menu"><summary class="btn-icon" aria-label="${this.escapeHtml(window.i18n?.t('common.actions') || 'Actions')}"><span class="material-icons" aria-hidden="true">more_horiz</span></summary><div class="command-row-menu-items" popover="auto">
+                        <button type="button" class="btn btn-secondary cmd-delete" data-cmd-id="${this.escapeHtml(cmd.id)}">${this.escapeHtml(window.i18n?.t('commands.delete') || 'Delete')}</button>
+                    </div></details>`}
                 </div>
             `;
-
-            row.classList.add('command-kind-command');
+            if (window.CommandDetails) row.prepend(window.CommandDetails.impactIcon(cmd));
             const favorite = window.CommandWorkspace?.favoriteButton?.('command', cmd.id);
-            if (favorite) row.querySelector('.command-star')?.append(favorite);
+            if (favorite) row.querySelector('.library-entry-actions button')?.after(favorite);
             const menu = row.querySelector('.command-row-menu');
             const menuItems = row.querySelector('.command-row-menu-items');
             if (menu && menuItems?.showPopover) {
@@ -476,7 +445,7 @@ const CommandLibrary = {
                 this.editCommand(cmdId);
             } else if (btn.classList.contains('cmd-delete')) {
                 this.deleteCommand(cmdId);
-            } else if (btn.classList.contains('command-inspect-button') || btn.classList.contains('cmd-details')) {
+            } else if (btn.classList.contains('command-inspect-button')) {
                 this.selectCommand(cmdId);
             }
         };
@@ -506,156 +475,18 @@ const CommandLibrary = {
     },
 
     selectCommand(commandId) {
-        if (!this.commands.some(command => command.id === commandId)) return;
+        const command = this.commands.find(item => item.id === commandId);
+        if (!command) return;
         this.selectedCommandId = commandId;
+        const panel = document.getElementById('commandLibraryPanel');
         document.getElementById('commandsList')?.querySelectorAll('[data-command-id]').forEach(row => {
             const selected = row.dataset.commandId === commandId;
             row.classList.toggle('is-selected', selected);
-            row.querySelector('.command-inspect-button')?.setAttribute('aria-expanded', String(selected));
+            const name = row.querySelector('.command-inspect-button');
+            if (selected) name?.setAttribute('aria-current', 'true'); else name?.removeAttribute('aria-current');
         });
-        this.renderCommandDetails();
-        document.getElementById('commandLibraryDetails')?.focus({preventScroll: true});
-    },
-
-    renderCommandDetails() {
-        const panel = document.getElementById('commandLibraryPanel');
-        if (!panel?.append) return;
-        const command = this.commands.find(item => item.id === this.selectedCommandId);
-        panel.classList.toggle('has-command-details', Boolean(command));
-        let details = document.getElementById('commandLibraryDetails');
-        if (!command) {
-            details?.remove();
-            return;
-        }
-        if (!details) {
-            details = document.createElement('aside');
-            details.id = 'commandLibraryDetails';
-            details.className = 'command-library-details';
-            details.tabIndex = -1;
-            details.setAttribute('aria-label', window.i18n?.t('commands.details') || 'Command details');
-            panel.append(details);
-        }
-        details.replaceChildren();
-        const header = document.createElement('div');
-        header.className = 'management-inspector-heading';
-        const title = document.createElement('h3');
-        title.textContent = command.name;
-        const close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'btn-icon inspector-return';
-        const closeIcon = document.createElement('span');
-        closeIcon.className = 'material-icons inspector-return-close';
-        closeIcon.setAttribute('aria-hidden', 'true');
-        closeIcon.textContent = 'close';
-        const arrow = document.createElement('span');
-        arrow.className = 'material-icons inspector-return-arrow';
-        arrow.setAttribute('aria-hidden', 'true');
-        arrow.textContent = 'arrow_back';
-        const label = document.createElement('span');
-        label.className = 'inspector-return-label';
-        label.textContent = window.i18n?.t('common.backToList') || 'Back to list';
-        close.append(closeIcon, arrow, label);
-        close.setAttribute('aria-label', label.textContent);
-        close.onclick = () => {
-            this.selectedCommandId = null;
-            this.renderCommandDetails();
-            document.getElementById('commandsList')?.querySelectorAll('[data-command-id]').forEach(row => {
-                row.classList.remove('is-selected');
-                const button = row.querySelector('.command-inspect-button');
-                button?.setAttribute('aria-expanded', 'false');
-                if (row.dataset.commandId === command.id) button?.focus({preventScroll: true});
-            });
-        };
-        header.append(title, close);
-        details.append(header);
-        const safety = this.commandSafety(command);
-        const field = (key, fallback, value, code = false) => {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'command-detail-field';
-            const label = document.createElement('h4');
-            label.textContent = window.i18n?.t(key) || fallback;
-            const content = document.createElement(code ? 'pre' : 'p');
-            content.textContent = value || '—';
-            wrapper.append(label, content);
-            return wrapper;
-        };
-        details.append(field('commands.command', 'Command', [command.command, command.parameters].filter(Boolean).join(' '), true));
-        const metadata = document.createElement('div');
-        metadata.className = 'command-detail-metadata';
-        const impact = document.createElement('span');
-        impact.className = 'command-impact-label';
-        impact.dataset.impact = safety?.impact || 'unknown';
-        impact.textContent = this.impactLabel(command);
-        const source = document.createElement('span');
-        source.className = 'command-source-label';
-        source.textContent = this.commandSourceLabel(command);
-        metadata.append(impact, source);
-        details.append(metadata);
-        const description = document.createElement('p');
-        description.className = 'command-detail-description';
-        description.textContent = command.description || '—';
-        details.append(description);
-        const prerequisites = document.createElement('p');
-        prerequisites.className = 'command-detail-prerequisites';
-        prerequisites.textContent = safety
-            ? `${window.i18n?.t('commandSafety.requires') || 'Required on target'}: ${safety.tool} · ${(command.os || ['all']).map(os => this.osLabel(os)).join(', ')}`
-            : `${window.i18n?.t('commands.operatingSystems') || 'Operating systems'}: ${(command.os || ['all']).map(os => this.osLabel(os)).join(', ')}`;
-        details.append(prerequisites);
-        const guidance = document.createElement('details');
-        guidance.className = 'command-detail-guidance';
-        const summary = document.createElement('summary');
-        summary.textContent = window.i18n?.t('commandSafety.guidance') || 'Usage and template details';
-        guidance.append(summary);
-        if (safety) {
-            for (const key of ['prerequisites', 'scope']) {
-                const note = document.createElement('p');
-                note.className = 'command-template-hint';
-                note.textContent = window.i18n?.t(`commandSafety.${key}`) || (key === 'scope'
-                    ? 'Impact describes this exact template, not a safety guarantee. Changed arguments, interactive actions and sudo can change the effect.'
-                    : 'Check the installed tool, shell, permissions and arguments before use.');
-                guidance.append(note);
-            }
-        }
-        if (command.parameters) {
-            guidance.append(field('commands.command', 'Command', command.command, true));
-            guidance.append(field('commands.parameters', 'Parameters', command.parameters, true));
-        }
-        if (command.isSystem && command.parameters) {
-            const notice = document.createElement('p');
-            notice.className = 'command-template-hint';
-            notice.textContent = window.i18n?.t('commands.templateHint') || 'Library defaults, not values detected on this host. Review arguments before insertion.';
-            details.append(notice);
-        }
-        const actions = document.createElement('div');
-        actions.className = 'management-inspector-actions';
-        const action = (key, fallback, callback, primary = false) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = `btn ${primary ? 'btn-primary' : 'btn-secondary'}`;
-            button.textContent = window.i18n?.t(key) || fallback;
-            button.onclick = callback;
-            actions.append(button);
-        };
-        if (command.isSystem) action('commands.copyToMine', 'Add to my commands', () => this.copyCommand(command.id), true);
-        else {
-            action('commands.edit', 'Edit', () => this.editCommand(command.id), true);
-            action('commands.delete', 'Delete', () => this.deleteCommand(command.id));
-        }
-        const favorite = window.CommandWorkspace?.favoriteButton?.('command', command.id);
-        if (favorite) actions.append(favorite);
-        details.append(actions);
-        const hint = document.createElement('p');
-        hint.className = 'command-execution-hint';
-        const hintIcon = document.createElement('span');
-        hintIcon.className = 'material-icons';
-        hintIcon.setAttribute('aria-hidden', 'true');
-        hintIcon.textContent = 'info';
-        const hintText = document.createElement('span');
-        hintText.setAttribute('data-i18n', 'commands.executionHint');
-        hintText.textContent = window.i18n?.t('commands.executionHint') || 'Run commands from the command tool in a session.';
-        hint.append(hintIcon, hintText);
-        guidance.append(hint);
-        details.append(guidance);
+        window.CommandDetails.show(panel, 'command', command);
+        window.CommandDetails.open(panel);
     },
 
     showAddCommandForm(options = {}) {

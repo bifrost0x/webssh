@@ -237,6 +237,7 @@
 
     const launcher = {
         buildLauncherEntries,
+        sessionLabel,
         createSessionCommandController,
         insertedMessage,
         controller: null,

@@ -30,9 +30,9 @@ test('compact command details reserve the view and return to the same searchable
     await command.click();
     expect(await page.locator('.commands-table-wrapper').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await page.setViewportSize({width: 1024, height: 720});
-    await expect(page.locator('.command-library-details')).toBeVisible();
+    await expect(page.locator('#commandLibraryDetails')).toBeVisible();
     await expect(page.locator('#commandLibraryPanel > .command-toolbar')).toBeHidden();
-    await page.locator('.command-library-details .management-inspector-heading button').click();
+    await page.locator('#commandLibraryDetails .detail-back').click();
     await expect(page.locator('#commandLibraryPanel > .command-toolbar')).toBeVisible();
     await expect(page.locator('.command-inspect-button').first()).toHaveText(title);
 });

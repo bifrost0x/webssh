@@ -17,7 +17,7 @@ test('impact guidance and template mutability remain distinct in all six languag
     runI18n({window, document:{addEventListener() {}}});
     for (const language of ['en','de','fr','es','vi','zh']) {
         window.i18n.currentLang = language;
-        const keys = ['recommended', 'all', 'read-only','changes-system','deletes-data','network-load','unknown','requires','prerequisites','scope'];
+        const keys = ['recommended', 'all', 'read-only','changes-system','deletes-data','network-load','unknown','requires','scope'];
         for (const key of keys) assert.notEqual(window.i18n.t(`commandSafety.${key}`), `commandSafety.${key}`, language);
         assert.notEqual(window.i18n.t('commands.systemSource'), window.i18n.t('commandSafety.read-only'));
     }

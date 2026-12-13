@@ -17,10 +17,11 @@ for (const width of [360, 390, 870, 1440, 3043]) {
         const actions = page.locator('#profileManagementView .management-panel-actions');
         const searchBox = await search.boundingBox();
         const actionsBox = await actions.boundingBox();
-        if (width > 1150) {
-            expect(Math.abs(actionsBox.y - searchBox.y)).toBeLessThanOrEqual(1);
-            expect(actionsBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width);
-        } else expect(actionsBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
+        // "New host" stands next to the search, the menus below both.
+        const newHostBox = await page.locator('#newProfileBtn').boundingBox();
+        expect(Math.abs(newHostBox.y - searchBox.y)).toBeLessThanOrEqual(4);
+        expect(newHostBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width);
+        expect(actionsBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
         const menus = actions.locator('.management-toolbar-menu');
         await expect(menus).toHaveCount(2);
         await expect(menus.nth(0).locator('summary')).toBeInViewport();
@@ -44,10 +45,16 @@ for (const width of [360, 390, 870, 1440, 3043]) {
         await search.fill('');
         await search.focus();
         await page.keyboard.press('Tab');
+        await expect(page.locator('#newProfileBtn')).toBeFocused();
+        await page.keyboard.press('Tab');
         await expect(menus.nth(0).locator('summary')).toBeFocused();
         await page.keyboard.press('Enter');
         await page.keyboard.press('Tab');
         await expect(page.locator('#profileDensityBtn')).toBeFocused();
+        const menuBox = await page.locator('#profileDensityBtn').boundingBox();
+        const pageBox = await page.locator('#profileManagementModal').boundingBox();
+        expect(menuBox.x).toBeGreaterThanOrEqual(pageBox.x);
+        expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(pageBox.x + pageBox.width);
         await page.locator('#profileDensityBtn').click();
         await expect(page.locator('#profileDensityBtn')).toHaveAttribute('aria-pressed', 'true');
         await menus.nth(0).locator('summary').click();
@@ -94,8 +101,7 @@ for (const width of [360, 870, 3043]) {
         await expect(page.locator('#newProfileBtn')).toBeInViewport();
         const search = await page.locator('#profileSearchInput').boundingBox();
         const actions = await page.locator('#profileManagementView .management-panel-actions').boundingBox();
-        if (width > 1150) expect(Math.abs(actions.y - search.y)).toBeLessThanOrEqual(1);
-        else expect(actions.y).toBeGreaterThanOrEqual(search.y + search.height);
+        expect(actions.y).toBeGreaterThanOrEqual(search.y + search.height);
         await assertNoExternalRequests(page);
     });
 }

@@ -74,6 +74,9 @@
                             <span class="sr-only" data-i18n="commands.searchPlaceholder">Search commands, parameters, or descriptions...</span>
                             <input type="search" id="commandSearchInput" class="form-control" data-i18n-placeholder="commands.searchPlaceholder" placeholder="Search commands, parameters, or descriptions...">
                         </label>
+                        <div class="management-panel-actions">
+                            <button class="btn btn-primary" id="addCommandBtn"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="commands.addCommand">Add Command</span></button>
+                        </div>
                     <div class="os-filter-toolbar">
                         <span data-i18n="commands.filterByOs">Filter by OS:</span>
                         <div class="os-filter-buttons">
@@ -84,29 +87,18 @@
                             <button class="os-filter-btn" data-os="windows">Windows</button>
                         </div>
                     </div>
-                        <div class="management-panel-actions">
-                            <button class="btn btn-primary" id="addCommandBtn"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="commands.addCommand">Add Command</span></button>
-                        </div>
                     </div>
                     <div class="commands-table-wrapper">
-                        <div class="commands-table-header">
-                            <div class="command-cell command-name" data-i18n="commands.name">Name</div>
-                            <div class="command-cell command-text" data-i18n="commands.command">Command</div>
-                            <div class="command-cell command-params" data-i18n="commands.parameters">Parameters</div>
-                            <div class="command-cell command-desc" data-i18n="commands.description">Description</div>
-                            <div class="command-cell command-actions" data-i18n="commands.actions">Actions</div>
-                        </div>
                         <div class="commands-table-body" id="commandsList"></div>
                     </div>
-                    <div class="command-help">
-                        <p><span class="material-icons" aria-hidden="true">lock</span><span data-i18n="commands.helpSystem">System commands (gray background) are read-only. User commands can be edited or deleted.</span></p>
-                    </div>
+                    <aside id="commandLibraryDetails" class="detail-view" tabindex="-1"></aside>
                 </section>
 
                 <section id="commandFavoritesPanel" class="command-workspace-panel hidden" role="tabpanel" aria-labelledby="commandFavoritesTab">
                     <div class="management-panel-heading"><h3 data-i18n="sessionCommands.favorites">Favorites</h3><p data-i18n="commands.favoritesHint">Your starred commands and command sets. Their original type stays visible.</p></div>
-                    <label class="management-search-control" for="commandFavoritesSearch"><span class="material-icons" aria-hidden="true">search</span><span class="sr-only" data-i18n="commands.searchFavorites">Search favorites</span><input id="commandFavoritesSearch" class="form-control" type="search" data-i18n-placeholder="commands.searchFavorites" placeholder="Search favorites"></label>
+                    <div class="command-toolbar management-panel-toolbar"><label class="management-search-control" for="commandFavoritesSearch"><span class="material-icons" aria-hidden="true">search</span><span class="sr-only" data-i18n="commands.searchFavorites">Search favorites</span><input id="commandFavoritesSearch" class="form-control" type="search" data-i18n-placeholder="commands.searchFavorites" placeholder="Search favorites"></label></div>
                     <div id="commandFavoritesList" class="command-favorites-list"></div>
+                    <aside id="commandFavoritesDetails" class="detail-view" tabindex="-1"></aside>
                 </section>
 
                 <section id="commandSetsPanel" class="command-workspace-panel command-set-modal-body" role="tabpanel" aria-labelledby="commandSetsTab" aria-describedby="commandSetManagementHint">
@@ -118,11 +110,12 @@
                     <div class="command-set-search-toolbar management-panel-toolbar">
                         <label class="management-search-control" for="commandSetManagementSearch"><span class="material-icons" aria-hidden="true">search</span><span class="sr-only" data-i18n="commandSets.search">Search command sets</span><input id="commandSetManagementSearch" class="form-control" type="search" data-i18n-placeholder="commandSets.search" placeholder="Search command sets"></label>
                         <div class="management-panel-actions">
-                            <button type="button" id="newCommandSetBtn" class="btn btn-primary" data-i18n="commandSets.create">Create command set</button>
+                            <button type="button" id="newCommandSetBtn" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="commandSets.create">Create command set</span></button>
                         </div>
+                        <label class="command-set-usage-filter" for="commandSetUsageFilter"><span data-i18n="commandSets.usage">Usage</span><select id="commandSetUsageFilter" class="form-control"><option value="all" data-i18n="commandSets.usageAll">All sets</option><option value="startup" data-i18n="commandSets.usageStartup">Available on connect</option><option value="interactive" data-i18n="commandSets.interactiveOnly">Requires manual launch</option></select></label>
                     </div>
-                    <label class="command-set-usage-filter" for="commandSetUsageFilter"><span data-i18n="commandSets.usage">Usage</span><select id="commandSetUsageFilter" class="form-control"><option value="all" data-i18n="commandSets.usageAll">All sets</option><option value="startup" data-i18n="commandSets.usageStartup">Available on connect</option><option value="interactive" data-i18n="commandSets.interactiveOnly">Requires manual launch</option></select></label>
                     <div id="commandSetManagementList" class="command-set-management-list"></div>
+                    <aside id="commandSetDetails" class="detail-view" tabindex="-1"></aside>
                 </section>
 
                 <section id="commandSetEditorView" class="hidden">

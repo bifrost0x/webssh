@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {assertNoExternalRequests, login, openProfileManagement, csrfToken} = require('./helpers');
+const {assertNoExternalRequests, editHost, login, openProfileManagement, csrfToken} = require('./helpers');
 
 /** Serve the global settings from memory and record what the page writes. */
 async function mockSettings(page, values, answer = body => body) {
@@ -93,7 +93,7 @@ async function setIntegration(page, enabled) {
 async function openHostEditor(page, name) {
     await openProfileManagement(page);
     if (name) {
-        await page.locator('.profile-management-item').filter({hasText: name}).locator('.profile-inspect-button').click();
+        await editHost(page, page.locator('.profile-management-item').filter({hasText: name}).locator('.profile-inspect-button'));
     } else {
         await page.locator('#newProfileBtn').click();
     }

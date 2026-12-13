@@ -1,11 +1,11 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-test('native automation is a reusable workspace with inline command editing and a schedule inspector',()=>{
+test('native automation asks for steps, hosts and time on one page',()=>{
  const html=fs.readFileSync('internal/httpapi/pages/automation_workspace.gohtml','utf8');
  assert.match(html,/id="automationScheduleInspector"/);
  assert.match(html,/id="scheduleFrequency"/);
- assert.match(html,/data-inspector="step"/);
+ for(const section of ['editor','targets','schedule']) assert.match(html,new RegExp(`data-section="${section}"`));
  assert.doesNotMatch(html,/data-auto-tab="credentials"/);
  const js=fs.readFileSync('static/js/automation.js','utf8');
  assert.match(js,/WebSSHAutomation/);

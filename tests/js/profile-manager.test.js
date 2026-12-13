@@ -28,7 +28,8 @@ test('leaving a host editor protects dirty edits and ignores a stale discard dec
     let confirmCount = 0;
     let left = 0;
     const manager = loadProfileManager({document: {
-        getElementById: () => ({classList: {contains: () => true}}),
+        getElementById: () => ({classList: {contains: () => true}, getClientRects: () => []}),
+        querySelector: () => null,
         querySelectorAll: () => [],
     }});
     manager.editorBaseline = 'saved';
@@ -297,7 +298,7 @@ test('collapse all stays inactive while search results are expanded', () => {
 test('opening Hosts focuses the saved connection search', () => {
     let focused = null;
     const modal = {
-        classList: {contains() { return false; }},
+        classList: {contains() { return false; }, remove() {}},
         querySelector(selector) {
             if (selector === '#profileSearchInput') {
                 return {focus() { focused = 'search'; }};

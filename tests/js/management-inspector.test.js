@@ -11,9 +11,11 @@ function element(tag = 'div') {
         append(...children) {for (const child of children) {child.parent = this; this.children.push(child);}},
         replaceChildren(...children) {this.children = []; this.append(...children);},
         setAttribute(key, value) {this.attributes[key] = value;},
+        appendChild(child) {this.append(child);},
         remove() {this.parent.children = this.parent.children.filter(child => child !== this);},
         focus() {this.focused = true;},
         querySelectorAll() {return [];},
+        closest() {return null;},
     };
 }
 
@@ -26,9 +28,12 @@ function libraryState() {
         if (id === 'commandsList') return list;
         return find(panel, id);
     }};
-    const window = {CommandWorkspace: {favoriteButton: () => element('favorite')}};
+    const shown = [];
+    const window = {CommandWorkspace: {favoriteButton: () => element('favorite')},
+        CommandDetails: {show: (...args) => shown.push(args), open() {}}};
     vm.runInNewContext(fs.readFileSync('static/js/command-library.js', 'utf8'), {window, document});
     const library = window.CommandLibrary;
+    library.shown = shown;
     library.commands = [
         {id: 'system', name: '<img onerror=bad>', command: 'df', parameters: '-h', description: 'Disk usage', os: ['linux'], isSystem: true},
         {id: 'personal', name: 'Mine', command: 'echo', parameters: 'safe', description: 'Personal command', os: ['all']},
@@ -36,47 +41,45 @@ function libraryState() {
     return {library, panel, document, window};
 }
 
-test('system details preserve literal remote text and offer own-copy without execution', () => {
+test('choosing a command shows it in the details and marks its row', () => {
     const {library, panel, document} = libraryState();
-    const copied = [];
-    library.copyCommand = id => copied.push(id);
+    const row = (id, name) => ({dataset: {commandId: id}, classList: element().classList, querySelector: () => name});
+    const name = () => Object.assign(element('button'), {removeAttribute(key) {delete this.attributes[key];}});
+    const names = {system: name(), personal: name()};
+    const rows = Object.entries(names).map(([id, button]) => row(id, button));
+    document.getElementById('commandsList').querySelectorAll = () => rows;
     library.selectCommand('system');
-    const details = document.getElementById('commandLibraryDetails');
-    assert.ok(panel.classList.contains('has-command-details'));
-    assert.equal(details.children[0].children[0].textContent, '<img onerror=bad>');
-    assert.equal(details.children.find(child => child.className === 'command-detail-metadata').children[1].textContent, 'System · fixed template');
-    assert.equal(details.children.filter(child => child.className === 'command-detail-field')[0].children[1].textContent, 'df -h');
-    const guidance = details.children.find(child => child.className === 'command-detail-guidance');
-    assert.equal(guidance.tag, 'details');
-    assert.equal(guidance.open, undefined);
-    assert.equal(guidance.children.find(child => child.tag === 'summary').textContent, 'Usage and template details');
-    assert.equal(guidance.children.filter(child => child.className === 'command-detail-field')[1].children[1].textContent, '-h');
-    const actions = details.children.find(child => child.className === 'management-inspector-actions');
-    assert.deepEqual(actions.children.map(child => child.textContent).filter(Boolean), ['Add to my commands']);
-    actions.children[0].onclick();
-    assert.deepEqual(copied, ['system']);
-    details.children[0].children[1].onclick();
-    assert.equal(document.getElementById('commandLibraryDetails'), undefined);
-    assert.equal(library.selectedCommandId, null);
+    library.selectCommand('personal');
+    assert.equal(library.selectedCommandId, 'personal');
+    assert.deepEqual(library.shown.map(([target, type, command]) => [target === panel, type, command.id]),
+        [[true, 'command', 'system'], [true, 'command', 'personal']]);
+    assert.deepEqual(rows.map(item => item.classList.contains('is-selected')), [false, true]);
+    assert.deepEqual(names.system.attributes, {});
+    assert.deepEqual(names.personal.attributes, {'aria-current': 'true'});
+    library.selectCommand('missing');
+    assert.equal(library.selectedCommandId, 'personal');
 });
 
-test('personal command details retain edit and delete actions and a catalog refresh updates selection', () => {
-    const {library, document} = libraryState();
-    const calls = [];
-    library.editCommand = id => calls.push(['edit', id]);
-    library.deleteCommand = id => calls.push(['delete', id]);
+test('the details follow the filtered list and go back to it when their command is gone', () => {
+    const {library, panel} = libraryState();
+    library.renderNextChunk = () => {};
+    library.filteredCommands = library.commands;
+    library.renderCommandsList();
+    assert.equal(library.selectedCommandId, 'system');
     library.selectCommand('personal');
-    let details = document.getElementById('commandLibraryDetails');
-    assert.equal(details.children.find(child => child.className === 'command-detail-metadata').children[1].textContent, 'Personal');
-    const actions = details.children.find(child => child.className === 'management-inspector-actions');
-    actions.children[0].onclick();
-    actions.children[1].onclick();
-    assert.deepEqual(calls, [['edit', 'personal'], ['delete', 'personal']]);
+    panel.classList.add('has-details');
     library.commands[1].description = 'Updated safely';
-    library.renderCommandDetails();
-    details = document.getElementById('commandLibraryDetails');
-    assert.equal(details.children.filter(child => child.className === 'command-detail-field')[0].children[1].textContent, 'echo safe');
-    assert.equal(details.children.find(child => child.className === 'command-detail-description').textContent, 'Updated safely');
+    library.renderCommandsList();
+    assert.equal(library.shown.at(-1)[2].description, 'Updated safely');
+    assert.ok(panel.classList.contains('has-details'));
+    library.filteredCommands = [library.commands[0]];
+    library.renderCommandsList();
+    assert.equal(library.shown.at(-1)[2].id, 'system');
+    assert.equal(panel.classList.contains('has-details'), false);
+    library.filteredCommands = [];
+    library.renderCommandsList();
+    assert.equal(library.shown.at(-1)[2], null);
+    assert.equal(library.selectedCommandId, null);
 });
 
 test('the compact catalog loads subsequent chunks from its scrolling wrapper', () => {

@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, editWorkflow, showWorkflow} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -27,13 +27,12 @@ async function openWorkflow(page, schedule) {
         return route.fulfill({json: {success: true}});
     });
     await page.goto('/automation');
-    await page.locator('[data-auto-tab=runbooks]').click();
-    await expect(page.locator('#runbookName')).toHaveValue('Patch');
     return state;
 }
 
 test('saving a changed workflow names the schedules that need a new approval', async ({page}) => {
     const state = await openWorkflow(page, {next_due: '2030-01-01T03:00:00Z'});
+    await editWorkflow(page, 'Patch');
     await page.locator('#saveRunbook').click();
     await expect.poll(() => state.saved).toBe(1);
     await expect(page.locator('#automationNotice')).not.toContainText('approve');
@@ -44,12 +43,14 @@ test('saving a changed workflow names the schedules that need a new approval', a
     await expect(page.locator('#automationNotice')).toContainText('03:00 · UTC');
     await expect(page.locator('#automationNotice')).toBeInViewport();
     await page.locator('#automationNotice').getByRole('button', {name: 'Open schedules'}).click();
-    await expect(page.locator('#scheduleList')).toContainText('Review required');
-    await expect(page.locator('#scheduleList')).not.toContainText('Next run');
+    await expect(page.locator('#workflowDetail .automation-schedule')).toContainText('Review required');
+    await expect(page.locator('#workflowDetail .automation-schedule')).not.toContainText('Next run');
+    await expect(page.locator('#runbookList')).toContainText('Review required');
 });
 
 test('a change that stops a scheduled run asks first', async ({page}) => {
     const state = await openWorkflow(page, {running: true, last_status: 'running'});
+    await editWorkflow(page, 'Patch');
     await page.locator('#runbookName').fill('Patch hosts');
     await page.locator('#saveRunbook').click();
     const prompt = page.locator('#automationPrompt');
@@ -65,16 +66,18 @@ test('a change that stops a scheduled run asks first', async ({page}) => {
 
 test('deleting a workflow names its schedules and leaves a clear way out', async ({page}) => {
     const state = await openWorkflow(page, {running: true, last_status: 'running'});
-    await page.locator('#deleteRunbook').click();
+    await (await showWorkflow(page, 'Patch')).getByRole('button', {name: 'Delete workflow', exact: true}).click();
     const prompt = page.locator('#automationPrompt');
     await expect(prompt).toContainText('03:00 · UTC');
     await expect(prompt).toContainText('A scheduled run is in progress');
     await prompt.getByRole('button', {name: 'Delete', exact: true}).click();
     await expect.poll(() => state.deleted).toBe(1);
-    await page.locator('[data-auto-tab=schedules]').click();
-    await page.locator('#scheduleList').getByRole('button', {name: 'Review schedule', exact: true}).click();
-    await expect(page.locator('#automationError')).toContainText('was deleted');
-    await expect(page.locator('#scheduleList')).toBeVisible();
+    // The schedule outlives its workflow and stays in the list until it is deleted.
+    const detail = await showWorkflow(page, 'Patch');
+    await expect(detail).toContainText('The workflow of this schedule was deleted');
+    await expect(detail.getByRole('button', {name: 'Execute now', exact: true})).toHaveCount(0);
+    await expect(detail.getByRole('button', {name: 'Change', exact: true})).toHaveCount(0);
+    await expect(detail.locator('.automation-schedule').getByRole('button', {name: 'Delete', exact: true})).toBeVisible();
 });
 
 test('a schedule that stopped names the change and is approved again in place', async ({page}) => {
@@ -86,8 +89,7 @@ test('a schedule that stopped names the change and is approved again in place', 
             runbook: {name: 'Patch', steps: [{name: 'Identity', command: 'id', timeout: 30}]},
             targets: [{name: 'Host', host: 'host.invalid', username: 'op', port: 22}]}});
     });
-    await page.locator('[data-auto-tab=schedules]').click();
-    const list = page.locator('#scheduleList');
+    const list = (await showWorkflow(page, 'Patch')).locator('.automation-schedule');
     await expect(list).toContainText('Host: The connection of this host was changed after the approval.');
     await list.getByRole('button', {name: 'Approve again', exact: true}).click();
     await expect(page.locator('#scheduleReview')).toContainText('op@host.invalid:22');
@@ -96,7 +98,26 @@ test('a schedule that stopped names the change and is approved again in place', 
 
 test('a schedule without its workflow offers no new approval', async ({page}) => {
     await openWorkflow(page, {enabled: false, last_status: 'needs_review', review_reason: 'workflow_deleted', review_host: null});
-    await page.locator('[data-auto-tab=schedules]').click();
-    await expect(page.locator('#scheduleList')).toContainText('The workflow was deleted.');
-    await expect(page.locator('#scheduleList').getByRole('button', {name: 'Approve again', exact: true})).toHaveCount(0);
+    const detail = await showWorkflow(page, 'Patch');
+    await expect(detail).toContainText('The workflow was deleted.');
+    await expect(detail.getByRole('button', {name: 'Approve again', exact: true})).toHaveCount(0);
+});
+
+test('with several schedules each one can run on its own hosts', async ({page}) => {
+    const state = await openWorkflow(page, {});
+    const asked = [];
+    await page.route('**/api/automation/schedules/*/preview-run', route => {
+        asked.push(new URL(route.request().url()).pathname.split('/').at(-2));
+        return route.fulfill({json: {intent: 'one', confirmation: '1', runbook: {name: 'Patch', steps: [{name: 'Identity', command: 'id', timeout: 30}]},
+            targets: [{name: 'Host', host: 'host.invalid', username: 'op', port: 22}]}});
+    });
+    const rows = (await showWorkflow(page, 'Patch')).locator('.automation-schedule');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.getByRole('button', {name: 'Execute now', exact: true})).toHaveCount(0);
+    state.schedules = [...state.schedules, {...state.schedules[0], id: 'weekly', cron: '0 4 * * 0'}];
+    await page.evaluate(() => window.WebSSHAutomation.activate());
+    await expect(rows).toHaveCount(2);
+    await rows.filter({hasText: '04:00'}).getByRole('button', {name: 'Execute now', exact: true}).click();
+    await expect(page.locator('#runPreview')).toContainText('op@host.invalid:22');
+    expect(asked).toEqual(['weekly']);
 });

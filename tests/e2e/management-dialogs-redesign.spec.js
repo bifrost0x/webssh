@@ -1,10 +1,10 @@
 const { test, expect } = require('playwright/test');
 const {
     assertNoExternalRequests,
+    editHost,
     login,
     openProfileManagement,
-    reviewScreenshot,
-} = require('./helpers');
+    reviewScreenshot, pageEntered} = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
     await login(page);
@@ -14,14 +14,24 @@ test.afterEach(async ({ page }) => {
     await assertNoExternalRequests(page);
 });
 
-test('host reference capture retains fixture identity and separate resource columns', async ({page}) => {
+test('the chosen host shows its details and its editor beside the list', async ({page}) => {
     await page.setViewportSize({width: 1586, height: 991});
     await openProfileManagement(page);
-    await page.locator('.profile-inspect-button').filter({hasText: /^Usable key$/}).click();
+    const row = page.locator('.profile-inspect-button').filter({hasText: /^Usable key$/});
+    await row.click();
+    const details = page.locator('#profileDetailView');
+    await expect(row).toHaveAttribute('aria-current', 'true');
+    await expect(details.locator('h2')).toHaveText('Usable key');
+    await expect(details).toContainText('keyuser@');
+    await expect(page.locator('#profileEditorView')).toBeHidden();
+    await pageEntered(page);
+    const list = await page.locator('#profileManagementView').boundingBox();
+    expect((await details.boundingBox()).x).toBeGreaterThanOrEqual(list.x + list.width);
+    await editHost(page, row);
     await expect(page.locator('#profileConnectionDetailsTitle')).toHaveText('Usable key');
-    expect((await page.locator('#profileEditorView').boundingBox()).width).toBeCloseTo(420, 0);
+    expect((await page.locator('#profileEditorView').boundingBox()).x).toBeGreaterThanOrEqual(list.x + list.width);
+    await expect(details).toBeHidden();
     expect((await page.locator('label[for="profileEditorAuthType"]').boundingBox()).height).toBeLessThan(30);
-    await expect(page.locator('.profile-management-columns > span')).toHaveCount(6);
     await expect(page.locator('#profileEditorUsername')).toHaveValue('keyuser');
     await page.locator('#profileConnectionDetailsTitle').click();
     await reviewScreenshot(page, {path: test.info().outputPath('hosts-reference-render.png')});
@@ -80,7 +90,9 @@ test('host inspector protects a dirty selection and persists explicit saves with
         const selected = page.locator('.profile-inspect-button').filter({hasText: name});
         await expect(selected).toBeVisible();
         profileId = await selected.getAttribute('data-profile-id');
-        await selected.click();
+        // A saved host is the chosen one.
+        await expect(selected).toHaveAttribute('aria-current', 'true');
+        await editHost(page, selected);
         await expect(page.locator('#profileManagementView')).toBeVisible();
         await expect(page.locator('#profileAdvancedSettingsCard')).not.toHaveAttribute('open');
         const bounds = await page.locator('#profileManagementModal').evaluate(modal => ({
@@ -97,10 +109,10 @@ test('host inspector protects a dirty selection and persists explicit saves with
         await expect(page.locator('#profileEditorUsername')).toHaveValue('edited');
         await expect(page.locator('#profileEditorId')).toHaveValue(profileId);
         await page.locator('#profileEditorForm').getByRole('button', {name: 'Save', exact: true}).click();
-        await expect(selected.locator('..')).toContainText('edited@inspector.example');
+        await expect(page.locator('#profileDetailView')).toContainText('edited@inspector.example');
         await page.reload();
         await openProfileManagement(page);
-        await selected.click();
+        await editHost(page, selected);
         await expect(page.locator('#profileEditorUsername')).toHaveValue('edited');
         expect(await page.evaluate(() => Object.keys(SessionManager.sessions).length)).toBe(0);
     } finally {

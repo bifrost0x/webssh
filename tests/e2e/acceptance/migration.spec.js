@@ -101,7 +101,7 @@ test('the previous password and TOTP sign in, and hosts, key and host key are th
     await ui.openHosts(page);
     await expect(ui.hostRow(page, facts.hosts.key)).toBeVisible();
     await expect(ui.hostRow(page, facts.hosts.password)).toBeVisible();
-    await ui.hostRow(page, facts.hosts.key).click();
+    await ui.editHost(page, facts.hosts.key);
     await expect(page.locator('#profileEditorUsername')).toHaveValue(facts.ssh_users.key);
     await expect(page.locator('#profileEditorAuthType')).toHaveValue('key');
     await expect(page.locator('#profileEditorKeySelect option:checked')).toContainText(facts.key_name);

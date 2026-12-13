@@ -163,13 +163,6 @@ func public(r scheduleRow) jsontext.Value {
 	})
 }
 
-func textOrNull(s string) jsontext.Value {
-	if s == "" {
-		return jsontext.Value("null")
-	}
-	return pyjson.String(s)
-}
-
 // owned returns the user's schedules whose approval belongs to the
 // account as it is now (not to an earlier account with the same id).
 func (s *Schedules) owned(ctx context.Context, tx *store.Tx, userID int64, where string, args ...any) ([]scheduleRow, error) {

@@ -288,9 +288,20 @@ All of this uses only what detection read while you were connected anyway.
 Facts that are missing or outside the fixed catalogs are left out, and a host
 that was never detected is shown as a Server without services.
 
+## Hosts view
+
+![Hosts view with the host list on the left and connection, host profile and notes of the chosen host beside it](https://github.com/bifrost0x/webssh/blob/main/assets/hosts.png?raw=true)
+
+**Hosts** lists the saved hosts on the left and shows the chosen one beside
+them: address, sign-in method, route, what runs after connecting, the detected
+platform with its services, and the private notes. **Connect** and **Edit** are
+in the same place; the editor opens there as well and asks before it discards
+changes. On narrow screens the list and the details take turns, and **Back to
+list** returns to the same host.
+
 ## Favorites and groups
 
-The connection manager provides:
+The host list provides:
 
 - a Favorites section;
 - named flat groups;
@@ -428,6 +439,13 @@ The command library stores named commands and optional operating-system scope:
 OS-aware filtering helps present relevant commands after the remote system is
 detected. A stored command remains text; review it before sending it to a
 terminal.
+
+**Commands** shows the list on the left and the chosen command beside it: the
+exact text, its known effect, the required tool, and the command sets and hosts
+that use it. Other parameters can be tried there; they change the preview, not
+the saved command. With a connected session, **Insert into** puts the text at
+its prompt, and nothing runs before you press Enter in the terminal. Favorites
+and command sets have the same layout.
 
 ## Command sets
 

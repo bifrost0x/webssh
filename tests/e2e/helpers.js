@@ -192,6 +192,13 @@ async function openProfileManagement(page) {
     await expect(page.locator('#profileManagementView')).not.toHaveClass(/hidden/);
 }
 
+// Choose a saved host in the list and open it in the editor.
+async function editHost(page, row) {
+    await row.click();
+    await page.locator('#profileDetailView [data-profile-action="edit"]').click();
+    await expect(page.locator('#profileEditorForm')).toBeVisible();
+}
+
 async function openKeyManagement(page) {
     await openProfileManagement(page);
     await page.locator('#profileManagementModal [data-connection-asset="keys"]').click();
@@ -286,7 +293,37 @@ async function csrfToken(page) {
     return page.locator('meta[name="csrf-token"]').getAttribute('content');
 }
 
+// Automation: the editor with a new workflow, empty or from an example, a
+// command set ("set:<id>") or with a saved one.
+async function newWorkflow(page, template = '') {
+    await expect(page.locator('#automationApp')).not.toHaveAttribute('inert', '');
+    if (!await page.locator('#workflowStart').isVisible()) await page.locator('#newRunbook').click();
+    await page.locator(`#workflowTemplates [data-template="${template}"]`).click();
+}
+async function showWorkflow(page, name) {
+    await expect(page.locator('#automationApp')).not.toHaveAttribute('inert', '');
+    const back = page.locator('#workflowDetail .automation-detail-back');
+    if (await back.isVisible()) await back.click();
+    await page.locator('#runbookList .automation-library-entry').filter({hasText: name}).click();
+    return page.locator('#workflowDetail');
+}
+async function editWorkflow(page, name) {
+    await (await showWorkflow(page, name)).getByRole('button', {name: 'Edit', exact: true}).click();
+    await expect(page.locator('#auto-runbooks')).toBeVisible();
+}
+// The command of the open step.
+const stepCommand = page => page.locator('.automation-step.is-active textarea');
+async function runOnSchedule(page) {
+    await page.locator('[name="automationWhen"][value="schedule"]').check();
+}
+
 module.exports = {
+    editHost,
+    newWorkflow,
+    showWorkflow,
+    editWorkflow,
+    stepCommand,
+    runOnSchedule,
     THEMES,
     csrfToken,
     assertRouteGeometry,

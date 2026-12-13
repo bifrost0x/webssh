@@ -41,7 +41,7 @@ test('both command filters can be used at every width', async ({page}) => {
         }
     }
     await page.locator('#commandsList .command-inspect-button').first().click();
-    await expect(page.locator('#commandLibraryPanel')).toHaveClass(/has-command-details/);
+    await expect(page.locator('#commandLibraryPanel')).toHaveClass(/has-details/);
     for (const width of [1150, 1280, 1440]) {
         await page.setViewportSize({width, height: 800});
         expect(await overlaps(page, parts), `details at ${width}px`).toEqual([]);

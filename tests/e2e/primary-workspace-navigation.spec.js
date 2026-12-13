@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { assertNoExternalRequests, login } = require('./helpers');
+const { assertNoExternalRequests, login, pageEntered } = require('./helpers');
 
 test.use({ viewport: { width: 1440, height: 1024 } });
 
@@ -12,6 +12,7 @@ test.afterEach(async ({ page }) => {
 });
 
 async function resourceNavigationGeometry(page, modalId) {
+    await pageEntered(page);
     return page.locator(`${modalId} .connection-asset-nav`).evaluate(nav => {
         const navRect = nav.getBoundingClientRect();
         const titleRect = nav.querySelector('.management-resource-title').getBoundingClientRect();
@@ -28,6 +29,7 @@ async function resourceNavigationGeometry(page, modalId) {
 }
 
 async function managementPanelGeometry(page, panelId, contentSelector) {
+    await pageEntered(page);
     return page.locator(panelId).evaluate((panel, contentSelector) => {
         const heading = panel.querySelector('.management-panel-heading').getBoundingClientRect();
         const toolbar = panel.querySelector('.management-panel-toolbar').getBoundingClientRect();
@@ -60,7 +62,6 @@ function expectManagementPanelHierarchy(geometry, { stackedActions = false } = {
     if (stackedActions) {
         expect(geometry.actionsTop).toBeGreaterThanOrEqual(geometry.searchBottom);
         expect(Math.abs(geometry.searchLeft - geometry.actionsLeft)).toBeLessThanOrEqual(1);
-        expect(geometry.searchWidth).toBeGreaterThanOrEqual(geometry.toolbarWidth - 1);
     } else {
         expect(Math.abs(geometry.searchCenter - geometry.actionsCenter)).toBeLessThanOrEqual(1);
     }
@@ -101,7 +102,7 @@ test('Hosts, File Manager, and Commands share the main surface while Workspaces 
         page,
         '#profileManagementView',
         '#profileManagementList',
-    ));
+    ), { stackedActions: true });
 
     await page.locator('#profileManagementModal .connection-asset-nav [data-connection-asset="jump-hosts"]').click();
     await expect(page.locator('#jumpHostManagementModal')).toBeVisible();

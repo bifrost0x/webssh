@@ -1,9 +1,11 @@
 package automation
 
 import (
+	"encoding/json/jsontext"
 	"errors"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/pyjson"
 )
 
 // Reasons why an approval no longer holds, as the list of schedules names
@@ -38,4 +40,11 @@ func approvalReason(err error) (reason, host string) {
 		return e.reason, e.host
 	}
 	return string(fault.CodeOf(err)), ""
+}
+
+func textOrNull(s string) jsontext.Value {
+	if s == "" {
+		return jsontext.Value("null")
+	}
+	return pyjson.String(s)
 }

@@ -96,19 +96,17 @@ body.webssh-ui {
     border-color: var(--ws2-border);
 }
 .webssh-ui :is(.profile-editor-actions, .command-set-editor-actions) { background: var(--ws2-surface); border-color: var(--ws2-border); }
-.webssh-ui :is(.key-item, .command-set-management-item, .command-set-step, .command-set-library-item) {
+.webssh-ui :is(.key-item, .command-set-step, .command-set-library-item) {
     background: var(--ws2-canvas);
     border-color: var(--ws2-border);
     border-radius: 5px;
     box-shadow: none;
 }
-.webssh-ui :is(.key-item, .command-set-management-item):hover { background: var(--ws2-row-hover); border-color: var(--ws2-border-strong); }
-.webssh-ui :is(.key-info) { color: var(--ws2-text-secondary); }
-.webssh-ui :is(.command-set-preview, .command-set-sudo-option, .command-help) { background: var(--ws2-panel); border-color: var(--ws2-border); }
-.webssh-ui .command-row { background: var(--ws2-surface); border-color: var(--ws2-border); border-radius: 5px; box-shadow: none; }
-.webssh-ui .command-row:hover { background: var(--ws2-row-hover); border-color: var(--ws2-border-strong); }
+.webssh-ui .key-item:hover { background: var(--ws2-row-hover); border-color: var(--ws2-border-strong); }
+.webssh-ui .key-info { color: var(--ws2-text-secondary); }
+.webssh-ui :is(.command-set-preview, .command-set-sudo-option) { background: var(--ws2-panel); border-color: var(--ws2-border); }
 .webssh-ui :is(.command-text, .command-params) code { background: var(--ws2-canvas); color: var(--ws2-text-secondary); }
-.webssh-ui :is(.commands-table-header, .command-toolbar) { color: var(--ws2-text-muted); border-color: var(--ws2-border); }
+.webssh-ui .command-toolbar { color: var(--ws2-text-muted); border-color: var(--ws2-border); }
 .webssh-ui .primary-workspace-surface :is(.connection-asset-nav, .command-workspace-tabs) {
     background: var(--ws2-canvas);
     border-color: var(--ws2-border);
@@ -131,8 +129,8 @@ body.webssh-ui {
 .webssh-ui :is(.fm-file-item, .fm-transfer-item):hover { background: var(--ws2-row-hover); }
 .webssh-ui :is(.fm-file-item.selected) { background: var(--ui-selected); }
 .webssh-ui :is(.notepad-input, .terminal-search-bar, .session-command-search) { background: var(--ws2-canvas); border-color: var(--ws2-border); color: var(--ws2-text); }
-.webssh-ui :is(.session-command-popover) { background: var(--ws2-surface); border-color: var(--ws2-border); }
-.webssh-ui :is(.session-diagnostics-header) { background: var(--ws2-surface); border-color: var(--ws2-border); }
+.webssh-ui .session-command-popover { background: var(--ws2-surface); border-color: var(--ws2-border); }
+.webssh-ui .session-diagnostics-header { background: var(--ws2-surface); border-color: var(--ws2-border); }
 
 /* Settings and administration use the same rail / content hierarchy. */
 .webssh-account .header-content { padding-inline: 24px; }
@@ -238,9 +236,6 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 @media (prefers-reduced-motion: reduce) {
     .webssh-ui :is(.modal-content, .auth-access-dock, .auth-card, .admin-tab) { animation: none; transition: none; }
 }
-
-/* OS is classification, not a live status: keep these tags neutral and legible. */
-.webssh-ui .os-badge { color: var(--ws2-text-secondary); background: var(--ws2-panel); border: 1px solid var(--ws2-border-strong); }
 .webssh-ui .command-set-sudo-option { padding: 10px 12px; border-radius: 5px; }
 @media (max-width: 767px) {
     /* A wrapped column with a 100% flex basis put host actions in an invisible
@@ -301,7 +296,6 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 .webssh-ui .primary-workspace-surface .profile-management-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .webssh-ui .primary-workspace-surface .profile-management-info > strong { font-size: 15px; }
 .webssh-ui .primary-workspace-surface .profile-management-target { font-family: var(--font-mono); font-size: 12px; }
-.webssh-ui .primary-workspace-surface .profile-management-post-connect { font-size: 11px; color: var(--ws2-text-muted); }
 .webssh-ui #profileManagementList.is-compact .profile-management-section { padding-block: 10px; }
 .webssh-ui #profileManagementList.is-compact .profile-management-item { min-height: 52px; padding-block: 8px; }
 .webssh-ui #profileManagementList.is-compact .profile-management-info { gap: 2px; }
@@ -311,19 +305,6 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 .webssh-ui :is(.manager-card, .quick-connect-card) { padding: 24px; border-radius: 12px; }
 .webssh-ui .profile-editor-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 28px; }
 .webssh-ui :is(.profile-editor-actions, .command-set-editor-actions) { padding: 16px 24px; border: 1px solid var(--ws2-border); border-radius: 10px; }
-.webssh-ui .command-set-management-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; border: 0; background: transparent; }
-.webssh-ui .primary-workspace-surface .command-set-management-item { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 20px; padding: 22px; border: 1px solid var(--ws2-border); border-radius: 12px; background: var(--ws2-surface); }
-.webssh-ui .primary-workspace-surface .command-set-management-item > div:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.webssh-ui .command-set-management-item .command-set-action-menu-items { left: 0; right: auto; }
-.webssh-ui .commands-table-header { display: none; }
-.webssh-ui .command-row { grid-template-columns: minmax(150px, .8fr) minmax(200px, 1.4fr) minmax(100px, .7fr) auto; grid-template-rows: auto auto; gap: 10px 20px; padding: 20px; margin-bottom: 12px; border-radius: 10px; }
-.webssh-ui .command-row:hover { transform: none; }
-.webssh-ui .command-row .command-name { grid-column: 1; grid-row: 1 / span 2; }
-.webssh-ui .command-row .command-text { grid-column: 2; grid-row: 1; }
-.webssh-ui .command-row .command-params { grid-column: 3; grid-row: 1; }
-.webssh-ui .command-row .command-desc { grid-column: 2 / span 2; grid-row: 2; }
-.webssh-ui .command-row .command-actions { grid-column: 4; grid-row: 1 / span 2; }
-.webssh-ui .command-row .command-text code { padding: 10px 12px; border: 1px solid var(--ws2-border); color: var(--ws2-text); }
 /* Section explanations form a separate left column, controls stay in DOM order. */
 @media (min-width: 1101px) {
     .webssh-account .admin-content { padding: 32px; }
@@ -352,10 +333,6 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 @media (max-width: 1100px) {
     .webssh-ui .primary-workspace-surface .profile-management-section { grid-template-columns: 170px minmax(0, 1fr); gap: 12px; }
     .webssh-ui .primary-workspace-surface .connection-asset-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-    .webssh-ui .command-row { grid-template-columns: minmax(140px, .8fr) minmax(0, 1.3fr) auto; }
-    .webssh-ui .command-row .command-params { grid-column: 2; grid-row: 2; }
-    .webssh-ui .command-row .command-desc { grid-column: 2; grid-row: 3; }
-    .webssh-ui .command-row .command-actions { grid-column: 3; grid-row: 1 / span 3; }
 }
 @media (max-width: 767px) {
     .webssh-ui #primaryWorkspaceSurface :is(.connection-asset-nav, .command-workspace-tabs) { padding: 8px 12px; gap: 4px; }
@@ -366,12 +343,6 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
     .webssh-ui .primary-workspace-surface .profile-management-item { grid-template-columns: 24px minmax(0, 1fr); padding: 14px 10px; }
     .webssh-ui .primary-workspace-surface .profile-management-actions { grid-column: 1 / -1; justify-content: flex-end; margin-top: 8px; }
     .webssh-ui .primary-workspace-surface .connection-asset-layout, .webssh-ui .profile-editor-grid { grid-template-columns: minmax(0, 1fr); }
-    .webssh-ui .command-row { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; }
-    .webssh-ui .command-row .command-name { grid-row: 1; }
-    .webssh-ui .command-row .command-text { grid-column: 1 / -1; grid-row: 2; }
-    .webssh-ui .command-row .command-params { grid-column: 1 / -1; grid-row: 3; }
-    .webssh-ui .command-row .command-desc { grid-column: 1 / -1; grid-row: 4; }
-    .webssh-ui .command-row .command-actions { grid-column: 2; grid-row: 1; }
     .webssh-account .admin-page-header h2 { font-size: 28px; }
 }
 

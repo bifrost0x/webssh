@@ -54,7 +54,6 @@ test('system command details open a personal copy without running a session comm
     await login(page);
     await page.evaluate(() => window.CommandLibrary.openLibrary());
     await expect(page.locator('.command-row.system-command').first()).toBeVisible();
-    await expect(page.locator('.commands-table-header > span')).toHaveCount(6);
     await page.locator('#commandSourceFilter').selectOption('personal');
     await expect(page.locator('.command-row.system-command')).toHaveCount(0);
     await expect(page.locator('.command-row').first()).toBeVisible();
@@ -67,12 +66,16 @@ test('system command details open a personal copy without running a session comm
     await row.locator('.command-inspect-button').click();
     const details = page.locator('#commandLibraryDetails');
     await expect(details).toBeVisible();
-    expect((await details.boundingBox()).width).toBeCloseTo(420, 0);
-    await expect(details.locator('.command-source-label')).toHaveText('System · fixed template');
-    await expect(details.locator('.command-detail-field pre').first()).toHaveText('df -h');
-    await expect(details.locator('.command-detail-field pre').nth(2)).toHaveText('-h');
-    await expect(details.locator('input, textarea, [contenteditable="true"]')).toHaveCount(0);
-    await expect(details.locator('.command-execution-hint')).toContainText('Run commands from the command tool in a session.');
+    const code = details.locator('.detail-code');
+    await expect(details.locator('.detail-facts')).toContainText('System · fixed template');
+    await expect(code).toHaveText('df -h');
+    // Other parameters change the preview only, not the library.
+    await details.getByLabel('Parameters', {exact: true}).fill('-hT /srv');
+    await expect(code).toHaveText('df -hT /srv');
+    expect(await page.evaluate(id => window.CommandLibrary.commands.find(item => item.id === id).parameters, command.id)).toBe('-h');
+    // Without a session nothing can be inserted.
+    await expect(details).toContainText('Connect an SSH session to enable insertion.');
+    await expect(details.getByRole('button', {name: /Insert into/})).toHaveCount(0);
     await expect(details.getByRole('button', {name: 'Edit', exact: true})).toHaveCount(0);
     await expect(details.getByRole('button', {name: 'Delete', exact: true})).toHaveCount(0);
     await reviewScreenshot(page, {path: test.info().outputPath('commands-reference-render.png')});
@@ -82,9 +85,7 @@ test('system command details open a personal copy without running a session comm
     expect(await page.evaluate(() => window.CommandLibrary.editingCommandId)).toBeNull();
     expect(await page.evaluate(() => Object.keys(SessionManager.sessions).length)).toBe(0);
     await page.locator('#cancelCommandFormBtn').click();
-    await details.getByRole('button', {name: 'Back to list', exact: true}).click();
-    await expect(details).toHaveCount(0);
-    await expect(row.locator('.command-inspect-button')).toBeFocused();
+    await expect(row.locator('.command-inspect-button')).toHaveAttribute('aria-current', 'true');
 });
 
 test('favorites retain entry type across management and the workspace', async ({page}) => {
@@ -97,13 +98,13 @@ test('favorites retain entry type across management and the workspace', async ({
     await target.locator('.command-favorite').click();
     await page.locator('#commandFavoritesTab').click();
     await expect(page.locator('#commandFavoritesPanel')).toBeVisible();
-    await expect(page.locator('#commandFavoritesList article.command-kind-set')).toHaveCount(1);
+    await expect(page.locator('#commandFavoritesList [data-command-entry-type="set"]')).toHaveCount(1);
     await page.locator('#commandFavoritesSearch').fill('no-such-command');
-    await expect(page.locator('#commandFavoritesList article.command-kind-set')).toHaveCount(0);
+    await expect(page.locator('#commandFavoritesList [data-command-entry-type="set"]')).toHaveCount(0);
     await page.locator('#commandFavoritesSearch').fill('');
-    await expect(page.locator('#commandFavoritesList article.command-kind-set')).toHaveCount(1);
+    await expect(page.locator('#commandFavoritesList [data-command-entry-type="set"]')).toHaveCount(1);
     await page.locator('#commandFavoritesList button.command-favorite').click();
-    await expect(page.locator('#commandFavoritesList article.command-kind-set')).toHaveCount(0);
+    await expect(page.locator('#commandFavoritesList [data-command-entry-type="set"]')).toHaveCount(0);
 });
 
 test('builder saves in place and protects an unsaved draft from tab changes', async ({page}) => {
@@ -201,8 +202,8 @@ test('mobile catalog separates inspection defaults from advanced effects and ret
     await expect(row).toBeVisible();
     await row.locator('.command-inspect-button').click();
     const details = page.locator('#commandLibraryDetails');
-    await expect(details.locator('.command-impact-label')).toHaveText('Deletes or overwrites data');
-    await expect(details.locator('.command-source-label')).toHaveText('System · fixed template');
+    await expect(details.locator('.detail-facts')).toContainText('Deletes or overwrites data');
+    await expect(details.locator('.detail-facts')).toContainText('System · fixed template');
     await details.evaluate(node => { node.scrollTop = node.scrollHeight; });
     await expect(details.getByRole('button', {name:'Back to list', exact:true})).toBeInViewport();
     await details.getByRole('button', {name:'Back to list', exact:true}).click();
@@ -225,23 +226,20 @@ for (const width of [360, 390]) for (const language of ['en', 'de']) {
         }, language);
         await page.locator('#commandSearchInput').fill('apt upgrade');
         await page.locator('[data-cmd-id="sys-002"].command-inspect-button').click();
-        const back = page.locator('#commandLibraryDetails .inspector-return');
+        const back = page.locator('#commandLibraryDetails .detail-back');
         await expect(back).toBeInViewport();
         const dimensions = await back.evaluate(button => {
-            const label = button.querySelector('.inspector-return-label');
+            const label = button.lastElementChild;
             const range = document.createRange();
             range.selectNodeContents(label);
             const style = getComputedStyle(label);
             return {
                 buttonWidth: button.getBoundingClientRect().width,
-                panelScrollLeft: button.closest('aside').scrollLeft,
-                panelClientWidth: button.closest('aside').clientWidth,
-                panelScrollWidth: button.closest('aside').scrollWidth,
-                headingWidth: button.parentElement.getBoundingClientRect().width,
-                titleWidth: button.parentElement.querySelector('h3').clientWidth,
-                titleScrollWidth: button.parentElement.querySelector('h3').scrollWidth,
-                labelWidth: label.clientWidth,
-                labelScrollWidth: label.scrollWidth,
+                panelScrollLeft: button.closest('.detail-view').scrollLeft,
+                panelClientWidth: button.closest('.detail-view').clientWidth,
+                panelScrollWidth: button.closest('.detail-view').scrollWidth,
+                titleWidth: button.parentElement.querySelector('h2').clientWidth,
+                titleScrollWidth: button.parentElement.querySelector('h2').scrollWidth,
                 lines: range.getClientRects().length,
                 height: label.getBoundingClientRect().height,
                 lineHeight: parseFloat(style.lineHeight),
@@ -249,13 +247,10 @@ for (const width of [360, 390]) for (const language of ['en', 'de']) {
         });
         expect(dimensions.panelScrollLeft).toBe(0);
         expect(dimensions.panelScrollWidth).toBeLessThanOrEqual(dimensions.panelClientWidth + 1);
-        expect(dimensions.headingWidth).toBeLessThanOrEqual(dimensions.panelClientWidth + 1);
         expect(dimensions.titleScrollWidth).toBeLessThanOrEqual(dimensions.titleWidth + 1);
         expect(dimensions.lines).toBe(1);
-        expect(dimensions.labelWidth).toBeGreaterThan(50);
-        expect(dimensions.labelScrollWidth).toBeLessThanOrEqual(dimensions.labelWidth + 1);
+        expect(dimensions.buttonWidth).toBeGreaterThan(50);
         expect(dimensions.height).toBeLessThanOrEqual(dimensions.lineHeight + 1);
-        expect(dimensions.buttonWidth).toBeGreaterThan(dimensions.labelWidth + 28);
         await reviewScreenshot(page, {path:test.info().outputPath(`return-label-${width}-${language}.png`), animations:'disabled'});
         await back.click();
         await expect(page.locator('#commandSearchInput')).toHaveValue('apt upgrade');
@@ -263,7 +258,7 @@ for (const width of [360, 390]) for (const language of ['en', 'de']) {
 }
 
 
-test('command inspector keeps the exact command and impact visible with keyboard accessible guidance', async ({page}) => {
+test('command details keep the exact command and its effect visible', async ({page}) => {
     await login(page);
     await page.evaluate(() => window.CommandLibrary.openLibrary());
     await expect(page.locator('.command-row').first()).toBeVisible();
@@ -275,18 +270,12 @@ test('command inspector keeps the exact command and impact visible with keyboard
     const details = page.locator('#commandLibraryDetails');
     for (const width of [1440, 390]) {
         await page.setViewportSize({width, height: 1000});
-        await expect(details.locator('.command-detail-field pre').first()).toBeInViewport();
-        await expect(details.locator('.command-impact-label')).toHaveText('Changes system or data');
-        await expect(details.locator('.command-impact-label')).toBeInViewport();
-        await expect(details.locator('.command-detail-guidance')).not.toHaveAttribute('open', '');
+        await expect(details.locator('.detail-code')).toBeInViewport();
+        const effect = details.locator('.detail-facts .is-warning');
+        await expect(effect).toHaveText('Changes system or data');
+        await expect(effect).toBeInViewport();
+        await expect(details.locator('.detail-hint').filter({hasText: 'not a safety guarantee'})).toBeVisible();
         await reviewScreenshot(page, {path: test.info().outputPath(`command-inspector-${width}.png`)});
-        const summary = details.locator('summary');
-        await summary.focus();
-        await page.keyboard.press('Enter');
-        await expect(details.locator('.command-detail-guidance')).toHaveAttribute('open', '');
-        await expect(details.locator('.command-template-hint').filter({hasText: 'not a safety guarantee'})).toBeVisible();
-        await reviewScreenshot(page, {path: test.info().outputPath(`command-inspector-expanded-${width}.png`)});
-        await summary.click();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
 });

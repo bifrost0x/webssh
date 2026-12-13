@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,reviewScreenshot}=require('./helpers');
+const {login,newWorkflow,reviewScreenshot,stepCommand}=require('./helpers');
 test('workflow command-set copies, overview log links and reachable stage actions',async({page},info)=>{
  await login(page,'e2e_admin',{workspace:false});
  const book={id:'b',name:'Check',steps:[{name:'Identity',command:'id',timeout:30,sudo:false}]};
@@ -7,12 +7,12 @@ test('workflow command-set copies, overview log links and reachable stage action
  await page.route('**/api/automation/state',r=>r.fulfill({json:{enabled:true,runbooks:[book],profiles:Array.from({length:30},(_,i)=>({id:'h'+i,name:'Host '+i,host:'example.invalid',username:'op',group:'Lab',auth_type:'key',supported:true}))}}));
  let unavailable=false;await page.route('**/api/automation/runs',r=>r.fulfill(unavailable?{status:503,json:{code:'unavailable'}}:{json:{runs:[run]}}));await page.route('**/api/automation/schedules',r=>r.fulfill({json:{schedules:[]}}));
  const writes=[];page.on('request',r=>{if(r.url().includes('/api/automation/')&&r.method()!=='GET')writes.push(r.url());});
- await page.goto('/automation');await expect(page.locator('#useWorkflowTemplate')).toBeVisible();
+ await page.goto('/automation');await expect(page.locator('#automationApp')).not.toHaveAttribute('inert','');
  await page.evaluate(()=>{Object.defineProperty(window.CommandSetManager,'commandSets',{get:()=>[{id:'own',name:'My sequence',description:'Local sequence',steps:[],resolved_command:'cd /tmp && pwd',parameters:[]}],set:()=>{},configurable:true});window.dispatchEvent(new Event('languageChanged'));});
- await page.locator('#workflowTemplate').selectOption('set:own');await page.locator('#useWorkflowTemplate').click();
- await expect(page.locator('#automationStepDetail textarea')).toHaveValue('cd /tmp && pwd');await expect(page.locator('#runbookName')).toHaveValue('My sequence');
+ await newWorkflow(page,'set:own');
+ await expect(stepCommand(page)).toHaveValue('cd /tmp && pwd');await expect(page.locator('#runbookName')).toHaveValue('My sequence');
  for(const size of [{width:390,height:667},{width:1440,height:768},{width:3440,height:1440}]){
-  await page.setViewportSize(size);await page.locator('[data-workspace-view=targets]').click();
+  await page.setViewportSize(size);
   await page.locator('#target-h0').check();
   const button=page.locator('#reviewWorkspace');await button.scrollIntoViewIfNeeded();
   const rect=await button.boundingBox();expect(rect.y+rect.height).toBeLessThanOrEqual(size.height);expect(rect.y).toBeGreaterThanOrEqual(0);
@@ -35,14 +35,14 @@ test('workflow command-set copies, overview log links and reachable stage action
 test('command-set parameter resolution and missing references do not import broken drafts',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});
  await page.route('**/api/automation/state',r=>r.fulfill({json:{enabled:true,runbooks:[],profiles:[]}}));await page.route('**/api/automation/runs',r=>r.fulfill({json:{runs:[]}}));await page.route('**/api/automation/schedules',r=>r.fulfill({json:{schedules:[]}}));
- await page.goto('/automation');await expect(page.locator('#useWorkflowTemplate')).toBeVisible();
+ await page.goto('/automation');await expect(page.locator('#automationApp')).not.toHaveAttribute('inert','');
  await page.evaluate(()=>{
   Object.defineProperty(window.CommandSetManager,'commandSets',{get:()=>[{id:'param',name:'Parameter check',steps:[],parameters:[{name:'directory'}]},{id:'broken',name:'Missing library entry',steps:[],resolution_error:'missing_command'}],set:()=>{},configurable:true});
   window.socket.timeout=()=>({emit:(event,payload,callback)=>{window.parameterRequest={event,payload};callback(null,{success:true,resolved_command:"ls -- '/tmp/a b'"});}});
   window.dispatchEvent(new Event('languageChanged'));
  });
- await page.locator('#workflowTemplate').selectOption('set:broken');await page.locator('#useWorkflowTemplate').click();await expect(page.locator('#automationError')).toContainText('cannot be imported');await expect(page.locator('#auto-library')).toBeVisible();
- await page.locator('#workflowTemplate').selectOption('set:param');await page.locator('#useWorkflowTemplate').click();await page.locator('#promptInput').fill('/tmp/a b');await page.locator('#promptForm button[type=submit]').click();
- await expect(page.locator('#automationStepDetail textarea')).toHaveValue("ls -- '/tmp/a b'");expect(await page.evaluate(()=>window.parameterRequest)).toEqual({event:'resolve_command_set_parameters',payload:{command_set_id:'param',values:{directory:'/tmp/a b'},use_sudo:false}});
- await page.locator('#backToWorkflows').click();await page.evaluate(()=>{Object.defineProperty(window.CommandSetManager,'commandSets',{get:()=>[],configurable:true});window.dispatchEvent(new Event('languageChanged'));});await expect(page.locator('#workflowTemplate')).toHaveValue('set:param');await expect(page.locator('#workflowTemplateEffect')).toContainText('cannot be imported');
+ await newWorkflow(page,'set:broken');await expect(page.locator('#automationError')).toContainText('cannot be imported');await expect(page.locator('#auto-library')).toBeVisible();
+ await newWorkflow(page,'set:param');await page.locator('#promptInput').fill('/tmp/a b');await page.locator('#promptForm button[type=submit]').click();
+ await expect(stepCommand(page)).toHaveValue("ls -- '/tmp/a b'");expect(await page.evaluate(()=>window.parameterRequest)).toEqual({event:'resolve_command_set_parameters',payload:{command_set_id:'param',values:{directory:'/tmp/a b'},use_sudo:false}});
+ await page.locator('#backToWorkflows').click();await page.locator('#promptForm button[type=submit]').click();await page.evaluate(()=>{Object.defineProperty(window.CommandSetManager,'commandSets',{get:()=>[],configurable:true});window.dispatchEvent(new Event('languageChanged'));});await expect(page.locator('#workflowTemplates [data-template^="set:"]')).toHaveCount(0);await expect(page.locator('#workflowTemplates [data-template=inventory]')).toBeVisible();
 });

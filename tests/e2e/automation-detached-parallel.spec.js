@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, newWorkflow, stepCommand} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -7,11 +7,10 @@ test.afterEach(async ({page}) => assertNoExternalRequests(page));
 test('review warns about the host that runs WebSSH', async ({page}) => {
     await login(page, 'e2e_user', {workspace:false});
     await page.goto('/automation');
-    await page.locator('#newRunbook').click();
+    await newWorkflow(page);
     await page.locator('#runbookName').fill('Upgrade own host');
     await page.locator('[data-field=name]').fill('Identity');
-    await page.locator('#automationStepDetail textarea').fill('id');
-    await page.locator('[data-workspace-view=targets]').click();
+    await stepCommand(page).fill('id');
     await page.locator('#targetGroups').getByLabel('Automation lab (1)', {exact:true}).check();
     let marked = true, detached = true, served = null, name = '';
     await page.route('**/api/automation/preview', async route => {
@@ -147,11 +146,10 @@ test('run view explains a restart and a refused collection', async ({page}) => {
 test('review names the canary of stop on error', async ({page}) => {
     await login(page, 'e2e_user', {workspace:false});
     await page.goto('/automation');
-    await page.locator('#newRunbook').click();
+    await newWorkflow(page);
     await page.locator('#runbookName').fill('Canary');
     await page.locator('[data-field=name]').fill('Identity');
-    await page.locator('#automationStepDetail textarea').fill('id');
-    await page.locator('[data-workspace-view=targets]').click();
+    await stepCommand(page).fill('id');
     await page.locator('#targetGroups').getByLabel('Automation lab (1)', {exact:true}).check();
     await page.route('**/api/automation/preview', async route => {
         const response = await route.fetch();

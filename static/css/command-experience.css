@@ -5,7 +5,7 @@ body.webssh-ui {
     --command-favorite-accent: var(--ws2-warning);
 }
 .command-kind-command { --command-kind-accent: var(--command-library-accent); }
-.command-kind-set, .command-type-badge-set { --command-kind-accent: var(--command-set-accent); }
+.command-kind-set { --command-kind-accent: var(--command-set-accent); }
 .command-kind-favorite { --command-kind-accent: var(--command-favorite-accent); }
 .webssh-ui #commandWorkspaceModal .command-workspace-tab { min-height: 44px; }
 .webssh-ui #commandWorkspaceModal .command-workspace-tab.active,
@@ -43,42 +43,20 @@ body.webssh-ui {
     min-width: 0;
     overflow: visible;
 }
-#commandWorkspaceModal .commands-table-header { display: none; }
-#commandWorkspaceModal .commands-table-wrapper { display: block; flex: none; min-width: 0; border: 0; background: transparent; overflow: visible; }
-#commandWorkspaceModal #commandsList, #commandWorkspaceModal #commandSetManagementList,
-#commandWorkspaceModal .command-favorites-list {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    flex: none; width: 100%; min-width: 0; max-width: none; padding: 0;
-    gap: 18px; margin: 18px 0; border: 0; max-height: none; overflow: visible; align-items: stretch;
-}
-.webssh-ui #commandWorkspaceModal .command-row,
-.webssh-ui #primaryWorkspaceSurface #commandWorkspaceModal .command-set-management-item,
-#commandWorkspaceModal .command-card {
-    display: flex; flex-direction: column; align-items: stretch; gap: 14px;
-    padding: 20px; min-width: 0; margin: 0; border: 1px solid var(--ws2-border); border-radius: var(--ws2-radius-lg);
-    background: var(--ws2-surface); transition: border-color 160ms, background-color 160ms;
-}
-#commandWorkspaceModal :is(.command-row,.command-card,.command-set-management-item):hover { border-color: var(--ws2-border-strong); transform: none; }
-#commandWorkspaceModal .command-cell { width: auto; min-width: 0; padding: 0; border: 0; }
 #commandWorkspaceModal .command-name { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 #commandWorkspaceModal .command-name strong { width: 100%; font-size: 16px; overflow-wrap: anywhere; }
-#commandWorkspaceModal :is(.command-text,.command-params) code,
-#commandWorkspaceModal .command-set-card-preview, #commandWorkspaceModal .command-card code {
+#commandWorkspaceModal :is(.command-text,.command-params) code {
     display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px;
     border: 1px solid var(--ws2-border); border-radius: var(--ws2-radius-sm); background: var(--ws2-canvas);
     color: var(--ws2-text); font-family: var(--font-mono); max-width: 100%;
 }
 #commandWorkspaceModal .command-params:has(code:empty) { display: none; }
 #commandWorkspaceModal .command-desc { color: var(--ws2-text-secondary); line-height: 1.6; overflow-wrap: anywhere; }
-#commandWorkspaceModal :is(.command-actions,.command-set-actions) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; margin-top: auto; }
-#commandWorkspaceModal .command-card :is(h3,p) { overflow-wrap: anywhere; }
-#commandWorkspaceModal :is(.command-type-badge,.command-kind-badge),
+#commandWorkspaceModal .command-actions { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; margin-top: auto; }
+#commandWorkspaceModal .command-kind-badge,
 .session-command-item .command-kind-badge { color: var(--command-kind-accent, var(--command-library-accent)); border: 1px solid currentColor; border-radius: 5px; padding: 4px 7px; font-size: 11px; align-self: flex-start; }
 button.command-favorite { color: var(--ws2-text-secondary); background: transparent; border: 1px solid var(--ws2-border); border-radius: 7px; min-width: 44px; min-height: 44px; cursor: pointer; }
 button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-accent); border-color: currentColor; }
-#commandWorkspaceModal .command-set-card-content { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
-#commandWorkspaceModal .command-set-card-content > strong { font-size: 17px; overflow-wrap: anywhere; }
-#commandWorkspaceModal .command-set-card-preview { width: 100%; box-sizing: border-box; max-height: 9em; overflow: auto; }
 #commandWorkspaceModal .command-set-step-count { font-size: 12px; color: var(--ws2-text-secondary); }
 #commandWorkspaceModal .command-set-action-menu-items { z-index: 5; min-width: 150px; left: auto; right: 0; }
 #commandWorkspaceModal .command-set-action-menu-items .btn { min-height: 44px; }
@@ -86,15 +64,21 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
 #commandSetForm > h3 { font-size: 26px; margin-block: 0 24px; }
 #commandSetForm .command-set-builder { display: grid; grid-template-columns: minmax(230px,.7fr) minmax(0,1.3fr); gap: 22px; align-items: start; margin-block: 24px; }
 #commandSetForm :is(.command-set-library-pane,.command-set-steps-pane) { min-width: 0; border: 1px solid var(--ws2-border); border-radius: 12px; padding: 16px; background: var(--ws2-surface); }
-#commandSetForm .command-set-library-pane summary { padding-block: 4px 16px; color: var(--command-library-accent); font-weight: 600; cursor: pointer; min-height: 44px; box-sizing: border-box; }
+#commandSetForm .command-set-library-pane summary { padding-block: 4px 16px; font-weight: 600; cursor: pointer; min-height: 44px; box-sizing: border-box; }
 #commandSetForm .command-set-library-results { max-height: 48vh; min-height: 100px; overflow: auto; padding-right: 4px; }
 #commandSetForm .command-set-library-item { padding: 14px; gap: 8px; min-height: 70px; border: 1px solid var(--ws2-border); border-radius: 8px; margin-bottom: 10px; }
 #commandSetForm .command-set-library-item code { white-space: pre-wrap; overflow-wrap: anywhere; }
 #commandSetForm .command-set-steps { max-height: none; overflow: visible; min-height: 120px; }
-#commandSetForm .command-set-steps-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; color: var(--command-set-accent); }
+#commandSetForm .command-set-steps-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-start; margin-bottom: 16px; }
+#commandSetForm .command-set-steps-heading h4 { margin: 0; }
+#commandSetForm .command-set-steps-heading > span { color: var(--ws2-text-secondary); font-size: 12px; }
+#commandSetForm .command-set-steps-heading > .btn { margin-left: auto; }
 #commandSetForm .command-set-step { padding: 18px; margin-bottom: 16px; border: 1px solid var(--ws2-border-strong); border-radius: 10px; background: var(--ws2-panel); animation: command-step-appear 180ms ease-out; }
 #commandSetForm .command-set-step textarea { min-height: 74px; font-family: var(--font-mono); }
-#commandSetForm .command-set-step-header { flex-wrap: wrap; gap: 8px; }
+#commandSetForm .command-set-step-header { flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 10px; }
+#commandSetForm .command-set-step-header > strong { min-width: 0; overflow-wrap: anywhere; }
+#commandSetForm .command-set-step-grip { color: var(--ws2-text-secondary); }
+#commandSetForm .command-set-step-type { color: var(--ws2-text-secondary); font-size: 12px; }
 #commandSetForm .command-set-step-number { border-radius: 7px; background: color-mix(in srgb, var(--command-set-accent) 15%, var(--ws2-surface)); color: var(--command-set-accent); padding: 6px 10px; }
 #commandSetForm :is(.command-set-advanced,.command-set-draft-preview) { margin-block: 20px; padding: 16px; border: 1px solid var(--ws2-border); border-radius: 10px; background: var(--ws2-surface); }
 #commandSetForm .command-set-advanced summary { cursor: pointer; padding-block: 8px; min-height: 44px; box-sizing: border-box; }
@@ -130,7 +114,6 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
     #commandSetForm .command-set-builder { display: flex; flex-direction: column-reverse; gap: 16px; }
     #commandSetForm :is(.command-set-library-pane,.command-set-steps-pane) { width: 100%; padding: 12px; box-sizing: border-box; }
     #commandSetForm .command-set-step { padding: 12px; }
-    #commandSetForm .command-set-step-header { align-items: flex-start; }
     #commandSetForm .command-set-editor-actions { bottom: -20px; padding: 12px 8px calc(12px + env(safe-area-inset-bottom)); }
     #commandWorkspaceModal .btn, #commandFormModal .btn { min-height: 44px; }
     #commandWorkspaceModal .command-set-action-menu-items { position: absolute; }
@@ -139,7 +122,7 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
     #commandWorkspaceModal *, #commandFormModal *, .session-command-popover * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
-#commandSetForm .command-set-step-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#commandSetForm .command-set-step-controls { margin-left:auto; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 #commandSetForm .command-set-step-controls button { min-width:44px; min-height:44px; }
 #commandSetForm .command-set-argument-field { display:flex; gap:8px; align-items:center; margin-block:8px; min-width:0; }
 #commandSetForm .command-set-argument-field input { min-width:0; flex:1; }
@@ -151,8 +134,7 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
 #commandSetForm .command-set-builder { flex: none; min-height: auto; }
 #commandSetForm .command-set-library-pane { display: block; }
 #commandSetForm .command-set-steps-pane, #commandSetForm .command-set-steps { flex: none; }
-#commandSetForm .command-set-step-header { align-items: flex-start; }
-#commandWorkspaceModal .command-set-usage-filter { display: flex; align-items: center; gap: 12px; width: fit-content; margin-top: 16px; font-size: 12px; color: var(--ws2-text-secondary); }
+#commandWorkspaceModal .command-set-usage-filter { display: flex; align-items: center; gap: 12px; width: fit-content; margin-block: 16px; font-size: 12px; color: var(--ws2-text-secondary); }
 #commandWorkspaceModal #commandSetUsageFilter { width: auto; max-width: 100%; min-height: 44px; }
 
 .session-command-tabs .command-favorite { --command-kind-accent: var(--command-favorite-accent); }
@@ -163,22 +145,6 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
 }
 
 #commandWorkspaceModal #commandSetForm { width: 100%; max-width: none; margin-inline: 0; }
-/* The inspector leads with the exact command; supporting guidance stays available on demand. */
-.webssh-ui #commandWorkspaceModal .command-library-details > .command-detail-field { margin-top: 14px; }
-.webssh-ui #commandWorkspaceModal .command-library-details > .command-detail-field pre { padding: 14px; font: 14px/1.65 var(--font-mono); }
-.webssh-ui #commandWorkspaceModal .command-detail-metadata { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-block: 14px; font-size: 12px; color: var(--ws2-text-secondary); }
-.webssh-ui #commandWorkspaceModal .command-detail-metadata .command-impact-label { margin: 0; }
-.webssh-ui #commandWorkspaceModal .command-detail-metadata [data-impact="changes-system"],
-.webssh-ui #commandWorkspaceModal .command-detail-metadata [data-impact="network-load"] { color: var(--ws2-warning); }
-.webssh-ui #commandWorkspaceModal .command-detail-metadata [data-impact="deletes-data"] { color: var(--ws2-danger); }
-.webssh-ui #commandWorkspaceModal .command-detail-description { margin: 0 0 14px; color: var(--ws2-text); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
-.webssh-ui #commandWorkspaceModal .command-detail-prerequisites { margin: 0 0 14px; color: var(--ws2-text-secondary); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
-.webssh-ui #commandWorkspaceModal .command-detail-guidance { margin-top: 20px; border-top: 1px solid var(--ws2-border); }
-.webssh-ui #commandWorkspaceModal .command-detail-guidance summary { padding-block: 14px; min-height: 44px; cursor: pointer; color: var(--ws2-text-secondary); font-size: 13px; font-weight: 600; }
-.webssh-ui #commandWorkspaceModal .command-detail-guidance summary:hover { color: var(--ws2-text); }
-.webssh-ui #commandWorkspaceModal .command-detail-guidance summary:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 2px; border-radius: 4px; }
-.webssh-ui #commandWorkspaceModal .command-detail-guidance .command-template-hint { margin: 0 0 12px; }
-.webssh-ui #commandWorkspaceModal .command-library-details > .management-inspector-actions { margin-top: 18px; flex-wrap: wrap; }
-@media (max-width: 700px) {
-    .webssh-ui #commandWorkspaceModal .command-library-details > .management-inspector-actions > .btn { flex: 1; min-height: 44px; }
-}
+#commandSetParameterHint { margin-block: 8px 14px; color: var(--ws2-text-secondary); font-size: 12px; }
+#commandSetForm .command-set-draft-preview h4 { margin: 0 0 12px; }
+#commandSetDraftPreview .command-set-step-number { padding: 0; background: none; }

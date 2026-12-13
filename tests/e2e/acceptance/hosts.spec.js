@@ -41,7 +41,7 @@ test('a saved host is created, edited and deleted without opening a connection',
     });
 
     await test.step('edit', async () => {
-        await ui.hostRow(page, 'Staging web').click();
+        await ui.editHost(page, 'Staging web');
         await expect(page.locator('#profileEditorId')).toHaveValue(id);
         await ui.fillHostEditor(page, {name: 'Staging api', port: 2200, username: 'release'});
         await page.locator('#profileEditorForm').getByRole('button', {name: 'Save', exact: true}).click();
@@ -49,7 +49,7 @@ test('a saved host is created, edited and deleted without opening a connection',
         await expect(ui.hostRow(page, 'Staging web')).toHaveCount(0);
         await page.reload();
         await ui.openHosts(page);
-        await ui.hostRow(page, 'Staging api').click();
+        await ui.editHost(page, 'Staging api');
         await expect(page.locator('#profileEditorId')).toHaveValue(id);
         await expect(page.locator('#profileEditorHost')).toHaveValue('staging.example.test');
         await expect(page.locator('#profileEditorPort')).toHaveValue('2200');

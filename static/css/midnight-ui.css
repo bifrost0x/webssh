@@ -46,8 +46,8 @@ body.webssh-ui[data-theme="glass"] {
 .webssh-ui .modal-header { padding-block: 20px; }
 .webssh-ui :is(.manager-card, .quick-connect-card) { border-radius: 12px; }
 .webssh-ui :is(.manager-card-header, .quick-connect-card-header) .material-icons { color: var(--ws2-accent); }
-.webssh-ui :is(.key-item, .command-set-management-item) { border-radius: 9px; }
-.webssh-ui :is(.key-item, .command-set-management-item):hover { border-color: var(--ws2-border-strong); }
+.webssh-ui .key-item { border-radius: 9px; }
+.webssh-ui .key-item:hover { border-color: var(--ws2-border-strong); }
 .webssh-ui .primary-workspace-surface .manager-card-header h3 { font-size: 20px; letter-spacing: -.025em; }
 .webssh-ui .auth-product-brand { justify-content: center; }
 .webssh-ui .auth-product-logo { width: 48px; height: 48px; }

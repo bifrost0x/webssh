@@ -1,6 +1,8 @@
 /* Shared command library, favorites and reusable command sets. */
 window.CommandWorkspace = {
     activeSection: 'library',
+    // The favorite whose details are beside the list.
+    shownFavorite: null,
     scrollPositions: {},
     sections: [
         ['library', 'commandLibraryTab', 'commandLibraryPanel'],
@@ -70,7 +72,9 @@ window.CommandWorkspace = {
     applySelection(next, focusContent) {
         const body = document.querySelector('#commandWorkspaceModal .command-workspace-body');
         const changed = next !== this.activeSection;
-        if (changed && body) this.scrollPositions[this.activeSection] = body.scrollTop;
+        // The list scrolls on its own, on a small screen the whole page does.
+        const scrollers = name => [body, document.querySelector({library: '#commandLibraryPanel .commands-table-wrapper', favorites: '#commandFavoritesList', sets: '#commandSetManagementList'}[name])];
+        if (changed) this.scrollPositions[this.activeSection] = scrollers(this.activeSection).map(element => element?.scrollTop || 0);
         this.activeSection = next;
         try { window.localStorage.setItem(this.storageKey(), next); } catch { /* Storage is optional. */ }
         this.sections.forEach(([name, tabId, panelId]) => {
@@ -81,7 +85,7 @@ window.CommandWorkspace = {
             document.getElementById(panelId)?.classList.toggle('hidden', !active);
         });
         if (next === 'favorites') this.renderFavorites();
-        if (changed && body) body.scrollTop = this.scrollPositions[next] || 0;
+        if (changed) scrollers(next).forEach((element, index) => { if (element) element.scrollTop = this.scrollPositions[next]?.[index] || 0; });
         if (focusContent) {
             const id = {library: 'commandSearchInput', favorites: 'commandFavoritesSearch', sets: 'commandSetManagementSearch'}[next];
             setTimeout(() => document.getElementById(id)?.focus(), 0);
@@ -141,8 +145,10 @@ window.CommandWorkspace = {
         const sets = window.CommandSetManager?.commandSets || [];
         const entries = store.buildLauncherEntries(commands, sets, query).filter(entry => store.favorites.has(store.entryKey(entry)));
         list.replaceChildren();
-        const count = document.getElementById('commandFavoritesCount');
-        if (count) count.textContent = String(store.buildLauncherEntries(commands, sets).filter(entry => store.favorites.has(store.entryKey(entry))).length);
+        const panel = document.getElementById('commandFavoritesPanel');
+        const shown = entries.find(entry => store.entryKey(entry) === this.shownFavorite) || entries[0] || null;
+        this.shownFavorite = shown && store.entryKey(shown);
+        window.CommandDetails?.show(panel, shown?.type, shown && (shown.type === 'set' ? sets : commands).find(item => item.id === shown.id));
         if (!entries.length) {
             const empty = document.createElement('p');
             empty.className = 'command-favorites-empty';
@@ -152,30 +158,44 @@ window.CommandWorkspace = {
             list.append(empty);
         }
         entries.forEach(entry => {
-            const card = document.createElement('article');
-            card.className = `command-card command-favorite command-kind-${entry.type === 'set' ? 'set' : 'command'}`;
-            const title = document.createElement('h3'); title.textContent = entry.name;
-            const badge = document.createElement('span'); badge.className = `command-kind-badge command-kind-${entry.type}`;
-            badge.textContent = this.t(entry.type === 'set' ? 'commands.commandSet' : 'commands.command', entry.type === 'set' ? 'Command set' : 'Command');
-            card.append(title, badge, this.favoriteButton(entry.type, entry.id));
-            if (entry.description) { const description = document.createElement('p'); description.textContent = entry.description; card.append(description); }
-            const preview = document.createElement('code'); preview.textContent = entry.preview; card.append(preview);
-            if (entry.type === 'set') {
-                const steps = document.createElement('span');
-                steps.textContent = this.t('commandSets.stepCount', '{count} steps').replace('{count}', String(sets.find(item => item.id === entry.id)?.steps?.length || 0));
-                card.append(steps);
-            }
-            const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn btn-secondary btn-small';
-            edit.dataset.commandEntryType = entry.type;
-            edit.dataset.commandEntryId = entry.id;
-            const system = entry.type === 'command' && commands.find(item => item.id === entry.id)?.isSystem;
-            edit.textContent = this.t(system ? 'commandLibrary.ownCopy' : 'common.edit', system ? 'Own copy' : 'Edit');
-            edit.addEventListener('click', async () => {
-                if (entry.type === 'set') {
-                    if (await this.select('sets')) await window.CommandSetManager?.openBuilder(entry.id);
-                } else if (await this.select('library')) window.CommandLibrary?.openEditor(entry.id);
+            const isSet = entry.type === 'set';
+            const key = store.entryKey(entry);
+            const row = document.createElement('article');
+            row.className = 'command-card library-entry';
+            row.classList.toggle('is-selected', key === this.shownFavorite);
+            const copy = document.createElement('div');
+            copy.className = 'library-entry-copy';
+            const name = document.createElement('button');
+            name.type = 'button';
+            name.className = 'library-entry-name';
+            name.dataset.commandEntryType = entry.type;
+            name.dataset.commandEntryId = entry.id;
+            name.setAttribute('aria-controls', 'commandFavoritesDetails');
+            if (key === this.shownFavorite) name.setAttribute('aria-current', 'true');
+            name.textContent = entry.name;
+            const preview = document.createElement(isSet ? 'span' : 'code');
+            preview.textContent = isSet
+                ? `${this.t('commands.commandSet', 'Command set')} · ${this.t('commandSets.stepCount', 'Command steps: {count}').replace('{count}', String(sets.find(item => item.id === entry.id)?.steps?.length || 0))}`
+                : entry.preview;
+            copy.append(name, preview);
+            let icon;
+            if (isSet) {
+                icon = document.createElement('span');
+                icon.className = 'material-icons library-entry-icon';
+                icon.setAttribute('aria-hidden', 'true');
+                icon.textContent = 'account_tree';
+            } else icon = window.CommandDetails?.impactIcon(commands.find(item => item.id === entry.id));
+            const actions = document.createElement('div');
+            actions.className = 'library-entry-actions';
+            actions.append(this.favoriteButton(entry.type, entry.id));
+            row.append(...[icon, copy, actions].filter(Boolean));
+            row.addEventListener('click', event => {
+                if (event.target.closest('.library-entry-actions')) return;
+                this.shownFavorite = key;
+                this.renderFavorites();
+                window.CommandDetails.open(panel);
             });
-            card.append(edit); list.append(card);
+            list.append(row);
         });
         restoreFocus();
     },

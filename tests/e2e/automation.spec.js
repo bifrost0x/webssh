@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, assertNoExternalRequests, editWorkflow, newWorkflow, reviewScreenshot, stepCommand} = require('./helpers');
 
 test.afterEach(async ({page}) => { await assertNoExternalRequests(page); });
 async function authenticate(page) {
@@ -19,12 +19,10 @@ test('automation runbook, group review, execution and cancellation', async ({pag
     test.setTimeout(120000);
     await login(page, 'e2e_user', {workspace:false});
     await page.goto('/automation');
-    await expect(page.locator('#newRunbook')).toBeVisible();
-    await page.locator('#newRunbook').click();
+    await newWorkflow(page);
     await page.locator('#runbookName').fill('Fleet readiness');
     await page.locator('[data-field="name"]').fill('Identity');
-    await page.locator('#automationStepDetail textarea').fill('id');
-    await page.locator('[data-workspace-view=targets]').click();
+    await stepCommand(page).fill('id');
     await page.locator('#targetGroups').getByLabel('Automation lab (1)', {exact:true}).check();
     await page.locator('#reviewWorkspace').click();
     await expect(page.locator('#runPreview')).toBeVisible();
@@ -39,13 +37,14 @@ test('automation runbook, group review, execution and cancellation', async ({pag
     await expect(page.locator('#runHistory .automation-run').first()).toContainText('Succeeded', {timeout:20000});
     await expect(page.locator('#runHistory')).not.toContainText('BEGIN RSA PRIVATE KEY');
     await reviewScreenshot(page, {path:testInfo.outputPath('automation-runs-desktop.png'), fullPage:true});
-    await page.locator('[data-auto-tab="runbooks"]').click();
-    await page.locator('[data-workspace-view=editor]').click();
-    await page.locator('#automationStepDetail textarea').fill('wait');
+    // The workflow now knows its hosts: they are chosen again in the editor.
+    await page.locator('[data-auto-tab="library"]').click();
+    await editWorkflow(page, 'Fleet readiness');
+    await expect(page.locator('#targetHosts input:checked')).toHaveCount(1);
+    await stepCommand(page).fill('wait');
     await page.locator('#addStep').click();
     await page.locator('[data-field="name"]').nth(1).fill('Must not run after cancellation');
-    await page.locator('#automationStepDetail textarea').fill('id');
-    await page.locator('[data-workspace-view=targets]').click();
+    await stepCommand(page).fill('id');
     await page.locator('#reviewWorkspace').click();
     await page.locator('#runConfirmation').fill('1');
     await page.locator('#startRun').click();
@@ -61,12 +60,14 @@ test('automation editor fits mobile, translates and keeps keyboard labels', asyn
     await page.setViewportSize({width:390,height:844});
     await login(page, 'e2e_admin', {workspace:false});
     await page.goto('/automation');
-    await page.locator('#inventoryTemplate').click();
+    await newWorkflow(page, 'inventory');
     await expect(page.locator('#runbookName')).toHaveValue('System inventory');
+    const steps = page.locator('.automation-step');
+    while (await steps.count() > 1) await steps.last().getByRole('button', {name:'Remove step', exact:true}).click();
     await page.locator('#addStep').click();
-    await expect(page.locator('.automation-step')).toHaveCount(2);
+    await expect(steps).toHaveCount(2);
     await page.locator('[data-field="name"]').nth(1).fill('Second');
-    await page.locator('#automationStepDetail textarea').fill('id');
+    await stepCommand(page).fill('id');
     await page.locator('.automation-step').nth(1).getByRole('button',{name:'Move step up',exact:true}).click();
     await expect(page.locator('[data-field="name"]').first()).toHaveValue('Second');
     await page.evaluate(() => window.i18n.setLanguage('de'));
@@ -80,11 +81,10 @@ test('automation editor fits mobile, translates and keeps keyboard labels', asyn
 test('editing during a delayed save keeps unsaved changes visible', async ({page}) => {
     await login(page, 'e2e_admin', {workspace:false});
     await page.goto('/automation');
-    await expect(page.locator('#automationApp')).not.toHaveAttribute('inert', '');
-    await page.locator('[data-auto-tab=runbooks]').click();
+    await newWorkflow(page);
     await page.locator('#runbookName').fill('Before save');
     await page.locator('[data-field="name"]').fill('Identity');
-    await page.locator('#automationStepDetail textarea').fill('id');
+    await stepCommand(page).fill('id');
     let release;
     const gate = new Promise(resolve => { release = resolve; });
     let seen;

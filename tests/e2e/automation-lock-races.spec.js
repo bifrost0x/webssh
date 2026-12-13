@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, editWorkflow} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -17,8 +17,7 @@ for (const cancel of ['button', 'escape']) {
         await page.route('**/api/account/step-up/intents', route => route.fulfill({json:{intent:'account-intent',methods:['password'],preferred_method:'password'}}));
         await page.route('**/api/automation/start', route => {starts++;return route.fulfill({json:{run:{id:'unexpected'}}});});
         await page.goto('/automation');
-        await page.locator('[data-auto-tab=runbooks]').click();
-        await page.locator('[data-workspace-view=targets]').click();
+        await editWorkflow(page, 'Check');
         await page.locator('#target-host').check();
         await page.locator('#reviewWorkspace').click();
         await expect(page.locator('#runPreview')).toBeVisible();

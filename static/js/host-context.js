@@ -70,6 +70,7 @@
                     const saved = {content, dirty: !unchanged, error: null};
                     drafts.set(profileId, saved);
                     if (state.profileId === profileId) Object.assign(state, saved);
+                    deps.saved?.(profileId, result);
                     return true;
                 } catch (error) {
                     const draft = drafts.get(profileId);
@@ -188,6 +189,7 @@
         modal = node('hostContextModal');
         if (!modal || controller) return;
         controller = createController({request, changed: render, updated: status, getActiveSession: active,
+            saved: (profileId, content) => root.dispatchEvent(new root.CustomEvent('webssh:host-context-saved', {detail: {profileId, content}})),
             profiles: () => root.ProfileManager?.profiles || [],
             directory: async (sessionId, path, valid) => {
                 const fm = root.getSFTPFileManager?.();

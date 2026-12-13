@@ -26,6 +26,7 @@
                             <span class="sr-only" data-i18n="profiles.search">Search saved connections</span>
                             <input type="search" id="profileSearchInput" class="form-control profile-management-search" data-i18n-placeholder="profiles.searchPlaceholder" placeholder="Search by name, host, user, or group">
                         </label>
+                        <button type="button" id="newProfileBtn" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="profiles.newHost">New host</span></button>
                         <div class="management-panel-actions">
                             <details class="management-toolbar-menu"><summary><span data-i18n="profiles.view">View</span><span class="material-icons" aria-hidden="true">expand_more</span></summary><div class="management-toolbar-dropdown">
                                 <button type="button" id="profileDensityBtn" class="btn btn-secondary" aria-pressed="false" data-i18n="profiles.compact">Compact view</button>
@@ -36,11 +37,11 @@
                                 <button type="button" id="exportProfilesBtn" class="btn btn-secondary" data-i18n="exchange.export">Export host metadata</button>
                             </div></details>
                             <button type="button" id="findHostsBtn" class="btn btn-secondary" data-host-discovery hidden><span class="material-icons" aria-hidden="true">radar</span><span data-i18n="discovery.open">Find hosts</span></button>
-                            <button type="button" id="newProfileBtn" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="profiles.newHost">New host</span></button>
                         </div>
                     </div>
                     <div id="profileManagementList" class="profile-management-list"></div>
                 </section>
+                <section id="profileDetailView" class="detail-view" aria-labelledby="profileDetailTitle" tabindex="-1"></section>
 
                 <section id="profileEditorView" class="hidden">
                     <form id="profileEditorForm" class="profile-editor-form">

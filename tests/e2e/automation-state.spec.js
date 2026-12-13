@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, newWorkflow} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 const host = (id, supported = true) => ({id, name: id, host: `${id}.invalid`, port: 22, username: 'operator', group: 'Lab', auth_type: 'password', supported});
@@ -19,9 +19,8 @@ test('a stale polling response cannot restore targets after authorization expire
         await route.fulfill({json: state([host('first')])});
     });
     await page.goto('/automation');
-    await page.locator('#newRunbook').click();
+    await newWorkflow(page);
     await page.locator('#runbookName').fill('Keep this draft');
-    await page.locator('[data-workspace-view=targets]').click();
     await expect(page.locator('#target-first')).toBeVisible();
     await requested;
     await page.route('**/api/automation/runs', route => route.fulfill({status:401,json:{code:'authentication_required'}}));
@@ -33,7 +32,7 @@ test('a stale polling response cannot restore targets after authorization expire
     await (await lateResponse).finished();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await expect(page.locator('#target-first')).toHaveCount(0);
-    await page.locator('[data-auto-tab=runbooks]').click();
+    await page.locator('[data-auto-tab=library]').click();
     await expect(page.locator('#runbookName')).toHaveValue('Keep this draft');
 });
 
@@ -46,9 +45,8 @@ test('polling refreshes host availability while preserving search and draft', as
         await route.fulfill({json: state(calls === 1 ? [host('first')] : [host('first', false), host('second')])});
     });
     await page.goto('/automation');
-    await page.locator('#newRunbook').click();
+    await newWorkflow(page);
     await page.locator('#runbookName').fill('Unsaved work');
-    await page.locator('[data-workspace-view=targets]').click();
     await page.locator('#target-first').check();
     await page.locator('#targetGroups input').check();
     await page.locator('#targetSearch').fill('first');
@@ -61,5 +59,5 @@ test('polling refreshes host availability while preserving search and draft', as
     await expect(page.locator('#saveState')).toHaveText('Unsaved changes');
     await page.locator('#targetSearch').fill('second');
     await page.locator('#target-second').check();
-    await expect(page.locator('#targetCount')).toHaveText('Hosts: 1');
+    await expect(page.locator('#targetCount')).toHaveText('1');
 });

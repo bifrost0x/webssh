@@ -1,4 +1,4 @@
-const {test,expect}=require('playwright/test');const {login,assertNoExternalRequests,reviewScreenshot,THEMES}=require('./helpers');
+const {test,expect}=require('playwright/test');const {login,assertNoExternalRequests,pageEntered,reviewScreenshot,THEMES}=require('./helpers');
 // Both sides of each layout breakpoint plus a phone, a desktop and an ultrawide screen.
 const sizes=[{width:360,height:740},{width:767,height:1024},{width:768,height:1024},{width:1023,height:768},{width:1024,height:768},{width:1920,height:1080},{width:3440,height:1440}];
 async function verify(page, label) {
@@ -35,6 +35,6 @@ for(const theme of THEMES){test(`account surfaces remain coherent in ${theme}`,a
 for(const theme of THEMES){test(`main workspaces retain all primary views in ${theme}`,async({page},testInfo)=>{
  test.setTimeout(120000);page.setDefaultTimeout(5000);await login(page,'e2e_admin',{workspace:false});await page.evaluate(t=>document.body.dataset.theme=t,theme);
  const views=[['overview','#overviewNavBtn'],['hosts','#manageProfilesBtn'],['files','#fileTransferBtn'],['commands','#commandLibraryBtn'],['workspaces','#workspaceNavBtn']];
- for(const size of sizes){await page.setViewportSize(size);for(const [view,id]of views){if(size.width<768){if(view==='overview'){await page.locator('.app-brand').click();await page.evaluate(t=>document.body.dataset.theme=t,theme);}else await page.locator(`.mobile-dock-item[data-mobile-view="${view}"]`).click();}else await page.locator(id).click();await expect(page.locator('body')).toHaveAttribute('data-primary-workspace',view);await verify(page,view+' '+size.width);if(theme==='glass'&&size.width===1920)await reviewScreenshot(page,{path:testInfo.outputPath(view+'-'+theme+'.png'),animations:'disabled'});}}
+ for(const size of sizes){await page.setViewportSize(size);for(const [view,id]of views){if(size.width<768){if(view==='overview'){await page.locator('.app-brand').click();await page.evaluate(t=>document.body.dataset.theme=t,theme);}else await page.locator(`.mobile-dock-item[data-mobile-view="${view}"]`).click();}else await page.locator(id).click();await expect(page.locator('body')).toHaveAttribute('data-primary-workspace',view);await pageEntered(page);await verify(page,view+' '+size.width);if(theme==='glass'&&size.width===1920)await reviewScreenshot(page,{path:testInfo.outputPath(view+'-'+theme+'.png'),animations:'disabled'});}}
  await assertNoExternalRequests(page);
 });}

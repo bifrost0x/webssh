@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, assertNoExternalRequests, newWorkflow, reviewScreenshot, stepCommand} = require('./helpers');
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
 const step = (stdout, exit_code = 0, status = 'succeeded') => ({name: 'OpenSSL version', status, exit_code, duration: 0.2,
@@ -75,10 +75,9 @@ test('compare hides identical steps by default', async ({page}) => {
 test('the maintenance template keeps the exact probe through the editor', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
     await page.goto('/automation');
-    await page.locator('#workflowTemplate').selectOption('maintenance');
-    await page.locator('#useWorkflowTemplate').click();
+    await newWorkflow(page, 'maintenance');
     await page.locator('#runbookSteps > .automation-step').nth(1).locator('.automation-step-preview').click();
-    const command = await page.locator('#automationStepDetail textarea').inputValue();
+    const command = await stepCommand(page).inputValue();
     expect(command).toBe(await page.evaluate(() => window.AutomationTemplates.MAINTENANCE_COMMAND));
 });
 

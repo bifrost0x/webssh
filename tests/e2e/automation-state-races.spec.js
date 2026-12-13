@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests}=require('./helpers');
+const {login,assertNoExternalRequests,editWorkflow,showWorkflow}=require('./helpers');
 test.afterEach(async({page})=>assertNoExternalRequests(page));
 
 test('schedule editing cannot replace a workflow while its save is pending',async({page})=>{
@@ -11,16 +11,15 @@ test('schedule editing cannot replace a workflow while its save is pending',asyn
  await page.route('**/api/automation/runs',r=>r.fulfill({json:{runs:[]}}));
  let release,seen;const gate=new Promise(r=>release=r),saving=new Promise(r=>seen=r);
  await page.route('**/api/automation/runbooks',async r=>{const book=r.request().postDataJSON();seen();await gate;await r.fulfill({json:{runbook:book}});});
- await page.goto('/automation');await page.locator('[data-auto-tab=runbooks]').click();await expect(page.locator('#runbookName')).toHaveValue('Alpha');
+ await page.goto('/automation');await editWorkflow(page,'Alpha');await page.locator('#runbookName').fill('Alpha 2');
  await page.locator('#saveRunbook').click();await saving;
- await page.locator('[data-auto-tab=schedules]').click();
- await expect(page.locator('#scheduleList').getByRole('button',{name:'Review schedule',exact:true})).toBeDisabled();
+ // The way back to the list waits for the save.
+ await page.locator('#backToWorkflows').click();await expect(page.locator('#auto-runbooks')).toBeVisible();await expect(page.locator('#automationPrompt')).toBeHidden();
  release();await expect(page.locator('body')).not.toHaveAttribute('aria-busy','true');
- await page.locator('[data-auto-tab=runbooks]').click();
- await expect(page.locator('#runbookName')).toHaveValue('Alpha');
- await expect(page.locator('#runbookList .automation-library-entry[aria-current=true]')).toContainText('Alpha');
- await page.locator('[data-auto-tab=schedules]').click();
- await page.locator('#scheduleList').getByRole('button',{name:'Review schedule',exact:true}).click();
+ await expect(page.locator('#runbookName')).toHaveValue('Alpha 2');
+ await page.locator('#backToWorkflows').click();
+ await expect(page.locator('#runbookList .automation-library-entry[aria-current=true]')).toContainText('Alpha 2');
+ await (await showWorkflow(page,'Beta')).getByRole('button',{name:'Change',exact:true}).click();
  await expect(page.locator('#runbookName')).toHaveValue('Beta');
  await expect(page.locator('#scheduleCron')).toHaveValue('0 9 * * *');
 });

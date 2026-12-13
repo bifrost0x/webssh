@@ -121,14 +121,25 @@ function editorHarness() {
     return {manager, elements, window, requests, timers, closed: () => closed};
 }
 
-test('set cards show exactly one count with literal description and command preview', () => {
-    const {manager, elements} = editorHarness();
-    manager.commandSets = [{id: 'a', name: '<name>', description: '', steps: [{type: 'inline', command: '<script>'}]}];
+test('set rows name the set literally and say what it takes to run it', () => {
+    const {manager, elements, window} = editorHarness();
+    const shown = [];
+    window.CommandDetails = {show: (_panel, type, item) => shown.push([type, item?.id]), open() {}};
+    manager.commandSets = [
+        {id: 'a', name: '<name>', description: '', steps: [{type: 'inline', command: 'pwd'}]},
+        {id: 'b', name: 'Second', use_sudo: true, parameters: [{name: 'path'}], steps: [{type: 'inline', command: 'ls'}, {type: 'inline', command: 'pwd'}]},
+    ];
+    const list = elements.get('commandSetManagementList');
     manager.renderManagementList();
-    const card = elements.get('commandSetManagementList').children[0];
-    assert.equal(card.textContent.split('1 step').length - 1, 1);
-    assert.ok(card.textContent.includes('<script>'));
-    assert.ok(card.textContent.includes('Command set'));
+    assert.ok(list.children[0].textContent.includes('<name>Command steps: 1'));
+    assert.ok(list.children[1].textContent.includes('Command steps: 2 · Requires manual launch · sudo'));
+    assert.deepEqual(shown.at(-1), ['set', 'a']);
+    manager.shownId = 'b';
+    manager.renderManagementList();
+    assert.deepEqual(shown.at(-1), ['set', 'b']);
+    manager.managementSearchQuery = 'nothing';
+    manager.renderManagementList();
+    assert.deepEqual(shown.at(-1), ['set', undefined]);
 });
 
 test('saving from management keeps management open and ignores duplicate submission', () => {

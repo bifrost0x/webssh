@@ -12,10 +12,8 @@ for (const state of ['waiting','running','missed','overlap','skipped','needs_rev
 for (const reason of ['workflow_changed','workflow_deleted','host_changed','host_deleted','key_changed','password_changed','account_changed','policy_changed','other']) keys.add(`reviewReason.${reason}`);
 for (const method of ['password','ldap','totp','passkey','oidc','github','bootstrap']) keys.add(`method.${method}`);
 for (const frequency of ['hourly','daily','weekdays','weekly','monthly','custom']) keys.add(`summary.${frequency}`);
-for (const stage of ['editor','targets','schedule']) keys.add(`stageHint.${stage}`);
 for (const reason of ['confirmed','unconfirmed','nonzero_exit','timeout','cancelled','output_limit','channel_lost','acknowledgement_lost','dispatch_failed','run_interrupted','legacy','truncated','pending','empty']) keys.add(`diagnostic.${reason}`);
 for (const reason of ['host_key_required','host_key_changed','host_key_revoked','authentication_failed','connect_timeout','connection_failed','run_interrupted','tailscale_route_restricted']) keys.add(`result.${reason}`);
-for (const key of ['nextTargets','nextSchedule']) keys.add(key);
 const table = localeTable();
 
 for (const lang of LOCALES) {

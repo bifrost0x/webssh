@@ -19,9 +19,11 @@ available through the proxy.
 
 ## Run now
 
-1. Open **Automation → Workflows** in the main application. The searchable list shows saved workflows with their steps and **Execute now**, **Edit** and **Delete** actions. Choose **New** or **Edit** to open the separate **Editor** tab. Switching back to Workflows preserves the editor draft; deleting requires confirmation of the named workflow.
-2. Add named steps. Select a step in the ordered list to edit its command, timeout and sudo settings beside it. Narrow screens stack the list and command editor. Steps run in independent shells: use a complete command such as `cd /path && command`. Copies from the command library are independent and require parameter review.
-3. Continue to **Choose targets** and select hosts or groups. Filtering preserves hidden selections. Review the actual target count. The numbered stages stay directly accessible, and Back preserves your draft. The active stage is centered; Schedule is optional when running immediately.
+![Automation with a list of workflows on the left and the steps, schedule, hosts and last results of the chosen one beside it](https://github.com/bifrost0x/webssh/blob/main/assets/automation.png?raw=true)
+
+1. Open **Automation → Workflows**. The list on the left shows the saved workflows, the area beside it the chosen one: its steps, its schedules with the next run, the hosts and the last runs, with **Execute now**, **Edit** and **Delete**. On narrow screens the list and the workflow take turns. **New workflow** asks **What should run?** and starts with an empty workflow, a template or one of your command sets.
+2. The editor is one page with three questions. **What should happen?** holds the ordered steps with command, timeout and sudo settings. Steps run in independent shells: use a complete command such as `cd /path && command`. **Add from library** copies library commands, command sets and templates as independent steps that require parameter review.
+3. **On which hosts?** selects hosts or groups; filtering preserves hidden selections. **When should it run?** is either **When I start it** or **On a schedule**. The summary beside the questions shows the number of steps and hosts and the time, and names what is still missing.
 4. **Save & review run** freezes exact commands, destinations and credential state for five minutes. Confirm the count and complete account reauthentication, including configured MFA.
 5. **Runs** shows actual states, exit codes and durations. Stop remains available. Changing tabs preserves the terminal workspace.
 
@@ -73,11 +75,11 @@ A sudo step in a transient system unit is started by systemd, not by sudo: the s
 
 Commands run without interactive input. Package upgrades that ask for confirmation can therefore abort even when SSH and authentication succeeded. Review the package manager's unattended options explicitly; WebSSH does not add confirmation flags or answer prompts. The editor warns about common apt upgrade confirmation requirements, short package-upgrade timeouts and a duplicate `sudo` prefix when the sudo option is already enabled. Recognized apt confirmation-abort output is explained in the run details while preserving the original output and exit status. These hints are not a complete command validator. Automation executes SSH commands; it does not provide Ansible modules or idempotency guarantees.
 
-Saved workflows provide **Execute now**. Choose destinations before reviewing: a workflow defines commands, while schedules retain their explicitly approved destinations. Nothing executes until the existing review and account-verification steps are complete.
+**Execute now** on a saved workflow uses the hosts of its schedules or, without a schedule, the hosts of its last run; a workflow without either opens the editor at the host question. **Change hosts** in the review picks others for this run. With several schedules, each one also has its own **Execute now**. Nothing executes until the existing review and account-verification steps are complete.
 
 ## Scheduled execution
 
-Choose **Schedule**, then select hourly, daily, weekdays, weekly or monthly. Set the time or day and the IANA timezone. The summary explains the selected cadence; **Review schedule** shows the next execution times calculated by the server. Monthly dates that do not occur in a month are skipped. Advanced schedules remain available through **Custom cron**; existing custom expressions are preserved when reopened. For example, `0 3 * * *` in `Europe/Berlin` means 03:00 daily in that timezone. Review exact commands and hosts and explicitly authorize unattended execution with account reauthentication and host-count confirmation.
+Choose **On a schedule** in the editor, then select hourly, daily, weekdays, weekly or monthly. Set the time or day and the IANA timezone. The summary explains the selected cadence; **Review schedule** shows the next execution times calculated by the server. Monthly dates that do not occur in a month are skipped. Advanced schedules remain available through **Custom cron**; existing custom expressions are preserved when reopened. For example, `0 3 * * *` in `Europe/Berlin` means 03:00 daily in that timezone. Review exact commands and hosts and explicitly authorize unattended execution with account reauthentication and host-count confirmation.
 
 A schedule is a durable, scoped authorization. Assigned passwords work without an open browser or temporary unlock. Normal logout does not revoke schedules; a scheduled run already in progress finishes. Newly added group members are not silently included. Changes to the workflow, target, relevant keys/passwords, account security generation or feature policy require fresh approval. Account lock/deletion and restored session epochs invalidate grants.
 
@@ -118,10 +120,10 @@ A detached step reports a known outcome after a lost connection, a restart or a 
 
 Prefer dedicated remote accounts with limited permissions. Never embed secrets in commands. Replacing a credential revokes its previous execution approvals; unrelated credential changes do not.
 
-The UI uses the chosen theme and reduced-motion preference. Narrow views change the inspector arrangement instead of shrinking text. Activity and progress reflect confirmed execution state.
+The UI uses the chosen theme and reduced-motion preference. Narrow views show the list and the chosen workflow one after the other instead of shrinking text. Activity and progress reflect confirmed execution state.
 ## Workflow examples
 
-The Workflows landing page explains the steps-to-hosts-to-execution journey and offers 23 editable templates grouped into System, Network, Services and logs, Containers, and Packages. The selector previews the included steps, prerequisites, and whether the commands change the host.
+**New workflow** offers 23 editable templates grouped into System, Network, Services and logs, Containers, and Packages. Without saved workflows this page opens by itself.
 
 Opening a template creates an unsaved draft with no destinations selected. It does not save a workflow, execute commands, or enable a schedule. Existing unsaved changes require confirmation before replacement. Templates begin with an explicit prerequisite check for the supported OS and required tools, plus systemd or Docker access where needed. A failed check stops that host before subsequent steps. Review and adapt every command for the destination OS and installed tools before saving and approving a run. Existing saved workflows are independent copies and are not rewritten by template updates; reopen a template to obtain its updated checks.
 
@@ -129,7 +131,7 @@ Most examples collect inventory or diagnostics. The Debian/Ubuntu and Fedora/RHE
 
 Saved command sets are available in a separate group in the template selector. Importing creates a copy as one shell step, preserving the resolved sequence and its shell context. Parameterized sets request fixed values and use the existing server-side parameter resolver. Missing references or oversized commands must be repaired before import. Later changes to the original set do not update a workflow copy.
 
-Overview shows automation in its 14-day tile and chart, with the next scheduled run, and lists runs among the recent activity next to sessions and connections, newest first. Failed runs of the last day also appear under Needs attention. Status refreshes while Overview is visible; a failed refresh is marked as stale rather than shown as a successful result. The workflow action bar stays reachable while the editor and destination list scroll. Motion follows the reduced-motion preference.
+Overview shows automation in its 14-day tile and chart, with the next scheduled run, and lists runs among the recent activity next to sessions and connections, newest first. Failed runs of the last day also appear under Needs attention. Status refreshes while Overview is visible; a failed refresh is marked as stale rather than shown as a successful result. The summary with the review button stays reachable while the editor scrolls. Motion follows the reduced-motion preference.
 
 
 ## Export and retention
