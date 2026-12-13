@@ -30,7 +30,7 @@ test('command sets retain the compact library search position across themes and 
     await page.evaluate(() => window.CommandLibrary.openLibrary());
     for (const width of [360, 768, 1440, 3440]) {
         await page.setViewportSize({width, height: 900});
-        for (const theme of ['glass','solar','paper','noir','arctic-ice','rose-gold','obsidian','retro','cyberpunk-neon','emerald-matrix']) {
+        for (const theme of ['glass','solar','paper','noir','arctic-ice','rose-gold','obsidian','retro','cyberpunk-neon','emerald-matrix','volt','letterpress']) {
             await page.evaluate(theme => applyTheme(theme), theme);
             await page.locator('#commandLibraryTab').click();
             const reference = await page.locator('#commandSearchInput').boundingBox();

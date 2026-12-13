@@ -9,7 +9,7 @@ test('original authentication layout retains responsive forms and authentication
   if(route==='/register')await expect(page.locator('.auth-form-eyebrow')).not.toHaveText('auth.registration');
   await expect(page.locator('link[href*="account-ui.css"],link[href*="design-system.css"]')).toHaveCount(0);
   for(const form of await page.locator('form[method=POST],form[method=post]').all())await expect(form.locator('input[name="csrf_token"]')).toHaveCount(1);
-  for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian']) {
+  for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']) {
    await page.evaluate(t=>document.body.dataset.theme=t,theme);
    for(const width of [390,1440,3440]) {
     await page.setViewportSize({width,height:900});

@@ -1,0 +1,202 @@
+/* Buttons, cards and motion shared by every page and theme. Loaded last.
+   Motion answers an action, shows a relationship or keeps the scene alive, and
+   never moves what the pointer is on. webssh-2.css shortens all of it for reduced motion. */
+.webssh-ui { --ui-radius: 8px; --ui-sheen: #ffffff59; }
+body.webssh-ui:is([data-theme="glass"], [data-theme="paper"], [data-theme="letterpress"], [data-theme="werkbank"]) { --ui-sheen: #ffffff1f; }
+
+/* Buttons */
+.webssh-ui :is(.btn:not(.od-new-host), .form-control, .shell-search-button) { border-radius: var(--ui-radius); }
+.webssh-ui :is(.btn, .btn-icon, .od-connect, .od-ghost-button, .od-icon-button, .od-kpi-action) {
+    transition: background-color var(--ui-motion-fast) var(--ui-ease), color var(--ui-motion-fast) var(--ui-ease),
+        border-color var(--ui-motion-fast) var(--ui-ease), box-shadow 220ms var(--ui-ease), scale var(--ui-motion-fast) var(--ui-ease);
+}
+.webssh-ui :is(.btn, .btn-icon, .od-connect, .od-ghost-button, .od-icon-button, .od-kpi-action):active:not(:disabled) { scale: .97; }
+.webssh-ui .btn-primary {
+    box-shadow: inset 0 1px 0 #ffffff40, 0 6px 16px -10px var(--ws2-accent);
+    background-image: linear-gradient(105deg, transparent 42%, var(--ui-sheen) 50%, transparent 58%);
+    background-repeat: no-repeat;
+    background-size: 300% 100%;
+    background-position: 100% 0;
+}
+.webssh-ui .btn-primary:hover:not(:disabled) { box-shadow: inset 0 1px 0 #ffffff59, 0 10px 22px -10px var(--ws2-accent); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .webssh-ui .btn-primary:hover:not(:disabled) {
+        background-position: 0 0;
+        transition: background-position 620ms var(--ui-ease), background-color var(--ui-motion-fast) var(--ui-ease),
+            box-shadow 220ms var(--ui-ease), scale var(--ui-motion-fast) var(--ui-ease);
+    }
+    .webssh-ui .od-row:hover .material-icons:last-child { translate: 3px 0; }
+}
+.webssh-ui .od-row .material-icons:last-child { transition: translate 180ms var(--ui-ease); }
+
+/* One marker glides to the chosen page; without anchor positioning every item keeps its own. */
+@supports (anchor-name: --nav) {
+    @media (min-width: 768px) and (not ((max-height: 520px) and (pointer: coarse))) {
+        .webssh-shell .global-nav-item.active { anchor-name: --nav-active; }
+        .webssh-shell .global-nav-item.active::after { background: transparent; }
+        .webssh-shell .global-navigation::after {
+            content: '';
+            position: absolute;
+            position-anchor: --nav-active;
+            left: calc(anchor(left) + 8px);
+            right: calc(anchor(right) + 8px);
+            bottom: calc(anchor(bottom) + 6px);
+            height: 3px;
+            border-radius: 2px;
+            background: var(--ws2-accent);
+            pointer-events: none;
+            transition: left var(--ui-motion-panel) var(--ui-ease), right var(--ui-motion-panel) var(--ui-ease);
+        }
+        .webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .global-navigation::after { background: #27251e; }
+    }
+}
+
+/* Cards: the light follows the pointer (index-shell.js sets its position). */
+.od-host, .od-kpi { position: relative; }
+:is(.od-host, .od-kpi)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(240px circle at var(--pointer-x, 50%) var(--pointer-y, 0%), color-mix(in srgb, var(--ws2-accent) 11%, transparent), transparent 75%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms var(--ui-ease);
+}
+@media (hover: hover) { :is(.od-host, .od-kpi):hover::after { opacity: 1; } }
+
+/* The route of the host under the pointer lights up on the infrastructure map. */
+.od-edge { transition: stroke 160ms var(--ui-ease), opacity 160ms var(--ui-ease); }
+.od-edge[data-traced] { stroke: var(--ws2-accent); stroke-width: 2.4; stroke-dasharray: 6 9; opacity: 1; }
+.od-node-halo { transition: r 220ms var(--ui-ease), fill 160ms var(--ui-ease); }
+.od-node[data-traced] .od-node-halo { r: 18px; fill: color-mix(in srgb, var(--od-state-color) 42%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .od-edge[data-traced] { animation: od-flow .9s linear infinite; } }
+
+/* Packets run between WebSSH and the hosts with a session, and to the traced host. */
+.od-packet { display: none; fill: var(--od-live); filter: drop-shadow(0 0 5px var(--od-live)); offset-rotate: 0deg; }
+.od-packet[data-traced] { fill: var(--ws2-text); filter: drop-shadow(0 0 5px var(--ws2-accent)); }
+@media (prefers-reduced-motion: no-preference) {
+    .od-packet:is([data-live="true"], [data-traced]) { display: block; animation: od-packet 2.2s cubic-bezier(.45, 0, .55, 1) infinite; }
+    .od-packet[data-way="back"] { animation-direction: reverse; animation-delay: -1.1s; }
+}
+@keyframes od-packet { from { offset-distance: 0%; opacity: 0; } 12%, 88% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+
+/* Opening the overview: the map unfolds from WebSSH, the rings fill, the panels
+   follow one another. The values stand on elements that stay when their content
+   is drawn again, so new data does not repeat the motion. */
+@property --od-open { syntax: '<number>'; inherits: true; initial-value: 1; }
+@keyframes od-open { from { --od-open: 0; } }
+@keyframes od-panel-in { from { opacity: 0; translate: 0 22px; } }
+.od-edges { scale: var(--od-open); }
+:is(.od-node, .od-hub) { translate: calc((1 - var(--od-open)) * var(--core-x, 0px)) calc((1 - var(--od-open)) * var(--core-y, 0px)); }
+:is(.od-node-label, .od-node-sub, .od-hub-label) { opacity: calc(var(--od-open) * 4 - 3); }
+.od-packets { opacity: calc(var(--od-open) * 20 - 19); }
+.od-ring-value { stroke-dashoffset: calc((1 - var(--od-open)) * 126); }
+@media (prefers-reduced-motion: no-preference) {
+    .od-topology-canvas { animation: od-open 1.1s cubic-bezier(.22, 1, .36, 1) 180ms backwards; }
+    .od-kpi { animation: od-panel-in 460ms cubic-bezier(.16, 1, .3, 1) backwards, od-open 1s cubic-bezier(.22, 1, .36, 1) 120ms backwards; }
+    .od-kpi:nth-child(2) { animation-delay: 45ms, 165ms; }
+    .od-kpi:nth-child(3) { animation-delay: 90ms, 210ms; }
+    .od-kpi:nth-child(4) { animation-delay: 135ms, 255ms; }
+    .od-board:not([data-editing="true"]) > [data-panel]:not(.od-panel-flash) { animation: od-panel-in 520ms cubic-bezier(.16, 1, .3, 1) 160ms backwards; }
+    .od-board:not([data-editing="true"]) > [data-panel]:not(.od-panel-flash):nth-child(even) { animation-delay: 220ms; }
+}
+
+/* A page enters from the side of its place in the navigation. */
+@keyframes ws-surface-open { from { opacity: 0; translate: var(--view-from, 0) 0; } }
+body[data-view-direction="forward"] { --view-from: 44px; }
+body[data-view-direction="back"] { --view-from: -44px; }
+@media (prefers-reduced-motion: no-preference) {
+    .webssh-ui .primary-workspace-view[data-surface-switch][aria-hidden="false"], body[data-view-direction] .main-content { animation: ws-surface-open 380ms cubic-bezier(.16, 1, .3, 1); }
+}
+
+/* Light runs along the edge: of a host under the pointer or with a session, and
+   of the dialog while it connects. */
+@property --beam { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes beam { to { --beam: 360deg; } }
+.od-host::before, .modal-content[data-connecting]::after, .terminal-wrapper.session-arrived::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    padding: 2px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--beam), transparent 55%, var(--beam-color, var(--ws2-accent)) 88%, color-mix(in srgb, var(--beam-color, var(--ws2-accent)) 45%, var(--ws2-text)) 94%, transparent 97%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+}
+.od-host::before { opacity: 0; transition: opacity 260ms var(--ui-ease); }
+.od-host[data-state="live"] { --beam-color: var(--od-live); }
+.modal-content[data-connecting] { position: relative; }
+@media (prefers-reduced-motion: no-preference) {
+    .od-host[data-state="live"]::before { opacity: .85; animation: beam 5s linear infinite; }
+    .modal-content[data-connecting]::after { animation: beam 1.4s linear infinite; }
+    .terminal-wrapper.session-arrived::before { animation: beam 900ms cubic-bezier(.4, 0, .2, 1) both; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .od-host:hover::before { opacity: 1; animation: beam 2.4s linear infinite; }
+}
+
+/* The scene moves (theme-scene.js) and its image shifts with the pointer. Volt Mesh draws all of it. */
+.theme-scene-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.od-scene[data-live-scene="volt"] { opacity: .9; animation: none; background-image: radial-gradient(60% 150% at 74% 56%, color-mix(in srgb, var(--ws2-accent) 13%, transparent), transparent); }
+.od-hero > .theme-scene-canvas { z-index: -1; mask-image: linear-gradient(100deg, transparent 8%, #000 50%); }
+body.webssh-auth > .theme-scene-canvas { position: fixed; z-index: 0; }
+body.webssh-ui.webssh-auth[data-live-scene="volt"]::before { background-image: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--ws2-accent) 12%, transparent), transparent); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .od-scene:not([data-live-scene="volt"]) {
+        inset: -14px;
+        translate: calc((600px - var(--pointer-x, 600px)) / 50) calc((110px - var(--pointer-y, 110px)) / 20);
+        transition: translate 700ms cubic-bezier(.16, 1, .3, 1);
+    }
+}
+
+/* Small answers of icons and menus */
+.webssh-ui :is(.global-nav-item, .btn, .btn-icon, .sidebar-rail-btn) > .material-icons:first-child { transition: scale 220ms var(--ui-ease), rotate 320ms cubic-bezier(.34, 1.3, .64, 1); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .webssh-ui .global-nav-item:hover > .material-icons:first-child { scale: 1.16; }
+    .webssh-ui :is(.shell-connect-button, .od-new-host):hover > .material-icons:first-child { rotate: 90deg; }
+}
+@keyframes menu-open { from { opacity: 0; scale: .94; translate: 0 -8px; } }
+.webssh-ui .account-dropdown-header.show { transform-origin: 100% 0; animation: menu-open 240ms cubic-bezier(.16, 1, .3, 1); }
+
+/* Messages */
+.webssh-ui .notification {
+    border: 1px solid color-mix(in srgb, var(--notification-tone) 45%, var(--ws2-border));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--notification-tone) 7%, var(--ws2-surface));
+}
+.webssh-ui .notification-info { --notification-tone: var(--ui-ready); }
+@keyframes notificationSlideIn { from { transform: translateX(28px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes notificationSlideOut { from { transform: none; opacity: 1; } to { transform: translateX(20px) scale(.98); opacity: 0; } }
+.webssh-ui .notification { animation-duration: 360ms; animation-timing-function: var(--ui-ease); }
+.webssh-ui .notification.fade-out { animation-duration: 300ms; animation-fill-mode: forwards; }
+
+/* Dialogs */
+@keyframes modalSlideIn { from { transform: translateY(26px) scale(.95); opacity: 0; } to { transform: none; opacity: 1; } }
+.webssh-ui .modal { animation-duration: 180ms; }
+.webssh-ui .modal:not(.primary-workspace-view) > .modal-content { animation-duration: 340ms; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+
+/* A new session: light runs down the terminal once. */
+.terminal-wrapper.session-arrived::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ws2-accent) 26%, transparent) 98%, var(--ws2-accent)) no-repeat 0 0 / 100% 45%;
+    animation: session-arrive 900ms cubic-bezier(.3, 0, .2, 1) both;
+}
+@keyframes session-arrive { from { transform: translateY(-45%); opacity: 1; } 75% { opacity: .8; } to { transform: translateY(100%); opacity: 0; } }
+
+/* The prompt of the sign-in logo blinks a few times, then stays. */
+@property --brand-cursor { syntax: '<number>'; inherits: true; initial-value: 1; }
+.auth-product-logo { animation: brand-cursor 1.1s step-end 4; }
+@keyframes brand-cursor { 50% { --brand-cursor: 0; } }
+
+/* A new theme opens from the control that chose it (ThemePreference.change). */
+:root[data-theme-change] * { transition: none !important; }
+::view-transition-group(root) { animation-duration: 640ms; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: theme-open 640ms cubic-bezier(.4, 0, .2, 1); mix-blend-mode: normal; }
+@keyframes theme-open { from { clip-path: circle(0 at var(--theme-x, 50%) var(--theme-y, 50%)); } to { clip-path: circle(130vmax at var(--theme-x, 50%) var(--theme-y, 50%)); } }

@@ -62,6 +62,13 @@ async function openWorkspace(page) {
     const desktopNav = page.locator('#workspaceNavBtn');
     const mobileNav = page.locator('.mobile-dock-item[data-mobile-view="workspaces"]');
     await (await desktopNav.isVisible() ? desktopNav : mobileNav).click();
+    await pageEntered(page);
+}
+
+// A page slides in when it opens. Its position counts once it has arrived.
+async function pageEntered(page) {
+    await expect.poll(() => page.evaluate(() => document.getAnimations()
+        .filter(animation => animation.animationName === 'ws-surface-open' && animation.playState === 'running').length)).toBe(0);
 }
 
 async function installSshConnectTrap(page) {
@@ -284,6 +291,7 @@ module.exports = {
     csrfToken,
     assertRouteGeometry,
     openWorkspace,
+    pageEntered,
     assertNoExternalRequests,
     installExternalRequestGuard,
     installKeyUploadTrap,

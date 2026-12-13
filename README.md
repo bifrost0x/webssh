@@ -103,14 +103,14 @@ depth.
 - Optional encrypted, per-account
   [saved passwords](https://github.com/bifrost0x/webssh/wiki/Saved-Passwords),
   enabled by an administrator; they need HTTPS.
-- Eleven themes, and
+- Thirteen themes, and
   [copies of them with your own colours](https://github.com/bifrost0x/webssh/wiki/Overview-and-Dashboard#themes)
   for the interface and the terminal.
 
 <details>
-  <summary>See all eleven themes</summary>
+  <summary>See all thirteen themes</summary>
 
-  <img src="assets/webssh-themes.gif" alt="WebSSH dashboard cycling through eleven themes" width="1100">
+  <img src="assets/webssh-themes.gif" alt="WebSSH dashboard cycling through thirteen themes" width="1100">
 </details>
 
 ### Terminal workspace

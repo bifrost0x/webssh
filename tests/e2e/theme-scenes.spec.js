@@ -1,6 +1,8 @@
 const {test, expect} = require('playwright/test');
 const {login, installExternalRequestGuard, assertNoExternalRequests, THEMES} = require('./helpers');
 
+// The still image of every theme; interaction.spec.js covers the moving scenes.
+test.use({contextOptions: {reducedMotion: 'reduce'}});
 
 async function sceneDetails(page, selector, pseudo) {
     return page.locator(selector).evaluate(async (element, layer) => {
@@ -117,7 +119,7 @@ test('large screens decode local scene sources and keep the login form concentra
 
 
 test('high density desktops keep the bundled login scene within its physical pixel budget', async ({browser, baseURL}) => {
-    const context = await browser.newContext({baseURL, viewport: {width: 2560, height: 1440}, deviceScaleFactor: 2});
+    const context = await browser.newContext({baseURL, viewport: {width: 2560, height: 1440}, deviceScaleFactor: 2, reducedMotion: 'reduce'});
     const page = await context.newPage();
     installExternalRequestGuard(page);
     try {

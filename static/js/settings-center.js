@@ -226,10 +226,11 @@
         const themes = window.ThemePreference;
         const custom = window.CustomThemes;
         select.addEventListener('change', async () => {
-            const previous = {theme: document.body.dataset.theme || 'glass', custom: custom.active()};
+            const previous = {theme: document.body.dataset.theme || 'volt', custom: custom.active()};
             const chosen = custom.fromValue(select.value);
             const requested = chosen?.base || select.value;
-            themes.show(document.body, requested, chosen);
+            select.disabled = true;
+            await themes.change(() => themes.show(document.body, requested, chosen), select);
             custom.setBusy(true);
             custom.store(requested, chosen);
             setPreferenceStatus(t('settings.savingTheme', 'Saving theme…'));
@@ -237,7 +238,7 @@
                 await savePreference(chosen ? {custom_theme: chosen.id} : {theme: requested});
                 setPreferenceStatus(t('settings.themeSaved', 'Theme saved.'));
             } catch (error) {
-                themes.show(document.body, previous.theme, previous.custom);
+                await themes.change(() => themes.show(document.body, previous.theme, previous.custom), select);
                 custom.store(previous.theme, previous.custom);
                 setPreferenceStatus(error.message, true);
             } finally {

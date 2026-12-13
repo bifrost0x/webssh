@@ -123,7 +123,7 @@ test('selection and reverse video stay readable in every theme', async ({page}) 
         const cssChannels = value => value.match(/\d+/g).slice(0, 3).map(Number);
         await new Promise(resolve => setTimeout(resolve, 300));
         const measured = {};
-        for (const theme of ['glass', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian', 'retro', 'werkbank']) {
+        for (const theme of ['glass', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian', 'retro', 'werkbank', 'volt', 'letterpress']) {
             document.body.dataset.theme = theme;
             TerminalManager.applyThemeToTerminal('colours');
             await new Promise(resolve => terminal.write('\x1bc\x1b[7mreverse\x1b[0m', resolve));

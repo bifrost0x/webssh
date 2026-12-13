@@ -6,13 +6,14 @@
 })(typeof window !== 'undefined' ? window : globalThis, function() {
     'use strict';
 
+    // In the order of the navigation: a new view enters from that side.
     const VIEW_NAV_IDS = Object.freeze({
         overview: 'overviewNavBtn',
         workspaces: 'workspaceNavBtn',
         files: 'fileTransferBtn',
-        hosts: 'manageProfilesBtn',
-        commands: 'commandLibraryBtn',
         automation: 'automationNavBtn',
+        commands: 'commandLibraryBtn',
+        hosts: 'manageProfilesBtn',
     });
 
     const VIEW_TITLE_KEYS = Object.freeze({
@@ -64,6 +65,12 @@
             } else {
                 origin.parent.appendChild(element);
             }
+        }
+
+        function setDirection(view) {
+            if (view === activeView) return;
+            const order = Object.keys(VIEW_NAV_IDS);
+            browserDocument.body.dataset.viewDirection = order.indexOf(view) > order.indexOf(activeView) ? 'forward' : 'back';
         }
 
         function setNavigation(view) {
@@ -131,6 +138,7 @@
             if (!options.skipFileManagerClose) deactivateFileManager('workspaces');
             hideElement(activeElement);
             activeElement = null;
+            setDirection('workspaces');
             activeView = 'workspaces';
             browserDocument.body.dataset.primaryWorkspace = 'workspaces';
             showWorkspaceChrome(true);
@@ -168,6 +176,7 @@
             element.classList.add('show');
             element.setAttribute('aria-hidden', 'false');
 
+            setDirection(view);
             activeView = view;
             activeElement = element;
             browserDocument.body.dataset.primaryWorkspace = view;

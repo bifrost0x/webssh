@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/store"
@@ -167,6 +168,10 @@ func TestOracleEffectiveSettings(t *testing.T) {
 		}
 		got, err1 := PythonJSON(gotRaw)
 		want, err2 := PythonJSON(jsontext.Value(*c.Out))
+		if c.In == nil || !strings.Contains(*c.In, `"theme"`) {
+			// The default theme changed after the Python release.
+			want = strings.Replace(want, `"theme": "glass"`, `"theme": "`+DefaultTheme+`"`, 1)
+		}
 		if err1 != nil || err2 != nil || got != want {
 			t.Errorf("case %d:\nGo     %s\nPython %s", i, got, want)
 		}

@@ -4,6 +4,8 @@ body.webssh-ui {
     /* "Ready" is blue in every theme: an amber, red or green accent would read
        as one of the other states. */
     --ui-ready: #5fb0f5;
+    /* The load series of the diagnostics and the server view. */
+    --ui-load: #d29922;
     --theme-scene-position: 62% 50%;
     --theme-scene-mobile-position: 62% 42%;
     --theme-scene-band: clamp(132px, 38vw, 172px);
@@ -72,6 +74,8 @@ body.webssh-ui[data-theme="noir"] { --theme-scene-mobile-position: 65% 45%; }
 body.webssh-ui[data-theme="arctic-ice"] { --theme-scene-mobile-position: 55% 46%; }
 body.webssh-ui[data-theme="rose-gold"] { --theme-scene-mobile-position: 58% 45%; }
 body.webssh-ui[data-theme="obsidian"] { --theme-scene-mobile-position: 60% 47%; }
+body.webssh-ui[data-theme="volt"] { --ui-ready: #49cffc; --ui-load: #f9e03f; --theme-scene-mobile-position: 66% 50%; }
+body.webssh-ui[data-theme="letterpress"] { color-scheme: light; --ui-ready: #155f9e; --theme-scene-mobile-position: 78% 48%; }
 body.webssh-ui[data-theme="retro"] { --theme-scene-mobile-position: 65% 50%; }
 body.webssh-ui[data-theme="cyberpunk-neon"] { --theme-scene-mobile-position: 58% 44%; }
 body.webssh-ui[data-theme="emerald-matrix"] { --theme-scene-mobile-position: 60% 46%; }

@@ -220,6 +220,7 @@ async function createHost() {
 
 // The data that exists after the first start of the previous release.
 async function seed() {
+    await api('/api/account/preferences', { method: 'POST', body: { theme: 'retro' } });
     // Saved passwords are an administrator switch (AUTOMATION_ENABLED sets automation).
     await api('/admin/api/settings', { method: 'POST', body: { credentials_enabled: true },
         headers: await adminStepUp('settings.update', 'global') });
@@ -237,6 +238,8 @@ async function seed() {
 
 // The second account: its own host and password.
 async function seedOther() {
+    // The default theme of 3.5.7, stored by choosing it.
+    await api('/api/account/preferences', { method: 'POST', body: { theme: 'glass' } });
     await createHost();
     state.book = await saveRunbook('Other check', 'id -un');
     const { id } = await startRun(state.book);
@@ -302,6 +305,9 @@ async function upgrade() {
 
 // The second account leaves a job on the host too; it is collected later.
 async function upgradeOther() {
+    check('an account with the previous default theme gets the new one', (await bodyTag()).includes('data-theme="volt"'));
+    await api('/api/account/preferences', { method: 'POST', body: { theme: 'letterpress' } });
+    check('a theme of the candidate is in use', (await bodyTag()).includes('data-theme="letterpress"'));
     await checkKept('the second account after the upgrade');
     const book = await saveRunbook('Other left on the host', 'sleep 25; echo other', 120);
     const long = await startRun(book);
@@ -380,6 +386,10 @@ async function rollback() {
 }
 
 async function rollbackOther() {
+    // The previous release does not know the theme: it shows its plain
+    // colours, keeps the value and still changes other settings.
+    await api('/api/account/preferences', { method: 'POST', body: { start_page: 'overview' } });
+    check('an unknown theme does not get in the way', (await bodyTag()).includes('data-theme="letterpress"'));
     await checkKept('the second account after the way back');
     await leftBehind('its run left on the host', state.longRun, 'other\n');
 }
@@ -402,6 +412,7 @@ async function again() {
 }
 
 async function againOther() {
+    check('the theme of the candidate is in use again', (await bodyTag()).includes('data-theme="letterpress"'));
     await checkKept('the second account after the second upgrade');
     const lr = await waitRun(state.longRun, x => step(x)?.recovered === true, 150_000);
     check('the job left on the host is collected after the return', step(lr)?.status === 'succeeded' && step(lr)?.stdout === 'other\n',
@@ -462,6 +473,7 @@ async function bodyTag() {
 }
 
 async function themeSave() {
+    check('a theme chosen in the previous release is kept', (await bodyTag()).includes('data-theme="retro"'));
     const colors = Object.fromEntries(themeColors.map(name => [name, '#123456']));
     await api('/api/account/themes/rollback01', { method: 'PUT', body: { name: 'Rollback', base: 'noir', colors } });
     const body = await bodyTag();

@@ -20,15 +20,21 @@ body.webssh-ui[data-theme="glass"] {
 .webssh-ui [data-tone="2"] { --group-accent: #a48bfa; }
 .webssh-ui [data-tone="3"] { --group-accent: #6da6fa; }
 .webssh-ui [data-tone="4"] { --group-accent: #d391d0; }
+/* Volt Mesh: clear, cool group colors next to its lime accent. */
+.webssh-ui[data-theme="volt"] [data-tone="0"] { --group-accent: #49cffc; }
+.webssh-ui[data-theme="volt"] [data-tone="1"] { --group-accent: #efdc4f; }
+.webssh-ui[data-theme="volt"] [data-tone="2"] { --group-accent: #b39dff; }
+.webssh-ui[data-theme="volt"] [data-tone="3"] { --group-accent: #2fecac; }
+.webssh-ui[data-theme="volt"] [data-tone="4"] { --group-accent: #f08fd0; }
 /* Paper needs darker group colors, while retaining distinct group accents. */
-.webssh-ui[data-theme="paper"] [data-tone="0"] { --group-accent: #14606d; }
-.webssh-ui[data-theme="paper"] [data-tone="1"] { --group-accent: #76500c; }
-.webssh-ui[data-theme="paper"] [data-tone="2"] { --group-accent: #65458c; }
-.webssh-ui[data-theme="paper"] [data-tone="3"] { --group-accent: #23578c; }
-.webssh-ui[data-theme="paper"] [data-tone="4"] { --group-accent: #803c73; }
-.webssh-ui[data-theme="paper"] { --ws2-accent-strong: color-mix(in srgb, var(--ws2-accent) 85%, black); }
+.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="0"] { --group-accent: #14606d; }
+.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="1"] { --group-accent: #76500c; }
+.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="2"] { --group-accent: #65458c; }
+.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="3"] { --group-accent: #23578c; }
+.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="4"] { --group-accent: #803c73; }
+.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) { --ws2-accent-strong: color-mix(in srgb, var(--ws2-accent) 85%, black); }
 /* These theme accents are light; white button labels fail normal-text contrast. */
-.webssh-ui:not([data-theme="glass"]):not([data-theme="paper"]):not([data-theme="werkbank"]) .btn-primary { color: #08111c; }
+.webssh-ui:not([data-theme="glass"]):not([data-theme="paper"]):not([data-theme="letterpress"]):not([data-theme="werkbank"]) .btn-primary { color: #08111c; }
 .webssh-ui :is(.app-brand, .settings-brand, .auth-product-brand) { display: flex; align-items: center; gap: 10px; text-decoration: none; }
 .webssh-ui :is(.app-brand-logo, .auth-product-logo) { width: 38px; height: 38px; object-fit: contain; padding: 0; background: transparent; border: 0; border-radius: 0; }
 .webssh-ui .brand-wordmark { color: var(--ws2-text); font-size: 22px; font-weight: 650; letter-spacing: -.045em; line-height: 1; }
@@ -347,6 +353,12 @@ body.webssh-ui[data-theme="cyberpunk-neon"] {
 }
 body.webssh-ui[data-theme="emerald-matrix"] {
     --theme-scene-image-source: url('../images/theme-scenes/emerald-forest.webp?v=6eac8e786e7aadbf');
+}
+body.webssh-ui[data-theme="volt"] {
+    --theme-scene-image-source: url('../images/theme-scenes/volt-mesh.webp?v=ef8ae983b5c26b7e');
+}
+body.webssh-ui[data-theme="letterpress"] {
+    --theme-scene-image-source: url('../images/theme-scenes/letterpress-sheets.webp?v=bd64250a87c2ab40');
 }
 body.webssh-ui:not([data-theme="glass"]) {
     --theme-scene-image: var(--theme-scene-image-source);

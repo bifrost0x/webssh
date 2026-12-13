@@ -12,7 +12,7 @@ content versions, size budget, appearance, and saved-theme behavior.
 ## Theme scenes
 
 The separate `../theme-scenes/` directory contains ten landscape and
-architecture scenes for authentication pages, the Overview list header,
+architecture scenes and two drawn ones for authentication pages, the Overview list header,
 and the floating-window desktop. Midnight Homelab uses the matching 1672 x 941 alpine scene in
 `../redesign/midnight-lodge.webp` (WebP quality 82, below 220,000 bytes). Dense
 data panels and settings keep the subtle textures from this directory.
@@ -29,15 +29,18 @@ data panels and settings keep the subtle textures from this directory.
 | Retro | `retro-lounge.webp` | Amber mid-century listening lounge |
 | Cyberpunk Neon | `cyberpunk-city.webp` | Rainy skyline with cyan and magenta light |
 | Emerald Matrix | `emerald-forest.webp` | Glass pavilion in a misty forest |
+| Volt Mesh | `volt-mesh.webp` | Globe of lime points and lines, also its panel texture |
+| Letterpress | `letterpress-sheets.webp` | Stacked paper and metal sheets, also its panel texture |
 
 Only the WebP runtime assets are shipped. Images are
-1672 x 941 pixels (Obsidian: 1672 x 940), encoded with Pillow, `method=6`, at
+1672 x 941 pixels (Obsidian: 1672 x 940), encoded as WebP, `method=6`, at
 qualities 60–88 to keep each below 150,000 bytes. Encoding is an authoring step,
 not an application dependency. The browser loads the selected scene, without
 external image services or preloading the other themes.
 
 After changing an asset, update its SHA-256 URL suffix in
-`static/css/midnight-ui.css` (Werkbank / Sand: `static/css/theme-scenes.css`). Theme-colored overlays protect header readability;
+`static/css/midnight-ui.css` (Werkbank / Sand: `static/css/theme-scenes.css`;
+Volt Mesh and Letterpress: also `static/css/style.css`). Theme-colored overlays protect header readability;
 custom account/browser backgrounds take precedence. Theme, asset-delivery and
 custom-background browser tests cover these contracts.
 

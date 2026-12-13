@@ -69,7 +69,7 @@ func TestCustomThemesOfAnAccount(t *testing.T) {
 	}
 	check("a refused choice changes nothing", "paper/bbbbbbbb/2")
 	// Another account neither sees nor deletes them.
-	if r := call(t, mux, &other, "DELETE", themeB, "", ""); r.status != 200 || r.raw != `{"custom_theme":"","custom_themes":[],"theme":"glass"}` {
+	if r := call(t, mux, &other, "DELETE", themeB, "", ""); r.status != 200 || r.raw != `{"custom_theme":"","custom_themes":[],"theme":"volt"}` {
 		t.Errorf("other account: %d %s", r.status, r.raw)
 	}
 	call(t, mux, &u, "DELETE", themeA, "", "")

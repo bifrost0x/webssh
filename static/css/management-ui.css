@@ -14,9 +14,9 @@
 .webssh-ui :is(#profileManagementView, #commandLibraryPanel) > .management-panel-heading { display: none; }
 .webssh-ui #primaryWorkspaceSurface #commandSetManagementView > .management-panel-heading { display: none; }
 .webssh-ui #primaryWorkspaceSurface #commandSetManagementView > .management-panel-toolbar { padding: 0 0 20px; margin: 0; border: 0; align-items: center; gap: 12px; }
-.webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) :is(.btn, .form-control, .os-filter-btn) { min-height: 40px; border-radius: 4px; padding: 8px 12px; font-size: 15px; font-weight: 400; }
+.webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) :is(.btn, .form-control, .os-filter-btn) { min-height: 40px; border-radius: 8px; padding: 8px 12px; font-size: 15px; font-weight: 400; }
 .webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) .btn-primary { font-weight: 500; }
-.webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) :is(.btn-icon, button.command-favorite, .profile-favorite-button) { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; width: 32px; height: 32px; padding: 4px; border: 0; border-radius: 3px; color: var(--ws2-text); background: transparent; }
+.webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) :is(.btn-icon, button.command-favorite, .profile-favorite-button) { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; width: 32px; height: 32px; padding: 4px; border: 0; border-radius: 6px; color: var(--ws2-text); background: transparent; }
 .webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) .material-icons { font-size: 22px; }
 .webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) :is(button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 2px; }
 .webssh-ui #primaryWorkspaceSurface #profileManagementView .management-panel-toolbar { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 12px; align-items: center; padding: 0 0 16px; margin: 0; border: 0; }
@@ -26,16 +26,16 @@
 .webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) .management-search-control > .form-control { width: 100%; max-width: none; padding-left: 40px; }
 .webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) .management-search-control > .material-icons { font-size: 22px; }
 .webssh-ui .management-toolbar-menu { position: relative; flex: none; }
-.webssh-ui .management-toolbar-menu > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px solid var(--ws2-border); border-radius: 4px; background: var(--ws2-surface); color: var(--ws2-text); font-size: 15px; list-style: none; cursor: pointer; white-space: nowrap; }
+.webssh-ui .management-toolbar-menu > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px solid var(--ws2-border); border-radius: 8px; background: var(--ws2-surface); color: var(--ws2-text); font-size: 15px; list-style: none; cursor: pointer; white-space: nowrap; }
 .webssh-ui .management-toolbar-menu > summary::-webkit-details-marker { display: none; }
-.webssh-ui .management-toolbar-menu > :not(summary) { position: absolute; top: calc(100% + 6px); right: 0; display: flex; flex-direction: column; gap: 4px; min-width: 210px; padding: 8px; border: 1px solid var(--ws2-border-strong); border-radius: 4px; background: var(--ws2-panel); z-index: 50; box-shadow: 0 8px 24px #0005; }
+.webssh-ui .management-toolbar-menu > :not(summary) { position: absolute; top: calc(100% + 6px); right: 0; display: flex; flex-direction: column; gap: 4px; min-width: 210px; padding: 8px; border: 1px solid var(--ws2-border-strong); border-radius: 8px; background: var(--ws2-panel); z-index: 50; box-shadow: 0 8px 24px #0005; }
 .webssh-ui .management-toolbar-menu > :not(summary) .btn { justify-content: flex-start; text-align: left; white-space: nowrap; }
 .webssh-ui #profileDensityBtn { display: inline-flex; }
 .webssh-ui #primaryWorkspaceSurface #profileManagementModal.has-profile-editor > .modal-content > .modal-body { grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: auto minmax(0, 1fr); }
 .webssh-ui #profileManagementModal.has-profile-editor .connection-asset-nav { grid-column: 1 / -1; }
 .webssh-ui #profileManagementModal.has-profile-editor #profileManagementView { grid-column: 1; grid-row: 2; }
 .webssh-ui #profileManagementModal.has-profile-editor #profileEditorView { grid-column: 2; grid-row: 2; border-left: 1px solid var(--ws2-border); background: var(--ws2-canvas); }
-.webssh-ui #primaryWorkspaceSurface #profileManagementList { --host-columns: 32px 26px minmax(110px, 1fr) minmax(170px, 1.4fr) minmax(110px, .8fr) 72px; display: block; margin: 0; padding: 0; border: 1px solid var(--ws2-border); border-radius: 4px; background: transparent; overflow-y: auto; scrollbar-gutter: stable; }
+.webssh-ui #primaryWorkspaceSurface #profileManagementList { --host-columns: 32px 26px minmax(110px, 1fr) minmax(170px, 1.4fr) minmax(110px, .8fr) 72px; display: block; margin: 0; padding: 0; border: 1px solid var(--ws2-border); border-radius: 8px; background: transparent; overflow-y: auto; scrollbar-gutter: stable; }
 .webssh-ui #profileManagementList .profile-management-columns { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: var(--host-columns); align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-bottom: 1px solid var(--ws2-border); background: var(--ws2-canvas); font-size: 13px; }
 .webssh-ui #profileManagementList .profile-management-columns > span { min-width: 0; overflow-wrap: normal; hyphens: auto; padding-block: 6px; }
 .webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-section { display: block; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }
@@ -103,12 +103,12 @@
 .webssh-ui #commandWorkspaceModal .os-filter-toolbar { display: flex; align-items: center; flex: none; flex-wrap: nowrap; gap: 8px; margin: 0; padding: 0; font-size: 14px; background: transparent; }
 .webssh-ui #commandWorkspaceModal .os-filter-buttons { display: flex; flex-wrap: nowrap; gap: 0; }
 .webssh-ui #commandWorkspaceModal .os-filter-btn { min-height: 36px; padding: 6px 10px; border-radius: 0; border: 1px solid var(--ws2-border); border-right-width: 0; background: transparent; color: var(--ws2-text); font-size: 14px; }
-.webssh-ui #commandWorkspaceModal .os-filter-btn:first-child { border-radius: 4px 0 0 4px; }
-.webssh-ui #commandWorkspaceModal .os-filter-btn:last-child { border-right-width: 1px; border-radius: 0 4px 4px 0; }
+.webssh-ui #commandWorkspaceModal .os-filter-btn:first-child { border-radius: 8px 0 0 8px; }
+.webssh-ui #commandWorkspaceModal .os-filter-btn:last-child { border-right-width: 1px; border-radius: 0 8px 8px 0; }
 .webssh-ui #commandWorkspaceModal .os-filter-btn.active { color: var(--ws2-text); background: var(--ui-selected); border-color: var(--ws2-accent); }
 .webssh-ui #commandWorkspaceModal .command-source-filter { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; white-space: nowrap; }
 .webssh-ui #commandWorkspaceModal .command-source-filter select { min-height: 36px; padding: 6px 10px; font-size: 14px; }
-.webssh-ui #commandWorkspaceModal .commands-table-wrapper { display: block; min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--ws2-border); border-radius: 4px; scrollbar-gutter: stable; }
+.webssh-ui #commandWorkspaceModal .commands-table-wrapper { display: block; min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--ws2-border); border-radius: 8px; scrollbar-gutter: stable; }
 .webssh-ui #commandWorkspaceModal .commands-table-header { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: var(--command-columns); gap: 12px; align-items: center; min-width: 700px; min-height: 40px; padding: 0 10px; border-bottom: 1px solid var(--ws2-border); background: var(--ws2-surface); font-size: 14px; }
 .webssh-ui #commandWorkspaceModal #commandsList { display: block; margin: 0; padding: 0; overflow: visible; }
 .webssh-ui #commandWorkspaceModal #commandsList .command-row { display: grid; grid-template-columns: var(--command-columns); grid-template-rows: auto; align-items: center; min-width: 700px; min-height: 58px; gap: 12px; margin: 0; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--ws2-border); border-radius: 0; background: transparent; box-shadow: none; transform: none; }
@@ -129,7 +129,7 @@
 .webssh-ui #commandWorkspaceModal .command-row-menu { position: relative; }
 .webssh-ui #commandWorkspaceModal .command-row-menu > summary { cursor: pointer; list-style: none; }
 .webssh-ui #commandWorkspaceModal .command-row-menu > summary::-webkit-details-marker { display: none; }
-.webssh-ui #commandWorkspaceModal .command-row-menu-items { position: absolute; top: 100%; right: 0; display: flex; flex-direction: column; gap: 4px; min-width: 170px; padding: 8px; border: 1px solid var(--ws2-border-strong); border-radius: 4px; background: var(--ws2-panel); box-shadow: 0 8px 24px #0005; z-index: 10; }
+.webssh-ui #commandWorkspaceModal .command-row-menu-items { position: absolute; top: 100%; right: 0; display: flex; flex-direction: column; gap: 4px; min-width: 170px; padding: 8px; border: 1px solid var(--ws2-border-strong); border-radius: 8px; background: var(--ws2-panel); box-shadow: 0 8px 24px #0005; z-index: 10; }
 .webssh-ui #commandWorkspaceModal .command-row-menu-items[popover]:not(:popover-open) { display: none; }
 .webssh-ui #commandWorkspaceModal .command-row-menu-items:popover-open { position: fixed; inset: auto; margin: 0; }
 .webssh-ui #commandWorkspaceModal #commandsList .command-row-menu-items .btn { min-height: 36px; padding: 7px 10px; text-align: left; font-size: 15px; font-weight: 400; }
@@ -139,7 +139,7 @@
 .webssh-ui #commandWorkspaceModal .command-library-details > .command-source-label { margin: 0 0 18px; color: var(--ws2-text-secondary); font-size: 15px; }
 .webssh-ui #commandWorkspaceModal .command-detail-field { margin-top: 16px; }
 .webssh-ui #commandWorkspaceModal .command-detail-field h4 { margin: 0 0 6px; color: var(--ws2-text-secondary); font-size: 15px; font-weight: 400; }
-.webssh-ui #commandWorkspaceModal .command-detail-field :is(pre, p) { margin: 0; min-height: 36px; padding: 8px 10px; border: 1px solid var(--ws2-border); border-radius: 4px; background: var(--ws2-canvas); color: var(--ws2-text); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.webssh-ui #commandWorkspaceModal .command-detail-field :is(pre, p) { margin: 0; min-height: 36px; padding: 8px 10px; border: 1px solid var(--ws2-border); border-radius: 8px; background: var(--ws2-canvas); color: var(--ws2-text); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .webssh-ui #commandWorkspaceModal .management-inspector-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--ws2-border); }
 .webssh-ui #commandWorkspaceModal .management-inspector-actions .btn-primary { width: 100%; order: 2; }
 .webssh-ui #commandWorkspaceModal .management-inspector-actions .command-favorite { width: auto; gap: 8px; padding-inline: 10px; border: 1px solid var(--ws2-border); }
@@ -248,7 +248,7 @@
 .webssh-ui #primaryWorkspaceSurface .connection-asset-nav .management-resource-title { display: none; }
 
 /* Connection forms follow destination, identity and authentication in DOM order. */
-.webssh-ui #connectionDetailsCard { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.webssh-ui #connectionDetailsCard { padding: 0; border: 0; border-radius: 0; overflow: visible; background: transparent; box-shadow: none; }
 .webssh-ui #connectionDetailsCard .quick-connect-card-header { padding: 0 0 12px; }
 .webssh-ui #connectionDetailsCard .quick-connect-details-content { padding: 14px 0 0; }
 .webssh-ui #connectionDetailsCard .quick-connect-core-fields { gap: 12px; }

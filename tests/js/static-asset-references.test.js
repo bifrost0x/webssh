@@ -69,7 +69,7 @@ test('theme backgrounds have a small first load budget', () => {
 test('theme scenes have a small first load budget', () => {
     const source = files('static/css', '.css').map(read).join('\n');
     const names = [...source.matchAll(/images\/theme-scenes\/([^?")]+)/g)].map(match => match[1]);
-    assert.equal(new Set(names).size, 10);
+    assert.equal(new Set(names).size, 12);
     assert.deepEqual([...new Set(names)].sort(), fs.readdirSync(path.join(root, 'static/images/theme-scenes')).sort());
     for (const name of names) assert.ok(size(`static/images/theme-scenes/${name}`) < 150_000, name);
 });

@@ -3,7 +3,7 @@
  * closeAccountDropdownHeader(); header-actions.js calls toggleAccountDropdownHeader(). */
 /* exported applyTheme, toggleAccountDropdownHeader */
 function initThemeSelectorHeader() {
-    const currentTheme = document.body.getAttribute('data-theme') || 'glass';
+    const currentTheme = document.body.getAttribute('data-theme') || 'volt';
     window.ThemePreference?.store(currentTheme);
     window.addEventListener('storage', event => {
         const customChanged = event.key === 'websshCustomTheme';
@@ -41,6 +41,16 @@ function applyTheme(themeId) {
         TerminalManager.applyThemeToAll();
     }
 }
+
+// Cards light up where the pointer is, the image behind the heading shifts a little (interaction.css).
+document.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse') return;
+    const card = event.target.closest?.('.od-host, .od-kpi, .od-hero');
+    if (!card) return;
+    const box = card.getBoundingClientRect();
+    card.style.setProperty('--pointer-x', `${event.clientX - box.left}px`);
+    card.style.setProperty('--pointer-y', `${event.clientY - box.top}px`);
+}, {passive: true});
 
 function initLanguageSelectorHeader() {
     const select = document.getElementById('settingsLanguageSelect');

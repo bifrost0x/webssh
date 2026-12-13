@@ -42,7 +42,7 @@ test('editor adds commands, sets and templates without replacing the draft or ex
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await reviewScreenshot(page, {path:info.outputPath('editor-sources-'+width+'.png')});
  }
- for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian']){
+ for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']){
   await page.evaluate(t=>document.body.dataset.theme=t,theme);
   await expect(page.locator('#editorSource')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

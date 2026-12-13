@@ -68,8 +68,9 @@
     <link rel="stylesheet" href="{{$.Asset "css/onboarding.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/customer-workflows.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/terminal-safety.css"}}">
+    <link rel="stylesheet" href="{{$.Asset "css/interaction.css"}}">
 </head>
-<body class="webssh-shell webssh-ui" data-primary-workspace="overview" data-sftp-chmod-enabled="{{if $.SFTPChmodEnabled}}true{{else}}false{{end}}" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "glass"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-reached-over-https="{{if $.ReachedOverHTTPS}}true{{else}}false{{end}}" data-automation-secure="{{if $.AutomationSecure}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-tmux-close-action="{{$.TmuxCloseAction}}" data-connection-history-scope="{{$.ConnectionHistoryScope}}" data-auth-session-expires-at="{{$.AuthSessionExpiresAt}}" data-auth-server-now="{{$.AuthServerNow}}" data-terminal-appearance="{{$.TerminalAppearanceJSON}}">
+<body class="webssh-shell webssh-ui" data-primary-workspace="overview" data-sftp-chmod-enabled="{{if $.SFTPChmodEnabled}}true{{else}}false{{end}}" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "volt"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-reached-over-https="{{if $.ReachedOverHTTPS}}true{{else}}false{{end}}" data-automation-secure="{{if $.AutomationSecure}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-tmux-close-action="{{$.TmuxCloseAction}}" data-connection-history-scope="{{$.ConnectionHistoryScope}}" data-auth-session-expires-at="{{$.AuthSessionExpiresAt}}" data-auth-server-now="{{$.AuthServerNow}}" data-terminal-appearance="{{$.TerminalAppearanceJSON}}">
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
 
     {{template "index_header" $}}
@@ -291,6 +292,7 @@
 
     <script src="{{$.Asset "js/customer-workflows.js"}}"></script>
     <script src="{{$.Asset "js/index-shell.js"}}"></script>
+    <script src="{{$.Asset "js/theme-scene.js"}}" defer></script>
     <script src="{{$.Asset "js/onboarding.js"}}" defer></script>
 </body>
 </html>{{end}}

@@ -131,7 +131,8 @@ test('command-set editor does not steal focus after the user chooses another fie
     await page.locator('#commandSetsTab').click();
     // Control the opening delay so fast input cannot make this regression intermittent.
     await page.clock.install();
-    await page.clock.pauseAt(new Date());
+    // Ahead of the running clock: it cannot be paused in its past.
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
     await page.locator('#newCommandSetBtn').dispatchEvent('click');
     const description = page.locator('#commandSetDescriptionInput');
     await description.focus();

@@ -5,6 +5,7 @@ const scenes = {
     solar: 'solar-observatory.webp', paper: 'paper-pavilion.webp', noir: 'noir-retreat.webp',
     'arctic-ice': 'arctic-fjord.webp', 'rose-gold': 'rose-desert.webp', obsidian: 'obsidian-coast.webp',
     retro: 'retro-lounge.webp', 'cyberpunk-neon': 'cyberpunk-city.webp', 'emerald-matrix': 'emerald-forest.webp',
+    volt: 'volt-mesh.webp', letterpress: 'letterpress-sheets.webp',
 };
 
 test.afterEach(async ({page}) => {
@@ -12,6 +13,8 @@ test.afterEach(async ({page}) => {
 });
 
 test('every theme background decodes at its expected resolution', async ({page}) => {
+    // Volt Mesh shows its image only without motion.
+    await page.emulateMedia({reducedMotion: 'reduce'});
     installExternalRequestGuard(page);
     await page.goto('/login');
     for (const theme of THEMES) {
@@ -44,6 +47,8 @@ test('login downloads only the selected scene and keeps it behind the form', asy
 });
 
 test('theme scenes follow the selected theme on overview and the window desktop', async ({page}) => {
+    // Volt Mesh shows its image only without motion.
+    await page.emulateMedia({reducedMotion: 'reduce'});
     await page.setViewportSize({width: 1440, height: 900});
     await login(page);
     await page.locator("#workspaceLayoutPicker > summary").click();
@@ -78,7 +83,7 @@ test('login remains usable when storage and the background are unavailable', asy
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/login');
-    await expect(page.locator('body')).toHaveAttribute('data-theme', 'glass');
+    await expect(page.locator('body')).toHaveAttribute('data-theme', 'volt');
     await page.locator('input[name="username"]').fill('fallback-works');
     await expect(page.locator('input[name="username"]')).toHaveValue('fallback-works');
     expect(errors).toEqual([]);

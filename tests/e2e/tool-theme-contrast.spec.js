@@ -3,7 +3,7 @@ const {login,assertNoExternalRequests}=require('./helpers');
 
 test('tool labels and note text remain readable across all themes', async ({page}) => {
     await login(page);
-    for (const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian']) {
+    for (const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']) {
         await page.evaluate(value => applyTheme(value), theme);
         await page.evaluate(() => workspaceLayoutController.openContext('notes','user'));
         for (const width of [360,3440]) {

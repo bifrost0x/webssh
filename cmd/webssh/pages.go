@@ -85,7 +85,7 @@ func (pg *pages) base(r *http.Request, u *signedIn) (httpapi.PageData, *settings
 		BasePath:                 httpapi.BasePath(r),
 		URLPrefix:                pg.cfg.ApplicationRoot,
 		CSRFToken:                httpapi.CSRFToken(r),
-		Theme:                    "glass",
+		Theme:                    settings.DefaultTheme,
 		RegistrationEnabled:      app.RegistrationEnabled && !awaiting || bootstrap,
 		AwaitingAdmin:            awaiting,
 		AdminPanelEnabled:        pg.cfg.Accounts.AdminPanelEnabled,

@@ -163,13 +163,13 @@
 }
 
 .admin-badge.locked {
-    color: #f43f5e;
-    border-color: #f43f5e;
+    color: var(--error-color);
+    border-color: var(--error-color);
 }
 
-.admin-badge.level-WARNING { color: #ffc107; border-color: #ffc107; }
+.admin-badge.level-WARNING { color: var(--warning-color); border-color: var(--warning-color); }
 .admin-badge.level-ERROR,
-.admin-badge.level-CRITICAL { color: #f43f5e; border-color: #f43f5e; }
+.admin-badge.level-CRITICAL { color: var(--error-color); border-color: var(--error-color); }
 
 .admin-actions {
     display: flex;
@@ -183,9 +183,9 @@
 }
 
 .btn-danger {
-    background: #f43f5e;
+    background: var(--error-color);
     color: #fff;
-    border: 1px solid #f43f5e;
+    border: 1px solid var(--error-color);
 }
 
 .btn-danger:hover {
@@ -242,9 +242,9 @@
     gap: 12px;
     margin-bottom: 18px;
     padding: 14px 16px;
-    border: 1px solid #f59e0b;
+    border: 1px solid var(--warning-color);
     border-radius: 10px;
-    background: color-mix(in srgb, #f59e0b 12%, var(--bg-secondary));
+    background: color-mix(in srgb, var(--warning-color) 12%, var(--bg-secondary));
 }
 
 /* A switch that is on but cannot take effect over plain HTTP. */
@@ -898,7 +898,7 @@
 }
 
 .admin-action-menu .admin-actions .btn-danger {
-    color: #f43f5e;
+    color: var(--error-color);
 }
 
 .admin-settings-subpanel.hidden {
@@ -1153,7 +1153,7 @@
 }
 
 .admin-field-error {
-    color: #f43f5e;
+    color: var(--error-color);
     font-weight: 550;
 }
 
@@ -1171,7 +1171,7 @@
 }
 
 #signInProtection .form-control[aria-invalid="true"] {
-    border-color: #f43f5e;
+    border-color: var(--error-color);
 }
 
 .admin-trust-import {

@@ -60,7 +60,7 @@ def compress(destination, colors):
 def encode_themes(paths, destination):
     """Show one theme after the other, each with a palette of its own.
 
-    A palette shared by eleven themes turns their accent colours grey. Cuts
+    A palette shared by thirteen themes turns their accent colours grey. Cuts
     instead of crossfades keep the file below the repository's size limit.
     """
     with tempfile.TemporaryDirectory() as temporary:
@@ -107,8 +107,8 @@ def main():
         encode(sources, assets / name)
         compress(assets / name, 80)
     themes = sorted((frames / 'theme-frames').glob('*.png'))
-    if len(themes) != 11:
-        raise ValueError('Capture all eleven themes before encoding')
+    if len(themes) != 13:
+        raise ValueError('Capture all thirteen themes before encoding')
     encode_themes(themes, assets / 'webssh-themes.gif')
 
 

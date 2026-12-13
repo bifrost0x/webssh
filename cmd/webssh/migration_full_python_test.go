@@ -114,6 +114,9 @@ func TestBuildMigrationShowsWhatPythonShows(t *testing.T) {
 							continue // moved to the notes (A05) and to the saved hosts (A06)
 						}
 						gv, ok := doc[key]
+						if key == "theme" && canonical(t, pv) == `"glass"` && u.Theme == settings.DefaultTheme {
+							continue // the default theme changed after the Python release
+						}
 						if !ok {
 							t.Errorf("user %d: setting %s missing in Go", uid, key)
 							continue

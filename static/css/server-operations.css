@@ -32,7 +32,7 @@
 .server-management-card { --meter: #58a6ff; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px; border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 3%, transparent); border: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent); }
 .server-management-card[data-metric="memory"] { --meter: #a371f7; }
 .server-management-card[data-metric="disk"] { --meter: #f778ba; }
-.server-management-card[data-metric="load"] { --meter: #d29922; }
+.server-management-card[data-metric="load"] { --meter: var(--ui-load); }
 .server-management-card > span { color: var(--text-secondary); font-size: 11px; }
 .server-management-card > strong { font-size: clamp(20px, 2.4vw, 30px); letter-spacing: -.7px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
 .server-management-card.is-warning > strong { color: var(--warning-color, #d29922); }

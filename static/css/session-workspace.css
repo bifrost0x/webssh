@@ -668,7 +668,7 @@ body.session-diagnostics-open {
     --session-chart-grid: color-mix(in srgb, var(--border-color) 72%, transparent);
     --session-chart-cpu: #58a6ff;
     --session-chart-memory: #a371f7;
-    --session-chart-load: #d29922;
+    --session-chart-load: var(--ui-load);
     --session-chart-disk: #f778ba;
     --session-chart-received: #3fb950;
     --session-chart-transmitted: #f778ba;
@@ -695,7 +695,7 @@ body.session-diagnostics-open {
 
 .session-chart-legend .cpu { color: #58a6ff; }
 .session-chart-legend .memory { color: #a371f7; }
-.session-chart-legend .load { color: #d29922; }
+.session-chart-legend .load { color: var(--ui-load); }
 .session-chart-legend .disk { color: #f778ba; }
 .session-chart-legend .received { color: #3fb950; }
 .session-chart-legend .transmitted { color: #f778ba; }
@@ -1313,7 +1313,7 @@ body.session-diagnostics-open {
 /* The metric accents match the corresponding history series. */
 #sessionDiagnosticsMemoryMetric { --resource-color: #a371f7; }
 #sessionDiagnosticsDiskMetric { --resource-color: #f778ba; }
-#sessionDiagnosticsLoadMetric { --resource-color: #d29922; }
+#sessionDiagnosticsLoadMetric { --resource-color: var(--ui-load); }
 .session-diagnostics-metric-row .session-diagnostics-card-heading::before {
     content: '';
     display: inline-block;
