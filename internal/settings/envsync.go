@@ -96,6 +96,14 @@ func (s *Service) syncRows(rows map[string]appRow, write func(string, jsontext.V
 	return out, changed, err
 }
 
+// ForgetRegistrationEnvironmentTx drops the REGISTRATION_ENABLED value seen
+// at the last start. A restored database brings the one of another time or
+// installation; comparing with it could reopen registration.
+func ForgetRegistrationEnvironmentTx(ctx context.Context, tx *store.Tx) error {
+	_, err := tx.ExecContext(ctx, "DELETE FROM settings_app WHERE key = ?", registrationEnvironment)
+	return err
+}
+
 // syncRegistration compares REGISTRATION_ENABLED with the last start. The
 // first start that records it keeps a saved choice: which of the two is
 // newer is unknown then, and an upgrade must not reopen registration. A

@@ -3,6 +3,8 @@ package settings
 import (
 	"slices"
 	"testing"
+
+	"github.com/bifrost0x/webssh/internal/store"
 )
 
 // start opens the service on db with the given explicit environment, as a
@@ -164,5 +166,24 @@ func TestRegistrationChoiceSurvivesTheUpgrade(t *testing.T) {
 		if a, _ = startWith(t, s, map[string]bool{"REGISTRATION_ENABLED": saved}); a.RegistrationEnabled != saved {
 			t.Fatalf("saved %v: the changed variable does not apply", saved)
 		}
+	}
+}
+
+// A restored database carries the variable of another time or installation.
+// Without it the first start keeps the saved choice, so a restore never
+// reopens registration.
+func TestRestoreKeepsTheSavedRegistrationChoice(t *testing.T) {
+	s, db := newService(t, Environment{})
+	startWith(t, s, map[string]bool{"REGISTRATION_ENABLED": false})
+	if err := s.SetRegistrationEnabled(t.Context(), false); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Write(t.Context(), func(tx *store.Tx) error {
+		return ForgetRegistrationEnvironmentTx(t.Context(), tx)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if a, sync := startWith(t, s, map[string]bool{"REGISTRATION_ENABLED": true}); a.RegistrationEnabled || sync.RegistrationFollowed {
+		t.Fatalf("open %v, followed %v", a.RegistrationEnabled, sync.RegistrationFollowed)
 	}
 }

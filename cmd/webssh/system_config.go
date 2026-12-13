@@ -181,7 +181,7 @@ func (s *system) syncSettingsEnvironment(ctx context.Context) error {
 		return fmt.Errorf("application settings: %w", err)
 	}
 	if app.RegistrationEnabled && !s.cfg.Accounts.RegistrationEnabled && s.cfg.Explicit("REGISTRATION_ENABLED") {
-		s.log.Warn("Registration is open although REGISTRATION_ENABLED is false: the choice saved in Administration applies until the variable changes. Turn registration off under Administration > Registration.",
+		s.log.Warn("Registration is open although REGISTRATION_ENABLED is false: the choice saved in Administration applies until the variable changes. Turn registration off under Administration > Authentication > Registration.",
 			"kind", string(config.WarnSecurity), "variable", "REGISTRATION_ENABLED")
 	}
 	return nil

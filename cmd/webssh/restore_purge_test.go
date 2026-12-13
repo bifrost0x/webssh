@@ -32,6 +32,11 @@ func TestRestoreClearsTransientSignInState(t *testing.T) {
 		_, err := tx.ExecContext(t.Context(), `INSERT INTO authgithub_flights
 			(state_mac, binding_mac, purpose, verifier, continuation, config_generation, issued_us, expires_us)
 			VALUES (?, ?, 'login', 'v', '/', 1, 1, 9999999999999999)`, mac, mac)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(t.Context(), `INSERT INTO settings_app (key, value, source, rule, updated_us)
+			VALUES ('registration_environment', 'false', 'admin', '', 1)`)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -50,6 +55,13 @@ func TestRestoreClearsTransientSignInState(t *testing.T) {
 			if n != 0 {
 				t.Errorf("%s keeps %d rows after the restore", table, n)
 			}
+		}
+		var n int
+		if err := tx.QueryRowContext(t.Context(), `SELECT count(*) FROM settings_app WHERE key = 'registration_environment'`).Scan(&n); err != nil {
+			return err
+		}
+		if n != 0 {
+			t.Error("the restore keeps the REGISTRATION_ENABLED value of the last start")
 		}
 		return nil
 	}); err != nil {
