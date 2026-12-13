@@ -161,6 +161,7 @@ textarea {
 }
 
 .header-divider {
+    align-self: center;
     height: 24px;
     background: var(--ws2-border);
 }

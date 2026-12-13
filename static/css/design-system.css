@@ -184,7 +184,7 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
     .webssh-shell:lang(de) .shell-connect-button span:last-child { display:none; }
 }
 @media (max-width:767px),(max-height:520px) and (pointer:coarse) {
-    body.webssh-ui[data-theme] .connection-overview:not(.overview-graph) .overview-heading { padding:8px 0; }
+    body.webssh-ui[data-theme] .connection-overview:not(.overview-graph) .overview-heading { padding:12px 16px; }
 }
 @media (pointer:coarse) { .webssh-ui :is(.btn,.form-control) { min-height:44px; } }
 @media (prefers-reduced-motion:reduce) {
