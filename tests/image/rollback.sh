@@ -45,10 +45,10 @@ set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.5.8).
+# The newest published release before the candidate, by digest (3.5.9).
 # The checks assume a release with detached steps that keeps a run while
 # its job is open (3.4.4 and later).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.8@sha256:cd373777d800c0493989b6611725304c69a07648fccdd148982915d09022e989}
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.9@sha256:1cbee2fa09f5375321885164ebbea20295b684277c352df900eb7cda1e1feb6a}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=${P:-rb-rollback}
