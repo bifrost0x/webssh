@@ -83,6 +83,26 @@ test('every theme keeps text readable and states distinct', async ({page}) => {
     }
 });
 
+test('the status and chart colours come from the palette of each theme', async ({page}) => {
+    await login(page);
+    const hues = [1, 2, 3, 4, 5].map(index => `--ui-hue-${index}`);
+    const ready = new Set();
+    for (const theme of THEMES) {
+        const color = await colours(page, theme, [...hues, '--ui-ready', '--ws2-warning', '--ws2-danger', '--ws2-surface', '--ws2-raised']);
+        expect(color['--ui-ready'], `${theme}: ready`).toEqual(color['--ui-hue-1']);
+        ready.add(String(color['--ui-ready']));
+        for (const name of hues) {
+            for (const surface of ['--ws2-surface', '--ws2-raised']) {
+                expect.soft(contrast(color[name], color[surface]), `${theme}: ${name} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+            }
+            for (const state of ['--ws2-warning', '--ws2-danger']) {
+                expect.soft(distance(color[name], color[state]), `${theme}: ${name} and ${state}`).toBeGreaterThanOrEqual(5);
+            }
+        }
+    }
+    expect(ready.size).toBe(THEMES.length);
+});
+
 test('the terminal colours of every theme are readable and distinct', async ({page}) => {
     await login(page);
     for (const theme of THEMES) {
@@ -153,4 +173,15 @@ test('diagnostics metrics use their chart colour until they need attention', asy
         expect(normal, name).toBe(series);
         expect(critical, `${name} critical`).toBe(error);
     }
+    // The history is painted on a canvas, so a new theme has to paint it again.
+    const redrawn = await page.evaluate(async () => {
+        const draw = SessionDiagnosticsCharts.drawLineChart;
+        const themes = [];
+        SessionDiagnosticsCharts.drawLineChart = (...parts) => { themes.push(document.body.dataset.theme); draw(...parts); };
+        applyTheme('retro');
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        SessionDiagnosticsCharts.drawLineChart = draw;
+        return themes;
+    });
+    expect(redrawn).toContain('retro');
 });

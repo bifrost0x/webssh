@@ -50,8 +50,8 @@
 .webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-section-toggle:hover { color: var(--ws2-text); background: var(--ws2-row-hover); }
 .webssh-ui #profileManagementList .profile-management-section-toggle .material-icons { font-size: 18px; }
 .webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-section-count { min-width: auto; margin: 0; padding: 0; font-size: 12px; font-weight: 400; color: var(--ws2-text-muted); border: 0; background: transparent; }
-.webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-item { position: relative; display: grid; grid-template: "platform info info" auto "facts facts connect" 1fr "services services connect" auto / 34px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 0; padding: 14px 12px 12px 16px; margin: 0; border: 1px solid var(--ws2-border); border-radius: 12px; color: var(--ws2-text); background: var(--ws2-panel); box-shadow: none; transform: none; cursor: pointer; transition: border-color 160ms var(--ui-ease), background-color 160ms var(--ui-ease); }
-.webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-item:hover { background: var(--ws2-row-hover); border-color: var(--ws2-border-strong); }
+.webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-item { position: relative; display: grid; grid-template: "platform info info" auto "facts facts connect" 1fr "services services connect" auto / 34px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 0; padding: 14px 12px 12px 16px; margin: 0; border: 1px solid var(--ws2-border); border-radius: 12px; color: var(--ws2-text); background: linear-gradient(135deg, color-mix(in srgb, var(--group-accent) 11%, transparent), transparent 60%) var(--ws2-panel); box-shadow: none; transform: none; cursor: pointer; transition: border-color 160ms var(--ui-ease), background-color 160ms var(--ui-ease); }
+.webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-item:hover { background-color: var(--ws2-row-hover); border-color: color-mix(in srgb, var(--group-accent) 55%, var(--ws2-border)); }
 .webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-item.is-selected { background: var(--ui-selected); border-color: var(--ws2-accent); }
 .webssh-ui #profileManagementList .profile-row-platform { grid-area: platform; width: 30px; height: 30px; margin: 0; }
 .webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-info { grid-area: info; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; }
@@ -145,9 +145,9 @@
 @media (min-width: 1121px) { .webssh-ui #profileDetailView .detail-back { top: 16px; right: 16px; } }
 .webssh-ui .detail-heading { padding-right: 40px; }
 .webssh-ui .detail-blocks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.webssh-ui .detail-block { min-width: 0; padding: 18px 20px; border: 1px solid var(--ws2-border); border-radius: 12px; background: var(--ws2-panel); }
+.webssh-ui .detail-block { min-width: 0; padding: 18px 20px; border: 1px solid var(--ws2-border); border-radius: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--group-accent) 11%, transparent), transparent 60%) var(--ws2-panel); }
 .webssh-ui .detail-block > h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 15px; font-weight: 600; }
-.webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) .detail-block > h3 > .material-icons { font-size: 20px; color: var(--ws2-accent); }
+.webssh-ui :is(#profileManagementModal, #commandWorkspaceModal) .detail-block > h3 > .material-icons { font-size: 20px; color: var(--group-accent); }
 .webssh-ui .detail-block h4 { margin: 14px 0 8px; font-size: 13px; font-weight: 500; color: var(--ws2-text-secondary); }
 .webssh-ui .detail-facts { display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 1fr); gap: 10px 20px; margin: 0; font-size: 14px; line-height: 1.5; }
 .webssh-ui .detail-facts dt { color: var(--ws2-text-secondary); }
@@ -199,20 +199,20 @@
 .webssh-ui #commandWorkspaceModal :is(.command-workspace-panel, #commandSetManagementView):not(.has-details) > .detail-view { display: none; }
 .webssh-ui #commandWorkspaceModal .command-topics { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 12px; }
 .webssh-ui #commandWorkspaceModal .command-topic { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 12px; border: 1px solid var(--ws2-border); border-radius: 999px; background: transparent; color: var(--ws2-text-secondary); font-size: 13px; cursor: pointer; transition: border-color 160ms var(--ui-ease), background-color 160ms var(--ui-ease), color 160ms var(--ui-ease); }
-.webssh-ui #commandWorkspaceModal .command-topic .material-icons { font-size: 18px; }
+.webssh-ui #commandWorkspaceModal .command-topic .material-icons { font-size: 18px; color: var(--group-accent); }
 .webssh-ui #commandWorkspaceModal .command-topic:hover { color: var(--ws2-text); border-color: var(--ws2-border-strong); }
-.webssh-ui #commandWorkspaceModal .command-topic[aria-pressed="true"] { color: var(--ws2-text); background: var(--ui-selected); border-color: var(--ws2-accent); }
+.webssh-ui #commandWorkspaceModal .command-topic[aria-pressed="true"] { color: var(--ws2-text); background: color-mix(in srgb, var(--group-accent) 14%, var(--ws2-surface)); border-color: var(--group-accent); }
 .webssh-ui .command-topic-count { color: var(--ws2-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .webssh-ui #commandWorkspaceModal :is(#commandsList, #commandFavoritesList, #commandSetManagementList) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; align-content: start; padding: 2px; }
 .webssh-ui #commandWorkspaceModal #commandSetManagementList { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px; }
 .webssh-ui #commandWorkspaceModal :is(.library-section, .no-items, .command-favorites-empty) { grid-column: 1 / -1; }
 .webssh-ui .library-section { display: flex; align-items: center; gap: 8px; margin: 16px 0 4px; color: var(--ws2-text-secondary); font-size: 14px; font-weight: 600; }
 .webssh-ui .library-section:first-child { margin-top: 0; }
-.webssh-ui #commandWorkspaceModal .library-section .material-icons { font-size: 18px; color: var(--ws2-accent); }
-.webssh-ui #commandWorkspaceModal .library-entry { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 60px; margin: 0; padding: 9px 8px 9px 14px; border: 1px solid var(--ws2-border); border-radius: 10px; background: var(--ws2-panel); color: var(--ws2-text); cursor: pointer; transition: border-color 160ms var(--ui-ease), background-color 160ms var(--ui-ease); }
-.webssh-ui #commandWorkspaceModal .library-entry:hover { background: var(--ws2-row-hover); border-color: var(--ws2-border-strong); }
+.webssh-ui #commandWorkspaceModal .library-section .material-icons { font-size: 18px; color: var(--group-accent); }
+.webssh-ui #commandWorkspaceModal .library-entry { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 60px; margin: 0; padding: 9px 8px 9px 14px; border: 1px solid var(--ws2-border); border-radius: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--group-accent) 11%, transparent), transparent 60%) var(--ws2-panel); color: var(--ws2-text); cursor: pointer; transition: border-color 160ms var(--ui-ease), background-color 160ms var(--ui-ease); }
+.webssh-ui #commandWorkspaceModal .library-entry:hover { background-color: var(--ws2-row-hover); border-color: color-mix(in srgb, var(--group-accent) 55%, var(--ws2-border)); }
 .webssh-ui #commandWorkspaceModal .library-entry.is-selected { background: var(--ui-selected); border-color: var(--ws2-accent); }
-.webssh-ui #commandWorkspaceModal .library-entry-icon { font-size: 20px; color: var(--ws2-text-muted); }
+.webssh-ui #commandWorkspaceModal .library-entry-icon { font-size: 20px; color: var(--group-accent); }
 .webssh-ui .library-entry-icon[data-tone="ok"] { color: var(--ws2-success); }
 .webssh-ui #commandWorkspaceModal .library-entry-icon[data-tone="warn"] { color: var(--ws2-warning); }
 .webssh-ui #commandWorkspaceModal .library-entry-icon[data-tone="danger"] { color: var(--ws2-danger); }

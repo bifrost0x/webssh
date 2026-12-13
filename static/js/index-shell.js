@@ -40,6 +40,7 @@ function applyTheme(themeId) {
     if (window.TerminalManager && typeof TerminalManager.applyThemeToAll === 'function') {
         TerminalManager.applyThemeToAll();
     }
+    window.dispatchEvent(new CustomEvent('themeChanged', {detail: {theme: themeId}}));
 }
 
 // Cards light up where the pointer is, the image behind the heading shifts a little (interaction.css).

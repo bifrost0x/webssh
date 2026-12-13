@@ -1,15 +1,15 @@
 /* Scenes illustrate spacious surfaces. Form and data panels stay opaque. */
 body.webssh-ui {
     color-scheme: dark;
-    /* "Ready" is blue in every theme: an amber, red or green accent would read
-       as one of the other states. */
-    --ui-ready: #5fb0f5;
-    /* The series of the diagnostics and the server view; transmitted traffic uses the disk colour. */
-    --ui-cpu: #58a6ff;
-    --ui-memory: #a371f7;
-    --ui-disk: #f778ba;
-    --ui-received: #3fb950;
-    --ui-load: #d29922;
+    /* Everything coloured beside the accent and the states comes from the five
+       hues of the theme below: "ready", charts, groups and host roles. The
+       first one means "ready" and stays apart from the three states. */
+    --ui-ready: var(--ui-hue-1);
+    --ui-cpu: var(--ui-hue-1);
+    --ui-memory: var(--ui-hue-3);
+    --ui-disk: var(--ui-hue-4);
+    --ui-received: var(--ui-hue-2);
+    --ui-load: var(--ui-hue-5);
     /* Shadows are mixed from this colour. */
     --ui-shade: #000;
     --theme-scene-position: 62% 50%;
@@ -18,15 +18,23 @@ body.webssh-ui {
     --theme-scene-max-width: 1672px;
     --theme-scene-max-height: 941px;
 }
-/* Series used as text and thin lines, and softer shadows, on light surfaces. */
-body.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) {
-    --ui-cpu: #1f5fae;
-    --ui-memory: #6f42c1;
-    --ui-disk: #a8286c;
-    --ui-received: #1b6b34;
-    --ui-load: #8a4b00;
-    --ui-shade: rgb(43 38 33 / 45%);
-}
+/* Softer shadows on light surfaces. */
+body.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) { --ui-shade: rgb(43 38 33 / 45%); }
+body.webssh-ui[data-theme="volt"] { --ui-hue-1: #c6ff3d; --ui-hue-2: #62e887; --ui-hue-3: #b3c9bf; --ui-hue-4: #94b83c; --ui-hue-5: #e6f5b0; } /* lime, green, silver and moss */
+body.webssh-ui[data-theme="glass"] { --ui-hue-1: #48b3ff; --ui-hue-2: #45d6dc; --ui-hue-3: #7f97ff; --ui-hue-4: #c792ff; --ui-hue-5: #ff9fc4; } /* night sky */
+body.webssh-ui[data-theme="werkbank"] { --ui-hue-1: #f2dfba; --ui-hue-2: #8fc4b0; --ui-hue-3: #e2b5a8; --ui-hue-4: #c9a6d2; --ui-hue-5: #a9bcd0; } /* sand, sage and clay */
+body.webssh-ui[data-theme="retro"] { --ui-hue-1: #3fc8cf; --ui-hue-2: #f0a544; --ui-hue-3: #ffd29a; --ui-hue-4: #e98fae; --ui-hue-5: #b7a4ee; } /* amber lamp and turquoise */
+body.webssh-ui[data-theme="solar"] { --ui-hue-1: #5f9ff5; --ui-hue-2: #4fcbe0; --ui-hue-3: #a99bff; --ui-hue-4: #e08fe0; --ui-hue-5: #ffb39a; } /* dusk over the observatory */
+body.webssh-ui[data-theme="paper"] { --ui-hue-1: #245f9e; --ui-hue-2: #0b6763; --ui-hue-3: #5f48ad; --ui-hue-4: #8f3787; --ui-hue-5: #7a3f4f; } /* ink on water */
+body.webssh-ui[data-theme="noir"] { --ui-hue-1: #98a4f7; --ui-hue-2: #74c4e4; --ui-hue-3: #c896ee; --ui-hue-4: #eba0bd; --ui-hue-5: #dcc7a8; } /* moonlight and lodge lights */
+body.webssh-ui[data-theme="arctic-ice"] { --ui-hue-1: #4fc3d6; --ui-hue-2: #62e0b4; --ui-hue-3: #8fb4ff; --ui-hue-4: #c19cff; --ui-hue-5: #f0a3da; } /* aurora */
+body.webssh-ui[data-theme="rose-gold"] { --ui-hue-1: #f3c9ac; --ui-hue-2: #ee86a4; --ui-hue-3: #c79be6; --ui-hue-4: #a9c7a0; --ui-hue-5: #ffb3cf; } /* desert evening */
+body.webssh-ui[data-theme="cyberpunk-neon"] { --ui-hue-1: #3fdcf2; --ui-hue-2: #e070f0; --ui-hue-3: #9d86ff; --ui-hue-4: #ff74b8; --ui-hue-5: #6ff0c4; } /* neon signs */
+body.webssh-ui[data-theme="emerald-matrix"] { --ui-hue-1: #45d86f; --ui-hue-2: #a9f04c; --ui-hue-3: #2fcfc0; --ui-hue-4: #c4f5cf; --ui-hue-5: #86b894; } /* greens only */
+body.webssh-ui[data-theme="obsidian"] { --ui-hue-1: #c3b0f5; --ui-hue-2: #d5dbe2; --ui-hue-3: #8fcbd6; --ui-hue-4: #e3a3bf; --ui-hue-5: #93a7ee; } /* lavender mist and silver */
+body.webssh-ui[data-theme="letterpress"] { --ui-hue-1: #155f9e; --ui-hue-2: #a23f20; --ui-hue-3: #0f6a63; --ui-hue-4: #6b4490; --ui-hue-5: #8c3a63; } /* printing inks */
+/* Opposite first hues would blend to grey in the bars of a chart. */
+body.webssh-ui:is([data-theme="retro"], [data-theme="letterpress"]) { --ui-bar-top: color-mix(in srgb, var(--ui-hue-1) 78%, white); }
 /* Werkbank tokens live here because every page, including sign-in and error pages, loads this file. */
 body.webssh-ui[data-theme="werkbank"] {
     --term-background: #121210;
@@ -84,13 +92,13 @@ body.webssh-ui[data-theme="werkbank"] {
     --theme-scene-mobile-position: 64% 50%;
 }
 body.webssh-ui[data-theme="solar"] { --theme-scene-mobile-position: 66% 46%; }
-body.webssh-ui[data-theme="paper"] { color-scheme: light; --ui-ready: #245f9e; --theme-scene-mobile-position: 60% 48%; }
+body.webssh-ui[data-theme="paper"] { color-scheme: light; --theme-scene-mobile-position: 60% 48%; }
 body.webssh-ui[data-theme="noir"] { --theme-scene-mobile-position: 65% 45%; }
 body.webssh-ui[data-theme="arctic-ice"] { --theme-scene-mobile-position: 55% 46%; }
 body.webssh-ui[data-theme="rose-gold"] { --theme-scene-mobile-position: 58% 45%; }
 body.webssh-ui[data-theme="obsidian"] { --theme-scene-mobile-position: 60% 47%; }
-body.webssh-ui[data-theme="volt"] { --ui-ready: #49cffc; --ui-load: #f9e03f; --theme-scene-mobile-position: 66% 50%; }
-body.webssh-ui[data-theme="letterpress"] { color-scheme: light; --ui-ready: #155f9e; --theme-scene-mobile-position: 78% 48%; }
+body.webssh-ui[data-theme="volt"] { --theme-scene-mobile-position: 66% 50%; }
+body.webssh-ui[data-theme="letterpress"] { color-scheme: light; --theme-scene-mobile-position: 78% 48%; }
 body.webssh-ui[data-theme="retro"] { --theme-scene-mobile-position: 65% 50%; }
 body.webssh-ui[data-theme="cyberpunk-neon"] { --theme-scene-mobile-position: 58% 44%; }
 body.webssh-ui[data-theme="emerald-matrix"] { --theme-scene-mobile-position: 60% 46%; }
@@ -316,7 +324,6 @@ body.webssh-ui[data-theme][data-custom-theme] {
     --success-color: var(--ct-success);
     --warning-color: var(--ct-warning);
     --error-color: var(--ct-danger);
-    --info-color: var(--ct-accent);
     --btn-primary-text: var(--ct-accent-text);
     --btn-primary-gradient-end: var(--ct-accent);
     --btn-primary-shadow: transparent;
@@ -343,7 +350,11 @@ body.webssh-ui[data-theme][data-custom-theme] {
     --ui-action-fg: var(--ct-accent-text);
     --ui-action-hover: color-mix(in srgb, var(--ct-accent) 88%, var(--ct-text));
     --ui-selected: color-mix(in srgb, var(--ct-accent) 10%, var(--ct-surface));
-    --ui-ready: var(--ct-accent);
+    --ui-hue-1: var(--ct-accent);
+    --ui-hue-2: color-mix(in srgb, var(--ct-accent) 50%, var(--ct-success));
+    --ui-hue-3: color-mix(in srgb, var(--ct-accent) 55%, var(--ct-text));
+    --ui-hue-4: color-mix(in srgb, var(--ct-accent) 50%, var(--ct-danger));
+    --ui-hue-5: color-mix(in srgb, var(--ct-accent) 45%, var(--ct-warning));
     --term-background: var(--ct-term-background);
     --term-foreground: var(--ct-term-foreground);
     --term-cursor: var(--ct-term-cursor);

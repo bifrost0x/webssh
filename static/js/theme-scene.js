@@ -497,10 +497,15 @@
 
     // Volt Mesh: a turning sphere of nodes with signals that run along its lines.
     function sphere() {
-        const accent = getComputedStyle(document.body).getPropertyValue('--ws2-accent').trim();
-        const color = /^#[\da-f]{6}$/i.test(accent) ? accent : '#c6ff3d';
+        const styles = getComputedStyle(document.body);
+        const pick = (name, fallback) => {
+            const value = styles.getPropertyValue(name).trim();
+            return /^#[\da-f]{6}$/i.test(value) ? value : fallback;
+        };
+        const color = pick('--ws2-accent', '#c6ff3d');
         const mesh = build(window.innerWidth < 768 ? 420 : 820);
-        const sprites = [glow(color), glow('#49cffc')];
+        const lights = glow(color);
+        const sparks = [2, 3, 4].map(hue => glow(pick(`--ui-hue-${hue}`, color)));
         const signals = Array.from({length: 16}, () => launch({}, mesh.nodes[Math.floor(Math.random() * mesh.nodes.length)]));
         const lean = [Math.sin(TILT), Math.cos(TILT)];
         let angle = 0;
@@ -534,15 +539,15 @@
                 context.stroke(paths[index]);
             });
             mesh.nodes.forEach(node => {
-                if (node.bright) stamp(sprites[0], node.sx, node.sy, 8 + 12 * node.depth, 0.2 + 0.8 * node.depth);
+                if (node.bright) stamp(lights, node.sx, node.sy, 8 + 12 * node.depth, 0.2 + 0.8 * node.depth);
             });
-            signals.forEach(signal => {
+            signals.forEach((signal, index) => {
                 signal.progress += step * 1.7;
                 if (signal.progress >= 1) launch(signal, mesh.nodes[signal.to]);
                 const to = mesh.nodes[signal.to];
                 const {from, progress} = signal;
                 const depth = from.depth + (to.depth - from.depth) * progress;
-                stamp(sprites[1], from.sx + (to.sx - from.sx) * progress, from.sy + (to.sy - from.sy) * progress,
+                stamp(sparks[index % sparks.length], from.sx + (to.sx - from.sx) * progress, from.sy + (to.sy - from.sy) * progress,
                     12 + 16 * depth, 0.25 + 0.75 * depth);
             });
         };

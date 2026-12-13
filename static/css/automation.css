@@ -65,9 +65,9 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) .automation-main { col
 .automation-detail-back { display: none; }
 .automation-blocks { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
 .automation-blocks-side { display: grid; grid-template-rows: auto 1fr; gap: 16px; min-width: 0; }
-.automation-block { min-width: 0; padding: 18px 20px; border: 1px solid var(--ws2-border); border-radius: 12px; background: var(--ws2-panel); }
+.automation-block { min-width: 0; padding: 18px 20px; border: 1px solid var(--ws2-border); border-radius: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--group-accent) 11%, transparent), transparent 60%) var(--ws2-panel); }
 :is(.automation-block, .automation-question) > h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; font-size: 15px; font-weight: 600; }
-:is(.automation-block, .automation-question) > h3 > .material-icons { font-size: 20px; color: var(--ws2-accent); }
+:is(.automation-block, .automation-question) > h3 > .material-icons { font-size: 20px; color: var(--group-accent); }
 .automation-block > .automation-hint { margin: 0; }
 .automation-block > .automation-text-button { margin-top: 8px; }
 
