@@ -1,6 +1,6 @@
 const crypto = require('node:crypto');
 const { test, expect } = require('playwright/test');
-const { answerConfirm } = require('./helpers');
+const { answerConfirm, openSettings } = require('./helpers');
 
 function decodeBase32(value) {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -144,7 +144,7 @@ test('enrolls optional TOTP and completes password plus MFA login', async ({
     expect(await answerConfirm(page)).toContain('remove all authenticator apps');
     await expect(page.locator('#securityMfaStatus')).toHaveText('MFA optional');
     await expect(page.locator('#accountDisableMfaBtn')).toBeHidden();
-    await page.locator('[data-account-section="factors"]').click();
+    await openSettings(page, 'factors');
     await expect(page.locator('#totpList')).toContainText(
         'No authenticator app is enrolled.',
     );

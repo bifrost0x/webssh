@@ -70,12 +70,13 @@ test('existing schedule edits persist in place and can be paused after reapprova
         await page.locator('#promptInput').fill('browser-password');
         await dialog.getByRole('button', {name:'Continue',exact:true}).click();
         await expect(page.locator('#scheduleReview')).toBeHidden();
-        await expect(page.locator('#workflowDetail h2')).toHaveText(name);
+        // The approved schedule is shown among the schedules.
+        await expect(page.locator('[data-auto-tab="schedules"]')).toHaveAttribute('aria-current', 'page');
     }
     await approve();
     const before = await page.request.get('/api/automation/schedules');
     const original = (await before.json()).schedules.find(item => item.name === name);
-    const row = page.locator('#workflowDetail .automation-schedule');
+    const row = page.locator('#auto-schedules .automation-schedule').filter({hasText: name});
     await row.getByRole('button', {name:'Change',exact:true}).click();
     await expect(page.locator('#scheduleCron')).toHaveValue('0 0 1 1 *');
     await page.locator('#scheduleCron').fill('15 3 2 1 *');

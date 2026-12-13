@@ -25,7 +25,7 @@
         const missing = manager.keysLoaded && key?.usable !== true;
         return [t('connection.authMethod', 'Authentication Method'), missing
             ? t('connection.savedKeyUnavailable', 'This saved connection has no available SSH key. Select a key before connecting.')
-            : [method, key?.name].filter(Boolean).join(' · '), missing];
+            : [method, key?.name].filter(Boolean).join(' · '), missing && t('connection.keyMissing', 'SSH key missing')];
     }
     function route(profile) {
         const label = t('connection.route', 'Route');
@@ -33,7 +33,7 @@
             const manager = root.JumpHostManager;
             const jump = manager?.jumpHosts.find(item => item.id === profile.jump_host_id);
             if (jump || !manager?.loaded) return [label, [t('connection.jumpHost', 'Jump Host'), jump?.name].filter(Boolean).join(' · ')];
-            return [label, t('connection.jumpHostUnavailable', 'The saved jump host is unavailable.'), true];
+            return [label, t('connection.jumpHostUnavailable', 'The saved jump host is unavailable.'), t('connection.jumpHostMissing', 'Jump host missing')];
         }
         if (profile.socks_proxy_id) {
             const manager = root.SocksProxyManager;
@@ -137,7 +137,7 @@
         shown = profile.id;
         const address = `${profile.username}@${profile.host}:${profile.port || 22}`;
 
-        const back = action(profile, 'back', 'arrow_back', t('common.backToList', 'Back to list'), 'btn btn-secondary detail-back');
+        const back = forHost(root.DetailView.closeButton(), 'back', profile);
         const heading = node('div', 'detail-heading');
         const platform = root.HostPlatform.render(profile);
         platform.classList.add('detail-platform');
@@ -168,6 +168,25 @@
         if (view.getClientRects().length) loadNotes(notesBlock, profile);
     }
 
+    /** How a host is reached, in the few words of its card. */
+    function summary(profile) {
+        const line = (glyph, [label, value, warning]) => {
+            const element = node('span', warning ? 'is-warning' : '');
+            element.title = `${label}: ${value}`;
+            element.append(root.DetailView.icon(warning ? 'warning' : glyph), node('span', '', typeof warning === 'string' ? warning : value));
+            return element;
+        };
+        const element = node('div', 'profile-card-facts');
+        element.append(line(profile.auth_type === 'key' ? 'key' : 'password', signIn(profile)), line('alt_route', route(profile)));
+        return element;
+    }
+    function services(profile) {
+        const element = node('div', 'profile-card-services');
+        root.HostIdentity.describe(profile).facts.services.filter(id => root.HostPlatform.serviceAsset(id)).slice(0, 8)
+            .forEach(id => element.append(root.HostPlatform.renderService(id)));
+        return element;
+    }
+
     const copyAddress = profile => root.DetailView.copy(`${profile.username}@${profile.host}`);
 
     root.addEventListener?.('webssh:host-context-saved', event => {
@@ -177,5 +196,5 @@
         if (section && profile && shown === profile.id) fillNotes(section, profile);
     });
 
-    root.HostDetails = {render, copyAddress, forgetNotes: () => notes.clear()};
+    root.HostDetails = {render, copyAddress, summary, services, forgetNotes: () => notes.clear()};
 }(window));

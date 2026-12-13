@@ -182,15 +182,21 @@ test('the Hosts switch shows the rail whenever it reports it expanded', async ({
         if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         await expect(rail, `${width}x${height} expanded`).toBeVisible();
-        const layout = await page.evaluate(() => {
+        // The panel slides in, so the final position is reached a moment later.
+        await expect.poll(() => page.evaluate(() => {
             const groups = document.querySelector('.shell-groups').getBoundingClientRect();
             const main = document.querySelector('.main-content').getBoundingClientRect();
+            const tabs = document.querySelector('.session-tabs-row').getBoundingClientRect();
             return {inside: groups.left >= 0 && groups.right <= window.innerWidth && groups.height > 100,
-                clear: main.left >= groups.right - 1, wide: main.width >= 300};
-        });
-        expect(layout, `${width}x${height}`).toEqual({inside: true, clear: true, wide: true});
+                clear: main.left >= groups.right - 1, wide: main.width >= 300,
+                tabsOverTerminal: Math.abs(tabs.left - main.left) < 1 && Math.abs(tabs.right - main.right) < 1};
+        }), {message: `${width}x${height}`}).toEqual({inside: true, clear: true, wide: true, tabsOverTerminal: true});
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await expect(rail, `${width}x${height} collapsed`).toBeHidden();
+        await expect.poll(() => page.evaluate(() => {
+            const left = selector => document.querySelector(selector).getBoundingClientRect().left;
+            return Math.abs(left('.session-tabs-row') - left('.main-content')) < 1 && left('.main-content') <= 77;
+        }), {message: `${width}x${height} collapsed`}).toBe(true);
     }
 });

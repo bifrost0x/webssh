@@ -60,7 +60,7 @@ for (const width of [390, 1536]) {
 test('workspace quick connect names the action and preserves normal input focus', async ({page}) => {
     await login(page);
     const shortcut = page.locator('#workspaceRecentBtn');
-    await expect(shortcut).toHaveAccessibleName('Quick Connect');
+    await expect(shortcut).toHaveAccessibleName('Connect');
     await expect(shortcut.locator('.material-icons')).toHaveText('terminal');
     await shortcut.click();
     await expect(page.locator('#connectionModal')).toBeVisible();

@@ -146,9 +146,10 @@ window.CommandWorkspace = {
         const entries = store.buildLauncherEntries(commands, sets, query).filter(entry => store.favorites.has(store.entryKey(entry)));
         list.replaceChildren();
         const panel = document.getElementById('commandFavoritesPanel');
-        const shown = entries.find(entry => store.entryKey(entry) === this.shownFavorite) || entries[0] || null;
+        const shown = entries.find(entry => store.entryKey(entry) === this.shownFavorite) || null;
         this.shownFavorite = shown && store.entryKey(shown);
-        window.CommandDetails?.show(panel, shown?.type, shown && (shown.type === 'set' ? sets : commands).find(item => item.id === shown.id));
+        window.CommandDetails?.show(panel, shown?.type, shown && (shown.type === 'set' ? sets : commands).find(item => item.id === shown.id),
+            () => { this.shownFavorite = null; this.renderFavorites(); });
         if (!entries.length) {
             const empty = document.createElement('p');
             empty.className = 'command-favorites-empty';
@@ -157,8 +158,14 @@ window.CommandWorkspace = {
                 : this.t('empty.favorites', 'No favorites yet. Use the star on a command or command set to keep it here.');
             list.append(empty);
         }
-        entries.forEach(entry => {
+        entries.sort((a, b) => (a.type === 'set') - (b.type === 'set')).forEach((entry, index) => {
             const isSet = entry.type === 'set';
+            if (entry.type !== entries[index - 1]?.type && window.DetailView) {
+                const heading = window.DetailView.node('h3', 'library-section');
+                heading.append(window.DetailView.icon(isSet ? 'account_tree' : 'terminal'), window.DetailView.node('span', '',
+                    isSet ? this.t('commandSets.manage', 'Command Sets') : this.t('commands.workspace', 'Commands')));
+                list.append(heading);
+            }
             const key = store.entryKey(entry);
             const row = document.createElement('article');
             row.className = 'command-card library-entry';
@@ -187,6 +194,11 @@ window.CommandWorkspace = {
             } else icon = window.CommandDetails?.impactIcon(commands.find(item => item.id === entry.id));
             const actions = document.createElement('div');
             actions.className = 'library-entry-actions';
+            if (!isSet && window.DetailView) {
+                const command = commands.find(item => item.id === entry.id);
+                actions.append(window.DetailView.iconButton('content_copy', this.t('preview.copy', 'Copy to clipboard'),
+                    () => window.DetailView.copy([command.command, command.parameters].filter(Boolean).join(' ')), 'btn-icon cmd-clipboard'));
+            }
             actions.append(this.favoriteButton(entry.type, entry.id));
             row.append(...[icon, copy, actions].filter(Boolean));
             row.addEventListener('click', event => {

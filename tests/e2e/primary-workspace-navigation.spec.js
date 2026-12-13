@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { assertNoExternalRequests, login, pageEntered } = require('./helpers');
+const { assertNoExternalRequests, login, openSettings, pageEntered } = require('./helpers');
 
 test.use({ viewport: { width: 1440, height: 1024 } });
 
@@ -57,14 +57,9 @@ async function managementPanelGeometry(page, panelId, contentSelector) {
     }, contentSelector);
 }
 
-function expectManagementPanelHierarchy(geometry, { stackedActions = false } = {}) {
+function expectManagementPanelHierarchy(geometry) {
     expect(geometry.headingBottom).toBeLessThanOrEqual(geometry.toolbarTop);
-    if (stackedActions) {
-        expect(geometry.actionsTop).toBeGreaterThanOrEqual(geometry.searchBottom);
-        expect(Math.abs(geometry.searchLeft - geometry.actionsLeft)).toBeLessThanOrEqual(1);
-    } else {
-        expect(Math.abs(geometry.searchCenter - geometry.actionsCenter)).toBeLessThanOrEqual(1);
-    }
+    expect(Math.abs(geometry.searchCenter - geometry.actionsCenter)).toBeLessThanOrEqual(1);
     expect(geometry.toolbarBottom).toBeLessThanOrEqual(geometry.contentTop);
 }
 
@@ -102,7 +97,7 @@ test('Hosts, File Manager, and Commands share the main surface while Workspaces 
         page,
         '#profileManagementView',
         '#profileManagementList',
-    ), { stackedActions: true });
+    ));
 
     await page.locator('#profileManagementModal .connection-asset-nav [data-connection-asset="jump-hosts"]').click();
     await expect(page.locator('#jumpHostManagementModal')).toBeVisible();
@@ -267,7 +262,7 @@ test('Settings presents GitHub as a security method and collapses its admin guid
     await expect(page.locator('#githubIdentityAction')).toContainText('GitHub trennen');
     await page.evaluate(() => window.i18n.setLanguage('en'));
 
-    await page.locator('[data-settings-section="authentication"]').click();
+    await openSettings(page, 'github');
     const githubGuide = page.locator('#githubAuthSetupGuide');
     await expect(githubGuide).toBeVisible();
     await expect(githubGuide).not.toHaveAttribute('open', '');

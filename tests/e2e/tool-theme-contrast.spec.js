@@ -1,6 +1,9 @@
 const {test,expect}=require('playwright/test');
 const {login,assertNoExternalRequests}=require('./helpers');
 
+// Colours change over a moment; the check is about the settled ones.
+test.use({contextOptions: {reducedMotion: 'reduce'}});
+
 test('tool labels and note text remain readable across all themes', async ({page}) => {
     await login(page);
     for (const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']) {

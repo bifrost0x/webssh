@@ -363,7 +363,7 @@
         }
         if (!document.getElementById('automationNativeView')) history.replaceState(null, '', `#${name}`);
         if (name === 'library') { renderBooks(); renderDetail(); }
-        if (name === 'schedules') { renderSchedules(); action(loadSchedules); }
+        if (name === 'schedules') { renderSchedules(); action(async () => { await loadSchedules(); await loadRuns(); }); }
         if (name === 'runs') action(loadRuns);
     }
     function iconButton(icon, label, callback) {
@@ -637,13 +637,13 @@
         if (focusKey) [...mount.querySelectorAll('[data-key]')].find(item => item.dataset.key === focusKey)?.focus({preventScroll:true});
         if (switched) motion(mount);
     }
-    function recentRuns(runs) {
+    function recentRuns(runs, {planned = false} = {}) {
         const history = node('ol', undefined, 'automation-recent');
         runs.forEach(run => {
             const item = node('li'), open = node('button', undefined, 'automation-recent-run');
             open.type = 'button'; open.dataset.key = 'run-' + run.id; open.dataset.state = run.status;
             open.append(icon(stateIcons[run.status] || stateIcons.none), node('strong', tr(`state.${run.status}`)),
-                node('span', [tr(run.schedule_id ? 'scheduledRun' : 'manualRun'), hostNames(run.targets), runDuration(run)].filter(Boolean).join(' · ')), node('time', relativeTime(run.created_at)));
+                node('span', [!planned && tr(run.schedule_id ? 'scheduledRun' : 'manualRun'), hostNames(run.targets), runDuration(run)].filter(Boolean).join(' · ')), node('time', relativeTime(run.created_at)));
             open.addEventListener('click', () => openRun(run.id));
             item.append(open); history.append(item);
         });
@@ -658,8 +658,8 @@
         $('scheduleCount').hidden = !active && !review;
         $('scheduleCount').textContent = review ? '!' : String(active);
         $('scheduleCount').dataset.state = review ? 'needs_review' : 'waiting';
+        $('newSchedule').hidden = off || !model.runbooks.length;
         if (off) { schedulesSignature = ''; mount.replaceChildren(...knownSchedules.map(schedule => scheduleRow(schedule, {named:true}))); return; }
-        $('newSchedule').hidden = !model.runbooks.length;
         const signature = JSON.stringify([knownSchedules, knownRuns.filter(run => run.schedule_id), model.runbooks, model.profiles, Math.floor(Date.now() / 60000)]);
         if (signature === schedulesSignature) return;
         schedulesSignature = signature;
@@ -670,7 +670,7 @@
             const row = scheduleRow(schedule, {named:true});
             const results = node('div', undefined, 'automation-schedule-results');
             const runs = knownRuns.filter(run => run.schedule_id === schedule.id).slice(0, 3);
-            results.append(node('h4', tr('plannedRuns')), runs.length ? recentRuns(runs) : node('p', tr('noPlannedRun'), 'automation-hint'));
+            results.append(node('h4', tr('plannedRuns')), runs.length ? recentRuns(runs, {planned:true}) : node('p', tr('noPlannedRun'), 'automation-hint'));
             row.append(results);
             return row;
         }));
@@ -713,8 +713,10 @@
         // A due time in the past is an occurrence waiting for a free run slot.
         const waiting = Date.parse(schedule.next_due) < Date.now();
         if (schedule.next_due && schedule.enabled) row.append(node('p', waiting ? tr('waitingForSlot') : `${tr('nextRun')}: ${relativeTime(schedule.next_due)} · ${scheduleTime(schedule.next_due, schedule.timezone)}`, 'automation-hint automation-schedule-next'));
-        if (schedule.last_status && schedule.last_status !== state) row.append(node('p', tr('lastResult') + ': ' + tr(`scheduleState.${schedule.last_status}`)
-            + (['missed', 'overlap', 'skipped'].includes(schedule.last_status) ? '. ' + tr(`notRun.${schedule.last_status}`) : ''), 'automation-hint'));
+        // The last planned runs stand beside a named schedule; only a time without a run needs words there.
+        const notRun = ['missed', 'overlap', 'skipped'].includes(schedule.last_status);
+        if (schedule.last_status && schedule.last_status !== state && (notRun || !named)) row.append(node('p', tr('lastResult') + ': ' + tr(`scheduleState.${schedule.last_status}`)
+            + (notRun ? '. ' + tr(`notRun.${schedule.last_status}`) : ''), 'automation-hint'));
         const needsReview = state === 'needs_review';
         if (needsReview) row.append(node('p', scheduleReviewReason(schedule), 'automation-warning'));
         const tools = node('div', undefined, 'automation-actions');
@@ -950,20 +952,33 @@
         assertReviewCurrent(context);
         showRunPreview(result);
     }
+    // What is approved fits on one screen: hosts, commands and what cannot be undone. The rest opens on request.
+    function reviewContent(content, review, {lines = [], notice, more}) {
+        const disclosure = (className, ...summary) => {
+            const element = node('details', undefined, className), head = node('summary');
+            head.append(...summary); element.append(head);
+            return element;
+        };
+        const hosts = node('ul');
+        review.targets.forEach(target => hosts.append(node('li', `${target.name} · ${target.username}@${target.host}:${target.port || 22}` + (target.runs_webssh === true ? ` · ${tr('selfHostBadge')}` : ''))));
+        const hostList = disclosure('automation-review-hosts', node('span', tr('hostCount', {count: review.targets.length})), node('small', hostNames(review.targets)));
+        hostList.open = review.targets.length <= 3;
+        hostList.append(hosts);
+        const steps = review.runbook.steps.map((step, index) => {
+            const element = disclosure('automation-review-step', node('span', `${index + 1}. ${step.name}`), node('code', (step.sudo ? 'sudo -n ' : '') + step.command));
+            element.append(node('pre', (step.sudo ? 'sudo -n ' : '') + step.command), node('p', `${tr('timeout')}: ${step.timeout}`, 'automation-hint'));
+            return element;
+        });
+        const details = disclosure('automation-review-more', node('span', tr('reviewMore')));
+        appendHostOrder(details, review);
+        [tr(review.runbook.stop_on_error === false ? 'continueOnError' : 'stopOnError'), ...more, tr('resultsHint')].forEach(text => details.append(node('p', text, 'automation-hint')));
+        content.replaceChildren(node('h3', review.runbook.name), ...lines.map(line => node('p', line, 'automation-review-line')), hostList, ...steps);
+        appendSelfHostWarning(content, review);
+        content.append(node('p', notice, 'automation-review-notice'), details);
+    }
     function showRunPreview(result, chooseHosts = null) {
         preview = result;
-        const content = $('automationPreviewContent'); content.replaceChildren(node('h3', preview.runbook.name));
-        content.append(node('h3', tr('hostCount', {count: preview.targets.length})));
-        const targets = node('ul');
-        preview.targets.forEach(target => { targets.append(node('li', `${target.name} · ${target.username}@${target.host}:${target.port || 22}` + (target.runs_webssh === true ? ` · ${tr('selfHostBadge')}` : ''))); });
-        content.append(targets);
-        appendHostOrder(content, preview);
-        appendSelfHostWarning(content, preview);
-        preview.runbook.steps.forEach((step, index) => {
-            content.append(node('h3', `${index+1}. ${step.name} · ${step.timeout}s${step.sudo ? ' · sudo -n' : ''}`), node('pre', step.command));
-        });
-        content.append(node('p', tr('resultsHint'), 'automation-hint'));
-        content.append(node('p', tr(preview.runbook.stop_on_error ? 'stopOnError' : 'continueOnError'), 'automation-hint'));
+        reviewContent($('automationPreviewContent'), preview, {notice: tr('runNoUndo'), more: [tr('previewWarning')]});
         $('runConfirmationLabel').textContent = tr('typeCount', {count: preview.confirmation});
         $('runConfirmation').value = ''; $('automationPreviewError').hidden = true;
         $('changeRunHosts').hidden = !chooseHosts;
@@ -1000,11 +1015,18 @@
         content.append(warning);
     }
     const runIcons = {succeeded:'check_circle', failed:'error', unknown:'help', running:'sync', queued:'schedule', cancelled:'cancel', skipped:'remove_circle_outline'};
+    const runIcon = state => runIcons[state] || 'radio_button_unchecked';
+    const runFilters = {attention:['failed','unknown'], running:['queued','running'], succeeded:['succeeded'], cancelled:['cancelled']};
+    const stepState = step => step.status === 'succeeded' && step.exit_code !== 0 ? 'unknown' : step.status;
+    // The run on display: its step follows the work until a person picks one.
+    let shownRun = null, runFilter = '';
+    function duration(seconds) {
+        return seconds < 60 ? tr('durationSeconds', {seconds}) : tr('durationMinutes', {minutes: Math.floor(seconds / 60), seconds: Math.round(seconds % 60)});
+    }
     function runDuration(run) {
         if (!run.finished_at) return '';
         const seconds = Math.max(0, Math.round((Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000));
-        if (!Number.isFinite(seconds)) return '';
-        return seconds < 60 ? tr('durationSeconds', {seconds}) : tr('durationMinutes', {minutes: Math.floor(seconds / 60), seconds: seconds % 60});
+        return Number.isFinite(seconds) ? duration(seconds) : '';
     }
     async function deleteRun(run) {
         if (await question(tr('deleteRun'), run.name + '\n\n' + tr('deleteRunHint'), {confirm:true, submitLabel:tr('delete'), danger:true}) !== '') return;
@@ -1040,158 +1062,272 @@
         historySignature = signature;
         knownRuns = result.runs; renderBooks(); renderDetail(); renderSchedules();
         publishRunSnapshot();
-        const history = $('runHistory');
-        const retained = new Set(result.runs.map(run => run.id));
-        [...history.children].forEach(child => { if (!retained.has(child.dataset.resultKey)) child.remove(); });
-        if (!result.runs.length) {
-            const empty = runPart(history, 'empty', 'div', 'automation-results-empty');
-            const icon = runText(empty, 'icon', 'span', 'history', 'material-icons'); icon.setAttribute('aria-hidden', 'true');
-            runText(empty, 'title', 'h3', tr('noResultsTitle'));
-            runText(empty, 'hint', 'p', tr('noRuns'), 'automation-hint');
-            const browse = runPart(empty, 'browse', 'button', 'btn btn-secondary');
-            browse.type = 'button'; browse.textContent = tr('browseWorkflows');
-            browse.onclick = () => tab('library');
+        renderRuns(); renderRun(); filterRuns();
+    }
+    function dayLabel(value) {
+        const day = new Date(value), today = new Date(), language = window.i18n.getLanguage();
+        const days = Math.round((new Date(day).setHours(0, 0, 0, 0) - today.setHours(0, 0, 0, 0)) / 86400000);
+        const text = Math.abs(days) < 2 ? new Intl.RelativeTimeFormat(language, {numeric:'auto'}).format(days, 'day')
+            : new Intl.DateTimeFormat(language, {weekday:'long', day:'numeric', month:'long', year:'numeric'}).format(day);
+        return text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
+    }
+    function emptyRuns(history) {
+        const empty = runPart(history, 'empty', 'div', 'automation-results-empty');
+        runText(empty, 'icon', 'span', 'history', 'material-icons').setAttribute('aria-hidden', 'true');
+        runText(empty, 'title', 'h3', tr('noResultsTitle'));
+        runText(empty, 'hint', 'p', tr('noRuns'), 'automation-hint');
+        const browse = runText(empty, 'browse', 'button', tr('browseWorkflows'), 'btn btn-secondary');
+        browse.type = 'button'; browse.onclick = () => tab('library');
+        return empty;
+    }
+    // One line per run; the bars show its steps, grouped by host.
+    function runRow(history, run) {
+        const row = runPart(history, run.id, 'button', 'automation-run');
+        if (!row.dataset.runId) {
+            row.type = 'button'; row.dataset.runId = run.id; row.setAttribute('aria-controls', 'runDetail');
+            row.addEventListener('click', () => showRun(run.id));
         }
-        $('clearRuns').disabled = !result.runs.some(window.AutomationTools.canDeleteRun);
-        result.runs.forEach((run, index) => {
-            const exists = [...history.children].some(item => item.dataset.resultKey === run.id);
-            const details = runPart(history, run.id, 'details', 'automation-run'); details.dataset.runId = run.id;
-            const active = ['queued','running'].includes(run.status);
-            // Older cards start collapsed so a long history stays scannable; the newest and running work stay open.
-            if (!exists) { details.open = index === 0 || active; history.insertBefore(details, history.children[index] || null); }
-            details.dataset.state = run.status;
-            const steps = run.targets.flatMap(target => target.steps);
-            const confirmed = steps.filter(step => step.status === 'succeeded' && step.exit_code === 0).length;
-            const summary = runPart(details, 'summary', 'summary', 'automation-run-summary');
-            const badge = runText(summary, 'badge', 'span', runIcons[run.status] || 'radio_button_unchecked', 'material-icons automation-run-badge');
-            badge.setAttribute('aria-hidden', 'true');
-            const heading = runPart(summary, 'heading', 'span', 'automation-run-heading');
-            runText(heading, 'name', 'strong', run.name);
-            runText(heading, 'meta', 'span', [tr(run.schedule_id ? 'scheduledRun' : 'manualRun'),
-                tr('runTotals', {hosts:run.targets.length, confirmed, total:steps.length}), runDuration(run)].filter(Boolean).join(' · '), 'automation-run-meta');
-            const hosts = runPart(summary, 'hosts', 'span', 'automation-run-hosts');
-            const shown = run.targets.slice(0, 4);
-            [...hosts.children].forEach(child => { if (!shown.some((_target, i) => child.dataset.resultKey === 'host-' + i) && child.dataset.resultKey !== 'more') child.remove(); });
-            shown.forEach((target, i) => { runText(hosts, 'host-' + i, 'span', target.name, 'automation-run-host').dataset.state = target.status; });
-            const more = runText(hosts, 'more', 'span', run.targets.length > 4 ? '+' + (run.targets.length - 4) : '', 'automation-run-host');
-            more.hidden = run.targets.length <= 4;
-            const date = runText(summary, 'date', 'time', new Date(run.created_at).toLocaleString(window.i18n?.getLanguage?.() || undefined)); date.dateTime = run.created_at;
-            runText(summary, 'status', 'span', tr(`state.${run.status}`), 'automation-state automation-run-status').dataset.state = run.status;
-            const remove = runPart(summary, 'delete', 'button', 'automation-icon-button automation-run-delete');
-            if (!remove.firstChild) {
-                remove.type = 'button';
-                const glyph = node('span', 'delete', 'material-icons'); glyph.setAttribute('aria-hidden', 'true'); remove.append(glyph);
-                remove.addEventListener('click', event => {
-                    // A button inside <summary> would otherwise also toggle the card.
-                    event.preventDefault(); event.stopPropagation();
-                    action(() => deleteRun(run));
-                });
-            }
-            remove.title = tr('deleteRun'); remove.setAttribute('aria-label', tr('deleteRunLabel', {name: run.name}));
-            remove.hidden = !window.AutomationTools.canDeleteRun(run);
-            const exports=runPart(details,'exports','div','automation-run-actions');
-            ['json','csv'].forEach(format=>{
-                const link=runPart(exports,format,'a','btn btn-secondary');
-                link.textContent=tr('exportRun',{format:format.toUpperCase()});
-                link.href=(document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/,'')+'/api/automation/runs/'+encodeURIComponent(run.id)+'/export?format='+format;
-                link.setAttribute('download','workflow-run.'+format);
+        row.dataset.state = run.status;
+        runText(row, 'icon', 'span', runIcon(run.status), 'material-icons automation-run-badge').setAttribute('aria-hidden', 'true');
+        const heading = runPart(row, 'heading', 'span', 'automation-run-heading');
+        runText(heading, 'name', 'strong', run.name);
+        runText(heading, 'meta', 'span', [tr(run.schedule_id ? 'scheduledRun' : 'manualRun'), hostNames(run.targets)].filter(Boolean).join(' · '), 'automation-run-meta');
+        const progress = runPart(row, 'progress', 'span', 'automation-run-progress');
+        progress.setAttribute('aria-hidden', 'true');
+        // Many hosts or steps: one bar per host.
+        const perStep = run.targets.reduce((sum, target) => sum + target.steps.length, 0) <= 24;
+        progress.replaceChildren(...run.targets.slice(0, 24).map(target => {
+            const host = node('span');
+            host.title = `${target.name}: ${tr(`state.${target.status}`)}`;
+            (perStep && target.steps.length ? target.steps.map(stepState) : [target.status]).forEach(state => {
+                const bar = node('i'); bar.dataset.state = state; host.append(bar);
             });
-            // After a restart of WebSSH, a step may still run on its host; the server says so while it holds an open job not stopped yet.
-            const onHost = run.stoppable === true;
-            // A stop that has not reached the host yet can be sent again, for example once its host key or password is fixed.
-            const stopping = run.stopping === true;
-            const cancel = runPart(details, 'cancel', 'button', 'btn btn-secondary');
-            cancel.type = 'button'; cancel.textContent = tr('cancelRun'); cancel.hidden = !active && !onHost && !stopping;
-            // Such a run is deleted only after Stop: deleted, the step would run on unseen and could no longer be stopped.
-            runText(details, 'onHost', 'p', tr('runOnHostHint'), 'automation-hint').hidden = active || !onHost;
-            runText(details, 'stopping', 'p', tr('runStoppingHint'), 'automation-hint').hidden = active || onHost || !stopping;
-            if (!exists) cancel.addEventListener('click', () => action(async () => {
-                await api('/api/automation/runs/' + encodeURIComponent(run.id) + '/cancel', {method:'POST',body:{}});
-                notify(tr('cancellationRequested')); await loadRuns();
-            }));
-            // Identical results across hosts, grouped per step; differences stand out.
-            const comparison = runPart(details, 'compare', 'details', 'automation-run-compare');
-            comparison.hidden = run.targets.length < 2 || active || !window.AutomationTools;
-            if (!comparison.hidden) {
-                const result = window.AutomationTools.compareRun(run);
-                const differing = result.steps.filter(step => !step.uniform).length;
-                runText(comparison, 'summary', 'summary', differing ? tr(differing === 1 ? 'compareDiffersOne' : 'compareDiffers', {count: differing}) : tr('compareUniform'), 'automation-run-compare-summary');
-                // Long workflows: show only the steps that differ, unless all agree.
-                const filter = runPart(comparison, 'filter', 'label', 'automation-check automation-compare-filter');
-                if (!filter.firstChild) {
-                    const toggle = node('input'); toggle.type = 'checkbox'; toggle.checked = true;
-                    toggle.addEventListener('change', () => { comparison.dataset.onlyDiffering = String(toggle.checked); });
-                    filter.append(toggle, node('span', tr('compareOnlyDiffering')));
-                    comparison.dataset.onlyDiffering = 'true';
-                }
-                filter.hidden = !differing || differing === result.steps.length;
-                comparison.dataset.filterActive = String(!filter.hidden);
-                const steps = runPart(comparison, 'steps', 'div', 'automation-compare-steps');
-                steps.replaceChildren(...result.steps.map(step => {
-                    const section = node('section', undefined, 'automation-compare-step');
-                    section.dataset.uniform = String(step.uniform);
-                    section.append(node('h5', step.name));
-                    step.groups.forEach(group => {
-                        const entry = node('div', undefined, 'automation-compare-group');
-                        entry.dataset.state = group.status;
-                        entry.append(node('p', tr(group.hosts.length === 1 ? 'compareGroupOne' : 'compareGroup', {count: group.hosts.length, hosts: group.hosts.join(', '),
-                            exit: group.exitCode ?? '—', state: tr(`state.${group.status}`)}), 'automation-compare-hosts'));
-                        if (group.output !== null) {
-                            const pre = node('pre', group.output.length > 2000 ? group.output.slice(0, 2000) + '…' : group.output || tr('diagnostic.empty'));
-                            pre.tabIndex = 0;
-                            entry.append(pre);
-                        }
-                        if (group.errors) {
-                            const errors = node('pre', group.errors.length > 2000 ? group.errors.slice(0, 2000) + '…' : group.errors, 'automation-compare-stderr');
-                            errors.tabIndex = 0; errors.setAttribute('aria-label', 'stderr');
-                            entry.append(errors);
-                        }
-                        if (group.truncated) entry.append(node('p', tr('diagnostic.truncated'), 'automation-warning'));
-                        section.append(entry);
-                    });
-                    return section;
-                }));
-            }
-            run.targets.forEach((target, targetIndex) => {
-                const section = runPart(details, 'target-' + targetIndex, 'section', 'automation-run-target');
-                section.dataset.state = target.status;
-                const title = runPart(section, 'title', 'h4', 'automation-run-target-title');
-                runText(title, 'name', 'span', target.name, 'automation-run-target-name');
-                runText(title, 'address', 'span', target.username + '@' + target.host, 'automation-run-target-address');
-                runText(title, 'status', 'span', tr(`state.${target.status}`), 'automation-state').dataset.state = target.status;
-                const waiting = target.waiting_for_session === true && !target.reason;
-                const notice = window.AutomationTools.targetNotice(target, errors).map(key => tr(key)).join(' ');
-                runText(section, 'reason', 'p', waiting ? tr('waitingForSession') : notice, 'automation-hint').hidden = !notice && !waiting;
-                target.steps.forEach((step, stepIndex) => {
-                    const state = step.status === 'succeeded' && step.exit_code !== 0 ? 'unknown' : step.status;
-                    const item = runPart(section, 'step-' + stepIndex, 'details', 'automation-run-diagnostic');
-                    const row = runPart(item, 'summary', 'summary', 'automation-run-step'); row.dataset.state = state;
-                    const symbol = runText(row, 'icon', 'span', ({succeeded:'check_circle',failed:'error',unknown:'help',running:'sync',cancelled:'cancel'})[state] || 'radio_button_unchecked', 'material-icons automation-run-symbol'); symbol.setAttribute('aria-hidden','true');
-                    runText(row, 'name', 'span', step.name, 'automation-run-step-name');
-                    runText(row, 'status', 'span', tr(`state.${state}`));
-                    runText(row, 'metrics', 'span', tr('stepMetrics', {exit:step.exit_code ?? '—', duration:step.duration ?? '—'}), 'automation-run-metrics');
-                    const chevron = runText(row, 'chevron', 'span', 'expand_more', 'material-icons automation-run-chevron'); chevron.setAttribute('aria-hidden','true');
-                    const body = runPart(item, 'body', 'div', 'automation-run-output');
-                    const specificReason = window.AutomationGuidance?.resultHint(step);
-                    // A detached step that the host ended has a known end, unlike one that lost its session.
-                    const hostEnded = ['systemd','systemd-user','setsid'].includes(step.execution) && ['failed','cancelled'].includes(step.status) && ['timeout','cancelled'].includes(step.reason);
-                    const reason = specificReason ? tr(specificReason) : hostEnded ? tr(`diagnostic.${step.reason}Ended`) : diagnosticReasons.has(step.reason) ? tr(`diagnostic.${step.reason}`) : state === 'succeeded' ? tr('diagnostic.confirmed') : tr('diagnostic.unconfirmed');
-                    runText(body, 'reason', 'p', reason, 'automation-hint');
-                    const captured = typeof step.stdout === 'string' && typeof step.stderr === 'string';
-                    runText(body, 'legacy', 'p', tr('diagnostic.legacy'), 'automation-hint').hidden = captured;
-                    runText(body, 'truncated', 'p', tr('diagnostic.truncated'), 'automation-warning').hidden = !step.output_truncated;
-                    runText(body, 'recovered', 'p', tr('diagnostic.recovered'), 'automation-hint automation-run-recovered').hidden = step.recovered !== true;
-                    runText(body, 'attached', 'p', tr('diagnostic.attached'), 'automation-hint').hidden = step.execution !== 'attached';
-                    ['stdout','stderr'].forEach(stream => {
-                        const output = runPart(body, stream, 'section', 'automation-output-stream'); output.hidden = !captured;
-                        runText(output, 'label', 'h5', stream);
-                        const pre = runText(output, 'text', 'pre', captured ? step[stream] || tr(['queued','running'].includes(state) ? 'diagnostic.pending' : 'diagnostic.empty') : '');
-                        pre.tabIndex = 0; pre.setAttribute('aria-label', step.name + ': ' + stream);
-                    });
-                });
+            return host;
+        }));
+        runText(row, 'status', 'span', tr(`state.${run.status}`), 'automation-run-status');
+        runText(row, 'duration', 'span', runDuration(run), 'automation-run-duration');
+        const date = new Date(run.created_at), language = window.i18n.getLanguage();
+        const time = runText(row, 'date', 'time', date.toLocaleTimeString(language, {hour:'2-digit', minute:'2-digit'}));
+        time.dateTime = run.created_at; time.title = date.toLocaleString(language);
+        return row;
+    }
+    function renderRuns() {
+        const history = $('runHistory'), entries = [];
+        let day = '';
+        knownRuns.forEach(run => {
+            const key = 'day-' + new Date(run.created_at).toDateString();
+            if (key !== day) { day = key; entries.push(runText(history, key, 'h3', dayLabel(run.created_at), 'automation-run-day')); }
+            entries.push(runRow(history, run));
+        });
+        if (!entries.length) entries.push(emptyRuns(history));
+        [...history.children].forEach(child => { if (!entries.includes(child)) child.remove(); });
+        entries.forEach((entry, index) => { if (history.children[index] !== entry) history.insertBefore(entry, history.children[index] || null); });
+        $('clearRuns').disabled = !knownRuns.some(window.AutomationTools.canDeleteRun);
+    }
+    function showRun(runId, targetIndex = -1) {
+        shownRun = {id: runId, only: targetIndex};
+        renderRun();
+        $('runDetail').scrollTop = 0;
+        const row = [...$('runHistory').children].find(item => item.dataset.runId === runId);
+        row?.scrollIntoView({block:'nearest'});
+        // On a narrow screen the run takes the place of the list.
+        if (!row?.getClientRects().length) $('runDetail').focus();
+    }
+    function closeRun() {
+        const id = shownRun?.id;
+        shownRun = null; renderRun();
+        [...$('runHistory').children].find(item => item.dataset.runId === id)?.focus();
+    }
+    // Shows the step at work, otherwise the one that failed, and stays with a step a person picked.
+    function followRun(run) {
+        if (shownRun.picked) return;
+        const places = run.targets.flatMap((target, host) => target.steps.map((step, index) => ({host, index, state: stepState(step)})))
+            .filter(place => shownRun.only < 0 || place.host === shownRun.only);
+        const same = place => place.host === shownRun.host;
+        const wanted = ['running', 'failed', 'unknown'].map(state => places.find(place => place.state === state && same(place)) || places.find(place => place.state === state)).find(Boolean)
+            || places.find(place => same(place) && place.index === shownRun.index) || places[0];
+        shownRun.host = wanted?.host ?? 0; shownRun.index = wanted?.index ?? 0;
+    }
+    function pick(place) {
+        Object.assign(shownRun, {compare:false, picked:true}, place);
+        renderRun();
+        if (window.matchMedia('(max-width: 800px)').matches) $('runDetail').querySelector('.automation-run-output')?.scrollIntoView({block:'nearest'});
+    }
+    function renderRun() {
+        const run = knownRuns.find(item => item.id === shownRun?.id), detail = $('runDetail');
+        $('runsLayout').classList.toggle('has-run', Boolean(run));
+        detail.hidden = !run;
+        document.querySelectorAll('#runHistory > .automation-run').forEach(row => {
+            if (row.dataset.runId === run?.id) row.setAttribute('aria-current', 'true'); else row.removeAttribute('aria-current');
+        });
+        if (!run) { shownRun = null; detail.replaceChildren(); delete detail.dataset.runId; return; }
+        if (detail.dataset.runId !== run.id || detail.lang !== window.i18n.getLanguage()) {
+            detail.dataset.runId = run.id; detail.lang = window.i18n.getLanguage();
+            detail.replaceChildren(window.DetailView.closeButton(closeRun));
+        }
+        followRun(run);
+        renderRunHeading(detail, run);
+        const active = window.AutomationTools.isRunActive(run);
+        const comparison = run.targets.length > 1 && !active ? window.AutomationTools.compareRun(run) : null;
+        if (!comparison) shownRun.compare = false;
+        const body = runPart(detail, 'body', 'div', 'automation-run-body');
+        renderRunSteps(runPart(body, 'steps', 'nav', 'automation-run-steps'), run, comparison);
+        const place = shownRun.compare ? 'compare' : `${shownRun.host}-${shownRun.index}`;
+        const output = runPart(body, 'output', 'section', 'automation-run-output');
+        if (output.dataset.place !== place) { output.dataset.place = place; output.replaceChildren(); }
+        if (shownRun.compare) renderComparison(output, comparison);
+        else renderOutput(output, run);
+    }
+    function renderRunHeading(detail, run) {
+        const heading = runPart(detail, 'heading', 'header', 'automation-run-header');
+        heading.dataset.state = run.status;
+        const active = window.AutomationTools.isRunActive(run);
+        const title = runPart(heading, 'title', 'div', 'automation-run-title');
+        runText(title, 'name', 'h3', run.name).id = 'runDetailTitle';
+        runText(title, 'status', 'span', tr(`state.${run.status}`), 'automation-run-status');
+        const steps = run.targets.flatMap(target => target.steps);
+        runText(heading, 'meta', 'p', [tr(run.schedule_id ? 'scheduledRun' : 'manualRun'), new Date(run.created_at).toLocaleString(window.i18n.getLanguage()), runDuration(run),
+            tr('runTotals', {hosts: run.targets.length, confirmed: steps.filter(step => step.status === 'succeeded' && step.exit_code === 0).length, total: steps.length})].filter(Boolean).join(' · '), 'automation-run-meta');
+        const actions = runPart(heading, 'actions', 'div', 'automation-run-actions');
+        // After a restart of WebSSH, a step may still run on its host; the server says so while it holds an open job not stopped yet.
+        const onHost = run.stoppable === true;
+        // A stop that has not reached the host yet can be sent again, for example once its host key or password is fixed.
+        const stopping = run.stopping === true;
+        const button = (key, label, callback, className) => {
+            const element = runText(actions, key, 'button', label, className);
+            element.type = 'button'; element.onclick = () => action(callback);
+            return element;
+        };
+        button('cancel', tr('cancelRun'), async () => {
+            await api('/api/automation/runs/' + encodeURIComponent(run.id) + '/cancel', {method:'POST',body:{}});
+            notify(tr('cancellationRequested')); await loadRuns();
+        }, 'btn btn-secondary').hidden = !active && !onHost && !stopping;
+        const book = model.runbooks.find(item => item.id === run.runbook_id);
+        const hosts = model.profiles.filter(profile => run.targets.some(target => target.id === profile.id));
+        button('again', tr('runAgain'), () => runNow(book, hosts), 'btn btn-secondary').hidden = active || !book || !hosts.length;
+        ['json','csv'].forEach(format => {
+            const link = runText(actions, format, 'a', tr('exportRun', {format: format.toUpperCase()}), 'automation-text-button');
+            link.href = (document.querySelector('meta[name="app-root"]')?.content || '').replace(/\/$/, '') + '/api/automation/runs/' + encodeURIComponent(run.id) + '/export?format=' + format;
+            link.setAttribute('download', 'workflow-run.' + format);
+        });
+        button('delete', tr('deleteRun'), () => deleteRun(run), 'automation-text-button danger automation-run-delete').hidden = !window.AutomationTools.canDeleteRun(run);
+        // Such a run is deleted only after Stop: deleted, the step would run on unseen and could no longer be stopped.
+        runText(heading, 'onHost', 'p', tr('runOnHostHint'), 'automation-hint').hidden = active || !onHost;
+        runText(heading, 'stopping', 'p', tr('runStoppingHint'), 'automation-hint').hidden = active || onHost || !stopping;
+    }
+    function renderRunSteps(nav, run, comparison) {
+        nav.setAttribute('aria-label', tr('runSteps'));
+        const entry = (parent, key, state, icon, text, aside, current, callback) => {
+            const button = runPart(parent, key, 'button', 'automation-run-step');
+            button.type = 'button'; button.dataset.state = state; button.onclick = callback;
+            if (current) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
+            runText(button, 'icon', 'span', icon, 'material-icons').setAttribute('aria-hidden', 'true');
+            runText(button, 'name', 'span', text, 'automation-run-step-name');
+            runText(button, 'status', 'span', tr(`state.${state}`), 'automation-sr-only');
+            runText(button, 'duration', 'span', aside, 'automation-run-duration');
+            return button;
+        };
+        // Identical results across hosts, grouped per step; differences stand out.
+        const compare = runPart(nav, 'compare', 'div', 'automation-run-compare-entry');
+        compare.hidden = !comparison;
+        if (comparison) {
+            const differing = comparison.steps.filter(step => !step.uniform).length;
+            entry(compare, 'open', differing ? 'unknown' : 'succeeded', 'compare_arrows', tr(!differing ? 'compareUniform' : differing === 1 ? 'compareDiffersOne' : 'compareDiffers', {count: differing}), '',
+                shownRun.compare, () => pick({compare:true})).querySelector('.automation-sr-only').hidden = true;
+        }
+        run.targets.forEach((target, host) => {
+            const section = runPart(nav, 'target-' + host, 'section', 'automation-run-target');
+            section.dataset.state = target.status;
+            const title = runPart(section, 'title', 'h4', 'automation-run-target-title');
+            runText(title, 'name', 'span', target.name, 'automation-run-target-name');
+            runText(title, 'status', 'span', tr(`state.${target.status}`), 'automation-state').dataset.state = target.status;
+            runText(title, 'address', 'span', target.username + '@' + target.host, 'automation-run-target-address');
+            const waiting = target.waiting_for_session === true && !target.reason;
+            const notice = window.AutomationTools.targetNotice(target, errors).map(key => tr(key)).join(' ');
+            runText(section, 'reason', 'p', waiting ? tr('waitingForSession') : notice, 'automation-hint').hidden = !notice && !waiting;
+            target.steps.forEach((step, index) => {
+                const state = stepState(step);
+                entry(section, 'step-' + index, state, runIcon(state), step.name, Number.isFinite(step.duration) ? duration(step.duration) : '',
+                    !shownRun.compare && shownRun.host === host && shownRun.index === index, () => pick({host, index}));
             });
         });
-        filterRuns();
+    }
+    function renderOutput(output, run) {
+        const target = run.targets[shownRun.host], step = target?.steps[shownRun.index];
+        if (!step) return;
+        const state = stepState(step);
+        output.dataset.state = state;
+        output.setAttribute('aria-label', `${target.name}: ${step.name}`);
+        const title = runPart(output, 'title', 'h4', 'automation-run-output-title');
+        runText(title, 'name', 'span', step.name);
+        runText(title, 'host', 'span', target.name, 'automation-run-target-address');
+        runText(title, 'status', 'span', tr(`state.${state}`), 'automation-state').dataset.state = state;
+        runText(output, 'metrics', 'p', tr('stepMetrics', {exit:step.exit_code ?? '—', duration:step.duration ?? '—'}), 'automation-run-metrics');
+        const specificReason = window.AutomationGuidance?.resultHint(step);
+        // A detached step that the host ended has a known end, unlike one that lost its session.
+        const hostEnded = ['systemd','systemd-user','setsid'].includes(step.execution) && ['failed','cancelled'].includes(step.status) && ['timeout','cancelled'].includes(step.reason);
+        const reason = specificReason ? tr(specificReason) : hostEnded ? tr(`diagnostic.${step.reason}Ended`) : diagnosticReasons.has(step.reason) ? tr(`diagnostic.${step.reason}`) : tr('diagnostic.unconfirmed');
+        const open = ['queued','running'].includes(state);
+        runText(output, 'reason', 'p', reason, 'automation-hint').hidden = state === 'succeeded' || (open && !step.reason);
+        const captured = typeof step.stdout === 'string' && typeof step.stderr === 'string';
+        runText(output, 'legacy', 'p', tr('diagnostic.legacy'), 'automation-hint').hidden = captured;
+        runText(output, 'truncated', 'p', tr('diagnostic.truncated'), 'automation-warning').hidden = !step.output_truncated;
+        runText(output, 'recovered', 'p', tr('diagnostic.recovered'), 'automation-hint automation-run-recovered').hidden = step.recovered !== true;
+        runText(output, 'attached', 'p', tr('diagnostic.attached'), 'automation-hint').hidden = step.execution !== 'attached';
+        // An empty stream is named only when the step wrote nothing at all.
+        ['stdout','stderr'].forEach(stream => {
+            const section = runPart(output, stream, 'section', 'automation-output-stream');
+            section.hidden = !captured || (!step[stream] && (stream === 'stderr' || Boolean(step.stderr)));
+            const bar = runPart(section, 'bar', 'div', 'automation-output-bar');
+            runText(bar, 'label', 'h5', stream);
+            const copy = runText(bar, 'copy', 'button', tr('copyOutput'), 'automation-text-button');
+            copy.type = 'button'; copy.hidden = !step[stream]; copy.onclick = () => window.DetailView.copy(step[stream]);
+            const pre = runText(section, 'text', 'pre', captured ? step[stream] || tr(open ? 'diagnostic.pending' : 'diagnostic.empty') : '');
+            pre.tabIndex = 0; pre.setAttribute('aria-label', step.name + ': ' + stream);
+        });
+    }
+    function renderComparison(output, result) {
+        const comparison = runPart(output, 'compare', 'div', 'automation-run-compare');
+        delete output.dataset.state;
+        const differing = result.steps.filter(step => !step.uniform).length;
+        output.setAttribute('aria-label', tr('compareHosts'));
+        runText(comparison, 'title', 'h4', tr('compareHosts'), 'automation-run-output-title');
+        // Long workflows: show only the steps that differ, unless all agree.
+        const filter = runPart(comparison, 'filter', 'label', 'automation-check automation-compare-filter');
+        if (!filter.firstChild) {
+            const toggle = node('input'); toggle.type = 'checkbox'; toggle.checked = true;
+            toggle.addEventListener('change', () => { comparison.dataset.onlyDiffering = String(toggle.checked); });
+            filter.append(toggle, node('span', tr('compareOnlyDiffering')));
+            comparison.dataset.onlyDiffering = 'true';
+        }
+        filter.hidden = !differing || differing === result.steps.length;
+        comparison.dataset.filterActive = String(!filter.hidden);
+        const steps = runPart(comparison, 'steps', 'div', 'automation-compare-steps');
+        const text = value => value.length > 2000 ? value.slice(0, 2000) + '…' : value;
+        steps.replaceChildren(...result.steps.map(step => {
+            const section = node('section', undefined, 'automation-compare-step');
+            section.dataset.uniform = String(step.uniform);
+            section.append(node('h5', step.name));
+            step.groups.forEach(group => {
+                const entry = node('div', undefined, 'automation-compare-group');
+                entry.dataset.state = group.status;
+                entry.append(node('p', tr(group.hosts.length === 1 ? 'compareGroupOne' : 'compareGroup', {count: group.hosts.length, hosts: group.hosts.join(', '),
+                    exit: group.exitCode ?? '—', state: tr(`state.${group.status}`)}), 'automation-compare-hosts'));
+                if (group.output !== null) {
+                    const pre = node('pre', text(group.output) || tr('diagnostic.empty'));
+                    pre.tabIndex = 0;
+                    entry.append(pre);
+                }
+                if (group.errors) {
+                    const errors = node('pre', text(group.errors), 'automation-compare-stderr');
+                    errors.tabIndex = 0; errors.setAttribute('aria-label', 'stderr');
+                    entry.append(errors);
+                }
+                if (group.truncated) entry.append(node('p', tr('diagnostic.truncated'), 'automation-warning'));
+                section.append(entry);
+            });
+            return section;
+        }));
     }
     function setRunsStale(value) {
         runsStale = value;
@@ -1200,32 +1336,37 @@
     function openRun(runId, targetProfileId) {
         return action(async()=>{
             window.primaryWorkspaceController?.open('automation',$('automationNativeView'));
-            $('runSearch').value=''; $('runStatusFilter').value=''; tab('runs'); await loadRuns(); filterRuns();
-            const detail=[...$('runHistory').children].find(item=>item.dataset.runId===runId);
-            if (!detail) {notify(tr('runUnavailable'),true);return;}
-            detail.open=true;
+            $('runSearch').value=''; runFilter=''; tab('runs'); await loadRuns(); filterRuns();
             const run=knownRuns.find(item=>item.id===runId);
-            const targetIndex=targetProfileId ? run?.targets.findIndex(target=>target.id===targetProfileId) : -1;
-            const target=targetIndex >= 0 ? [...detail.children].find(item=>item.dataset.resultKey==='target-'+targetIndex) : detail;
-            (target || detail).querySelectorAll('.automation-run-diagnostic').forEach(item=>item.open=true);
-            (target || detail).scrollIntoView({block:'start'});
-            detail.querySelector('summary')?.focus({preventScroll:true});
+            if (!run) {notify(tr('runUnavailable'),true);return;}
+            showRun(runId, targetProfileId ? run.targets.findIndex(target=>target.id===targetProfileId) : -1);
+            $('runDetail').focus({preventScroll:true});
         });
     }
     function filterRuns() {
-        const query = ($('runSearch')?.value || '').trim().toLocaleLowerCase();
-        const status = $('runStatusFilter')?.value || '';
-        let matches = 0;
-        for (const item of document.querySelectorAll('#runHistory > .automation-run')) {
+        const query = $('runSearch').value.trim().toLocaleLowerCase();
+        const counts = Object.fromEntries(Object.entries(runFilters).map(([name, states]) => [name, knownRuns.filter(run => states.includes(run.status)).length]));
+        if (runFilter && !counts[runFilter]) runFilter = '';
+        document.querySelectorAll('#runStatusFilter button').forEach(button => {
+            const name = button.dataset.runStatus;
+            button.hidden = Boolean(name) && !counts[name];
+            button.setAttribute('aria-pressed', String(name === runFilter));
+            button.querySelector('small').textContent = name ? counts[name] : knownRuns.length;
+        });
+        let matches = 0, day = null;
+        for (const item of $('runHistory').children) {
+            if (item.matches('.automation-run-day')) { day = item; day.hidden = true; continue; }
             const run = knownRuns.find(entry => entry.id === item.dataset.runId);
-            const names = run ? [run.name, ...run.targets.map(target => target.name + ' ' + target.host)].join(' ').toLocaleLowerCase() : '';
-            item.hidden = !run || Boolean(status && (status === 'attention' ? !['failed','unknown'].includes(run.status) : run.status !== status)) || !names.includes(query);
-            if (!item.hidden) matches++;
+            if (!run) continue;
+            const names = [run.name, ...run.targets.map(target => target.name + ' ' + target.host)].join(' ').toLocaleLowerCase();
+            item.hidden = Boolean(runFilter && !runFilters[runFilter].includes(run.status)) || !names.includes(query);
+            if (!item.hidden) { matches++; if (day) day.hidden = false; }
         }
-        if ($('runFilterEmpty')) $('runFilterEmpty').hidden = !knownRuns.length || matches > 0;
+        $('runFilterEmpty').hidden = !knownRuns.length || matches > 0;
     }
-    $('runSearch')?.addEventListener('input', filterRuns);
-    $('runStatusFilter')?.addEventListener('change', filterRuns);
+    $('runSearch').addEventListener('input', filterRuns);
+    document.querySelectorAll('#runStatusFilter button').forEach(button => button.addEventListener('click', () => { runFilter = button.dataset.runStatus; filterRuns(); }));
+    $('runsLayout').addEventListener('keydown', event => { if (event.key === 'Escape' && shownRun) { event.preventDefault(); closeRun(); } });
     let schedulePreview = null;
     let editingScheduleId = null;
     const scheduleTime = (value, timezone) => {
@@ -1337,18 +1478,10 @@
         const result=await api('/api/automation/schedules/preview',{method:'POST',body});
         assertAuthorizationCurrent(generation); assertCurrent();
         schedulePreview=result;
-        const content=$('scheduleReviewContent');content.replaceChildren(node('h3',schedulePreview.runbook.name));
-        const pattern = scheduleBuilder.parse(cron);
+        const pattern = scheduleBuilder.parse(cron), times = schedulePreview.next_runs.map(value => scheduleTime(value, timezone));
         const summary = pattern.frequency === 'custom' ? cron : tr(`summary.${pattern.frequency}`, {...pattern,day:tr(`weekday.${pattern.weekday}`)});
-        content.append(node('p',summary+' · '+timezone));
-        const hosts=node('ul');schedulePreview.targets.forEach(target=>hosts.append(node('li',target.name+' · '+target.username+'@'+target.host+':'+(target.port||22)+(target.runs_webssh===true?' · '+tr('selfHostBadge'):''))));content.append(hosts);
-        appendHostOrder(content, schedulePreview);
-        appendSelfHostWarning(content, schedulePreview);
-        schedulePreview.runbook.steps.forEach(step=>{content.append(node('h3',step.name),node('pre',(step.sudo?'sudo -n ':'')+step.command),node('p',tr('timeout')+': '+step.timeout));});
-        content.append(node('p',tr(schedulePreview.runbook.stop_on_error!==false ? 'stopOnError' : 'continueOnError')));
-        content.append(node('p',tr('resultsHint'),'automation-hint'));
-        content.append(node('h3',tr('nextRuns')));const times=node('ul');schedulePreview.next_runs.forEach(value=>times.append(node('li',scheduleTime(value,timezone)+' · '+timezone)));content.append(times);
-        content.append(node('p',tr('previewExpires',{minutes:Math.ceil((schedulePreview.expires_in||300)/60)}),'automation-hint'));
+        reviewContent($('scheduleReviewContent'), schedulePreview, {lines: [summary + ' · ' + timezone, ...times.slice(0, 1).map(time => `${tr('nextRun')}: ${time}`)], notice: tr('scheduleUnattended'),
+            more: [...(times.length > 1 ? [`${tr('nextRuns')}: ${times.join(' · ')}`] : []), tr('scheduleBoundary'), tr('previewExpires',{minutes:Math.ceil((schedulePreview.expires_in||300)/60)})]});
         $('scheduleConfirmationLabel').textContent=tr('typeCount',{count:schedulePreview.targets.length});$('scheduleConfirmation').value='';$('scheduleReviewError').hidden=true;$('scheduleReview').showModal();
     }
     document.querySelectorAll('[name="automationWhen"]').forEach(input => input.addEventListener('change', () => setWhen(input.value)));
@@ -1423,11 +1556,11 @@
             const payload = {intent: preview.intent, confirmation: $('runConfirmation').value};
             const headers = await authorize('automation.run', payload.intent, generation);
             assertAuthorizationCurrent(generation);
-            await api('/api/automation/start', {method:'POST',headers,body:payload});
+            const started = await api('/api/automation/start', {method:'POST',headers,body:payload});
             runStartedAt = Date.now();
             assertAuthorizationCurrent(generation);
             preview = null; $('runPreview').close(); tab('runs'); await loadRuns();
-            assertAuthorizationCurrent(generation); notify(tr('runStarted'));
+            assertAuthorizationCurrent(generation); showRun(started.run?.id);
         }, {automationPreviewError:true});
     });
     $('promptForm').addEventListener('submit', event => { event.preventDefault(); settlePrompt($('promptSelect').hidden ? $('promptInput').value : $('promptSelect').value); });

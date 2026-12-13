@@ -35,7 +35,9 @@ test('automation runbook, group review, execution and cancellation', async ({pag
     await page.locator('#startRun').click();
     await authenticate(page);
     await expect(page.locator('#runHistory .automation-run').first()).toContainText('Succeeded', {timeout:20000});
-    await expect(page.locator('#runHistory')).not.toContainText('BEGIN RSA PRIVATE KEY');
+    // A started run opens by itself.
+    await expect(page.locator('#runDetail h3')).toHaveText('Fleet readiness');
+    await expect(page.locator('#auto-runs')).not.toContainText('BEGIN RSA PRIVATE KEY');
     await reviewScreenshot(page, {path:testInfo.outputPath('automation-runs-desktop.png'), fullPage:true});
     // The workflow now knows its hosts: they are chosen again in the editor.
     await page.locator('[data-auto-tab="library"]').click();
@@ -49,10 +51,10 @@ test('automation runbook, group review, execution and cancellation', async ({pag
     await page.locator('#runConfirmation').fill('1');
     await page.locator('#startRun').click();
     await authenticate(page);
-    await expect(page.locator('#runHistory .automation-run').first().locator('.automation-run-step[data-state="running"]')).toBeVisible();
-    await page.locator('#runHistory .automation-run').first().getByRole('button', {name:'Stop remaining work'}).click();
+    await expect(page.locator('#runDetail .automation-run-step[data-state="running"]')).toBeVisible();
+    await page.locator('#runDetail').getByRole('button', {name:'Stop remaining work'}).click();
     await expect(page.locator('#runHistory .automation-run').first()).toContainText('Unknown outcome', {timeout:20000});
-    await expect(page.locator('#runHistory .automation-run').first().locator('.automation-run-step[data-state="skipped"]')).toContainText('Must not run after cancellation');
+    await expect(page.locator('#runDetail .automation-run-step[data-state="skipped"]')).toContainText('Must not run after cancellation');
 
 });
 

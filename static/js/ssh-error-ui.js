@@ -141,13 +141,13 @@
                 message: translated(
                     translate,
                     'sshErrors.tailscaleRouteRestrictedAdmin',
-                    'This host is a Tailscale device and can only be reached with Tailscale SSH. To allow ordinary SSH to it, turn off "Block ordinary SSH to tailnet nodes" in the admin settings under Integrations.',
+                    'This host is a Tailscale device and can only be reached with Tailscale SSH. To allow ordinary SSH to it, turn off "Block ordinary SSH to tailnet nodes" in the admin settings under SSH security.',
                 ),
                 type: 'error',
                 duration: 12000,
                 action: {
                     label: translated(translate, 'sshErrors.openTailnetSetting', 'Open admin setting'),
-                    url: `${safeAppRoot(appRoot)}/settings#integrations`,
+                    url: `${safeAppRoot(appRoot)}/settings#ssh-rules`,
                 },
             };
         }

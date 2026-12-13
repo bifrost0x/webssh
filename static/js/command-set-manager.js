@@ -399,9 +399,9 @@ window.CommandSetManager = {
                 || String(commandSet.name || '').toLowerCase().includes(managementQuery)
                 || String(commandSet.description || '').toLowerCase().includes(managementQuery);
         });
-        const shown = visibleCommandSets.find(commandSet => commandSet.id === this.shownId) || visibleCommandSets[0] || null;
+        const shown = visibleCommandSets.find(commandSet => commandSet.id === this.shownId) || null;
         this.shownId = shown?.id || null;
-        window.CommandDetails?.show(panel, 'set', shown);
+        window.CommandDetails?.show(panel, 'set', shown, () => { this.shownId = null; this.renderManagementList(); });
         if (!visibleCommandSets.length) {
             const empty = document.createElement('p');
             empty.className = 'no-items';
@@ -470,9 +470,22 @@ window.CommandSetManager = {
             }
             actions.appendChild(menu);
             row.append(icon, info, actions);
+            this.appendSetSummary(row, commandSet);
             container.appendChild(row);
         });
         restoreFocus();
+    },
+
+    // What the set runs and where, readable without opening it.
+    appendSetSummary(row, commandSet) {
+        if (!window.DetailView) return;
+        const {node, usedBy} = window.DetailView, limit = 4;
+        const steps = node('ol', 'command-set-steps-preview');
+        commandSet.steps.slice(0, limit).forEach(step => steps.append(node('li', '', this.stepSummary(step))));
+        row.append(steps);
+        if (commandSet.steps.length > limit) row.append(node('p', 'detail-hint command-set-more', `+${commandSet.steps.length - limit}`));
+        const hosts = (window.ProfileManager?.profiles || []).filter(profile => profile.command_set_id === commandSet.id);
+        if (hosts.length) row.append(usedBy(hosts));
     },
 
     showSet(id) {

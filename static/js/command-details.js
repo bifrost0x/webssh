@@ -177,12 +177,11 @@
     /**
      * Shows an entry in the details of a panel, or nothing without one. The
      * same entry is kept as it is while its content did not change, so typed
-     * parameters survive a refresh of the lists.
+     * parameters survive a refresh of the lists. onClose clears the choice.
      */
-    function show(panel, type, item) {
+    function show(panel, type, item, onClose) {
         const view = panel?.querySelector?.('.detail-view');
         if (!view) return;
-        panel.classList.toggle('has-no-entry', !item);
         if (!item) {
             view.replaceChildren();
             delete view.dataset.entry;
@@ -195,10 +194,22 @@
         const changed = view.dataset.entry !== entry;
         view.dataset.entry = entry;
         view.snapshot = snapshot;
-        const back = button('arrow_back', t('common.backToList', 'Back to list'), 'btn btn-secondary detail-back', () => {
+        const close = () => {
+            const name = panel.querySelector('.library-entry.is-selected .library-entry-name');
+            const entryKey = element => JSON.stringify({...element?.dataset});
+            const chosen = entryKey(name);
             panel.classList.remove('has-details');
-            panel.querySelector('.library-entry.is-selected .library-entry-name')?.focus();
-        });
+            onClose?.();
+            // The list may have been drawn again without the choice.
+            [...panel.querySelectorAll('.library-entry-name')].find(candidate => entryKey(candidate) === chosen)?.focus();
+        };
+        const back = root.DetailView.closeButton(close);
+        view.onkeydown = event => {
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+        };
         view.setAttribute('aria-label', item.name);
         view.replaceChildren(back, ...(type === 'set' ? set(item) : command(item)));
         view.classList.toggle('is-entering', changed);
@@ -211,5 +222,5 @@
         if (!name?.getClientRects().length) panel.querySelector('.detail-view').focus({preventScroll: true});
     }
 
-    root.CommandDetails = {show, open, impactIcon};
+    root.CommandDetails = {show, open, impactIcon, hostsUsing};
 }(window));

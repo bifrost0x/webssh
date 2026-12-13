@@ -61,5 +61,23 @@
             root.showNotification?.(t('toast.clipboardDenied', 'Clipboard access denied'), 'error');
         }
     }
-    root.DetailView = {node, icon, button, iconButton, block, facts, chips, copy};
+    /** Closes the details; on a narrow screen it reads as the way back to the list. */
+    function closeButton(onClick) {
+        const t = (key, fallback) => root.i18n?.t(key, fallback) ?? fallback;
+        const element = button('arrow_back', t('common.backToList', 'Back to list'), 'btn btn-secondary detail-back', onClick);
+        element.append(icon('close', 'detail-back-close'));
+        element.title = t('common.backToList', 'Back to list');
+        return element;
+    }
+    /** The hosts that depend on a jump host, proxy, key or password. */
+    function usedBy(profiles) {
+        const t = (key, fallback) => root.i18n?.t(key, fallback) ?? fallback;
+        const element = node('div', 'used-by');
+        element.append(node('span', 'used-by-label', t('commandDetails.usedIn', 'Used in')));
+        if (!profiles.length) element.append(node('span', 'detail-hint', t('assets.unused', 'Not used by any host')));
+        else element.append(chips(t('commandDetails.usedIn', 'Used in'), [...profiles.slice(0, 6).map(profile => profile.name),
+            ...(profiles.length > 6 ? [`+${profiles.length - 6}`] : [])]));
+        return element;
+    }
+    root.DetailView = {node, icon, button, iconButton, closeButton, usedBy, block, facts, chips, copy};
 }(window));

@@ -97,6 +97,7 @@ test('delete confirmation translates the prompt and preserves the literal comman
 test('library OS filter keeps the shared catalog and combines search across catalog refreshes', () => {
     const state = setup();
     state.library.renderCommandsList = () => {};
+    state.library.renderTopics = () => {};
     const commands = [
         {id: 'linux', name: 'Linux status', os: ['linux']},
         {id: 'win', name: 'Windows status', os: ['Windows']},
@@ -118,6 +119,7 @@ test('library OS filter keeps the shared catalog and combines search across cata
 test('library source selection combines with OS and text filters across refreshes', () => {
     const {library} = setup();
     library.renderCommandsList = () => {};
+    library.renderTopics = () => {};
     const commands = [
         {id: 'system', name: 'Memory status', os: ['linux'], isSystem: true},
         {id: 'personal', name: 'Memory status', os: ['linux'], isSystem: false},
@@ -290,6 +292,7 @@ test('unknown command save outcome needs explicit confirmation before a retry', 
 test('default browsing hides known disruptive templates but search and all-tasks retain them', () => {
     const {library} = setup();
     library.renderCommandsList = () => {};
+    library.renderTopics = () => {};
     const records = JSON.parse(fs.readFileSync(path.join(__dirname, '../../internal/commands/system_commands.json'), 'utf8'));
     library.setCommands(records);
     assert.equal(library.filteredCommands.some(item => item.id === 'file-006'), false);
@@ -325,4 +328,23 @@ test('GNU-specific templates stay on Linux and Windows receives native netstat a
     assert.ok(windows);
     assert.equal(windows.parameters, '-ano');
     assert.equal(windows.safety.impact, 'read-only');
+});
+
+test('topics narrow the library together with the search and count what the filters leave', () => {
+    const {library} = setup();
+    const counts = [];
+    library.renderCommandsList = () => {};
+    library.renderTopics = commands => counts.push(commands.length);
+    library.setCommands([
+        {id: 'df', category: 'system'}, {id: 'ls', category: 'files'}, {id: 'own', category: 'custom'}, {id: 'odd', category: 'unknown'},
+    ].map(command => ({name: command.id, command: command.id, parameters: '', description: '', os: ['all'], ...command})));
+    const choose = topic => {
+        library.currentTopic = topic;
+        library.searchCommands('');
+        return Array.from(library.filteredCommands, command => command.id);
+    };
+    assert.deepEqual(choose('files'), ['ls']);
+    assert.equal(counts.at(-1), 4, 'the topics keep their own counts');
+    assert.deepEqual(choose('custom'), ['own', 'odd'], 'an unknown category is listed with the own commands');
+    assert.equal(choose('docker').length, 4, 'a topic without matches falls back to all');
 });

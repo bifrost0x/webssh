@@ -54,6 +54,7 @@ test('a command set shows its steps and stays chosen in the favorites', async ({
     await expect(details.locator('[data-block="usage"] li').first()).toBeVisible();
     await details.locator('.command-favorite').click();
     await page.locator('#commandFavoritesTab').click();
+    await page.locator('#commandFavoritesList .library-entry-name').filter({hasText: 'E2E command set'}).click();
     await expect(page.locator('#commandWorkspaceModal .detail-view:visible h2')).toHaveText('E2E command set');
     await page.locator('#commandWorkspaceModal .detail-view:visible .command-favorite').click();
 });

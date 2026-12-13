@@ -214,7 +214,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             : state.source.kind === 'local' && !state.source.capabilities?.includes('write')
                 ? this.t('fm.localReadOnlyChmod', 'This local directory is shared read-only.')
             : state.source.chmodOff === true
-                ? this.t('fm.chmodInstanceOff', 'Disabled for this instance. Enable in Administration → Integrations. Explicit Compose values take precedence.')
+                ? this.t('fm.chmodInstanceOff', 'Disabled for this instance. Enable in Administration → Features. Explicit Compose values take precedence.')
                 : this.t('fm.chmodSourceUnsupported', 'This source does not support safe Unix permission changes. SFTP requires lsetstat@openssh.com; SMB is not supported.');
         wrapper.querySelector('.fm-permission-access-help > span').textContent = reason;
         if (unavailable) wrapper.setAttribute('aria-label', reason);

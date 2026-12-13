@@ -1,16 +1,16 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, openSettings} = require('./helpers');
 
 test('GitHub configuration draft survives switching settings sections', async ({page}) => {
     await login(page);
-    await page.goto('/settings#authentication');
+    await page.goto('/settings#github');
     await expect(page.locator('#githubAuthStatus')).not.toHaveText('');
     await page.locator('#githubAuthClientId').fill('draft-client');
     await page.locator('#githubAuthClientSecret').fill('draft-only-not-saved');
     await page.locator('#githubAuthAllowedOrgs').fill('draft-org');
-    await page.locator('[data-settings-section="registration"]').click();
+    await openSettings(page, 'registration');
     await expect(page.locator('#settingRegistration')).toBeVisible();
-    await page.locator('[data-settings-section="authentication"]').click();
+    await openSettings(page, 'github');
     await expect(page.locator('#githubAuthClientId')).toBeVisible();
     await page.waitForTimeout(300);
     await expect(page.locator('#githubAuthClientId')).toHaveValue('draft-client');
@@ -28,7 +28,7 @@ test('a delayed configuration read cannot overwrite edits made while loading', a
         started(); await delay;
         await route.fulfill({json:{configuration:{client_id:'server-value'}}});
     });
-    await page.goto('/settings#authentication');
+    await page.goto('/settings#github');
     await requestStarted;
     await page.locator('#githubAuthClientId').fill('new-draft');
     const response = page.waitForResponse('**/admin/api/github-auth/config');
@@ -55,7 +55,7 @@ test('GitHub draft survives cancelled and failed saves, then persists on retry',
         }
         await route.fulfill({json:{configuration:saved}});
     });
-    await page.goto('/settings#authentication');
+    await page.goto('/settings#github');
     const client = page.locator('#githubAuthClientId');
     const secret = page.locator('#githubAuthClientSecret');
     const save = page.locator('#githubAuthSave');

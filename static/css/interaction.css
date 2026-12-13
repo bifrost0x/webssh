@@ -51,6 +51,46 @@ body.webssh-ui:is([data-theme="glass"], [data-theme="paper"], [data-theme="lette
     }
 }
 
+/* The active session tab opens into the terminal area below it. One plate glides to
+   the chosen tab; without anchor positioning every tab keeps its own background. */
+@media (min-width: 768px) and (not ((max-height: 520px) and (pointer: coarse))) {
+    .webssh-shell .session-tabs-row { padding-left: 8px; }
+    .webssh-shell .session-tabs { position: relative; padding-inline: 1px 9px; }
+    .webssh-shell .session-tabs .session-tab { border-color: transparent; border-left-width: 1px; }
+    .webssh-shell .session-tab::before { display: none; }
+    .webssh-shell .session-tab.active { background: var(--ws2-canvas); border-color: transparent; }
+    @supports (anchor-name: --tab) {
+        .webssh-shell .session-tab.active { anchor-name: --session-tab-active; background: transparent; box-shadow: none; }
+        .webssh-shell .session-tabs:has(.session-tab.active)::before, .webssh-shell .session-tabs:has(.session-tab.active)::after {
+            content: '';
+            position: absolute;
+            position-anchor: --session-tab-active;
+            bottom: 0;
+            pointer-events: none;
+            transition: left 320ms cubic-bezier(.22, 1, .36, 1), right 320ms cubic-bezier(.22, 1, .36, 1);
+        }
+        .webssh-shell .session-tabs:has(.session-tab.active)::before {
+            left: anchor(left);
+            right: anchor(right);
+            top: anchor(top);
+            border-radius: 8px 8px 0 0;
+            background: var(--ws2-canvas);
+            box-shadow: inset 0 2px var(--ws2-accent);
+        }
+        .webssh-shell .session-tabs:has(.session-tab.active)::after {
+            left: calc(anchor(left) - 8px);
+            right: calc(anchor(right) - 8px);
+            height: 8px;
+            background: radial-gradient(circle at 0 0, transparent 7.5px, var(--ws2-canvas) 8px) 0 0 / 8px 8px no-repeat,
+                radial-gradient(circle at 100% 0, transparent 7.5px, var(--ws2-canvas) 8px) 100% 0 / 8px 8px no-repeat;
+        }
+        .webssh-shell .session-tab { z-index: 1; }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .webssh-shell .session-tabs:has(.session-tab.active)::before, .webssh-shell .session-tabs:has(.session-tab.active)::after { transition: none; }
+}
+
 /* Cards: the light follows the pointer (index-shell.js sets its position). */
 .od-host, .od-kpi { position: relative; }
 :is(.od-host, .od-kpi)::after {
@@ -137,12 +177,14 @@ body[data-view-direction="back"] { --view-from: -44px; }
     .od-host:hover::before { opacity: 1; animation: beam 2.4s linear infinite; }
 }
 
-/* The scene moves (theme-scene.js) and its image shifts with the pointer. Volt Mesh draws all of it. */
+/* The scene moves (theme-scene.js) and its image shifts with the pointer. Volt Mesh and Emerald Matrix draw all of it. */
 .theme-scene-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .od-scene[data-live-scene="volt"] { opacity: .9; animation: none; background-image: radial-gradient(60% 150% at 74% 56%, color-mix(in srgb, var(--ws2-accent) 13%, transparent), transparent); }
 .od-hero > .theme-scene-canvas { z-index: -1; mask-image: linear-gradient(100deg, transparent 8%, #000 50%); }
 body.webssh-auth > .theme-scene-canvas { position: fixed; z-index: 0; }
 body.webssh-ui.webssh-auth[data-live-scene="volt"]::before { background-image: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--ws2-accent) 12%, transparent), transparent); }
+.od-scene[data-live-scene="emerald-matrix"] { animation: none; background-image: none; }
+body.webssh-ui.webssh-auth[data-live-scene="emerald-matrix"]::before { background-image: none; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .od-scene:not([data-live-scene="volt"]) {
         inset: -14px;

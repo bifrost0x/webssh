@@ -43,8 +43,10 @@ test('saving a changed workflow names the schedules that need a new approval', a
     await expect(page.locator('#automationNotice')).toContainText('03:00 · UTC');
     await expect(page.locator('#automationNotice')).toBeInViewport();
     await page.locator('#automationNotice').getByRole('button', {name: 'Open schedules'}).click();
-    await expect(page.locator('#workflowDetail .automation-schedule')).toContainText('Review required');
-    await expect(page.locator('#workflowDetail .automation-schedule')).not.toContainText('Next run');
+    const schedule = page.locator('#auto-schedules .automation-schedule');
+    await expect(schedule).toContainText('Review required');
+    await expect(schedule).not.toContainText('Next run');
+    await page.locator('[data-auto-tab="library"]').click();
     await expect(page.locator('#runbookList')).toContainText('Review required');
 });
 

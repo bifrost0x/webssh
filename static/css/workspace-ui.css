@@ -4,9 +4,11 @@
     .webssh-ui #notepadRetryBtn, .webssh-ui #notepadReloadBtn { min-height: 44px; }
 }
 .webssh-ui .workspace {
-    --workspace-tool-rail: 64px;
+    --workspace-tool-rail: 76px;
     background: var(--ws2-canvas);
 }
+/* clip instead of hidden: focus or a click must not scroll the panes out of place. */
+body.webssh-ui .main-content, body.webssh-ui .main-content > .workspace { overflow: clip !important; }
 .webssh-ui .workspace .terminal-grid .terminal-pane.active {
     border-color: var(--ws2-border);
     box-shadow: none;
@@ -134,10 +136,10 @@
         flex: 0 0 auto;
         flex-direction: column;
         gap: 10px;
-        width: 64px;
+        width: var(--workspace-tool-rail);
     }
     .webssh-ui .workspace.layout-desktop .context-workspace-tab {
-        width: 64px;
+        width: var(--workspace-tool-rail);
         min-height: 70px;
         flex-direction: column;
         gap: 6px;
@@ -163,7 +165,7 @@
     .webssh-ui .workspace.layout-desktop .context-workspace-tab .material-icons { font-size: 26px; }
     .webssh-ui .workspace.layout-desktop .context-workspace-tab::after { display: none; }
     .webssh-ui .workspace.layout-desktop .context-workspace-tab[aria-selected="true"] {
-        box-shadow: inset 2px 0 var(--ws2-accent);
+        box-shadow: none;
         background: color-mix(in srgb, var(--ws2-accent) 9%, var(--ws2-surface));
     }
     .webssh-ui .workspace.layout-desktop .context-workspace-close { margin-top: auto; }
@@ -173,7 +175,6 @@
         min-width: 0;
         overflow: hidden;
     }
-    .webssh-ui .workspace.layout-desktop:not(.context-open) .context-workspace-panels { display: none; }
     .webssh-ui .workspace.layout-desktop .context-workspace-resizer { left: 0; }
 }
 
@@ -509,3 +510,106 @@ body.webssh-ui .context-workspace .session-command-popover-footer > .btn { flex:
 .webssh-shell :is(.fm-toolbar, .fm-pane-header) { background: var(--ws2-surface); border-color: var(--ws2-border); }
 .webssh-shell .fm-pane { background-color: var(--ws2-surface); border-color: var(--ws2-border); }
 .webssh-shell .fm-file-list { background-color: var(--ws2-canvas); }
+
+/* One surface from the tab down to the last terminal row. Tabs, terminal, host
+   panel and tools share their edges: one line between two areas, no frame inside
+   a frame. The active tab and the line under it are one surface of the theme, because
+   the terminal can have colours of its own that tab text is not made for. */
+@media (min-width: 768px) and (not ((max-height: 520px) and (pointer: coarse))) {
+    .webssh-ui .workspace { gap: 0; padding: 0; }
+    /* Notifications stay below the tab actions and beside the tool rail. */
+    .webssh-ui[data-primary-workspace="workspaces"]:has(.workspace.layout-desktop) .notification-container { top: 100px; right: 92px; }
+    .webssh-ui .terminal-grid, .webssh-ui .terminal-grid.window-mode { border: 0; border-radius: 0; }
+    .webssh-ui .session-tabs-row {
+        padding-block: 0;
+        border-top: 1px solid var(--ws2-border);
+        border-bottom: 0;
+        box-shadow: inset 0 -1px var(--ws2-border);
+    }
+    .webssh-ui .header:has(.session-tabs-row:not([hidden])) { border-bottom: 0; }
+    .webssh-ui .session-tab.active[data-role]::after { display: none; }
+    .webssh-ui .workspace .context-workspace { border-radius: 0; }
+    .webssh-ui .workspace.layout-desktop .context-workspace-panels { border-left: 1px solid var(--ws2-border); }
+    .webssh-ui .workspace.layout-desktop .context-workspace-header { gap: 2px; padding-block: 0; }
+    .webssh-ui .workspace.layout-desktop .context-workspace-tabs { gap: 2px; }
+    .webssh-ui .workspace.layout-desktop .context-workspace-tab { min-height: 62px; gap: 5px; border-radius: 0; line-height: 1.2; }
+    .webssh-ui .workspace.layout-desktop .context-workspace-tab .material-icons { font-size: 24px; }
+    /* The tab names the host and the status bar the key exchange; they are not repeated
+       below it. Split panes and windows keep both, there the line tells them apart. */
+    .webssh-ui .session-files-heading { display: none; }
+    .terminal-grid.split-1:not(.window-mode) :is(.session-identity-name, .session-identity-key-exchange) { display: none; }
+    .webssh-ui .session-files-mount:not(:has(> *)) { flex: 0 0 auto; }
+    .webssh-ui .session-files-open-manager { order: 1; }
+    .terminal-pane > .session-identity-bar {
+        height: 28px;
+        margin: -8px -8px 8px;
+        padding: 0 16px;
+        border-width: 0 0 1px;
+        border-color: var(--ws2-border);
+        border-radius: 0;
+        background: var(--ws2-canvas);
+    }
+    .terminal-grid:is(.split-2, .split-4) > .terminal-pane.active > .session-identity-bar { border-color: var(--ws2-accent); }
+    body.webssh-ui[data-theme] .terminal-grid > .terminal-pane { padding: 8px 8px 8px 16px; border-radius: 0; }
+    .webssh-ui .terminal-grid > .terminal-pane > .session-identity-bar { margin-left: -16px; }
+}
+
+/* The session tools open like the Hosts panel: the edge moves, the content keeps its
+   width, and the terminal refits once after it. The hidden attribute stays the state;
+   display only waits for the way out. */
+@media (min-width: 1024px) {
+    .webssh-ui .workspace.layout-desktop:not(.context-resizing) { transition: grid-template-columns var(--ui-slide); }
+    .webssh-ui .workspace.layout-desktop .context-workspace-panel {
+        /* One pixel belongs to the line beside the terminal. */
+        width: calc(var(--context-workspace-width, 340px) - 1px);
+        max-width: none;
+        flex: none;
+        container: session-tools / inline-size;
+    }
+    .webssh-ui .workspace.layout-desktop:not(.context-open) .context-workspace-panels {
+        visibility: hidden;
+        border-left-color: transparent;
+        transition: visibility var(--ui-slide);
+    }
+    .webssh-ui .workspace.layout-desktop:not(.context-open) .context-workspace-panel { transition: display var(--ui-slide) allow-discrete; }
+    .webssh-ui .workspace.layout-desktop .context-workspace-tab { position: relative; }
+    .webssh-ui .workspace.layout-desktop .context-workspace-tab::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 2px;
+        background: var(--ws2-accent);
+        scale: 1 0;
+        transition: scale var(--ui-slide);
+    }
+    .webssh-ui .workspace.layout-desktop .context-workspace-tab[aria-selected="true"]::before { scale: 1; }
+}
+@media (min-width: 1024px) and (max-width: 1439px) {
+    .webssh-ui .workspace.layout-desktop .context-workspace {
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: var(--workspace-tool-rail);
+    }
+    .webssh-ui .workspace.layout-desktop:not(.context-resizing) .context-workspace { transition: width var(--ui-slide), box-shadow var(--ui-slide); }
+    .webssh-ui .workspace.layout-desktop .context-workspace-panel { width: calc(min(var(--context-workspace-width, 340px), 70vw) - 1px); }
+    .webssh-ui .workspace.layout-desktop > .terminal-area { transition: margin-inline-end var(--ui-slide); }
+}
+/* Without a rail the whole tool area slides over the terminal. */
+@media (max-width: 1023px), (max-height: 520px) and (pointer: coarse) {
+    .webssh-ui .workspace:is(.layout-tablet, .layout-mobile) .context-workspace { transition: translate var(--ui-slide), display var(--ui-slide) allow-discrete; }
+    .webssh-ui .workspace:is(.layout-tablet, .layout-mobile) .context-workspace[hidden] { translate: 100% 0; }
+    @starting-style {
+        .webssh-ui .workspace:is(.layout-tablet, .layout-mobile) .context-workspace:not([hidden]) { translate: 100% 0; }
+    }
+}
+/* A tablet in landscape keeps both side by side, so here the column opens. */
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: landscape) and (not ((max-height: 520px) and (pointer: coarse))) {
+    .webssh-ui .workspace.layout-tablet { transition: grid-template-columns var(--ui-slide); }
+    .webssh-ui .workspace.layout-tablet:not(.context-open) { grid-template-columns: minmax(0, 1fr) 0px !important; }
+    .webssh-ui .workspace.layout-tablet .context-workspace { width: min(420px, 44vw); translate: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .webssh-ui .workspace,
+    .webssh-ui .workspace :is(.terminal-area, .context-workspace, .context-workspace-panels, .context-workspace-panel),
+    .webssh-ui .workspace .context-workspace-tab::before { transition: none !important; }
+}

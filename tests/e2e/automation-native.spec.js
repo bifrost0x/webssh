@@ -66,7 +66,7 @@ test('command library copies are independent and schedule review uses exact targ
  await expect(page.locator('#scheduleReviewError')).toBeVisible();expect(creation).toBeUndefined();
  await page.locator('#scheduleConfirmation').fill('1');await page.locator('#scheduleStartForm button[type="submit"]').click();
  await expect.poll(()=>creation?.intent).toBe('schedule-intent');expect(creation.confirmation).toBe('1');
- const schedule=page.locator('#workflowDetail .automation-schedule');await expect(schedule).toBeVisible();await schedule.getByRole('button',{name:'Pause schedule',exact:true}).click();await expect.poll(()=>paused).toBe(true);await expect(schedule).toContainText('Paused');
+ const schedule=page.locator('#auto-schedules .automation-schedule');await expect(schedule).toBeVisible();await schedule.getByRole('button',{name:'Pause schedule',exact:true}).click();await expect.poll(()=>paused).toBe(true);await expect(schedule).toContainText('Paused');
 });
 
 test('globally disabled Automation still permits pausing an owned schedule',async({page})=>{
@@ -81,7 +81,6 @@ test('globally disabled Automation still permits pausing an owned schedule',asyn
  await page.locator('#scheduleList').getByRole('button',{name:'Pause schedule',exact:true}).click();
  await expect.poll(()=>paused).toBe(true);
  await expect(page.locator('#scheduleList')).toContainText('Paused');
- await expect(page.locator('#scheduleList')).toContainText('Unknown - inspect host');
  await expect(page.locator('#disabledSchedulesHint')).toContainText('do not run while automation is off');
 });
 

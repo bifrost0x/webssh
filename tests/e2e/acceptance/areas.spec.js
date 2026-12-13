@@ -143,6 +143,11 @@ test('every area and dialog opens without errors or endless loading', async ({br
             if (!label) continue;
             await tabs.nth(index).click();
             await settled(page, `settings: ${label}`);
+            const subtabs = page.locator('.settings-subtabs:visible button:not([data-subtab-first])');
+            for (let sub = 0; sub < await subtabs.count(); sub++) {
+                await subtabs.nth(sub).click();
+                await settled(page, `settings: ${label}, tab ${sub + 2}`);
+            }
         }
     });
 

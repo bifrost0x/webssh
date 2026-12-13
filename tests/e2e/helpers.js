@@ -71,6 +71,14 @@ async function pageEntered(page) {
         .filter(animation => animation.animationName === 'ws-surface-open' && animation.playState === 'running').length)).toBe(0);
 }
 
+// Side panels slide, and what lies beside them takes its size after that.
+async function panelsAtRest(page) {
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running'
+        && animation.effect.getTiming().iterations !== Infinity).length)).toBe(0);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
 async function installSshConnectTrap(page) {
     await page.evaluate(() => {
         if (window.__sshConnectOriginalEmit) {
@@ -317,7 +325,13 @@ async function runOnSchedule(page) {
     await page.locator('[name="automationWhen"][value="schedule"]').check();
 }
 
+// Opens a page of the Settings Center by its address, like a link to it.
+async function openSettings(page, section) {
+    await page.evaluate(name => { window.location.hash = name; }, section);
+}
+
 module.exports = {
+    openSettings,
     editHost,
     newWorkflow,
     showWorkflow,
@@ -329,6 +343,7 @@ module.exports = {
     assertRouteGeometry,
     openWorkspace,
     pageEntered,
+    panelsAtRest,
     assertNoExternalRequests,
     installExternalRequestGuard,
     installKeyUploadTrap,

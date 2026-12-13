@@ -50,8 +50,8 @@ test('favorites render literal names and show the chosen entry',()=>{
     context.CommandLibrary={commands:[{id:'c',isSystem:true,name:'<img src=x>',command:'echo x',description:'Literal'}]};
     context.CommandSetManager={commandSets:[{id:'s',name:'Set',steps:[{}]}]};
     context.CommandWorkspace.init(); context.SessionCommandLauncher.toggleFavorite({type:'command',id:'c'}); context.SessionCommandLauncher.toggleFavorite({type:'set',id:'s'}); context.CommandWorkspace.select('favorites');
-    const list=elements.commandFavoritesList,row=name=>list.children.find(card=>entryName(card).textContent===name);
-    assert.equal(list.children.length,2);
+    const list=elements.commandFavoritesList,cards=()=>list.children.filter(card=>!card.className.includes('library-section')),row=name=>cards().find(card=>entryName(card).textContent===name);
+    assert.equal(cards().length,2); assert.deepEqual(shown.at(-1),[undefined,undefined]);
     for(const [name,expected] of [['<img src=x>',['command','c']],['Set',['set','s']]]) {
         row(name).listeners.click({target:{closest:()=>null}});
         assert.deepEqual(shown.at(-1),expected);
@@ -59,7 +59,7 @@ test('favorites render literal names and show the chosen entry',()=>{
         assert.equal(list.children.filter(card=>card.className.includes('is-selected')).length,1);
     }
     row('<img src=x>').listeners.click({target:{closest:()=>({})}}); assert.deepEqual(shown.at(-1),['set','s']);
-    elements.commandFavoritesSearch.value='Literal'; elements.commandFavoritesSearch.listeners.input(); assert.equal(list.children.length,1); assert.deepEqual(shown.at(-1),['command','c']);
+    elements.commandFavoritesSearch.value='Literal'; elements.commandFavoritesSearch.listeners.input(); assert.equal(cards().length,1); assert.equal(shown.at(-1)[1],undefined);
 });
 test('sidebar sections separate types and favorite store is bounded',()=>{
     const {context}=fixture(),launcher=context.SessionCommandLauncher; launcher.loadPreferences(); launcher.toggleFavorite({type:'command',id:'c'}); launcher.toggleFavorite({type:'set',id:'s'});

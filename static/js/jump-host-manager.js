@@ -99,6 +99,7 @@ window.JumpHostManager = {
         this.renderSelect();
         this.renderList();
         window.ProfileManager?.renderEditorSelects();
+        window.ProfileManager?.renderManagementList?.();
         window.dispatchEvent?.(new CustomEvent('jump-host-list-change'));
         if (typeof SessionManager !== 'undefined') {
             SessionManager.refreshEmptyPanes();
@@ -202,7 +203,10 @@ window.JumpHostManager = {
             del.textContent = window.i18n ? i18n.t('common.delete') : 'Delete';
             del.addEventListener('click', () => this.delete(j.id));
 
+            const {DetailView, ProfileManager} = window;
+            if (DetailView) item.append(DetailView.icon('alt_route', 'key-item-icon'));
             item.appendChild(info);
+            if (DetailView) item.append(DetailView.usedBy((ProfileManager?.profiles || []).filter(profile => profile.jump_host_id === j.id)));
             const actions = document.createElement('div');
             actions.className = 'key-item-actions';
             const edit = document.createElement('button');

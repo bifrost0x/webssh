@@ -8,6 +8,7 @@ const {
     pageEntered,
     openKeyManagement,
     THEMES,
+    openSettings,
 } = require('./helpers');
 const { routeExampleData, showExampleHosts } = require('./capture-data');
 const { CAPTURE_THEME, applyCaptureTheme, captureOutputPath: repositoryCaptureOutputPath } = require('./capture-output');
@@ -1077,11 +1078,11 @@ test('captures the current Security Center assurance overview', async ({ page },
     );
     await expect(page.locator('#securityCurrentMethod')).toContainText('WebSSH password');
 
-    await page.locator('[data-account-section="factors"]').click();
+    await openSettings(page, 'factors');
     await expect(page.locator('#passkeyAddBtn')).toBeVisible();
     await expect(page.locator('#totpAddBtn')).toBeVisible();
 
-    await page.locator('[data-account-section="recovery"]').click();
+    await openSettings(page, 'recovery');
     await expect(page.locator('#recoveryGenerateBtn')).toBeVisible();
 
     await page.locator('[data-account-section="security-overview"]').click();
@@ -1210,6 +1211,11 @@ test('captures the dashboard and every supported theme', async ({page}, info) =>
     // The answer is part of the example data; no host is contacted.
     await page.locator('.od-kpi-action').click();
     await expect(page.locator('.od-kpis')).toContainText('8 / 8');
+    // The click may have scrolled the page; the pictures show it from the top.
+    await page.evaluate(() => {
+        for (let element = document.querySelector('.od-hero'); element; element = element.parentElement) element.scrollTop = 0;
+    });
+    await expect(page.locator('#overviewTitle')).toBeInViewport();
     if (captureAssetsEnabled()) {
         test.setTimeout(600_000);
         fs.rmSync('.test-run.tmp/theme-frames', {recursive: true, force: true});

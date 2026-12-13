@@ -133,7 +133,7 @@ test('set rows name the set literally and say what it takes to run it', () => {
     manager.renderManagementList();
     assert.ok(list.children[0].textContent.includes('<name>Command steps: 1'));
     assert.ok(list.children[1].textContent.includes('Command steps: 2 · Requires manual launch · sudo'));
-    assert.deepEqual(shown.at(-1), ['set', 'a']);
+    assert.deepEqual(shown.at(-1), ['set', undefined], 'nothing is open until a set is chosen');
     manager.shownId = 'b';
     manager.renderManagementList();
     assert.deepEqual(shown.at(-1), ['set', 'b']);

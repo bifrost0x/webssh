@@ -25,11 +25,11 @@ test('own command set through real backend SSH run and exact overview history li
   const id=await page.locator('.automation-run').first().getAttribute('data-run-id');return id;
  }
  const success=await execute('id','Succeeded');await page.locator('[data-auto-tab=library]').click();await editWorkflow(page,name);const failure=await execute('fail','Failed');expect(success).not.toBe(failure);
- await page.locator('#runStatusFilter').selectOption('attention');await page.locator('#runSearch').fill('no matching workflow');
+ await page.locator('[data-run-status="attention"]').click();await page.locator('#runSearch').fill('no matching workflow');
  await page.locator('#overviewNavBtn').click();await expect(page.locator('#odAutomation')).toBeVisible();
  await expect(page.locator('#odActivity')).toContainText(name+' succeeded');await expect(page.locator('#odActivity')).toContainText(name+' failed');
  await page.locator(`#odAttention button[data-key="attention:run-failed:${failure}"]`).click();
- const detail=page.locator(`#runHistory > details[data-run-id="${failure}"]`);await expect(detail).toHaveAttribute('open','');await expect(detail.locator('summary').first()).toContainText('Failed');await expect(detail.locator('pre').filter({hasText:'fixture command completed'})).toBeVisible();await expect(page.locator('#runSearch')).toHaveValue('');await expect(page.locator('#runStatusFilter')).toHaveValue('');
+ const detail=page.locator(`#runDetail[data-run-id="${failure}"]`);await expect(detail.locator('header')).toContainText('Failed');await expect(detail.locator('pre').filter({hasText:'fixture command completed'})).toBeVisible();await expect(page.locator('#runSearch')).toHaveValue('');await expect(page.locator('[data-run-status=""]')).toHaveAttribute('aria-pressed','true');
  await reviewScreenshot(page, {path:info.outputPath('Failed-run.png')});
  expect(await page.evaluate(name=>window.CommandSetManager.commandSets.find(s=>s.name===name).resolved_command,name)).toBe('id');
  expect(errors).toEqual([]);await assertNoExternalRequests(page);

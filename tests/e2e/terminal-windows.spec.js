@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests, reviewScreenshot } = require('./helpers');
+const { login, assertNoExternalRequests, panelsAtRest, reviewScreenshot } = require('./helpers');
 
 test.use({ viewport: { width: 1600, height: 960 } });
 
@@ -184,7 +184,7 @@ test('windows drag, resize, maximize and snap on the desktop', async ({ page }) 
 
     await frame.locator('.ws-window-maximize').click();
     await expect(frame).toHaveClass(/is-maximized/);
-    await expect.poll(async () => (await box(frame)).width).toBe(desktop.width - 2);
+    await expect.poll(async () => (await box(frame)).width).toBe(desktop.width);
     await frame.locator('.ws-window-maximize').click();
     await expect(frame).not.toHaveClass(/is-maximized/);
     await expect.poll(async () => (await box(frame)).width).toBe(resized.width);
@@ -496,6 +496,7 @@ for (const zones of [['left', 'right'], ['top-left', 'top-right', 'bottom-left',
         await page.locator('#contextWorkspaceResizer').press('End');
         const desktop = page.locator('#terminalGrid');
         await expect.poll(async () => (await box(desktop)).width).toBeLessThan(664);
+        await panelsAtRest(page);
         for (const [index, zone] of zones.entries()) {
             const id = `win-snap-${index}`;
             await connect(page, id, `${zone}.example`);
@@ -523,6 +524,7 @@ for (const zones of [['left', 'right'], ['top-left', 'top-right', 'bottom-left',
             }).toBe(true);
         }
         async function assertGeometry() {
+            await panelsAtRest(page);
             const bounds = await desktop.boundingBox();
             const rects = await page.locator('.ws-window:not(.is-minimized)').evaluateAll(frames => frames.map(frame => {
                 const r = frame.getBoundingClientRect();
@@ -550,6 +552,7 @@ for (const zones of [['left', 'right'], ['top-left', 'top-right', 'bottom-left',
         await assertGeometry();
         await page.setViewportSize({width:1280,height:800});
         await page.locator('#contextWorkspaceResizer').press('Home');
+        await panelsAtRest(page);
         const overlayWidth = (await box(desktop)).width;
         await page.locator('#contextWorkspaceResizer').press('End');
         await expect.poll(async () => (await box(desktop)).width).toBe(overlayWidth);

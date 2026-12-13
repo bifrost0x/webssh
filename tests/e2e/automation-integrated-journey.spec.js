@@ -29,7 +29,7 @@ test('workflow command-set copies, overview log links and reachable stage action
  const failed=page.locator('#odAttention button[data-key="attention:run-failed:recent-run"]');await expect(failed).toHaveText(/Run failed: Latest check/,{timeout:10000});await expect(page.locator('#odKpiAutomation')).toContainText('1 run · 1 failed');
  // Without an active run the overview refreshes every 30 seconds; reopening it refreshes at once.
  unavailable=true;const refused=page.waitForResponse(r=>r.url().includes('/api/automation/runs')&&r.status()===503,{timeout:10000});await page.locator('#overviewNavBtn').click();await refused;await expect(failed).toBeVisible();await expect(page.locator('#odNextRun')).toHaveText('Showing the last known runs. Automation could not be refreshed.');unavailable=false;
- await failed.click();await expect(page.locator('#auto-runs')).toBeVisible();await expect(page.locator('#runHistory pre').filter({hasText:'failure detail'})).toBeVisible();
+ await failed.click();await expect(page.locator('#auto-runs')).toBeVisible();await expect(page.locator('#runDetail pre').filter({hasText:'failure detail'})).toBeVisible();
  expect(writes).toEqual([]);
 });
 test('command-set parameter resolution and missing references do not import broken drafts',async({page})=>{

@@ -25,11 +25,11 @@ test('the chosen host shows its details and its editor beside the list', async (
     await expect(details).toContainText('keyuser@');
     await expect(page.locator('#profileEditorView')).toBeHidden();
     await pageEntered(page);
-    const list = await page.locator('#profileManagementView').boundingBox();
-    expect((await details.boundingBox()).x).toBeGreaterThanOrEqual(list.x + list.width);
+    const listEnd = async () => { const list = await page.locator('#profileManagementView').boundingBox(); return list.x + list.width; };
+    expect((await details.boundingBox()).x).toBeGreaterThanOrEqual(await listEnd());
     await editHost(page, row);
     await expect(page.locator('#profileConnectionDetailsTitle')).toHaveText('Usable key');
-    expect((await page.locator('#profileEditorView').boundingBox()).x).toBeGreaterThanOrEqual(list.x + list.width);
+    expect((await page.locator('#profileEditorView').boundingBox()).x).toBeGreaterThanOrEqual(await listEnd());
     await expect(details).toBeHidden();
     expect((await page.locator('label[for="profileEditorAuthType"]').boundingBox()).height).toBeLessThan(30);
     await expect(page.locator('#profileEditorUsername')).toHaveValue('keyuser');

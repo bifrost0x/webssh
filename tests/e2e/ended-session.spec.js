@@ -78,8 +78,21 @@ test('R retries and Enter closes the tab of an ended session, but not while a li
     await page.keyboard.press('Escape');
     await expect(modal).not.toHaveClass(/show/);
 
+    // Nothing typed after the close reaches the other host, a held Enter included.
     await terminal.focus();
-    await page.keyboard.press('Enter');
+    await page.evaluate(() => {
+        window.sentInput = [];
+        window.SSHInput.send = (session, data) => window.sentInput.push([session, data]);
+    });
+    await page.keyboard.down('Enter');
     await expect(page.locator('#terminal-ended')).toHaveCount(0);
+    await expect(page.locator('#tab-other')).toBeFocused();
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await page.keyboard.type('ls -la');
+    expect(await page.evaluate(() => window.sentInput)).toEqual([]);
+
+    // A new Enter opens the tab.
+    await page.keyboard.press('Enter');
     await expect(page.locator('#terminal-other .xterm-helper-textarea')).toBeFocused();
 });

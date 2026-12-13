@@ -282,7 +282,7 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 .webssh-ui #primaryWorkspaceSurface :is(.connection-asset-nav-item, .command-workspace-tab) { flex: 0 0 auto; width: auto; min-height: 42px; padding: 10px 18px; border: 1px solid transparent; border-radius: 7px; }
 .webssh-ui #primaryWorkspaceSurface :is(.connection-asset-nav-item.active, .command-workspace-tab.active) { background: var(--ws2-raised); border-color: var(--ws2-border-strong); color: var(--ws2-text); }
 .webssh-ui #primaryWorkspaceSurface :is(.connection-asset-nav-item.active, .command-workspace-tab.active) .material-icons { color: var(--ws2-accent); }
-.webssh-ui #primaryWorkspaceSurface :is(#profileManagementView, #profileEditorView, .connection-asset-layout, .command-workspace-body) { padding: 28px; }
+.webssh-ui #primaryWorkspaceSurface :is(#profileManagementView, #profileEditorView, .command-workspace-body) { padding: 28px; }
 .webssh-ui .primary-workspace-surface .management-panel-heading { padding: 0 0 16px; }
 .webssh-ui .primary-workspace-surface .management-panel-heading h3 { font-size: 30px; line-height: 1.2; letter-spacing: -.035em; margin-bottom: 8px; }
 .webssh-ui .primary-workspace-surface .management-panel-toolbar { padding: 14px 0; margin: 0; border-top: 1px solid var(--ws2-border); border-bottom: 1px solid var(--ws2-border); }
@@ -337,7 +337,7 @@ body.webssh-auth:has(.auth-access-dock) { background-color: var(--ws2-canvas); b
 @media (max-width: 767px) {
     .webssh-ui #primaryWorkspaceSurface :is(.connection-asset-nav, .command-workspace-tabs) { padding: 8px 12px; gap: 4px; }
     .webssh-ui #primaryWorkspaceSurface :is(.connection-asset-nav-item, .command-workspace-tab) { min-height: 44px; padding: 10px 12px; }
-    .webssh-ui #primaryWorkspaceSurface :is(#profileManagementView, #profileEditorView, .connection-asset-layout, .command-workspace-body) { padding: 20px 14px; }
+    .webssh-ui #primaryWorkspaceSurface :is(#profileManagementView, #profileEditorView, .command-workspace-body) { padding: 20px 14px; }
     .webssh-ui .primary-workspace-surface .management-panel-heading h3 { font-size: 26px; }
     .webssh-ui .primary-workspace-surface .profile-management-section { display: block; padding: 14px 0; }
     .webssh-ui .primary-workspace-surface .profile-management-item { grid-template-columns: 24px minmax(0, 1fr); padding: 14px 10px; }

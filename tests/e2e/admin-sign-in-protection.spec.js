@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login} = require('./helpers');
+const {login, openSettings} = require('./helpers');
 
 async function completeStepUp(page) {
     await expect(page.locator('#stepUpModal')).toBeVisible();
@@ -9,7 +9,7 @@ async function completeStepUp(page) {
 }
 
 async function openAuthenticationSettings(page) {
-    await page.goto('/settings#authentication');
+    await page.goto('/settings#sign-in-protection');
     await expect(page.locator('#signInProtection')).toBeVisible();
     await expect(page.locator('#signInProtectionSave')).toBeEnabled();
 }
@@ -82,7 +82,7 @@ test('help lines name the defaults and the tailnet setting states whether it app
     await expect(page.locator('#signInUsernameGlobalLimitHint')).toContainText('Default 100');
     await expect(page.locator('#signInIpv6PrefixHint')).toContainText('Default 128:');
     await expect(page.locator('#signInProtection [role="alert"]')).toHaveCount(0);
-    await page.goto('/settings#integrations');
+    await page.goto('/settings#ssh-rules');
     // The E2E server runs with Tailscale SSH enabled.
     await expect(page.locator('#tailnetRestrictionState'))
         .toHaveText('Tailscale SSH is enabled on this server, so this setting is in effect.');
@@ -195,11 +195,11 @@ test('an unsaved draft survives a settings reload from switching sections', asyn
 
     const reloaded = page.waitForResponse(response => response.url().includes('/admin/api/settings')
         && response.request().method() === 'GET');
-    await page.locator('.admin-tab[data-settings-section="registration"]').click();
+    await openSettings(page, 'registration');
     await reloaded;
     const reloadedAgain = page.waitForResponse(response => response.url().includes('/admin/api/settings')
         && response.request().method() === 'GET');
-    await page.locator('.admin-tab[data-settings-section="authentication"]').click();
+    await openSettings(page, 'sign-in-protection');
     await reloadedAgain;
 
     await expect(prefix).toHaveValue('40');
@@ -210,7 +210,7 @@ test('an unsaved draft survives a settings reload from switching sections', asyn
 
 test('the tailnet restriction toggle persists across a reload', async ({page}) => {
     await login(page);
-    await page.goto('/settings#integrations');
+    await page.goto('/settings#ssh-rules');
     const toggle = page.locator('#settingTailnetRestriction');
     await expect(toggle).toBeEnabled();
     await expect(toggle).toBeChecked();

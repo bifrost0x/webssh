@@ -217,6 +217,8 @@ test('mobile catalog separates inspection defaults from advanced effects and ret
 
 for (const width of [360, 390]) for (const language of ['en', 'de']) {
     test(`mobile inspector return label fits at ${width}px in ${language}`, async ({page}) => {
+        // The label is measured where it stays, not on its way in.
+        await page.emulateMedia({reducedMotion: 'reduce'});
         await page.setViewportSize({width, height: 740});
         await login(page);
         await page.evaluate(async language => {
@@ -229,7 +231,7 @@ for (const width of [360, 390]) for (const language of ['en', 'de']) {
         const back = page.locator('#commandLibraryDetails .detail-back');
         await expect(back).toBeInViewport();
         const dimensions = await back.evaluate(button => {
-            const label = button.lastElementChild;
+            const label = button.querySelector('span:not(.material-icons)');
             const range = document.createRange();
             range.selectNodeContents(label);
             const style = getComputedStyle(label);

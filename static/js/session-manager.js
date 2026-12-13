@@ -457,7 +457,7 @@ const SessionManager = {
         this.assignSessionToPane(sessionId, targetIndex);
     },
 
-    closeSession(sessionId, {showNeighbour = true} = {}) {
+    closeSession(sessionId, {showNeighbour = true, focusTab = false} = {}) {
         if (!this.sessions[sessionId]) {
             return;
         }
@@ -466,7 +466,7 @@ const SessionManager = {
             window.socket.emit('ssh_disconnect', { session_id: sessionId });
         }
 
-        this.removeSessionUI(sessionId, {showNeighbour});
+        this.removeSessionUI(sessionId, {showNeighbour, focusTab});
     },
 
     // The tab that takes over a single pane when its session is closed: the
@@ -483,7 +483,7 @@ const SessionManager = {
 
     // showNeighbour is for a tab the user closes. A session that ends or is
     // replaced leaves its pane empty, so typing never reaches another host.
-    removeSessionUI(sessionId, {keepWindow = false, showNeighbour = false} = {}) {
+    removeSessionUI(sessionId, {keepWindow = false, showNeighbour = false, focusTab = false} = {}) {
         window.SSHInput?.cancelSession?.(sessionId);
         if (!this.sessions[sessionId]) {
             return;
@@ -499,7 +499,7 @@ const SessionManager = {
         const neighbour = showNeighbour ? this.neighbourForSinglePane(sessionId) : null;
         const tab = document.getElementById(`tab-${sessionId}`);
         // A click on the close icon focuses the tab too, but not visibly.
-        const closedByKey = showNeighbour && Boolean(tab?.matches?.(':focus-visible'));
+        const closedByKey = focusTab || (showNeighbour && Boolean(tab?.matches?.(':focus-visible')));
         if (tab) tab.remove();
 
         const paneIndex = this.paneAssignments.findIndex(id => id === sessionId);
@@ -2060,8 +2060,9 @@ const SessionManager = {
         if (retry) {
             this.retryEndedSession(sessionId);
         } else {
-            this.closeSession(sessionId);
-            this.focusActivePane();
+            // The focus goes to the next tab, not into its terminal: whatever is
+            // still typed must not reach another host.
+            this.closeSession(sessionId, {focusTab: true});
         }
         return true;
     },

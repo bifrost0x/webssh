@@ -133,6 +133,12 @@
                 <span id="auditPageInfo" class="admin-page-info"></span>
                 <button class="btn btn-secondary" id="auditNext" data-i18n="admin.next">Next</button>
             </div>
+            <div class="admin-settings-surface admin-audit-retention-surface">
+                    <div class="admin-settings-row admin-audit-retention">
+                        <div><label for="auditRetention"><strong data-i18n="admin.auditRetentionBackups">Audit retention backups</strong></label><p class="admin-muted" data-i18n="admin.auditRetentionHint">The new limit applies immediately; older rotated archives beyond it are removed.</p></div>
+                        <div class="admin-inline-control"><input type="number" id="auditRetention" class="form-control" min="1" max="90" value="5"><button class="btn btn-primary" id="auditRetentionSave" data-i18n="common.save">Save</button></div>
+                    </div>
+                </div>
         </section>
 
         {{end}}
@@ -161,11 +167,18 @@
                     </details>
                     {{end}}
                 </div>
-                <form class="admin-settings-surface" id="signInProtection" novalidate>
-                    <div class="admin-settings-intro">
-                        <h3 data-i18n="admin.signInProtection">Sign-in protection</h3>
-                        <p class="admin-muted" data-i18n="admin.signInProtectionHint">Limits failed password attempts per username for local and LDAP sign-in. Changes apply immediately.</p>
+                <div class="admin-settings-surface">
+                    <div class="admin-settings-intro"><h3 data-i18n="admin.registration">Registration</h3><p class="admin-muted" data-i18n="admin.registrationHint">Control who can create a local WebSSH account.</p></div>
+                    <div class="admin-settings-row">
+                        <div><strong id="settingRegistrationLabel" data-i18n="admin.allowRegistration">Allow self-registration</strong><p id="settingRegistrationHint" class="admin-muted" data-i18n="admin.allowRegistrationHint">When disabled, the public registration page and the "Register" link are turned off. Admins can still create users on the Users tab.</p></div>
+                        <label class="admin-switch"><input type="checkbox" id="settingRegistration" aria-labelledby="settingRegistrationLabel" aria-describedby="settingRegistrationHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
                     </div>
+                </div>
+            </section>
+
+            <section class="admin-settings-subpanel hidden" data-settings-panel="sign-in-protection">
+                <div class="admin-page-header"><div><h2 data-i18n="admin.signInProtection">Sign-in protection</h2><p data-i18n="admin.signInProtectionHint">Limits failed password attempts per username for local and LDAP sign-in. Changes apply immediately.</p></div></div>
+                <form class="admin-settings-surface" id="signInProtection" novalidate>
                     <div class="form-group">
                         <label for="signInUsernameLimit" data-i18n="admin.signInUsernameLimit">Attempts per username and source (per minute)</label>
                         <input class="form-control" id="signInUsernameLimit" name="login_username_limit" type="number" inputmode="numeric" min="1" max="1000" step="1" required aria-describedby="signInUsernameLimitHint signInUsernameLimitError" disabled>
@@ -189,11 +202,11 @@
                         <span class="admin-muted" id="signInProtectionStatus" role="status" aria-live="polite"></span>
                     </div>
                 </form>
+            </section>
+
+            <section class="admin-settings-subpanel hidden" data-settings-panel="github">
+                <div class="admin-page-header"><div><h2 data-i18n="admin.githubAuthentication">GitHub authentication</h2><p data-i18n="admin.githubAuthenticationHint">Configure the GitHub App at runtime. The client secret is encrypted with WebSSH's persistent secret and is never returned to the browser.</p></div></div>
                 <div class="admin-settings-surface" id="githubAuthConfiguration">
-                    <div class="admin-settings-intro">
-                        <h3 data-i18n="admin.githubAuthentication">GitHub authentication</h3>
-                        <p class="admin-muted" data-i18n="admin.githubAuthenticationHint">Configure the GitHub App at runtime. The client secret is encrypted with WebSSH's persistent secret and is never returned to the browser.</p>
-                    </div>
                     <details class="github-auth-setup-guide" id="githubAuthSetupGuide">
                         <summary>
                             <span><strong data-i18n="admin.githubSetupTitle">Set up the GitHub side first</strong><small data-i18n="admin.githubSetupHint">Exact GitHub menus, values, permissions, and installation</small></span>
@@ -252,32 +265,37 @@
             </section>
 
             <section class="admin-settings-subpanel hidden" data-settings-panel="integrations">
-                <div class="admin-page-header"><div><h2 data-i18n="admin.integrations">Integrations</h2></div></div>
-                <div id="runtimeFeatureSettings" class="admin-settings-surface"></div>
+                <div class="admin-page-header"><div><h2 data-i18n="admin.integrations">Features</h2><p data-i18n="admin.featuresHint">Turn functions on or off for everyone who uses this instance.</p></div></div>
                 <div class="admin-settings-surface">
-                    <div class="admin-settings-row">
-                        <div><label for="settingCredentials"><strong data-i18n="admin.credentials">Save passwords</strong></label><p id="credentialsSettingHint" class="admin-muted" data-i18n="admin.credentialsHint">Allow personal encrypted passwords for hosts and file connections. The server can decrypt them for authorized connections. Disabling preserves saved data and established connections.</p>{{if not $.ReachedOverHTTPS}}<p id="credentialsHttpsHint" class="admin-setting-https"><span class="material-icons" aria-hidden="true">lock_open</span><span><strong data-i18n="admin.needsHttps">Needs HTTPS.</strong> <span data-i18n="admin.credentialsNeedsHttps">Saved passwords cannot be used while WebSSH is opened over plain HTTP, even when this switch is on.</span> <a href="https://github.com/bifrost0x/webssh/wiki/Saved-Passwords" target="_blank" rel="noopener noreferrer" data-i18n="admin.needsHttpsLink">How to set up HTTPS</a></span></p>{{end}}</div>
-                        <label class="admin-switch"><input type="checkbox" id="settingCredentials" aria-describedby="credentialsSettingHint{{if not $.ReachedOverHTTPS}} credentialsHttpsHint{{end}}" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
-                    </div>
-                    <div class="admin-settings-row">
-                        <div><label for="settingAutomation"><strong data-i18n="admin.automation">Automation</strong></label><p id="automationSettingHint" class="admin-muted" data-i18n="admin.automationHint">Allow reviewed SSH tasks and explicitly authorized schedules. Disabling stops further steps; commands already sent to a server may still take effect.</p>{{if not $.AutomationSecure}}<p id="automationHttpsHint" class="admin-setting-https"><span class="material-icons" aria-hidden="true">lock_open</span><span><strong data-i18n="admin.needsHttps">Needs HTTPS.</strong> <span data-i18n="admin.automationNeedsHttps">Automation cannot be used while WebSSH is opened over plain HTTP, even when this switch is on.</span> <a href="https://github.com/bifrost0x/webssh/wiki/Automation" target="_blank" rel="noopener noreferrer" data-i18n="admin.needsHttpsLink">How to set up HTTPS</a></span></p>{{end}}</div>
-                        <label class="admin-switch"><input type="checkbox" id="settingAutomation" aria-describedby="automationSettingHint{{if not $.AutomationSecure}} automationHttpsHint{{end}}" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
-                    </div>
-                    <div class="admin-settings-row">
-                        <div><label for="settingSshGateway"><strong data-i18n="admin.sshGateway">Warpgate / SSH gateway</strong></label><p id="sshGatewaySettingHint" class="admin-muted" data-i18n="admin.sshGatewayHint">Allow interactive gateway connections using user:target for all users. Disabled by default. Disabling blocks new connections and unfinished gateway authentication; established sessions remain connected. Reload open workspaces after changing this setting.</p></div>
-                        <label class="admin-switch"><input type="checkbox" id="settingSshGateway" aria-describedby="sshGatewaySettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
-                    </div>
-                    <div class="admin-settings-row">
-                        <div><label for="settingTailnetRestriction"><strong data-i18n="admin.tailnetRestriction">Block ordinary SSH to tailnet nodes</strong></label><p id="tailnetRestrictionSettingHint" class="admin-muted" data-i18n="admin.tailnetRestrictionHint">When Tailscale SSH is on, normal password or key logins to Tailscale devices are blocked, because Tailscale would let them in without checking the password. Turn this off only if you reach your own SSH servers on Tailscale devices and none of them runs Tailscale SSH.</p><p id="tailnetRestrictionState" class="admin-muted admin-setting-state hidden"></p></div>
-                        <label class="admin-switch"><input type="checkbox" id="settingTailnetRestriction" aria-describedby="tailnetRestrictionSettingHint tailnetRestrictionState" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
-                    </div>
-                    <div class="admin-settings-row hidden" data-setting-optional="ssh_require_post_quantum">
-                        <div><label for="settingRequirePostQuantum"><strong data-i18n="admin.requirePostQuantum">Require post-quantum key exchange</strong></label><p id="requirePostQuantumSettingHint" class="admin-muted" data-i18n="admin.requirePostQuantumHint">Offers only mlkem768x25519-sha256 on every SSH connection of every user, jump hosts included, and refuses servers without it (OpenSSH 9.9 or later). Through an SSH gateway it covers only the connection to the gateway. Disabled by default. Established sessions remain connected.</p></div>
-                        <label class="admin-switch"><input type="checkbox" id="settingRequirePostQuantum" aria-describedby="requirePostQuantumSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
-                    </div>
+                    <div class="admin-settings-intro"><h3 data-i18n="settings.terminal">Terminal</h3></div>
+                    <div class="admin-settings-row" data-runtime-feature="tmux_enabled" hidden></div>
+                    <div class="admin-settings-row" data-runtime-feature="tmux_default" hidden></div>
                     <div class="admin-settings-row">
                         <div><label for="settingHerdr"><strong data-i18n="admin.herdr">Herdr</strong></label><p id="herdrSettingHint" class="admin-muted" data-i18n="admin.herdrHint">Show the agents that Herdr reports on hosts whose saved connection has Herdr turned on, and offer Herdr as a terminal session mode. Applies to all users. Disabled by default. Disabling stops all Herdr queries, including from browser tabs that are already open; established sessions remain connected.</p></div>
                         <label class="admin-switch"><input type="checkbox" id="settingHerdr" aria-describedby="herdrSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
+                    </div>
+                </div>
+                <div class="admin-settings-surface">
+                    <div class="admin-settings-intro"><h3 data-i18n="workspaceContext.files">Files</h3></div>
+                    <div class="admin-settings-row" data-runtime-feature="sftp_chmod_enabled" hidden></div>
+                    <div class="admin-local-sources" id="localSourcesPanel">
+                        <div class="admin-settings-row">
+                            <div><strong data-i18n="admin.localSources">Local directories</strong><p class="admin-muted hidden" id="localSourcesHint" data-i18n="admin.localSourcesHint">Directories of this server shared as file sources. They are defined in LOCAL_SOURCES_FILE and read at start-up; this view only shows their state.</p><p id="localSourcesEmpty" class="admin-muted hidden" data-i18n="admin.localSourcesNone">No local directories are configured. Set LOCAL_SOURCES_FILE to share directories of this server.</p></div>
+                            <button class="btn btn-secondary" id="localSourcesRefresh" type="button"><span class="material-icons" aria-hidden="true">refresh</span><span data-i18n="admin.refresh">Refresh</span></button>
+                        </div>
+                    <div class="admin-table-wrap" id="localSourcesTableWrap">
+                        <table class="admin-table admin-responsive-table">
+                            <thead><tr><th data-i18n="admin.localSourceName">Name</th><th data-i18n="admin.localSourcePath">Path</th><th data-i18n="admin.localSourceMode">Access</th><th data-i18n="admin.localSourceGrants">Shared with</th><th data-i18n="admin.localSourceState">State</th></tr></thead>
+                            <tbody id="localSourcesList"></tbody>
+                        </table>
+                    </div>
+                    </div>
+                </div>
+                <div class="admin-settings-surface">
+                    <div class="admin-settings-intro"><h3 data-i18n="admin.featureHosts">Hosts and network</h3></div>
+                    <div class="admin-settings-row">
+                        <div><label for="settingSshGateway"><strong data-i18n="admin.sshGateway">Warpgate / SSH gateway</strong></label><p id="sshGatewaySettingHint" class="admin-muted" data-i18n="admin.sshGatewayHint">Allow interactive gateway connections using user:target for all users. Disabled by default. Disabling blocks new connections and unfinished gateway authentication; established sessions remain connected. Reload open workspaces after changing this setting.</p></div>
+                        <label class="admin-switch"><input type="checkbox" id="settingSshGateway" aria-describedby="sshGatewaySettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
                     </div>
                     <div class="admin-settings-row hidden" data-setting-optional="host_discovery_users">
                         <div><label for="settingDiscoveryUsers"><strong data-i18n="admin.discoveryUsers">Host discovery for all users</strong></label><p id="discoveryUsersSettingHint" class="admin-muted" data-i18n="admin.discoveryUsersHint">Allow accounts without administrator rights to scan networks for SSH servers. Administrators can always scan. The network policy applies either way.</p></div>
@@ -287,50 +305,41 @@
                         <div><label for="settingReachabilityUsers"><strong data-i18n="admin.reachabilityUsers">Reachability check for all users</strong></label><p id="reachabilityUsersSettingHint" class="admin-muted" data-i18n="admin.reachabilityUsersHint">Allow accounts without administrator rights to check from the overview whether their saved hosts answer. Administrators can always check.</p></div>
                         <label class="admin-switch"><input type="checkbox" id="settingReachabilityUsers" aria-describedby="reachabilityUsersSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
                     </div>
+                </div>
+                <div class="admin-settings-surface">
+                    <div class="admin-settings-intro"><h3 data-i18n="admin.featureAutomation">Automation and operations</h3></div>
+                    <div class="admin-settings-row">
+                        <div><label for="settingAutomation"><strong data-i18n="admin.automation">Automation</strong></label><p id="automationSettingHint" class="admin-muted" data-i18n="admin.automationHint">Allow reviewed SSH tasks and explicitly authorized schedules. Disabling stops further steps; commands already sent to a server may still take effect.</p>{{if not $.AutomationSecure}}<p id="automationHttpsHint" class="admin-setting-https"><span class="material-icons" aria-hidden="true">lock_open</span><span><strong data-i18n="admin.needsHttps">Needs HTTPS.</strong> <span data-i18n="admin.automationNeedsHttps">Automation cannot be used while WebSSH is opened over plain HTTP, even when this switch is on.</span> <a href="https://github.com/bifrost0x/webssh/wiki/Automation" target="_blank" rel="noopener noreferrer" data-i18n="admin.needsHttpsLink">How to set up HTTPS</a></span></p>{{end}}</div>
+                        <label class="admin-switch"><input type="checkbox" id="settingAutomation" aria-describedby="automationSettingHint{{if not $.AutomationSecure}} automationHttpsHint{{end}}" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
+                    </div>
+                    <div class="admin-settings-row" data-runtime-feature="server_operations_enabled" hidden></div>
+                </div>
+                <div class="admin-settings-surface">
+                    <div class="admin-settings-intro"><h3 data-i18n="admin.featureInterface">Interface</h3></div>
                     <div class="admin-settings-row">
                         <div><label for="settingSupportLinks"><strong data-i18n="admin.supportLinks">Project support links</strong></label><p id="supportLinksSettingHint" class="admin-muted" data-i18n="admin.supportLinksHint">Show links to support WebSSH development in the account menu and the Settings side panel for all users.</p></div>
                         <label class="admin-switch"><input type="checkbox" id="settingSupportLinks" aria-describedby="supportLinksSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
                     </div>
                 </div>
-                <div class="admin-settings-surface admin-local-sources" id="localSourcesPanel">
-                    <div class="admin-settings-intro">
-                        <h3 data-i18n="admin.localSources">Local directories</h3>
-                        <p class="admin-muted" data-i18n="admin.localSourcesHint">Directories of this server shared as file sources. They are defined in LOCAL_SOURCES_FILE and read at start-up; this view only shows their state.</p>
-                    </div>
-                    <p id="localSourcesEmpty" class="admin-muted hidden" data-i18n="admin.localSourcesNone">No local directories are configured. Set LOCAL_SOURCES_FILE to share directories of this server.</p>
-                    <div class="admin-table-wrap" id="localSourcesTableWrap">
-                        <table class="admin-table admin-responsive-table">
-                            <thead><tr><th data-i18n="admin.localSourceName">Name</th><th data-i18n="admin.localSourcePath">Path</th><th data-i18n="admin.localSourceMode">Access</th><th data-i18n="admin.localSourceGrants">Shared with</th><th data-i18n="admin.localSourceState">State</th></tr></thead>
-                            <tbody id="localSourcesList"></tbody>
-                        </table>
-                    </div>
-                    <div class="admin-toolbar">
-                        <button class="btn btn-secondary" id="localSourcesRefresh" type="button"><span class="material-icons" aria-hidden="true">refresh</span><span data-i18n="admin.refresh">Refresh</span></button>
-                    </div>
-                </div>
             </section>
 
-            <section class="admin-settings-subpanel hidden" data-settings-panel="registration">
-                <div class="admin-page-header"><div><h2 data-i18n="admin.registration">Registration</h2><p data-i18n="admin.registrationHint">Control who can create a local WebSSH account.</p></div></div>
+            <section class="admin-settings-subpanel hidden" data-settings-panel="ssh-rules">
+                <div class="admin-page-header"><div><h2 data-i18n="admin.sshRules">Connection rules</h2><p data-i18n="admin.sshRulesHint">Rules for the SSH connections of every user. Established sessions stay connected.</p></div></div>
                 <div class="admin-settings-surface">
                     <div class="admin-settings-row">
-                        <div><strong id="settingRegistrationLabel" data-i18n="admin.allowRegistration">Allow self-registration</strong><p id="settingRegistrationHint" class="admin-muted" data-i18n="admin.allowRegistrationHint">When disabled, the public registration page and the "Register" link are turned off. Admins can still create users on the Users tab.</p></div>
-                        <label class="admin-switch"><input type="checkbox" id="settingRegistration" aria-labelledby="settingRegistrationLabel" aria-describedby="settingRegistrationHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
+                        <div><label for="settingCredentials"><strong data-i18n="admin.credentials">Save passwords</strong></label><p id="credentialsSettingHint" class="admin-muted" data-i18n="admin.credentialsHint">Allow personal encrypted passwords for hosts and file connections. The server can decrypt them for authorized connections. Disabling preserves saved data and established connections.</p>{{if not $.ReachedOverHTTPS}}<p id="credentialsHttpsHint" class="admin-setting-https"><span class="material-icons" aria-hidden="true">lock_open</span><span><strong data-i18n="admin.needsHttps">Needs HTTPS.</strong> <span data-i18n="admin.credentialsNeedsHttps">Saved passwords cannot be used while WebSSH is opened over plain HTTP, even when this switch is on.</span> <a href="https://github.com/bifrost0x/webssh/wiki/Saved-Passwords" target="_blank" rel="noopener noreferrer" data-i18n="admin.needsHttpsLink">How to set up HTTPS</a></span></p>{{end}}</div>
+                        <label class="admin-switch"><input type="checkbox" id="settingCredentials" aria-describedby="credentialsSettingHint{{if not $.ReachedOverHTTPS}} credentialsHttpsHint{{end}}" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
+                    </div>
+                    <div class="admin-settings-row">
+                        <div><label for="settingTailnetRestriction"><strong data-i18n="admin.tailnetRestriction">Block ordinary SSH to tailnet nodes</strong></label><p id="tailnetRestrictionSettingHint" class="admin-muted" data-i18n="admin.tailnetRestrictionHint">When Tailscale SSH is on, normal password or key logins to Tailscale devices are blocked, because Tailscale would let them in without checking the password. Turn this off only if you reach your own SSH servers on Tailscale devices and none of them runs Tailscale SSH.</p><p id="tailnetRestrictionState" class="admin-muted admin-setting-state hidden"></p></div>
+                        <label class="admin-switch"><input type="checkbox" id="settingTailnetRestriction" aria-describedby="tailnetRestrictionSettingHint tailnetRestrictionState" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
+                    </div>
+                    <div class="admin-settings-row hidden" data-setting-optional="ssh_require_post_quantum">
+                        <div><label for="settingRequirePostQuantum"><strong data-i18n="admin.requirePostQuantum">Require post-quantum key exchange</strong></label><p id="requirePostQuantumSettingHint" class="admin-muted" data-i18n="admin.requirePostQuantumHint">Offers only mlkem768x25519-sha256 on every SSH connection of every user, jump hosts included, and refuses servers without it (OpenSSH 9.9 or later). Through an SSH gateway it covers only the connection to the gateway. Disabled by default. Established sessions remain connected.</p></div>
+                        <label class="admin-switch"><input type="checkbox" id="settingRequirePostQuantum" aria-describedby="requirePostQuantumSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
                     </div>
                 </div>
             </section>
-
-            {{if $.AuditExportEnabled}}
-            <section class="admin-settings-subpanel hidden" data-settings-panel="retention">
-                <div class="admin-page-header"><div><h2 data-i18n="admin.auditRetention">Audit retention</h2><p data-i18n="admin.auditRetentionPageHint">Define how many rotated audit archives WebSSH keeps.</p></div></div>
-                <div class="admin-settings-surface">
-                    <div class="admin-settings-row admin-audit-retention">
-                        <div><label for="auditRetention"><strong data-i18n="admin.auditRetentionBackups">Audit retention backups</strong></label><p class="admin-muted" data-i18n="admin.auditRetentionHint">The new limit applies immediately; older rotated archives beyond it are removed.</p></div>
-                        <div class="admin-inline-control"><input type="number" id="auditRetention" class="form-control" min="1" max="90" value="5"><button class="btn btn-primary" id="auditRetentionSave" data-i18n="common.save">Save</button></div>
-                    </div>
-                </div>
-            </section>
-            {{end}}
 
             {{if $.HostKeyManagementEnabled}}
             <section class="admin-settings-subpanel hidden" data-settings-panel="host-trust">

@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests}=require('./helpers');
+const {login,assertNoExternalRequests, openSettings}=require('./helpers');
 test.use({viewport:{width:1280,height:720}});
 test.afterEach(async({page})=>assertNoExternalRequests(page));
 test('quick connection follows destination identity authentication order and exposes errors',async({page})=>{
@@ -13,8 +13,8 @@ test('quick connection follows destination identity authentication order and exp
 });
 test('settings switches name the actual decision instead of enabled',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});await page.goto('/settings');await page.locator('[data-account-section="preferences"]').click();await expect(page.locator('#confirmSessionCloseInput')).toHaveAccessibleName('Ask before closing a session');
- await page.locator('[data-settings-section="authentication"]').click();await expect(page.locator('#githubAuthEnabled')).toHaveAccessibleName('Enable GitHub sign-in');await expect(page.locator('#githubAuthAutoProvision')).toHaveAccessibleName('Automatically provision users');
- await page.locator('[data-settings-section="registration"]').click();await expect(page.locator('#settingRegistration')).toHaveAccessibleName('Allow self-registration');
+ await openSettings(page, 'github');await expect(page.locator('#githubAuthEnabled')).toHaveAccessibleName('Enable GitHub sign-in');await expect(page.locator('#githubAuthAutoProvision')).toHaveAccessibleName('Automatically provision users');
+ await openSettings(page, 'registration');await expect(page.locator('#settingRegistration')).toHaveAccessibleName('Allow self-registration');
 });
 test('authentication and platform choices have group names without misleading required state',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});await page.evaluate(()=>window.openConnectionAssetManager('jump-hosts'));await page.locator('#jumpResourceNew').click();await expect(page.getByRole('group',{name:'Authentication Method',exact:true})).toBeVisible();await expect(page.locator('#jumpHostsList')).not.toContainText('*');

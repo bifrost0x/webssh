@@ -114,7 +114,7 @@ async function signedIn(browser, baseURL) {
 // Turns on "Save passwords" in the Settings Center (credentials_enabled,
 // off on a new installation); the switch asks for a step-up.
 async function allowSavedPasswords(page) {
-    await page.goto('/settings#integrations');
+    await page.goto('/settings#ssh-rules');
     const toggle = page.locator('#settingCredentials');
     await expect(toggle).toBeEnabled();
     if (!await toggle.isChecked()) {

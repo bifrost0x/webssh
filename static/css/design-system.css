@@ -10,6 +10,8 @@
     --ui-motion-fast: 140ms;
     --ui-motion-panel: 320ms;
     --ui-ease: cubic-bezier(.16, 1, .3, 1);
+    /* Every panel that opens beside or over other content moves on this one curve. */
+    --ui-slide: var(--ui-motion-panel) cubic-bezier(.22, 1, .36, 1);
     font-family: var(--font-sans); font-size: 16px; line-height: 1.4;
     font-variant-numeric: tabular-nums;
     scrollbar-color: var(--ws2-border-strong) var(--ws2-canvas); scrollbar-width: thin;
@@ -90,7 +92,7 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
     body.webssh-shell[data-primary-workspace="workspaces"] { --shell-header-height:44px; }
     .webssh-shell::after { display:none; }
     .webssh-shell .header { flex:0 0 var(--shell-header-height); }
-    .webssh-shell .header-content { height:var(--shell-header-height); min-height:var(--shell-header-height); width:100%; max-width:1960px; margin-inline:auto; padding:0 20px; gap:26px; flex-direction:row; align-items:center; margin-bottom:0; }
+    .webssh-shell .header-content { height:var(--shell-header-height); min-height:var(--shell-header-height); width:100%; max-width:none; padding:0 20px 0 22px; gap:26px; flex-direction:row; align-items:center; margin-bottom:0; }
     .webssh-shell .header-title-row { position:static; width:auto; height:var(--shell-header-height); padding:0; flex:0 0 auto; }
     .webssh-shell .app-brand { gap:14px; }
     .webssh-shell .app-brand-logo { width:32px; height:32px; padding:0; border:0; background:transparent; }
@@ -113,19 +115,36 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
     .shell-search-button .material-icons { font-size:22px; }
     .shell-search-button kbd { margin-left:auto; border:1px solid var(--ws2-border); padding:1px 5px; border-radius:3px; font:inherit; font-size:13px; }
     .webssh-shell .shell-connect-button { display:inline-flex; align-items:center; gap:8px; min-height:36px; white-space:nowrap; }
-    .webssh-shell[data-primary-workspace="workspaces"] .workspace-access-rail { display:flex; position:fixed; top:var(--shell-header-height); bottom:28px; left:0; width:60px; z-index:101; flex-direction:column; align-items:stretch; gap:8px; padding:12px 0; border-right:1px solid var(--ws2-border); background:var(--ws2-canvas); }
-    .workspace-access-button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:48px; padding:7px 2px; color:var(--ws2-text); background:transparent; border:0; text-decoration:none; cursor:pointer; font-size:13px; }
-    .workspace-access-button .material-icons { font-size:25px; }
-    .workspace-access-button:hover,.workspace-access-button[aria-expanded="true"] { color:var(--ws2-accent); background:var(--ui-selected); }
+    .webssh-shell[data-primary-workspace="workspaces"] .workspace-access-rail { display:flex; position:fixed; top:var(--shell-header-height); bottom:var(--shell-status-height); left:0; width:var(--access-rail); z-index:102; flex-direction:column; align-items:stretch; gap:2px; border-top:1px solid var(--ws2-border); border-right:1px solid var(--ws2-border); background:var(--ws2-surface); }
+    .workspace-access-button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:62px; padding:8px 2px; color:var(--ws2-text-secondary); background:transparent; border:0; text-decoration:none; cursor:pointer; font-size:11px; line-height:1.2; }
+    .workspace-access-button .material-icons { font-size:24px; }
+    .workspace-access-button > span:not(.material-icons) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .workspace-access-button:hover { color:var(--ws2-text); background:var(--ws2-row-hover); }
+    .workspace-access-button[aria-expanded="true"] { color:var(--ws2-text); background:var(--ui-selected); }
+    .workspace-access-button[aria-expanded="true"] .material-icons { color:var(--ws2-accent); }
+    .workspace-access-button { position:relative; }
+    .workspace-access-button::before { content:''; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--ws2-accent); scale:1 0; transition:scale 220ms var(--ui-ease); }
+    .workspace-access-button[aria-expanded="true"]::before { scale:1; }
     .workspace-access-settings { margin-top:auto; }
-    .webssh-shell[data-primary-workspace="workspaces"] .main-content { margin-left:60px; width:calc(100% - 60px); }
-    .webssh-shell[data-primary-workspace="workspaces"] .session-tabs-row { margin-left:60px; }
-    .webssh-shell[data-primary-workspace="workspaces"] .shell-groups { position:fixed; top:96px; bottom:28px; left:60px; width:208px; padding:12px 8px; background:var(--ws2-surface); border-top:0; border-right:1px solid var(--ws2-border); z-index:20; }
-    .webssh-shell:not(.hosts-collapsed)[data-primary-workspace="workspaces"]:has(.shell-groups:not([hidden])) .main-content { margin-left:268px; width:calc(100% - 268px); }
-    .webssh-shell.hosts-collapsed .shell-groups { display:none!important; }
+    /* The host panel reaches up to the header, so tabs and terminals share one left
+       edge. All three move on one curve; terminals refit once the width settles. */
+    .webssh-shell[data-primary-workspace="workspaces"] { --access-rail:76px; --shell-status-height:35px; --hosts-edge:var(--access-rail); }
+    .webssh-shell:not(.hosts-collapsed)[data-primary-workspace="workspaces"]:has(.shell-groups:not([hidden])) { --hosts-edge:284px; }
+    .webssh-shell[data-primary-workspace="workspaces"] :is(.main-content,.session-tabs-row) { margin-left:var(--hosts-edge); width:auto; transition:margin-left var(--ui-slide); }
+    .webssh-shell[data-primary-workspace="workspaces"] .shell-groups { position:fixed; top:var(--shell-header-height); bottom:var(--shell-status-height); left:var(--access-rail); width:208px; gap:8px; padding:0 8px 12px; background:var(--ws2-surface); border-top:1px solid var(--ws2-border); border-right:1px solid var(--ws2-border); z-index:101; transition:translate var(--ui-slide),visibility var(--ui-slide); }
+    .webssh-shell[data-primary-workspace="workspaces"].hosts-collapsed .shell-groups { visibility:hidden; translate:-100% 0; }
+    .webssh-shell .shell-groups-heading { flex:0 0 43px; flex-wrap:nowrap; margin-inline:-8px; border-bottom:1px solid var(--ws2-border); }
+    /* The button beside the panel already says Hosts; the strip belongs to the grouping. */
+    .webssh-shell .shell-groups-heading > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .webssh-shell .shell-grouping { flex:1; }
+    .webssh-shell .shell-grouping button { flex:1; font-size:12px; }
+    .webssh-shell #shellGroups { transition:translate var(--ui-slide),opacity var(--ui-slide); }
+    .webssh-shell.hosts-collapsed #shellGroups { translate:-28px 0; opacity:0; }
     .webssh-shell .shell-group { font-size:15px; }
     .webssh-shell .shell-host { min-height:34px; font-size:14px; padding:6px; }
 }
+/* Beyond that width navigation and actions would end up too far apart. */
+@media (min-width:2561px) { .webssh-shell .header-content { max-width:1960px; margin-inline:auto; } }
 @media (min-width:768px) and (max-width:1350px) {
     .webssh-shell .header-content { gap:16px; padding-inline:12px; }
     .webssh-shell .header-buttons { gap:10px; }
@@ -170,21 +189,29 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
 @media (pointer:coarse) { .webssh-ui :is(.btn,.form-control) { min-height:44px; } }
 @media (prefers-reduced-motion:reduce) {
     .webssh-ui :is(.btn, .global-nav-item, .context-workspace-tab) { transition: none; }
+    .webssh-shell[data-primary-workspace="workspaces"] :is(.main-content, .session-tabs-row, .shell-groups, #shellGroups),
+    .webssh-ui .workspace-access-button::before { transition: none; }
 }
 
-/* Motion explains selection and spatial ownership; it never resizes terminals. */
+/* Motion explains selection and spatial ownership; terminals refit once, after it ends. */
 .webssh-ui .global-nav-item .material-icons { color: var(--ws2-text-secondary); }
 .webssh-ui .global-nav-item.active .material-icons { color: var(--ws2-accent); }
 .webssh-ui :is(.btn, .global-nav-item, .context-workspace-tab, .overview-host-actions button) { transition: background-color var(--ui-motion-fast) var(--ui-ease), color var(--ui-motion-fast) var(--ui-ease), border-color var(--ui-motion-fast) var(--ui-ease); }
-@keyframes ws-inspector-open { from { clip-path: inset(0 0 0 22%); transform: translateX(18px); opacity: .6; } to { clip-path: inset(0); transform: translateX(0); opacity: 1; } }
-@keyframes ws-tool-open { from { clip-path: inset(0 0 0 30%); transform: translateX(20px); opacity: .6; } to { clip-path: inset(0); transform: translateX(0); opacity: 1; } }
+/* Content of a panel follows its edge; the Hosts panel mirrors it from the left. */
+@keyframes ws-panel-content { from { translate: 28px 0; opacity: 0; } }
 @keyframes ws-surface-open { from { clip-path: inset(0 0 4%); opacity: .7; } to { clip-path: inset(0); opacity: 1; } }
 .webssh-ui .primary-workspace-view[data-surface-switch][aria-hidden="false"] { animation: ws-surface-open 260ms var(--ui-ease); }
-.webssh-ui #profileManagementModal.has-profile-editor #profileEditorView { animation: ws-inspector-open var(--ui-motion-panel) var(--ui-ease); }
-.webssh-ui .context-workspace-panel:not([hidden]) { animation: ws-tool-open var(--ui-motion-panel) var(--ui-ease); }
+.webssh-ui :is(#profileManagementModal.has-profile-editor #profileEditorView,
+    #credentialManagementView.has-credential-detail .native-credential-workspace > aside,
+    #runDetail, #auto-runbooks, #sftpFileManager.fm-workspace-split #fmRightPane) { animation: ws-panel-content var(--ui-slide); }
+/* On a phone the content starts outside the page; that must not show a scrollbar. */
+.webssh-ui :is(.detail-view, :has(> :is(#profileEditorView, .host-resource-editor, [data-credential-detail], #runDetail, #auto-runbooks, #fmRightPane))) { overflow-x: clip !important; }
+.webssh-ui .workspace.context-open .context-workspace-panel:not([hidden]) > * { animation: ws-panel-content var(--ui-slide); }
 @media (prefers-reduced-motion: reduce) {
-    .webssh-ui #profileManagementModal.has-profile-editor #profileEditorView,
-    .webssh-ui .context-workspace-panel:not([hidden]) { animation: none; }
+    .webssh-ui :is(#profileManagementModal.has-profile-editor #profileEditorView,
+        #credentialManagementView.has-credential-detail .native-credential-workspace > aside,
+        #runDetail, #auto-runbooks, #sftpFileManager.fm-workspace-split #fmRightPane),
+    .webssh-ui .workspace.context-open .context-workspace-panel:not([hidden]) > * { animation: none; }
     .webssh-ui .primary-workspace-view[data-surface-switch][aria-hidden="false"] { animation: none; }
     .webssh-ui :is(.btn, .global-nav-item, .context-workspace-tab, .overview-host-actions button) { transition: none; }
 }

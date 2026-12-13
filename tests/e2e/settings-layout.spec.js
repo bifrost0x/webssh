@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, reviewScreenshot} = require('./helpers');
+const {login, openSettings, reviewScreenshot} = require('./helpers');
 
 test('settings sections share their content track and user actions remain reachable', async ({page}, testInfo) => {
     test.setTimeout(120000);
@@ -11,7 +11,7 @@ test('settings sections share their content track and user actions remain reacha
         for (const section of ['preferences', 'factors', 'password', 'users', 'authentication', 'backup']) {
             const mobile = page.locator('#settingsMobileSection');
             if (await mobile.isVisible()) await mobile.selectOption(section);
-            else await page.locator(`[data-account-section="${section}"],.admin-tab[data-settings-section="${section}"],.admin-tab[data-tab="${section}"]`).first().click();
+            else await openSettings(page, section);
             const panel = page.locator('.settings-center-content > .admin-panel:visible');
             await expect(panel).toHaveCount(1);
             const box = await panel.boundingBox();

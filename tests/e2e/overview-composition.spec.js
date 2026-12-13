@@ -4,7 +4,7 @@ test.afterEach(async({page})=>assertNoExternalRequests(page));
 async function defaultPanels(page){const token=await csrfToken(page);expect((await page.request.put('/api/overview/preferences',{data:{panels:null},headers:{'X-CSRFToken':token}})).ok()).toBe(true);}
 async function overviewLayout(page,layout){const token=await csrfToken(page);const response=await page.request.post('/api/account/preferences',{data:{overview_layout:layout},headers:{'X-CSRFToken':token}});expect(response.ok()).toBe(true);}
 test('welcome aligns key figures, routes, hosts and side panels in the responsive dashboard grid',async({page})=>{
- await page.setViewportSize({width:2126,height:836});await login(page,'e2e_admin',{workspace:false});
+ await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:2126,height:836});await login(page,'e2e_admin',{workspace:false});
  await defaultPanels(page);await page.reload();
  const hero=page.locator('.od-hero');await expect(hero).toBeVisible();
  await expect(page.locator('#overviewHostList .od-host:not(.od-skeleton)').first()).toBeVisible();
@@ -29,11 +29,11 @@ test('welcome aligns key figures, routes, hosts and side panels in the responsiv
 test('a click on the code of a command shows its details without taking over action buttons',async({page})=>{
  await page.setViewportSize({width:2126,height:836});await login(page,'e2e_admin',{workspace:false});await page.locator('#commandLibraryBtn').click();
  const rows=page.locator('#commandsList .command-row'),details=page.locator('#commandLibraryDetails');await expect(rows.first()).toBeVisible();
- // The first command is shown from the start.
- await expect(rows.first()).toHaveClass(/is-selected/);await expect(details).toBeVisible();
- const list=await page.locator('#commandsList').boundingBox();expect((await details.boundingBox()).x).toBeGreaterThanOrEqual(list.x+list.width);
+ // The list has the whole width until a command is chosen.
+ await expect(page.locator('#commandsList .is-selected')).toHaveCount(0);await expect(details).toBeHidden();
  const next=rows.nth(1);const id=await next.getAttribute('data-command-id');await next.locator('code').click();await expect(next).toHaveClass(/is-selected/);
  expect(await page.evaluate(()=>CommandLibrary.selectedCommandId)).toBe(id);await expect(page.locator('#commandFormModal')).toBeHidden();
+ const list=await page.locator('#commandsList').boundingBox();expect((await details.boundingBox()).x).toBeGreaterThanOrEqual(list.x+list.width);
  await rows.first().hover();await rows.first().locator('.command-favorite').click();expect(await page.evaluate(()=>CommandLibrary.selectedCommandId)).toBe(id);await rows.first().locator('.command-favorite').click();
  await rows.nth(2).locator('.command-inspect-button').focus();await page.keyboard.press('Enter');await expect(rows.nth(2)).toHaveClass(/is-selected/);await expect(details.locator('h2')).toHaveText(await rows.nth(2).locator('.command-inspect-button').innerText());
 });

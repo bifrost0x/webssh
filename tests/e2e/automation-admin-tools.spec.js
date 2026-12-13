@@ -18,8 +18,10 @@ test('a finished run compares hosts per step and renders remote output only as t
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
     const compare = page.locator('.automation-run-compare');
-    await expect(compare.locator('summary')).toHaveText('Compare hosts: 1 step differs between hosts');
-    await compare.locator('summary').click();
+    await page.locator('.automation-run').click();
+    const open = page.locator('.automation-run-compare-entry button');
+    await expect(open).toContainText('Compare hosts: 1 step differs between hosts');
+    await open.click();
     const groups = compare.locator('.automation-compare-group');
     await expect(groups).toHaveCount(3);
     await expect(groups.first()).toContainText('2 hosts');
@@ -49,7 +51,11 @@ test('a single-host run and active runs show no comparison', async ({page}) => {
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
     await expect(page.locator('.automation-run')).toHaveCount(2);
-    await expect(page.locator('.automation-run-compare:visible')).toHaveCount(0);
+    for (const index of [0, 1]) {
+        await page.locator('.automation-run').nth(index).click();
+        await expect(page.locator('#runDetail .automation-run-step').first()).toBeVisible();
+        await expect(page.locator('.automation-run-compare-entry')).toBeHidden();
+    }
 });
 
 
@@ -64,7 +70,8 @@ test('compare hides identical steps by default', async ({page}) => {
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
     const compare = page.locator('.automation-run-compare');
-    await compare.locator('summary').click();
+    await page.locator('.automation-run').click();
+    await page.locator('.automation-run-compare-entry button').click();
     await expect(compare.locator('.automation-compare-step:visible')).toHaveCount(1);
     await expect(compare.locator('.automation-compare-step:visible h5')).toHaveText('OpenSSL');
     await compare.locator('.automation-compare-filter input').uncheck();

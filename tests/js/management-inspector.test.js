@@ -65,7 +65,7 @@ test('the details follow the filtered list and go back to it when their command 
     library.renderNextChunk = () => {};
     library.filteredCommands = library.commands;
     library.renderCommandsList();
-    assert.equal(library.selectedCommandId, 'system');
+    assert.equal(library.selectedCommandId, null, 'nothing is open until a command is chosen');
     library.selectCommand('personal');
     panel.classList.add('has-details');
     library.commands[1].description = 'Updated safely';
@@ -73,10 +73,6 @@ test('the details follow the filtered list and go back to it when their command 
     assert.equal(library.shown.at(-1)[2].description, 'Updated safely');
     assert.ok(panel.classList.contains('has-details'));
     library.filteredCommands = [library.commands[0]];
-    library.renderCommandsList();
-    assert.equal(library.shown.at(-1)[2].id, 'system');
-    assert.equal(panel.classList.contains('has-details'), false);
-    library.filteredCommands = [];
     library.renderCommandsList();
     assert.equal(library.shown.at(-1)[2], null);
     assert.equal(library.selectedCommandId, null);

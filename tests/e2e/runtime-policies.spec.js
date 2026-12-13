@@ -21,7 +21,7 @@ test('runtime policies save through reauthentication and explain deployment lock
  });
  await page.reload();await expect(toggle).toBeDisabled();
  await expect(toggle.locator('..')).toHaveAttribute('title',/SERVER_OPERATIONS_ENABLED/);
- await expect(page.locator('#runtimeFeatureSettings')).toContainText('SERVER_OPERATIONS_ENABLED=false');
+ await expect(page.locator('[data-settings-panel="integrations"]')).toContainText('SERVER_OPERATIONS_ENABLED=false');
  for(const width of [390,1440,3440]){
   await page.setViewportSize({width,height:900});
   for(const theme of ['glass','werkbank','paper','noir','solar','retro','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']){
@@ -48,8 +48,8 @@ test('runtime feature switches state their current value in the interface langua
  await expect(label('sftp_chmod_enabled')).toHaveText('Disabled');
  await expect(label('server_operations_enabled')).toHaveText('Enabled');
  await page.evaluate(()=>window.i18n.setLanguage('fr'));
- await expect(page.locator('#runtimeFeatureSettings')).toContainText('Modifier les permissions des fichiers');
- await expect(page.locator('#runtimeFeatureSettings')).toContainText('Opérations serveur');
+ await expect(page.locator('[data-settings-panel="integrations"]')).toContainText('Modifier les permissions des fichiers');
+ await expect(page.locator('[data-settings-panel="integrations"]')).toContainText('Opérations serveur');
  await expect(label('sftp_chmod_enabled')).toHaveText('Désactivé');
  await page.evaluate(()=>window.i18n.setLanguage('en'));
 });

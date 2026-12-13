@@ -46,10 +46,8 @@ test('host diagnostics selects exact target history and opens its full run log',
     }
     await page.setViewportSize({width:1440,height:1000});
     await section.getByRole('button',{name:'View full log'}).click();
-    const exact=page.locator('.automation-run[data-run-id="exact-run"]');
+    const exact=page.locator('#runDetail[data-run-id="exact-run"]');
     await expect(exact).toBeVisible();
-    await expect(exact).toHaveAttribute('open','');
-    await expect(exact.locator('.automation-run-diagnostic')).toHaveAttribute('open','');
     await expect(exact.locator('pre').first()).toHaveText('host-a captured output');
     await page.locator('#workspaceNavBtn').click();
     await page.evaluate(()=>window.seedDiagnosticHost('diagnostic-b','profile-b','host-b.invalid'));

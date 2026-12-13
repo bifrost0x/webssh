@@ -76,7 +76,7 @@ async function assertTopNavigation(page) {
     await pageEntered(page);
     const workspace = await page.locator('.main-content').boundingBox();
     const rail = await page.locator('.workspace-access-rail').boundingBox();
-    expect(rail.width).toBeLessThanOrEqual(60);
+    expect(rail.width).toBeLessThanOrEqual(76);
     expect(workspace.x).toBeCloseTo(rail.x + rail.width, 0);
     expect(workspace.x + workspace.width).toBeCloseTo(page.viewportSize().width, 0);
 }

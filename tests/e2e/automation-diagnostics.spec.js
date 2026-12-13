@@ -8,15 +8,16 @@ test('history filters preserve expanded diagnostics and find hosts without searc
     await page.route('**/api/automation/runs', route=>route.fulfill({json:{runs}}));
     await page.goto('/automation'); await page.locator('[data-auto-tab="runs"]').click();
     const first = page.locator('.automation-run').first();
-    await first.locator('.automation-run-diagnostic > summary').click();
+    await first.click();
+    await expect(page.locator('#runDetail pre').first()).toHaveText('private-output-token');
     await page.locator('#runSearch').fill('Backup');
     await expect(first).toBeHidden();
     await expect(page.locator('.automation-run:visible')).toHaveCount(1);
-    await page.locator('#runStatusFilter').selectOption('attention');
+    await page.locator('[data-run-status="attention"]').click();
     await expect(page.locator('#runFilterEmpty')).toBeVisible();
     await page.locator('#runSearch').fill('');
     await expect(first).toBeVisible();
-    await expect(first.locator('.automation-run-diagnostic')).toHaveAttribute('open','');
+    await expect(page.locator('#runDetail pre').first()).toHaveText('private-output-token');
     await page.locator('#runSearch').fill('private-output-token');
     await expect(page.locator('#runFilterEmpty')).toBeVisible();
     await page.locator('#runSearch').fill('');
@@ -32,7 +33,7 @@ test('package confirmation abort explains the failed run without changing its ex
     const step={name:'Upgrade',status:'failed',reason:'nonzero_exit',exit_code:1,duration:0.75,stdout:'Paketlisten werden gelesen…\nFortfahren? [J/n] Abbruch.\n',stderr:'WARNING: apt does not have a stable CLI interface.',output_truncated:false};
     await page.route('**/api/automation/runs',route=>route.fulfill({json:{runs:[{id:'confirmation-run',name:'Upgrade',created_at:'2026-11-04T00:00:00Z',status:'failed',targets:[{name:'Test host',username:'operator',host:'test.invalid',status:'failed',steps:[step]}]}]}}));
     await page.goto('/automation');await page.locator('[data-auto-tab="runs"]').click();
-    const item=page.locator('.automation-run-diagnostic');await item.locator('summary').click();
+    await page.locator('.automation-run').click();const item=page.locator('.automation-run-output');
     await expect(item).toContainText('asked for confirmation and aborted');
     await expect(item).toContainText('Exit code: 1');
     await expect(item.locator('[data-result-key=stdout] pre')).toContainText('Fortfahren?');
@@ -46,8 +47,8 @@ test('run diagnostics preserve disclosures, selection and scroll across polling 
     await page.route('**/api/automation/runs', route => route.fulfill({json:{runs}}));
     await page.goto('/automation');
     await page.locator('[data-auto-tab="runs"]').click();
-    const diagnostic = page.locator('.automation-run-diagnostic').first();
-    await diagnostic.locator('summary').click();
+    await page.locator('.automation-run').click();
+    const diagnostic = page.locator('.automation-run-output'), steps = page.locator('#runDetail .automation-run-target .automation-run-step');
     await expect(diagnostic.locator('[data-result-key=stdout] pre')).toContainText('<img src=x');
     await expect(diagnostic).toContainText('Exit code: 1');
     await expect(diagnostic).toContainText('Duration: 0.12s');
@@ -64,20 +65,20 @@ test('run diagnostics preserve disclosures, selection and scroll across polling 
     runs[0].targets[0].steps[2].duration = 2;
     // Refresh invokes the same path as the periodic polling timer.
     await page.locator('#refreshRuns').evaluate(el => el.click());
-    await expect(page.locator('.automation-run-diagnostic').nth(2)).toContainText('Duration: 2s');
-    expect(await diagnostic.evaluate(el => el === window.originalDiagnostic && el.open && el.querySelector('pre').scrollTop === 80 && getSelection().toString().length === 10)).toBe(true);
-    await diagnostic.locator('summary').click();
+    await expect(steps.nth(2)).toContainText('2s');
+    expect(await diagnostic.evaluate(el => el === window.originalDiagnostic && el.querySelector('pre').scrollTop === 80 && getSelection().toString().length === 10)).toBe(true);
+    await steps.nth(1).focus(); await page.keyboard.press('Enter');
+    await expect(diagnostic).toContainText('No command output was stored');
+    await expect(diagnostic.locator('pre').first()).not.toBeVisible();
+    // The chosen step stays chosen while the run is refreshed.
     runs[0].targets[0].steps[2].duration = 3;
     await page.locator('#refreshRuns').evaluate(el => el.click());
-    await expect(page.locator('.automation-run-diagnostic').nth(2)).toContainText('Duration: 3s');
-    expect(await diagnostic.evaluate(el => el.open)).toBe(false);
-    const legacy = page.locator('.automation-run-diagnostic').nth(1);
-    await legacy.locator('summary').focus(); await page.keyboard.press('Enter');
-    await expect(legacy).toContainText('No command output was stored');
-    await expect(legacy.locator('pre').first()).not.toBeVisible();
-    await page.locator('.automation-run-diagnostic').nth(2).locator('summary').click();
-    await expect(page.locator('.automation-run-diagnostic').nth(2)).toContainText('Remote work may still be running');
-    await diagnostic.locator('summary').click();
+    await expect(steps.nth(2)).toContainText('3s');
+    await expect(steps.nth(1)).toHaveAttribute('aria-current', 'true');
+    await expect(steps.nth(1)).toBeFocused();
+    await steps.nth(2).click();
+    await expect(diagnostic).toContainText('Remote work may still be running');
+    await steps.nth(0).click();
     for (const width of [360,768,1366]) {
         await page.setViewportSize({width,height:900});
         for (const theme of ['paper','werkbank','noir']) {
@@ -107,20 +108,24 @@ test('finished runs can be deleted one by one or together while running work sta
     await page.goto('/automation'); await page.locator('[data-auto-tab="runs"]').click();
     const cards = page.locator('#runHistory > .automation-run');
     await expect(cards).toHaveCount(3);
-    await expect(cards.nth(0).locator('.automation-run-delete')).toBeHidden();
     await expect(cards.nth(1)).toHaveAttribute('data-state', 'succeeded');
-    await expect(cards.nth(1).locator('.automation-run-host')).toHaveText(['Nextcloud','Immich','Node','']);
-    await expect(cards.nth(2).locator('.automation-run-host[data-state="failed"]')).toHaveText('Node');
+    await expect(cards.nth(1)).toContainText('Nextcloud, Immich, Node');
+    await expect(cards.nth(1).locator('.automation-run-progress > span')).toHaveCount(3);
+    await expect(cards.nth(2).locator('.automation-run-progress i[data-state="failed"]')).toHaveCount(1);
     for (const width of [390, 1440]) {
         await page.setViewportSize({width,height:900});
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await reviewScreenshot(page, {path:testInfo.outputPath('run-cards-'+width+'.png'),animations:'disabled',fullPage:true});
     }
-    await cards.nth(2).locator('.automation-run-delete').click();
-    await expect(cards.nth(2)).not.toHaveAttribute('open', '');
+    const remove = page.locator('#runDetail .automation-run-delete');
+    await cards.nth(0).click();
+    await expect(remove).toBeHidden();
+    await cards.nth(2).click();
+    await remove.click();
     await expect(page.locator('#automationPrompt')).toBeVisible();
     await page.locator('#promptForm button[type="submit"]').click();
     await expect(cards).toHaveCount(2);
+    await expect(page.locator('#runDetail')).toBeHidden();
     await page.locator('#clearRuns').click();
     await expect(page.locator('#promptHint')).toContainText('1 finished');
     await page.locator('#promptForm button[type="submit"]').click();

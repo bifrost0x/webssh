@@ -27,7 +27,7 @@ async function seedCommands(page) {
     // This layout fixture includes system templates without catalog safety metadata.
     // Exercise the complete list through the same filter available to users.
     await page.locator('#commandImpactFilter').selectOption('all');
-    await expect(page.locator('#commandsList .command-row')).toHaveCount(40);
+    await expect(page.locator('#commandsList .command-row')).toHaveCount(48);
 }
 
 async function assertContained(page, panelSelector) {
@@ -59,12 +59,15 @@ async function wheelToEnd(page, last, panelSelector) {
     const box = await body.boundingBox();
     expect(box.height).toBeGreaterThan(80);
     expect(box.y + box.height).toBeLessThanOrEqual((await page.viewportSize()).height + 1);
-    const before = await body.evaluate(element => element.scrollTop);
     await page.mouse.move(box.x + box.width - 12, box.y + Math.min(100, box.height / 2));
-    await page.mouse.wheel(0, 420);
-    await expect.poll(() => body.evaluate(element => element.scrollTop), {
-        message: 'Wheel input must scroll the visible command list',
-    }).toBeGreaterThan(before);
+    // On a very wide window the cards stand in so many columns that all of them fit.
+    if (await body.evaluate(element => element.scrollHeight - element.clientHeight > 1)) {
+        const before = await body.evaluate(element => element.scrollTop);
+        await page.mouse.wheel(0, 420);
+        await expect.poll(() => body.evaluate(element => element.scrollTop), {
+            message: 'Wheel input must scroll the visible command list',
+        }).toBeGreaterThan(before);
+    }
     // Browsers may clamp a wheel event to one viewport, regardless of delta.
     // Exercise successive real gestures and require progress on every step.
     for (let gesture = 0; gesture < 100; gesture++) {
@@ -104,12 +107,12 @@ for (const width of [360, 733, 1440, 3043]) {
             const geometry = await page.locator('#commandLibraryPanel').evaluate(panel => ({
                 panelWidth: panel.getBoundingClientRect().width,
                 listWidth: panel.querySelector('#commandsList').getBoundingClientRect().width,
-                detailsWidth: panel.querySelector('.detail-view').getBoundingClientRect().width,
                 rowHeight: panel.querySelector('.command-row:last-child').getBoundingClientRect().height,
             }));
-            expect(geometry.listWidth).toBeLessThanOrEqual(400);
-            expect(geometry.listWidth + geometry.detailsWidth).toBeGreaterThanOrEqual(geometry.panelWidth * 0.9);
-            expect(geometry.rowHeight, 'A row holds the name and the command').toBeLessThan(80);
+            // The list has the whole width until a command is chosen.
+            await expect(page.locator('#commandLibraryDetails')).toBeHidden();
+            expect(geometry.listWidth).toBeGreaterThanOrEqual(geometry.panelWidth * 0.9);
+            expect(geometry.rowHeight, 'A card holds the name and the command').toBeLessThan(80);
         }
         await wheelToEnd(page, page.locator('#commandsList .command-row').last(), '#commandLibraryPanel');
         const libraryFavorite = page.locator('#commandsList .command-row').last().locator('button.command-favorite');
@@ -130,8 +133,8 @@ for (const width of [360, 733, 1440, 3043]) {
             available: list.clientWidth,
             cards: [...list.querySelectorAll('.library-entry')].map(card => card.getBoundingClientRect().width),
         }));
-        expect(Math.min(...favoriteWidths.cards), 'Favorite cards must use the list width, not icon-button dimensions')
-            .toBeGreaterThanOrEqual(favoriteWidths.available * 0.9);
+        expect(Math.min(...favoriteWidths.cards), 'Favorite cards must stay readable, not shrink to icon-button dimensions')
+            .toBeGreaterThanOrEqual(Math.min(260, favoriteWidths.available * 0.9));
         await wheelToEnd(page, page.locator('#commandFavoritesList .library-entry').last(), '#commandFavoritesPanel');
         const workspaceBody = await scroller(page, '#commandFavoritesPanel');
         const favoriteScroll = await workspaceBody.evaluate(element => element.scrollTop);

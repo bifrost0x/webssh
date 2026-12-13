@@ -132,6 +132,12 @@ const ProfileManager = {
             const button = event.target.closest('[data-profile-action]');
             if (button) this.runProfileAction(button);
         });
+        document.getElementById('profileDetailView')?.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || event.defaultPrevented || !this.shownProfileId) return;
+            event.preventDefault();
+            event.stopPropagation();
+            this.hideProfile(this.shownProfileId);
+        });
         document.getElementById('profileManagementList')?.addEventListener('dragstart', event => {
             const handle = event.target.closest('[data-profile-drag-handle]');
             const card = handle?.closest('[data-profile-card-id]');
@@ -367,7 +373,8 @@ const ProfileManager = {
     },
 
     hideProfile(profileId) {
-        document.getElementById('profileManagementModal')?.classList.remove('has-host-details');
+        this.shownProfileId = null;
+        this.renderManagementList();
         this.inspectButton(profileId)?.focus();
     },
 
@@ -383,6 +390,10 @@ const ProfileManager = {
         if (typeof SessionManager !== 'undefined') SessionManager.refreshSessionLabels?.();
         this.renderProfileSelect();
         this.renderManagementList();
+        // The other resources name the hosts that use them.
+        if (!this.editingKeyId && !this.replacingKeyId) this.renderKeysList();
+        window.JumpHostManager?.renderList?.();
+        window.SocksProxyManager?.renderList?.();
         this.refreshEmptyPanes();
         if (
             typeof window.dispatchEvent === 'function'
@@ -416,6 +427,7 @@ const ProfileManager = {
         this.renderKeySelect();
         this.renderKeysList();
         this.renderEditorSelects();
+        this.renderManagementList();
         this.refreshEmptyPanes();
     },
 
@@ -861,7 +873,12 @@ const ProfileManager = {
                 addAction('delete', this.t('common.delete', 'Delete'), 'btn-danger');
             }
 
+            if (window.DetailView) keyItem.append(window.DetailView.icon('key', 'key-item-icon'));
             keyItem.appendChild(keyInfo);
+            if (window.DetailView) {
+                keyItem.append(window.DetailView.usedBy([...this.profiles, ...(window.JumpHostManager?.jumpHosts || [])]
+                    .filter(entry => entry.auth_type === 'key' && entry.key_id === key.id)));
+            }
             keyItem.appendChild(actions);
 
             if (replacing) {
@@ -1143,7 +1160,10 @@ const ProfileManager = {
         const card = event.target.closest?.('[data-profile-position]');
         if (!card) return null;
         const bounds = card.getBoundingClientRect();
-        const after = Number(event.clientY) >= bounds.top + (bounds.height / 2);
+        // Cards stand beside each other, the rows of the compact view below each other.
+        const compact = document.getElementById('profileManagementList')?.classList.contains('is-compact');
+        const after = compact ? Number(event.clientY) >= bounds.top + (bounds.height / 2)
+            : Number(event.clientX) >= bounds.left + (bounds.width / 2);
         const index = Number(card.dataset.profilePosition) + Number(after);
         return card.parentElement?.querySelector(
             `[data-profile-drop-index="${index}"]`,
@@ -1192,8 +1212,9 @@ const ProfileManager = {
         this.updateCollapseAllState(sections);
         const editing = document.getElementById('profileManagementModal')?.classList.contains('has-profile-editor');
         const listed = sections.flatMap(section => section.profiles);
-        const shown = listed.find(profile => profile.id === this.shownProfileId) || listed[0] || null;
+        const shown = listed.find(profile => profile.id === this.shownProfileId) || null;
         this.shownProfileId = shown?.id || null;
+        if (!shown) document.getElementById('profileManagementModal')?.classList.remove('has-host-details');
         window.HostDetails?.render(shown);
         const currentId = editing ? this.editingProfileId : this.shownProfileId;
         if (!sections.length) {
@@ -1224,10 +1245,14 @@ const ProfileManager = {
             container.appendChild(notice);
         }
 
+        const groups = document.createElement('div');
+        groups.className = 'profile-management-list-groups';
+        container.appendChild(groups);
         sections.forEach(section => {
             const sectionElement = document.createElement('section');
             sectionElement.className = 'profile-management-section';
             sectionElement.dataset.tone = window.ConnectionOverview?.groupTone(section.label || '') || '3';
+            sectionElement.style?.setProperty('--hosts', String(Math.max(1, section.profiles.length)));
             const targetGroup = section.key === 'ungrouped' ? '' : section.label;
             const acceptsDrop = (
                 section.key !== 'favorites'
@@ -1262,18 +1287,17 @@ const ProfileManager = {
             items.hidden = collapsed;
             sectionElement.appendChild(items);
 
-            const appendDropSlot = index => {
+            const appendDropSlot = (parent, index) => {
                 if (!acceptsDrop) return;
                 const slot = document.createElement('div');
                 slot.className = 'profile-drop-slot';
                 slot.dataset.profileDropGroup = targetGroup;
                 slot.dataset.profileDropIndex = String(index);
                 slot.setAttribute('aria-hidden', 'true');
-                items.appendChild(slot);
+                parent.append(slot);
             };
 
             section.profiles.forEach((profile, profileIndex) => {
-                appendDropSlot(profileIndex);
                 const card = document.createElement('article');
                 card.className = 'profile-management-item';
                 card.dataset.tone = window.ConnectionOverview?.groupTone(profile.group || '') || '3';
@@ -1325,6 +1349,7 @@ const ProfileManager = {
                 if (profile.id === currentId) name.setAttribute('aria-current', 'true');
                 card.classList.toggle('is-selected', profile.id === currentId);
                 name.textContent = profile.name;
+                name.title = profile.name;
                 const platform = window.HostPlatform?.render(profile);
                 if (platform) platform.classList.add('profile-row-platform');
                 if (profile.group && profile.favorite === true) {
@@ -1368,7 +1393,7 @@ const ProfileManager = {
                 favorite.appendChild(star);
                 const connect = document.createElement('button');
                 connect.type = 'button';
-                connect.className = 'btn-icon profile-row-connect';
+                connect.className = 'btn btn-secondary profile-row-connect';
                 connect.dataset.profileAction = 'connect';
                 connect.dataset.profileId = profile.id;
                 const connectLabel = `${this.t('connection.connect', 'Connect')} ${profile.name || profile.host}`;
@@ -1378,8 +1403,10 @@ const ProfileManager = {
                 connectIcon.className = 'material-icons';
                 connectIcon.setAttribute('aria-hidden', 'true');
                 connectIcon.textContent = 'arrow_forward';
-                connect.append(connectIcon);
-                actions.append(connect, favorite);
+                const connectText = document.createElement('span');
+                connectText.textContent = this.t('connection.connect', 'Connect');
+                connect.append(connectText, connectIcon);
+                actions.append(favorite);
 
                 const actionMenu = document.createElement('details');
                 actionMenu.className = 'profile-action-menu';
@@ -1413,11 +1440,14 @@ const ProfileManager = {
                 }
                 actions.appendChild(actionMenu);
                 if (platform) card.append(platform);
-                card.append(dragHandle, info, actions);
+                card.append(dragHandle, info);
+                if (window.HostDetails?.summary) card.append(window.HostDetails.summary(profile), window.HostDetails.services(profile));
+                card.append(connect, actions);
+                appendDropSlot(card, profileIndex);
+                if (profileIndex === section.profiles.length - 1) appendDropSlot(card, profileIndex + 1);
                 items.appendChild(card);
             });
-            appendDropSlot(section.profiles.length);
-            container.appendChild(sectionElement);
+            groups.appendChild(sectionElement);
         });
         restoreFocus();
     },

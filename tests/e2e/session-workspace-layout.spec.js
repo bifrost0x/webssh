@@ -232,11 +232,10 @@ test('single-session workspace keeps terminal primary with on-demand Files, Diag
     await page.locator('#contextWorkspaceResizer').press('ArrowLeft');
     await expect.poll(() => page.evaluate(() => Number(
         localStorage.getItem('webssh.workspace.contextWidth'),
-    ))).toBe(Math.round(initialContextWidth - 64 + 24));
-    const resizedContextWidth = await page.locator('#contextWorkspace').evaluate(
+    ))).toBe(Math.round(initialContextWidth - 76 + 24));
+    await expect.poll(() => page.locator('#contextWorkspace').evaluate(
         element => element.getBoundingClientRect().width,
-    );
-    expect(resizedContextWidth).toBeGreaterThan(initialContextWidth);
+    )).toBe(initialContextWidth + 24);
 
     if (captureAssetsEnabled()) {
         await applyCaptureTheme(page);
@@ -292,13 +291,13 @@ test('single-session workspace keeps terminal primary with on-demand Files, Diag
     await page.locator('#contextWorkspaceClose').click();
     await expect(page.locator('#notepadPanel')).toBeHidden();
     await expect(page.locator('#contextWorkspace')).toBeVisible();
-    await expect.poll(() => page.locator('#contextWorkspace').evaluate(element => element.getBoundingClientRect().width)).toBe(64);
+    await expect.poll(() => page.locator('#contextWorkspace').evaluate(element => element.getBoundingClientRect().width)).toBe(76);
     await page.evaluate(() => {
         window.sessionWorkspace.setVisible(false);
         window.sessionWorkspace.setVisible(true);
     });
     await expect(page.locator('#contextWorkspace')).toBeVisible();
-    await expect.poll(() => page.locator('#contextWorkspace').evaluate(element => element.getBoundingClientRect().width)).toBe(64);
+    await expect.poll(() => page.locator('#contextWorkspace').evaluate(element => element.getBoundingClientRect().width)).toBe(76);
     await expect(page.locator('#contextWorkspaceLauncher')).toBeHidden();
     await page.locator('#contextNotesTab').click();
     await expect(page.locator('#notepadPanel')).toBeVisible();
@@ -716,6 +715,65 @@ for (const width of [360, 1920]) {
     });
 }
 
+test('focus cannot scroll the panes behind the tabs and notifications leave the tools free', async ({ page }) => {
+    await page.setViewportSize({width: 1100, height: 700});
+    await login(page);
+    await seedLinuxSession(page);
+    await page.locator('#contextDiagnosticsTab').click();
+    await expect(page.locator('#sessionDiagnosticsState')).toHaveText('Live');
+    const scrolled = await page.evaluate(() => ['.main-content', '.workspace'].map(selector => {
+        const element = document.querySelector(selector);
+        element.scrollTop = 200;
+        return [getComputedStyle(element).overflow, element.scrollTop];
+    }));
+    expect(scrolled).toEqual([['clip', 0], ['clip', 0]]);
+    await page.evaluate(() => window.socket.disconnect());
+    const tools = await page.locator('#contextWorkspaceTabs').boundingBox();
+    const tabs = await page.locator('.session-tabs-row').boundingBox();
+    // The notification slides in from the right edge.
+    await expect.poll(async () => {
+        const notice = await page.locator('.notification').first().boundingBox();
+        return notice.x + notice.width <= tools.x && notice.y >= tabs.y + tabs.height;
+    }).toBe(true);
+});
+
+test('hosts and session tools open and close with one motion', async ({ page }) => {
+    await page.setViewportSize({width: 1600, height: 900});
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    await login(page);
+    await seedLinuxSession(page);
+    await page.locator('#contextWorkspaceClose').click();
+    await expect(page.locator('#contextFilesPanel')).toBeHidden();
+    const slide = (button, edge) => page.evaluate(async ([selector, side]) => {
+        const terminal = document.querySelector('.terminal-area');
+        const positions = () => terminal.getBoundingClientRect()[side];
+        const start = positions();
+        document.querySelector(selector).click();
+        const motions = document.getAnimations()
+            .filter(motion => ['margin-left', 'grid-template-columns'].includes(motion.transitionProperty)
+                && motion.effect.target.contains(terminal));
+        const timing = motions.map(motion => {
+            const {duration, easing} = motion.effect.getComputedTiming();
+            return `${duration} ${easing}`;
+        });
+        motions.forEach(motion => { motion.pause(); motion.currentTime = 80; });
+        const middle = positions();
+        motions.forEach(motion => motion.finish());
+        return {timing, moved: middle !== start && middle !== positions()};
+    }, [button, edge]);
+    const hosts = await slide('#toggleHostRail', 'left');
+    const tools = await slide('#contextFilesTab', 'right');
+    const closing = await slide('#contextWorkspaceClose', 'right');
+    expect(hosts.timing).toHaveLength(1);
+    expect(hosts.moved).toBe(true);
+    expect(tools).toEqual(hosts);
+    expect(closing).toEqual(hosts);
+    await expect(page.locator('#contextFilesPanel')).toBeHidden();
+
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    expect(await slide('#contextFilesTab', 'right')).toEqual({timing: [], moved: false});
+});
+
 test('workspace tools resume after repeated transport interruptions', async ({ page }) => {
     await login(page);
     await seedLinuxSession(page);
@@ -880,7 +938,7 @@ test('desktop context width survives a page reload without affecting mobile layo
     await expect(page.locator('#contextWorkspace')).toBeVisible();
     await expect.poll(() => page.locator('#contextWorkspace').evaluate(
         element => Math.round(element.getBoundingClientRect().width),
-    )).toBe(576);
+    )).toBe(588);
 
     await page.setViewportSize({ width: 360, height: 640 });
     await expect.poll(() => page.evaluate(() => window.workspaceLayoutController?.getState().mode))
@@ -903,18 +961,18 @@ test('automatic context width follows live desktop resizes without a reload', as
     const contextWidth = () => page.locator('#contextWorkspace').evaluate(
         element => Math.round(element.getBoundingClientRect().width),
     );
-    await expect.poll(contextWidth).toBe(404);
+    await expect.poll(contextWidth).toBe(416);
     await expect.poll(() => page.evaluate(
         () => window.workspaceLayoutController?.getContextWidthMode(),
     )).toBe('auto');
 
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await expect.poll(contextWidth).toBe(404);
+    await expect.poll(contextWidth).toBe(416);
 
     await page.setViewportSize({ width: 3440, height: 1440 });
-    await expect.poll(contextWidth).toBe(404);
+    await expect.poll(contextWidth).toBe(416);
 
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect.poll(contextWidth).toBe(404);
+    await expect.poll(contextWidth).toBe(416);
     await assertNoExternalRequests(page);
 });

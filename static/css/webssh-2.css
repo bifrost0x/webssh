@@ -3603,12 +3603,6 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
     }
 }
 
-@container session-tools (max-width: 380px) {
-    .workspace.layout-desktop .context-workspace-tab > span:not(.material-icons) {
-        display: none;
-    }
-}
-
 @media (max-width: 1023px) {
     .context-workspace-resizer {
         display: none;

@@ -4,11 +4,12 @@ const CommandLibrary = {
     currentOs: 'all',
     currentSource: 'all',
     currentImpact: 'recommended',
+    currentTopic: 'all',
     searchQuery: '',
     editingCommandId: null,
     selectedCommandId: null,
     renderCursor: 0,
-    chunkSize: 40,
+    chunkSize: 120,
     pendingSaveCallback: null,
     returnToModalId: null,
     osManuallySelected: false,
@@ -148,6 +149,36 @@ const CommandLibrary = {
                 this.searchCommands(this.searchQuery);
             });
         });
+    },
+
+    // The order of the topics in the list; own commands without a topic come first.
+    topics: [['custom', 'bookmark_border'], ['system', 'memory'], ['files', 'folder_open'], ['network', 'lan'],
+        ['docker', 'view_in_ar'], ['database', 'storage'], ['git', 'account_tree']],
+    topicOf(command) {
+        return this.topics.some(([topic]) => topic === command.category) ? command.category : 'custom';
+    },
+    topicLabel(topic) {
+        return window.i18n?.t(`commands.category${topic.charAt(0).toUpperCase()}${topic.slice(1)}`) || topic;
+    },
+    renderTopics(commands) {
+        const mount = document.getElementById('commandTopics');
+        if (!mount) return;
+        const focused = mount.contains(document.activeElement) ? document.activeElement.dataset.topic : null;
+        const entry = (topic, glyph, label, count) => {
+            const button = window.DetailView.button(glyph, label, 'command-topic', () => {
+                this.currentTopic = topic;
+                this.searchCommands(this.searchQuery);
+            });
+            button.dataset.topic = topic;
+            button.setAttribute('aria-pressed', String(this.currentTopic === topic));
+            button.append(window.DetailView.node('span', 'command-topic-count', String(count)));
+            return button;
+        };
+        mount.replaceChildren(entry('all', 'apps', window.i18n?.t('commands.osAll') || 'All', commands.length), ...this.topics
+            .map(([topic, glyph]) => [topic, glyph, commands.filter(command => this.topicOf(command) === topic).length])
+            .filter(([, , count]) => count)
+            .map(([topic, glyph, count]) => entry(topic, glyph, this.topicLabel(topic), count)));
+        if (focused) mount.querySelector(`[data-topic="${focused}"]`)?.focus({preventScroll: true});
     },
 
     setupLibraryLayout() {
@@ -319,16 +350,21 @@ const CommandLibrary = {
                 return false;
             });
         }
+        const matches = this.filteredCommands;
+        if (!matches.some(command => this.topicOf(command) === this.currentTopic)) this.currentTopic = 'all';
+        this.renderTopics(matches);
+        const order = new Map(this.topics.map(([topic], index) => [topic, index]));
+        this.filteredCommands = matches.filter(command => this.currentTopic === 'all' || this.topicOf(command) === this.currentTopic)
+            .sort((a, b) => order.get(this.topicOf(a)) - order.get(this.topicOf(b)));
         this.renderCommandsList();
     },
 
     renderCommandsList() {
         const container = document.getElementById('commandsList');
         const panel = document.getElementById('commandLibraryPanel');
-        const shown = this.filteredCommands.find(command => command.id === this.selectedCommandId) || this.filteredCommands[0] || null;
-        if (shown?.id !== this.selectedCommandId) panel?.classList.remove('has-details');
+        const shown = this.filteredCommands.find(command => command.id === this.selectedCommandId) || null;
         this.selectedCommandId = shown?.id || null;
-        window.CommandDetails?.show(panel, 'command', shown);
+        window.CommandDetails?.show(panel, 'command', shown, () => this.closeDetails());
 
         if (this.filteredCommands.length === 0) {
             container.innerHTML = '';
@@ -375,7 +411,14 @@ const CommandLibrary = {
         }
         this.renderCursor = end;
 
-        this.filteredCommands.slice(start, end).forEach(cmd => {
+        this.filteredCommands.slice(start, end).forEach((cmd, index) => {
+            const topic = this.topicOf(cmd);
+            const previous = this.filteredCommands[start + index - 1];
+            if (window.DetailView && (!previous || this.topicOf(previous) !== topic)) {
+                const heading = window.DetailView.node('h3', 'library-section');
+                heading.append(window.DetailView.icon(this.topics.find(([name]) => name === topic)[1]), window.DetailView.node('span', '', this.topicLabel(topic)));
+                container.appendChild(heading);
+            }
             const row = document.createElement('div');
             row.className = 'command-row library-entry';
             row.dataset.commandId = cmd.id;
@@ -388,12 +431,14 @@ const CommandLibrary = {
                 ? ['cmd-copy', 'library_add', window.SessionCommandLauncher.t('commands.copyToMine', 'Add to my commands')]
                 : ['cmd-edit', 'edit', window.SessionCommandLauncher.t('commands.edit', 'Edit')];
 
+            const clipboard = window.SessionCommandLauncher.t('preview.copy', 'Copy to clipboard');
             row.innerHTML = `
                 <div class="library-entry-copy">
                     <button type="button" class="command-inspect-button library-entry-name" data-cmd-id="${this.escapeHtml(cmd.id)}" aria-controls="commandLibraryDetails"${selected ? ' aria-current="true"' : ''}>${this.escapeHtml(cmd.name)}</button>
                     <code>${this.escapeHtml(cmd.command + (cmd.parameters ? ` ${cmd.parameters}` : ''))}</code>
                 </div>
                 <div class="library-entry-actions">
+                    <button type="button" class="btn-icon cmd-clipboard" data-cmd-id="${this.escapeHtml(cmd.id)}" title="${this.escapeHtml(clipboard)}" aria-label="${this.escapeHtml(clipboard)}"><span class="material-icons" aria-hidden="true">content_copy</span></button>
                     <button type="button" class="btn-icon ${action[0]}" data-cmd-id="${this.escapeHtml(cmd.id)}" title="${this.escapeHtml(action[2])}" aria-label="${this.escapeHtml(action[2])}"><span class="material-icons" aria-hidden="true">${action[1]}</span></button>
                     ${cmd.isSystem ? '' : `<details class="command-row-menu"><summary class="btn-icon" aria-label="${this.escapeHtml(window.i18n?.t('common.actions') || 'Actions')}"><span class="material-icons" aria-hidden="true">more_horiz</span></summary><div class="command-row-menu-items" popover="auto">
                         <button type="button" class="btn btn-secondary cmd-delete" data-cmd-id="${this.escapeHtml(cmd.id)}">${this.escapeHtml(window.i18n?.t('commands.delete') || 'Delete')}</button>
@@ -439,7 +484,10 @@ const CommandLibrary = {
             const cmdId = btn.dataset.cmdId;
             const menu = btn.closest('.command-row-menu');
             if (menu) menu.open = false;
-            if (btn.classList.contains('cmd-copy')) {
+            if (btn.classList.contains('cmd-clipboard')) {
+                const command = this.commands.find(item => item.id === cmdId);
+                if (command) window.DetailView.copy([command.command, command.parameters].filter(Boolean).join(' '));
+            } else if (btn.classList.contains('cmd-copy')) {
                 this.copyCommand(cmdId);
             } else if (btn.classList.contains('cmd-edit')) {
                 this.editCommand(cmdId);
@@ -485,8 +533,16 @@ const CommandLibrary = {
             const name = row.querySelector('.command-inspect-button');
             if (selected) name?.setAttribute('aria-current', 'true'); else name?.removeAttribute('aria-current');
         });
-        window.CommandDetails.show(panel, 'command', command);
+        window.CommandDetails.show(panel, 'command', command, () => this.closeDetails());
         window.CommandDetails.open(panel);
+    },
+
+    closeDetails() {
+        this.selectedCommandId = null;
+        document.querySelectorAll('#commandsList .is-selected').forEach(row => {
+            row.classList.remove('is-selected');
+            row.querySelector('.command-inspect-button')?.removeAttribute('aria-current');
+        });
     },
 
     showAddCommandForm(options = {}) {

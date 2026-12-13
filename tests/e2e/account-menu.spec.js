@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, openProfileManagement, answerConfirm } = require('./helpers');
+const { login, openProfileManagement, answerConfirm, openSettings } = require('./helpers');
 
 // A logout ends the realtime connections of every login of the account,
 // so it uses an account no other test signs in with.
@@ -61,6 +61,7 @@ test('account menu opens the Settings Center and persists close confirmation', a
     await expect(page.locator('#settingsLanguageSelect')).not.toHaveValue('');
     await expect(page.locator('#scrollbackInput')).toHaveValue('500');
     await expect(closeConfirmation).not.toBeChecked();
+    await openSettings(page, 'security-overview');
     const signInDuration = page.locator('#authenticationSessionDurationSelect');
     const initialDuration = await signInDuration.inputValue();
     expect(['30', '60', '120', '240', '480']).toContain(initialDuration);
@@ -72,6 +73,7 @@ test('account menu opens the Settings Center and persists close confirmation', a
         '120',
     );
 
+    await openSettings(page, 'preferences');
     await closeConfirmation.check();
     await expect(closeConfirmation).not.toBeDisabled();
     await expect(page.locator('body')).toHaveAttribute('data-confirm-session-close', 'true');
@@ -83,6 +85,7 @@ test('account menu opens the Settings Center and persists close confirmation', a
     await expect(signInDuration).toHaveValue('120');
     await closeConfirmation.uncheck();
     await expect(closeConfirmation).not.toBeDisabled();
+    await openSettings(page, 'security-overview');
     await signInDuration.selectOption(initialDuration);
     await expect(signInDuration).not.toBeDisabled();
 
@@ -141,7 +144,6 @@ test('account menu and settings stay inside a mobile viewport', async ({ page })
     await expect(page.locator('[data-account-panel="preferences"]')).not.toHaveClass(/\bhidden\b/);
     await expect(page.locator('#scrollbackInput')).toBeVisible();
     await expect(page.locator('#confirmSessionCloseInput')).toBeVisible();
-    await expect(page.locator('#authenticationSessionDurationSelect')).toBeVisible();
     const layout = await page.evaluate(() => ({
         viewport: window.innerWidth,
         document: document.documentElement.scrollWidth,

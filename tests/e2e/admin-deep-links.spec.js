@@ -8,10 +8,10 @@ test('administration redirects preserve deep links and the default Users entry',
   await page.setViewportSize({width,height:850});
   for(const section of ['integrations','authentication','backup','operations','registration']){
    await page.goto('/admin#'+section);
-   const target=page.locator(`[data-settings-panel="${section}"],#tab-${section}`);
+   const target=page.locator(section==='registration'?'#settingRegistration':`[data-settings-panel="${section}"],#tab-${section}`);
    await expect(target).toBeVisible();
    await expect(page.locator('#tab-users')).toBeHidden();
-   expect(new URL(page.url()).hash).toBe('#'+section);
+   expect(new URL(page.url()).hash).toBe('#'+(section==='registration'?'authentication':section));
   }
  }
  await page.goto('/admin');await expect(page.locator('#tab-users')).toBeVisible();

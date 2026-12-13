@@ -37,6 +37,9 @@ async function checkLiveFontChange({page}, delaySymbols = false) {
     try {
         await seedLinuxSession(page, {useTmux: true, initialLiveOutput: '\r\n'});
         await expect.poll(() => page.evaluate(() => TerminalManager.terminalReady['workspace-linux'])).toBe(true);
+        // The session tools opened with the session; the terminal is fitted once
+        // they have their place, 360 ms after that.
+        await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 500)));
         // Session creation coalesces its first PTY fit. Let that initialization
         // finish before observing whether an unselected font preview resizes it.
         await expect.poll(() => page.evaluate(() => {

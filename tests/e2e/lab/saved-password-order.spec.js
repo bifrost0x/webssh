@@ -78,7 +78,7 @@ async function cancelStepUp(page) {
 
 test('saved passwords are on and one saved password exists', async ({browser}) => {
     const {context, page} = await signedIn(browser);
-    await page.goto('/settings#integrations');
+    await page.goto('/settings#ssh-rules');
     const toggle = page.locator('#settingCredentials');
     await expect(toggle).toBeEnabled();
     if (!await toggle.isChecked()) {

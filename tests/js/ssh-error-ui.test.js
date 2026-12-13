@@ -80,11 +80,11 @@ test('a refused tailnet route names the admin setting and links to it for admini
         message: values['sshErrors.tailscaleRouteRestrictedAdmin'],
         type: 'error',
         duration: 12000,
-        action: { label: 'Einstellung öffnen', url: '/webssh/settings#integrations' },
+        action: { label: 'Einstellung öffnen', url: '/webssh/settings#ssh-rules' },
     });
     const fallback = describeSSHError({ code: 'tailscale_route_restricted' }, () => null, '', { isAdmin: true });
     assert.match(fallback.message, /Block ordinary SSH to tailnet nodes/);
-    assert.equal(fallback.action.url, '/settings#integrations');
+    assert.equal(fallback.action.url, '/settings#ssh-rules');
     const user = describeSSHError({ code: 'tailscale_route_restricted' }, () => null, '', { isAdmin: false });
     assert.match(user.message, /ask your administrator/);
     assert.equal(user.action, undefined);

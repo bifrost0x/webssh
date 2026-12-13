@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, assertNoExternalRequests} = require('./helpers');
+const {login, openProfileManagement, assertNoExternalRequests, openSettings} = require('./helpers');
 
 const wiki = 'https://github.com/bifrost0x/webssh/wiki';
 
@@ -27,18 +27,22 @@ test('the account menu and the mobile menu lead to the documentation', async ({p
 
 test('saved passwords and automation say in Administration that they need HTTPS', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
-    await page.goto('/admin#integrations');
-    const panel = page.locator('[data-settings-panel="integrations"]');
-    await expect(panel).toBeVisible();
-    const credentials = panel.locator('#credentialsHttpsHint');
+    await page.goto('/admin#ssh-rules');
+    const rules = page.locator('[data-settings-panel="ssh-rules"]');
+    await expect(rules).toBeVisible();
+    const credentials = rules.locator('#credentialsHttpsHint');
     await expect(credentials).toBeVisible();
     await expect(credentials).toContainText('Needs HTTPS.');
     await expect(credentials.getByRole('link', {name: 'How to set up HTTPS'})).toHaveAttribute('href', `${wiki}/Saved-Passwords`);
     await expect(page.locator('#settingCredentials')).toHaveAttribute('aria-describedby', /credentialsHttpsHint/);
+    await openSettings(page, 'integrations');
+    const panel = page.locator('[data-settings-panel="integrations"]');
+    await expect(panel).toBeVisible();
     // The test server allows automation over loopback HTTP
     // (AUTOMATION_ALLOW_INSECURE_LOOPBACK), so automation needs no notice here.
     await expect(panel.locator('#automationHttpsHint')).toHaveCount(0);
     await expect(page.locator('#settingAutomation')).toHaveAttribute('aria-describedby', 'automationSettingHint');
+    await openSettings(page, 'ssh-rules');
     await page.evaluate(() => window.i18n.setLanguage('fr'));
     await expect(credentials).toContainText('Nécessite HTTPS.');
 });
