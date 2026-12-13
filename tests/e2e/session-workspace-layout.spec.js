@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const { test, expect } = require('playwright/test');
-const { openWorkspace, login, assertNoExternalRequests, reviewScreenshot } = require('./helpers');
+const { openWorkspace, login, assertNoExternalRequests, panelsAtRest, reviewScreenshot } = require('./helpers');
 const { applyCaptureTheme } = require('./capture-output');
 const { captureAssetsEnabled, capturePath, pngSize, seedLinuxSession } = require('./session-workspace-fixture');
 
@@ -120,6 +120,7 @@ test('single-session workspace keeps terminal primary with on-demand Files, Diag
     const referenceTerminal = await page.evaluate(() => { const term = TerminalManager.terminals['workspace-linux']; return {cols: term.cols, rows: term.rows, fontSize: term.options.fontSize}; });
     await reviewScreenshot(page, {path: test.info().outputPath('workspace-reference-render.png'), scale: 'css'});
     await page.setViewportSize({width: 1280, height: 720});
+    await panelsAtRest(page);
     const overlayTerminalWidth = await page.locator('#terminalGrid').evaluate(element => element.getBoundingClientRect().width);
     await filesTab.click();
     await expect(page.locator('#sessionFilesPanel')).toBeHidden();
