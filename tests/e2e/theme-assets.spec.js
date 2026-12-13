@@ -4,7 +4,7 @@ const {assertNoExternalRequests, installExternalRequestGuard, login, THEMES} = r
 const scenes = {
     solar: 'solar-observatory.webp', paper: 'paper-pavilion.webp', noir: 'noir-retreat.webp',
     'arctic-ice': 'arctic-fjord.webp', 'rose-gold': 'rose-desert.webp', obsidian: 'obsidian-coast.webp',
-    retro: 'retro-lounge.webp', 'cyberpunk-neon': 'cyberpunk-city.webp', 'emerald-matrix': 'emerald-forest.webp',
+    retro: 'retro-lounge.webp', 'cyberpunk-neon': 'cyberpunk-city.webp', 'emerald-matrix': 'emerald-rain.webp',
     volt: 'volt-mesh.webp', letterpress: 'letterpress-sheets.webp',
 };
 

@@ -352,7 +352,7 @@ body.webssh-ui[data-theme="cyberpunk-neon"] {
     --theme-scene-image-source: url('../images/theme-scenes/cyberpunk-city.webp?v=bd4748d9b028c1b3');
 }
 body.webssh-ui[data-theme="emerald-matrix"] {
-    --theme-scene-image-source: url('../images/theme-scenes/emerald-forest.webp?v=6eac8e786e7aadbf');
+    --theme-scene-image-source: url('../images/theme-scenes/emerald-rain.webp?v=1451f4017f199ffc');
 }
 body.webssh-ui[data-theme="volt"] {
     --theme-scene-image-source: url('../images/theme-scenes/volt-mesh.webp?v=ef8ae983b5c26b7e');
