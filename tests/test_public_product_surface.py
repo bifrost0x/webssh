@@ -177,12 +177,12 @@ def test_published_site_uses_the_fixed_capture_theme_logo_and_accent(built_site)
     assert published == (ROOT / 'assets/webssh-logo.svg').read_bytes()
     assert b'var(' not in published
     styles = (ROOT / 'site/styles.css').read_text(encoding='utf-8')
-    # The captures show the glass theme, so the site takes its accent.
-    assert '--accent-primary: #5b9cf6;' in styles
-    assert b'#5b9cf6' in published
-    for teal in ('#48a3b1', '#62b8c4', '#7cc3cd'):
-        assert teal not in styles
-        assert teal.encode() not in published
+    # The captures show the Volt Mesh theme, so the site takes its accent.
+    assert '--accent-primary: #c6ff3d;' in styles
+    assert b'#c6ff3d' in published
+    for previous in ('#48a3b1', '#62b8c4', '#7cc3cd', '#5b9cf6', '#8dbcfb'):
+        assert previous not in styles
+        assert previous.encode() not in published
 
 
 def test_public_site_avoids_tracking_and_browser_storage():
@@ -339,7 +339,8 @@ def test_demo_video_is_self_hosted_and_has_text_alternatives(built_site):
     assert len(videos) == 1 and videos[0].get('preload') == 'none'
     assert 'controls' in videos[0] and 'autoplay' not in videos[0]
     assert videos[0].get('poster') == 'assets/webssh-commercial-poster.jpg'
-    assert [(attrs.get('src'), attrs.get('type')) for tag, attrs in page.tags if tag == 'source'] == [
+    assert [(attrs.get('src'), attrs.get('type')) for tag, attrs in page.tags
+            if tag == 'source' and 'src' in attrs] == [
         ('assets/webssh-commercial.mp4', 'video/mp4')]
     tracks = [attrs for tag, attrs in page.tags if tag == 'track']
     assert len(tracks) == 1
@@ -401,7 +402,7 @@ def test_demo_links_bypass_previously_cached_tour(built_site):
     assert packager().SITE_URL + 'demo.html' in page.links()
     assert 'site/demo.html' not in page.links()
     assert 'assets/dashboard.png' in readme
-    assert 'assets/webssh-themes.gif' in readme
+    assert 'assets/webssh-themes.webp' in readme
     assert 'Watch the 60-second' not in readme
     assert 'Music:' not in readme
 

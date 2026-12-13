@@ -20,6 +20,8 @@ DIAGRAM_NAMES = {
     "night-runs",
 }
 DESKTOP_PRODUCT_CAPTURES = {
+    "automation.png",
+    "hosts.png",
     "dashboard.png",
     "dashboard-customize.png",
     "host-discovery.png",
@@ -202,6 +204,34 @@ def gif_metadata(path: Path) -> tuple[int, int, int, int, bool]:
     return width, height, len(delays), sum(delays), b"NETSCAPE2.0" in data
 
 
+def webp_metadata(path: Path) -> tuple[int, int, int, int]:
+    """Read canvas size, frame count and duration of an animated WebP."""
+    data = path.read_bytes()
+    assert data[:4] == b"RIFF" and data[8:16] == b"WEBPVP8X"
+    width, height = (int.from_bytes(data[at:at + 3], "little") + 1 for at in (24, 27))
+    durations, position = [], 12
+    while position < len(data):
+        size = int.from_bytes(data[position + 4:position + 8], "little")
+        if data[position:position + 4] == b"ANMF":
+            durations.append(int.from_bytes(data[position + 20:position + 23], "little"))
+        position += 8 + size + size % 2
+    return width, height, len(durations), sum(durations)
+
+
+def test_theme_tour_moves_and_stays_small():
+    """The theme tour shows the scenes in motion and respects reduced motion."""
+    path = ROOT / "assets" / "webssh-themes.webp"
+    width, height, frames, duration = webp_metadata(path)
+    assert (width, height) == (1280, 720)
+    assert frames >= 13 * 10
+    assert 13 * 1500 <= duration <= 13 * 3000
+    assert path.stat().st_size < 3 * 1024 * 1024
+    for page in ("README.md", "site/demo.html"):
+        text = (ROOT / page).read_text(encoding="utf-8")
+        assert "(prefers-reduced-motion: reduce)" in text
+        assert "assets/webssh-themes.webp" in text
+
+
 def test_diagram_sources_and_wiki_exports_exist_at_readable_size():
     """Every Wiki diagram keeps its source and a readable raster export."""
     directory = ROOT / "docs" / "media" / "diagrams"
@@ -265,18 +295,13 @@ def test_product_tours_are_readable_looping_animations():
     """README tours are high-resolution, multi-frame, and long enough to read."""
     expectations = {
         "webssh-demo.gif": 15_000,
-        "webssh-themes.gif": 15_000,
         "file-editing.gif": 12_000,
         "command-sets.gif": 12_000,
     }
     for name, minimum_duration in expectations.items():
         width, height, frames, duration, loops = gif_metadata(ROOT / "assets" / name)
         assert (width, height) == (1280, 720)
-        if name == "webssh-themes.gif":
-            # It cuts from theme to theme, so it has one frame per theme.
-            assert frames == 13
-        else:
-            assert frames >= 25
+        assert frames >= 25
         assert duration >= minimum_duration
         assert loops
     assert "assets/command-sets.gif?raw=true" in wiki_text(
@@ -310,7 +335,7 @@ def test_readme_uses_the_new_product_media():
     readme = README.read_text(encoding="utf-8")
     images = re.findall(r'<img src="assets/([^"]+)"', readme)
     stills = [name for name in images if name.endswith(".png")]
-    assert 3 <= len(stills) <= 4
+    assert 3 <= len(stills) <= 5
     for name in (
         "webssh-demo.gif",
         "workspace-overview.png",

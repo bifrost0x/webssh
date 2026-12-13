@@ -20,12 +20,14 @@ test('public product captures are the only captures written to assets', () => {
     assert.deepEqual(
         [...PUBLISHED_CAPTURE_ASSETS].sort(),
         [
+            'automation.png',
             'command-set-builder.png',
             'commandlibrary.png',
             'dashboard-customize.png',
             'dashboard.png',
             'file-edit-review.png',
             'host-discovery.png',
+            'hosts.png',
             'mobile-workspace.png',
             'multi-session.png',
             'security-center.png',

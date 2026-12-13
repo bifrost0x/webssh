@@ -9,6 +9,7 @@ const {
     openKeyManagement,
     THEMES,
 } = require('./helpers');
+const { routeExampleData, showExampleHosts } = require('./capture-data');
 const { CAPTURE_THEME, applyCaptureTheme, captureOutputPath: repositoryCaptureOutputPath } = require('./capture-output');
 
 const DESKTOP_VIEWPORT = { width: 1920, height: 1080 };
@@ -16,6 +17,7 @@ const DESKTOP_DEVICE_SCALE_FACTOR = 4 / 3;
 const DESKTOP_CAPTURE_SIZE = { width: 2560, height: 1440 };
 const MOBILE_VIEWPORT = { width: 360, height: 640 };
 const MOBILE_CAPTURE_SIZE = { width: 1080, height: 1920 };
+const THEME_FRAMES = 25;
 function captureAssetsEnabled() {
     return process.env.WEBSSH_CAPTURE_ASSETS === '1';
 }
@@ -67,25 +69,6 @@ async function captureDesktopStill(page, filename, testInfo) {
         caret: 'hide',
     });
     expect(readPngSize(filePath)).toEqual(DESKTOP_CAPTURE_SIZE);
-}
-
-// Product captures show a healthy inventory: host keys verified and every host
-// reachable. The seeded e2e hosts have no trusted keys and no network.
-async function presentHealthyInventory(page) {
-    const ids = [];
-    await page.route('**/api/overview/status', async route => {
-        const response = await route.fetch();
-        const data = await response.json();
-        (data.hosts || []).forEach(host => {
-            ids.push(host.id);
-            if (host.state === 'action') Object.assign(host, {state: 'ready', host_key: 'trusted', auth: 'ready'});
-        });
-        await route.fulfill({response, json: data});
-    });
-    await page.route('**/api/overview/reachability', route => route.fulfill({json: {
-        results: Object.fromEntries([...new Set(ids)].map((id, index) => [id, {state: 'reachable', latency_ms: 3 + (index % 5) * 2}])),
-        checked_at: Date.now() / 1000 - 90,
-    }}));
 }
 
 async function expectCurrentCaptureTerminology(page) {
@@ -1120,7 +1103,8 @@ test('captures the theme editor with a copy of a built-in theme', async ({ page 
     await login(page);
     await page.goto('/settings#preferences');
     const select = page.locator('#settingsThemeSelect');
-    await select.selectOption(CAPTURE_THEME);
+    // The amber accent of the copy suits the warm scene of this theme.
+    await select.selectOption('solar');
     await expect(select).toBeEnabled();
     await page.locator('#themeCopy').click();
     await page.locator('#themeEditorName').fill('Amber lodge');
@@ -1213,37 +1197,84 @@ test.describe('mobile product capture', () => {
 
 test('captures the dashboard and every supported theme', async ({page}, info) => {
     await installCaptureNetworkGuard(page);
-    await presentHealthyInventory(page);
+    await routeExampleData(page);
     await login(page);
     await installSshConnectTrap(page);
     await sanitizeSeededCatalog(page);
+    await showExampleHosts(page);
     await page.locator('#overviewNavBtn').click();
     await expect(page.locator('#overviewHostList .od-host').first()).toBeVisible();
     await page.evaluate(()=>{document.querySelector('#connectionOverview').dataset.username='operator';window.dispatchEvent(new Event('languageChanged'));});
     await expect(page.locator('#overviewTitle')).toContainText('operator');
     await expect(page.locator('#connectionOverview')).toHaveAttribute('data-settled', /.*/);
-    for (const [index, theme] of THEMES.entries()) {
+    // The answer is part of the example data; no host is contacted.
+    await page.locator('.od-kpi-action').click();
+    await expect(page.locator('.od-kpis')).toContainText('8 / 8');
+    if (captureAssetsEnabled()) {
+        test.setTimeout(600_000);
+        fs.rmSync('.test-run.tmp/theme-frames', {recursive: true, force: true});
+        await page.clock.install();
+        await page.clock.pauseAt(Date.now() + 1000);
+        // The scene compares times: let the new clock pass the last real frame.
+        await page.clock.runFor(10_000);
+    }
+    // The tour starts with the theme the other captures show.
+    for (const [index, theme] of [CAPTURE_THEME, ...THEMES.filter(item => item !== CAPTURE_THEME)].entries()) {
         await page.evaluate(t => { ThemePreference.store(t); document.body.dataset.theme=t; }, theme);
         await expect(page.locator('body')).toHaveAttribute('data-theme', theme);
         if (captureAssetsEnabled()) {
             await page.waitForTimeout(700);
             const directory=path.resolve('.test-run.tmp/theme-frames');fs.mkdirSync(directory,{recursive:true});
-            await page.screenshot({path:path.join(directory, String(index).padStart(2,'0')+'-'+theme+'.png'),animations:'disabled'});
+            // The page clock advances by one frame at a time, so a slow
+            // screenshot does not make the scene jump.
+            for (let frame = 0; frame < THEME_FRAMES; frame += 1) {
+                await page.clock.runFor(80);
+                await page.screenshot({path:path.join(directory, `${String(index).padStart(2,'0')}-${theme}-${String(frame).padStart(2,'0')}.png`)});
+            }
         }
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
     }
     await page.evaluate(t=>{ThemePreference.store(t);document.body.dataset.theme=t;}, CAPTURE_THEME);
-    if (captureAssetsEnabled()) await page.waitForTimeout(700);
+    if (captureAssetsEnabled()) {
+        await page.waitForTimeout(700);
+        await page.clock.runFor(1000);
+    }
     await captureDesktopStill(page,'dashboard.png',info);
+    await assertCaptureNetworkClean(page);
+});
+
+test('captures the Hosts and Automation pages with a chosen entry', async ({page}, info) => {
+    await installCaptureNetworkGuard(page);
+    await routeExampleData(page);
+    await login(page);
+    await installSshConnectTrap(page);
+    await sanitizeSeededCatalog(page);
+    await showExampleHosts(page);
+    await page.locator('#manageProfilesBtn').click();
+    await page.locator('#profileManagementList .profile-inspect-button').filter({hasText: 'docker-01'}).first().click();
+    const host = page.locator('#profileDetailView');
+    await expect(host.locator('h2')).toHaveText('docker-01');
+    await expect(host).toContainText('Compose files are in /opt/stacks.');
+    await pageEntered(page);
+    await captureDesktopStill(page, 'hosts.png', info);
+
+    await page.locator('#automationNavBtn').click();
+    await page.locator('#runbookList button').filter({hasText: 'Update Debian hosts'}).click();
+    const workflow = page.locator('#workflowDetail');
+    await expect(workflow).toContainText('Install upgrades');
+    await expect(workflow).toContainText('media');
+    await pageEntered(page);
+    await captureDesktopStill(page, 'automation.png', info);
     await assertCaptureNetworkClean(page);
 });
 
 test('captures dashboard arrangement and host discovery', async ({page}, info) => {
     await installCaptureNetworkGuard(page);
-    await presentHealthyInventory(page);
+    await routeExampleData(page);
     await login(page);
     await installSshConnectTrap(page);
     await sanitizeSeededCatalog(page);
+    await showExampleHosts(page);
     await page.evaluate(t=>{ThemePreference.store(t);document.body.dataset.theme=t;}, CAPTURE_THEME);
     await page.locator('#overviewNavBtn').click();
     await expect(page.locator('#overviewHostList .od-host').first()).toBeVisible();

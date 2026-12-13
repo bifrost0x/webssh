@@ -7,9 +7,11 @@ const TRANSIENT_CAPTURE_DIRECTORY = path.join(ROOT, '.test-run.tmp', 'captures')
 
 // Only captures consumed by a public repository surface belong in assets/.
 const PUBLISHED_CAPTURE_ASSETS = new Set([
+    'automation.png',
     'dashboard.png',
     'dashboard-customize.png',
     'host-discovery.png',
+    'hosts.png',
     'commandlibrary.png',
     'command-set-builder.png',
     'file-edit-review.png',
@@ -23,7 +25,7 @@ const PUBLISHED_CAPTURE_ASSETS = new Set([
 ]);
 
 // Every published capture shows the same theme, so the README reads as one product.
-const CAPTURE_THEME = 'glass';
+const CAPTURE_THEME = 'volt';
 
 /** Switch the page to the capture theme and let its scene and fonts settle. */
 async function applyCaptureTheme(page) {
@@ -31,6 +33,7 @@ async function applyCaptureTheme(page) {
         const changed = document.body.dataset.theme !== theme;
         window.ThemePreference?.store?.(theme);
         document.body.dataset.theme = theme;
+        window.TerminalManager?.applyThemeToAll?.();
         return changed;
     }, CAPTURE_THEME);
     await page.evaluate(() => document.fonts?.ready);
