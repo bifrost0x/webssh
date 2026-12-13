@@ -2425,7 +2425,7 @@ window.i18n.registerLocales({
         'settings.copyOnSelect': '复制选中的终端文本',
         'settings.copyOnSelectHint': '松开鼠标按键后立即将文本复制到剪贴板。保存在此浏览器中。',
         'settings.pasteOnRightClick': '用鼠标右键粘贴',
-        'settings.pasteOnRightClickHint': '将剪贴板内容粘贴到终端。当 tmux 等程序使用鼠标时，请按住 Shift 键。其他情况下，按住 Shift 键会打开浏览器菜单。保存在此浏览器中。',
+        'settings.pasteOnRightClickHint': '将剪贴板内容粘贴到终端。当 tmux 等程序使用鼠标时，请按住 Shift 键（Mac 上为 Option 键）。其他情况下，按住 Shift 键会打开浏览器菜单。保存在此浏览器中。',
         'settings.browserStorageFailed': '浏览器存储不可用或已满。设置保持不变。',
         'settings.disconnectBehavior': 'SSH 连接结束时',
         'settings.disconnectBehaviorHint': '控制执行 exit、注销或意外断开连接后的行为。',

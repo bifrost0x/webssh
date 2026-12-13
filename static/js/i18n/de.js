@@ -2430,7 +2430,7 @@ window.i18n.registerLocales({
         'settings.copyOnSelect': 'Markierten Terminaltext kopieren',
         'settings.copyOnSelectHint': 'Kopiert Text in die Zwischenablage, sobald du die Maustaste loslässt. In diesem Browser gespeichert.',
         'settings.pasteOnRightClick': 'Mit der rechten Maustaste einfügen',
-        'settings.pasteOnRightClickHint': 'Fügt die Zwischenablage in das Terminal ein. Nutzt ein Programm wie tmux die Maus, halte Umschalt gedrückt. Sonst öffnet Umschalt das Browsermenü. In diesem Browser gespeichert.',
+        'settings.pasteOnRightClickHint': 'Fügt die Zwischenablage in das Terminal ein. Nutzt ein Programm wie tmux die Maus, halte Umschalt gedrückt (am Mac die Wahltaste). Sonst öffnet Umschalt das Browsermenü. In diesem Browser gespeichert.',
         'settings.browserStorageFailed': 'Der Browserspeicher ist nicht verfügbar oder voll. Die Einstellung bleibt unverändert.',
         'settings.disconnectBehavior': 'Wenn eine SSH-Verbindung endet',
         'settings.disconnectBehaviorHint': 'Legt fest, was nach exit, Abmeldung oder einem unerwarteten Verbindungsabbruch passiert.',

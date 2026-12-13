@@ -2406,7 +2406,7 @@ window.i18n.registerLocales({
         'settings.copyOnSelect': 'Sao chép văn bản đã chọn trong terminal',
         'settings.copyOnSelectHint': 'Sao chép văn bản vào bảng nhớ tạm ngay khi bạn thả nút chuột. Được lưu trong trình duyệt này.',
         'settings.pasteOnRightClick': 'Dán bằng nút chuột phải',
-        'settings.pasteOnRightClickHint': 'Dán nội dung bảng nhớ tạm vào terminal. Khi một chương trình như tmux đang dùng chuột, hãy giữ phím Shift. Nếu không, Shift sẽ mở menu của trình duyệt. Được lưu trong trình duyệt này.',
+        'settings.pasteOnRightClickHint': 'Dán nội dung bảng nhớ tạm vào terminal. Khi một chương trình như tmux đang dùng chuột, hãy giữ phím Shift (Option trên máy Mac). Nếu không, Shift sẽ mở menu của trình duyệt. Được lưu trong trình duyệt này.',
         'settings.browserStorageFailed': 'Bộ nhớ trình duyệt không khả dụng hoặc đã đầy. Cài đặt không thay đổi.',
         'settings.disconnectBehavior': 'Khi kết nối SSH kết thúc',
         'settings.disconnectBehaviorHint': 'Kiểm soát điều xảy ra sau exit, đăng xuất hoặc mất kết nối ngoài ý muốn.',

@@ -504,12 +504,18 @@ const TerminalManager = {
         });
     },
 
+    // The key with which xterm takes a click back from a remote program that
+    // tracks the mouse: Option on a Mac, otherwise Shift.
+    overridesProgramMouse(event) {
+        return this.isMacPlatform() ? event.altKey : event.shiftKey;
+    },
+
     // Copies a selection when the mouse button is released. The release can
-    // happen outside the terminal. While a remote program tracks the mouse,
-    // only Shift selects text; a plain click belongs to that program.
+    // happen outside the terminal. While a remote program tracks the mouse, a
+    // plain click belongs to that program.
     handleSelectionStart(event, terminal) {
         if (event.button !== 0
-            || (terminal.modes?.mouseTrackingMode !== 'none' && !event.shiftKey)
+            || (terminal.modes?.mouseTrackingMode !== 'none' && !this.overridesProgramMouse(event))
             || window.BrowserPreferences?.get('terminalCopyOnSelect', 'on') !== 'on') return;
         window.addEventListener('mouseup', () => {
             if (terminal.hasSelection()) this.copySelectionOrNotify(terminal);
@@ -517,13 +523,13 @@ const TerminalManager = {
     },
 
     // Pastes on a right click. As for selection, a plain click belongs to a
-    // remote program that tracks the mouse, and Shift takes it back. Without
-    // such a program, Shift keeps the browser menu. The browser menu also stays
-    // where the page cannot read the clipboard, such as on plain HTTP.
+    // remote program that tracks the mouse. Without such a program, Shift keeps
+    // the browser menu. The browser menu also stays where the page cannot read
+    // the clipboard, such as on plain HTTP.
     handleRightClickPaste(event, sessionId, terminal) {
         const programUsesMouse = terminal.modes.mouseTrackingMode !== 'none';
         if (event.button !== 2 || event.pointerType === 'touch'
-            || event.shiftKey !== programUsesMouse
+            || (programUsesMouse ? !this.overridesProgramMouse(event) : event.shiftKey)
             || typeof navigator.clipboard?.readText !== 'function'
             || window.BrowserPreferences?.get('terminalPasteOnRightClick', 'on') !== 'on') return;
         event.preventDefault();
@@ -650,6 +656,7 @@ const TerminalManager = {
             scrollOnUserInput: true,
             tabStopWidth: 4,
             allowProposedApi: true,
+            macOptionClickForcesSelection: true,
             screenReaderMode: this.isScreenReaderMode(),
             ...this.getAppearance().options,
             linkHandler: this.createLinkHandler(),

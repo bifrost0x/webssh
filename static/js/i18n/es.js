@@ -2437,7 +2437,7 @@ window.i18n.registerLocales({
         'settings.copyOnSelect': 'Copiar el texto seleccionado en el terminal',
         'settings.copyOnSelectHint': 'Copia el texto al portapapeles en cuanto sueltas el botón del ratón. Se guarda en este navegador.',
         'settings.pasteOnRightClick': 'Pegar con el botón derecho del ratón',
-        'settings.pasteOnRightClickHint': 'Pega el portapapeles en el terminal. Si un programa como tmux usa el ratón, mantén pulsada la tecla Mayús. En los demás casos, Mayús abre el menú del navegador. Se guarda en este navegador.',
+        'settings.pasteOnRightClickHint': 'Pega el portapapeles en el terminal. Si un programa como tmux usa el ratón, mantén pulsada la tecla Mayús (Opción en un Mac). En los demás casos, Mayús abre el menú del navegador. Se guarda en este navegador.',
         'settings.browserStorageFailed': 'El almacenamiento del navegador no está disponible o está lleno. El ajuste no cambia.',
         'settings.disconnectBehavior': 'Cuando finaliza una conexión SSH',
         'settings.disconnectBehaviorHint': 'Controla qué ocurre tras exit, cerrar sesión o una desconexión inesperada.',

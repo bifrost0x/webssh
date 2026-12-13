@@ -37,14 +37,14 @@ turn this off, use **Settings > Preferences > Terminal > Copy selected terminal
 text**. The setting is stored in this browser; `Ctrl+C` keeps working as
 described above.
 While a program such as tmux, Vim or Herdr uses the mouse itself, hold `Shift`
-to select text.
+(Option on a Mac) to select text.
 
 A right click pastes the clipboard. The browser may ask once whether WebSSH may
 read it. To turn this off, use **Paste with the right mouse button** in the same
 place. `Shift` and a right click open the browser menu. While a program uses
 the mouse itself, which includes persistent tmux sessions, a plain right click
-goes to that program, and `Shift` and a right click paste. Firefox always opens
-its own menu with `Shift`, and may ask you to confirm each paste. The browser
+goes to that program, and `Shift` (Option on a Mac) and a right click paste.
+Firefox always opens its own menu with `Shift`, and may ask you to confirm each paste. The browser
 allows WebSSH to read the clipboard only over HTTPS or on `localhost`; elsewhere
 the right click keeps opening the browser menu.
 
@@ -108,8 +108,8 @@ setting. Other sessions are unchanged. Existing connections receive this setting
 on their next connection or reattachment. To activate it immediately from the
 current tmux session without disconnecting, run `tmux set-option mouse on`.
 
-tmux handles ordinary mouse selection in that session. Hold Shift while
-dragging to use the browser terminal's selection instead. The remote tmux history
+tmux handles ordinary mouse selection in that session. Hold Shift
+(Option on a Mac) while dragging to use the browser terminal's selection instead. The remote tmux history
 is separate from WebSSH's configurable local scrollback; its scrollbar does not
 represent tmux's remote history. The remote tmux must support the session-local
 `mouse` option.

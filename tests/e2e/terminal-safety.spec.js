@@ -325,3 +325,36 @@ test('the right mouse button pastes until the setting is turned off', async ({pa
     expect(await rightClick('safe-one')).toBe(true);
     expect(await pasted()).toEqual([]);
 });
+
+test('on a Mac, Option takes the mouse back from a remote program', async ({page}) => {
+    await page.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, 'platform', {get: () => 'MacIntel'});
+        Object.defineProperty(Navigator.prototype, 'userAgentData', {get: () => undefined});
+    });
+    await setup(page);
+    await page.evaluate(() => {
+        window.__copied = [];
+        TerminalManager.writeTextToClipboard = async text => { window.__copied.push(text); };
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {readText: async () => 'id'}});
+        return new Promise(resolve => TerminalManager.terminals['safe-one'].write('\u001b[2J\u001b[Hfirst-word second\u001b[?1000h\u001b[?1006h', resolve));
+    });
+    const screen = page.locator('#terminal-safe-one .xterm-screen');
+    await screen.click({button: 'right', modifiers: ['Alt'], position: {x: 40, y: 40}});
+    await expect.poll(async () => (await inputs(page)).map(item => item.data)).toEqual(['id']);
+
+    const box = await screen.boundingBox();
+    await page.keyboard.down('Alt');
+    await page.mouse.move(box.x + 2, box.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 300, box.y + 8, {steps: 4});
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    expect(await page.evaluate(() => window.__copied)).toEqual(['first-word second']);
+    expect(await inputs(page)).toHaveLength(1);
+
+    // Shift does not take the click back, so the program gets it and nothing is pasted.
+    await screen.click({button: 'right', modifiers: ['Shift'], position: {x: 40, y: 40}});
+    const rest = (await inputs(page)).slice(1).map(item => item.data);
+    expect(rest.length).toBeGreaterThan(0);
+    expect(rest.every(data => data.startsWith('\u001b[<'))).toBe(true);
+});

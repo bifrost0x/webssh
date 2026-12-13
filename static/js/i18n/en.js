@@ -2411,7 +2411,7 @@ window.i18n.registerLocales({
         'settings.copyOnSelect': 'Copy selected terminal text',
         'settings.copyOnSelectHint': 'Copies text to the clipboard as soon as you release the mouse button. Saved in this browser.',
         'settings.pasteOnRightClick': 'Paste with the right mouse button',
-        'settings.pasteOnRightClickHint': 'Pastes the clipboard into the terminal. While a program such as tmux uses the mouse, hold Shift. Otherwise Shift opens the browser menu. Saved in this browser.',
+        'settings.pasteOnRightClickHint': 'Pastes the clipboard into the terminal. While a program such as tmux uses the mouse, hold Shift (Option on a Mac). Otherwise Shift opens the browser menu. Saved in this browser.',
         'settings.browserStorageFailed': 'Browser storage is unavailable or full. The setting is unchanged.',
         'settings.disconnectBehavior': 'When an SSH connection ends',
         'settings.disconnectBehaviorHint': 'Controls what happens after exit, logout, or an unexpected disconnect.',
