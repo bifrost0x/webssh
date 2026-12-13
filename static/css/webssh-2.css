@@ -4745,9 +4745,9 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
         place-items: center;
         border: 1px solid color-mix(in srgb, var(--ws2-accent) 72%, white 8%);
         border-radius: 14px;
-        background: var(--ws2-accent);
+        background: var(--ui-action-bg);
         box-shadow: 0 10px 24px color-mix(in srgb, var(--ws2-accent) 28%, transparent);
-        color: white;
+        color: var(--ui-action-fg);
         cursor: pointer;
     }
 
