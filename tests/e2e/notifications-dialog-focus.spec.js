@@ -3,7 +3,8 @@ const { login, assertNoExternalRequests } = require('./helpers');
 
 async function freezeClock(page) {
     await page.clock.install();
-    await page.clock.pauseAt(new Date());
+    // Ahead of the running clock: it cannot be paused in its past.
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
 }
 
 test('repeated failures keep only a few timed toasts on screen', async ({ page }) => {

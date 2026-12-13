@@ -196,9 +196,9 @@ def gif_metadata(path: Path) -> tuple[int, int, int, int, bool]:
     assert data[:6] in {b"GIF87a", b"GIF89a"}
     width, height = struct.unpack("<HH", data[6:10])
     delays = []
-    for match in re.finditer(rb"\x21\xf9\x04", data):
-        payload = match.end()
-        delays.append(struct.unpack("<H", data[payload + 1:payload + 3])[0] * 10)
+    # The image follows its control block; the same bytes also occur in image data.
+    for match in re.finditer(rb"\x21\xf9\x04.(..).\x00\x2c", data, re.DOTALL):
+        delays.append(struct.unpack("<H", match[1])[0] * 10)
     return width, height, len(delays), sum(delays), b"NETSCAPE2.0" in data
 
 
@@ -274,7 +274,7 @@ def test_product_tours_are_readable_looping_animations():
         assert (width, height) == (1280, 720)
         if name == "webssh-themes.gif":
             # It cuts from theme to theme, so it has one frame per theme.
-            assert frames == 11
+            assert frames == 13
         else:
             assert frames >= 25
         assert duration >= minimum_duration

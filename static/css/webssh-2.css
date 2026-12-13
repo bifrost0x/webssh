@@ -2124,6 +2124,11 @@ body[data-theme="paper"]:has(.auth-access-dock) {
         var(--theme-background-image);
 }
 
+body[data-theme="letterpress"]:has(.auth-access-dock) {
+    background-color: var(--ws2-canvas);
+    background-image: var(--theme-background-image);
+}
+
 .auth-utility-bar {
     position: relative;
     z-index: 100;

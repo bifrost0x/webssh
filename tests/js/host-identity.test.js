@@ -178,10 +178,10 @@ test('every role has its own glyph and a label in every locale', () => {
     }
 });
 
-test('the stylesheet colours every role and has a paper and forced-colors variant', () => {
+test('the stylesheet colours every role and has a light and forced-colors variant', () => {
     const css = fs.readFileSync(path.join(__dirname, '../../static/css/host-identity.css'), 'utf8');
     for (const role of id.ROLES) assert.match(css, new RegExp(`\\[data-role="${role}"\\]\\s*\\{[^}]*--role:[^}]*--role-ink:`), role);
-    assert.match(css, /body\[data-theme="paper"\]/);
+    assert.match(css, /body:is\(\[data-theme="paper"\], \[data-theme="letterpress"\]\) \[data-role=/);
     assert.match(css, /@media \(forced-colors: active\)/);
     const template = require('./support/source-text').indexPage();
     assert.ok(template.indexOf("js/host-identity.js") > template.indexOf("js/host-platform.js"));

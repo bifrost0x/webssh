@@ -40,7 +40,7 @@ func TestDefaults(t *testing.T) {
 	const want = `{"authentication_session_duration_minutes":30,"confirm_session_close":false,` +
 		`"disconnect_session_action":"retry","overview_dismissed":[],"overview_layout":"dashboard",` +
 		`"overview_panels":null,"overview_reachability":"manual","start_page":"overview",` +
-		`"sync_terminal_directory":true,"terminal_appearance":{},"theme":"glass"}`
+		`"sync_terminal_directory":true,"terminal_appearance":{},"theme":"volt"}`
 	if got := docJSON(t, u); got != want {
 		t.Errorf("defaults\n got %s\nwant %s", got, want)
 	}

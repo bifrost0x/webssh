@@ -116,7 +116,7 @@ test('monitoring warnings remain readable in every theme', async ({page}) => {
     await seedLinuxSession(page);
     await page.locator('#contextDiagnosticsTab').click();
     await expect(page.locator('#sessionDiagnosticsServiceCard')).toHaveClass(/warning/);
-    for (const theme of ['glass','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian']) {
+    for (const theme of ['glass','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']) {
         await page.evaluate(value => applyTheme(value), theme);
         for (const state of ['rest','hover','focus']) {
         if (state === 'rest') { await page.mouse.move(0,0); await page.locator('#contextDiagnosticsTab').focus(); }
@@ -137,7 +137,7 @@ test('monitoring warnings remain readable in every theme', async ({page}) => {
     await assertNoExternalRequests(page);
 });
 
-for (const theme of ['glass','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian']) {
+for (const theme of ['glass','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']) {
     // The tool journey does not depend on the theme: glass runs it in full at every
     // breakpoint; the other themes check that tools and tabs stay contained.
     const fullJourney = theme === 'glass';

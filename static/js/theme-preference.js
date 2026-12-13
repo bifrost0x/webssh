@@ -13,7 +13,9 @@
         'rose-gold',
         'cyberpunk-neon',
         'emerald-matrix',
-        'obsidian'
+        'obsidian',
+        'volt',
+        'letterpress'
     ]);
 
     // A custom theme is {id, name, base, colors}: a copy of the built-in theme
@@ -89,6 +91,28 @@
         if (element.getAttribute('data-theme') !== themeId) element.setAttribute('data-theme', themeId);
     }
 
+    // Runs update, which shows another theme, as a circle that opens from origin.
+    // Resolves once update has run, which is before the circle is complete.
+    function change(update, origin) {
+        const still = global.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (!document.startViewTransition || still || document.hidden) {
+            return update();
+        }
+        const box = origin?.getBoundingClientRect?.();
+        if (box?.width) {
+            document.documentElement.style.setProperty('--theme-x', `${box.left + box.width / 2}px`);
+            document.documentElement.style.setProperty('--theme-y', `${box.top + box.height / 2}px`);
+        }
+        // Controls take the new colours at once instead of fading behind the circle.
+        const root = document.documentElement;
+        root.setAttribute('data-theme-change', '');
+        // A skipped transition still runs update.
+        const transition = document.startViewTransition(update);
+        transition.ready.catch(() => {});
+        transition.finished.finally(() => root.removeAttribute('data-theme-change'));
+        return transition.updateCallbackDone;
+    }
+
     function isValid(themeId) {
         return THEMES.has(themeId);
     }
@@ -126,6 +150,7 @@
     global.ThemePreference = Object.freeze({
         COLORS,
         applyStored,
+        change,
         contrast,
         isValid,
         luminance,

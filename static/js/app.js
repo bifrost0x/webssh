@@ -1103,6 +1103,7 @@
         }
 
         const sessionId = SessionManager.createSession(data);
+        window.TerminalManager?.markArrival?.(sessionId);
         // Tell once per host and page load; reconnects of the same host stay quiet.
         if (!herdrFallbackNotified.has(data.profile_id)
                 && window.ProfileLauncherUtils?.herdrFellBack(window.ProfileManager?.getProfile?.(data.profile_id), data)) {
@@ -1791,6 +1792,7 @@
         if (!connectBtn) return;
         connectBtn.disabled = isLoading;
         spinner?.classList.toggle('hidden', !isLoading);
+        connectBtn.closest('.modal-content')?.toggleAttribute('data-connecting', isLoading);
     }
 
     function setFieldState(input, hintEl, message, isValid) {

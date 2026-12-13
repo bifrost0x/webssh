@@ -1193,6 +1193,14 @@ const TerminalManager = {
         return output.join('');
     },
 
+    // A new connection lights up its terminal once (interaction.css).
+    markArrival(terminalKey) {
+        const wrapper = this.terminals[terminalKey]?.element?.closest?.('.terminal-wrapper');
+        if (!wrapper) return;
+        wrapper.classList.add('session-arrived');
+        setTimeout(() => wrapper.classList.remove('session-arrived'), 1000);
+    },
+
     isTerminalKeyVisible(terminalKey) {
         const terminal = this.terminals[terminalKey];
         const wrapper = terminal?.element?.closest?.('.terminal-wrapper');

@@ -33,9 +33,10 @@
     <link rel="stylesheet" href="{{$.Asset "css/support-report.css"}}">
     {{if and (and $.AdminPanelEnabled $.User.IsAdmin) (not $.RecoveryMode)}}
     <link rel="stylesheet" href="{{$.Asset "css/customer-workflows.css"}}">
+    <link rel="stylesheet" href="{{$.Asset "css/interaction.css"}}">
     {{end}}
 </head>
-<body class="webssh-ui webssh-account" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "glass"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-ldap-managed="{{if $.LDAPManaged}}true{{else}}false{{end}}" data-recovery-mode="{{if $.RecoveryMode}}true{{else}}false{{end}}" data-account-mfa-enabled="{{if $.AccountMFAEnabled}}true{{else}}false{{end}}" data-recovery-enabled="{{if $.RecoveryCodesEnabled}}true{{else}}false{{end}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-tmux-close-action="{{$.TmuxCloseAction}}" data-authentication-session-duration-minutes="{{$.AuthenticationSessionDurationMinutes}}">
+<body class="webssh-ui webssh-account" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "volt"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-ldap-managed="{{if $.LDAPManaged}}true{{else}}false{{end}}" data-recovery-mode="{{if $.RecoveryMode}}true{{else}}false{{end}}" data-account-mfa-enabled="{{if $.AccountMFAEnabled}}true{{else}}false{{end}}" data-recovery-enabled="{{if $.RecoveryCodesEnabled}}true{{else}}false{{end}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-tmux-close-action="{{$.TmuxCloseAction}}" data-authentication-session-duration-minutes="{{$.AuthenticationSessionDurationMinutes}}">
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
     <header class="header">
         <div class="header-content">
@@ -107,7 +108,7 @@
                     <div class="theme-choice">
                         <select id="settingsThemeSelect" class="form-control settings-preference-control" data-custom-themes="{{$.CustomThemesJSON}}">
                             <optgroup label="Professional Themes" data-i18n-label="settings.professionalThemes">
-                                <option value="glass">Glass Ops</option><option value="werkbank">Werkbank / Sand</option><option value="solar">Solar Drift</option><option value="paper">Paper Ops</option><option value="noir">Noir Terminal</option><option value="arctic-ice">Arctic Ice</option><option value="rose-gold">Rose Gold</option><option value="obsidian">Obsidian</option>
+                                <option value="glass">Glass Ops</option><option value="werkbank">Werkbank / Sand</option><option value="solar">Solar Drift</option><option value="paper">Paper Ops</option><option value="noir">Noir Terminal</option><option value="arctic-ice">Arctic Ice</option><option value="rose-gold">Rose Gold</option><option value="obsidian">Obsidian</option><option value="volt">Volt Mesh</option><option value="letterpress">Letterpress</option>
                             </optgroup>
                             <optgroup label="Fun Themes" data-i18n-label="settings.funThemes">
                                 <option value="retro">Retro Future</option><option value="cyberpunk-neon">Cyberpunk Neon</option><option value="emerald-matrix">Emerald Matrix</option>

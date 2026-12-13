@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests } = require('./helpers');
+const { login, pageEntered, assertNoExternalRequests } = require('./helpers');
 
 test.describe('touch landscape navigation', () => {
     test.use({ hasTouch: true, viewport: { width: 844, height: 390 } });
@@ -30,6 +30,7 @@ test.describe('touch landscape navigation', () => {
             for (const viewport of [{ width: 390, height: 844 }, { width, height: 390 }]) {
                 await page.setViewportSize(viewport);
                 await expect(page.locator('body')).toHaveCSS('padding-left', '0px');
+                await pageEntered(page);
                 const geometry = await page.locator('.main-content').boundingBox();
                 expect(geometry.x).toBeLessThanOrEqual(1);
                 expect(geometry.width).toBeGreaterThanOrEqual(viewport.width - 2);
@@ -72,6 +73,7 @@ async function assertTopNavigation(page) {
         await button.click();
         await expect(button).toHaveClass(/active/);
     }
+    await pageEntered(page);
     const workspace = await page.locator('.main-content').boundingBox();
     const rail = await page.locator('.workspace-access-rail').boundingBox();
     expect(rail.width).toBeLessThanOrEqual(60);

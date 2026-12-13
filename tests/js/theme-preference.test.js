@@ -89,7 +89,7 @@ test('loading the helper without a body still exposes its validation API', () =>
     assert.equal(window.ThemePreference.isValid('invalid'), false);
 });
 
-for (const theme of ['glass', 'werkbank', 'arctic-ice']) {
+for (const theme of ['glass', 'werkbank', 'arctic-ice', 'volt', 'letterpress']) {
     test(`saved ${theme} preference remains distinct and is never migrated`, () => {
         const body = createBody({'data-theme': 'glass', 'data-use-theme-preference': ''});
         let writes = 0;

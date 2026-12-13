@@ -24,7 +24,7 @@ test('runtime policies save through reauthentication and explain deployment lock
  await expect(page.locator('#runtimeFeatureSettings')).toContainText('SERVER_OPERATIONS_ENABLED=false');
  for(const width of [390,1440,3440]){
   await page.setViewportSize({width,height:900});
-  for(const theme of ['glass','werkbank','paper','noir','solar','retro','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian']){
+  for(const theme of ['glass','werkbank','paper','noir','solar','retro','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']){
    await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }

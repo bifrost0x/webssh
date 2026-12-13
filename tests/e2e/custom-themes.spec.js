@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot, THEMES} = require('./helpers');
 
 const color = (page, name) => page.locator(`#themeEditor [data-color="${name}"]`);
 const cssVar = (page, name) => page.evaluate(variable => getComputedStyle(document.body).getPropertyValue(variable).trim(), name);
@@ -174,7 +174,9 @@ test('borders, terminal and the ready state follow the same rules in every built
         expect(value.border, `${theme} border`).toBeGreaterThan(1.45);
         expect(value.strong, `${theme} strong border`).toBeGreaterThan(2.95);
         expect(value.ready, `${theme} ready`).toBeGreaterThan(4.5);
-        expect(value.terminal, `${theme} terminal next to the surface`).toBeLessThan(1.25);
+        // Letterpress sets a dark terminal on light paper on purpose.
+        if (theme === 'letterpress') expect(value.terminal, `${theme} terminal next to the surface`).toBeGreaterThan(12);
+        else expect(value.terminal, `${theme} terminal next to the surface`).toBeLessThan(1.25);
     }
 });
 
@@ -202,7 +204,7 @@ test('a copy of every built-in theme can be saved as it is and fits a phone', as
     await page.setViewportSize({width: 360, height: 780});
     await page.goto('/settings#preferences');
     const values = await page.locator('#settingsThemeSelect optgroup:not([id]) option').evaluateAll(options => options.map(option => option.value));
-    expect(values).toHaveLength(11);
+    expect([...values].sort()).toEqual([...THEMES].sort());
     for (const theme of values) {
         await page.locator('#settingsThemeSelect').selectOption(theme);
         await expect(page.locator('#settingsThemeSelect')).toBeEnabled();

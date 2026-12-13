@@ -1,12 +1,12 @@
-// The vendored highlight style is dark. In the light theme every token and
+// The vendored highlight style is dark. In the light themes every token and
 // line number of a file preview keeps a contrast of at least 4.5:1, and the plain text does in
 // every theme. The dark themes keep the vendored token colours.
 const { test, expect } = require('playwright/test');
 const { login, reviewScreenshot } = require('./helpers');
 
-const LIGHT_THEMES = new Set(['paper']);
+const LIGHT_THEMES = new Set(['paper', 'letterpress']);
 const THEMES = ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold',
-    'cyberpunk-neon', 'emerald-matrix', 'obsidian'];
+    'cyberpunk-neon', 'emerald-matrix', 'obsidian', 'volt', 'letterpress'];
 
 const SAMPLE = [
     '// line comment',

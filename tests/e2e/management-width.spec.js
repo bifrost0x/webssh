@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, assertNoExternalRequests, pageEntered, reviewScreenshot} = require('./helpers');
 
 test('management surfaces align with the header and give each automation stage the shared working width', async ({page}, info) => {
     await login(page, 'e2e_admin', {workspace:false});
@@ -12,6 +12,7 @@ test('management surfaces align with the header and give each automation stage t
             ['automation','#automationNavBtn','#automationNativeView .automation-main'],
         ]) {
             await page.locator(button).click();
+            await pageEntered(page);
             const panel = page.locator(surface).filter({visible:true});
             const box = await panel.boundingBox();
             expect(Math.abs(box.x-header.x), name).toBeLessThanOrEqual(1);

@@ -567,6 +567,110 @@ body[data-theme="obsidian"] {
     --theme-background-opacity: 0.055;
 }
 
+body[data-theme="volt"] {
+    --bg-primary: #06090a;
+    --bg-secondary: #0c1112;
+    --bg-tertiary: #131a1b;
+    --bg-hover: #1d2728;
+    --bg-modal: rgba(9, 13, 14, 0.97);
+    --bg-gradient: linear-gradient(145deg, #06090a 0%, #10170f 100%);
+    --bg-active: rgba(198, 255, 61, 0.1);
+    --text-primary: #ecf0ea;
+    --text-secondary: #a8b3ad;
+    --text-muted: #8b9791;
+    --border-color: #2d3939;
+    --border-hover: #65736e;
+    --accent-primary: #c6ff3d;
+    --accent-primary-glow: rgba(198, 255, 61, 0.18);
+    --accent-secondary: #a8e024;
+    --accent-tertiary: #49cffc;
+    --success-color: #2fecac;
+    --warning-color: #f9e03f;
+    --error-color: #ff5f79;
+    --info-color: #49cffc;
+    --btn-primary-gradient-end: #a8e024;
+    --btn-primary-text: #06090a;
+    --btn-danger-gradient-end: #e8405f;
+    --btn-danger-text: #06090a;
+    --btn-primary-shadow: rgba(198, 255, 61, 0.14);
+    --btn-primary-shadow-hover: rgba(198, 255, 61, 0.24);
+    --accent-on-text: #06090a;
+    --term-background: #090d0e;
+    --term-selection: #5c7a1e;
+    --term-foreground: #dfe6e1;
+    --term-black: #1c2526;
+    --term-red: #ff6f86;
+    --term-green: #a8e024;
+    --term-yellow: #f3dc4a;
+    --term-blue: #5fb9fa;
+    --term-magenta: #c49bff;
+    --term-cyan: #3fdcc0;
+    --term-white: #cfd8d2;
+    --term-bright-black: #6f7d77;
+    --term-bright-red: #ff9aab;
+    --term-bright-green: #c6ff3d;
+    --term-bright-yellow: #fbee8a;
+    --term-bright-blue: #93c8f7;
+    --term-bright-magenta: #dab9f8;
+    --term-bright-cyan: #86f0dc;
+    --term-bright-white: #ffffff;
+    --theme-background-image-source: url("../images/theme-scenes/volt-mesh.webp?v=ef8ae983b5c26b7e");
+    --theme-background-opacity: 0.1;
+}
+
+/* A light theme with a dark terminal. */
+body[data-theme="letterpress"] {
+    --bg-primary: #ede9df;
+    --bg-secondary: #f7f4ec;
+    --bg-tertiary: #e2ddd0;
+    --bg-hover: #dcd6c8;
+    --bg-modal: rgba(247, 244, 236, 0.98);
+    --bg-gradient: linear-gradient(145deg, #f2efe6 0%, #e6e1d5 100%);
+    --bg-active: rgba(162, 63, 32, 0.12);
+    --text-primary: #11110f;
+    --text-secondary: #3a3b35;
+    --text-muted: #55574f;
+    --border-color: #c4bfb0;
+    --border-hover: #7d7768;
+    --accent-primary: #a23f20;
+    --accent-primary-glow: rgba(162, 63, 32, 0.2);
+    --accent-secondary: #155f9e;
+    --accent-tertiary: #2a6238;
+    --success-color: #2a6238;
+    --warning-color: #715000;
+    --error-color: #a3142e;
+    --btn-primary-gradient-end: #8a3318;
+    --btn-primary-text: #ffffff;
+    --btn-primary-shadow: rgba(162, 63, 32, 0.2);
+    --btn-primary-shadow-hover: rgba(162, 63, 32, 0.32);
+    --accent-on-text: #ffffff;
+    --shadow-sm: 0 1px 3px rgba(43, 38, 28, 0.08);
+    --shadow-md: 0 4px 12px rgba(43, 38, 28, 0.1);
+    --shadow-lg: 0 8px 24px rgba(43, 38, 28, 0.12);
+    --term-background: #0d0f10;
+    --term-cursor: #ef7650;
+    --term-selection: #98513a;
+    --term-foreground: #f4f1e9;
+    --term-black: #25292b;
+    --term-red: #f0705c;
+    --term-green: #8fbf7f;
+    --term-yellow: #dfb35c;
+    --term-blue: #57a8ff;
+    --term-magenta: #cf9bd6;
+    --term-cyan: #6fc3c9;
+    --term-white: #d8d4c9;
+    --term-bright-black: #7d807c;
+    --term-bright-red: #ff9a86;
+    --term-bright-green: #afd9a0;
+    --term-bright-yellow: #f0cd86;
+    --term-bright-blue: #8cc4ff;
+    --term-bright-magenta: #e2bbe7;
+    --term-bright-cyan: #98dce1;
+    --term-bright-white: #fffdf7;
+    --theme-background-image-source: url("../images/theme-scenes/letterpress-sheets.webp?v=bd64250a87c2ab40");
+    --theme-background-opacity: 0.1;
+}
+
 body:is([data-theme="glass"], [data-theme="solar"], [data-theme="paper"], [data-theme="noir"], [data-theme="arctic-ice"], [data-theme="rose-gold"], [data-theme="obsidian"]) .main-content,
 body:is([data-theme="glass"], [data-theme="solar"], [data-theme="paper"], [data-theme="noir"], [data-theme="arctic-ice"], [data-theme="rose-gold"], [data-theme="obsidian"]) .terminal-pane {
     background-image: var(--theme-background-image);
@@ -4185,22 +4289,22 @@ select {
     padding: 0;
 }
 
-/* The vendored highlight style is dark; the light theme gets darker token
+/* The vendored highlight style is dark; the light themes get darker token
    colours (GitHub light, high contrast) and a lighter line-number gutter so
    every token and number keeps 4.5:1. */
-body[data-theme="paper"] .preview-content .hljs,
-body[data-theme="paper"] .preview-content :is(.hljs-subst, .hljs-emphasis, .hljs-strong) { color: var(--text-primary); }
-body[data-theme="paper"] .preview-content :is(.hljs-doctag, .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-variable.language_) { color: #a0111f; }
-body[data-theme="paper"] .preview-content :is(.hljs-title, .hljs-title.class_, .hljs-title.class_.inherited__, .hljs-title.function_) { color: #622cbc; }
-body[data-theme="paper"] .preview-content :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id, .hljs-variable, .hljs-section) { color: #0349b4; }
-body[data-theme="paper"] .preview-content :is(.hljs-meta .hljs-string, .hljs-regexp, .hljs-string) { color: #032563; }
-body[data-theme="paper"] .preview-content :is(.hljs-built_in, .hljs-symbol) { color: #702c00; }
-body[data-theme="paper"] .preview-content :is(.hljs-code, .hljs-comment, .hljs-formula) { color: #4b5765; }
-body[data-theme="paper"] .preview-content :is(.hljs-name, .hljs-quote, .hljs-selector-pseudo, .hljs-selector-tag) { color: #024c1a; }
-body[data-theme="paper"] .preview-content .hljs-bullet { color: #4e2c00; }
-body[data-theme="paper"] .preview-content .hljs-addition { color: #024c1a; background-color: #dafbe1; }
-body[data-theme="paper"] .preview-content .hljs-deletion { color: #86061d; background-color: #ffebe9; }
-body[data-theme="paper"] .preview-line-numbers { background: rgba(0, 0, 0, 0.06); color: var(--text-secondary); }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content .hljs,
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content :is(.hljs-subst, .hljs-emphasis, .hljs-strong) { color: var(--text-primary); }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content :is(.hljs-doctag, .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-variable.language_) { color: #a0111f; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content :is(.hljs-title, .hljs-title.class_, .hljs-title.class_.inherited__, .hljs-title.function_) { color: #622cbc; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id, .hljs-variable, .hljs-section) { color: #0349b4; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content :is(.hljs-meta .hljs-string, .hljs-regexp, .hljs-string) { color: #032563; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content :is(.hljs-built_in, .hljs-symbol) { color: #702c00; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content :is(.hljs-code, .hljs-comment, .hljs-formula) { color: #4b5765; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content :is(.hljs-name, .hljs-quote, .hljs-selector-pseudo, .hljs-selector-tag) { color: #024c1a; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content .hljs-bullet { color: #4e2c00; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content .hljs-addition { color: #024c1a; background-color: #dafbe1; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-content .hljs-deletion { color: #86061d; background-color: #ffebe9; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-line-numbers { background: rgba(0, 0, 0, 0.06); color: var(--text-secondary); }
 
 .preview-truncated {
     display: flex;

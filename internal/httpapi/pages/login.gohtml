@@ -18,9 +18,10 @@
     <link rel="stylesheet" href="{{$.Asset "css/midnight-ui.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/branding.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/theme-scenes.css"}}">
+    <link rel="stylesheet" href="{{$.Asset "css/interaction.css"}}">
     <script src="{{$.Asset "js/branding.js"}}" defer></script>
 </head>
-<body class="webssh-ui webssh-auth" data-theme="glass" data-use-theme-preference data-defer-theme-background{{if $.LoginContinuation}} data-login-continuation="{{$.LoginContinuation}}"{{end}}>
+<body class="webssh-ui webssh-auth" data-theme="volt" data-use-theme-preference data-defer-theme-background{{if $.LoginContinuation}} data-login-continuation="{{$.LoginContinuation}}"{{end}}>
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
 
     <div class="auth-shell">
@@ -328,6 +329,7 @@
 
     <script src="{{$.Asset "js/i18n-auth.js"}}"></script>
     <script src="{{$.Asset "js/auth.js"}}"></script>
+    <script src="{{$.Asset "js/theme-scene.js"}}" defer></script>
     <script src="{{$.Asset "js/security-ui.js"}}"></script>
     <script src="{{$.Asset "js/http-client.js"}}"></script>
     <script src="{{$.Asset "js/webauthn.js"}}"></script>

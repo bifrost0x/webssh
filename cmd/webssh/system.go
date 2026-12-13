@@ -263,6 +263,11 @@ func (s *system) buildCore(ctx context.Context, in bootInput) error {
 	if err := s.syncSettingsEnvironment(ctx); err != nil {
 		return err
 	}
+	if moved, err := s.settings.AdoptDefaultTheme(ctx); err != nil {
+		return fmt.Errorf("default theme: %w", err)
+	} else if moved > 0 {
+		s.log.Info("accounts with the previous default theme use the new one", "accounts", moved)
+	}
 	app, err := s.settings.App(ctx)
 	if err != nil {
 		return fmt.Errorf("application settings: %w", err)

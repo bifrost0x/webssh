@@ -36,7 +36,10 @@
 .host-platform-icon[data-platform="linux"] { --platform-ink-dark: #ebce65; --platform-ink-light: #786000; }
 .host-platform-icon[data-platform="apple"] { --platform-ink-dark: #d6dce3; --platform-ink-light: #515b67; }
 .host-platform-icon[data-platform="freebsd"] { --platform-ink-dark: #ff8585; --platform-ink-light: #a62e35; }
-body[data-theme="paper"] .host-platform-icon { color: var(--platform-ink-light, #4b5968); }
+/* Volt Mesh: the orange brands take a cooler tone next to its lime accent. */
+body[data-theme="volt"] .host-platform-icon[data-platform="proxmox"] { color: #c6ff3d; }
+body[data-theme="volt"] .host-platform-icon:is([data-platform="opnsense"], [data-platform="ubuntu"]) { color: #ff8ea0; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) .host-platform-icon { color: var(--platform-ink-light, #4b5968); }
 
 /* Service logos are drawn in the surrounding text colour; the tile behind them
    (tinted by the host role) belongs to the component that places them, which

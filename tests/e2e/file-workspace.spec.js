@@ -145,7 +145,7 @@ test('compact file toolbar actions retain accessible names', async ({ page }) =>
 
     const toolbar = page.locator('#fmLeftPane .fm-pane-toolbar');
     await expect(toolbar.locator('.fm-action-menu-more > summary')).toHaveAccessibleName('More…');
-    for (const theme of ['glass', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian']) {
+    for (const theme of ['glass', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian', 'volt', 'letterpress']) {
         await page.evaluate(value => applyTheme(value), theme);
         const ratio = await toolbar.locator('.fm-action-menu-new > summary').evaluate(el => {
             const luminance = color => color.match(/[\d.]+/g).slice(0, 3)

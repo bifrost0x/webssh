@@ -10,6 +10,7 @@ var (
 	Themes = []string{
 		"glass", "werkbank", "retro", "solar", "paper", "noir",
 		"arctic-ice", "rose-gold", "cyberpunk-neon", "emerald-matrix", "obsidian",
+		"volt", "letterpress",
 	}
 	StartPages               = []string{"overview", "workspaces"}
 	OverviewLayouts          = []string{"dashboard", "classic"}
@@ -28,7 +29,7 @@ var (
 
 // Defaults of this release for keys without a stored value.
 const (
-	DefaultTheme                   = "glass"
+	DefaultTheme                   = "volt"
 	DefaultStartPage               = "overview"
 	DefaultOverviewLayout          = "dashboard"
 	DefaultOverviewReachability    = "manual"

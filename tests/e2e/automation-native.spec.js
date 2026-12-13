@@ -24,7 +24,7 @@ test('native workflow shares step and target inspector and preserves hidden sele
  expect(saved.steps[0].command).toBe('uname -a');
  for(const [width,height] of [[360,560],[1280,720],[1920,1080],[3440,1440]]){
   await page.setViewportSize({width,height});
-  for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian']){
+  for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']){
    await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }

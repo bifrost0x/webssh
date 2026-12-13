@@ -14,7 +14,7 @@
     font-variant-numeric: tabular-nums;
     scrollbar-color: var(--ws2-border-strong) var(--ws2-canvas); scrollbar-width: thin;
 }
-body.webssh-ui[data-theme="paper"] { --ui-action-fg: #ffffff; }
+body.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) { --ui-action-fg: #ffffff; }
 body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #ffffff; --ui-action-hover: #0866b0; }
 
 /* Werkbank: a distinct navigation material above the quiet working surfaces. */

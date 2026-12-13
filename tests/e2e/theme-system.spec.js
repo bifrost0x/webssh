@@ -10,6 +10,8 @@ const THEME_IDS = [
     'arctic-ice',
     'rose-gold',
     'obsidian',
+    'volt',
+    'letterpress',
     'retro',
     'cyberpunk-neon',
     'emerald-matrix',
@@ -24,6 +26,8 @@ const PROFESSIONAL_THEME_BACKGROUNDS = {
     'arctic-ice': 'arctic-frost.webp',
     'rose-gold': 'rose-brushed-metal.webp',
     obsidian: 'obsidian-glass.webp',
+    volt: 'volt-mesh.webp',
+    letterpress: 'letterpress-sheets.webp',
 };
 
 const FUN_THEME_BACKGROUNDS = {
@@ -201,7 +205,7 @@ test('all themes share one typography system without moving the Settings Center'
     const baseline = await readThemeState(page);
 
     const selector = page.getByRole('combobox', { name: 'Theme' });
-    await expect(selector.locator('option')).toHaveCount(11);
+    await expect(selector.locator('option')).toHaveCount(THEME_IDS.length);
     expect(await selector.locator('option').evaluateAll(options => (
         options.map(option => option.value)
     ))).toEqual(THEME_IDS);

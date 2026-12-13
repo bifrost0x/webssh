@@ -8,7 +8,7 @@ test('Hosts management preserves platform colors in the actual host rows',async(
  await page.evaluate(() => new Promise(resolve => window.socket.emit('list_profiles', resolve)));
  await page.evaluate(()=>{const profile=ProfileManager.profiles[0];ProfileManager.setProfiles(['ubuntu','docker','proxmox','debian'].map(platform=>({...profile,id:platform,name:platform,platform_icon:platform})));});
  const icons=page.locator('#profileManagementList .profile-row-platform');await expect(icons).toHaveCount(4);
- for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian']){
+ for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']){
   await page.evaluate(t=>document.body.dataset.theme=t,theme);
   const colors=await icons.evaluateAll(items=>items.map(icon=>{const reference=HostPlatform.render({platform_icon:icon.dataset.platform});document.body.append(reference);const actual=getComputedStyle(icon).color,expected=getComputedStyle(reference).color;reference.remove();return {actual,expected};}));
   for(const color of colors)expect(color.actual).toBe(color.expected);
@@ -31,7 +31,7 @@ test('every platform retains contrast on every theme surface, including small se
     await page.setContent('<body class="webssh-ui webssh-shell"></body>');
     for (const sheet of assets.sheets) await page.addStyleTag({url: sheet});
     await page.addScriptTag({url: assets.script});
-    for (const theme of ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian']) {
+    for (const theme of ['glass', 'werkbank', 'retro', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian', 'volt', 'letterpress']) {
         const results = await page.evaluate(theme => {
             document.body.dataset.theme = theme;
             const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => v / 255)

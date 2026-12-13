@@ -15,7 +15,7 @@
             const svg = await artwork;
             if (!svg || current !== revision) return;
             const style = getComputedStyle(document.body);
-            const colored = svg.replace(/var\((--brand-[a-z-]+),\s*(#[a-f0-9]+)\)/gi,
+            const colored = svg.replace(/var\((--brand-[a-z-]+),\s*(#[a-f0-9]+|1)\)/gi,
                 (_match, property, fallback) => style.getPropertyValue(property).trim() || fallback);
             icon.href = `data:image/svg+xml,${encodeURIComponent(colored)}`;
         } catch {

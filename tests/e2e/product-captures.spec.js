@@ -5,6 +5,7 @@ const {
     assertNoExternalRequests,
     installSshConnectTrap,
     login,
+    pageEntered,
     openKeyManagement,
     THEMES,
 } = require('./helpers');
@@ -377,6 +378,7 @@ async function assertFileManagerIsContained(page) {
         const bounds = await page.locator('#sftpFileManager .modal-content').boundingBox();
         return bounds?.width || 0;
     }).toBeGreaterThan(1300);
+    await pageEntered(page);
     const geometry = await page.locator('#sftpFileManager').evaluate(modal => {
         const bounds = selector => {
             const rect = modal.querySelector(selector).getBoundingClientRect();
@@ -1061,7 +1063,7 @@ test('captures a contained multi-session workspace and the current theme menu', 
     await page.locator('#accountBtnHeader').click();
     await page.locator('#accountSettingsBtn').click();
     await expect(page).toHaveURL(/\/settings#preferences$/);
-    await expect(page.locator('#settingsThemeSelect option')).toHaveCount(11);
+    await expect(page.locator('#settingsThemeSelect option')).toHaveCount(THEMES.length);
     await expect(page.locator('#settingsThemeSelect option[value="werkbank"]')).toHaveText('Werkbank / Sand');
     await expect(page.locator('#settingsThemeSelect')).toContainText('Obsidian');
     const themeBounds = await page.locator('.settings-center-main').boundingBox();

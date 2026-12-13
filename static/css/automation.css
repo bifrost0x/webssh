@@ -264,8 +264,8 @@
  #automationNativeView *, #automationNativeView *::before { animation: none !important; transition: none !important; }
 }
 /* Native time and select affordances follow the actual palette. */
-body:not([data-theme="paper"]) [data-native-automation] { color-scheme: dark; }
-body[data-theme="paper"] [data-native-automation] { color-scheme: light; }
+body:not([data-theme="paper"]):not([data-theme="letterpress"]) [data-native-automation] { color-scheme: dark; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) [data-native-automation] { color-scheme: light; }
 /* A single editing surface moves forward through the numbered journey. */
 [data-native-automation] .automation-runbooks { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; border: 0; background: transparent; }
 [data-native-automation] .automation-library { display: block; grid-column: 1; border: 0; border-bottom: 1px solid var(--ws2-border); background: transparent; padding: 12px 0; margin-bottom: 24px; }

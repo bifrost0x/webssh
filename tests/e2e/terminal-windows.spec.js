@@ -407,7 +407,7 @@ for (const [language, label] of Object.entries({en: 'Minimize', de: 'Minimieren'
     });
 }
 
-for (const theme of ['glass', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'obsidian', 'retro', 'cyberpunk-neon', 'emerald-matrix']) {
+for (const theme of ['glass', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'obsidian', 'retro', 'cyberpunk-neon', 'emerald-matrix', 'volt', 'letterpress']) {
     test(`window frames inherit ${theme} and keep terminal content mounted`, async ({page}, testInfo) => {
         await enterWindowMode(page);
         await connect(page, 'win-alpha', 'alpha.example');

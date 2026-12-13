@@ -24,7 +24,7 @@
     const SOURCES = {
         background: '--ws2-canvas', surface: '--ws2-surface', panel: '--ws2-panel', border: '--ws2-border',
         text: '--ws2-text', text_secondary: '--ws2-text-secondary', accent: '--ws2-accent',
-        success: '--ws2-success', warning: '--ws2-warning', danger: '--ws2-danger', term_cursor: '--accent-primary',
+        success: '--ws2-success', warning: '--ws2-warning', danger: '--ws2-danger', term_cursor: '--term-cursor, var(--accent-primary)',
     };
     let saved = JSON.parse(select.dataset.customThemes || '[]');
     let draft = null;
@@ -97,7 +97,7 @@
     // be unreadable as well. Everything else is only pointed out.
     function check({base, colors}) {
         const surfaces = ['background', 'surface', 'panel'];
-        const light = base === 'paper';
+        const light = ['paper', 'letterpress'].includes(base);
         if (surfaces.some(color => themes.luminance(colors[color]) > 0.18 !== light)) {
             return {issue: t(light ? 'themeEditor.needsLight' : 'themeEditor.needsDark')};
         }

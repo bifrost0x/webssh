@@ -390,11 +390,14 @@
             }
             holder.dataset.mode = 'graph';
             const canvas = svg('svg', {viewBox: `0 0 ${layout.width} ${layout.height}`, class: 'od-topology-svg', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet'});
-            const edges = svg('g', {class: 'od-edges'});
+            const edges = svg('g', {class: 'od-edges', style: `transform-origin: ${layout.center.x}px ${layout.center.y}px`});
+            const packets = svg('g', {class: 'od-packets'});
             const nodes = svg('g', {class: 'od-nodes'});
+            // Opening the overview unfolds the drawing from its centre (interaction.css).
+            const fromCore = ({x, y}) => `--core-x: ${(layout.center.x - x).toFixed(1)}px; --core-y: ${(layout.center.y - y).toFixed(1)}px`;
             const hubById = new Map(layout.hubs.map(hub => [hub.key, hub]));
             layout.hubs.forEach(hub => {
-                edges.append(svg('path', {d: `M${layout.center.x} ${layout.center.y} L${hub.x} ${hub.y}`, class: 'od-edge od-edge-hub'}));
+                edges.append(svg('path', {d: `M${layout.center.x} ${layout.center.y} L${hub.x} ${hub.y}`, class: 'od-edge od-edge-hub', 'data-hub': hub.key}));
             });
             layout.nodes.forEach(item => {
                 const hub = hubById.get(item.hub);
@@ -403,9 +406,13 @@
                 edges.append(svg('path', {
                     d: `M${hub.x} ${hub.y} Q${middleX} ${hub.y} ${item.x} ${item.y}`,
                     class: `od-edge${live ? ' od-edge-live' : ''}`, 'data-dim': String(!matching.has(item.host.id)),
+                    'data-route-host': item.host.id, 'data-hub': item.hub,
                 }));
-                const group = svg('g', {class: 'od-node', 'data-state': item.host.state, 'data-dim': String(!matching.has(item.host.id)),
-                    transform: `translate(${item.x.toFixed(1)} ${item.y.toFixed(1)})`});
+                const group = svg('g', {class: 'od-node', 'data-route-host': item.host.id, 'data-state': item.host.state, 'data-dim': String(!matching.has(item.host.id)),
+                    transform: `translate(${item.x.toFixed(1)} ${item.y.toFixed(1)})`, style: fromCore(item)});
+                const route = `M${layout.center.x} ${layout.center.y} L${hub.x} ${hub.y} Q${middleX} ${hub.y} ${item.x} ${item.y}`;
+                packets.append(...['out', 'back'].map(way => svg('circle', {r: 3.5, class: 'od-packet', 'data-way': way, 'data-live': String(live),
+                    'data-route-host': item.host.id, style: `offset-path: path("${route}")`})));
                 const title = svg('title');
                 title.textContent = `${item.host.name} · ${item.host.destination} · ${stateLabel(item.host.state)}`;
                 group.append(title, svg('circle', {r: 14, class: 'od-node-halo'}), svg('circle', {r: 7, class: 'od-node-dot'}));
@@ -420,7 +427,7 @@
                 nodes.append(group);
             });
             layout.hubs.forEach(hub => {
-                const group = svg('g', {class: 'od-hub', 'data-kind': hub.kind, transform: `translate(${hub.x.toFixed(1)} ${hub.y.toFixed(1)})`});
+                const group = svg('g', {class: 'od-hub', 'data-kind': hub.kind, transform: `translate(${hub.x.toFixed(1)} ${hub.y.toFixed(1)})`, style: fromCore(hub)});
                 const text = hub.kind === 'direct' ? tw('routeDirect', 'Direct') : ['jump', 'socks'].includes(hub.kind) ? hub.name : (hub.hosts[0]?.profile?.socks_proxy_id ? t('connection.socksProxyMissing', 'SOCKS5 proxy missing') : t('overview.missingJump', 'Saved jump host unavailable'));
                 const width = Math.max(70, Math.min(170, text.length * 8 + 28));
                 group.append(svg('rect', {x: -width / 2, y: -16, width, height: 32, rx: 16, class: 'od-hub-box'}));
@@ -441,7 +448,7 @@
             const coreLabel = svg('text', {y: 5, 'text-anchor': 'middle', class: 'od-core-label'});
             coreLabel.textContent = 'WebSSH';
             core.append(coreLabel);
-            canvas.append(edges, nodes, core);
+            canvas.append(edges, packets, nodes, core);
             holder.replaceChildren(canvas);
             finishTopology(holder, hosts, layout);
         }
@@ -634,6 +641,15 @@
             }
         }
         const fitAllApps = () => hostList.querySelectorAll('.od-app-list').forEach(fitApps);
+        function traceRoute(element) {
+            const id = element?.dataset.hostId || element?.dataset.routeHost || null;
+            if (id === state.tracedId) return;
+            state.tracedId = id;
+            const parts = [...$('odTopology').querySelectorAll('.od-edge, .od-node, .od-packet')];
+            const hub = parts.find(part => id && part.dataset.routeHost === id && part.dataset.hub)?.dataset.hub;
+            parts.forEach(part => part.toggleAttribute('data-traced', Boolean(hub)
+                && (part.dataset.routeHost === id || (part.dataset.hub === hub && !part.dataset.routeHost))));
+        }
         function hostCard(host) {
             const identity = identityOf(host);
             const {role} = identity;
@@ -1312,6 +1328,11 @@
             $('odTopology').addEventListener('click', event => {
                 if (!event.target.closest?.('.od-node') && filtered()) resetFilters();
             });
+            // The host under the pointer or with the focus, as a card or on the map, shows its route.
+            for (const type of ['pointerover', 'focusin']) view.addEventListener(type, event => {
+                traceRoute(event.target.closest?.('.od-node, .od-host'));
+            });
+            view.addEventListener('pointerleave', () => traceRoute(null));
             $('overviewHostFilter')?.addEventListener('click', () => { resetFilters(); search.focus(); });
             // The status pill leads to what needs attention.
             $('overviewStatusButton')?.addEventListener('click', () => {

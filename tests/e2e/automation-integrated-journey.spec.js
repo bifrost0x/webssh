@@ -17,7 +17,7 @@ test('workflow command-set copies, overview log links and reachable stage action
   const button=page.locator('#reviewWorkspace');await button.scrollIntoViewIfNeeded();
   const rect=await button.boundingBox();expect(rect.y+rect.height).toBeLessThanOrEqual(size.height);expect(rect.y).toBeGreaterThanOrEqual(0);
   expect(await button.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
-  for(const theme of ['glass','retro','solar','paper','noir','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','werkbank','arctic-ice']){
+  for(const theme of ['glass','retro','solar','paper','noir','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','werkbank','arctic-ice','volt','letterpress']){
    await page.evaluate(t=>document.body.dataset.theme=t,theme);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
    await expect(button).toBeInViewport();
