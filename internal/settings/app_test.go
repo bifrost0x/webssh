@@ -109,6 +109,21 @@ func TestEffectiveLegacyValues(t *testing.T) {
 	}
 }
 
+// A number outside the range of every int counts as not stored.
+func TestOversizedNumberFallsBackToTheDefault(t *testing.T) {
+	s, db := newService(t, Environment{AuditBackupCount: 5})
+	for _, v := range []string{"2147483648", "-2147483649", "4294967299"} {
+		if err := db.Write(t.Context(), func(tx *store.Tx) error {
+			return putApp(t.Context(), tx, "audit_backup_count", jsontext.Value(v), SourceAdmin, "", 1)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if a, err := s.App(t.Context()); err != nil || a.AuditBackupCount != 5 {
+			t.Errorf("%s: %d, %v", v, a.AuditBackupCount, err)
+		}
+	}
+}
+
 func TestMaterialisePolicies(t *testing.T) {
 	s, db := newService(t, Environment{})
 	var got []Materialised

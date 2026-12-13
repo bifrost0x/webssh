@@ -277,7 +277,7 @@ body.webssh-ui[data-theme="glass"] {
 .webssh-ui :is(.overview-card, .overview-host-entry, .overview-host-list, .overview-row, .overview-row-title,
     .profile-management-section, .profile-management-item, .theme-background-controls) { min-width: 0; max-width: 100%; }
 .overview-host-entry { position: relative; }
-.connection-overview .overview-host-entry .overview-row { width: 100%; padding-right: 38px; }
+#connectionOverview .overview-host-entry .overview-row { width: 100%; padding-right: 38px; }
 .overview-host-move { position: absolute; right: 4px; top: 4px; z-index: 3; }
 .overview-host-move summary { display: grid; place-items: center; width: 30px; height: 30px; cursor: pointer; border-radius: 5px; color: var(--ws2-text-secondary); }
 .overview-host-move summary:hover { background: var(--ws2-raised); }
@@ -302,7 +302,7 @@ body[data-custom-background] .terminal-grid.window-mode { background-image: var(
 @media (max-width: 767px), (pointer: coarse) {
     .overview-host-move summary { width: 44px; height: 44px; }
     .overview-host-move select { top: 44px; }
-    .connection-overview .overview-host-entry .overview-row { padding-right: 52px; }
+    #connectionOverview .overview-host-entry .overview-row { padding-right: 52px; }
 }
 
 /* Compact cards keep DOM/keyboard order while filling gaps below short groups. */

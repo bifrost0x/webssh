@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"fmt"
+	"math"
 
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -127,7 +128,7 @@ func effectiveApp(rows map[string]appRow, env Environment) App {
 	isFalse := func(key string) bool { v, ok := boolean(key); return ok && !v }
 	integer := func(key string, def int) int {
 		if r, ok := rows[key]; ok {
-			if n, ok := asInt(r.value); ok {
+			if n, ok := asInt(r.value); ok && n >= math.MinInt32 && n <= math.MaxInt32 {
 				return int(n)
 			}
 		}

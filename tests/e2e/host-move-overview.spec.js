@@ -106,3 +106,22 @@ test('large host stores populate only the open move menu', async ({page}) => {
     await expect(page.locator('.overview-host-move option')).toHaveCount(0);
     await assertNoExternalRequests(page);
 });
+
+for (const width of [390, 1600]) {
+    test(`the classic overview keeps its controls apart at ${width}px`, async ({page}) => {
+        await page.setViewportSize({width, height: 900});
+        await classicLogin(page);
+        const entry = page.locator('#overviewHosts .overview-host-entry').first();
+        const open = await entry.locator('.overview-row > .material-icons:last-child').boundingBox();
+        const move = await entry.locator('.overview-host-move summary').boundingBox();
+        expect(open.x + open.width).toBeLessThanOrEqual(move.x);
+        const heading = await page.locator('.overview-heading').boundingBox();
+        expect((await page.locator('#overviewTitle').boundingBox()).x - heading.x).toBeGreaterThanOrEqual(12);
+        if (width > 1000) {
+            const divider = await page.locator('.header-divider').boundingBox();
+            const search = await page.locator('#shellSearchBtn').boundingBox();
+            expect(Math.abs(divider.y + divider.height / 2 - search.y - search.height / 2)).toBeLessThanOrEqual(2);
+        }
+        await assertNoExternalRequests(page);
+    });
+}
