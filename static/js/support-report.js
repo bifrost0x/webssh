@@ -95,7 +95,7 @@
         dialog.addEventListener('close', () => {
             controller?.abort(); report = ''; dialog.remove(); trigger.focus();
         }, {once: true});
-        document.body.append(dialog); dialog.showModal(); area.focus();
+        document.body.prepend(dialog); dialog.showModal(); area.focus();
     }
     document.querySelectorAll('[data-support-report]').forEach(button => button.addEventListener('click', openReport));
 }());

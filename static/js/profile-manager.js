@@ -2505,7 +2505,7 @@ const ProfileManager = {
                 opener?.focus?.();
                 resolve(answer);
             }, {once: true});
-            document.body.append(dialog);
+            document.body.prepend(dialog);
             dialog.showModal();
             input.focus();
         });

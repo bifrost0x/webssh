@@ -141,7 +141,7 @@
             actions.append(cancel, accept);
             form.append(label, actions);
             dialog.append(form);
-            document.body.append(dialog);
+            document.body.prepend(dialog); // not last, see confirm-dialog.js
             let result = null;
             cancel.onclick = () => dialog.close();
             form.onsubmit = event => {
@@ -1062,7 +1062,7 @@
             cancel.type = 'button';
             actions.append(create, cancel);
             dialog.append(title, destination, search, list, detail, status, actions);
-            document.body.append(dialog);
+            document.body.prepend(dialog);
             let selected = null,
                 choosing = false;
             const current = () => dialog.isConnected && dialog.open && isCurrent();

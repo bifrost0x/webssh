@@ -62,7 +62,7 @@
             this.dialog.addEventListener('close', () => this.close());
             this.onDisconnect = () => { this.disconnected = true; this.state = 'unknown'; this.pending = false; this.status.textContent = this.t('fm.jobDisconnected', 'Connection lost. The final result is unknown. Refresh before another change.'); this.update(); };
             manager.socket.on?.('disconnect', this.onDisconnect);
-            document.body.appendChild(this.dialog);
+            document.body.prepend(this.dialog);
             this.dialog.showModal();
             this.modeInputs.file.focus();
             this.monitor = setInterval(() => {

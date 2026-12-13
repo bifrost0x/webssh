@@ -63,3 +63,39 @@ test('host cards in the workspace count an assigned saved password as saved', as
     await expect(action('ops-second')).toHaveText('Password needed · Connect');
     await assertNoExternalRequests(page);
 });
+
+// Bitwarden appends its menu to the page and keeps it last there: every element
+// that follows is moved before it, which takes a modal dialog out of the top layer.
+test('the identity question stays on top and usable next to the Bitwarden menu', async ({page}) => {
+    await page.route('**/api/credentials/state', route => route.fulfill({json: {enabled: true,
+        credentials: [{id: 'named-test', name: 'Connection password', uses: [{id: 'password-review', valid: true}]}],
+        profiles: [{id: 'password-review', host: 'password.local', port: 22, username: 'passworduser', auth_type: 'password',
+            credential_id: 'named-test', credential_status: 'ready'}]}}));
+    await page.route('**/api/credentials/intents', route => route.fulfill({json: {intent: 'intent'}}));
+    await page.route('**/api/credentials/authorize-target', route => (route.request().headers()['x-webssh-step-up'] === 'grant'
+        ? route.fulfill({json: {credential_target_token: 'target-token'}})
+        : route.fulfill({status: 403, json: {code: 'step_up_required', error: 'Confirm your identity to continue.'}})));
+    await page.route('**/api/account/step-up/intents', route => route.fulfill({json: {intent: 'step-up', methods: ['password'], preferred_method: 'password'}}));
+    await page.route('**/api/account/step-up/password', route => route.fulfill({json: {grant: 'grant'}}));
+    await login(page, 'e2e_admin', {workspace: false});
+    await installSshConnectTrap(page);
+    await page.evaluate(() => {
+        const menu = document.createElement('password-manager-menu');
+        menu.setAttribute('popover', 'manual');
+        document.body.append(menu);
+        menu.showPopover();
+        new MutationObserver(() => {
+            const last = document.body.lastElementChild;
+            if (last !== menu) document.body.insertBefore(last, menu);
+        }).observe(document.body, {childList: true});
+    });
+
+    await page.locator('[data-host-id="password-review"] .od-connect').first().click();
+    const question = page.locator('.credential-question');
+    await expect(question).toBeVisible();
+    expect(await question.evaluate(dialog => dialog.matches(':modal'))).toBe(true);
+    await question.locator('input').fill('account-password');
+    await question.getByRole('button', {name: 'Confirm', exact: true}).click();
+    await expect.poll(() => page.evaluate(() => window.__sshConnectAttempts.length)).toBe(1);
+    expect((await page.evaluate(() => window.__sshConnectAttempts))[0].payload.credential_target_token).toBe('target-token');
+});

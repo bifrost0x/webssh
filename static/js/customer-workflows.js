@@ -62,7 +62,7 @@
             const heading = el('h2', title); heading.id='customerDialogTitle'; modal.setAttribute('aria-labelledby', heading.id);
             const header=el('header','','customer-dialog-header');header.append(heading,button(t('close'),()=>modal.close()));modal.body=el('div','','customer-dialog-body');modal.footer=el('footer','','customer-dialog-footer');modal.append(header,modal.body,modal.footer);
             modal.addEventListener('close', () => { modal.remove(); previous?.focus(); }, {once:true});
-            document.body.append(modal); modal.showModal(); return modal;
+            document.body.prepend(modal); modal.showModal(); return modal;
         }
         function report(modal, error) {
             let status=modal.querySelector('[role="alert"]'); if (!status) { status=el('p','','customer-feedback');status.role='alert';modal.body.prepend(status); }
