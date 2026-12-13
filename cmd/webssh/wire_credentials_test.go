@@ -318,7 +318,7 @@ func TestEditWithPasswordIsAtomic(t *testing.T) {
 	_ = json.Unmarshal(saved, &rec)
 	host := func() string {
 		profiles, err := sys.hosts.Profiles(t.Context(), 1)
-		if err != nil || len(profiles) != 2 {
+		if err != nil || len(profiles) != 1 {
 			t.Fatalf("profiles %v %v", profiles, err)
 		}
 		var p struct {
