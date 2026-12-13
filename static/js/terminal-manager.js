@@ -516,6 +516,23 @@ const TerminalManager = {
         }, {once: true});
     },
 
+    // Pastes on a right click. As for selection, a plain click belongs to a
+    // remote program that tracks the mouse, and Shift takes it back. Without
+    // such a program, Shift keeps the browser menu. The browser menu also stays
+    // where the page cannot read the clipboard, such as on plain HTTP.
+    handleRightClickPaste(event, sessionId, terminal) {
+        const programUsesMouse = terminal.modes.mouseTrackingMode !== 'none';
+        if (event.button !== 2 || event.pointerType === 'touch'
+            || event.shiftKey !== programUsesMouse
+            || typeof navigator.clipboard?.readText !== 'function'
+            || window.BrowserPreferences?.get('terminalPasteOnRightClick', 'off') !== 'on') return;
+        event.preventDefault();
+        event.stopPropagation();
+        // A right click does not activate a split pane on its own.
+        if (SessionManager.getActiveSession() !== sessionId) SessionManager.switchSession(sessionId);
+        window.TerminalPasteGuard?.pasteClipboard(sessionId, terminal);
+    },
+
     // The only chords WebSSH takes from the remote program. Returns false for
     // them, which keeps xterm from sending anything.
     handleAppShortcut(event) {
@@ -755,6 +772,7 @@ const TerminalManager = {
             terminal.element.addEventListener('contextmenu', event => {
                 this.handleHerdrContextMenu(event, terminal, this.herdrMouseMenus[key]);
             });
+            terminal.element.addEventListener('contextmenu', event => this.handleRightClickPaste(event, sessionId, terminal), true);
             terminal.element.addEventListener('mousedown', event => this.handleSelectionStart(event, terminal), true);
         }
 

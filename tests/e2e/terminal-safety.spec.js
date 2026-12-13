@@ -1,8 +1,8 @@
 const {test, expect} = require('playwright/test');
-const {login, reviewScreenshot} = require('./helpers');
+const {login, openWorkspace, reviewScreenshot, waitForInventory} = require('./helpers');
 
-async function setup(page) {
-    await login(page);
+async function setup(page, signIn = true) {
+    if (signIn) await login(page);
     await page.evaluate(() => {
         const emit = window.socket.emit.bind(window.socket);
         window.__terminalInputs = [];
@@ -251,4 +251,80 @@ test('broadcast control paste and recipient changes cancel without sending or cl
     await expect(page.locator('#terminalPasteDialog')).not.toBeVisible();
     expect(await inputs(page)).toEqual([]);
     await expect(page.locator('#broadcastInput')).toHaveValue('printf test\u001b[31m');
+});
+
+test('the right mouse button pastes only after the setting is turned on', async ({page}) => {
+    const enable = async () => {
+        await page.goto('/settings#preferences');
+        const input = page.locator('#pasteOnRightClickInput');
+        await expect(input).not.toBeChecked();
+        await input.check();
+        await expect(page.locator('#settingsPreferenceStatus')).toHaveText('Setting saved.');
+        await page.reload();
+        await expect(input).toBeChecked();
+        await page.goto('/');
+        await waitForInventory(page);
+    };
+    // Reports whether the browser menu would open.
+    const rightClick = async (id, modifiers = []) => {
+        await page.evaluate(() => {
+            window.__browserMenu = new Promise(resolve => window.addEventListener('contextmenu',
+                event => setTimeout(() => resolve(!event.defaultPrevented)), {once: true, capture: true}));
+        });
+        await page.locator(`#terminal-${id} .xterm-screen`).click({button: 'right', modifiers, position: {x: 40, y: 40}});
+        return page.evaluate(() => window.__browserMenu);
+    };
+    const clipboard = text => page.evaluate(text => {
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: text === null
+            ? undefined : {readText: async () => text}});
+    }, text);
+    const write = text => page.evaluate(text => new Promise(resolve => TerminalManager.terminals['safe-one'].write(text, resolve)), text);
+    // Mouse reports are input as well; only pasted text counts here.
+    const pasted = async () => (await inputs(page)).map(item => [item.session_id, item.data]).filter(([, data]) => !data.startsWith('\u001b[<'));
+
+    await setup(page);
+    await clipboard('pwd');
+    expect(await rightClick('safe-one')).toBe(true);
+    expect(await pasted()).toEqual([]);
+
+    await enable();
+    await openWorkspace(page);
+    await setup(page, false);
+    await clipboard('pwd');
+    expect(await rightClick('safe-one', ['Shift'])).toBe(true);
+    expect(await pasted()).toEqual([]);
+    expect(await rightClick('safe-one')).toBe(false);
+    await expect.poll(pasted).toEqual([['safe-one', 'pwd']]);
+
+    // Without clipboard access, as on plain HTTP, the browser menu stays.
+    await clipboard(null);
+    expect(await rightClick('safe-one')).toBe(true);
+
+    await clipboard('one\ntwo');
+    await rightClick('safe-one');
+    await expect(page.locator('#terminalPasteDialog')).toBeVisible();
+    await page.locator('#terminalPasteCancel').click();
+    expect(await pasted()).toHaveLength(1);
+
+    // tmux and other programs that use the mouse keep the plain right click.
+    await clipboard('id');
+    await write('\u001b[?1000h\u001b[?1006h');
+    await rightClick('safe-one');
+    expect(await pasted()).toHaveLength(1);
+    expect(await rightClick('safe-one', ['Shift'])).toBe(false);
+    await expect.poll(pasted).toEqual([['safe-one', 'pwd'], ['safe-one', 'id']]);
+    await write('\u001b[?1000l');
+
+    // In a split view the text goes to the terminal under the pointer.
+    await page.evaluate(() => SessionManager.setSplitLayout(2));
+    await connect(page, 'safe-two', 'beta.example');
+    await page.evaluate(() => {
+        SessionManager.assignSessionToPane('safe-one', 0);
+        SessionManager.assignSessionToPane('safe-two', 1);
+        SessionManager.switchSession('safe-one');
+    });
+    await clipboard('ls');
+    await rightClick('safe-two');
+    await expect.poll(async () => (await pasted()).at(-1)).toEqual(['safe-two', 'ls']);
+    expect(await page.evaluate(() => SessionManager.getActiveSession())).toBe('safe-two');
 });

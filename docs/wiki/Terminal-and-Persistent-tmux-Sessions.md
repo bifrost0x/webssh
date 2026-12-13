@@ -38,6 +38,15 @@ this browser and off by default; `Ctrl+C` keeps working as described above.
 While a program such as tmux, Vim or Herdr uses the mouse itself, hold `Shift`
 to select text.
 
+To paste with the right mouse button, turn on **Paste with the right mouse
+button** in the same place. It is also stored in this browser and off by
+default. `Shift` and a right click open the browser menu. While a program uses
+the mouse itself, which includes persistent tmux sessions, a plain right click
+goes to that program, and `Shift` and a right click paste. Firefox always opens
+its own menu with `Shift`, and may ask you to confirm each paste. The browser
+allows WebSSH to read the clipboard only over HTTPS or on `localhost`; elsewhere
+the right click keeps opening the browser menu.
+
 ### Keyboard shortcuts
 
 While you type in a terminal, all keys go to the remote program, including
@@ -196,8 +205,8 @@ and visible markers such as `[LF]`, `[CR]`, `[TAB]` and `[ESC]`. You can remove
 trailing line breaks before confirming. This is an input review, not a judgment
 that the command is safe.
 
-The review covers browser and context-menu paste, the command palette's
-**Paste Clipboard** action, and the mobile command input. Pasting such text into
+The review covers browser and context-menu paste, paste with the right mouse
+button, the command palette's **Paste Clipboard** action, and the mobile command input. Pasting such text into
 the mobile command field opens the same review before the browser can strip line
 breaks; confirmation pastes directly into the displayed terminal. Cancel sends
 nothing. Switching sessions, closing a session or losing its connection cancels

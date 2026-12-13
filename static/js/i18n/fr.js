@@ -2436,6 +2436,8 @@ window.i18n.registerLocales({
         'settings.closeConfirmationHint': 'Afficher une confirmation avant de fermer un onglet SSH.',
         'settings.copyOnSelect': 'Copier le texte sélectionné dans le terminal',
         'settings.copyOnSelectHint': 'Copie le texte dans le presse-papiers dès que vous relâchez le bouton de la souris. Enregistré dans ce navigateur.',
+        'settings.pasteOnRightClick': 'Coller avec le bouton droit de la souris',
+        'settings.pasteOnRightClickHint': 'Colle le presse-papiers dans le terminal. Si un programme comme tmux utilise la souris, maintenez la touche Maj. Sinon, Maj ouvre le menu du navigateur. Enregistré dans ce navigateur.',
         'settings.browserStorageFailed': 'Le stockage du navigateur est indisponible ou plein. Le réglage reste inchangé.',
         'settings.disconnectBehavior': 'Lorsqu’une connexion SSH se termine',
         'settings.disconnectBehaviorHint': 'Définit le comportement après exit, une déconnexion ou une coupure inattendue.',

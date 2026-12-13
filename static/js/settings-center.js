@@ -326,14 +326,14 @@
         return renderState;
     }
 
-    // A setting of this browser, because clipboard access is granted per browser.
-    function initCopyOnSelect() {
-        const input = document.getElementById('copyOnSelectInput');
+    // Settings of this browser, because clipboard access is granted per browser.
+    function initClipboardSwitch(id, preference) {
+        const input = document.getElementById(id);
         if (!input) { return; }
-        input.checked = window.BrowserPreferences?.get('terminalCopyOnSelect', 'off') === 'on';
+        input.checked = window.BrowserPreferences?.get(preference, 'off') === 'on';
         const renderState = switchLabel(input);
         input.addEventListener('change', () => {
-            if (window.BrowserPreferences?.set('terminalCopyOnSelect', input.checked ? 'on' : 'off') === true) {
+            if (window.BrowserPreferences?.set(preference, input.checked ? 'on' : 'off') === true) {
                 setPreferenceStatus(t('settings.saved', 'Setting saved.'));
             } else {
                 input.checked = !input.checked;
@@ -462,7 +462,8 @@
         initOverviewLayout();
         bindPreferenceSelect('settingsStartPage', 'start_page');
         initScrollback();
-        initCopyOnSelect();
+        initClipboardSwitch('copyOnSelectInput', 'terminalCopyOnSelect');
+        initClipboardSwitch('pasteOnRightClickInput', 'terminalPasteOnRightClick');
         initBooleanPreference(
             'directorySyncDefaultInput',
             'syncTerminalDirectory',
