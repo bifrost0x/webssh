@@ -193,6 +193,10 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
                     <div class="admin-inline-control"><input type="number" id="scrollbackInput" class="form-control" min="50" max="10000" step="50"><span data-i18n="account.lines">lines</span></div>
                 </div>
                 <div class="admin-settings-row">
+                    <div><strong id="copyOnSelectInputLabel" data-i18n="settings.copyOnSelect">Copy selected terminal text</strong><p id="copyOnSelectInputHint" class="admin-muted" data-i18n="settings.copyOnSelectHint">Copies text to the clipboard as soon as you release the mouse button. Saved in this browser.</p></div>
+                    <label class="admin-switch"><input type="checkbox" id="copyOnSelectInput" aria-labelledby="copyOnSelectInputLabel" aria-describedby="copyOnSelectInputHint"><span data-i18n="common.disabled">Disabled</span></label>
+                </div>
+                <div class="admin-settings-row">
                     <div><strong id="directorySyncDefaultLabel" data-i18n="settings.directorySyncDefault">Synchronize folders with terminal by default</strong><p id="directorySyncDefaultHint" class="admin-muted" data-i18n="settings.directorySyncDefaultHint">Applies when opening or reloading the workspace.</p></div>
                     <label class="admin-switch"><input type="checkbox" id="directorySyncDefaultInput" aria-labelledby="directorySyncDefaultLabel" aria-describedby="directorySyncDefaultHint"><span data-i18n="common.enabled">Enabled</span></label>
                 </div>

@@ -280,10 +280,8 @@
         });
     }
 
-    function initBooleanPreference(id, datasetKey, payloadKey) {
-        const input = document.getElementById(id);
-        if (!input) { return; }
-        input.checked = document.body.dataset[datasetKey] === 'true';
+    // Keeps the word beside a switch in step with it; returns the update.
+    function switchLabel(input) {
         const renderState = () => {
             const label = input.nextElementSibling;
             if (!label) { return; }
@@ -293,6 +291,34 @@
         };
         renderState();
         window.addEventListener('languageChanged', renderState);
+        return renderState;
+    }
+
+    // A setting of this browser, because clipboard access is granted per browser.
+    function initCopyOnSelect() {
+        const input = document.getElementById('copyOnSelectInput');
+        if (!input) { return; }
+        input.checked = window.BrowserPreferences?.get('terminalCopyOnSelect', 'off') === 'on';
+        const renderState = switchLabel(input);
+        input.addEventListener('change', () => {
+            if (window.BrowserPreferences?.set('terminalCopyOnSelect', input.checked ? 'on' : 'off') === true) {
+                setPreferenceStatus(t('settings.saved', 'Setting saved.'));
+            } else {
+                input.checked = !input.checked;
+                setPreferenceStatus(t(
+                    'settings.browserStorageFailed',
+                    'Browser storage is unavailable or full. The setting is unchanged.'
+                ), true);
+            }
+            renderState();
+        });
+    }
+
+    function initBooleanPreference(id, datasetKey, payloadKey) {
+        const input = document.getElementById(id);
+        if (!input) { return; }
+        input.checked = document.body.dataset[datasetKey] === 'true';
+        const renderState = switchLabel(input);
         input.addEventListener('change', async () => {
             const previous = document.body.dataset[datasetKey] === 'true';
             const requested = input.checked;
@@ -404,6 +430,7 @@
         initOverviewLayout();
         bindPreferenceSelect('settingsStartPage', 'start_page');
         initScrollback();
+        initCopyOnSelect();
         initBooleanPreference(
             'directorySyncDefaultInput',
             'syncTerminalDirectory',

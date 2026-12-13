@@ -1559,16 +1559,6 @@ body:has(.auth-container) {
     grid-column: 1;
 }
 
-.primary-workspace-surface .profile-management-target {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-}
-
-.primary-workspace-surface .profile-management-post-connect {
-    grid-row: 1 / span 2;
-    grid-column: 3;
-}
-
 .primary-workspace-surface .profile-management-actions {
     flex-wrap: nowrap;
     gap: 6px;
@@ -1708,59 +1698,8 @@ body:has(.auth-container) {
     display: flex;
 }
 
-.primary-workspace-surface .command-set-management-list {
-    gap: 0;
-    overflow: visible;
-    border: 1px solid var(--ws2-border);
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--ws2-canvas) 86%, var(--ws2-surface));
-}
-
-.primary-workspace-surface .command-set-management-item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 66px;
-    padding: 11px 12px;
-    border: 0;
-    border-bottom: 1px solid var(--ws2-border);
-    border-radius: 0;
-    background: transparent;
-}
-
-.primary-workspace-surface .command-set-management-item:last-child {
-    border-bottom: 0;
-}
-
-.primary-workspace-surface .command-set-management-item:hover {
-    background: var(--ws2-row-hover);
-}
-
-.primary-workspace-surface .command-set-management-item > div:first-child {
-    display: grid;
-    grid-template-columns: minmax(150px, .8fr) minmax(200px, 1.2fr) 90px;
-    align-items: center;
-    gap: 12px;
-}
-
-.primary-workspace-surface .command-set-management-item .command-set-sudo-badge {
-    grid-column: 1;
-    width: max-content;
-}
-
 .primary-workspace-surface .command-set-step-count {
     white-space: nowrap;
-}
-
-.primary-workspace-surface #commandLibraryPanel {
-    gap: 0;
-}
-
-.primary-workspace-surface #commandLibraryPanel > :is(
-    .os-filter-toolbar,
-    .commands-table-wrapper,
-    .command-help
-) {
-    margin-top: 14px;
 }
 
 .primary-workspace-surface .command-toolbar {
@@ -1775,12 +1714,6 @@ body:has(.auth-container) {
         grid-template-columns: 170px minmax(0, 1fr);
     }
 
-    .primary-workspace-surface .profile-management-info,
-    .primary-workspace-surface .command-set-management-item > div:first-child {
-        grid-template-columns: minmax(140px, 1fr) minmax(180px, 1.4fr);
-    }
-
-    .primary-workspace-surface .profile-management-post-connect,
     .primary-workspace-surface .command-set-step-count {
         display: none;
     }
@@ -3518,6 +3451,19 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
     min-height: 42px;
 }
 
+.session-overlay-actions kbd {
+    margin-left: 8px;
+    padding: 1px 6px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font: 500 11px var(--font-mono);
+    opacity: .75;
+}
+
+@media (hover: none) {
+    .session-overlay-actions kbd { display: none; }
+}
+
 @media (max-width: 420px) {
     .session-overlay-actions {
         align-items: stretch;
@@ -3940,8 +3886,7 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
     overflow-wrap: anywhere;
 }
 
-.primary-workspace-surface .primary-workspace-view-hosts .profile-management-list,
-.primary-workspace-surface .primary-workspace-view-commands .commands-table-body {
+.primary-workspace-surface .primary-workspace-view-hosts .profile-management-list {
     scrollbar-gutter: stable;
 }
 
@@ -4732,7 +4677,6 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
     }
 
     .primary-workspace-surface .profile-management-item {
-        grid-template-columns: 34px minmax(0, 1fr) !important;
         padding-right: 9px;
     }
 
@@ -5024,27 +4968,14 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
 
 /* Give command content more space and make duplication distinct from clipboard copy. */
 .primary-workspace-surface .management-panel-toolbar { margin-top: 10px; padding-bottom: 10px; }
-.command-row, .commands-table-header { grid-template-columns: 1.5fr 1.4fr 1fr 2fr minmax(132px, 1.3fr); }
-.command-row { padding: 8px 10px; margin-bottom: 4px; }
-.command-row .cmd-copy { font-size: 12px; white-space: normal; text-align: left; min-height: 36px; padding: 6px 8px; }
-.command-row .cmd-copy .material-icons { font-size: 18px; }
-.command-row .btn-icon { min-width: 36px; min-height: 36px; opacity: 1; }
-.command-row:hover { transform: none; }
 .command-params code:empty { display: none; }
-.command-help { padding: 8px 12px; }
-.command-help p { margin: 0; }
 
 @media (max-width: 767px) {
     #mobileMenuBtn { display: none; }
     .profile-editor-actions .btn { min-height: 44px; }
-    .command-row { grid-template-columns: minmax(0, 1fr); }
-    .command-row .cmd-copy { min-height: 44px; }
-    .command-row .command-cell { border-bottom: 0; padding-bottom: 0; }
-    .command-row .command-params:has(code:empty) { display: none; }
     .os-filter-toolbar { padding: 6px; }
     .os-filter-buttons { gap: 4px; }
     .os-filter-btn { flex: 1; min-height: 44px; padding-inline: 7px; font-size: 12px; }
-    .command-row .btn-icon { min-width: 44px; min-height: 44px; }
     #profileDensityBtn { display: none; }
     .fm-source-row .fm-source-row-status { display: flex; grid-column: 2 / 4; align-items: flex-start; }
     .fm-source-row-status strong { white-space: normal; font-size: 12px; }

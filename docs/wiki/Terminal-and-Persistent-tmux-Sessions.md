@@ -32,6 +32,12 @@ On macOS, use the platform's Command equivalents for copy and paste.
 `Ctrl+C` copies selected text. With no selection, it sends the normal interrupt
 character to the remote process.
 
+To copy text as soon as you select it with the mouse, turn on **Settings >
+Preferences > Terminal > Copy selected terminal text**. The setting is stored in
+this browser and off by default; `Ctrl+C` keeps working as described above.
+While a program such as tmux, Vim or Herdr uses the mouse itself, hold `Shift`
+to select text.
+
 ### Keyboard shortcuts
 
 While you type in a terminal, all keys go to the remote program, including
@@ -45,7 +51,13 @@ shortcuts for itself:
 
 On a session tab the arrow keys select a tab, `Enter` opens it, `F2` renames it,
 `F5` reconnects, `Delete` closes it, and `Tab` moves on to the rest of the page.
-When you close the tab shown in a single pane, the tab beside it takes over. Outside terminals and text fields these work as well:
+When you close the tab shown in a single pane, the tab beside it takes over.
+
+When a connection has ended and the terminal has the focus, `R` retries it and
+`Enter` closes the tab, like the buttons below the output. Both work one second
+after the end, so that a line you were still typing does not close the tab.
+
+Outside terminals and text fields these work as well:
 `Ctrl+K` opens the command palette, `Ctrl+F` the terminal search, `F1` the
 command library, `Ctrl+/` the list of all shortcuts, and `Ctrl+1` to `Ctrl+9`
 switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.
