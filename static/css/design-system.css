@@ -43,6 +43,16 @@ body.webssh-ui[data-theme="glass"] { --ui-action-bg: #096fbd; --ui-action-fg: #f
 .webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .account-profile-copy > strong { color: var(--ws2-text); }
 .webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .account-btn-header:hover { background: #cbbb9d !important; }
 .webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .header-buttons.is-open { background-color: #dfd1b8; }
+/* On phones this menu also holds the account button and the actions, so they need the dark ink. */
+.webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .header .header-buttons.is-open :is(.mobile-more-action, .account-btn-header) {
+    --ws2-text: #27251e;
+    --ws2-text-secondary: #4b4438;
+    --ws2-accent: #27251e;
+    --ws2-accent-strong: #27251e;
+    --ws2-border: #a6977c;
+    --ws2-panel: #d2c3a6;
+    --ws2-raised: #cbbb9d;
+}
 .webssh-shell[data-theme="werkbank"]:where(:not([data-custom-theme])) .session-tabs-row {
     --ui-action-bg: #e9ddc8;
     --ui-action-fg: #262119;

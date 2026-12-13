@@ -37,19 +37,18 @@
 # The administrator also saves a custom theme with the candidate: the
 # previous release keeps it in use and can change other settings, and the
 # candidate shows it again. The same holds for the remembered answer for
-# closing a tmux tab. The second account uses a built-in theme the previous
-# release does not know. The first start of the candidate moves the account
-# with the previous default theme to the new one and keeps any other theme.
+# closing a tmux tab. A built-in theme chosen in one release stays in the
+# other; Glass Ops chosen in 3.5.8 is not moved to the default theme again.
 # The target is the lab image tests/lab/images/ssh-sudo. Only containers,
 # volumes and the network named $P* are created, and removed again.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.5.7).
+# The newest published release before the candidate, by digest (3.5.8).
 # The checks assume a release with detached steps that keeps a run while
 # its job is open (3.4.4 and later).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.7@sha256:b8374578ad42a1c56ea9e6f54b6c1ce664e5c101bd5047efd9d2e8b9eeb209e8}
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.5.8@sha256:cd373777d800c0493989b6611725304c69a07648fccdd148982915d09022e989}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 P=${P:-rb-rollback}

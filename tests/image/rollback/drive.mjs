@@ -238,7 +238,7 @@ async function seed() {
 
 // The second account: its own host and password.
 async function seedOther() {
-    // The default theme of 3.5.7, stored by choosing it.
+    // 3.5.8 moved accounts off this theme once; choosing it again is final.
     await api('/api/account/preferences', { method: 'POST', body: { theme: 'glass' } });
     await createHost();
     state.book = await saveRunbook('Other check', 'id -un');
@@ -305,7 +305,7 @@ async function upgrade() {
 
 // The second account leaves a job on the host too; it is collected later.
 async function upgradeOther() {
-    check('an account with the previous default theme gets the new one', (await bodyTag()).includes('data-theme="volt"'));
+    check('Glass Ops chosen in the previous release is kept', (await bodyTag()).includes('data-theme="glass"'));
     await api('/api/account/preferences', { method: 'POST', body: { theme: 'letterpress' } });
     check('a theme of the candidate is in use', (await bodyTag()).includes('data-theme="letterpress"'));
     await checkKept('the second account after the upgrade');
@@ -386,10 +386,8 @@ async function rollback() {
 }
 
 async function rollbackOther() {
-    // The previous release does not know the theme: it shows its plain
-    // colours, keeps the value and still changes other settings.
     await api('/api/account/preferences', { method: 'POST', body: { start_page: 'overview' } });
-    check('an unknown theme does not get in the way', (await bodyTag()).includes('data-theme="letterpress"'));
+    check('the theme chosen in the candidate is kept', (await bodyTag()).includes('data-theme="letterpress"'));
     await checkKept('the second account after the way back');
     await leftBehind('its run left on the host', state.longRun, 'other\n');
 }

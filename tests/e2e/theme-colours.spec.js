@@ -52,6 +52,18 @@ async function colours(page, theme, names) {
     }, [theme, names]);
 }
 
+// The text colour of an element and the first background behind it.
+const painted = locator => locator.evaluate(element => {
+    const context = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+    let behind = element;
+    while (behind.parentElement && getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') behind = behind.parentElement;
+    return [getComputedStyle(element).color, getComputedStyle(behind).backgroundColor].map(color => {
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    });
+});
+
 test('every theme keeps text readable and states distinct', async ({page}) => {
     await login(page);
     const states = ['--ws2-success', '--ws2-warning', '--ws2-danger'];
@@ -97,17 +109,29 @@ test('Connect on a host card stays readable under the pointer', async ({page}) =
     await button.hover();
     for (const theme of THEMES) {
         await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
-        const [text, background] = await button.evaluate(element => {
-            const context = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
-            const style = getComputedStyle(element);
-            return [style.color, style.backgroundColor].map(color => {
-                context.fillStyle = color;
-                context.fillRect(0, 0, 1, 1);
-                return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
-            });
-        });
+        const [text, background] = await painted(button);
         expect.soft(contrast(text, background), theme).toBeGreaterThanOrEqual(4.5);
     }
+});
+
+test('the phone menu and the keyboard button are readable', async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await login(page);
+    await seedLinuxSession(page);
+    await page.addStyleTag({content: '* { transition: none !important; }'});
+    const check = async (locator, minimum) => {
+        await expect(locator).toBeVisible();
+        for (const theme of THEMES) {
+            await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
+            const [text, background] = await painted(locator);
+            expect.soft(contrast(text, background), `${theme}: ${locator}`).toBeGreaterThanOrEqual(minimum);
+        }
+    };
+    await check(page.locator('#mobileCommandToggle .material-icons'), 3);
+    await page.locator('#mobileMoreBtn').click();
+    await check(page.locator('#mobileDocsAction .material-icons'), 3);
+    await check(page.locator('#mobileDocsAction span:not(.material-icons)'), 4.5);
+    await check(page.locator('#accountBtnHeader .account-name'), 4.5);
 });
 
 test('diagnostics metrics use their chart colour until they need attention', async ({page}) => {
