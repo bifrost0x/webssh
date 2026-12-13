@@ -15,23 +15,17 @@ body.webssh-ui[data-theme="glass"] {
     --ws2-shadow: 0 14px 40px #0005;
 }
 .webssh-ui { --group-accent: var(--ws2-accent); }
-.webssh-ui [data-tone="0"] { --group-accent: #5bc8d9; }
-.webssh-ui [data-tone="1"] { --group-accent: #f0bc69; }
-.webssh-ui [data-tone="2"] { --group-accent: #a48bfa; }
-.webssh-ui [data-tone="3"] { --group-accent: #6da6fa; }
-.webssh-ui [data-tone="4"] { --group-accent: #d391d0; }
-/* Volt Mesh: clear, cool group colors next to its lime accent. */
-.webssh-ui[data-theme="volt"] [data-tone="0"] { --group-accent: #49cffc; }
-.webssh-ui[data-theme="volt"] [data-tone="1"] { --group-accent: #efdc4f; }
-.webssh-ui[data-theme="volt"] [data-tone="2"] { --group-accent: #b39dff; }
-.webssh-ui[data-theme="volt"] [data-tone="3"] { --group-accent: #2fecac; }
-.webssh-ui[data-theme="volt"] [data-tone="4"] { --group-accent: #f08fd0; }
-/* Paper needs darker group colors, while retaining distinct group accents. */
-.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="0"] { --group-accent: #14606d; }
-.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="1"] { --group-accent: #76500c; }
-.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="2"] { --group-accent: #65458c; }
-.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="3"] { --group-accent: #23578c; }
-.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) [data-tone="4"] { --group-accent: #803c73; }
+.webssh-ui [data-tone="0"] { --group-accent: var(--ui-hue-2); }
+.webssh-ui [data-tone="1"] { --group-accent: var(--ui-hue-5); }
+.webssh-ui [data-tone="2"] { --group-accent: var(--ui-hue-3); }
+.webssh-ui [data-tone="3"] { --group-accent: var(--ui-hue-1); }
+.webssh-ui [data-tone="4"] { --group-accent: var(--ui-hue-4); }
+/* Command topics and the blocks of a detail view take the hues in turn. */
+.webssh-ui :is([data-topic="system"], [data-topic="git"], .detail-block:nth-child(4n + 1), .automation-blocks > .automation-block) { --group-accent: var(--ui-hue-1); }
+.webssh-ui :is([data-topic="files"], .detail-block:nth-child(4n + 2), .automation-blocks-side > .automation-block:first-child) { --group-accent: var(--ui-hue-2); }
+.webssh-ui :is([data-topic="network"], .detail-block:nth-child(4n + 3), .automation-blocks-side > .automation-block:last-child) { --group-accent: var(--ui-hue-3); }
+.webssh-ui :is([data-topic="docker"], .detail-block:nth-child(4n + 4), .automation-blocks ~ .automation-block) { --group-accent: var(--ui-hue-4); }
+.webssh-ui :is([data-topic="custom"], [data-topic="database"]) { --group-accent: var(--ui-hue-5); }
 .webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) { --ws2-accent-strong: color-mix(in srgb, var(--ws2-accent) 85%, black); }
 /* These theme accents are light; white button labels fail normal-text contrast. */
 .webssh-ui:not([data-theme="glass"]):not([data-theme="paper"]):not([data-theme="letterpress"]):not([data-theme="werkbank"]) .btn-primary { color: #08111c; }

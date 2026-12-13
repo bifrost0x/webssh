@@ -362,11 +362,19 @@ test('the identity line stays legible for every role in every theme', async ({ p
                 if (colour.alpha >= 1) break;
             }
             const base = layers.reduce((under, layer) => mix(layer.channels, layer.alpha, under), [0, 0, 0]);
+            // The role colour is a mix of theme colours, so let the browser work it out.
+            const roleColour = element => {
+                const probe = element.appendChild(document.createElement('i'));
+                probe.style.cssText = 'color: var(--role); transition: none';
+                const colour = getComputedStyle(probe).color;
+                probe.remove();
+                return colour;
+            };
             const saved = bar.dataset.role;
             const results = [];
             for (const role of HostIdentity.ROLES) {
                 bar.dataset.role = role;
-                const accent = parse(getComputedStyle(bar).getPropertyValue('--role').trim());
+                const accent = parse(roleColour(bar));
                 // The tint is strongest at the left edge, where the role name sits.
                 const surface = mix(accent.channels, 0.16, base);
                 const colour = selector => parse(getComputedStyle(bar.querySelector(selector)).color).channels;

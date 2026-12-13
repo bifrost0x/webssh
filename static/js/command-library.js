@@ -416,12 +416,14 @@ const CommandLibrary = {
             const previous = this.filteredCommands[start + index - 1];
             if (window.DetailView && (!previous || this.topicOf(previous) !== topic)) {
                 const heading = window.DetailView.node('h3', 'library-section');
+                heading.dataset.topic = topic;
                 heading.append(window.DetailView.icon(this.topics.find(([name]) => name === topic)[1]), window.DetailView.node('span', '', this.topicLabel(topic)));
                 container.appendChild(heading);
             }
             const row = document.createElement('div');
             row.className = 'command-row library-entry';
             row.dataset.commandId = cmd.id;
+            row.dataset.topic = topic;
             const selected = cmd.id === this.selectedCommandId;
             row.classList.toggle('is-selected', selected);
             if (cmd.isSystem) {

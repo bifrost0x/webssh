@@ -533,8 +533,8 @@ stored as a fallback.
 ## Managing the command library, favorites and sets
 
 The Commands workspace and session sidebar use the same three areas:
-**Library** (blue, library symbol), **Favorites** (gold star), and
-**Command Sets** (teal, sequence symbol). Text labels identify every type;
+**Library** (accent colour, library symbol), **Favorites** (gold star), and
+**Command Sets** (green tone, sequence symbol). Text labels identify every type;
 colors are an additional cue. A favorite marks an existing command or set,
 without creating a copy or changing how it runs. Favorites remain local to
 this browser and account. Read-only library templates still require an own

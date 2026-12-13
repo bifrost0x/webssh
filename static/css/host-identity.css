@@ -1,45 +1,24 @@
-/* Host role colours. --role tints tiles and accents (3:1 on every surface),
-   --role-ink is text on a role-tinted pill (4.5:1). The light
-   themes need dark inks; all other themes share the luminous set. */
-[data-role="hypervisor"] { --role: #e67534; --role-ink: #f0ad85; }
-[data-role="backup"] { --role: #9d9913; --role-ink: #c6c019; }
-[data-role="storage"] { --role: #15a6a1; --role-ink: #1ad1ca; }
-[data-role="container"] { --role: #5097e9; --role-ink: #94bff2; }
-[data-role="docs"] { --role: #c48b18; --role-ink: #e8b349; }
-[data-role="photos"] { --role: #ec6894; --role-ink: #f4a5c0; }
-[data-role="media"] { --role: #eb5ec8; --role-ink: #f3a2df; }
-[data-role="cloud"] { --role: #1b9fd8; --role-ink: #6dc6ed; }
-[data-role="smarthome"] { --role: #78a314; --role-ink: #97cd19; }
-[data-role="network"] { --role: #7e8def; --role-ink: #afb9f5; }
-[data-role="monitoring"] { --role: #15ac2f; --role-ink: #1bd93a; }
-[data-role="dev"] { --role: #b879ee; --role-ink: #d3adf5; }
-[data-role="passwords"] { --role: #46aa15; --role-ink: #59d61a; }
-[data-role="database"] { --role: #15ab6c; --role-ink: #1ad688; }
-[data-role="web"] { --role: #9b85f0; --role-ink: #c0b3f6; }
-[data-role="workstation"] { --role: #da64ec; --role-ink: #e9a3f4; }
-[data-role="server"] { --role: #8c96a4; --role-ink: #b6bcc6; }
-
-/* Volt Mesh: no orange or amber next to its lime accent. */
-body[data-theme="volt"] [data-role="hypervisor"] { --role: #a8e024; --role-ink: #c6ff3d; }
-body[data-theme="volt"] [data-role="docs"] { --role: #a3a88f; --role-ink: #d3d8bd; }
-
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="hypervisor"] { --role: #833f17; --role-ink: #743814; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="backup"] { --role: #57550f; --role-ink: #4c4a0d; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="storage"] { --role: #105c5a; --role-ink: #0e514e; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="container"] { --role: #1a5293; --role-ink: #174981; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="docs"] { --role: #6b4d13; --role-ink: #5d4410; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="photos"] { --role: #9e1c47; --role-ink: #8b183f; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="media"] { --role: #961a77; --role-ink: #831768; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="cloud"] { --role: #155976; --role-ink: #124d67; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="smarthome"] { --role: #435910; --role-ink: #3b4f0e; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="network"] { --role: #253dd5; --role-ink: #2135bb; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="monitoring"] { --role: #11601e; --role-ink: #0f541a; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="dev"] { --role: #7421bd; --role-ink: #661da7; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="passwords"] { --role: #2a5d10; --role-ink: #25530e; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="database"] { --role: #115f3e; --role-ink: #0e5336; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="web"] { --role: #4e2cda; --role-ink: #4423c6; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="workstation"] { --role: #8a1b9a; --role-ink: #791888; }
-body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="server"] { --role: #4b535e; --role-ink: #424952; }
+/* Host role colours, mixed from the hues of the theme (theme-scenes.css).
+   --role tints tiles and accents (3:1 on every surface), --role-ink is text on
+   a role-tinted pill (4.5:1). */
+[data-role] { --role-ink: color-mix(in srgb, var(--role) 70%, var(--ws2-text)); }
+[data-role="hypervisor"] { --role: var(--ui-hue-1); }
+[data-role="backup"] { --role: color-mix(in srgb, var(--ui-hue-1) 25%, var(--ui-hue-2)); }
+[data-role="storage"] { --role: color-mix(in srgb, var(--ui-hue-1) 50%, var(--ui-hue-2)); }
+[data-role="container"] { --role: var(--ui-hue-2); }
+[data-role="docs"] { --role: var(--ui-hue-5); }
+[data-role="photos"] { --role: color-mix(in srgb, var(--ui-hue-4) 50%, var(--ui-hue-5)); }
+[data-role="media"] { --role: var(--ui-hue-4); }
+[data-role="cloud"] { --role: color-mix(in srgb, var(--ui-hue-3) 75%, var(--ui-hue-5)); }
+[data-role="smarthome"] { --role: color-mix(in srgb, var(--ui-hue-1) 65%, var(--ui-hue-5)); }
+[data-role="network"] { --role: var(--ui-hue-3); }
+[data-role="monitoring"] { --role: color-mix(in srgb, var(--ui-hue-2) 60%, var(--ui-hue-5)); }
+[data-role="dev"] { --role: color-mix(in srgb, var(--ui-hue-3) 35%, var(--ui-hue-4)); }
+[data-role="passwords"] { --role: color-mix(in srgb, var(--ui-hue-1) 35%, var(--ui-hue-5)); }
+[data-role="database"] { --role: color-mix(in srgb, var(--ui-hue-4) 75%, var(--ui-hue-5)); }
+[data-role="web"] { --role: color-mix(in srgb, var(--ui-hue-3) 65%, var(--ui-hue-4)); }
+[data-role="workstation"] { --role: color-mix(in srgb, var(--ui-hue-4) 25%, var(--ui-hue-5)); }
+[data-role="server"] { --role: var(--ws2-text-muted); }
 
 .host-role-pill {
     display: inline-flex;
@@ -59,7 +38,7 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) [data-role="server"] {
 }
 
 @media (forced-colors: active) {
-    /* Outranks the theme overrides above without matching their selectors one by one. */
+    /* Outranks the rules above without matching their selectors one by one. */
     [data-role] { --role: CanvasText !important; --role-ink: CanvasText !important; }
     .host-role-pill { border-color: CanvasText; background: Canvas; color: CanvasText; }
 }

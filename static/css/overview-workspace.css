@@ -115,7 +115,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-filter-chip .material-icons { font-size: 16px; }
 .od-filter-chip:hover { background: color-mix(in srgb, var(--ws2-accent) 20%, transparent); }
 .od-filter-chip:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 2px; }
-.od-status[data-tone="success"] { --od-tone: var(--od-success); }
+.od-status[data-tone="success"] { --od-tone: var(--od-ready); }
 .od-status[data-tone="warning"] { --od-tone: var(--od-action); }
 .od-status[data-tone="danger"] { --od-tone: var(--od-danger); }
 .od-status-dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--od-tone, var(--od-muted)); }
@@ -158,8 +158,12 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
     background: var(--ws2-surface);
     overflow: hidden;
 }
-.od-kpi::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--od-tone, transparent); }
-.od-kpi[data-tone="success"] { --od-tone: var(--od-ready); }
+.od-kpi::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--od-tone), color-mix(in srgb, var(--od-tone) 25%, transparent)); }
+.od-kpi { --od-tone: var(--ui-hue-1); background: radial-gradient(130% 150% at 0 0, color-mix(in srgb, var(--od-tone) 11%, transparent), transparent 58%) var(--ws2-surface); }
+/* Each figure has its own hue of the theme until it needs attention. */
+.od-kpi:nth-child(2) { --od-tone: var(--ui-hue-4); }
+.od-kpi:nth-child(3) { --od-tone: var(--ui-hue-2); }
+.od-kpi:nth-child(4) { --od-tone: var(--ui-hue-3); }
 .od-kpi[data-tone="warning"] { --od-tone: var(--od-action); }
 .od-kpi[data-tone="live"] { --od-tone: var(--od-live); }
 .od-kpi-label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--od-muted); font-size: 13px; font-weight: 500; }
@@ -182,7 +186,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-kpi-action:disabled { opacity: .6; cursor: progress; }
 .od-ring { width: 48px; height: 48px; flex: 0 0 48px; transform: rotate(-90deg); }
 .od-ring-track { fill: none; stroke: var(--ws2-border); stroke-width: 5; }
-.od-ring-value { fill: none; stroke: var(--od-tone, var(--od-muted)); stroke-width: 5; stroke-linecap: round; }
+.od-ring-value { fill: none; stroke: var(--od-tone, var(--od-muted)); stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--od-tone) 55%, transparent)); }
 
 /* Panels */
 .od-panel {
@@ -550,13 +554,13 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-bar { display: flex; align-items: flex-end; min-width: 0; border-radius: 6px; background: color-mix(in srgb, var(--ws2-border) 45%, transparent); }
 .od-bar-stack { display: flex; flex-direction: column; gap: 2px; width: 100%; height: var(--od-fill, 0%); transform-origin: 50% 100%; }
 .od-bar-value { flex: var(--od-count, 1) 1 0; min-height: 4px; border-radius: 5px; }
-.od-bar-value[data-kind="succeeded"] { background: linear-gradient(180deg, color-mix(in srgb, var(--od-success) 80%, #fff), var(--od-success)); }
+.od-bar-value[data-kind="succeeded"] { background: linear-gradient(180deg, var(--ui-bar-top, var(--ui-hue-2)), var(--od-ready)); }
 .od-bar-value[data-kind="failed"] { background: var(--od-danger); }
 .od-bar-value[data-kind="other"] { background: var(--od-action); }
 .od-chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ws2-text-secondary); }
 .od-chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .od-chart-legend strong { color: var(--ws2-text); font-weight: 600; }
-.od-legend-swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--od-success); }
+.od-legend-swatch { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(180deg, var(--ui-bar-top, var(--ui-hue-2)), var(--od-ready)); }
 .od-chart-legend [data-kind="failed"] .od-legend-swatch { background: var(--od-danger); }
 .od-chart-legend [data-kind="other"] .od-legend-swatch { background: var(--od-action); }
 .od-chart-axis { display: flex; justify-content: space-between; margin-top: 8px; color: var(--od-muted); font-size: 12px; }

@@ -33,7 +33,6 @@
     --warning-glow: color-mix(in srgb, var(--warning-color) 40%, transparent);
     --error-color: #e87272;
     --error-glow: color-mix(in srgb, var(--error-color) 40%, transparent);
-    --info-color: #5b9cf6;
 
     --btn-primary-gradient-end: #3978c8;
     --btn-primary-text: #ffffff;
@@ -583,14 +582,13 @@ body[data-theme="volt"] {
     --accent-primary: #c6ff3d;
     --accent-primary-glow: rgba(198, 255, 61, 0.18);
     --accent-secondary: #a8e024;
-    --accent-tertiary: #49cffc;
+    --accent-tertiary: #62e887;
     --success-color: #2fecac;
     --warning-color: #f9e03f;
-    --error-color: #ff5f79;
-    --info-color: #49cffc;
+    --error-color: #ff5d55;
     --btn-primary-gradient-end: #a8e024;
     --btn-primary-text: #06090a;
-    --btn-danger-gradient-end: #e8405f;
+    --btn-danger-gradient-end: #e84038;
     --btn-danger-text: #06090a;
     --btn-primary-shadow: rgba(198, 255, 61, 0.14);
     --btn-primary-shadow-hover: rgba(198, 255, 61, 0.24);
