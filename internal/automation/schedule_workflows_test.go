@@ -44,6 +44,7 @@ func TestWorkflowsReviewAndCurrent(t *testing.T) {
 	if err := wf.Current(ctx, owner, snap); err != nil {
 		t.Fatalf("unchanged: %v", err)
 	}
+	want := map[string]string{"jump host": reasonHostChanged, "key": reasonKeyChanged, "target": reasonHostDeleted}
 	for name, change := range map[string]func(){
 		"jump host": func() {
 			w.jumps = []string{`{"id":"j1","name":"Bastion","host":"other.test","port":22,"username":"jump","auth_type":"key","key_id":"k1"}`}
@@ -53,8 +54,9 @@ func TestWorkflowsReviewAndCurrent(t *testing.T) {
 	} {
 		profiles, jumps, keys := w.profiles, w.jumps, w.keys
 		w.set(func(*world) { change() })
-		if err := wf.Current(ctx, owner, snap); fault.CodeOf(err) != fault.PreviewChanged {
-			t.Errorf("%s changed: %v", name, err)
+		err := wf.Current(ctx, owner, snap)
+		if reason, host := approvalReason(err); fault.CodeOf(err) != fault.PreviewChanged || reason != want[name] || host == "" {
+			t.Errorf("%s changed: %v, reason %q, host %q", name, err, reason, host)
 		}
 		w.set(func(w *world) { w.profiles, w.jumps, w.keys = profiles, jumps, keys })
 	}

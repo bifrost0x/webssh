@@ -1,15 +1,23 @@
 package main
 
 import (
+	"crypto/ed25519"
 	"encoding/json/jsontext"
+	json "encoding/json/v2"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 
+	"golang.org/x/crypto/ssh"
+
 	"github.com/bifrost0x/webssh/internal/automation"
 	"github.com/bifrost0x/webssh/internal/jobs"
+	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/pyjson"
+	"github.com/bifrost0x/webssh/internal/realtime/protocol"
 	"github.com/bifrost0x/webssh/internal/store"
+	"github.com/bifrost0x/webssh/internal/vault"
 )
 
 // The schedule routes share the HTTPS rule of the automation routes: the
@@ -101,5 +109,74 @@ func TestIdleScheduleTickWritesNoJobState(t *testing.T) {
 	stored, err := (jobs.DBStore{DB: sys.db}).Load(t.Context())
 	if err != nil || len(stored) != 0 {
 		t.Fatalf("job state %+v, %v", stored, err)
+	}
+}
+
+// A workflow changed after the approval ends its schedule: the list says
+// so, and a manual run from the schedule reviews the workflow as it is now.
+func TestScheduleAfterAWorkflowChange(t *testing.T) {
+	sys, ts := openTestSystem(t, map[string]string{"AUTOMATION_ENABLED": "true"})
+	signUp(t, ts.URL, "admin1", "first-password-1")
+	enableCredentials(t, sys)
+	p := principal.Principal{UserID: 1, SessionID: "s1"}
+	ctx := principal.With(t.Context(), p)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	profile, err := sys.hosts.SaveProfile(ctx, 1, protocol.HostsProfileSave{Name: jsontext.Value(`"Box"`), Host: jsontext.Value(`"box.example"`),
+		Port: jsontext.Value(`22`), Username: jsontext.Value(`"root"`), AuthType: jsontext.Value(`"password"`)})
+	must(err)
+	id, _ := pyjson.Get(profile, "id")
+	target := map[string]any{"method": vault.MethodCreate, "resource_id": id, "name": "Box", "password": "box-secret", "confirm_target": true}
+	body, _ := json.Marshal(map[string]any{"operation": "native", "mutation": target})
+	prepared, err := sys.vault.Prepare(ctx, body)
+	must(err)
+	delete(target, "method")
+	target["intent"], _ = pyjson.Get(prepared, "intent")
+	body, _ = json.Marshal(target)
+	_, err = sys.vault.Apply(ctx, vault.MethodCreate, "", body, "")
+	must(err)
+	public, _, err := ed25519.GenerateKey(nil)
+	must(err)
+	key, err := ssh.NewPublicKey(public)
+	must(err)
+	must(sys.hostkeys.Record(ctx, 1, "box.example", 22, key))
+	book, err := sys.automation.SaveRunbook(ctx, 1, jsontext.Value(`{"name":"Updates für Linux","steps":[{"name":"one","command":"id"}]}`))
+	must(err)
+	snap, err := sys.automation.Workflows().Review(ctx, p, jsontext.Value(`{"runbook_id":"`+book.ID+`","profile_ids":[`+string(id)+`]}`))
+	must(err)
+	binding, err := sys.vault.ScheduleBinding(ctx, 1, snap.Targets)
+	must(err)
+	account, err := scheduleAccounts{sys.accounts, sys.sessions}.ScheduleAccount(ctx, 1)
+	must(err)
+	_, policy, err := schedulePolicy{sys.settings}.AutomationPolicy(ctx)
+	must(err)
+	const schedule = "00000000-0000-4000-8000-000000000001"
+	must(sys.db.Write(ctx, func(tx *store.Tx) error {
+		return automation.ImportScheduleTx(ctx, tx, automation.ImportedSchedule{ID: schedule, UserID: 1, Revision: 1, Enabled: true,
+			Cron: "0 7 * * 1-5", Zone: "Europe/Berlin", NextAt: 2.8e9, LastStatus: automation.StatusWaiting, Book: snap.Book,
+			Targets: snap.Targets, KeyDigests: snap.KeyDigests, Binding: binding, Account: account, Policy: policy})
+	}))
+	listed := func(member string) string {
+		t.Helper()
+		list, err := sys.schedules.List(ctx, 1)
+		must(err)
+		v, _ := pyjson.Get(list[0], member)
+		return string(v)
+	}
+	if got := listed("last_status"); got != `"waiting"` {
+		t.Fatalf("approved schedule: %s, %s", got, listed("review_reason"))
+	}
+	_, err = sys.automation.SaveRunbook(ctx, 1, jsontext.Value(`{"id":"`+book.ID+`","name":"Updates für Linux","steps":[{"name":"one","command":"uptime"}]}`))
+	must(err)
+	if status, reason := listed("last_status"), listed("review_reason"); status != `"needs_review"` || reason != `"workflow_changed"` {
+		t.Fatalf("changed workflow: %s, %s", status, reason)
+	}
+	run, err := sys.schedules.PrepareRun(ctx, p, schedule)
+	if err != nil || !strings.Contains(string(run), "uptime") {
+		t.Fatalf("manual run of the schedule: %s, %v", run, err)
 	}
 }

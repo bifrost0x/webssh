@@ -1137,7 +1137,16 @@
             const waiting = Date.parse(schedule.next_due) < Date.now();
             if (schedule.next_due && schedule.enabled) row.append(node('p',tr(waiting ? 'waitingForSlot' : 'nextRun') + ': ' + scheduleTime(schedule.next_due,schedule.timezone) + ' · ' + schedule.timezone,'automation-hint'));
             if (schedule.last_status && state !== schedule.last_status) row.append(node('p',tr('lastResult') + ': ' + tr(`scheduleState.${schedule.last_status}`),'automation-hint'));
+            const needsReview = schedule.last_status === 'needs_review';
+            if (needsReview) row.append(node('p', scheduleReviewReason(schedule), 'automation-warning'));
             const tools=node('div',undefined,'automation-actions');
+            // Without its workflow or a host there is nothing to approve as it was.
+            if (needsReview && !$('automationApp').hidden && !['workflow_deleted', 'host_deleted'].includes(schedule.review_reason)) {
+                const approve = node('button', tr('approveAgain'), 'btn btn-primary'); approve.type = 'button';
+                approve.addEventListener('click', () => action(() => previewSchedule({runbook_id: schedule.runbook_id,
+                    profile_ids: schedule.profile_ids || [], groups: [], cron: schedule.cron, timezone: schedule.timezone, schedule_id: schedule.id})));
+                tools.append(approve);
+            }
             if (schedule.enabled || schedule.running) {
                 const pause=node('button',tr('pauseSchedule'),'btn btn-secondary');pause.type='button';
                 pause.addEventListener('click',()=>action(async()=>{await api('/api/automation/schedules/'+encodeURIComponent(schedule.id)+'/pause',{method:'POST',body:{}});await loadSchedules();}));tools.append(pause);
@@ -1155,6 +1164,14 @@
             row.append(tools);$('scheduleList').append(row);
         });
     }
+    // What changed since the approval, as the server found it.
+    function scheduleReviewReason(schedule) {
+        const reason = ['workflow_changed', 'workflow_deleted', 'host_changed', 'host_deleted', 'key_changed', 'password_changed',
+            'account_changed', 'policy_changed'].includes(schedule.review_reason) ? schedule.review_reason
+            : ['credential_missing', 'credential_target_changed', 'credentials_disabled'].includes(schedule.review_reason) ? 'password_changed' : 'other';
+        const named = schedule.review_host && ['host_changed', 'host_deleted', 'key_changed'].includes(reason);
+        return (named ? schedule.review_host + ': ' : '') + tr(`reviewReason.${reason}`);
+    }
     async function reviewSchedule() {
         const context = reviewContext(true);
         if (!selectedTargets().targets.length) throw new Error(tr('error.invalid_targets'));
@@ -1162,8 +1179,12 @@
         assertReviewCurrent(context, true);
         const selected=selectedTargets();
         const cron = $('scheduleCron').value.trim(), timezone = $('scheduleTimezone').value.trim();
-        const result=await api('/api/automation/schedules/preview',{method:'POST',body:{runbook_id:book.id,profile_ids:selected.ids,groups:selected.groups,cron,timezone,...(editingScheduleId?{schedule_id:editingScheduleId}:{})}});
-        assertReviewCurrent(context, true);
+        await previewSchedule({runbook_id:book.id,profile_ids:selected.ids,groups:selected.groups,cron,timezone,...(editingScheduleId?{schedule_id:editingScheduleId}:{})}, () => assertReviewCurrent(context, true));
+    }
+    async function previewSchedule(body, assertCurrent = () => {}) {
+        const {cron, timezone} = body, generation = authorizationGeneration;
+        const result=await api('/api/automation/schedules/preview',{method:'POST',body});
+        assertAuthorizationCurrent(generation); assertCurrent();
         schedulePreview=result;
         const content=$('scheduleReviewContent');content.replaceChildren(node('h3',schedulePreview.runbook.name));
         const pattern = scheduleBuilder.parse(cron);

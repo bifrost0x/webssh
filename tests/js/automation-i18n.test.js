@@ -9,6 +9,7 @@ const controller = fs.readFileSync(path.join(root,'static/js/automation.js'),'ut
 const keys = new Set([...html.matchAll(/data-auto-(?:i18n|placeholder|label)="([^"]+)"/g), ...controller.matchAll(/\btr\('([^']+)'/g)].map(match=>match[1]));
 for (const status of ['queued','running','succeeded','failed','unknown','cancelled','skipped']) keys.add(`state.${status}`);
 for (const state of ['waiting','running','missed','overlap','skipped','needs_review','unknown','succeeded','failed','cancelled','paused']) keys.add(`scheduleState.${state}`);
+for (const reason of ['workflow_changed','workflow_deleted','host_changed','host_deleted','key_changed','password_changed','account_changed','policy_changed','other']) keys.add(`reviewReason.${reason}`);
 for (const method of ['password','ldap','totp','passkey','oidc','github','bootstrap']) keys.add(`method.${method}`);
 for (const frequency of ['hourly','daily','weekdays','weekly','monthly','custom']) keys.add(`summary.${frequency}`);
 for (const stage of ['editor','targets','schedule']) keys.add(`stageHint.${stage}`);

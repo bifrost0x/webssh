@@ -26,6 +26,7 @@ type fakeWorkflows struct {
 	started  []ScheduledRun
 	startErr error
 	manual   []func(context.Context) error
+	prepared []Snapshot
 	// current, when set, answers Current instead of the comparison.
 	current func(context.Context) error
 	// onHost and onHostErr answer OnHost.
@@ -75,10 +76,10 @@ func (f *fakeWorkflows) Current(ctx context.Context, _ int64, s Snapshot) error 
 	return nil
 }
 
-func (f *fakeWorkflows) PrepareManual(_ context.Context, _ principal.Principal, _ Snapshot, check func(context.Context) error) (jsontext.Value, error) {
+func (f *fakeWorkflows) PrepareManual(_ context.Context, _ principal.Principal, s Snapshot, check func(context.Context) error) (jsontext.Value, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.manual = append(f.manual, check)
+	f.manual, f.prepared = append(f.manual, check), append(f.prepared, s)
 	return jsontext.Value(`{"intent":"manual"}`), nil
 }
 

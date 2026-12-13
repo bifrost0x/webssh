@@ -76,3 +76,27 @@ test('deleting a workflow names its schedules and leaves a clear way out', async
     await expect(page.locator('#automationError')).toContainText('was deleted');
     await expect(page.locator('#scheduleList')).toBeVisible();
 });
+
+test('a schedule that stopped names the change and is approved again in place', async ({page}) => {
+    await openWorkflow(page, {enabled: false, last_status: 'needs_review', review_reason: 'host_changed', review_host: 'Host'});
+    const previews = [];
+    await page.route('**/api/automation/schedules/preview', route => {
+        previews.push(route.request().postDataJSON());
+        return route.fulfill({json: {intent: 'again', confirmation: '1', expires_in: 300, next_runs: ['2030-01-01T03:00:00Z'],
+            runbook: {name: 'Patch', steps: [{name: 'Identity', command: 'id', timeout: 30}]},
+            targets: [{name: 'Host', host: 'host.invalid', username: 'op', port: 22}]}});
+    });
+    await page.locator('[data-auto-tab=schedules]').click();
+    const list = page.locator('#scheduleList');
+    await expect(list).toContainText('Host: The connection of this host was changed after the approval.');
+    await list.getByRole('button', {name: 'Approve again', exact: true}).click();
+    await expect(page.locator('#scheduleReview')).toContainText('op@host.invalid:22');
+    expect(previews).toEqual([{runbook_id: 'patch', profile_ids: ['host'], groups: [], cron: '0 3 * * *', timezone: 'UTC', schedule_id: 'nightly'}]);
+});
+
+test('a schedule without its workflow offers no new approval', async ({page}) => {
+    await openWorkflow(page, {enabled: false, last_status: 'needs_review', review_reason: 'workflow_deleted', review_host: null});
+    await page.locator('[data-auto-tab=schedules]').click();
+    await expect(page.locator('#scheduleList')).toContainText('The workflow was deleted.');
+    await expect(page.locator('#scheduleList').getByRole('button', {name: 'Approve again', exact: true})).toHaveCount(0);
+});

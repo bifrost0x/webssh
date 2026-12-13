@@ -545,6 +545,71 @@ func TestSchedulePrepareRunValidatesTheSchedule(t *testing.T) {
 	wantCode(t, err, fault.NotFound)
 }
 
+// A manual run of a schedule shows the workflow as it is now, so it works
+// when the approval has ended; the schedule still needs a new approval.
+func TestSchedulePrepareRunUsesTheCurrentWorkflow(t *testing.T) {
+	t.Parallel()
+	e := newScheduleEnv(t)
+	id := e.approve(t, "0 9 * * *", "UTC")
+	changed := `{"id":"b1","name":"Renamed"}`
+	e.wf.mu.Lock()
+	e.wf.book = jsontext.Value(changed)
+	e.wf.mu.Unlock()
+	e.accounts.update(7, func(b *AccountBinding) { b.AuthGeneration++ })
+	e.tickAt(t, nine.Add(time.Second))
+	if len(e.wf.runs()) != 0 {
+		t.Fatal("a schedule without a valid approval ran")
+	}
+	if _, err := e.s.PrepareRun(t.Context(), e.p, id); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(e.wf.prepared[0].Book); got != changed {
+		t.Fatalf("the review shows %s", got)
+	}
+	if err := e.wf.manual[0](t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.one(t, id); boolMember(got, "enabled") || jsonMember(got, "last_status") != StatusNeedsReview {
+		t.Fatalf("the manual run approved the schedule: %s", got)
+	}
+	e.accounts.update(7, func(b *AccountBinding) { b.AuthGeneration++ })
+	wantCode(t, e.wf.manual[0](t.Context()), fault.PreviewChanged)
+}
+
+// The list names what ended an approval, before and after the dispatch
+// paused the schedule.
+func TestScheduleListNamesWhatChanged(t *testing.T) {
+	t.Parallel()
+	for reason, change := range map[string]func(*scheduleEnv){
+		reasonAccountChanged: func(e *scheduleEnv) { e.accounts.update(7, func(b *AccountBinding) { b.AuthGeneration++ }) },
+		reasonHostChanged: func(e *scheduleEnv) {
+			e.wf.mu.Lock()
+			defer e.wf.mu.Unlock()
+			e.wf.current = func(context.Context) error { return approvalChanged(reasonHostChanged, "Host 1") }
+		},
+	} {
+		e := newScheduleEnv(t)
+		id := e.approve(t, "0 9 * * *", "UTC")
+		if got := e.one(t, id); jsonMember(got, "review_reason") != "" {
+			t.Fatalf("valid approval %s", got)
+		}
+		change(e)
+		host := ""
+		if reason == reasonHostChanged {
+			host = "Host 1"
+		}
+		for _, paused := range []bool{false, true} {
+			if paused {
+				e.tickAt(t, nine.Add(time.Second))
+			}
+			got := e.one(t, id)
+			if jsonMember(got, "review_reason") != reason || jsonMember(got, "review_host") != host || boolMember(got, "enabled") == paused {
+				t.Errorf("%s, paused %v: %s", reason, paused, got)
+			}
+		}
+	}
+}
+
 func TestScheduleIntentsBoundsAndRevocation(t *testing.T) {
 	t.Parallel()
 	e := newScheduleEnv(t)

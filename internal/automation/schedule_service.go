@@ -159,7 +159,15 @@ func public(r scheduleRow) jsontext.Value {
 		{Name: "next_due", Value: next},
 		{Name: "last_status", Value: pyjson.String(r.LastStatus)}, {Name: "running", Value: boolean(r.ClaimID.Valid)},
 		{Name: "profile_ids", Value: pyjson.Array(ids)},
+		{Name: "review_reason", Value: textOrNull(r.Reason)}, {Name: "review_host", Value: textOrNull(r.ReasonHost)},
 	})
+}
+
+func textOrNull(s string) jsontext.Value {
+	if s == "" {
+		return jsontext.Value("null")
+	}
+	return pyjson.String(s)
 }
 
 // owned returns the user's schedules whose approval belongs to the

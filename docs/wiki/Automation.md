@@ -81,7 +81,7 @@ Choose **Schedule**, then select hourly, daily, weekdays, weekly or monthly. Set
 
 A schedule is a durable, scoped authorization. Assigned passwords work without an open browser or temporary unlock. Normal logout does not revoke schedules; a scheduled run already in progress finishes. Newly added group members are not silently included. Changes to the workflow, target, relevant keys/passwords, account security generation or feature policy require fresh approval. Account lock/deletion and restored session epochs invalidate grants.
 
-Any saved change to a workflow ends its approval, a new name included, and stops a scheduled run of it that is in progress. The editor asks before it stops such a run and names the schedules to approve again after saving. Deleting a workflow names the schedules that can no longer run. A schedule whose approval no longer holds shows **Review required** and no next run as soon as the list is loaded.
+Any saved change to a workflow ends its approval, a new name included, and stops a scheduled run of it that is in progress. The editor asks before it stops such a run and names the schedules to approve again after saving. Deleting a workflow names the schedules that can no longer run. A schedule whose approval no longer holds shows **Review required**, what changed and no next run as soon as the list is loaded. **Approve again** shows the current commands, the hosts and the next runs for a new approval with the same times.
 
 - Pause stops future dispatch and further active steps. Delete removes the schedule, preserving run history.
 - Missed occurrences during downtime are not replayed. Apart from the short wait for a free run slot described below, there is no backlog or automatic retry.
@@ -91,7 +91,7 @@ Any saved change to a workflow ends its approval, a new name included, and stops
 - Crashes and ambiguous dispatches are not retried automatically. Unknown outcomes require inspection and explicit reapproval.
 - Restored backups do not silently resume old unattended grants. Native backups exclude saved remote passwords, legacy password vaults and SSH keys; normal restore also ignores them in older archives and removes existing copies. Reimport keys, recreate passwords and reassign credentials, then review and explicitly re-enable schedules.
 
-**Execute now** on a schedule reviews its stored commands and destinations for a separate immediate run, including when paused. It does not change the next scheduled time or enable a paused schedule. It uses fresh interactive authorization and current credentials, rather than reusing the unattended grant. Editing or deleting the source schedule invalidates a pending immediate-run review.
+**Execute now** on a schedule reviews its workflow as it is now, on the hosts of the schedule, for a separate immediate run. This also works while the schedule is paused or needs a review. It does not change the next scheduled time or enable a paused schedule. It uses fresh interactive authorization and current credentials, rather than reusing the unattended grant. Editing or deleting the source schedule invalidates a pending immediate-run review.
 
 Disabling Automation preserves definitions, blocks starts and interrupts further work. Schedules remain accessible for pausing/removal while disabled.
 
