@@ -61,6 +61,14 @@ test('every page can be chosen from the list on a phone', async ({page}) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('switches keep their shape on a phone', async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await login(page, 'e2e_admin', {workspace: false});
+    await page.goto('/settings#preferences');
+    const box = await page.locator('#copyOnSelectInput').boundingBox();
+    expect([box.width, box.height]).toEqual([38, 22]);
+});
+
 test('the audit page shows the stored number of files and keeps an unsaved entry', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
     await page.route('**/admin/api/audit?**', route => route.fulfill({json: {backup_count: 17, offset: 0, total: 0, items: []}}));
