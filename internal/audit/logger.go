@@ -131,6 +131,13 @@ func (l *Logger) prune() error {
 	return nil
 }
 
+// BackupCount is the number of rotated files kept at the moment.
+func (l *Logger) BackupCount() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.opts.BackupCount
+}
+
 // SetBackupCount applies the administrator setting audit_backup_count and
 // prunes files beyond it (apply_audit_backup_count).
 func (l *Logger) SetBackupCount(n int) error {

@@ -15,6 +15,10 @@ import (
 // the server as is.
 const SubsystemSFTP = "sftp"
 
+// refusedSubsystem is the text of the untyped error x/crypto returns when
+// the server answers that it does not have the subsystem.
+const refusedSubsystem = "ssh: subsystem request failed"
+
 // Subsystem starts the named subsystem on its own channel and returns the
 // channel's data stream. Opening the channel and the subsystem request are
 // bounded by the handshake timeout like a shell; a peer that stalls there,
@@ -43,7 +47,12 @@ func (c *Conn) Subsystem(ctx context.Context, name string) (io.ReadWriteCloser, 
 		return failWith(err)
 	}
 	if err := s.RequestSubsystem(name); err != nil {
-		return failWith(err)
+		if err.Error() != refusedSubsystem {
+			return failWith(err)
+		}
+		disarm()
+		_ = s.Close()
+		return nil, fault.Wrap(fault.SSHProtocol, err, "The host is connected but does not offer SFTP.")
 	}
 	if disarm() {
 		_ = s.Close()
