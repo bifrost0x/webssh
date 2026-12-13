@@ -32,15 +32,16 @@ On macOS, use the platform's Command equivalents for copy and paste.
 `Ctrl+C` copies selected text. With no selection, it sends the normal interrupt
 character to the remote process.
 
-To copy text as soon as you select it with the mouse, turn on **Settings >
-Preferences > Terminal > Copy selected terminal text**. The setting is stored in
-this browser and off by default; `Ctrl+C` keeps working as described above.
+Text you select with the mouse is copied as soon as you release the button. To
+turn this off, use **Settings > Preferences > Terminal > Copy selected terminal
+text**. The setting is stored in this browser; `Ctrl+C` keeps working as
+described above.
 While a program such as tmux, Vim or Herdr uses the mouse itself, hold `Shift`
 to select text.
 
-To paste with the right mouse button, turn on **Paste with the right mouse
-button** in the same place. It is also stored in this browser and off by
-default. `Shift` and a right click open the browser menu. While a program uses
+A right click pastes the clipboard. The browser may ask once whether WebSSH may
+read it. To turn this off, use **Paste with the right mouse button** in the same
+place. `Shift` and a right click open the browser menu. While a program uses
 the mouse itself, which includes persistent tmux sessions, a plain right click
 goes to that program, and `Shift` and a right click paste. Firefox always opens
 its own menu with `Shift`, and may ask you to confirm each paste. The browser

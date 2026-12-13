@@ -330,7 +330,7 @@
     function initClipboardSwitch(id, preference) {
         const input = document.getElementById(id);
         if (!input) { return; }
-        input.checked = window.BrowserPreferences?.get(preference, 'off') === 'on';
+        input.checked = window.BrowserPreferences?.get(preference, 'on') === 'on';
         const renderState = switchLabel(input);
         input.addEventListener('change', () => {
             if (window.BrowserPreferences?.set(preference, input.checked ? 'on' : 'off') === true) {

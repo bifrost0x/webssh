@@ -510,7 +510,7 @@ const TerminalManager = {
     handleSelectionStart(event, terminal) {
         if (event.button !== 0
             || (terminal.modes?.mouseTrackingMode !== 'none' && !event.shiftKey)
-            || window.BrowserPreferences?.get('terminalCopyOnSelect', 'off') !== 'on') return;
+            || window.BrowserPreferences?.get('terminalCopyOnSelect', 'on') !== 'on') return;
         window.addEventListener('mouseup', () => {
             if (terminal.hasSelection()) this.copySelectionOrNotify(terminal);
         }, {once: true});
@@ -525,7 +525,7 @@ const TerminalManager = {
         if (event.button !== 2 || event.pointerType === 'touch'
             || event.shiftKey !== programUsesMouse
             || typeof navigator.clipboard?.readText !== 'function'
-            || window.BrowserPreferences?.get('terminalPasteOnRightClick', 'off') !== 'on') return;
+            || window.BrowserPreferences?.get('terminalPasteOnRightClick', 'on') !== 'on') return;
         event.preventDefault();
         event.stopPropagation();
         // A right click does not activate a split pane on its own.

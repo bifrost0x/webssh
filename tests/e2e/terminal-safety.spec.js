@@ -253,18 +253,7 @@ test('broadcast control paste and recipient changes cancel without sending or cl
     await expect(page.locator('#broadcastInput')).toHaveValue('printf test\u001b[31m');
 });
 
-test('the right mouse button pastes only after the setting is turned on', async ({page}) => {
-    const enable = async () => {
-        await page.goto('/settings#preferences');
-        const input = page.locator('#pasteOnRightClickInput');
-        await expect(input).not.toBeChecked();
-        await input.check();
-        await expect(page.locator('#settingsPreferenceStatus')).toHaveText('Setting saved.');
-        await page.reload();
-        await expect(input).toBeChecked();
-        await page.goto('/');
-        await waitForInventory(page);
-    };
+test('the right mouse button pastes until the setting is turned off', async ({page}) => {
     // Reports whether the browser menu would open.
     const rightClick = async (id, modifiers = []) => {
         await page.evaluate(() => {
@@ -283,13 +272,6 @@ test('the right mouse button pastes only after the setting is turned on', async 
     const pasted = async () => (await inputs(page)).map(item => [item.session_id, item.data]).filter(([, data]) => !data.startsWith('\u001b[<'));
 
     await setup(page);
-    await clipboard('pwd');
-    expect(await rightClick('safe-one')).toBe(true);
-    expect(await pasted()).toEqual([]);
-
-    await enable();
-    await openWorkspace(page);
-    await setup(page, false);
     await clipboard('pwd');
     expect(await rightClick('safe-one', ['Shift'])).toBe(true);
     expect(await pasted()).toEqual([]);
@@ -327,4 +309,19 @@ test('the right mouse button pastes only after the setting is turned on', async 
     await rightClick('safe-two');
     await expect.poll(async () => (await pasted()).at(-1)).toEqual(['safe-two', 'ls']);
     expect(await page.evaluate(() => SessionManager.getActiveSession())).toBe('safe-two');
+
+    await page.goto('/settings#preferences');
+    const input = page.locator('#pasteOnRightClickInput');
+    await expect(input).toBeChecked();
+    await input.uncheck();
+    await expect(page.locator('#settingsPreferenceStatus')).toHaveText('Setting saved.');
+    await page.reload();
+    await expect(input).not.toBeChecked();
+    await page.goto('/');
+    await waitForInventory(page);
+    await openWorkspace(page);
+    await setup(page, false);
+    await clipboard('pwd');
+    expect(await rightClick('safe-one')).toBe(true);
+    expect(await pasted()).toEqual([]);
 });
