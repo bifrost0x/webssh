@@ -78,6 +78,8 @@ test('session helpers name the host once and route management to the matching co
 });
 
 test('single-session workspace keeps terminal primary with on-demand Files, Diagnostics, and Notes', async ({ page }, testInfo) => {
+    // A long journey: about 15 seconds on a fast machine, more on a busy runner.
+    test.setTimeout(60000);
     await login(page);
     await seedLinuxSession(page);
 
