@@ -29,9 +29,9 @@
 .server-management-workspace[data-kind="system"] { display: flex; flex-direction: column; gap: 20px; }
 .server-management-overview { width: 100%; min-width: 0; }
 .server-management-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
-.server-management-card { --meter: #58a6ff; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px; border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 3%, transparent); border: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent); }
-.server-management-card[data-metric="memory"] { --meter: #a371f7; }
-.server-management-card[data-metric="disk"] { --meter: #f778ba; }
+.server-management-card { --meter: var(--ui-cpu); display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px; border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 3%, transparent); border: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent); }
+.server-management-card[data-metric="memory"] { --meter: var(--ui-memory); }
+.server-management-card[data-metric="disk"] { --meter: var(--ui-disk); }
 .server-management-card[data-metric="load"] { --meter: var(--ui-load); }
 .server-management-card > span { color: var(--text-secondary); font-size: 11px; }
 .server-management-card > strong { font-size: clamp(20px, 2.4vw, 30px); letter-spacing: -.7px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -63,7 +63,7 @@
 .server-management-row:hover, .server-management-row[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent-primary) 25%, transparent); background: color-mix(in srgb, var(--accent-primary) 8%, transparent); }
 .server-management-badge { font-size: 10px; padding: 3px 6px; border-radius: 5px; background: color-mix(in srgb, var(--text-primary) 5%, transparent); color: var(--text-secondary); overflow-wrap: anywhere; }
 .server-management-row[data-state="running"] .server-management-badge { color: var(--success-color, #3fb950); background: color-mix(in srgb, var(--success-color, #3fb950) 9%, transparent); }
-.server-management-row[data-state="failed"] .server-management-badge { color: var(--danger-color, #f85149); background: color-mix(in srgb, var(--danger-color, #f85149) 9%, transparent); }
+.server-management-row[data-state="failed"] .server-management-badge { color: var(--error-color); background: color-mix(in srgb, var(--error-color) 9%, transparent); }
 .server-management-detail { min-width: 0; padding: 20px; border: 1px solid var(--border-color); border-radius: 12px; background: color-mix(in srgb, var(--text-primary) 2%, transparent); }
 .server-management-detail h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -.2px; overflow-wrap: anywhere; }
 .server-management-hint { color: var(--text-muted); font-size: 11px; line-height: 1.6; margin: 0 0 16px; }
@@ -78,7 +78,7 @@
 .server-management-detail .form-actions { justify-content: flex-start; flex-wrap: wrap; gap: 6px; padding: 0; margin: 14px 0; border: 0; }
 .server-management-detail.is-empty .form-actions { justify-content: center; }
 .server-management-detail .btn { font-size: 11px; padding: 8px 12px; }
-.server-management-detail .server-management-danger { color: var(--danger-color, #f85149); border-color: color-mix(in srgb, var(--danger-color, #f85149) 30%, transparent); background: color-mix(in srgb, var(--danger-color, #f85149) 6%, transparent); }
+.server-management-detail .server-management-danger { color: var(--error-color); border-color: color-mix(in srgb, var(--error-color) 30%, transparent); background: color-mix(in srgb, var(--error-color) 6%, transparent); }
 .server-management-detail .server-management-action { color: var(--accent-primary); }
 .server-management-status { color: var(--text-secondary); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .server-management-status:empty { display: none; }

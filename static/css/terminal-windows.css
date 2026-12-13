@@ -72,8 +72,8 @@
     background: var(--ws-window-surface);
     box-shadow:
         0 1px 0 color-mix(in srgb, white 4%, transparent) inset,
-        0 14px 40px -14px rgb(0 0 0 / 60%),
-        0 2px 6px rgb(0 0 0 / 28%);
+        0 14px 40px -14px color-mix(in srgb, var(--ui-shade) 60%, transparent),
+        0 2px 6px color-mix(in srgb, var(--ui-shade) 28%, transparent);
     transition:
         border-color 160ms ease,
         box-shadow 220ms ease;
@@ -88,15 +88,15 @@
     box-shadow:
         0 1px 0 color-mix(in srgb, white 5%, transparent) inset,
         0 0 0 1px color-mix(in srgb, var(--ws2-accent) 16%, transparent),
-        0 26px 60px -18px rgb(0 0 0 / 72%),
-        0 4px 14px rgb(0 0 0 / 30%);
+        0 26px 60px -18px color-mix(in srgb, var(--ui-shade) 72%, transparent),
+        0 4px 14px color-mix(in srgb, var(--ui-shade) 30%, transparent);
 }
 
 .ws-window.is-interacting {
     box-shadow:
         0 0 0 1px color-mix(in srgb, var(--ws2-accent) 26%, transparent),
-        0 34px 80px -20px rgb(0 0 0 / 78%),
-        0 6px 18px rgb(0 0 0 / 34%);
+        0 34px 80px -20px color-mix(in srgb, var(--ui-shade) 78%, transparent),
+        0 6px 18px color-mix(in srgb, var(--ui-shade) 34%, transparent);
 }
 
 .ws-window.is-maximized {
@@ -459,7 +459,7 @@ body[data-theme] .ws-window .terminal-pane.active {
     background: var(--ws2-surface);
     color: var(--ws2-accent);
     font-size: 28px;
-    box-shadow: 0 12px 30px -14px rgb(0 0 0 / 60%);
+    box-shadow: 0 12px 30px -14px color-mix(in srgb, var(--ui-shade) 60%, transparent);
 }
 
 .ws-desktop-empty h2 {
