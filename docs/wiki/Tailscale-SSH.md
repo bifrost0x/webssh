@@ -325,8 +325,8 @@ Do not enable Tailscale SSH on a fresh, publicly reachable WebSSH database.
    always disables it. On an otherwise empty homelab installation the first
    registered account would become administrator; once an administrator
    exists, later registered accounts are non-administrative. In the homelab
-   profile a registration setting saved in the Admin Panel takes precedence
-   over the environment default.
+   profile the later change of `REGISTRATION_ENABLED` and the switch in
+   Administration wins.
 4. Configure tailnet policy and exact WebSSH allowlists.
 5. Enable Tailscale SSH.
 6. Recreate the service and test one narrow target/user combination.

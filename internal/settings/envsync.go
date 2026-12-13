@@ -16,7 +16,14 @@ type EnvironmentSync struct {
 	// AutomationRevoked is set when the effective AUTOMATION_ENABLED
 	// changed since the last start and every approval was revoked.
 	AutomationRevoked bool
+	// RegistrationFollowed is set when a changed REGISTRATION_ENABLED
+	// replaced the registration choice saved in Administration.
+	RegistrationFollowed bool
 }
+
+// registrationEnvironment is the stored key of the REGISTRATION_ENABLED
+// value seen at the last start; null stands for "not set".
+const registrationEnvironment = "registration_environment"
 
 // SyncEnvironment applies the explicit environment at every start, as
 // the Python release did on each start (migrate_runtime_features and
@@ -32,8 +39,10 @@ type EnvironmentSync struct {
 //     since the last start rotates automation_enabled_revision, so
 //     schedules approved before an environment disable do not resume
 //     after a later re-enable.
-//
-// Only keys the Python release and the migration write are touched.
+//   - For registration the later change wins: a REGISTRATION_ENABLED that
+//     differs from the last start replaces the choice saved in
+//     Administration, and a choice saved afterwards wins until the
+//     variable changes again.
 func (s *Service) SyncEnvironment(ctx context.Context) (EnvironmentSync, error) {
 	// Most starts change nothing; the write transaction is only taken
 	// when the stored values differ from what the environment asks for.
@@ -80,8 +89,36 @@ func (s *Service) syncRows(rows map[string]appRow, write func(string, jsontext.V
 	if out.Followed, err = s.syncRuntimeFeatures(rows, put); err != nil {
 		return out, changed, err
 	}
-	out.AutomationRevoked, err = s.syncAutomation(rows, put)
+	if out.AutomationRevoked, err = s.syncAutomation(rows, put); err != nil {
+		return out, changed, err
+	}
+	out.RegistrationFollowed, err = s.syncRegistration(rows, put)
 	return out, changed, err
+}
+
+// syncRegistration compares REGISTRATION_ENABLED with the last start. The
+// first start that records it keeps a saved choice: which of the two is
+// newer is unknown then, and an upgrade must not reopen registration. A
+// replaced choice becomes null instead of a copy of the variable, so
+// removing the variable later returns to the closed default.
+func (s *Service) syncRegistration(rows map[string]appRow, put func(string, jsontext.Value) error) (bool, error) {
+	current := jsontext.Value("null")
+	explicit := s.env.Explicit["REGISTRATION_ENABLED"]
+	if explicit {
+		current = marshalValue(s.env.Values["REGISTRATION_ENABLED"])
+	}
+	last, seen := rows[registrationEnvironment]
+	if seen && string(last.value) == string(current) {
+		return false, nil
+	}
+	_, saved := asBool(rows["registration_enabled"].value)
+	followed := seen && explicit && saved
+	if followed {
+		if err := put("registration_enabled", jsontext.Value("null")); err != nil {
+			return false, err
+		}
+	}
+	return followed, put(registrationEnvironment, current)
 }
 
 // syncRuntimeFeatures is migrate_runtime_features.

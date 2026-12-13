@@ -130,9 +130,28 @@ Two settings serve different purposes:
   exists and the bootstrap is disabled, registration is refused, and the
   administrator comes from `webssh create-admin`.
 
-The homelab Admin Panel can store the ordinary registration toggle. A stored
-setting takes precedence over the initial environment value. Production keeps
-registration closed even if an administrator attempts to reopen it from the UI.
+Registration can also be switched under **Administration → Registration**. The
+later change wins:
+
+- A choice saved in Administration applies at once and survives restarts.
+- When `REGISTRATION_ENABLED` has another value than at the previous start, or is
+  set for the first time, it replaces the saved choice, and Administration shows
+  the new value. The start-up log names the change.
+- Removing the variable keeps a choice saved in Administration. Without one,
+  registration is closed.
+
+This also helps when no administrator can sign in: set `REGISTRATION_ENABLED`
+and recreate the container (`docker compose up -d`; a plain `restart` does not
+read a changed Compose file). Registered accounts are standard users; restore
+administrator access with `webssh create-admin` or `ADMIN_USERS`.
+
+The first start after an update from 3.5.7 or older cannot tell which change came
+last and keeps the saved choice. If registration is then open although
+`REGISTRATION_ENABLED` is false, the start-up log says so; turn it off in
+Administration.
+
+Production keeps registration closed even if an administrator attempts to reopen
+it from the UI.
 
 ## Creating users
 

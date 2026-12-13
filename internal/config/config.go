@@ -160,8 +160,8 @@ type Proxies struct {
 type Accounts struct {
 	// AdminUsers are granted administrator rights at startup.
 	AdminUsers []string
-	// RegistrationEnabled is only the initial value; a stored
-	// administrator setting wins.
+	// RegistrationEnabled applies until an administrator saves another
+	// choice, and again once the variable changes.
 	RegistrationEnabled          bool
 	BootstrapRegistrationEnabled bool
 	AdminPanelEnabled            bool

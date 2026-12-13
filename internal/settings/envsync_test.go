@@ -112,3 +112,57 @@ func TestFirstStartRecordsTheEffectiveAutomation(t *testing.T) {
 		t.Fatal("disabling through the environment kept the revision")
 	}
 }
+
+// For registration the later change wins, in both directions.
+func TestRegistrationFollowsTheLaterChange(t *testing.T) {
+	s, _ := newService(t, Environment{})
+	start := func(step string, env map[string]bool, open, followed bool) {
+		t.Helper()
+		a, sync := startWith(t, s, env)
+		if a.RegistrationEnabled != open || sync.RegistrationFollowed != followed {
+			t.Fatalf("%s: open %v, followed %v", step, a.RegistrationEnabled, sync.RegistrationFollowed)
+		}
+	}
+	save := func(open bool) {
+		t.Helper()
+		if _, err := s.UpdateAdmin(t.Context(), map[string]any{"registration_enabled": open}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	unset := map[string]bool{}
+	on, off := map[string]bool{"REGISTRATION_ENABLED": true}, map[string]bool{"REGISTRATION_ENABLED": false}
+
+	start("new installation", unset, false, false)
+	save(true)
+	start("restart after opening it in Administration", unset, true, false)
+	start("variable added as false", off, false, true)
+	save(true)
+	start("opened in Administration after the variable", off, true, false)
+	start("variable removed", unset, true, false)
+	save(false)
+	start("variable added as true", on, true, true)
+	start("restart with the same variable", on, true, false)
+	start("variable removed, no saved choice left", unset, false, false)
+	start("variable true again", on, true, false)
+	save(false)
+	start("closed in Administration after the variable", on, false, false)
+	start("variable changed to false", off, false, true)
+}
+
+// The first start of this release does not know which change came last and
+// keeps the saved choice, as the releases before it did.
+func TestRegistrationChoiceSurvivesTheUpgrade(t *testing.T) {
+	for _, saved := range []bool{true, false} {
+		s, _ := newService(t, Environment{})
+		if err := s.SetRegistrationEnabled(t.Context(), saved); err != nil {
+			t.Fatal(err)
+		}
+		a, sync := startWith(t, s, map[string]bool{"REGISTRATION_ENABLED": !saved})
+		if a.RegistrationEnabled != saved || sync.RegistrationFollowed {
+			t.Fatalf("saved %v: open %v, followed %v", saved, a.RegistrationEnabled, sync.RegistrationFollowed)
+		}
+		if a, _ = startWith(t, s, map[string]bool{"REGISTRATION_ENABLED": saved}); a.RegistrationEnabled != saved {
+			t.Fatalf("saved %v: the changed variable does not apply", saved)
+		}
+	}
+}

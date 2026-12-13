@@ -43,7 +43,7 @@ The production profile requires explicit HTTPS origins, secure cookies, and expl
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `REGISTRATION_ENABLED` | Allows public creation of additional local accounts | `False`; production rejects `True` |
+| `REGISTRATION_ENABLED` | Allows public creation of additional local accounts. Can also be switched in Administration; the later change wins, see [Registration modes](Users-and-Account-Management#registration-modes) | `False`; production rejects `True` |
 | `BOOTSTRAP_REGISTRATION_ENABLED` | Allows exactly one first administrator to be created in a fresh homelab database | Homelab default; disabled and rejected by the production profile |
 | `ADMIN_PANEL_ENABLED` | Can disable the administrator panel | Enabled |
 | `ADMIN_USERS` | Comma-separated existing usernames promoted at startup; listed names cannot be self-registered and these administrators cannot be demoted in the admin panel | Empty |
@@ -479,8 +479,8 @@ sent to a server. Remote account privileges are never expanded by these switches
 `AUTOMATION_ENABLED` follows the same rule, applied at every start. When its
 effective value differs from the one of the previous start, every schedule
 approval is revoked, so schedules approved before an environment disable need
-a new approval after a later re-enable. `REGISTRATION_ENABLED` remains only
-the initial value, as in 2.x: a choice saved in Administration wins, and the
+a new approval after a later re-enable. For `REGISTRATION_ENABLED` and the
+switch in Administration the later change wins, and the
 production profile always prohibits public self-registration. Password storage
 remains an Admin policy. Authentication features retain their separate deployment-capability,
 readiness and Admin-activation checks: allowing a capability does not enroll users
