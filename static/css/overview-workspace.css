@@ -285,7 +285,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-board > [data-panel][data-fixed-height="true"] > .od-panel-head::after {
     content: ""; position: absolute; inset: auto 0 -10px; height: 1px;
     background: var(--ws2-border-strong, var(--ws2-border));
-    box-shadow: 0 6px 12px rgb(0 0 0 / 30%);
+    box-shadow: 0 6px 12px color-mix(in srgb, var(--ui-shade) 30%, transparent);
     opacity: 0; pointer-events: none;
     transition: opacity var(--ui-motion-fast, 140ms) var(--ui-ease, ease);
 }
@@ -313,7 +313,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
     border: 1px solid color-mix(in srgb, var(--ws2-accent) 50%, var(--ws2-border));
     border-radius: var(--od-radius);
     background: color-mix(in srgb, var(--ws2-surface) 92%, var(--ws2-accent));
-    box-shadow: 0 12px 32px color-mix(in srgb, #000 28%, transparent);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--ui-shade) 28%, transparent);
 }
 .od-edit-bar[hidden] { display: none; }
 .od-edit-copy { display: grid; gap: 2px; flex: 1 1 280px; min-width: 0; }
@@ -333,7 +333,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
     display: flex; align-items: center; gap: 2px;
     padding: 3px; border: 1px solid var(--ws2-border-strong); border-radius: 12px;
     background: color-mix(in srgb, var(--ws2-surface) 94%, transparent);
-    box-shadow: 0 8px 20px color-mix(in srgb, #000 30%, transparent);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--ui-shade) 30%, transparent);
 }
 .od-tool { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--ws2-text); cursor: pointer; }
 .od-tool:hover:not(:disabled) { background: var(--ws2-row-hover); }
@@ -380,7 +380,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 }
 /* Cards outside the window are drawn when they scroll into view. Arranging needs every card's real place. */
 .od-host-grid:not([data-arranging="true"]) > .od-host { content-visibility: auto; contain-intrinsic-size: auto 288px; }
-.od-host:hover, .od-host:focus-within { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ws2-accent) 55%, var(--ws2-border)); box-shadow: 0 10px 28px color-mix(in srgb, #000 22%, transparent); }
+.od-host:hover, .od-host:focus-within { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ws2-accent) 55%, var(--ws2-border)); box-shadow: 0 10px 28px color-mix(in srgb, var(--ui-shade) 22%, transparent); }
 .od-host[data-state="live"] { border-color: color-mix(in srgb, var(--od-live) 60%, var(--ws2-border)); }
 /* The role tints the card, its platform tile and its service tiles; icons on
    them are drawn in the role ink. host-identity.css defines both colours. */
@@ -510,7 +510,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
     font-weight: 600;
     cursor: pointer;
 }
-.od-connect:hover { background: var(--ws2-accent); color: var(--ui-action-fg, #101211); }
+.od-connect:hover { background: var(--ui-action-bg); color: var(--ui-action-fg, #101211); }
 .od-connect .material-icons { font-size: 17px; }
 .od-skeleton { min-height: 104px; background: linear-gradient(90deg, var(--ws2-surface), var(--ws2-row-hover), var(--ws2-surface)) 0 0 / 200% 100%; }
 .od-empty { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
@@ -694,7 +694,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
     position: fixed; inset: auto; margin: 0;
     border: 1px solid var(--ws2-border-strong, var(--ws2-border)); border-radius: 12px;
     background: var(--ws2-surface); color: var(--ws2-text);
-    box-shadow: 0 18px 44px rgb(0 0 0 / 38%);
+    box-shadow: 0 18px 44px color-mix(in srgb, var(--ui-shade) 38%, transparent);
 }
 .od-host-details:not(:popover-open) { display: none; }
 .od-host-details { display: grid; gap: 16px; width: min(380px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 16px 18px 18px; box-sizing: border-box; }

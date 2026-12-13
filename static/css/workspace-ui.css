@@ -188,7 +188,7 @@ body.webssh-ui .main-content, body.webssh-ui .main-content > .workspace { overfl
         position: absolute;
         inset: 0 0 0 auto;
         width: calc(min(var(--context-workspace-width, 340px), 70vw) + var(--workspace-tool-rail));
-        box-shadow: -12px 0 32px rgb(0 0 0 / 24%);
+        box-shadow: -12px 0 32px color-mix(in srgb, var(--ui-shade) 24%, transparent);
     }
     .webssh-ui .workspace.layout-desktop { position: relative; }
     .webssh-ui .workspace.layout-desktop.context-open:has(.terminal-grid:not(.split-2):not(.split-4) .profile-launcher-sections) > .terminal-area {
@@ -319,7 +319,7 @@ body.webssh-ui #primaryWorkspaceSurface #sftpFileManager.fm-workspace-mode #fmMo
     position: absolute; top: calc(100% + 5px); left: 0; z-index: 30;
     display: flex; flex-direction: column; min-width: 184px; padding: 5px;
     border: 1px solid var(--ws2-border); border-radius: 5px;
-    background: var(--ws2-surface); box-shadow: 0 8px 20px rgb(0 0 0 / 24%);
+    background: var(--ws2-surface); box-shadow: 0 8px 20px color-mix(in srgb, var(--ui-shade) 24%, transparent);
 }
 .webssh-ui .fm-action-menu-more .fm-action-menu-items { left: auto; right: 0; }
 .webssh-ui .fm-action-menu .fm-action-menu-items > button {

@@ -26,7 +26,7 @@ body {
     --ws2-warning: var(--warning-color);
     --ws2-danger: var(--error-color);
     --ws2-focus: color-mix(in srgb, var(--accent-primary) 76%, white);
-    --ws2-shadow: 0 12px 32px rgb(0 0 0 / 32%);
+    --ws2-shadow: 0 12px 32px color-mix(in srgb, var(--ui-shade, #000) 32%, transparent);
     background: var(--ws2-canvas);
     color: var(--ws2-text);
     letter-spacing: 0;
@@ -921,7 +921,7 @@ body:has(.auth-container) {
         z-index: 30;
         width: min(380px, 92vw) !important;
         min-width: 0;
-        box-shadow: -14px 0 30px rgb(0 0 0 / 32%);
+        box-shadow: -14px 0 30px color-mix(in srgb, var(--ui-shade) 32%, transparent);
     }
 
     .notepad-panel.collapsed {
@@ -1246,7 +1246,7 @@ body:has(.auth-container) {
         width: min(420px, 100%) !important;
         max-width: 100%;
         border-top: 0;
-        box-shadow: -18px 0 42px rgb(0 0 0 / 34%);
+        box-shadow: -18px 0 42px color-mix(in srgb, var(--ui-shade) 34%, transparent);
     }
 
     .workspace.layout-tablet .session-main-split,
@@ -1267,7 +1267,7 @@ body:has(.auth-container) {
         flex-direction: column;
         border-left: 1px solid var(--ws2-border);
         background: var(--ws2-surface);
-        box-shadow: -18px 0 42px rgb(0 0 0 / 34%);
+        box-shadow: -18px 0 42px color-mix(in srgb, var(--ui-shade) 34%, transparent);
     }
 
     .workspace .session-files-panel.hidden {
@@ -2077,7 +2077,7 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
     border: 1px solid var(--ws2-border);
     border-radius: var(--ws2-radius);
     background: color-mix(in srgb, var(--ws2-surface) 90%, transparent);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--ui-shade) 18%, transparent);
     backdrop-filter: blur(18px);
     overflow: visible;
 }
@@ -2124,7 +2124,7 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
     border: 1px solid var(--ws2-border-strong);
     border-radius: 18px;
     background: color-mix(in srgb, var(--ws2-surface) 94%, transparent);
-    box-shadow: 0 28px 80px rgb(0 0 0 / 42%);
+    box-shadow: 0 28px 80px color-mix(in srgb, var(--ui-shade) 42%, transparent);
     animation: auth-dock-enter 280ms ease-out both;
     backdrop-filter: blur(22px);
 }
@@ -3078,7 +3078,7 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
     overflow: hidden;
     border-left: 1px solid var(--ws2-border);
     background: var(--ws2-surface);
-    box-shadow: -10px 0 28px rgb(0 0 0 / 18%);
+    box-shadow: -10px 0 28px color-mix(in srgb, var(--ui-shade) 18%, transparent);
     container-name: session-tools;
     container-type: inline-size;
 }
@@ -3246,7 +3246,7 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
     padding: 0 11px;
     border-color: var(--ws2-border);
     background: color-mix(in srgb, var(--ws2-surface) 92%, transparent);
-    box-shadow: 0 5px 18px rgb(0 0 0 / 24%);
+    box-shadow: 0 5px 18px color-mix(in srgb, var(--ui-shade) 24%, transparent);
     font: inherit;
     font-size: 11px;
     font-weight: 700;
@@ -3629,7 +3629,7 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
         width: min(500px, 92vw);
         max-width: 100%;
         border-left: 1px solid var(--ws2-border);
-        box-shadow: -18px 0 42px rgb(0 0 0 / 36%);
+        box-shadow: -18px 0 42px color-mix(in srgb, var(--ui-shade) 36%, transparent);
     }
 }
 
@@ -4088,7 +4088,7 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
         grid-row: 1;
         width: auto;
         max-width: none;
-        box-shadow: -10px 0 28px rgb(0 0 0 / 18%);
+        box-shadow: -10px 0 28px color-mix(in srgb, var(--ui-shade) 18%, transparent);
     }
 
     .workspace.layout-tablet .context-workspace-backdrop.visible {
@@ -4235,7 +4235,7 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
         border: 1px solid var(--ws2-border-strong);
         border-radius: 14px;
         background: var(--ws2-surface);
-        box-shadow: 0 -18px 48px rgb(0 0 0 / 48%);
+        box-shadow: 0 -18px 48px color-mix(in srgb, var(--ui-shade) 48%, transparent);
     }
 
     .header-buttons {

@@ -1576,7 +1576,7 @@
     padding: 12px 22px;
     border-bottom: 1px solid var(--border-color);
     background: color-mix(in srgb, var(--bg-primary) 94%, #000);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--ui-shade) 16%, transparent);
 }
 
 .fm-workspace-header h2,
@@ -1732,14 +1732,14 @@
     border: 1px solid var(--border-color);
     border-radius: 12px;
     background: var(--bg-secondary);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+    box-shadow: 0 12px 30px color-mix(in srgb, var(--ui-shade) 16%, transparent);
     transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 #sftpFileManager.fm-workspace-mode .fm-pane.active {
     border-color: color-mix(in srgb, var(--accent-primary) 62%, var(--border-color));
     box-shadow:
-        0 14px 34px rgba(0, 0, 0, 0.2),
+        0 14px 34px color-mix(in srgb, var(--ui-shade) 20%, transparent),
         0 0 0 1px color-mix(in srgb, var(--accent-primary) 12%, transparent);
 }
 
@@ -2287,7 +2287,7 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) #sftpFileManager.fm-wo
     flex: 0 0 auto;
     max-height: min(320px, 35vh);
     border-radius: 10px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--ui-shade) 12%, transparent);
 }
 
 #sftpFileManager.fm-workspace-mode .fm-queue.collapsed {
@@ -2354,7 +2354,7 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) #sftpFileManager.fm-wo
     border: 1px solid var(--border-hover);
     border-radius: 13px;
     background: var(--bg-secondary);
-    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.56);
+    box-shadow: 0 26px 70px color-mix(in srgb, var(--ui-shade) 56%, transparent);
 }
 
 .fm-source-launcher-header {
@@ -3031,7 +3031,7 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) #sftpFileManager.fm-wo
 .fm-permissions-help[open] summary::after { content: '▴'; }
 .fm-permissions-help summary .material-icons { font-size: 18px; }
 .fm-permissions-help summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
-.fm-permissions-help > div { position: fixed; z-index: 28000; width: min(34rem, calc(100vw - 24px)); box-sizing: border-box; display: grid; gap: .75rem; padding: 1rem; overflow: auto; overflow-wrap: anywhere; border: 1px solid var(--accent-primary); border-radius: 10px; background: var(--bg-secondary); box-shadow: 0 12px 32px rgb(0 0 0 / 35%); white-space: normal; }
+.fm-permissions-help > div { position: fixed; z-index: 28000; width: min(34rem, calc(100vw - 24px)); box-sizing: border-box; display: grid; gap: .75rem; padding: 1rem; overflow: auto; overflow-wrap: anywhere; border: 1px solid var(--accent-primary); border-radius: 10px; background: var(--bg-secondary); box-shadow: 0 12px 32px color-mix(in srgb, var(--ui-shade) 35%, transparent); white-space: normal; }
 .fm-permissions-help p { margin: 0; }
 .fm-permissions-help code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-primary); }
 .fm-embedded-mode .fm-permissions-help summary { justify-content: center; padding: 6px; }

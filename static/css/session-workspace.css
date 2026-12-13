@@ -236,7 +236,7 @@ body.session-diagnostics-open {
     flex-direction: column;
     border-left: 1px solid var(--border-color);
     background: var(--bg-primary);
-    box-shadow: -20px 0 55px rgba(0, 0, 0, 0.32);
+    box-shadow: -20px 0 55px color-mix(in srgb, var(--ui-shade) 32%, transparent);
     animation: session-diagnostics-enter 0.2s ease-out;
 }
 
@@ -619,7 +619,7 @@ body.session-diagnostics-open {
 }
 
 .session-diagnostics-secondary article.critical {
-    --session-metric-color: var(--danger-color, #f85149);
+    --session-metric-color: var(--error-color);
 }
 
 .session-diagnostics-card-heading {
@@ -666,12 +666,12 @@ body.session-diagnostics-open {
     width: 100%;
     height: 160px;
     --session-chart-grid: color-mix(in srgb, var(--border-color) 72%, transparent);
-    --session-chart-cpu: #58a6ff;
-    --session-chart-memory: #a371f7;
+    --session-chart-cpu: var(--ui-cpu);
+    --session-chart-memory: var(--ui-memory);
     --session-chart-load: var(--ui-load);
-    --session-chart-disk: #f778ba;
-    --session-chart-received: #3fb950;
-    --session-chart-transmitted: #f778ba;
+    --session-chart-disk: var(--ui-disk);
+    --session-chart-received: var(--ui-received);
+    --session-chart-transmitted: var(--ui-disk);
 }
 
 .session-chart-legend {
@@ -693,12 +693,12 @@ body.session-diagnostics-open {
     content: '';
 }
 
-.session-chart-legend .cpu { color: #58a6ff; }
-.session-chart-legend .memory { color: #a371f7; }
+.session-chart-legend .cpu { color: var(--ui-cpu); }
+.session-chart-legend .memory { color: var(--ui-memory); }
 .session-chart-legend .load { color: var(--ui-load); }
-.session-chart-legend .disk { color: #f778ba; }
-.session-chart-legend .received { color: #3fb950; }
-.session-chart-legend .transmitted { color: #f778ba; }
+.session-chart-legend .disk { color: var(--ui-disk); }
+.session-chart-legend .received { color: var(--ui-received); }
+.session-chart-legend .transmitted { color: var(--ui-disk); }
 
 .session-chart-legend strong {
     color: currentColor;
@@ -840,7 +840,7 @@ body.session-diagnostics-open {
 .session-inventory-distribution span { width: 0; height: 100%; }
 .session-inventory-distribution .active,
 .session-inventory-distribution .running { background: var(--success-color, #3fb950); }
-.session-inventory-distribution .failed { background: var(--danger-color, #f85149); }
+.session-inventory-distribution .failed { background: var(--error-color); }
 .session-inventory-distribution .inactive,
 .session-inventory-distribution .stopped { background: var(--text-muted); }
 
@@ -890,7 +890,7 @@ body.session-diagnostics-open {
 }
 
 .session-state-chip.active { color: var(--success-color, #3fb950); }
-.session-state-chip.failed { color: var(--danger-color, #f85149); }
+.session-state-chip.failed { color: var(--error-color); }
 
 .session-service-actions {
     display: flex;
@@ -1278,7 +1278,7 @@ body.session-diagnostics-open {
 
 .session-diagnostics-compact .session-diagnostics-metric-row[hidden] { display: none; }
 .session-diagnostics-compact .session-diagnostics-metric-row.warning { --resource-color: var(--warning-color, #d29922); }
-.session-diagnostics-compact .session-diagnostics-metric-row.critical { --resource-color: var(--danger-color, #f85149); }
+.session-diagnostics-compact .session-diagnostics-metric-row.critical { --resource-color: var(--error-color); }
 
 .session-diagnostics-compact .session-diagnostics-metric-row::after {
     content: '';
@@ -1310,10 +1310,11 @@ body.session-diagnostics-open {
 .session-diagnostics-compact .session-diagnostics-assessment { margin-top: 8px; }
 .session-diagnostics-compact .session-diagnostics-details { padding: 10px 0; }
 
-/* The metric accents match the corresponding history series. */
-#sessionDiagnosticsMemoryMetric { --resource-color: #a371f7; }
-#sessionDiagnosticsDiskMetric { --resource-color: #f778ba; }
-#sessionDiagnosticsLoadMetric { --resource-color: var(--ui-load); }
+/* The metric accents match the corresponding history series; a warning keeps its own colour. */
+#sessionDiagnosticsCpuMetric:not(.warning, .critical) { --resource-color: var(--ui-cpu); }
+#sessionDiagnosticsMemoryMetric:not(.warning, .critical) { --resource-color: var(--ui-memory); }
+#sessionDiagnosticsDiskMetric:not(.warning, .critical) { --resource-color: var(--ui-disk); }
+#sessionDiagnosticsLoadMetric:not(.warning, .critical) { --resource-color: var(--ui-load); }
 .session-diagnostics-metric-row .session-diagnostics-card-heading::before {
     content: '';
     display: inline-block;

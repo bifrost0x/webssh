@@ -4,13 +4,28 @@ body.webssh-ui {
     /* "Ready" is blue in every theme: an amber, red or green accent would read
        as one of the other states. */
     --ui-ready: #5fb0f5;
-    /* The load series of the diagnostics and the server view. */
+    /* The series of the diagnostics and the server view; transmitted traffic uses the disk colour. */
+    --ui-cpu: #58a6ff;
+    --ui-memory: #a371f7;
+    --ui-disk: #f778ba;
+    --ui-received: #3fb950;
     --ui-load: #d29922;
+    /* Shadows are mixed from this colour. */
+    --ui-shade: #000;
     --theme-scene-position: 62% 50%;
     --theme-scene-mobile-position: 62% 42%;
     --theme-scene-band: clamp(132px, 38vw, 172px);
     --theme-scene-max-width: 1672px;
     --theme-scene-max-height: 941px;
+}
+/* Series used as text and thin lines, and softer shadows, on light surfaces. */
+body.webssh-ui:is([data-theme="paper"], [data-theme="letterpress"]) {
+    --ui-cpu: #1f5fae;
+    --ui-memory: #6f42c1;
+    --ui-disk: #a8286c;
+    --ui-received: #1b6b34;
+    --ui-load: #8a4b00;
+    --ui-shade: rgb(43 38 33 / 45%);
 }
 /* Werkbank tokens live here because every page, including sign-in and error pages, loads this file. */
 body.webssh-ui[data-theme="werkbank"] {
