@@ -110,7 +110,7 @@
   {
     "id": "pkg-apt-reboot-needed",
     "name": "Reboot Required?",
-    "command": "cat /var/run/reboot-required",
+    "command": "cat /var/run/reboot-required 2>/dev/null || echo \"No reboot required\"",
     "parameters": "",
     "description": "Show whether installed updates need a reboot",
     "os": [
@@ -121,7 +121,7 @@
     "safety": {
       "impact": "read-only",
       "tool": "cat",
-      "command": "cat /var/run/reboot-required",
+      "command": "cat /var/run/reboot-required 2>/dev/null || echo \"No reboot required\"",
       "parameters": ""
     }
   },
@@ -1784,8 +1784,8 @@
   {
     "id": "log-messages",
     "name": "Recent System Log",
-    "command": "tail",
-    "parameters": "-n 50 /var/log/messages",
+    "command": "tail -n 50 /var/log/syslog 2>/dev/null || tail -n 50 /var/log/messages 2>/dev/null || echo \"No text log found\"",
+    "parameters": "",
     "description": "Show the most recent system log entries",
     "os": [
       "linux",
@@ -1796,8 +1796,8 @@
     "safety": {
       "impact": "read-only",
       "tool": "tail",
-      "command": "tail",
-      "parameters": "-n 50 /var/log/messages"
+      "command": "tail -n 50 /var/log/syslog 2>/dev/null || tail -n 50 /var/log/messages 2>/dev/null || echo \"No text log found\"",
+      "parameters": ""
     }
   },
   {

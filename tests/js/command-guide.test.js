@@ -163,3 +163,17 @@ test('the system of a command is matched without regard to case', () => {
     assert.equal(guide.fits({os: ['Windows']}, 'windows'), true);
     assert.equal(guide.fits({os: ['Windows']}, 'debian'), false);
 });
+
+test('a search lists the best match first and a ready combination before its single commands', () => {
+    const found = launcher.buildLauncherEntries(catalog.map(command => ({...command, isSystem: true})), [], 'updat')
+        .filter(entry => guide.fits(entry, 'debian'));
+    const names = found.map(entry => entry.name);
+    assert.equal(found[0].id, 'ready-apt-update');
+    assert.ok(names.indexOf('Update Package Lists') < names.indexOf('Git Submodule Update'));
+    assert.ok(names.indexOf('Git Submodule Update') < names.indexOf('Follow Log'));
+});
+
+test('a check that finds nothing answers instead of failing', () => {
+    assert.match(byId('pkg-apt-reboot-needed').command, /\|\| echo /);
+    assert.match(byId('log-messages').command, /\|\| echo /);
+});
