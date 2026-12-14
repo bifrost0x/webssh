@@ -1,3 +1,0 @@
-# Keep the public code graph focused on first-party project code.
-/static/vendor/
-/site/vendor/
