@@ -87,10 +87,13 @@ func (s *Service) Rename(ctx context.Context, c Caller, sourceID, oldPath, newPa
 	}
 	defer r.release()
 	fold := r.caps.CaseInsensitive
-	if same(from, to, fold) || Within(from, to, fold) {
+	// On a case-insensitive source a new spelling of the same name in its
+	// folder is a rename, not a move onto itself.
+	caseOnly := fold && from != to && path.Dir(from) == path.Dir(to) && strings.EqualFold(from, to)
+	if !caseOnly && (same(from, to, fold) || Within(from, to, fold)) {
 		return errMove
 	}
-	err = s.rename(ctx, r, from, to)
+	err = s.rename(ctx, r, from, to, caseOnly)
 	dest := r.desc.Endpoint
 	if r.desc.Kind == KindLocal {
 		_, dest, _ = r.desc.AuditTarget()
@@ -99,12 +102,16 @@ func (s *Service) Rename(ctx context.Context, c Caller, sourceID, oldPath, newPa
 	return err
 }
 
-func (s *Service) rename(ctx context.Context, r resolved, from, to string) error {
-	switch _, err := r.b.Stat(ctx, to, false); {
-	case err == nil:
-		return errDestination
-	case !fault.Is(err, fault.FileNotFound):
-		return err
+// rename refuses an existing destination; with caseOnly the destination
+// is the source itself under another spelling.
+func (s *Service) rename(ctx context.Context, r resolved, from, to string, caseOnly bool) error {
+	if !caseOnly {
+		switch _, err := r.b.Stat(ctx, to, false); {
+		case err == nil:
+			return errDestination
+		case !fault.Is(err, fault.FileNotFound):
+			return err
+		}
 	}
 	err := r.b.Rename(ctx, from, to)
 	if fault.Is(err, fault.FileConflict) {

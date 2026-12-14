@@ -158,6 +158,8 @@ async function saveWithoutRevisionWhenRefused(browser){
 // The steps share the notepad of e2e_user, so they run in one test, one
 // after another.
 test('a stale page shows a conflict, and a page keeps saving on a server without revisions',async({browser},testInfo)=>{
+    // Three journeys with five pages: about 18 seconds on a fast machine, more on a busy runner.
+    test.setTimeout(60000);
     for (const width of [360,1280]) await test.step(`two pages at ${width}px`,()=>staleSaveShowsConflict(browser,width,testInfo));
     await test.step('server that refuses the revision',()=>saveWithoutRevisionWhenRefused(browser));
 });

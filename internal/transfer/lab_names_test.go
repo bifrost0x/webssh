@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 
 	pkgsftp "github.com/pkg/sftp"
@@ -80,6 +81,17 @@ func TestLabBackslashNameInTree(t *testing.T) {
 	}
 	if err := b.Remove(t.Context(), dir+"/d", true, files.Budget{}); err != nil {
 		t.Fatalf("recursive delete: %v", err)
+	}
+	e.idle()
+}
+
+// /proc files report size 0 over SFTP; the download carries their content.
+func TestLabDownloadVirtualFile(t *testing.T) {
+	e, _ := labEnv(t, transfer.DefaultLimits)
+	pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-quick:lab", Direction: transfer.Download, Path: "/proc/version"})
+	r := e.do(e.owner, http.MethodGet, pr.URL, nil, 0)
+	if r.Code != http.StatusOK || !strings.HasPrefix(r.Body.String(), "Linux version") {
+		t.Fatalf("download of /proc/version: %d %q", r.Code, r.Body.String())
 	}
 	e.idle()
 }

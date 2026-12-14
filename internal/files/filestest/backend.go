@@ -23,6 +23,8 @@ type node struct {
 	data  []byte
 	mode  uint32
 	mtime time.Time
+	// virtual reports size 0 whatever the content (/proc on Linux).
+	virtual bool
 }
 
 // Backend is an in-memory source with POSIX semantics. The zero value is
@@ -76,6 +78,15 @@ func (b *Backend) PutFile(p string, data []byte) {
 	defer b.mu.Unlock()
 	b.mkdirAll(path.Dir(p))
 	b.nodes[p] = &node{data: bytes.Clone(data), mode: 0o100644, mtime: b.now()}
+}
+
+// PutVirtualFile stores a file that reports size 0 but has content, like
+// /proc/cpuinfo.
+func (b *Backend) PutVirtualFile(p string, data []byte) {
+	b.PutFile(p, data)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.nodes[p].virtual = true
 }
 
 // PutSpecial stores an object with the given st_mode, such as a FIFO
@@ -147,8 +158,12 @@ func (b *Backend) Home(ctx context.Context) (string, error) {
 }
 
 func (b *Backend) entry(p string, n *node) files.Entry {
+	size := int64(len(n.data))
+	if n.virtual {
+		size = 0
+	}
 	return files.Entry{
-		Name: path.Base(p), Path: p, Size: int64(len(n.data)), Mode: n.mode,
+		Name: path.Base(p), Path: p, Size: size, Mode: n.mode,
 		IsDir: n.dir, IsSymlink: n.link != "", ModTime: n.mtime,
 	}
 }
@@ -339,7 +354,9 @@ func (b *Backend) Rename(ctx context.Context, from, to string) error {
 	if _, ok := b.nodes[to]; ok {
 		return fault.New(fault.FileConflict, "")
 	}
-	if files.Within(from, to, b.caps.CaseInsensitive) {
+	// Like SMB, a case-insensitive source takes a new spelling of a name.
+	caseOnly := b.caps.CaseInsensitive && from != to && strings.EqualFold(from, to)
+	if !caseOnly && files.Within(from, to, b.caps.CaseInsensitive) {
 		return fault.New(fault.InvalidRequest, "")
 	}
 	for p, n := range b.nodes {

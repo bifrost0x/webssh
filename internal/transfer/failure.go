@@ -69,6 +69,11 @@ func failureOf(err error, op operation) Failure {
 	if r := files.ReasonOf(err); r != "" && writes && (code == fault.TransferUnavailable || code == fault.FilePermissionDenied) {
 		f.Reason = string(r)
 	}
+	if ne, ok := errors.AsType[*nameError](err); ok && op == opCopy {
+		if rel, shown := showablePath(ne.rel); shown {
+			f.LinkPath = rel
+		}
+	}
 	if _, ok := errors.AsType[*caseError](err); ok && op == opCopy && code == fault.FileConflict {
 		f.Reason = ReasonCaseCollision
 	}

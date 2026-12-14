@@ -307,6 +307,11 @@
             }
         }
 
+        // Below 1440 px the panel covers the terminal, so it opens there only on request.
+        function panelBesideTerminal() {
+            return Number(windowRef.innerWidth) >= 1440;
+        }
+
         function setContextAvailability(name, enabled) {
             if (!CONTEXTS.includes(name)) return;
             const normalized = Boolean(enabled);
@@ -316,6 +321,7 @@
                 normalized
                 && mode === 'desktop'
                 && !userCollapsed
+                && (panelBesideTerminal() || userInteractionRevision > 0)
                 && lastContext === name
                 && activeContext !== name
             ) {
@@ -375,7 +381,8 @@
             if (state.applied || sftpAvailable === null || sftpAvailable === undefined) {
                 return false;
             }
-            if (state.revision !== userInteractionRevision || mode !== 'desktop') {
+            if (state.revision !== userInteractionRevision || mode !== 'desktop'
+                || !panelBesideTerminal()) {
                 state.applied = true;
                 return false;
             }

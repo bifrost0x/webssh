@@ -397,3 +397,34 @@ func TestArchiveChargesNoTempQuota(t *testing.T) {
 	}
 	e.idle()
 }
+
+// A file that reports size 0 but has content (/proc/cpuinfo) downloads
+// its content instead of an empty file; past the limit it fails.
+func TestDownloadReadsAVirtualFileToItsEnd(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, func(o *transfer.Options) { o.Limits = transfer.DefaultLimits; o.Limits.MaxDownload = 10 })
+	e.a.PutVirtualFile("/proc/cpuinfo", []byte("model: x\n"))
+	e.a.PutVirtualFile("/proc/big", []byte("more than ten bytes"))
+	e.a.PutFile("/empty", nil)
+	pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Download, Path: "/proc/cpuinfo"})
+	got := e.do(e.owner, http.MethodGet, pr.URL, nil, 0)
+	if got.Code != 200 || got.Body.String() != "model: x\n" {
+		t.Fatalf("status %d, body %q", got.Code, got.Body.String())
+	}
+	if ev := e.ev.wait(t, pr.TransferID); ev.State != transfer.Completed {
+		t.Fatalf("finished %+v", ev)
+	}
+	pr = e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Download, Path: "/empty"})
+	if got := e.do(e.owner, http.MethodGet, pr.URL, nil, 0); got.Code != 200 || got.Body.Len() != 0 {
+		t.Fatalf("empty file: %d %q", got.Code, got.Body.String())
+	}
+	e.ev.wait(t, pr.TransferID)
+	pr = e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Download, Path: "/proc/big"})
+	if got := e.do(e.owner, http.MethodGet, pr.URL, nil, 0); !got.aborted {
+		t.Fatal("a download past the limit ended as complete")
+	}
+	if ev := e.ev.wait(t, pr.TransferID); ev.State != transfer.Failed || ev.Failure == nil || ev.Failure.Code != fault.LimitExceeded {
+		t.Fatalf("over the limit: %+v", ev)
+	}
+	e.idle()
+}

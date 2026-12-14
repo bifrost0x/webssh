@@ -2,6 +2,7 @@ package smb
 
 import (
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -19,6 +20,8 @@ const (
 
 var (
 	errInvalidPath = errors.New("smb: invalid path")
+	// errInvalidName: a component breaks the share's naming rules.
+	errInvalidName = fmt.Errorf("%w: name not allowed on SMB", errInvalidPath)
 	reservedDevice = regexp.MustCompile(`(?i)^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?$`)
 )
 
@@ -60,7 +63,7 @@ func splitPath(p string) ([]string, error) {
 	}
 	for _, part := range parts {
 		if !validComponent(part, maxComponent, true) {
-			return nil, errInvalidPath
+			return nil, errInvalidName
 		}
 	}
 	return parts, nil

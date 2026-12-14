@@ -6,6 +6,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         read_only: ['transfer.reason.read_only', 'The destination is read-only. Nothing was written.'],
         no_space: ['transfer.reason.no_space', 'The destination has no free space left, or its quota is used up. Nothing was written.'],
         write_refused: ['transfer.reason.write_refused', 'The destination server refused to write the file. Nothing was written.'],
+        name_refused: ['transfer.reason.name_refused', 'The destination does not accept this file name (for example a colon, * or ? on an SMB share). Nothing was written.'],
         transfer_quota: ['transfer.reason.transfer_quota', 'Too many transfers are running. Wait until one finishes, then try again.'],
         length_required: ['transfer.reason.length_required', 'The upload arrived without its size. A proxy in front of WebSSH may have changed the request.'],
         proxy_size: ['transfer.reason.proxy_size', 'A proxy in front of WebSSH refused the file size (HTTP 413). Nothing was uploaded.'],
@@ -19,6 +20,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         read_only: ['transfer.reason.copy.read_only', 'The destination is read-only. A folder copy keeps the files it copied before it stopped.'],
         no_space: ['transfer.reason.copy.no_space', 'The destination has no free space left, or its quota is used up. A folder copy keeps the files it copied before it stopped.'],
         write_refused: ['transfer.reason.copy.write_refused', 'The destination server refused to write a file. A folder copy keeps the files it copied before it stopped.'],
+        name_refused: ['transfer.reason.copy.name_refused', 'The destination does not accept a file name (for example a colon, * or ? on an SMB share). A folder copy keeps the files it copied before it stopped.'],
         case_collision: ['transfer.reason.copy.case_collision', 'The folder holds names that differ only in upper and lower case, and the destination does not tell them apart. Nothing was copied. Rename one of them and try again.'],
         overlap: ['transfer.reason.copy.overlap', 'A folder cannot be copied into itself, into one of its subfolders or onto a folder that contains it. Nothing was copied. Choose another destination.'],
     });
@@ -291,10 +293,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
     resolveUploadConflict(details = {}, options = {}) {
         const allowReplace = options.allowReplace !== false;
+        // A drop outside a Files batch never inherits an earlier "Apply to all" choice.
+        const batch = options.batch !== false;
         const allowedActions = allowReplace
             ? ['replace', 'skip', 'cancel']
             : ['skip', 'cancel'];
-        if (this.applyToAll && allowedActions.includes(this.conflictAction)) {
+        if (batch && this.applyToAll && allowedActions.includes(this.conflictAction)) {
             return Promise.resolve(this.conflictAction);
         }
         return new Promise(resolve => {
@@ -315,10 +319,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         <span class="fm-conflict-filename">${this.escapeHtml(this.visibleName(details.filename || ''))}</span>
                         <span class="fm-conflict-details">${this.escapeHtml((window.FileEntryText?.conflictLines(this, details) || []).join('\n'))}</span>
                     </p>
-                    <label class="fm-conflict-checkbox">
+                    ${batch ? `<label class="fm-conflict-checkbox">
                         <input type="checkbox" data-conflict-apply-all>
                         <span>${this.escapeHtml(this.t('fm.applyToAll', 'Apply to all'))}</span>
-                    </label>
+                    </label>` : ''}
                     <div class="fm-conflict-actions">
                         <button type="button" class="btn btn-secondary" data-conflict-action="cancel">${this.escapeHtml(this.t('common.cancel', 'Cancel'))}</button>
                         <button type="button" class="btn btn-secondary" data-conflict-action="skip">${this.escapeHtml(this.t('fm.skip', 'Skip'))}</button>
@@ -6183,10 +6187,16 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const reasonCodes = details?.reason === 'case_collision'
             ? ['CONFLICT']
             : ['TRANSFER_UNAVAILABLE', 'PERMISSION_DENIED'];
+        const linkPath = details?.link_path ?? details?.linkPath;
+        if (code === 'TRANSFER_UNAVAILABLE' && details?.reason === 'name_refused' && typeof linkPath === 'string' && linkPath) {
+            return this.t(
+                'transfer.error.nameRefused',
+                'The destination does not accept the name "{path}" (for example a colon, * or ? on an SMB share). Nothing was copied. Rename it and try again.',
+            ).replace('{path}', () => linkPath);
+        }
         if (reason && reasonCodes.includes(code)) {
             return this.t(reason[0], reason[1]);
         }
-        const linkPath = details?.link_path ?? details?.linkPath;
         if (code === 'TRANSFER_UNAVAILABLE' && typeof linkPath === 'string' && linkPath && details?.reason === 'special_file') {
             return this.t(
                 'transfer.error.special',

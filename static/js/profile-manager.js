@@ -86,6 +86,13 @@ const ProfileManager = {
         document.getElementById('cancelProfileEditorBtn')?.addEventListener('click', () => {
             this.requestManagementList();
         });
+        document.getElementById('profileEditorForm')?.addEventListener('keydown', event => {
+            // Escape that ends an input method composition is not a cancel.
+            if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            this.requestManagementList();
+        });
         document.getElementById('profileEditorForm')?.addEventListener('submit', event => {
             event.preventDefault();
             this.saveFromEditor({connect: event.submitter?.id === 'saveConnectProfileBtn'});
@@ -1174,8 +1181,10 @@ const ProfileManager = {
         this.returnAfterClose = null;
         if (back) { back(); return; }
         const list = document.getElementById('profileManagementList');
-        if (list?.getClientRects().length) this.inspectButton(profileId)?.focus({preventScroll: true});
-        else document.querySelector('#profileDetailView [data-profile-action="edit"]')?.focus({preventScroll: true});
+        const target = list?.getClientRects().length
+            ? this.inspectButton(profileId) || document.getElementById('newProfileBtn')
+            : document.querySelector('#profileDetailView [data-profile-action="edit"]');
+        target?.focus({preventScroll: true});
     },
 
     showManagementList() {

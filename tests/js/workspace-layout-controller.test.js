@@ -205,7 +205,7 @@ test('mobile starts with the context workspace closed to keep the terminal reach
 });
 
 test('desktop promotes Files when the first SFTP-capable session becomes available', () => {
-    const { controller, state } = createHarness(1280);
+    const { controller, state } = createHarness(1440);
 
     controller.init();
     assert.equal(controller.getState().activeContext, null);
@@ -218,7 +218,7 @@ test('desktop promotes Files when the first SFTP-capable session becomes availab
 });
 
 test('a new session selects Files only after SFTP is confirmed available', () => {
-    const { controller } = createHarness(1280);
+    const { controller } = createHarness(1440);
     controller.init();
     controller.setContextAvailability('files', true);
     controller.setContextAvailability('diagnostics', true);
@@ -235,7 +235,7 @@ test('a new session selects Files only after SFTP is confirmed available', () =>
 });
 
 test('a new session selects Diagnostics when SFTP is unavailable', () => {
-    const { controller } = createHarness(1280);
+    const { controller } = createHarness(1440);
     controller.init();
     controller.setContextAvailability('diagnostics', true);
 
@@ -247,8 +247,21 @@ test('a new session selects Diagnostics when SFTP is unavailable', () => {
     assert.equal(controller.getState().activeContext, 'diagnostics');
 });
 
-test('a context chosen while SFTP is probing is never overwritten', () => {
+test('a new session leaves the terminal uncovered below 1440 px', () => {
     const { controller } = createHarness(1280);
+    controller.init();
+    controller.setContextAvailability('files', true);
+
+    controller.selectSessionDefault({ sessionId: 'session-a', sftpAvailable: null });
+    assert.equal(controller.selectSessionDefault({
+        sessionId: 'session-a',
+        sftpAvailable: true,
+    }), false);
+    assert.equal(controller.getState().activeContext, null);
+});
+
+test('a context chosen while SFTP is probing is never overwritten', () => {
+    const { controller } = createHarness(1440);
     controller.init();
     controller.setContextAvailability('files', true);
     controller.setContextAvailability('diagnostics', true);

@@ -52,6 +52,17 @@ func (m *Manager) DownloadHTTP(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	attachment(w, baseName(r.path), "application/octet-stream")
+	if size == 0 {
+		// A virtual file (/proc on Linux) reports size 0 but has content:
+		// it is read to its end, without a length, within the limit.
+		w.WriteHeader(http.StatusOK)
+		n, err := m.stream(ctx, w, rd, r, m.o.Limits.MaxDownload+1)
+		if err == nil && n > m.o.Limits.MaxDownload {
+			err = fault.New(fault.LimitExceeded, "")
+		}
+		m.closeDownload(ctx, r, p, "download", n, err)
+		return
+	}
 	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	w.WriteHeader(http.StatusOK)
 	n, err := m.stream(ctx, w, rd, r, size)

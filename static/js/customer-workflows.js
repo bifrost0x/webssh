@@ -23,6 +23,7 @@
         read_only: ['readOnly', 'readOnly'],
         no_space: ['noSpace', 'noSpace'],
         write_refused: ['writeRefused', 'writeRefused'],
+        name_refused: ['nameRefused', 'nameRefused'],
         proxy_size: ['proxySize', 'proxySizeAdmin'],
         proxy_unavailable: ['proxyUnavailable', 'proxyUnavailableAdmin'],
         interrupted: ['interrupted', 'interruptedAdmin'],

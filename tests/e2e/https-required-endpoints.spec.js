@@ -36,6 +36,7 @@ test('automation is not requested when the page failed its HTTPS check', async (
     await page.locator('#automationNavBtn').click();
     await expect(page.locator('#automationNativeView')).toContainText('Automation requires HTTPS');
     await page.locator('#overviewNavBtn').click();
+    await expect(page.locator('#odNextRun')).toHaveText('Automation data is unavailable right now.');
     await page.waitForTimeout(500);
     expect(seen.requests.filter(path => path.startsWith('/api/automation'))).toEqual([]);
     expect(seen.errors.filter(text => text.includes('403'))).toEqual([]);

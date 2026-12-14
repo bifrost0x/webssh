@@ -8,9 +8,10 @@ attention and where to go next. Finding hosts in a network is described in
 
 The interface is available in English, German (Deutsch), French (Français),
 Spanish (Español), Vietnamese (Tiếng Việt) and Simplified Chinese (中文).
-Choose the language under **Settings**; it changes without a reload and is
-kept in this browser. English is the default and the fallback for any text
-without a translation.
+Choose the language under **Settings** or on the sign-in page; it changes
+without a reload and is kept in this browser. Until one is chosen, the first
+of these languages that the browser prefers applies, else English. English
+is also the fallback for any text without a translation.
 
 ## Themes
 

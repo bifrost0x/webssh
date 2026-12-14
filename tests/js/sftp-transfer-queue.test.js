@@ -410,6 +410,61 @@ test('apply-to-all reuses the selected conflict action without opening another d
     );
 });
 
+test('a drop outside a Files batch asks again despite an earlier apply-to-all choice', async () => {
+    const manager = Object.create(SFTPFileManager.prototype);
+    manager.applyToAll = true;
+    manager.conflictAction = 'replace';
+    manager.t = (_key, fallback) => fallback;
+    manager.escapeHtml = value => String(value);
+    manager.visibleName = value => value;
+    let dialog = null;
+    const previous = { document: global.document, window: global.window };
+    global.window = {};
+    global.document = {
+        activeElement: null,
+        addEventListener() {},
+        removeEventListener() {},
+        createElement() {
+            dialog = {
+                setAttribute() {},
+                remove() {},
+                querySelector: () => null,
+                querySelectorAll: () => [],
+            };
+            return dialog;
+        },
+        body: { appendChild() {} },
+    };
+    try {
+        const pending = manager.resolveUploadConflict({ filename: 'drop.txt' }, { batch: false });
+        const raced = await Promise.race([pending, Promise.resolve('no dialog')]);
+        assert.equal(raced, 'no dialog');
+        assert.ok(dialog, 'the dialog opens');
+        assert.doesNotMatch(dialog.innerHTML, /data-conflict-apply-all/);
+    } finally {
+        global.document = previous.document;
+        global.window = previous.window;
+    }
+});
+
+test('terminal drops resolve conflicts outside the Files batch', async () => {
+    const BinaryTransferClient = require('../../static/js/binary-transfer-client.js');
+    const client = Object.create(BinaryTransferClient.prototype);
+    const previous = global.window;
+    let seen = null;
+    global.window = {
+        sftpFileManager: {
+            resolveUploadConflict(_details, options) { seen = options; return 'skip'; },
+        },
+    };
+    try {
+        assert.equal(await client.resolveDefaultUploadConflict({ filename: 'a' }), 'skip');
+        assert.deepEqual(seen, { batch: false });
+    } finally {
+        global.window = previous;
+    }
+});
+
 test('conflict dialog source keeps an accessible modal and three explicit actions', () => {
     const fs = require('node:fs');
     const source = fs.readFileSync(
@@ -5767,6 +5822,19 @@ test('the toast of a refused copy names its reason', () => {
     assert.equal(notices.length, 2);
     assert.match(notices[0][0], /^Transfer failed: A folder cannot be copied into itself/);
     assert.match(notices[1][0], /differ only in upper and lower case/);
+});
+
+test('a copy refused for a name the destination forbids names it', () => {
+    const notices = [];
+    const manager = Object.create(SFTPFileManager.prototype);
+    Object.assign(manager, {
+        showNotification(message) { notices.push(message); },
+        t(_key, fallback) { return fallback; },
+    });
+    manager.notifyS2SFailure({ error_code: 'TRANSFER_UNAVAILABLE', error: 'x', reason: 'name_refused', link_path: 'logs/12:30.log' });
+    manager.notifyS2SFailure({ error_code: 'TRANSFER_UNAVAILABLE', error: 'x', reason: 'name_refused' });
+    assert.match(notices[0], /does not accept the name "logs\/12:30\.log".*Nothing was copied/);
+    assert.match(notices[1], /does not accept a file name/);
 });
 
 test('the transfer history count uses the singular for one entry in every language', () => {
