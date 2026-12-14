@@ -2165,70 +2165,117 @@ const SessionManager = {
             tempAssignments[i] = tempAssignments[i] || waiting.shift() || null;
         }
 
-        list.innerHTML = '';
-        list.dataset.panes = String(targetLayout);
-        const allSessions = Object.values(this.sessions);
-
-        for (let paneIndex = 0; paneIndex < targetLayout; paneIndex++) {
-            const paneItem = document.createElement('div');
-            paneItem.className = 'pane-assignment-item';
-
-            const header = document.createElement('div');
-            header.className = 'pane-assignment-header';
-
-            const paneNum = document.createElement('div');
-            paneNum.className = 'pane-number';
-            paneNum.textContent = paneIndex + 1;
-
-            const paneTitle = document.createElement('h4');
-            paneTitle.textContent = `${window.i18n ? window.i18n.t('panes.pane') : 'Pane'} ${paneIndex + 1}`;
-
-            header.appendChild(paneNum);
-            header.appendChild(paneTitle);
-            paneItem.appendChild(header);
-
-            const optionsContainer = document.createElement('div');
-            optionsContainer.className = 'pane-assignment-options';
-
-            allSessions.forEach(session => {
-                const label = this.getDisplayLabel(session.id, session.username, session.host);
-                const subtitle = session.connected ?
-                    (window.i18n ? window.i18n.t('panes.connected') : 'Connected') :
-                    (window.i18n ? window.i18n.t('panes.disconnected') : 'Disconnected');
-                const option = this.createPaneOption(
-                    paneIndex,
-                    session.id,
-                    label,
-                    subtitle,
-                    tempAssignments[paneIndex] === session.id,
-                    session.connected ? 'connected' : 'disconnected'
-                );
-                optionsContainer.appendChild(option);
+        // One entry per pane: a session id, '__new__' for Quick Connect, or null.
+        const chosen = tempAssignments.map(id => (this.sessions[id] ? id : null));
+        const t = (key, fallback) => (window.i18n ? window.i18n.t(key) : fallback);
+        const el = (tag, className, text) => {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        };
+        const icon = name => {
+            const node = el('span', 'material-icons', name);
+            node.setAttribute('aria-hidden', 'true');
+            return node;
+        };
+        const paneName = index => `${t('panes.pane', 'Pane')} ${index + 1}`;
+        let active = Math.max(0, chosen.indexOf(null));
+        const render = focusKey => {
+            const stage = el('div', 'pane-stage');
+            stage.dataset.panes = String(targetLayout);
+            chosen.forEach((value, index) => {
+                const session = this.sessions[value];
+                const tile = el('div', 'pane-tile');
+                tile.dataset.state = value === '__new__' ? 'new' : (session ? 'session' : 'empty');
+                tile.classList.toggle('active', index === active);
+                const select = el('button', 'pane-tile-select');
+                select.type = 'button';
+                select.dataset.key = `pane:${index}`;
+                select.dataset.pane = String(index);
+                select.dataset.value = value === null ? '__empty__' : value;
+                select.setAttribute('aria-pressed', String(index === active));
+                select.append(el('span', 'pane-number', String(index + 1)));
+                const body = el('span', 'pane-tile-body');
+                if (session) {
+                    body.append(el('span', 'pane-tile-title', this.getDisplayLabel(session.id, session.username, session.host)));
+                    const state = el('span', 'pane-tile-note', session.connected
+                        ? t('panes.connected', 'Connected') : t('panes.disconnected', 'Disconnected'));
+                    state.dataset.connected = String(Boolean(session.connected));
+                    body.append(state);
+                } else if (value === '__new__') {
+                    body.append(el('span', 'pane-tile-title', t('panes.newConnection', '+ Quick Connect')));
+                    body.append(el('span', 'pane-tile-note', t('panes.newConnectionDesc', 'Open Quick Connect for this pane')));
+                } else {
+                    body.append(el('span', 'pane-tile-title', t('panes.empty', 'Empty')));
+                }
+                select.append(body);
+                select.setAttribute('aria-label', `${paneName(index)}: ${body.textContent}`);
+                select.addEventListener('click', () => { active = index; render(select.dataset.key); });
+                tile.append(select);
+                const action = el('button', 'pane-tile-action');
+                action.type = 'button';
+                if (value === null) {
+                    action.dataset.key = `new:${index}`;
+                    action.append(icon('add_link'), el('span', '', t('panes.newConnection', '+ Quick Connect').replace(/^\+\s*/, '')));
+                    action.title = t('panes.newConnectionDesc', 'Open Quick Connect for this pane');
+                    action.addEventListener('click', () => { chosen[index] = '__new__'; active = index; render(`clear:${index}`); });
+                } else {
+                    action.dataset.key = `clear:${index}`;
+                    action.classList.add('pane-tile-clear');
+                    action.append(icon('close'));
+                    action.title = t('panes.emptyDesc', 'Leave this pane empty');
+                    action.setAttribute('aria-label', `${paneName(index)}: ${action.title}`);
+                    action.addEventListener('click', () => { chosen[index] = null; active = index; render(`new:${index}`); });
+                }
+                tile.append(action);
+                stage.append(tile);
             });
 
-            const emptyOption = this.createPaneOption(
-                paneIndex,
-                null,
-                window.i18n ? window.i18n.t('panes.empty') : 'Empty',
-                window.i18n ? window.i18n.t('panes.emptyDesc') : 'Leave this pane empty',
-                tempAssignments[paneIndex] === null,
-                'empty'
-            );
-            optionsContainer.appendChild(emptyOption);
-
-            const newOption = this.createPaneOption(
-                paneIndex,
-                '__new__',
-                window.i18n ? window.i18n.t('panes.newConnection') : '+ Quick Connect',
-                window.i18n ? window.i18n.t('panes.newConnectionDesc') : 'Open Quick Connect for this pane',
-                false,
-                'new'
-            );
-            optionsContainer.appendChild(newOption);
-
-            paneItem.appendChild(optionsContainer);
-            list.appendChild(paneItem);
-        }
+            const side = el('div', 'pane-sessions');
+            const heading = el('h3', 'pane-sessions-title', t('palette.sessions', 'Sessions'));
+            heading.id = 'paneSessionsTitle';
+            const rows = el('div', 'pane-session-rows');
+            rows.setAttribute('role', 'group');
+            rows.setAttribute('aria-labelledby', heading.id);
+            allSessions.forEach(session => {
+                const shown = chosen.indexOf(session.id);
+                const row = el('button', 'pane-session');
+                row.type = 'button';
+                row.dataset.key = `session:${session.id}`;
+                row.dataset.session = session.id;
+                row.dataset.connected = String(Boolean(session.connected));
+                row.classList.toggle('placed', shown >= 0);
+                row.classList.toggle('current', shown === active);
+                row.append(el('span', 'pane-session-name', this.getDisplayLabel(session.id, session.username, session.host)));
+                if (!session.connected) row.append(el('span', 'sr-only', t('panes.disconnected', 'Disconnected')));
+                if (shown >= 0) {
+                    const badge = el('span', 'pane-number', String(shown + 1));
+                    badge.title = paneName(shown);
+                    badge.setAttribute('aria-label', paneName(shown));
+                    row.append(badge);
+                }
+                row.title = paneName(active);
+                row.addEventListener('click', () => {
+                    if (shown === active) {
+                        chosen[active] = null;
+                    } else {
+                        // A session is shown once: placing it moves it.
+                        if (shown >= 0) chosen[shown] = null;
+                        chosen[active] = session.id;
+                        const next = chosen.findIndex((value, index) => value === null && index !== shown);
+                        if (next >= 0) active = next;
+                    }
+                    render(row.dataset.key);
+                });
+                rows.append(row);
+            });
+            side.append(heading, rows);
+            list.replaceChildren(stage, side);
+            if (focusKey) list.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
+        };
+        const allSessions = this.getTabOrderedSessionIds().map(id => this.sessions[id]);
+        render();
 
         const closeBtn = document.getElementById('closePaneAssignmentModal');
         const cancelBtn = document.getElementById('cancelPaneAssignment');
@@ -2243,33 +2290,12 @@ const SessionManager = {
         };
 
         const applyHandler = () => {
-            const newAssignments = [];
-            for (let i = 0; i < targetLayout; i++) {
-                const selected = list.querySelector(`input[name="pane-${i}"]:checked`);
-                if (selected) {
-                    const value = selected.value;
-                    if (value === '__empty__') {
-                        newAssignments[i] = null;
-                    } else if (value === '__new__') {
-                        newAssignments[i] = null;
-                    } else {
-                        newAssignments[i] = value;
-                    }
-                } else {
-                    newAssignments[i] = null;
+            this.applyPaneAssignments(targetLayout, chosen.map(value => (value === '__new__' ? null : value)));
+            chosen.forEach((value, index) => {
+                if (value === '__new__' && window.openConnectionModalForPane) {
+                    setTimeout(() => window.openConnectionModalForPane(index), 100);
                 }
-            }
-
-            this.applyPaneAssignments(targetLayout, newAssignments);
-
-            for (let i = 0; i < targetLayout; i++) {
-                const selected = list.querySelector(`input[name="pane-${i}"]:checked`);
-                if (selected && selected.value === '__new__') {
-                    if (window.openConnectionModalForPane) {
-                        setTimeout(() => window.openConnectionModalForPane(i), 100);
-                    }
-                }
-            }
+            });
 
             closeHandler();
         };
@@ -2283,58 +2309,6 @@ const SessionManager = {
         } else {
             modal.classList.add('show');
         }
-    },
-
-    createPaneOption(paneIndex, sessionId, title, subtitle, isSelected, kind) {
-        const option = document.createElement('label');
-        option.className = 'pane-option' + (isSelected ? ' selected' : '');
-        option.dataset.kind = kind;
-        if (kind === 'empty' || kind === 'new') option.title = subtitle;
-
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = `pane-${paneIndex}`;
-        radio.value = sessionId === null ? '__empty__' : sessionId;
-        radio.checked = isSelected;
-        radio.addEventListener('change', () => {
-            if (!radio.checked || !sessionId || sessionId === '__new__') return;
-            const list = option.closest('#paneAssignmentList');
-            for (const other of list?.querySelectorAll('input[type="radio"]:checked') || []) {
-                if (other === radio || other.value !== radio.value) continue;
-                const group = other.closest('.pane-assignment-options');
-                const empty = group?.querySelector('input[value="__empty__"]');
-                if (!empty) continue;
-                empty.checked = true;
-                group.querySelectorAll('.pane-option').forEach(item => {
-                    item.classList.toggle('selected', item.contains(empty));
-                });
-            }
-        });
-
-        const label = document.createElement('div');
-        label.className = 'pane-option-label';
-
-        const titleEl = document.createElement('div');
-        titleEl.className = 'pane-option-title';
-        titleEl.textContent = title;
-
-        const subtitleEl = document.createElement('div');
-        subtitleEl.className = 'pane-option-subtitle';
-        subtitleEl.textContent = subtitle;
-
-        label.appendChild(titleEl);
-        label.appendChild(subtitleEl);
-
-        option.appendChild(radio);
-        option.appendChild(label);
-
-        option.addEventListener('click', () => {
-            const allOptions = option.parentElement.querySelectorAll('.pane-option');
-            allOptions.forEach(opt => opt.classList.remove('selected'));
-            option.classList.add('selected');
-        });
-
-        return option;
     },
 
     applyPaneAssignments(layout, assignments) {

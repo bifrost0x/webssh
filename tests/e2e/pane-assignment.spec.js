@@ -13,9 +13,12 @@ test('assigning a session to another pane moves it and clears the previous targe
             SessionManager.showPaneAssignmentModal(2);
             return id;
         });
-        await page.locator('input[name="pane-0"]').first().locator('..').click();
-        await page.locator('input[name="pane-1"]').first().locator('..').click();
-        await expect(page.locator('input[name="pane-0"][value="__empty__"]')).toBeChecked();
+        const tile = pane => page.locator(`.pane-tile-select[data-pane="${pane}"]`);
+        await expect(tile(0)).toHaveAttribute('data-value', id);
+        await expect(tile(1)).toHaveAttribute('aria-pressed', 'true');
+        await page.locator(`.pane-session[data-session="${id}"]`).click();
+        await expect(tile(0)).toHaveAttribute('data-value', '__empty__');
+        await expect(tile(1)).toHaveAttribute('data-value', id);
         await page.locator('#applyPaneAssignment').click();
         expect(await page.evaluate(() => SessionManager.paneAssignments)).toEqual([null, id]);
         await expect(page.locator('#terminalGrid .terminal-pane').nth(1).locator('.terminal-wrapper')).toHaveCount(1);
@@ -36,9 +39,24 @@ test('the split dialog offers the open sessions for the empty panes', async ({pa
         SessionManager.assignSessionToPane('split-two', 0);
         SessionManager.showPaneAssignmentModal(4);
     });
-    const choice = pane => page.locator(`input[name="pane-${pane}"]:checked`);
-    await expect(choice(0)).toHaveValue('split-two');
-    await expect(choice(1)).toHaveValue('split-one');
-    await expect(choice(2)).toHaveValue('split-three');
-    await expect(choice(3)).toHaveValue('__empty__');
+    const tile = pane => page.locator(`.pane-tile-select[data-pane="${pane}"]`);
+    await expect(tile(0)).toHaveAttribute('data-value', 'split-two');
+    await expect(tile(1)).toHaveAttribute('data-value', 'split-one');
+    await expect(tile(2)).toHaveAttribute('data-value', 'split-three');
+    await expect(tile(3)).toHaveAttribute('data-value', '__empty__');
+    await expect(tile(3)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.pane-session')).toHaveCount(3);
+
+    // Every control works from the keyboard and keeps the focus.
+    await page.locator('.pane-tile-action[data-key="new:3"]').press('Enter');
+    await expect(tile(3)).toHaveAttribute('data-value', '__new__');
+    await expect(page.locator('.pane-tile-action[data-key="clear:3"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(tile(3)).toHaveAttribute('data-value', '__empty__');
+    await page.locator('.pane-session[data-session="split-one"]').press('Enter');
+    await expect(tile(3)).toHaveAttribute('data-value', 'split-one');
+    await expect(tile(1)).toHaveAttribute('data-value', '__empty__');
+    await expect(tile(3)).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#applyPaneAssignment').click();
+    expect(await page.evaluate(() => SessionManager.paneAssignments)).toEqual(['split-two', null, 'split-three', 'split-one']);
 });
