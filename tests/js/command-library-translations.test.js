@@ -5,11 +5,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.join(__dirname, '../..');
-const systemCommands = JSON.parse(fs.readFileSync(path.join(root, 'internal/commands/system_commands.json'), 'utf8'));
+const systemCommands = ['system_commands.json', 'system_commands_more.json']
+    .flatMap(name => JSON.parse(fs.readFileSync(path.join(root, 'internal/commands', name), 'utf8')));
 
 function load({language = 'de', table = null} = {}) {
     const requests = [];
     const window = {
+        CommandGuide: require('../../static/js/command-guide.js'),
         i18n: {t: key => key, getLanguage: () => language},
         addEventListener() {},
         CommandSetManager: {onCommandsChanged() {}},

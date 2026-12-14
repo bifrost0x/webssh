@@ -1246,5 +1246,637 @@
   "kernel-005": {
     "name": "Modulinformationen",
     "description": "Modulinformationen anzeigen"
+  },
+  "pkg-apt-upgradable": {
+    "name": "Verfügbare Updates anzeigen",
+    "description": "Pakete anzeigen, die APT aktualisieren kann"
+  },
+  "pkg-apt-info": {
+    "name": "Paketdetails",
+    "description": "Details eines Pakets mit APT anzeigen"
+  },
+  "pkg-apt-installed": {
+    "name": "Installierte Pakete anzeigen",
+    "description": "Installierte Pakete mit APT auflisten"
+  },
+  "pkg-apt-autoremove": {
+    "name": "Ungenutzte Pakete entfernen",
+    "description": "Nicht mehr benötigte Pakete mit APT entfernen"
+  },
+  "pkg-apt-clean": {
+    "name": "Paket-Cache leeren",
+    "description": "Heruntergeladene Paketdateien aus dem APT-Cache löschen"
+  },
+  "pkg-apt-owner": {
+    "name": "Paket einer Datei finden",
+    "description": "Anzeigen, zu welchem Paket eine Datei gehört"
+  },
+  "pkg-apt-reboot-needed": {
+    "name": "Neustart nötig?",
+    "description": "Anzeigen, ob installierte Updates einen Neustart brauchen"
+  },
+  "pkg-dnf-refresh": {
+    "name": "Paketlisten aktualisieren",
+    "description": "Paketlisten mit DNF aktualisieren"
+  },
+  "pkg-dnf-upgrade": {
+    "name": "Pakete aktualisieren",
+    "description": "Alle installierten Pakete mit DNF aktualisieren"
+  },
+  "pkg-dnf-upgradable": {
+    "name": "Verfügbare Updates anzeigen",
+    "description": "Pakete anzeigen, die DNF aktualisieren kann"
+  },
+  "pkg-dnf-install": {
+    "name": "Paket installieren",
+    "description": "Paket mit DNF installieren"
+  },
+  "pkg-dnf-remove": {
+    "name": "Paket entfernen",
+    "description": "Paket mit DNF entfernen"
+  },
+  "pkg-dnf-search": {
+    "name": "Paket suchen",
+    "description": "Pakete mit DNF suchen"
+  },
+  "pkg-dnf-info": {
+    "name": "Paketdetails",
+    "description": "Details eines Pakets mit DNF anzeigen"
+  },
+  "pkg-dnf-installed": {
+    "name": "Installierte Pakete anzeigen",
+    "description": "Installierte Pakete mit DNF auflisten"
+  },
+  "pkg-dnf-autoremove": {
+    "name": "Ungenutzte Pakete entfernen",
+    "description": "Nicht mehr benötigte Pakete mit DNF entfernen"
+  },
+  "pkg-dnf-clean": {
+    "name": "Paket-Cache leeren",
+    "description": "Heruntergeladene Paketdateien aus dem DNF-Cache löschen"
+  },
+  "pkg-dnf-owner": {
+    "name": "Paket einer Datei finden",
+    "description": "Anzeigen, zu welchem Paket eine Datei gehört"
+  },
+  "pkg-dnf-reboot-needed": {
+    "name": "Neustart nötig?",
+    "description": "Anzeigen, ob installierte Updates einen Neustart brauchen"
+  },
+  "pkg-pacman-upgrade": {
+    "name": "Pakete aktualisieren",
+    "description": "Alle installierten Pakete mit pacman aktualisieren"
+  },
+  "pkg-pacman-upgradable": {
+    "name": "Verfügbare Updates anzeigen",
+    "description": "Pakete anzeigen, die pacman aktualisieren kann"
+  },
+  "pkg-pacman-install": {
+    "name": "Paket installieren",
+    "description": "Paket mit pacman installieren"
+  },
+  "pkg-pacman-remove": {
+    "name": "Paket entfernen",
+    "description": "Paket mit pacman entfernen"
+  },
+  "pkg-pacman-search": {
+    "name": "Paket suchen",
+    "description": "Pakete mit pacman suchen"
+  },
+  "pkg-pacman-info": {
+    "name": "Paketdetails",
+    "description": "Details eines Pakets mit pacman anzeigen"
+  },
+  "pkg-pacman-installed": {
+    "name": "Installierte Pakete anzeigen",
+    "description": "Installierte Pakete mit pacman auflisten"
+  },
+  "pkg-pacman-orphans": {
+    "name": "Verwaiste Pakete anzeigen",
+    "description": "Pakete auflisten, die als Abhängigkeit installiert und nicht mehr benötigt werden"
+  },
+  "pkg-pacman-clean": {
+    "name": "Paket-Cache leeren",
+    "description": "Heruntergeladene Paketdateien aus dem pacman-Cache löschen"
+  },
+  "pkg-pacman-owner": {
+    "name": "Paket einer Datei finden",
+    "description": "Anzeigen, zu welchem Paket eine Datei gehört"
+  },
+  "pkg-zypper-refresh": {
+    "name": "Paketlisten aktualisieren",
+    "description": "Paketlisten mit Zypper aktualisieren"
+  },
+  "pkg-zypper-upgrade": {
+    "name": "Pakete aktualisieren",
+    "description": "Alle installierten Pakete mit Zypper aktualisieren"
+  },
+  "pkg-zypper-upgradable": {
+    "name": "Verfügbare Updates anzeigen",
+    "description": "Pakete anzeigen, die Zypper aktualisieren kann"
+  },
+  "pkg-zypper-install": {
+    "name": "Paket installieren",
+    "description": "Paket mit Zypper installieren"
+  },
+  "pkg-zypper-remove": {
+    "name": "Paket entfernen",
+    "description": "Paket mit Zypper entfernen"
+  },
+  "pkg-zypper-search": {
+    "name": "Paket suchen",
+    "description": "Pakete mit Zypper suchen"
+  },
+  "pkg-zypper-info": {
+    "name": "Paketdetails",
+    "description": "Details eines Pakets mit Zypper anzeigen"
+  },
+  "pkg-zypper-installed": {
+    "name": "Installierte Pakete anzeigen",
+    "description": "Installierte Pakete mit Zypper auflisten"
+  },
+  "pkg-zypper-clean": {
+    "name": "Paket-Cache leeren",
+    "description": "Heruntergeladene Paketdateien aus dem Zypper-Cache löschen"
+  },
+  "pkg-apk-refresh": {
+    "name": "Paketlisten aktualisieren",
+    "description": "Paketlisten mit apk aktualisieren"
+  },
+  "pkg-apk-upgrade": {
+    "name": "Pakete aktualisieren",
+    "description": "Alle installierten Pakete mit apk aktualisieren"
+  },
+  "pkg-apk-upgradable": {
+    "name": "Verfügbare Updates anzeigen",
+    "description": "Pakete anzeigen, die apk aktualisieren kann"
+  },
+  "pkg-apk-install": {
+    "name": "Paket installieren",
+    "description": "Paket mit apk installieren"
+  },
+  "pkg-apk-remove": {
+    "name": "Paket entfernen",
+    "description": "Paket mit apk entfernen"
+  },
+  "pkg-apk-search": {
+    "name": "Paket suchen",
+    "description": "Pakete mit apk suchen"
+  },
+  "pkg-apk-info": {
+    "name": "Paketdetails",
+    "description": "Details eines Pakets mit apk anzeigen"
+  },
+  "pkg-apk-installed": {
+    "name": "Installierte Pakete anzeigen",
+    "description": "Installierte Pakete mit apk auflisten"
+  },
+  "pkg-apk-clean": {
+    "name": "Paket-Cache leeren",
+    "description": "Heruntergeladene Paketdateien aus dem apk-Cache löschen"
+  },
+  "pkg-apk-owner": {
+    "name": "Paket einer Datei finden",
+    "description": "Anzeigen, zu welchem Paket eine Datei gehört"
+  },
+  "pkg-pkg-refresh": {
+    "name": "Paketlisten aktualisieren",
+    "description": "Paketlisten mit pkg aktualisieren"
+  },
+  "pkg-pkg-upgrade": {
+    "name": "Pakete aktualisieren",
+    "description": "Alle installierten Pakete mit pkg aktualisieren"
+  },
+  "pkg-pkg-upgradable": {
+    "name": "Verfügbare Updates anzeigen",
+    "description": "Pakete anzeigen, die pkg aktualisieren kann"
+  },
+  "pkg-pkg-install": {
+    "name": "Paket installieren",
+    "description": "Paket mit pkg installieren"
+  },
+  "pkg-pkg-remove": {
+    "name": "Paket entfernen",
+    "description": "Paket mit pkg entfernen"
+  },
+  "pkg-pkg-search": {
+    "name": "Paket suchen",
+    "description": "Pakete mit pkg suchen"
+  },
+  "pkg-pkg-info": {
+    "name": "Paketdetails",
+    "description": "Details eines Pakets mit pkg anzeigen"
+  },
+  "pkg-pkg-installed": {
+    "name": "Installierte Pakete anzeigen",
+    "description": "Installierte Pakete mit pkg auflisten"
+  },
+  "pkg-pkg-autoremove": {
+    "name": "Ungenutzte Pakete entfernen",
+    "description": "Nicht mehr benötigte Pakete mit pkg entfernen"
+  },
+  "pkg-pkg-clean": {
+    "name": "Paket-Cache leeren",
+    "description": "Heruntergeladene Paketdateien aus dem pkg-Cache löschen"
+  },
+  "pkg-pkg-owner": {
+    "name": "Paket einer Datei finden",
+    "description": "Anzeigen, zu welchem Paket eine Datei gehört"
+  },
+  "pkg-brew-upgradable": {
+    "name": "Verfügbare Updates anzeigen",
+    "description": "Pakete anzeigen, die Homebrew aktualisieren kann"
+  },
+  "pkg-brew-remove": {
+    "name": "Paket entfernen",
+    "description": "Paket mit Homebrew entfernen"
+  },
+  "pkg-brew-autoremove": {
+    "name": "Ungenutzte Pakete entfernen",
+    "description": "Nicht mehr benötigte Pakete mit Homebrew entfernen"
+  },
+  "pkg-brew-clean": {
+    "name": "Paket-Cache leeren",
+    "description": "Heruntergeladene Paketdateien aus dem Homebrew-Cache löschen"
+  },
+  "pkg-winget-upgrade": {
+    "name": "Pakete aktualisieren",
+    "description": "Alle installierten Pakete mit winget aktualisieren"
+  },
+  "pkg-winget-upgradable": {
+    "name": "Verfügbare Updates anzeigen",
+    "description": "Pakete anzeigen, die winget aktualisieren kann"
+  },
+  "pkg-winget-install": {
+    "name": "Paket installieren",
+    "description": "Paket mit winget installieren"
+  },
+  "pkg-winget-remove": {
+    "name": "Paket entfernen",
+    "description": "Paket mit winget entfernen"
+  },
+  "pkg-winget-search": {
+    "name": "Paket suchen",
+    "description": "Pakete mit winget suchen"
+  },
+  "pkg-winget-info": {
+    "name": "Paketdetails",
+    "description": "Details eines Pakets mit winget anzeigen"
+  },
+  "pkg-winget-installed": {
+    "name": "Installierte Pakete anzeigen",
+    "description": "Installierte Pakete mit winget auflisten"
+  },
+  "svc-systemd-failed": {
+    "name": "Fehlgeschlagene Dienste",
+    "description": "Fehlgeschlagene Dienste auflisten"
+  },
+  "svc-systemd-running": {
+    "name": "Laufende Dienste",
+    "description": "Laufende Dienste auflisten"
+  },
+  "svc-systemd-reload": {
+    "name": "Dienst neu laden",
+    "description": "Konfiguration eines systemd-Dienstes ohne Neustart neu laden"
+  },
+  "svc-openrc-list": {
+    "name": "Dienste anzeigen",
+    "description": "Dienste und ihren Zustand auflisten"
+  },
+  "svc-openrc-start": {
+    "name": "Dienst starten",
+    "description": "OpenRC-Dienst starten"
+  },
+  "svc-openrc-stop": {
+    "name": "Dienst stoppen",
+    "description": "OpenRC-Dienst stoppen"
+  },
+  "svc-openrc-restart": {
+    "name": "Dienst neu starten",
+    "description": "OpenRC-Dienst neu starten"
+  },
+  "svc-openrc-status": {
+    "name": "Dienststatus",
+    "description": "Status eines OpenRC-Dienstes anzeigen"
+  },
+  "svc-openrc-enable": {
+    "name": "Dienst aktivieren",
+    "description": "OpenRC-Dienst beim Systemstart starten"
+  },
+  "svc-openrc-disable": {
+    "name": "Dienst deaktivieren",
+    "description": "OpenRC-Dienst beim Systemstart nicht starten"
+  },
+  "svc-rc-list": {
+    "name": "Dienste anzeigen",
+    "description": "Dienste und ihren Zustand auflisten"
+  },
+  "svc-rc-start": {
+    "name": "Dienst starten",
+    "description": "rc-Dienst starten"
+  },
+  "svc-rc-stop": {
+    "name": "Dienst stoppen",
+    "description": "rc-Dienst stoppen"
+  },
+  "svc-rc-restart": {
+    "name": "Dienst neu starten",
+    "description": "rc-Dienst neu starten"
+  },
+  "svc-rc-status": {
+    "name": "Dienststatus",
+    "description": "Status eines rc-Dienstes anzeigen"
+  },
+  "svc-rc-enable": {
+    "name": "Dienst aktivieren",
+    "description": "rc-Dienst beim Systemstart starten"
+  },
+  "svc-rc-disable": {
+    "name": "Dienst deaktivieren",
+    "description": "rc-Dienst beim Systemstart nicht starten"
+  },
+  "svc-mac-list": {
+    "name": "Dienste anzeigen",
+    "description": "Dienste und ihren Zustand auflisten"
+  },
+  "svc-mac-start": {
+    "name": "Dienst starten",
+    "description": "Homebrew-Dienst starten"
+  },
+  "svc-mac-stop": {
+    "name": "Dienst stoppen",
+    "description": "Homebrew-Dienst stoppen"
+  },
+  "svc-mac-restart": {
+    "name": "Dienst neu starten",
+    "description": "Homebrew-Dienst neu starten"
+  },
+  "svc-win-list": {
+    "name": "Dienste anzeigen",
+    "description": "Dienste und ihren Zustand auflisten"
+  },
+  "svc-win-status": {
+    "name": "Dienststatus",
+    "description": "Status eines Windows-Dienstes anzeigen"
+  },
+  "svc-win-start": {
+    "name": "Dienst starten",
+    "description": "Windows-Dienst starten"
+  },
+  "svc-win-stop": {
+    "name": "Dienst stoppen",
+    "description": "Windows-Dienst stoppen"
+  },
+  "log-journal-errors": {
+    "name": "Fehler seit dem Start",
+    "description": "Fehlermeldungen seit dem letzten Systemstart anzeigen"
+  },
+  "log-journal-follow": {
+    "name": "Systemprotokoll verfolgen",
+    "description": "Neue Einträge des Systemprotokolls laufend anzeigen"
+  },
+  "log-journal-size": {
+    "name": "Speicherbedarf des Journals",
+    "description": "Anzeigen, wie viel Speicherplatz das Journal belegt"
+  },
+  "log-journal-vacuum": {
+    "name": "Alte Journal-Einträge löschen",
+    "description": "Journal-Einträge löschen, die älter als zwei Wochen sind"
+  },
+  "log-messages": {
+    "name": "Aktuelles Systemprotokoll",
+    "description": "Neueste Einträge des Systemprotokolls anzeigen"
+  },
+  "log-mac": {
+    "name": "Aktuelles Systemprotokoll",
+    "description": "Neueste Einträge des Systemprotokolls anzeigen"
+  },
+  "log-win": {
+    "name": "Aktuelles Systemprotokoll",
+    "description": "Neueste Einträge des Systemprotokolls anzeigen"
+  },
+  "disk-inodes": {
+    "name": "Inode-Belegung",
+    "description": "Inode-Belegung der Dateisysteme anzeigen"
+  },
+  "disk-lsblk-fs": {
+    "name": "Datenträger und Dateisysteme",
+    "description": "Datenträger und Partitionen mit ihren Dateisystemen auflisten"
+  },
+  "disk-mac-list": {
+    "name": "Datenträger und Dateisysteme",
+    "description": "Datenträger und Partitionen mit ihren Dateisystemen auflisten"
+  },
+  "disk-bsd-gpart": {
+    "name": "Datenträger und Dateisysteme",
+    "description": "Datenträger und Partitionen mit ihren Dateisystemen auflisten"
+  },
+  "disk-top-linux": {
+    "name": "Größte Ordner der obersten Ebene",
+    "description": "Größte Ordner direkt unter dem Wurzelverzeichnis anzeigen"
+  },
+  "disk-top-bsd": {
+    "name": "Größte Ordner der obersten Ebene",
+    "description": "Größte Ordner direkt unter dem Wurzelverzeichnis anzeigen"
+  },
+  "disk-win-drives": {
+    "name": "Laufwerke und freier Speicher",
+    "description": "Laufwerke mit belegtem und freiem Speicher auflisten"
+  },
+  "net-ip-brief": {
+    "name": "Schnittstellen im Überblick",
+    "description": "Jede Netzwerkschnittstelle mit ihren Adressen in einer Zeile anzeigen"
+  },
+  "net-listen-linux": {
+    "name": "Lauschende Ports",
+    "description": "Lauschende Ports und die zugehörigen Prozesse anzeigen"
+  },
+  "net-listen-bsd": {
+    "name": "Lauschende Ports",
+    "description": "Lauschende Ports und die zugehörigen Prozesse anzeigen"
+  },
+  "net-listen-mac": {
+    "name": "Lauschende Ports",
+    "description": "Lauschende Ports und die zugehörigen Prozesse anzeigen"
+  },
+  "net-routes-bsd": {
+    "name": "Routing-Tabelle",
+    "description": "Routing-Tabelle anzeigen"
+  },
+  "net-fw-nft": {
+    "name": "Firewall-Regeln",
+    "description": "Aktive Firewall-Regeln anzeigen"
+  },
+  "net-fw-firewalld": {
+    "name": "Firewall-Regeln",
+    "description": "Aktive Firewall-Regeln anzeigen"
+  },
+  "net-fw-pf": {
+    "name": "Firewall-Regeln",
+    "description": "Aktive Firewall-Regeln anzeigen"
+  },
+  "net-win-config": {
+    "name": "Netzwerkkonfiguration",
+    "description": "Konfiguration aller Netzwerkadapter anzeigen"
+  },
+  "net-win-flushdns": {
+    "name": "DNS-Cache leeren",
+    "description": "Cache des DNS-Resolvers leeren"
+  },
+  "net-win-routes": {
+    "name": "Routing-Tabelle",
+    "description": "Routing-Tabelle anzeigen"
+  },
+  "sys-os-release": {
+    "name": "Betriebssystem-Version",
+    "description": "Name und Version des Betriebssystems anzeigen"
+  },
+  "sys-hostnamectl": {
+    "name": "Host-Übersicht",
+    "description": "Hostname, Betriebssystem, Kernel und Hardware anzeigen"
+  },
+  "sys-bsd-version": {
+    "name": "Betriebssystem-Version",
+    "description": "Name und Version des Betriebssystems anzeigen"
+  },
+  "sys-win-info": {
+    "name": "Host-Übersicht",
+    "description": "Hostname, Betriebssystem, Kernel und Hardware anzeigen"
+  },
+  "sys-win-reboot": {
+    "name": "System neu starten",
+    "description": "System jetzt neu starten"
+  },
+  "proc-win-list": {
+    "name": "Prozessliste",
+    "description": "Laufende Prozesse auflisten"
+  },
+  "proc-win-kill": {
+    "name": "Prozess beenden",
+    "description": "Prozess über seine Prozess-ID beenden"
+  },
+  "user-mac-list": {
+    "name": "Benutzer anzeigen",
+    "description": "Lokale Benutzerkonten auflisten"
+  },
+  "user-win-list": {
+    "name": "Benutzer anzeigen",
+    "description": "Lokale Benutzerkonten auflisten"
+  },
+  "user-win-me": {
+    "name": "Aktueller Benutzer und Gruppen",
+    "description": "Aktuellen Benutzer mit Gruppen und Rechten anzeigen"
+  },
+  "docker-compose-up": {
+    "name": "Compose starten",
+    "description": "Dienste des Compose-Projekts erstellen und starten"
+  },
+  "docker-compose-down": {
+    "name": "Compose stoppen",
+    "description": "Container des Compose-Projekts stoppen und entfernen"
+  },
+  "docker-compose-pull": {
+    "name": "Compose-Images laden",
+    "description": "Images des Compose-Projekts herunterladen"
+  },
+  "docker-compose-logs": {
+    "name": "Compose-Logs",
+    "description": "Logs des Compose-Projekts verfolgen"
+  },
+  "docker-compose-ps": {
+    "name": "Compose-Status",
+    "description": "Container des Compose-Projekts auflisten"
+  },
+  "docker-system-df": {
+    "name": "Docker-Speicherbedarf",
+    "description": "Speicherbedarf von Images, Containern und Volumes anzeigen"
+  },
+  "docker-stats-once": {
+    "name": "Container-Auslastung (Momentaufnahme)",
+    "description": "Aktuelle CPU- und Speicherauslastung der Container einmal anzeigen"
+  },
+  "ready-apt-update": {
+    "name": "Alles aktualisieren",
+    "description": "Paketlisten aktualisieren und alle Pakete aktualisieren"
+  },
+  "ready-apt-update-clean": {
+    "name": "Alles aktualisieren und aufräumen",
+    "description": "Alle Pakete aktualisieren, danach nicht mehr benötigte entfernen"
+  },
+  "ready-apt-check": {
+    "name": "Nach Updates suchen",
+    "description": "Paketlisten aktualisieren und anzeigen, was aktualisiert werden kann"
+  },
+  "ready-dnf-update-clean": {
+    "name": "Alles aktualisieren und aufräumen",
+    "description": "Alle Pakete aktualisieren, danach nicht mehr benötigte entfernen"
+  },
+  "ready-zypper-update": {
+    "name": "Alles aktualisieren",
+    "description": "Paketlisten aktualisieren und alle Pakete aktualisieren"
+  },
+  "ready-apk-update": {
+    "name": "Alles aktualisieren",
+    "description": "Paketlisten aktualisieren und alle Pakete aktualisieren"
+  },
+  "ready-pkg-update": {
+    "name": "Alles aktualisieren",
+    "description": "Paketlisten aktualisieren und alle Pakete aktualisieren"
+  },
+  "ready-pkg-update-clean": {
+    "name": "Alles aktualisieren und aufräumen",
+    "description": "Alle Pakete aktualisieren, danach nicht mehr benötigte entfernen"
+  },
+  "ready-brew-update": {
+    "name": "Alles aktualisieren",
+    "description": "Paketlisten aktualisieren und alle Pakete aktualisieren"
+  },
+  "ready-brew-update-clean": {
+    "name": "Alles aktualisieren und aufräumen",
+    "description": "Alle Pakete aktualisieren, danach nicht mehr benötigte entfernen"
+  },
+  "ready-systemd-restart": {
+    "name": "Dienst neu starten und Status anzeigen",
+    "description": "Dienst neu starten und danach prüfen, ob er läuft"
+  },
+  "ready-systemd-failed": {
+    "name": "Was ist fehlgeschlagen und warum",
+    "description": "Fehlgeschlagene Dienste und die Fehler seit dem Start anzeigen"
+  },
+  "ready-openrc-restart": {
+    "name": "Dienst neu starten und Status anzeigen",
+    "description": "Dienst neu starten und danach prüfen, ob er läuft"
+  },
+  "ready-rc-restart": {
+    "name": "Dienst neu starten und Status anzeigen",
+    "description": "Dienst neu starten und danach prüfen, ob er läuft"
+  },
+  "ready-disk-linux": {
+    "name": "Was belegt den Speicher?",
+    "description": "Belegung der Dateisysteme und die größten Ordner der obersten Ebene anzeigen"
+  },
+  "ready-disk-bsd": {
+    "name": "Was belegt den Speicher?",
+    "description": "Belegung der Dateisysteme und die größten Ordner der obersten Ebene anzeigen"
+  },
+  "ready-net-linux": {
+    "name": "Adressen und Routen",
+    "description": "Adressen der Schnittstellen und die Routing-Tabelle anzeigen"
+  },
+  "ready-system-linux": {
+    "name": "Systemüberblick",
+    "description": "Kernel, Laufzeit, Arbeitsspeicher und Speicherbelegung auf einmal anzeigen"
+  },
+  "ready-system-bsd": {
+    "name": "Systemüberblick",
+    "description": "Kernel, Laufzeit, Arbeitsspeicher und Speicherbelegung auf einmal anzeigen"
+  },
+  "ready-compose-update": {
+    "name": "Compose-Projekt aktualisieren",
+    "description": "Neuere Images laden und geänderte Container neu erstellen"
+  },
+  "ready-docker-overview": {
+    "name": "Container und Speicherbedarf",
+    "description": "Alle Container und den Speicherbedarf von Docker anzeigen"
   }
 }

@@ -107,6 +107,8 @@
     }
     let promptResolve = null;
     let selectedTab = 'library';
+    // The system chosen in the step library: '' follows the selected hosts.
+    let sourceSystem = '';
     let shownId = null;
     let starting = false;
     let detailSignature = '';
@@ -300,15 +302,35 @@
         if (!value.startsWith('command:')) return selectedTemplate(value);
         const command = window.CommandLibrary?.commands.find(item => String(item.id) === value.slice(8));
         if (!command) return null;
+        // A built-in combination becomes one step per command, so each reports its own result.
+        const parts = (command.isSystem && Array.isArray(command.steps) ? command.steps : [])
+            .map(id => window.CommandLibrary.commands.find(item => item.isSystem && item.id === id));
+        if (parts.length > 1 && parts.every(Boolean)) {
+            return {steps:parts.map(part => ({name:part.name, command:part.command + (part.parameters ? ' ' + part.parameters : ''), timeout:30, sudo:false}))};
+        }
         return {steps:[{name:command.name, command:command.command + (command.parameters ? ' ' + command.parameters : ''), timeout:30, sudo:false}], libraryCommand:command};
+    }
+    // The systems of the selected hosts, as far as their platform is known.
+    function targetSystems() {
+        const saved = window.ProfileManager?.profiles || [];
+        return [...new Set(selectedTargets().targets.map(target => {
+            const profile = saved.find(item => item.id === target.id);
+            return profile ? window.CommandGuide.systemOfHost(window.HostPlatform?.resolve(profile)) : null;
+        }).filter(Boolean))];
     }
     function renderEditorSources() {
         const mount = $('editorSources');
         if (!mount || $('editorLibrary').hidden) return;
+        const shared = (key, fallback) => { const text = window.i18n.t(key); return text === key ? fallback : text; };
+        const detected = targetSystems();
+        window.CommandGuide.fillSelect($('editorSourceSystem'), detected, sourceSystem, shared);
+        $('editorSourceSystem').setAttribute('aria-label', shared('sessionCommands.system', 'Show commands for'));
+        const systems = sourceSystem === 'all' ? [] : sourceSystem ? [sourceSystem] : detected;
+        const fits = command => systems.every(system => window.CommandGuide.fits(command, system));
         const search = $('editorSourceSearch').value.trim().toLocaleLowerCase();
         const groups = [
             [tr('ownCommandSets'), 'account_tree', (window.CommandSetManager?.commandSets || []).map(set => ({id:'set:' + set.id, name:set.name, text:set.resolved_command || set.description || ''}))],
-            [tr('editorSourceCommands'), 'code', (window.CommandLibrary?.commands || []).map(command => ({id:'command:' + command.id, name:command.name, text:command.command + (command.parameters ? ' ' + command.parameters : '')}))],
+            [tr('editorSourceCommands'), 'code', (window.CommandLibrary?.commands || []).filter(fits).map(command => ({id:'command:' + command.id, name:command.name, text:command.command + (command.parameters ? ' ' + command.parameters : '')}))],
             [tr('editorSourceTemplates'), 'playlist_play', (window.AutomationTemplates?.list() || []).map(template => ({id:template.id, name:templateText(template, 'title'), text:tr('stepCount', {count:template.stepCount})}))],
         ];
         mount.replaceChildren();
@@ -801,6 +823,7 @@
     function updateTargetCount() {
         $('targetCount').textContent = String(selectedTargets().targets.length);
         updateSummary();
+        renderEditorSources();
         const selectedIds = new Set(selectedTargets().targets.map(profile => profile.id));
         document.querySelectorAll('#targetGroups input').forEach(input => {
             const members = model.profiles.filter(profile => profile.group === input.value);
@@ -1527,6 +1550,7 @@
     $('runbookForm').addEventListener('input', event => { if (!event.target.closest('.automation-source-picker')) changed(); });
     // Enter in the search of the library must not save the workflow.
     $('editorSourceSearch').addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
+    $('editorSourceSystem').addEventListener('change', event => { sourceSystem = event.target.value; renderEditorSources(); });
     $('toggleEditorLibrary').addEventListener('click', () => showLibrary($('editorLibrary').hidden));
 
     $('runbookForm').addEventListener('invalid', event => { const row = event.target.closest('.automation-step'); if (row) selectStep(row); }, true);

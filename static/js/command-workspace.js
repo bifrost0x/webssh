@@ -49,6 +49,7 @@ window.CommandWorkspace = {
         this.select(this.activeSection);
     },
     open(section = this.activeSection, options = {}) {
+        window.CommandLibrary?.refreshSystem?.();
         this.select(section);
         const modal = document.getElementById('commandWorkspaceModal');
         if (!modal) return;

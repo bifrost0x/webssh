@@ -19,6 +19,7 @@ const DYNAMIC_PREFIXES = {
     'commandSets.downStep': 'command-set-manager.js `commandSets.${action}Step`',
     'commandSets.stepType': 'command-set-manager.js `commandSets.stepType${type}`',
     'commandSets.upStep': 'command-set-manager.js `commandSets.${action}Step`',
+    'commandTopic.': 'session-command-launcher.js `commandTopic.${name}`',
     'connection.': 'profile-launcher-utils.js `connection.${key}` launch labels',
     'customer.': 'customer-workflows.js t() and failure codes',
     'exchange.': 'profile-exchange.js `exchange.${item.status}`',

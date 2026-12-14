@@ -1,0 +1,1741 @@
+{
+  "sys-001": {
+    "topic": "updates",
+    "needs": "apt",
+    "sudo": true
+  },
+  "sys-002": {
+    "topic": "updates",
+    "needs": "apt",
+    "sudo": true
+  },
+  "sys-003": {
+    "topic": "packages",
+    "needs": "apt",
+    "sudo": true
+  },
+  "sys-004": {
+    "topic": "packages",
+    "needs": "apt",
+    "sudo": true
+  },
+  "sys-005": {
+    "topic": "packages",
+    "needs": "apt"
+  },
+  "sys-006": {
+    "topic": "system",
+    "sudo": true
+  },
+  "sys-007": {
+    "topic": "system",
+    "sudo": true
+  },
+  "sys-008": {
+    "topic": "services",
+    "needs": "systemd"
+  },
+  "sys-009": {
+    "topic": "services",
+    "needs": "systemd",
+    "sudo": true
+  },
+  "sys-010": {
+    "topic": "services",
+    "needs": "systemd",
+    "sudo": true
+  },
+  "sys-011": {
+    "topic": "services",
+    "needs": "systemd",
+    "sudo": true
+  },
+  "sys-012": {
+    "topic": "services",
+    "needs": "systemd",
+    "sudo": true
+  },
+  "sys-013": {
+    "topic": "services",
+    "needs": "systemd",
+    "sudo": true
+  },
+  "sys-014": {
+    "topic": "services",
+    "needs": "systemd"
+  },
+  "sys-015": {
+    "topic": "logs",
+    "needs": "systemd"
+  },
+  "sys-016": {
+    "topic": "disk"
+  },
+  "sys-017": {
+    "topic": "disk"
+  },
+  "sys-018": {
+    "topic": "system"
+  },
+  "sys-019": {
+    "topic": "processes"
+  },
+  "sys-020": {
+    "topic": "processes"
+  },
+  "sys-021": {
+    "topic": "processes"
+  },
+  "sys-022": {
+    "topic": "processes"
+  },
+  "sys-023": {
+    "topic": "system"
+  },
+  "sys-024": {
+    "topic": "system"
+  },
+  "sys-025": {
+    "topic": "system"
+  },
+  "sys-026": {
+    "topic": "system"
+  },
+  "sys-027": {
+    "topic": "system"
+  },
+  "sys-028": {
+    "topic": "disk"
+  },
+  "sys-029": {
+    "topic": "system"
+  },
+  "sys-030": {
+    "topic": "system"
+  },
+  "net-001": {
+    "topic": "network"
+  },
+  "net-002": {
+    "topic": "network"
+  },
+  "net-003": {
+    "topic": "network"
+  },
+  "net-004": {
+    "topic": "network"
+  },
+  "net-005": {
+    "topic": "network"
+  },
+  "net-006": {
+    "topic": "network"
+  },
+  "net-007": {
+    "topic": "network"
+  },
+  "net-008": {
+    "topic": "network"
+  },
+  "net-009": {
+    "topic": "network"
+  },
+  "net-010": {
+    "topic": "network"
+  },
+  "net-011": {
+    "topic": "network"
+  },
+  "net-012": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-013": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-014": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-015": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-016": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-017": {
+    "topic": "network"
+  },
+  "net-018": {
+    "topic": "network"
+  },
+  "net-019": {
+    "topic": "network"
+  },
+  "net-020": {
+    "topic": "network"
+  },
+  "net-021": {
+    "topic": "network"
+  },
+  "net-022": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-023": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-024": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-025": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-026": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-027": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-028": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-029": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-030": {
+    "topic": "network"
+  },
+  "net-031": {
+    "topic": "network"
+  },
+  "net-032": {
+    "topic": "network"
+  },
+  "net-033": {
+    "topic": "network"
+  },
+  "net-034": {
+    "topic": "network"
+  },
+  "net-035": {
+    "topic": "network"
+  },
+  "net-036": {
+    "topic": "network"
+  },
+  "net-037": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-038": {
+    "topic": "network"
+  },
+  "net-039": {
+    "topic": "network"
+  },
+  "net-040": {
+    "topic": "network"
+  },
+  "net-041": {
+    "topic": "network"
+  },
+  "net-042": {
+    "topic": "network"
+  },
+  "net-043": {
+    "topic": "network"
+  },
+  "net-044": {
+    "topic": "network"
+  },
+  "net-045": {
+    "topic": "network"
+  },
+  "net-046": {
+    "topic": "network"
+  },
+  "net-047": {
+    "topic": "network"
+  },
+  "net-048": {
+    "topic": "network",
+    "needs": "systemd",
+    "sudo": true
+  },
+  "net-049": {
+    "topic": "network"
+  },
+  "net-050": {
+    "topic": "network"
+  },
+  "net-051": {
+    "topic": "network"
+  },
+  "net-052": {
+    "topic": "network"
+  },
+  "file-001": {
+    "topic": "files"
+  },
+  "file-002": {
+    "topic": "files"
+  },
+  "file-003": {
+    "topic": "files"
+  },
+  "file-004": {
+    "topic": "files"
+  },
+  "file-005": {
+    "topic": "files"
+  },
+  "file-006": {
+    "topic": "files"
+  },
+  "file-007": {
+    "topic": "files"
+  },
+  "file-008": {
+    "topic": "files"
+  },
+  "file-009": {
+    "topic": "files"
+  },
+  "file-010": {
+    "topic": "files"
+  },
+  "file-011": {
+    "topic": "files"
+  },
+  "file-012": {
+    "topic": "files"
+  },
+  "file-013": {
+    "topic": "files"
+  },
+  "file-014": {
+    "topic": "files"
+  },
+  "file-015": {
+    "topic": "files"
+  },
+  "file-016": {
+    "topic": "files"
+  },
+  "file-017": {
+    "topic": "files"
+  },
+  "file-018": {
+    "topic": "files"
+  },
+  "file-019": {
+    "topic": "files"
+  },
+  "file-020": {
+    "topic": "files"
+  },
+  "file-021": {
+    "topic": "files"
+  },
+  "file-022": {
+    "topic": "files"
+  },
+  "file-023": {
+    "topic": "files"
+  },
+  "file-024": {
+    "topic": "files"
+  },
+  "file-025": {
+    "topic": "files"
+  },
+  "file-026": {
+    "topic": "files"
+  },
+  "file-027": {
+    "topic": "files"
+  },
+  "file-028": {
+    "topic": "files"
+  },
+  "file-029": {
+    "topic": "files"
+  },
+  "file-030": {
+    "topic": "disk"
+  },
+  "file-031": {
+    "topic": "disk"
+  },
+  "file-032": {
+    "topic": "disk"
+  },
+  "file-033": {
+    "topic": "files"
+  },
+  "file-034": {
+    "topic": "files"
+  },
+  "file-035": {
+    "topic": "files"
+  },
+  "file-036": {
+    "topic": "files"
+  },
+  "file-037": {
+    "topic": "files"
+  },
+  "file-038": {
+    "topic": "files"
+  },
+  "file-039": {
+    "topic": "files"
+  },
+  "file-040": {
+    "topic": "files"
+  },
+  "file-041": {
+    "topic": "files"
+  },
+  "file-042": {
+    "topic": "files"
+  },
+  "file-043": {
+    "topic": "files"
+  },
+  "file-044": {
+    "topic": "files"
+  },
+  "file-045": {
+    "topic": "files"
+  },
+  "file-046": {
+    "topic": "files"
+  },
+  "file-047": {
+    "topic": "files"
+  },
+  "file-048": {
+    "topic": "files"
+  },
+  "file-049": {
+    "topic": "files"
+  },
+  "file-050": {
+    "topic": "files"
+  },
+  "file-051": {
+    "topic": "files"
+  },
+  "file-052": {
+    "topic": "files"
+  },
+  "file-053": {
+    "topic": "files"
+  },
+  "file-054": {
+    "topic": "files"
+  },
+  "file-055": {
+    "topic": "files"
+  },
+  "file-056": {
+    "topic": "files",
+    "sudo": true
+  },
+  "file-057": {
+    "topic": "files",
+    "sudo": true
+  },
+  "file-058": {
+    "topic": "files"
+  },
+  "file-059": {
+    "topic": "files"
+  },
+  "file-060": {
+    "topic": "files"
+  },
+  "docker-001": {
+    "topic": "docker"
+  },
+  "docker-002": {
+    "topic": "docker"
+  },
+  "docker-003": {
+    "topic": "docker"
+  },
+  "docker-004": {
+    "topic": "docker"
+  },
+  "docker-005": {
+    "topic": "docker"
+  },
+  "docker-006": {
+    "topic": "docker"
+  },
+  "docker-007": {
+    "topic": "docker"
+  },
+  "docker-008": {
+    "topic": "docker"
+  },
+  "docker-009": {
+    "topic": "docker"
+  },
+  "docker-010": {
+    "topic": "docker"
+  },
+  "docker-011": {
+    "topic": "docker"
+  },
+  "docker-012": {
+    "topic": "docker"
+  },
+  "docker-013": {
+    "topic": "docker"
+  },
+  "docker-014": {
+    "topic": "docker"
+  },
+  "docker-015": {
+    "topic": "docker"
+  },
+  "docker-016": {
+    "topic": "docker"
+  },
+  "docker-017": {
+    "topic": "docker"
+  },
+  "docker-018": {
+    "topic": "docker"
+  },
+  "docker-019": {
+    "topic": "docker"
+  },
+  "docker-020": {
+    "topic": "docker"
+  },
+  "docker-021": {
+    "topic": "docker"
+  },
+  "docker-022": {
+    "topic": "docker"
+  },
+  "docker-023": {
+    "topic": "docker"
+  },
+  "docker-024": {
+    "topic": "docker"
+  },
+  "docker-025": {
+    "topic": "docker"
+  },
+  "docker-026": {
+    "topic": "docker"
+  },
+  "docker-027": {
+    "topic": "docker"
+  },
+  "docker-028": {
+    "topic": "docker"
+  },
+  "docker-029": {
+    "topic": "docker"
+  },
+  "docker-030": {
+    "topic": "docker"
+  },
+  "git-001": {
+    "topic": "git"
+  },
+  "git-002": {
+    "topic": "git"
+  },
+  "git-003": {
+    "topic": "git"
+  },
+  "git-004": {
+    "topic": "git"
+  },
+  "git-005": {
+    "topic": "git"
+  },
+  "git-006": {
+    "topic": "git"
+  },
+  "git-007": {
+    "topic": "git"
+  },
+  "git-008": {
+    "topic": "git"
+  },
+  "git-009": {
+    "topic": "git"
+  },
+  "git-010": {
+    "topic": "git"
+  },
+  "git-011": {
+    "topic": "git"
+  },
+  "git-012": {
+    "topic": "git"
+  },
+  "git-013": {
+    "topic": "git"
+  },
+  "git-014": {
+    "topic": "git"
+  },
+  "git-015": {
+    "topic": "git"
+  },
+  "git-016": {
+    "topic": "git"
+  },
+  "git-017": {
+    "topic": "git"
+  },
+  "git-018": {
+    "topic": "git"
+  },
+  "git-019": {
+    "topic": "git"
+  },
+  "git-020": {
+    "topic": "git"
+  },
+  "git-021": {
+    "topic": "git"
+  },
+  "git-022": {
+    "topic": "git"
+  },
+  "git-023": {
+    "topic": "git"
+  },
+  "git-024": {
+    "topic": "git"
+  },
+  "git-025": {
+    "topic": "git"
+  },
+  "git-026": {
+    "topic": "git"
+  },
+  "git-027": {
+    "topic": "git"
+  },
+  "git-028": {
+    "topic": "git"
+  },
+  "git-029": {
+    "topic": "git"
+  },
+  "git-030": {
+    "topic": "git"
+  },
+  "db-001": {
+    "topic": "database"
+  },
+  "db-002": {
+    "topic": "database"
+  },
+  "db-003": {
+    "topic": "database"
+  },
+  "db-004": {
+    "topic": "database"
+  },
+  "db-005": {
+    "topic": "database"
+  },
+  "db-006": {
+    "topic": "database"
+  },
+  "db-007": {
+    "topic": "database"
+  },
+  "db-008": {
+    "topic": "database"
+  },
+  "db-009": {
+    "topic": "database"
+  },
+  "db-010": {
+    "topic": "database"
+  },
+  "db-011": {
+    "topic": "database"
+  },
+  "db-012": {
+    "topic": "database"
+  },
+  "db-013": {
+    "topic": "database"
+  },
+  "db-014": {
+    "topic": "database"
+  },
+  "db-015": {
+    "topic": "database"
+  },
+  "db-016": {
+    "topic": "database"
+  },
+  "db-017": {
+    "topic": "database"
+  },
+  "db-018": {
+    "topic": "database"
+  },
+  "db-019": {
+    "topic": "database"
+  },
+  "db-020": {
+    "topic": "database"
+  },
+  "mac-001": {
+    "topic": "packages",
+    "needs": "brew"
+  },
+  "mac-002": {
+    "topic": "updates",
+    "needs": "brew"
+  },
+  "mac-003": {
+    "topic": "updates",
+    "needs": "brew"
+  },
+  "mac-004": {
+    "topic": "packages",
+    "needs": "brew"
+  },
+  "mac-005": {
+    "topic": "system"
+  },
+  "mac-006": {
+    "topic": "packages",
+    "needs": "brew"
+  },
+  "mac-007": {
+    "topic": "packages",
+    "needs": "brew"
+  },
+  "mac-008": {
+    "topic": "network"
+  },
+  "mac-009": {
+    "topic": "system"
+  },
+  "mac-010": {
+    "topic": "system"
+  },
+  "user-001": {
+    "topic": "users"
+  },
+  "user-002": {
+    "topic": "users",
+    "sudo": true
+  },
+  "user-003": {
+    "topic": "users",
+    "sudo": true
+  },
+  "user-004": {
+    "topic": "users",
+    "sudo": true
+  },
+  "user-005": {
+    "topic": "users"
+  },
+  "user-006": {
+    "topic": "users"
+  },
+  "user-007": {
+    "topic": "users"
+  },
+  "user-008": {
+    "topic": "users"
+  },
+  "user-009": {
+    "topic": "users",
+    "sudo": true
+  },
+  "user-010": {
+    "topic": "users"
+  },
+  "user-011": {
+    "topic": "users"
+  },
+  "user-012": {
+    "topic": "users"
+  },
+  "user-013": {
+    "topic": "users"
+  },
+  "user-014": {
+    "topic": "users"
+  },
+  "user-015": {
+    "topic": "users",
+    "sudo": true
+  },
+  "ssh-001": {
+    "topic": "network"
+  },
+  "ssh-002": {
+    "topic": "network"
+  },
+  "ssh-003": {
+    "topic": "network"
+  },
+  "ssh-004": {
+    "topic": "network"
+  },
+  "ssh-005": {
+    "topic": "network"
+  },
+  "ssh-006": {
+    "topic": "network"
+  },
+  "ssh-007": {
+    "topic": "network"
+  },
+  "ssh-008": {
+    "topic": "network"
+  },
+  "ssh-009": {
+    "topic": "network"
+  },
+  "ssh-010": {
+    "topic": "network"
+  },
+  "ssh-011": {
+    "topic": "network"
+  },
+  "ssh-012": {
+    "topic": "network"
+  },
+  "ssh-013": {
+    "topic": "network"
+  },
+  "ssh-014": {
+    "topic": "network"
+  },
+  "ssh-015": {
+    "topic": "network"
+  },
+  "perf-001": {
+    "topic": "system"
+  },
+  "perf-002": {
+    "topic": "system"
+  },
+  "perf-003": {
+    "topic": "system",
+    "sudo": true
+  },
+  "perf-004": {
+    "topic": "processes"
+  },
+  "perf-005": {
+    "topic": "system"
+  },
+  "perf-006": {
+    "topic": "system"
+  },
+  "perf-007": {
+    "topic": "system"
+  },
+  "perf-008": {
+    "topic": "system"
+  },
+  "perf-009": {
+    "topic": "network"
+  },
+  "perf-010": {
+    "topic": "system",
+    "sudo": true
+  },
+  "perf-011": {
+    "topic": "processes",
+    "featured": true
+  },
+  "perf-012": {
+    "topic": "processes",
+    "featured": true
+  },
+  "perf-013": {
+    "topic": "processes"
+  },
+  "perf-014": {
+    "topic": "processes"
+  },
+  "perf-015": {
+    "topic": "system"
+  },
+  "text-001": {
+    "topic": "files"
+  },
+  "text-002": {
+    "topic": "files"
+  },
+  "text-003": {
+    "topic": "files"
+  },
+  "text-004": {
+    "topic": "files"
+  },
+  "text-005": {
+    "topic": "files"
+  },
+  "text-006": {
+    "topic": "files"
+  },
+  "text-007": {
+    "topic": "files"
+  },
+  "text-008": {
+    "topic": "files"
+  },
+  "text-009": {
+    "topic": "files"
+  },
+  "text-010": {
+    "topic": "files"
+  },
+  "text-011": {
+    "topic": "files"
+  },
+  "text-012": {
+    "topic": "files"
+  },
+  "text-013": {
+    "topic": "files"
+  },
+  "text-014": {
+    "topic": "files"
+  },
+  "text-015": {
+    "topic": "files"
+  },
+  "cron-001": {
+    "topic": "system"
+  },
+  "cron-002": {
+    "topic": "system"
+  },
+  "cron-003": {
+    "topic": "system"
+  },
+  "cron-004": {
+    "topic": "system"
+  },
+  "cron-005": {
+    "topic": "system"
+  },
+  "web-001": {
+    "topic": "services",
+    "sudo": true
+  },
+  "web-002": {
+    "topic": "services",
+    "sudo": true
+  },
+  "web-003": {
+    "topic": "services",
+    "sudo": true
+  },
+  "web-004": {
+    "topic": "services",
+    "sudo": true
+  },
+  "web-005": {
+    "topic": "services",
+    "needs": "systemd"
+  },
+  "web-006": {
+    "topic": "services",
+    "needs": "systemd"
+  },
+  "web-007": {
+    "topic": "logs"
+  },
+  "web-008": {
+    "topic": "logs"
+  },
+  "web-009": {
+    "topic": "logs"
+  },
+  "web-010": {
+    "topic": "logs"
+  },
+  "kernel-001": {
+    "topic": "system",
+    "sudo": true
+  },
+  "kernel-002": {
+    "topic": "system"
+  },
+  "kernel-003": {
+    "topic": "logs"
+  },
+  "kernel-004": {
+    "topic": "system",
+    "sudo": true
+  },
+  "kernel-005": {
+    "topic": "system"
+  },
+  "pkg-apt-upgradable": {
+    "topic": "updates",
+    "needs": "apt"
+  },
+  "pkg-apt-info": {
+    "topic": "packages",
+    "needs": "apt"
+  },
+  "pkg-apt-installed": {
+    "topic": "packages",
+    "needs": "apt"
+  },
+  "pkg-apt-autoremove": {
+    "topic": "packages",
+    "needs": "apt",
+    "sudo": true
+  },
+  "pkg-apt-clean": {
+    "topic": "packages",
+    "needs": "apt",
+    "sudo": true
+  },
+  "pkg-apt-owner": {
+    "topic": "packages",
+    "needs": "apt"
+  },
+  "pkg-apt-reboot-needed": {
+    "topic": "updates",
+    "needs": "apt"
+  },
+  "pkg-dnf-refresh": {
+    "topic": "updates",
+    "needs": "dnf",
+    "sudo": true
+  },
+  "pkg-dnf-upgrade": {
+    "topic": "updates",
+    "needs": "dnf",
+    "sudo": true,
+    "featured": true
+  },
+  "pkg-dnf-upgradable": {
+    "topic": "updates",
+    "needs": "dnf"
+  },
+  "pkg-dnf-install": {
+    "topic": "packages",
+    "needs": "dnf",
+    "sudo": true
+  },
+  "pkg-dnf-remove": {
+    "topic": "packages",
+    "needs": "dnf",
+    "sudo": true
+  },
+  "pkg-dnf-search": {
+    "topic": "packages",
+    "needs": "dnf"
+  },
+  "pkg-dnf-info": {
+    "topic": "packages",
+    "needs": "dnf"
+  },
+  "pkg-dnf-installed": {
+    "topic": "packages",
+    "needs": "dnf"
+  },
+  "pkg-dnf-autoremove": {
+    "topic": "packages",
+    "needs": "dnf",
+    "sudo": true
+  },
+  "pkg-dnf-clean": {
+    "topic": "packages",
+    "needs": "dnf",
+    "sudo": true
+  },
+  "pkg-dnf-owner": {
+    "topic": "packages",
+    "needs": "dnf"
+  },
+  "pkg-dnf-reboot-needed": {
+    "topic": "updates",
+    "needs": "dnf"
+  },
+  "pkg-pacman-upgrade": {
+    "topic": "updates",
+    "needs": "pacman",
+    "sudo": true,
+    "featured": true
+  },
+  "pkg-pacman-upgradable": {
+    "topic": "updates",
+    "needs": "pacman"
+  },
+  "pkg-pacman-install": {
+    "topic": "packages",
+    "needs": "pacman",
+    "sudo": true
+  },
+  "pkg-pacman-remove": {
+    "topic": "packages",
+    "needs": "pacman",
+    "sudo": true
+  },
+  "pkg-pacman-search": {
+    "topic": "packages",
+    "needs": "pacman"
+  },
+  "pkg-pacman-info": {
+    "topic": "packages",
+    "needs": "pacman"
+  },
+  "pkg-pacman-installed": {
+    "topic": "packages",
+    "needs": "pacman"
+  },
+  "pkg-pacman-orphans": {
+    "topic": "packages",
+    "needs": "pacman"
+  },
+  "pkg-pacman-clean": {
+    "topic": "packages",
+    "needs": "pacman",
+    "sudo": true
+  },
+  "pkg-pacman-owner": {
+    "topic": "packages",
+    "needs": "pacman"
+  },
+  "pkg-zypper-refresh": {
+    "topic": "updates",
+    "needs": "zypper",
+    "sudo": true
+  },
+  "pkg-zypper-upgrade": {
+    "topic": "updates",
+    "needs": "zypper",
+    "sudo": true
+  },
+  "pkg-zypper-upgradable": {
+    "topic": "updates",
+    "needs": "zypper"
+  },
+  "pkg-zypper-install": {
+    "topic": "packages",
+    "needs": "zypper",
+    "sudo": true
+  },
+  "pkg-zypper-remove": {
+    "topic": "packages",
+    "needs": "zypper",
+    "sudo": true
+  },
+  "pkg-zypper-search": {
+    "topic": "packages",
+    "needs": "zypper"
+  },
+  "pkg-zypper-info": {
+    "topic": "packages",
+    "needs": "zypper"
+  },
+  "pkg-zypper-installed": {
+    "topic": "packages",
+    "needs": "zypper"
+  },
+  "pkg-zypper-clean": {
+    "topic": "packages",
+    "needs": "zypper",
+    "sudo": true
+  },
+  "pkg-apk-refresh": {
+    "topic": "updates",
+    "needs": "apk",
+    "sudo": true
+  },
+  "pkg-apk-upgrade": {
+    "topic": "updates",
+    "needs": "apk",
+    "sudo": true
+  },
+  "pkg-apk-upgradable": {
+    "topic": "updates",
+    "needs": "apk"
+  },
+  "pkg-apk-install": {
+    "topic": "packages",
+    "needs": "apk",
+    "sudo": true
+  },
+  "pkg-apk-remove": {
+    "topic": "packages",
+    "needs": "apk",
+    "sudo": true
+  },
+  "pkg-apk-search": {
+    "topic": "packages",
+    "needs": "apk"
+  },
+  "pkg-apk-info": {
+    "topic": "packages",
+    "needs": "apk"
+  },
+  "pkg-apk-installed": {
+    "topic": "packages",
+    "needs": "apk"
+  },
+  "pkg-apk-clean": {
+    "topic": "packages",
+    "needs": "apk",
+    "sudo": true
+  },
+  "pkg-apk-owner": {
+    "topic": "packages",
+    "needs": "apk"
+  },
+  "pkg-pkg-refresh": {
+    "topic": "updates",
+    "needs": "pkg",
+    "sudo": true
+  },
+  "pkg-pkg-upgrade": {
+    "topic": "updates",
+    "needs": "pkg",
+    "sudo": true
+  },
+  "pkg-pkg-upgradable": {
+    "topic": "updates",
+    "needs": "pkg"
+  },
+  "pkg-pkg-install": {
+    "topic": "packages",
+    "needs": "pkg",
+    "sudo": true
+  },
+  "pkg-pkg-remove": {
+    "topic": "packages",
+    "needs": "pkg",
+    "sudo": true
+  },
+  "pkg-pkg-search": {
+    "topic": "packages",
+    "needs": "pkg"
+  },
+  "pkg-pkg-info": {
+    "topic": "packages",
+    "needs": "pkg"
+  },
+  "pkg-pkg-installed": {
+    "topic": "packages",
+    "needs": "pkg"
+  },
+  "pkg-pkg-autoremove": {
+    "topic": "packages",
+    "needs": "pkg",
+    "sudo": true
+  },
+  "pkg-pkg-clean": {
+    "topic": "packages",
+    "needs": "pkg",
+    "sudo": true
+  },
+  "pkg-pkg-owner": {
+    "topic": "packages",
+    "needs": "pkg"
+  },
+  "pkg-brew-upgradable": {
+    "topic": "updates",
+    "needs": "brew"
+  },
+  "pkg-brew-remove": {
+    "topic": "packages",
+    "needs": "brew"
+  },
+  "pkg-brew-autoremove": {
+    "topic": "packages",
+    "needs": "brew"
+  },
+  "pkg-brew-clean": {
+    "topic": "packages",
+    "needs": "brew"
+  },
+  "pkg-winget-upgrade": {
+    "topic": "updates",
+    "needs": "winget",
+    "featured": true
+  },
+  "pkg-winget-upgradable": {
+    "topic": "updates",
+    "needs": "winget"
+  },
+  "pkg-winget-install": {
+    "topic": "packages",
+    "needs": "winget"
+  },
+  "pkg-winget-remove": {
+    "topic": "packages",
+    "needs": "winget"
+  },
+  "pkg-winget-search": {
+    "topic": "packages",
+    "needs": "winget"
+  },
+  "pkg-winget-info": {
+    "topic": "packages",
+    "needs": "winget"
+  },
+  "pkg-winget-installed": {
+    "topic": "packages",
+    "needs": "winget"
+  },
+  "svc-systemd-failed": {
+    "topic": "services",
+    "needs": "systemd"
+  },
+  "svc-systemd-running": {
+    "topic": "services",
+    "needs": "systemd"
+  },
+  "svc-systemd-reload": {
+    "topic": "services",
+    "needs": "systemd",
+    "sudo": true
+  },
+  "svc-openrc-list": {
+    "topic": "services",
+    "needs": "openrc"
+  },
+  "svc-openrc-start": {
+    "topic": "services",
+    "needs": "openrc",
+    "sudo": true
+  },
+  "svc-openrc-stop": {
+    "topic": "services",
+    "needs": "openrc",
+    "sudo": true
+  },
+  "svc-openrc-restart": {
+    "topic": "services",
+    "needs": "openrc",
+    "sudo": true
+  },
+  "svc-openrc-status": {
+    "topic": "services",
+    "needs": "openrc"
+  },
+  "svc-openrc-enable": {
+    "topic": "services",
+    "needs": "openrc",
+    "sudo": true
+  },
+  "svc-openrc-disable": {
+    "topic": "services",
+    "needs": "openrc",
+    "sudo": true
+  },
+  "svc-rc-list": {
+    "topic": "services"
+  },
+  "svc-rc-start": {
+    "topic": "services",
+    "sudo": true
+  },
+  "svc-rc-stop": {
+    "topic": "services",
+    "sudo": true
+  },
+  "svc-rc-restart": {
+    "topic": "services",
+    "sudo": true
+  },
+  "svc-rc-status": {
+    "topic": "services"
+  },
+  "svc-rc-enable": {
+    "topic": "services",
+    "sudo": true
+  },
+  "svc-rc-disable": {
+    "topic": "services",
+    "sudo": true
+  },
+  "svc-mac-list": {
+    "topic": "services"
+  },
+  "svc-mac-start": {
+    "topic": "services"
+  },
+  "svc-mac-stop": {
+    "topic": "services"
+  },
+  "svc-mac-restart": {
+    "topic": "services"
+  },
+  "svc-win-list": {
+    "topic": "services"
+  },
+  "svc-win-status": {
+    "topic": "services"
+  },
+  "svc-win-start": {
+    "topic": "services"
+  },
+  "svc-win-stop": {
+    "topic": "services"
+  },
+  "log-journal-errors": {
+    "topic": "logs",
+    "needs": "systemd",
+    "featured": true
+  },
+  "log-journal-follow": {
+    "topic": "logs",
+    "needs": "systemd"
+  },
+  "log-journal-size": {
+    "topic": "logs",
+    "needs": "systemd"
+  },
+  "log-journal-vacuum": {
+    "topic": "logs",
+    "needs": "systemd",
+    "sudo": true
+  },
+  "log-messages": {
+    "topic": "logs"
+  },
+  "log-mac": {
+    "topic": "logs"
+  },
+  "log-win": {
+    "topic": "logs"
+  },
+  "disk-inodes": {
+    "topic": "disk"
+  },
+  "disk-lsblk-fs": {
+    "topic": "disk"
+  },
+  "disk-mac-list": {
+    "topic": "disk"
+  },
+  "disk-bsd-gpart": {
+    "topic": "disk"
+  },
+  "disk-top-linux": {
+    "topic": "disk",
+    "sudo": true
+  },
+  "disk-top-bsd": {
+    "topic": "disk",
+    "sudo": true
+  },
+  "disk-win-drives": {
+    "topic": "disk"
+  },
+  "net-ip-brief": {
+    "topic": "network"
+  },
+  "net-listen-linux": {
+    "topic": "network",
+    "sudo": true,
+    "featured": true
+  },
+  "net-listen-bsd": {
+    "topic": "network",
+    "featured": true
+  },
+  "net-listen-mac": {
+    "topic": "network",
+    "featured": true
+  },
+  "net-routes-bsd": {
+    "topic": "network"
+  },
+  "net-fw-nft": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-fw-firewalld": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-fw-pf": {
+    "topic": "network",
+    "sudo": true
+  },
+  "net-win-config": {
+    "topic": "network",
+    "featured": true
+  },
+  "net-win-flushdns": {
+    "topic": "network"
+  },
+  "net-win-routes": {
+    "topic": "network"
+  },
+  "sys-os-release": {
+    "topic": "system"
+  },
+  "sys-hostnamectl": {
+    "topic": "system",
+    "needs": "systemd"
+  },
+  "sys-bsd-version": {
+    "topic": "system"
+  },
+  "sys-win-info": {
+    "topic": "system",
+    "featured": true
+  },
+  "sys-win-reboot": {
+    "topic": "system"
+  },
+  "proc-win-list": {
+    "topic": "processes"
+  },
+  "proc-win-kill": {
+    "topic": "processes"
+  },
+  "user-mac-list": {
+    "topic": "users"
+  },
+  "user-win-list": {
+    "topic": "users"
+  },
+  "user-win-me": {
+    "topic": "users"
+  },
+  "docker-compose-up": {
+    "topic": "docker"
+  },
+  "docker-compose-down": {
+    "topic": "docker"
+  },
+  "docker-compose-pull": {
+    "topic": "docker"
+  },
+  "docker-compose-logs": {
+    "topic": "docker"
+  },
+  "docker-compose-ps": {
+    "topic": "docker"
+  },
+  "docker-system-df": {
+    "topic": "docker"
+  },
+  "docker-stats-once": {
+    "topic": "docker"
+  },
+  "ready-apt-update": {
+    "topic": "updates",
+    "needs": "apt",
+    "featured": true,
+    "steps": [
+      "sys-001",
+      "sys-002"
+    ]
+  },
+  "ready-apt-update-clean": {
+    "topic": "updates",
+    "needs": "apt",
+    "featured": true,
+    "steps": [
+      "sys-001",
+      "sys-002",
+      "pkg-apt-autoremove"
+    ]
+  },
+  "ready-apt-check": {
+    "topic": "updates",
+    "needs": "apt",
+    "featured": true,
+    "steps": [
+      "sys-001",
+      "pkg-apt-upgradable"
+    ]
+  },
+  "ready-dnf-update-clean": {
+    "topic": "updates",
+    "needs": "dnf",
+    "featured": true,
+    "steps": [
+      "pkg-dnf-upgrade",
+      "pkg-dnf-autoremove"
+    ]
+  },
+  "ready-zypper-update": {
+    "topic": "updates",
+    "needs": "zypper",
+    "featured": true,
+    "steps": [
+      "pkg-zypper-refresh",
+      "pkg-zypper-upgrade"
+    ]
+  },
+  "ready-apk-update": {
+    "topic": "updates",
+    "needs": "apk",
+    "featured": true,
+    "steps": [
+      "pkg-apk-refresh",
+      "pkg-apk-upgrade"
+    ]
+  },
+  "ready-pkg-update": {
+    "topic": "updates",
+    "needs": "pkg",
+    "featured": true,
+    "steps": [
+      "pkg-pkg-refresh",
+      "pkg-pkg-upgrade"
+    ]
+  },
+  "ready-pkg-update-clean": {
+    "topic": "updates",
+    "needs": "pkg",
+    "featured": true,
+    "steps": [
+      "pkg-pkg-refresh",
+      "pkg-pkg-upgrade",
+      "pkg-pkg-autoremove"
+    ]
+  },
+  "ready-brew-update": {
+    "topic": "updates",
+    "needs": "brew",
+    "featured": true,
+    "steps": [
+      "mac-002",
+      "mac-003"
+    ]
+  },
+  "ready-brew-update-clean": {
+    "topic": "updates",
+    "needs": "brew",
+    "featured": true,
+    "steps": [
+      "mac-002",
+      "mac-003",
+      "pkg-brew-clean"
+    ]
+  },
+  "ready-systemd-restart": {
+    "topic": "services",
+    "needs": "systemd",
+    "featured": true,
+    "steps": [
+      "sys-011",
+      "sys-014"
+    ]
+  },
+  "ready-systemd-failed": {
+    "topic": "services",
+    "needs": "systemd",
+    "featured": true,
+    "steps": [
+      "svc-systemd-failed",
+      "log-journal-errors"
+    ]
+  },
+  "ready-openrc-restart": {
+    "topic": "services",
+    "needs": "openrc",
+    "featured": true,
+    "steps": [
+      "svc-openrc-restart",
+      "svc-openrc-status"
+    ]
+  },
+  "ready-rc-restart": {
+    "topic": "services",
+    "featured": true,
+    "steps": [
+      "svc-rc-restart",
+      "svc-rc-status"
+    ]
+  },
+  "ready-disk-linux": {
+    "topic": "disk",
+    "featured": true,
+    "steps": [
+      "sys-016",
+      "disk-top-linux"
+    ]
+  },
+  "ready-disk-bsd": {
+    "topic": "disk",
+    "featured": true,
+    "steps": [
+      "sys-016",
+      "disk-top-bsd"
+    ]
+  },
+  "ready-net-linux": {
+    "topic": "network",
+    "featured": true,
+    "steps": [
+      "net-ip-brief",
+      "net-017"
+    ]
+  },
+  "ready-system-linux": {
+    "topic": "system",
+    "featured": true,
+    "steps": [
+      "sys-025",
+      "sys-023",
+      "sys-018",
+      "sys-016"
+    ]
+  },
+  "ready-system-bsd": {
+    "topic": "system",
+    "featured": true,
+    "steps": [
+      "sys-025",
+      "sys-023",
+      "sys-016"
+    ]
+  },
+  "ready-compose-update": {
+    "topic": "docker",
+    "featured": true,
+    "steps": [
+      "docker-compose-pull",
+      "docker-compose-up"
+    ]
+  },
+  "ready-docker-overview": {
+    "topic": "docker",
+    "featured": true,
+    "steps": [
+      "docker-002",
+      "docker-system-df"
+    ]
+  }
+}

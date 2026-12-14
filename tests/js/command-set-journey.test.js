@@ -34,7 +34,7 @@ test('the commands workspace unifies the library and command sets', () => {
     assert.match(source, /id="commandSetsPanel"[^>]*role="tabpanel"/);
     assert.match(source, /id="commandFavoritesPanel"[^>]*role="tabpanel"/);
     ordered(source, 'id="commandLibraryTab"', 'id="commandFavoritesTab"', 'id="commandSetsTab"');
-    for (const fragment of ['data-os="linux"', 'data-os="windows"', 'class="command-workspace-tabs management-resource-navigation"',
+    for (const fragment of ['id="commandSystemFilter"', 'id="commandSetSystemFilter"', 'class="command-workspace-tabs management-resource-navigation"',
         'class="management-resource-title"']) assert.ok(source.includes(fragment), fragment);
     assert.ok(styles.includes('#primaryWorkspaceSurface .primary-workspace-view-commands .command-workspace-layout'));
     assert.ok(styles.includes('grid-template-columns: 228px minmax(0, 1fr);'));
@@ -43,7 +43,7 @@ test('the commands workspace unifies the library and command sets', () => {
 test('command surfaces use the shared management panel hierarchy', () => {
     const source = template();
     const library = between(source, 'id="commandLibraryPanel"', 'id="commandSetsPanel"');
-    ordered(library, 'class="management-panel-heading"', 'class="command-toolbar management-panel-toolbar"', 'class="os-filter-toolbar"');
+    ordered(library, 'class="management-panel-heading"', 'class="command-toolbar management-panel-toolbar"', 'id="commandSystemFilter"');
     for (const fragment of ['data-i18n="commands.libraryHint"', 'class="management-search-control"', 'class="management-panel-actions"']) {
         assert.ok(library.includes(fragment), fragment);
     }
@@ -107,8 +107,9 @@ test('editing a selected command returns to the connection dialog', () => {
     assert.ok(library.includes('window.ModalManager.activeModal = returnModal'));
 });
 
-test('the library OS filter does not capture the command-set filters', () => {
-    assert.ok(read('static/js/command-library.js').includes("document.querySelectorAll('#commandLibraryPanel .os-filter-btn')"));
+test('the library and the command-set editor each have their own system filter', () => {
+    assert.ok(read('static/js/command-library.js').includes("document.getElementById('commandSystemFilter')"));
+    assert.ok(read('static/js/command-set-manager.js').includes("document.getElementById('commandSetSystemFilter')"));
 });
 
 test('the library search translates categories through the public i18n API', () => {

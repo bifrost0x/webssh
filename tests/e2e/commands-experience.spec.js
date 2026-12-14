@@ -21,6 +21,7 @@ test('restored command IDs remain literal attributes and open the correct detail
     await expect(page.locator('#commandLibraryDetails')).toContainText('Restored command');
 });
 const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {seedLinuxSession} = require('./session-workspace-fixture');
 
 test.afterEach(async ({page}) => { await assertNoExternalRequests(page); });
 
@@ -210,7 +211,7 @@ test('mobile catalog separates inspection defaults from advanced effects and ret
     await expect(page.locator('#commandSearchInput')).toHaveValue('rm -rf');
     await expect(row.locator('.command-inspect-button')).toBeFocused();
     await page.locator('#commandSearchInput').fill('ping');
-    await page.locator('#commandLibraryPanel .os-filter-btn[data-os="windows"]').click();
+    await page.locator('#commandSystemFilter').selectOption('windows');
     expect(await page.evaluate(() => window.CommandLibrary.filteredCommands.filter(item => item.command === 'ping').map(item => item.parameters))).toEqual(['-n 4 hostname']);
     expect(await page.evaluate(() => Object.keys(SessionManager.sessions).length)).toBe(0);
 });
@@ -280,4 +281,99 @@ test('command details keep the exact command and its effect visible', async ({pa
         await reviewScreenshot(page, {path: test.info().outputPath(`command-inspector-${width}.png`)});
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
+});
+
+test('the session library follows the system of the host and the user can change it', async ({page}) => {
+    await login(page);
+    await seedLinuxSession(page);
+    const setSession = values => page.evaluate(values => {
+        Object.assign(SessionManager.getSession(SessionManager.getActiveSession()), values);
+        window.SessionCommandLauncher.render();
+    }, values);
+    if (await page.locator('#contextWorkspaceLauncher').isVisible()) await page.locator('#contextWorkspaceLauncher').click();
+    await page.locator('#contextCommandsTab').click();
+    const select = page.locator('.session-command-system-select');
+    const results = page.locator('.session-command-results');
+    const firstCommand = page.locator('.session-command-item code').first();
+    await expect(select.locator('option:checked')).toHaveText('All systems (none detected)');
+
+    await setSession({detectedPlatform: 'ubuntu'});
+    await expect(select.locator('option:checked')).toHaveText('Debian / Ubuntu (detected)');
+    await page.locator('.session-command-topic[data-topic="updates"]').click();
+    await expect(page.locator('.session-command-topic[data-topic="updates"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(results.locator('h4').first()).toHaveText('Ready to use');
+    await expect(firstCommand).toHaveText('sudo apt update && sudo apt upgrade -y');
+    await expect(results).not.toContainText('dnf');
+    await page.locator('.session-command-item').first().getByRole('button', {name: 'Insert', exact: true}).click();
+    expect(await page.evaluate(() => window.__workspaceEvents.filter(event => event.event === 'ssh_input').at(-1).payload.data))
+        .toBe('sudo apt update && sudo apt upgrade -y');
+
+    // A root session needs no sudo.
+    await setSession({username: 'root'});
+    await expect(page.locator('.session-command-item code').filter({hasText: /^apt update && apt upgrade -y$/})).toHaveCount(1);
+    await setSession({username: 'ops'});
+
+    // A wrong detection is corrected by hand and remembered for the host.
+    await select.selectOption('fedora');
+    await expect(results).not.toContainText('apt ');
+    await expect(results).toContainText('sudo dnf upgrade --refresh');
+    await expect(select).toBeFocused();
+    expect(await page.evaluate(() => window.SessionCommandLauncher.systems)).toEqual({'edge-01.example|22||': 'fedora'});
+    await select.selectOption('all');
+    await expect(results).toContainText('sudo pacman -Syu');
+    await select.selectOption('');
+    await expect(select.locator('option:checked')).toHaveText('Debian / Ubuntu (detected)');
+    await expect(results).not.toContainText('dnf');
+
+    // A search covers every topic and names matches for other systems apart.
+    await page.locator('.session-command-search').fill('firewall rules');
+    await expect(page.locator('.session-command-topic')).toHaveCount(0);
+    const other = results.locator('section').filter({has: page.getByRole('heading', {name: 'Other systems'})});
+    await expect(other.locator('.session-command-item')).toHaveCount(1);
+    await expect(other.locator('.session-command-origin')).toHaveText('BSD');
+    await expect(results.locator('section').first()).toContainText('nft list ruleset');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('the command library and the set editor follow the system of the active session', async ({page}) => {
+    await login(page);
+    await seedLinuxSession(page);
+    await page.evaluate(() => {
+        SessionManager.getSession(SessionManager.getActiveSession()).detectedPlatform = 'ubuntu';
+        window.CommandLibrary.openLibrary();
+    });
+    const select = page.locator('#commandSystemFilter');
+    const needs = () => page.evaluate(() => [...new Set(window.CommandLibrary.filteredCommands
+        .map(command => command.needs).filter(Boolean))].sort());
+    await expect(select.locator('option:checked')).toHaveText('Debian / Ubuntu (detected)');
+    await expect(page.locator('#commandTopics [data-topic="updates"]')).toBeVisible();
+    expect(await needs()).toEqual(['apt', 'systemd']);
+    await select.selectOption('fedora');
+    expect(await needs()).toEqual(['dnf', 'systemd']);
+    await select.selectOption('all');
+    expect(await needs()).toContain('winget');
+    await select.selectOption('');
+    expect(await needs()).toEqual(['apt', 'systemd']);
+
+    await page.locator('#commandSetsTab').click();
+    await page.locator('#newCommandSetBtn').click();
+    const picker = page.locator('#commandSetSystemFilter');
+    const results = page.locator('#commandSetLibraryResults');
+    await expect(picker.locator('option:checked')).toHaveText('Debian / Ubuntu (detected)');
+    await page.locator('#commandSetSearchInput').fill('upgrade');
+    await expect(results.locator('[data-add-command-id="ready-apt-update"]')).toBeVisible();
+    await expect(results.locator('[data-add-command-id="pkg-dnf-upgrade"]')).toHaveCount(0);
+    await picker.selectOption('fedora');
+    await expect(results.locator('[data-add-command-id="pkg-dnf-upgrade"]')).toBeVisible();
+    await expect(results.locator('[data-add-command-id="ready-apt-update"]')).toHaveCount(0);
+});
+
+test('the system filter is filled when Commands is opened from the header without a session', async ({page}) => {
+    await login(page);
+    await page.locator('#commandLibraryBtn').click();
+    const select = page.locator('#commandSystemFilter');
+    await expect(select.locator('option:checked')).toHaveText('All systems (none detected)');
+    await expect(select.locator('option')).toHaveCount(11);
+    await select.selectOption('alpine');
+    expect(await page.evaluate(() => window.CommandLibrary.filteredCommands.some(command => command.needs === 'apt'))).toBe(false);
 });

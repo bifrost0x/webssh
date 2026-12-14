@@ -77,16 +77,7 @@
                         <div class="management-panel-actions">
                             <button class="btn btn-primary" id="addCommandBtn"><span class="material-icons" aria-hidden="true">add</span><span data-i18n="commands.addCommand">Add Command</span></button>
                         </div>
-                    <div class="os-filter-toolbar">
-                        <span data-i18n="commands.filterByOs">Filter by OS:</span>
-                        <div class="os-filter-buttons">
-                            <button class="os-filter-btn active" data-os="all"><span data-i18n="commands.osAll">All</span></button>
-                            <button class="os-filter-btn" data-os="linux">Linux</button>
-                            <button class="os-filter-btn" data-os="macos">macOS</button>
-                            <button class="os-filter-btn" data-os="bsd">BSD</button>
-                            <button class="os-filter-btn" data-os="windows">Windows</button>
-                        </div>
-                    </div>
+                        <label class="command-source-filter"><span data-i18n="sessionCommands.system">Show commands for</span><select id="commandSystemFilter" class="form-control"></select></label>
                     </div>
                     <div id="commandTopics" class="command-topics" role="group" aria-label="Category" data-i18n-aria-label="commands.category"></div>
                     <div class="commands-table-wrapper">
@@ -144,13 +135,7 @@
                                 <summary data-i18n="commands.addStep">Add a step from the library</summary>
                                 <h4 id="commandSetLibraryHeading" data-i18n="commands.library">Command Library</h4>
                                 <input id="commandSetSearchInput" class="form-control" type="search" aria-label="Search commands" data-i18n-aria-label="commands.searchPlaceholder" data-i18n-placeholder="commands.searchPlaceholder" placeholder="Search commands, parameters, or descriptions...">
-                                <div class="command-set-os-filters" aria-label="Operating system filter" data-i18n-aria-label="accessibility.operatingSystemFilter">
-                                    <button type="button" class="os-filter-btn command-set-os-filter active" data-os="all" data-i18n="commands.osAll">All</button>
-                                    <button type="button" class="os-filter-btn command-set-os-filter" data-os="linux">Linux</button>
-                                    <button type="button" class="os-filter-btn command-set-os-filter" data-os="macos">macOS</button>
-                                    <button type="button" class="os-filter-btn command-set-os-filter" data-os="bsd">BSD</button>
-                                    <button type="button" class="os-filter-btn command-set-os-filter" data-os="windows">Windows</button>
-                                </div>
+                                <select id="commandSetSystemFilter" class="form-control" aria-label="Show commands for" data-i18n-aria-label="sessionCommands.system"></select>
                                 <div id="commandSetLibraryResults" class="command-set-library-results"></div>
                             </details>
                             <section class="command-set-steps-pane" aria-labelledby="commandSetStepsHeading">

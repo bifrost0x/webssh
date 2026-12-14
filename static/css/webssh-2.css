@@ -4968,9 +4968,6 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
 @media (max-width: 767px) {
     #mobileMenuBtn { display: none; }
     .profile-editor-actions .btn { min-height: 44px; }
-    .os-filter-toolbar { padding: 6px; }
-    .os-filter-buttons { gap: 4px; }
-    .os-filter-btn { flex: 1; min-height: 44px; padding-inline: 7px; font-size: 12px; }
     #profileDensityBtn { display: none; }
     .fm-source-row .fm-source-row-status { display: flex; grid-column: 2 / 4; align-items: flex-start; }
     .fm-source-row-status strong { white-space: normal; font-size: 12px; }

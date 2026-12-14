@@ -108,7 +108,7 @@ func storageError(err error, msg string) error {
 type commandIndex map[string]map[string]any
 
 func buildIndex(user []jsontext.Value) (commandIndex, error) {
-	system, err := systemCommands()
+	system, err := guidedCommands()
 	if err != nil {
 		return nil, err
 	}

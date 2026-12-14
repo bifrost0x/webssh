@@ -408,6 +408,7 @@ test('mounts with the real top-level const manager pattern', async () => {
         'utf8'
     );
 
+    vm.runInContext(fs.readFileSync('static/js/command-guide.js', 'utf8'), context);
     vm.runInContext(source, context);
     context.SessionCommandLauncher.init();
 

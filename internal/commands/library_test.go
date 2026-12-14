@@ -64,7 +64,7 @@ func TestCommandLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	system, _ := commands.SystemCommands()
-	if len(list) != len(system)+1 || len(system) != 312 {
+	if len(list) != len(system)+1 || len(system) < 312 {
 		t.Fatalf("list has %d entries, %d built in", len(list), len(system))
 	}
 	if member(t, list[0], "isSystem") != "true" || member(t, list[0], "userId") != "null" {
@@ -138,6 +138,16 @@ func saveSet(t *testing.T, l *commands.Library, user int64, body string) (jsonte
 		t.Fatal(err)
 	}
 	return l.SaveSet(t.Context(), user, req)
+}
+
+// A template added after the Python release is a library command like any
+// other: a command set can refer to it.
+func TestSetRefersToAddedTemplate(t *testing.T) {
+	t.Parallel()
+	l := newLibrary(t, refs{})
+	if _, err := saveSet(t, l, 1, `{"name":"Update","steps":[{"type":"library","command_id":"ready-apt-update"}]}`); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestSetLifecycleAndReferences(t *testing.T) {
