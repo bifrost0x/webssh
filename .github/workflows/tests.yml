@@ -22,6 +22,9 @@ concurrency:
   group: tests-${{ github.workflow }}-${{ inputs.expected_sha && github.run_id || github.ref }}
   cancel-in-progress: true
 
+# Every job declares what it needs.
+permissions: {}
+
 jobs:
   dispatch-integrity:
     outputs:
@@ -165,6 +168,30 @@ jobs:
         run: |
           go install "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION"
           "$(go env GOPATH)/bin/actionlint"
+
+      - name: Install pinned zizmor
+        run: |
+          set -eu
+          tool_dir="$RUNNER_TEMP/webssh-zizmor"
+          mkdir -p "$tool_dir"
+          # Same fallback as for gitleaks: the release from its digest-pinned
+          # image, never another one.
+          if curl --fail --silent --show-error --location --retry 3 \
+              https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz \
+              --output "$tool_dir/zizmor.tar.gz"; then
+            echo "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43  $tool_dir/zizmor.tar.gz" | sha256sum --check
+            tar -xzf "$tool_dir/zizmor.tar.gz" -C "$tool_dir" zizmor
+          else
+            container="$(docker create ghcr.io/zizmorcore/zizmor@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516)"
+            docker cp "$container:/usr/bin/zizmor" "$tool_dir/zizmor"
+            docker rm "$container" >/dev/null
+          fi
+          test "$("$tool_dir/zizmor" --version)" = "zizmor 1.33.1"
+
+      # Offline: the audit reads only the checked-out files and needs no token.
+      - name: Audit workflow security
+        run: |
+          "$RUNNER_TEMP/webssh-zizmor/zizmor" --offline --no-progress .
 
   browser-e2e-shards:
     needs: dispatch-integrity
@@ -531,7 +558,7 @@ jobs:
     if: needs.dispatch-integrity.outputs.mode == 'full'
     permissions:
       contents: read
-    uses: ./.github/workflows/go.yml
+    uses: ./.github/workflows/go.yml # zizmor: ignore[self-repository] a job-level call never reads the workspace
 
   all-tests:
     needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, browser-e2e, container-image, container-upgrade, native-service, release-contract, go-gates]
