@@ -1647,6 +1647,10 @@
     "name": "最近的系统日志",
     "description": "显示最新的系统日志条目"
   },
+  "log-bsd": {
+    "name": "最近的系统日志",
+    "description": "显示最新的系统日志条目"
+  },
   "log-mac": {
     "name": "最近的系统日志",
     "description": "显示最新的系统日志条目"
@@ -1723,6 +1727,14 @@
     "name": "清空 DNS 缓存",
     "description": "清空 DNS 解析器缓存"
   },
+  "net-win-tracert": {
+    "name": "跟踪路由",
+    "description": "显示数据包到主机的路径"
+  },
+  "net-win-headers": {
+    "name": "HTTP 标头",
+    "description": "仅获取 URL 的响应标头"
+  },
   "net-win-routes": {
     "name": "路由表",
     "description": "显示路由表"
@@ -1766,14 +1778,6 @@
   "user-win-me": {
     "name": "当前用户与用户组",
     "description": "显示当前用户及其用户组和权限"
-  },
-  "docker-compose-up": {
-    "name": "启动 Compose",
-    "description": "创建并启动 Compose 项目的服务"
-  },
-  "docker-compose-down": {
-    "name": "停止 Compose",
-    "description": "停止并删除 Compose 项目的容器"
   },
   "docker-compose-pull": {
     "name": "拉取 Compose 镜像",

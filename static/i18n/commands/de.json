@@ -1647,6 +1647,10 @@
     "name": "Aktuelles Systemprotokoll",
     "description": "Neueste Einträge des Systemprotokolls anzeigen"
   },
+  "log-bsd": {
+    "name": "Aktuelles Systemprotokoll",
+    "description": "Neueste Einträge des Systemprotokolls anzeigen"
+  },
   "log-mac": {
     "name": "Aktuelles Systemprotokoll",
     "description": "Neueste Einträge des Systemprotokolls anzeigen"
@@ -1723,6 +1727,14 @@
     "name": "DNS-Cache leeren",
     "description": "Cache des DNS-Resolvers leeren"
   },
+  "net-win-tracert": {
+    "name": "Route verfolgen",
+    "description": "Weg der Pakete zu einem Host anzeigen"
+  },
+  "net-win-headers": {
+    "name": "HTTP-Header",
+    "description": "Nur die Antwort-Header einer URL abrufen"
+  },
   "net-win-routes": {
     "name": "Routing-Tabelle",
     "description": "Routing-Tabelle anzeigen"
@@ -1766,14 +1778,6 @@
   "user-win-me": {
     "name": "Aktueller Benutzer und Gruppen",
     "description": "Aktuellen Benutzer mit Gruppen und Rechten anzeigen"
-  },
-  "docker-compose-up": {
-    "name": "Compose starten",
-    "description": "Dienste des Compose-Projekts erstellen und starten"
-  },
-  "docker-compose-down": {
-    "name": "Compose stoppen",
-    "description": "Container des Compose-Projekts stoppen und entfernen"
   },
   "docker-compose-pull": {
     "name": "Compose-Images laden",

@@ -1647,6 +1647,10 @@
     "name": "Nhật ký hệ thống gần đây",
     "description": "Hiển thị các mục nhật ký hệ thống mới nhất"
   },
+  "log-bsd": {
+    "name": "Nhật ký hệ thống gần đây",
+    "description": "Hiển thị các mục nhật ký hệ thống mới nhất"
+  },
   "log-mac": {
     "name": "Nhật ký hệ thống gần đây",
     "description": "Hiển thị các mục nhật ký hệ thống mới nhất"
@@ -1723,6 +1727,14 @@
     "name": "Xóa bộ nhớ đệm DNS",
     "description": "Xóa bộ nhớ đệm của trình phân giải DNS"
   },
+  "net-win-tracert": {
+    "name": "Dò tuyến",
+    "description": "Hiển thị đường đi của gói tin tới một máy chủ"
+  },
+  "net-win-headers": {
+    "name": "Tiêu đề HTTP",
+    "description": "Chỉ lấy các tiêu đề phản hồi của một URL"
+  },
   "net-win-routes": {
     "name": "Bảng định tuyến",
     "description": "Hiển thị bảng định tuyến"
@@ -1766,14 +1778,6 @@
   "user-win-me": {
     "name": "Người dùng hiện tại và nhóm",
     "description": "Hiển thị người dùng hiện tại cùng nhóm và đặc quyền"
-  },
-  "docker-compose-up": {
-    "name": "Compose Up",
-    "description": "Tạo và khởi động các dịch vụ của dự án Compose"
-  },
-  "docker-compose-down": {
-    "name": "Compose Down",
-    "description": "Dừng và xóa các container của dự án Compose"
   },
   "docker-compose-pull": {
     "name": "Compose Pull",
