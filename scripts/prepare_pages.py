@@ -1,4 +1,4 @@
-"""Build the static product site and its locally served code graph."""
+"""Build the static product site."""
 
 import argparse
 import base64
@@ -11,8 +11,6 @@ from pathlib import Path
 import shutil
 
 
-GRAPH_CDN = 'https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js'
-GRAPH_VENDOR = 'vendor/vis-network-9.1.6/vis-network.min.js'
 SITE_URL = 'https://getwebssh.com/'
 SECURITY_CONTACT = 'dwight@scranton.de'
 SECURITY_ADVISORY = 'https://github.com/bifrost0x/webssh/security/advisories/new'
@@ -175,42 +173,6 @@ def add_search_metadata(output: Path) -> None:
         encoding='utf-8', newline='\n')
 
 
-class RuntimeAssets(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.inline_scripts = []
-        self.vendor_tag = None
-        self._script_parts = None
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if tag == 'script' and attrs.get('src') == '../' + GRAPH_VENDOR:
-            self.vendor_tag = (self.get_starttag_text(), attrs)
-        if any(name.startswith('on') for name in attrs):
-            raise ValueError('Unexpected inline event handler in Graphify output')
-        resource = attrs.get('src')
-        if tag == 'link' and attrs.get('rel') in {'stylesheet', 'preload', 'modulepreload'}:
-            resource = attrs.get('href')
-        if resource and resource.startswith(('https:', 'http:', '//')):
-            raise ValueError(f'External runtime asset remains: {resource}')
-        if tag == 'script' and 'src' not in attrs:
-            self._script_parts = []
-
-    def handle_data(self, data):
-        if self._script_parts is not None:
-            self._script_parts.append(data)
-
-    def handle_endtag(self, tag):
-        if tag == 'script' and self._script_parts is not None:
-            self.inline_scripts.append(''.join(self._script_parts))
-            self._script_parts = None
-
-    def close(self):
-        super().close()
-        if self._script_parts is not None:
-            raise ValueError('Unclosed inline script in Graphify output')
-
-
 def security_txt(now: datetime) -> str:
     """Point researchers to the private reporting channels of SECURITY.md."""
     expires = (now.astimezone(timezone.utc) + SECURITY_TXT_LIFETIME).replace(microsecond=0)
@@ -222,63 +184,13 @@ def security_txt(now: datetime) -> str:
             f'Canonical: {SITE_URL}.well-known/security.txt\n')
 
 
-def prepare_pages(root: Path, graph_source: Path, output: Path,
-                  now: datetime | None = None) -> None:
-    graph_html = graph_source.read_text(encoding='utf-8')
-    if graph_html.count(GRAPH_CDN) != 1:
-        raise ValueError('Graphify vis-network URL was missing or appeared more than once')
-    if not (root / 'site' / GRAPH_VENDOR).is_file():
-        raise ValueError('Missing vendored vis-network dependency')
-    if graph_html.count('</head>') != 1 or graph_html.count('</body>') != 1:
-        raise ValueError('Unexpected Graphify document structure')
-    graph_html = graph_html.replace(GRAPH_CDN, '../' + GRAPH_VENDOR)
-    graph_html = graph_html.replace(' onchange="toggleAllCommunities(!this.checked)"', '')
-    assets = RuntimeAssets()
-    assets.feed(graph_html)
-    assets.close()
-    if assets.vendor_tag is None:
-        raise ValueError('Graphify vis-network script was missing')
-    runtime_bytes = (root / 'site' / GRAPH_VENDOR).read_bytes().replace(b'\r\n', b'\n')
-    runtime_digest = base64.b64encode(hashlib.sha384(runtime_bytes).digest()).decode('ascii')
-    original_tag, attributes = assets.vendor_tag
-    attributes['integrity'] = 'sha384-' + runtime_digest
-    replacement_tag = '<script ' + ' '.join(
-        key if value is None else f'{key}="{escape(value, quote=True)}"'
-        for key, value in attributes.items()
-    ) + '>'
-    graph_html = graph_html.replace(original_tag, replacement_tag, 1)
-    script_hashes = []
-    for body in assets.inline_scripts:
-        digest = base64.b64encode(hashlib.sha256(body.encode('utf-8')).digest()).decode('ascii')
-        script_hashes.append(f"'sha256-{digest}'")
-    policy = (
-        "default-src 'none'; script-src 'self' " + ' '.join(script_hashes)
-        + "; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
-        "connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
-    )
-    metadata = (
-        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        '<meta name="referrer" content="no-referrer">\n'
-        '<meta name="robots" content="noindex, follow">\n'
-        f'<meta http-equiv="Content-Security-Policy" content="{policy}">\n'
-    )
-    # The policy must precede all scripts, including the vendored graph runtime.
-    graph_html = graph_html.replace('<head>', '<head>\n' + metadata, 1)
-    graph_html = graph_html.replace('</head>', '<link rel="stylesheet" href="../graph.css">\n</head>', 1)
-    graph_html = graph_html.replace('</body>', '''<script src="../graph.js" defer></script>
-<nav class="graph-site-nav" aria-label="Website and legal information">
-<a href="../">WebSSH</a><a href="../impressum.html">Legal notice</a>
-<a href="../privacy.html">Privacy notice</a>
-</nav></body>''', 1)
+def prepare_pages(root: Path, output: Path, now: datetime | None = None) -> None:
     # A fresh directory prevents files from an older build entering the artifact.
     output.mkdir(parents=True, exist_ok=False)
     shutil.copytree(root / 'site', output, dirs_exist_ok=True)
     for name in ('LICENSE', 'THIRD-PARTY-NOTICES', 'NOTICE'):
         shutil.copyfile(root / name, output / name)
     add_search_metadata(output)
-    # SRI covers the packaged local runtime, including reviewed vendor patches.
-    runtime = output / GRAPH_VENDOR
-    runtime.write_bytes(runtime_bytes)
     # assets/webssh-logo.svg has fixed capture-theme colors. The app logo takes
     # its colors from theme variables, which a plain <img> does not have.
     shutil.copytree(root / 'assets', output / 'assets', dirs_exist_ok=True)
@@ -288,8 +200,6 @@ def prepare_pages(root: Path, graph_source: Path, output: Path,
     }
     for source, target in resources.items():
         shutil.copyfile(root / source, output / 'assets' / target)
-    (output / 'code-graph').mkdir()
-    (output / 'code-graph/index.html').write_text(graph_html, encoding='utf-8', newline='\n')
     (output / '.nojekyll').touch()
     (output / '.well-known').mkdir()
     (output / '.well-known/security.txt').write_text(
@@ -301,7 +211,7 @@ def main() -> None:
     parser.add_argument('--output', type=Path, default=Path('_site'))
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    prepare_pages(root, root / 'graphify-out/graph.html', args.output)
+    prepare_pages(root, args.output)
     print(f'Pages artifact prepared at {args.output}')
 
 

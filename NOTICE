@@ -5,5 +5,5 @@ WebSSH is distributed under the Apache License, Version 2.0.
 Additional copyright and permission notices are preserved in
 THIRD-PARTY-NOTICES and the respective vendor directories.
 
-Bundled third-party components, including terminal fonts and vis-network,
+Bundled third-party components, including terminal fonts,
 remain under their respective licenses in their vendor directories.

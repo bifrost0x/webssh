@@ -113,9 +113,8 @@ python3 -m venv .venv
 ```
 
 `ruff.toml` holds the selected rules. `scripts/lock_requirements.ps1`
-regenerates the hash-locked files from `requirements-test.in` and
-`requirements-graph.in` (the website code graph) with the uv version pinned
-in `uv.toml`; `-Check` verifies them without changes, `-Upgrade` refreshes
+regenerates the hash-locked file from `requirements-test.in` with the uv
+version pinned in `uv.toml`; `-Check` verifies them without changes, `-Upgrade` refreshes
 all allowed resolutions. Do not hand-edit generated lock files.
 
 ### Herdr lab

@@ -53,4 +53,4 @@ checklist.
 - [Container image](https://github.com/bifrost0x/webssh/pkgs/container/webssh)
 - [Issues](https://github.com/bifrost0x/webssh/issues) and [Discussions](https://github.com/bifrost0x/webssh/discussions)
 - [Security advisories](https://github.com/bifrost0x/webssh/security/advisories)
-- [Product website](https://getwebssh.com/) and [interactive code graph](https://getwebssh.com/code-graph/)
+- [Product website](https://getwebssh.com/)

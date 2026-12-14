@@ -4,7 +4,7 @@ version: 2
 # release that is withdrawn within days never becomes a PR. Security
 # updates are not affected by the cooldown.
 updates:
-  # Python tools of the repository checks (requirements-test, requirements-graph)
+  # Python tools of the repository checks (requirements-test)
   - package-ecosystem: "pip"
     directory: "/"
     schedule:

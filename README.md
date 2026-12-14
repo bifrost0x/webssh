@@ -243,7 +243,7 @@ its [versioned source](docs/wiki/Home.md) is reviewed with the code.
 | Develop and test locally | [Development and Testing](https://github.com/bifrost0x/webssh/wiki/Development-and-Testing) |
 
 More: [releases](https://github.com/bifrost0x/webssh/releases) · [roadmap](ROADMAP.md) ·
-[product site](https://getwebssh.com/) · [code graph](https://getwebssh.com/code-graph/) ·
+[product site](https://getwebssh.com/) ·
 [container image](https://github.com/bifrost0x/webssh/pkgs/container/webssh)
 
 ## Contributing and Support

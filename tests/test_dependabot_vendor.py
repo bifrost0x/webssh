@@ -302,8 +302,8 @@ def test_stage_captures_added_modified_and_removed_vendor_files_only(tmp_path):
 
 
 PIP_BRANCH = 'dependabot/pip/python-minor-and-patch-34c4db8fb1'
-PYTHON_INPUTS = ('requirements-test.in', 'requirements-graph.in')
-PYTHON_LOCKS = ('requirements-test.txt', 'requirements-graph.txt')
+PYTHON_INPUTS = ('requirements-test.in',)
+PYTHON_LOCKS = ('requirements-test.txt',)
 
 
 def _pip_mutation(event, pull_request, files, jobs):
@@ -312,7 +312,6 @@ def _pip_mutation(event, pull_request, files, jobs):
     files[:] = [
         {'filename': 'requirements-test.in', 'status': 'modified'},
         {'filename': 'requirements-test.txt', 'status': 'modified'},
-        {'filename': 'requirements-graph.txt', 'status': 'modified'},
     ]
     pull_request['changed_files'] = len(files)
     jobs['jobs'] = [
@@ -484,7 +483,7 @@ def test_repository_python_inputs_pass_the_input_gate():
         'git+https://evil.invalid/paramiko.git',
         '-e .',
         '-r ../outside.in',
-        '-r requirements-graph.in',
+        '-r requirements-test.in',
         '-c /etc/constraints.txt',
         'paramiko[all]==5.1.0',
         "paramiko==5.1.0 ; python_version < '3.12'",
@@ -496,18 +495,16 @@ def test_python_input_gate_rejects_resolution_overrides(tmp_path, line):
         (tmp_path / name).write_text(
             (ROOT / name).read_text(encoding='utf-8'), encoding='utf-8'
         )
-    target = tmp_path / 'requirements-graph.in'
+    target = tmp_path / 'requirements-test.in'
     target.write_text(target.read_text(encoding='utf-8') + line + '\n', encoding='utf-8')
 
     result = _check_inputs(tmp_path)
 
     assert result.returncode == 1
-    assert 'requirements-graph.in' in result.stderr
+    assert 'requirements-test.in' in result.stderr
 
 
 def test_python_input_gate_rejects_missing_inputs(tmp_path):
-    (tmp_path / 'requirements-graph.in').write_text('graphifyy==0.9.105\n', encoding='utf-8')
-
     result = _check_inputs(tmp_path)
 
     assert result.returncode == 1

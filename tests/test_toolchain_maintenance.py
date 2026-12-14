@@ -38,7 +38,7 @@ def test_every_uv_setup_consumes_the_same_required_version():
                 assert 'version-file: uv.toml' in block, path
                 assert not re.search(r'^\s+version:', block, re.M), path
                 setups.append(path)
-    assert len(setups) == 3
+    assert len(setups) == 2
 
 
 def test_scanner_fallbacks_use_the_same_pinned_release_images():
@@ -78,7 +78,7 @@ def test_lock_generator_preserves_existing_files_without_a_successful_update(tmp
     scripts = tmp_path / 'scripts'
     scripts.mkdir()
     shutil.copyfile(ROOT / 'scripts/lock_requirements.ps1', scripts / 'lock_requirements.ps1')
-    names = ('requirements-test', 'requirements-graph')
+    names = ('requirements-test',)
     for name in names:
         (tmp_path / (name + '.in')).write_text('example==1\n', encoding='utf-8')
         (tmp_path / (name + '.txt')).write_bytes(b'--require-hashes\nexample==1\n')
@@ -88,7 +88,7 @@ def test_lock_generator_preserves_existing_files_without_a_successful_update(tmp
 function global:uv {
     $global:lockTestCalls += 1
     if ($env:LOCK_TEST_MODE -eq 'conflicting-options') { throw 'resolver must not run' }
-    if ($env:LOCK_TEST_MODE -eq 'late-failure' -and $global:lockTestCalls -eq 2) {
+    if ($env:LOCK_TEST_MODE -eq 'late-failure' -and $global:lockTestCalls -eq 1) {
         $global:LASTEXITCODE = 1
         return
     }
@@ -108,7 +108,7 @@ try {
                             text=True, encoding='utf-8', timeout=30)
     assert result.returncode == (0 if mode == 'check' else 1), result.stderr
     if mode == 'late-failure':
-        assert 'could not compile requirements-graph.in' in result.stderr
+        assert 'could not compile requirements-test.in' in result.stderr
     if mode == 'conflicting-options':
         assert '-Check and -Upgrade cannot be used together' in result.stderr
         assert 'resolver must not run' not in result.stderr
@@ -123,7 +123,7 @@ def test_lock_generator_never_seeds_the_resolver_with_committed_hashes(tmp_path)
     scripts = tmp_path / 'scripts'
     scripts.mkdir()
     shutil.copyfile(ROOT / 'scripts/lock_requirements.ps1', scripts / 'lock_requirements.ps1')
-    names = ('requirements-test', 'requirements-graph')
+    names = ('requirements-test',)
     bogus = '--hash=sha256:' + 'ab' * 32
     for name in names:
         (tmp_path / (name + '.in')).write_text('example==1\n', encoding='utf-8')
