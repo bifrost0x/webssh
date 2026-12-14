@@ -2954,7 +2954,7 @@ window.i18n.registerLocales({
         'common.error': 'Fehler',
 
         'panes.assignTitle': 'Sitzungen zu Bereichen zuweisen',
-        'panes.assignInfo': 'Wähle die Sitzungen für jeden Bereich. Weise eine bestehende Sitzung zu oder nutze die Schnellverbindung.',
+        'panes.assignInfo': 'Wähle einen Bereich und dann die Sitzung, die er zeigen soll. Ein leerer Bereich kann die Schnellverbindung starten.',
         'panes.pane': 'Bereich',
         'panes.empty': 'Leer',
         'panes.emptyDesc': 'Diesen Bereich leer lassen',

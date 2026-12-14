@@ -147,7 +147,7 @@ test('visible connection copy says Hosts and Quick Connect', () => {
     const source = template();
     includesAll(source, ['>Quick Connect<', '>Hosts<']);
     assert.ok(read('static/js/profile-manager.js').includes(": 'Quick Connect';"));
-    assert.ok(read('static/js/session-manager.js').includes(": '+ Quick Connect',"));
+    assert.ok(read('static/js/session-manager.js').includes("t('panes.newConnection', '+ Quick Connect')"));
 });
 
 test('Quick Connect keeps optional connection features in closed native details', () => {

@@ -2966,7 +2966,7 @@ window.i18n.registerLocales({
         'common.error': 'Error',
 
         'panes.assignTitle': 'Asignar sesiones a paneles',
-        'panes.assignInfo': 'Selecciona las sesiones que se mostrarán en cada panel. Asigna una sesión existente o usa Conexión rápida.',
+        'panes.assignInfo': 'Elige un panel y luego la sesión que debe mostrar. Un panel vacío puede iniciar Conexión rápida.',
 
         'commands.workspace': 'Comandos',
         'commands.library': 'Biblioteca de comandos',

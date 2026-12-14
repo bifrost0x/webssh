@@ -2966,7 +2966,7 @@ window.i18n.registerLocales({
         'common.error': 'Erreur',
 
         'panes.assignTitle': 'Attribuer des sessions aux volets',
-        'panes.assignInfo': 'Sélectionnez les sessions à afficher dans chaque volet. Attribuez une session existante ou utilisez Connexion rapide.',
+        'panes.assignInfo': 'Choisissez un volet, puis la session qu\'il doit afficher. Un volet vide peut lancer Connexion rapide.',
 
         'commands.workspace': 'Commandes',
         'commands.library': 'Bibliothèque de commandes',

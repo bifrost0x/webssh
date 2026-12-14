@@ -2933,7 +2933,7 @@ window.i18n.registerLocales({
         'common.error': 'Lỗi',
 
         'panes.assignTitle': 'Gán phiên vào khung',
-        'panes.assignInfo': 'Chọn phiên hiển thị trong mỗi khung. Gán một phiên hiện có hoặc dùng Kết nối nhanh.',
+        'panes.assignInfo': 'Chọn một khung, rồi chọn phiên cần hiển thị trong đó. Khung trống có thể mở Kết nối nhanh.',
         'panes.pane': 'Khung',
         'panes.empty': 'Trống',
         'panes.emptyDesc': 'Để trống khung này',

@@ -2938,7 +2938,7 @@ window.i18n.registerLocales({
         'common.error': 'Error',
 
         'panes.assignTitle': 'Assign Sessions to Panes',
-        'panes.assignInfo': 'Select which sessions to display in each pane. Assign an existing session or use Quick Connect.',
+        'panes.assignInfo': 'Pick a pane, then the session it should show. An empty pane can start Quick Connect.',
         'panes.pane': 'Pane',
         'panes.empty': 'Empty',
         'panes.emptyDesc': 'Leave this pane empty',

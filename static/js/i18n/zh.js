@@ -2949,7 +2949,7 @@ window.i18n.registerLocales({
         'common.error': '错误',
 
         'panes.assignTitle': '为分栏分配会话',
-        'panes.assignInfo': '选择每个分栏中要显示的会话。分配现有会话或使用快速连接。',
+        'panes.assignInfo': '先选择一个分栏，再选择要在其中显示的会话。空分栏可以启动快速连接。',
         'panes.pane': '分栏',
         'panes.empty': '留空',
         'panes.emptyDesc': '保持该分栏为空',
