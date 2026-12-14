@@ -10,8 +10,7 @@ on:
       - .github/workflows/wiki-sync.yml
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: wiki-sync
@@ -23,6 +22,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: write # pushes the wiki with the repository token
     steps:
       - name: Checkout canonical Wiki source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

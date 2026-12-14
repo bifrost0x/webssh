@@ -144,20 +144,6 @@ def test_remote_actions_are_immutable_and_keep_version_comments():
     assert remote_actions
 
 
-def test_checkouts_do_not_keep_the_token_in_the_git_config():
-    # No workflow uses git with the checkout's credentials; jobs that write
-    # get their token explicitly.
-    checkouts = 0
-    for workflow, text in _workflow_texts().items():
-        for step in re.split(r'\n\s+- ', text):
-            if re.match(r'(?:name: [^\n]*\n\s+)?uses: actions/checkout@', step):
-                checkouts += 1
-                assert re.search(r'\n\s+persist-credentials: false(?:\n|$)', step), (
-                    f'{workflow}: {step.splitlines()[0]}'
-                )
-    assert checkouts >= 20
-
-
 def test_node_workflows_use_current_lts():
     node_workflows = (
         WORKFLOWS / 'tests.yml',

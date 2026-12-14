@@ -1,7 +1,9 @@
 name: Dependabot vendor refresh
 
 on:
-  workflow_run:
+  # The jobs run only trusted default-branch code; scripts/dependabot_vendor.py
+  # validates the triggering run before any Dependabot content is checked out.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [Tests]
     types: [completed]
 

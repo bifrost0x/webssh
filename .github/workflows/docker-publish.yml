@@ -13,20 +13,23 @@ concurrency:
   group: image-validation-${{ github.repository }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Every job declares what it needs.
+permissions: {}
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   security-scan:
-    uses: ./.github/workflows/security.yml
+    uses: ./.github/workflows/security.yml # zizmor: ignore[self-repository] a job-level call never reads the workspace
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
 
   release-tests:
     if: github.event_name != 'pull_request'
-    uses: ./.github/workflows/tests.yml
+    uses: ./.github/workflows/tests.yml # zizmor: ignore[self-repository] a job-level call never reads the workspace
     with:
       expected_sha: ${{ github.sha }}
     permissions:
