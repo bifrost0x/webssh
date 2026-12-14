@@ -1270,7 +1270,10 @@ const BrowserPreferences = {
     }
 };
 
-const storedLanguage = BrowserPreferences.get('language', 'en');
+// Unless one was chosen: the first supported browser language.
+const browserLanguage = (nav = globalThis.navigator || {}) => [...(nav.languages || []), nav.language]
+    .map(tag => String(tag).slice(0, 2).toLowerCase()).find(code => Object.hasOwn(translations, code)) || 'en';
+const storedLanguage = BrowserPreferences.get('language', null) || browserLanguage();
 // Only dictionaries shipped inside this file (the generated authentication
 // bundle) count as loaded here; everything else is registered later.
 const loadedLocales = new Set(Object.keys(translations).filter(lang => Object.keys(translations[lang]).length > 0));

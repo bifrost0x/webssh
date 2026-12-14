@@ -227,6 +227,14 @@ func TestRenameCaseInsensitive(t *testing.T) {
 	f.b.SetCapabilities(files.Capabilities{Ops: files.CapAll, CaseInsensitive: true})
 	f.b.PutFile("/Dir/a", nil)
 	wantCode(t, f.svc.Rename(context.Background(), caller(alice), f.id, "/Dir", "/dir/sub"), fault.InvalidRequest)
+	wantCode(t, f.svc.Rename(context.Background(), caller(alice), f.id, "/Dir", "/Dir"), fault.InvalidRequest)
+	if err := f.svc.Rename(context.Background(), caller(alice), f.id, "/Dir/a", "/Dir/A"); err != nil {
+		t.Fatalf("case-only rename: %v", err)
+	}
+	if !f.b.Has("/Dir/A") || f.b.Has("/Dir/a") {
+		t.Fatal("the file did not take the new spelling")
+	}
+	wantCode(t, f.svc.Rename(context.Background(), caller(alice), f.id, "/Dir/A", "/dir/a"), fault.InvalidRequest)
 }
 
 func TestControlBudget(t *testing.T) {

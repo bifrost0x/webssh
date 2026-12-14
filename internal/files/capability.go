@@ -54,6 +54,12 @@ func (c Capability) String() string { return strings.Join(c.Names(), ",") }
 const CapAll = CapList | CapRead | CapWrite | CapCreateFile | CapMkdir | CapRename |
 	CapDelete | CapPreview | CapEdit | CapRecursive | CapRemoteTransfer
 
+// NameChecker is a source that refuses some file names (SMB); a folder
+// copy checks every name against it before it writes anything.
+type NameChecker interface {
+	ValidName(name string) bool
+}
+
 // Capabilities describes a source.
 type Capabilities struct {
 	Ops Capability

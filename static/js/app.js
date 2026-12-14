@@ -1990,7 +1990,12 @@
         let mobileSendPending = false;
         const sendMobileInput = async (ending = '\r') => {
             const active = SessionManager.getActiveSession();
-            if (mobileSendPending || !active || !mobileInput.value) return;
+            if (mobileSendPending || !active) return;
+            // An empty Send is Enter: it runs a recalled line or answers a prompt.
+            if (!mobileInput.value) {
+                if (ending === '\r') SessionManager.getActiveTerminal()?.input('\r');
+                return;
+            }
             const submitted = mobileInput.value;
             mobileSendPending = true;
             try {

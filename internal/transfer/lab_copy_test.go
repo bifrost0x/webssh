@@ -5,6 +5,7 @@ package transfer_test
 import (
 	"crypto/sha256"
 	"fmt"
+	"github.com/bifrost0x/webssh/internal/files"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/fault"
@@ -72,4 +73,30 @@ func TestLabCopyCaseCollisionToSMB(t *testing.T) {
 			e.idle()
 		})
 	}
+}
+
+// A Linux name the share forbids (a timestamp with colons) stops a folder
+// copy to Samba before anything is written, and the failure names it.
+func TestLabCopyRefusedNameToSMB(t *testing.T) {
+	e, backends := labEnv(t, transfer.DefaultLimits)
+	sftpB, smbB := backends["sftp-quick:lab"], backends["smb-quick:lab"]
+	src, dst := workdir(t, sftpB), workdir(t, smbB)
+	if err := sftpB.Mkdir(t.Context(), src+"/tree"); err != nil {
+		t.Fatal(err)
+	}
+	labWrite(t, sftpB, src+"/tree/a.txt", []byte("fine"))
+	labWrite(t, sftpB, src+"/tree/12:30.log", []byte("colon"))
+	id, err := e.m.Copy(t.Context(), e.caller(), transfer.CopyRequest{SourceID: "sftp-quick:lab", SourcePath: src + "/tree",
+		DestID: "smb-quick:lab", DestPath: dst + "/tree", RequestID: "r", Policy: transfer.ConflictError})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := e.ev.wait(t, id)
+	if ev.State != transfer.Failed || ev.Failure == nil || ev.Failure.Reason != string(files.ReasonNameRefused) || ev.Failure.LinkPath != "12:30.log" {
+		t.Fatalf("%+v %+v", ev, ev.Failure)
+	}
+	if names := labNames(t, smbB, dst); len(names) != 0 {
+		t.Fatalf("the refused copy wrote %v", names)
+	}
+	e.idle()
 }

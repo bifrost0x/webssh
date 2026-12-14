@@ -2,6 +2,8 @@ package automation
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json/jsontext"
 	"errors"
 	"io"
@@ -143,6 +145,9 @@ func write(w http.ResponseWriter, status int, body jsontext.Value) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
+	if status == http.StatusNotModified {
+		return
+	}
 	_, _ = w.Write(append(body, '\n'))
 }
 
@@ -278,7 +283,7 @@ func (h *HTTP) start(ctx context.Context, p principal.Principal, r *http.Request
 	return reply{http.StatusAccepted, pyjson.Object([]pyjson.Member{{Name: "run", Value: run.Value()}})}, nil
 }
 
-func (h *HTTP) runs(ctx context.Context, p principal.Principal, _ *http.Request, _ http.ResponseWriter) (reply, error) {
+func (h *HTTP) runs(ctx context.Context, p principal.Principal, r *http.Request, w http.ResponseWriter) (reply, error) {
 	runs, err := h.Service.History(ctx, p.UserID)
 	if err != nil {
 		return reply{}, err
@@ -287,7 +292,15 @@ func (h *HTTP) runs(ctx context.Context, p principal.Principal, _ *http.Request,
 	for i := range runs {
 		items[i] = runs[i].Value()
 	}
-	return ok(pyjson.Member{Name: "runs", Value: pyjson.Array(items)}), nil
+	out := ok(pyjson.Member{Name: "runs", Value: pyjson.Array(items)})
+	// The overview polls the history; an unchanged one is not sent again.
+	sum := sha256.Sum256(out.body)
+	tag := `"` + hex.EncodeToString(sum[:16]) + `"`
+	w.Header().Set("ETag", tag)
+	if r.Header.Get("If-None-Match") == tag {
+		return reply{status: http.StatusNotModified}, nil
+	}
+	return out, nil
 }
 
 func (h *HTTP) cancel(ctx context.Context, p principal.Principal, r *http.Request, _ http.ResponseWriter) (reply, error) {

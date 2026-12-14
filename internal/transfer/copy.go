@@ -137,6 +137,8 @@ func nested(a, b string, fold bool) bool {
 type copier struct {
 	src, dst         files.Backend
 	sameSource, fold bool
+	// validName, when set, is the naming rule of the destination.
+	validName func(string) bool
 	// sameServer is set when both sources may reach one file system (one
 	// endpoint under two source ids); the roots are compared canonically.
 	sameServer bool
@@ -237,44 +239,6 @@ func (c *copier) overlap(ctx context.Context, src pin, to string) error {
 	dst := path.Join(parent.Path, path.Base(to))
 	if dst == src.real || c.fold && strings.EqualFold(dst, src.real) || nested(src.real, dst, c.fold) {
 		return errOverlap
-	}
-	return nil
-}
-
-// caseError is a copy refused because two names below the folder differ
-// only in case and the destination does not tell them apart; rel is the
-// second one relative to the folder.
-type caseError struct{ rel string }
-
-func (e *caseError) Error() string { return errCase.Error() + ": " + e.rel }
-func (e *caseError) Unwrap() error { return errCase }
-
-var (
-	errCase      = fault.New(fault.FileConflict, "Names differ only in case")
-	errBackslash = fault.New(fault.TransferUnavailable, "A name in the folder contains a backslash")
-)
-
-// names refuses a tree whose names the destination cannot take as they
-// are, before anything is written. A backslash is an ordinary character on
-// SFTP but a separator on SMB and Windows, so it stays within its source.
-// A case-insensitive destination would store names that differ only in
-// case under one name: one would overwrite the other (or two folders
-// would merge) while the copy reports success.
-func (c *copier) names(entries []files.Entry, prefix string) error {
-	seen := make(map[string]struct{}, len(entries))
-	for _, e := range entries {
-		rel := strings.TrimPrefix(e.Path, prefix)
-		if !c.sameSource && strings.ContainsRune(rel, '\\') {
-			return errBackslash
-		}
-		if !c.fold {
-			continue
-		}
-		key := strings.ToUpper(rel)
-		if _, dup := seen[key]; dup {
-			return &caseError{rel: rel}
-		}
-		seen[key] = struct{}{}
 	}
 	return nil
 }

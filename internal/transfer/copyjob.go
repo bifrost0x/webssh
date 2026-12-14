@@ -25,6 +25,9 @@ func (m *Manager) runCopy(ctx context.Context, c files.Caller, r *record, src, d
 			progress.update(total, max(total, size), baseName(path))
 		},
 	}
+	if nc, ok := dst.(files.NameChecker); ok {
+		cp.validName = nc.ValidName
+	}
 	err := cp.run(ctx, r.path, r.destPath)
 	progress.done()
 	dest := r.targetFields(m, true)

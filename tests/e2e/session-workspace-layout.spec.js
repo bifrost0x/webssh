@@ -656,7 +656,8 @@ test('360px mobile workspace keeps tools available and preserves context across 
     await expect(page.locator('#contextCommandsTab')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#sessionCommandsPanel')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Workspaces', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'File Manager', exact: true })).toBeVisible();
+    await expect(page.locator('#fileTransferBtn')).toBeVisible();
+    await expect(page.locator('#fileTransferBtn')).toHaveAccessibleName('Files');
     await expect(page.locator('#manageProfilesBtn')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Commands', exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.__workspaceResizeContinuity)).toBe('preserved-without-reload');

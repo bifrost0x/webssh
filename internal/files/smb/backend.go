@@ -192,6 +192,9 @@ func (b *Backend) Capabilities() files.Capabilities {
 	}
 }
 
+// ValidName reports whether the share takes name as one path component.
+func (b *Backend) ValidName(name string) bool { return validComponent(name, maxComponent, true) }
+
 // Home is the share root.
 func (b *Backend) Home(context.Context) (string, error) {
 	if err := b.alive(); err != nil {
@@ -270,7 +273,11 @@ func (b *Backend) probe(ctx context.Context, parts []string) (files.Access, erro
 func (b *Backend) parts(p string) ([]string, error) {
 	parts, err := splitPath(p)
 	if err != nil {
-		return nil, fault.Wrap(fault.InvalidRequest, err, "The path is invalid.")
+		e := fault.Wrap(fault.InvalidRequest, err, "The path is invalid.")
+		if errors.Is(err, errInvalidName) {
+			return nil, files.WithReason(e, files.ReasonNameRefused)
+		}
+		return nil, e
 	}
 	return parts, nil
 }

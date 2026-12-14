@@ -16,7 +16,7 @@ const TRANSFER_FAILURES = Object.freeze({
 // server (a fixed set, never its text) and of the page itself (an answer
 // of a proxy in front of WebSSH, a connection that broke).
 const TRANSFER_REASONS = Object.freeze([
-    'read_only', 'no_space', 'write_refused', 'transfer_quota', 'length_required',
+    'read_only', 'no_space', 'write_refused', 'name_refused', 'transfer_quota', 'length_required',
     'proxy_size', 'proxy_unavailable', 'interrupted', 'special_file',
 ]);
 
@@ -262,7 +262,7 @@ class BinaryTransferClient {
         const browserWindow = typeof window !== 'undefined' ? window : null;
         const fileManager = browserWindow?.sftpFileManager;
         if (typeof fileManager?.resolveUploadConflict === 'function') {
-            return fileManager.resolveUploadConflict(details);
+            return fileManager.resolveUploadConflict(details, { batch: false });
         }
         const confirmation = browserWindow?.WebSSHConfirm;
         if (typeof confirmation?.ask !== 'function') {
