@@ -30,6 +30,23 @@
         collapsed = false;
         save();
     });
+    // The list is only needed to pick a host: it closes again once one is
+    // chosen, on Escape, or when work continues in the terminal.
+    const close = () => {
+        if (collapsed) return;
+        collapsed = true;
+        save();
+    };
+    const access = document.getElementById('shellHostAccess');
+    access?.addEventListener('click', event => { if (event.target.closest('.shell-host')) close(); });
+    [access, button.parentElement].forEach(area => area?.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || collapsed) return;
+        close();
+        button.focus();
+    }));
+    document.addEventListener('pointerdown', event => {
+        if (event.target instanceof Element && event.target.closest('#terminalsContainer')) close();
+    }, true);
     document.getElementById('shellSearchBtn')?.addEventListener('click', () => window.openCommandPalette?.());
     document.getElementById('shellConnectBtn')?.addEventListener('click', () => window.openDefaultConnectionModal?.());
     document.getElementById('workspaceRecentBtn')?.addEventListener('click', () => {

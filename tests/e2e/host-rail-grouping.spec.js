@@ -200,3 +200,30 @@ test('the Hosts switch shows the rail whenever it reports it expanded', async ({
         }), {message: `${width}x${height} collapsed`}).toBe(true);
     }
 });
+
+test('the rail closes again on Escape, on a click into the terminal and once a host is chosen', async ({page}) => {
+    await openRail(page);
+    const toggle = page.locator('#toggleHostRail');
+    const reopen = async () => {
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('body')).toHaveClass(/hosts-collapsed/);
+        await toggle.click();
+        await expect(page.locator('#shellGroups .shell-host').first()).toBeVisible();
+    };
+
+    await page.locator('#shellGroups .shell-host').first().focus();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await reopen();
+
+    await page.locator('#shellGroups summary').first().click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('#shellGroups summary').first().click();
+
+    await page.locator('#terminalsContainer').click({position: {x: 40, y: 40}});
+    await reopen();
+
+    await page.locator('#shellGroups .shell-host').first().click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('webssh.hostRailCollapsed'))).toBe('true');
+});
