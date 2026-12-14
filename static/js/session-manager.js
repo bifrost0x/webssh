@@ -2210,7 +2210,7 @@ const SessionManager = {
                     body.append(el('span', 'pane-tile-title', t('panes.empty', 'Empty')));
                 }
                 select.append(body);
-                select.setAttribute('aria-label', `${paneName(index)}: ${body.textContent}`);
+                select.setAttribute('aria-label', `${paneName(index)}: ${[...body.children].map(part => part.textContent).join(', ')}`);
                 select.addEventListener('click', () => { active = index; render(select.dataset.key); });
                 tile.append(select);
                 const action = el('button', 'pane-tile-action');
@@ -2251,11 +2251,9 @@ const SessionManager = {
                 if (!session.connected) row.append(el('span', 'sr-only', t('panes.disconnected', 'Disconnected')));
                 if (shown >= 0) {
                     const badge = el('span', 'pane-number', String(shown + 1));
-                    badge.title = paneName(shown);
-                    badge.setAttribute('aria-label', paneName(shown));
-                    row.append(badge);
+                    badge.setAttribute('aria-hidden', 'true');
+                    row.append(el('span', 'sr-only', paneName(shown)), badge);
                 }
-                row.title = paneName(active);
                 row.addEventListener('click', () => {
                     if (shown === active) {
                         chosen[active] = null;
