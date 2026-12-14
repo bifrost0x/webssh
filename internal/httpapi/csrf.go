@@ -31,6 +31,12 @@ type MACer interface {
 // Python release accepted them. Tokens do not expire on their own
 // (WTF_CSRF_TIME_LIMIT=None).
 //
+// A page never carries the token itself but a masked form: a fresh random
+// pad followed by the token XORed with it. The bytes differ in every
+// response, so a response compressed by WebSSH or by a proxy in front of
+// it gives no length oracle for the token (BREACH). The unmasked token is
+// still accepted: pages loaded from a release before the masking hold it.
+//
 // A handler that issues or ends a session therefore answers with a
 // redirect or JSON, never with a form rendered in the same response.
 const (
@@ -58,9 +64,41 @@ type csrfKey struct{}
 // the realtime endpoint).
 func CSRFToken(r *http.Request) string {
 	if s, ok := r.Context().Value(csrfKey{}).(*csrfState); ok {
-		return s.token
+		return maskToken(s.token)
 	}
 	return ""
+}
+
+// maskToken returns token under a fresh random pad: pad, then token XOR
+// pad, in the encoding of the token.
+func maskToken(token string) string {
+	raw, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil {
+		return ""
+	}
+	out := make([]byte, 2*len(raw))
+	_, _ = rand.Read(out[:len(raw)]) // crypto/rand.Read never fails
+	subtle.XORBytes(out[len(raw):], raw, out[:len(raw)])
+	return base64.RawURLEncoding.EncodeToString(out)
+}
+
+// tokenMatches reports whether got is token, masked or as it is, in
+// constant time for a given length of got.
+func tokenMatches(got, token string) bool {
+	if subtle.ConstantTimeCompare([]byte(got), []byte(token)) == 1 {
+		return true
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil {
+		return false
+	}
+	masked, err := base64.RawURLEncoding.DecodeString(got)
+	if err != nil || len(masked) != 2*len(raw) {
+		return false
+	}
+	plain := make([]byte, len(raw))
+	subtle.XORBytes(plain, masked[len(raw):], masked[:len(raw)])
+	return subtle.ConstantTimeCompare(plain, raw) == 1
 }
 
 // BrowserBinding returns the random value that identifies this browser
@@ -123,7 +161,7 @@ func (h *Handler) csrfCheck(r *http.Request, body []byte) error {
 	if got == "" || len(got) > maxTokenLen {
 		return errCSRF
 	}
-	if subtle.ConstantTimeCompare([]byte(got), []byte(s.token)) != 1 {
+	if !tokenMatches(got, s.token) {
 		return errCSRF
 	}
 	return nil

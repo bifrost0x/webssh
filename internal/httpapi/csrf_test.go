@@ -89,8 +89,15 @@ func TestCSRFTokenIsPublishedAndBindingSet(t *testing.T) {
 	if binding == nil || !binding.HttpOnly || !binding.Secure || binding.SameSite != http.SameSiteLaxMode || binding.Path != "/webssh" {
 		t.Fatalf("binding cookie %+v", binding)
 	}
-	if bound != binding.Value || seen != e.h.csrfToken(binding.Value, "") {
+	raw := e.h.csrfToken(binding.Value, "")
+	if bound != binding.Value || !tokenMatches(seen, raw) {
 		t.Fatal("the published token does not belong to the binding")
+	}
+	// The page never carries the token itself, and no two pages the same bytes.
+	first := seen
+	e.do(req{target: "/login", binding: binding.Value})
+	if first == raw || seen == raw || seen == first || !tokenMatches(seen, raw) {
+		t.Fatalf("published tokens %q and %q for %q", first, seen, raw)
 	}
 	// An existing binding is kept.
 	w = e.do(req{target: "/login", binding: binding.Value})
@@ -194,3 +201,46 @@ type nopWriter struct{}
 func (nopWriter) Header() http.Header         { return http.Header{} }
 func (nopWriter) Write(b []byte) (int, error) { return len(b), nil }
 func (nopWriter) WriteHeader(int)             {}
+
+// The masked token of a page is accepted in the header and in a form, and
+// only for the browser and session it was issued to. The unmasked token
+// of a page loaded before the masking stays valid (TestCSRFAccepted).
+func TestMaskedCSRFToken(t *testing.T) {
+	e := csrfEdge(t)
+	binding, token := e.csrf(alice.SessionID)
+	post := func(header string) int {
+		return e.do(req{method: http.MethodPost, target: "/api/account/preferences", body: "{}", token: "tok-alice", binding: binding,
+			headers: map[string]string{"X-CSRFToken": header, "Content-Type": "application/json"}}).Code
+	}
+	for range 3 {
+		if code := post(maskToken(token)); code != http.StatusOK {
+			t.Fatalf("masked token: %d", code)
+		}
+	}
+	_, otherBrowser := e.csrf(alice.SessionID)
+	masked := maskToken(token)
+	flipped := []byte(masked)
+	flipped[len(flipped)-1] ^= 1
+	for name, header := range map[string]string{
+		"another browser":   maskToken(otherBrowser),
+		"another session":   maskToken(e.h.csrfToken(binding, aliceTwo.SessionID)),
+		"before sign-in":    maskToken(e.h.csrfToken(binding, "")),
+		"changed":           string(flipped),
+		"cut short":         masked[:len(masked)-4],
+		"pad only":          masked[:len(masked)/2],
+		"token twice":       token + token,
+		"not base64":        strings.Repeat("!", len(masked)),
+		"masked then extra": masked + "AAAA",
+	} {
+		if code := post(header); code != http.StatusBadRequest {
+			t.Errorf("%s: %d", name, code)
+		}
+	}
+	bindingAnon, anon := e.csrf("")
+	form := url.Values{"csrf_token": {maskToken(anon)}, "username": {"alice"}}.Encode()
+	w := e.do(req{method: http.MethodPost, target: "/login", body: form, binding: bindingAnon,
+		headers: map[string]string{"Content-Type": "application/x-www-form-urlencoded"}})
+	if w.Code != http.StatusOK {
+		t.Fatalf("masked form token: %d %s", w.Code, w.Body)
+	}
+}
