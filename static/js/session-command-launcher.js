@@ -53,12 +53,43 @@
             : root.TerminalManager;
     }
 
-    function commandEntry(command) {
+    function getGuide() {
+        return root.CommandGuide || (typeof require === 'function' ? require('./command-guide.js') : null);
+    }
+
+    function commandText(command) {
+        const base = typeof command?.command === 'string' ? command.command : '';
+        const parameters = typeof command?.parameters === 'string' ? command.parameters : '';
+        return base + (parameters ? ` ${parameters}` : '');
+    }
+
+    // The steps of a built-in combination, each with its own need for sudo.
+    function stepParts(command, byId) {
+        if (command?.isSystem !== true || !Array.isArray(command.steps) || !byId) return null;
+        const steps = command.steps.map(id => byId.get(id));
+        if (steps.some(step => step?.isSystem !== true || typeof step.command !== 'string')) return null;
+        return steps.map(step => ({ text: commandText(step), sudo: step.sudo === true }));
+    }
+
+    function commandEntry(command, byId) {
         const base = typeof command?.command === 'string' ? command.command : '';
         const parameters = typeof command?.parameters === 'string' ? command.parameters : '';
         const insertText = base + (parameters ? ` ${parameters}` : '');
         const available = Boolean(insertText.trim()) && !hasLineBreak(insertText);
+        const isSystem = command?.isSystem === true;
+        const parts = Array.isArray(command?.parts) ? command.parts : stepParts(command, byId);
+        // sudo in front of "a && b" reaches only a, so a combination takes it
+        // per step, and only while the text is still exactly its steps.
+        const perStep = Boolean(parts) && parts.some(part => part.sudo)
+            && parts.map(part => part.text).join(' && ') === insertText;
         return {
+            os: Array.isArray(command?.os) ? command.os : ['all'],
+            topic: isSystem && typeof command.topic === 'string' ? command.topic : '',
+            needs: isSystem && typeof command.needs === 'string' ? command.needs : '',
+            featured: isSystem && command.featured === true,
+            sudo: isSystem && command.sudo === true,
+            parts,
+            autoSudo: isSystem && (command.sudo === true || perStep),
             command: base,
             parameters,
             type: 'command',
@@ -72,7 +103,9 @@
             description: command?.description || '',
             preview: insertText,
             insertText,
-            sudoInsertText: prefixWithSudo(insertText),
+            sudoInsertText: perStep
+                ? parts.map(part => (part.sudo ? prefixWithSudo(part.text) : part.text)).join(' && ')
+                : prefixWithSudo(insertText),
             available,
             unavailableReason: available ? null : (hasLineBreak(insertText) ? 'multiline' : 'empty'),
         };
@@ -103,9 +136,11 @@
     }
 
     function buildLauncherEntries(commands, commandSets, query = '') {
+        const list = Array.isArray(commands) ? commands : [];
+        const byId = new Map(list.map(command => [command?.id, command]));
         const entries = [
             ...(Array.isArray(commandSets) ? commandSets : []).map(commandSetEntry),
-            ...(Array.isArray(commands) ? commands : []).map(commandEntry),
+            ...list.map(command => commandEntry(command, byId)),
         ];
         const needle = String(query || '').trim().toLocaleLowerCase();
         if (!needle) return entries;
@@ -257,6 +292,9 @@
         recent: [],
         activeSection: 'library',
         preferencesScope: null,
+        // The system chosen per host ('' follows the detection) and the open topic.
+        systems: {},
+        topic: null,
 
         ensurePreferences() {
             if (this.preferencesScope !== this.preferenceKey()) {
@@ -289,9 +327,14 @@
                 const saved = JSON.parse(root.localStorage?.getItem(this.preferenceKey()) || '{}');
                 this.favorites = new Set(Array.isArray(saved.favorites) ? saved.favorites.slice(0, 100) : []);
                 this.recent = Array.isArray(saved.recent) ? saved.recent.slice(0, 12) : [];
+                const systems = saved.systems && typeof saved.systems === 'object' ? Object.entries(saved.systems) : [];
+                this.systems = Object.fromEntries(systems.filter(([, value]) => typeof value === 'string').slice(-50));
+                this.topic = typeof saved.topic === 'string' ? saved.topic : null;
             } catch {
                 this.favorites = new Set();
                 this.recent = [];
+                this.systems = {};
+                this.topic = null;
             }
         },
 
@@ -300,10 +343,54 @@
                 root.localStorage?.setItem(this.preferenceKey(), JSON.stringify({
                     favorites: Array.from(this.favorites).slice(0, 100),
                     recent: this.recent.slice(0, 12),
+                    systems: Object.fromEntries(Object.entries(this.systems).slice(-50)),
+                    topic: this.topic,
                 }));
             } catch {
                 // Storage can be unavailable in hardened or private browser contexts.
             }
+        },
+
+        /**
+         * The system the library is narrowed to for a session: the user's
+         * choice for that host, else the detected one. `active` is null when
+         * nothing is filtered.
+         */
+        systemChoice(session) {
+            const guide = getGuide();
+            const key = String(session?.host || '').toLowerCase().slice(0, 255);
+            const stored = key && Object.hasOwn(this.systems, key) ? this.systems[key] : '';
+            const chosen = stored === 'all' || Object.hasOwn(guide.SYSTEMS, stored) ? stored : '';
+            const detected = guide.systemFor(session?.detectedPlatform);
+            return { key, chosen, detected, active: chosen === 'all' ? null : (chosen || detected) };
+        },
+
+        setSystem(session, value) {
+            const { key } = this.systemChoice(session);
+            if (!key) return;
+            delete this.systems[key];
+            if (value) this.systems[key] = value;
+            this.savePreferences();
+        },
+
+        // Built-in commands that need root get sudo unless the session is root.
+        sudoFor(entry) {
+            if (this.useSudo) return true;
+            return entry?.autoSudo === true && getSessionManager()?.getSession(this.sessionId)?.username !== 'root';
+        },
+
+        systemLabel(id) {
+            const guide = getGuide();
+            return id === 'linux' ? this.t('sessionCommands.systemLinux', 'Other Linux') : guide.SYSTEMS[id].label;
+        },
+
+        // Where a command of another system belongs, for the search results.
+        originLabel(entry) {
+            const guide = getGuide();
+            const owner = Object.keys(guide.SYSTEMS).find(id => entry.needs && guide.SYSTEMS[id].pm === entry.needs);
+            if (owner) return guide.SYSTEMS[owner].label;
+            const names = { linux: 'Linux', macos: 'macOS', bsd: 'BSD', windows: 'Windows' };
+            return entry.os.map(os => names[os]).filter(Boolean).join(', ');
         },
 
         finishInsert(result, entry) {
@@ -547,13 +634,77 @@
             list.setAttribute('role', 'tabpanel');
             list.setAttribute('aria-labelledby', `session-command-tab-${this.activeSection}`);
             const entries = this.sectionEntries(this.controller.entries(this.searchQuery));
-            if (entries.some(entry => entry.safety)) {
-                const scope = document.createElement('p');
-                scope.className = 'command-template-hint';
-                scope.textContent = this.t('commandSafety.scope', 'Impact describes this exact template, not a safety guarantee. Changed arguments, interactive actions and sudo can change the effect.');
-                list.append(scope);
+            const guide = getGuide();
+            const library = this.activeSection === 'library';
+            const searching = Boolean(this.searchQuery.trim());
+            const choice = this.systemChoice(session);
+            const fitting = library ? entries.filter(entry => guide.fits(entry, choice.active)) : entries;
+            const topicOf = entry => (entry.isSystem ? entry.topic : 'mine');
+            const topics = library ? ['mine', ...guide.TOPICS].filter(name => fitting.some(entry => topicOf(entry) === name)) : [];
+            const topic = topics.includes(this.topic) ? this.topic : topics[0];
+            const shown = library && !searching ? fitting.filter(entry => topicOf(entry) === topic) : fitting;
+            const foreign = library && searching ? entries.filter(entry => !guide.fits(entry, choice.active)) : [];
+
+            const controls = document.createElement('div');
+            controls.className = 'session-command-controls';
+            controls.append(search);
+            const options = document.createElement('div');
+            options.className = 'session-command-options';
+            if (library) {
+                const select = document.createElement('select');
+                select.className = 'session-command-system-select';
+                select.title = this.t('sessionCommands.system', 'Show commands for');
+                select.setAttribute('aria-label', select.title);
+                const option = (value, text) => {
+                    const item = document.createElement('option');
+                    item.value = value;
+                    item.textContent = text;
+                    item.selected = value === choice.chosen;
+                    select.append(item);
+                };
+                option('', choice.detected
+                    ? this.t('sessionCommands.systemDetected', '{system} (detected)').replace('{system}', () => this.systemLabel(choice.detected))
+                    : this.t('sessionCommands.systemUnknown', 'All systems (none detected)'));
+                Object.keys(guide.SYSTEMS).forEach(id => option(id, this.systemLabel(id)));
+                option('all', this.t('sessionCommands.systemAll', 'All systems'));
+                select.addEventListener('change', event => {
+                    this.setSystem(session, event.target.value);
+                    this.resultsScrollTop = 0;
+                    this.render();
+                    this.popup?.querySelector('.session-command-system-select')?.focus();
+                });
+                // Without a host there is nothing to remember the choice for.
+                select.disabled = !choice.key;
+                options.append(select);
             }
-            if (!entries.length) {
+            options.append(sudoOption);
+            controls.append(options);
+            if (topics.length > 1 && !searching) {
+                const chips = document.createElement('div');
+                chips.className = 'session-command-topics';
+                chips.setAttribute('role', 'group');
+                chips.setAttribute('aria-label', this.t('sessionCommands.topics', 'Topics'));
+                topics.forEach(name => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'session-command-topic';
+                    chip.dataset.topic = name;
+                    chip.setAttribute('aria-pressed', String(name === topic));
+                    chip.textContent = this.t(`commandTopic.${name}`, name);
+                    chip.addEventListener('click', () => {
+                        this.topic = name;
+                        this.resultsScrollTop = 0;
+                        this.savePreferences();
+                        this.render();
+                        Array.from(this.popup?.querySelectorAll?.('.session-command-topic') || [])
+                            .find(candidate => candidate.dataset.topic === name)?.focus();
+                    });
+                    chips.append(chip);
+                });
+                controls.append(chips);
+            }
+
+            if (!shown.length && !foreign.length) {
                 const empty = document.createElement('p');
                 empty.className = 'session-command-empty';
                 empty.textContent = this.searchQuery.trim()
@@ -565,12 +716,23 @@
                             : this.t('commands.noCommands', 'No commands found');
                 list.appendChild(empty);
             } else {
-                const byKey = new Map(entries.map(entry => [this.entryKey(entry), entry]));
+                const byKey = new Map(shown.map(entry => [this.entryKey(entry), entry]));
                 const recentEntries = this.recent.map(key => byKey.get(key)).filter(Boolean);
                 const recentKeys = new Set(recentEntries.map(entry => this.entryKey(entry)));
                 if (!this.searchQuery && recentEntries.length) this.renderGroup(list, recentEntries, null, this.t('sessionCommands.recent', 'Recently used'), canInsert);
-                this.renderGroup(list, this.searchQuery ? entries : entries.filter(entry => !recentKeys.has(this.entryKey(entry))), null,
-                    !this.searchQuery && recentEntries.length ? this.t(this.activeSection === 'favorites' ? 'sessionCommands.favorites' : this.activeSection === 'sets' ? 'sessionCommands.sets' : 'sessionCommands.library', this.activeSection === 'favorites' ? 'Favorites' : this.activeSection === 'sets' ? 'Command sets' : 'Library') : null, canInsert);
+                const rest = this.searchQuery ? shown : shown.filter(entry => !recentKeys.has(this.entryKey(entry)));
+                const ready = searching ? [] : rest.filter(entry => entry.featured);
+                const restLabel = !this.searchQuery && recentEntries.length ? this.t(this.activeSection === 'favorites' ? 'sessionCommands.favorites' : this.activeSection === 'sets' ? 'sessionCommands.sets' : 'sessionCommands.library', this.activeSection === 'favorites' ? 'Favorites' : this.activeSection === 'sets' ? 'Command sets' : 'Library') : null;
+                this.renderGroup(list, ready, null, this.t('sessionCommands.ready', 'Ready to use'), canInsert);
+                this.renderGroup(list, rest.filter(entry => !ready.includes(entry)), null,
+                    ready.length ? this.t('sessionCommands.single', 'Single commands') : restLabel, canInsert);
+                this.renderGroup(list, foreign, null, this.t('sessionCommands.otherSystems', 'Other systems'), canInsert, true);
+            }
+            if ([...shown, ...foreign].some(entry => entry.safety)) {
+                const scope = document.createElement('p');
+                scope.className = 'command-template-hint';
+                scope.textContent = this.t('commandSafety.scope', 'Impact describes this exact template, not a safety guarantee. Changed arguments, interactive actions and sudo can change the effect.');
+                list.append(scope);
             }
 
             const footer = document.createElement('footer');
@@ -589,7 +751,7 @@
                 else getCommandLibrary()?.openLibrary?.();
             });
             footer.append(hint, manage);
-            popup.append(tabs, search, sudoOption, list, footer);
+            popup.append(tabs, controls, list, footer);
             list.scrollTop = this.resultsScrollTop;
             list.addEventListener('scroll', () => { this.resultsScrollTop = list.scrollTop; });
             const nextFocus = searchFocused ? search : Array.from(
@@ -601,7 +763,7 @@
             }
         },
 
-        renderGroup(parent, entries, type, label, canInsert = false) {
+        renderGroup(parent, entries, type, label, canInsert = false, foreign = false) {
             const matching = type ? entries.filter(entry => entry.type === type) : entries;
             if (!matching.length) return;
             const document = root.document;
@@ -620,7 +782,8 @@
                 if (entry.type === 'command' && this.parameterDrafts.has(entry.id)) {
                     entry = commandEntry({ ...entry, parameters: this.parameterDrafts.get(entry.id) });
                 }
-                const insertText = insertTextFor(entry, this.useSudo);
+                const useSudo = this.sudoFor(entry);
+                const insertText = insertTextFor(entry, useSudo);
                 const available = canInsert && entry.available
                     && Boolean(insertText)
                     && !hasLineBreak(insertText);
@@ -631,7 +794,10 @@
                 details.className = 'session-command-item-details';
                 const name = document.createElement('strong');
                 name.textContent = entry.name;
-                name.title = entry.name;
+                // A built-in row of the library is its name and its command; the
+                // description stays one hover away.
+                const compact = entry.isSystem && this.activeSection === 'library';
+                name.title = compact && entry.description ? `${entry.name}: ${entry.description}` : entry.name;
                 const description = document.createElement('span');
                 description.textContent = entry.description;
                 description.title = entry.description;
@@ -643,9 +809,10 @@
                 const badge = document.createElement('span');
                 badge.className = `command-kind-badge command-kind-${entry.type}`;
                 badge.textContent = this.t(entry.type === 'set' ? 'commands.commandSet' : 'commands.command', entry.type === 'set' ? 'Command set' : 'Command');
+                if (compact) row.classList.add('compact');
                 details.append(name);
                 if (this.activeSection === 'favorites') details.append(badge);
-                if (entry.description) details.append(description);
+                if (entry.description && !compact) details.append(description);
                 const impact = document.createElement('span');
                 impact.className = 'command-impact-label';
                 const updateImpact = current => {
@@ -653,14 +820,13 @@
                 };
                 updateImpact(entry);
                 details.append(impact);
-                if (entry.preview || parameterized) details.append(preview);
-                if (entry.isSystem && entry.parameters) {
-                    const notice = document.createElement('p');
-                    notice.className = 'command-template-hint';
-                    notice.textContent = this.t('commands.templateHint', 'Library defaults, not values detected on this host. Review arguments before insertion.');
-                    details.append(notice);
+                if (foreign) {
+                    const origin = document.createElement('span');
+                    origin.className = 'session-command-origin';
+                    origin.textContent = this.originLabel(entry);
+                    details.append(origin);
                 }
-
+                if (entry.preview || parameterized) details.append(preview);
 
                 const insert = document.createElement('button');
                 insert.type = 'button';
@@ -740,7 +906,7 @@
                     });
                     form.append(resolve);
                     details.append(form);
-                } else if (entry.type === 'command') {
+                } else if (entry.type === 'command' && (!compact || savedEntry.parameters || this.parameterDrafts.has(entry.id))) {
                     const editor = document.createElement('details');
                     editor.className = 'session-command-parameters';
                     editor.open = this.expandedParameters.has(entry.id);
@@ -762,7 +928,7 @@
                         input.value = entry.parameters;
                         const updatePreview = () => {
                             const updated = commandEntry({ ...savedEntry, parameters: input.value });
-                            preview.textContent = insertTextFor(updated, this.useSudo);
+                            preview.textContent = insertTextFor(updated, useSudo);
                             updateImpact(updated);
                             currentAvailable = canInsert && updated.available;
                             insert.disabled = inserting || !currentAvailable;
@@ -781,6 +947,12 @@
                             updatePreview();
                         });
                         editor.append(input, reset);
+                        if (entry.isSystem) {
+                            const notice = document.createElement('p');
+                            notice.className = 'command-template-hint';
+                            notice.textContent = this.t('commands.templateHint', 'Library defaults, not values detected on this host. Review arguments before insertion.');
+                            editor.append(notice);
+                        }
                     };
                     editor.addEventListener('toggle', () => {
                         if (editor.open) {
@@ -802,7 +974,7 @@
                         boundSessionId,
                         entry.type,
                         entry.id,
-                        { useSudo: this.useSudo, preview: parameterPreview, parameters: entry.type === 'command' ? this.parameterDrafts.get(entry.id) : undefined }
+                        { useSudo, preview: parameterPreview, parameters: entry.type === 'command' ? this.parameterDrafts.get(entry.id) : undefined }
                     );
                     inserting = false;
                     if (parameterized) {

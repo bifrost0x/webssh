@@ -1,0 +1,117 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const guide = require('../../static/js/command-guide.js');
+const launcher = require('../../static/js/session-command-launcher.js');
+const HostPlatform = require('../../static/js/host-platform.js');
+
+const table = require('../../internal/commands/system_guide.json');
+const catalog = ['system_commands.json', 'system_commands_more.json']
+    .flatMap(name => require(`../../internal/commands/${name}`))
+    .map(command => ({...command, ...table[command.id]}));
+const byId = id => catalog.find(command => command.id === id);
+const fitting = (system, topic) => catalog.filter(command => command.topic === topic && guide.fits(command, system));
+
+test('the guide names exactly the built-in commands', () => {
+    assert.deepEqual(Object.keys(table).sort(), catalog.map(command => command.id).sort());
+});
+
+test('a detected platform maps to a known system or to none', () => {
+    for (const [platform, system] of [['ubuntu', 'debian'], ['proxmox', 'debian'], ['rockylinux', 'fedora'],
+        ['manjaro', 'arch'], ['alpinelinux', 'alpine'], ['opnsense', 'freebsd'], ['apple', 'macos'], ['nixos', 'linux']]) {
+        assert.equal(guide.systemFor(platform), system, platform);
+    }
+    for (const platform of ['server', 'mikrotik', 'cisco', undefined, 'constructor']) assert.equal(guide.systemFor(platform), null);
+    for (const platform of Object.keys(HostPlatform.labels)) {
+        const system = guide.systemFor(platform);
+        assert.ok(system === null || Object.hasOwn(guide.SYSTEMS, system), platform);
+    }
+});
+
+test('a host sees its own package manager and init system, not the others', () => {
+    assert.equal(guide.fits(byId('sys-001'), 'debian'), true);
+    assert.equal(guide.fits(byId('sys-001'), 'fedora'), false);
+    assert.equal(guide.fits(byId('pkg-dnf-install'), 'fedora'), true);
+    assert.equal(guide.fits(byId('pkg-dnf-install'), 'debian'), false);
+    assert.equal(guide.fits(byId('sys-011'), 'alpine'), false);
+    assert.equal(guide.fits(byId('svc-openrc-restart'), 'alpine'), true);
+    assert.equal(guide.fits(byId('mac-001'), 'debian'), false);
+    assert.equal(guide.fits(byId('docker-002'), 'windows'), true);
+});
+
+test('what is not known about a host hides nothing', () => {
+    // An unlisted Linux states no package manager, so every Linux one stays.
+    assert.equal(guide.fits(byId('sys-001'), 'linux'), true);
+    assert.equal(guide.fits(byId('pkg-pacman-install'), 'linux'), true);
+    assert.equal(guide.fits(byId('pkg-pkg-install'), 'linux'), false);
+    for (const system of [null, undefined, 'all', 'plan9', 'constructor']) {
+        assert.equal(catalog.every(command => guide.fits(command, system)), true, String(system));
+    }
+    assert.equal(guide.fits({os: ['linux']}, 'debian'), true);
+    assert.equal(guide.fits({}, 'windows'), true);
+});
+
+test('every system has commands for the everyday topics', () => {
+    const everyday = ['updates', 'packages', 'services', 'logs', 'disk', 'processes', 'system', 'users', 'network'];
+    for (const system of Object.keys(guide.SYSTEMS)) {
+        for (const topic of everyday) assert.ok(fitting(system, topic).length > 0, `${system}: ${topic}`);
+        assert.ok(fitting(system, 'updates').some(command => command.featured), `${system}: a ready update`);
+    }
+    for (const command of catalog) assert.ok(guide.TOPICS.includes(command.topic), command.id);
+});
+
+test('one system never shows two package managers', () => {
+    for (const [system, {pm}] of Object.entries(guide.SYSTEMS)) {
+        if (!pm) continue;
+        const managers = new Set([...fitting(system, 'updates'), ...fitting(system, 'packages')].map(command => command.needs));
+        assert.deepEqual([...managers], [pm], system);
+    }
+});
+
+test('built-in commands that need root carry sudo, a combination per step', () => {
+    const entries = launcher.buildLauncherEntries(catalog, []);
+    const entry = id => entries.find(item => item.id === id);
+    assert.equal(entry('sys-001').autoSudo, true);
+    assert.equal(entry('sys-001').insertText, 'apt update');
+    assert.equal(entry('sys-001').sudoInsertText, 'sudo apt update');
+    assert.equal(entry('sys-016').autoSudo, false);
+    assert.equal(entry('ready-apt-update').sudoInsertText, 'sudo apt update && sudo apt upgrade -y');
+    assert.equal(entry('ready-apt-check').sudoInsertText, 'sudo apt update && apt list --upgradable');
+    assert.equal(entry('ready-disk-linux').sudoInsertText, 'df -h && sudo du -xh / --max-depth=1 2>/dev/null | sort -rh | head -15');
+    // No step needs root: the user's own sudo choice prefixes the line as before.
+    assert.equal(entry('ready-docker-overview').autoSudo, false);
+    assert.equal(entry('ready-docker-overview').sudoInsertText, 'sudo docker ps -a && docker system df');
+    assert.equal(entry('ready-brew-update').autoSudo, false);
+});
+
+test('only built-in commands are guided; an edited combination is plain text again', () => {
+    const own = {...byId('sys-001'), isSystem: false};
+    const [personal] = launcher.buildLauncherEntries([own], []);
+    assert.equal(personal.autoSudo, false);
+    assert.equal(personal.topic, '');
+    const [forged] = launcher.buildLauncherEntries([{...byId('ready-apt-update'), isSystem: false}, ...catalog], []);
+    assert.equal(forged.sudoInsertText, 'sudo apt update && apt upgrade -y');
+    const edited = launcher.buildLauncherEntries([{...byId('ready-apt-update'), parameters: '; reboot'}, byId('sys-001'), byId('sys-002')], [])[0];
+    assert.equal(edited.autoSudo, false);
+    assert.equal(edited.sudoInsertText, 'sudo apt update && apt upgrade -y ; reboot');
+    assert.equal(edited.safety, null);
+});
+
+test('the system of a host follows the detection until the user chooses one', () => {
+    const panel = Object.create(launcher);
+    panel.systems = {};
+    panel.savePreferences = () => {};
+    const session = {host: 'Edge-01.example', detectedPlatform: 'ubuntu'};
+    assert.deepEqual(panel.systemChoice(session), {key: 'edge-01.example', chosen: '', detected: 'debian', active: 'debian'});
+    panel.setSystem(session, 'fedora');
+    assert.equal(panel.systemChoice(session).active, 'fedora');
+    assert.equal(panel.systemChoice({host: 'other', detectedPlatform: 'ubuntu'}).active, 'debian');
+    panel.setSystem(session, 'all');
+    assert.deepEqual(panel.systemChoice(session), {key: 'edge-01.example', chosen: 'all', detected: 'debian', active: null});
+    panel.setSystem(session, '');
+    assert.equal(panel.systemChoice(session).active, 'debian');
+    panel.systems = {'edge-01.example': 'toString'};
+    assert.equal(panel.systemChoice(session).chosen, '');
+    assert.equal(panel.systemChoice({host: 'router', detectedPlatform: 'mikrotik'}).active, null);
+    assert.equal(panel.systemChoice({host: 'constructor', detectedPlatform: 'ubuntu'}).active, 'debian');
+    assert.equal(panel.systemChoice(undefined).active, null);
+});

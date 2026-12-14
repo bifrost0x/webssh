@@ -1246,5 +1246,637 @@
   "kernel-005": {
     "name": "模块信息",
     "description": "显示模块信息"
+  },
+  "pkg-apt-upgradable": {
+    "name": "列出可用更新",
+    "description": "显示 APT 可以升级的软件包"
+  },
+  "pkg-apt-info": {
+    "name": "软件包详情",
+    "description": "使用 APT 显示软件包详情"
+  },
+  "pkg-apt-installed": {
+    "name": "列出已安装的软件包",
+    "description": "使用 APT 列出已安装的软件包"
+  },
+  "pkg-apt-autoremove": {
+    "name": "移除不再使用的软件包",
+    "description": "使用 APT 移除不再需要的软件包"
+  },
+  "pkg-apt-clean": {
+    "name": "清理软件包缓存",
+    "description": "删除 APT 缓存中已下载的软件包文件"
+  },
+  "pkg-apt-owner": {
+    "name": "查找文件所属的软件包",
+    "description": "显示文件属于哪个软件包"
+  },
+  "pkg-apt-reboot-needed": {
+    "name": "是否需要重启？",
+    "description": "显示已安装的更新是否需要重启"
+  },
+  "pkg-dnf-refresh": {
+    "name": "刷新软件包列表",
+    "description": "使用 DNF 刷新软件包列表"
+  },
+  "pkg-dnf-upgrade": {
+    "name": "升级软件包",
+    "description": "使用 DNF 升级所有已安装的软件包"
+  },
+  "pkg-dnf-upgradable": {
+    "name": "列出可用更新",
+    "description": "显示 DNF 可以升级的软件包"
+  },
+  "pkg-dnf-install": {
+    "name": "安装软件包",
+    "description": "使用 DNF 安装软件包"
+  },
+  "pkg-dnf-remove": {
+    "name": "卸载软件包",
+    "description": "使用 DNF 卸载软件包"
+  },
+  "pkg-dnf-search": {
+    "name": "搜索软件包",
+    "description": "使用 DNF 搜索软件包"
+  },
+  "pkg-dnf-info": {
+    "name": "软件包详情",
+    "description": "使用 DNF 显示软件包详情"
+  },
+  "pkg-dnf-installed": {
+    "name": "列出已安装的软件包",
+    "description": "使用 DNF 列出已安装的软件包"
+  },
+  "pkg-dnf-autoremove": {
+    "name": "移除不再使用的软件包",
+    "description": "使用 DNF 移除不再需要的软件包"
+  },
+  "pkg-dnf-clean": {
+    "name": "清理软件包缓存",
+    "description": "删除 DNF 缓存中已下载的软件包文件"
+  },
+  "pkg-dnf-owner": {
+    "name": "查找文件所属的软件包",
+    "description": "显示文件属于哪个软件包"
+  },
+  "pkg-dnf-reboot-needed": {
+    "name": "是否需要重启？",
+    "description": "显示已安装的更新是否需要重启"
+  },
+  "pkg-pacman-upgrade": {
+    "name": "升级软件包",
+    "description": "使用 pacman 升级所有已安装的软件包"
+  },
+  "pkg-pacman-upgradable": {
+    "name": "列出可用更新",
+    "description": "显示 pacman 可以升级的软件包"
+  },
+  "pkg-pacman-install": {
+    "name": "安装软件包",
+    "description": "使用 pacman 安装软件包"
+  },
+  "pkg-pacman-remove": {
+    "name": "卸载软件包",
+    "description": "使用 pacman 卸载软件包"
+  },
+  "pkg-pacman-search": {
+    "name": "搜索软件包",
+    "description": "使用 pacman 搜索软件包"
+  },
+  "pkg-pacman-info": {
+    "name": "软件包详情",
+    "description": "使用 pacman 显示软件包详情"
+  },
+  "pkg-pacman-installed": {
+    "name": "列出已安装的软件包",
+    "description": "使用 pacman 列出已安装的软件包"
+  },
+  "pkg-pacman-orphans": {
+    "name": "列出孤立的软件包",
+    "description": "列出作为依赖安装且不再需要的软件包"
+  },
+  "pkg-pacman-clean": {
+    "name": "清理软件包缓存",
+    "description": "删除 pacman 缓存中已下载的软件包文件"
+  },
+  "pkg-pacman-owner": {
+    "name": "查找文件所属的软件包",
+    "description": "显示文件属于哪个软件包"
+  },
+  "pkg-zypper-refresh": {
+    "name": "刷新软件包列表",
+    "description": "使用 Zypper 刷新软件包列表"
+  },
+  "pkg-zypper-upgrade": {
+    "name": "升级软件包",
+    "description": "使用 Zypper 升级所有已安装的软件包"
+  },
+  "pkg-zypper-upgradable": {
+    "name": "列出可用更新",
+    "description": "显示 Zypper 可以升级的软件包"
+  },
+  "pkg-zypper-install": {
+    "name": "安装软件包",
+    "description": "使用 Zypper 安装软件包"
+  },
+  "pkg-zypper-remove": {
+    "name": "卸载软件包",
+    "description": "使用 Zypper 卸载软件包"
+  },
+  "pkg-zypper-search": {
+    "name": "搜索软件包",
+    "description": "使用 Zypper 搜索软件包"
+  },
+  "pkg-zypper-info": {
+    "name": "软件包详情",
+    "description": "使用 Zypper 显示软件包详情"
+  },
+  "pkg-zypper-installed": {
+    "name": "列出已安装的软件包",
+    "description": "使用 Zypper 列出已安装的软件包"
+  },
+  "pkg-zypper-clean": {
+    "name": "清理软件包缓存",
+    "description": "删除 Zypper 缓存中已下载的软件包文件"
+  },
+  "pkg-apk-refresh": {
+    "name": "刷新软件包列表",
+    "description": "使用 apk 刷新软件包列表"
+  },
+  "pkg-apk-upgrade": {
+    "name": "升级软件包",
+    "description": "使用 apk 升级所有已安装的软件包"
+  },
+  "pkg-apk-upgradable": {
+    "name": "列出可用更新",
+    "description": "显示 apk 可以升级的软件包"
+  },
+  "pkg-apk-install": {
+    "name": "安装软件包",
+    "description": "使用 apk 安装软件包"
+  },
+  "pkg-apk-remove": {
+    "name": "卸载软件包",
+    "description": "使用 apk 卸载软件包"
+  },
+  "pkg-apk-search": {
+    "name": "搜索软件包",
+    "description": "使用 apk 搜索软件包"
+  },
+  "pkg-apk-info": {
+    "name": "软件包详情",
+    "description": "使用 apk 显示软件包详情"
+  },
+  "pkg-apk-installed": {
+    "name": "列出已安装的软件包",
+    "description": "使用 apk 列出已安装的软件包"
+  },
+  "pkg-apk-clean": {
+    "name": "清理软件包缓存",
+    "description": "删除 apk 缓存中已下载的软件包文件"
+  },
+  "pkg-apk-owner": {
+    "name": "查找文件所属的软件包",
+    "description": "显示文件属于哪个软件包"
+  },
+  "pkg-pkg-refresh": {
+    "name": "刷新软件包列表",
+    "description": "使用 pkg 刷新软件包列表"
+  },
+  "pkg-pkg-upgrade": {
+    "name": "升级软件包",
+    "description": "使用 pkg 升级所有已安装的软件包"
+  },
+  "pkg-pkg-upgradable": {
+    "name": "列出可用更新",
+    "description": "显示 pkg 可以升级的软件包"
+  },
+  "pkg-pkg-install": {
+    "name": "安装软件包",
+    "description": "使用 pkg 安装软件包"
+  },
+  "pkg-pkg-remove": {
+    "name": "卸载软件包",
+    "description": "使用 pkg 卸载软件包"
+  },
+  "pkg-pkg-search": {
+    "name": "搜索软件包",
+    "description": "使用 pkg 搜索软件包"
+  },
+  "pkg-pkg-info": {
+    "name": "软件包详情",
+    "description": "使用 pkg 显示软件包详情"
+  },
+  "pkg-pkg-installed": {
+    "name": "列出已安装的软件包",
+    "description": "使用 pkg 列出已安装的软件包"
+  },
+  "pkg-pkg-autoremove": {
+    "name": "移除不再使用的软件包",
+    "description": "使用 pkg 移除不再需要的软件包"
+  },
+  "pkg-pkg-clean": {
+    "name": "清理软件包缓存",
+    "description": "删除 pkg 缓存中已下载的软件包文件"
+  },
+  "pkg-pkg-owner": {
+    "name": "查找文件所属的软件包",
+    "description": "显示文件属于哪个软件包"
+  },
+  "pkg-brew-upgradable": {
+    "name": "列出可用更新",
+    "description": "显示 Homebrew 可以升级的软件包"
+  },
+  "pkg-brew-remove": {
+    "name": "卸载软件包",
+    "description": "使用 Homebrew 卸载软件包"
+  },
+  "pkg-brew-autoremove": {
+    "name": "移除不再使用的软件包",
+    "description": "使用 Homebrew 移除不再需要的软件包"
+  },
+  "pkg-brew-clean": {
+    "name": "清理软件包缓存",
+    "description": "删除 Homebrew 缓存中已下载的软件包文件"
+  },
+  "pkg-winget-upgrade": {
+    "name": "升级软件包",
+    "description": "使用 winget 升级所有已安装的软件包"
+  },
+  "pkg-winget-upgradable": {
+    "name": "列出可用更新",
+    "description": "显示 winget 可以升级的软件包"
+  },
+  "pkg-winget-install": {
+    "name": "安装软件包",
+    "description": "使用 winget 安装软件包"
+  },
+  "pkg-winget-remove": {
+    "name": "卸载软件包",
+    "description": "使用 winget 卸载软件包"
+  },
+  "pkg-winget-search": {
+    "name": "搜索软件包",
+    "description": "使用 winget 搜索软件包"
+  },
+  "pkg-winget-info": {
+    "name": "软件包详情",
+    "description": "使用 winget 显示软件包详情"
+  },
+  "pkg-winget-installed": {
+    "name": "列出已安装的软件包",
+    "description": "使用 winget 列出已安装的软件包"
+  },
+  "svc-systemd-failed": {
+    "name": "失败的服务",
+    "description": "列出启动失败的服务"
+  },
+  "svc-systemd-running": {
+    "name": "正在运行的服务",
+    "description": "列出正在运行的服务"
+  },
+  "svc-systemd-reload": {
+    "name": "重新加载服务",
+    "description": "重新加载 systemd 服务的配置而不重启"
+  },
+  "svc-openrc-list": {
+    "name": "列出服务",
+    "description": "列出服务及其状态"
+  },
+  "svc-openrc-start": {
+    "name": "启动服务",
+    "description": "启动 OpenRC 服务"
+  },
+  "svc-openrc-stop": {
+    "name": "停止服务",
+    "description": "停止 OpenRC 服务"
+  },
+  "svc-openrc-restart": {
+    "name": "重启服务",
+    "description": "重启 OpenRC 服务"
+  },
+  "svc-openrc-status": {
+    "name": "服务状态",
+    "description": "显示 OpenRC 服务的状态"
+  },
+  "svc-openrc-enable": {
+    "name": "启用服务",
+    "description": "开机时启动 OpenRC 服务"
+  },
+  "svc-openrc-disable": {
+    "name": "禁用服务",
+    "description": "开机时不启动 OpenRC 服务"
+  },
+  "svc-rc-list": {
+    "name": "列出服务",
+    "description": "列出服务及其状态"
+  },
+  "svc-rc-start": {
+    "name": "启动服务",
+    "description": "启动 rc 服务"
+  },
+  "svc-rc-stop": {
+    "name": "停止服务",
+    "description": "停止 rc 服务"
+  },
+  "svc-rc-restart": {
+    "name": "重启服务",
+    "description": "重启 rc 服务"
+  },
+  "svc-rc-status": {
+    "name": "服务状态",
+    "description": "显示 rc 服务的状态"
+  },
+  "svc-rc-enable": {
+    "name": "启用服务",
+    "description": "开机时启动 rc 服务"
+  },
+  "svc-rc-disable": {
+    "name": "禁用服务",
+    "description": "开机时不启动 rc 服务"
+  },
+  "svc-mac-list": {
+    "name": "列出服务",
+    "description": "列出服务及其状态"
+  },
+  "svc-mac-start": {
+    "name": "启动服务",
+    "description": "启动 Homebrew 服务"
+  },
+  "svc-mac-stop": {
+    "name": "停止服务",
+    "description": "停止 Homebrew 服务"
+  },
+  "svc-mac-restart": {
+    "name": "重启服务",
+    "description": "重启 Homebrew 服务"
+  },
+  "svc-win-list": {
+    "name": "列出服务",
+    "description": "列出服务及其状态"
+  },
+  "svc-win-status": {
+    "name": "服务状态",
+    "description": "显示 Windows 服务的状态"
+  },
+  "svc-win-start": {
+    "name": "启动服务",
+    "description": "启动 Windows 服务"
+  },
+  "svc-win-stop": {
+    "name": "停止服务",
+    "description": "停止 Windows 服务"
+  },
+  "log-journal-errors": {
+    "name": "启动以来的错误",
+    "description": "显示上次启动以来记录的错误信息"
+  },
+  "log-journal-follow": {
+    "name": "跟踪系统日志",
+    "description": "实时显示新的系统日志条目"
+  },
+  "log-journal-size": {
+    "name": "日志占用的磁盘空间",
+    "description": "显示日志占用了多少磁盘空间"
+  },
+  "log-journal-vacuum": {
+    "name": "删除旧的日志条目",
+    "description": "删除两周之前的日志条目"
+  },
+  "log-messages": {
+    "name": "最近的系统日志",
+    "description": "显示最新的系统日志条目"
+  },
+  "log-mac": {
+    "name": "最近的系统日志",
+    "description": "显示最新的系统日志条目"
+  },
+  "log-win": {
+    "name": "最近的系统日志",
+    "description": "显示最新的系统日志条目"
+  },
+  "disk-inodes": {
+    "name": "inode 使用情况",
+    "description": "显示文件系统的 inode 使用情况"
+  },
+  "disk-lsblk-fs": {
+    "name": "磁盘与文件系统",
+    "description": "列出磁盘、分区及其文件系统"
+  },
+  "disk-mac-list": {
+    "name": "磁盘与文件系统",
+    "description": "列出磁盘、分区及其文件系统"
+  },
+  "disk-bsd-gpart": {
+    "name": "磁盘与文件系统",
+    "description": "列出磁盘、分区及其文件系统"
+  },
+  "disk-top-linux": {
+    "name": "最大的顶层目录",
+    "description": "显示根目录下最大的目录"
+  },
+  "disk-top-bsd": {
+    "name": "最大的顶层目录",
+    "description": "显示根目录下最大的目录"
+  },
+  "disk-win-drives": {
+    "name": "驱动器与可用空间",
+    "description": "列出驱动器及其已用和可用空间"
+  },
+  "net-ip-brief": {
+    "name": "网络接口概览",
+    "description": "每行显示一个网络接口及其地址"
+  },
+  "net-listen-linux": {
+    "name": "监听端口",
+    "description": "显示监听端口及其对应的进程"
+  },
+  "net-listen-bsd": {
+    "name": "监听端口",
+    "description": "显示监听端口及其对应的进程"
+  },
+  "net-listen-mac": {
+    "name": "监听端口",
+    "description": "显示监听端口及其对应的进程"
+  },
+  "net-routes-bsd": {
+    "name": "路由表",
+    "description": "显示路由表"
+  },
+  "net-fw-nft": {
+    "name": "防火墙规则",
+    "description": "显示当前生效的防火墙规则"
+  },
+  "net-fw-firewalld": {
+    "name": "防火墙规则",
+    "description": "显示当前生效的防火墙规则"
+  },
+  "net-fw-pf": {
+    "name": "防火墙规则",
+    "description": "显示当前生效的防火墙规则"
+  },
+  "net-win-config": {
+    "name": "网络配置",
+    "description": "显示每个网络适配器的配置"
+  },
+  "net-win-flushdns": {
+    "name": "清空 DNS 缓存",
+    "description": "清空 DNS 解析器缓存"
+  },
+  "net-win-routes": {
+    "name": "路由表",
+    "description": "显示路由表"
+  },
+  "sys-os-release": {
+    "name": "操作系统版本",
+    "description": "显示操作系统的名称和版本"
+  },
+  "sys-hostnamectl": {
+    "name": "主机概要",
+    "description": "显示主机名、操作系统、内核和硬件"
+  },
+  "sys-bsd-version": {
+    "name": "操作系统版本",
+    "description": "显示操作系统的名称和版本"
+  },
+  "sys-win-info": {
+    "name": "主机概要",
+    "description": "显示主机名、操作系统、内核和硬件"
+  },
+  "sys-win-reboot": {
+    "name": "重启系统",
+    "description": "立即重启系统"
+  },
+  "proc-win-list": {
+    "name": "进程列表",
+    "description": "列出正在运行的进程"
+  },
+  "proc-win-kill": {
+    "name": "结束进程",
+    "description": "按进程 ID 结束进程"
+  },
+  "user-mac-list": {
+    "name": "列出用户",
+    "description": "列出本地用户账户"
+  },
+  "user-win-list": {
+    "name": "列出用户",
+    "description": "列出本地用户账户"
+  },
+  "user-win-me": {
+    "name": "当前用户与用户组",
+    "description": "显示当前用户及其用户组和权限"
+  },
+  "docker-compose-up": {
+    "name": "启动 Compose",
+    "description": "创建并启动 Compose 项目的服务"
+  },
+  "docker-compose-down": {
+    "name": "停止 Compose",
+    "description": "停止并删除 Compose 项目的容器"
+  },
+  "docker-compose-pull": {
+    "name": "拉取 Compose 镜像",
+    "description": "拉取 Compose 项目的镜像"
+  },
+  "docker-compose-logs": {
+    "name": "Compose 日志",
+    "description": "跟踪 Compose 项目的日志"
+  },
+  "docker-compose-ps": {
+    "name": "Compose 状态",
+    "description": "列出 Compose 项目的容器"
+  },
+  "docker-system-df": {
+    "name": "Docker 磁盘占用",
+    "description": "显示镜像、容器和卷占用的磁盘空间"
+  },
+  "docker-stats-once": {
+    "name": "容器资源占用快照",
+    "description": "显示一次容器当前的 CPU 和内存占用"
+  },
+  "ready-apt-update": {
+    "name": "全部更新",
+    "description": "刷新软件包列表并升级所有软件包"
+  },
+  "ready-apt-update-clean": {
+    "name": "全部更新并清理",
+    "description": "升级所有软件包，然后移除不再需要的软件包"
+  },
+  "ready-apt-check": {
+    "name": "检查更新",
+    "description": "刷新软件包列表并显示可升级的内容"
+  },
+  "ready-dnf-update-clean": {
+    "name": "全部更新并清理",
+    "description": "升级所有软件包，然后移除不再需要的软件包"
+  },
+  "ready-zypper-update": {
+    "name": "全部更新",
+    "description": "刷新软件包列表并升级所有软件包"
+  },
+  "ready-apk-update": {
+    "name": "全部更新",
+    "description": "刷新软件包列表并升级所有软件包"
+  },
+  "ready-pkg-update": {
+    "name": "全部更新",
+    "description": "刷新软件包列表并升级所有软件包"
+  },
+  "ready-pkg-update-clean": {
+    "name": "全部更新并清理",
+    "description": "升级所有软件包，然后移除不再需要的软件包"
+  },
+  "ready-brew-update": {
+    "name": "全部更新",
+    "description": "刷新软件包列表并升级所有软件包"
+  },
+  "ready-brew-update-clean": {
+    "name": "全部更新并清理",
+    "description": "升级所有软件包，然后移除不再需要的软件包"
+  },
+  "ready-systemd-restart": {
+    "name": "重启服务并查看状态",
+    "description": "重启服务，然后查看其是否已启动"
+  },
+  "ready-systemd-failed": {
+    "name": "哪些失败及原因",
+    "description": "列出失败的服务以及启动以来的错误"
+  },
+  "ready-openrc-restart": {
+    "name": "重启服务并查看状态",
+    "description": "重启服务，然后查看其是否已启动"
+  },
+  "ready-rc-restart": {
+    "name": "重启服务并查看状态",
+    "description": "重启服务，然后查看其是否已启动"
+  },
+  "ready-disk-linux": {
+    "name": "是什么占满了磁盘？",
+    "description": "显示文件系统使用情况和最大的顶层目录"
+  },
+  "ready-disk-bsd": {
+    "name": "是什么占满了磁盘？",
+    "description": "显示文件系统使用情况和最大的顶层目录"
+  },
+  "ready-net-linux": {
+    "name": "地址与路由",
+    "description": "显示接口地址和路由表"
+  },
+  "ready-system-linux": {
+    "name": "系统概览",
+    "description": "一次显示内核、运行时间、内存和磁盘使用情况"
+  },
+  "ready-system-bsd": {
+    "name": "系统概览",
+    "description": "一次显示内核、运行时间、内存和磁盘使用情况"
+  },
+  "ready-compose-update": {
+    "name": "更新 Compose 项目",
+    "description": "拉取较新的镜像并重新创建有变化的容器"
+  },
+  "ready-docker-overview": {
+    "name": "容器与磁盘占用",
+    "description": "列出所有容器以及 Docker 占用的磁盘空间"
   }
 }

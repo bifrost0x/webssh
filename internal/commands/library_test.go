@@ -64,7 +64,7 @@ func TestCommandLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	system, _ := commands.SystemCommands()
-	if len(list) != len(system)+1 || len(system) != 312 {
+	if len(list) != len(system)+1 || len(system) < 312 {
 		t.Fatalf("list has %d entries, %d built in", len(list), len(system))
 	}
 	if member(t, list[0], "isSystem") != "true" || member(t, list[0], "userId") != "null" {

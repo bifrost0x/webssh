@@ -1246,5 +1246,637 @@
   "kernel-005": {
     "name": "Thông tin module",
     "description": "Hiển thị thông tin module"
+  },
+  "pkg-apt-upgradable": {
+    "name": "Liệt kê bản cập nhật có sẵn",
+    "description": "Hiển thị các gói mà APT có thể nâng cấp"
+  },
+  "pkg-apt-info": {
+    "name": "Chi tiết gói",
+    "description": "Hiển thị chi tiết của một gói bằng APT"
+  },
+  "pkg-apt-installed": {
+    "name": "Liệt kê gói đã cài",
+    "description": "Liệt kê các gói đã cài bằng APT"
+  },
+  "pkg-apt-autoremove": {
+    "name": "Gỡ các gói không dùng",
+    "description": "Gỡ các gói không còn cần thiết bằng APT"
+  },
+  "pkg-apt-clean": {
+    "name": "Dọn bộ nhớ đệm gói",
+    "description": "Xóa các tệp gói đã tải khỏi bộ nhớ đệm của APT"
+  },
+  "pkg-apt-owner": {
+    "name": "Tìm gói chứa tệp",
+    "description": "Cho biết tệp thuộc về gói nào"
+  },
+  "pkg-apt-reboot-needed": {
+    "name": "Cần khởi động lại?",
+    "description": "Cho biết các bản cập nhật đã cài có cần khởi động lại không"
+  },
+  "pkg-dnf-refresh": {
+    "name": "Cập nhật danh sách gói",
+    "description": "Cập nhật danh sách gói bằng DNF"
+  },
+  "pkg-dnf-upgrade": {
+    "name": "Nâng cấp các gói",
+    "description": "Nâng cấp tất cả gói đã cài bằng DNF"
+  },
+  "pkg-dnf-upgradable": {
+    "name": "Liệt kê bản cập nhật có sẵn",
+    "description": "Hiển thị các gói mà DNF có thể nâng cấp"
+  },
+  "pkg-dnf-install": {
+    "name": "Cài đặt gói",
+    "description": "Cài đặt gói bằng DNF"
+  },
+  "pkg-dnf-remove": {
+    "name": "Gỡ bỏ gói",
+    "description": "Gỡ bỏ gói bằng DNF"
+  },
+  "pkg-dnf-search": {
+    "name": "Tìm kiếm gói",
+    "description": "Tìm kiếm gói bằng DNF"
+  },
+  "pkg-dnf-info": {
+    "name": "Chi tiết gói",
+    "description": "Hiển thị chi tiết của một gói bằng DNF"
+  },
+  "pkg-dnf-installed": {
+    "name": "Liệt kê gói đã cài",
+    "description": "Liệt kê các gói đã cài bằng DNF"
+  },
+  "pkg-dnf-autoremove": {
+    "name": "Gỡ các gói không dùng",
+    "description": "Gỡ các gói không còn cần thiết bằng DNF"
+  },
+  "pkg-dnf-clean": {
+    "name": "Dọn bộ nhớ đệm gói",
+    "description": "Xóa các tệp gói đã tải khỏi bộ nhớ đệm của DNF"
+  },
+  "pkg-dnf-owner": {
+    "name": "Tìm gói chứa tệp",
+    "description": "Cho biết tệp thuộc về gói nào"
+  },
+  "pkg-dnf-reboot-needed": {
+    "name": "Cần khởi động lại?",
+    "description": "Cho biết các bản cập nhật đã cài có cần khởi động lại không"
+  },
+  "pkg-pacman-upgrade": {
+    "name": "Nâng cấp các gói",
+    "description": "Nâng cấp tất cả gói đã cài bằng pacman"
+  },
+  "pkg-pacman-upgradable": {
+    "name": "Liệt kê bản cập nhật có sẵn",
+    "description": "Hiển thị các gói mà pacman có thể nâng cấp"
+  },
+  "pkg-pacman-install": {
+    "name": "Cài đặt gói",
+    "description": "Cài đặt gói bằng pacman"
+  },
+  "pkg-pacman-remove": {
+    "name": "Gỡ bỏ gói",
+    "description": "Gỡ bỏ gói bằng pacman"
+  },
+  "pkg-pacman-search": {
+    "name": "Tìm kiếm gói",
+    "description": "Tìm kiếm gói bằng pacman"
+  },
+  "pkg-pacman-info": {
+    "name": "Chi tiết gói",
+    "description": "Hiển thị chi tiết của một gói bằng pacman"
+  },
+  "pkg-pacman-installed": {
+    "name": "Liệt kê gói đã cài",
+    "description": "Liệt kê các gói đã cài bằng pacman"
+  },
+  "pkg-pacman-orphans": {
+    "name": "Liệt kê gói mồ côi",
+    "description": "Liệt kê các gói được cài làm phụ thuộc và không còn cần thiết"
+  },
+  "pkg-pacman-clean": {
+    "name": "Dọn bộ nhớ đệm gói",
+    "description": "Xóa các tệp gói đã tải khỏi bộ nhớ đệm của pacman"
+  },
+  "pkg-pacman-owner": {
+    "name": "Tìm gói chứa tệp",
+    "description": "Cho biết tệp thuộc về gói nào"
+  },
+  "pkg-zypper-refresh": {
+    "name": "Cập nhật danh sách gói",
+    "description": "Cập nhật danh sách gói bằng Zypper"
+  },
+  "pkg-zypper-upgrade": {
+    "name": "Nâng cấp các gói",
+    "description": "Nâng cấp tất cả gói đã cài bằng Zypper"
+  },
+  "pkg-zypper-upgradable": {
+    "name": "Liệt kê bản cập nhật có sẵn",
+    "description": "Hiển thị các gói mà Zypper có thể nâng cấp"
+  },
+  "pkg-zypper-install": {
+    "name": "Cài đặt gói",
+    "description": "Cài đặt gói bằng Zypper"
+  },
+  "pkg-zypper-remove": {
+    "name": "Gỡ bỏ gói",
+    "description": "Gỡ bỏ gói bằng Zypper"
+  },
+  "pkg-zypper-search": {
+    "name": "Tìm kiếm gói",
+    "description": "Tìm kiếm gói bằng Zypper"
+  },
+  "pkg-zypper-info": {
+    "name": "Chi tiết gói",
+    "description": "Hiển thị chi tiết của một gói bằng Zypper"
+  },
+  "pkg-zypper-installed": {
+    "name": "Liệt kê gói đã cài",
+    "description": "Liệt kê các gói đã cài bằng Zypper"
+  },
+  "pkg-zypper-clean": {
+    "name": "Dọn bộ nhớ đệm gói",
+    "description": "Xóa các tệp gói đã tải khỏi bộ nhớ đệm của Zypper"
+  },
+  "pkg-apk-refresh": {
+    "name": "Cập nhật danh sách gói",
+    "description": "Cập nhật danh sách gói bằng apk"
+  },
+  "pkg-apk-upgrade": {
+    "name": "Nâng cấp các gói",
+    "description": "Nâng cấp tất cả gói đã cài bằng apk"
+  },
+  "pkg-apk-upgradable": {
+    "name": "Liệt kê bản cập nhật có sẵn",
+    "description": "Hiển thị các gói mà apk có thể nâng cấp"
+  },
+  "pkg-apk-install": {
+    "name": "Cài đặt gói",
+    "description": "Cài đặt gói bằng apk"
+  },
+  "pkg-apk-remove": {
+    "name": "Gỡ bỏ gói",
+    "description": "Gỡ bỏ gói bằng apk"
+  },
+  "pkg-apk-search": {
+    "name": "Tìm kiếm gói",
+    "description": "Tìm kiếm gói bằng apk"
+  },
+  "pkg-apk-info": {
+    "name": "Chi tiết gói",
+    "description": "Hiển thị chi tiết của một gói bằng apk"
+  },
+  "pkg-apk-installed": {
+    "name": "Liệt kê gói đã cài",
+    "description": "Liệt kê các gói đã cài bằng apk"
+  },
+  "pkg-apk-clean": {
+    "name": "Dọn bộ nhớ đệm gói",
+    "description": "Xóa các tệp gói đã tải khỏi bộ nhớ đệm của apk"
+  },
+  "pkg-apk-owner": {
+    "name": "Tìm gói chứa tệp",
+    "description": "Cho biết tệp thuộc về gói nào"
+  },
+  "pkg-pkg-refresh": {
+    "name": "Cập nhật danh sách gói",
+    "description": "Cập nhật danh sách gói bằng pkg"
+  },
+  "pkg-pkg-upgrade": {
+    "name": "Nâng cấp các gói",
+    "description": "Nâng cấp tất cả gói đã cài bằng pkg"
+  },
+  "pkg-pkg-upgradable": {
+    "name": "Liệt kê bản cập nhật có sẵn",
+    "description": "Hiển thị các gói mà pkg có thể nâng cấp"
+  },
+  "pkg-pkg-install": {
+    "name": "Cài đặt gói",
+    "description": "Cài đặt gói bằng pkg"
+  },
+  "pkg-pkg-remove": {
+    "name": "Gỡ bỏ gói",
+    "description": "Gỡ bỏ gói bằng pkg"
+  },
+  "pkg-pkg-search": {
+    "name": "Tìm kiếm gói",
+    "description": "Tìm kiếm gói bằng pkg"
+  },
+  "pkg-pkg-info": {
+    "name": "Chi tiết gói",
+    "description": "Hiển thị chi tiết của một gói bằng pkg"
+  },
+  "pkg-pkg-installed": {
+    "name": "Liệt kê gói đã cài",
+    "description": "Liệt kê các gói đã cài bằng pkg"
+  },
+  "pkg-pkg-autoremove": {
+    "name": "Gỡ các gói không dùng",
+    "description": "Gỡ các gói không còn cần thiết bằng pkg"
+  },
+  "pkg-pkg-clean": {
+    "name": "Dọn bộ nhớ đệm gói",
+    "description": "Xóa các tệp gói đã tải khỏi bộ nhớ đệm của pkg"
+  },
+  "pkg-pkg-owner": {
+    "name": "Tìm gói chứa tệp",
+    "description": "Cho biết tệp thuộc về gói nào"
+  },
+  "pkg-brew-upgradable": {
+    "name": "Liệt kê bản cập nhật có sẵn",
+    "description": "Hiển thị các gói mà Homebrew có thể nâng cấp"
+  },
+  "pkg-brew-remove": {
+    "name": "Gỡ bỏ gói",
+    "description": "Gỡ bỏ gói bằng Homebrew"
+  },
+  "pkg-brew-autoremove": {
+    "name": "Gỡ các gói không dùng",
+    "description": "Gỡ các gói không còn cần thiết bằng Homebrew"
+  },
+  "pkg-brew-clean": {
+    "name": "Dọn bộ nhớ đệm gói",
+    "description": "Xóa các tệp gói đã tải khỏi bộ nhớ đệm của Homebrew"
+  },
+  "pkg-winget-upgrade": {
+    "name": "Nâng cấp các gói",
+    "description": "Nâng cấp tất cả gói đã cài bằng winget"
+  },
+  "pkg-winget-upgradable": {
+    "name": "Liệt kê bản cập nhật có sẵn",
+    "description": "Hiển thị các gói mà winget có thể nâng cấp"
+  },
+  "pkg-winget-install": {
+    "name": "Cài đặt gói",
+    "description": "Cài đặt gói bằng winget"
+  },
+  "pkg-winget-remove": {
+    "name": "Gỡ bỏ gói",
+    "description": "Gỡ bỏ gói bằng winget"
+  },
+  "pkg-winget-search": {
+    "name": "Tìm kiếm gói",
+    "description": "Tìm kiếm gói bằng winget"
+  },
+  "pkg-winget-info": {
+    "name": "Chi tiết gói",
+    "description": "Hiển thị chi tiết của một gói bằng winget"
+  },
+  "pkg-winget-installed": {
+    "name": "Liệt kê gói đã cài",
+    "description": "Liệt kê các gói đã cài bằng winget"
+  },
+  "svc-systemd-failed": {
+    "name": "Dịch vụ bị lỗi",
+    "description": "Liệt kê các dịch vụ bị lỗi"
+  },
+  "svc-systemd-running": {
+    "name": "Dịch vụ đang chạy",
+    "description": "Liệt kê các dịch vụ đang chạy"
+  },
+  "svc-systemd-reload": {
+    "name": "Tải lại dịch vụ",
+    "description": "Tải lại cấu hình của một dịch vụ systemd mà không khởi động lại"
+  },
+  "svc-openrc-list": {
+    "name": "Liệt kê dịch vụ",
+    "description": "Liệt kê các dịch vụ và trạng thái của chúng"
+  },
+  "svc-openrc-start": {
+    "name": "Khởi động dịch vụ",
+    "description": "Khởi động một dịch vụ OpenRC"
+  },
+  "svc-openrc-stop": {
+    "name": "Dừng dịch vụ",
+    "description": "Dừng một dịch vụ OpenRC"
+  },
+  "svc-openrc-restart": {
+    "name": "Khởi động lại dịch vụ",
+    "description": "Khởi động lại một dịch vụ OpenRC"
+  },
+  "svc-openrc-status": {
+    "name": "Trạng thái dịch vụ",
+    "description": "Hiển thị trạng thái của một dịch vụ OpenRC"
+  },
+  "svc-openrc-enable": {
+    "name": "Bật dịch vụ",
+    "description": "Khởi động một dịch vụ OpenRC khi hệ thống khởi động"
+  },
+  "svc-openrc-disable": {
+    "name": "Tắt dịch vụ",
+    "description": "Không khởi động một dịch vụ OpenRC khi hệ thống khởi động"
+  },
+  "svc-rc-list": {
+    "name": "Liệt kê dịch vụ",
+    "description": "Liệt kê các dịch vụ và trạng thái của chúng"
+  },
+  "svc-rc-start": {
+    "name": "Khởi động dịch vụ",
+    "description": "Khởi động một dịch vụ rc"
+  },
+  "svc-rc-stop": {
+    "name": "Dừng dịch vụ",
+    "description": "Dừng một dịch vụ rc"
+  },
+  "svc-rc-restart": {
+    "name": "Khởi động lại dịch vụ",
+    "description": "Khởi động lại một dịch vụ rc"
+  },
+  "svc-rc-status": {
+    "name": "Trạng thái dịch vụ",
+    "description": "Hiển thị trạng thái của một dịch vụ rc"
+  },
+  "svc-rc-enable": {
+    "name": "Bật dịch vụ",
+    "description": "Khởi động một dịch vụ rc khi hệ thống khởi động"
+  },
+  "svc-rc-disable": {
+    "name": "Tắt dịch vụ",
+    "description": "Không khởi động một dịch vụ rc khi hệ thống khởi động"
+  },
+  "svc-mac-list": {
+    "name": "Liệt kê dịch vụ",
+    "description": "Liệt kê các dịch vụ và trạng thái của chúng"
+  },
+  "svc-mac-start": {
+    "name": "Khởi động dịch vụ",
+    "description": "Khởi động một dịch vụ Homebrew"
+  },
+  "svc-mac-stop": {
+    "name": "Dừng dịch vụ",
+    "description": "Dừng một dịch vụ Homebrew"
+  },
+  "svc-mac-restart": {
+    "name": "Khởi động lại dịch vụ",
+    "description": "Khởi động lại một dịch vụ Homebrew"
+  },
+  "svc-win-list": {
+    "name": "Liệt kê dịch vụ",
+    "description": "Liệt kê các dịch vụ và trạng thái của chúng"
+  },
+  "svc-win-status": {
+    "name": "Trạng thái dịch vụ",
+    "description": "Hiển thị trạng thái của một dịch vụ Windows"
+  },
+  "svc-win-start": {
+    "name": "Khởi động dịch vụ",
+    "description": "Khởi động một dịch vụ Windows"
+  },
+  "svc-win-stop": {
+    "name": "Dừng dịch vụ",
+    "description": "Dừng một dịch vụ Windows"
+  },
+  "log-journal-errors": {
+    "name": "Lỗi từ lần khởi động",
+    "description": "Hiển thị các thông báo lỗi từ lần khởi động gần nhất"
+  },
+  "log-journal-follow": {
+    "name": "Theo dõi nhật ký hệ thống",
+    "description": "Hiển thị các mục nhật ký hệ thống mới khi chúng xuất hiện"
+  },
+  "log-journal-size": {
+    "name": "Dung lượng của journal",
+    "description": "Cho biết journal chiếm bao nhiêu dung lượng đĩa"
+  },
+  "log-journal-vacuum": {
+    "name": "Xóa mục journal cũ",
+    "description": "Xóa các mục journal cũ hơn hai tuần"
+  },
+  "log-messages": {
+    "name": "Nhật ký hệ thống gần đây",
+    "description": "Hiển thị các mục nhật ký hệ thống mới nhất"
+  },
+  "log-mac": {
+    "name": "Nhật ký hệ thống gần đây",
+    "description": "Hiển thị các mục nhật ký hệ thống mới nhất"
+  },
+  "log-win": {
+    "name": "Nhật ký hệ thống gần đây",
+    "description": "Hiển thị các mục nhật ký hệ thống mới nhất"
+  },
+  "disk-inodes": {
+    "name": "Mức dùng inode",
+    "description": "Hiển thị mức dùng inode của các hệ thống tệp"
+  },
+  "disk-lsblk-fs": {
+    "name": "Ổ đĩa và hệ thống tệp",
+    "description": "Liệt kê ổ đĩa và phân vùng cùng hệ thống tệp của chúng"
+  },
+  "disk-mac-list": {
+    "name": "Ổ đĩa và hệ thống tệp",
+    "description": "Liệt kê ổ đĩa và phân vùng cùng hệ thống tệp của chúng"
+  },
+  "disk-bsd-gpart": {
+    "name": "Ổ đĩa và hệ thống tệp",
+    "description": "Liệt kê ổ đĩa và phân vùng cùng hệ thống tệp của chúng"
+  },
+  "disk-top-linux": {
+    "name": "Thư mục cấp cao nhất lớn nhất",
+    "description": "Hiển thị các thư mục lớn nhất ngay dưới thư mục gốc"
+  },
+  "disk-top-bsd": {
+    "name": "Thư mục cấp cao nhất lớn nhất",
+    "description": "Hiển thị các thư mục lớn nhất ngay dưới thư mục gốc"
+  },
+  "disk-win-drives": {
+    "name": "Ổ đĩa và dung lượng trống",
+    "description": "Liệt kê các ổ đĩa cùng dung lượng đã dùng và còn trống"
+  },
+  "net-ip-brief": {
+    "name": "Tổng quan giao diện mạng",
+    "description": "Hiển thị mỗi giao diện mạng cùng địa chỉ trên một dòng"
+  },
+  "net-listen-linux": {
+    "name": "Cổng đang lắng nghe",
+    "description": "Hiển thị các cổng đang lắng nghe và tiến trình tương ứng"
+  },
+  "net-listen-bsd": {
+    "name": "Cổng đang lắng nghe",
+    "description": "Hiển thị các cổng đang lắng nghe và tiến trình tương ứng"
+  },
+  "net-listen-mac": {
+    "name": "Cổng đang lắng nghe",
+    "description": "Hiển thị các cổng đang lắng nghe và tiến trình tương ứng"
+  },
+  "net-routes-bsd": {
+    "name": "Bảng định tuyến",
+    "description": "Hiển thị bảng định tuyến"
+  },
+  "net-fw-nft": {
+    "name": "Quy tắc tường lửa",
+    "description": "Hiển thị các quy tắc tường lửa đang hoạt động"
+  },
+  "net-fw-firewalld": {
+    "name": "Quy tắc tường lửa",
+    "description": "Hiển thị các quy tắc tường lửa đang hoạt động"
+  },
+  "net-fw-pf": {
+    "name": "Quy tắc tường lửa",
+    "description": "Hiển thị các quy tắc tường lửa đang hoạt động"
+  },
+  "net-win-config": {
+    "name": "Cấu hình mạng",
+    "description": "Hiển thị cấu hình của mọi bộ điều hợp mạng"
+  },
+  "net-win-flushdns": {
+    "name": "Xóa bộ nhớ đệm DNS",
+    "description": "Xóa bộ nhớ đệm của trình phân giải DNS"
+  },
+  "net-win-routes": {
+    "name": "Bảng định tuyến",
+    "description": "Hiển thị bảng định tuyến"
+  },
+  "sys-os-release": {
+    "name": "Phiên bản hệ điều hành",
+    "description": "Hiển thị tên và phiên bản của hệ điều hành"
+  },
+  "sys-hostnamectl": {
+    "name": "Tóm tắt máy chủ",
+    "description": "Hiển thị tên máy, hệ điều hành, nhân và phần cứng"
+  },
+  "sys-bsd-version": {
+    "name": "Phiên bản hệ điều hành",
+    "description": "Hiển thị tên và phiên bản của hệ điều hành"
+  },
+  "sys-win-info": {
+    "name": "Tóm tắt máy chủ",
+    "description": "Hiển thị tên máy, hệ điều hành, nhân và phần cứng"
+  },
+  "sys-win-reboot": {
+    "name": "Khởi động lại hệ thống",
+    "description": "Khởi động lại hệ thống ngay"
+  },
+  "proc-win-list": {
+    "name": "Danh sách tiến trình",
+    "description": "Liệt kê các tiến trình đang chạy"
+  },
+  "proc-win-kill": {
+    "name": "Kết thúc tiến trình",
+    "description": "Kết thúc một tiến trình theo ID"
+  },
+  "user-mac-list": {
+    "name": "Liệt kê người dùng",
+    "description": "Liệt kê các tài khoản người dùng cục bộ"
+  },
+  "user-win-list": {
+    "name": "Liệt kê người dùng",
+    "description": "Liệt kê các tài khoản người dùng cục bộ"
+  },
+  "user-win-me": {
+    "name": "Người dùng hiện tại và nhóm",
+    "description": "Hiển thị người dùng hiện tại cùng nhóm và đặc quyền"
+  },
+  "docker-compose-up": {
+    "name": "Compose Up",
+    "description": "Tạo và khởi động các dịch vụ của dự án Compose"
+  },
+  "docker-compose-down": {
+    "name": "Compose Down",
+    "description": "Dừng và xóa các container của dự án Compose"
+  },
+  "docker-compose-pull": {
+    "name": "Compose Pull",
+    "description": "Tải các image của dự án Compose"
+  },
+  "docker-compose-logs": {
+    "name": "Nhật ký Compose",
+    "description": "Theo dõi nhật ký của dự án Compose"
+  },
+  "docker-compose-ps": {
+    "name": "Trạng thái Compose",
+    "description": "Liệt kê các container của dự án Compose"
+  },
+  "docker-system-df": {
+    "name": "Dung lượng đĩa của Docker",
+    "description": "Hiển thị dung lượng mà image, container và volume sử dụng"
+  },
+  "docker-stats-once": {
+    "name": "Mức dùng container hiện tại",
+    "description": "Hiển thị một lần mức dùng CPU và bộ nhớ hiện tại của các container"
+  },
+  "ready-apt-update": {
+    "name": "Cập nhật mọi thứ",
+    "description": "Cập nhật danh sách gói và nâng cấp tất cả gói"
+  },
+  "ready-apt-update-clean": {
+    "name": "Cập nhật mọi thứ và dọn dẹp",
+    "description": "Nâng cấp tất cả gói, sau đó gỡ các gói không còn cần"
+  },
+  "ready-apt-check": {
+    "name": "Kiểm tra bản cập nhật",
+    "description": "Cập nhật danh sách gói và hiển thị những gì có thể nâng cấp"
+  },
+  "ready-dnf-update-clean": {
+    "name": "Cập nhật mọi thứ và dọn dẹp",
+    "description": "Nâng cấp tất cả gói, sau đó gỡ các gói không còn cần"
+  },
+  "ready-zypper-update": {
+    "name": "Cập nhật mọi thứ",
+    "description": "Cập nhật danh sách gói và nâng cấp tất cả gói"
+  },
+  "ready-apk-update": {
+    "name": "Cập nhật mọi thứ",
+    "description": "Cập nhật danh sách gói và nâng cấp tất cả gói"
+  },
+  "ready-pkg-update": {
+    "name": "Cập nhật mọi thứ",
+    "description": "Cập nhật danh sách gói và nâng cấp tất cả gói"
+  },
+  "ready-pkg-update-clean": {
+    "name": "Cập nhật mọi thứ và dọn dẹp",
+    "description": "Nâng cấp tất cả gói, sau đó gỡ các gói không còn cần"
+  },
+  "ready-brew-update": {
+    "name": "Cập nhật mọi thứ",
+    "description": "Cập nhật danh sách gói và nâng cấp tất cả gói"
+  },
+  "ready-brew-update-clean": {
+    "name": "Cập nhật mọi thứ và dọn dẹp",
+    "description": "Nâng cấp tất cả gói, sau đó gỡ các gói không còn cần"
+  },
+  "ready-systemd-restart": {
+    "name": "Khởi động lại dịch vụ và xem trạng thái",
+    "description": "Khởi động lại dịch vụ rồi kiểm tra xem nó đã chạy chưa"
+  },
+  "ready-systemd-failed": {
+    "name": "Cái gì lỗi và vì sao",
+    "description": "Liệt kê dịch vụ bị lỗi và các lỗi từ lần khởi động"
+  },
+  "ready-openrc-restart": {
+    "name": "Khởi động lại dịch vụ và xem trạng thái",
+    "description": "Khởi động lại dịch vụ rồi kiểm tra xem nó đã chạy chưa"
+  },
+  "ready-rc-restart": {
+    "name": "Khởi động lại dịch vụ và xem trạng thái",
+    "description": "Khởi động lại dịch vụ rồi kiểm tra xem nó đã chạy chưa"
+  },
+  "ready-disk-linux": {
+    "name": "Cái gì chiếm ổ đĩa này?",
+    "description": "Hiển thị mức dùng hệ thống tệp và các thư mục lớn nhất"
+  },
+  "ready-disk-bsd": {
+    "name": "Cái gì chiếm ổ đĩa này?",
+    "description": "Hiển thị mức dùng hệ thống tệp và các thư mục lớn nhất"
+  },
+  "ready-net-linux": {
+    "name": "Địa chỉ và tuyến đường",
+    "description": "Hiển thị địa chỉ của các giao diện và bảng định tuyến"
+  },
+  "ready-system-linux": {
+    "name": "Tổng quan hệ thống",
+    "description": "Hiển thị nhân, thời gian hoạt động, bộ nhớ và mức dùng đĩa cùng lúc"
+  },
+  "ready-system-bsd": {
+    "name": "Tổng quan hệ thống",
+    "description": "Hiển thị nhân, thời gian hoạt động, bộ nhớ và mức dùng đĩa cùng lúc"
+  },
+  "ready-compose-update": {
+    "name": "Cập nhật dự án Compose",
+    "description": "Tải image mới hơn và tạo lại các container đã thay đổi"
+  },
+  "ready-docker-overview": {
+    "name": "Container và dung lượng đĩa",
+    "description": "Liệt kê mọi container và dung lượng đĩa Docker sử dụng"
   }
 }

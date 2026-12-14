@@ -556,13 +556,30 @@ since the previous save may already have succeeded.
 
 ## Commands in an active session
 
-The focused session workspace searches the selected Library, Favorites or
-Command Sets area for the active terminal. Entries with an operating-system scope are filtered against
-the detected target where possible. Selecting **Insert** writes one visible,
-single-line command to the terminal but does not press Enter, leaving the final
-review and execution to the operator.
+The focused session workspace shows the Library, Favorites or Command Sets
+for the active terminal. Selecting **Insert** writes one visible, single-line
+command to the terminal but does not press Enter, leaving the final review and
+execution to the operator.
 
-The optional **Insert with sudo** control prefixes the inserted command without
+The Library is narrowed to the system of the host and sorted by topic:
+
+- **System.** The selector above the topics shows the system WebSSH detected
+  for the host, for example *Debian / Ubuntu (detected)*. Only commands for
+  that system are listed: its package manager, its service manager and the
+  tools of its operating system. If the detection is wrong or missing, choose
+  another system or **All systems** there. The choice is remembered for that
+  host in this browser; the first entry returns to the detection. A platform
+  WebSSH cannot map to a system, such as a router OS, lists every command.
+- **Topics.** Updates, Packages, Services, Logs, Disk and the other topics each
+  list their commands. **Ready to use** holds combinations such as refreshing
+  the package lists and upgrading in one line; **Single commands** holds the
+  individual steps. Your own commands are under **My commands**.
+- **Search.** A search covers every topic. Matches for other systems follow
+  under **Other systems**, each marked with the system it belongs to.
+
+Built-in commands that need root are inserted with `sudo`, in a combination
+only the steps that need it. A session signed in as `root` gets them without.
+The **Insert with sudo** control additionally prefixes any other entry without
 changing the stored library entry. WebSSH does not store or answer a sudo
 password; an interactive prompt remains in the terminal. Multiline entries are
 not inserted through this active-session shortcut.

@@ -78,13 +78,14 @@ test('deleting a key names it and what signs in with it', async ({page}) => {
     await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
 });
 
-test('the impact notice stands once above the commands', async ({page}) => {
+test('the impact notice stands once in the command list', async ({page}) => {
     await login(page);
     await page.evaluate(() => {
         SessionManager.createSession({session_id: 'notice-session', host: 'notice.local', username: 'operator', port: 22});
         SessionManager.switchSession('notice-session');
         window.workspaceLayoutController.openContext('commands', 'user');
     });
+    await page.locator('.session-command-topic[data-topic="system"]').click();
     const list = page.locator('#session-command-results');
     await expect(list.locator('.session-command-item .command-impact-label').nth(1)).toBeVisible();
     await expect(list.getByText('not a safety guarantee')).toHaveCount(1);

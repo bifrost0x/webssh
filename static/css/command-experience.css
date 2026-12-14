@@ -148,3 +148,21 @@ button.command-favorite[aria-pressed="true"] { color: var(--command-favorite-acc
 #commandSetParameterHint { margin-block: 8px 14px; color: var(--ws2-text-secondary); font-size: 12px; }
 #commandSetForm .command-set-draft-preview h4 { margin: 0 0 12px; }
 #commandSetDraftPreview .command-set-step-number { padding: 0; background: none; }
+.session-command-controls { display: grid; gap: 8px; padding: 0 16px 10px; }
+.session-command-controls .session-command-search { margin: 0; width: 100%; }
+.session-command-options { display: flex; gap: 8px; }
+.session-command-options .session-command-sudo-option { margin: 0; flex: 0 0 auto; min-height: 40px; }
+.session-command-system-select { flex: 1 1 120px; min-width: 0; min-height: 40px; padding: 6px 8px; border: 1px solid var(--ws2-border); border-radius: 8px; background: var(--ws2-canvas); color: var(--ws2-text); font: inherit; font-size: 12px; }
+.session-command-topics { display: flex; flex-wrap: wrap; gap: 4px; }
+.session-command-topic { min-height: 26px; padding: 1px 9px; border: 1px solid var(--ws2-border); border-radius: 999px; background: transparent; color: var(--ws2-text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.session-command-topic[aria-pressed="true"] { border-color: var(--accent-primary); color: var(--accent-primary); font-weight: 600; }
+.session-command-topic:hover { color: var(--ws2-text); }
+:is(.session-command-topic, .session-command-system-select):focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.session-command-item-details .session-command-origin { color: var(--ws2-text-secondary); font-size: 11px; }
+.session-command-item.compact { padding-block: 6px; gap: 8px; }
+body.webssh-ui .context-workspace .session-command-item.compact .session-command-item-details > code { white-space: normal; overflow-wrap: anywhere; }
+.session-command-item.compact .session-command-parameters { margin-top: 0; }
+.session-command-item.compact .session-command-parameters summary { padding: 2px 0; }
+.session-command-results > .command-template-hint { margin: 12px 8px 4px; font-size: 12px; }
+@media (pointer: coarse) { .session-command-topic { min-height: 44px; padding-inline: 14px; } }
+.webssh-ui .session-command-item.compact .command-impact-label { font-size: 11px; line-height: 1.4; }

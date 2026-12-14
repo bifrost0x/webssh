@@ -305,7 +305,8 @@ test('default browsing hides known disruptive templates but search and all-tasks
 });
 
 test('catalog explicitly classifies known effects and provides a correct Windows ping template', () => {
-    const records = JSON.parse(fs.readFileSync(path.join(__dirname, '../../internal/commands/system_commands.json'), 'utf8'));
+    const records = ['system_commands.json', 'system_commands_more.json']
+        .flatMap(name => JSON.parse(fs.readFileSync(path.join(__dirname, '../../internal/commands', name), 'utf8')));
     for (const record of records) {
         assert.ok(['read-only', 'changes-system', 'deletes-data', 'network-load'].includes(record.safety?.impact), record.id);
         assert.ok(record.safety.tool, record.id);

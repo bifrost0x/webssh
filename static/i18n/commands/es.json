@@ -1246,5 +1246,637 @@
   "kernel-005": {
     "name": "Información del módulo",
     "description": "Muestra información del módulo"
+  },
+  "pkg-apt-upgradable": {
+    "name": "Listar actualizaciones disponibles",
+    "description": "Muestra los paquetes que APT puede actualizar"
+  },
+  "pkg-apt-info": {
+    "name": "Detalles del paquete",
+    "description": "Muestra los detalles de un paquete con APT"
+  },
+  "pkg-apt-installed": {
+    "name": "Listar paquetes instalados",
+    "description": "Lista los paquetes instalados con APT"
+  },
+  "pkg-apt-autoremove": {
+    "name": "Eliminar paquetes sin usar",
+    "description": "Elimina con APT los paquetes que ya no se necesitan"
+  },
+  "pkg-apt-clean": {
+    "name": "Limpiar caché de paquetes",
+    "description": "Elimina los archivos de paquetes descargados de la caché de APT"
+  },
+  "pkg-apt-owner": {
+    "name": "Buscar paquete de un archivo",
+    "description": "Muestra a qué paquete pertenece un archivo"
+  },
+  "pkg-apt-reboot-needed": {
+    "name": "¿Reinicio necesario?",
+    "description": "Muestra si las actualizaciones instaladas requieren un reinicio"
+  },
+  "pkg-dnf-refresh": {
+    "name": "Actualizar listas de paquetes",
+    "description": "Actualiza las listas de paquetes con DNF"
+  },
+  "pkg-dnf-upgrade": {
+    "name": "Actualizar paquetes",
+    "description": "Actualiza todos los paquetes instalados con DNF"
+  },
+  "pkg-dnf-upgradable": {
+    "name": "Listar actualizaciones disponibles",
+    "description": "Muestra los paquetes que DNF puede actualizar"
+  },
+  "pkg-dnf-install": {
+    "name": "Instalar paquete",
+    "description": "Instala un paquete con DNF"
+  },
+  "pkg-dnf-remove": {
+    "name": "Eliminar paquete",
+    "description": "Elimina un paquete con DNF"
+  },
+  "pkg-dnf-search": {
+    "name": "Buscar paquete",
+    "description": "Busca paquetes con DNF"
+  },
+  "pkg-dnf-info": {
+    "name": "Detalles del paquete",
+    "description": "Muestra los detalles de un paquete con DNF"
+  },
+  "pkg-dnf-installed": {
+    "name": "Listar paquetes instalados",
+    "description": "Lista los paquetes instalados con DNF"
+  },
+  "pkg-dnf-autoremove": {
+    "name": "Eliminar paquetes sin usar",
+    "description": "Elimina con DNF los paquetes que ya no se necesitan"
+  },
+  "pkg-dnf-clean": {
+    "name": "Limpiar caché de paquetes",
+    "description": "Elimina los archivos de paquetes descargados de la caché de DNF"
+  },
+  "pkg-dnf-owner": {
+    "name": "Buscar paquete de un archivo",
+    "description": "Muestra a qué paquete pertenece un archivo"
+  },
+  "pkg-dnf-reboot-needed": {
+    "name": "¿Reinicio necesario?",
+    "description": "Muestra si las actualizaciones instaladas requieren un reinicio"
+  },
+  "pkg-pacman-upgrade": {
+    "name": "Actualizar paquetes",
+    "description": "Actualiza todos los paquetes instalados con pacman"
+  },
+  "pkg-pacman-upgradable": {
+    "name": "Listar actualizaciones disponibles",
+    "description": "Muestra los paquetes que pacman puede actualizar"
+  },
+  "pkg-pacman-install": {
+    "name": "Instalar paquete",
+    "description": "Instala un paquete con pacman"
+  },
+  "pkg-pacman-remove": {
+    "name": "Eliminar paquete",
+    "description": "Elimina un paquete con pacman"
+  },
+  "pkg-pacman-search": {
+    "name": "Buscar paquete",
+    "description": "Busca paquetes con pacman"
+  },
+  "pkg-pacman-info": {
+    "name": "Detalles del paquete",
+    "description": "Muestra los detalles de un paquete con pacman"
+  },
+  "pkg-pacman-installed": {
+    "name": "Listar paquetes instalados",
+    "description": "Lista los paquetes instalados con pacman"
+  },
+  "pkg-pacman-orphans": {
+    "name": "Listar paquetes huérfanos",
+    "description": "Lista los paquetes instalados como dependencias que ya no se necesitan"
+  },
+  "pkg-pacman-clean": {
+    "name": "Limpiar caché de paquetes",
+    "description": "Elimina los archivos de paquetes descargados de la caché de pacman"
+  },
+  "pkg-pacman-owner": {
+    "name": "Buscar paquete de un archivo",
+    "description": "Muestra a qué paquete pertenece un archivo"
+  },
+  "pkg-zypper-refresh": {
+    "name": "Actualizar listas de paquetes",
+    "description": "Actualiza las listas de paquetes con Zypper"
+  },
+  "pkg-zypper-upgrade": {
+    "name": "Actualizar paquetes",
+    "description": "Actualiza todos los paquetes instalados con Zypper"
+  },
+  "pkg-zypper-upgradable": {
+    "name": "Listar actualizaciones disponibles",
+    "description": "Muestra los paquetes que Zypper puede actualizar"
+  },
+  "pkg-zypper-install": {
+    "name": "Instalar paquete",
+    "description": "Instala un paquete con Zypper"
+  },
+  "pkg-zypper-remove": {
+    "name": "Eliminar paquete",
+    "description": "Elimina un paquete con Zypper"
+  },
+  "pkg-zypper-search": {
+    "name": "Buscar paquete",
+    "description": "Busca paquetes con Zypper"
+  },
+  "pkg-zypper-info": {
+    "name": "Detalles del paquete",
+    "description": "Muestra los detalles de un paquete con Zypper"
+  },
+  "pkg-zypper-installed": {
+    "name": "Listar paquetes instalados",
+    "description": "Lista los paquetes instalados con Zypper"
+  },
+  "pkg-zypper-clean": {
+    "name": "Limpiar caché de paquetes",
+    "description": "Elimina los archivos de paquetes descargados de la caché de Zypper"
+  },
+  "pkg-apk-refresh": {
+    "name": "Actualizar listas de paquetes",
+    "description": "Actualiza las listas de paquetes con apk"
+  },
+  "pkg-apk-upgrade": {
+    "name": "Actualizar paquetes",
+    "description": "Actualiza todos los paquetes instalados con apk"
+  },
+  "pkg-apk-upgradable": {
+    "name": "Listar actualizaciones disponibles",
+    "description": "Muestra los paquetes que apk puede actualizar"
+  },
+  "pkg-apk-install": {
+    "name": "Instalar paquete",
+    "description": "Instala un paquete con apk"
+  },
+  "pkg-apk-remove": {
+    "name": "Eliminar paquete",
+    "description": "Elimina un paquete con apk"
+  },
+  "pkg-apk-search": {
+    "name": "Buscar paquete",
+    "description": "Busca paquetes con apk"
+  },
+  "pkg-apk-info": {
+    "name": "Detalles del paquete",
+    "description": "Muestra los detalles de un paquete con apk"
+  },
+  "pkg-apk-installed": {
+    "name": "Listar paquetes instalados",
+    "description": "Lista los paquetes instalados con apk"
+  },
+  "pkg-apk-clean": {
+    "name": "Limpiar caché de paquetes",
+    "description": "Elimina los archivos de paquetes descargados de la caché de apk"
+  },
+  "pkg-apk-owner": {
+    "name": "Buscar paquete de un archivo",
+    "description": "Muestra a qué paquete pertenece un archivo"
+  },
+  "pkg-pkg-refresh": {
+    "name": "Actualizar listas de paquetes",
+    "description": "Actualiza las listas de paquetes con pkg"
+  },
+  "pkg-pkg-upgrade": {
+    "name": "Actualizar paquetes",
+    "description": "Actualiza todos los paquetes instalados con pkg"
+  },
+  "pkg-pkg-upgradable": {
+    "name": "Listar actualizaciones disponibles",
+    "description": "Muestra los paquetes que pkg puede actualizar"
+  },
+  "pkg-pkg-install": {
+    "name": "Instalar paquete",
+    "description": "Instala un paquete con pkg"
+  },
+  "pkg-pkg-remove": {
+    "name": "Eliminar paquete",
+    "description": "Elimina un paquete con pkg"
+  },
+  "pkg-pkg-search": {
+    "name": "Buscar paquete",
+    "description": "Busca paquetes con pkg"
+  },
+  "pkg-pkg-info": {
+    "name": "Detalles del paquete",
+    "description": "Muestra los detalles de un paquete con pkg"
+  },
+  "pkg-pkg-installed": {
+    "name": "Listar paquetes instalados",
+    "description": "Lista los paquetes instalados con pkg"
+  },
+  "pkg-pkg-autoremove": {
+    "name": "Eliminar paquetes sin usar",
+    "description": "Elimina con pkg los paquetes que ya no se necesitan"
+  },
+  "pkg-pkg-clean": {
+    "name": "Limpiar caché de paquetes",
+    "description": "Elimina los archivos de paquetes descargados de la caché de pkg"
+  },
+  "pkg-pkg-owner": {
+    "name": "Buscar paquete de un archivo",
+    "description": "Muestra a qué paquete pertenece un archivo"
+  },
+  "pkg-brew-upgradable": {
+    "name": "Listar actualizaciones disponibles",
+    "description": "Muestra los paquetes que Homebrew puede actualizar"
+  },
+  "pkg-brew-remove": {
+    "name": "Eliminar paquete",
+    "description": "Elimina un paquete con Homebrew"
+  },
+  "pkg-brew-autoremove": {
+    "name": "Eliminar paquetes sin usar",
+    "description": "Elimina con Homebrew los paquetes que ya no se necesitan"
+  },
+  "pkg-brew-clean": {
+    "name": "Limpiar caché de paquetes",
+    "description": "Elimina los archivos de paquetes descargados de la caché de Homebrew"
+  },
+  "pkg-winget-upgrade": {
+    "name": "Actualizar paquetes",
+    "description": "Actualiza todos los paquetes instalados con winget"
+  },
+  "pkg-winget-upgradable": {
+    "name": "Listar actualizaciones disponibles",
+    "description": "Muestra los paquetes que winget puede actualizar"
+  },
+  "pkg-winget-install": {
+    "name": "Instalar paquete",
+    "description": "Instala un paquete con winget"
+  },
+  "pkg-winget-remove": {
+    "name": "Eliminar paquete",
+    "description": "Elimina un paquete con winget"
+  },
+  "pkg-winget-search": {
+    "name": "Buscar paquete",
+    "description": "Busca paquetes con winget"
+  },
+  "pkg-winget-info": {
+    "name": "Detalles del paquete",
+    "description": "Muestra los detalles de un paquete con winget"
+  },
+  "pkg-winget-installed": {
+    "name": "Listar paquetes instalados",
+    "description": "Lista los paquetes instalados con winget"
+  },
+  "svc-systemd-failed": {
+    "name": "Servicios fallidos",
+    "description": "Lista los servicios que han fallado"
+  },
+  "svc-systemd-running": {
+    "name": "Servicios en ejecución",
+    "description": "Lista los servicios en ejecución"
+  },
+  "svc-systemd-reload": {
+    "name": "Recargar servicio",
+    "description": "Recarga la configuración de un servicio de systemd sin reiniciarlo"
+  },
+  "svc-openrc-list": {
+    "name": "Listar servicios",
+    "description": "Lista los servicios y su estado"
+  },
+  "svc-openrc-start": {
+    "name": "Iniciar servicio",
+    "description": "Inicia un servicio de OpenRC"
+  },
+  "svc-openrc-stop": {
+    "name": "Detener servicio",
+    "description": "Detiene un servicio de OpenRC"
+  },
+  "svc-openrc-restart": {
+    "name": "Reiniciar servicio",
+    "description": "Reinicia un servicio de OpenRC"
+  },
+  "svc-openrc-status": {
+    "name": "Estado del servicio",
+    "description": "Muestra el estado de un servicio de OpenRC"
+  },
+  "svc-openrc-enable": {
+    "name": "Habilitar servicio",
+    "description": "Inicia un servicio de OpenRC al arrancar"
+  },
+  "svc-openrc-disable": {
+    "name": "Deshabilitar servicio",
+    "description": "No inicia un servicio de OpenRC al arrancar"
+  },
+  "svc-rc-list": {
+    "name": "Listar servicios",
+    "description": "Lista los servicios y su estado"
+  },
+  "svc-rc-start": {
+    "name": "Iniciar servicio",
+    "description": "Inicia un servicio de rc"
+  },
+  "svc-rc-stop": {
+    "name": "Detener servicio",
+    "description": "Detiene un servicio de rc"
+  },
+  "svc-rc-restart": {
+    "name": "Reiniciar servicio",
+    "description": "Reinicia un servicio de rc"
+  },
+  "svc-rc-status": {
+    "name": "Estado del servicio",
+    "description": "Muestra el estado de un servicio de rc"
+  },
+  "svc-rc-enable": {
+    "name": "Habilitar servicio",
+    "description": "Inicia un servicio de rc al arrancar"
+  },
+  "svc-rc-disable": {
+    "name": "Deshabilitar servicio",
+    "description": "No inicia un servicio de rc al arrancar"
+  },
+  "svc-mac-list": {
+    "name": "Listar servicios",
+    "description": "Lista los servicios y su estado"
+  },
+  "svc-mac-start": {
+    "name": "Iniciar servicio",
+    "description": "Inicia un servicio de Homebrew"
+  },
+  "svc-mac-stop": {
+    "name": "Detener servicio",
+    "description": "Detiene un servicio de Homebrew"
+  },
+  "svc-mac-restart": {
+    "name": "Reiniciar servicio",
+    "description": "Reinicia un servicio de Homebrew"
+  },
+  "svc-win-list": {
+    "name": "Listar servicios",
+    "description": "Lista los servicios y su estado"
+  },
+  "svc-win-status": {
+    "name": "Estado del servicio",
+    "description": "Muestra el estado de un servicio de Windows"
+  },
+  "svc-win-start": {
+    "name": "Iniciar servicio",
+    "description": "Inicia un servicio de Windows"
+  },
+  "svc-win-stop": {
+    "name": "Detener servicio",
+    "description": "Detiene un servicio de Windows"
+  },
+  "log-journal-errors": {
+    "name": "Errores desde el arranque",
+    "description": "Muestra los mensajes de error desde el último arranque"
+  },
+  "log-journal-follow": {
+    "name": "Seguir registro del sistema",
+    "description": "Muestra las nuevas entradas del registro del sistema en tiempo real"
+  },
+  "log-journal-size": {
+    "name": "Espacio del journal",
+    "description": "Muestra cuánto espacio en disco ocupa el journal"
+  },
+  "log-journal-vacuum": {
+    "name": "Eliminar entradas antiguas del journal",
+    "description": "Elimina las entradas del journal con más de dos semanas"
+  },
+  "log-messages": {
+    "name": "Registro reciente del sistema",
+    "description": "Muestra las entradas más recientes del registro del sistema"
+  },
+  "log-mac": {
+    "name": "Registro reciente del sistema",
+    "description": "Muestra las entradas más recientes del registro del sistema"
+  },
+  "log-win": {
+    "name": "Registro reciente del sistema",
+    "description": "Muestra las entradas más recientes del registro del sistema"
+  },
+  "disk-inodes": {
+    "name": "Uso de inodos",
+    "description": "Muestra el uso de inodos de los sistemas de archivos"
+  },
+  "disk-lsblk-fs": {
+    "name": "Discos y sistemas de archivos",
+    "description": "Lista los discos y particiones con sus sistemas de archivos"
+  },
+  "disk-mac-list": {
+    "name": "Discos y sistemas de archivos",
+    "description": "Lista los discos y particiones con sus sistemas de archivos"
+  },
+  "disk-bsd-gpart": {
+    "name": "Discos y sistemas de archivos",
+    "description": "Lista los discos y particiones con sus sistemas de archivos"
+  },
+  "disk-top-linux": {
+    "name": "Carpetas más grandes del primer nivel",
+    "description": "Muestra las carpetas más grandes directamente bajo la raíz"
+  },
+  "disk-top-bsd": {
+    "name": "Carpetas más grandes del primer nivel",
+    "description": "Muestra las carpetas más grandes directamente bajo la raíz"
+  },
+  "disk-win-drives": {
+    "name": "Unidades y espacio libre",
+    "description": "Lista las unidades con el espacio usado y libre"
+  },
+  "net-ip-brief": {
+    "name": "Interfaces de un vistazo",
+    "description": "Muestra cada interfaz de red con sus direcciones en una línea"
+  },
+  "net-listen-linux": {
+    "name": "Puertos en escucha",
+    "description": "Muestra los puertos en escucha y sus procesos"
+  },
+  "net-listen-bsd": {
+    "name": "Puertos en escucha",
+    "description": "Muestra los puertos en escucha y sus procesos"
+  },
+  "net-listen-mac": {
+    "name": "Puertos en escucha",
+    "description": "Muestra los puertos en escucha y sus procesos"
+  },
+  "net-routes-bsd": {
+    "name": "Tabla de rutas",
+    "description": "Muestra la tabla de rutas"
+  },
+  "net-fw-nft": {
+    "name": "Reglas del cortafuegos",
+    "description": "Muestra las reglas activas del cortafuegos"
+  },
+  "net-fw-firewalld": {
+    "name": "Reglas del cortafuegos",
+    "description": "Muestra las reglas activas del cortafuegos"
+  },
+  "net-fw-pf": {
+    "name": "Reglas del cortafuegos",
+    "description": "Muestra las reglas activas del cortafuegos"
+  },
+  "net-win-config": {
+    "name": "Configuración de red",
+    "description": "Muestra la configuración de cada adaptador de red"
+  },
+  "net-win-flushdns": {
+    "name": "Vaciar caché DNS",
+    "description": "Vacía la caché del resolvedor DNS"
+  },
+  "net-win-routes": {
+    "name": "Tabla de rutas",
+    "description": "Muestra la tabla de rutas"
+  },
+  "sys-os-release": {
+    "name": "Versión del sistema operativo",
+    "description": "Muestra el nombre y la versión del sistema operativo"
+  },
+  "sys-hostnamectl": {
+    "name": "Resumen del host",
+    "description": "Muestra el nombre del host, el sistema, el kernel y el hardware"
+  },
+  "sys-bsd-version": {
+    "name": "Versión del sistema operativo",
+    "description": "Muestra el nombre y la versión del sistema operativo"
+  },
+  "sys-win-info": {
+    "name": "Resumen del host",
+    "description": "Muestra el nombre del host, el sistema, el kernel y el hardware"
+  },
+  "sys-win-reboot": {
+    "name": "Reiniciar el sistema",
+    "description": "Reinicia el sistema ahora"
+  },
+  "proc-win-list": {
+    "name": "Lista de procesos",
+    "description": "Lista los procesos en ejecución"
+  },
+  "proc-win-kill": {
+    "name": "Terminar proceso",
+    "description": "Termina un proceso por su ID"
+  },
+  "user-mac-list": {
+    "name": "Listar usuarios",
+    "description": "Lista las cuentas de usuario locales"
+  },
+  "user-win-list": {
+    "name": "Listar usuarios",
+    "description": "Lista las cuentas de usuario locales"
+  },
+  "user-win-me": {
+    "name": "Usuario actual y grupos",
+    "description": "Muestra el usuario actual con sus grupos y privilegios"
+  },
+  "docker-compose-up": {
+    "name": "Compose Up",
+    "description": "Crea e inicia los servicios del proyecto Compose"
+  },
+  "docker-compose-down": {
+    "name": "Compose Down",
+    "description": "Detiene y elimina los contenedores del proyecto Compose"
+  },
+  "docker-compose-pull": {
+    "name": "Compose Pull",
+    "description": "Descarga las imágenes del proyecto Compose"
+  },
+  "docker-compose-logs": {
+    "name": "Registros de Compose",
+    "description": "Sigue los registros del proyecto Compose"
+  },
+  "docker-compose-ps": {
+    "name": "Estado de Compose",
+    "description": "Lista los contenedores del proyecto Compose"
+  },
+  "docker-system-df": {
+    "name": "Uso de disco de Docker",
+    "description": "Muestra el espacio usado por imágenes, contenedores y volúmenes"
+  },
+  "docker-stats-once": {
+    "name": "Uso actual de contenedores",
+    "description": "Muestra una vez el uso actual de CPU y memoria de los contenedores"
+  },
+  "ready-apt-update": {
+    "name": "Actualizar todo",
+    "description": "Actualiza las listas de paquetes y todos los paquetes"
+  },
+  "ready-apt-update-clean": {
+    "name": "Actualizar todo y limpiar",
+    "description": "Actualiza todos los paquetes y elimina los que ya no se necesitan"
+  },
+  "ready-apt-check": {
+    "name": "Buscar actualizaciones",
+    "description": "Actualiza las listas de paquetes y muestra lo que se puede actualizar"
+  },
+  "ready-dnf-update-clean": {
+    "name": "Actualizar todo y limpiar",
+    "description": "Actualiza todos los paquetes y elimina los que ya no se necesitan"
+  },
+  "ready-zypper-update": {
+    "name": "Actualizar todo",
+    "description": "Actualiza las listas de paquetes y todos los paquetes"
+  },
+  "ready-apk-update": {
+    "name": "Actualizar todo",
+    "description": "Actualiza las listas de paquetes y todos los paquetes"
+  },
+  "ready-pkg-update": {
+    "name": "Actualizar todo",
+    "description": "Actualiza las listas de paquetes y todos los paquetes"
+  },
+  "ready-pkg-update-clean": {
+    "name": "Actualizar todo y limpiar",
+    "description": "Actualiza todos los paquetes y elimina los que ya no se necesitan"
+  },
+  "ready-brew-update": {
+    "name": "Actualizar todo",
+    "description": "Actualiza las listas de paquetes y todos los paquetes"
+  },
+  "ready-brew-update-clean": {
+    "name": "Actualizar todo y limpiar",
+    "description": "Actualiza todos los paquetes y elimina los que ya no se necesitan"
+  },
+  "ready-systemd-restart": {
+    "name": "Reiniciar servicio y ver estado",
+    "description": "Reinicia un servicio y comprueba que ha arrancado"
+  },
+  "ready-systemd-failed": {
+    "name": "Qué ha fallado y por qué",
+    "description": "Lista los servicios fallidos y los errores desde el arranque"
+  },
+  "ready-openrc-restart": {
+    "name": "Reiniciar servicio y ver estado",
+    "description": "Reinicia un servicio y comprueba que ha arrancado"
+  },
+  "ready-rc-restart": {
+    "name": "Reiniciar servicio y ver estado",
+    "description": "Reinicia un servicio y comprueba que ha arrancado"
+  },
+  "ready-disk-linux": {
+    "name": "¿Qué llena este disco?",
+    "description": "Muestra el uso de los sistemas de archivos y las carpetas más grandes"
+  },
+  "ready-disk-bsd": {
+    "name": "¿Qué llena este disco?",
+    "description": "Muestra el uso de los sistemas de archivos y las carpetas más grandes"
+  },
+  "ready-net-linux": {
+    "name": "Direcciones y rutas",
+    "description": "Muestra las direcciones de las interfaces y la tabla de rutas"
+  },
+  "ready-system-linux": {
+    "name": "Resumen del sistema",
+    "description": "Muestra kernel, tiempo de actividad, memoria y uso de disco de una vez"
+  },
+  "ready-system-bsd": {
+    "name": "Resumen del sistema",
+    "description": "Muestra kernel, tiempo de actividad, memoria y uso de disco de una vez"
+  },
+  "ready-compose-update": {
+    "name": "Actualizar proyecto Compose",
+    "description": "Descarga imágenes más recientes y recrea los contenedores modificados"
+  },
+  "ready-docker-overview": {
+    "name": "Contenedores y uso de disco",
+    "description": "Lista todos los contenedores y el espacio que usa Docker"
   }
 }

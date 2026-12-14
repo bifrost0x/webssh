@@ -1,0 +1,2853 @@
+[
+  {
+    "id": "pkg-apt-upgradable",
+    "name": "List Available Updates",
+    "command": "apt list",
+    "parameters": "--upgradable",
+    "description": "Show packages that APT can upgrade",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "apt",
+      "command": "apt list",
+      "parameters": "--upgradable"
+    }
+  },
+  {
+    "id": "pkg-apt-info",
+    "name": "Package Details",
+    "command": "apt show",
+    "parameters": "package-name",
+    "description": "Show the details of a package with APT",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "apt",
+      "command": "apt show",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-apt-installed",
+    "name": "List Installed Packages",
+    "command": "dpkg -l",
+    "parameters": "",
+    "description": "List the installed packages with APT",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "dpkg",
+      "command": "dpkg -l",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-apt-autoremove",
+    "name": "Remove Unused Packages",
+    "command": "apt autoremove",
+    "parameters": "",
+    "description": "Remove packages that nothing depends on any more with APT",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "apt",
+      "command": "apt autoremove",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-apt-clean",
+    "name": "Clean Package Cache",
+    "command": "apt clean",
+    "parameters": "",
+    "description": "Delete downloaded package files from the APT cache",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "apt",
+      "command": "apt clean",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-apt-owner",
+    "name": "Find Package of a File",
+    "command": "dpkg -S",
+    "parameters": "/path/to/file",
+    "description": "Show which package a file belongs to",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "dpkg",
+      "command": "dpkg -S",
+      "parameters": "/path/to/file"
+    }
+  },
+  {
+    "id": "pkg-apt-reboot-needed",
+    "name": "Reboot Required?",
+    "command": "cat /var/run/reboot-required",
+    "parameters": "",
+    "description": "Show whether installed updates need a reboot",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "cat",
+      "command": "cat /var/run/reboot-required",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-dnf-refresh",
+    "name": "Refresh Package Lists",
+    "command": "dnf makecache",
+    "parameters": "",
+    "description": "Refresh the package lists with DNF",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "dnf",
+      "command": "dnf makecache",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-dnf-upgrade",
+    "name": "Upgrade Packages",
+    "command": "dnf upgrade",
+    "parameters": "--refresh",
+    "description": "Upgrade all installed packages with DNF",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "dnf",
+      "command": "dnf upgrade",
+      "parameters": "--refresh"
+    }
+  },
+  {
+    "id": "pkg-dnf-upgradable",
+    "name": "List Available Updates",
+    "command": "dnf check-update",
+    "parameters": "",
+    "description": "Show packages that DNF can upgrade",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "dnf",
+      "command": "dnf check-update",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-dnf-install",
+    "name": "Install Package",
+    "command": "dnf install",
+    "parameters": "package-name",
+    "description": "Install a package with DNF",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "dnf",
+      "command": "dnf install",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-dnf-remove",
+    "name": "Remove Package",
+    "command": "dnf remove",
+    "parameters": "package-name",
+    "description": "Remove a package with DNF",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "dnf",
+      "command": "dnf remove",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-dnf-search",
+    "name": "Search Package",
+    "command": "dnf search",
+    "parameters": "keyword",
+    "description": "Search for packages with DNF",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "dnf",
+      "command": "dnf search",
+      "parameters": "keyword"
+    }
+  },
+  {
+    "id": "pkg-dnf-info",
+    "name": "Package Details",
+    "command": "dnf info",
+    "parameters": "package-name",
+    "description": "Show the details of a package with DNF",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "dnf",
+      "command": "dnf info",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-dnf-installed",
+    "name": "List Installed Packages",
+    "command": "dnf list",
+    "parameters": "--installed",
+    "description": "List the installed packages with DNF",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "dnf",
+      "command": "dnf list",
+      "parameters": "--installed"
+    }
+  },
+  {
+    "id": "pkg-dnf-autoremove",
+    "name": "Remove Unused Packages",
+    "command": "dnf autoremove",
+    "parameters": "",
+    "description": "Remove packages that nothing depends on any more with DNF",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "dnf",
+      "command": "dnf autoremove",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-dnf-clean",
+    "name": "Clean Package Cache",
+    "command": "dnf clean all",
+    "parameters": "",
+    "description": "Delete downloaded package files from the DNF cache",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "dnf",
+      "command": "dnf clean all",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-dnf-owner",
+    "name": "Find Package of a File",
+    "command": "dnf provides",
+    "parameters": "/path/to/file",
+    "description": "Show which package a file belongs to",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "dnf",
+      "command": "dnf provides",
+      "parameters": "/path/to/file"
+    }
+  },
+  {
+    "id": "pkg-dnf-reboot-needed",
+    "name": "Reboot Required?",
+    "command": "dnf needs-restarting",
+    "parameters": "-r",
+    "description": "Show whether installed updates need a reboot",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "dnf",
+      "command": "dnf needs-restarting",
+      "parameters": "-r"
+    }
+  },
+  {
+    "id": "pkg-pacman-upgrade",
+    "name": "Upgrade Packages",
+    "command": "pacman -Syu",
+    "parameters": "",
+    "description": "Upgrade all installed packages with pacman",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "pacman",
+      "command": "pacman -Syu",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pacman-upgradable",
+    "name": "List Available Updates",
+    "command": "pacman -Qu",
+    "parameters": "",
+    "description": "Show packages that pacman can upgrade",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pacman",
+      "command": "pacman -Qu",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pacman-install",
+    "name": "Install Package",
+    "command": "pacman -S",
+    "parameters": "package-name",
+    "description": "Install a package with pacman",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "pacman",
+      "command": "pacman -S",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-pacman-remove",
+    "name": "Remove Package",
+    "command": "pacman -Rs",
+    "parameters": "package-name",
+    "description": "Remove a package with pacman",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "pacman",
+      "command": "pacman -Rs",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-pacman-search",
+    "name": "Search Package",
+    "command": "pacman -Ss",
+    "parameters": "keyword",
+    "description": "Search for packages with pacman",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pacman",
+      "command": "pacman -Ss",
+      "parameters": "keyword"
+    }
+  },
+  {
+    "id": "pkg-pacman-info",
+    "name": "Package Details",
+    "command": "pacman -Si",
+    "parameters": "package-name",
+    "description": "Show the details of a package with pacman",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pacman",
+      "command": "pacman -Si",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-pacman-installed",
+    "name": "List Installed Packages",
+    "command": "pacman -Q",
+    "parameters": "",
+    "description": "List the installed packages with pacman",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pacman",
+      "command": "pacman -Q",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pacman-orphans",
+    "name": "List Orphaned Packages",
+    "command": "pacman -Qdtq",
+    "parameters": "",
+    "description": "List packages that were installed as dependencies and are no longer needed",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pacman",
+      "command": "pacman -Qdtq",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pacman-clean",
+    "name": "Clean Package Cache",
+    "command": "pacman -Sc",
+    "parameters": "",
+    "description": "Delete downloaded package files from the pacman cache",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "pacman",
+      "command": "pacman -Sc",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pacman-owner",
+    "name": "Find Package of a File",
+    "command": "pacman -Qo",
+    "parameters": "/path/to/file",
+    "description": "Show which package a file belongs to",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pacman",
+      "command": "pacman -Qo",
+      "parameters": "/path/to/file"
+    }
+  },
+  {
+    "id": "pkg-zypper-refresh",
+    "name": "Refresh Package Lists",
+    "command": "zypper refresh",
+    "parameters": "",
+    "description": "Refresh the package lists with Zypper",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "zypper",
+      "command": "zypper refresh",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-zypper-upgrade",
+    "name": "Upgrade Packages",
+    "command": "zypper update",
+    "parameters": "",
+    "description": "Upgrade all installed packages with Zypper",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "zypper",
+      "command": "zypper update",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-zypper-upgradable",
+    "name": "List Available Updates",
+    "command": "zypper list-updates",
+    "parameters": "",
+    "description": "Show packages that Zypper can upgrade",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "zypper",
+      "command": "zypper list-updates",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-zypper-install",
+    "name": "Install Package",
+    "command": "zypper install",
+    "parameters": "package-name",
+    "description": "Install a package with Zypper",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "zypper",
+      "command": "zypper install",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-zypper-remove",
+    "name": "Remove Package",
+    "command": "zypper remove",
+    "parameters": "package-name",
+    "description": "Remove a package with Zypper",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "zypper",
+      "command": "zypper remove",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-zypper-search",
+    "name": "Search Package",
+    "command": "zypper search",
+    "parameters": "keyword",
+    "description": "Search for packages with Zypper",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "zypper",
+      "command": "zypper search",
+      "parameters": "keyword"
+    }
+  },
+  {
+    "id": "pkg-zypper-info",
+    "name": "Package Details",
+    "command": "zypper info",
+    "parameters": "package-name",
+    "description": "Show the details of a package with Zypper",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "zypper",
+      "command": "zypper info",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-zypper-installed",
+    "name": "List Installed Packages",
+    "command": "zypper search",
+    "parameters": "--installed-only",
+    "description": "List the installed packages with Zypper",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "zypper",
+      "command": "zypper search",
+      "parameters": "--installed-only"
+    }
+  },
+  {
+    "id": "pkg-zypper-clean",
+    "name": "Clean Package Cache",
+    "command": "zypper clean",
+    "parameters": "",
+    "description": "Delete downloaded package files from the Zypper cache",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "zypper",
+      "command": "zypper clean",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-apk-refresh",
+    "name": "Refresh Package Lists",
+    "command": "apk update",
+    "parameters": "",
+    "description": "Refresh the package lists with apk",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "apk",
+      "command": "apk update",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-apk-upgrade",
+    "name": "Upgrade Packages",
+    "command": "apk upgrade",
+    "parameters": "",
+    "description": "Upgrade all installed packages with apk",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "apk",
+      "command": "apk upgrade",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-apk-upgradable",
+    "name": "List Available Updates",
+    "command": "apk list",
+    "parameters": "--upgradable",
+    "description": "Show packages that apk can upgrade",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "apk",
+      "command": "apk list",
+      "parameters": "--upgradable"
+    }
+  },
+  {
+    "id": "pkg-apk-install",
+    "name": "Install Package",
+    "command": "apk add",
+    "parameters": "package-name",
+    "description": "Install a package with apk",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "apk",
+      "command": "apk add",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-apk-remove",
+    "name": "Remove Package",
+    "command": "apk del",
+    "parameters": "package-name",
+    "description": "Remove a package with apk",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "apk",
+      "command": "apk del",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-apk-search",
+    "name": "Search Package",
+    "command": "apk search",
+    "parameters": "keyword",
+    "description": "Search for packages with apk",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "apk",
+      "command": "apk search",
+      "parameters": "keyword"
+    }
+  },
+  {
+    "id": "pkg-apk-info",
+    "name": "Package Details",
+    "command": "apk info",
+    "parameters": "package-name",
+    "description": "Show the details of a package with apk",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "apk",
+      "command": "apk info",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-apk-installed",
+    "name": "List Installed Packages",
+    "command": "apk list",
+    "parameters": "--installed",
+    "description": "List the installed packages with apk",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "apk",
+      "command": "apk list",
+      "parameters": "--installed"
+    }
+  },
+  {
+    "id": "pkg-apk-clean",
+    "name": "Clean Package Cache",
+    "command": "apk cache clean",
+    "parameters": "",
+    "description": "Delete downloaded package files from the apk cache",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "apk",
+      "command": "apk cache clean",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-apk-owner",
+    "name": "Find Package of a File",
+    "command": "apk info --who-owns",
+    "parameters": "/path/to/file",
+    "description": "Show which package a file belongs to",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "apk",
+      "command": "apk info --who-owns",
+      "parameters": "/path/to/file"
+    }
+  },
+  {
+    "id": "pkg-pkg-refresh",
+    "name": "Refresh Package Lists",
+    "command": "pkg update",
+    "parameters": "",
+    "description": "Refresh the package lists with pkg",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "pkg",
+      "command": "pkg update",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pkg-upgrade",
+    "name": "Upgrade Packages",
+    "command": "pkg upgrade",
+    "parameters": "",
+    "description": "Upgrade all installed packages with pkg",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "pkg",
+      "command": "pkg upgrade",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pkg-upgradable",
+    "name": "List Available Updates",
+    "command": "pkg version",
+    "parameters": "-vL=",
+    "description": "Show packages that pkg can upgrade",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pkg",
+      "command": "pkg version",
+      "parameters": "-vL="
+    }
+  },
+  {
+    "id": "pkg-pkg-install",
+    "name": "Install Package",
+    "command": "pkg install",
+    "parameters": "package-name",
+    "description": "Install a package with pkg",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "pkg",
+      "command": "pkg install",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-pkg-remove",
+    "name": "Remove Package",
+    "command": "pkg delete",
+    "parameters": "package-name",
+    "description": "Remove a package with pkg",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "pkg",
+      "command": "pkg delete",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-pkg-search",
+    "name": "Search Package",
+    "command": "pkg search",
+    "parameters": "keyword",
+    "description": "Search for packages with pkg",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pkg",
+      "command": "pkg search",
+      "parameters": "keyword"
+    }
+  },
+  {
+    "id": "pkg-pkg-info",
+    "name": "Package Details",
+    "command": "pkg info",
+    "parameters": "package-name",
+    "description": "Show the details of a package with pkg",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pkg",
+      "command": "pkg info",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-pkg-installed",
+    "name": "List Installed Packages",
+    "command": "pkg info",
+    "parameters": "",
+    "description": "List the installed packages with pkg",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pkg",
+      "command": "pkg info",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pkg-autoremove",
+    "name": "Remove Unused Packages",
+    "command": "pkg autoremove",
+    "parameters": "",
+    "description": "Remove packages that nothing depends on any more with pkg",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "pkg",
+      "command": "pkg autoremove",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pkg-clean",
+    "name": "Clean Package Cache",
+    "command": "pkg clean",
+    "parameters": "",
+    "description": "Delete downloaded package files from the pkg cache",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "pkg",
+      "command": "pkg clean",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-pkg-owner",
+    "name": "Find Package of a File",
+    "command": "pkg which",
+    "parameters": "/path/to/file",
+    "description": "Show which package a file belongs to",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pkg",
+      "command": "pkg which",
+      "parameters": "/path/to/file"
+    }
+  },
+  {
+    "id": "pkg-brew-upgradable",
+    "name": "List Available Updates",
+    "command": "brew outdated",
+    "parameters": "",
+    "description": "Show packages that Homebrew can upgrade",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "brew",
+      "command": "brew outdated",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-brew-remove",
+    "name": "Remove Package",
+    "command": "brew uninstall",
+    "parameters": "package",
+    "description": "Remove a package with Homebrew",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "brew",
+      "command": "brew uninstall",
+      "parameters": "package"
+    }
+  },
+  {
+    "id": "pkg-brew-autoremove",
+    "name": "Remove Unused Packages",
+    "command": "brew autoremove",
+    "parameters": "",
+    "description": "Remove packages that nothing depends on any more with Homebrew",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "brew",
+      "command": "brew autoremove",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-brew-clean",
+    "name": "Clean Package Cache",
+    "command": "brew cleanup",
+    "parameters": "",
+    "description": "Delete downloaded package files from the Homebrew cache",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "brew",
+      "command": "brew cleanup",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-winget-upgrade",
+    "name": "Upgrade Packages",
+    "command": "winget upgrade",
+    "parameters": "--all",
+    "description": "Upgrade all installed packages with winget",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "winget",
+      "command": "winget upgrade",
+      "parameters": "--all"
+    }
+  },
+  {
+    "id": "pkg-winget-upgradable",
+    "name": "List Available Updates",
+    "command": "winget upgrade",
+    "parameters": "",
+    "description": "Show packages that winget can upgrade",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "winget",
+      "command": "winget upgrade",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "pkg-winget-install",
+    "name": "Install Package",
+    "command": "winget install",
+    "parameters": "package-name",
+    "description": "Install a package with winget",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "winget",
+      "command": "winget install",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-winget-remove",
+    "name": "Remove Package",
+    "command": "winget uninstall",
+    "parameters": "package-name",
+    "description": "Remove a package with winget",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "winget",
+      "command": "winget uninstall",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-winget-search",
+    "name": "Search Package",
+    "command": "winget search",
+    "parameters": "keyword",
+    "description": "Search for packages with winget",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "winget",
+      "command": "winget search",
+      "parameters": "keyword"
+    }
+  },
+  {
+    "id": "pkg-winget-info",
+    "name": "Package Details",
+    "command": "winget show",
+    "parameters": "package-name",
+    "description": "Show the details of a package with winget",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "winget",
+      "command": "winget show",
+      "parameters": "package-name"
+    }
+  },
+  {
+    "id": "pkg-winget-installed",
+    "name": "List Installed Packages",
+    "command": "winget list",
+    "parameters": "",
+    "description": "List the installed packages with winget",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "winget",
+      "command": "winget list",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "svc-systemd-failed",
+    "name": "Failed Services",
+    "command": "systemctl",
+    "parameters": "--failed",
+    "description": "List the services that failed",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "systemctl",
+      "command": "systemctl",
+      "parameters": "--failed"
+    }
+  },
+  {
+    "id": "svc-systemd-running",
+    "name": "Running Services",
+    "command": "systemctl list-units",
+    "parameters": "--type=service --state=running",
+    "description": "List the services that are running",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "systemctl",
+      "command": "systemctl list-units",
+      "parameters": "--type=service --state=running"
+    }
+  },
+  {
+    "id": "svc-systemd-reload",
+    "name": "Reload Service",
+    "command": "systemctl reload",
+    "parameters": "service-name",
+    "description": "Reload the configuration of a systemd service without restarting it",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "systemctl",
+      "command": "systemctl reload",
+      "parameters": "service-name"
+    }
+  },
+  {
+    "id": "svc-openrc-list",
+    "name": "List Services",
+    "command": "rc-status",
+    "parameters": "",
+    "description": "List the services and their state",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "rc-status",
+      "command": "rc-status",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "svc-openrc-start",
+    "name": "Start Service",
+    "command": "rc-service",
+    "parameters": "service-name start",
+    "description": "Start a OpenRC service",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "rc-service",
+      "command": "rc-service",
+      "parameters": "service-name start"
+    }
+  },
+  {
+    "id": "svc-openrc-stop",
+    "name": "Stop Service",
+    "command": "rc-service",
+    "parameters": "service-name stop",
+    "description": "Stop a OpenRC service",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "rc-service",
+      "command": "rc-service",
+      "parameters": "service-name stop"
+    }
+  },
+  {
+    "id": "svc-openrc-restart",
+    "name": "Restart Service",
+    "command": "rc-service",
+    "parameters": "service-name restart",
+    "description": "Restart a OpenRC service",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "rc-service",
+      "command": "rc-service",
+      "parameters": "service-name restart"
+    }
+  },
+  {
+    "id": "svc-openrc-status",
+    "name": "Service Status",
+    "command": "rc-service",
+    "parameters": "service-name status",
+    "description": "Show the status of a OpenRC service",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "rc-service",
+      "command": "rc-service",
+      "parameters": "service-name status"
+    }
+  },
+  {
+    "id": "svc-openrc-enable",
+    "name": "Enable Service",
+    "command": "rc-update add",
+    "parameters": "service-name default",
+    "description": "Start a OpenRC service at boot",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "rc-update",
+      "command": "rc-update add",
+      "parameters": "service-name default"
+    }
+  },
+  {
+    "id": "svc-openrc-disable",
+    "name": "Disable Service",
+    "command": "rc-update del",
+    "parameters": "service-name default",
+    "description": "Do not start a OpenRC service at boot",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "rc-update",
+      "command": "rc-update del",
+      "parameters": "service-name default"
+    }
+  },
+  {
+    "id": "svc-rc-list",
+    "name": "List Services",
+    "command": "service",
+    "parameters": "-e",
+    "description": "List the services and their state",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "service",
+      "command": "service",
+      "parameters": "-e"
+    }
+  },
+  {
+    "id": "svc-rc-start",
+    "name": "Start Service",
+    "command": "service",
+    "parameters": "service-name start",
+    "description": "Start a rc service",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "service",
+      "command": "service",
+      "parameters": "service-name start"
+    }
+  },
+  {
+    "id": "svc-rc-stop",
+    "name": "Stop Service",
+    "command": "service",
+    "parameters": "service-name stop",
+    "description": "Stop a rc service",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "service",
+      "command": "service",
+      "parameters": "service-name stop"
+    }
+  },
+  {
+    "id": "svc-rc-restart",
+    "name": "Restart Service",
+    "command": "service",
+    "parameters": "service-name restart",
+    "description": "Restart a rc service",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "service",
+      "command": "service",
+      "parameters": "service-name restart"
+    }
+  },
+  {
+    "id": "svc-rc-status",
+    "name": "Service Status",
+    "command": "service",
+    "parameters": "service-name status",
+    "description": "Show the status of a rc service",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "service",
+      "command": "service",
+      "parameters": "service-name status"
+    }
+  },
+  {
+    "id": "svc-rc-enable",
+    "name": "Enable Service",
+    "command": "sysrc",
+    "parameters": "service-name_enable=YES",
+    "description": "Start a rc service at boot",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "sysrc",
+      "command": "sysrc",
+      "parameters": "service-name_enable=YES"
+    }
+  },
+  {
+    "id": "svc-rc-disable",
+    "name": "Disable Service",
+    "command": "sysrc",
+    "parameters": "service-name_enable=NO",
+    "description": "Do not start a rc service at boot",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "sysrc",
+      "command": "sysrc",
+      "parameters": "service-name_enable=NO"
+    }
+  },
+  {
+    "id": "svc-mac-list",
+    "name": "List Services",
+    "command": "brew services",
+    "parameters": "list",
+    "description": "List the services and their state",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "brew",
+      "command": "brew services",
+      "parameters": "list"
+    }
+  },
+  {
+    "id": "svc-mac-start",
+    "name": "Start Service",
+    "command": "brew services start",
+    "parameters": "service-name",
+    "description": "Start a Homebrew service",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "brew",
+      "command": "brew services start",
+      "parameters": "service-name"
+    }
+  },
+  {
+    "id": "svc-mac-stop",
+    "name": "Stop Service",
+    "command": "brew services stop",
+    "parameters": "service-name",
+    "description": "Stop a Homebrew service",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "brew",
+      "command": "brew services stop",
+      "parameters": "service-name"
+    }
+  },
+  {
+    "id": "svc-mac-restart",
+    "name": "Restart Service",
+    "command": "brew services restart",
+    "parameters": "service-name",
+    "description": "Restart a Homebrew service",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "brew",
+      "command": "brew services restart",
+      "parameters": "service-name"
+    }
+  },
+  {
+    "id": "svc-win-list",
+    "name": "List Services",
+    "command": "sc query",
+    "parameters": "",
+    "description": "List the services and their state",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "sc",
+      "command": "sc query",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "svc-win-status",
+    "name": "Service Status",
+    "command": "sc query",
+    "parameters": "service-name",
+    "description": "Show the status of a Windows service",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "sc",
+      "command": "sc query",
+      "parameters": "service-name"
+    }
+  },
+  {
+    "id": "svc-win-start",
+    "name": "Start Service",
+    "command": "net start",
+    "parameters": "service-name",
+    "description": "Start a Windows service",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "net",
+      "command": "net start",
+      "parameters": "service-name"
+    }
+  },
+  {
+    "id": "svc-win-stop",
+    "name": "Stop Service",
+    "command": "net stop",
+    "parameters": "service-name",
+    "description": "Stop a Windows service",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "net",
+      "command": "net stop",
+      "parameters": "service-name"
+    }
+  },
+  {
+    "id": "log-journal-errors",
+    "name": "Errors Since Boot",
+    "command": "journalctl",
+    "parameters": "-p err -b --no-pager",
+    "description": "Show error messages logged since the last boot",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "journalctl",
+      "command": "journalctl",
+      "parameters": "-p err -b --no-pager"
+    }
+  },
+  {
+    "id": "log-journal-follow",
+    "name": "Follow System Log",
+    "command": "journalctl",
+    "parameters": "-f",
+    "description": "Show new system log entries as they arrive",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "journalctl",
+      "command": "journalctl",
+      "parameters": "-f"
+    }
+  },
+  {
+    "id": "log-journal-size",
+    "name": "Journal Disk Usage",
+    "command": "journalctl",
+    "parameters": "--disk-usage",
+    "description": "Show how much disk space the journal uses",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "journalctl",
+      "command": "journalctl",
+      "parameters": "--disk-usage"
+    }
+  },
+  {
+    "id": "log-journal-vacuum",
+    "name": "Delete Old Journal Entries",
+    "command": "journalctl",
+    "parameters": "--vacuum-time=14d",
+    "description": "Delete journal entries older than two weeks",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "journalctl",
+      "command": "journalctl",
+      "parameters": "--vacuum-time=14d"
+    }
+  },
+  {
+    "id": "log-messages",
+    "name": "Recent System Log",
+    "command": "tail",
+    "parameters": "-n 50 /var/log/messages",
+    "description": "Show the most recent system log entries",
+    "os": [
+      "linux",
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "tail",
+      "command": "tail",
+      "parameters": "-n 50 /var/log/messages"
+    }
+  },
+  {
+    "id": "log-mac",
+    "name": "Recent System Log",
+    "command": "log show",
+    "parameters": "--last 5m --style compact",
+    "description": "Show the most recent system log entries",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "log",
+      "command": "log show",
+      "parameters": "--last 5m --style compact"
+    }
+  },
+  {
+    "id": "log-win",
+    "name": "Recent System Log",
+    "command": "wevtutil qe System",
+    "parameters": "/c:20 /rd:true /f:text",
+    "description": "Show the most recent system log entries",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "wevtutil",
+      "command": "wevtutil qe System",
+      "parameters": "/c:20 /rd:true /f:text"
+    }
+  },
+  {
+    "id": "disk-inodes",
+    "name": "Inode Usage",
+    "command": "df",
+    "parameters": "-i",
+    "description": "Show the inode usage of the file systems",
+    "os": [
+      "linux",
+      "macos",
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "df",
+      "command": "df",
+      "parameters": "-i"
+    }
+  },
+  {
+    "id": "disk-lsblk-fs",
+    "name": "Disks and File Systems",
+    "command": "lsblk",
+    "parameters": "-f",
+    "description": "List disks and partitions with their file systems",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "lsblk",
+      "command": "lsblk",
+      "parameters": "-f"
+    }
+  },
+  {
+    "id": "disk-mac-list",
+    "name": "Disks and File Systems",
+    "command": "diskutil",
+    "parameters": "list",
+    "description": "List disks and partitions with their file systems",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "diskutil",
+      "command": "diskutil",
+      "parameters": "list"
+    }
+  },
+  {
+    "id": "disk-bsd-gpart",
+    "name": "Disks and File Systems",
+    "command": "gpart",
+    "parameters": "show",
+    "description": "List disks and partitions with their file systems",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "gpart",
+      "command": "gpart",
+      "parameters": "show"
+    }
+  },
+  {
+    "id": "disk-top-linux",
+    "name": "Largest Top-Level Folders",
+    "command": "du -xh / --max-depth=1 2>/dev/null | sort -rh | head -15",
+    "parameters": "",
+    "description": "Show the largest folders directly below the root directory",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "du",
+      "command": "du -xh / --max-depth=1 2>/dev/null | sort -rh | head -15",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "disk-top-bsd",
+    "name": "Largest Top-Level Folders",
+    "command": "du -xh -d 1 / 2>/dev/null | sort -rh | head -15",
+    "parameters": "",
+    "description": "Show the largest folders directly below the root directory",
+    "os": [
+      "macos",
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "du",
+      "command": "du -xh -d 1 / 2>/dev/null | sort -rh | head -15",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "disk-win-drives",
+    "name": "Drives and Free Space",
+    "command": "powershell -NoProfile -Command \"Get-PSDrive -PSProvider FileSystem\"",
+    "parameters": "",
+    "description": "List the drives with used and free space",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "powershell",
+      "command": "powershell -NoProfile -Command \"Get-PSDrive -PSProvider FileSystem\"",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "net-ip-brief",
+    "name": "Interfaces at a Glance",
+    "command": "ip",
+    "parameters": "-br addr",
+    "description": "Show every network interface with its addresses on one line",
+    "os": [
+      "linux"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "ip",
+      "command": "ip",
+      "parameters": "-br addr"
+    }
+  },
+  {
+    "id": "net-listen-linux",
+    "name": "Listening Ports",
+    "command": "ss",
+    "parameters": "-tulpn",
+    "description": "Show the listening ports and the processes behind them",
+    "os": [
+      "linux"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "ss",
+      "command": "ss",
+      "parameters": "-tulpn"
+    }
+  },
+  {
+    "id": "net-listen-bsd",
+    "name": "Listening Ports",
+    "command": "sockstat",
+    "parameters": "-46l",
+    "description": "Show the listening ports and the processes behind them",
+    "os": [
+      "bsd"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "sockstat",
+      "command": "sockstat",
+      "parameters": "-46l"
+    }
+  },
+  {
+    "id": "net-listen-mac",
+    "name": "Listening Ports",
+    "command": "lsof",
+    "parameters": "-iTCP -sTCP:LISTEN -n -P",
+    "description": "Show the listening ports and the processes behind them",
+    "os": [
+      "macos"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "lsof",
+      "command": "lsof",
+      "parameters": "-iTCP -sTCP:LISTEN -n -P"
+    }
+  },
+  {
+    "id": "net-routes-bsd",
+    "name": "Routing Table",
+    "command": "netstat",
+    "parameters": "-rn",
+    "description": "Show the routing table",
+    "os": [
+      "macos",
+      "bsd"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "netstat",
+      "command": "netstat",
+      "parameters": "-rn"
+    }
+  },
+  {
+    "id": "net-fw-nft",
+    "name": "Firewall Rules",
+    "command": "nft",
+    "parameters": "list ruleset",
+    "description": "Show the active firewall rules",
+    "os": [
+      "linux"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "nft",
+      "command": "nft",
+      "parameters": "list ruleset"
+    }
+  },
+  {
+    "id": "net-fw-firewalld",
+    "name": "Firewall Rules",
+    "command": "firewall-cmd",
+    "parameters": "--list-all",
+    "description": "Show the active firewall rules",
+    "os": [
+      "linux"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "firewall-cmd",
+      "command": "firewall-cmd",
+      "parameters": "--list-all"
+    }
+  },
+  {
+    "id": "net-fw-pf",
+    "name": "Firewall Rules",
+    "command": "pfctl",
+    "parameters": "-sr",
+    "description": "Show the active firewall rules",
+    "os": [
+      "bsd"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "pfctl",
+      "command": "pfctl",
+      "parameters": "-sr"
+    }
+  },
+  {
+    "id": "net-win-config",
+    "name": "Network Configuration",
+    "command": "ipconfig",
+    "parameters": "/all",
+    "description": "Show the configuration of every network adapter",
+    "os": [
+      "windows"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "ipconfig",
+      "command": "ipconfig",
+      "parameters": "/all"
+    }
+  },
+  {
+    "id": "net-win-flushdns",
+    "name": "Flush DNS Cache",
+    "command": "ipconfig",
+    "parameters": "/flushdns",
+    "description": "Empty the DNS resolver cache",
+    "os": [
+      "windows"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "ipconfig",
+      "command": "ipconfig",
+      "parameters": "/flushdns"
+    }
+  },
+  {
+    "id": "net-win-routes",
+    "name": "Routing Table",
+    "command": "route",
+    "parameters": "print",
+    "description": "Show the routing table",
+    "os": [
+      "windows"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "route",
+      "command": "route",
+      "parameters": "print"
+    }
+  },
+  {
+    "id": "sys-os-release",
+    "name": "Operating System Release",
+    "command": "cat",
+    "parameters": "/etc/os-release",
+    "description": "Show the name and version of the operating system",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "cat",
+      "command": "cat",
+      "parameters": "/etc/os-release"
+    }
+  },
+  {
+    "id": "sys-hostnamectl",
+    "name": "Host Summary",
+    "command": "hostnamectl",
+    "parameters": "",
+    "description": "Show host name, operating system, kernel and hardware",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "hostnamectl",
+      "command": "hostnamectl",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "sys-bsd-version",
+    "name": "Operating System Release",
+    "command": "freebsd-version",
+    "parameters": "-kru",
+    "description": "Show the name and version of the operating system",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "freebsd-version",
+      "command": "freebsd-version",
+      "parameters": "-kru"
+    }
+  },
+  {
+    "id": "sys-win-info",
+    "name": "Host Summary",
+    "command": "systeminfo",
+    "parameters": "",
+    "description": "Show host name, operating system, kernel and hardware",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "systeminfo",
+      "command": "systeminfo",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "sys-win-reboot",
+    "name": "System Reboot",
+    "command": "shutdown",
+    "parameters": "/r /t 0",
+    "description": "Restart the system now",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "shutdown",
+      "command": "shutdown",
+      "parameters": "/r /t 0"
+    }
+  },
+  {
+    "id": "proc-win-list",
+    "name": "Process List",
+    "command": "tasklist",
+    "parameters": "",
+    "description": "List the running processes",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "tasklist",
+      "command": "tasklist",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "proc-win-kill",
+    "name": "Kill Process",
+    "command": "taskkill",
+    "parameters": "/PID 1234 /F",
+    "description": "End a process by its process ID",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "taskkill",
+      "command": "taskkill",
+      "parameters": "/PID 1234 /F"
+    }
+  },
+  {
+    "id": "user-mac-list",
+    "name": "List Users",
+    "command": "dscl . list",
+    "parameters": "/Users",
+    "description": "List the local user accounts",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "dscl",
+      "command": "dscl . list",
+      "parameters": "/Users"
+    }
+  },
+  {
+    "id": "user-win-list",
+    "name": "List Users",
+    "command": "net user",
+    "parameters": "",
+    "description": "List the local user accounts",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "net",
+      "command": "net user",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "user-win-me",
+    "name": "Current User and Groups",
+    "command": "whoami",
+    "parameters": "/all",
+    "description": "Show the current user with groups and privileges",
+    "os": [
+      "windows"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "whoami",
+      "command": "whoami",
+      "parameters": "/all"
+    }
+  },
+  {
+    "id": "docker-compose-up",
+    "name": "Compose Up",
+    "command": "docker compose up",
+    "parameters": "-d",
+    "description": "Create and start the services of the Compose project",
+    "os": [
+      "all"
+    ],
+    "category": "docker",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "docker",
+      "command": "docker compose up",
+      "parameters": "-d"
+    }
+  },
+  {
+    "id": "docker-compose-down",
+    "name": "Compose Down",
+    "command": "docker compose down",
+    "parameters": "",
+    "description": "Stop and remove the containers of the Compose project",
+    "os": [
+      "all"
+    ],
+    "category": "docker",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "docker",
+      "command": "docker compose down",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "docker-compose-pull",
+    "name": "Compose Pull",
+    "command": "docker compose pull",
+    "parameters": "",
+    "description": "Pull the images of the Compose project",
+    "os": [
+      "all"
+    ],
+    "category": "docker",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "docker",
+      "command": "docker compose pull",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "docker-compose-logs",
+    "name": "Compose Logs",
+    "command": "docker compose logs",
+    "parameters": "-f --tail=100",
+    "description": "Follow the logs of the Compose project",
+    "os": [
+      "all"
+    ],
+    "category": "docker",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "docker",
+      "command": "docker compose logs",
+      "parameters": "-f --tail=100"
+    }
+  },
+  {
+    "id": "docker-compose-ps",
+    "name": "Compose Status",
+    "command": "docker compose ps",
+    "parameters": "",
+    "description": "List the containers of the Compose project",
+    "os": [
+      "all"
+    ],
+    "category": "docker",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "docker",
+      "command": "docker compose ps",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "docker-system-df",
+    "name": "Docker Disk Usage",
+    "command": "docker system df",
+    "parameters": "",
+    "description": "Show the disk space used by images, containers and volumes",
+    "os": [
+      "all"
+    ],
+    "category": "docker",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "docker",
+      "command": "docker system df",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "docker-stats-once",
+    "name": "Container Usage Snapshot",
+    "command": "docker stats",
+    "parameters": "--no-stream",
+    "description": "Show the current CPU and memory usage of the containers once",
+    "os": [
+      "all"
+    ],
+    "category": "docker",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "docker",
+      "command": "docker stats",
+      "parameters": "--no-stream"
+    }
+  },
+  {
+    "id": "ready-apt-update",
+    "name": "Update Everything",
+    "command": "apt update && apt upgrade -y",
+    "parameters": "",
+    "description": "Refresh the package lists and upgrade all packages",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "apt",
+      "command": "apt update && apt upgrade -y",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-apt-update-clean",
+    "name": "Update Everything and Clean Up",
+    "command": "apt update && apt upgrade -y && apt autoremove",
+    "parameters": "",
+    "description": "Upgrade all packages, then remove the ones no longer needed",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "apt",
+      "command": "apt update && apt upgrade -y && apt autoremove",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-apt-check",
+    "name": "Check for Updates",
+    "command": "apt update && apt list --upgradable",
+    "parameters": "",
+    "description": "Refresh the package lists and show what can be upgraded",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "apt",
+      "command": "apt update && apt list --upgradable",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-dnf-update-clean",
+    "name": "Update Everything and Clean Up",
+    "command": "dnf upgrade --refresh && dnf autoremove",
+    "parameters": "",
+    "description": "Upgrade all packages, then remove the ones no longer needed",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "dnf",
+      "command": "dnf upgrade --refresh && dnf autoremove",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-zypper-update",
+    "name": "Update Everything",
+    "command": "zypper refresh && zypper update",
+    "parameters": "",
+    "description": "Refresh the package lists and upgrade all packages",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "zypper",
+      "command": "zypper refresh && zypper update",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-apk-update",
+    "name": "Update Everything",
+    "command": "apk update && apk upgrade",
+    "parameters": "",
+    "description": "Refresh the package lists and upgrade all packages",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "apk",
+      "command": "apk update && apk upgrade",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-pkg-update",
+    "name": "Update Everything",
+    "command": "pkg update && pkg upgrade",
+    "parameters": "",
+    "description": "Refresh the package lists and upgrade all packages",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "pkg",
+      "command": "pkg update && pkg upgrade",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-pkg-update-clean",
+    "name": "Update Everything and Clean Up",
+    "command": "pkg update && pkg upgrade && pkg autoremove",
+    "parameters": "",
+    "description": "Upgrade all packages, then remove the ones no longer needed",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "pkg",
+      "command": "pkg update && pkg upgrade && pkg autoremove",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-brew-update",
+    "name": "Update Everything",
+    "command": "brew update && brew upgrade",
+    "parameters": "",
+    "description": "Refresh the package lists and upgrade all packages",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "brew",
+      "command": "brew update && brew upgrade",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-brew-update-clean",
+    "name": "Update Everything and Clean Up",
+    "command": "brew update && brew upgrade && brew cleanup",
+    "parameters": "",
+    "description": "Upgrade all packages, then remove the ones no longer needed",
+    "os": [
+      "macos"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "brew",
+      "command": "brew update && brew upgrade && brew cleanup",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-systemd-restart",
+    "name": "Restart Service and Show Status",
+    "command": "systemctl restart service-name && systemctl status service-name",
+    "parameters": "",
+    "description": "Restart a service, then show whether it came up",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "systemctl",
+      "command": "systemctl restart service-name && systemctl status service-name",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-systemd-failed",
+    "name": "What Failed and Why",
+    "command": "systemctl --failed && journalctl -p err -b --no-pager",
+    "parameters": "",
+    "description": "List the failed services and the errors logged since boot",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "systemctl",
+      "command": "systemctl --failed && journalctl -p err -b --no-pager",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-openrc-restart",
+    "name": "Restart Service and Show Status",
+    "command": "rc-service service-name restart && rc-service service-name status",
+    "parameters": "",
+    "description": "Restart a service, then show whether it came up",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "rc-service",
+      "command": "rc-service service-name restart && rc-service service-name status",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-rc-restart",
+    "name": "Restart Service and Show Status",
+    "command": "service service-name restart && service service-name status",
+    "parameters": "",
+    "description": "Restart a service, then show whether it came up",
+    "os": [
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "service",
+      "command": "service service-name restart && service service-name status",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-disk-linux",
+    "name": "What Fills This Disk?",
+    "command": "df -h && du -xh / --max-depth=1 2>/dev/null | sort -rh | head -15",
+    "parameters": "",
+    "description": "Show the file system usage and the largest top-level folders",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "df",
+      "command": "df -h && du -xh / --max-depth=1 2>/dev/null | sort -rh | head -15",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-disk-bsd",
+    "name": "What Fills This Disk?",
+    "command": "df -h && du -xh -d 1 / 2>/dev/null | sort -rh | head -15",
+    "parameters": "",
+    "description": "Show the file system usage and the largest top-level folders",
+    "os": [
+      "macos",
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "df",
+      "command": "df -h && du -xh -d 1 / 2>/dev/null | sort -rh | head -15",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-net-linux",
+    "name": "Addresses and Routes",
+    "command": "ip -br addr && ip route show",
+    "parameters": "",
+    "description": "Show the interface addresses and the routing table",
+    "os": [
+      "linux"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "ip",
+      "command": "ip -br addr && ip route show",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-system-linux",
+    "name": "System Overview",
+    "command": "uname -a && uptime && free -h && df -h",
+    "parameters": "",
+    "description": "Show kernel, uptime, memory and disk usage in one go",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "uname",
+      "command": "uname -a && uptime && free -h && df -h",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-system-bsd",
+    "name": "System Overview",
+    "command": "uname -a && uptime && df -h",
+    "parameters": "",
+    "description": "Show kernel, uptime, memory and disk usage in one go",
+    "os": [
+      "macos",
+      "bsd"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "uname",
+      "command": "uname -a && uptime && df -h",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-compose-update",
+    "name": "Update Compose Project",
+    "command": "docker compose pull && docker compose up -d",
+    "parameters": "",
+    "description": "Pull newer images and recreate the changed containers",
+    "os": [
+      "all"
+    ],
+    "category": "docker",
+    "isSystem": true,
+    "safety": {
+      "impact": "changes-system",
+      "tool": "docker",
+      "command": "docker compose pull && docker compose up -d",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "ready-docker-overview",
+    "name": "Containers and Disk Usage",
+    "command": "docker ps -a && docker system df",
+    "parameters": "",
+    "description": "List all containers and the disk space Docker uses",
+    "os": [
+      "all"
+    ],
+    "category": "docker",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "docker",
+      "command": "docker ps -a && docker system df",
+      "parameters": ""
+    }
+  }
+]
