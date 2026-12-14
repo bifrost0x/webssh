@@ -18,8 +18,8 @@ from typing import Callable, NamedTuple
 DEPENDABOT = 'dependabot[bot]'
 SHA = re.compile(r'[0-9a-f]{40}')
 MANIFESTS = {'package.json', 'package-lock.json'}
-PYTHON_INPUTS = ('requirements-test.in', 'requirements-graph.in')
-PYTHON_LOCKS = ('requirements-test.txt', 'requirements-graph.txt')
+PYTHON_INPUTS = ('requirements-test.in',)
+PYTHON_LOCKS = ('requirements-test.txt',)
 _SPECIFIER = r'(?:===|==|~=|!=|<=|>=|<|>)\s*[A-Za-z0-9.*+!]+'
 # Plain names with version specifiers only: no URLs, extras, markers, options
 # or index overrides that could redirect resolution away from the default index.

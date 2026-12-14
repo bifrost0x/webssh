@@ -15,8 +15,8 @@ APPROVED_INSTALL_COMMANDS = {APPROVED_PIP_INSTALL_COMMAND, APPROVED_UV_INSTALL_C
 # "pipefail" contains "pip"; the exact strict-mode line installs nothing.
 ALLOWED_PIP_LINES = {"cache: pip", "set -euo pipefail", *APPROVED_INSTALL_COMMANDS}
 MINIMUM_PYTHON = "3.15"
-PYTHON_INPUTS = ("requirements-test.in", "requirements-graph.in")
-PYTHON_LOCKS = ("requirements-test.txt", "requirements-graph.txt")
+PYTHON_INPUTS = ("requirements-test.in",)
+PYTHON_LOCKS = ("requirements-test.txt",)
 
 
 def pip_policy_allows(workflow):
@@ -118,22 +118,8 @@ def test_browser_test_runner_is_not_a_frontend_runtime_dependency():
     assert package.get('devDependencies', {}).get('playwright')
 
 
-def test_graph_dependencies_are_hash_locked_and_generated_with_other_locks():
-    graph_input = Path('requirements-graph.in').read_text(encoding='utf-8')
-    graph_lock = Path('requirements-graph.txt').read_text(encoding='utf-8')
-    lock_script = Path('scripts/lock_requirements.ps1').read_text(
-        encoding='utf-8'
-    )
-
-    assert 'graphifyy==0.9.129' in graph_input
-    assert '--require-hashes' in graph_lock
-    assert 'graphifyy==0.9.129' in graph_lock
-    assert 'requirements-graph.in' in lock_script
-    assert 'requirements-graph.txt' in lock_script
-
-
-def test_graph_pages_build_is_unprivileged_and_deploy_only_is_privileged():
-    workflow = Path('.github/workflows/graph-pages.yml').read_text(
+def test_pages_build_is_unprivileged_and_deploy_only_is_privileged():
+    workflow = Path('.github/workflows/pages.yml').read_text(
         encoding='utf-8'
     )
     build = workflow.split('\n  build:', 1)[1].split('\n  deploy:', 1)[0]
@@ -143,10 +129,10 @@ def test_graph_pages_build_is_unprivileged_and_deploy_only_is_privileged():
     assert 'permissions:\n      contents: read' in build
     assert 'pages: write' not in build
     assert 'id-token: write' not in build
-    assert 'uv pip install --require-hashes -r requirements-graph.txt' in build
+    assert 'python3 scripts/prepare_pages.py' in build
     assert 'needs: build' in deploy
     assert 'permissions:\n      pages: write\n      id-token: write' in deploy
-    assert 'graphify update .' not in deploy
+    assert 'prepare_pages' not in deploy
 
 
 @pytest.mark.parametrize(

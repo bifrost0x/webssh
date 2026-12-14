@@ -40,7 +40,6 @@ def check_canaries(binary, config, directory):
     # Generate nonfunctional token-shaped strings at runtime, never commit them.
     paths = [
         'static/js/app.js', 'static/vendor/xterm/xterm.js',
-        'site/vendor/vis-network-9.1.6/vis-network.min.js',
         'internal/config/testdata/python_env.jsonl',
         'internal/ssh/client/keys_test.go', 'internal/vault/parse_test.go',
         'tests/golden/fixture/manifest.json', 'tests/golden/fixture/legacy/manifest.json',

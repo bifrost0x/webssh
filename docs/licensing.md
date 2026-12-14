@@ -22,7 +22,6 @@ does not replace their copyright, permission or attribution notices.
 | Simple Icons platform logos (CC0-1.0, except the marks listed below) | `static/icons/platforms/LICENSE.md`, upstream and per-logo sources in `static/icons/platforms/provenance.json` |
 | Simple Icons service logos (CC0-1.0) | `static/icons/services/LICENSE.md`, upstream and per-logo sources in `static/icons/services/provenance.json` |
 | Terminal fonts | `static/vendor/terminal-fonts/licenses/` and its `README.md` |
-| Website code graph (vis-network) | `site/vendor/vis-network-9.1.6/LICENSE-APACHE-2.0`, `LICENSE-MIT` |
 | Go modules linked into the binary | `THIRD-PARTY-NOTICES`, checked against the build list by `go test ./internal/architecture` |
 | go-smb2 (SMB client, modified fork, BSD-2-Clause) | `third_party/go-smb2/LICENSE`, repeated in `THIRD-PARTY-NOTICES`; changes in `third_party/README.md` |
 
@@ -47,9 +46,8 @@ copies. The application image includes `LICENSE`, `THIRD-PARTY-NOTICES` and
 `NOTICE` under `/app`; the frontend vendor notices are embedded in the binary
 with their assets and served below `/static/vendor/`. Release binaries ship
 `LICENSE`, `NOTICE` and `THIRD-PARTY-NOTICES` in their archive. The website
-code graph ships its own vendor directory, the project notices at its root,
-and the Material Icons license alongside the font in
-`assets/material-icons-LICENSE`.
+ships the project notices at its root and the Material Icons license
+alongside the font in `assets/material-icons-LICENSE`.
 
 The CI license check validates the project declarations and complete retained
 license texts. The container checks verify that the runtime notices match the

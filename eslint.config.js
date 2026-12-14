@@ -14,7 +14,7 @@ const rules = {
 
 module.exports = [
   {
-    ignores: ['site/vendor/**', '**/node_modules/**', '.test-run.tmp/**', 'internal/httpapi/webassets/**'],
+    ignores: ['**/node_modules/**', '.test-run.tmp/**', 'internal/httpapi/webassets/**'],
   },
   {
     // Page scripts, served as classic scripts.

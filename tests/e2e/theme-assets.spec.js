@@ -47,6 +47,8 @@ test('login downloads only the selected scene and keeps it behind the form', asy
 });
 
 test('theme scenes follow the selected theme on overview and the window desktop', async ({page}) => {
+    // Two view switches per theme exceed the default budget on a busy runner.
+    test.slow();
     // Volt Mesh shows its image only without motion.
     await page.emulateMedia({reducedMotion: 'reduce'});
     await page.setViewportSize({width: 1440, height: 900});

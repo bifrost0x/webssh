@@ -67,9 +67,8 @@ function Test-TextEqual {
 try {
     Push-Location $projectRoot
     $testLock = New-LockFile -InputFile "requirements-test.in" -LockName "requirements-test.txt"
-    $graphLock = New-LockFile -InputFile "requirements-graph.in" -LockName "requirements-graph.txt"
 
-    foreach ($lock in @($testLock, $graphLock)) {
+    foreach ($lock in @($testLock)) {
         $committedLock = Join-Path $projectRoot (Split-Path $lock -Leaf)
         if ($Check) {
             if (-not (Test-TextEqual -Expected $committedLock -Actual $lock)) {

@@ -20,11 +20,6 @@ regexes = ['''^t\.(?:TwoKeyMap=void|Sequencer=t\.Throttler=void)$''']
 
 [[rules.allowlists]]
 condition = "AND"
-paths = ['''(^|/)site/vendor/vis-network-9\.1\.6/vis-network\.min\.js$''']
-regexes = ['''^_getDistanceToBezierEdge2$''']
-
-[[rules.allowlists]]
-condition = "AND"
 paths = ['''(^|/)internal/migrate/legacy/sshkeys\.go$''']
 regexes = ['''^0123456789abcdef$''']
 

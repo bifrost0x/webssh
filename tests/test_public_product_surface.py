@@ -14,7 +14,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES_WORKFLOW = ROOT / '.github/workflows/graph-pages.yml'
+PAGES_WORKFLOW = ROOT / '.github/workflows/pages.yml'
 LANDING_PAGE = ROOT / 'site/index.html'
 
 
@@ -31,6 +31,32 @@ class Page(HTMLParser):
         return {attrs.get('href') for tag, attrs in self.tags if tag == 'a'}
 
 
+class InlineScripts(HTMLParser):
+    def __init__(self, text):
+        super().__init__()
+        self.bodies = []
+        self._open = False
+        self.feed(text)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'script' and 'src' not in dict(attrs):
+            self._open = True
+            self.bodies.append('')
+
+    def handle_data(self, data):
+        if self._open:
+            self.bodies[-1] += data
+
+    def handle_endtag(self, tag):
+        if tag == 'script':
+            self._open = False
+
+
+def inline_scripts(html):
+    return InlineScripts(html).bodies
+
+
 def packager():
     path = ROOT / 'scripts/prepare_pages.py'
     assert path.is_file(), 'Missing reproducible Pages packager'
@@ -42,29 +68,19 @@ def packager():
 
 @pytest.fixture
 def built_site(tmp_path):
-    graph = tmp_path / 'graph.html'
-    graph.write_text('''<!doctype html><html><head><title>Code graph</title>
-<script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js" integrity="sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"></script>
-<style>#sidebar { width: 280px; }</style></head><body><div id="graph"></div>
-<input type="checkbox" id="select-all-cb" checked onchange="toggleAllCommunities(!this.checked)">
-<script>window.graphReady = true;</script></body></html>''', encoding='utf-8')
     output = tmp_path / 'public'
-    packager().prepare_pages(ROOT, graph, output)
+    packager().prepare_pages(ROOT, output)
     return output
 
 
-def test_pages_workflow_publishes_product_root_and_code_graph_subpath():
-    assert 'python scripts/prepare_pages.py' in PAGES_WORKFLOW.read_text(encoding='utf-8')
+def test_pages_workflow_builds_the_site_with_the_packager():
+    assert 'python3 scripts/prepare_pages.py' in PAGES_WORKFLOW.read_text(encoding='utf-8')
 
 
 def test_security_txt_names_the_private_reporting_channels(tmp_path):
     from datetime import datetime, timezone
-    graph = tmp_path / 'graph.html'
-    graph.write_text('''<!doctype html><html><head><title>Code graph</title>
-<script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js" integrity="sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"></script>
-</head><body><input type="checkbox" id="select-all-cb" checked></body></html>''', encoding='utf-8')
     output = tmp_path / 'public'
-    packager().prepare_pages(ROOT, graph, output, now=datetime(2026, 12, 12, 8, 30, tzinfo=timezone.utc))
+    packager().prepare_pages(ROOT, output, now=datetime(2026, 12, 12, 8, 30, tzinfo=timezone.utc))
     fields = {}
     for line in (output / '.well-known/security.txt').read_text(encoding='utf-8').splitlines():
         name, value = line.split(': ', 1)
@@ -88,15 +104,6 @@ def test_packaged_site_preserves_project_and_font_license_notices(built_site):
     assert (built_site / 'assets/material-icons-LICENSE').read_bytes() == (
         ROOT / 'static/vendor/material-icons/LICENSE'
     ).read_bytes()
-    for name in ('LICENSE-APACHE-2.0', 'LICENSE-MIT'):
-        relative = Path('vendor/vis-network-9.1.6') / name
-        assert (built_site / relative).read_bytes() == (ROOT / 'site' / relative).read_bytes()
-
-
-def test_code_graph_excludes_vendored_runtime_dependencies():
-    patterns = set((ROOT / '.graphifyignore').read_text(encoding='utf-8').splitlines())
-    assert '/static/vendor/' in patterns
-    assert '/site/vendor/' in patterns
 
 
 def test_product_landing_page_uses_current_connection_terminology():
@@ -105,7 +112,7 @@ def test_product_landing_page_uses_current_connection_terminology():
         assert obsolete_label not in text
 
 
-@pytest.mark.parametrize('page_name', ['index.html', 'features.html', 'demo.html', 'self-hosting.html', 'security.html', 'impressum.html', 'privacy.html', 'code-graph/index.html'])
+@pytest.mark.parametrize('page_name', ['index.html', 'features.html', 'demo.html', 'self-hosting.html', 'security.html', 'impressum.html', 'privacy.html'])
 def test_packaged_pages_have_reachable_legal_links_and_local_assets(built_site, page_name):
     path = built_site / page_name
     page = Page(path.read_text(encoding='utf-8'))
@@ -125,50 +132,6 @@ def test_packaged_pages_have_reachable_legal_links_and_local_assets(built_site, 
                 assert target.exists(), link
     assert any(attrs.get('name') == 'referrer' and attrs.get('content') == 'no-referrer'
                for tag, attrs in page.tags if tag == 'meta')
-
-
-def test_packaged_graph_uses_local_vendor_and_restricts_network_access(built_site):
-    graph = (built_site / 'code-graph/index.html').read_text(encoding='utf-8')
-    assert 'https://unpkg.com/' not in graph
-    assert '../vendor/vis-network-9.1.6/vis-network.min.js' in graph
-    assert "connect-src 'none'" in graph
-    assert "'sha256-" in graph
-
-
-def test_packager_rejects_unexpected_graph_runtime(built_site, tmp_path):
-    graph = tmp_path / 'bad-graph.html'
-    graph.write_text('<html><head><script src="https://other.example/script.js"></script></head><body></body></html>', encoding='utf-8')
-    with pytest.raises(ValueError, match='vis-network'):
-        packager().prepare_pages(ROOT, graph, tmp_path / 'rejected')
-
-
-def test_packaged_vendor_bytes_match_graph_integrity_on_windows(built_site):
-    graph = Page((built_site / 'code-graph/index.html').read_text(encoding='utf-8'))
-    script = next(attrs for tag, attrs in graph.tags if tag == 'script' and attrs.get('integrity'))
-    runtime = (built_site / 'code-graph' / script['src']).read_bytes()
-    digest = base64.b64encode(hashlib.sha384(runtime).digest()).decode('ascii')
-    assert script['integrity'] == 'sha384-' + digest
-
-
-def test_graph_script_hash_uses_html_parser_end_tag_rules(tmp_path):
-    body = 'window.graphReady = true;'
-    graph = tmp_path / 'graph.html'
-    graph.write_text('''<html><head>
-<script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js"></script>
-</head><body><script>''' + body + '</script\t\n bar></body></html>', encoding='utf-8')
-    output = tmp_path / 'public'
-    packager().prepare_pages(ROOT, graph, output)
-    html = (output / 'code-graph/index.html').read_text(encoding='utf-8')
-    digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode('ascii')
-    assert "'sha256-" + digest + "'" in html
-
-
-def test_packaged_graph_preserves_select_all_and_mobile_style_override(built_site):
-    graph = (built_site / 'code-graph/index.html').read_text(encoding='utf-8')
-    assert 'onchange=' not in graph
-    assert '<script src="../graph.js" defer></script>' in graph
-    assert graph.index('../graph.css') > graph.index('</style>')
-    assert 'toggleAllCommunities' in (built_site / 'graph.js').read_text(encoding='utf-8')
 
 
 def test_published_site_uses_the_fixed_capture_theme_logo_and_accent(built_site):
@@ -256,11 +219,9 @@ def test_search_metadata_matches_canonical_content_and_csp(built_site):
         assert meta['og:image'] == meta['twitter:image']
         assert (built_site / urlsplit(meta['og:image']).path.lstrip('/')).is_file()
         assert meta['robots'] == 'index, follow, max-image-preview:large'
-        assets = module.RuntimeAssets()
-        assets.feed(text)
-        assets.close()
-        assert len(assets.inline_scripts) == 1
-        body = assets.inline_scripts[0]
+        scripts = inline_scripts(text)
+        assert len(scripts) == 1
+        body = scripts[0]
         schema = json.loads(body)
         assert schema['@context'] == 'https://schema.org'
         webpage = next(node for node in schema['@graph'] if node['@type'] == 'WebPage')
@@ -292,9 +253,6 @@ def test_sitemap_and_robots_include_only_canonical_authored_pages(built_site):
     assert 'Sitemap: https://getwebssh.com/sitemap.xml' in robots
     assert 'User-agent: *\nAllow: /' in robots
     assert 'Disallow:' not in robots
-    graph = Page((built_site / 'code-graph/index.html').read_text(encoding='utf-8'))
-    assert any(attrs.get('name') == 'robots' and attrs.get('content') == 'noindex, follow'
-               for tag, attrs in graph.tags if tag == 'meta')
 
 
 def test_internal_links_and_fragments_resolve_and_doc_links_exist(built_site):
@@ -364,9 +322,7 @@ def test_demo_video_is_self_hosted_and_has_text_alternatives(built_site):
 
 def test_demo_video_metadata_matches_the_published_media(built_site):
     html = (built_site / 'demo.html').read_text(encoding='utf-8')
-    assets = packager().RuntimeAssets()
-    assets.feed(html)
-    nodes = json.loads(assets.inline_scripts[0])['@graph']
+    nodes = json.loads(inline_scripts(html)[0])['@graph']
     video = next(node for node in nodes if node['@type'] == 'VideoObject')
     webpage = next(node for node in nodes if node['@type'] == 'WebPage')
     assert webpage['mainEntity'] == {'@id': video['@id']}

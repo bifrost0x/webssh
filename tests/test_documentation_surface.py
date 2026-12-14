@@ -358,7 +358,7 @@ def test_readme_starts_with_the_quick_start():
 
 
 def test_readme_keeps_the_badges_short():
-    """A handful of badges for users; the code graph is linked in the text."""
+    """A handful of badges for users."""
     readme = README.read_text(encoding="utf-8")
     badges = readme[:readme.index("## Quick Start")].count("<img src=\"https://")
     assert badges <= 7
@@ -613,12 +613,11 @@ def test_wiki_documents_command_set_lifecycle_and_upgrade_behavior():
 
 
 def test_readme_exposes_the_public_product_entry_points():
-    """Users can reach the package, product site, and separate code graph."""
+    """Users can reach the package and the product site."""
     readme = README.read_text(encoding="utf-8")
     for public_url in (
         "https://github.com/bifrost0x/webssh/pkgs/container/webssh",
         "https://getwebssh.com/",
-        "https://getwebssh.com/code-graph/",
     ):
         assert public_url in readme
 
