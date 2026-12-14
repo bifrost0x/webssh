@@ -6,7 +6,6 @@ import importlib.util
 import json
 from html.parser import HTMLParser
 from pathlib import Path
-import re
 import shutil
 from urllib.parse import parse_qs, unquote, urlsplit
 from xml.etree import ElementTree
@@ -32,8 +31,30 @@ class Page(HTMLParser):
         return {attrs.get('href') for tag, attrs in self.tags if tag == 'a'}
 
 
+class InlineScripts(HTMLParser):
+    def __init__(self, text):
+        super().__init__()
+        self.bodies = []
+        self._open = False
+        self.feed(text)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'script' and 'src' not in dict(attrs):
+            self._open = True
+            self.bodies.append('')
+
+    def handle_data(self, data):
+        if self._open:
+            self.bodies[-1] += data
+
+    def handle_endtag(self, tag):
+        if tag == 'script':
+            self._open = False
+
+
 def inline_scripts(html):
-    return re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, re.S)
+    return InlineScripts(html).bodies
 
 
 def packager():
