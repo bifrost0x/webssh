@@ -62,11 +62,20 @@
   },
   "sys-014": {
     "topic": "services",
-    "needs": "systemd"
+    "needs": "systemd",
+    "command": "systemctl status",
+    "parameters": "service-name --no-pager",
+    "safety": {
+      "impact": "read-only",
+      "tool": "systemctl",
+      "command": "systemctl status",
+      "parameters": "service-name --no-pager"
+    }
   },
   "sys-015": {
     "topic": "logs",
-    "needs": "systemd"
+    "needs": "systemd",
+    "sudo": true
   },
   "sys-016": {
     "topic": "disk"
@@ -123,7 +132,12 @@
     "topic": "network"
   },
   "net-004": {
-    "topic": "network"
+    "topic": "network",
+    "os": [
+      "linux",
+      "macos",
+      "bsd"
+    ]
   },
   "net-005": {
     "topic": "network"
@@ -141,7 +155,12 @@
     "topic": "network"
   },
   "net-010": {
-    "topic": "network"
+    "topic": "network",
+    "os": [
+      "linux",
+      "macos",
+      "bsd"
+    ]
   },
   "net-011": {
     "topic": "network"
@@ -220,7 +239,8 @@
     "topic": "network"
   },
   "net-032": {
-    "topic": "network"
+    "topic": "network",
+    "sudo": true
   },
   "net-033": {
     "topic": "network"
@@ -254,10 +274,18 @@
     "topic": "network"
   },
   "net-043": {
-    "topic": "network"
+    "topic": "network",
+    "os": [
+      "linux",
+      "macos",
+      "bsd"
+    ]
   },
   "net-044": {
-    "topic": "network"
+    "topic": "network",
+    "os": [
+      "linux"
+    ]
   },
   "net-045": {
     "topic": "network"
@@ -271,13 +299,22 @@
   "net-048": {
     "topic": "network",
     "needs": "systemd",
-    "sudo": true
+    "sudo": true,
+    "command": "resolvectl",
+    "parameters": "flush-caches",
+    "safety": {
+      "impact": "changes-system",
+      "tool": "resolvectl",
+      "command": "resolvectl",
+      "parameters": "flush-caches"
+    }
   },
   "net-049": {
     "topic": "network"
   },
   "net-050": {
-    "topic": "network"
+    "topic": "network",
+    "sudo": true
   },
   "net-051": {
     "topic": "network"
@@ -412,7 +449,11 @@
     "topic": "files"
   },
   "file-043": {
-    "topic": "files"
+    "topic": "files",
+    "os": [
+      "linux"
+    ],
+    "needs": "apt"
   },
   "file-044": {
     "topic": "files"
@@ -424,22 +465,44 @@
     "topic": "files"
   },
   "file-047": {
-    "topic": "files"
+    "topic": "files",
+    "os": [
+      "linux"
+    ]
   },
   "file-048": {
     "topic": "files"
   },
   "file-049": {
-    "topic": "files"
+    "topic": "files",
+    "os": [
+      "linux"
+    ]
   },
   "file-050": {
     "topic": "files"
   },
   "file-051": {
-    "topic": "files"
+    "topic": "files",
+    "command": "base64",
+    "parameters": "< filename",
+    "safety": {
+      "impact": "read-only",
+      "tool": "base64",
+      "command": "base64",
+      "parameters": "< filename"
+    }
   },
   "file-052": {
-    "topic": "files"
+    "topic": "files",
+    "command": "base64",
+    "parameters": "-d < filename",
+    "safety": {
+      "impact": "read-only",
+      "tool": "base64",
+      "command": "base64",
+      "parameters": "-d < filename"
+    }
   },
   "file-053": {
     "topic": "files"
@@ -459,13 +522,32 @@
     "sudo": true
   },
   "file-058": {
-    "topic": "files"
+    "topic": "files",
+    "command": "find",
+    "parameters": "/ -perm -4000 2>/dev/null",
+    "safety": {
+      "impact": "read-only",
+      "tool": "find",
+      "command": "find",
+      "parameters": "/ -perm -4000 2>/dev/null"
+    }
   },
   "file-059": {
-    "topic": "files"
+    "topic": "files",
+    "command": "find",
+    "parameters": "/ -perm -002 2>/dev/null",
+    "safety": {
+      "impact": "read-only",
+      "tool": "find",
+      "command": "find",
+      "parameters": "/ -perm -002 2>/dev/null"
+    }
   },
   "file-060": {
-    "topic": "files"
+    "topic": "files",
+    "os": [
+      "linux"
+    ]
   },
   "docker-001": {
     "topic": "docker"
@@ -513,10 +595,26 @@
     "topic": "docker"
   },
   "docker-016": {
-    "topic": "docker"
+    "topic": "docker",
+    "command": "docker compose up",
+    "parameters": "-d",
+    "safety": {
+      "impact": "changes-system",
+      "tool": "docker",
+      "command": "docker compose up",
+      "parameters": "-d"
+    }
   },
   "docker-017": {
-    "topic": "docker"
+    "topic": "docker",
+    "command": "docker compose down",
+    "parameters": "",
+    "safety": {
+      "impact": "changes-system",
+      "tool": "docker",
+      "command": "docker compose down",
+      "parameters": ""
+    }
   },
   "docker-018": {
     "topic": "docker"
@@ -543,7 +641,15 @@
     "topic": "docker"
   },
   "docker-026": {
-    "topic": "docker"
+    "topic": "docker",
+    "command": "docker export",
+    "parameters": "-o backup.tar container",
+    "safety": {
+      "impact": "changes-system",
+      "tool": "docker",
+      "command": "docker export",
+      "parameters": "-o backup.tar container"
+    }
   },
   "docker-027": {
     "topic": "docker"
@@ -654,16 +760,48 @@
     "topic": "database"
   },
   "db-003": {
-    "topic": "database"
+    "topic": "database",
+    "command": "mysqldump",
+    "parameters": "-u user -p --result-file=backup.sql db",
+    "safety": {
+      "impact": "changes-system",
+      "tool": "mysqldump",
+      "command": "mysqldump",
+      "parameters": "-u user -p --result-file=backup.sql db"
+    }
   },
   "db-004": {
-    "topic": "database"
+    "topic": "database",
+    "command": "mysql",
+    "parameters": "-u user -p db -e \"source backup.sql\"",
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "mysql",
+      "command": "mysql",
+      "parameters": "-u user -p db -e \"source backup.sql\""
+    }
   },
   "db-005": {
-    "topic": "database"
+    "topic": "database",
+    "command": "pg_dump",
+    "parameters": "-U user -f backup.sql db",
+    "safety": {
+      "impact": "changes-system",
+      "tool": "pg_dump",
+      "command": "pg_dump",
+      "parameters": "-U user -f backup.sql db"
+    }
   },
   "db-006": {
-    "topic": "database"
+    "topic": "database",
+    "command": "psql",
+    "parameters": "-U user -d db -f backup.sql",
+    "safety": {
+      "impact": "deletes-data",
+      "tool": "psql",
+      "command": "psql",
+      "parameters": "-U user -d db -f backup.sql"
+    }
   },
   "db-007": {
     "topic": "database"
@@ -678,16 +816,40 @@
     "topic": "database"
   },
   "db-011": {
-    "topic": "database"
+    "topic": "database",
+    "command": "mysql",
+    "parameters": "-u user -p -e \"SHOW DATABASES;\"",
+    "safety": {
+      "impact": "read-only",
+      "tool": "mysql",
+      "command": "mysql",
+      "parameters": "-u user -p -e \"SHOW DATABASES;\""
+    }
   },
   "db-012": {
     "topic": "database"
   },
   "db-013": {
-    "topic": "database"
+    "topic": "database",
+    "command": "redis-cli",
+    "parameters": "KEYS \"*\"",
+    "safety": {
+      "impact": "changes-system",
+      "tool": "redis-cli",
+      "command": "redis-cli",
+      "parameters": "KEYS \"*\""
+    }
   },
   "db-014": {
-    "topic": "database"
+    "topic": "database",
+    "command": "mongosh",
+    "parameters": "--eval \"show dbs\"",
+    "safety": {
+      "impact": "read-only",
+      "tool": "mongosh",
+      "command": "mongosh",
+      "parameters": "--eval \"show dbs\""
+    }
   },
   "db-015": {
     "topic": "database"
@@ -735,7 +897,15 @@
     "needs": "brew"
   },
   "mac-008": {
-    "topic": "network"
+    "topic": "network",
+    "command": "sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder",
+    "parameters": "",
+    "safety": {
+      "impact": "changes-system",
+      "tool": "sudo",
+      "command": "sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder",
+      "parameters": ""
+    }
   },
   "mac-009": {
     "topic": "system"
@@ -781,13 +951,15 @@
     "topic": "users"
   },
   "user-012": {
-    "topic": "users"
+    "topic": "users",
+    "sudo": true
   },
   "user-013": {
     "topic": "users"
   },
   "user-014": {
-    "topic": "users"
+    "topic": "users",
+    "sudo": true
   },
   "user-015": {
     "topic": "users",
@@ -821,16 +993,36 @@
     "topic": "network"
   },
   "ssh-010": {
-    "topic": "network"
+    "topic": "network",
+    "os": [
+      "linux",
+      "macos",
+      "bsd"
+    ]
   },
   "ssh-011": {
-    "topic": "network"
+    "topic": "network",
+    "os": [
+      "linux",
+      "macos",
+      "bsd"
+    ]
   },
   "ssh-012": {
-    "topic": "network"
+    "topic": "network",
+    "os": [
+      "linux",
+      "macos",
+      "bsd"
+    ]
   },
   "ssh-013": {
-    "topic": "network"
+    "topic": "network",
+    "os": [
+      "linux",
+      "macos",
+      "bsd"
+    ]
   },
   "ssh-014": {
     "topic": "network"
@@ -882,7 +1074,10 @@
     "topic": "processes"
   },
   "perf-014": {
-    "topic": "processes"
+    "topic": "processes",
+    "os": [
+      "linux"
+    ]
   },
   "perf-015": {
     "topic": "system"
@@ -945,7 +1140,11 @@
     "topic": "system"
   },
   "cron-005": {
-    "topic": "system"
+    "topic": "system",
+    "os": [
+      "linux",
+      "bsd"
+    ]
   },
   "web-001": {
     "topic": "services",
@@ -965,23 +1164,59 @@
   },
   "web-005": {
     "topic": "services",
-    "needs": "systemd"
+    "needs": "systemd",
+    "command": "systemctl status",
+    "parameters": "nginx --no-pager",
+    "safety": {
+      "impact": "read-only",
+      "tool": "systemctl",
+      "command": "systemctl status",
+      "parameters": "nginx --no-pager"
+    }
   },
   "web-006": {
     "topic": "services",
-    "needs": "systemd"
+    "needs": "apt",
+    "command": "systemctl status",
+    "parameters": "apache2 --no-pager",
+    "safety": {
+      "impact": "read-only",
+      "tool": "systemctl",
+      "command": "systemctl status",
+      "parameters": "apache2 --no-pager"
+    }
   },
   "web-007": {
-    "topic": "logs"
+    "topic": "logs",
+    "os": [
+      "linux",
+      "bsd"
+    ],
+    "sudo": true
   },
   "web-008": {
-    "topic": "logs"
+    "topic": "logs",
+    "os": [
+      "linux",
+      "bsd"
+    ],
+    "sudo": true
   },
   "web-009": {
-    "topic": "logs"
+    "topic": "logs",
+    "os": [
+      "linux"
+    ],
+    "sudo": true,
+    "needs": "apt"
   },
   "web-010": {
-    "topic": "logs"
+    "topic": "logs",
+    "os": [
+      "linux"
+    ],
+    "sudo": true,
+    "needs": "apt"
   },
   "kernel-001": {
     "topic": "system",
@@ -991,7 +1226,8 @@
     "topic": "system"
   },
   "kernel-003": {
-    "topic": "logs"
+    "topic": "logs",
+    "sudo": true
   },
   "kernel-004": {
     "topic": "system",
@@ -1410,11 +1646,13 @@
   "log-journal-errors": {
     "topic": "logs",
     "needs": "systemd",
+    "sudo": true,
     "featured": true
   },
   "log-journal-follow": {
     "topic": "logs",
-    "needs": "systemd"
+    "needs": "systemd",
+    "sudo": true
   },
   "log-journal-size": {
     "topic": "logs",
@@ -1426,6 +1664,10 @@
     "sudo": true
   },
   "log-messages": {
+    "topic": "logs",
+    "sudo": true
+  },
+  "log-bsd": {
     "topic": "logs"
   },
   "log-mac": {
@@ -1495,6 +1737,12 @@
   "net-win-flushdns": {
     "topic": "network"
   },
+  "net-win-tracert": {
+    "topic": "network"
+  },
+  "net-win-headers": {
+    "topic": "network"
+  },
   "net-win-routes": {
     "topic": "network"
   },
@@ -1529,12 +1777,6 @@
   },
   "user-win-me": {
     "topic": "users"
-  },
-  "docker-compose-up": {
-    "topic": "docker"
-  },
-  "docker-compose-down": {
-    "topic": "docker"
   },
   "docker-compose-pull": {
     "topic": "docker"
@@ -1727,7 +1969,7 @@
     "featured": true,
     "steps": [
       "docker-compose-pull",
-      "docker-compose-up"
+      "docker-016"
     ]
   },
   "ready-docker-overview": {

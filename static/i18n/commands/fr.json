@@ -1647,6 +1647,10 @@
     "name": "Journal système récent",
     "description": "Affiche les entrées les plus récentes du journal système"
   },
+  "log-bsd": {
+    "name": "Journal système récent",
+    "description": "Affiche les entrées les plus récentes du journal système"
+  },
   "log-mac": {
     "name": "Journal système récent",
     "description": "Affiche les entrées les plus récentes du journal système"
@@ -1723,6 +1727,14 @@
     "name": "Vider le cache DNS",
     "description": "Vide le cache du résolveur DNS"
   },
+  "net-win-tracert": {
+    "name": "Tracer la route",
+    "description": "Affiche le chemin des paquets vers un hôte"
+  },
+  "net-win-headers": {
+    "name": "En-têtes HTTP",
+    "description": "Récupère uniquement les en-têtes de réponse d'une URL"
+  },
   "net-win-routes": {
     "name": "Table de routage",
     "description": "Affiche la table de routage"
@@ -1766,14 +1778,6 @@
   "user-win-me": {
     "name": "Utilisateur actuel et groupes",
     "description": "Affiche l'utilisateur actuel avec ses groupes et privilèges"
-  },
-  "docker-compose-up": {
-    "name": "Compose Up",
-    "description": "Crée et démarre les services du projet Compose"
-  },
-  "docker-compose-down": {
-    "name": "Compose Down",
-    "description": "Arrête et supprime les conteneurs du projet Compose"
   },
   "docker-compose-pull": {
     "name": "Compose Pull",

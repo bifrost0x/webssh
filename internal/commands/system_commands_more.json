@@ -110,7 +110,7 @@
   {
     "id": "pkg-apt-reboot-needed",
     "name": "Reboot Required?",
-    "command": "cat /var/run/reboot-required",
+    "command": "cat /var/run/reboot-required 2>/dev/null || echo \"No reboot required\"",
     "parameters": "",
     "description": "Show whether installed updates need a reboot",
     "os": [
@@ -121,7 +121,7 @@
     "safety": {
       "impact": "read-only",
       "tool": "cat",
-      "command": "cat /var/run/reboot-required",
+      "command": "cat /var/run/reboot-required 2>/dev/null || echo \"No reboot required\"",
       "parameters": ""
     }
   },
@@ -1263,7 +1263,7 @@
     "id": "svc-systemd-failed",
     "name": "Failed Services",
     "command": "systemctl",
-    "parameters": "--failed",
+    "parameters": "--failed --no-pager",
     "description": "List the services that failed",
     "os": [
       "linux"
@@ -1274,7 +1274,7 @@
       "impact": "read-only",
       "tool": "systemctl",
       "command": "systemctl",
-      "parameters": "--failed"
+      "parameters": "--failed --no-pager"
     }
   },
   {
@@ -1640,7 +1640,7 @@
   {
     "id": "svc-win-list",
     "name": "List Services",
-    "command": "sc query",
+    "command": "sc.exe query",
     "parameters": "",
     "description": "List the services and their state",
     "os": [
@@ -1650,15 +1650,15 @@
     "isSystem": true,
     "safety": {
       "impact": "read-only",
-      "tool": "sc",
-      "command": "sc query",
+      "tool": "sc.exe",
+      "command": "sc.exe query",
       "parameters": ""
     }
   },
   {
     "id": "svc-win-status",
     "name": "Service Status",
-    "command": "sc query",
+    "command": "sc.exe query",
     "parameters": "service-name",
     "description": "Show the status of a Windows service",
     "os": [
@@ -1668,8 +1668,8 @@
     "isSystem": true,
     "safety": {
       "impact": "read-only",
-      "tool": "sc",
-      "command": "sc query",
+      "tool": "sc.exe",
+      "command": "sc.exe query",
       "parameters": "service-name"
     }
   },
@@ -1784,11 +1784,28 @@
   {
     "id": "log-messages",
     "name": "Recent System Log",
+    "command": "sh -c 'tail -n 50 /var/log/syslog 2>/dev/null || tail -n 50 /var/log/messages 2>/dev/null || echo \"No text log found\"'",
+    "parameters": "",
+    "description": "Show the most recent system log entries",
+    "os": [
+      "linux"
+    ],
+    "category": "system",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "sh",
+      "command": "sh -c 'tail -n 50 /var/log/syslog 2>/dev/null || tail -n 50 /var/log/messages 2>/dev/null || echo \"No text log found\"'",
+      "parameters": ""
+    }
+  },
+  {
+    "id": "log-bsd",
+    "name": "Recent System Log",
     "command": "tail",
     "parameters": "-n 50 /var/log/messages",
     "description": "Show the most recent system log entries",
     "os": [
-      "linux",
       "bsd"
     ],
     "category": "system",
@@ -2147,6 +2164,42 @@
     }
   },
   {
+    "id": "net-win-tracert",
+    "name": "Trace Route",
+    "command": "tracert",
+    "parameters": "hostname",
+    "description": "Show the route packets take to a host",
+    "os": [
+      "windows"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "tracert",
+      "command": "tracert",
+      "parameters": "hostname"
+    }
+  },
+  {
+    "id": "net-win-headers",
+    "name": "HTTP Headers",
+    "command": "curl.exe",
+    "parameters": "-I URL",
+    "description": "Fetch only the response headers of a URL",
+    "os": [
+      "windows"
+    ],
+    "category": "network",
+    "isSystem": true,
+    "safety": {
+      "impact": "read-only",
+      "tool": "curl.exe",
+      "command": "curl.exe",
+      "parameters": "-I URL"
+    }
+  },
+  {
     "id": "net-win-routes",
     "name": "Routing Table",
     "command": "route",
@@ -2342,42 +2395,6 @@
       "tool": "whoami",
       "command": "whoami",
       "parameters": "/all"
-    }
-  },
-  {
-    "id": "docker-compose-up",
-    "name": "Compose Up",
-    "command": "docker compose up",
-    "parameters": "-d",
-    "description": "Create and start the services of the Compose project",
-    "os": [
-      "all"
-    ],
-    "category": "docker",
-    "isSystem": true,
-    "safety": {
-      "impact": "changes-system",
-      "tool": "docker",
-      "command": "docker compose up",
-      "parameters": "-d"
-    }
-  },
-  {
-    "id": "docker-compose-down",
-    "name": "Compose Down",
-    "command": "docker compose down",
-    "parameters": "",
-    "description": "Stop and remove the containers of the Compose project",
-    "os": [
-      "all"
-    ],
-    "category": "docker",
-    "isSystem": true,
-    "safety": {
-      "impact": "changes-system",
-      "tool": "docker",
-      "command": "docker compose down",
-      "parameters": ""
     }
   },
   {
@@ -2653,7 +2670,7 @@
   {
     "id": "ready-systemd-restart",
     "name": "Restart Service and Show Status",
-    "command": "systemctl restart service-name && systemctl status service-name",
+    "command": "systemctl restart service-name && systemctl status service-name --no-pager",
     "parameters": "",
     "description": "Restart a service, then show whether it came up",
     "os": [
@@ -2664,14 +2681,14 @@
     "safety": {
       "impact": "changes-system",
       "tool": "systemctl",
-      "command": "systemctl restart service-name && systemctl status service-name",
+      "command": "systemctl restart service-name && systemctl status service-name --no-pager",
       "parameters": ""
     }
   },
   {
     "id": "ready-systemd-failed",
     "name": "What Failed and Why",
-    "command": "systemctl --failed && journalctl -p err -b --no-pager",
+    "command": "systemctl --failed --no-pager && journalctl -p err -b --no-pager",
     "parameters": "",
     "description": "List the failed services and the errors logged since boot",
     "os": [
@@ -2682,7 +2699,7 @@
     "safety": {
       "impact": "read-only",
       "tool": "systemctl",
-      "command": "systemctl --failed && journalctl -p err -b --no-pager",
+      "command": "systemctl --failed --no-pager && journalctl -p err -b --no-pager",
       "parameters": ""
     }
   },

@@ -144,11 +144,21 @@
         ];
         const needle = String(query || '').trim().toLocaleLowerCase();
         if (!needle) return entries;
-        return entries.filter(entry => (
-            `${entry.name} ${entry.description} ${entry.preview}`
-                .toLocaleLowerCase()
-                .includes(needle)
-        ));
+        // Command sets stay ahead of commands. Within each the best match is
+        // first: the name, then the command, then the description; among
+        // equals a ready combination leads. The sort is stable.
+        const rank = entry => {
+            const name = String(entry.name || '').toLocaleLowerCase();
+            if (name.startsWith(needle)) return 0;
+            if (name.split(/[^\p{L}\p{N}]+/u).some(word => word.startsWith(needle))) return 1;
+            if (name.includes(needle)) return 2;
+            return String(entry.preview || '').toLocaleLowerCase().includes(needle) ? 3 : 4;
+        };
+        return entries
+            .filter(entry => `${entry.name} ${entry.description} ${entry.preview}`.toLocaleLowerCase().includes(needle))
+            .map(entry => [entry.type === 'set' ? 0 : 1, rank(entry), entry.featured ? 0 : 1, entry])
+            .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])
+            .map(([, , , entry]) => entry);
     }
 
     function sessionLabel(session, fallback) {

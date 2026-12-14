@@ -163,3 +163,38 @@ test('the system of a command is matched without regard to case', () => {
     assert.equal(guide.fits({os: ['Windows']}, 'windows'), true);
     assert.equal(guide.fits({os: ['Windows']}, 'debian'), false);
 });
+
+test('a search lists the best match first and a ready combination before its single commands', () => {
+    const found = launcher.buildLauncherEntries(catalog.map(command => ({...command, isSystem: true})), [], 'updat')
+        .filter(entry => guide.fits(entry, 'debian'));
+    const names = found.map(entry => entry.name);
+    assert.equal(found[0].id, 'ready-apt-update');
+    assert.ok(names.indexOf('Update Package Lists') < names.indexOf('Git Submodule Update'));
+    assert.ok(names.indexOf('Git Submodule Update') < names.indexOf('Follow Log'));
+});
+
+test('a check that finds nothing answers instead of failing', () => {
+    assert.match(byId('pkg-apt-reboot-needed').command, /\|\| echo /);
+    assert.match(byId('log-messages').command, /\|\| echo /);
+});
+
+test('a corrected template replaces the original text, system and privileges', () => {
+    const text = id => [byId(id).command, byId(id).parameters].filter(Boolean).join(' ');
+    assert.equal(text('docker-016'), 'docker compose up -d');
+    assert.equal(text('net-048'), 'resolvectl flush-caches');
+    assert.equal(text('sys-014'), 'systemctl status service-name --no-pager');
+    assert.equal(byId('docker-016').safety.command, 'docker compose up');
+    assert.equal(byId('docker-compose-up'), undefined);
+    for (const id of ['net-050', 'user-012', 'log-journal-errors', 'log-messages']) assert.equal(byId(id).sudo, true, id);
+    assert.equal(guide.fits(byId('file-047'), 'macos'), false);
+    assert.equal(guide.fits(byId('file-043'), 'fedora'), false);
+    assert.equal(guide.fits(byId('net-004'), 'windows'), false);
+    assert.equal(guide.fits(byId('net-win-tracert'), 'windows'), true);
+});
+
+test('a template offered on Windows needs no shell redirection or single quotes', () => {
+    for (const command of catalog.filter(command => guide.fits(command, 'windows'))) {
+        const bare = [command.command, command.parameters].join(' ').replace(/"[^"]*"/g, '');
+        assert.doesNotMatch(bare, /[<>']|\$\(/, command.id);
+    }
+});
