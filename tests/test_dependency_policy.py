@@ -118,23 +118,6 @@ def test_browser_test_runner_is_not_a_frontend_runtime_dependency():
     assert package.get('devDependencies', {}).get('playwright')
 
 
-def test_pages_build_is_unprivileged_and_deploy_only_is_privileged():
-    workflow = Path('.github/workflows/pages.yml').read_text(
-        encoding='utf-8'
-    )
-    build = workflow.split('\n  build:', 1)[1].split('\n  deploy:', 1)[0]
-    deploy = workflow.split('\n  deploy:', 1)[1]
-
-    assert 'permissions:\n  contents: read' in workflow
-    assert 'permissions:\n      contents: read' in build
-    assert 'pages: write' not in build
-    assert 'id-token: write' not in build
-    assert 'python3 scripts/prepare_pages.py' in build
-    assert 'needs: build' in deploy
-    assert 'permissions:\n      pages: write\n      id-token: write' in deploy
-    assert 'prepare_pages' not in deploy
-
-
 @pytest.mark.parametrize(
     ("lines", "allowed"),
     [

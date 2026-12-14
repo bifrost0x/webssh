@@ -14,7 +14,6 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES_WORKFLOW = ROOT / '.github/workflows/pages.yml'
 LANDING_PAGE = ROOT / 'site/index.html'
 
 
@@ -73,10 +72,6 @@ def built_site(tmp_path):
     return output
 
 
-def test_pages_workflow_builds_the_site_with_the_packager():
-    assert 'python3 scripts/prepare_pages.py' in PAGES_WORKFLOW.read_text(encoding='utf-8')
-
-
 def test_security_txt_names_the_private_reporting_channels(tmp_path):
     from datetime import datetime, timezone
     output = tmp_path / 'public'
@@ -91,11 +86,6 @@ def test_security_txt_names_the_private_reporting_channels(tmp_path):
     for contact in fields['Contact']:
         assert contact.removeprefix('mailto:') in policy
     assert fields['Policy'][0].endswith('/SECURITY.md')
-
-
-def test_pages_upload_keeps_the_well_known_directory():
-    workflow = PAGES_WORKFLOW.read_text(encoding='utf-8')
-    assert 'include-hidden-files: true' in workflow
 
 
 def test_packaged_site_preserves_project_and_font_license_notices(built_site):

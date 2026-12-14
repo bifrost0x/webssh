@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "eslint": "10.17.0",
-    "playwright": "^1.66.0"
+    "playwright": "^1.66.0",
+    "yaml": "2.9.1"
   }
 }
