@@ -13,8 +13,8 @@ test('assigning a session to another pane moves it and clears the previous targe
             SessionManager.showPaneAssignmentModal(2);
             return id;
         });
-        await page.locator('input[name="pane-0"]').nth(1).locator('..').click();
-        await page.locator('input[name="pane-1"]').nth(1).locator('..').click();
+        await page.locator('input[name="pane-0"]').first().locator('..').click();
+        await page.locator('input[name="pane-1"]').first().locator('..').click();
         await expect(page.locator('input[name="pane-0"][value="__empty__"]')).toBeChecked();
         await page.locator('#applyPaneAssignment').click();
         expect(await page.evaluate(() => SessionManager.paneAssignments)).toEqual([null, id]);

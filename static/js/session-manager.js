@@ -2166,6 +2166,7 @@ const SessionManager = {
         }
 
         list.innerHTML = '';
+        list.dataset.panes = String(targetLayout);
         const allSessions = Object.values(this.sessions);
 
         for (let paneIndex = 0; paneIndex < targetLayout; paneIndex++) {
@@ -2189,15 +2190,6 @@ const SessionManager = {
             const optionsContainer = document.createElement('div');
             optionsContainer.className = 'pane-assignment-options';
 
-            const emptyOption = this.createPaneOption(
-                paneIndex,
-                null,
-                window.i18n ? window.i18n.t('panes.empty') : 'Empty',
-                window.i18n ? window.i18n.t('panes.emptyDesc') : 'Leave this pane empty',
-                tempAssignments[paneIndex] === null
-            );
-            optionsContainer.appendChild(emptyOption);
-
             allSessions.forEach(session => {
                 const label = this.getDisplayLabel(session.id, session.username, session.host);
                 const subtitle = session.connected ?
@@ -2208,17 +2200,29 @@ const SessionManager = {
                     session.id,
                     label,
                     subtitle,
-                    tempAssignments[paneIndex] === session.id
+                    tempAssignments[paneIndex] === session.id,
+                    session.connected ? 'connected' : 'disconnected'
                 );
                 optionsContainer.appendChild(option);
             });
+
+            const emptyOption = this.createPaneOption(
+                paneIndex,
+                null,
+                window.i18n ? window.i18n.t('panes.empty') : 'Empty',
+                window.i18n ? window.i18n.t('panes.emptyDesc') : 'Leave this pane empty',
+                tempAssignments[paneIndex] === null,
+                'empty'
+            );
+            optionsContainer.appendChild(emptyOption);
 
             const newOption = this.createPaneOption(
                 paneIndex,
                 '__new__',
                 window.i18n ? window.i18n.t('panes.newConnection') : '+ Quick Connect',
                 window.i18n ? window.i18n.t('panes.newConnectionDesc') : 'Open Quick Connect for this pane',
-                false
+                false,
+                'new'
             );
             optionsContainer.appendChild(newOption);
 
@@ -2281,9 +2285,11 @@ const SessionManager = {
         }
     },
 
-    createPaneOption(paneIndex, sessionId, title, subtitle, isSelected) {
+    createPaneOption(paneIndex, sessionId, title, subtitle, isSelected, kind) {
         const option = document.createElement('label');
         option.className = 'pane-option' + (isSelected ? ' selected' : '');
+        option.dataset.kind = kind;
+        if (kind === 'empty' || kind === 'new') option.title = subtitle;
 
         const radio = document.createElement('input');
         radio.type = 'radio';

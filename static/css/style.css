@@ -3975,87 +3975,117 @@ select {
     }
 }
 
-.pane-assignment-info {
-    margin-bottom: 20px;
-    padding: 12px 16px;
-    background: var(--bg-secondary);
-    border-radius: 8px;
-    border-left: 3px solid var(--accent-primary);
+#paneAssignmentModal .modal-content {
+    width: min(100%, 860px);
 }
 
-.pane-assignment-info p {
-    margin: 0;
+.pane-assignment-info {
+    margin: 0 0 16px;
+    max-width: 70ch;
     font-size: 13px;
     color: var(--text-secondary);
     line-height: 1.5;
 }
 
+/* The panes are laid out the way the workspace will show them. */
 .pane-assignment-list {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.pane-assignment-list[data-panes="1"] {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .pane-assignment-item {
-    padding: 16px;
-    background: var(--bg-tertiary);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--bg-secondary);
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.18s ease;
+}
+
+.pane-assignment-item:has(.pane-option:not([data-kind="empty"]) input:checked) {
+    border-color: color-mix(in srgb, var(--accent-primary) 55%, var(--border-color));
+}
+
+.pane-assignment-item:has(.pane-option[data-kind="empty"] input:checked) {
+    border-style: dashed;
 }
 
 .pane-assignment-header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-    padding-bottom: 12px;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-tertiary);
     border-bottom: 1px solid var(--border-color);
 }
 
 .pane-number {
-    width: 32px;
-    height: 32px;
-    display: flex;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--accent-primary);
-    color: var(--accent-on-text);
-    border-radius: 6px;
-    font-weight: 700;
-    font-size: 14px;
+    border: 1px solid var(--border-hover);
+    border-radius: 5px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
     flex-shrink: 0;
+}
+
+.pane-assignment-item:has(.pane-option:not([data-kind="empty"]) input:checked) .pane-number {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: var(--accent-on-text);
 }
 
 .pane-assignment-header h4 {
     margin: 0;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--text-secondary);
     flex: 1;
 }
 
 .pane-assignment-options {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 4px;
+    padding: 8px;
+    max-height: min(38vh, 300px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-hover) transparent;
 }
 
 .pane-option {
+    position: relative;
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
-    background: var(--bg-secondary);
-    border: 2px solid transparent;
-    border-radius: 6px;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .pane-option:hover {
     background: var(--bg-hover);
-    border-color: var(--border-hover);
 }
 
 .pane-option.selected {
@@ -4063,21 +4093,54 @@ select {
     background: var(--accent-primary-glow);
 }
 
+.pane-option:has(input:focus-visible) {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
 .pane-option input[type="radio"] {
-    cursor: pointer;
-    accent-color: var(--accent-primary);
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pane-option::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.pane-option[data-kind="connected"]::before {
+    background: var(--success-color);
+}
+
+.pane-option[data-kind="disconnected"]::before {
+    border: 1.5px solid var(--text-muted);
+}
+
+.pane-option.selected::after {
+    content: "check";
+    font-family: "Material Icons";
+    font-size: 16px;
+    line-height: 1;
+    color: var(--accent-primary);
     flex-shrink: 0;
 }
 
 .pane-option-label {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: baseline;
+    gap: 10px;
     flex: 1;
     min-width: 0;
 }
 
 .pane-option-title {
+    flex: 1;
+    min-width: 0;
     font-size: 13px;
     font-weight: 600;
     color: var(--text-primary);
@@ -4087,8 +4150,56 @@ select {
 }
 
 .pane-option-subtitle {
-    font-size: 12px;
+    font-size: 11px;
     color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+/* Leaving the pane empty and connecting anew close the list side by side. */
+.pane-option:is([data-kind="empty"], [data-kind="new"]) {
+    grid-column: auto;
+    justify-content: center;
+    margin-top: 4px;
+    border-color: var(--border-color);
+}
+
+.pane-option:is([data-kind="empty"], [data-kind="new"])::before {
+    content: none;
+}
+
+.pane-option:is([data-kind="empty"], [data-kind="new"]) .pane-option-label {
+    flex: 0 1 auto;
+}
+
+.pane-option:is([data-kind="empty"], [data-kind="new"]) .pane-option-title {
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.pane-option.selected:is([data-kind="empty"], [data-kind="new"]) .pane-option-title {
+    color: var(--text-primary);
+}
+
+/* The dot already says connected; only the exception is spelled out. */
+.pane-option:is([data-kind="empty"], [data-kind="new"], [data-kind="connected"]) .pane-option-subtitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+@media (max-width: 640px) {
+    .pane-assignment-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pane-assignment-item,
+    .pane-option {
+        transition: none;
+    }
 }
 
 #filePreviewModal {
