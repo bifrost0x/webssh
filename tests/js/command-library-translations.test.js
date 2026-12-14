@@ -11,6 +11,7 @@ const systemCommands = ['system_commands.json', 'system_commands_more.json']
 function load({language = 'de', table = null} = {}) {
     const requests = [];
     const window = {
+        CommandGuide: require('../../static/js/command-guide.js'),
         i18n: {t: key => key, getLanguage: () => language},
         addEventListener() {},
         CommandSetManager: {onCommandsChanged() {}},

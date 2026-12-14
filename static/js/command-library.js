@@ -1,7 +1,8 @@
 const CommandLibrary = {
     commands: [],
     filteredCommands: [],
-    currentOs: 'all',
+    // '' follows the active session, 'all' shows everything, else a system of CommandGuide.
+    currentSystem: '',
     currentSource: 'all',
     currentImpact: 'recommended',
     currentTopic: 'all',
@@ -12,7 +13,6 @@ const CommandLibrary = {
     chunkSize: 120,
     pendingSaveCallback: null,
     returnToModalId: null,
-    osManuallySelected: false,
     formEpoch: 0,
     saving: false,
     saveTimer: null,
@@ -54,7 +54,8 @@ const CommandLibrary = {
             event.stopImmediatePropagation();
             this.requestCloseCommandForm();
         }, true);
-        window.addEventListener?.('session-target-os-change', () => this.detectOs());
+        window.addEventListener?.('session-target-os-change', () => this.refreshSystem());
+        window.addEventListener?.('languageChanged', () => this.refreshSystem());
         window.addEventListener?.('languageChanged', () => this.applyLanguage());
     },
 
@@ -140,25 +141,25 @@ const CommandLibrary = {
             }
         });
 
-        document.querySelectorAll('#commandLibraryPanel .os-filter-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                document.querySelectorAll('#commandLibraryPanel .os-filter-btn').forEach(b => b.classList.remove('active'));
-                e.currentTarget.classList.add('active');
-                this.currentOs = e.currentTarget.dataset.os;
-                this.osManuallySelected = true;
-                this.searchCommands(this.searchQuery);
-            });
+        document.getElementById('commandSystemFilter')?.addEventListener('change', event => {
+            this.currentSystem = event.target.value;
+            this.searchCommands(this.searchQuery);
         });
     },
 
     // The order of the topics in the list; own commands without a topic come first.
-    topics: [['custom', 'bookmark_border'], ['system', 'memory'], ['files', 'folder_open'], ['network', 'lan'],
+    topics: [['custom', 'bookmark_border'], ['updates', 'system_update_alt'], ['packages', 'inventory_2'],
+        ['services', 'settings_suggest'], ['logs', 'receipt_long'], ['disk', 'save'], ['processes', 'speed'],
+        ['system', 'memory'], ['users', 'group'], ['network', 'lan'], ['files', 'folder_open'],
         ['docker', 'view_in_ar'], ['database', 'storage'], ['git', 'account_tree']],
     topicOf(command) {
-        return this.topics.some(([topic]) => topic === command.category) ? command.category : 'custom';
+        const name = command.isSystem && command.topic ? command.topic : command.category;
+        return this.topics.some(([topic]) => topic === name) ? name : 'custom';
     },
     topicLabel(topic) {
-        return window.i18n?.t(`commands.category${topic.charAt(0).toUpperCase()}${topic.slice(1)}`) || topic;
+        const category = `commands.category${topic.charAt(0).toUpperCase()}${topic.slice(1)}`;
+        const label = window.i18n?.t(category);
+        return (label && label !== category ? label : window.i18n?.t(`commandTopic.${topic}`)) || topic;
     },
     renderTopics(commands) {
         const mount = document.getElementById('commandTopics');
@@ -260,7 +261,7 @@ const CommandLibrary = {
 
     openLibrary() {
         this.returnToModalId = null;
-        this.detectOs();
+        this.refreshSystem();
         this.loadCommands();
 
         window.CommandWorkspace.open('library', {primary: true});
@@ -294,30 +295,44 @@ const CommandLibrary = {
         this.returnToModalId = null;
     },
 
-    detectOs() {
-        if (this.osManuallySelected) return this.currentOs;
-        const sessionId = window.SessionManager?.getActiveSession?.();
-        const osName = window.WEBSSH_TARGET_OS_BY_SESSION?.[sessionId];
-        const normalized = String(osName || '').toLowerCase();
-        let detected = null;
-        if (/windows|mingw|msys/.test(normalized)) detected = 'windows';
-        else if (/darwin|mac\s?os|os x/.test(normalized)) detected = 'macos';
-        else if (/linux|bsd|ubuntu|debian|fedora|centos|rhel|suse|alpine|arch/.test(normalized)) detected = 'linux';
-        if (!detected) return this.currentOs;
-        const button = document.querySelector(`#commandLibraryPanel .os-filter-btn[data-os="${detected}"]`);
-        if (!button) return this.currentOs;
-        document.querySelectorAll('#commandLibraryPanel .os-filter-btn').forEach(candidate => {
-            candidate.classList.toggle('active', candidate === button);
+    // The system of the active session: the choice made for its host in the
+    // session panel, else what was detected.
+    sessionSystem() {
+        // SessionManager is a script-level constant, not a member of window.
+        const manager = typeof SessionManager !== 'undefined' ? SessionManager : window.SessionManager;
+        const sessionId = manager?.getActiveSession?.();
+        const session = manager?.getSession?.(sessionId);
+        if (!session) return null;
+        const launcher = window.SessionCommandLauncher;
+        launcher?.ensurePreferences?.();
+        const choice = launcher?.systemChoice?.(session);
+        if (choice?.chosen) return choice.chosen === 'all' ? null : choice.chosen;
+        return choice?.detected || window.CommandGuide.systemOfName(window.WEBSSH_TARGET_OS_BY_SESSION?.[sessionId]);
+    },
+
+    // The system a list is narrowed to for a selector value; null narrows nothing.
+    activeSystem(chosen = this.currentSystem) {
+        return chosen === 'all' ? null : chosen || this.sessionSystem();
+    },
+
+    fillSystemFilter(select, chosen) {
+        if (!select) return;
+        window.CommandGuide.fillSelect(select, [this.sessionSystem()], chosen, (key, fallback) => {
+            const text = window.i18n?.t(key);
+            return text && text !== key ? text : fallback;
         });
-        this.currentOs = detected;
+    },
+
+    refreshSystem() {
+        this.fillSystemFilter(document.getElementById('commandSystemFilter'), this.currentSystem);
         this.searchCommands(this.searchQuery);
-        return detected;
+        window.CommandSetManager?.refreshSystem?.();
     },
 
     searchCommands(query) {
         this.searchQuery = query || '';
-        const commands = this.commands.filter(command => (this.currentOs === 'all'
-            || (command.os || ['all']).some(os => os.toLowerCase() === 'all' || os.toLowerCase() === this.currentOs.toLowerCase()))
+        const system = this.activeSystem();
+        const commands = this.commands.filter(command => window.CommandGuide.fits(command, system)
             && (this.currentSource === 'all' || (command.isSystem ? 'system' : 'personal') === this.currentSource));
         if (!query) {
             this.filteredCommands = commands.filter(command => this.currentImpact === 'all'

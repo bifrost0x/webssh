@@ -79,3 +79,30 @@ test('the editor opens its library on demand on every width',async({page},info)=
   await page.locator('#toggleEditorLibrary').click();await expect(page.locator('#editorLibrary')).toBeHidden();
  }
 });
+
+test('the step library follows the systems of the selected hosts and splits a combination into steps',async({page})=>{
+ await login(page,'e2e_admin',{workspace:false});
+ await page.goto('/automation');
+ await newWorkflow(page);
+ const select=page.locator('#editorSourceSystem'),source=id=>page.locator(`[data-source="command:${id}"]`);
+ await page.locator('#toggleEditorLibrary').click();
+ await expect(select.locator('option:checked')).toHaveText('All systems (none detected)');
+ await expect(source('pkg-dnf-upgrade')).toHaveCount(1);
+ const host=page.locator('#targetHosts input').first();
+ const id=await host.getAttribute('value');
+ await page.evaluate(id=>{
+  Object.defineProperty(window.ProfileManager,'profiles',{get:()=>[{id,detected_platform:'ubuntu'}],set:()=>{},configurable:true});
+ },id);
+ await host.evaluate(input=>{input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));});
+ await expect(select.locator('option:checked')).toHaveText('Debian / Ubuntu (detected)');
+ await expect(source('pkg-dnf-upgrade')).toHaveCount(0);
+ await expect(source('ready-apt-update')).toHaveCount(1);
+ await select.selectOption('fedora');
+ await expect(source('pkg-dnf-upgrade')).toHaveCount(1);
+ await expect(source('ready-apt-update')).toHaveCount(0);
+ await select.selectOption('');
+ await source('ready-apt-update').click();
+ const steps=page.locator('#runbookSteps > .automation-step');
+ await expect(steps).toHaveCount(2);
+ expect(await steps.locator('textarea').evaluateAll(areas=>areas.map(area=>area.value))).toEqual(['apt update','apt upgrade -y']);
+});

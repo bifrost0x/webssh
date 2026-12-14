@@ -9,20 +9,18 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     'use strict';
 
-    function filterCommands(commands, query, osFilter) {
+    const guide = (typeof globalThis !== 'undefined' && globalThis.CommandGuide)
+        || (typeof require === 'function' ? require('./command-guide.js') : null);
+
+    // `system` is a system of CommandGuide; anything else narrows nothing.
+    function filterCommands(commands, query, system) {
         const normalizedQuery = String(query || '').trim().toLocaleLowerCase();
-        const normalizedOs = String(osFilter || 'all').toLocaleLowerCase();
 
         return (Array.isArray(commands) ? commands : []).filter(command => {
             if (!command || typeof command !== 'object') {
                 return false;
             }
-            const supportedOs = Array.isArray(command.os)
-                ? command.os.map(value => String(value).toLocaleLowerCase())
-                : ['all'];
-            if (normalizedOs !== 'all'
-                    && !supportedOs.includes('all')
-                    && !supportedOs.includes(normalizedOs)) {
+            if (!guide.fits(command, system)) {
                 return false;
             }
             if (!normalizedQuery) {

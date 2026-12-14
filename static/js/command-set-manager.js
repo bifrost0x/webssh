@@ -8,7 +8,7 @@ window.CommandSetManager = {
     editingId: null,
     convertingProfileId: null,
     returnToConnection: false,
-    currentOs: 'all',
+    currentSystem: '',
     searchQuery: '',
     managementSearchQuery: '',
     managementUsageFilter: 'all',
@@ -37,7 +37,7 @@ window.CommandSetManager = {
             this.renderSelect();
             this.renderPreview();
             this.renderManagementList();
-            this.renderLibraryResults();
+            this.refreshSystem();
             this.renderSteps();
         });
         this.bindEvents();
@@ -79,14 +79,9 @@ window.CommandSetManager = {
                 ? event.target.value : 'all';
             this.renderManagementList();
         });
-        document.querySelectorAll('.command-set-os-filter').forEach(button => {
-            button.addEventListener('click', () => {
-                document.querySelectorAll('.command-set-os-filter').forEach(item => {
-                    item.classList.toggle('active', item === button);
-                });
-                this.currentOs = button.dataset.os || 'all';
-                this.renderLibraryResults();
-            });
+        document.getElementById('commandSetSystemFilter')?.addEventListener('change', event => {
+            this.currentSystem = event.target.value;
+            this.renderLibraryResults();
         });
         document.getElementById('addInlineCommandStepBtn')?.addEventListener('click', () => {
             this.draftSteps.push({ type: 'inline', command: '' });
@@ -267,7 +262,7 @@ window.CommandSetManager = {
             : this.t('commandSets.create', 'Create command set');
         document.getElementById('commandSetManagementView')?.classList.add('hidden');
         document.getElementById('commandSetEditorView')?.classList.remove('hidden');
-        this.renderLibraryResults();
+        this.refreshSystem();
         this.renderSteps();
         this.draftBaseline = this.draftSnapshot();
         this.openModal();
@@ -496,11 +491,17 @@ window.CommandSetManager = {
         if (name?.getClientRects().length) name.focus({preventScroll: true});
     },
 
+    refreshSystem() {
+        this.getCommandLibrary()?.fillSystemFilter?.(document.getElementById('commandSetSystemFilter'), this.currentSystem);
+        this.renderLibraryResults();
+    },
+
     renderLibraryResults() {
         const container = document.getElementById('commandSetLibraryResults');
         if (!container || !window.CommandSetUtils) return;
         const commands = window.CommandSetUtils.filterCommands(
-            this.getCommandLibrary()?.commands || [], this.searchQuery, this.currentOs,
+            this.getCommandLibrary()?.commands || [], this.searchQuery,
+            this.getCommandLibrary()?.activeSystem?.(this.currentSystem),
         );
         container.replaceChildren();
         commands.forEach(command => {

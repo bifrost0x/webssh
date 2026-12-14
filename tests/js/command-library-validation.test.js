@@ -12,6 +12,7 @@ function setup(overrides = {}, systems = ['linux']) {
     const handlers = {};
     const confirmations = [];
     const window = {
+        CommandGuide: require('../../static/js/command-guide.js'),
         i18n: {t: key => `localized:${key}`},
         showNotification: message => notifications.push(message),
         socket: {emit: (...args) => emitted.push(args), on: (event, handler) => { handlers[event] = handler; }},
@@ -94,7 +95,7 @@ test('delete confirmation translates the prompt and preserves the literal comman
     assert.equal(state.emitted.length, 0);
 });
 
-test('library OS filter keeps the shared catalog and combines search across catalog refreshes', () => {
+test('library system filter keeps the shared catalog and combines search across catalog refreshes', () => {
     const state = setup();
     state.library.renderCommandsList = () => {};
     state.library.renderTopics = () => {};
@@ -103,7 +104,7 @@ test('library OS filter keeps the shared catalog and combines search across cata
         {id: 'win', name: 'Windows status', os: ['Windows']},
         {id: 'all', name: 'Common status', os: ['all']},
     ].map(command => ({command: '', parameters: '', description: '', category: 'custom', ...command}));
-    state.library.currentOs = 'windows';
+    state.library.currentSystem = 'windows';
     state.library.setCommands(commands);
     assert.deepEqual(Array.from(state.library.commands, command => command.id), ['linux', 'win', 'all']);
     assert.deepEqual(Array.from(state.library.filteredCommands, command => command.id), ['win', 'all']);
@@ -116,7 +117,7 @@ test('library OS filter keeps the shared catalog and combines search across cata
     assert.equal(state.emitted.at(-1)[1].os_filter, null);
 });
 
-test('library source selection combines with OS and text filters across refreshes', () => {
+test('library source selection combines with system and text filters across refreshes', () => {
     const {library} = setup();
     library.renderCommandsList = () => {};
     library.renderTopics = () => {};
@@ -127,7 +128,7 @@ test('library source selection combines with OS and text filters across refreshe
         {id: 'other', name: 'Disk status', os: ['linux'], isSystem: false},
     ].map(command => ({command: '', parameters: '', description: '', category: 'custom', ...command}));
     library.currentSource = 'personal';
-    library.currentOs = 'linux';
+    library.currentSystem = 'linux';
     library.setCommands(commands);
     library.searchCommands('Memory');
     assert.deepEqual(Array.from(library.filteredCommands, command => command.id), ['personal']);
@@ -164,6 +165,7 @@ test('deferred command-library autofocus preserves a scroll made before the time
         };
         const button = {addEventListener(event, handler) { if (event === 'click') click = handler; }};
         const window = {
+            CommandGuide: require('../../static/js/command-guide.js'),
             CommandWorkspace: {activeSection: 'library', open() {}},
             addEventListener() {},
         };
@@ -175,7 +177,7 @@ test('deferred command-library autofocus preserves a scroll made before the time
             window, document, setTimeout: callback => timers.push(callback),
         });
         const library = window.CommandLibrary;
-        library.detectOs = () => {};
+        library.refreshSystem = () => {};
         if (entryPoint === 'openLibrary') library.openLibrary();
         else {
             library.setupEventListeners();

@@ -211,7 +211,7 @@ test('mobile catalog separates inspection defaults from advanced effects and ret
     await expect(page.locator('#commandSearchInput')).toHaveValue('rm -rf');
     await expect(row.locator('.command-inspect-button')).toBeFocused();
     await page.locator('#commandSearchInput').fill('ping');
-    await page.locator('#commandLibraryPanel .os-filter-btn[data-os="windows"]').click();
+    await page.locator('#commandSystemFilter').selectOption('windows');
     expect(await page.evaluate(() => window.CommandLibrary.filteredCommands.filter(item => item.command === 'ping').map(item => item.parameters))).toEqual(['-n 4 hostname']);
     expect(await page.evaluate(() => Object.keys(SessionManager.sessions).length)).toBe(0);
 });
@@ -333,4 +333,37 @@ test('the session library follows the system of the host and the user can change
     await expect(other.locator('.session-command-origin')).toHaveText('BSD');
     await expect(results.locator('section').first()).toContainText('nft list ruleset');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('the command library and the set editor follow the system of the active session', async ({page}) => {
+    await login(page);
+    await seedLinuxSession(page);
+    await page.evaluate(() => {
+        SessionManager.getSession(SessionManager.getActiveSession()).detectedPlatform = 'ubuntu';
+        window.CommandLibrary.openLibrary();
+    });
+    const select = page.locator('#commandSystemFilter');
+    const needs = () => page.evaluate(() => [...new Set(window.CommandLibrary.filteredCommands
+        .map(command => command.needs).filter(Boolean))].sort());
+    await expect(select.locator('option:checked')).toHaveText('Debian / Ubuntu (detected)');
+    await expect(page.locator('#commandTopics [data-topic="updates"]')).toBeVisible();
+    expect(await needs()).toEqual(['apt', 'systemd']);
+    await select.selectOption('fedora');
+    expect(await needs()).toEqual(['dnf', 'systemd']);
+    await select.selectOption('all');
+    expect(await needs()).toContain('winget');
+    await select.selectOption('');
+    expect(await needs()).toEqual(['apt', 'systemd']);
+
+    await page.locator('#commandSetsTab').click();
+    await page.locator('#newCommandSetBtn').click();
+    const picker = page.locator('#commandSetSystemFilter');
+    const results = page.locator('#commandSetLibraryResults');
+    await expect(picker.locator('option:checked')).toHaveText('Debian / Ubuntu (detected)');
+    await page.locator('#commandSetSearchInput').fill('upgrade');
+    await expect(results.locator('[data-add-command-id="ready-apt-update"]')).toBeVisible();
+    await expect(results.locator('[data-add-command-id="pkg-dnf-upgrade"]')).toHaveCount(0);
+    await picker.selectOption('fedora');
+    await expect(results.locator('[data-add-command-id="pkg-dnf-upgrade"]')).toBeVisible();
+    await expect(results.locator('[data-add-command-id="ready-apt-update"]')).toHaveCount(0);
 });

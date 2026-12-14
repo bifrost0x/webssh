@@ -443,9 +443,14 @@ The command library stores named commands and optional operating-system scope:
 - BSD
 - Windows
 
-OS-aware filtering helps present relevant commands after the remote system is
-detected. A stored command remains text; review it before sending it to a
-terminal.
+Built-in commands additionally know the package manager or service manager
+they belong to. The system selector beside the search narrows the list to one
+system, for example *Debian / Ubuntu*: its package manager, its service manager
+and the tools of its operating system. With an active session it starts on the
+system of that host, including a choice made for the host in the session
+panel; without one it shows every system. The editor of a command set has the
+same selector above its library. A stored command remains text; review it
+before sending it to a terminal.
 
 **Commands** shows the library by topic, with the text of each command and a
 button that copies it. The topics above the list narrow it and combine with the

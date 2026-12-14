@@ -1043,6 +1043,7 @@
         }
         const session = SessionManager.sessions[data.session_id];
         if (session && platform) session.detectedPlatform = data.platform;
+        window.SessionCommandLauncher?.render?.();
         window.HostPlatform?.refreshSessionIcons(SessionManager, ProfileManager.profiles);
         if (profileId) ProfileManager.loadProfiles();
     });

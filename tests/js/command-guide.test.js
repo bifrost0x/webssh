@@ -115,3 +115,29 @@ test('the system of a host follows the detection until the user chooses one', ()
     assert.equal(panel.systemChoice({host: 'constructor', detectedPlatform: 'ubuntu'}).active, 'debian');
     assert.equal(panel.systemChoice(undefined).active, null);
 });
+
+test('a system selector follows the detection and names what it follows', () => {
+    const t = (key, fallback) => fallback;
+    const follow = detected => guide.systemOptions(detected, t)[0];
+    assert.deepEqual(follow([]), ['', 'All systems (none detected)']);
+    assert.deepEqual(follow([null, 'nonsense']), ['', 'All systems (none detected)']);
+    assert.deepEqual(follow(['debian']), ['', 'Debian / Ubuntu (detected)']);
+    assert.deepEqual(follow(['debian', 'fedora']), ['', 'Fits every selected host']);
+    const values = guide.systemOptions(['debian'], t).map(([value]) => value);
+    assert.deepEqual(values, ['', ...Object.keys(guide.SYSTEMS), 'all']);
+});
+
+test('an OS name without a detected platform still names a system', () => {
+    assert.equal(guide.systemOfName('Ubuntu 24.04.1 LTS'), 'debian');
+    assert.equal(guide.systemOfName('Linux 6.8.0'), 'linux');
+    assert.equal(guide.systemOfName('FreeBSD 14.1'), 'freebsd');
+    assert.equal(guide.systemOfName('Darwin'), 'macos');
+    assert.equal(guide.systemOfName('Windows Server 2022'), 'windows');
+    assert.equal(guide.systemOfName('RouterOS'), null);
+    assert.equal(guide.systemOfName(undefined), null);
+});
+
+test('the system of a command is matched without regard to case', () => {
+    assert.equal(guide.fits({os: ['Windows']}, 'windows'), true);
+    assert.equal(guide.fits({os: ['Windows']}, 'debian'), false);
+});

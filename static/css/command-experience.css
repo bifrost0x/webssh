@@ -166,3 +166,5 @@ body.webssh-ui .context-workspace .session-command-item.compact .session-command
 .session-command-results > .command-template-hint { margin: 12px 8px 4px; font-size: 12px; }
 @media (pointer: coarse) { .session-command-topic { min-height: 44px; padding-inline: 14px; } }
 .webssh-ui .session-command-item.compact .command-impact-label { font-size: 11px; line-height: 1.4; }
+#commandSetSystemFilter { margin: 10px 0; }
+#editorSourceSystem { margin-top: 8px; }

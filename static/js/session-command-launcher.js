@@ -379,11 +379,6 @@
             return entry?.autoSudo === true && getSessionManager()?.getSession(this.sessionId)?.username !== 'root';
         },
 
-        systemLabel(id) {
-            const guide = getGuide();
-            return id === 'linux' ? this.t('sessionCommands.systemLinux', 'Other Linux') : guide.SYSTEMS[id].label;
-        },
-
         // Where a command of another system belongs, for the search results.
         originLabel(entry) {
             const guide = getGuide();
@@ -655,18 +650,13 @@
                 select.className = 'session-command-system-select';
                 select.title = this.t('sessionCommands.system', 'Show commands for');
                 select.setAttribute('aria-label', select.title);
-                const option = (value, text) => {
+                guide.systemOptions([choice.detected], (key, fallback) => this.t(key, fallback)).forEach(([value, text]) => {
                     const item = document.createElement('option');
                     item.value = value;
                     item.textContent = text;
                     item.selected = value === choice.chosen;
                     select.append(item);
-                };
-                option('', choice.detected
-                    ? this.t('sessionCommands.systemDetected', '{system} (detected)').replace('{system}', () => this.systemLabel(choice.detected))
-                    : this.t('sessionCommands.systemUnknown', 'All systems (none detected)'));
-                Object.keys(guide.SYSTEMS).forEach(id => option(id, this.systemLabel(id)));
-                option('all', this.t('sessionCommands.systemAll', 'All systems'));
+                });
                 select.addEventListener('change', event => {
                     this.setSystem(session, event.target.value);
                     this.resultsScrollTop = 0;

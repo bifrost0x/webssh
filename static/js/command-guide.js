@@ -45,10 +45,49 @@
         if (!Object.hasOwn(SYSTEMS, systemId || '')) return true;
         const system = SYSTEMS[systemId];
         const list = Array.isArray(command?.os) && command.os.length ? command.os : ['all'];
-        if (!list.some(os => os === 'all' || os === system.os)) return false;
+        if (!list.some(os => ['all', system.os].includes(String(os).toLowerCase()))) return false;
         const dimension = NEEDS[command?.needs];
         return !dimension || !system[dimension] || system[dimension] === command.needs;
     }
 
-    return {SYSTEMS, TOPICS, systemFor, fits};
+    /** The system a kernel or OS name (uname, OS release) stands for, or null. */
+    function systemOfName(name) {
+        const text = String(name || '').toLowerCase();
+        if (/windows|mingw|msys/.test(text)) return 'windows';
+        if (/darwin|mac\s?os|os x/.test(text)) return 'macos';
+        if (/bsd/.test(text)) return 'freebsd';
+        if (/ubuntu|debian/.test(text)) return 'debian';
+        if (/fedora|centos|rhel|red hat|rocky|alma/.test(text)) return 'fedora';
+        if (/suse/.test(text)) return 'suse';
+        if (/alpine/.test(text)) return 'alpine';
+        if (/\barch\b/.test(text)) return 'arch';
+        return /linux/.test(text) ? 'linux' : null;
+    }
+
+    /**
+     * The options of a system selector as [value, label]: '' follows the
+     * detected systems, then every system, then 'all'. `t(key, fallback)`
+     * translates.
+     */
+    function systemOptions(detected, t) {
+        const label = id => (id === 'linux' ? t('sessionCommands.systemLinux', 'Other Linux') : SYSTEMS[id].label);
+        const known = (Array.isArray(detected) ? detected : []).filter(id => Object.hasOwn(SYSTEMS, id || ''));
+        const follow = known.length > 1 ? t('sessionCommands.systemSeveral', 'Fits every selected host')
+            : known.length ? t('sessionCommands.systemDetected', '{system} (detected)').replace('{system}', () => label(known[0]))
+                : t('sessionCommands.systemUnknown', 'All systems (none detected)');
+        return [['', follow], ...Object.keys(SYSTEMS).map(id => [id, label(id)]), ['all', t('sessionCommands.systemAll', 'All systems')]];
+    }
+
+    /** Fills a select element with the system options and marks the chosen one. */
+    function fillSelect(select, detected, chosen, t) {
+        select.replaceChildren(...systemOptions(detected, t).map(([value, text]) => {
+            const option = select.ownerDocument.createElement('option');
+            option.value = value;
+            option.textContent = text;
+            option.selected = value === chosen;
+            return option;
+        }));
+    }
+
+    return {SYSTEMS, TOPICS, systemFor, systemOfName, systemOptions, fillSelect, fits};
 });

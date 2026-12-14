@@ -32,7 +32,7 @@ test('both command filters can be used at every width', async ({page}) => {
     await login(page);
     await page.locator('#commandLibraryBtn').click();
     await expect(page.locator('#commandsList .command-inspect-button').first()).toBeVisible();
-    const parts = '#commandLibraryPanel .command-toolbar :is(.management-search-control, .management-panel-actions button, .os-filter-btn, .command-source-filter)';
+    const parts = '#commandLibraryPanel .command-toolbar :is(.management-search-control, .management-panel-actions button, .command-source-filter)';
     for (const language of ['en', 'de']) {
         await setLanguage(page, language);
         for (const width of [700, 768, 1024, 1100, 1440]) {
