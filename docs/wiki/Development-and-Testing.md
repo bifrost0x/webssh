@@ -102,20 +102,17 @@ skip, when the lab is missing.
 ## Repository tool tests
 
 `scripts/*.py` (CI, release and repository checks) and their tests in
-`tests/` use Python 3 with pytest; `requirements-test.txt` holds only pytest
-and ruff, hash-locked:
+`tests/` use Python 3 and its standard library only, so nothing has to be
+installed:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install --require-hashes -r requirements-test.txt
-.venv/bin/python -m pytest tests -q
-.venv/bin/python -m ruff check .
+python3 -m unittest discover -s tests -t .
+ruff check .
 ```
 
-`ruff.toml` holds the selected rules. `scripts/lock_requirements.ps1`
-regenerates the hash-locked file from `requirements-test.in` with the uv
-version pinned in `uv.toml`; `-Check` verifies them without changes, `-Upgrade` refreshes
-all allowed resolutions. Do not hand-edit generated lock files.
+`ruff.toml` holds the selected rules. CI runs the ruff release that is pinned
+by checksum in `.github/workflows/tests.yml`, and runs the tests on the newest
+Python and on the Python of the runner.
 
 ### Herdr lab
 
@@ -402,7 +399,7 @@ aggregate. Workflow-level path filters are intentionally avoided so required
 checks cannot remain pending merely because documentation changed.
 
 The `lint` job runs ruff, ESLint, the vendor check, the Python repository tests
-(`pytest tests`) and the JavaScript unit tests (including the sign-in
+(`unittest`) and the JavaScript unit tests (including the sign-in
 translation check) for every change scope. The unit tests include the contracts
 of the workflows and of the Dependabot configuration
 (`tests/js/workflow-*.test.js`), which read the parsed YAML instead of comparing

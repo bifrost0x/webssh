@@ -80,8 +80,8 @@ your fork.
 - Comments explain non-obvious reasoning; doc comments on exported names
 
 **Python (repository tools only):**
-- `scripts/*.py` and the tool tests in `tests/` use the standard library and pytest
-- Lint with `python -m ruff check .`; ruff is part of `requirements-test.txt` and configured in `ruff.toml`
+- `scripts/*.py` and the tool tests in `tests/` use the standard library only; run them with `python3 -m unittest discover -s tests -t .`
+- Lint with `ruff check .` (rules in `ruff.toml`); CI uses the release pinned in `.github/workflows/tests.yml`
 
 **JavaScript:**
 - Plain JavaScript without a framework, by design

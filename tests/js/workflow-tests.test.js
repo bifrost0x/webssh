@@ -76,7 +76,9 @@ test('static checks run once, in the lint job, for every change scope', () => {
     const lint = job(tests, 'lint');
     const shards = job(tests, 'browser-e2e-shards');
     for (const command of [
-        'python -m ruff check --output-format=github .',
+        '/ruff" check --output-format=github .',
+        'python -m unittest discover -s tests -t .',
+        '/usr/bin/python3 -m unittest discover -s tests -t .',
         'npm run vendor:check',
         'npm run lint:js',
         'npm run test:js',

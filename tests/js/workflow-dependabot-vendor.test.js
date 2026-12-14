@@ -10,10 +10,7 @@ const {
 } = require('./support/workflows.js');
 
 const definition = workflow('dependabot-vendor.yml');
-const REFRESH_JOBS = [
-    ['refresh-vendor', 'npm', 'dependabot/npm_and_yarn/'],
-    ['refresh-python-locks', 'pip', 'dependabot/pip/'],
-];
+const REFRESH_JOBS = [['refresh-vendor', 'npm', 'dependabot/npm_and_yarn/']];
 
 test('the refresh runs after the Tests workflow and never on pull_request_target', () => {
     assert.deepEqual(definition.on, {workflow_run: {workflows: ['Tests'], types: ['completed']}});
@@ -102,43 +99,4 @@ test('the vendor refresh executes only automation scripts from the default branc
     const modules = [...read('scripts/vendor.js').matchAll(/require\('\.\/([a-z0-9-]+)'\)/g)].map(match => match[1]);
     assert.ok(modules.length > 0);
     for (const module of modules) assert.ok(snapshot.includes(`scripts/${module}.js`), module);
-});
-
-test('the Python lock refresh runs only trusted generators', () => {
-    const refresh = job(definition, 'refresh-python-locks');
-    assert.deepEqual(steps(refresh).map(entry => entry.name), [
-        'Checkout trusted default branch',
-        'Set up Python',
-        'Set up uv',
-        'Fetch and validate Dependabot context',
-        'Checkout validated Dependabot head',
-        'Regenerate Python locks with the repository lock script',
-        'Commit regenerated locks to the validated branch',
-        'Run tests for the regenerated locks',
-    ]);
-    inOrder(scripts(refresh), [
-        'scripts/dependabot_vendor.py validate',
-        'sha256sum scripts/lock_requirements.ps1 scripts/dependabot_vendor.py uv.toml',
-        'git checkout --detach FETCH_HEAD',
-        'sha256sum --check "$RUNNER_TEMP/trusted-script-checksums"',
-        'cp scripts/dependabot_vendor.py "$RUNNER_TEMP/dependabot_vendor.py"',
-        'python "$RUNNER_TEMP/dependabot_vendor.py" check-python-inputs',
-        '-File scripts/lock_requirements.ps1\n',
-        '-File scripts/lock_requirements.ps1 -Check',
-        'python "$RUNNER_TEMP/dependabot_vendor.py" stage',
-        '[dependabot skip]',
-        'git ls-remote origin',
-        'gh auth setup-git',
-        'git push origin "HEAD:refs/heads/${HEAD_REF}"',
-        'gh workflow run tests.yml --ref "$HEAD_REF" -f expected_sha="$EXPECTED_SHA"',
-    ]);
-    assert.equal(step(refresh, 'Set up Python').with['python-version'], '3.15');
-    assert.deepEqual(step(refresh, 'Set up uv').with, {'version-file': 'uv.toml', 'enable-cache': false});
-    assert.equal(scripts(refresh).includes('-Upgrade'), false);
-    assert.equal(scripts(refresh).includes('pip install'), false);
-
-    const generate = step(refresh, 'Regenerate Python locks with the repository lock script');
-    assert.equal(generate.env.UV_NO_BUILD, '1');
-    assert.equal(Object.hasOwn(generate.env, 'GH_TOKEN'), false);
-    assert.equal(JSON.stringify(generate).includes('github.token'), false);
 });

@@ -299,12 +299,6 @@ def windows_ssh_keys(storage):
     return keys
 
 
-def fingerprint(pub_path):
-    result = subprocess.run(["ssh-keygen", "-l", "-E", "sha256", "-f", str(pub_path)],
-                            capture_output=True, text=True, check=True)
-    return result.stdout.split()[1]
-
-
 def render_windows(rt, storage):
     """Windows credentials persist with the installed VM, not per run."""
     persisted = Path(storage) / "lab-credentials.json"

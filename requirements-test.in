@@ -1,3 +1,0 @@
-# Tools of the repository's own checks; WebSSH itself has no Python.
-pytest==9.2.0
-ruff==0.17.7
