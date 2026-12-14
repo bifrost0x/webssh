@@ -1095,6 +1095,8 @@ window.i18n.registerLocales({
         'securityCheck.failed': 'Không thể tải kiểm tra bảo mật.',
         'securityCheck.learnMore': 'Tìm hiểu thêm',
         'securityCheck.warning': 'Cần chú ý:',
+        'securityCheck.summaryAttention': 'Cần chú ý: {count}',
+        'securityCheck.summaryOk': 'Không có gì cần chú ý',
         'securityCheck.learnMoreAbout': 'Tìm hiểu thêm (mở thẻ mới): {text}',
         'securityCheck.httpsOn': 'Trang này đã truy cập WebSSH qua HTTPS.',
         'securityCheck.httpsOff': 'Trang này đã truy cập WebSSH qua HTTP không mã hóa. Dữ liệu đăng nhập đi qua mạng không được mã hóa; mật khẩu đã lưu và passkey cần HTTPS.',

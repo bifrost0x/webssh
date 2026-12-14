@@ -1096,6 +1096,8 @@ window.i18n.registerLocales({
         'securityCheck.failed': 'Le contrôle de sécurité n’a pas pu être chargé.',
         'securityCheck.learnMore': 'En savoir plus',
         'securityCheck.warning': 'À vérifier :',
+        'securityCheck.summaryAttention': 'À vérifier : {count}',
+        'securityCheck.summaryOk': 'Rien à signaler',
         'securityCheck.learnMoreAbout': 'En savoir plus (nouvel onglet) : {text}',
         'securityCheck.httpsOn': 'Cette page a atteint WebSSH en HTTPS.',
         'securityCheck.httpsOff': 'Cette page a atteint WebSSH en HTTP non chiffré. Les données de connexion circulent sans chiffrement ; les mots de passe enregistrés et les passkeys exigent HTTPS.',

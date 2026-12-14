@@ -308,3 +308,37 @@ test('admin SSH disconnect updates the real registry and only the selected sessi
         await context.close();
     }
 });
+
+test('the security check leads with what needs attention and sets setting names apart', async ({ page }) => {
+    const check = {browser_https: true, secure_cookie: false, host_restriction: false, proxy_trust: 'off', registration_open: true,
+        internal_ssh_blocked: false, administrators: 1, administrators_without_second_factor: 0, profile: 'homelab', version: '0.0.0'};
+    let answer = check;
+    await page.route('**/admin/api/security-check', route => route.fulfill({ json: answer }));
+    await login(page);
+    await page.goto('/settings#operations');
+    const rows = page.locator('#securityCheckList li');
+    await expect(rows).toHaveCount(8);
+    await expect(page.locator('#securityCheckSummary')).toHaveText('Needs attention: 3');
+    expect(await rows.evaluateAll(items => items.map(item => item.classList.contains('needs-attention'))))
+        .toEqual([true, true, true, false, false, false, false, false]);
+    await expect(rows.nth(0).locator('code')).toHaveText('SESSION_COOKIE_SECURE');
+    await expect(rows.nth(1).locator('code')).toHaveText('ALLOWED_HOSTS');
+    await expect(rows.nth(0)).toContainText('Sign-in cookies are also sent over plain HTTP (SESSION_COOKIE_SECURE is off).');
+    const link = rows.nth(0).locator('a');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(link).toHaveAttribute('aria-label', /^Learn more \(opens in a new tab\): Sign-in cookies/);
+    // The link takes the colours of the theme, never the browser's link colours.
+    expect(await link.evaluate(node => getComputedStyle(node).color))
+        .toBe(await rows.nth(3).evaluate(node => getComputedStyle(node).color));
+
+    answer = {...check, secure_cookie: true, host_restriction: true, registration_open: false};
+    await page.locator('#operationsRefresh').click();
+    await expect(page.locator('#securityCheckSummary')).toHaveText('Nothing needs attention');
+    await expect(page.locator('#securityCheckList li.needs-attention')).toHaveCount(0);
+
+    answer = {};
+    await page.locator('#operationsRefresh').click();
+    await expect(page.locator('#securityCheckStatus')).toHaveText('The security check could not be loaded.');
+    await expect(page.locator('#securityCheckSummary')).toBeHidden();
+    await expect(rows).toHaveCount(0);
+});
