@@ -28,6 +28,8 @@ test('custom backgrounds persist per theme and account in this browser, never on
     await expect(page.locator('#settingsThemeSelect')).toBeEnabled();
     await page.locator('#settingsThemeSelect').selectOption(original);
     await expect(page.locator('body')).toHaveAttribute('data-custom-background', '');
+    // The select is enabled again once the server has saved the theme.
+    await expect(page.locator('#settingsThemeSelect')).toBeEnabled();
     await page.reload();
     await expect(page.locator('body')).toHaveAttribute('data-custom-background', '');
     await page.goto('/');
