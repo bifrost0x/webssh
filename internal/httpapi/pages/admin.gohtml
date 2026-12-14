@@ -25,7 +25,10 @@
                 </div>
             </section>
             <section class="admin-card security-check" id="securityCheck" aria-labelledby="securityCheckTitle">
-                <h3 id="securityCheckTitle" data-i18n="securityCheck.title">Security check</h3>
+                <div class="security-check-heading">
+                    <h3 id="securityCheckTitle" data-i18n="securityCheck.title">Security check</h3>
+                    <span id="securityCheckSummary" class="security-check-summary" hidden></span>
+                </div>
                 <p class="admin-muted" data-i18n="securityCheck.hint">How this instance is reachable and who can sign in. Read-only; nothing is sent anywhere.</p>
                 <p id="securityCheckStatus" class="admin-muted" role="status" aria-live="polite"></p>
                 <ul id="securityCheckList" class="security-check-list"></ul>

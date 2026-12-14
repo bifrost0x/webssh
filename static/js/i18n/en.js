@@ -1100,6 +1100,8 @@ window.i18n.registerLocales({
         'securityCheck.failed': 'The security check could not be loaded.',
         'securityCheck.learnMore': 'Learn more',
         'securityCheck.warning': 'Needs attention:',
+        'securityCheck.summaryAttention': 'Needs attention: {count}',
+        'securityCheck.summaryOk': 'Nothing needs attention',
         'securityCheck.learnMoreAbout': 'Learn more (opens in a new tab): {text}',
         'securityCheck.httpsOn': 'This page reached WebSSH over HTTPS.',
         'securityCheck.httpsOff': 'This page reached WebSSH over plain HTTP. Sign-in data crosses the network unencrypted; saved passwords and passkeys need HTTPS.',

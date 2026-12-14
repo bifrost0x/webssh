@@ -604,38 +604,62 @@
     function renderSecurityCheck() {
         const list = document.getElementById('securityCheckList');
         const status = document.getElementById('securityCheckStatus');
+        const summary = document.getElementById('securityCheckSummary');
         if (!list || !status || securityCheckSnapshot === null) return;
         if (securityCheckSnapshot === false) {
             list.replaceChildren();
+            if (summary) summary.hidden = true;
             status.textContent = t('securityCheck.failed', 'The security check could not be loaded.');
             return;
         }
         status.textContent = '';
-        list.replaceChildren(...securityCheckLines(securityCheckSnapshot).map(({attention, text, href}) => {
+        const lines = securityCheckLines(securityCheckSnapshot);
+        const open = lines.filter(line => line.attention).length;
+        if (summary) {
+            summary.hidden = false;
+            summary.classList.toggle('needs-attention', open > 0);
+            summary.textContent = open > 0
+                ? t('securityCheck.summaryAttention', 'Needs attention: {count}').replace('{count}', String(open))
+                : t('securityCheck.summaryOk', 'Nothing needs attention');
+        }
+        // What needs a decision stands first; the order within each part stays.
+        list.replaceChildren(...[...lines.filter(line => line.attention), ...lines.filter(line => !line.attention)].map(({attention, text, href}) => {
             const item = document.createElement('li');
             item.classList.toggle('needs-attention', attention);
-            // Every row has the icon column, so the texts line up.
             const icon = document.createElement('span');
             icon.className = 'material-icons security-check-icon';
             icon.setAttribute('aria-hidden', 'true');
-            icon.textContent = attention ? 'warning' : '';
+            icon.textContent = attention ? 'warning' : 'check';
             item.appendChild(icon);
             const body = document.createElement('span');
+            body.className = 'security-check-text';
             if (attention) {
                 const label = document.createElement('span');
                 label.className = 'sr-only';
                 label.textContent = t('securityCheck.warning', 'Needs attention:') + ' ';
                 body.appendChild(label);
             }
-            body.appendChild(document.createTextNode(text + ' '));
+            // A setting's name is set apart, so it can be found in the configuration.
+            text.split(/\b([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\b/).forEach((part, index) => {
+                if (!part) return;
+                const node = index % 2 ? document.createElement('code') : document.createTextNode(part);
+                if (index % 2) node.textContent = part;
+                body.appendChild(node);
+            });
+            item.appendChild(body);
             const link = document.createElement('a');
+            link.className = 'security-check-link';
             link.href = href;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
             link.textContent = t('securityCheck.learnMore', 'Learn more');
             link.setAttribute('aria-label', t('securityCheck.learnMoreAbout', 'Learn more (opens in a new tab): {text}').replace('{text}', () => text));
-            body.appendChild(link);
-            item.appendChild(body);
+            const arrow = document.createElement('span');
+            arrow.className = 'material-icons';
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = 'open_in_new';
+            link.appendChild(arrow);
+            item.appendChild(link);
             return item;
         }));
     }

@@ -1095,6 +1095,8 @@ window.i18n.registerLocales({
         'securityCheck.failed': '无法加载安全检查。',
         'securityCheck.learnMore': '了解更多',
         'securityCheck.warning': '需要注意：',
+        'securityCheck.summaryAttention': '需要注意：{count}',
+        'securityCheck.summaryOk': '无需处理',
         'securityCheck.learnMoreAbout': '了解更多（在新标签页中打开）：{text}',
         'securityCheck.httpsOn': '此页面通过 HTTPS 访问 WebSSH。',
         'securityCheck.httpsOff': '此页面通过未加密的 HTTP 访问 WebSSH。登录数据以明文在网络中传输；已保存的密码和通行密钥需要 HTTPS。',

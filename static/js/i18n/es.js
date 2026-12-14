@@ -1096,6 +1096,8 @@ window.i18n.registerLocales({
         'securityCheck.failed': 'No se pudo cargar la comprobación de seguridad.',
         'securityCheck.learnMore': 'Más información',
         'securityCheck.warning': 'Requiere atención:',
+        'securityCheck.summaryAttention': 'Requiere atención: {count}',
+        'securityCheck.summaryOk': 'Nada requiere atención',
         'securityCheck.learnMoreAbout': 'Más información (nueva pestaña): {text}',
         'securityCheck.httpsOn': 'Esta página llegó a WebSSH por HTTPS.',
         'securityCheck.httpsOff': 'Esta página llegó a WebSSH por HTTP sin cifrar. Los datos de inicio de sesión viajan sin cifrar; las contraseñas guardadas y las passkeys necesitan HTTPS.',
