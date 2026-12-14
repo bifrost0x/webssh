@@ -403,7 +403,10 @@ checks cannot remain pending merely because documentation changed.
 
 The `lint` job runs ruff, ESLint, the vendor check, the Python repository tests
 (`pytest tests`) and the JavaScript unit tests (including the sign-in
-translation check) for every change scope. It also lints the workflows with
+translation check) for every change scope. The unit tests include the contracts
+of the workflows and of the Dependabot configuration
+(`tests/js/workflow-*.test.js`), which read the parsed YAML instead of comparing
+text. It also lints the workflows with
 actionlint and audits them with zizmor, both at a pinned version; a deliberate
 exception is an inline `# zizmor: ignore[...]` comment with its reason. It starts
 without waiting for the classification, and `all-tests` requires its success

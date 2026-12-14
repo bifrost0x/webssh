@@ -13,21 +13,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_container_update_jobs_have_a_manifest_for_their_ecosystem():
-    text = (ROOT / '.github/dependabot.yml').read_text(encoding='utf-8')
-    blocks = re.split(r'^  - package-ecosystem:\s*', text, flags=re.M)[1:]
-    for block in blocks:
-        ecosystem = block.splitlines()[0].strip().strip('"')
-        if ecosystem not in {'docker', 'docker-compose'}:
-            continue
-        directory = re.search(r'^\s+directory:\s*"([^"]+)"', block, re.M).group(1)
-        target = ROOT / directory.lstrip('/')
-        candidates = ('Dockerfile',) if ecosystem == 'docker' else (
-            'compose.yml', 'compose.yaml', 'docker-compose.yml', 'docker-compose.yaml',
-        )
-        assert any((target / name).is_file() for name in candidates), (ecosystem, directory)
-
-
 def test_every_uv_setup_consumes_the_same_required_version():
     config = tomllib.loads((ROOT / 'uv.toml').read_text(encoding='utf-8'))
     assert re.fullmatch(r'==\d+\.\d+\.\d+', config['required-version'])
@@ -39,38 +24,6 @@ def test_every_uv_setup_consumes_the_same_required_version():
                 assert not re.search(r'^\s+version:', block, re.M), path
                 setups.append(path)
     assert len(setups) == 2
-
-
-def test_scanner_fallbacks_use_the_same_pinned_release_images():
-    """Images that stand in for failing release downloads carry the exact pinned version."""
-    tests = (ROOT / '.github/workflows/tests.yml').read_text(encoding='utf-8')
-    security = (ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8')
-    gitleaks = re.search(r'gitleaks/releases/download/(v\d+\.\d+\.\d+)/', tests).group(1)
-    assert re.search(r'docker create ghcr\.io/gitleaks/gitleaks@sha256:[0-9a-f]{64}\)', tests)
-    assert f'test "${{version#v}}" = "{gitleaks.lstrip("v")}"' in tests
-    zizmor = re.search(r'zizmor/releases/download/v(\d+\.\d+\.\d+)/', tests).group(1)
-    assert re.search(r'docker create ghcr\.io/zizmorcore/zizmor@sha256:[0-9a-f]{64}\)', tests)
-    assert f'--version)" = "zizmor {zizmor}"' in tests
-    assert '/zizmor" --offline --no-progress .' in tests
-    syft = re.search(r"syft-version:\s*['\"]?v(\d+\.\d+\.\d+)", security).group(1)
-    assert re.search(r'docker create ghcr\.io/anchore/syft@sha256:[0-9a-f]{64}\)', security)
-    assert f'tool="$RUNNER_TOOL_CACHE/syft/{syft}/x64"' in security
-    assert f'print $2}}\')" = "{syft}"' in security
-    assert security.index('Provide the pinned Syft release') < security.index('anchore/sbom-action@')
-
-
-def test_security_scanners_select_explicit_engines_independent_of_action_defaults():
-    engines = {'aquasecurity/trivy-action': 'version', 'anchore/sbom-action': 'syft-version'}
-    selected = {name: set() for name in engines}
-    for path in (ROOT / '.github/workflows').glob('*.yml'):
-        for block in re.split(r'\n\s+- (?:name:|uses:)', path.read_text(encoding='utf-8')):
-            for action, key in engines.items():
-                if action + '@' not in block:
-                    continue
-                match = re.search(r'^\s+' + key + r":\s*['\"]?(v?\d+\.\d+\.\d+)['\"]?\s*$", block, re.M)
-                assert match, (path, action)
-                selected[action].add(match.group(1))
-    assert all(len(versions) == 1 for versions in selected.values())
 
 
 @pytest.mark.parametrize('mode', ['late-failure', 'check', 'conflicting-options'])
