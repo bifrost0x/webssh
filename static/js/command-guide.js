@@ -50,6 +50,14 @@
         return !dimension || !system[dimension] || system[dimension] === command.needs;
     }
 
+    /**
+     * The system of a platform as HostPlatform.resolve() reports it. A platform
+     * guessed from the host name is not a detection and names no system.
+     */
+    function systemOfHost(resolved) {
+        return resolved && resolved.source !== 'hint' ? systemFor(resolved.id) : null;
+    }
+
     /** The system a kernel or OS name (uname, OS release) stands for, or null. */
     function systemOfName(name) {
         const text = String(name || '').toLowerCase();
@@ -89,5 +97,5 @@
         }));
     }
 
-    return {SYSTEMS, TOPICS, systemFor, systemOfName, systemOptions, fillSelect, fits};
+    return {SYSTEMS, TOPICS, systemFor, systemOfHost, systemOfName, systemOptions, fillSelect, fits};
 });

@@ -318,7 +318,7 @@ test('the session library follows the system of the host and the user can change
     await expect(results).not.toContainText('apt ');
     await expect(results).toContainText('sudo dnf upgrade --refresh');
     await expect(select).toBeFocused();
-    expect(await page.evaluate(() => window.SessionCommandLauncher.systems)).toEqual({'edge-01.example': 'fedora'});
+    expect(await page.evaluate(() => window.SessionCommandLauncher.systems)).toEqual({'edge-01.example|22||': 'fedora'});
     await select.selectOption('all');
     await expect(results).toContainText('sudo pacman -Syu');
     await select.selectOption('');
@@ -366,4 +366,14 @@ test('the command library and the set editor follow the system of the active ses
     await picker.selectOption('fedora');
     await expect(results.locator('[data-add-command-id="pkg-dnf-upgrade"]')).toBeVisible();
     await expect(results.locator('[data-add-command-id="ready-apt-update"]')).toHaveCount(0);
+});
+
+test('the system filter is filled when Commands is opened from the header without a session', async ({page}) => {
+    await login(page);
+    await page.locator('#commandLibraryBtn').click();
+    const select = page.locator('#commandSystemFilter');
+    await expect(select.locator('option:checked')).toHaveText('All systems (none detected)');
+    await expect(select.locator('option')).toHaveCount(11);
+    await select.selectOption('alpine');
+    expect(await page.evaluate(() => window.CommandLibrary.filteredCommands.some(command => command.needs === 'apt'))).toBe(false);
 });

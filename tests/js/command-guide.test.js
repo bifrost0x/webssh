@@ -101,19 +101,41 @@ test('the system of a host follows the detection until the user chooses one', ()
     panel.systems = {};
     panel.savePreferences = () => {};
     const session = {host: 'Edge-01.example', detectedPlatform: 'ubuntu'};
-    assert.deepEqual(panel.systemChoice(session), {key: 'edge-01.example', chosen: '', detected: 'debian', active: 'debian'});
+    assert.deepEqual(panel.systemChoice(session), {key: 'edge-01.example|22||', chosen: '', detected: 'debian', active: 'debian'});
     panel.setSystem(session, 'fedora');
     assert.equal(panel.systemChoice(session).active, 'fedora');
     assert.equal(panel.systemChoice({host: 'other', detectedPlatform: 'ubuntu'}).active, 'debian');
     panel.setSystem(session, 'all');
-    assert.deepEqual(panel.systemChoice(session), {key: 'edge-01.example', chosen: 'all', detected: 'debian', active: null});
+    assert.deepEqual(panel.systemChoice(session), {key: 'edge-01.example|22||', chosen: 'all', detected: 'debian', active: null});
     panel.setSystem(session, '');
     assert.equal(panel.systemChoice(session).active, 'debian');
-    panel.systems = {'edge-01.example': 'toString'};
+    panel.systems = {'edge-01.example|22||': 'toString'};
     assert.equal(panel.systemChoice(session).chosen, '');
     assert.equal(panel.systemChoice({host: 'router', detectedPlatform: 'mikrotik'}).active, null);
     assert.equal(panel.systemChoice({host: 'constructor', detectedPlatform: 'ubuntu'}).active, 'debian');
     assert.equal(panel.systemChoice(undefined).active, null);
+    panel.setSystem(session, 'fedora');
+    assert.equal(panel.systemChoice({...session, port: 2222}).active, 'debian');
+    assert.equal(panel.systemChoice({...session, jumpHostId: 'j1'}).active, 'debian');
+});
+
+test('the saved host of a session names its system when the session detected none', t => {
+    const saved = {id: 'p1', name: 'fedora-box', host: 'edge-02.example', port: 22, username: 'ops', detected_platform: 'ubuntu'};
+    globalThis.HostPlatform = HostPlatform;
+    globalThis.ProfileManager = {profiles: [saved]};
+    t.after(() => { delete globalThis.HostPlatform; delete globalThis.ProfileManager; });
+    const panel = Object.create(launcher);
+    panel.systems = {};
+    const session = {host: 'edge-02.example', port: 22, username: 'ops', profileId: 'p1'};
+    assert.equal(panel.systemChoice(session).detected, 'debian');
+    assert.equal(panel.systemChoice({...session, detectedPlatform: 'fedora'}).detected, 'fedora');
+    // Another endpoint than the saved host describes, and a platform only guessed from the name.
+    assert.equal(panel.systemChoice({...session, host: 'elsewhere.example'}).detected, null);
+    saved.detected_platform = '';
+    assert.equal(HostPlatform.resolve(saved).source, 'hint');
+    assert.equal(panel.systemChoice(session).detected, null);
+    saved.platform_icon = 'archlinux';
+    assert.equal(panel.systemChoice(session).detected, 'arch');
 });
 
 test('a system selector follows the detection and names what it follows', () => {

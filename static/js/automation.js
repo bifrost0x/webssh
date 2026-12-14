@@ -309,7 +309,7 @@
         const saved = window.ProfileManager?.profiles || [];
         return [...new Set(selectedTargets().targets.map(target => {
             const profile = saved.find(item => item.id === target.id);
-            return profile ? window.CommandGuide.systemFor(window.HostPlatform?.resolve(profile).id) : null;
+            return profile ? window.CommandGuide.systemOfHost(window.HostPlatform?.resolve(profile)) : null;
         }).filter(Boolean))];
     }
     function renderEditorSources() {

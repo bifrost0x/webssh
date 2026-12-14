@@ -324,6 +324,7 @@
             markSessionTab(tab, session, profile, doc);
         }
         manager.refreshSessionIdentity?.();
+        globalThis.SessionCommandLauncher?.syncSystem?.();
     }
     return {labels, resolve, services, serviceLabels, serviceAsset, render, renderService, renderSession,
         sameEndpoint, markSessionTab, refreshSessionIcons, sessionIdentity, markIdentityBar, serviceSummary, NAMED_SERVICES};

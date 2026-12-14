@@ -261,7 +261,6 @@ const CommandLibrary = {
 
     openLibrary() {
         this.returnToModalId = null;
-        this.refreshSystem();
         this.loadCommands();
 
         window.CommandWorkspace.open('library', {primary: true});

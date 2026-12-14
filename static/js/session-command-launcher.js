@@ -295,6 +295,7 @@
         // The system chosen per host ('' follows the detection) and the open topic.
         systems: {},
         topic: null,
+        renderedSystem: null,
 
         ensurePreferences() {
             if (this.preferencesScope !== this.preferenceKey()) {
@@ -358,11 +359,35 @@
          */
         systemChoice(session) {
             const guide = getGuide();
-            const key = String(session?.host || '').toLowerCase().slice(0, 255);
+            const host = String(session?.host || '').toLowerCase().slice(0, 255);
+            // Two ports or two routes of one name can lead to different machines.
+            const key = host && [host, Number(session.port || 22), session.jumpHostId || '', session.socksProxyId || ''].join('|');
             const stored = key && Object.hasOwn(this.systems, key) ? this.systems[key] : '';
             const chosen = stored === 'all' || Object.hasOwn(guide.SYSTEMS, stored) ? stored : '';
-            const detected = guide.systemFor(session?.detectedPlatform);
+            const detected = this.detectedSystem(session);
             return { key, chosen, detected, active: chosen === 'all' ? null : (chosen || detected) };
+        },
+
+        // What this session detected, else what the saved host of the session
+        // says: its detected or manually set platform.
+        detectedSystem(session) {
+            const guide = getGuide();
+            const platform = root.HostPlatform;
+            const profile = session?.profileId
+                && (root.ProfileManager?.profiles || []).find(item => item.id === session.profileId);
+            if (!platform || !profile || !platform.sameEndpoint(session, profile)) {
+                return guide.systemFor(session?.detectedPlatform);
+            }
+            return guide.systemOfHost(platform.resolve({
+                ...profile, detected_platform: session.detectedPlatform || profile.detected_platform,
+            }));
+        },
+
+        // Renders again when the system of the session changed underneath the panel.
+        syncSystem() {
+            if (!this.popup || this.panel?.hidden) return;
+            const active = this.systemChoice(getSessionManager()?.getSession(this.sessionId)).active;
+            if (active !== this.renderedSystem) this.render();
         },
 
         setSystem(session, value) {
@@ -633,6 +658,7 @@
             const library = this.activeSection === 'library';
             const searching = Boolean(this.searchQuery.trim());
             const choice = this.systemChoice(session);
+            this.renderedSystem = choice.active;
             const fitting = library ? entries.filter(entry => guide.fits(entry, choice.active)) : entries;
             const topicOf = entry => (entry.isSystem ? entry.topic : 'mine');
             const topics = library ? ['mine', ...guide.TOPICS].filter(name => fitting.some(entry => topicOf(entry) === name)) : [];

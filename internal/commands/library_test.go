@@ -140,6 +140,16 @@ func saveSet(t *testing.T, l *commands.Library, user int64, body string) (jsonte
 	return l.SaveSet(t.Context(), user, req)
 }
 
+// A template added after the Python release is a library command like any
+// other: a command set can refer to it.
+func TestSetRefersToAddedTemplate(t *testing.T) {
+	t.Parallel()
+	l := newLibrary(t, refs{})
+	if _, err := saveSet(t, l, 1, `{"name":"Update","steps":[{"type":"library","command_id":"ready-apt-update"}]}`); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSetLifecycleAndReferences(t *testing.T) {
 	t.Parallel()
 	r := refs{}
