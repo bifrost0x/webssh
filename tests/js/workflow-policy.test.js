@@ -25,7 +25,6 @@ const PINNED_ACTIONS = {
     'actions/upload-pages-artifact': ['fc324d3547104276b827a68afc52ff2a11cc49c9', 'v5'],
     'anchore/sbom-action': ['dfcb83b97731532d72be422cbc51ee64adb6fd56', 'v0.24.4'],
     'aquasecurity/trivy-action': ['ed142fd0673e97e23eac54620cfb913e5ce36c25', 'v0.36.0'],
-    'astral-sh/setup-uv': ['36300bab3f61b84e19f32b6bd26b7897f3c7e951', 'v10.4.2'],
     'docker/build-push-action': ['c3c9e263c25d99ce0380d002d59b67737d91b0dc', 'v7'],
     'docker/login-action': ['8aa5831fb8d48d8f76594c7ddde61ae58019f550', 'v4.8.0'],
     'docker/metadata-action': ['dc802804100637a589fabce1cb79ff13a1411302', 'v6'],
@@ -96,6 +95,16 @@ test('images built inside workflows are digest pinned', () => {
     for (const image of images) assert.match(image, /@sha256:[0-9a-f]{64}$/);
 });
 
+test('no workflow installs Python packages', () => {
+    // The repository tools use the standard library; ruff is a pinned binary.
+    for (const {file, job: name, step} of allSteps()) {
+        assert.doesNotMatch(step.run || '', /\b(?:pip3?|uv|pipx|poetry|conda)\s+(?:install|sync|add|run)\b|\buvx\b/, `${file}: ${name}`);
+        assert.equal((step.uses || '').startsWith('astral-sh/setup-uv@'), false, `${file}: ${name}`);
+        assert.notEqual((step.with || {}).cache, 'pip', `${file}: ${name}`);
+    }
+    assert.equal(JSON.parse(read('package.json')).dependencies.playwright, undefined);
+});
+
 function dependabotUpdates() {
     return YAML.parse(read('.github/dependabot.yml')).updates;
 }
@@ -122,6 +131,6 @@ test('Dependabot tracks every Go module', () => {
 
 test('Dependabot version updates wait a week', () => {
     const updates = dependabotUpdates();
-    assert.equal(updates.length, 6);
+    assert.equal(updates.length, 5);
     for (const entry of updates) assert.deepEqual(entry.cooldown, {'default-days': 7}, entry['package-ecosystem']);
 });

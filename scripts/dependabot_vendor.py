@@ -1,9 +1,8 @@
 """Validate the trust boundary for automated Dependabot follow-up commits.
 
-Two Dependabot ecosystems need generated files that Dependabot cannot produce
-itself: npm updates need refreshed ``static/vendor`` assets, and pip updates
-need lock files from ``scripts/lock_requirements.ps1``. Each ecosystem has a
-fixed profile; nothing outside a profile's files is ever accepted or staged.
+npm updates need refreshed ``static/vendor`` assets that Dependabot cannot
+produce itself. The ecosystem has a fixed profile; nothing outside the
+profile's files is ever accepted or staged.
 """
 
 import argparse
@@ -18,16 +17,6 @@ from typing import Callable, NamedTuple
 DEPENDABOT = 'dependabot[bot]'
 SHA = re.compile(r'[0-9a-f]{40}')
 MANIFESTS = {'package.json', 'package-lock.json'}
-PYTHON_INPUTS = ('requirements-test.in',)
-PYTHON_LOCKS = ('requirements-test.txt',)
-_SPECIFIER = r'(?:===|==|~=|!=|<=|>=|<|>)\s*[A-Za-z0-9.*+!]+'
-# Plain names with version specifiers only: no URLs, extras, markers, options
-# or index overrides that could redirect resolution away from the default index.
-PYTHON_REQUIREMENT = re.compile(
-    r'[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?'
-    rf'(?:\s*{_SPECIFIER}(?:\s*,\s*{_SPECIFIER})*)?'
-)
-PYTHON_INCLUDE = re.compile(r'-r ([a-z.-]+)')
 
 
 def _vendor_filename(filename):
@@ -67,16 +56,6 @@ PROFILES = {
         failed_step='Check vendored frontend assets',
         stage_command=('git', 'add', '--all', '--', 'static/vendor'),
         staged_file=_vendor_staged,
-    ),
-    'pip': Profile(
-        branch=re.compile(r'dependabot/pip/[A-Za-z0-9][A-Za-z0-9._/-]{0,199}'),
-        allowed_file=frozenset(PYTHON_INPUTS + PYTHON_LOCKS).__contains__,
-        allowed_statuses=frozenset({'modified'}),
-        required_files=frozenset(PYTHON_LOCKS),
-        failed_job=re.compile(r'lint'),
-        failed_step='Check dependency locks',
-        stage_command=('git', 'add', '--', *PYTHON_LOCKS),
-        staged_file=frozenset(PYTHON_LOCKS).__contains__,
     ),
 }
 
@@ -200,24 +179,6 @@ def validate(event, pull_request, files, jobs, ecosystem='npm'):
     return head_ref, head_sha, pr_number
 
 
-def check_python_inputs(root):
-    """Reject lock inputs that could change where or what uv resolves."""
-    root = Path(root)
-    for name in PYTHON_INPUTS:
-        path = root / name
-        _require(path.is_file() and not path.is_symlink(), f'{name} is not a regular file')
-        for number, raw in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
-            line = raw.strip()
-            if not line or line.startswith('#'):
-                continue
-            include = PYTHON_INCLUDE.fullmatch(line)
-            _require(
-                PYTHON_REQUIREMENT.fullmatch(line)
-                or (include and include.group(1) in PYTHON_INPUTS and include.group(1) != name),
-                f'{name}:{number} is not a plain pinned requirement',
-            )
-
-
 def stage(root, ecosystem='npm'):
     profile = PROFILES[ecosystem]
     root = Path(root).resolve()
@@ -254,8 +215,6 @@ def main(argv=None):
     validate_parser.add_argument('--files', required=True)
     validate_parser.add_argument('--jobs', required=True)
     validate_parser.add_argument('--github-output', required=True)
-    inputs_parser = subparsers.add_parser('check-python-inputs')
-    inputs_parser.add_argument('--root', required=True)
     stage_parser = subparsers.add_parser('stage')
     stage_parser.add_argument('--ecosystem', choices=sorted(PROFILES), default='npm')
     stage_parser.add_argument('--root', required=True)
@@ -263,9 +222,6 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
-        if args.command == 'check-python-inputs':
-            check_python_inputs(args.root)
-            return 0
         if args.command == 'validate':
             event = _load(args.event, dict)
             pull_request = _load(args.pull_request, dict)

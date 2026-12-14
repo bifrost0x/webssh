@@ -4,38 +4,6 @@ version: 2
 # release that is withdrawn within days never becomes a PR. Security
 # updates are not affected by the cooldown.
 updates:
-  # Python tools of the repository checks (requirements-test)
-  - package-ecosystem: "pip"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
-      timezone: "Europe/Berlin"
-
-    open-pull-requests-limit: 5
-
-    labels:
-      - "dependencies"
-      - "python"
-
-    commit-message:
-      prefix: "deps(python)"
-
-    cooldown:
-      default-days: 7
-
-    groups:
-      python-minor-and-patch:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
-
-    # Major versions arrive as separate pull requests, so a new major line
-    # (xterm.js, say) is reviewed on its own instead of never being offered.
-
   # Node.js tools and vendored frontend assets
   - package-ecosystem: "npm"
     directory: "/"

@@ -107,26 +107,36 @@ jobs:
         with:
           python-version: '3.15'
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version-file: uv.toml
-
-      - name: Install Python tool dependencies
+      - name: Install pinned ruff
         run: |
-          uv pip install --python "$(command -v python)" --require-hashes -r requirements-test.txt
-
-      - name: Check dependency locks
-        shell: pwsh
-        run: ./scripts/lock_requirements.ps1 -Check
+          set -eu
+          tool_dir="$RUNNER_TEMP/webssh-ruff"
+          mkdir -p "$tool_dir"
+          # Same fallback as for gitleaks: the release from its digest-pinned
+          # image, never another one.
+          if curl --fail --silent --show-error --location --retry 3 \
+              https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-x86_64-unknown-linux-gnu.tar.gz \
+              --output "$tool_dir/ruff.tar.gz"; then
+            echo "1dedddb9cf7cf14b1e15192a5b8fc916a0fcab9517ada3a1a861f9cbcdd3a3cf  $tool_dir/ruff.tar.gz" | sha256sum --check
+            tar -xzf "$tool_dir/ruff.tar.gz" -C "$tool_dir" --strip-components=1 ruff-x86_64-unknown-linux-gnu/ruff
+          else
+            container="$(docker create ghcr.io/astral-sh/ruff@sha256:4f73d03f5f22c169f1f2231c6e57f2122e2cd3d7079d2dcd373dd56ee8601e99)"
+            docker cp "$container:/ruff" "$tool_dir/ruff"
+            docker rm "$container" >/dev/null
+          fi
+          test "$("$tool_dir/ruff" --version)" = "ruff 0.17.7"
 
       - name: Lint Python
-        run: python -m ruff check --output-format=github .
+        run: |
+          "$RUNNER_TEMP/webssh-ruff/ruff" check --output-format=github .
 
-      # The checks of the CI scripts, workflows, policies and the frontend
-      # sources.
+      # The checks of the CI scripts, policies and the site packager use the
+      # standard library only. They run on the newest Python and on the one
+      # the runner ships, which executes most scripts.
       - name: Run repository tool and policy tests
-        run: python -m pytest tests -q -p no:cacheprovider
+        run: |
+          python -m unittest discover -s tests -t .
+          /usr/bin/python3 -m unittest discover -s tests -t .
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

@@ -119,6 +119,12 @@ test('scanner fallbacks use the pinned image of the same release', () => {
     assert.ok(zizmor.includes(`--version)" = "zizmor ${zizmorVersion}"`));
     assert.ok(step(lint, 'Audit workflow security').run.includes('/zizmor" --offline --no-progress .'));
 
+    const ruff = step(lint, 'Install pinned ruff').run;
+    const ruffVersion = /ruff\/releases\/download\/(\d+\.\d+\.\d+)\//.exec(ruff)[1];
+    assert.match(ruff, /sha256sum --check/);
+    assert.match(ruff, /docker create ghcr\.io\/astral-sh\/ruff@sha256:[0-9a-f]{64}\)/);
+    assert.ok(ruff.includes(`--version)" = "ruff ${ruffVersion}"`));
+
     const scan = job(workflow('security.yml'), 'image-security-amd64');
     const sbom = stepsUsing(scan, 'anchore/sbom-action')[0];
     const syftVersion = sbom.with['syft-version'].replace(/^v/, '');
