@@ -76,6 +76,18 @@ test.describe('touch phone', () => {
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('copied-word');
     });
 
+    test('Send with an empty input presses Enter', async ({page}) => {
+        await openSession(page);
+        await page.locator('#mobileCommandToggle').tap();
+        await key(page, 'up').tap();
+        expect(await takeInput(page)).toBe('\x1b[A');
+        await page.locator('#mobileSendBtn').tap();
+        await expect.poll(() => takeInput(page)).toBe('\r');
+        await page.locator('#mobileInput').fill('ls');
+        await page.locator('#mobileSendBtn').tap();
+        await expect.poll(() => takeInput(page)).toBe('ls\r');
+    });
+
     test('a key never overtakes a word the keyboard is still composing', async ({page}) => {
         await openSession(page);
         await page.locator('#mobileCommandToggle').tap();

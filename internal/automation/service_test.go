@@ -519,3 +519,24 @@ func TestHistoryRecoveryAndTrim(t *testing.T) {
 		t.Fatalf("history of %d runs, %d bytes", len(runs), historyBytes(runs))
 	}
 }
+
+func TestRunHistoryAnswersNotModifiedWhileUnchanged(t *testing.T) {
+	t.Parallel()
+	c := newClient(t, newWorld())
+	r := httptest.NewRequest("GET", "http://webssh.test/api/automation/runs", nil)
+	r = r.WithContext(principal.With(r.Context(), c.p))
+	w := httptest.NewRecorder()
+	c.mux.ServeHTTP(w, r)
+	tag := w.Header().Get("ETag")
+	if w.Code != 200 || tag == "" {
+		t.Fatalf("first answer: %d, ETag %q", w.Code, tag)
+	}
+	code, _, raw := c.do("GET", "/api/automation/runs", "", "If-None-Match", tag)
+	if code != 304 || raw != "" {
+		t.Fatalf("unchanged history: %d %q", code, raw)
+	}
+	code, _, _ = c.do("GET", "/api/automation/runs", "", "If-None-Match", `"stale"`)
+	if code != 200 {
+		t.Fatalf("other tag: %d", code)
+	}
+}

@@ -116,6 +116,13 @@ document.getElementById('accountDropdownHeader')?.addEventListener('click', (e) 
     }
 });
 
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !document.getElementById('accountDropdownHeader')?.classList.contains('show')) return;
+    e.preventDefault();
+    closeAccountDropdownHeader();
+    document.getElementById('accountBtnHeader')?.focus();
+});
+
 window.addEventListener('click', (e) => {
     if (!e.target.closest('.account-selector')) {
         closeAccountDropdownHeader();

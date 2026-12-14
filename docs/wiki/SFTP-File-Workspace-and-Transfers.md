@@ -292,7 +292,9 @@ Downloads intentionally do not implement HTTP byte ranges. A request carrying
 The server opens the remote file once before creating the response, obtains the
 security-relevant size from that same handle, and keeps that handle for the
 whole stream. Renaming or replacing the pathname while a response is active
-therefore cannot switch the stream to another object.
+therefore cannot switch the stream to another object. A file that reports
+size 0 but has content, such as `/proc/cpuinfo` on Linux, is read to its end
+without a `Content-Length`, within `MAX_DOWNLOAD_SIZE`.
 
 ![Diagram: copying a file from one server to another through WebSSH, with replace, skip and cancel](https://github.com/bifrost0x/webssh/blob/main/docs/media/diagrams/server-copy.png?raw=true)
 
@@ -456,7 +458,9 @@ A folder is never copied onto itself, into its own subfolder or onto a folder
 that contains it on the same source; two connections to the same server with
 the same account count as one source. A folder copy to an SMB share is refused before anything is
 written when two names in the folder differ only in upper and lower case,
-because the share would store them as one. A folder that holds a named pipe,
+because the share would store them as one, and when a name holds a character
+SMB does not allow (`< > : " | ? *`, a trailing dot or space, or a device name
+such as `CON`); the message names that entry. A folder that holds a named pipe,
 socket or device is refused before anything is written, too; such an entry
 cannot be read as a file.
 
@@ -472,7 +476,8 @@ Paths longer than 4096 bytes inside such a tree stop the operation.
 For two folders on the same source, the workspace offers **Move** instead of a
 copy. It uses the source's rename operation, refuses root, self, descendant,
 and existing-destination moves, and never replaces an existing item. SMB path
-relationship checks are case-insensitive.
+relationship checks are case-insensitive; renaming an item to a new upper and
+lower case spelling of its own name in the same folder is allowed.
 
 The **Move…** action is available in both the standalone File Workspace and the
 embedded active-session SFTP browser. Its picker shows folders from the same

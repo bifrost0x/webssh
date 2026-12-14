@@ -14,7 +14,7 @@ import (
 // answer of the upload and in the event of the transfer.
 func TestUploadRefusalNamesTheReason(t *testing.T) {
 	t.Parallel()
-	for _, reason := range []files.WriteReason{files.ReasonReadOnly, files.ReasonNoSpace, files.ReasonWriteRefused} {
+	for _, reason := range []files.WriteReason{files.ReasonReadOnly, files.ReasonNoSpace, files.ReasonWriteRefused, files.ReasonNameRefused} {
 		e := newEnv(t)
 		e.b.Fail = func(op, _ string) error {
 			if op == "write" {

@@ -14,6 +14,8 @@ test('narrow desktop tools contain German diagnostics and commands inside every 
     await page.reload();
     await openWorkspace(page);
     await seedLinuxSession(page);
+    // Below 1440 px the tools open only on request.
+    await page.locator('#contextNotesTab').click();
 
     await page.locator('#contextWorkspaceResizer').focus();
     await page.locator('#contextWorkspaceResizer').press('Home');

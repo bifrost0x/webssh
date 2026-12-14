@@ -77,6 +77,7 @@
     let busy = false;
     let polling = false;
     let historySignature = '';
+    let historyTag = '';
     let runsStale = false;
     let knownRuns = [];
     let knownSchedules = [];
@@ -147,6 +148,8 @@
         if (!$('automationDisabled').hidden) return;
         $('automationApp').hidden = true;
         $('automationInsecure').hidden = false;
+        // The overview card says the runs are unavailable instead of loading forever.
+        if (!runsLoaded) setRunsStale(true);
     }
     async function api(path, options = {}) {
         if (path.startsWith('/api/automation/') && httpsRefused()) {
@@ -155,7 +158,10 @@
             error.code = 'https_required';
             throw error;
         }
-        const response = await window.WebSSHHttp.send(path, {cache: 'no-store', ...options});
+        const {onTag, ...request} = options;
+        const response = await window.WebSSHHttp.send(path, {cache: 'no-store', ...request});
+        if (response.status === 304) return null;
+        onTag?.(response.headers?.get?.('ETag') || '');
         const data = await window.WebSSHHttp.json(response);
         if (data === null) throw new Error(tr('requestFailed'));
         if (!response.ok) {
@@ -1068,8 +1074,15 @@
         const request = ++runsRequest;
         lastRunsRefresh = Date.now();
         let result;
-        try { result = await api('/api/automation/runs'); }
-        catch (error) {
+        // The tag only counts while the history it belongs to is still shown.
+        const tag = historySignature ? historyTag : '';
+        let receivedTag = '';
+        try {
+            result = await api('/api/automation/runs', {
+                ...(tag ? {headers: {'If-None-Match': tag}} : {}),
+                onTag: value => { receivedTag = value; },
+            });
+        } catch (error) {
             if (request === runsRequest) {
                 if (['disabled','authentication_required'].includes(error.code)) { runsEnabled=false; knownRuns=[]; historySignature=''; }
                 setRunsStale(true);
@@ -1080,6 +1093,8 @@
         runsLoaded = true;
         runsEnabled = true;
         setRunsStale(false);
+        if (result === null) return;
+        historyTag = receivedTag;
         const signature = JSON.stringify(result.runs);
         if (signature === historySignature) return;
         historySignature = signature;

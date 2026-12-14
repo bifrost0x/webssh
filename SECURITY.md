@@ -42,7 +42,7 @@ one, a suggested fix.
 | Password Hashing | Argon2id with a random salt; bcrypt hashes taken over from 3.3 are verified and rehashed at the next sign-in |
 | Session Management | Server-side sessions; the cookie holds a random token, the database only its MAC |
 | WebSocket Auth | Session-based with ownership verification |
-| CSRF Protection | Token bound to the browser and the session, required on every state-changing request |
+| CSRF Protection | Token bound to the browser and the session, required on every state-changing request; masked with a fresh random pad in every page (BREACH) |
 | Rate Limiting | Sign-in attempts per client, by default 5 per minute (`RATELIMIT_LOGIN_LIMIT`); a throttled request is answered with 429 and `Retry-After` |
 | Password Policy | New passwords that are on an embedded list of common passwords or equal the user name are refused |
 | Passkeys | Optional WebAuthn with exact RP ID/origin checks, user verification, and one-use server-side challenges |

@@ -385,6 +385,9 @@
     border: 1px solid transparent;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+    /* Large folders: rows outside the view skip layout and paint. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 46px;
 }
 
 .fm-file-item:hover {

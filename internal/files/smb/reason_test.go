@@ -32,3 +32,19 @@ func TestWriteRefusalsCarryTheReason(t *testing.T) {
 		}
 	}
 }
+
+// A name the share forbids is refused before anything is sent and says
+// why; a malformed path does not claim a name problem.
+func TestRefusedNameCarriesTheReason(t *testing.T) {
+	b := &Backend{}
+	for _, p := range []string{"/dir/a:b", "/x*y", "/CON", "/trail.", "/sp "} {
+		if _, err := b.parts(p); !fault.Is(err, fault.InvalidRequest) || files.ReasonOf(err) != files.ReasonNameRefused {
+			t.Errorf("%q: %v, reason %q", p, err, files.ReasonOf(err))
+		}
+	}
+	for _, p := range []string{"relative", "/a//b", "/a/"} {
+		if _, err := b.parts(p); err == nil || files.ReasonOf(err) != "" {
+			t.Errorf("%q: %v, reason %q", p, err, files.ReasonOf(err))
+		}
+	}
+}

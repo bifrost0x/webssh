@@ -13,6 +13,7 @@ const (
 	ReasonReadOnly     WriteReason = "read_only"     // the file system is mounted read-only
 	ReasonNoSpace      WriteReason = "no_space"      // no free space or inodes, or the quota is used up
 	ReasonWriteRefused WriteReason = "write_refused" // the server refused the write without saying why
+	ReasonNameRefused  WriteReason = "name_refused"  // the destination does not accept the file name
 )
 
 // detailReason is the details key of a WriteReason.
@@ -34,7 +35,7 @@ func WithReason(e *fault.Error, r WriteReason) *fault.Error {
 func ReasonOf(err error) WriteReason {
 	r, _ := fault.DetailsOf(err)[detailReason].(string)
 	switch w := WriteReason(r); w {
-	case ReasonReadOnly, ReasonNoSpace, ReasonWriteRefused:
+	case ReasonReadOnly, ReasonNoSpace, ReasonWriteRefused, ReasonNameRefused:
 		return w
 	}
 	return ""

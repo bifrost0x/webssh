@@ -133,3 +133,23 @@ test('finished runs can be deleted one by one or together while running work sta
     await expect(cards.first()).toHaveAttribute('data-state', 'running');
     expect(requests).toEqual([['DELETE','/api/automation/runs/broken'],['POST','/api/automation/runs/clear']]);
 });
+
+test('an unchanged run history is revalidated instead of loaded again', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace:false});
+    const runs = [{id:'kept-run',name:'Kept history',created_at:'2026-11-04T00:00:00Z',status:'succeeded',targets:[]}];
+    const asked = [];
+    await page.route('**/api/automation/runs', route => {
+        const tag = route.request().headers()['if-none-match'] || '';
+        asked.push(tag);
+        if (tag === '"history-1"') return route.fulfill({status:304, headers:{ETag:'"history-1"'}});
+        return route.fulfill({json:{runs}, headers:{ETag:'"history-1"'}});
+    });
+    await page.goto('/automation');
+    await page.locator('[data-auto-tab="runs"]').click();
+    await expect(page.locator('.automation-run')).toHaveCount(1);
+    await page.locator('[data-auto-tab="library"]').click();
+    await page.locator('[data-auto-tab="runs"]').click();
+    await expect.poll(() => asked.includes('"history-1"')).toBe(true);
+    await expect(page.locator('.automation-run')).toHaveCount(1);
+    await expect(page.locator('.automation-run')).toContainText('Kept history');
+});

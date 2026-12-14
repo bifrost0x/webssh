@@ -30,7 +30,7 @@ an authenticated Admin session still needs a fresh one-use grant for each
 sensitive action and target.
 
 - Browser sessions are server-side records; the cookie holds only a random token, stored as a MAC.
-- Forms and state-changing API requests carry a CSRF token bound to the browser (`<SESSION_COOKIE_NAME>_binding`) and pass an origin check.
+- Forms and state-changing API requests carry a CSRF token bound to the browser (`<SESSION_COOKIE_NAME>_binding`) and pass an origin check. Each page carries the token under a fresh random mask, so a reverse proxy that compresses HTML does not leak it through response sizes (BREACH).
 - New passwords are hashed with Argon2id; bcrypt hashes from earlier releases are verified and converted at the next sign-in. Unknown-user password checks perform the same hashing work.
 - Login and reauthentication paths are rate-limited. Source-address limits
   count each address on its own by default; IPv6 clients can be grouped per
