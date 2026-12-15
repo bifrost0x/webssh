@@ -25,11 +25,13 @@ test('diff shows removed and added lines and preserves terminal newline changes'
 
 test('diff bounds output for five MiB dissimilar long lines and millions of tiny lines', () => {
     for (const original of ['a'.repeat(5 * 1024 * 1024), 'a\n'.repeat(2500000)]) {
-        const started = performance.now();
+        // CPU time: a busy machine must not fail the comparison.
+        const started = process.cpuUsage();
         const result = diff(original, original.replaceAll('a', 'b'));
         assert.equal(result.limited, true);
         assert.ok(result.text.length <= 66000);
-        assert.ok(performance.now() - started < 3000, 'comparison is bounded and linear');
+        const {user, system} = process.cpuUsage(started);
+        assert.ok((user + system) / 1000 < 3000, 'comparison is bounded and linear');
         assert.match(result.text, /-a/);
         assert.match(result.text, /\+b/);
     }
