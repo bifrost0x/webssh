@@ -81,6 +81,14 @@ func TestWarpgateTerminalThroughTheRealtimeTypes(t *testing.T) {
 			if err := json.Unmarshal(r.raw, &opened); err != nil {
 				t.Fatal(err)
 			}
+			// The last output can arrive together with the result.
+			for _, ev := range peer.Events()[seen:] {
+				if ev.Type == protocol.TypeGatewayOutput {
+					var o protocol.GatewayOutput
+					_ = json.Unmarshal(ev.Payload, &o)
+					output += o.Data
+				}
+			}
 			if opened.Info.Username != "bob:modern" || !strings.Contains(output, "WEBSSH_READY_") {
 				t.Fatalf("opened %+v, output %q", opened, output)
 			}

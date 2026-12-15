@@ -58,6 +58,36 @@ updates:
     cooldown:
       default-days: 7
 
+  # Third-party services of the test lab (Dex, mock-oauth2-server, Toxiproxy,
+  # the Windows VM). The weekly acceptance run uses all but the VM.
+  - package-ecosystem: "docker-compose"
+    directory: "/tests/lab"
+    schedule:
+      interval: "monthly"
+      time: "06:45"
+      timezone: "Europe/Berlin"
+
+    open-pull-requests-limit: 1
+
+    labels:
+      - "dependencies"
+      - "docker"
+
+    commit-message:
+      prefix: "deps(lab)"
+
+    cooldown:
+      default-days: 7
+
+    groups:
+      lab-images:
+        patterns:
+          - "*"
+
+    # Built from tests/lab/images, not pulled.
+    ignore:
+      - dependency-name: "webssh-lab/*"
+
   # Go modules
   - package-ecosystem: "gomod"
     directory: "/"

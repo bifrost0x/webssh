@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -229,7 +230,7 @@ func labDetached(t *testing.T, host string, port int, user, pw string, legacy bo
 		t.Fatalf("cancelled: %+v", r.Targets[0].Steps[0])
 	}
 	check := finished(t, s, start(s, `{"name":"Gone","steps":[{"name":"ps","command":"ps -eo args 2>/dev/null || ps -o args; true"}]}`).ID, 60*time.Second)
-	if out := check.Targets[0].Steps[0].Stdout; strings.Contains(out, "sleep 31") {
+	if out := check.Targets[0].Steps[0].Stdout; regexp.MustCompile(`sleep 31\b`).MatchString(out) {
 		t.Fatalf("the cancelled step still runs:\n%s", out)
 	}
 

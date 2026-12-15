@@ -55,12 +55,12 @@ if [ ! -r "$runtime/lab.json" ]; then
     compose run --rm --no-deps --entrypoint chown lab-init -R "$(id -u):$(id -g)" /lab-runtime
 fi
 
-if [ "${#services[@]}" -gt 0 ]; then
-    compose up -d --wait --wait-timeout 180 "${services[@]}"
-else
+if [ "${#services[@]}" -eq 0 ]; then
     mapfile -t services < <(compose config --services \
         | grep -v -e '^lab-init' -e '^windows$' -e '^toxiproxy-config$')
-    compose up -d --wait --wait-timeout 180 "${services[@]}"
+fi
+compose up -d --wait --wait-timeout 180 "${services[@]}"
+if [[ " ${services[*]} " == *" toxiproxy "* ]]; then
     # One-shot toxic configuration; exits when done.
     compose up --exit-code-from toxiproxy-config toxiproxy-config >/dev/null
 fi

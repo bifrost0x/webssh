@@ -71,4 +71,4 @@ function webssh(kind) {
     return output;
 }
 
-module.exports = {webssh, releaseVersion};
+module.exports = {webssh};
