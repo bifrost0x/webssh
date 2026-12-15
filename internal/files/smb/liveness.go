@@ -3,6 +3,7 @@ package smb
 import (
 	"net"
 	"sync"
+	"time"
 )
 
 // watchedConn reports the first failed read of the transport. The
@@ -11,6 +12,10 @@ import (
 // it, and every read error ends the receiver and with it the session.
 type watchedConn struct {
 	net.Conn
+	// idle bounds a write that makes no progress (IOIdleTimeout). The
+	// library waits for a started write after its request ended, for a
+	// time of its own.
+	idle time.Duration
 	once sync.Once
 	lost chan struct{}
 
@@ -22,7 +27,18 @@ type watchedConn struct {
 	read  int64
 }
 
-func watch(c net.Conn) *watchedConn { return &watchedConn{Conn: c, lost: make(chan struct{})} }
+func watch(c net.Conn, idle time.Duration) *watchedConn {
+	return &watchedConn{Conn: c, idle: idle, lost: make(chan struct{})}
+}
+
+// SetWriteDeadline replaces the write timeout of the library, which renews
+// it for every segment of a packet, by idle.
+func (c *watchedConn) SetWriteDeadline(t time.Time) error {
+	if !t.IsZero() {
+		t = time.Now().Add(c.idle)
+	}
+	return c.Conn.SetWriteDeadline(t)
+}
 
 func (c *watchedConn) Read(p []byte) (int, error) {
 	n, err := c.Conn.Read(p)

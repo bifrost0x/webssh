@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -246,13 +247,34 @@ func TestPastFirstFrame(t *testing.T) {
 	}
 	for _, tt := range tests {
 		server, client := net.Pipe()
-		w := watch(client)
+		w := watch(client, time.Minute)
 		go func() { _, _ = server.Write(tt.in); _ = server.Close() }()
 		_, _ = io.Copy(io.Discard, iotest.OneByteReader(w))
 		if got := w.pastFirstFrame(); got != tt.want {
 			t.Errorf("%s: %v", tt.name, got)
 		}
 	}
+}
+
+// A server that stops reading ends a blocked write after the I/O idle
+// timeout, not after the longer one of the library, and the operation
+// reports a timeout.
+func TestStalledWriteEndsAfterTheIdleTimeout(t *testing.T) {
+	server, client := net.Pipe()
+	defer server.Close()
+	w := watch(client, 20*time.Millisecond)
+	defer w.Close()
+	if err := w.SetWriteDeadline(time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	_, err := w.Write([]byte("x"))
+	if !errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatalf("stalled write: %v", err)
+	}
+	b := &Backend{}
+	b.dead.Store(true)
+	wantCode(t, b.fileError(t.Context(), &protocol.TransportError{Err: err}), fault.FileTimeout)
+	wantCode(t, b.fileError(t.Context(), &protocol.TransportError{Err: io.EOF}), fault.SourceUnavailable)
 }
 
 func TestBackendRefusesAfterClose(t *testing.T) {
