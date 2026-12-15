@@ -40,11 +40,13 @@ for example, was converted to a discussion; its closure is not evidence of Postg
 An external database alone would not solve process-local SSH state or make multi-worker/HA
 deployment supported. Do not promote an idea into a promised release by listing it here.
 
+How a release is prepared and published is in the
+[planning and release workflow](docs/project-planning.md).
+
 ## Earlier records
 
 These records are kept as they were and are no longer updated:
 
 - [Project history](docs/project-history.md): what shipped up to 3.4.2, documented reasons and lessons.
 - [Retrospective mapping](docs/release-history.json): release, pull request and issue membership up to 3.4.2.
-- [Planning and release workflow](docs/project-planning.md): how issues, pull requests and milestones fit together.
 - [Milestones](https://github.com/bifrost0x/webssh/milestones): native release grouping up to 3.3.0.

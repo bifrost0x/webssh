@@ -5,10 +5,9 @@ What user problem, security risk or operational gap does this address? Why this 
 ## Scope and links
 
 Related issue/proposal:
-Target milestone (if accepted into a release):
 
 Use `Fixes #...` for completed work or `Refs #...` for partial work. Small fixes and
-dependency updates do not need a duplicate planning issue.
+dependency updates do not need an issue.
 
 ## Validation
 
@@ -19,7 +18,5 @@ dependency updates do not need a duplicate planning issue.
 
 ## Delivery
 
-Merging implements the change; it does not publish a versioned release. Link the
-release-readiness issue when relevant. Record deferred work and the reason there.
-
-See [the planning workflow](https://github.com/bifrost0x/webssh/blob/main/docs/project-planning.md).
+Merging implements the change; it does not publish a versioned release. Record
+deferred work and the reason here.

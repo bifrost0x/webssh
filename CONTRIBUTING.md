@@ -65,9 +65,8 @@ For substantial work, state the user problem, expected outcome and acceptance cr
 in the linked issue/proposal. Include the reason for the chosen approach, validation,
 compatibility/security impact and remaining rollout checks in the PR. A new or changed
 setting, port or volume in `docker-compose.yml` also updates the Unraid template
-`unraid/webssh.xml` in the same PR; `tests/test_unraid_template.py` enforces this. Maintainers assign
-accepted work to a release milestone; merging does not itself publish a release.
-See the [planning and release workflow](docs/project-planning.md) for the lightweight cycle.
+`unraid/webssh.xml` in the same PR; `tests/test_unraid_template.py` enforces this. Merging
+does not itself publish a release; see the [planning and release workflow](docs/project-planning.md).
 
 Fork the repository, branch from `main`, and open the pull request from
 your fork.
