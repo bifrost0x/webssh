@@ -45,10 +45,3 @@ named in the release pull request or the notes, not counted as passed.
    cannot be replaced afterwards.
 3. Check the tag pipeline, the versioned AMD64 and ARM64 image, its SBOM and
    its provenance.
-
-## Earlier records
-
-[release-history.json](release-history.json) and
-[project-history.md](project-history.md) describe the releases up to v3.4.2.
-Both are frozen. Later releases are described by their notes in
-[releases/](releases/) and on GitHub.
