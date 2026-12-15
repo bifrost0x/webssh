@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests, reviewScreenshot } = require('./helpers');
+const { login, assertNoExternalRequests, panelsAtRest, reviewScreenshot } = require('./helpers');
 const { seedLinuxSession } = require('./session-workspace-fixture');
 
 test.use({
@@ -546,10 +546,11 @@ test('terminal refits and resynchronizes the PTY after a transient narrow layout
     await login(page);
     await seedLinuxSession(page, {useTmux: true, initialLiveOutput: '\r\n'});
     await expect.poll(() => page.evaluate(() => TerminalManager.terminalReady['workspace-linux'])).toBe(true);
+    await panelsAtRest(page);
     await expect.poll(() => page.evaluate(() => {
         const term = TerminalManager.terminals['workspace-linux'];
         const size = TerminalManager.syncedSizes['workspace-linux'];
-        return TerminalManager.fitSyncTimer === null
+        return TerminalManager.fitSyncTimer === null && TerminalManager.layoutSyncTimer === null
             && term.cols > 40 && size?.cols === term.cols && size?.rows === term.rows;
     })).toBe(true);
     const fullSize = await page.evaluate(() => {
@@ -592,10 +593,11 @@ test('hidden page layouts keep the terminal size and never report a shrunk PTY s
     await login(page);
     await seedLinuxSession(page, {useTmux: true, initialLiveOutput: '\r\n'});
     await expect.poll(() => page.evaluate(() => TerminalManager.terminalReady['workspace-linux'])).toBe(true);
+    await panelsAtRest(page);
     await expect.poll(() => page.evaluate(() => {
         const term = TerminalManager.terminals['workspace-linux'];
         const size = TerminalManager.syncedSizes['workspace-linux'];
-        return TerminalManager.fitSyncTimer === null
+        return TerminalManager.fitSyncTimer === null && TerminalManager.layoutSyncTimer === null
             && term.cols > 40 && size?.cols === term.cols && size?.rows === term.rows;
     })).toBe(true);
     const fullSize = await page.evaluate(() => {

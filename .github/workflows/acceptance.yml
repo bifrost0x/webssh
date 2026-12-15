@@ -1,0 +1,73 @@
+name: Acceptance
+
+# The acceptance and lab browser specs against the test lab (tests/lab).
+# They take too long to set up for every pull request, so they run weekly.
+
+on:
+  schedule:
+    - cron: '23 4 * * 3'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  acceptance:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: npm
+
+      - name: Install locked Node dependencies
+        run: npm ci
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Install the pinned Chromium
+        run: node scripts/install-ci-chromium.js
+
+      # Only the services the specs connect to; the SOCKS and Tailscale
+      # ones need a newer Docker Engine than the runner has.
+      - name: Start the test lab
+        id: lab
+        run: tests/lab/up.sh ssh-modern ssh-bastion ssh-inner samba ldap1
+
+      - name: Run the acceptance specs
+        run: npx playwright test -c tests/e2e/acceptance/playwright.config.js
+
+      # Both suites report, also when the first one failed.
+      - name: Run the lab specs
+        if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
+        run: npx playwright test -c tests/e2e/lab/playwright.config.js
+
+      # Traces hold only the accounts and secrets the lab made for this run.
+      - name: Upload failure evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-failure
+          overwrite: true
+          path: .test-run.tmp/playwright/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stop the test lab
+        if: always()
+        run: tests/lab/down.sh

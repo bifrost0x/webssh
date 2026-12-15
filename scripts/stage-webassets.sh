@@ -31,7 +31,7 @@ find internal/httpapi/webassets \( -name .env -o -name '.env.*' -o -name .git -o
     -o -name '*.swp' -o -name '*.swo' -o -name '*~' -o -name .DS_Store -o -name Thumbs.db \
     -o -name __pycache__ -o -name '*.py[cod]' -o -name data -o -name instance \
     -o -name plans -o -name reviews -o -name review-artifacts -o -name qa-artifacts \
-    -o -name node_modules -o -name graphify-out -o -name test-results -o -name htmlcov \
+    -o -name node_modules -o -name test-results \
     -o -name '.*' \) -prune -exec rm -rf {} +
 # Markdown is documentation (notes, agent files), except the license
 # notices next to vendored assets (THIRD-PARTY-NOTICES).

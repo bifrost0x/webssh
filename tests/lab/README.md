@@ -11,6 +11,7 @@ This is test infrastructure only. Never expose or deploy any of it.
 
 ```bash
 tests/lab/up.sh              # build, generate secrets, start, wait for health
+tests/lab/up.sh ssh-modern samba    # only the named services (CI, acceptance.yml)
 tests/lab/smoke.sh           # one real client per counterpart
 tests/lab/down.sh            # stop, remove containers, volumes and secrets
 tests/lab/up.sh --windows    # additionally start the Windows Server VM

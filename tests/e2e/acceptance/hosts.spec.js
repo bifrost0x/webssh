@@ -3,6 +3,7 @@
 const {test, expect} = require('playwright/test');
 const {freshBackend, attachLogOnFailure} = require('./backend');
 const ui = require('./ui');
+const {answerConfirm} = require('../helpers');
 
 const admin = {username: 'hostsadmin', password: 'Hosts-admin-password-3'};
 
@@ -54,14 +55,13 @@ test('a saved host is created, edited and deleted without opening a connection',
         await expect(page.locator('#profileEditorHost')).toHaveValue('staging.example.test');
         await expect(page.locator('#profileEditorPort')).toHaveValue('2200');
         await expect(page.locator('#profileEditorUsername')).toHaveValue('release');
+        await page.locator('#cancelProfileEditorBtn').click();
     });
 
     await test.step('delete', async () => {
-        const menu = page.locator(`[data-profile-action="delete"][data-profile-id="${id}"]`);
-        const details = menu.locator('xpath=ancestor::details[1]');
-        if (await details.count()) await details.locator('> summary').click();
-        page.once('dialog', dialog => dialog.accept());
+        const menu = page.locator(`#profileDetailView [data-profile-action="delete"][data-profile-id="${id}"]`);
         await menu.click();
+        await answerConfirm(page);
         await expect(ui.hostRow(page, 'Staging api')).toHaveCount(0);
         await page.reload();
         await ui.openHosts(page);

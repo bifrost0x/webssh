@@ -156,10 +156,6 @@ async function connectWithSavedPassword(page) {
     return created[0];
 }
 
-function notifications(page) {
-    return page.locator('#notificationContainer');
-}
-
 test('over HTTPS a saved host signs in with its saved password and nothing is typed', async ({browser}) => {
     const {context, page, opens, disconnects} = await signedIn(browser, proxy.url);
     const password = lab.password('ssh-modern', 'pwuser');
@@ -179,17 +175,14 @@ test('over HTTPS a saved host signs in with its saved password and nothing is ty
         await expect(ui.hostRow(page, hostName)).toBeVisible();
     });
 
-    // The launcher card does not look at saved passwords: Python shows
-    // "Password needed · Connect" for this host as well, and the connection
-    // then uses the saved password without a prompt, as 3.3 does.
-    await test.step('the launcher card reads as on the Python release', async () => {
+    await test.step('the launcher card shows that nothing has to be typed', async () => {
         await page.goto('/');
         await ui.dismissTour(page);
         await page.locator('#workspaceNavBtn').click();
         const id = await page.evaluate(name => window.ProfileManager.profiles.find(p => p.name === name)?.id, hostName);
         const card = page.locator(`.profile-launcher-card[data-profile-id="${id}"]`).first();
-        await expect(card).toHaveAttribute('data-readiness', 'password-needed');
-        await expect(card).toHaveAccessibleName(/Password needed · Connect$/);
+        await expect(card).toHaveAttribute('data-readiness', 'saved');
+        await expect(card).toHaveAccessibleName(/Saved · Connect$/);
     });
 
     await test.step('the host connects without a password prompt', async () => {
@@ -199,7 +192,8 @@ test('over HTTPS a saved host signs in with its saved password and nothing is ty
         const sessionId = await connectWithSavedPassword(page);
         await ui.shellRoundTrip(page, sessionId, 'va1-saved');
         const target = opens.at(-1);
-        expectSavedPasswordTarget(target, {profile_id: id, host: modern.host, username: 'pwuser'});
+        // The saved host stands for the password assigned to it.
+        expectSavedPasswordTarget(target, {profile_id: id, credential_id: id, host: modern.host, username: 'pwuser'});
         expect(Number(target.port)).toBe(modern.port);
         expect(JSON.stringify(opens)).not.toContain(password);
         authorized = target;
@@ -214,25 +208,27 @@ async function openQuickConnect(page) {
     await expect(page.locator('#connectionModal')).toHaveClass(/show/);
 }
 
+// Returns the id of the chosen saved password.
 async function fillQuickConnectWithSavedPassword(page) {
     await page.locator('#hostInput').fill(modern.host);
     await page.locator('#portInput').fill(String(modern.port));
     await page.locator('#usernameInput').fill('pwuser');
     await page.locator('#authTypeSelect').selectOption('saved-password');
     await expect(page.locator('#savedPasswordSelect option', {hasText: 'Lab pwuser'})).toHaveCount(1);
-    await page.locator('#savedPasswordSelect').selectOption({label: 'Lab pwuser'});
+    const [credentialId] = await page.locator('#savedPasswordSelect').selectOption({label: 'Lab pwuser'});
+    return credentialId;
 }
 
 test('over HTTPS a Quick Connect target signs in with a saved password chosen for it', async ({browser}) => {
     const {context, page, opens, disconnects} = await signedIn(browser, proxy.url);
     await openQuickConnect(page);
-    await fillQuickConnectWithSavedPassword(page);
+    const credentialId = await fillQuickConnectWithSavedPassword(page);
     await expect(page.locator('#passwordInput')).toHaveValue('');
     await page.locator('#connectBtn').click();
     const sessionId = await connectWithSavedPassword(page);
     await ui.shellRoundTrip(page, sessionId, 'va1-quick');
     const target = opens.at(-1);
-    expectSavedPasswordTarget(target, {credential_id: authorized.credential_id, host: modern.host, username: 'pwuser'});
+    expectSavedPasswordTarget(target, {credential_id: credentialId, host: modern.host, username: 'pwuser'});
     expect(target.credential_target_token).toEqual(expect.any(String));
     expect(target.profile_id ?? null).toBeNull();
     expect(disconnects, 'the realtime connection was lost').toEqual([]);
@@ -242,7 +238,7 @@ test('over HTTPS a Quick Connect target signs in with a saved password chosen fo
 test('a target changed after the page authorized it gets no saved password', async ({browser}) => {
     const {context, page, opens, disconnects} = await signedIn(browser, proxy.url);
     await openQuickConnect(page);
-    await fillQuickConnectWithSavedPassword(page);
+    const credentialId = await fillQuickConnectWithSavedPassword(page);
     // The page authorizes the saved password for pwuser; the request that
     // leaves it names another account of the same server with that token.
     await page.evaluate(() => {
@@ -253,9 +249,9 @@ test('a target changed after the page authorized it gets no saved password', asy
     const before = await ui.sessionIds(page);
     await page.locator('#connectBtn').click();
     await ui.answerStepUp(page, admin.password);
-    await expect(notifications(page)).toContainText('Saved credentials no longer match this connection. Review it and try again.', {timeout: 30_000});
+    await expect(page.locator('#connectionModal').getByRole('alert')).toContainText('Saved credentials no longer match this connection. Review it and try again.', {timeout: 30_000});
     const target = opens.at(-1);
-    expectSavedPasswordTarget(target, {username: 'kiuser', credential_id: authorized.credential_id});
+    expectSavedPasswordTarget(target, {username: 'kiuser', credential_id: credentialId});
     expect(target.credential_target_token).toEqual(expect.any(String));
     expect(await ui.sessionIds(page)).toEqual(before);
     await expect(page.locator('#sshHostKeyModal')).toBeHidden();

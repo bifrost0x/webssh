@@ -8,14 +8,9 @@ __pycache__/
 *.py[cod]
 
 # Test tooling
-.pytest_cache/
-.coverage
-htmlcov/
 test-results/
 .tmp-e2e*/
 .runtime-*/
-.tmp-uv*/
-.uv-python*/
 .venv*/
 
 # Environment variables
@@ -93,8 +88,7 @@ plans/
 .github/instructions/
 .github/prompts/
 
-# Knowledge graph
-graphify-out/
+# Temporary test directories
 .test-tmp/
 .e2e-tmp/
 .test-run.tmp/

@@ -63,12 +63,7 @@ test('Quick SFTP through a password jump host asks for its password and both hos
     await page.locator('#fmQcJumpPassword').fill(password);
     await page.locator('#fmQcConnectBtn').click();
     for (const service of ['ssh-bastion', 'ssh-inner']) {
-        const prompt = page.locator('#sshHostKeyModal');
-        await expect(prompt).toBeVisible({timeout: 20_000});
-        const shown = await page.locator('#sshHostKeyFingerprint').textContent();
-        expect(lab.fingerprints(service).some(value => shown.includes(value)), shown).toBe(true);
-        await page.locator('#sshHostKeyAccept').click();
-        await expect(prompt).toBeHidden();
+        await ui.acceptHostKey(page, lab.fingerprints(service));
     }
     expect((await ui.hostKeyPrompts(page)).map(prompt => prompt.context)).toEqual(['jump_host', 'target']);
     await expect(form).toBeHidden({timeout: 20_000});

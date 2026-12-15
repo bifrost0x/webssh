@@ -241,7 +241,7 @@ const edits = [
     {kind: 'ssh', name: 'Order host confirmed', from: 'order.example.test', to: 'edited.example.test',
         open: async page => {
             await ui.openHosts(page);
-            await ui.hostRow(page, 'Order host confirmed').click();
+            await ui.editHost(page, 'Order host confirmed');
             await expect(page.locator('#profileEditorView')).toBeVisible();
         },
         host: '#profileEditorHost', choose: page => page.locator('#profileEditorCredential').selectOption({label: second}),
@@ -291,7 +291,7 @@ test('ssh: an edit whose assignment request fails changes nothing', async ({brow
     expect(before).toEqual([{host: 'edited.example.test', password: second}]);
     await page.route('**/api/credentials/assign', route => route.abort());
     await ui.openHosts(page);
-    await ui.hostRow(page, name).click();
+    await ui.editHost(page, name);
     await page.locator('#profileEditorHost').fill('third.example.test');
     await page.locator('#profileEditorCredential').selectOption('');
     await page.locator('#profileEditorForm').getByRole('button', {name: 'Save', exact: true}).click();

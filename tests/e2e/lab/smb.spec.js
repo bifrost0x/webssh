@@ -128,6 +128,8 @@ test('a saved share keeps no password and reopens from the source launcher after
     await ui.dismissTour(page);
     await page.evaluate(() => openFileManager());
     await page.evaluate(() => window.sftpFileManager.openSourceLauncher('left'));
+    // The launcher opens at once and adds the saved shares when they arrive.
+    await expect(page.locator('[data-source-key^="smb-saved:"]').filter({hasText: name})).toBeVisible();
     const shares = await page.evaluate(() => window.sftpFileManager.savedSmbShares);
     const saved = shares.find(share => share.name === name);
     expect(saved).toMatchObject({host: samba.host, share: 'Plain', domain: smbUser().domain, username: smbUser().username});

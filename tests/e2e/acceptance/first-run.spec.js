@@ -26,7 +26,7 @@ test('the first visit creates the administrator account', async ({browser}) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/register$/);
     await expect(page.locator('h1').last()).toHaveText('Create the administrator account');
-    await expect(page.locator('.auth-header')).toContainText('It becomes the administrator');
+    await expect(page.locator('.auth-header')).toContainText('The first account becomes the administrator');
     await expect(page.getByText('Please log in to access this page.')).toHaveCount(0);
     await expect(page.locator('.auth-footer')).toHaveCount(0);
     await page.locator('#langBtn').click();

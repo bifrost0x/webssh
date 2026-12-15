@@ -8,7 +8,7 @@ const path = require('node:path');
 const test = require('node:test');
 const {
     ROOT, YAML, read, workflowNames, workflow, workflowText, job, step, steps, scripts,
-    stepsUsing, needs, allSteps,
+    stepsUsing, inOrder, needs, allSteps,
 } = require('./support/workflows.js');
 
 test('the wiki sync runs for main only and pushes with the repository token', () => {
@@ -190,4 +190,21 @@ test('the pinned tool check only reads and covers every checksum-pinned tool', (
         .map(match => match[1]));
     assert.ok(named.length > 0);
     for (const name of named) assert.ok(tracked.includes(`${name}: `), name);
+});
+
+test('the acceptance and lab specs run weekly on main against the test lab', () => {
+    const acceptance = workflow('acceptance.yml');
+    assert.deepEqual(Object.keys(acceptance.on), ['schedule', 'workflow_dispatch']);
+    assert.deepEqual(acceptance.permissions, {});
+    const run = job(acceptance, 'acceptance');
+    assert.equal(run.if, "github.ref == 'refs/heads/main'");
+    assert.deepEqual(run.permissions, {contents: 'read'});
+    inOrder(scripts(run), [
+        'tests/lab/up.sh',
+        'tests/e2e/acceptance/playwright.config.js',
+        'tests/e2e/lab/playwright.config.js',
+        'tests/lab/down.sh',
+    ]);
+    assert.equal(step(run, 'Stop the test lab').if, 'always()');
+    assert.equal(JSON.stringify(run).includes('continue-on-error'), false);
 });
