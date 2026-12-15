@@ -200,8 +200,16 @@ test('the suites with real counterparts run weekly and before releases, nobody s
         '**/*lab*_test.go', '**/*warpgate*_test.go', '**/*container*_test.go', '.github/workflows/acceptance.yml',
     ]);
     assert.deepEqual(acceptance.permissions, {});
-    assert.deepEqual(Object.keys(acceptance.jobs), ['acceptance', 'windows', 'host']);
-    for (const run of Object.values(acceptance.jobs)) {
+    assert.deepEqual(Object.keys(acceptance.jobs), ['acceptance', 'host']);
+    const windowsRun = workflow('acceptance-windows.yml');
+    assert.deepEqual(Object.keys(windowsRun.on), ['schedule', 'pull_request', 'workflow_dispatch']);
+    assert.deepEqual(windowsRun.on.pull_request.paths, [
+        'docs/releases/**', 'tests/lab/windows/**', 'tests/lab/compose.yml', 'tests/lab/up.sh',
+        '.github/workflows/acceptance-windows.yml',
+    ]);
+    assert.deepEqual(windowsRun.permissions, {});
+    assert.deepEqual(Object.keys(windowsRun.jobs), ['windows']);
+    for (const run of [...Object.values(acceptance.jobs), ...Object.values(windowsRun.jobs)]) {
         assert.equal(run.if, "github.event_name == 'pull_request' || github.ref == 'refs/heads/main'");
         assert.deepEqual(run.permissions, {contents: 'read'});
     }
@@ -218,10 +226,10 @@ test('the suites with real counterparts run weekly and before releases, nobody s
         'tests/integration/herdr/run-go-browser.sh',
         'tests/lab/down.sh',
     ]);
-    const windows = job(acceptance, 'windows');
+    const windows = job(windowsRun, 'windows');
     inOrder(scripts(windows), ['tests/lab/up.sh --windows', 'TestLabWriteOperations', './internal/files/smb', 'tests/lab/down.sh']);
     assert.equal(step(windows, 'Run the SFTP and SMB tests against Windows').env.WEBSSH_LAB_WINDOWS_REQUIRED, '1');
     inOrder(scripts(job(acceptance, 'host')), ['TestDiskFull', 'TestContainerMigrationMemory']);
     for (const entry of [run, windows]) assert.equal(step(entry, 'Stop the test lab').if, 'always()');
-    assert.equal(JSON.stringify(acceptance).includes('continue-on-error'), false);
+    assert.equal(JSON.stringify([acceptance, windowsRun]).includes('continue-on-error'), false);
 });

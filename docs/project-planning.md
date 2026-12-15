@@ -12,8 +12,9 @@ Merging a pull request does not publish a versioned release.
 
 - Required CI is green on the exact commit that will be tagged, and review
   comments are addressed.
-- `acceptance.yml` is green on the release pull request. It starts on its own
-  when a pull request changes `docs/releases/` and covers the
+- `acceptance.yml` and `acceptance-windows.yml` are green on the release pull
+  request. They start on their own when a pull request changes
+  `docs/releases/` and cover the
   [test lab](../tests/lab/README.md) with the Windows server, Warpgate, Herdr
   and the memory use of the migration.
 - Changes to stored data: the upgrade and the way back to the previous

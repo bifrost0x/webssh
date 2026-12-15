@@ -369,6 +369,8 @@ jobs:
   # TestBannerServer (tag lab) against a throwaway OpenSSH server with a
   # pre-authentication banner, built from the lab's SSH image (base pinned
   # by digest in its Dockerfile). The script removes its container on exit.
+  # Then detached automation steps against the lab's BusyBox and dash servers
+  # (tests/lab/detached-steps.sh), built from the same image.
   ssh-banner:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -391,3 +393,10 @@ jobs:
         env:
           BANNER_IMAGE: webssh-banner-ssh
         run: internal/ssh/client/testdata/banner-lab.sh
+
+      # The job programs run under BusyBox sh and date (Alpine) and dash
+      # (Debian) on real SSH servers: a stamp or a shell feature one of
+      # them lacks loses every detached step there.
+      - name: Detached steps on BusyBox and dash hosts
+        if: ${{ !cancelled() }}
+        run: tests/lab/detached-steps.sh
