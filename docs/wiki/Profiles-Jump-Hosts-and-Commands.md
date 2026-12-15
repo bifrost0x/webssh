@@ -106,9 +106,10 @@ The probe collects:
   up, counts as Podman.
 
 Only values that map to a fixed catalog entry or a strict pattern are stored.
-WebSSH never stores raw command output, host names, IP addresses, user
+The probe never stores raw command output, host names, IP addresses, user
 names, file contents, process lists or container names, installs nothing,
-changes nothing and runs nothing with elevated rights.
+changes nothing and runs nothing with elevated rights. Proxmox VE hosts have
+one addition, described in [Machines of a Proxmox host](#machines-of-a-proxmox-host).
 
 Windows, MikroTik RouterOS and Cisco IOS hosts are recognised only from their
 SSH greeting. **Find hosts** and the reachability check read it without logging
@@ -142,6 +143,39 @@ the SSH greeting, the host name, a detection that found no known platform, or
 "not detected yet". Choosing a manual icon turns detection off for that host. A
 role assigned to the host (the **Role** field, or the `role_override` field of
 a host import) does not.
+
+## Machines of a Proxmox host
+
+A saved host that detection recognised as Proxmox VE and that signs in as
+`root` shows the machines of its node. Every connection to the host reads them
+once with `pvesh get /cluster/resources --type vm` over a separate SSH channel;
+nothing runs on a schedule. WebSSH stores the number (VMID), kind, name and
+status of at most 200 machines with the saved host, together with the time.
+When reading fails, the last list stays. Machines on other nodes of a cluster
+are left out, because their containers can only be opened on their own node.
+
+- The host card in the dashboard shows running LXC containers as buttons.
+  **+N** opens the host details with every machine, including stopped
+  containers and virtual machines, and the time of the list.
+- The search of the dashboard also finds a host by the name of its machines.
+  Enter opens the container when only its name matches.
+- A click on a running container connects to the host as usual and starts
+  `/usr/sbin/pct enter <VMID>` instead of the login shell. The container needs
+  no SSH server, password or key of its own.
+
+The tab is named after the container and the host and belongs to the container
+only: **Files**, **Diagnostics** and the server tools stay off there, because they
+would work on the host. Startup commands, tmux and Herdr do not apply. Leaving
+the container with `exit` ends the session, and a reconnect opens the same
+container, never a shell on the host. A container that was stopped after the
+list was read answers with the message of `pct`, and the session ends.
+
+`pct enter` sets `TERM=linux` inside the container. Programs that expect
+`xterm-256color` show fewer colours there.
+
+Not offered: other users than `root`, hosts with a manually chosen icon,
+starting or stopping machines, and consoles of virtual machines. A virtual
+machine with an SSH server is added as its own saved host.
 
 ## Private host context
 

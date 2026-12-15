@@ -4769,6 +4769,11 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-line-numbers 
     display: none !important;
 }
 
+/* A container starts its own shell: startup commands and tmux do not apply. */
+#connectionForm.connection-for-guest :is(.post-connect-config, .form-group:has(> .checkbox-label > #useTmuxCheck)) {
+    display: none !important;
+}
+
 /* The right column is hidden in that mode, so its space is not kept either. */
 #connectionModal:has(#connectionForm.quick-connect-password-only) .modal-content {
     width: min(100%, 640px);

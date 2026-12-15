@@ -4,7 +4,8 @@ const SessionManager = {
         const name = window.SocksProxyManager?.getById(session.socksProxyId)?.name || '';
         return (window.i18n?.t('connection.socksProxyVia') || 'via SOCKS5 {name}').replace('{name}', () => name).trim();
     },
-    endpointKey(host, port, username) {
+    endpointKey(host, port, username, guest = null) {
+        if (guest) return 'guest:v1:' + JSON.stringify([host, String(port), username, guest]);
         return String(username).includes(':')
             ? 'gateway:v1:' + JSON.stringify([host, String(port), username])
             : `${host}:${port}:${username}`;
@@ -149,6 +150,8 @@ const SessionManager = {
             tmux_session_name: data.tmux_session_name,
             herdr: data.herdr,
             use_herdr: data.use_herdr,
+            guest: data.guest,
+            guest_name: data.guest_name,
             key_exchange: data.key_exchange,
             post_quantum: data.post_quantum,
             restored: true,
@@ -228,7 +231,7 @@ const SessionManager = {
     },
 
     createSession(sessionData) {
-        const { session_id, host, port, username, display_name } = sessionData;
+        const { session_id, host, port, username, display_name, guest = null } = sessionData;
 
         const terminalId = `terminal-${session_id}`;
         const terminalContainer = document.createElement('div');
@@ -268,9 +271,9 @@ const SessionManager = {
             sessionBar.classList.remove('hidden');
         }
 
-        const fallbackKey = this.endpointKey(host, port, username);
+        const fallbackKey = this.endpointKey(host, port, username, guest);
         const fallbackName = this.pendingDisplayNames ? this.pendingDisplayNames[fallbackKey] : null;
-        const storedName = display_name || this.pendingDisplayName || fallbackName || this.getStoredDisplayName(session_id, host, port, username);
+        const storedName = display_name || this.pendingDisplayName || fallbackName || this.getStoredDisplayName(session_id, host, port, username, guest);
         this.pendingDisplayName = null;
         if (this.pendingDisplayNames) {
             delete this.pendingDisplayNames[fallbackKey];
@@ -294,6 +297,8 @@ const SessionManager = {
             tmuxSessionName: sessionData.tmux_session_name || null,
             herdr: sessionData.herdr === true,
             useHerdr: sessionData.use_herdr === true,
+            guest,
+            guestName: sessionData.guest_name || null,
             keyId: sessionData.key_id || null,
             authType: sessionData.auth_type || 'password',
             fileSource: sessionData.file_source || null,
@@ -683,7 +688,7 @@ const SessionManager = {
         this.pendingDisplayName = session.displayName;
         this.pendingDisplayNames = this.pendingDisplayNames || {};
         if (session.displayName) {
-            this.pendingDisplayNames[this.endpointKey(session.host, session.port, session.username)] = session.displayName;
+            this.pendingDisplayNames[this.endpointKey(session.host, session.port, session.username, session.guest)] = session.displayName;
         }
     },
 
@@ -827,7 +832,7 @@ const SessionManager = {
         this.notifyWorkspaceChange();
     },
 
-    createPendingConnection(requestId, host, username, port) {
+    createPendingConnection(requestId, host, username, port, label = `${username}@${host}`) {
         const tab = document.createElement('div');
         tab.className = 'session-tab';
         tab.id = `pending-${requestId}`;
@@ -838,7 +843,7 @@ const SessionManager = {
 
         const tabLabel = document.createElement('span');
         tabLabel.className = 'tab-label';
-        tabLabel.textContent = `${username}@${host}`;
+        tabLabel.textContent = label;
 
         const tabClose = document.createElement('button');
         tabClose.type = 'button';
@@ -904,12 +909,23 @@ const SessionManager = {
         return sameHost && sameUser ? String(profile.name || '').trim() : '';
     },
 
+    // "nextcloud · pve01" for a container opened through its host.
+    guestTitle(session) {
+        const guest = window.SavedHostRoute?.guestLabel(session);
+        return guest ? `${guest} · ${this.profileNameFor(session) || session.host}` : '';
+    },
+
+    sessionAddress(session) {
+        const address = `${session.username}@${session.host}`;
+        return session.guest ? `${address} · CT ${session.guest}` : address;
+    },
+
     getDisplayLabel(sessionId, username, host) {
         const session = this.sessions[sessionId];
         if (session && session.displayName) {
             return session.displayName;
         }
-        return this.profileNameFor(session) || `${username}@${host}`;
+        return this.guestTitle(session) || this.profileNameFor(session) || `${username}@${host}`;
     },
 
     renderTabLabelContent(labelEl, sessionId) {
@@ -925,21 +941,22 @@ const SessionManager = {
             const profileName = this.profileNameFor(session);
             const hostSpan = document.createElement('span');
             hostSpan.className = 'tab-host-name';
-            hostSpan.textContent = profileName || session.host;
+            const guest = window.SavedHostRoute?.guestLabel(session);
+            hostSpan.textContent = guest || profileName || session.host;
             const userSpan = document.createElement('span');
             userSpan.className = 'tab-user-name';
-            userSpan.textContent = session.username;
+            userSpan.textContent = guest ? profileName || session.host : session.username;
             labelEl.appendChild(hostSpan);
             labelEl.appendChild(userSpan);
         }
-        labelEl.title = `${session.username}@${session.host}`;
+        labelEl.title = this.sessionAddress(session);
         labelEl.closest?.('.session-tab')?.setAttribute('aria-label', this.tabAccessibleName(session));
     },
 
     // The tab's name for assistive technology; its actions run by key.
     tabAccessibleName(session) {
-        const address = `${session.username}@${session.host}`;
-        const name = session.displayName || this.profileNameFor(session);
+        const address = this.sessionAddress(session);
+        const name = session.displayName || this.guestTitle(session) || this.profileNameFor(session);
         const label = name ? `${name} (${address})` : address;
         return session.postQuantum || this.classicalKeyExchange(session) ? `${label}, ${this.postQuantumLabel(session)}` : label;
     },
@@ -1017,12 +1034,13 @@ const SessionManager = {
         const session = this.sessions[sessionId];
         if (!session) return;
 
-        const currentName = session.displayName || `${session.username}@${session.host}`;
+        const defaultName = this.guestTitle(session) || `${session.username}@${session.host}`;
+        const currentName = session.displayName || defaultName;
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'tab-rename-input';
         input.value = currentName;
-        input.placeholder = `${session.username}@${session.host}`;
+        input.placeholder = defaultName;
 
         labelElement.innerHTML = '';
         labelElement.appendChild(input);
@@ -1038,7 +1056,7 @@ const SessionManager = {
             const tab = document.activeElement === input ? labelElement.closest?.('.session-tab') : null;
             input.remove();
 
-            if (save && newName && newName !== `${session.username}@${session.host}`) {
+            if (save && newName && newName !== defaultName) {
                 session.displayName = newName;
                 this.saveSessionDisplayName(sessionId, newName);
             } else if (save && !newName) {
@@ -1080,7 +1098,7 @@ const SessionManager = {
         }
         // Also save by host:port:user key so it survives session ID changes.
         if (session) {
-            const hostKey = this.endpointKey(session.host, session.port, session.username);
+            const hostKey = this.endpointKey(session.host, session.port, session.username, session.guest);
             if (displayName) {
                 stored[hostKey] = displayName;
             } else {
@@ -1097,13 +1115,13 @@ const SessionManager = {
         }
     },
 
-    getStoredDisplayName(sessionId, host, port, username) {
+    getStoredDisplayName(sessionId, host, port, username, guest = null) {
         const stored = this.readDisplayNames();
         // Check by session ID first.
         if (stored[sessionId]) return stored[sessionId];
         // Check by host:port:user key (persists across session ID changes).
         if (host && port && username) {
-            const hostKey = this.endpointKey(host, port, username);
+            const hostKey = this.endpointKey(host, port, username, guest);
             if (stored[hostKey]) return stored[hostKey];
         }
         return null;
@@ -1126,7 +1144,7 @@ const SessionManager = {
 
         titleEl.textContent = this.getDisplayLabel(sessionId, session.username, session.host);
 
-        notesEl.textContent = `${session.username}@${session.host}:${session.port}`;
+        notesEl.textContent = `${session.username}@${session.host}:${session.port}${session.guest ? ` · CT ${session.guest}` : ''}`;
         if (session.viaJump) {
             const via = window.i18n ? i18n.t('connection.via') : 'via';
             notesEl.appendChild(document.createTextNode('  ·  '));
@@ -1946,6 +1964,9 @@ const SessionManager = {
         }
 
         window.clearConnectionProfileState();
+        if (session.guest) {
+            window.setPendingGuest?.(session.profileId, {vmid: session.guest, name: session.guestName}, this.guestTitle(session));
+        }
         this.pendingReconnectProfileId = session.profileId || null;
         this.pendingReconnectHerdr = session.useHerdr === true && !session.useTmux;
         this.pendingReconnectSessionId = session.connected && !session.isPersistentCandidate
@@ -2121,6 +2142,9 @@ const SessionManager = {
     },
 
     pendingDisplayName: null,
+
+    // The container the connection form opens: {profileId, vmid, name}, or null for a host.
+    pendingGuest: null,
 
     pendingReconnectTmux: null,
     pendingReconnectHerdr: false,
@@ -2790,7 +2814,7 @@ const SessionManager = {
         const status = dot?.classList.contains('connecting')
             ? 'connecting'
             : (session.connected ? 'connected' : 'disconnected');
-        const parts = [session.displayName
+        const parts = [session.displayName || session.guest
             ? `${session.username}@${session.host}:${session.port}`
             : `SSH · ${session.port}`];
         if (session.viaSocks || session.socksProxyId) parts.push(this.socksLabel(session));

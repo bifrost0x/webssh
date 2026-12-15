@@ -118,7 +118,7 @@
             const id = sessionManager.getWorkspaceSession?.()
                 || sessionManager.getActiveSession();
             directorySync?.setContext(
-                transportReady && sessionManager.getSession(id)?.connected ? id : null,
+                transportReady && sessionManager.getSession(id)?.connected && !sessionManager.getSession(id).guest ? id : null,
                 documentRef.visibilityState !== 'hidden'
                     && selectedContext() === 'files'
                     && documentRef.body?.dataset?.primaryWorkspace === 'workspaces'
@@ -244,14 +244,16 @@
             const activeId = sessionManager.getWorkspaceSession?.()
                 || sessionManager.getActiveSession();
             const activeSession = activeId ? sessionManager.getSession(activeId) : null;
-            const connected = Boolean(transportReady && activeId && activeSession?.connected);
+            // Files, monitoring and inventory belong to the host, not to a container on it.
+            const guest = Boolean(activeSession?.guest);
+            const connected = Boolean(transportReady && activeId && activeSession?.connected && !guest);
             coordinator.update({
                 layout: sessionManager.layout,
                 sessionId: activeId,
                 session: activeSession,
                 transportReady,
                 sessionCount: sessionManager.getAllSessions().length,
-                sftpCapability: sftpCapabilityTracker.get(activeId),
+                sftpCapability: guest ? 'container' : sftpCapabilityTracker.get(activeId),
             });
             // The tools belong to a session: with the last one the panel closes,
             // and it can still be opened by hand.

@@ -44,7 +44,8 @@
     }
 
     function canOpenDiagnostics(state, session) {
-        return Boolean(state?.sessionId && session?.connected);
+        // A session in a container is not the host these values describe.
+        return Boolean(state?.sessionId && session?.connected && !session.guest);
     }
 
     function contextState(state, session, requestedOpen) {

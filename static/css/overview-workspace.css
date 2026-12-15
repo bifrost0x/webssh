@@ -473,6 +473,21 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 }
 .od-app-more[hidden] { display: none; }
 .od-app-more:hover { border-style: solid; background: var(--ws2-row-hover); }
+/* Running containers of a Proxmox host: the same chip as an app, but the whole chip is a button. */
+.od-guest { padding: 0; transition: background-color .16s ease, border-color .16s ease; }
+.od-guest-open {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 100%; padding: 0 9px; border: 0; border-radius: inherit;
+    background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.od-guest-open > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.od-guest-open .material-icons { flex: 0 0 auto; font-size: 15px; color: var(--role-ink, var(--ws2-text-secondary)); transition: transform .16s ease; }
+.od-guest:hover, .od-guest:focus-within, .od-guest[data-match] {
+    border-color: color-mix(in srgb, var(--ws2-accent) 60%, var(--ws2-border));
+    background: color-mix(in srgb, var(--ws2-accent) 16%, var(--ws2-canvas));
+}
+.od-guest:hover .material-icons { transform: translateY(-1px) scale(1.08); }
+.od-guest-open:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: -2px; }
+.od-guest[data-live] .material-icons { color: var(--od-live); }
 .od-host-empty { margin: 0; padding-top: 4px; color: var(--ws2-text-secondary); font-size: 12.5px; line-height: 1.45; }
 .od-host-apps > .od-chip { justify-self: start; }
 .od-host-runs { display: flex; gap: 6px; min-width: 0; min-height: 18px; margin: 0; font-size: 12px; line-height: 18px; color: var(--ws2-text-secondary); }
@@ -659,11 +674,18 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
     .od-host-apps { min-block-size: 0; }
     .od-app-list { block-size: auto; max-block-size: calc(2 * 26px + 6px); }
     .od-host-runs:empty { display: none; }
+    /* Chips that open something need room for a finger. */
+    .od-app-list:has(.od-guest) { max-block-size: calc(2 * 44px + 6px); }
+    .od-app-list:has(.od-guest) :is(.od-app, .od-app-more) { height: 44px; padding-inline: 0; }
+    .od-app-list:has(.od-guest) .od-app-more { padding-inline: 14px; }
+    .od-guest-open { padding-inline: 12px; }
     .od-arrange-bar .od-ghost-button, .od-arrange-bar .btn { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .od-host { transition: none; }
+    .od-guest, .od-guest-open .material-icons { transition: none; }
+    .od-guest:hover .material-icons { transform: none; }
     .od-host:hover, .od-host:focus-within { transform: none; }
 }
 
@@ -711,6 +733,18 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-host-details-head h2 { margin: 2px 0 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .od-host-details-head .od-host-destination { display: block; margin: 4px 0 0; white-space: normal; overflow-wrap: anywhere; }
 .od-host-details h3 { margin: 0 0 6px; color: var(--ws2-text); font-size: 13px; font-weight: 600; }
+/* Every machine of a Proxmox host; a running container opens from its row. */
+.od-guests { min-width: 0; font-size: .75rem; color: var(--ws2-text-secondary); line-height: 1.45; }
+.od-guests small { font-size: inherit; }
+.od-guests-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.od-guest-list { margin: 0 0 8px; padding: 0; list-style: none; border: 1px solid var(--ws2-border); border-radius: 10px; background: var(--ws2-canvas); overflow: hidden; }
+.od-guest-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 46px; padding: 5px 8px 5px 10px; box-sizing: border-box; }
+.od-guest-row + .od-guest-row { border-top: 1px solid var(--ws2-border); }
+.od-guest-row > .material-icons { font-size: 18px; color: var(--od-muted); }
+.od-guest-row[data-status="running"] > .material-icons { color: var(--od-ready); }
+.od-guest-copy { display: grid; min-width: 0; }
+.od-guest-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--ws2-text); }
+.od-guest-row[data-status="stopped"] .od-guest-name { font-weight: 500; color: var(--ws2-text-secondary); }
 .od-host-context { font-size: .75rem; color: var(--ws2-text-secondary); line-height: 1.45; }
 .od-host-profile { min-width: 0; font-size: .75rem; color: var(--ws2-text-secondary); line-height: 1.45; }
 .od-host-profile dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--ws2-border); border-radius: 10px; background: var(--ws2-canvas); }
@@ -723,6 +757,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
     .od-host[data-role] { background-image: none; border-color: CanvasText; }
     .od-host[data-role] :is(.od-host-logo, .od-app, .od-app-more) { background: Canvas; border-color: CanvasText; box-shadow: none; }
     .od-host-details, .od-host-handle { border-color: CanvasText; }
+    .od-guest:is(:hover, :focus-within, [data-match]) { border-color: Highlight; }
     .od-drop-marker { background: Highlight; }
 }
 .od-host-context small { display: block; font-size: inherit; }

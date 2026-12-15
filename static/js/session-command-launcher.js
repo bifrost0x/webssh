@@ -165,6 +165,7 @@
         if (!session) return fallback;
         if (session.displayName) return session.displayName;
         if (session.name) return session.name;
+        if (session.guest) return root.SavedHostRoute?.guestLabel(session) || fallback;
         if (session.username && session.host) return `${session.username}@${session.host}`;
         return fallback;
     }

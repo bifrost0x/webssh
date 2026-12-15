@@ -75,7 +75,10 @@
         if (authType === 'key') payload.key_id = session.keyId;
         // The saved host stands for the password assigned to it.
         if (authType === 'password') payload.credential_id = session.profileId;
-        if (session.useTmux) {
+        if (session.guest) {
+            payload.guest = session.guest;
+            payload.guest_name = session.guestName;
+        } else if (session.useTmux) {
             payload.use_tmux = true;
             payload.reconnect_tmux_name = session.tmuxSessionName;
         } else if (session.useHerdr === true) {

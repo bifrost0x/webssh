@@ -632,6 +632,16 @@
 
     window.connectionFailure = window.SSHErrorUI?.createFormFailure?.(document);
 
+    /** The container the form connects to instead of the saved host; null for the host itself. */
+    window.setPendingGuest = (profileId, guest, title = '') => {
+        SessionManager.pendingGuest = guest ? {profileId, vmid: guest.vmid, name: guest.name} : null;
+        document.getElementById('connectionForm')?.classList.toggle('connection-for-guest', Boolean(guest));
+        if (!guest) return;
+        document.getElementById('connectionProfileContext')?.classList.remove('hidden');
+        const name = document.getElementById('connectionProfileContextName');
+        if (name) name.textContent = title;
+    };
+
     window.clearConnectionProfileState = () => {
         window.connectionFailure?.reset();
         selectedConnectionProfileState = null;
@@ -640,6 +650,7 @@
         SessionManager.pendingReconnectSessionId = null;
         SessionManager.pendingReconnectTmux = null;
         SessionManager.pendingReconnectHerdr = false;
+        window.setPendingGuest(null, null);
         const jumpSelect = document.getElementById('jumpHostSelect');
         if (jumpSelect) jumpSelect.value = '';
         const jumpPassword = document.getElementById('jumpHostPasswordInput');
@@ -1093,6 +1104,7 @@
             setConnectLoading(false);
             SessionManager.pendingReconnectTmux = null;
             SessionManager.pendingReconnectHerdr = false;
+            SessionManager.pendingGuest = null;
             SessionManager.pendingReconnectProfileId = null;
             SessionManager.pendingDisplayName = null;
             currentConnectRequestId = null;
@@ -1105,7 +1117,7 @@
         const sessionId = SessionManager.createSession(data);
         window.TerminalManager?.markArrival?.(sessionId);
         // Tell once per host and page load; reconnects of the same host stay quiet.
-        if (!herdrFallbackNotified.has(data.profile_id)
+        if (!data.guest && !herdrFallbackNotified.has(data.profile_id)
                 && window.ProfileLauncherUtils?.herdrFellBack(window.ProfileManager?.getProfile?.(data.profile_id), data)) {
             herdrFallbackNotified.add(data.profile_id);
             showNotification(
@@ -1144,15 +1156,20 @@
             window.connectionFailure?.reset();
             window.ModalManager.close(document.getElementById('connectionModal'));
         }
-        const connMsg = data.via_jump
+        const connMsg = data.guest
+            ? (window.i18n?.t('connection.guestConnected') || 'Connected to {name}').replace('{name}', () => SessionManager.guestTitle(SessionManager.sessions[sessionId]))
+            : data.via_jump
             ? `Connected to ${data.username}@${data.host} via ${data.via_jump}`
             : `Connected to ${data.username}@${data.host}`;
         showNotification(connMsg, 'success');
 
-        ConnectionHistory.addConnection(data.host, data.port, data.username, {
-            socks_proxy_id: data.socks_proxy_id, via_socks: data.via_socks,
-            jump_host_id: data.jump_host_id, via_jump: data.via_jump,
-        });
+        // The history reopens hosts; a container is opened from its host.
+        if (!data.guest) {
+            ConnectionHistory.addConnection(data.host, data.port, data.username, {
+                socks_proxy_id: data.socks_proxy_id, via_socks: data.via_socks,
+                jump_host_id: data.jump_host_id, via_jump: data.via_jump,
+            });
+        }
         SessionManager.refreshEmptyPanes?.();
 
     });
@@ -1407,6 +1424,7 @@
             payload.host,
             payload.username,
             payload.port,
+            payload.guest ? payload.guest_name || `CT ${payload.guest}` : undefined,
         );
         if (paneIndex !== null && paneIndex !== undefined) {
             pendingRequestPaneMap.set(requestId, paneIndex);
@@ -1420,7 +1438,7 @@
 
         Object.keys(SessionManager.sessions).forEach(sessionId => {
             const session = SessionManager.sessions[sessionId];
-            if (session?.isPersistentCandidate
+            if (!payload.guest && session?.isPersistentCandidate
                     && session.host === payload.host
                     && session.port === Number(payload.port)
                     && session.username === payload.username) {
@@ -1483,6 +1501,7 @@
             window.clearConnectionProfileState();
             return null;
         }
+        window.setPendingGuest(null, null);
         const requiredSocksProxyId = profile.socks_proxy_id || '';
         const requiredJumpHostId = profile.jump_host_id || '';
         selectedConnectionProfileState = {
@@ -1511,11 +1530,12 @@
 
     window.selectConnectionProfile = selectConnectionProfile;
 
-    function openProfileForReview(profileId, paneIndex, mode) {
+    function openProfileForReview(profileId, paneIndex, mode, guest = null) {
         closeProfileManagementModal();
         if (!openConnectionModalForPane(paneIndex)) return;
         const selected = selectConnectionProfile(profileId);
         if (!selected) return;
+        if (guest) window.setPendingGuest(profileId, guest, `${guest.name || `CT ${guest.vmid}`} · ${selected.name || selected.host}`);
 
         let focusTarget = document.getElementById('connectBtn');
         if (mode === 'password') {
@@ -1711,6 +1731,7 @@
         SessionManager.pendingReconnectSessionId = null;
         SessionManager.pendingReconnectTmux = null;
         SessionManager.pendingReconnectHerdr = false;
+        SessionManager.pendingGuest = null;
         SessionManager.pendingDisplayName = null;
         window.connectionFailure?.reset();
         const modalRequestId = connectionModalRequestId;
@@ -1781,8 +1802,8 @@
             refreshProfiles: () => ProfileManager.loadProfiles(),
         })
     );
-    window.launchProfileForPane = (profileId, paneIndex = null) => (
-        savedConnectionLauncher.launch(profileId, paneIndex)
+    window.launchProfileForPane = (profileId, paneIndex = null, guest = null) => (
+        savedConnectionLauncher.launch(profileId, paneIndex, guest)
     );
 
     window.openConnectionModalForPane = openConnectionModalForPane;
@@ -2717,6 +2738,15 @@
                 || window.ProfileManager?.connectionProfileId?.(connectionData);
             if (contextProfileId) connectionData.profile_id = contextProfileId;
             if (SessionManager.pendingReconnectProfileId) connectionData.profile_context_optional = true;
+            const guest = SessionManager.pendingGuest;
+            if (guest) {
+                const saved = ProfileManager.getProfile(guest.profileId);
+                if (!saved || !window.SavedHostRoute.sameEndpoint(connectionData, saved)) {
+                    showNotification(window.i18n?.t('connection.guestNeedsHost') || 'The container opens only through its saved host. Keep the address, user and route of the host.', 'error');
+                    return;
+                }
+                Object.assign(connectionData, {profile_id: guest.profileId, guest: guest.vmid, guest_name: guest.name});
+            }
 
             const useTmuxCheck = document.getElementById('useTmuxCheck');
             if (useTmuxCheck && useTmuxCheck.checked) {

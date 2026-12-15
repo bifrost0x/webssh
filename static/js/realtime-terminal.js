@@ -108,6 +108,11 @@
         if (socks) Object.assign(target, routeSecrets(data.socks_proxy, 'socks_'));
         const port = typeof data.port === 'string' && /^\d{1,5}$/.test(data.port) ? Number(data.port) : data.port;
         if (Number.isInteger(port) && port > 0) target.port = port;
+        // A container runs its own shell; the server refuses startup, Herdr and tmux with it.
+        if (Number.isInteger(data.guest) && data.guest > 0) {
+            target.guest = data.guest;
+            return target;
+        }
         const startup = startupOf(data);
         if (startup) target.startup = startup;
         if (data.use_herdr === true) target.use_herdr = true;

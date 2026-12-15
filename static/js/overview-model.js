@@ -82,10 +82,30 @@
         return terms.filter(term => typeof term === 'string');
     }
 
+    /**
+     * The machines last read from a Proxmox host, by VMID, and when; null for
+     * a host WebSSH opens no containers of. The server decides again on connect.
+     */
+    function guests(profile) {
+        const stored = profile?.guests;
+        if (!Array.isArray(stored?.items) || profile.detected_platform !== 'proxmox' || profile.username !== 'root'
+            || ![undefined, null, '', 'auto'].includes(profile.platform_icon)) return null;
+        const items = stored.items.filter(item => Number.isInteger(item?.vmid) && typeof item.name === 'string')
+            .map(({vmid, type, name, status}) => ({vmid, name, type, status, openable: type === 'lxc' && status === 'running'}))
+            .sort((a, b) => a.vmid - b.vmid);
+        return {items, checkedAt: Number(stored.checked_at) * 1000 || null};
+    }
+
+    function guestMatches(item, query) {
+        const search = String(query || '').trim().toLocaleLowerCase();
+        return Boolean(search) && item.name.toLocaleLowerCase().includes(search);
+    }
+
     function filter(list, query) {
         const search = String(query || '').trim().toLocaleLowerCase();
         if (!search) return list;
-        return list.filter(host => [host.name, host.destination, host.group, host.route.name || '', ...identityTerms(host.profile)]
+        return list.filter(host => [host.name, host.destination, host.group, host.route.name || '', ...identityTerms(host.profile),
+            ...(guests(host.profile)?.items || []).map(item => item.name)]
             .some(value => value.toLocaleLowerCase().includes(search)));
     }
 
@@ -217,7 +237,7 @@
         const events = [];
         sessions.filter(item => item.connected === true).forEach(session => {
             const host = hostList.find(item => item.sessionId === session.id);
-            events.push({kind: 'session', name: host?.name || session.displayName || session.host || '', at: now, sessionId: session.id});
+            events.push({kind: 'session', name: host?.name || session.displayName || savedHostRoute().guestLabel(session) || session.host || '', at: now, sessionId: session.id});
         });
         history.forEach(entry => {
             const host = hostList.find(item => savedHostRoute().sameEndpoint(entry, item.profile));
@@ -305,7 +325,7 @@
         const liveHosts = hostList.filter(host => host.sessionId);
         const adHoc = sessions.filter(session => session.connected === true && !liveHosts.some(host => host.sessionId === session.id))
             .map(session => ({id: `session:${session.id}`, sessionId: session.id,
-                name: String(session.displayName || session.host || ''), destination: destination(session)}));
+                name: String(session.displayName || savedHostRoute().guestLabel(session) || session.host || ''), destination: destination(session)}));
         // tmux sessions detached in this page wait here for a reattach. They
         // come first: the close dialog promises them here, and the limit
         // must not drop them behind open sessions that have their own tabs.
@@ -333,5 +353,5 @@
         return hour < 11 ? 'greetingMorning' : hour < 18 ? 'greetingDay' : 'greetingEvening';
     }
 
-    return {workFirst, setupProgress, destination, hosts, filter, automationBins, metrics, headline, attention, attentionKey, maintenance, fingerprint, activity, platforms, topology, greetingKey};
+    return {workFirst, setupProgress, destination, hosts, guests, guestMatches, filter, automationBins, metrics, headline, attention, attentionKey, maintenance, fingerprint, activity, platforms, topology, greetingKey};
 }));

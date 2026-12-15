@@ -69,6 +69,18 @@
             else if (host.sessionId && sessionManager?.getSession?.(host.sessionId)) sessionManager.switchSession(host.sessionId);
             else if (host.profile) win.launchProfileForPane?.(host.id);
         }
+        const guestKey = (host, guest) => `guest:${host.id}:${guest.vmid}`;
+        const guestSession = (host, guest) => sessions().find(item => item.connected === true
+            && item.guest === guest.vmid && item.profileId === host.id) || null;
+        /** Opens a container through its host, or shows the tab that already runs in it. */
+        function connectGuest(host, guest) {
+            state.returnKey = guestKey(host, guest);
+            const open = guestSession(host, guest);
+            showWorkspaces();
+            if (open) sessionManager.switchSession(open.id);
+            else win.launchProfileForPane?.(host.id, null, {vmid: guest.vmid, name: guest.name});
+        }
+        const guestName = guest => guest.name || `${guest.type === 'lxc' ? 'CT' : 'VM'} ${guest.vmid}`;
         function edit(hostId) {
             const manager = win.ProfileManager;
             if (!manager?.profiles.some(profile => profile.id === hostId)) return;
@@ -261,7 +273,7 @@
             const open = sessions().filter(item => item.connected === true);
             kpi('odKpiSessions', {
                 label: tw('kpiSessions', 'Open sessions'), iconName: 'terminal', value: open.length,
-                sub: open.length ? open.slice(0, 2).map(item => hosts.find(host => host.sessionId === item.id)?.name || item.host).join(', ')
+                sub: open.length ? open.slice(0, 2).map(item => hosts.find(host => host.sessionId === item.id)?.name || win.SavedHostRoute?.guestLabel(item) || item.host).join(', ')
                     : tw('kpiSessionsNone', 'No session open in this browser'),
                 tone: open.length ? 'live' : 'neutral',
             });
@@ -558,7 +570,90 @@
             if (state.readinessAt) context.append(node('small', '', wf('configChecked', 'Configuration checked {time}', {time: new Date(state.readinessAt).toLocaleString(win.i18n?.getLanguage?.() || undefined)})));
             if (host.reach && state.checkedAt) context.append(node('small', '', wf('tcpChecked', 'TCP {state} · {time}', {state: wf(host.reach.state, host.reach.state), time: new Date(state.checkedAt).toLocaleString(win.i18n?.getLanguage?.() || undefined)})));
             if (host.reach) context.append(node('small', '', host.reach.via_socks ? t('connection.socksProxyProbeHint', 'Only the SOCKS5 proxy endpoint was checked, not the target.') : wf('tcpHint', 'TCP checks do not authenticate. For jump routes only the jump host is checked.')));
-            return [hostProfile(host, identityOf(host)), context];
+            return [hostGuests(host), hostProfile(host, identityOf(host)), context].filter(Boolean);
+        }
+        /** Every machine of a Proxmox host as last read; running containers open from here. */
+        function hostGuests(host) {
+            const guests = Model.guests(host.profile);
+            if (!guests) return null;
+            const section = node('section', 'od-guests');
+            const heading = node('div', 'od-guests-head');
+            heading.append(node('h3', '', tw('guestsTitle', 'Machines')));
+            if (guests.checkedAt) {
+                const read = node('small', '', tw('guestsChecked', 'Read {time}', {time: relative(guests.checkedAt)}));
+                read.title = new Date(guests.checkedAt).toLocaleString(win.i18n?.getLanguage?.() || undefined);
+                heading.append(read);
+            }
+            section.append(heading);
+            if (!guests.items.length) {
+                section.append(node('p', 'od-host-empty', tw('guestsNone', 'No machines on this node')));
+                return section;
+            }
+            const list = node('ul', 'od-guest-list');
+            guests.items.forEach(guest => {
+                const row = node('li', 'od-guest-row');
+                row.dataset.status = guest.status;
+                const open = guestSession(host, guest);
+                const copy = node('span', 'od-guest-copy');
+                const status = guest.status === 'running' ? tw('guestRunning', 'running')
+                    : guest.status === 'stopped' ? tw('guestStopped', 'stopped') : tw('guestUnknown', 'status unknown');
+                copy.append(node('span', 'od-guest-name', guestName(guest)),
+                    node('small', '', `${guest.type === 'lxc' ? 'CT' : 'VM'} ${guest.vmid} · ${status}`));
+                row.append(icon(guest.type === 'lxc' ? 'view_in_ar' : 'desktop_windows'), copy);
+                if (guest.openable) {
+                    const label = open ? tw('open', 'Open') : t('connection.actionConnect', 'Connect');
+                    const action = button('od-connect', `${label} ${guestName(guest)}`, () => connectGuest(host, guest), label);
+                    action.dataset.key = `row:${guestKey(host, guest)}`;
+                    row.append(action);
+                }
+                list.append(row);
+            });
+            section.append(list, node('small', '', tw('guestsNote', 'Read when connecting to the host. Containers open as root through it; virtual machines need their own saved host.')));
+            return section;
+        }
+        /** "+N" behind the chips of a card: opens the details of the host. */
+        function moreButton(host) {
+            const more = node('button', 'od-app-more');
+            more.type = 'button';
+            more.hidden = true;
+            more.dataset.key = `apps:${host.id}`;
+            more.setAttribute('aria-haspopup', 'dialog');
+            // A press on "+N" while the details are open dismisses them before the click arrives.
+            let wasOpen = false;
+            more.addEventListener('pointerdown', () => { wasOpen = Boolean(details?.isOpen(host.id)); });
+            more.addEventListener('click', () => {
+                if (!wasOpen) details?.toggle(host.id, more.dataset.key);
+                wasOpen = false;
+            });
+            return more;
+        }
+        /**
+         * The running containers of a Proxmox host, each a button that opens it.
+         * Containers the search names come first, so the card shows why it matched.
+         */
+        function guestChips(host, guests) {
+            const list = node('ul', 'od-app-list');
+            list.setAttribute('aria-label', tw('guestsOn', 'Machines on {name}', {name: host.name}));
+            const matches = guest => Model.guestMatches(guest, search.value);
+            const openable = guests.filter(guest => guest.openable);
+            [...openable.filter(matches), ...openable.filter(guest => !matches(guest))].forEach(guest => {
+                const item = node('li', 'od-app od-guest');
+                const open = guestSession(host, guest);
+                const action = button('od-guest-open', open
+                    ? tw('guestShow', 'Show the open session in {name}', {name: guestName(guest)})
+                    : tw('guestOpen', 'Open container {name}', {name: guestName(guest)}), () => connectGuest(host, guest));
+                action.title = `${action.getAttribute('aria-label')} (CT ${guest.vmid})`;
+                action.dataset.key = guestKey(host, guest);
+                item.toggleAttribute('data-live', Boolean(open));
+                item.toggleAttribute('data-match', matches(guest));
+                action.append(icon('view_in_ar'), node('span', '', guestName(guest)));
+                item.append(action);
+                list.append(item);
+            });
+            const more = moreButton(host);
+            more.dataset.others = String(guests.length - openable.length);
+            list.append(more);
+            return list;
         }
         /**
          * What a host is for: its apps as named chips (a bundled logo where there
@@ -570,7 +665,10 @@
             const Platform = win.HostPlatform;
             const split = Platform?.serviceSummary?.(host.profile) || {apps: [], infrastructure: []};
             const block = node('div', 'od-host-apps');
-            if (role.id === 'hypervisor' && facts?.guests > 0) {
+            const guests = Model.guests(host.profile)?.items || [];
+            if (role.id === 'hypervisor' && guests.length) {
+                block.append(guestChips(host, guests));
+            } else if (role.id === 'hypervisor' && facts?.guests > 0) {
                 const chip = node('span', 'od-chip od-fact-chip');
                 chip.dataset.kind = 'guests';
                 chip.append(icon('layers'), node('span', '', identity.guests));
@@ -591,19 +689,7 @@
                     chip.append(node('span', '', Platform.serviceLabels[id]));
                     list.append(chip);
                 });
-                const more = node('button', 'od-app-more');
-                more.type = 'button';
-                more.hidden = true;
-                more.dataset.key = `apps:${host.id}`;
-                more.setAttribute('aria-haspopup', 'dialog');
-                // A press on "+N" while the details are open dismisses them before the click arrives.
-                let wasOpen = false;
-                more.addEventListener('pointerdown', () => { wasOpen = Boolean(details?.isOpen(host.id)); });
-                more.addEventListener('click', () => {
-                    if (!wasOpen) details?.toggle(host.id, more.dataset.key);
-                    wasOpen = false;
-                });
-                list.append(more);
+                list.append(moreButton(host));
                 block.append(list);
             } else {
                 const pending = facts?.state !== 'detected';
@@ -624,20 +710,30 @@
         function fitApps(list) {
             const chips = [...list.querySelectorAll('.od-app')];
             const more = list.querySelector('.od-app-more');
-            if (!chips.length || !more || !list.getClientRects().length) return;
+            if (!more || !list.getClientRects().length) return;
+            // Machines a card never shows as chips: virtual machines and stopped containers.
+            const others = Number(more.dataset.others || 0);
+            const count = () => {
+                const hidden = chips.filter(chip => chip.hidden);
+                const total = hidden.length + others;
+                more.hidden = !total;
+                more.textContent = `+${total}`;
+                more.setAttribute('aria-label', more.dataset.others === undefined
+                    ? tw('appsMore', '{count} more apps: {names}', {count: total, names: hidden.map(chip => chip.textContent).join(', ')})
+                    : tw('guestsMore', '{count} more machines: show details', {count: total}));
+                if (!chips.length) more.textContent = others === 1 ? tw('chipGuestsOne', '1 guest') : tw('chipGuests', '{count} guests', {count: others});
+            };
             const lines = list.closest('.od-host-apps')?.dataset.lines === '1' ? 1 : 2;
             chips.forEach(chip => { chip.hidden = false; });
-            more.hidden = true;
+            count();
+            if (!chips.length) return;
             const first = chips[0].getBoundingClientRect();
             const gap = parseFloat(win.getComputedStyle(list).rowGap) || 0;
             const limit = first.top + lines * first.height + (lines - 1) * gap + 1;
             const fits = () => [...chips, more].every(item => item.hidden || item.getBoundingClientRect().bottom <= limit);
             for (let index = chips.length - 1; index > 0 && !fits(); index -= 1) {
                 chips[index].hidden = true;
-                const hidden = chips.filter(chip => chip.hidden);
-                more.hidden = false;
-                more.textContent = `+${hidden.length}`;
-                more.setAttribute('aria-label', tw('appsMore', '{count} more apps: {names}', {count: hidden.length, names: hidden.map(chip => chip.textContent).join(', ')}));
+                count();
             }
         }
         const fitAllApps = () => hostList.querySelectorAll('.od-app-list').forEach(fitApps);
@@ -767,6 +863,11 @@
             return [role.id, role.source, role.basis, system, facts && [facts.platform.source, facts.version, facts.virt, facts.guests,
                 facts.containerAccess, facts.state, facts.checkedAt, facts.stale, facts.services]];
         }
+        function guestSignature(host) {
+            const guests = Model.guests(host.profile);
+            return guests && [guests.checkedAt, guests.items.map(item => [item.vmid, item.name, item.type, item.status,
+                Boolean(guestSession(host, item)), Model.guestMatches(item, search.value)])];
+        }
         function renderHosts(hosts) {
             // A card that is being dragged stays in place; the drop renders again.
             if (arrange?.dragging()) return;
@@ -780,7 +881,7 @@
             const signature = JSON.stringify([loaded, win.i18n?.getLanguage?.() || '', visible.map(host => [host.id, host.state, host.name,
                 host.destination, host.favorite, host.group, host.route.kind, host.route.name, host.sessionId, reasonFor(host),
                 win.HostPlatform?.resolve?.(host.profile)?.id || '', identitySignature(host),
-                Model.maintenance(host.profile)]), state.readinessAt, state.checkedAt, Boolean(arrange?.active()), filtered()]);
+                Model.maintenance(host.profile), guestSignature(host)]), state.readinessAt, state.checkedAt, Boolean(arrange?.active()), filtered()]);
             if (signature === state.hostSignature) return;
             state.hostSignature = signature;
             const focusedKey = hostList.contains(doc.activeElement) ? doc.activeElement.dataset.key : null;
@@ -1170,10 +1271,16 @@
             state.automaticTimer = win.setInterval(() => { if (!doc.hidden && !view.hidden) checkReachability(); }, AUTOMATIC_INTERVAL);
         }
 
+        /** What Enter in the search opens: the first host, or its container when only that has the name. */
+        function firstMatch() {
+            const card = hostList.querySelector('.od-host');
+            const named = Model.guestMatches({name: card?.querySelector('.od-host-name')?.textContent || ''}, search.value);
+            return (!named && card?.querySelector('.od-guest[data-match] button')) || card?.querySelector('.od-connect');
+        }
         function bindKeyboard() {
             search.addEventListener('input', () => { state.focusId = null; state.idFilter = null; schedule(); });
             search.addEventListener('keydown', event => {
-                if (event.key === 'Enter') { event.preventDefault(); hostList.querySelector('.od-connect')?.click(); }
+                if (event.key === 'Enter') { event.preventDefault(); firstMatch()?.click(); }
                 else if (event.key === 'ArrowDown') { event.preventDefault(); hostList.querySelector('.od-connect')?.focus(); }
                 else if (event.key === 'Escape' && filtered()) resetFilters();
             });
