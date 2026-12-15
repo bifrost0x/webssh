@@ -12,6 +12,10 @@
 #overviewRouteMap output { min-width:42px; text-align:center; font-variant-numeric:tabular-nums; font-size:12px; }
 #overviewRouteMap .ssh-route-viewport { position:relative; overflow:clip; height:clamp(300px,42dvh,470px); background:var(--ws2-canvas); border:1px solid var(--ws2-border); border-radius:8px; cursor:grab; touch-action:none; }
 #overviewRouteMap .ssh-route-viewport[data-dragging=true] { cursor:grabbing; user-select:none; }
+/* The arrows are measured right after the map is scaled and its boxes are
+   placed. Reduced motion gives every element a short transition, which would
+   still report the old position at that moment. */
+#overviewRouteMap :is(.ssh-route-canvas, [data-map-node]) { transition-property:none; }
 #overviewRouteMap .ssh-route-canvas { position:absolute; left:0; top:0; width:max-content; display:grid; grid-template-columns:repeat(var(--ssh-branches,1),300px); align-items:start; gap:32px; padding:20px; transform-origin:0 0; }
 #overviewRouteMap .ssh-route-branch { position:relative; display:flex; flex-direction:column; align-items:stretch; gap:36px; min-width:0; }
 #overviewRouteMap .ssh-route-source { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; gap:10px; align-self:center; width:260px; min-height:56px; padding:12px; background:var(--ws2-surface); border:1px solid var(--ws2-accent); border-radius:8px; overflow-wrap:anywhere; font-size:14px; }
