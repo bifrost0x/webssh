@@ -1,6 +1,8 @@
-// The load test needs the runner to itself (an exclusive resource phase).
+// These tests measure load or time and need the runner to themselves (an
+// exclusive resource phase).
 const exclusiveResourceTests = new Set([
     'tests/e2e/terminal-load.spec.js::20 active TUIs retain state without reconnecting over websocket',
+    'tests/e2e/terminal-replay.spec.js::a large restored buffer does not block the page while the workspace is hidden',
 ]);
 
 function validateResourceInventory(discovered) {

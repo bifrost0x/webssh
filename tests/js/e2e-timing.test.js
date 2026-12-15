@@ -99,9 +99,11 @@ function phasedShardReports() {
     }));
     for (const [index, transport] of [[6, 'websocket']]) {
         reports[index].phase = 'shared';
-        reports.push({status: 'passed', discovered: 1, shard: `${index + 1}/32`, phase: 'exclusive',
+        reports.push({status: 'passed', discovered: 2, shard: `${index + 1}/32`, phase: 'exclusive',
             tests: [{identity: `tests/e2e/terminal-load.spec.js::20 active TUIs retain state without reconnecting over ${transport}`,
-                durationMs: 12000, attempts: [{status: 'passed'}]}]});
+                durationMs: 12000, attempts: [{status: 'passed'}]},
+            {identity: 'tests/e2e/terminal-replay.spec.js::a large restored buffer does not block the page while the workspace is hidden',
+                durationMs: 6000, attempts: [{status: 'passed'}]}]});
     }
     return reports;
 }
@@ -111,7 +113,7 @@ function refreshReports(reports) {
 }
 
 test('timing refresh accepts complete phased 32-shard sets and legacy unphased sets', () => {
-    assert.equal(Object.keys(refreshReports(phasedShardReports()).tests).length, 33);
+    assert.equal(Object.keys(refreshReports(phasedShardReports()).tests).length, 34);
     const legacy = phasedShardReports().slice(0, 32).map(({phase, ...report}) => report);
     assert.equal(Object.keys(refreshReports(legacy).tests).length, 32);
 });
