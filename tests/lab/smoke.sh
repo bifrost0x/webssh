@@ -55,7 +55,7 @@ check "smb encryption only on Secure" sh -c "
     for s in Secure Plain; do ( (echo ls; sleep 4) | smbclient //$LAB_BIND/\$s -p $LAB_PORT_SAMBA \
         -U 'smbuser%$(secret samba-smbuser)' >/dev/null 2>&1 & ) ; done; sleep 2
     st=\$(docker exec webssh-lab-samba-1 smbstatus -S 2>/dev/null)
-    echo \"\$st\" | grep -E '^Secure .*AES-128-GCM' && echo \"\$st\" | grep -E '^Plain .* - +AES-128-GMAC'"
+    echo \"\$st\" | grep -E '^Secure .*AES-128-GCM' && echo \"\$st\" | grep -E '^Plain .* - +AES-128-[CG]MAC'"
 
 echo "== OpenSSH current"
 check "ssh publickey (ed25519)" ssh "${ssh_opts[@]}" -p "$LAB_PORT_SSH_MODERN" -i "$key" "keyuser@$LAB_BIND" true

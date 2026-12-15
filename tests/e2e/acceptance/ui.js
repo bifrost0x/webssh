@@ -189,6 +189,19 @@ async function createHost(page, fields) {
     return row.getAttribute('data-profile-id');
 }
 
+// Accepts the host key the server asks about. The question for the next
+// host of a route can replace the answered one at once, so a new
+// fingerprint counts as answered like a closed dialog.
+async function acceptHostKey(page, fingerprints = []) {
+    const prompt = page.locator('#sshHostKeyModal');
+    const fingerprint = page.locator('#sshHostKeyFingerprint');
+    await expect(prompt).toBeVisible({timeout: 20_000});
+    const shown = await fingerprint.textContent();
+    if (fingerprints.length) expect(fingerprints.some(value => shown.includes(value)), shown).toBe(true);
+    await page.locator('#sshHostKeyAccept').click();
+    await expect.poll(async () => await prompt.isHidden() || await fingerprint.textContent() !== shown).toBe(true);
+}
+
 // Starts a saved host from its row in the host manager, answers the
 // connection review and accepts the host keys the server asks about.
 // Returns the new session id.
@@ -216,12 +229,7 @@ async function connectSavedHost(page, name, {password, acceptHostKeys = 0, finge
         if (state === 'review') await page.locator('#connectBtn').click();
     }
     for (let index = 0; index < acceptHostKeys; index++) {
-        const prompt = page.locator('#sshHostKeyModal');
-        await expect(prompt).toBeVisible({timeout: 20_000});
-        const shown = await page.locator('#sshHostKeyFingerprint').textContent();
-        if (fingerprints.length) expect(fingerprints.some(value => shown.includes(value)), shown).toBe(true);
-        await page.locator('#sshHostKeyAccept').click();
-        await expect(prompt).toBeHidden();
+        await acceptHostKey(page, fingerprints);
     }
     let created = [];
     await expect.poll(async () => {
@@ -249,12 +257,16 @@ function terminalText(page, sessionId) {
     }, sessionId);
 }
 
+async function showSession(page, sessionId) {
+    if (await page.locator('body').getAttribute('data-primary-workspace') !== 'workspaces') await openWorkspace(page);
+    await page.evaluate(id => SessionManager.switchSession(id), sessionId);
+}
+
 // Types a command into the session's terminal and waits for its output. The
 // expected text is computed by the remote shell, so a local echo of the
 // typed line cannot satisfy the check.
 async function shellRoundTrip(page, sessionId, marker) {
-    if (await page.locator('body').getAttribute('data-primary-workspace') !== 'workspaces') await openWorkspace(page);
-    await page.evaluate(id => SessionManager.switchSession(id), sessionId);
+    await showSession(page, sessionId);
     const term = page.locator(`#terminal-${cssEscape(sessionId)} .xterm-helper-textarea`);
     await term.focus();
     await page.keyboard.type(`echo ${marker}-$((40+2))\n`);
@@ -319,6 +331,6 @@ function cssEscape(value) {
 module.exports = {
     signIn, signOut, dismissTour, answerStepUp, enableSecurityFeature, enrolTotp,
     watchHostKeyPrompts, hostKeyPrompts, openHosts, fillHostEditor, hostRow, editHost, createHost,
-    connectSavedHost, sessionIds, terminalText, shellRoundTrip, closeSessionTab, uploadKey,
+    acceptHostKey, connectSavedHost, sessionIds, terminalText, showSession, shellRoundTrip, closeSessionTab, uploadKey,
     createJumpHost,
 };

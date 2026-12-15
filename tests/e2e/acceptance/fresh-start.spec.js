@@ -68,6 +68,8 @@ test('a new installation goes from create-admin to key-based SSH through a basti
     await test.step('a reload resumes the running session', async () => {
         await page.reload();
         await expect.poll(() => ui.sessionIds(page), {timeout: 20_000}).toContain(firstSession);
+        // A terminal that is not on screen replays its output once it is shown.
+        await ui.showSession(page, firstSession);
         await expect.poll(() => ui.terminalText(page, firstSession), {timeout: 20_000}).toContain('first-42');
         await ui.shellRoundTrip(page, firstSession, 'resumed');
     });

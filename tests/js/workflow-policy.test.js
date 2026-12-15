@@ -3,6 +3,7 @@
 // Contracts that hold for every workflow and for the Dependabot configuration.
 
 const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -29,7 +30,6 @@ const PINNED_ACTIONS = {
     'docker/login-action': ['8aa5831fb8d48d8f76594c7ddde61ae58019f550', 'v4.8.0'],
     'docker/metadata-action': ['dc802804100637a589fabce1cb79ff13a1411302', 'v6'],
     'docker/setup-buildx-action': ['f87e5991a6d7451dcb8d9637bfbc97413f497069', 'v4'],
-    'docker/setup-qemu-action': ['96fe6ef7f33517b61c61be40b68a1882f3264fb8', 'v4'],
 };
 
 test('remote actions use a reviewed revision and keep its version comment', () => {
@@ -93,6 +93,23 @@ test('images built inside workflows are digest pinned', () => {
     const images = allSteps().flatMap(({step}) => [...(step.run || '').matchAll(/FROM ([^\s\\]+)/g)].map(match => match[1]));
     assert.ok(images.length > 0);
     for (const image of images) assert.match(image, /@sha256:[0-9a-f]{64}$/);
+});
+
+test('copies of the release base images use the pins of the Dockerfile', () => {
+    // Dependabot updates the Dockerfile only; its pull request fails here
+    // until the copies in the workflows and test environments follow.
+    const pin = /\b(alpine|busybox):\S+?@sha256:[0-9a-f]{64}/g;
+    const expected = new Map([...read('Dockerfile').matchAll(pin)].map(match => [match[1], match[0]]));
+    assert.deepEqual([...expected.keys()].sort(), ['alpine', 'busybox']);
+    const files = execFileSync('git', ['grep', '-lF', '@sha256:', '--', '.github', 'tests', 'internal', ':!*.json'], {cwd: ROOT, encoding: 'utf8'});
+    let copies = 0;
+    for (const file of files.trim().split('\n')) {
+        for (const match of read(file).matchAll(pin)) {
+            assert.equal(match[0], expected.get(match[1]), file);
+            copies += 1;
+        }
+    }
+    assert.ok(copies > 0);
 });
 
 test('no workflow installs Python packages', () => {

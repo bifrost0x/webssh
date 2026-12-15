@@ -169,7 +169,9 @@ takeover of an existing `DATA_DIR` run as on a real installation. The
 main configuration ignores the directory. The suite has its own
 variables; `WEBSSH_E2E_SERVER_COMMAND` always means the seeded backend of
 the main suite and is ignored here. Without them the specs build and run
-the release binary of this checkout.
+the release binary of this checkout. `acceptance.yml` runs both suites
+weekly on `main` and on demand; a change to a journey they cover should
+run them locally before the merge.
 
 ```sh
 tests/lab/up.sh                                            # the journeys connect to the lab

@@ -107,8 +107,10 @@ test('a persistent tmux session is listed and reattached after a restart', async
         await expect.poll(() => linesEqual(page, second, `M=${marker} RUNS=1`), {timeout: 15_000}).toBeGreaterThan(0);
     });
 
-    await test.step('closing the tab ends the persistent session', async () => {
-        await ui.closeSessionTab(page, second);
+    await test.step('closing the tab with "End tmux" ends the persistent session', async () => {
+        await page.locator(`#tab-${second} .tab-close`).click();
+        await page.locator('dialog.confirm-dialog[open]').getByRole('button', {name: 'End tmux', exact: true}).click();
+        await expect.poll(() => ui.sessionIds(page)).not.toContain(second);
         await page.reload();
         await ui.dismissTour(page);
         await expect.poll(() => page.evaluate(() => Object.values(SessionManager.sessions)

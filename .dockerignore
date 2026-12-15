@@ -91,14 +91,10 @@ internal/httpapi/webassets/
 **/reviews
 **/review-artifacts
 **/qa-artifacts
-**/graphify-out
 **/node_modules
 **/test-results
 **/.venv*
 **/venv
-**/.pytest_cache
-**/.coverage
-**/htmlcov
 **/.worktrees
 
 # Markdown is documentation, except the license notices that ship next to
