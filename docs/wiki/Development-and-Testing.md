@@ -69,7 +69,7 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
     `node scripts/run-e2e-ci-parallel.js --group=1/1 --lanes=4`
     (more lanes on machines with more cores; every lane runs its own
     backend and browser);
-  - CI runs the same runner in eight groups, `--group=1/8` to `--group=8/8`.
+  - CI runs the same runner in six groups, `--group=1/6` to `--group=6/6`.
 - `go run -tags devfs ./cmd/webssh serve` serves `static/` directly while
   working on the frontend.
 
@@ -165,21 +165,21 @@ npm run test:e2e:smoke
 Playwright starts the seeded Go test backend (build tag `e2e`) for every run;
 [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)
 describes the backend contract, the seed and the variables.
-CI uses eight runner groups with four
+CI uses six runner groups with four
 isolated WebSSH servers per group. Each server keeps one worker and receives one of
-32 disjoint partitions, assigned by recorded duration:
+24 disjoint partitions, assigned by recorded duration:
 
 ```bash
-node scripts/run-e2e-ci-parallel.js --group=1/8 --lanes=4
-# Repeat groups 2/8 through 8/8 for the complete CI browser gate.
+node scripts/run-e2e-ci-parallel.js --group=1/6 --lanes=4
+# Repeat groups 2/6 through 6/6 for the complete CI browser gate.
 # Individual partitions can still be reproduced directly:
-npm run test:e2e:ci -- --shard=1/32
+npm run test:e2e:ci -- --shard=1/24
 ```
 
 The runner discovers the current suite before partitioning it. Every discovered
 test belongs to exactly one shard; new tests receive a fallback weight. Test
 identity is based on file and full title, so moving source lines does not change
-assignment. Groups interleave the 32 partitions so the heaviest terminal-load
+assignment. Groups interleave the 24 partitions so the heaviest terminal-load
 cases run on different runners. Shared account and session fixtures require one
 worker per server; increasing workers without isolating that state can invalidate
 results. The group

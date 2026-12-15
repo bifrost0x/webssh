@@ -107,9 +107,9 @@ test('the lint job rejects stale vendored frontend assets before the unit tests'
 
 test('the browser gate is sharded and aggregated', () => {
     const shards = job(tests, 'browser-e2e-shards');
-    assert.equal(shards.name, 'browser-e2e (${{ matrix.group }}/8)');
-    assert.deepEqual(shards.strategy.matrix.group, [1, 2, 3, 4, 5, 6, 7, 8]);
-    assert.ok(scripts(shards).includes('node scripts/run-e2e-ci-parallel.js --group=${{ matrix.group }}/8 --lanes=4'));
+    assert.equal(shards.name, 'browser-e2e (${{ matrix.group }}/6)');
+    assert.deepEqual(shards.strategy.matrix.group, [1, 2, 3, 4, 5, 6]);
+    assert.ok(scripts(shards).includes('node scripts/run-e2e-ci-parallel.js --group=${{ matrix.group }}/6 --lanes=4'));
     assert.ok(scripts(shards).includes('node scripts/install-ci-chromium.js'));
     const browser = read('scripts/install-ci-chromium.js');
     assert.ok(browser.includes("runCli(['install-deps', browserName])"));
