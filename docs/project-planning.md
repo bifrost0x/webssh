@@ -12,10 +12,10 @@ Merging a pull request does not publish a versioned release.
 
 - Required CI is green on the exact commit that will be tagged, and review
   comments are addressed.
-- The last weekly run of `acceptance.yml` passed, or run it by hand.
-- The Windows lab passed. CI has no Windows server, and the SFTP write paths
-  must work against it
-  ([Windows lab](../tests/lab/README.md#before-every-release-windows-lab)).
+- `acceptance.yml` is green on the release pull request. It starts on its own
+  when a pull request changes `docs/releases/` and covers the
+  [test lab](../tests/lab/README.md) with the Windows server, Warpgate, Herdr
+  and the memory use of the migration.
 - Changes to stored data: the upgrade and the way back to the previous
   release are tested, and the release notes name any limit.
 - New file system paths, network families or programs the release uses are in

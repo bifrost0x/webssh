@@ -87,7 +87,8 @@ async function finishConnection(page, before) {
     await expect.poll(async () => {
         if (await accept.isVisible()) await accept.click();
         created = (await sessionIds(page)).find(key => !before.includes(key));
-        return Boolean(created);
+        // The terminal exists shortly before the session is registered.
+        return Boolean(created) && page.evaluate(key => key in SessionManager.sessions, created);
     }, { message: 'a new terminal session', timeout: 20_000 }).toBe(true);
     return created;
 }
@@ -136,7 +137,8 @@ async function reconnectTab(page, id) {
     if (await button.isVisible()) await button.click();
     else await page.evaluate(key => SessionManager.requestReconnect(key), id);
     await expect(page.locator('#passwordInput')).toBeVisible();
-    return finishConnection(page, before.filter(key => key !== id));
+    // The new session has its own id; the old one is still there for a moment.
+    return finishConnection(page, before);
 }
 
 async function closeTab(page, id) {
@@ -155,6 +157,8 @@ test.beforeAll(async ({ browser }) => {
     await page.goto('/settings#integrations');
     const toggle = page.locator('#settingHerdr');
     await expect(toggle).toBeEnabled();
+    // After a failed test a new worker comes here again, on the same server.
+    if (await toggle.isChecked()) return page.close();
     await toggle.check();
     await expect(page.locator('#stepUpModal')).toHaveClass(/show/);
     await page.locator('#stepUpPassword').fill('browser-password');
@@ -343,8 +347,11 @@ test.describe('mobile', () => {
         await page.touchscreen.tap(point.x, point.y);
         await expect.poll(() => lab('snapshot').focused, { message: 'tapped left pane' }).toBe(first.focused);
         point = await cell(page, id, state.cols - 4, middle);
-        await page.touchscreen.tap(point.x, point.y);
-        await expect.poll(() => lab('snapshot').focused, { message: 'tapped right pane' }).not.toBe(first.focused);
+        // On a busy machine the browser can take a tap for a long press.
+        await expect(async () => {
+            await page.touchscreen.tap(point.x, point.y);
+            await expect.poll(() => lab('snapshot').focused, { message: 'tapped right pane', timeout: 3000 }).not.toBe(first.focused);
+        }).toPass({ timeout: 15_000 });
         await page.screenshot({ path: test.info().outputPath('mobile-touch.png') });
 
         // Rotation to landscape and back redraws Herdr at each size.

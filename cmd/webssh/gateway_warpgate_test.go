@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/otp"
 	"github.com/bifrost0x/webssh/internal/principal/principaltest"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
@@ -124,7 +125,11 @@ func TestWarpgateTerminalThroughTheRealtimeTypes(t *testing.T) {
 				var o protocol.GatewayOutput
 				_ = json.Unmarshal(ev.Payload, &o)
 				output += o.Data
-				call(protocol.TypeGatewayAck, protocol.GatewayAck{RequestID: o.RequestID, Sequence: o.Sequence})
+				// The last output can be acknowledged after the sign-in ended.
+				ack := protocol.GatewayAck{RequestID: o.RequestID, Sequence: o.Sequence}
+				if _, perr := protocoltest.Call(t.Context(), routes[protocol.TypeGatewayAck], peer, ack); perr != nil && perr.Code != fault.NotFound {
+					t.Errorf("%s: %+v", protocol.TypeGatewayAck, perr)
+				}
 				if !typed && trust.MatchString(output) {
 					typed = true
 					call(protocol.TypeGatewayInput, protocol.GatewayInput{RequestID: o.RequestID, Data: "y"})
