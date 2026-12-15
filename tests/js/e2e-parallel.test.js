@@ -339,6 +339,7 @@ test('exclusive lane selection follows discovery and the same weighted assignmen
     const { classifyExclusiveShards } = require(modulePath);
     const tests = [
         'tests/e2e/terminal-load.spec.js::20 active TUIs retain state without reconnecting over websocket',
+        'tests/e2e/terminal-replay.spec.js::a large restored buffer does not block the page while the workspace is hidden',
         'tests/e2e/a.spec.js::normal a', 'tests/e2e/b.spec.js::normal b',
         'tests/e2e/c.spec.js::normal c', 'tests/e2e/d.spec.js::normal d',
     ].map(identity => ({ identity, selector: identity }));
@@ -350,7 +351,7 @@ test('exclusive lane selection follows discovery and the same weighted assignmen
     const { assignTests } = require('../../scripts/e2e-sharding');
     for (const baseline of [first, second]) {
         const assignment = assignTests(tests, 4, baseline);
-        const expected = assignment.shards.flatMap((items, index) => items.some(item => item.identity.includes('terminal-load.spec.js::')) ? [`${index + 1}/4`] : []);
+        const expected = assignment.shards.flatMap((items, index) => items.some(item => /terminal-(load|replay)\.spec\.js::/.test(item.identity)) ? [`${index + 1}/4`] : []);
         assert.deepEqual(classifyExclusiveShards(tests, 4, baseline), expected);
     }
     assert.throws(() => classifyExclusiveShards(tests.slice(1), 4, first), /missing.*resource|resource.*missing/i);
@@ -363,6 +364,7 @@ test('the production CLI always classifies the discovered inventory before launc
     const { main } = require(modulePath);
     const inventory = [
         'tests/e2e/terminal-load.spec.js::20 active TUIs retain state without reconnecting over websocket',
+        'tests/e2e/terminal-replay.spec.js::a large restored buffer does not block the page while the workspace is hidden',
     ].map(identity => ({ identity, selector: identity }));
     let discoveries = 0;
     let executions = 0;
@@ -371,7 +373,7 @@ test('the production CLI always classifies the discovered inventory before launc
         runGroup(config, options) {
             executions++;
             assert.equal(config.groups * config.lanes, 2);
-            assert.equal(options.exclusiveShards.length, 1);
+            assert.equal(options.exclusiveShards.length, 2);
             return 0;
         },
     }), 0);
@@ -396,13 +398,14 @@ test('weighted runner phase flags are finite and shared/exclusive exactly partit
     ]) assert.throws(() => parseArguments(args));
     const tests = [
         'tests/e2e/terminal-load.spec.js::20 active TUIs retain state without reconnecting over websocket',
+        'tests/e2e/terminal-replay.spec.js::a large restored buffer does not block the page while the workspace is hidden',
         'tests/e2e/a.spec.js::normal a', 'tests/e2e/b.spec.js::normal b', 'tests/e2e/c.spec.js::normal c',
     ].map(identity => ({ identity, selector: identity }));
     const shard = {current: 1, total: 1};
     const all = selectAssignedTests(tests, shard, 'all').selected;
     const exclusive = selectAssignedTests(tests, shard, 'exclusive').selected;
     const shared = selectAssignedTests(tests, shard, 'shared').selected;
-    assert.equal(exclusive.length, 1);
+    assert.equal(exclusive.length, 2);
     assert.equal(shared.length, 3);
     assert.deepEqual([...exclusive, ...shared].map(t => t.identity).sort(), all.map(t => t.identity).sort());
     assert.equal(new Set([...exclusive, ...shared].map(t => t.identity)).size, all.length);
