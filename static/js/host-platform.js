@@ -270,6 +270,7 @@
         const bar = doc.createElement('div');
         bar.className = 'session-identity-bar';
         bar.dataset.role = identity.role;
+        if (session.guest) bar.dataset.guest = session.guest;
         bar.dataset.identity = key;
         bar.setAttribute('role', 'note');
         bar.setAttribute('aria-label', summary);

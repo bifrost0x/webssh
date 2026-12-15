@@ -263,3 +263,21 @@ test('an open container lights its whole route from WebSSH', async ({page}) => {
     await expect(live).toHaveCount(3);
     await expect(page.locator('#odTopology .od-packet[data-live="true"]').first()).toBeVisible();
 });
+
+test('a container tab is not repeated in a line below it; split panes keep their line', async ({page}) => {
+    await openOverview(page);
+    await announce(page);
+    await announce(page, {id: 'host-1', vmid: null, name: null, request: 'reconnect_host'});
+    await page.locator('#workspaceNavBtn').click();
+    await page.evaluate(() => SessionManager.switchSession('guest-1'));
+    const line = page.locator('.session-identity-bar[data-guest="101"]');
+    await expect(line).toHaveCount(1);
+    await expect(line).toBeHidden();
+    await page.evaluate(() => {
+        SessionManager.setSplitLayout(2);
+        SessionManager.assignSessionToPane('host-1', 0);
+        SessionManager.assignSessionToPane('guest-1', 1);
+    });
+    await expect(line).toBeVisible();
+    await expect(line).toContainText('CT 101');
+});
