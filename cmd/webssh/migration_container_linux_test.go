@@ -37,8 +37,7 @@ func docker(t *testing.T, args ...string) (string, error) {
 }
 
 // TestContainerMigrationMemory migrates a large golden data set at the
-// first start of the image, once with mem_limit 512 MiB and once with
-// 2 GiB. The start must reach /ready without an OOM kill, the peak
+// first start of the image under several memory limits. The start must reach /ready without an OOM kill, the peak
 // resident set of the server stays below the limit, and the heap goal of the
 // garbage collector stays below three quarters of the limit: GOMEMLIMIT
 // was taken from the cgroup (applyMemoryLimit), not set by the test.
@@ -55,10 +54,12 @@ func TestContainerMigrationMemory(t *testing.T) {
 	}{
 		// Many accounts with medium stores: the limit of a small host.
 		{"512MiB", 512 << 20, 20, 12 << 20, ""},
+		{"256MiB", 256 << 20, 20, 12 << 20, ""},
 		// The same data with a garbage collector that would let the heap
 		// grow to five times the live heap: only the soft limit from the
-		// cgroup keeps the goal below 192 MiB.
-		{"256MiB-GOGC400", 256 << 20, 20, 12 << 20, "400"},
+		// cgroup keeps the goal below 288 MiB. This uses the whole soft
+		// limit, so the container gets more room than a small host.
+		{"384MiB-GOGC400", 384 << 20, 20, 12 << 20, "400"},
 		// The stores of the migration memory test, just below the 64 MiB limit.
 		{"2GiB", 2 << 30, 10, 63 << 20, ""},
 	} {

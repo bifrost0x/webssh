@@ -4,7 +4,7 @@ name: Acceptance
 # browser specs and Go tests against the test lab (tests/lab), Warpgate,
 # Herdr, a Windows Server VM and the memory use of the migration. They take
 # too long for every pull request, so they run weekly and for pull requests
-# that prepare a release or change the lab.
+# that prepare a release or change the lab or these suites.
 
 on:
   schedule:
@@ -13,6 +13,12 @@ on:
     paths:
       - 'docs/releases/**'
       - 'tests/lab/**'
+      - 'tests/e2e/acceptance/**'
+      - 'tests/e2e/lab/**'
+      - 'tests/integration/**'
+      - '**/*lab*_test.go'
+      - '**/*warpgate*_test.go'
+      - '**/*container*_test.go'
       - '.github/workflows/acceptance.yml'
   workflow_dispatch:
 
