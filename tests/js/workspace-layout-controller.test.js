@@ -539,3 +539,13 @@ test('a panel that was closed before the container tab stays closed after it', (
     controller.setTerminalOnly(false);
     assert.equal(controller.getState().activeContext, null);
 });
+
+test('on a tablet the panel does not come back over the terminal after a container tab', () => {
+    const {controller} = createHarness(900);
+    controller.init();
+    controller.setContextAvailability('files', true);
+    controller.openContext('files', 'user');
+    controller.setTerminalOnly(true);
+    controller.setTerminalOnly(false);
+    assert.equal(controller.getState().activeContext, null);
+});

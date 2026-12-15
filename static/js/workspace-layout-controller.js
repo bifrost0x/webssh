@@ -362,7 +362,8 @@
             if (terminalOnly === enabled) return;
             terminalOnly = enabled;
             if (enabled) {
-                contextBeforeTerminalOnly = activeContext;
+                // Outside the desktop layout the panel covers the terminal and returns only on request.
+                contextBeforeTerminalOnly = mode === 'desktop' ? activeContext : null;
                 closeContext();
             } else if (contextBeforeTerminalOnly && !activeContext) {
                 openContext(contextBeforeTerminalOnly);
