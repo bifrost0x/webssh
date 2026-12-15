@@ -410,6 +410,12 @@ without waiting for the classification, and `all-tests` requires its success
 in both scopes. Every job that runs steps declares a `timeout-minutes` limit above its
 usual duration, so a stalled runner fails instead of blocking the gate.
 
+gitleaks, zizmor and ruff are checksum-pinned release binaries that no update
+service tracks. The weekly `Check Pinned Tool Versions` workflow compares the
+pins with the latest upstream releases and fails when one is behind; it only
+reads. An update changes the release, its checksum and the digest of the
+fallback image in `.github/workflows/tests.yml` together.
+
 Main and tag pushes always run the full release pipeline, including docs merges.
 Every published image therefore belongs to its fully tested source revision.
 This also preserves the current-main promotion guard when a documentation merge

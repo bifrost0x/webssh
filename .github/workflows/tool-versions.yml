@@ -1,0 +1,30 @@
+name: Check Pinned Tool Versions
+
+# The scanners in the Tests workflow are checksum-pinned release binaries.
+# This reports when one of them has a newer release; it changes nothing.
+
+on:
+  schedule:
+    - cron: '41 5 * * 2'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Compare pinned tools with their latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_tool_versions.py

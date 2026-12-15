@@ -46,33 +46,31 @@ test('login downloads only the selected scene and keeps it behind the form', asy
     await expect(page.locator('#username')).toHaveValue('scene-input-check');
 });
 
-test('theme scenes follow the selected theme on overview and the window desktop', async ({page}) => {
-    // Two view switches per theme exceed the default budget on a busy runner.
-    test.slow();
-    // Volt Mesh shows its image only without motion.
-    await page.emulateMedia({reducedMotion: 'reduce'});
-    await page.setViewportSize({width: 1440, height: 900});
-    await login(page);
-    await page.locator("#workspaceLayoutPicker > summary").click();
-    await page.locator('.split-btn[data-layout="windows"]').click();
-    await expect(page.locator('#terminalGrid')).toHaveClass(/window-mode/);
-    await page.locator('#overviewNavBtn').click();
-    for (const [theme, name] of Object.entries(scenes)) {
-        await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
-        await expect(page.locator('.od-scene')).toHaveCSS('background-image', new RegExp(name));
-        await page.locator('#workspaceNavBtn').click();
-        await expect(page.locator('#terminalGrid')).toBeVisible();
-        await expect(page.locator('#terminalGrid')).toHaveCSS('background-image', new RegExp(name));
+// One test per group keeps each within the default budget on a busy runner.
+const sceneGroups = Object.entries({...scenes, werkbank: 'werkbank-sand.webp'});
+for (let start = 0; start < sceneGroups.length; start += 4) {
+    const group = sceneGroups.slice(start, start + 4);
+    test(`theme scenes follow the selected theme on overview and the window desktop (${group.map(([theme]) => theme).join(', ')})`, async ({page}) => {
+        // Volt Mesh shows its image only without motion.
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        await page.setViewportSize({width: 1440, height: 900});
+        await login(page);
+        await page.locator("#workspaceLayoutPicker > summary").click();
+        await page.locator('.split-btn[data-layout="windows"]').click();
+        await expect(page.locator('#terminalGrid')).toHaveClass(/window-mode/);
         await page.locator('#overviewNavBtn').click();
-        await expect(page.locator('.od-scene')).toHaveCSS('background-size', 'cover');
-        await expect(page.locator('.od-scene')).toBeVisible();
-    }
-    await page.evaluate(() => { document.body.dataset.theme = 'werkbank'; });
-    await expect(page.locator('.od-scene')).toHaveCSS('background-image', /werkbank-sand.webp/);
-    await page.locator('#workspaceNavBtn').click();
-    await expect(page.locator('#terminalGrid')).toBeVisible();
-    await expect(page.locator('#terminalGrid')).toHaveCSS('background-image', /werkbank-sand.webp/);
-});
+        for (const [theme, name] of group) {
+            await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
+            await expect(page.locator('.od-scene')).toHaveCSS('background-image', new RegExp(name));
+            await page.locator('#workspaceNavBtn').click();
+            await expect(page.locator('#terminalGrid')).toBeVisible();
+            await expect(page.locator('#terminalGrid')).toHaveCSS('background-image', new RegExp(name));
+            await page.locator('#overviewNavBtn').click();
+            await expect(page.locator('.od-scene')).toHaveCSS('background-size', 'cover');
+            await expect(page.locator('.od-scene')).toBeVisible();
+        }
+    });
+}
 
 test('login remains usable when storage and the background are unavailable', async ({page}) => {
     installExternalRequestGuard(page);
