@@ -903,6 +903,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.guestUnknown": "状态未知",
         "overviewWorkspace.guestsNote": "在连接主机时读取。容器通过主机以 root 身份打开；虚拟机需要单独保存的主机。",
         "overviewWorkspace.guestsOn": "{name} 上的机器",
+        "overviewWorkspace.guestsDirect": "直接打开容器",
         "overviewWorkspace.guestShow": "显示 {name} 中已打开的会话",
         "overviewWorkspace.guestOpen": "打开容器 {name}",
         "overviewWorkspace.guestsMore": "更多机器（{count}）：显示详情",

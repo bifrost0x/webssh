@@ -904,6 +904,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.guestUnknown": "état inconnu",
         "overviewWorkspace.guestsNote": "Lu lors de la connexion à l’hôte. Les conteneurs s’ouvrent en root à travers lui ; les machines virtuelles ont besoin de leur propre hôte enregistré.",
         "overviewWorkspace.guestsOn": "Machines sur {name}",
+        "overviewWorkspace.guestsDirect": "Ouvrir un conteneur directement",
         "overviewWorkspace.guestShow": "Afficher la session ouverte dans {name}",
         "overviewWorkspace.guestOpen": "Ouvrir le conteneur {name}",
         "overviewWorkspace.guestsMore": "Autres machines ({count}) : afficher les détails",

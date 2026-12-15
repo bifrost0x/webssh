@@ -70,15 +70,10 @@
             else if (host.profile) win.launchProfileForPane?.(host.id);
         }
         const guestKey = (host, guest) => `guest:${host.id}:${guest.vmid}`;
-        const guestSession = (host, guest) => sessions().find(item => item.connected === true
-            && item.guest === guest.vmid && item.profileId === host.id) || null;
-        /** Opens a container through its host, or shows the tab that already runs in it. */
+        const guestSession = (host, guest) => sessionManager?.guestSession?.(host.id, guest.vmid) || null;
         function connectGuest(host, guest) {
             state.returnKey = guestKey(host, guest);
-            const open = guestSession(host, guest);
-            showWorkspaces();
-            if (open) sessionManager.switchSession(open.id);
-            else win.launchProfileForPane?.(host.id, null, {vmid: guest.vmid, name: guest.name});
+            sessionManager.openGuest(host.id, guest);
         }
         const guestName = guest => guest.name || `${guest.type === 'lxc' ? 'CT' : 'VM'} ${guest.vmid}`;
         function edit(hostId) {
@@ -391,7 +386,7 @@
             state.topologyNarrow = narrow;
             // Like the host cards, the drawing is rebuilt only when what it shows changed.
             const signature = JSON.stringify([narrow, win.i18n?.getLanguage?.() || '', hosts.map(host => [host.id, host.name,
-                host.destination, host.state, host.route.kind, host.route.name, matching.has(host.id)])]);
+                host.destination, host.state, host.route.kind, host.route.name, matching.has(host.id), guestSignature(host)])]);
             if (signature === state.topologySignature && holder.firstChild) return;
             state.topologySignature = signature;
             const layout = Model.topology(hosts);
@@ -420,7 +415,7 @@
                     class: `od-edge${live ? ' od-edge-live' : ''}`, 'data-dim': String(!matching.has(item.host.id)),
                     'data-route-host': item.host.id, 'data-hub': item.hub,
                 }));
-                const group = svg('g', {class: 'od-node', 'data-route-host': item.host.id, 'data-state': item.host.state, 'data-dim': String(!matching.has(item.host.id)),
+                const group = svg('g', {class: `od-node${item.guests.length ? ' od-node-extended' : ''}`, 'data-route-host': item.host.id, 'data-state': item.host.state, 'data-dim': String(!matching.has(item.host.id)),
                     transform: `translate(${item.x.toFixed(1)} ${item.y.toFixed(1)})`, style: fromCore(item)});
                 const route = `M${layout.center.x} ${layout.center.y} L${hub.x} ${hub.y} Q${middleX} ${hub.y} ${item.x} ${item.y}`;
                 packets.append(...['out', 'back'].map(way => svg('circle', {r: 3.5, class: 'od-packet', 'data-way': way, 'data-live': String(live),
@@ -428,15 +423,52 @@
                 const title = svg('title');
                 title.textContent = `${item.host.name} · ${item.host.destination} · ${stateLabel(item.host.state)}`;
                 group.append(title, svg('circle', {r: 14, class: 'od-node-halo'}), svg('circle', {r: 7, class: 'od-node-dot'}));
-                const offset = item.anchor === 'start' ? 16 : item.anchor === 'end' ? -16 : 0;
+                // The containers continue the line, so the name of their host stands above it.
+                const above = item.guests.length > 0;
+                const offset = above ? 0 : item.anchor === 'start' ? 16 : item.anchor === 'end' ? -16 : 0;
+                const anchor = above ? 'middle' : item.anchor;
                 const clip = (value, size) => value.length > size ? `${value.slice(0, size - 1)}…` : value;
-                const label = svg('text', {x: offset, y: -1, 'text-anchor': item.anchor, class: 'od-node-label'});
+                const label = svg('text', {x: offset, y: above ? -35 : -1, 'text-anchor': anchor, class: 'od-node-label'});
                 label.textContent = clip(item.host.name, 18);
-                const sub = svg('text', {x: offset, y: 13, 'text-anchor': item.anchor, class: 'od-node-sub'});
+                const sub = svg('text', {x: offset, y: above ? -21 : 13, 'text-anchor': anchor, class: 'od-node-sub'});
                 sub.textContent = clip(item.host.destination, 24);
                 group.append(label, sub);
                 group.addEventListener('click', () => focusHost(item.host.id));
                 nodes.append(group);
+                item.guests.forEach(place => {
+                    const {guest} = place;
+                    const open = Boolean(guest && guestSession(item.host, guest));
+                    const dim = String(!matching.has(item.host.id));
+                    const bend = (item.x + place.x) / 2;
+                    edges.append(svg('path', {d: `M${item.x} ${item.y} C${bend} ${item.y} ${bend} ${place.y} ${place.x} ${place.y}`,
+                        class: `od-edge od-edge-guest${open ? ' od-edge-live' : ''}`, 'data-dim': dim, 'data-route-host': item.host.id}));
+                    const text = guest ? clip(guestName(guest), 16) : `+${place.more}`;
+                    const size = guest ? text.length * 8 + 42 : 50;
+                    const left = item.anchor === 'end' ? -size : 0;
+                    const box = svg('g', {class: 'od-guest-node', 'data-route-host': item.host.id, 'data-dim': dim, 'data-live': String(open),
+                        transform: `translate(${place.x.toFixed(1)} ${place.y.toFixed(1)})`, style: fromCore(place)});
+                    const hint = svg('title');
+                    hint.textContent = !guest ? tw('guestsMore', '{count} more machines: show details', {count: place.more})
+                        : open ? tw('guestShow', 'Show the open session in {name}', {name: guestName(guest)})
+                            : tw('guestOpen', 'Open container {name}', {name: guestName(guest)});
+                    box.append(hint, svg('rect', {x: left, y: -13, width: size, height: 26, rx: 8, class: 'od-guest-box'}));
+                    if (guest) {
+                        const glyph = svg('text', {x: left + 9, y: 8, class: 'material-icons od-guest-glyph'});
+                        glyph.textContent = 'terminal';
+                        box.append(glyph);
+                    }
+                    const name = svg('text', {x: guest ? left + 32 : left + size / 2, y: 5, 'text-anchor': guest ? 'start' : 'middle', class: 'od-guest-text'});
+                    name.textContent = text;
+                    box.append(name);
+                    box.addEventListener('click', () => {
+                        if (guest) { connectGuest(item.host, guest); return; }
+                        // A filter may hide the card the details belong to.
+                        if (!matching.has(item.host.id)) focusHost(item.host.id);
+                        hostList.querySelector(`[data-host-id="${CSS.escape(item.host.id)}"]`)?.scrollIntoView({block: 'nearest'});
+                        details?.toggle(item.host.id);
+                    });
+                    nodes.append(box);
+                });
             });
             layout.hubs.forEach(hub => {
                 const group = svg('g', {class: 'od-hub', 'data-kind': hub.kind, transform: `translate(${hub.x.toFixed(1)} ${hub.y.toFixed(1)})`, style: fromCore(hub)});
@@ -646,7 +678,7 @@
                 action.dataset.key = guestKey(host, guest);
                 item.toggleAttribute('data-live', Boolean(open));
                 item.toggleAttribute('data-match', matches(guest));
-                action.append(icon('view_in_ar'), node('span', '', guestName(guest)));
+                action.append(icon('terminal'), node('span', '', guestName(guest)));
                 item.append(action);
                 list.append(item);
             });
@@ -667,6 +699,9 @@
             const block = node('div', 'od-host-apps');
             const guests = Model.guests(host.profile)?.items || [];
             if (role.id === 'hypervisor' && guests.length) {
+                if (guests.some(guest => guest.openable)) {
+                    block.append(node('p', 'od-guest-hint', tw('guestsDirect', 'Open a container directly')));
+                }
                 block.append(guestChips(host, guests));
             } else if (role.id === 'hypervisor' && facts?.guests > 0) {
                 const chip = node('span', 'od-chip od-fact-chip');
@@ -741,7 +776,7 @@
             const id = element?.dataset.hostId || element?.dataset.routeHost || null;
             if (id === state.tracedId) return;
             state.tracedId = id;
-            const parts = [...$('odTopology').querySelectorAll('.od-edge, .od-node, .od-packet')];
+            const parts = [...$('odTopology').querySelectorAll('.od-edge, .od-node, .od-guest-node, .od-packet')];
             const hub = parts.find(part => id && part.dataset.routeHost === id && part.dataset.hub)?.dataset.hub;
             parts.forEach(part => part.toggleAttribute('data-traced', Boolean(hub)
                 && (part.dataset.routeHost === id || (part.dataset.hub === hub && !part.dataset.routeHost))));
@@ -1433,11 +1468,11 @@
             }));
             // A click on empty space or on the WebSSH core shows everything again; host nodes keep their focus click.
             $('odTopology').addEventListener('click', event => {
-                if (!event.target.closest?.('.od-node') && filtered()) resetFilters();
+                if (!event.target.closest?.('.od-node, .od-guest-node') && filtered()) resetFilters();
             });
             // The host under the pointer or with the focus, as a card or on the map, shows its route.
             for (const type of ['pointerover', 'focusin']) view.addEventListener(type, event => {
-                traceRoute(event.target.closest?.('.od-node, .od-host'));
+                traceRoute(event.target.closest?.('.od-node, .od-guest-node, .od-host'));
             });
             view.addEventListener('pointerleave', () => traceRoute(null));
             $('overviewHostFilter')?.addEventListener('click', () => { resetFilters(); search.focus(); });

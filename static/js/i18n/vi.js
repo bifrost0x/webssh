@@ -903,6 +903,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.guestUnknown": "không rõ trạng thái",
         "overviewWorkspace.guestsNote": "Được đọc khi kết nối tới máy chủ. Container mở với quyền root thông qua máy chủ; máy ảo cần máy chủ đã lưu riêng.",
         "overviewWorkspace.guestsOn": "Các máy trên {name}",
+        "overviewWorkspace.guestsDirect": "Mở trực tiếp một container",
         "overviewWorkspace.guestShow": "Hiện phiên đang mở trong {name}",
         "overviewWorkspace.guestOpen": "Mở container {name}",
         "overviewWorkspace.guestsMore": "Máy khác ({count}): hiện chi tiết",

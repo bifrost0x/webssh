@@ -257,6 +257,19 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-node-more { fill: var(--od-muted); font: 600 12px var(--font-sans, sans-serif); }
 .od-hub-box { fill: var(--ws2-raised, var(--ws2-panel)); stroke: var(--ws2-border-strong); }
 .od-hub[data-kind="missing"] .od-hub-box { stroke: var(--od-danger); }
+.od-edge-guest { stroke: color-mix(in srgb, var(--ws2-accent) 45%, var(--ws2-border-strong)); }
+.od-edge-guest.od-edge-live { stroke: var(--od-live); stroke-width: 1.8; }
+.od-guest-node { cursor: pointer; }
+.od-guest-node[data-dim="true"] { opacity: .22; }
+.od-guest-box { fill: color-mix(in srgb, var(--ws2-accent) 12%, var(--ws2-canvas)); stroke: color-mix(in srgb, var(--ws2-accent) 50%, var(--ws2-border)); transition: fill .16s ease; }
+.od-guest-node[data-live="true"] .od-guest-box { stroke: var(--od-live); }
+.od-guest-text, .od-guest-glyph { fill: color-mix(in srgb, var(--ws2-accent) 70%, var(--ws2-text)); }
+.od-guest-text { font: 600 14px var(--font-sans, sans-serif); }
+.od-guest-glyph { font-size: 16px; }
+/* The route to its host passes below this name; the outline keeps the two apart. */
+.od-node-extended > text { paint-order: stroke; stroke: var(--ws2-canvas); stroke-width: 5px; stroke-linejoin: round; }
+.od-guest-node:hover .od-guest-box { fill: var(--ui-action-bg); }
+.od-guest-node:hover :is(.od-guest-text, .od-guest-glyph) { fill: var(--ui-action-fg, #101211); }
 .od-core-disc { fill: var(--ws2-accent); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ws2-accent) 55%, transparent)); }
 .od-core-ring { fill: none; stroke: color-mix(in srgb, var(--ws2-accent) 45%, transparent); stroke-width: 1.5; stroke-dasharray: 3 7; }
 .od-core-label { fill: var(--ui-action-fg, #101211); font: 600 13px var(--font-sans, sans-serif); }
@@ -473,21 +486,25 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 }
 .od-app-more[hidden] { display: none; }
 .od-app-more:hover { border-style: solid; background: var(--ws2-row-hover); }
-/* Running containers of a Proxmox host: the same chip as an app, but the whole chip is a button. */
-.od-guest { padding: 0; transition: background-color .16s ease, border-color .16s ease; }
+/* Running containers of a Proxmox host: buttons in the look of Connect, since each one connects. */
+.od-guest-hint { margin: 0; color: var(--ws2-text-secondary); font-size: 12px; line-height: 1.3; }
+.od-guest {
+    padding: 0; border-color: color-mix(in srgb, var(--ws2-accent) 50%, var(--ws2-border));
+    background: color-mix(in srgb, var(--ws2-accent) 12%, transparent);
+    color: color-mix(in srgb, var(--ws2-accent) 70%, var(--ws2-text)); font-weight: 600;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
 .od-guest-open {
     display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 100%; padding: 0 9px; border: 0; border-radius: inherit;
     background: none; color: inherit; font: inherit; cursor: pointer;
 }
 .od-guest-open > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.od-guest-open .material-icons { flex: 0 0 auto; font-size: 15px; color: var(--role-ink, var(--ws2-text-secondary)); transition: transform .16s ease; }
-.od-guest:hover, .od-guest:focus-within, .od-guest[data-match] {
-    border-color: color-mix(in srgb, var(--ws2-accent) 60%, var(--ws2-border));
-    background: color-mix(in srgb, var(--ws2-accent) 16%, var(--ws2-canvas));
-}
-.od-guest:hover .material-icons { transform: translateY(-1px) scale(1.08); }
-.od-guest-open:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: -2px; }
-.od-guest[data-live] .material-icons { color: var(--od-live); }
+.od-guest-open .material-icons { flex: 0 0 auto; font-size: 15px; }
+.od-guest[data-match] { border-color: var(--ws2-accent); background: color-mix(in srgb, var(--ws2-accent) 22%, transparent); }
+.od-guest:hover { border-color: transparent; background: var(--ui-action-bg); color: var(--ui-action-fg, #101211); }
+.od-guest-open:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 2px; }
+.od-guest[data-live]:not(:hover) { border-color: color-mix(in srgb, var(--od-live) 60%, var(--ws2-border)); }
+.od-guest[data-live]:not(:hover) .material-icons { color: var(--od-live); }
 .od-host-empty { margin: 0; padding-top: 4px; color: var(--ws2-text-secondary); font-size: 12.5px; line-height: 1.45; }
 .od-host-apps > .od-chip { justify-self: start; }
 .od-host-runs { display: flex; gap: 6px; min-width: 0; min-height: 18px; margin: 0; font-size: 12px; line-height: 18px; color: var(--ws2-text-secondary); }
@@ -684,8 +701,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 
 @media (prefers-reduced-motion: reduce) {
     .od-host { transition: none; }
-    .od-guest, .od-guest-open .material-icons { transition: none; }
-    .od-guest:hover .material-icons { transform: none; }
+    .od-guest, .od-guest-box { transition: none; }
     .od-host:hover, .od-host:focus-within { transform: none; }
 }
 

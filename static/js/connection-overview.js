@@ -14,6 +14,7 @@
         return model.hostRows(profiles, jumpHosts, jumpsLoaded, socksProxies, socksLoaded, (profile, {jump, proxy, route}) => {
             const identity = globalThis.HostIdentity;
             const role = identity?.role(profile);
+            const guests = (globalThis.OverviewModel?.guests(profile)?.items || []).filter(guest => guest.openable);
             return {
                 id: profile.id,
                 name: String(profile.name || ''),
@@ -27,6 +28,7 @@
                 ...(profile.socks_proxy_id ? {routeKind: 'socks', socks: proxy} : {}),
                 route,
                 jump,
+                ...(guests.length ? {guests} : {}),
             };
         });
     }
@@ -54,6 +56,9 @@
         const view = doc.getElementById('connectionOverview');
         const byId = id => doc.getElementById(id);
         const collapsed = {group: new Set(), role: new Set()};
+        // Long container lists start closed; what the user chose stays for this page.
+        const GUESTS_OPEN = 8;
+        const guestsOpen = new Map();
         let grouping = 'group';
         let storage = null;
         const scope = doc.querySelector('meta[name="background-scope"]')?.content;
@@ -112,6 +117,40 @@
             const ranks = new Map(order.map((group, index) => [group, index]));
             return buildAccessModel(profiles).sort((a, b) => ranks.get(a.group) - ranks.get(b.group));
         }
+        /** A Proxmox host with its running containers below it, each a button that opens it. */
+        function guestBranch(host, item) {
+            const branch = node('div', 'shell-host-branch');
+            const open = guestsOpen.get(host.id) ?? host.guests.length <= GUESTS_OPEN;
+            const list = node('ul', 'shell-guests');
+            list.hidden = !open;
+            list.setAttribute('aria-label', t('overviewWorkspace.guestsDirect', 'Open a container directly'));
+            host.guests.forEach(guest => {
+                const name = guest.name || `CT ${guest.vmid}`;
+                const live = Boolean(sessionManager.guestSession?.(host.id, guest.vmid));
+                const label = (live ? t('overviewWorkspace.guestShow', 'Show the open session in {name}')
+                    : t('overviewWorkspace.guestOpen', 'Open container {name}')).replace('{name}', () => name);
+                const action = button(label, () => sessionManager.openGuest(host.id, guest), 'shell-guest');
+                action.title = `${label} (CT ${guest.vmid})`;
+                action.dataset.overviewKey = `guest:${host.id}:${guest.vmid}`;
+                action.toggleAttribute('data-live', live);
+                action.append(icon('terminal'), node('span', 'shell-host-name', name));
+                const entry = node('li');
+                entry.append(action);
+                list.append(entry);
+            });
+            const toggle = button(t('overviewWorkspace.guestsOn', 'Machines on {name}').replace('{name}', () => host.name), () => {
+                guestsOpen.set(host.id, list.hidden);
+                list.hidden = !list.hidden;
+                toggle.setAttribute('aria-expanded', String(!list.hidden));
+            }, 'shell-guests-toggle');
+            toggle.dataset.overviewKey = `guests:${host.id}`;
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.append(node('span', '', String(host.guests.length)), icon('expand_more'));
+            const line = node('div', 'shell-host-line');
+            line.append(item, toggle);
+            branch.append(line, list);
+            return branch;
+        }
         function renderSidebar() {
             const hosts = orderedModel(win.ProfileManager?.profiles || []);
             const groups = new Map();
@@ -142,7 +181,7 @@
                     item.setAttribute('aria-describedby', role.id);
                     item.append(role);
                     // Rail rows name no services: the host name keeps the whole width.
-                    return item;
+                    return host.guests ? guestBranch(host, item) : item;
                 };
                 const section = (key, set, items, heading, attributes) => {
                     shown += items.length;

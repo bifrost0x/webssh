@@ -908,6 +908,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.guestUnknown": "Status unbekannt",
         "overviewWorkspace.guestsNote": "Beim Verbinden mit dem Host gelesen. Container öffnen sich als root über ihn; virtuelle Maschinen brauchen einen eigenen gespeicherten Host.",
         "overviewWorkspace.guestsOn": "Maschinen auf {name}",
+        "overviewWorkspace.guestsDirect": "Container direkt öffnen",
         "overviewWorkspace.guestShow": "Offene Sitzung in {name} zeigen",
         "overviewWorkspace.guestOpen": "Container {name} öffnen",
         "overviewWorkspace.guestsMore": "Weitere Maschinen ({count}): Details zeigen",

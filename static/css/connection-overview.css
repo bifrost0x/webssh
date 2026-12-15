@@ -50,6 +50,21 @@ body.webssh-shell {
     .shell-grouping button[aria-checked="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
     .shell-host[data-role] { border-left-color: CanvasText; }
 }
+.shell-host-line { display: flex; align-items: center; }
+.shell-host-line > .shell-host { flex: 1 1 auto; width: auto; min-width: 0; }
+.shell-guests-toggle { display: inline-flex; flex: 0 0 auto; align-items: center; min-height: 28px; padding: 0 4px 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--ws2-text-secondary); font-size: 12px; cursor: pointer; }
+.shell-guests-toggle:hover { background: var(--overview-tint); color: var(--ws2-text); }
+.shell-guests-toggle .material-icons { font-size: 16px; transition: rotate .16s ease; }
+.shell-guests-toggle[aria-expanded="false"] .material-icons { rotate: -90deg; }
+.shell-guests { margin: 0 0 6px 32px; padding: 0; border-left: 1px solid var(--ws2-border); list-style: none; }
+.shell-guests[hidden] { display: none; }
+.shell-guest { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 0 6px 6px 0; background: transparent; color: var(--ws2-text-secondary); font-size: 13px; text-align: left; cursor: pointer; }
+.shell-guest .material-icons { flex-shrink: 0; font-size: 15px; color: color-mix(in srgb, var(--ws2-accent) 70%, var(--ws2-text)); }
+.shell-guest:hover { background: var(--overview-tint); color: var(--ws2-text); }
+.shell-guest[data-live] { color: var(--ws2-text); }
+.shell-guest[data-live]::after { content: ''; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--ws2-success, var(--ws2-accent)); }
+:is(.shell-guest, .shell-guests-toggle):focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .shell-guests-toggle .material-icons { transition: none; } }
 .shell-host .material-icons { flex-shrink: 0; font-size: 14px; color: var(--ws2-text-muted); }
 .shell-host:hover { background: var(--overview-tint); color: var(--ws2-text); }
 .overview-inner { max-width: 1520px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }

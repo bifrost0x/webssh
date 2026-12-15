@@ -915,6 +915,19 @@ const SessionManager = {
         return guest ? `${guest} · ${this.profileNameFor(session) || session.host}` : '';
     },
 
+    guestSession(profileId, vmid) {
+        return this.getAllSessions().find(session => session.connected === true
+            && session.guest === vmid && session.profileId === profileId) || null;
+    },
+
+    // Opens a container through its saved host, or shows the tab that already runs in it.
+    openGuest(profileId, {vmid, name}) {
+        window.primaryWorkspaceController?.showWorkspaces();
+        const open = this.guestSession(profileId, vmid);
+        if (open) this.switchSession(open.id);
+        else window.launchProfileForPane?.(profileId, null, {vmid, name});
+    },
+
     sessionAddress(session) {
         const address = `${session.username}@${session.host}`;
         return session.guest ? `${address} · CT ${session.guest}` : address;

@@ -157,6 +157,12 @@ are left out, because their containers can only be opened on their own node.
 - The host card in the dashboard shows running LXC containers as buttons.
   **+N** opens the host details with every machine, including stopped
   containers and virtual machines, and the time of the list.
+- **Infrastructure** on the dashboard continues from the host to its running
+  containers, at most four entries per host. A click opens the container. On
+  narrow panels, which list routes instead of drawing them, they are left out.
+- The **Hosts** list of the workspaces shows the running containers below their
+  host. The number beside the host folds them in and out; more than eight
+  start folded in.
 - The search of the dashboard also finds a host by the name of its machines.
   Enter opens the container when only its name matches.
 - A click on a running container connects to the host as usual and starts

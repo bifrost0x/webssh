@@ -187,3 +187,43 @@ test('the file manager does not offer a container, whose files it cannot reach',
     await expect(page.getByRole('button', {name: 'Choose connection', exact: true}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: /^Open nextcloud/})).toHaveCount(0);
 });
+
+test('the host list of the workspaces shows the running containers below their host', async ({page}) => {
+    await openOverview(page);
+    await announce(page);
+    await page.locator('#workspaceNavBtn').click();
+    const list = page.locator('#shellGroups .shell-guests');
+    const toggle = page.locator('#shellGroups .shell-guests-toggle');
+    if (await page.locator('#toggleHostRail').getAttribute('aria-expanded') === 'false') await page.locator('#toggleHostRail').click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // Eight run; the stopped container and the virtual machine stay in the host details.
+    await expect(list.locator('.shell-guest')).toHaveCount(8);
+    await expect(list.getByText('paperless')).toHaveCount(0);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(list).toBeHidden();
+    await toggle.click();
+
+    await list.getByRole('button', {name: 'Show the open session in nextcloud', exact: true}).click();
+    expect(await attempts(page)).toHaveLength(0);
+    await list.getByRole('button', {name: 'Open container jellyfin', exact: true}).click();
+    await expect.poll(() => attempts(page)).toHaveLength(1);
+    expect((await attempts(page))[0]).toMatchObject({profile_id: 'pve', guest: 103, guest_name: 'jellyfin'});
+});
+
+test('the infrastructure drawing continues to the containers and opens them', async ({page}) => {
+    await openOverview(page);
+    const boxes = page.locator('#odTopology .od-guest-node');
+    // Three by name, the other five behind one entry that leads to the host details.
+    await expect(boxes).toHaveCount(4);
+    await expect(boxes.last()).toContainText('+5');
+    await boxes.last().click();
+    await expect(page.locator('.od-guests')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.od-guests')).toBeHidden();
+    await expect(page.locator('#overviewHostSearch, .od input[type="search"]').first()).toHaveValue('');
+    await boxes.filter({hasText: 'jellyfin'}).click();
+    await expect.poll(() => attempts(page)).toHaveLength(1);
+    expect((await attempts(page))[0]).toMatchObject({profile_id: 'pve', guest: 103});
+});
