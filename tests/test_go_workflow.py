@@ -107,7 +107,7 @@ class GoWorkflowTest(ToolTestCase):
 
     def test_the_checks_job_proves_the_coverage_and_no_job_tests_outside_the_shards(self):
         assert 'python3 scripts/go_test_shards.py check' in _job('checks')
-        for name in ('build', 'checks', 'security', 'test'):
+        for name in ('checks', 'security', 'test'):
             assert 'go test' not in _job(name), name
 
     def test_a_complete_plan_has_no_problems(self):
@@ -118,6 +118,30 @@ class GoWorkflowTest(ToolTestCase):
         plan['slow'] = (shards.Run('plain', 'example.com/a', 'slow'),)
         problems = shards.coverage_problems(plan, groups, package_sets, tests)
         assert problems == ['no shard runs e2e example.com/a slow']
+
+    def test_a_missing_part_is_reported(self):
+        a = 'example.com/a'
+        plan, groups, package_sets, tests = _complete()
+        plan['rest'] = (shards.Run('plain', a, None, 1, 2), shards.Run('plain', a, None, 2, 2), shards.Run('e2e', a))
+        assert shards.coverage_problems(plan, groups, package_sets, tests) == []
+        plan['rest'] = (shards.Run('plain', a, None, 1, 2), shards.Run('e2e', a))
+        problems = shards.coverage_problems(plan, groups, package_sets, tests)
+        assert problems == [f'the parts of plain {a} rest are incomplete']
+
+    def test_the_parts_run_every_remaining_test_once(self):
+        tests = {f'Test{n}' for n in range(8)} | {'TestRotationCrash'}
+        parts = [run for run in shards.SHARDS['webssh'] if run.parts > 1]
+        taken = [test for run in parts for test in shards.part_of(run, tests)]
+        assert sorted(taken) == sorted(tests - {'TestRotationCrash'})
+
+    def test_the_e2e_build_runs_exactly_the_tests_only_it_has(self):
+        own = {shards.WEBSSH: {'TestE2ECommand'}, 'example.com/t': {'TestEmit'}}
+        command = shards.command(shards.Run('e2e'), {'e2e': own})
+        assert command[-4:] == ['-run', '^(TestE2ECommand|TestEmit)$', 'example.com/t', shards.WEBSSH]
+
+    def test_only_pure_computation_is_compiled_without_race_instrumentation(self):
+        assert all('argon2' not in package and not package.endswith('/ssh') for package in shards.UNINSTRUMENTED)
+        assert not any(package.startswith(shards.MODULE) for package in shards.UNINSTRUMENTED)
 
     def test_unsplit_packages_in_no_shard_are_reported(self):
         plan, groups, package_sets, tests = _complete()

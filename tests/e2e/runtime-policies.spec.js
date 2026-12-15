@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,csrfToken,reviewScreenshot}=require('./helpers');
+const {login,csrfToken,reviewScreenshot,THEMES}=require('./helpers');
 test('runtime policies save through reauthentication and explain deployment locks',async({page},testInfo)=>{
  await login(page);
  await page.request.post('/api/account/tour',{data:{state:'completed',acknowledged:true},headers:{'X-CSRFToken':await csrfToken(page)}});
@@ -24,7 +24,7 @@ test('runtime policies save through reauthentication and explain deployment lock
  await expect(page.locator('[data-settings-panel="integrations"]')).toContainText('SERVER_OPERATIONS_ENABLED=false');
  for(const width of [390,1440,3440]){
   await page.setViewportSize({width,height:900});
-  for(const theme of ['glass','werkbank','paper','noir','solar','retro','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']){
+  for(const theme of THEMES){
    await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }

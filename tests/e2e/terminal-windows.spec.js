@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests, panelsAtRest, reviewScreenshot } = require('./helpers');
+const { login, assertNoExternalRequests, panelsAtRest, reviewScreenshot, THEMES, withoutTransitions } = require('./helpers');
 
 test.use({ viewport: { width: 1600, height: 960 } });
 
@@ -398,46 +398,47 @@ test('reauthentication restores split assignments and the selected session', asy
     }
 });
 
-for (const [language, label] of Object.entries({en: 'Minimize', de: 'Minimieren', vi: 'Thu nhỏ', fr: 'Réduire', es: 'Minimizar', zh: '最小化'})) {
-    test(`window controls and live content remain translated in ${language}`, async ({page}) => {
-        await enterWindowMode(page);
-        await connect(page, 'win-alpha', 'alpha.example');
+test('window controls and live content remain translated in every language', async ({page}) => {
+    await enterWindowMode(page);
+    await connect(page, 'win-alpha', 'alpha.example');
+    for (const [language, label] of Object.entries({de: 'Minimieren', vi: 'Thu nhỏ', fr: 'Réduire', es: 'Minimizar', zh: '最小化', en: 'Minimize'})) {
         await page.evaluate(lang => i18n.setLanguage(lang), language);
         await expect(windowFor(page, 'win-alpha').locator('.ws-window-minimize')).toHaveAttribute('aria-label', label);
         await expect(page.locator('#workspaceStatusTarget')).toHaveText('alpha.example:22');
         await expect(page.locator('#workspaceStatusUser')).toHaveText('ops');
-        await assertNoExternalRequests(page);
-    });
-}
+    }
+    await assertNoExternalRequests(page);
+});
 
-for (const theme of ['glass', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'obsidian', 'retro', 'cyberpunk-neon', 'emerald-matrix', 'volt', 'letterpress']) {
-    test(`window frames inherit ${theme} and keep terminal content mounted`, async ({page}, testInfo) => {
-        await enterWindowMode(page);
-        await connect(page, 'win-alpha', 'alpha.example');
-        await connect(page, 'win-beta', 'beta.example');
+test('window frames inherit every theme and keep terminal content mounted', async ({page}, testInfo) => {
+    await enterWindowMode(page);
+    await withoutTransitions(page);
+    await connect(page, 'win-alpha', 'alpha.example');
+    await connect(page, 'win-beta', 'beta.example');
+    await page.evaluate(() => TerminalManager.terminals['win-alpha'].write('ops@alpha:~$ pwd\r\n/home/ops\r\n'));
+    await page.locator("#workspaceLayoutPicker > summary").click();
+    await page.locator('[data-window-arrange="tile"]').click();
+    const frame = windowFor(page, 'win-alpha');
+    await expect(frame).toBeVisible();
+    await expect(frame).not.toHaveClass(/is-gliding/);
+    for (const theme of THEMES) {
         await page.evaluate(theme => {
             document.body.dataset.theme = theme;
             TerminalManager.applyThemeToAll();
-            TerminalManager.terminals['win-alpha'].write('ops@alpha:~$ pwd\r\n/home/ops\r\n');
         }, theme);
-        await page.locator("#workspaceLayoutPicker > summary").click();
-        await page.locator('[data-window-arrange="tile"]').click();
-        const frame = windowFor(page, 'win-alpha');
-        await expect(frame).toBeVisible();
-        await expect(frame).not.toHaveClass(/is-gliding/);
         const colors = await frame.locator('.ws-window-titlebar').evaluate(el => {
             const style = getComputedStyle(el);
             return {foreground: style.color, background: style.backgroundColor};
         });
-        expect(colors.foreground).not.toBe(colors.background);
-        expect(await page.evaluate(() => document.querySelectorAll('#terminal-win-alpha').length)).toBe(1);
-        await expect(page.locator('.ws-window .xterm')).toHaveCount(2);
+        expect(colors.foreground, theme).not.toBe(colors.background);
+        expect(await page.evaluate(() => document.querySelectorAll('#terminal-win-alpha').length), theme).toBe(1);
+        await expect(page.locator('.ws-window .xterm'), theme).toHaveCount(2);
         if (['glass', 'paper', 'cyberpunk-neon'].includes(theme)) {
             await reviewScreenshot(page, {path: testInfo.outputPath(`${theme}-windows.png`)});
         }
-        await assertNoExternalRequests(page);
-    });
-}
+    }
+    await assertNoExternalRequests(page);
+});
 
 test('dense tiling never overlaps windows even when cells are smaller than manual resize limits', async ({page}) => {
     await page.setViewportSize({width: 1280, height: 800});

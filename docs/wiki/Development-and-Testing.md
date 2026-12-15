@@ -32,15 +32,18 @@ the [package map](https://github.com/bifrost0x/webssh/blob/main/docs/development
 the import rules, the size limit of production files and that
 `THIRD-PARTY-NOTICES` covers every linked module. `.github/workflows/go.yml`
 runs the same gates in CI. Its tests run in parallel shards defined in
-`scripts/go_test_shards.py`: the race detector over every package except
-`internal/migrate/legacy` and `cmd/webssh`, which are split by test, and
-their SIGKILL crash tests and the memory test without the race detector. The
-realtime load test (`TestLoad`, 500 sessions) is built only without the race
-detector and runs alone in the shard `realtime-load`; locally,
+`scripts/go_test_shards.py`, with the race detector. The key derivation
+packages (bcrypt, PBKDF2, scrypt and their hashes) are compiled without its
+instrumentation: they share no memory between goroutines, and instrumented
+they take most of the test time. Argon2 stays instrumented because it starts
+goroutines. `internal/migrate/legacy` and `cmd/webssh` are split by test, and
+their SIGKILL crash tests and the memory test run without the race detector.
+The realtime load test (`TestLoad`, 500 sessions) is built only without the
+race detector and runs alone in the shard `realtime-load`; locally,
 `go test -count=1 -run '^TestLoad$' ./internal/realtime`. The exhaustive IDNA
 comparisons with the Python digests skip themselves under the race detector
-and run without it in the shard `packages`. The plain and the e2e
-build both run. `python3 scripts/go_test_shards.py run <shard>` runs one
+and run without it in the shard `packages`. The e2e build runs the tests that
+only it contains. `python3 scripts/go_test_shards.py run <shard>` runs one
 shard locally; `python3 scripts/go_test_shards.py check` lists every test of
 the split packages with its shard and fails if one is in no shard, or if a
 package that is not split has a test that is built only without the race
@@ -66,7 +69,7 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
     `node scripts/run-e2e-ci-parallel.js --group=1/1 --lanes=4`
     (more lanes on machines with more cores; every lane runs its own
     backend and browser);
-  - CI runs the same runner in eight groups, `--group=1/8` to `--group=8/8`.
+  - CI runs the same runner in six groups, `--group=1/6` to `--group=6/6`.
 - `go run -tags devfs ./cmd/webssh serve` serves `static/` directly while
   working on the frontend.
 
@@ -162,21 +165,21 @@ npm run test:e2e:smoke
 Playwright starts the seeded Go test backend (build tag `e2e`) for every run;
 [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)
 describes the backend contract, the seed and the variables.
-CI uses eight runner groups with four
+CI uses six runner groups with four
 isolated WebSSH servers per group. Each server keeps one worker and receives one of
-32 disjoint partitions, assigned by recorded duration:
+24 disjoint partitions, assigned by recorded duration:
 
 ```bash
-node scripts/run-e2e-ci-parallel.js --group=1/8 --lanes=4
-# Repeat groups 2/8 through 8/8 for the complete CI browser gate.
+node scripts/run-e2e-ci-parallel.js --group=1/6 --lanes=4
+# Repeat groups 2/6 through 6/6 for the complete CI browser gate.
 # Individual partitions can still be reproduced directly:
-npm run test:e2e:ci -- --shard=1/32
+npm run test:e2e:ci -- --shard=1/24
 ```
 
 The runner discovers the current suite before partitioning it. Every discovered
 test belongs to exactly one shard; new tests receive a fallback weight. Test
 identity is based on file and full title, so moving source lines does not change
-assignment. Groups interleave the 32 partitions so the heaviest terminal-load
+assignment. Groups interleave the 24 partitions so the heaviest terminal-load
 cases run on different runners. Shared account and session fixtures require one
 worker per server; increasing workers without isolating that state can invalidate
 results. The group
@@ -262,8 +265,9 @@ Test both the new default and the user's explicit override.
 
 `tests/image/check.sh` builds the `release` and `debug` targets of the
 `Dockerfile` and checks them (`BUILD=0` checks existing `webssh:local` and
-`webssh:local-debug` images, `TRIVY=1` adds the Trivy scan). Relevant release
-validation includes:
+`webssh:local-debug` images, `TRIVY=1` adds the Trivy scan). The image security
+jobs run it for AMD64 and ARM64 on every pull request, and the publish workflow
+on the images it publishes. Relevant release validation includes:
 
 - container build and startup without a shell, under the restrictions of
   `docker-compose.hardened.yml`;

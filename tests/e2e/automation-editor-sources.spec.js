@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,newWorkflow,reviewScreenshot,stepCommand}=require('./helpers');
+const {login,newWorkflow,reviewScreenshot,stepCommand,THEMES}=require('./helpers');
 
 test('editor adds commands, sets and templates without replacing the draft or executing',async({page},info)=>{
  await login(page,'e2e_admin',{workspace:false});
@@ -41,7 +41,7 @@ test('editor adds commands, sets and templates without replacing the draft or ex
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await reviewScreenshot(page, {path:info.outputPath('editor-sources-'+width+'.png')});
  }
- for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']){
+ for(const theme of THEMES){
   await page.evaluate(t=>document.body.dataset.theme=t,theme);
   await expect(source('command:identity')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

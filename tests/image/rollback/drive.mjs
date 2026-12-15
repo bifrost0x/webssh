@@ -332,9 +332,10 @@ async function leftBehind(label, id, out) {
 // The previous release leaves a step of its own on the host: the server
 // stops while it runs (rollback.sh), and hold-delete tries to delete the
 // run before the step ends. The previous release refuses (run_active), and
-// the candidate collects the job with its run.
+// the candidate collects the job with its run. The step outlives the restart
+// in round 3; rollback.sh waits for its end before round 4.
 async function hold() {
-    const book = await saveRunbook('Held by the previous release', 'sleep 90; echo held', 150);
+    const book = await saveRunbook('Held by the previous release', 'sleep 30; echo held', 150);
     const { id } = await startRun(book);
     state.heldRun = id;
     state.runs.push(id);

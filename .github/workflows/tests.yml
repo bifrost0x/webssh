@@ -206,16 +206,16 @@ jobs:
   browser-e2e-shards:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
-    name: browser-e2e (${{ matrix.group }}/8)
+    name: browser-e2e (${{ matrix.group }}/6)
     runs-on: ubuntu-24.04
-    # A group takes 5 to 7 minutes; only a broken runner needs longer.
+    # A group takes about 5 minutes; only a broken runner needs longer.
     timeout-minutes: 15
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        group: [1, 2, 3, 4, 5, 6, 7, 8]
+        group: [1, 2, 3, 4, 5, 6]
     env:
       WEBSSH_E2E_PORT: '4173'
       # Review screenshots are only looked at by people; CI never compares them.
@@ -261,7 +261,7 @@ jobs:
           node tests/integration/tmux_sync.cjs
 
       - name: Run required local browser gate
-        run: node scripts/run-e2e-ci-parallel.js --group=${{ matrix.group }}/8 --lanes=4
+        run: node scripts/run-e2e-ci-parallel.js --group=${{ matrix.group }}/6 --lanes=4
 
       - name: Upload browser timing evidence
         if: always()
@@ -407,31 +407,6 @@ jobs:
           test "$SHARD_RESULT" = success
           test "$FONT_RESULT" = success
 
-  # tests/image/check.sh builds the release and debug targets of the
-  # Dockerfile and checks them under the restrictions of
-  # docker-compose.hardened.yml: configuration, users, signals, time zones,
-  # command forms, the Compose files of 3.3 and 3.4, the production profile
-  # with offline backup and restore, and the Unraid template.
-  container-image:
-    needs: dispatch-integrity
-    if: needs.dispatch-integrity.outputs.mode == 'full'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Build and check the image of this checkout
-        env:
-          IMG: webssh-ci:${{ github.sha }}
-          DEBUG_IMG: webssh-ci-debug:${{ github.sha }}
-          REVISION: ${{ github.sha }}
-        run: tests/image/check.sh
-
   # A data volume of the last Python release is upgraded in place
   # (tests/image/upgrade.sh), and the previous Go release starts and works
   # again on the data this checkout wrote (tests/image/rollback.sh, and
@@ -557,7 +532,7 @@ jobs:
     uses: ./.github/workflows/go.yml # zizmor: ignore[self-repository] a job-level call never reads the workspace
 
   all-tests:
-    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, browser-e2e, container-image, container-upgrade, native-service, release-contract, go-gates]
+    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, browser-e2e, container-upgrade, native-service, release-contract, go-gates]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

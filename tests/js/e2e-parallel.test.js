@@ -38,19 +38,19 @@ test('TCP reachability rejects a Linux self-connection without a listening serve
     assert.equal(result, false, 'a connection to itself is not evidence of a surviving server');
 });
 
-test('all eight groups cover exactly 32 independent single-worker shards', () => {
+test('all six groups cover exactly 24 independent single-worker shards', () => {
     const { planGroup, parseArguments } = require(modulePath);
-    const plans = Array.from({ length: 8 }, (_, index) => planGroup(parseArguments([
-        `--group=${index + 1}/8`, '--lanes=4',
+    const plans = Array.from({ length: 6 }, (_, index) => planGroup(parseArguments([
+        `--group=${index + 1}/6`, '--lanes=4',
     ])));
-    assert.deepEqual(plans.flat().map(lane => Number(lane.shard.split('/')[0])).sort((a, b) => a - b), Array.from({ length: 32 }, (_, i) => i + 1));
+    assert.deepEqual(plans.flat().map(lane => Number(lane.shard.split('/')[0])).sort((a, b) => a - b), Array.from({ length: 24 }, (_, i) => i + 1));
     assert.equal(new Set(plans[0].map(lane => lane.port)).size, 4);
-    assert.deepEqual(plans[0].map(lane => lane.shard), ['1/32', '9/32', '17/32', '25/32']);
+    assert.deepEqual(plans[0].map(lane => lane.shard), ['1/24', '7/24', '13/24', '19/24']);
     // The two 20-terminal transport workloads occupy weighted shards 6 and 7.
     // Spread early/heavy partitions across jobs rather than creating 40 TUIs on one runner.
-    assert.notEqual(plans.findIndex(plan => plan.some(lane => lane.shard === '6/32')),
-        plans.findIndex(plan => plan.some(lane => lane.shard === '7/32')));
-    for (const args of [[], ['--group=0/8'], ['--group=1/8', '--lanes=0'], ['--group=1/8', '--lanes=4', '--unknown']]) {
+    assert.notEqual(plans.findIndex(plan => plan.some(lane => lane.shard === '6/24')),
+        plans.findIndex(plan => plan.some(lane => lane.shard === '7/24')));
+    for (const args of [[], ['--group=0/6'], ['--group=1/6', '--lanes=0'], ['--group=1/6', '--lanes=4', '--unknown']]) {
         assert.throws(() => parseArguments(args));
     }
     assert.throws(() => planGroup({ group: 1, groups: 8, lanes: 4, portBase: 65534 }));

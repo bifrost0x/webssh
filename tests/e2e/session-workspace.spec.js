@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests, panelsAtRest, reviewScreenshot } = require('./helpers');
+const { login, assertNoExternalRequests, panelsAtRest, reviewScreenshot, THEMES, withoutTransitions } = require('./helpers');
 const { seedLinuxSession } = require('./session-workspace-fixture');
 
 test.use({
@@ -116,7 +116,7 @@ test('monitoring warnings remain readable in every theme', async ({page}) => {
     await seedLinuxSession(page);
     await page.locator('#contextDiagnosticsTab').click();
     await expect(page.locator('#sessionDiagnosticsServiceCard')).toHaveClass(/warning/);
-    for (const theme of ['glass','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']) {
+    for (const theme of THEMES) {
         await page.evaluate(value => applyTheme(value), theme);
         for (const state of ['rest','hover','focus']) {
         if (state === 'rest') { await page.mouse.move(0,0); await page.locator('#contextDiagnosticsTab').focus(); }
@@ -137,61 +137,72 @@ test('monitoring warnings remain readable in every theme', async ({page}) => {
     await assertNoExternalRequests(page);
 });
 
-for (const theme of ['glass','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']) {
-    // The tool journey does not depend on the theme: glass runs it in full at every
-    // breakpoint; the other themes check that tools and tabs stay contained.
-    const fullJourney = theme === 'glass';
-    test(`theme tool ${fullJourney ? 'journey' : 'containment'} ${theme}`, async ({page}, testInfo) => {
-        test.setTimeout(fullJourney ? 180000 : 90000);
-        await login(page);
-        await seedLinuxSession(page);
-        await page.evaluate(value => applyTheme(value), theme);
-        for (const width of fullJourney ? [360, 768, 1024, 1280, 3440] : [360, 1280, 3440]) {
-            await page.setViewportSize({width, height: width === 360 ? 740 : width === 3440 ? 1440 : 768});
-            await expect.poll(() => page.evaluate(() => workspaceLayoutController.getState().mode))
-                .toBe(width >= 1024 ? 'desktop' : width >= 768 ? 'tablet' : 'mobile');
-            if (await page.locator('#contextWorkspaceLauncher').isVisible()) {
-                await page.locator('#contextWorkspaceLauncher').click();
-            }
-            for (const name of ['Files','Commands','Diagnostics','Notes']) {
-                const panel = page.locator(`#context${name}Panel`);
-                const tab = page.locator(`#context${name}Tab`);
-                if (!await panel.isVisible()) await tab.click();
-                await expect(panel).toBeVisible();
-                await expect(tab).toHaveAttribute('aria-selected','true');
-                await expect(page.locator('#contextWorkspaceClose')).toBeInViewport();
-                for (const other of ['Files','Commands','Diagnostics','Notes']) {
-                    await expect(page.locator(`#context${other}Tab`)).toBeInViewport();
-                }
-                expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${theme} ${width} ${name}`).toBe(true);
-                if (width === 360 || width === 3440) await reviewScreenshot(page, {path:testInfo.outputPath(`${theme}-${width}-${name}.png`),animations:'disabled'});
-            }
-            if (!fullJourney) continue;
-            await page.locator('#sessionNotepad').fill(`Retained ${theme} ${width}`);
-            const views = [['hosts','manageProfilesBtn'],['commands','commandLibraryBtn'],['files','fileTransferBtn']];
-            for (const [view,id] of views) {
-                if (width < 768) await page.locator(`.mobile-dock-item[data-mobile-view="${view}"]`).click();
-                else await page.locator(`#${id}`).click();
-                await expect(page.locator('body')).toHaveAttribute('data-primary-workspace',view);
-                await expect(page.locator('#contextWorkspace')).toBeHidden();
-                if (width < 768) {
-                    // The mobile Terminal action intentionally clears the overlay.
-                    await page.locator('.mobile-dock-item[data-mobile-view="workspaces"]').click();
-                    await expect(page.locator('#contextWorkspace')).toBeHidden();
-                    await page.locator('#contextWorkspaceLauncher').click();
-                } else await page.locator('#workspaceNavBtn').click();
-                await expect(page.locator('#contextNotesPanel')).toBeVisible();
-                await expect(page.locator('#sessionNotepad')).toHaveValue(`Retained ${theme} ${width}`);
-            }
-            await page.locator('#contextWorkspaceClose').click();
-            await expect(page.locator('#contextNotesPanel')).toBeHidden();
-            await expect.poll(() => page.evaluate(() => workspaceLayoutController.getState().activeContext)).toBe(null);
-            await expect(page.locator('#terminal-workspace-linux .xterm-helper-textarea').first()).toBeFocused();
-            expect(await page.evaluate(() => SessionManager.activeSessionId)).toBe('workspace-linux');
-        }
-        await assertNoExternalRequests(page);
+// The selectors whose element is not in the viewport, like toBeInViewport but
+// with one observation for all of them.
+const outsideViewport = (page, selectors) => page.evaluate(list => new Promise(resolve => {
+    const elements = list.map(selector => document.querySelector(selector));
+    const observer = new IntersectionObserver(entries => {
+        observer.disconnect();
+        resolve(entries.filter(entry => !(entry.intersectionRatio > 0)).map(entry => list[elements.indexOf(entry.target)]));
     });
-}
+    for (const element of elements) observer.observe(element);
+}), selectors);
+
+// The tool journey does not depend on the theme: it runs in glass, and every
+// theme is checked on the way for tools and tabs that stay contained.
+test('tools and tabs stay contained in every theme through the tool journey', async ({page}, testInfo) => {
+    test.setTimeout(180000);
+    const theme = 'glass';
+    await login(page);
+    await withoutTransitions(page);
+    await seedLinuxSession(page);
+    await page.evaluate(value => applyTheme(value), theme);
+    for (const width of [360, 768, 1024, 1280, 3440]) {
+        await page.setViewportSize({width, height: width === 360 ? 740 : width === 3440 ? 1440 : 768});
+        await expect.poll(() => page.evaluate(() => workspaceLayoutController.getState().mode))
+            .toBe(width >= 1024 ? 'desktop' : width >= 768 ? 'tablet' : 'mobile');
+        if (await page.locator('#contextWorkspaceLauncher').isVisible()) {
+            await page.locator('#contextWorkspaceLauncher').click();
+        }
+        for (const name of ['Files','Commands','Diagnostics','Notes']) {
+            const panel = page.locator(`#context${name}Panel`);
+            const tab = page.locator(`#context${name}Tab`);
+            if (!await panel.isVisible()) await tab.click();
+            await expect(panel).toBeVisible();
+            await expect(tab).toHaveAttribute('aria-selected','true');
+            for (const shown of [360, 1280, 3440].includes(width) ? THEMES : [theme]) {
+                await page.evaluate(value => { document.body.dataset.theme = value; }, shown);
+                await expect.poll(() => outsideViewport(page, ['#contextWorkspaceClose',
+                    ...['Files','Commands','Diagnostics','Notes'].map(other => `#context${other}Tab`)]), `${shown} ${width} ${name}`).toEqual([]);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${shown} ${width} ${name}`).toBe(true);
+                if (width === 360 || width === 3440) await reviewScreenshot(page, {path:testInfo.outputPath(`${shown}-${width}-${name}.png`),animations:'disabled'});
+            }
+            await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
+        }
+        await page.locator('#sessionNotepad').fill(`Retained ${theme} ${width}`);
+        const views = [['hosts','manageProfilesBtn'],['commands','commandLibraryBtn'],['files','fileTransferBtn']];
+        for (const [view,id] of views) {
+            if (width < 768) await page.locator(`.mobile-dock-item[data-mobile-view="${view}"]`).click();
+            else await page.locator(`#${id}`).click();
+            await expect(page.locator('body')).toHaveAttribute('data-primary-workspace',view);
+            await expect(page.locator('#contextWorkspace')).toBeHidden();
+            if (width < 768) {
+                // The mobile Terminal action intentionally clears the overlay.
+                await page.locator('.mobile-dock-item[data-mobile-view="workspaces"]').click();
+                await expect(page.locator('#contextWorkspace')).toBeHidden();
+                await page.locator('#contextWorkspaceLauncher').click();
+            } else await page.locator('#workspaceNavBtn').click();
+            await expect(page.locator('#contextNotesPanel')).toBeVisible();
+            await expect(page.locator('#sessionNotepad')).toHaveValue(`Retained ${theme} ${width}`);
+        }
+        await page.locator('#contextWorkspaceClose').click();
+        await expect(page.locator('#contextNotesPanel')).toBeHidden();
+        await expect.poll(() => page.evaluate(() => workspaceLayoutController.getState().activeContext)).toBe(null);
+        await expect(page.locator('#terminal-workspace-linux .xterm-helper-textarea').first()).toBeFocused();
+        expect(await page.evaluate(() => SessionManager.activeSessionId)).toBe('workspace-linux');
+    }
+    await assertNoExternalRequests(page);
+});
 
 test('session Files returns to its last confirmed folder after switching terminals', async ({ page }) => {
     await login(page);

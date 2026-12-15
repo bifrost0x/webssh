@@ -73,14 +73,16 @@ bad()   { echo "FAIL $*"; fail=$((fail + 1)); }
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 
 cleanup() {
-  docker rm -f "$P-web" "$P-target" >/dev/null 2>&1
+  docker rm -f "$P-web" "$P-target" "$P-copy-web" "$P-copy-target" >/dev/null 2>&1
   docker volume rm -f "$P-data" "$P-recovery" "$P-a-data" "$P-a-recovery" "$P-b-data" "$P-b-recovery" \
-    "$P-c-data" "$P-c-recovery" "$P-share" >/dev/null 2>&1
-  docker network rm "$NET" >/dev/null 2>&1
+    "$P-c-data" "$P-c-recovery" "$P-share" "$P-keys" >/dev/null 2>&1
+  docker network rm "$P-net" "$P-copy-net" >/dev/null 2>&1
   [ -n "$WORK" ] && rm -rf "$WORK"
 }
 trap cleanup EXIT
 cleanup
+# The server container the functions below work on.
+WEB=$P-web
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/rb-rollback.XXXXXX")
 STATE=$WORK/state.json
 volumes "$P"
@@ -103,18 +105,18 @@ cli() { docker run --rm -i --network none "${ENVS[@]}" "${MOUNTS[@]}" "$1" "${@:
 start() {
   local try
   for try in 1 2; do
-    docker rm -f "$P-web" >/dev/null 2>&1
-    docker run -d --name "$P-web" --network "$NET" "${ENVS[@]}" "${MOUNTS[@]}" -p 127.0.0.1::5000 \
+    docker rm -f "$WEB" >/dev/null 2>&1
+    docker run -d --name "$WEB" --network "$NET" "${ENVS[@]}" "${MOUNTS[@]}" -p 127.0.0.1::5000 \
       --health-interval 1s "$1" >/dev/null && break
     [ "$try" = 2 ] && return 1
     sleep 1
   done
-  wait_healthy "$P-web" || { docker logs "$P-web" 2>&1 | tail -20; return 1; }
-  BASE="http://$(docker port "$P-web" 5000/tcp | head -1)"
+  wait_healthy "$WEB" || { docker logs "$WEB" 2>&1 | tail -20; return 1; }
+  BASE="http://$(docker port "$WEB" 5000/tcp | head -1)"
 }
 
 stop() {
-  docker stop -t 40 "$P-web" >/dev/null && [ "$(docker inspect -f '{{.State.ExitCode}}' "$P-web")" = 0 ]
+  docker stop -t 40 "$WEB" >/dev/null && [ "$(docker inspect -f '{{.State.ExitCode}}' "$WEB")" = 0 ]
 }
 
 # drive PHASE [other]: the driver as the administrator or the second account.
@@ -164,11 +166,11 @@ offline_restore() {
 # it is started again.
 restart_after_restore() {
   for _ in $(seq 120); do
-    [ "$(docker inspect -f '{{.State.Running}}' "$P-web" 2>/dev/null)" = true ] || break
+    [ "$(docker inspect -f '{{.State.Running}}' "$WEB" 2>/dev/null)" = true ] || break
     sleep 0.5
   done
-  docker start "$P-web" >/dev/null && wait_healthy "$P-web" &&
-    BASE="http://$(docker port "$P-web" 5000/tcp | head -1)"
+  docker start "$WEB" >/dev/null && wait_healthy "$WEB" &&
+    BASE="http://$(docker port "$WEB" 5000/tcp | head -1)"
 }
 
 audited() {
@@ -187,15 +189,23 @@ jobs_on_host() {
   docker exec "$P-target" sh -c 'ls ~sudouser/.local/state/webssh-jobs 2>/dev/null | grep -c webssh-job-'
 }
 
+# jobs_ended: the runner of every job has written its exit status.
+jobs_ended() {
+  docker exec "$P-target" sh -c 'for _ in $(seq 60); do
+    open=; for job in ~sudouser/.local/state/webssh-jobs/webssh-job-*/; do [ -e "$job/rc" ] || open=1; done
+    [ -z "$open" ] && exit 0; sleep 1; done; ls -l ~sudouser/.local/state/webssh-jobs/*; exit 1'
+}
+
 docker image inspect "$OLD_IMG" >/dev/null 2>&1 || docker pull -q "$OLD_IMG" >/dev/null || { echo "cannot pull $OLD_IMG"; exit 1; }
 docker build -q -t "$TARGET_IMG" tests/lab/images/ssh-sudo >/dev/null || { echo "cannot build the target image"; exit 1; }
-docker network create "$NET" >/dev/null || exit 1
+docker network create "$P-net" >/dev/null && docker network create "$P-copy-net" >/dev/null || exit 1
 docker run --rm -v "$P-share:/s" "$BUSYBOX" sh -c 'mkdir -p /s/docs && touch /s/.webssh-source && echo shared >/s/docs/readme.txt' || exit 1
 mkdir -p "$WORK/local" &&
   printf '{"sources": [{"id": "share", "name": "Share", "path": "/srv/share", "users": ["%s"]}]}\n' "$ADMIN" \
     >"$WORK/local/sources.json"
 mkdir -p "$WORK/secrets" && printf '%s\n' "$target_password" >"$WORK/secrets/ssh-sudouser" && chmod -R a+rX,go-w "$WORK"
-docker run -d --name "$P-target" --network "$NET" --init -v "$WORK/secrets:/lab/secrets:ro" "$TARGET_IMG" >/dev/null || exit 1
+docker run -d --name "$P-target" --network "$NET" --init -v "$P-keys:/etc/ssh/keys" -v "$WORK/secrets:/lab/secrets:ro" \
+  "$TARGET_IMG" >/dev/null || exit 1
 for _ in $(seq 60); do docker exec "$P-target" test -f /etc/ssh/keys/ssh_host_ed25519_key.pub 2>/dev/null && break; sleep 0.5; done
 target_key=$(docker exec "$P-target" cut -d' ' -f1,2 /etc/ssh/keys/ssh_host_ed25519_key.pub)
 check "the SSH target runs" test -n "$target_key"
@@ -222,33 +232,44 @@ check "the candidate stops with exit 0 while jobs run on the host" stop
 check "the jobs are still on the host after the stop" bash -c \
   "[ \"\$(docker exec '$P-target' sh -c 'ls ~sudouser/.local/state/webssh-jobs | grep -c webssh-job-')\" -ge 2 ]"
 
-echo "== 2a backups of the candidate restored by the previous release"
+# Section 2a works on copies of the volumes, so it runs beside rounds 3 and
+# 4, with a server, a network and a copy of the driver's state of its own.
+# Its target has the name and the host key of the other one: the schedule of
+# the copies would leave jobs where rounds 3 and 4 count them. Its output and
+# its checks are added when it has ended.
+copies() {
+  echo "== 2a backups of the candidate restored by the previous release"
+  check "an offline backup of the candidate restores with the previous release" offline_restore "$P-a" "$IMG"
+  check "the previous release starts on the restored offline backup" start "$OLD_IMG"
+  phase restored
+  check "the previous release stops with exit 0" stop
+  check "the candidate starts on the restored offline backup" start "$IMG"
+  phase theme-again
+  check "the candidate stops with exit 0" stop
+  volumes "$P-b"
+  check "the candidate starts on a copy of its data" start "$IMG"
+  phase pq-save
+  check "the candidate stops with exit 0" stop
+  check "the previous release starts on a copy of the data of the candidate" start "$OLD_IMG"
+  phase pq-back
+  check "the previous release stops with exit 0" stop
+  check "the candidate starts on the data the previous release changed" start "$IMG"
+  phase pq-again
+  check "the candidate stops with exit 0" stop
+  check "the previous release starts again on the copy" start "$OLD_IMG"
+  phase web-restore
+  check "the previous release comes back after the web restore" restart_after_restore
+  EXPECT_RESTORE=1 phase restored
+  check "the previous release stops with exit 0" stop
+  echo "== 2a summary: $pass passed, $fail failed"
+}
 copy "$P" "$P-a" || bad "copy of the volumes"
-check "an offline backup of the candidate restores with the previous release" offline_restore "$P-a" "$IMG"
-check "the previous release starts on the restored offline backup" start "$OLD_IMG"
-phase restored
-check "the previous release stops with exit 0" stop
-check "the candidate starts on the restored offline backup" start "$IMG"
-phase theme-again
-check "the candidate stops with exit 0" stop
 copy "$P" "$P-b" || bad "copy of the volumes"
-volumes "$P-b"
-check "the candidate starts on a copy of its data" start "$IMG"
-phase pq-save
-check "the candidate stops with exit 0" stop
-check "the previous release starts on a copy of the data of the candidate" start "$OLD_IMG"
-phase pq-back
-check "the previous release stops with exit 0" stop
-check "the candidate starts on the data the previous release changed" start "$IMG"
-phase pq-again
-check "the candidate stops with exit 0" stop
-check "the previous release starts again on the copy" start "$OLD_IMG"
-phase web-restore
-check "the previous release comes back after the web restore" restart_after_restore
-EXPECT_RESTORE=1 phase restored
-check "the previous release stops with exit 0" stop
-docker volume rm -f "$P-a-data" "$P-a-recovery" "$P-b-data" "$P-b-recovery" >/dev/null 2>&1
-volumes "$P"
+cp "$STATE" "$STATE.copies"
+docker run -d --name "$P-copy-target" --network "$P-copy-net" --network-alias "$P-target" --init \
+  -v "$P-keys:/etc/ssh/keys" -v "$WORK/secrets:/lab/secrets:ro" "$TARGET_IMG" >/dev/null || exit 1
+(trap - EXIT; pass=0 fail=0 WEB=$P-copy-web NET=$P-copy-net STATE=$STATE.copies; copies) >"$WORK/copies.log" 2>&1 &
+copies_pid=$!
 
 echo "== 3 back to the previous release ($OLD_IMG)"
 check "the previous release starts healthy on the data of the candidate" start "$OLD_IMG"
@@ -275,6 +296,9 @@ docker volume rm -f "$P-c-data" "$P-c-recovery" >/dev/null 2>&1
 volumes "$P"
 
 echo "== 4 the candidate again ($IMG)"
+# The candidate collects a finished job when it starts, and one that still
+# runs only two minutes later.
+check "the held step has ended on the host" jobs_ended
 check "the candidate starts healthy again" start "$IMG"
 again_token=$(token)
 check "the candidate writes the marker again at its next start" test -n "$again_token"
@@ -287,6 +311,15 @@ check "the job the previous release left is removed from the host" bash -c \
   "for _ in \$(seq 180); do [ \"\$(docker exec '$P-target' sh -c 'ls ~sudouser/.local/state/webssh-jobs | grep -c webssh-job-')\" = 0 ] && exit 0; sleep 1; done; exit 1"
 check "the candidate stops with exit 0" stop
 check "no outcome without a run is audited, the run was kept" not_audited AUTOMATION_STEP_COLLECTED_WITHOUT_RUN
+
+wait "$copies_pid"
+cat "$WORK/copies.log"
+if grep -q '^== 2a summary: ' "$WORK/copies.log"; then
+  pass=$((pass + $(grep -c '^PASS' "$WORK/copies.log")))
+  fail=$((fail + $(grep -c '^FAIL' "$WORK/copies.log")))
+else
+  bad "section 2a ended early"
+fi
 
 echo "== summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

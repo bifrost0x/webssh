@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installExternalRequestGuard, assertNoExternalRequests, reviewScreenshot, THEMES} = require('./helpers');
+const {login, installExternalRequestGuard, assertNoExternalRequests, reviewScreenshot, THEMES, withoutTransitions} = require('./helpers');
 const languages = ['en', 'vi', 'de', 'fr', 'es', 'zh'];
 
 async function navigate(page, selector) {
@@ -49,15 +49,23 @@ async function contrast(page, selector, backgroundSelector) {
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
-for (const theme of THEMES) {
-    test(`presentation contrast and route accents in ${theme}`, async ({page}) => {
-        await page.setViewportSize({width: 1440, height: 1024});
-        await login(page);
-        await records(page);
-        await page.evaluate(theme => { document.body.dataset.theme = theme; }, theme);
-        await navigate(page, '#overviewNavBtn');
-        await page.locator('#overviewSearch').fill('Server');
-        await expect(page.locator('#overviewHostList .od-host-name')).toHaveCount(5);
+test('presentation contrast and route accents in every theme', async ({page}) => {
+    test.setTimeout(90_000);
+    const themes = async check => {
+        for (const theme of THEMES) {
+            await page.evaluate(theme => { document.body.dataset.theme = theme; }, theme);
+            await check(theme);
+        }
+    };
+    await page.setViewportSize({width: 1440, height: 1024});
+    await login(page);
+    await withoutTransitions(page);
+    await records(page);
+    await navigate(page, '#overviewNavBtn');
+    await page.locator('#overviewSearch').fill('Server');
+    await expect(page.locator('#overviewHostList .od-host-name')).toHaveCount(5);
+    await expect(page.locator('#odTopology')).toContainText('Bastion');
+    await themes(async theme => {
         for (const selector of ['#overviewNewHost', '#overviewSearch', '#overviewTitle', '#overviewHostsTitle', '.od-kpi-value', '.od-host-name', '.od-connect']) {
             expect(await contrast(page, selector), `${theme}: ${selector}`).toBeGreaterThanOrEqual(4.5);
         }
@@ -65,18 +73,17 @@ for (const theme of THEMES) {
         expect(await contrast(page, '#overviewNewHost'), `${theme}: create host hover`).toBeGreaterThanOrEqual(4.5);
         await page.mouse.move(0, 0);
         await capture(page, `theme-${theme}-overview`);
-        await expect(page.locator('#odTopology')).toContainText('Bastion');
-        await page.locator('#overviewOpenMap').click();
-        await expect(page.locator('.ssh-map-dialog')).toContainText('Bastion');
-        await capture(page, `theme-${theme}-routes`);
-        await page.keyboard.press('Escape');
-        await navigate(page, '#manageProfilesBtn');
-        await capture(page, `theme-${theme}-hosts`);
-        await page.goto('/settings#preferences');
-        await page.evaluate(theme => { document.body.dataset.theme = theme; }, theme);
-        await capture(page, `theme-${theme}-settings`);
     });
-}
+    await page.locator('#overviewOpenMap').click();
+    await expect(page.locator('.ssh-map-dialog')).toContainText('Bastion');
+    await themes(theme => capture(page, `theme-${theme}-routes`));
+    await page.keyboard.press('Escape');
+    await navigate(page, '#manageProfilesBtn');
+    await themes(theme => capture(page, `theme-${theme}-hosts`));
+    await page.goto('/settings#preferences');
+    await withoutTransitions(page);
+    await themes(theme => capture(page, `theme-${theme}-settings`));
+});
 
 for (const language of languages) {
     for (const width of [1440, 390]) {

@@ -20,7 +20,7 @@ test('restored command IDs remain literal attributes and open the correct detail
     await row.locator('.command-inspect-button').click();
     await expect(page.locator('#commandLibraryDetails')).toContainText('Restored command');
 });
-const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, assertNoExternalRequests, reviewScreenshot, THEMES} = require('./helpers');
 const {seedLinuxSession} = require('./session-workspace-fixture');
 
 test.afterEach(async ({page}) => { await assertNoExternalRequests(page); });
@@ -31,7 +31,7 @@ test('command sets retain the compact library search position across themes and 
     await page.evaluate(() => window.CommandLibrary.openLibrary());
     for (const width of [360, 768, 1440, 3440]) {
         await page.setViewportSize({width, height: 900});
-        for (const theme of ['glass','solar','paper','noir','arctic-ice','rose-gold','obsidian','retro','cyberpunk-neon','emerald-matrix','volt','letterpress']) {
+        for (const theme of THEMES) {
             await page.evaluate(theme => applyTheme(theme), theme);
             await page.locator('#commandLibraryTab').click();
             const reference = await page.locator('#commandSearchInput').boundingBox();

@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,newWorkflow,reviewScreenshot,stepCommand}=require('./helpers');
+const {login,newWorkflow,reviewScreenshot,stepCommand,THEMES}=require('./helpers');
 test('workflow command-set copies, overview log links and reachable stage actions',async({page},info)=>{
  await login(page,'e2e_admin',{workspace:false});
  const book={id:'b',name:'Check',steps:[{name:'Identity',command:'id',timeout:30,sudo:false}]};
@@ -17,7 +17,7 @@ test('workflow command-set copies, overview log links and reachable stage action
   const button=page.locator('#reviewWorkspace');await button.scrollIntoViewIfNeeded();
   const rect=await button.boundingBox();expect(rect.y+rect.height).toBeLessThanOrEqual(size.height);expect(rect.y).toBeGreaterThanOrEqual(0);
   expect(await button.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
-  for(const theme of ['glass','retro','solar','paper','noir','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','werkbank','arctic-ice','volt','letterpress']){
+  for(const theme of THEMES){
    await page.evaluate(t=>document.body.dataset.theme=t,theme);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
    await expect(button).toBeInViewport();
