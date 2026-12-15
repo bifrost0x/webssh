@@ -192,23 +192,35 @@ test('the pinned tool check only reads and covers every checksum-pinned tool', (
     for (const name of named) assert.ok(tracked.includes(`${name}: `), name);
 });
 
-test('the suites with real counterparts run weekly on main against the test lab', () => {
+test('the suites with real counterparts run weekly and before releases, nobody starts them', () => {
     const acceptance = workflow('acceptance.yml');
-    assert.deepEqual(Object.keys(acceptance.on), ['schedule', 'workflow_dispatch']);
+    assert.deepEqual(Object.keys(acceptance.on), ['schedule', 'pull_request', 'workflow_dispatch']);
+    assert.deepEqual(acceptance.on.pull_request.paths, [
+        'docs/releases/**', 'tests/lab/**', '.github/workflows/acceptance.yml',
+    ]);
     assert.deepEqual(acceptance.permissions, {});
+    assert.deepEqual(Object.keys(acceptance.jobs), ['acceptance', 'windows', 'host']);
+    for (const run of Object.values(acceptance.jobs)) {
+        assert.equal(run.if, "github.event_name == 'pull_request' || github.ref == 'refs/heads/main'");
+        assert.deepEqual(run.permissions, {contents: 'read'});
+    }
     const run = job(acceptance, 'acceptance');
-    assert.equal(run.if, "github.ref == 'refs/heads/main'");
-    assert.deepEqual(run.permissions, {contents: 'read'});
     inOrder(scripts(run), [
         'tests/lab/up.sh',
         'tests/e2e/acceptance/playwright.config.js',
         'tests/e2e/lab/playwright.config.js',
         'go test -tags lab ',
+        'netns-test.sh lab',
+        'SMB2_CLIENT_CONFIG',
         'go test -tags warpgate ',
         'tests/integration/herdr/run-go-lab.sh',
         'tests/integration/herdr/run-go-browser.sh',
         'tests/lab/down.sh',
     ]);
-    assert.equal(step(run, 'Stop the test lab').if, 'always()');
-    assert.equal(JSON.stringify(run).includes('continue-on-error'), false);
+    const windows = job(acceptance, 'windows');
+    inOrder(scripts(windows), ['tests/lab/up.sh --windows', 'TestLabWriteOperations', './internal/files/smb', 'tests/lab/down.sh']);
+    assert.equal(step(windows, 'Run the SFTP and SMB tests against Windows').env.WEBSSH_LAB_WINDOWS_REQUIRED, '1');
+    inOrder(scripts(job(acceptance, 'host')), ['TestDiskFull', 'TestContainerMigrationMemory']);
+    for (const entry of [run, windows]) assert.equal(step(entry, 'Stop the test lab').if, 'always()');
+    assert.equal(JSON.stringify(acceptance).includes('continue-on-error'), false);
 });

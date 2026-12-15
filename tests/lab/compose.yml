@@ -372,8 +372,8 @@ services:
       retries: 30
 
   # Tailscale stand-in. ts-node is the network namespace a WebSSH process
-  # joins (--network container:lab-ts-node); its tailnet interface is named
-  # tailscale0 and routed through table 52 like tailscaled does.
+  # joins (--network container:lab-ts-node); ts-node.sh names its tailnet
+  # interface tailscale0 and routes it through table 52 like tailscaled does.
   ts-node:
     <<: *hardening
     image: webssh-lab/tools:local
@@ -384,9 +384,7 @@ services:
     command: ["/opt/lab/ts-node.sh"]
     networks:
       front:
-        interface_name: eth0
       tailnet:
-        interface_name: tailscale0
         ipv4_address: 100.100.100.2
     healthcheck:
       test: ["CMD", "sh", "-c", "ip rule show | grep -q 'lookup 52'"]

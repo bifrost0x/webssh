@@ -91,7 +91,7 @@ CI job `smb-fork` in `.github/workflows/go.yml` runs in `go-smb2`:
 `go mod tidy -diff`, `go mod verify`, gofmt, `go vet`, staticcheck,
 govulncheck for linux/amd64 and linux/arm64, gosec and `go test -race ./...`. The fork's integration tests need a
 `client_conf.json` (path in `SMB2_CLIENT_CONFIG`) with real servers and
-skip without one; they run against the test lab by hand, with
+skip without one; `acceptance.yml` runs them against the test lab, with
 `SMB2_SKIP_DIRECTORY_SYMLINK_SUFFIX=1` for Samba, which does not resolve a
 stored symlink in the middle of a path.
 
