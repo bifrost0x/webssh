@@ -196,7 +196,8 @@ test('the suites with real counterparts run weekly and before releases, nobody s
     const acceptance = workflow('acceptance.yml');
     assert.deepEqual(Object.keys(acceptance.on), ['schedule', 'pull_request', 'workflow_dispatch']);
     assert.deepEqual(acceptance.on.pull_request.paths, [
-        'docs/releases/**', 'tests/lab/**', '.github/workflows/acceptance.yml',
+        'docs/releases/**', 'tests/lab/**', 'tests/e2e/acceptance/**', 'tests/e2e/lab/**', 'tests/integration/**',
+        '**/*lab*_test.go', '**/*warpgate*_test.go', '**/*container*_test.go', '.github/workflows/acceptance.yml',
     ]);
     assert.deepEqual(acceptance.permissions, {});
     assert.deepEqual(Object.keys(acceptance.jobs), ['acceptance', 'windows', 'host']);
