@@ -26,6 +26,14 @@ for(const width of [390,1440,3440])test(`group selection and route geometry rema
  expect(await page.locator('#connectionOverview').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);expect(await sshAttempts(page)).toEqual([]);
 });
 
+test('route arrows meet their boxes with reduced motion on a phone',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:390,height:900});await login(page,'e2e_admin',{workspace:false});
+ await page.evaluate(()=>{const p=ProfileManager.profiles[0];JumpHostManager.setJumpHosts([{id:'g',name:'Gateway'}]);ProfileManager.setProfiles(Array.from({length:160},(_,i)=>({...p,id:'reduced-'+i,name:'Host '+i,jump_host_id:i%2?'g':null})));});
+ await page.locator('#overviewOpenMap').click();await expect(page.locator('dialog.ssh-map-dialog')).toBeVisible();
+ await assertRouteGeometry(page);
+});
+
 test('removing the selected group returns to a complete overview without stale route state',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});
  // The group filter lives in the classic overview layout.
