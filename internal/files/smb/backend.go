@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"net"
+	"os"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -127,6 +128,9 @@ func (b *Backend) fileError(ctx context.Context, err error) error {
 	}
 	if brokenTransport(err) {
 		b.taint()
+		if errors.Is(err, os.ErrDeadlineExceeded) {
+			return fail(fault.FileTimeout, PhaseFileOperation, "DeadlineExceeded", err)
+		}
 		return fail(fault.SourceUnavailable, PhaseFileOperation, "TransportError", err)
 	}
 	return classifyCtx(ctx, err, PhaseFileOperation)

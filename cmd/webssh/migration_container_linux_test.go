@@ -82,7 +82,8 @@ func TestContainerMigrationMemory(t *testing.T) {
 			if out, err := docker(t, append(args, image, "serve", "--bind", "0.0.0.0:5000")...); err != nil {
 				t.Fatalf("docker run: %v\n%s", err, out)
 			}
-			t.Cleanup(func() { _, _ = docker(t, "rm", "-f", name) })
+			// The context of the test has ended when cleanups run.
+			t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", name).Run() })
 			start := time.Now()
 			deadline := start.Add(15 * time.Minute)
 			for {

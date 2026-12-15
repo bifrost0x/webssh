@@ -175,7 +175,9 @@ services:
       context: images/ssh-legacy
     image: webssh-lab/ssh-legacy:local
     hostname: ssh-legacy
-    cap_add: *ssh-caps
+    # Debian's sshd writes an audit record for every terminal and, under
+    # rootful Docker, ends the connection when it may not.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID, SYS_CHROOT, KILL, AUDIT_WRITE]
     volumes: *runtime
     networks:
       front:
@@ -224,10 +226,8 @@ services:
     volumes: *runtime
     networks:
       front:
-        interface_name: eth0
         aliases: [socks-open.lab.test]
       inner:
-        interface_name: eth1
     ports:
       - "${LAB_BIND}:${LAB_PORT_SOCKS_OPEN}:1080"
 
@@ -242,10 +242,8 @@ services:
     volumes: *runtime
     networks:
       front:
-        interface_name: eth0
         aliases: [socks-auth.lab.test]
       inner:
-        interface_name: eth1
     ports:
       - "${LAB_BIND}:${LAB_PORT_SOCKS_AUTH}:1080"
 

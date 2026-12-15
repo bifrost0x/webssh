@@ -50,6 +50,9 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
 
 - Lab tests (`-tags lab`) run against the containers of the test lab
   (`tests/lab/up.sh`); `go test -tags lab -run Lab ./cmd/... ./internal/...`.
+  `acceptance.yml` runs them weekly on `main`, with the acceptance and lab
+  browser specs, the Warpgate tests and the Herdr suites. Not in that run:
+  the Windows VM and the Tailscale stand-in, see the lab README.
 - The end-to-end build (`-tags e2e`) adds the seeded test backend of the
   browser suite; see [JavaScript and E2E tests](#javascript-and-e2e-tests).
 - Browser suite against Go (details and the build in
@@ -282,11 +285,13 @@ migration's memory use, not a CI job: it needs a Docker daemon whose
 container user maps to the caller, as a rootless daemon does (with a rootful
 daemon the container's files in the test's temporary directory belong to
 root), and it takes about three minutes on top of the image build. CI vets
-the build. Run it with:
+the build. The data directory lies below `TMPDIR` and must be on a disk: files
+on a tmpfs count against the memory limit of the container. Run it with:
 
 ```bash
 docker build --target debug -t webssh:local-debug .
-WEBSSH_CONTAINER_IMAGE=webssh:local-debug go test -tags container -run TestContainerMigrationMemory -timeout 30m ./cmd/webssh
+mkdir -p .test-run.tmp/container
+TMPDIR="$PWD/.test-run.tmp/container" WEBSSH_CONTAINER_IMAGE=webssh:local-debug go test -tags container -run TestContainerMigrationMemory -timeout 30m ./cmd/webssh
 ```
 
 A new or changed setting, port or volume in `docker-compose.yml` must reach

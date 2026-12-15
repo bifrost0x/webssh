@@ -148,6 +148,6 @@ test('Dependabot tracks every Go module', () => {
 
 test('Dependabot version updates wait a week', () => {
     const updates = dependabotUpdates();
-    assert.equal(updates.length, 5);
+    assert.equal(updates.length, 6);
     for (const entry of updates) assert.deepEqual(entry.cooldown, {'default-days': 7}, entry['package-ecosystem']);
 });

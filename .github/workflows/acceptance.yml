@@ -1,7 +1,9 @@
 name: Acceptance
 
-# The acceptance and lab browser specs against the test lab (tests/lab).
-# They take too long to set up for every pull request, so they run weekly.
+# The suites that need real counterparts: the acceptance and lab browser
+# specs and the Go lab tests against the test lab (tests/lab), Warpgate in
+# front of it, and the Herdr host. They take too long to set up for every
+# pull request, so they run weekly.
 
 on:
   schedule:
@@ -14,7 +16,7 @@ jobs:
   acceptance:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     permissions:
       contents: read
 
@@ -42,19 +44,48 @@ jobs:
       - name: Install the pinned Chromium
         run: node scripts/install-ci-chromium.js
 
-      # Only the services the specs connect to; the SOCKS and Tailscale
-      # ones need a newer Docker Engine than the runner has.
+      # All services except the Tailscale stand-in, which needs a newer
+      # Docker Engine than the runner has, and the Windows VM.
       - name: Start the test lab
         id: lab
-        run: tests/lab/up.sh ssh-modern ssh-bastion ssh-inner samba ldap1
+        run: >-
+          tests/lab/up.sh samba ssh-modern ssh-bastion ssh-inner ssh-legacy ssh-sudo
+          socks-open socks-auth ldap1 ldap2 toxiproxy dex mock-oauth2 github-stub
 
       - name: Run the acceptance specs
         run: npx playwright test -c tests/e2e/acceptance/playwright.config.js
 
-      # Both suites report, also when the first one failed.
+      # Every suite reports, also when an earlier one failed.
       - name: Run the lab specs
         if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
         run: npx playwright test -c tests/e2e/lab/playwright.config.js
+
+      # The banner test runs in go.yml (ssh-banner) with its own server.
+      - name: Run the Go lab tests
+        if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
+        env:
+          WEBSSH_LAB_JSON: ${{ github.workspace }}/tests/lab/runtime/lab.json
+          WEBSSH_SMB_LAB: ${{ github.workspace }}/tests/lab/runtime/lab.json
+          WEBSSH_SMB_LAB_NO_WINDOWS: '1'
+        run: go test -tags lab -count=1 -run Lab -skip '^TestLabBannerDecisionAudited$' ./cmd/... ./internal/...
+
+      - name: Run the Warpgate tests
+        if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
+        env:
+          WEBSSH_LAB_JSON: ${{ github.workspace }}/tests/lab/runtime/lab.json
+          WEBSSH_WARPGATE_DIR: ${{ runner.temp }}/warpgate
+        run: |
+          trap 'internal/ssh/gateway/testdata/warpgate-down.sh "$WEBSSH_WARPGATE_DIR"' EXIT
+          internal/ssh/gateway/testdata/warpgate-up.sh "$WEBSSH_WARPGATE_DIR"
+          go test -tags warpgate -count=1 -p 1 -run Warpgate ./internal/ssh/gateway ./cmd/webssh
+
+      - name: Run the Go Herdr tests
+        if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
+        run: tests/integration/herdr/run-go-lab.sh
+
+      - name: Run the Herdr browser spec
+        if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
+        run: tests/integration/herdr/run-go-browser.sh
 
       # Traces hold only the accounts and secrets the lab made for this run.
       - name: Upload failure evidence

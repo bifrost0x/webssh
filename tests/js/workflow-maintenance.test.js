@@ -192,7 +192,7 @@ test('the pinned tool check only reads and covers every checksum-pinned tool', (
     for (const name of named) assert.ok(tracked.includes(`${name}: `), name);
 });
 
-test('the acceptance and lab specs run weekly on main against the test lab', () => {
+test('the suites with real counterparts run weekly on main against the test lab', () => {
     const acceptance = workflow('acceptance.yml');
     assert.deepEqual(Object.keys(acceptance.on), ['schedule', 'workflow_dispatch']);
     assert.deepEqual(acceptance.permissions, {});
@@ -203,6 +203,10 @@ test('the acceptance and lab specs run weekly on main against the test lab', () 
         'tests/lab/up.sh',
         'tests/e2e/acceptance/playwright.config.js',
         'tests/e2e/lab/playwright.config.js',
+        'go test -tags lab ',
+        'go test -tags warpgate ',
+        'tests/integration/herdr/run-go-lab.sh',
+        'tests/integration/herdr/run-go-browser.sh',
         'tests/lab/down.sh',
     ]);
     assert.equal(step(run, 'Stop the test lab').if, 'always()');

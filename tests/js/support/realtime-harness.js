@@ -152,4 +152,4 @@ async function connected(window, options = {}, restorable = []) {
     return {socket, ws};
 }
 
-module.exports = {FakeWebSocket, loadShim, connected, tick, ROOT, SCRIPTS};
+module.exports = {FakeWebSocket, loadShim, connected, tick, ROOT};

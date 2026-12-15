@@ -121,7 +121,7 @@ func connect(ctx context.Context, cfg Config, t Target) (*Backend, error) {
 		return nil, fail(fault.SMBTargetNotAllowed, PhaseTargetResolution, "ValueError", err)
 	}
 	domain := t.Domain
-	td := &admitted{addr: adm.Addr.String(), dial: cfg.Dial}
+	td := &admitted{addr: adm.Addr.String(), dial: cfg.Dial, idle: cfg.IOIdleTimeout}
 	dialer := &smb2.Dialer{
 		Credentials:           auth.NTLMCredential{User: t.Username, Password: string(t.Password), Domain: &domain},
 		TransportDialer:       td,
@@ -200,6 +200,7 @@ func credentialText(v string, maximum int) bool {
 type admitted struct {
 	addr string
 	dial func(ctx context.Context, network, addr string) (net.Conn, error)
+	idle time.Duration
 	conn *watchedConn
 }
 
@@ -212,7 +213,7 @@ func (a *admitted) Dial(ctx context.Context, _ string) (smb2.Transport, error) {
 	if err != nil {
 		return nil, err
 	}
-	a.conn = watch(conn)
+	a.conn = watch(conn, a.idle)
 	return smb2.NewTransport(a.conn), nil
 }
 

@@ -25,7 +25,9 @@ lab started by `up.sh` in the same checkout. Beside a lab in another
 checkout, give it free host ports:
 `LAB_PORT_SSH_MODERN=22201 LAB_PORT_SSH_LEGACY=22203 tests/lab/detached-steps.sh`.
 
-Requirements: Docker with Compose (rootless works), `/dev/kvm` for Windows.
+Requirements: Docker with Compose (rootless works), Docker Engine 28.1 or
+newer for the Tailscale stand-in, `/dev/kvm` for Windows. CI starts every
+other service by name, see `.github/workflows/acceptance.yml`.
 `smoke.sh` also needs `ssh`, `smbclient`, `curl`, `openssl` and `jq` on the
 host; LDAP and paramiko checks run in the lab tools image.
 
@@ -51,7 +53,7 @@ WEBSSH_LAB_WINDOWS_REQUIRED=1 go test -tags lab -count=1 -v \
 
 Without `WEBSSH_LAB_WINDOWS_REQUIRED=1` the Windows part is skipped when the
 VM is not listed or does not answer; for a release it must pass, not skip.
-Record the result in the release-readiness issue.
+Record the result in the release pull request.
 
 ## Secrets and inventory
 
