@@ -189,6 +189,13 @@ jobs_on_host() {
   docker exec "$P-target" sh -c 'ls ~sudouser/.local/state/webssh-jobs 2>/dev/null | grep -c webssh-job-'
 }
 
+# jobs_ended: the runner of every job has written its exit status.
+jobs_ended() {
+  docker exec "$P-target" sh -c 'for _ in $(seq 60); do
+    open=; for job in ~sudouser/.local/state/webssh-jobs/webssh-job-*/; do [ -e "$job/rc" ] || open=1; done
+    [ -z "$open" ] && exit 0; sleep 1; done; ls -l ~sudouser/.local/state/webssh-jobs/*; exit 1'
+}
+
 docker image inspect "$OLD_IMG" >/dev/null 2>&1 || docker pull -q "$OLD_IMG" >/dev/null || { echo "cannot pull $OLD_IMG"; exit 1; }
 docker build -q -t "$TARGET_IMG" tests/lab/images/ssh-sudo >/dev/null || { echo "cannot build the target image"; exit 1; }
 docker network create "$P-net" >/dev/null && docker network create "$P-copy-net" >/dev/null || exit 1
@@ -289,6 +296,9 @@ docker volume rm -f "$P-c-data" "$P-c-recovery" >/dev/null 2>&1
 volumes "$P"
 
 echo "== 4 the candidate again ($IMG)"
+# The candidate collects a finished job when it starts, and one that still
+# runs only two minutes later.
+check "the held step has ended on the host" jobs_ended
 check "the candidate starts healthy again" start "$IMG"
 again_token=$(token)
 check "the candidate writes the marker again at its next start" test -n "$again_token"

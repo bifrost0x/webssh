@@ -333,10 +333,9 @@ async function leftBehind(label, id, out) {
 // stops while it runs (rollback.sh), and hold-delete tries to delete the
 // run before the step ends. The previous release refuses (run_active), and
 // the candidate collects the job with its run. The step outlives the restart
-// in round 3 and ends before round 4, so the candidate collects it when it
-// starts; on a slow machine its next collection does.
+// in round 3; rollback.sh waits for its end before round 4.
 async function hold() {
-    const book = await saveRunbook('Held by the previous release', 'sleep 45; echo held', 150);
+    const book = await saveRunbook('Held by the previous release', 'sleep 30; echo held', 150);
     const { id } = await startRun(book);
     state.heldRun = id;
     state.runs.push(id);
