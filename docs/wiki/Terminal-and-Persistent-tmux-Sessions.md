@@ -58,11 +58,12 @@ the right click keeps opening the browser menu.
 ### Keyboard shortcuts
 
 While you type in a terminal, all keys go to the remote program, including
-`Ctrl+K`, `Ctrl+F`, `F1`, `Tab` and `Esc`. WebSSH keeps only copy, paste and two
+`Ctrl+K`, `Ctrl+F`, `F1`, `Tab` and `Esc`. WebSSH keeps only copy, paste and three
 shortcuts for itself:
 
 | Keys | Action |
 |---|---|
+| `Ctrl+Shift+K` | Open the command palette: hosts, sessions, commands and actions |
 | `Ctrl+Shift+F` | Search in the terminal (also the search button in the tab row) |
 | `Ctrl+Shift+F6` | Move the keyboard focus to the active session tab |
 
@@ -76,10 +77,10 @@ after the end, so that a line you were still typing does not close the tab.
 After `Enter` the focus is on the next tab, not in its terminal, so nothing you
 still type reaches another host; `Enter` again opens it.
 
-Outside terminals and text fields these work as well:
-`Ctrl+K` opens the command palette, `Ctrl+F` the terminal search, `F1` the
-command library, `Ctrl+/` the list of all shortcuts, and `Ctrl+1` to `Ctrl+9`
-switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.
+Outside terminals `Ctrl+K` opens the command palette, also from a search field;
+text areas and dialogs keep the key. Outside terminals and text fields `Ctrl+F`
+opens the terminal search, `F1` the command library and `Ctrl+/` the list of all
+shortcuts, and `Ctrl+1` to `Ctrl+9` switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.
 
 ### Screen readers
 

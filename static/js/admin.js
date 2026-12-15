@@ -1603,6 +1603,18 @@
     const audit = { offset: 0, limit: 100, total: 0 };
     let auditRequestGeneration = 0;
 
+    function auditMessageHtml(message) {
+        const text = value => escapeHtml(window.VisibleText.mark(value));
+        const entry = window.AuditMessage.parse(message);
+        if (!entry) { return `<span class="audit-raw">${text(message)}</span>`; }
+        const who = window.AuditMessage.summary(entry.fields);
+        const rows = [['event', entry.event], ...entry.fields].map(([key, value]) => `<dt>${text(key)}</dt><dd>${text(value)}</dd>`).join('');
+        return '<details class="audit-entry"><summary>'
+            + `<strong>${text(window.AuditMessage.title(entry.event, t))}</strong>`
+            + (who.length ? `<span class="audit-who">${who.map(text).join(' · ')}</span>` : '')
+            + `</summary><dl>${rows}</dl></details>`;
+    }
+
     function renderAudit(items) {
         const body = document.getElementById('adminAuditBody');
         body.innerHTML = '';
@@ -1617,7 +1629,7 @@
                 `<td>${escapeHtml(fmtDate(e.timestamp))}</td>` +
                 `<td><span class="admin-badge level-${escapeHtml(level)}">${escapeHtml(level)}</span></td>` +
                 `<td>${escapeHtml(e.logger || '')}</td>` +
-                `<td class="admin-message">${escapeHtml(window.VisibleText.mark(e.message || ''))}</td>`;
+                `<td class="admin-message">${auditMessageHtml(e.message || '')}</td>`;
             body.appendChild(tr);
         });
         labelResponsiveTableRows(document.getElementById('adminAuditTable'));

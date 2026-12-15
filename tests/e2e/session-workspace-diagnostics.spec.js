@@ -321,12 +321,15 @@ test('Files retains stale rows through a failed refresh and retry', async ({ pag
     expect(await rows.allTextContents()).toEqual(previousRows);
     await page.evaluate(() => { window.socket.connect(); });
     await expect(page.locator('#sessionFilesStatus')).toContainText('Could not refresh');
+    // The panel names the reason; a toast would cover its Reload button.
+    await expect(page.locator('#sessionFilesStatus')).toContainText('Temporary directory failure');
+    await expect(page.locator('#notificationContainer')).not.toContainText('Temporary directory failure');
     await expect(page.locator('#sessionFilesMount .fm-embedded-mode')).toHaveAttribute('inert', '');
     expect(await rows.allTextContents()).toEqual(previousRows);
     if (captureAssetsEnabled()) {
         await page.screenshot({ path: capturePath('files-stale-retry.png') });
     }
-    // The messages cover the button and stay while the pointer is on them, so a click has to wait until they are gone.
+    // Other messages may cover the button and stay while the pointer is on them, so a click has to wait until they are gone.
     await expect(page.locator('#notificationContainer .notification')).toHaveCount(0, {timeout: 15000});
     await page.locator('#sessionFilesStatus').getByRole('button', {name: 'Reload', exact: true}).click();
     await expect(page.locator('#sessionFilesStatus')).toBeHidden();

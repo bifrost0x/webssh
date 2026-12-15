@@ -163,3 +163,17 @@ test('deduplicates descriptors and enforces a hard 50 item cap', () => {
     assert.equal(result.length, 50);
     assert.equal(new Set(result.map(item => `${item.kind}:${item.id}`)).size, 50);
 });
+
+test('library commands answer a search only and stay below hosts', () => {
+    const commands = [
+        {id: 'apt-list', name: 'List Available Updates', command: 'apt list', parameters: '--upgradable'},
+        {id: 'prod', name: 'Production check', command: 'uptime', parameters: ''},
+        {id: 'uebersetzt', name: 'Dienste auflisten', command: 'systemctl', parameters: '', sourceName: 'List Services'},
+    ];
+    const items = query => buildItems({profiles, commands, query, labels: {...labels, command: 'Command'}});
+    assert.equal(items('').some(item => item.kind === 'command'), false);
+    assert.deepEqual(items('production').map(item => item.id), ['favorite-host', 'prod']);
+    assert.deepEqual(items('upgradable'), [{kind: 'command', id: 'apt-list', label: 'List Available Updates',
+        description: 'apt list --upgradable', hint: 'Command'}]);
+    assert.deepEqual(items('list services').map(item => item.id), ['uebersetzt']);
+});

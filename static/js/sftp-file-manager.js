@@ -2552,7 +2552,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     this.restorePaneContinuationView(pane, state, data);
                 }
             }
-            if (this.isOpen !== false) this.showNotification(errorMessage, 'error');
+            // The recovery notice of the Files panel names the error itself; a
+            // toast would lie over its Reload button.
+            const inPanel = this.displayMode === 'embedded' && pane === 'left' && this.embeddedRecovery && state.error;
+            if (this.isOpen !== false && !inPanel) this.showNotification(errorMessage, 'error');
             consumed = true;
         });
         return consumed;
@@ -3658,7 +3661,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (this.displayMode === 'embedded' && pane === 'left' && this.embeddedRecovery) {
             if (this.embeddedRecovery === 'reconnecting') return;
             if (state.loading || state.error) {
-                this.onEmbeddedRecoveryChange?.(state.loading ? 'refreshing' : 'error');
+                this.onEmbeddedRecoveryChange?.(state.loading ? 'refreshing' : 'error', state.error);
                 return;
             }
             this.embeddedRecovery = null;

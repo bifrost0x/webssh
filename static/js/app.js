@@ -2151,7 +2151,7 @@
         const list = document.getElementById('shortcutsList');
         const shortcuts = [
             { keys: 'F1', labelKey: 'shortcuts.openCommandLibrary' },
-            { keys: 'Ctrl+K', labelKey: 'shortcuts.openCommandPalette' },
+            { keys: 'Ctrl+Shift+K / Ctrl+K', labelKey: 'shortcuts.openCommandPalette' },
             { keys: 'Ctrl+?', labelKey: 'shortcuts.showShortcuts' },
             { keys: 'Ctrl+Shift+N', labelKey: 'shortcuts.newConnection' },
             { keys: 'Ctrl+Shift+F / Ctrl+F', labelKey: 'shortcuts.searchTerminal' },
@@ -2284,6 +2284,7 @@
                     ? ProfileManager.profiles
                     : [],
                 sessions: SessionManager.getAllSessions(),
+                commands: CommandLibrary.commands.filter(command => CommandGuide.fits(command, CommandLibrary.sessionSystem())),
                 query: input.value,
                 formatEndpoint: item => ProfileLauncherUtils.formatEndpoint(item),
                 sessionLabel: session => SessionManager.getDisplayLabel(
@@ -2294,6 +2295,7 @@
                 labels: {
                     activeSession: translate('palette.activeSession', 'Active session'),
                     savedHost: translate('palette.savedHost', 'Saved host'),
+                    command: translate('palette.command', 'Command'),
                 },
                 limit: 50,
             });
@@ -2310,6 +2312,11 @@
                 if (!action) return;
                 closePalette();
                 action();
+                return;
+            }
+            if (item.kind === 'command') {
+                closePalette();
+                CommandLibrary.openCommand(item.id);
                 return;
             }
             if (
@@ -3031,6 +3038,14 @@
             // field of a dialog must stay inside it as well.
             window.ModalManager.trapFocus(e);
             const tag = document.activeElement?.tagName;
+            // Search fields take the focus on their own, so Ctrl+K works from
+            // them too. Text areas and dialogs keep the key.
+            if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && tag === 'INPUT' && openPalette
+                && !document.activeElement.closest('dialog, .modal:not(.primary-workspace-view)')) {
+                e.preventDefault();
+                openPalette();
+                return;
+            }
             if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.key !== 'F1' && e.key !== 'Escape') {
                 return;
             }

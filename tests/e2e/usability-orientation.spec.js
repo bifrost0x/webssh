@@ -13,7 +13,7 @@ test('main navigation follows its visual order by keyboard and search describes 
         await page.keyboard.press('Tab');
         await expect(page.locator(`#${id}`)).toBeFocused();
     }
-    await expect(page.locator('#shellSearchBtn')).toHaveAccessibleName('Search actions, hosts, and sessions...');
+    await expect(page.locator('#shellSearchBtn')).toHaveAccessibleName('Search hosts, sessions, commands, and actions...');
     await page.locator('#shellSearchBtn').click();
     await expect(page.locator('#commandPaletteInput')).toBeVisible();
 });

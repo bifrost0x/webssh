@@ -62,3 +62,13 @@ test('workspace adapter requires the existing full file manager', () => {
         /openEmbedded/,
     );
 });
+
+test('the recovery notice names why the reload failed', () => {
+    const manager = {openEmbedded() {}};
+    const status = {hidden: true, textContent: ''};
+    filesPanel.createController({manager, container: {}, status});
+    manager.onEmbeddedRecoveryChange('error', 'Permission denied');
+    assert.equal(status.textContent, 'Could not refresh. Displayed data is out of date. Permission denied');
+    manager.onEmbeddedRecoveryChange('refreshing', null);
+    assert.equal(status.textContent, 'Refreshing — displayed data may be out of date.');
+});

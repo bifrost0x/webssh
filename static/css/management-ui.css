@@ -215,6 +215,7 @@
 .webssh-ui .library-entry-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; }
 .webssh-ui .library-entry-name { justify-self: start; min-width: 0; padding: 0; border: 0; background: none; color: var(--ws2-text); font: 600 14px/1.4 var(--font-sans); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .webssh-ui .library-entry-copy > :is(code, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ws2-text-secondary); font-size: 12px; line-height: 1.5; }
+.webssh-ui .library-entry-system { display: inline-block; margin-left: 4px; color: var(--ws2-text-secondary); font-size: 12px; font-weight: 500; }
 .webssh-ui .library-entry-copy > code { font-family: var(--font-mono); }
 .webssh-ui .library-entry-actions { display: flex; align-items: center; }
 /* A command set shows what it runs. */

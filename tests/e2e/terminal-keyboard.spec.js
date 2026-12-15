@@ -20,7 +20,7 @@ async function openTerminals(page, count = 1) {
 const sentInput = page => page.evaluate(() => window.__emitted
     .filter(item => item.event === 'ssh_input').map(item => item.payload.data));
 
-test('the shell keeps its keys and two chords leave the terminal', async ({page}) => {
+test('the shell keeps its keys and three chords leave the terminal', async ({page}) => {
     await openTerminals(page);
     const terminal = page.locator('.terminal-pane.active .xterm-helper-textarea');
     await expect(terminal).toHaveAccessibleDescription(/Ctrl\+Shift\+F6/);
@@ -39,6 +39,11 @@ test('the shell keeps its keys and two chords leave the terminal', async ({page}
     await expect(terminal).toBeFocused();
     await page.keyboard.press('Control+Shift+F6');
     await expect(page.locator('#tab-term-1')).toBeFocused();
+    await page.locator('.terminal-pane.active .xterm-helper-textarea').focus();
+    await page.keyboard.press('Control+Shift+K');
+    await expect(page.locator('#commandPaletteInput')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.locator('#tab-term-1').focus();
     expect(await sentInput(page)).toEqual([]);
     await page.keyboard.press('Control+k');
     await expect(page.locator('#commandPaletteInput')).toBeFocused();

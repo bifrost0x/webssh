@@ -51,6 +51,19 @@
     }
 
     /**
+     * What tells a command from others with the same name: the systems of its
+     * package manager or init system, else its operating systems.
+     */
+    function labelOf(command) {
+        const dimension = NEEDS[command?.needs];
+        const named = dimension ? Object.values(SYSTEMS).filter(system => system[dimension] === command.needs) : [];
+        if (named.length === 1) return named[0].label;
+        if (dimension) return command.needs;
+        const names = {linux: 'Linux', bsd: 'BSD', macos: 'macOS', windows: 'Windows'};
+        return (Array.isArray(command?.os) ? command.os : []).map(os => names[os]).filter(Boolean).join(', ');
+    }
+
+    /**
      * The system of a platform as HostPlatform.resolve() reports it. A platform
      * guessed from the host name is not a detection and names no system.
      */
@@ -97,5 +110,5 @@
         }));
     }
 
-    return {SYSTEMS, TOPICS, systemFor, systemOfHost, systemOfName, systemOptions, fillSelect, fits};
+    return {SYSTEMS, TOPICS, systemFor, systemOfHost, systemOfName, systemOptions, fillSelect, fits, labelOf};
 });

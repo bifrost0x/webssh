@@ -198,3 +198,12 @@ test('a template offered on Windows needs no shell redirection or single quotes'
         assert.doesNotMatch(bare, /[<>']|\$\(/, command.id);
     }
 });
+
+test('a command names the system that tells it from others with the same name', () => {
+    const {labelOf} = require('../../static/js/command-guide.js');
+    assert.equal(labelOf({os: ['linux'], needs: 'apt'}), 'Debian / Ubuntu');
+    assert.equal(labelOf({os: ['linux'], needs: 'systemd'}), 'systemd');
+    assert.equal(labelOf({os: ['linux'], needs: 'openrc'}), 'Alpine Linux');
+    assert.equal(labelOf({os: ['macos', 'bsd']}), 'macOS, BSD');
+    assert.equal(labelOf({os: ['all']}), '');
+});

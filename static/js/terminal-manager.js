@@ -543,11 +543,12 @@ const TerminalManager = {
     // them, which keeps xterm from sending anything.
     handleAppShortcut(event) {
         if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return true;
-        const search = String(event.key).toLowerCase() === 'f';
-        if (!search && event.key !== 'F6') return true;
+        const key = String(event.key).toLowerCase();
+        if (!['f', 'k', 'f6'].includes(key)) return true;
         if (event.type === 'keydown') {
             event.preventDefault();
-            if (search) window.TerminalSearch?.open();
+            if (key === 'f') window.TerminalSearch?.open();
+            else if (key === 'k') window.openCommandPalette?.();
             else this.focusSessionTabs();
         }
         return false;

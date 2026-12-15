@@ -48,3 +48,28 @@ test('removing the selected search result requires a new selection before Enter 
  await input.press('Enter');expect(await page.evaluate(()=>window.__paletteLaunches)).toEqual([]);
  await input.press('ArrowDown');await input.press('Enter');expect(await page.evaluate(()=>window.__paletteLaunches)).toEqual(['lab-0']);
 });
+
+test('the palette opens from search fields and a command opens in the library',async({page})=>{
+ await login(page,'e2e_admin',{workspace:false});
+ const input=page.locator('#commandPaletteInput');
+ for(const [button,field] of [['#manageProfilesBtn','#profileSearchInput'],['#commandLibraryBtn','#commandSearchInput']]){
+  await page.locator(button).click();await expect(page.locator(field)).toBeFocused();
+  await page.keyboard.press('Control+k');await expect(input).toBeFocused();
+  await page.keyboard.press('Control+k');await expect(input).toBeFocused();
+  await page.keyboard.press('Escape');await expect(page.locator('#commandPaletteModal')).toBeHidden();
+ }
+ await page.keyboard.press('Control+k');await input.fill('dnf check-update');
+ await expect(page.locator('.palette-item[data-palette-kind="command"]')).toHaveCount(1);
+ await input.press('Enter');
+ await expect(page.locator('#commandLibraryPanel .command-row.is-selected')).toContainText('dnf check-update');
+ await expect(page.locator('#commandLibraryPanel .command-row.is-selected .library-entry-system')).toHaveText('Fedora / RHEL');
+});
+
+test('Ctrl+K inside a dialog keeps the dialog',async({page})=>{
+ await login(page,'e2e_admin',{workspace:false});
+ await page.locator('#shellConnectBtn').click();
+ const dialog=page.locator('#connectionModal');await expect(dialog).toBeVisible();
+ await dialog.locator('input:visible').first().focus();
+ await page.keyboard.press('Control+k');
+ await expect(page.locator('#commandPaletteModal')).toBeHidden();await expect(dialog).toBeVisible();
+});
