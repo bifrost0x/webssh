@@ -559,7 +559,8 @@
             this.mount.replaceChildren(popup);
             this.popup = popup;
             this.render();
-            root.setTimeout?.(() => popup.querySelector('input')?.focus(), 0);
+            // On phones and tablets the focus would open the keyboard over the commands.
+            if (!root.matchMedia?.('(max-width: 1439px) and (pointer: coarse)').matches) root.setTimeout?.(() => popup.querySelector('input')?.focus(), 0);
         },
 
         close(restoreFocus = false) {

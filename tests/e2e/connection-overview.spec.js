@@ -1,8 +1,8 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
+const {openMore, login, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
 
 async function openOverview(page) {
-    if (!await page.locator('#overviewNavBtn').isVisible()) await page.locator('#mobileMoreBtn').click();
+    if (!await page.locator('#overviewNavBtn').isVisible()) await openMore(page);
     await page.locator('#overviewNavBtn').click();
     await expect(page.locator('#connectionOverview')).toBeVisible();
 }

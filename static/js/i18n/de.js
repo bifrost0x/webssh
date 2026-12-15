@@ -2248,11 +2248,9 @@ window.i18n.registerLocales({
         'sshErrors.postQuantumHint': "Bei OpenSSH-Servern ist Version 9.9 oder neuer nötig, mit mlkem768x25519-sha256 in KexAlgorithms. OpenSSH 8.5 bis 9.8 bietet nur sntrup761x25519-sha512@openssh.com an, das WebSSH nicht unterstützt. Um dich trotzdem zu verbinden, schalte „Post-Quanten-Schlüsselaustausch verlangen“ für diesen Host aus oder frage deinen Administrator, falls es für alle Hosts verlangt wird.",
         'sshErrors.reviewTrust': 'SSH-Host-Vertrauen prüfen',
         'navigation.primary': 'Hauptnavigation',
-        'navigation.toggleMenu': 'Menü ein- oder ausblenden',
         'navigation.websshWorkspaces': 'WebSSH-Arbeitsbereiche',
         'navigation.sshWorkspaces': 'SSH-Arbeitsbereiche',
         'navigation.workspaces': 'Arbeitsbereiche',
-        'navigation.terminal': 'Terminal',
         'navigation.more': 'Mehr',
         'navigation.mobile': 'Mobile Navigation',
         'terminal.showInput': 'Befehlseingabe anzeigen',
@@ -2267,8 +2265,6 @@ window.i18n.registerLocales({
         'workspace.closeTools': 'Sitzungswerkzeuge schließen',
         'workspace.noActiveSession': 'Keine aktive Sitzung',
         'workspace.notActive': 'Nicht aktiv',
-        'workspace.openTools': 'Sitzungswerkzeuge öffnen',
-        'workspace.tools': 'Werkzeuge',
         'workspace.resizeTools': 'Breite der Sitzungswerkzeuge ändern',
         'workspace.resizeToolsHint': 'Ziehen, um die Sitzungswerkzeuge zu skalieren',
         'workspace.sessionTools': 'Sitzungswerkzeuge',
@@ -3772,6 +3768,15 @@ window.i18n.registerLocales({
         "supportReport.ready": "Vorschau bereit. Ergänze beim Teilen die Schritte zum Nachstellen separat.",
         "supportReport.failed": "Der Bericht konnte nicht erstellt werden. Bitte erneut versuchen.",
         "supportReport.copied": "Bericht kopiert.",
-        "supportReport.copyFailed": "Kein Zugriff auf die Zwischenablage. Lade den Bericht stattdessen herunter."
+        "supportReport.copyFailed": "Kein Zugriff auf die Zwischenablage. Lade den Bericht stattdessen herunter.",
+        "compact.back": "Zurück",
+        "compact.showList": "Liste einblenden",
+        "compact.hideList": "Liste ausblenden",
+        "compact.showSessions": "Alle Sitzungen anzeigen",
+        "compact.connecting": "Verbindet…",
+        "compact.sheetSize": "Größe der Sitzungswerkzeuge ändern",
+        "compact.hostsKeys": "Hosts und Schlüssel",
+        "compact.details": "Details zu {name}",
+        "compact.signIn": "Anmeldung"
     }
 });

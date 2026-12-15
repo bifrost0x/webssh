@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, assertNoExternalRequests, openSettings} = require('./helpers');
+const {openMore, login, openProfileManagement, assertNoExternalRequests, openSettings} = require('./helpers');
 
 const wiki = 'https://github.com/bifrost0x/webssh/wiki';
 
@@ -17,8 +17,8 @@ test('the account menu and the mobile menu lead to the documentation', async ({p
     await page.keyboard.press('Escape');
 
     await page.setViewportSize({width: 390, height: 844});
-    const mobileDocs = page.locator('#mobileDocsAction');
-    await page.locator('#mobileMoreBtn').click();
+    const mobileDocs = page.locator('#accountDocsLink');
+    await openMore(page);
     await expect(mobileDocs).toBeVisible();
     await expect(mobileDocs).toHaveAttribute('href', wiki);
     await expect(mobileDocs).toContainText('Documentation');

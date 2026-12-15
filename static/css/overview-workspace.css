@@ -662,17 +662,19 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 
 /* Medium screens: panels up to half the width become half, wider ones full,
    so two panels always fill a row; small screens stack. A saved height only
-   applies where the panel keeps its width. */
-@media (max-width: 1200px) {
+   applies where the panel keeps its width. The space beside the navigation
+   counts, not the window. */
+body[data-primary-workspace="overview"] .primary-workspace-surface { container: overview / inline-size; }
+@container overview (max-width: 1200px) {
     .od-board > [data-panel] { grid-column: span clamp(6, calc((var(--od-span, 12) - 6) * 12), 12); }
 }
-@media (max-width: 900px) {
+@container overview (max-width: 900px) {
     .od-board > [data-panel] { grid-column: 1 / -1; }
     .od-board > [data-panel][data-fixed-height="true"] { height: auto; }
     .od-board > [data-panel][data-fixed-height="true"] > .od-panel-body { overflow: visible; }
     .od-resize { display: none; }
 }
-@media (max-width: 640px) {
+@container overview (max-width: 640px) {
     #connectionOverview.od { padding: 12px 12px 96px; --od-gap: 14px; }
     .od-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "status" "copy" "command"; min-height: 0; padding: 20px 18px; }
     .od-status { justify-self: start; }
@@ -788,7 +790,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-work-first a:hover { color: var(--ws2-text); text-decoration-thickness: 2px; }
 .od-work-first a:focus-visible { color: var(--ws2-text); background: var(--ws2-surface); outline: 2px solid var(--ws2-focus, var(--ws2-accent)); outline-offset: 4px; }
 .od-shortcut:hover { background: color-mix(in srgb, var(--ws2-accent) 10%, var(--ws2-surface)); }
-@media (max-width: 600px) {
+@container overview (max-width: 600px) {
     .od-work-first { padding: 12px; }
     .od-shortcuts { gap: 12px; }
     .od-setup-step small { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -843,7 +845,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-agents-skeleton { min-height: 48px; margin: 0 2px 4px; border-radius: 10px; }
 .od-agents .od-empty { padding: 20px 12px; }
 .od-agents .od-empty h3 { font-size: 16px; }
-@media (max-width: 640px) {
+@container overview (max-width: 640px) {
     .od-row.od-agent { min-height: 56px; }
     .od-agents-state { flex-wrap: wrap; }
     /* Narrow screens show up to two lines of the path instead of clipping its start. */

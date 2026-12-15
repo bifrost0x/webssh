@@ -84,7 +84,7 @@ function setup(profiles, extras = {}) {
     };
     const window = {ProfileManager: {profiles}, HostPlatform, HostIdentity, addEventListener() {}, dispatchEvent() {}};
     window.window = window;
-    const context = {console, document, window, setTimeout: () => 0, ...extras};
+    const context = {CustomEvent: class {}, console, document, window, setTimeout: () => 0, ...extras};
     vm.createContext(context);
     vm.runInContext(`${fs.readFileSync(path.join(__dirname, '../../static/js/session-manager.js'), 'utf8')}
 ;globalThis.__manager = SessionManager;`, context);

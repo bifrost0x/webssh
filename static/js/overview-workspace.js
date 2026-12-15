@@ -944,6 +944,10 @@
             const section = $('odAttention');
             const list = section.querySelector('.od-list');
             section.dataset.clear = String(!items.length);
+            win.dispatchEvent(new win.CustomEvent('overview-attention-change', {detail: {items: items.map(item => {
+                const [glyph, label, open] = describeAttention(item);
+                return {icon: glyph, label, open};
+            })}}));
             $('odAttentionClear').hidden = items.length > 0;
             $('odAttentionDismissAll').hidden = items.length < 2;
             $('odAttentionFoot').hidden = !hiddenCount;

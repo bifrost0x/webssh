@@ -2248,11 +2248,9 @@ window.i18n.registerLocales({
         'sshErrors.postQuantumHint': "For OpenSSH servers it needs 9.9 or later with mlkem768x25519-sha256 allowed in KexAlgorithms. OpenSSH 8.5 to 9.8 offer only sntrup761x25519-sha512@openssh.com, which WebSSH does not support. To connect anyway, turn off \"Require post-quantum key exchange\" for this host, or ask your administrator if it is required for all hosts.",
         'sshErrors.reviewTrust': 'Review SSH host trust',
         'navigation.primary': 'Primary navigation',
-        'navigation.toggleMenu': 'Toggle menu',
         'navigation.websshWorkspaces': 'WebSSH workspaces',
         'navigation.sshWorkspaces': 'SSH Workspaces',
         'navigation.workspaces': 'Workspaces',
-        'navigation.terminal': 'Terminal',
         'navigation.more': 'More',
         'navigation.mobile': 'Mobile navigation',
         'terminal.showInput': 'Show command input',
@@ -2267,8 +2265,6 @@ window.i18n.registerLocales({
         'workspace.closeTools': 'Close session tools',
         'workspace.noActiveSession': 'No active session',
         'workspace.notActive': 'Not active',
-        'workspace.openTools': 'Open session tools',
-        'workspace.tools': 'Tools',
         'workspace.resizeTools': 'Resize session tools',
         'workspace.resizeToolsHint': 'Drag to resize session tools',
         'workspace.sessionTools': 'Session tools',
@@ -3773,6 +3769,15 @@ window.i18n.registerLocales({
         "supportReport.ready": "Preview ready. Add reproduction steps separately when sharing.",
         "supportReport.failed": "The report could not be generated. Please try again.",
         "supportReport.copied": "Report copied.",
-        "supportReport.copyFailed": "Clipboard access is unavailable. Download the report instead."
+        "supportReport.copyFailed": "Clipboard access is unavailable. Download the report instead.",
+        "compact.back": "Back",
+        "compact.showList": "Show the list",
+        "compact.hideList": "Hide the list",
+        "compact.showSessions": "Show all sessions",
+        "compact.connecting": "Connecting…",
+        "compact.sheetSize": "Change the size of the session tools",
+        "compact.hostsKeys": "Hosts and keys",
+        "compact.details": "Details of {name}",
+        "compact.signIn": "Sign-in"
     }
 });

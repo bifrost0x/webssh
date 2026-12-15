@@ -1,4 +1,4 @@
-const {test,expect}=require('playwright/test');const {login,assertNoExternalRequests,pageEntered,openSettings,reviewScreenshot,THEMES,withoutTransitions}=require('./helpers');
+const {test,expect}=require('playwright/test');const {openView,login,assertNoExternalRequests,pageEntered,openSettings,reviewScreenshot,THEMES,withoutTransitions}=require('./helpers');
 // Both sides of each layout breakpoint plus a phone, a desktop and an ultrawide screen.
 const sizes=[{width:360,height:740},{width:767,height:1024},{width:768,height:1024},{width:1023,height:768},{width:1024,height:768},{width:1920,height:1080},{width:3440,height:1440}];
 // Checks the page as it is in every theme; call withoutTransitions first.
@@ -71,10 +71,8 @@ for (const size of sizes) {
   await page.setViewportSize(size);
   await login(page, 'e2e_admin', {workspace: false});
   await withoutTransitions(page);
-  for (const [view, id] of [['overview', '#overviewNavBtn'], ['hosts', '#manageProfilesBtn'], ['files', '#fileTransferBtn'],
-   ['commands', '#commandLibraryBtn'], ['workspaces', '#workspaceNavBtn']]) {
-   const entry = size.width >= 768 ? id : view === 'overview' ? '.app-brand' : `.mobile-dock-item[data-mobile-view="${view}"]`;
-   await page.locator(entry).click();
+  for (const view of ['overview', 'hosts', 'files', 'commands', 'workspaces']) {
+   await openView(page, view);
    await expect(page.locator('body')).toHaveAttribute('data-primary-workspace', view);
    await pageEntered(page);
    await verifyThemes(page, `${view} ${size.width}`, size.width === 1920 && (theme => theme === 'glass' && picture(page, info, view)(theme)));

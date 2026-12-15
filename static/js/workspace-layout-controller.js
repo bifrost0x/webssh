@@ -28,6 +28,12 @@
         return 'mobile';
     }
 
+    // The layouts of the page decide where it names them; otherwise the width does.
+    function layoutMode(windowRef) {
+        return {phone: 'mobile', tablet: 'tablet', laptop: 'desktop', desktop: 'desktop'}[windowRef.FormFactor?.current()]
+            || breakpointForWidth(windowRef.innerWidth);
+    }
+
     function contextWidthBounds(viewportWidth) {
         const usableWidth = Number.isFinite(Number(viewportWidth))
             ? Number(viewportWidth)
@@ -74,13 +80,10 @@
             workspace: byId('workspace'),
             panel: byId('contextWorkspace'),
             resizer: byId('contextWorkspaceResizer'),
-            launcher: byId('contextWorkspaceLauncher'),
+            sessionMenu: byId('compactSessionMenuBtn'),
             close: byId('contextWorkspaceClose'),
             backdrop: byId('contextWorkspaceBackdrop'),
             tablist: byId('contextWorkspaceTabs'),
-            mobileMenu: documentRef.querySelector?.('.header-buttons')
-                || byId('headerButtons'),
-            mobileMenuToggle: byId('mobileMenuBtn'),
             tabs: {},
             panels: {},
         };
@@ -93,7 +96,6 @@
             !elements.workspace
             || !elements.panel
             || !elements.resizer
-            || !elements.launcher
             || !elements.close
             || !elements.tablist
             || CONTEXTS.some(name => !elements.tabs[name] || !elements.panels[name])
@@ -226,9 +228,7 @@
             elements.panel.setAttribute('aria-hidden', String(!panelOpen && mode !== 'desktop'));
             elements.tablist.setAttribute('aria-orientation', mode === 'desktop' ? 'vertical' : 'horizontal');
             elements.resizer.hidden = !panelOpen || mode !== 'desktop';
-            elements.launcher.hidden = panelOpen || mode === 'desktop';
             elements.close.hidden = !panelOpen;
-            elements.launcher.setAttribute('aria-expanded', String(panelOpen));
             elements.backdrop?.classList.toggle(
                 'visible',
                 panelOpen && mode !== 'desktop',
@@ -296,7 +296,7 @@
             contextEvent(previousContext);
             scheduleTerminalSync(true, PANEL_MOTION_MS);
             if (reason === 'user' || (reason === 'responsive' && focusedInside)) {
-                const target = mode === 'desktop' ? elements.tabs[lastContext] : elements.launcher;
+                const target = mode === 'desktop' ? elements.tabs[lastContext] : elements.sessionMenu;
                 target?.focus?.();
             }
             return true;
@@ -346,7 +346,7 @@
                     scheduleTerminalSync(true);
                 }
                 if (focusedInside) {
-                    const target = activeContext ? elements.tabs[activeContext] : elements.launcher;
+                    const target = activeContext ? elements.tabs[activeContext] : elements.sessionMenu;
                     target?.focus?.();
                 }
                 contextAvailabilityEvent(name);
@@ -371,17 +371,13 @@
         }
 
         function reconcile() {
-            const nextMode = breakpointForWidth(windowRef.innerWidth);
+            const nextMode = layoutMode(windowRef);
             const changed = mode !== null && nextMode !== mode;
             const previousMode = mode;
             mode = nextMode;
             applyContextWidth();
             if (changed && previousMode === 'desktop' && mode !== 'desktop' && activeContext) {
                 closeContext('responsive');
-            }
-            if (mode === 'desktop') {
-                elements.mobileMenu?.classList.remove('is-open');
-                elements.mobileMenuToggle?.setAttribute('aria-expanded', 'false');
             }
             render();
             scheduleTerminalSync(changed);
@@ -421,7 +417,8 @@
 
         function handleResizePointerMove(event) {
             if (resizePointerId === null || !Number.isFinite(Number(event.clientX))) return;
-            setContextWidth(windowRef.innerWidth - Number(event.clientX) - CONTEXT_RAIL_WIDTH, {
+            const rail = windowRef.FormFactor?.current() === 'laptop' ? 0 : CONTEXT_RAIL_WIDTH;
+            setContextWidth(windowRef.innerWidth - Number(event.clientX) - rail, {
                 widthMode: 'manual',
             });
             event.preventDefault?.();
@@ -478,7 +475,7 @@
         function init() {
             if (initialized) return reconcile();
             initialized = true;
-            mode = breakpointForWidth(windowRef.innerWidth);
+            mode = layoutMode(windowRef);
             try {
                 const stored = storage?.getItem?.(CONTEXT_STORAGE_KEY);
                 if (CONTEXTS.includes(stored)) lastContext = stored;
@@ -524,12 +521,6 @@
             });
             listen(elements.tablist, 'keydown', moveTabFocus);
             listen(windowRef, 'languageChanged', render);
-            listen(elements.launcher, 'click', () => {
-                const context = fallbackContext();
-                if (context && openContext(context, 'user')) {
-                    elements.tabs[context].focus?.();
-                }
-            });
             listen(elements.close, 'click', returnToTerminal);
             listen(elements.resizer, 'pointerdown', handleResizePointerDown);
             listen(elements.resizer, 'keydown', handleResizeKeydown);
@@ -550,6 +541,8 @@
                 if (event.key === 'Escape' && activeContext
                     && (mode !== 'desktop' || elements.panel.contains?.(event.target))) {
                     if (event.defaultPrevented) return;
+                    // Escape belongs to the open session menu first.
+                    if (documentRef.querySelector?.('#compactSessionMenu:popover-open')) return;
                     const foregroundModalOpen = Array.from(
                         documentRef.querySelectorAll?.('.modal.show') || []
                     ).some(modal => !modal.classList.contains('primary-workspace-view'));
@@ -563,6 +556,7 @@
             });
             listen(windowRef, 'resize', reconcile);
             listen(windowRef, 'orientationchange', reconcile);
+            listen(windowRef, 'form-factor-change', reconcile);
             listen(windowRef.visualViewport, 'resize', () => scheduleTerminalSync());
             mediaQueries.forEach(query => listen(query, 'change', reconcile));
             scheduleTerminalSync(true);

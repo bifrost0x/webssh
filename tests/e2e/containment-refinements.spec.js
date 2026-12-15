@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, reviewScreenshot} = require('./helpers');
+const {openView, login, reviewScreenshot} = require('./helpers');
 for (const width of [390, 768, 1024, 1440]) {
     test(`host cards, group labels and workspace controls fit at ${width}px`, async ({page}) => {
         await page.setViewportSize({width, height:900});
@@ -29,8 +29,9 @@ for (const width of [390, 768, 1024, 1440]) {
         }
         await expect(page.locator('#overviewHostList [data-host-id="long-a"] .od-host-name')).toContainText('long-host-');
         await reviewScreenshot(page, {path:test.info().outputPath(`overview-${width}.png`)});
-        await (width < 768 ? page.locator('[data-mobile-view="workspaces"]') : page.locator('#workspaceNavBtn')).click();
-        if (width >= 768) { await page.locator("#workspaceLayoutPicker > summary").click(); await page.locator('[data-layout="windows"]').click(); }
+        await openView(page, 'workspaces');
+        if (width >= 1024) { await page.locator("#workspaceLayoutPicker > summary").click(); await page.locator('[data-layout="windows"]').click(); }
+        else if (width >= 768) { await page.locator('#compactSessionMenuBtn').click(); await page.locator('[data-compact-layout="windows"]').click(); }
         const escaped = await page.locator('.session-tabs-row').evaluate(row => {
             const r = row.getBoundingClientRect();
             return [...row.querySelectorAll('button')].filter(button => {

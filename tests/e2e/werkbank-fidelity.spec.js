@@ -54,7 +54,8 @@ test.describe('touch host previews',()=>{
   // Measure once readiness has arrived; it updates the cards.
   await expect(page.locator('#overviewHostList .od-host[data-state="unknown"]')).toHaveCount(0);
   for(const selector of ['.od-connect','[data-key^="edit:"]']){
-   const box=await card.locator(selector).boundingBox();
+   // Read in one step: an update may replace the card between finding and measuring it.
+   const box=await page.evaluate(name=>{const {width,height}=document.querySelector(`#overviewHostList .od-host:not(.od-skeleton) ${name}`).getBoundingClientRect();return {width,height};},selector);
    expect(box.width).toBeGreaterThanOrEqual(44);
    expect(box.height).toBeGreaterThanOrEqual(44);
   }

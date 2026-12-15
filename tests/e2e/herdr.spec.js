@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {assertNoExternalRequests, editHost, login, openProfileManagement, csrfToken} = require('./helpers');
+const {openMore, assertNoExternalRequests, editHost, login, openProfileManagement, csrfToken} = require('./helpers');
 
 /** Serve the global settings from memory and record what the page writes. */
 async function mockSettings(page, values, answer = body => body) {
@@ -218,7 +218,7 @@ async function cleanUpHerdr(page, names) {
 
 async function openAgents(page) {
     // Phones reach the primary navigation through the More menu.
-    if (!await page.locator('#overviewNavBtn').isVisible()) await page.locator('#mobileMoreBtn').click();
+    if (!await page.locator('#overviewNavBtn').isVisible()) await openMore(page);
     await page.locator('#overviewNavBtn').click();
     const panel = page.locator('#odAgents');
     await expect(panel).toBeVisible();

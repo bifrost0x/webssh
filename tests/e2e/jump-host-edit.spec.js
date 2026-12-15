@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, answerConfirm, setPageTransport, reviewScreenshot} = require('./helpers');
+const {login, openQuickConnect, openProfileManagement, answerConfirm, setPageTransport, reviewScreenshot} = require('./helpers');
 async function openJumps(page) {
     await openProfileManagement(page);
     await page.locator('#profileManagementModal .connection-asset-nav [data-connection-asset="jump-hosts"]').click();
@@ -58,6 +58,8 @@ for (const width of [390, 1536]) {
     });
 }
 test('workspace quick connect names the action and preserves normal input focus', async ({page}) => {
+    // The rail of wide windows offers the connection; a laptop has it in its navigation.
+    await page.setViewportSize({width: 1440, height: 900});
     await login(page);
     const shortcut = page.locator('#workspaceRecentBtn');
     await expect(shortcut).toHaveAccessibleName('Connect');
@@ -114,7 +116,7 @@ test('editing a key-authenticated jump retains its key after refresh', async ({p
 });
 test('changing the jump host clears the password for the previous bastion', async ({page}) => {
     await login(page);
-    await page.locator('#workspaceRecentBtn').click();
+    await openQuickConnect(page);
     await page.locator('#connectionAdvancedSettings').evaluate(el => { el.open = true; });
     const id = await page.evaluate(() => JumpHostManager.jumpHosts[0].id);
     await page.locator('#jumpHostSelect').selectOption(id);
@@ -125,7 +127,7 @@ test('changing the jump host clears the password for the previous bastion', asyn
 
 test('managing jump hosts from the connection dialog leaves the dialog', async ({page}) => {
     await login(page);
-    await page.locator('#workspaceRecentBtn').click();
+    await openQuickConnect(page);
     await expect(page.locator('#connectionModal')).toHaveClass(/\bshow\b/);
     await page.locator('#connectionAdvancedSettings').evaluate(element => { element.open = true; });
     await page.locator('#connectionModal [data-connection-asset="jump-hosts"]').click();

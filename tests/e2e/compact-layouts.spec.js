@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement} = require('./helpers');
+const {openMore, login, openProfileManagement} = require('./helpers');
 
 const setLanguage = (page, language) => page.evaluate(value => window.i18n.setLanguage(value), language);
 
@@ -78,7 +78,7 @@ test.describe('landscape phone', () => {
     test.use({hasTouch: true, viewport: {width: 844, height: 390}});
     test('the More menu names its destinations', async ({page}) => {
         await login(page);
-        await page.locator('#mobileMoreBtn').click();
+        await openMore(page);
         await expect(page.locator('#overviewNavBtn span:not(.material-icons)')).toBeVisible();
         await expect(page.locator('#automationNavBtn span:not(.material-icons)')).toBeVisible();
     });

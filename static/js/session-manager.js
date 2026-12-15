@@ -871,7 +871,8 @@ const SessionManager = {
 
         document.getElementById('sessionTabs').appendChild(tab);
         this.scrollTabIntoView(requestId);
-        this.pendingConnections[requestId] = { host, username, port };
+        this.pendingConnections[requestId] = { host, username, port, label };
+        window.dispatchEvent?.(new CustomEvent('connection-pending-change'));
     },
 
     clearPendingConnection(requestId) {
@@ -883,6 +884,7 @@ const SessionManager = {
             tab.remove();
         }
         delete this.pendingConnections[requestId];
+        window.dispatchEvent?.(new CustomEvent('connection-pending-change'));
         if (shouldRestoreFocus) {
             const restoreFocus = () => {
                 if (this.getActiveSession()) {
@@ -962,8 +964,14 @@ const SessionManager = {
             labelEl.appendChild(hostSpan);
             labelEl.appendChild(userSpan);
         }
-        labelEl.title = this.sessionAddress(session);
+        labelEl.title = this.tabTitle(session);
         labelEl.closest?.('.session-tab')?.setAttribute('aria-label', this.tabAccessibleName(session));
+    },
+
+    // Address and key exchange; a laptop has no status bar that shows them.
+    tabTitle(session) {
+        const keyExchange = window.FormFactor?.current() === 'laptop' && this.keyExchangeStatus(session)?.label;
+        return [this.sessionAddress(session), keyExchange].filter(Boolean).join('\n');
     },
 
     // The tab's name for assistive technology; its actions run by key.
@@ -1013,7 +1021,10 @@ const SessionManager = {
     refreshPostQuantumLabels() {
         Object.values(this.sessions).forEach(session => {
             if (!session.postQuantum && !this.classicalKeyExchange(session)) return;
-            document.getElementById(`tab-${session.id}`)?.setAttribute('aria-label', this.tabAccessibleName(session));
+            const tab = document.getElementById(`tab-${session.id}`);
+            tab?.setAttribute('aria-label', this.tabAccessibleName(session));
+            const label = tab?.querySelector('.tab-label');
+            if (label) label.title = this.tabTitle(session);
         });
     },
 

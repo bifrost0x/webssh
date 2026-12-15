@@ -1,6 +1,9 @@
 const {test, expect} = require('playwright/test');
 const {login, openProfileManagement, panelsAtRest, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
+// On a tablet the column of the hosts takes 320 px of the window.
+const roomy = width => (width >= 768 && width < 1024 ? width - 320 : width) > 600;
+
 for (const width of [360, 390, 870, 1440, 3043]) {
     test(`Hosts keeps search and grouped actions reachable at ${width}px`, async ({page}, testInfo) => {
         await page.setViewportSize({width, height: width >= 1440 ? 662 : 844});
@@ -22,7 +25,7 @@ for (const width of [360, 390, 870, 1440, 3043]) {
         const newHostBox = await page.locator('#newProfileBtn').boundingBox();
         expect(Math.abs(newHostBox.y - searchBox.y)).toBeLessThanOrEqual(4);
         expect(newHostBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width);
-        if (width > 600) expect(Math.abs(actionsBox.y + actionsBox.height / 2 - searchBox.y - searchBox.height / 2)).toBeLessThanOrEqual(4);
+        if (roomy(width)) expect(Math.abs(actionsBox.y + actionsBox.height / 2 - searchBox.y - searchBox.height / 2)).toBeLessThanOrEqual(4);
         else expect(actionsBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
         const menus = actions.locator('.management-toolbar-menu');
         await expect(menus).toHaveCount(2);
@@ -103,7 +106,7 @@ for (const width of [360, 870, 3043]) {
         await expect(page.locator('#newProfileBtn')).toBeInViewport();
         const search = await page.locator('#profileSearchInput').boundingBox();
         const actions = await page.locator('#profileManagementView .management-panel-actions').boundingBox();
-        if (width > 600) expect(actions.x).toBeGreaterThanOrEqual(search.x + search.width);
+        if (roomy(width)) expect(actions.x).toBeGreaterThanOrEqual(search.x + search.width);
         else expect(actions.y).toBeGreaterThanOrEqual(search.y + search.height);
         await assertNoExternalRequests(page);
     });

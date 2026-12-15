@@ -22,7 +22,8 @@ async function connect(page, id, host) {
         window.socket.listeners('ssh_connected').forEach(listener => listener({session_id: id, host,
             port: 22, username: 'ops', client_request_id: `reconnect_${id}`}));
     }, {id, host});
-    await expect(page.locator(`#tab-${id}`)).toBeVisible();
+    // Phones keep the tabs in the list of open sessions.
+    await expect(page.locator(`#tab-${id}`)).toBeAttached();
 }
 async function nativePaste(page, text, selector = '#terminal-safe-one .xterm-helper-textarea') {
     await page.locator(selector).evaluate((element, text) => {

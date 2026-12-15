@@ -2207,11 +2207,9 @@ window.i18n.registerLocales({
         'sshErrors.postQuantumHint': "Sur les serveurs OpenSSH, il faut la version 9.9 ou plus récente avec mlkem768x25519-sha256 autorisé dans KexAlgorithms. OpenSSH 8.5 à 9.8 ne propose que sntrup761x25519-sha512@openssh.com, que WebSSH ne prend pas en charge. Pour vous connecter malgré tout, désactivez « Exiger l’échange de clés post-quantique » pour cet hôte, ou demandez à votre administrateur s’il est exigé pour tous les hôtes.",
         'sshErrors.reviewTrust': "Vérifier la confiance de l'hôte SSH",
         'navigation.primary': 'Navigation principale',
-        'navigation.toggleMenu': 'Afficher ou masquer le menu',
         'navigation.websshWorkspaces': 'Espaces de travail WebSSH',
         'navigation.sshWorkspaces': 'Espaces de travail SSH',
         'navigation.workspaces': 'Espaces de travail',
-        'navigation.terminal': 'Terminal',
         'navigation.more': 'Plus',
         'navigation.mobile': 'Navigation mobile',
         'terminal.showInput': 'Afficher la saisie de commande',
@@ -2226,8 +2224,6 @@ window.i18n.registerLocales({
         'workspace.closeTools': 'Fermer les outils de session',
         'workspace.noActiveSession': 'Aucune session active',
         'workspace.notActive': 'Inactif',
-        'workspace.openTools': 'Ouvrir les outils de session',
-        'workspace.tools': 'Outils',
         'workspace.resizeTools': 'Redimensionner les outils de session',
         'workspace.resizeToolsHint': 'Faites glisser pour redimensionner les outils de session',
         'workspace.sessionTools': 'Outils de session',
@@ -3768,6 +3764,15 @@ window.i18n.registerLocales({
         "supportReport.ready": "Aperçu prêt. Ajoutez séparément les étapes de reproduction lors du partage.",
         "supportReport.failed": "Le rapport n’a pas pu être généré. Réessayez.",
         "supportReport.copied": "Rapport copié.",
-        "supportReport.copyFailed": "Presse-papiers indisponible. Téléchargez le rapport."
+        "supportReport.copyFailed": "Presse-papiers indisponible. Téléchargez le rapport.",
+        "compact.back": "Retour",
+        "compact.showList": "Afficher la liste",
+        "compact.hideList": "Masquer la liste",
+        "compact.showSessions": "Afficher toutes les sessions",
+        "compact.connecting": "Connexion…",
+        "compact.sheetSize": "Modifier la taille des outils de session",
+        "compact.hostsKeys": "Hôtes et clés",
+        "compact.details": "Détails de {name}",
+        "compact.signIn": "Authentification"
     }
 });

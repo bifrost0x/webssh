@@ -56,7 +56,7 @@ function fixture(width = 1280) {
     const ids = [
         'workspace',
         'contextWorkspace',
-        'contextWorkspaceLauncher',
+        'compactSessionMenuBtn',
         'contextWorkspaceClose',
         'contextWorkspaceResizer',
         'contextWorkspaceBackdrop',
@@ -69,7 +69,6 @@ function fixture(width = 1280) {
         'contextCommandsPanel',
         'contextDiagnosticsPanel',
         'contextNotesPanel',
-        'mobileMenuBtn',
         'headerButtons',
     ];
     const elements = Object.fromEntries(ids.map(id => [id, element(id, documentRef)]));
@@ -182,14 +181,12 @@ test('desktop starts closed, opens the tool asked for and still allows dismissal
 
     assert.equal(controller.getState().activeContext, 'commands');
     assert.equal(state.elements.contextWorkspace.hidden, false);
-    assert.equal(state.elements.contextWorkspaceLauncher.hidden, true);
 
     state.elements.contextWorkspaceClose.dispatch('click');
 
     assert.equal(controller.getState().activeContext, null);
     assert.equal(state.elements.contextWorkspace.hidden, false);
     assert.equal(state.elements.contextWorkspace.getAttribute('aria-hidden'), 'false');
-    assert.equal(state.elements.contextWorkspaceLauncher.hidden, true);
     assert.equal(state.documentRef.activeElement, state.elements.contextCommandsTab);
 });
 
@@ -201,7 +198,6 @@ test('mobile starts with the context workspace closed to keep the terminal reach
 
     assert.equal(controller.getState().activeContext, null);
     assert.equal(state.elements.contextWorkspace.hidden, true);
-    assert.equal(state.elements.contextWorkspaceLauncher.hidden, false);
 });
 
 test('desktop promotes Files when the first SFTP-capable session becomes available', () => {
@@ -420,7 +416,6 @@ test('entering a compact breakpoint closes session tools so the terminal stays v
     assert.equal(controller.getState().mode, 'mobile');
     assert.equal(controller.getState().activeContext, null);
     assert.equal(state.elements.contextWorkspace.hidden, true);
-    assert.equal(state.elements.contextWorkspaceLauncher.hidden, false);
     assert.equal(state.elements.contextWorkspaceBackdrop.classList.contains('visible'), false);
     assert.ok(syncCalls.length > beforeResize);
     assert.equal(syncCalls.at(-1).force, true);
@@ -443,7 +438,7 @@ test('tab keyboard navigation skips disabled contexts and Escape closes mobile p
 
     state.listeners.get('document:keydown')?.({ key: 'Escape', preventDefault() {} });
     assert.equal(controller.getState().activeContext, null);
-    assert.equal(state.documentRef.activeElement, state.elements.contextWorkspaceLauncher);
+    assert.equal(state.documentRef.activeElement, state.elements.compactSessionMenuBtn);
 });
 
 test('app startup uses the layout controller instead of the legacy resize handle', () => {
@@ -494,7 +489,7 @@ test('shrinking the tool panel returns its focused editor to the visible launche
     state.documentRef.activeElement = editor;
     state.setWidth(390); controller.reconcile();
     assert.equal(controller.getState().activeContext, null);
-    assert.equal(state.documentRef.activeElement, state.elements.contextWorkspaceLauncher);
+    assert.equal(state.documentRef.activeElement, state.elements.compactSessionMenuBtn);
 });
 
 test('losing an active tool returns focus from its hidden panel to the replacement tab', () => {

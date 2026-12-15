@@ -1,0 +1,285 @@
+/* Layouts below 1440 px. js/form-factor.js names them on the page: phone and tablet
+   (data-compact) share the column, the dock and the terminal bar, a laptop keeps the
+   desktop views around a narrow navigation rail. Loaded last, after every view. */
+.compact-column, .compact-bar-button, .compact-only, .compact-more-title, .compact-dots, .context-sheet-handle, .mobile-app-dock, .mobile-session-summary, .mobile-key-row, .mobile-input-bar { display: none; }
+.compact-menu:not(:popover-open) { display: none; }
+
+html[data-compact] {
+    --compact-column: 100%;
+    --compact-dock: calc(60px + env(safe-area-inset-bottom));
+    --compact-gap: 12px;
+    --compact-radius: 14px;
+}
+html[data-form="tablet"] { --compact-column: 320px; }
+html[data-compact], html[data-compact] body.webssh-ui { width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+html[data-compact] body.webssh-ui { padding: 0; background: var(--ws2-canvas); }
+html[data-compact] body.webssh-ui [hidden] { display: none !important; }
+
+/* Column with the pages Hosts, one host and Sessions. */
+html[data-compact] .compact-column { display: flex; min-width: 0; min-height: 0; flex-direction: column; padding-top: env(safe-area-inset-top); background: var(--ws2-canvas); color: var(--ws2-text); }
+html[data-compact] .compact-head { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; min-height: 72px; padding: 14px 16px 8px; }
+html[data-compact] .compact-column[data-page="host"] .compact-head { display: none; }
+html[data-compact] body.webssh-ui :is(#compactTitle, .compact-more-title) { flex: 1; min-width: 0; margin: 0; color: var(--ws2-text); font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; outline: 0; }
+.compact-round, .compact-icon, .compact-row-action { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ws2-text-secondary); cursor: pointer; }
+.compact-round { background: var(--ws2-panel); color: var(--ws2-text); }
+.compact-round-primary { background: var(--ui-action-bg); color: var(--ui-action-fg); }
+.compact-text-button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ws2-accent); cursor: pointer; font-size: 16px; }
+.compact-text-button .material-icons { font-size: 20px; }
+html[data-compact] .compact-host-back { position: absolute; z-index: 2; margin: 8px; }
+html[data-compact] .compact-column:not([data-page="host"]) .compact-host-back { display: none; }
+.compact-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: 4px var(--compact-gap) 20px; overflow: hidden auto; overscroll-behavior: contain; list-style: none; }
+.compact-muted { padding: 12px; color: var(--ws2-text-secondary); }
+
+.compact-section { margin-top: 18px; }
+.compact-section:first-child { margin-top: 4px; }
+html[data-compact] .compact-section > h2 { margin: 0 0 6px; padding-inline: 6px; overflow: hidden; color: var(--ws2-text-secondary); font-size: 14px; font-weight: 600; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
+.compact-list { margin: 0; padding: 0; overflow: hidden; border-radius: var(--compact-radius); background: var(--ws2-surface); list-style: none; }
+.compact-row { display: flex; align-items: center; min-height: 62px; }
+.compact-row + .compact-row { border-top: 1px solid var(--ws2-border); }
+.compact-row-main { display: flex; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; min-height: 62px; padding: 8px 4px 8px 14px; border: 0; background: transparent; color: var(--ws2-text); cursor: pointer; font: inherit; text-align: start; }
+div.compact-row-main { cursor: default; }
+.compact-row-action { margin-inline-end: 4px; }
+.compact-row-main:active, .compact-session-open:active { background: var(--ws2-row-hover); }
+.compact-logo { display: inline-grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; }
+.compact-logo .host-platform-icon { width: var(--logo, 28px); height: var(--logo, 28px); flex-basis: var(--logo, 28px); margin: 0; font-size: var(--logo, 28px); line-height: 1; }
+.compact-copy { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; }
+.compact-copy > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compact-copy strong { font-size: 16px; font-weight: 600; }
+.compact-copy small { color: var(--ws2-text-secondary); font-size: 13px; }
+.compact-live, .compact-count { flex: 0 0 auto; color: var(--ws2-text-secondary); font-size: 13px; }
+.compact-live { display: inline-flex; align-items: center; gap: 6px; color: var(--ws2-success); }
+.compact-live::before { width: 8px; height: 8px; border-radius: 50%; background: currentColor; content: ''; }
+.compact-notice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-bottom: 16px; padding: 10px 14px; border: 0; border-radius: var(--compact-radius); background: color-mix(in srgb, var(--ws2-danger) 20%, var(--ws2-surface)); color: var(--ws2-text); cursor: pointer; font: inherit; font-size: 15px; text-align: start; }
+.compact-notice > span:nth-child(2) { flex: 1; min-width: 0; }
+.compact-empty { display: grid; justify-items: center; gap: 12px; padding: 48px 20px; color: var(--ws2-text-secondary); list-style: none; text-align: center; }
+.compact-empty :is(h2, p) { margin: 0; }
+.compact-empty h2 { color: var(--ws2-text); font-size: 20px; }
+
+/* One host. */
+.compact-host { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.compact-host-body { flex: 1 1 auto; min-height: 0; padding: 8px var(--compact-gap) 20px; overflow: hidden auto; overscroll-behavior: contain; }
+.compact-host-tools { display: flex; align-items: center; justify-content: flex-end; min-height: 44px; }
+.compact-icon[aria-pressed="true"] { color: var(--ws2-accent); }
+.compact-host-head { display: grid; justify-items: center; gap: 6px; padding: 4px 12px 14px; text-align: center; }
+.compact-host-head .compact-logo { --logo: 60px; width: 68px; height: 68px; }
+html[data-compact] .compact-host-head h2 { max-width: 100%; margin: 0; overflow-wrap: anywhere; font-size: 24px; font-weight: 700; }
+.compact-host-head p { max-width: 100%; margin: 0; overflow-wrap: anywhere; color: var(--ws2-text-secondary); font-family: var(--font-mono); font-size: 13px; }
+.compact-pill { flex: 0 0 auto; min-height: 44px; margin-inline-end: 10px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--ws2-panel); color: var(--ws2-accent); cursor: pointer; font-weight: 600; font-size: 14px; }
+.compact-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 14px; }
+.compact-facts > div + div { border-top: 1px solid var(--ws2-border); }
+.compact-facts dt { flex: 0 0 auto; color: var(--ws2-text-secondary); font-size: 15px; }
+.compact-facts dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 500; text-align: end; }
+.compact-cta { display: flex; flex: 0 0 auto; gap: 10px; padding: 10px var(--compact-gap) 12px; }
+.compact-cta button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; border-radius: var(--compact-radius); cursor: pointer; font-size: 16px; font-weight: 600; }
+.compact-cta-side { width: 60px; flex: 0 0 60px; background: var(--ws2-panel); color: var(--ws2-text); }
+.compact-cta-main { flex: 1; background: var(--ui-action-bg); color: var(--ui-action-fg); }
+
+/* Open sessions. */
+.compact-session { position: relative; margin-bottom: 14px; overflow: hidden; border: 1px solid var(--ws2-border); border-radius: var(--compact-radius); background: var(--term-background, var(--ws2-canvas)); touch-action: pan-y; }
+.compact-session[data-active] { border-color: var(--ws2-accent); }
+.compact-session-open { display: block; width: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; color: inherit; cursor: pointer; font: inherit; text-align: start; }
+.compact-session-head { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 52px 2px 12px; background: var(--ws2-surface); color: var(--ws2-text); }
+.compact-session-head .compact-logo { --logo: 24px; flex-basis: 26px; width: 26px; height: 26px; }
+.compact-session-head strong { min-width: 0; overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.compact-session-head small { flex: 0 0 auto; color: var(--ws2-text-secondary); font-size: 13px; }
+.compact-session-screen { display: block; height: 104px; padding: 10px 12px; overflow: hidden; color: var(--term-foreground, var(--ws2-text)); font: 12px/1.6 var(--font-mono); white-space: pre; }
+.compact-session .compact-row-action { position: absolute; top: 2px; right: 2px; margin: 0; }
+
+/* Dock. */
+html[data-compact] .mobile-app-dock { position: relative; z-index: 80; display: grid; flex: 0 0 auto; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; min-height: var(--compact-dock); padding: 4px 4px env(safe-area-inset-bottom); border-top: 1px solid var(--ws2-border); background: var(--ws2-surface); }
+html[data-compact] .mobile-dock-item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 52px; padding: 4px 2px; border: 0; border-radius: 10px; background: transparent; color: var(--ws2-text-secondary); cursor: pointer; font-size: 12px; font-weight: 500; line-height: 1.2; }
+html[data-compact] .mobile-dock-item::before { content: none; }
+html[data-compact] .mobile-dock-item .material-icons { font-size: 24px; }
+html[data-compact] .mobile-dock-item.active { background: transparent; color: var(--ws2-accent); }
+html[data-compact] .mobile-dock-item > span:nth-child(2) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-dock-count { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--ui-action-bg); color: var(--ui-action-fg); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+
+/* Header: the terminal bar, and the More page. */
+html[data-compact] body.webssh-ui .header { position: relative; z-index: 90; flex: 0 0 auto; height: auto; padding: 0; border: 0; background: var(--ws2-surface); backdrop-filter: none; }
+html[data-compact] body.webssh-ui .header-content { display: block; width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; }
+html[data-compact] body.webssh-ui :is(.app-brand, .shell-location, .session-tabs-row, .workspace-status-bar, .workspace-access-rail, .shell-groups) { display: none !important; }
+html[data-compact] body.webssh-ui .header-title-row { display: none; }
+html[data-compact] body.webssh-ui[data-compact-view="terminal"] .header-title-row { display: flex; align-items: center; gap: 2px; width: 100%; height: calc(56px + env(safe-area-inset-top)); min-height: 0; padding: env(safe-area-inset-top) max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left)); border-bottom: 1px solid var(--ws2-border); }
+html[data-compact] .compact-bar-button { display: inline-grid; flex: 0 0 44px; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ws2-text); cursor: pointer; }
+html[data-compact] .compact-bar-button:disabled { opacity: .4; cursor: default; }
+html[data-compact] .compact-bar-button:active { background: var(--ws2-row-hover); }
+html[data-compact] body.webssh-ui .mobile-session-summary { display: grid; flex: 1 1 auto; justify-items: start; align-content: center; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; height: 48px; min-height: 0; padding: 0 6px; border: 0; border-radius: 10px; background: transparent; color: var(--ws2-text); cursor: pointer; font: inherit; line-height: 1.25; text-align: start; }
+.mobile-session-summary > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-session-summary strong { font-size: 16px; font-weight: 600; }
+.mobile-session-summary small { display: flex; align-items: center; gap: 6px; color: var(--ws2-text-secondary); font-size: 13px; }
+.mobile-session-status { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--ws2-text-muted); }
+.mobile-session-summary[data-state="connected"] .mobile-session-status { background: var(--ws2-success); }
+.mobile-session-summary[data-state="disconnected"] .mobile-session-status { background: var(--ws2-danger); }
+.mobile-session-summary[data-state="connecting"] .mobile-session-status { animation: compact-wait 1s ease-in-out infinite alternate; }
+@keyframes compact-wait { to { opacity: .25; } }
+
+html[data-compact] body.webssh-ui .header-buttons:not(.is-open) { display: none; }
+html[data-compact] body.webssh-ui .header-buttons.is-open { position: fixed; inset: 0 auto var(--compact-dock) 0; z-index: 70; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 14px; width: var(--compact-column); max-width: none; max-height: none; min-height: 0; margin: 0; padding: calc(env(safe-area-inset-top) + 18px) var(--compact-gap) 20px; overflow: hidden auto; overscroll-behavior: contain; border: 0; border-radius: 0; background: var(--ws2-canvas); box-shadow: none; }
+html[data-compact] .is-open .compact-more-title { display: block; flex: 0 0 auto; padding-inline: 4px; }
+html[data-compact] body.webssh-ui .is-open :is(.header-divider, .shell-search-button, .shell-connect-button, .account-btn-header, .account-workspace-pulse, .account-divider, #workspaceNavBtn, #fileTransferBtn, #manageProfilesBtn) { display: none; }
+html[data-compact] body.webssh-ui .is-open :is(.account-selector, .account-dropdown-header) { display: contents; }
+html[data-compact] body.webssh-ui .is-open .account-profile-card { order: -1; display: flex; flex: 0 0 auto; align-items: center; gap: 14px; min-height: 64px; margin: 0; padding: 10px 14px; border: 0; border-radius: var(--compact-radius); background: var(--ws2-surface); }
+html[data-compact] body.webssh-ui .compact-more-title { order: -2; }
+html[data-compact] body.webssh-ui .is-open .global-navigation { position: static; display: flex; flex: 0 0 auto; flex-direction: column; align-items: stretch; gap: 0; width: auto; min-height: 0; margin: 0; overflow: hidden; border: 0; border-radius: var(--compact-radius); background: var(--ws2-surface); }
+html[data-compact] body.webssh-ui .is-open :is(.global-nav-item, .account-item) { position: relative; display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-start; gap: 16px; width: 100%; min-height: 56px; margin: 0; padding: 8px 14px; border: 0; border-radius: 0; background: var(--ws2-surface); color: var(--ws2-text); font-size: 16px; font-weight: 500; text-align: start; text-decoration: none; }
+html[data-compact] body.webssh-ui .is-open :is(.global-navigation, .global-nav-item)::after { display: none; }
+html[data-compact] body.webssh-ui .is-open :is(.global-nav-item, .account-item) > .material-icons:first-child { width: 24px; flex: 0 0 24px; color: var(--ws2-text-secondary); font-size: 24px; }
+html[data-compact] body.webssh-ui .is-open :is(.global-nav-item, .account-item) > span:nth-child(2) { display: block; flex: 1; min-width: 0; }
+html[data-compact] body.webssh-ui .is-open .global-nav-item:not(#overviewNavBtn) { border-top: 1px solid var(--ws2-border); }
+html[data-compact] body.webssh-ui .is-open .global-nav-item.active > span { color: var(--ws2-accent); }
+/* The account entries form one block: no gap between them, round ends. */
+html[data-compact] body.webssh-ui .is-open .account-item + .account-item { margin-top: -14px; border-top: 1px solid var(--ws2-border); }
+html[data-compact] body.webssh-ui .is-open #accountSettingsBtn { border-radius: var(--compact-radius) var(--compact-radius) 0 0; }
+html[data-compact] body.webssh-ui .is-open .account-item:has(+ .account-divider) { border-radius: 0 0 var(--compact-radius) var(--compact-radius); }
+html[data-compact] body.webssh-ui .is-open #logoutBtn { border-radius: var(--compact-radius); }
+html[data-compact] body.webssh-ui .is-open .account-version { margin: 0; text-align: center; }
+html[data-compact] #accountShortcutsBtn { display: none !important; }
+
+/* Session menu: from the lower edge on a phone, below its button on a tablet. */
+html[data-compact] .compact-menu { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 80dvh; margin: 0; padding: 10px var(--compact-gap) calc(12px + env(safe-area-inset-bottom)); overflow-y: auto; border: 0; border-radius: 20px 20px 0 0; background: var(--ws2-surface); color: var(--ws2-text); box-shadow: 0 -12px 40px color-mix(in srgb, var(--ui-shade) 40%, transparent); }
+html[data-form="tablet"] .compact-menu { inset: 56px 8px auto auto; width: 300px; padding: 6px; border: 1px solid var(--ws2-border); border-radius: var(--compact-radius); }
+html[data-compact] .compact-menu::backdrop { background: rgb(0 0 0 / 45%); }
+html[data-form="tablet"] .compact-menu::backdrop { background: transparent; }
+html[data-compact] .compact-menu > button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 10px; background: transparent; color: inherit; cursor: pointer; font-size: 16px; text-align: start; }
+html[data-form="tablet"] .compact-menu > button { min-height: 46px; }
+html[data-compact] .compact-menu > button:hover { background: var(--ws2-row-hover); }
+html[data-compact] .compact-menu > button:disabled { opacity: .4; cursor: default; }
+html[data-compact] .compact-menu .material-icons { color: var(--ws2-text-secondary); font-size: 22px; }
+html[data-compact] .compact-menu .compact-layouts { display: none; }
+html[data-form="tablet"] .compact-menu .compact-layouts { display: flex; gap: 4px; margin-bottom: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--ws2-border); }
+html[data-form="tablet"] .compact-layouts > button { display: grid; flex: 1; place-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
+html[data-form="tablet"] .compact-layouts > button[aria-pressed="true"] { background: color-mix(in srgb, var(--ws2-accent) 16%, var(--ws2-surface)); }
+html[data-form="tablet"] .compact-layouts > button[aria-pressed="true"] .material-icons { color: var(--ws2-accent); }
+html[data-compact] .compact-menu .is-danger, html[data-compact] .compact-menu .is-danger .material-icons { color: var(--ws2-danger); }
+
+/* Content. */
+html[data-compact] body.webssh-ui .main-content { order: 0; display: flex; flex: 1 1 auto; flex-direction: column; width: auto; min-width: 0; min-height: 0; margin: 0; background: var(--term-background); }
+html[data-compact] body.webssh-ui .primary-workspace-surface { flex: 1 1 auto; min-height: 0; padding-top: env(safe-area-inset-top); }
+html[data-compact] body.webssh-ui .main-content > .workspace { order: 0; flex: 1 1 auto; min-height: 0; }
+html[data-compact] body.webssh-ui .terminal-area { min-height: 0; height: 100%; padding: 0; background: var(--term-background); }
+html[data-compact] body.webssh-ui .session-bar { display: none !important; }
+html[data-compact] body.webssh-ui.compact-has-session .session-bar { order: 2; display: flex !important; flex: 0 0 auto; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--ws2-border); border-radius: 0; background: var(--ws2-surface); }
+html[data-compact] .mobile-key-row { display: flex; gap: 6px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+html[data-compact] .mobile-key-row button { display: grid; flex: 1 0 44px; place-items: center; height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: var(--ws2-panel); color: var(--ws2-text); cursor: pointer; font-size: 14px; font-weight: 600; touch-action: manipulation; }
+html[data-compact] .mobile-key-row button:disabled { opacity: .4; }
+html[data-compact] .mobile-key-row .material-icons { font-size: 20px; }
+html[data-compact] .mobile-key-row button:is(:active, [aria-pressed="true"], [aria-expanded="true"]) { border-color: var(--ws2-accent); background: color-mix(in srgb, var(--ws2-accent) 24%, var(--ws2-panel)); }
+/* A window this narrow with a mouse belongs to a computer, whose keyboard has these keys. */
+@media (pointer: fine) {
+    html[data-compact] .mobile-key-row [data-terminal-key] { display: none; }
+    html[data-compact] .mobile-key-row button { flex: 0 0 44px; }
+}
+html[data-compact] body.mobile-command-open .mobile-input-bar { display: flex; gap: 6px; width: 100%; }
+html[data-compact] .mobile-input-bar input { flex: 1; min-width: 0; min-height: 46px; padding: 10px 12px; border-radius: 10px; font-size: 16px; }
+html[data-compact] .mobile-input-bar .btn { display: inline-grid; flex: 0 0 46px; place-items: center; width: 46px; min-width: 46px; min-height: 46px; padding: 0; }
+html[data-compact] .compact-dots { position: relative; z-index: 2; order: 1; display: flex; flex: 0 0 auto; justify-content: center; gap: 8px; padding: 5px; }
+.compact-dots > span { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--term-foreground, var(--ws2-text)) 30%, transparent); }
+.compact-dots > [data-active] { background: var(--ws2-accent); }
+
+/* The main buttons of a phone sit at the lower edge, so messages appear below the bar. */
+html[data-form="phone"] .notification-container { top: calc(64px + env(safe-area-inset-top)); bottom: auto; }
+html[data-compact] body.webssh-ui .terminal-grid.split-1 .session-identity-bar { display: none; }
+html[data-compact] .session-command-tabs { padding: 10px var(--compact-gap); }
+html[data-compact] .session-command-controls { padding-top: 10px; }
+
+/* Phone. */
+html[data-form="phone"] body[data-compact-view="page"] :is(.header, .primary-workspace-surface, .main-content) { display: none; }
+html[data-form="phone"] body:is([data-compact-view="terminal"], [data-compact-view="view"], [data-compact-view="more"]) .compact-column,
+html[data-form="phone"] body[data-compact-view="terminal"]:not(.compact-terminal-empty) .mobile-app-dock,
+html[data-form="phone"] body[data-compact-view="more"] :is(.primary-workspace-surface, .main-content) { display: none; }
+html[data-form="phone"] body[data-compact-view="page"] .compact-column { flex: 1 1 auto; }
+html[data-form="phone"] body[data-compact-view="more"] .mobile-app-dock { margin-top: auto; }
+html[data-form="phone"] .terminal-grid { height: 100%; padding: 0; gap: 0; border: 0; border-radius: 0; }
+
+/* Session tools as a sheet above the lower edge. */
+html[data-form="phone"] body.webssh-ui .workspace.layout-mobile .context-workspace { position: fixed; inset: auto 0 0; z-index: 95; display: flex; flex-direction: column; width: 100%; max-width: none; height: 66dvh; padding-bottom: env(safe-area-inset-bottom); overflow: hidden; border: 0; border-radius: 20px 20px 0 0; background: var(--ws2-surface); box-shadow: 0 -12px 40px color-mix(in srgb, var(--ui-shade) 40%, transparent); transition: height var(--ui-slide), translate var(--ui-slide); animation: compact-sheet var(--ui-slide); }
+html[data-form="phone"] body.webssh-ui .workspace.layout-mobile .context-workspace.is-expanded { height: calc(100dvh - 56px - env(safe-area-inset-top)); }
+html[data-form="phone"] body.webssh-ui .workspace.layout-mobile .context-workspace.is-dragged { transition: none; }
+html[data-form="phone"] .workspace.layout-mobile .context-workspace-backdrop.visible { position: fixed; inset: 0; z-index: 94; display: block; border: 0; background: rgb(0 0 0 / 45%); opacity: 1; pointer-events: auto; }
+@keyframes compact-sheet { from { translate: 0 100%; } }
+html[data-form="phone"] .context-sheet-handle { position: relative; display: block; flex: 0 0 28px; width: 100%; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; }
+html[data-form="phone"] .context-sheet-handle::before { position: absolute; top: 11px; left: calc(50% - 20px); width: 40px; height: 5px; border-radius: 3px; background: var(--ws2-border-strong); content: ''; }
+html[data-form="phone"] body.webssh-ui .context-workspace-header { display: flex; flex: 0 0 auto; min-height: 0; padding: 0 var(--compact-gap) 8px; border: 0; background: transparent; }
+html[data-form="phone"] body.webssh-ui .context-workspace-tabs { display: flex; flex: 1; gap: 2px; min-width: 0; padding: 3px; border-radius: 12px; background: var(--ws2-canvas); }
+html[data-form="phone"] body.webssh-ui .context-workspace-tab { display: grid; flex: 1 1 auto; place-items: center; min-width: 0; min-height: 44px; padding: 4px 6px; border: 0; border-radius: 10px; font-size: 14px; }
+html[data-form="phone"] body.webssh-ui .context-workspace-tab::after { content: none; }
+html[data-form="phone"] body.webssh-ui .context-workspace-tab > .material-icons { display: none; }
+html[data-form="phone"] body.webssh-ui .context-workspace-tab > span:not(.material-icons) { position: static; display: block; width: auto; max-width: 100%; height: auto; margin: 0; overflow: hidden; clip: auto; clip-path: none; text-overflow: ellipsis; white-space: nowrap; }
+html[data-form="phone"] body.webssh-ui .context-workspace-tab[aria-selected="true"] { background: var(--ws2-panel); box-shadow: none; }
+html[data-form="phone"] body.webssh-ui .context-workspace-panels { flex: 1 1 auto; min-height: 0; }
+
+@media (max-height: 520px) {
+    html[data-form="phone"] .compact-head { min-height: 56px; padding-block: 6px; }
+    html[data-form="phone"] .compact-host-head { grid-template-columns: auto minmax(0, 1fr); justify-content: start; justify-items: start; column-gap: 14px; padding-bottom: 4px; text-align: start; }
+    html[data-form="phone"] .compact-host-head .compact-logo { --logo: 40px; grid-row: span 2; width: 44px; height: 44px; }
+    html[data-form="phone"] .compact-cta { padding-block: 6px; }
+    html[data-form="phone"] .compact-cta button { min-height: 44px; }
+    html[data-form="phone"] body.webssh-ui .workspace.layout-mobile .context-workspace { height: 84dvh; }
+}
+
+@media (max-width: 359px) {
+    html[data-form="phone"] body.webssh-ui .context-workspace-tab { padding-inline: 2px; font-size: 12px; }
+}
+
+/* Tablet. */
+html[data-form="tablet"] body.webssh-ui .workspace.layout-tablet .context-workspace { position: absolute; inset: 0 0 0 auto; width: min(440px, 100%); max-width: none; border-left: 1px solid var(--ws2-border); box-shadow: -12px 0 32px color-mix(in srgb, var(--ui-shade) 24%, transparent); }
+html[data-form="tablet"] body.webssh-ui .workspace.layout-tablet.context-open { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+html[data-form="tablet"] body.webssh-ui { padding-left: var(--compact-column); }
+html[data-form="tablet"] .compact-column { position: fixed; inset: 0 auto var(--compact-dock) 0; z-index: 60; width: var(--compact-column); border-right: 1px solid var(--ws2-border); }
+html[data-form="tablet"] .mobile-app-dock { position: fixed; inset: auto auto 0 0; width: var(--compact-column); border-right: 1px solid var(--ws2-border); }
+html[data-form="tablet"] body.webssh-ui .header-buttons.is-open { border-right: 1px solid var(--ws2-border); }
+html[data-form="tablet"] body.mobile-more-open .compact-column { visibility: hidden; }
+html[data-form="tablet"] body.webssh-ui.compact-column-hidden { padding-left: 0; }
+html[data-form="tablet"] body.compact-column-hidden:not(.mobile-more-open) :is(.compact-column, .mobile-app-dock) { display: none; }
+html[data-form="tablet"] .compact-row[data-active] { background: color-mix(in srgb, var(--ws2-accent) 16%, var(--ws2-surface)); }
+html[data-form="tablet"] .compact-live { font-size: 0; }
+@media (max-width: 1023px) {
+    html[data-form="tablet"] .webssh-ui #sftpFileManager.fm-workspace-mode .fm-workspace-header h2 { font-size: 20px; }
+}
+
+/* Laptop: navigation as a rail, sessions and tools in one row, no status bar. */
+html[data-form="laptop"] body.webssh-shell { --laptop-rail: 56px; --shell-header-height: 0px; padding-left: var(--laptop-rail); }
+html[data-form="laptop"] body.webssh-shell[data-primary-workspace="workspaces"] { --access-rail: var(--laptop-rail); --shell-header-height: 44px; --shell-status-height: 0px; --hosts-edge: 0px; }
+html[data-form="laptop"] body.webssh-shell:not(.hosts-collapsed)[data-primary-workspace="workspaces"]:has(.shell-groups:not([hidden])) { --hosts-edge: 208px; }
+html[data-form="laptop"] body.webssh-shell .header { position: static; z-index: auto; border-bottom: 0; backdrop-filter: none; }
+html[data-form="laptop"] body.webssh-shell .header-content { position: fixed; inset: 0 auto 0 0; z-index: 110; display: flex; flex-direction: column; align-items: center; gap: 8px; width: var(--laptop-rail); height: auto; margin: 0; padding: 8px 0; border-right: 1px solid var(--ws2-border); background: inherit; }
+html[data-form="laptop"] body.webssh-shell .header-title-row { height: 40px; }
+html[data-form="laptop"] body.webssh-shell :is(.brand-wordmark, .header-divider) { display: none; }
+html[data-form="laptop"] body.webssh-shell .header-buttons { flex: 1 1 auto; flex-direction: column; gap: 6px; width: 100%; min-height: 0; }
+html[data-form="laptop"] body.webssh-shell .global-navigation { flex: 1 1 auto; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-height: 0; }
+html[data-form="laptop"] body.webssh-shell .global-nav-item { flex: 0 0 44px; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 10px; }
+html[data-form="laptop"] body.webssh-shell .global-nav-item.active { background: color-mix(in srgb, var(--ws2-accent) 16%, var(--ws2-surface)); }
+html[data-form="laptop"] body.webssh-shell :is(.global-navigation, .global-nav-item)::after { display: none; }
+html[data-form="laptop"] body.webssh-shell :is(.global-nav-item, .shell-connect-button) > span:not(.material-icons) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-form="laptop"] body.webssh-shell :is(.shell-search-button, .shell-connect-button, .account-btn-header) { justify-content: center; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 10px; }
+html[data-form="laptop"] body.webssh-shell :is(.shell-search-button span:not(.material-icons), .shell-search-button kbd, .account-name, .account-caret) { display: none; }
+html[data-form="laptop"] body.webssh-shell .account-selector { position: relative; }
+html[data-form="laptop"] body.webssh-shell .account-dropdown-header { top: auto; right: auto; bottom: 0; left: calc(100% + 12px); max-height: calc(100dvh - 16px); }
+html[data-form="laptop"] body.webssh-shell[data-primary-workspace="workspaces"] .main-content { margin-left: var(--hosts-edge); }
+html[data-form="laptop"] body.webssh-shell[data-primary-workspace="workspaces"] .session-tabs-row { margin-left: max(var(--hosts-edge), 88px); padding-right: 172px; }
+html[data-form="laptop"] body.webssh-shell[data-primary-workspace="workspaces"] .workspace-access-rail { inset: 0 auto auto var(--laptop-rail); z-index: 103; flex-direction: row; gap: 0; width: 88px; height: 44px; padding: 2px 4px; border: 0; border-bottom: 1px solid var(--ws2-border); background: var(--ws2-surface); }
+html[data-form="laptop"] body.webssh-shell .workspace-access-button { width: 40px; min-height: 40px; padding: 0; border-radius: 8px; }
+html[data-form="laptop"] body.webssh-shell .workspace-access-button::before { content: none; }
+html[data-form="laptop"] body.webssh-shell .workspace-access-button > span:not(.material-icons) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-form="laptop"] body.webssh-shell :is(#workspaceRecentBtn, .workspace-access-settings) { display: none; }
+html[data-form="laptop"] body.webssh-ui .workspace.layout-desktop, html[data-form="laptop"] body.webssh-ui .workspace.layout-desktop.context-open { --workspace-tool-rail: 0px; grid-template-columns: minmax(0, 1fr) 0; }
+html[data-form="laptop"] body.webssh-ui .workspace.layout-desktop .context-workspace-header { position: fixed; inset: 0 0 auto auto; z-index: 104; flex-direction: row; gap: 0; width: 172px; height: 44px; padding: 2px 4px; border: 0; border-bottom: 1px solid var(--ws2-border); }
+html[data-form="laptop"] body.webssh-ui .workspace.layout-desktop .context-workspace-tabs { flex-direction: row; gap: 0; width: auto; }
+html[data-form="laptop"] body.webssh-ui .workspace.layout-desktop .context-workspace-tab { width: 40px; min-height: 40px; padding: 0; border-radius: 8px; justify-content: center; }
+html[data-form="laptop"] body.webssh-ui .workspace.layout-desktop .context-workspace-tab::before { content: none; }
+html[data-form="laptop"] body.webssh-ui .workspace.layout-desktop .context-workspace-tab .material-icons { font-size: 21px; }
+html[data-form="laptop"] body.webssh-ui .workspace.layout-desktop .context-workspace-tab > span:not(.material-icons) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-form="laptop"] body.webssh-ui .workspace.layout-desktop .context-workspace-close { display: none; }
+html[data-form="laptop"] body.webssh-ui[data-primary-workspace="workspaces"]:has(.workspace.layout-desktop) .notification-container { top: 56px; right: 16px; }
+html[data-form="laptop"] body.webssh-shell .workspace-status-bar { position: fixed; inset: auto auto 148px 0; z-index: 111; display: grid; place-items: center; width: var(--laptop-rail); height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; }
+html[data-form="laptop"] body.webssh-shell .workspace-status-bar > :not(#workspaceStatusTransfers) { display: none; }
+html[data-form="laptop"] body.webssh-shell #workspaceStatusTransfers { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 10px; }
+html[data-form="laptop"] body.webssh-shell #workspaceStatusTransfers .material-icons { font-size: 22px; }
+html[data-form="laptop"] body.webssh-shell #workspaceStatusTransfers > span:nth-child(2), html[data-form="laptop"] #workspaceStatusTransferState { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-form="laptop"] body.webssh-shell #workspaceStatusTransferCount { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--ws2-panel); color: var(--ws2-text); font-size: 11px; line-height: 16px; text-align: center; }
+html[data-form="laptop"] body.webssh-shell .workspace-layout-picker > summary > span:nth-child(n + 2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-form="phone"] body.webssh-ui .workspace.layout-mobile .context-workspace { transition: none; animation: none; }
+    .mobile-session-summary[data-state="connecting"] .mobile-session-status { animation: none; }
+}

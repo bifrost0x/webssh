@@ -562,7 +562,8 @@ for (const zones of [['left', 'right'], ['top-left', 'top-right', 'bottom-left',
         await page.locator('#contextWorkspaceResizer').press('End');
         await expect.poll(async () => (await box(desktop)).width).toBe(overlayWidth);
         await assertGeometry();
-        await page.locator('#contextWorkspaceClose').click();
+        // On a laptop the button of the open tool closes it.
+        await page.locator('#contextNotesTab').click();
         for (const frame of await page.locator('.ws-window').all()) await expect(frame).toBeInViewport({ratio: 1});
         expect(await page.evaluate(() => window.__windowEvents.filter(e => e.event === 'ssh_disconnect'))).toEqual([]);
         for (const index of zones.keys()) await expect(page.locator(`#terminal-win-snap-${index} .xterm`)).toHaveCount(1);

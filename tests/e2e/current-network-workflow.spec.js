@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests,csrfToken,reviewScreenshot}=require('./helpers');
+const {openView, showOverview, login,assertNoExternalRequests,csrfToken,reviewScreenshot}=require('./helpers');
 const layout=async(page,value)=>{const response=await page.request.post('/api/account/preferences',{data:{overview_layout:value},headers:{'X-CSRFToken':await csrfToken(page)}});expect(response.ok()).toBe(true);};
 let classic=false;
 test.afterEach(async({page})=>{if(classic){classic=false;await layout(page,'dashboard');}});
@@ -8,6 +8,7 @@ for(const width of [360,870,1440]) test(`current network arrangement remains ope
  await login(page,'e2e_admin',{workspace:false});
  // Group arrangement lives in the classic overview layout.
  await layout(page,'classic');classic=true;await page.reload();await page.waitForFunction(()=>ProfileManager.profilesLoaded);
+ await showOverview(page);
  await page.evaluate(()=>ProfileManager.setProfiles(['Alpha','Beta','Gamma'].map(group=>({id:group,name:group+' host',group,host:'example.test'}))));
  await page.locator('#overviewArrangeGroups').click();
  const groups=page.locator('#overviewHosts .overview-host-group');
@@ -22,7 +23,7 @@ for(const width of [360,870,1440]) test(`current network arrangement remains ope
  await page.locator('#overviewArrangeGroups').click();
  await expect(page.locator('.overview-group-controls')).toHaveCount(0);
  if(width===360){
-  await page.locator('.mobile-dock-item[data-mobile-view="hosts"]').click();
+  await openView(page,'hosts');
   await expect(page.locator('#profileManagementModal .management-resource-title')).toBeHidden();
   await expect(page.locator('#profileManagementModal [data-connection-asset="keys"]')).toBeInViewport();
   await reviewScreenshot(page, {path:testInfo.outputPath('hosts-short.png'),animations:'disabled'});

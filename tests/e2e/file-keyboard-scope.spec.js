@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, reviewScreenshot} = require('./helpers');
+const {openSessionTools, login, reviewScreenshot} = require('./helpers');
 for (const width of [390, 1536]) test(`file shortcuts stay inside the focused file area at ${width}`, async ({page}) => {
     await page.setViewportSize({width,height:900});
     await login(page);
@@ -29,7 +29,7 @@ for (const width of [390, 1536]) test(`file shortcuts stay inside the focused fi
     expect(await page.evaluate(() => window.fileShortcutCalls)).toEqual([]);
 });
 
-test('resizing the right notes tool preserves text and returns focus to its launcher', async ({page}, testInfo) => {
+test('resizing the right notes tool preserves text and returns focus to the session menu', async ({page}, testInfo) => {
     await page.setViewportSize({width:1536,height:900});
     await login(page);
     await page.evaluate(() => {
@@ -42,9 +42,8 @@ test('resizing the right notes tool preserves text and returns focus to its laun
     });
     await page.locator('#sessionNotepad').fill('Retain this note across the breakpoint');
     await page.setViewportSize({width:390,height:850});
-    await expect(page.locator('#contextWorkspaceLauncher')).toBeFocused();
-    await expect(page.locator('#contextWorkspaceLauncher')).toBeVisible();
-    await page.locator('#contextWorkspaceLauncher').click();
+    await expect(page.locator('#compactSessionMenuBtn')).toBeFocused();
+    await openSessionTools(page);
     await expect(page.locator('#sessionNotepad')).toBeVisible();
     await expect(page.locator('#sessionNotepad')).toHaveValue('Retain this note across the breakpoint');
     await expect(page.locator('#notepadSaveStatus')).toHaveText('Saved');

@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,reviewScreenshot}=require('./helpers');
+const {openMore, login,reviewScreenshot}=require('./helpers');
 
 test('failed landing preference saves recover and successful changes survive login',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});
@@ -23,9 +23,9 @@ test('wide and narrow arrangements survive workspace landing and independent res
  await page.setViewportSize({width:390,height:800});await expect(target).toHaveCSS('transform','none');await move();await move();const narrow=await target.getAttribute('style');expect(narrow).not.toBe(wide);
  await page.keyboard.press('Escape');await page.goto('/settings#preferences');await page.locator('#settingsStartPage').selectOption('workspaces');await expect(page.locator('#settingsStartPage')).toHaveAttribute('data-saved','workspaces');
  await page.goto('/');await expect(page.locator('body')).toHaveAttribute('data-primary-workspace','workspaces');
- await page.locator('#mobileMoreBtn').click();await page.locator('#overviewNavBtn').click();await open();await expect(target).toHaveAttribute('style',narrow);
+ await openMore(page);await page.locator('#overviewNavBtn').click();await open();await expect(target).toHaveAttribute('style',narrow);
  await page.setViewportSize({width:3440,height:1000});await expect(target).toHaveAttribute('style',wide);await pane.getByRole('button',{name:'Reset arrangement',exact:true}).click();await expect(target).toHaveCSS('transform','none');
  await page.setViewportSize({width:390,height:800});await expect(target).toHaveAttribute('style',narrow);await reviewScreenshot(page, {path:info.outputPath('narrow-arrangement.png')});
- await page.reload();await page.waitForFunction(()=>ProfileManager.profilesLoaded);await page.locator('#mobileMoreBtn').click();await page.locator('#overviewNavBtn').click();await open();await expect(target).toHaveAttribute('style',narrow);expect(await page.evaluate(()=>ProfileManager.profiles.length)).toBe(hostCount);
+ await page.reload();await page.waitForFunction(()=>ProfileManager.profilesLoaded);await openMore(page);await page.locator('#overviewNavBtn').click();await open();await expect(target).toHaveAttribute('style',narrow);expect(await page.evaluate(()=>ProfileManager.profiles.length)).toBe(hostCount);
  await page.keyboard.press('Escape');await page.goto('/settings#preferences');await page.locator('#settingsStartPage').selectOption('overview');await expect(page.locator('#settingsStartPage')).toHaveAttribute('data-saved','overview');
 });

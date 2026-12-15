@@ -4,6 +4,7 @@ const {
     installSshConnectTrap,
     login,
     sshAttempts,
+    openQuickConnect,
 } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
@@ -14,10 +15,6 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => {
     await assertNoExternalRequests(page);
 });
-
-async function openQuickConnect(page) {
-    await page.locator('#newTabBtn').click();
-}
 
 test('empty recent history leaves advanced settings in the compact secondary column', async ({ page }) => {
     await openQuickConnect(page);

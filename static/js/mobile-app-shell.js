@@ -1,4 +1,6 @@
-/* Mobile-first application shell for the existing WebSSH workspaces. */
+/* Navigation of phones and tablets: the column with hosts and sessions, the dock
+   and the bar above the terminal. A phone shows one of them at a time, a tablet
+   shows the column beside the content. */
 (function(root, factory) {
     const api = factory();
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -6,20 +8,11 @@
 }(typeof window !== 'undefined' ? window : globalThis, function() {
     'use strict';
 
-    const VIEW_TARGETS = Object.freeze({
-        workspaces: 'workspaceNavBtn',
-        hosts: 'manageProfilesBtn',
-        files: 'fileTransferBtn',
-        commands: 'commandLibraryBtn',
-    });
-    const SESSION_TOOL_TARGETS = Object.freeze({
-        'session-files': {context: 'files', targetId: 'contextFilesTab'},
-        'session-commands': {context: 'commands', targetId: 'contextCommandsTab'},
-        'session-diagnostics': {
-            context: 'diagnostics',
-            targetId: 'contextDiagnosticsTab',
-        },
-    });
+    const LIST_PAGES = Object.freeze(['hosts', 'sessions']);
+    // Actions of the session menu that need an open session.
+    const SESSION_ACTIONS = Object.freeze([
+        'mobileBroadcastAction', 'mobileSearchAction', 'mobileTranscriptAction', 'compactReconnectAction', 'compactCloseAction',
+    ]);
 
     function createController(options = {}) {
         const windowRef = options.window || window;
@@ -27,370 +20,406 @@
         const sessionManager = options.sessionManager || windowRef.SessionManager;
         const terminalManager = options.terminalManager || windowRef.TerminalManager;
         const byId = id => documentRef.getElementById(id);
+        const body = documentRef.body;
         const elements = {
-            body: documentRef.body,
             headerButtons: byId('headerButtons'),
-            menuButton: byId('mobileMenuBtn'),
-            menuBackdrop: byId('mobileMenuBackdrop'),
             moreButton: byId('mobileMoreBtn'),
             commandToggle: byId('mobileCommandToggle'),
-            commandClose: byId('mobileInputCloseBtn'),
             mobileInput: byId('mobileInput'),
             sessionSummary: byId('mobileSessionSummary'),
             sessionSummaryLabel: byId('mobileSessionSummaryLabel'),
-            sessionStatus: documentRef.querySelector?.('.mobile-session-status'),
+            sessionSummaryState: byId('mobileSessionSummaryState'),
+            column: byId('compactColumn'),
+            title: byId('compactTitle'),
+            host: byId('compactHost'),
+            hosts: byId('compactHosts'),
+            sessions: byId('compactSessions'),
+            search: byId('compactSearch'),
+            add: byId('compactAdd'),
+            back: byId('compactBack'),
+            files: byId('compactFiles'),
+            commands: byId('compactCommands'),
+            menu: byId('compactSessionMenu'),
+            dots: byId('compactDots'),
+            count: byId('compactSessionCount'),
             dockItems: Array.from(documentRef.querySelectorAll?.('[data-mobile-view]') || []),
-            modalBackground: [
-                documentRef.querySelector?.('.header-title-row'),
-                documentRef.querySelector?.('.session-tabs-row'),
-                byId('primaryWorkspaceSurface'),
-                documentRef.querySelector?.('.main-content'),
-                byId('workspaceStatusBar'),
-                byId('mobileCommandToggle'),
-                byId('mobileAppDock'),
-            ].filter(Boolean),
         };
         const listeners = [];
-        const backgroundState = new Map();
         let initialized = false;
         let commandOpen = false;
         let moreOpen = false;
-        let moreReturnFocus = null;
-        let primaryView = elements.body?.dataset?.primaryWorkspace || 'workspaces';
-        let activeContext = null;
+        let columnHidden = false;
+        let overviewRequested = false;
+        let primaryView = body?.dataset?.primaryWorkspace || 'workspaces';
+        // The page of the column; a phone shows it in place of the content.
+        let page = primaryView === 'workspaces' ? 'sessions' : 'hosts';
+        let pageShown = true;
+        let hostId = null;
+        let listPage = page;
+        let shownView = null;
+        let pending = 0;
 
-        function listen(target, name, listener) {
-            target?.addEventListener?.(name, listener);
-            listeners.push(() => target?.removeEventListener?.(name, listener));
+        const hostList = windowRef.CompactHosts?.create({
+            window: windowRef, sessionManager, list: elements.hosts, page: elements.host,
+            showHost: id => showPage('host', {host: id}),
+            showList: () => showPage('hosts'),
+            openOverview: () => byId('overviewNavBtn')?.click(),
+            showWorkspaces: () => windowRef.primaryWorkspaceController?.showWorkspaces(),
+        });
+        const sessionList = windowRef.CompactSessions?.create({
+            window: windowRef, sessionManager, terminalManager, list: elements.sessions,
+            openSession: id => {
+                windowRef.primaryWorkspaceController?.showWorkspaces();
+                sessionManager.switchSession(id);
+            },
+            connect: () => windowRef.openDefaultConnectionModal?.(),
+        });
+
+        function listen(target, name, listener, capture = false) {
+            target?.addEventListener?.(name, listener, capture);
+            listeners.push(() => target?.removeEventListener?.(name, listener, capture));
         }
 
-        function isPhone() {
-            return windowRef.matchMedia?.(
-                '(max-width: 767px), (max-height: 520px) and (pointer: coarse)'
-            ).matches
-                ?? windowRef.innerWidth < 768;
-        }
-
-        function translate(key, fallback) {
-            return windowRef.i18n?.t?.(key, fallback) ?? fallback;
-        }
+        const form = () => windowRef.FormFactor?.current() || 'desktop';
+        const isPhone = () => form() === 'phone';
+        const isCompact = () => windowRef.FormFactor?.isCompact() === true;
+        const translate = (key, fallback) => windowRef.i18n?.t?.(key, fallback) ?? fallback;
+        const workspaceSession = () => sessionManager?.getWorkspaceSession?.() || sessionManager?.getActiveSession?.();
+        const pendingConnection = () => Object.values(sessionManager?.pendingConnections || {})[0];
 
         function scheduleTerminalFit() {
             windowRef.requestAnimationFrame?.(() => {
                 terminalManager?.fitAndSyncVisibleTerminals?.({
                     socket: windowRef.socket,
-                    isConnected: sessionId => Boolean(
-                        sessionManager?.getSession?.(sessionId)?.connected
-                    ),
+                    isConnected: sessionId => Boolean(sessionManager?.getSession?.(sessionId)?.connected),
                     force: true,
                 });
             });
         }
 
-        function renderDockSelection() {
-            const sessionView = activeContext ? `session-${activeContext}` : null;
-            const contextHasDockItem = elements.dockItems.some(
-                button => button.dataset.mobileView === sessionView,
-            );
+        // What fills the window: a page of the column, the More page, the terminal
+        // or one of the other views.
+        function currentView() {
+            if (!isCompact()) return null;
+            if (isPhone() && moreOpen) return 'more';
+            if (isPhone() && pageShown) return 'page';
+            return primaryView === 'workspaces' ? 'terminal' : 'view';
+        }
+
+        function renderColumn() {
+            if (!isCompact()) return;
+            if (page === 'host' && hostList && !hostList.renderHost(hostId)) page = 'hosts';
+            if (page === 'hosts') hostList?.renderList();
+            if (page === 'sessions') sessionList?.render();
+        }
+
+        function renderDock() {
+            const view = currentView();
+            const shownPage = page === 'host' ? 'hosts' : page;
             elements.dockItems.forEach(button => {
-                const view = button.dataset.mobileView;
-                let selected = false;
-                if (view === 'more') {
-                    selected = moreOpen;
-                } else if (SESSION_TOOL_TARGETS[view]) {
-                    selected = primaryView === 'workspaces' && sessionView === view;
-                } else {
-                    selected = primaryView === view && (view !== 'workspaces' || !contextHasDockItem);
-                }
+                const name = button.dataset.mobileView;
+                let selected;
+                if (name === 'more') selected = moreOpen || (view === 'view' && primaryView !== 'files' && isPhone());
+                else if (name === 'files') selected = !moreOpen && view !== 'page' && primaryView === 'files';
+                else selected = !moreOpen && name === shownPage && (view === 'page' || (!isPhone() && primaryView !== 'files'));
                 button.classList.toggle('active', selected);
                 if (selected) button.setAttribute('aria-current', 'page');
                 else button.removeAttribute('aria-current');
             });
         }
 
-        function syncSessionToolAvailability() {
-            const interactiveSessionId = sessionManager?.getActiveSession?.();
-            const workspaceSessionId = sessionManager?.getWorkspaceSession?.()
-                || interactiveSessionId;
-            Object.entries(SESSION_TOOL_TARGETS).forEach(([view, config]) => {
-                const button = elements.dockItems.find(
-                    item => item.dataset.mobileView === view,
-                );
-                const tab = byId(config.targetId);
-                const hasSession = view === 'session-commands'
-                    ? Boolean(interactiveSessionId)
-                    : Boolean(workspaceSessionId);
-                const available = Boolean(
-                    hasSession
-                    && tab
-                    && !tab.disabled
-                    && tab.getAttribute?.('aria-disabled') !== 'true',
-                );
-                if (!button) return;
-                button.disabled = !available;
-                button.setAttribute('aria-disabled', String(!available));
-            });
+        function render() {
+            const view = currentView();
+            if (view) body.dataset.compactView = view;
+            else delete body.dataset.compactView;
+            const tabletTerminal = view === 'terminal' && !isPhone();
+            body.classList.toggle('compact-column-hidden', tabletTerminal && columnHidden);
+            if (elements.column) {
+                elements.column.hidden = !view;
+                elements.column.dataset.page = page;
+            }
+            if (elements.host) elements.host.hidden = page !== 'host';
+            if (elements.hosts) elements.hosts.hidden = page !== 'hosts';
+            if (elements.sessions) elements.sessions.hidden = page !== 'sessions';
+            if (elements.search) elements.search.hidden = page === 'sessions';
+            if (elements.title) {
+                const key = page === 'sessions' ? 'account.sessions' : 'connectionAssets.hosts';
+                elements.title.dataset.i18n = key;
+                elements.title.textContent = translate(key, page === 'sessions' ? 'Sessions' : 'Hosts');
+            }
+            if (elements.add) {
+                const [key, fallback] = page === 'sessions' ? ['connection.newConnection', 'Quick Connect'] : ['profiles.newHost', 'New host'];
+                elements.add.dataset.i18nAriaLabel = key;
+                elements.add.setAttribute('aria-label', translate(key, fallback));
+            }
+            if (elements.back) {
+                const [key, fallback, glyph] = !tabletTerminal ? ['compact.back', 'Back', 'arrow_back_ios_new']
+                    : columnHidden ? ['compact.showList', 'Show list', 'menu'] : ['compact.hideList', 'Hide list', 'menu_open'];
+                elements.back.dataset.i18nAriaLabel = key;
+                elements.back.setAttribute('aria-label', translate(key, fallback));
+                elements.back.firstElementChild.textContent = glyph;
+            }
+            sessionList?.setVisible(Boolean(view) && page === 'sessions' && (view === 'page' || !isPhone()) && !moreOpen);
+            renderDock();
+            if (view !== shownView) {
+                shownView = view;
+                if (view === 'terminal') scheduleTerminalFit();
+            }
+        }
+
+        function showPage(next, {host = null} = {}) {
+            const focusWasInside = elements.column?.contains(documentRef.activeElement)
+                || !LIST_PAGES.includes(next);
+            page = next;
+            pageShown = true;
+            hostId = host;
+            if (LIST_PAGES.includes(next)) listPage = next;
+            setMoreOpen(false, {restoreFocus: false});
+            setCommandOpen(false);
+            renderColumn();
+            render();
+            if (focusWasInside && elements.column && !elements.column.contains(documentRef.activeElement)) {
+                (page === 'host' ? byId('compactHostBack') : elements.title)?.focus({preventScroll: true});
+            }
+        }
+
+        function showContent() {
+            pageShown = false;
+            render();
+        }
+
+        function renderDots(ids, active) {
+            if (!elements.dots) return;
+            elements.dots.hidden = ids.length < 2;
+            elements.dots.replaceChildren(...(ids.length < 2 ? [] : ids.map(id => {
+                const dot = documentRef.createElement('span');
+                dot.toggleAttribute('data-active', id === active);
+                return dot;
+            })));
         }
 
         function updateSessionSummary() {
-            const interactiveSessionId = sessionManager?.getActiveSession?.();
-            const sessionId = sessionManager?.getWorkspaceSession?.()
-                || interactiveSessionId;
+            const sessionId = workspaceSession();
             const session = sessionId ? sessionManager?.getSession?.(sessionId) : null;
-            const connected = Boolean(session?.connected);
-            const label = session
-                ? sessionManager?.getDisplayLabel?.(
-                    sessionId,
-                    session.username,
-                    session.host,
-                ) || session.displayName || session.host || sessionId
-                : translate('connection.newConnection', 'Quick Connect');
+            const waiting = pendingConnection();
+            const connected = Boolean(!waiting && session?.connected && windowRef.socket?.connected !== false);
+            const label = waiting ? waiting.label
+                : session ? sessionManager.getDisplayLabel(sessionId, session.username, session.host)
+                    : translate('connection.newConnection', 'Quick Connect');
+            const state = waiting ? translate('compact.connecting', 'Connecting…')
+                : connected ? [translate('workspace.connected', 'Connected'), sessionManager.keyExchangeStatus?.(session)?.text].filter(Boolean).join(' · ')
+                    : session ? translate('panes.disconnected', 'Disconnected') : '';
 
             if (elements.sessionSummaryLabel) elements.sessionSummaryLabel.textContent = label;
+            if (elements.sessionSummaryState) {
+                elements.sessionSummaryState.textContent = state;
+                elements.sessionSummaryState.parentElement.hidden = !state;
+            }
             if (elements.sessionSummary) {
-                elements.sessionSummary.disabled = false;
-                elements.sessionSummary.setAttribute(
-                    'aria-label',
-                    session
-                        ? `${translate('panes.selectSession', 'Select a session or use Quick Connect')}: ${label}`
-                        : translate('connection.newConnection', 'Quick Connect'),
-                );
+                elements.sessionSummary.dataset.state = waiting ? 'connecting' : connected ? 'connected' : session ? 'disconnected' : 'none';
+                elements.sessionSummary.setAttribute('aria-label', session || waiting
+                    ? `${label}, ${state}. ${translate('compact.showSessions', 'Show all sessions')}` : label);
             }
-            const summaryIcon = byId('mobileSessionSummaryIcon');
-            if (summaryIcon) summaryIcon.textContent = session ? 'swap_horiz' : 'add';
-            elements.sessionStatus?.classList.toggle('connected', connected);
-            elements.sessionStatus?.classList.toggle(
-                'disconnected',
-                Boolean(session && !connected),
-            );
-            if (elements.commandToggle) {
-                elements.commandToggle.disabled = !interactiveSessionId;
+            const interactive = Boolean(sessionManager?.getActiveSession?.());
+            body.classList.toggle('compact-has-session', interactive);
+            // Without a session the dock stays the way out of the empty terminal.
+            body.classList.toggle('compact-terminal-empty', !session && !waiting);
+            if (elements.commandToggle) elements.commandToggle.disabled = !interactive;
+            if (!interactive) setCommandOpen(false);
+            SESSION_ACTIONS.forEach(id => {
+                const action = byId(id);
+                if (action) action.disabled = !interactive;
+            });
+            const reconnect = byId('compactReconnectAction');
+            if (reconnect) reconnect.hidden = !session || connected;
+            const ids = (sessionManager?.getTabOrderedSessionIds?.() || []).filter(id => sessionManager.getSession(id));
+            if (elements.count) {
+                elements.count.textContent = String(ids.length);
+                elements.count.hidden = !ids.length;
             }
-            if (!interactiveSessionId) setCommandOpen(false);
-            syncSessionToolAvailability();
-            renderDockSelection();
+            renderDots(ids, sessionId);
+            syncToolAvailability();
+            renderColumn();
+            render();
         }
 
-        function setActiveView(view = 'workspaces') {
-            primaryView = view;
-            renderDockSelection();
+        // The bar opens the same tools as the tabs of the tool panel.
+        function syncToolAvailability() {
+            [[elements.files, 'contextFilesTab'], [elements.commands, 'contextCommandsTab'],
+                [byId('compactMonitorAction'), 'contextDiagnosticsTab']].forEach(([button, tabId]) => {
+                if (button) button.disabled = Boolean(byId(tabId)?.disabled);
+            });
         }
 
         function setCommandOpen(open) {
-            commandOpen = Boolean(open && isPhone() && !elements.commandToggle?.disabled);
-            elements.body?.classList.toggle('mobile-command-open', commandOpen);
-            elements.commandToggle?.setAttribute('aria-expanded', String(commandOpen));
+            const wasOpen = commandOpen;
+            commandOpen = Boolean(open && isCompact() && !elements.commandToggle?.disabled);
+            body.classList.toggle('mobile-command-open', commandOpen);
             if (elements.commandToggle) {
                 const key = commandOpen ? 'terminal.hideInput' : 'terminal.showInput';
-                const fallback = commandOpen ? 'Hide command input' : 'Show command input';
-                elements.commandToggle.setAttribute('aria-label', translate(key, fallback));
+                elements.commandToggle.setAttribute('aria-expanded', String(commandOpen));
+                elements.commandToggle.setAttribute('aria-label', translate(key, commandOpen ? 'Hide command input' : 'Show command input'));
                 elements.commandToggle.dataset.i18nAriaLabel = key;
             }
-            if (commandOpen) {
-                windowRef.requestAnimationFrame?.(() => elements.mobileInput?.focus?.());
-            }
-            scheduleTerminalFit();
+            if (commandOpen) elements.mobileInput?.focus();
+            if (commandOpen !== wasOpen) scheduleTerminalFit();
             return commandOpen;
         }
 
-        function setBackgroundInert(inert) {
-            if (inert) {
-                elements.modalBackground.forEach(element => {
-                    if (!backgroundState.has(element)) {
-                        backgroundState.set(element, {
-                            inert: Boolean(element.inert),
-                            ariaHidden: element.getAttribute?.('aria-hidden'),
-                        });
-                    }
-                    element.inert = true;
-                    element.setAttribute?.('aria-hidden', 'true');
-                });
-                return;
-            }
-
-            backgroundState.forEach((state, element) => {
-                element.inert = state.inert;
-                if (state.ariaHidden === null || state.ariaHidden === undefined) {
-                    element.removeAttribute?.('aria-hidden');
-                } else {
-                    element.setAttribute?.('aria-hidden', state.ariaHidden);
-                }
-            });
-            backgroundState.clear();
-        }
-
-        function moreFocusableItems() {
-            return Array.from(elements.headerButtons?.querySelectorAll?.(
-                'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-            ) || []).filter(element => (
-                !element.hidden
-                && element.getAttribute?.('aria-hidden') !== 'true'
-                && (
-                    typeof element.getClientRects !== 'function'
-                    || element.getClientRects().length > 0
-                )
-            ));
-        }
-
-        function focusFirstMoreAction() {
-            const target = moreFocusableItems()[0] || elements.headerButtons;
-            target?.focus?.();
-        }
-
-        function trapMoreFocus(event) {
-            const items = moreFocusableItems();
-            if (!items.length) {
-                event.preventDefault?.();
-                elements.headerButtons?.focus?.();
-                return;
-            }
-            const first = items[0];
-            const last = items[items.length - 1];
-            const active = documentRef.activeElement;
-            const inside = elements.headerButtons?.contains?.(active);
-            if (event.shiftKey && (!inside || active === first)) {
-                event.preventDefault?.();
-                last.focus?.();
-            } else if (!event.shiftKey && (!inside || active === last)) {
-                event.preventDefault?.();
-                first.focus?.();
-            }
-        }
-
-        function setMoreOpen(open, {focus = false, restoreFocus = true, trigger = null} = {}) {
+        function setMoreOpen(open, {restoreFocus = true} = {}) {
             const wasOpen = moreOpen;
-            moreOpen = Boolean(open && isPhone());
-            if (moreOpen && !wasOpen) {
-                const active = trigger || documentRef.activeElement;
-                moreReturnFocus = active && active.isConnected !== false
-                    ? active
-                    : elements.moreButton;
-                setCommandOpen(false);
-                setBackgroundInert(true);
-                // Actions that act on a terminal are offered only while a session is open.
-                const hasSession = Boolean(sessionManager?.getActiveSession?.());
-                ['mobileBroadcastAction', 'mobileSearchAction', 'mobileTranscriptAction'].forEach(id => {
-                    const action = documentRef.getElementById?.(id);
-                    if (action) action.disabled = !hasSession;
-                });
-                elements.headerButtons?.setAttribute?.('role', 'dialog');
-                elements.headerButtons?.setAttribute?.('aria-modal', 'true');
-                elements.headerButtons?.setAttribute?.(
-                    'aria-label',
-                    translate('navigation.more', 'More'),
-                );
-            } else if (!moreOpen && wasOpen) {
-                setBackgroundInert(false);
-                elements.headerButtons?.removeAttribute?.('role');
-                elements.headerButtons?.removeAttribute?.('aria-modal');
-                elements.headerButtons?.removeAttribute?.('aria-label');
-            }
+            moreOpen = Boolean(open && isCompact());
+            if (moreOpen === wasOpen) return moreOpen;
+            if (moreOpen) setCommandOpen(false);
             elements.headerButtons?.classList.toggle('is-open', moreOpen);
-            elements.body?.classList.toggle('mobile-more-open', moreOpen);
-            elements.menuButton?.setAttribute('aria-expanded', String(moreOpen));
+            body.classList.toggle('mobile-more-open', moreOpen);
             elements.moreButton?.setAttribute('aria-expanded', String(moreOpen));
-            renderDockSelection();
-            if (elements.menuBackdrop) elements.menuBackdrop.hidden = !moreOpen;
-            if (!moreOpen) windowRef.closeAccountDropdownHeader?.();
-            if (moreOpen && focus) {
-                windowRef.requestAnimationFrame?.(focusFirstMoreAction);
-            } else if (!moreOpen && wasOpen) {
-                const target = moreReturnFocus;
-                moreReturnFocus = null;
-                if (restoreFocus && target?.isConnected !== false) {
-                    windowRef.requestAnimationFrame?.(() => target?.focus?.());
-                }
-            }
+            render();
+            if (moreOpen) byId('compactMoreTitle')?.focus({preventScroll: true});
+            else if (restoreFocus) elements.moreButton?.focus();
             return moreOpen;
         }
 
+        function openTool(tabId) {
+            windowRef.primaryWorkspaceController?.showWorkspaces();
+            const tab = byId(tabId);
+            if (tab?.getAttribute('aria-selected') === 'true') windowRef.workspaceLayoutController?.closeContext('user');
+            else tab?.click();
+        }
+
         function handleDockClick(event) {
-            const view = event.currentTarget?.dataset?.mobileView;
-            if (view === 'more') {
-                setMoreOpen(!moreOpen, {focus: true, trigger: event.currentTarget});
+            const view = event.currentTarget.dataset.mobileView;
+            if (view === 'more') setMoreOpen(!moreOpen);
+            else if (view === 'files') {
+                setMoreOpen(false, {restoreFocus: false});
+                byId('fileTransferBtn')?.click();
+            } else showPage(view);
+        }
+
+        function handleBack() {
+            if (isPhone()) {
+                windowRef.workspaceLayoutController?.closeContext?.();
+                showPage(listPage);
                 return;
             }
-            const sessionTool = SESSION_TOOL_TARGETS[view];
-            if (sessionTool) {
-                if (event.currentTarget?.disabled) return;
-                setMoreOpen(false);
-                byId(VIEW_TARGETS.workspaces)?.click?.();
-                byId(sessionTool.targetId)?.click?.();
-                return;
-            }
-            const targetId = VIEW_TARGETS[view];
-            if (!targetId) return;
-            setMoreOpen(false);
-            if (view === 'workspaces') {
-                windowRef.workspaceLayoutController?.closeContext?.('user');
-            }
-            byId(targetId)?.click?.();
+            columnHidden = !columnHidden;
+            render();
+            scheduleTerminalFit();
         }
 
         function handleSessionSummary() {
-            setMoreOpen(false, {restoreFocus: false});
-            byId(VIEW_TARGETS.workspaces)?.click?.();
-            windowRef.workspaceLayoutController?.closeContext?.('user');
-            const sessionId = sessionManager?.getWorkspaceSession?.()
-                || sessionManager?.getActiveSession?.();
-            if (sessionId) {
-                byId('newTabBtn')?.click?.();
-            } else {
-                windowRef.openConnectionModalForPane?.(
-                    sessionManager?.getActivePaneIndex?.() ?? 0,
-                );
+            if (!workspaceSession() && !pendingConnection()) {
+                windowRef.openDefaultConnectionModal?.();
+                return;
             }
+            columnHidden = false;
+            windowRef.workspaceLayoutController?.closeContext?.();
+            showPage('sessions');
+        }
+
+        function switchSession(direction) {
+            if (currentView() !== 'terminal') return;
+            const ids = sessionList?.ids() || [];
+            const next = ids[ids.indexOf(workspaceSession()) + (direction === 'left' ? 1 : -1)];
+            if (next) sessionManager.switchSession(next);
         }
 
         function init() {
-            if (initialized || !elements.body) return controller;
+            if (initialized || !body) return controller;
             initialized = true;
             elements.dockItems.forEach(button => listen(button, 'click', handleDockClick));
+            listen(elements.back, 'click', handleBack);
+            listen(byId('compactHostBack'), 'click', () => showPage('hosts'));
+            listen(elements.search, 'click', () => windowRef.openCommandPalette?.());
+            listen(elements.add, 'click', () => {
+                if (page === 'sessions') windowRef.openDefaultConnectionModal?.();
+                else hostList?.newHost();
+            });
+            listen(elements.files, 'click', () => openTool('contextFilesTab'));
+            listen(elements.commands, 'click', () => openTool('contextCommandsTab'));
+            listen(byId('compactMonitorAction'), 'click', () => openTool('contextDiagnosticsTab'));
+            listen(byId('compactReconnectAction'), 'click', () => sessionManager.requestReconnect(workspaceSession()));
+            listen(byId('compactCloseAction'), 'click', () => sessionManager.requestCloseSession(workspaceSession()));
+            listen(byId('compactManageHosts'), 'click', () => byId('manageProfilesBtn')?.click());
+            // Closes before the action runs, so a dialog it opens returns the focus to the menu button.
+            listen(elements.menu, 'click', event => {
+                if (event.target.closest('button')) elements.menu.hidePopover?.();
+            }, true);
+            // The layout buttons of a tablet stand for those of the tab row, which it does not show.
+            const layoutButton = button => documentRef.querySelector(`.split-controls [data-layout="${button.dataset.compactLayout}"]`);
+            const layoutButtons = Array.from(documentRef.querySelectorAll('[data-compact-layout]'));
+            layoutButtons.forEach(button => listen(button, 'click', () => layoutButton(button)?.click()));
+            listen(elements.menu, 'beforetoggle', () => layoutButtons.forEach(button => {
+                button.setAttribute('aria-pressed', String(layoutButton(button)?.classList.contains('active') === true));
+            }));
             listen(elements.commandToggle, 'click', () => setCommandOpen(!commandOpen));
-            listen(elements.commandClose, 'click', () => setCommandOpen(false));
-            listen(elements.menuBackdrop, 'click', () => setMoreOpen(false));
+            listen(byId('mobileInputCloseBtn'), 'click', () => setCommandOpen(false));
             listen(elements.sessionSummary, 'click', handleSessionSummary);
+            // Runs before the button opens the view, so the switch below knows who asked for it.
+            listen(byId('overviewNavBtn'), 'click', () => { overviewRequested = true; }, true);
             listen(windowRef, 'session-workspace-change', updateSessionSummary);
-            listen(windowRef, 'session-removed', updateSessionSummary);
-            listen(windowRef, 'languageChanged', updateSessionSummary);
-            listen(documentRef, 'workspace-context-change', event => {
-                activeContext = event.detail?.activeContext || null;
-                if (activeContext === 'files' && isPhone()) setCommandOpen(false);
-                syncSessionToolAvailability();
-                renderDockSelection();
+            listen(windowRef, 'session-removed', () => {
+                updateSessionSummary();
+                if (isPhone() && currentView() === 'terminal' && !sessionManager.getAllSessions().length) showPage('hosts');
             });
-            listen(
-                documentRef,
-                'workspace-context-availability-change',
-                syncSessionToolAvailability,
+            listen(windowRef, 'connection-pending-change', () => {
+                const count = Object.keys(sessionManager.pendingConnections || {}).length;
+                if (count > pending && primaryView === 'workspaces') showContent();
+                pending = count;
+                updateSessionSummary();
+            });
+            ['languageChanged', 'profile-list-change', 'jump-host-list-change', 'socks-proxy-list-change'].forEach(
+                name => listen(windowRef, name, updateSessionSummary),
             );
-            listen(windowRef, 'primary-workspace-change', event => {
-                const view = event.detail?.view || 'workspaces';
-                setMoreOpen(false, {restoreFocus: false});
-                setActiveView(view);
-                if (view !== 'workspaces') setCommandOpen(false);
+            listen(windowRef, 'overview-attention-change', event => {
+                hostList?.setAttention(event.detail.items);
+                if (page === 'hosts') renderColumn();
             });
-            listen(windowRef, 'resize', () => {
-                if (!isPhone()) {
-                    setMoreOpen(false, {restoreFocus: false});
-                    setCommandOpen(false);
-                }
+            listen(documentRef, 'workspace-context-change', event => {
+                if (event.detail?.activeContext === 'files') setCommandOpen(false);
+                syncToolAvailability();
+            });
+            listen(documentRef, 'workspace-context-availability-change', syncToolAvailability);
+            listen(windowRef, 'primary-workspace-change', event => {
+                primaryView = event.detail?.view || 'workspaces';
+                // Phones start on the hosts; the Overview opens there only on request.
+                if (primaryView === 'overview' && !overviewRequested) {
+                    page = 'hosts';
+                    pageShown = true;
+                } else pageShown = false;
+                overviewRequested = false;
+                setMoreOpen(false, {restoreFocus: false});
+                if (primaryView !== 'workspaces') setCommandOpen(false);
+                renderColumn();
+                render();
+            });
+            listen(windowRef, 'form-factor-change', () => {
+                // A window that became narrow keeps what it showed.
+                if (isPhone()) pageShown = false;
+                setMoreOpen(false, {restoreFocus: false});
+                setCommandOpen(false);
+                renderColumn();
+                render();
             });
             listen(documentRef, 'keydown', event => {
-                if (event.key === 'Tab' && moreOpen) {
-                    trapMoreFocus(event);
-                    return;
-                }
-                if (event.key !== 'Escape') return;
+                if (event.key !== 'Escape' || event.defaultPrevented) return;
                 if (moreOpen) {
-                    event.preventDefault?.();
+                    event.preventDefault();
                     setMoreOpen(false);
                 } else if (commandOpen) {
-                    event.preventDefault?.();
+                    event.preventDefault();
                     setCommandOpen(false);
                 }
             });
-            setActiveView(elements.body.dataset.primaryWorkspace || 'workspaces');
+            windowRef.CompactSheet?.install({document: documentRef, close: () => windowRef.workspaceLayoutController?.closeContext('user')});
+            const terminals = byId('terminalsContainer');
+            if (terminals) windowRef.CompactSessions?.bindSwipe(windowRef, terminals, switchSession);
+            // A direct link opens its view before the shell starts.
+            const opened = body.dataset.primaryWorkspace;
+            if (opened && !['workspaces', 'overview'].includes(opened)) {
+                primaryView = opened;
+                pageShown = false;
+            }
             updateSessionSummary();
             return controller;
         }
@@ -400,20 +429,21 @@
             initialized = false;
             setMoreOpen(false, {restoreFocus: false});
             setCommandOpen(false);
+            sessionList?.setVisible(false);
         }
 
         const controller = {
             init,
             destroy,
             isPhone,
-            setActiveView,
+            isCompact,
+            showPage,
             setCommandOpen,
-            toggleMoreMenu: () => setMoreOpen(!moreOpen, {focus: true}),
-            closeMoreMenu: options => setMoreOpen(false, options),
-            getState: () => ({commandOpen, moreOpen}),
+            closeMoreMenu: closeOptions => setMoreOpen(false, closeOptions),
+            getState: () => ({commandOpen, moreOpen, page, view: currentView()}),
         };
         return controller;
     }
 
-    return {createController, VIEW_TARGETS, SESSION_TOOL_TARGETS};
+    return {createController};
 }));

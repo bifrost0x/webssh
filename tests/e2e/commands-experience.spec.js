@@ -290,7 +290,6 @@ test('the session library follows the system of the host and the user can change
         Object.assign(SessionManager.getSession(SessionManager.getActiveSession()), values);
         window.SessionCommandLauncher.render();
     }, values);
-    if (await page.locator('#contextWorkspaceLauncher').isVisible()) await page.locator('#contextWorkspaceLauncher').click();
     await page.locator('#contextCommandsTab').click();
     const select = page.locator('.session-command-system-select');
     const results = page.locator('.session-command-results');

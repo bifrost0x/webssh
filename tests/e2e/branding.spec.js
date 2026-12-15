@@ -42,10 +42,16 @@ test('branding fits authentication, settings and workspace at mobile and desktop
         for (const route of ['/', '/settings', '/security', '/change-password']) {
             await page.goto(route);
             const logo = page.locator('.app-brand-logo, .auth-product-logo').first();
-            await expect(logo).toBeVisible();
-            const size = await logo.boundingBox();
-            expect(size.width).toBe(size.height);
-            expect(size.width).toBe(route === '/change-password' ? (width === 390 ? 56 : 64) : (route === '/' ? (width === 390 ? 30 : 32) : 28));
+            // The host list of a phone leaves the space of the logo to the hosts.
+            if (route === '/' && width === 390) {
+                await expect(page.locator('#compactTitle')).toBeVisible();
+                await expect(logo).toBeHidden();
+            } else {
+                await expect(logo).toBeVisible();
+                const size = await logo.boundingBox();
+                expect(size.width).toBe(size.height);
+                expect(size.width).toBe(route === '/change-password' ? (width === 390 ? 56 : 64) : (route === '/' ? 32 : 28));
+            }
             await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /^data:image\/svg\+xml,/);
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         }

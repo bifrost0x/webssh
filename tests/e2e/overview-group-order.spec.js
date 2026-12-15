@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, assertNoExternalRequests, installSshConnectTrap, csrfToken, reviewScreenshot, THEMES} = require('./helpers');
+const {login, showOverview, waitForInventory, assertNoExternalRequests, installSshConnectTrap, csrfToken, reviewScreenshot, THEMES} = require('./helpers');
 
 // A document fulfilled through page.route has no address space, so
 // Chromium's local network access checks block its WebSocket to the
@@ -17,6 +17,7 @@ async function openClassic(page) {
     await setLayout(page, 'classic');
     classic = true;
     await page.reload();
+    await showOverview(page);
     await expect(page.locator('#overviewArrangeGroups')).toBeVisible();
 }
 test.afterEach(async ({page}) => {
@@ -87,6 +88,7 @@ for (const width of [1440, 870, 390]) {
         await page.locator('#overviewHostSearch').fill('');
         await expect.poll(() => order(page)).toEqual(expected);
         await page.reload();
+        await showOverview(page);
         await fixtures(page);
         await expect.poll(() => order(page)).toEqual(expected);
         await arrange(page);

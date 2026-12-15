@@ -260,8 +260,9 @@ post-quantum exchange.
 
 The status bar below the terminal shows **Post-quantum** next to `SSH` when
 the connection uses the hybrid exchange; the identity line above the terminal
-of a saved host shows the same word after the machine. Their tooltips name the
-method, and the screen-reader name of the session tab says so. Through jump
+of a saved host shows the same word after the machine. Windows narrower than
+1440 px have no status bar: there the tooltip of the session tab names it, and on
+phones and tablets the bar above the terminal. The tooltips name the method, and the screen-reader name of the session tab says so. Through jump
 hosts it reads post-quantum only when every hop uses the hybrid exchange: the
 target's transport runs end to end through each jump host, but the login to a
 jump host is protected only by that hop's own exchange. Sessions through an

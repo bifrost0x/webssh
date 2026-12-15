@@ -1,7 +1,7 @@
 // Colours of the built-in themes: readable text, terminal colours and states
 // that can be told apart, and chart series that match their labels.
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, THEMES} = require('./helpers');
+const {openMore, login, assertNoExternalRequests, THEMES} = require('./helpers');
 const {seedLinuxSession} = require('./session-workspace-fixture');
 
 test.use({contextOptions: {reducedMotion: 'reduce'}});
@@ -148,10 +148,10 @@ test('the phone menu and the keyboard button are readable', async ({page}) => {
         }
     };
     await check(page.locator('#mobileCommandToggle .material-icons'), 3);
-    await page.locator('#mobileMoreBtn').click();
-    await check(page.locator('#mobileDocsAction .material-icons'), 3);
-    await check(page.locator('#mobileDocsAction span:not(.material-icons)'), 4.5);
-    await check(page.locator('#accountBtnHeader .account-name'), 4.5);
+    await openMore(page);
+    await check(page.locator('#accountDocsLink .account-item-icon').first(), 3);
+    await check(page.locator('#accountDocsLink [data-i18n]'), 4.5);
+    await check(page.locator('#accountProfileCard strong'), 4.5);
 });
 
 test('diagnostics metrics use their chart colour until they need attention', async ({page}) => {

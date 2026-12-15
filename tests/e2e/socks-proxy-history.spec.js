@@ -1,5 +1,5 @@
 const {test, expect}=require('playwright/test');
-const {login, openWorkspace, installSshConnectTrap}=require('./helpers');
+const {login, openQuickConnect, openWorkspace, installSshConnectTrap}=require('./helpers');
 
 async function rememberProxyConnection(page,authType='none') {
     const proxy=await page.evaluate(async authType=>{
@@ -25,7 +25,7 @@ async function rememberProxyConnection(page,authType='none') {
         };
         return result.socks_proxy;
     },authType);
-    await page.locator('#workspaceRecentBtn').click();
+    await openQuickConnect(page);
     await page.locator('#hostInput').fill('history-target.example');
     await page.locator('#portInput').fill('2222');
     await page.locator('#usernameInput').fill('history-user');
@@ -42,7 +42,7 @@ async function rememberProxyConnection(page,authType='none') {
 
 async function reopenHistory(page) {
     await openWorkspace(page);
-    await page.locator('#workspaceRecentBtn').click();
+    await openQuickConnect(page);
     await page.locator('#recentConnectionsCard').evaluate(element=>{element.open=true;});
     await page.locator('#recentConnectionsList .recent-connection-item').filter({hasText:'history-target.example'}).click();
     await page.locator('#authTypeSelect').selectOption('password');

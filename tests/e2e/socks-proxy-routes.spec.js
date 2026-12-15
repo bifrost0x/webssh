@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, installSshConnectTrap, assertNoExternalRequests, setPageTransport, answerConfirm, reviewScreenshot} = require('./helpers');
+const {login, openQuickConnect, openProfileManagement, installSshConnectTrap, assertNoExternalRequests, setPageTransport, answerConfirm, reviewScreenshot} = require('./helpers');
 // The specs answer the password endpoints themselves, as over HTTPS.
 test.beforeEach(({page}) => setPageTransport(page, {reachedOverHttps: true}));
 
@@ -212,7 +212,7 @@ test('deletion of a referenced SOCKS proxy reports its hosts', async ({page}) =>
 
 test('managing proxies from the connection dialog leaves the dialog', async ({page}) => {
     await login(page);
-    await page.locator('#workspaceRecentBtn').click();
+    await openQuickConnect(page);
     await expect(page.locator('#connectionModal')).toHaveClass(/\bshow\b/);
     await page.locator('#connectionAdvancedSettings').evaluate(element => { element.open = true; });
     await page.locator('#connectionModal [data-connection-asset="socks-proxies"]').click();
@@ -223,7 +223,7 @@ test('managing proxies from the connection dialog leaves the dialog', async ({pa
 
 test('programmatic jump and SOCKS routes replace each other in the connection form', async ({page}) => {
     await login(page);
-    await page.locator('#workspaceRecentBtn').click();
+    await openQuickConnect(page);
     await page.locator('#connectionAdvancedSettings').evaluate(element => { element.open = true; });
     await expect.poll(() => page.evaluate(() => JumpHostManager.loaded && SocksProxyManager.loaded)).toBe(true);
     const ids = await page.evaluate(() => ({

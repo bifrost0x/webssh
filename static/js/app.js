@@ -2059,6 +2059,8 @@
             row: document.getElementById('mobileKeyRow'),
             input: mobileInput,
             getTerminal: () => SessionManager.getActiveTerminal(),
+            showInput: () => !window.mobileAppShell?.getState().commandOpen && window.mobileAppShell?.setCommandOpen(true),
+            hideInput: () => window.mobileAppShell?.setCommandOpen(false),
             sendDraft: sendMobileInput,
             copy: copyActiveTerminalSelection,
             paste: pasteClipboardIntoActiveTerminal,
@@ -3140,19 +3142,6 @@
             }
         });
 
-        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
-            if (window.mobileAppShell?.isPhone?.()) {
-                window.mobileAppShell.toggleMoreMenu();
-                return;
-            }
-            const menu = document.querySelector('.header-buttons');
-            const open = menu.classList.toggle('is-open');
-            document.getElementById('mobileMenuBtn').setAttribute(
-                'aria-expanded',
-                String(open),
-            );
-        });
-
         document.getElementById('sshAuthBannerCancel')?.addEventListener(
             'click', () => answerAuthBannerPrompt(false)
         );
@@ -3161,20 +3150,8 @@
         );
 
         document.addEventListener('click', (e) => {
-            const menu = document.querySelector('.header-buttons');
-            const menuBtn = document.getElementById('mobileMenuBtn');
-            if (!menu || !menuBtn) {
-                return;
-            }
-            if (!e.target.closest('.header-buttons') && !menuBtn.contains(e.target)) {
-                if (window.mobileAppShell?.isPhone?.()) {
-                    if (!e.target.closest('#mobileMoreBtn')) {
-                        window.mobileAppShell.closeMoreMenu();
-                    }
-                } else {
-                    menu.classList.remove('is-open');
-                    menuBtn.setAttribute('aria-expanded', 'false');
-                }
+            if (!e.target.closest('.header-buttons, .modal, dialog, #mobileMoreBtn')) {
+                window.mobileAppShell?.closeMoreMenu({restoreFocus: false});
             }
         });
 

@@ -1,10 +1,9 @@
 const {test, expect} = require('playwright/test');
-const {login, installExternalRequestGuard, assertNoExternalRequests, reviewScreenshot, THEMES, withoutTransitions} = require('./helpers');
+const {openView, login, installExternalRequestGuard, assertNoExternalRequests, reviewScreenshot, THEMES, withoutTransitions} = require('./helpers');
 const languages = ['en', 'vi', 'de', 'fr', 'es', 'zh'];
 
 async function navigate(page, selector) {
-    if (!await page.locator(selector).isVisible()) await page.locator('#mobileMoreBtn').click();
-    await page.locator(selector).click();
+    await openView(page, {'#overviewNavBtn': 'overview', '#manageProfilesBtn': 'hosts', '#commandLibraryBtn': 'commands', '#fileTransferBtn': 'files'}[selector]);
 }
 async function records(page) {
     // Test-only records; never saved to the account or bundled in the app.

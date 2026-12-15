@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { openWorkspace, login, assertNoExternalRequests } = require('./helpers');
+const { openSessionTools, openWorkspace, login, assertNoExternalRequests } = require('./helpers');
 const { seedLinuxSession } = require('./session-workspace-fixture');
 
 test.use({
@@ -14,14 +14,14 @@ test('narrow desktop tools contain German diagnostics and commands inside every 
     await page.reload();
     await openWorkspace(page);
     await seedLinuxSession(page);
-    // Below 1440 px the tools open only on request.
+    // Below 1440 px the tools open only on request, with their tabs in the row above.
     await page.locator('#contextNotesTab').click();
 
     await page.locator('#contextWorkspaceResizer').focus();
     await page.locator('#contextWorkspaceResizer').press('Home');
     await expect.poll(() => page.locator('#contextWorkspace').evaluate(
         element => Math.round(element.getBoundingClientRect().width),
-    )).toBe(396);
+    )).toBe(320);
 
     await page.locator('#contextDiagnosticsTab').click();
     await expect(page.locator('#sessionDiagnosticsOverlay')).toBeVisible();
@@ -1167,8 +1167,7 @@ test('compact Escape closes the Files menu before the Files context', async ({ p
     await login(page);
     await seedLinuxSession(page);
 
-    await expect(page.locator('#contextWorkspaceLauncher')).toBeVisible();
-    await page.locator('#contextWorkspaceLauncher').click();
+    await openSessionTools(page, 'files');
     const filesPanel = page.locator('#sessionFilesPanel');
     const selectedFile = filesPanel.locator(
         '#fmLeftList .fm-file-item[data-index="1"]'

@@ -9,10 +9,14 @@
 
     const ARROWS = Object.freeze({up: 'A', down: 'B', right: 'C', left: 'D'});
 
+    // Characters that take several taps on a phone keyboard.
+    const CHARACTERS = Object.freeze(['/', '|', '-', '~']);
+
     // What a keyboard would send for a key of the row, or null.
     function sequence(key, {application = false, ctrl = false} = {}) {
         if (key === 'esc') return '\x1b';
         if (key === 'tab') return '\t';
+        if (CHARACTERS.includes(key)) return (ctrl && controlCharacter(key)) || key;
         if (!Object.hasOwn(ARROWS, key)) return null;
         if (ctrl) return `\x1b[1;5${ARROWS[key]}`;
         return `\x1b${application ? 'O' : '['}${ARROWS[key]}`;
@@ -26,8 +30,9 @@
         return /^[@-_a-z]$/.test(character) ? String.fromCharCode(character.toUpperCase().charCodeAt(0) & 31) : null;
     }
 
-    // options: row, input (the command input), getTerminal, sendDraft, copy, paste.
-    function install({row, input, getTerminal, sendDraft, copy, paste}) {
+    // options: row, input (the command input), getTerminal, showInput (true when it
+    // opened the input), hideInput, sendDraft, copy, paste.
+    function install({row, input, getTerminal, showInput, hideInput, sendDraft, copy, paste}) {
         if (!row || !input) return null;
         const documentRef = row.ownerDocument;
         const ctrlButton = row.querySelector('[data-terminal-key="ctrl"]');
@@ -53,6 +58,7 @@
             const previous = armed;
             armed = next;
             ctrlButton.setAttribute('aria-pressed', String(Boolean(next)));
+            if (previous?.opened && !next) hideInput?.();
             return previous;
         }
 
@@ -67,8 +73,9 @@
             if (armed) return disarm();
             const textarea = getTerminal()?.textarea;
             const returnTo = documentRef.activeElement === textarea ? textarea : null;
+            const opened = showInput?.() === true;
             input.focus();
-            return setArmed({draft: input.value, returnTo});
+            return setArmed({draft: input.value, returnTo, opened});
         }
 
         function press(key) {

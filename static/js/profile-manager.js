@@ -737,7 +737,8 @@ const ProfileManager = {
     // What an empty pane offers first: detached tmux sessions, then the hosts
     // this browser connected to last or, before there are any, the favorites.
     launcherStart(profiles) {
-        const model = window.OverviewModel;
+        // With the classic Overview the empty pane lists the hosts alone.
+        const model = window.OverviewWorkspace && window.OverviewModel;
         if (!model) return {resume: [], recent: [], favorites: [], rest: profiles};
         const hostList = model.hosts({profiles}).map(host => ({...host, favorite: false}));
         const {resume} = model.workFirst({detached: SessionManager.getDetachedSessions?.() || []});

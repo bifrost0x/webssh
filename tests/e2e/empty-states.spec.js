@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, openProfileManagement, reviewScreenshot, openSettings} = require('./helpers');
+const {openView, login, assertNoExternalRequests, openProfileManagement, reviewScreenshot, openSettings} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -52,8 +52,7 @@ for (const width of [360, 733, 1440, 3043]) {
         await page.evaluate(() => window.ProfileManager.setKeys([]));
         await expectEmptyRegion(page, '#keysList .no-items');
         await expect(page.locator('#keysList')).toContainText('upload');
-        if (await page.locator('#commandLibraryBtn').isVisible()) await page.locator('#commandLibraryBtn').click();
-        else await page.locator('[data-mobile-view="commands"]').click();
+        await openView(page, 'commands');
         await page.locator('#commandFavoritesTab').click();
         const emptyFavorites = await expectEmptyRegion(page, '.command-favorites-empty');
         await expect(emptyFavorites).toContainText('star');
@@ -70,8 +69,7 @@ for (const width of [360, 733, 1440, 3043]) {
         expect(empty.width).toBeGreaterThanOrEqual(grid.width - 5);
         await page.locator('#commandSearchInput').fill('');
         await expect(page.locator('#commandsList .command-row').first()).toBeVisible();
-        if (await page.locator('#fileTransferBtn').isVisible()) await page.locator('#fileTransferBtn').click();
-        else await page.locator('[data-mobile-view="files"]').click();
+        await openView(page, 'files');
         await expect(page.locator('.fm-source-empty-state p').first()).toBeVisible();
         await reviewScreenshot(page, {path: testInfo.outputPath(`empty-files-${width}.png`)});
         await page.locator('.fm-empty-source-cta').first().click();

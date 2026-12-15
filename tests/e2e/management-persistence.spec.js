@@ -1,10 +1,8 @@
 const {test, expect} = require('playwright/test');
-const {login, openProfileManagement, assertNoExternalRequests, answerConfirm} = require('./helpers');
+const {openView, login, openProfileManagement, assertNoExternalRequests, answerConfirm} = require('./helpers');
 
 async function openCommands(page) {
-    const button = page.locator('#commandLibraryBtn');
-    if (await button.isVisible()) await button.click();
-    else await page.locator('[data-mobile-view="commands"]').click();
+    await openView(page, 'commands');
 }
 
 for (const width of [1536, 390]) {

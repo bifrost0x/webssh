@@ -54,10 +54,10 @@ test('the shell keeps its keys and three chords leave the terminal', async ({pag
     await expect(page.locator('#terminalSearchBar')).toBeHidden();
 });
 
-test('terminal search opens from the phone menu and stays inside the screen', async ({page}) => {
+test('terminal search opens from the session menu of a phone and stays inside the screen', async ({page}) => {
     await page.setViewportSize({width: 320, height: 700});
     await openTerminals(page);
-    await page.locator('#mobileMoreBtn').click();
+    await page.locator('#compactSessionMenuBtn').click();
     await page.locator('#mobileSearchAction').click();
     await expect(page.locator('#terminalSearchInput')).toBeFocused();
     const box = await page.locator('#terminalSearchBar').boundingBox();

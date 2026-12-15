@@ -20,7 +20,7 @@ function installExternalRequestGuard(page) {
     page.__externalRequests = externalRequests;
 }
 
-async function login(page, username = 'e2e_admin', {workspace = true, tour = 'acknowledged'} = {}) {
+async function login(page, username = 'e2e_admin', {workspace = true, startPage = false, tour = 'acknowledged'} = {}) {
     installExternalRequestGuard(page);
 
     // Most specs start behind the sign-in, so the form is posted without
@@ -45,6 +45,8 @@ async function login(page, username = 'e2e_admin', {workspace = true, tour = 'ac
     }
     await waitForInventory(page);
     if (workspace) await openWorkspace(page);
+    // Phones start on the hosts. Tests that stay outside the workspace mean the Overview.
+    else if (!startPage) await showOverview(page);
 }
 
 // Readiness of the workspace after sign-in. The poll returns every flag,
@@ -66,9 +68,62 @@ async function waitForInventory(page) {
 
 async function openWorkspace(page) {
     const desktopNav = page.locator('#workspaceNavBtn');
-    const mobileNav = page.locator('.mobile-dock-item[data-mobile-view="workspaces"]');
-    await (await desktopNav.isVisible() ? desktopNav : mobileNav).click();
+    // Phones and tablets have no button for it: a session or a new connection opens the workspace there.
+    if (await desktopNav.isVisible()) await desktopNav.click();
+    else await page.evaluate(() => window.primaryWorkspaceController.showWorkspaces());
     await pageEntered(page);
+}
+
+// Phones and tablets: the More page. The terminal of a phone covers the dock.
+async function openMore(page) {
+    const more = page.locator('#mobileMoreBtn');
+    if (!await more.isVisible()) await page.locator('#compactBack').click();
+    await more.click();
+}
+
+// Opens a view by its navigation button, which small screens keep on the More page or in the dock.
+async function openView(page, view) {
+    if (view === 'workspaces') return openWorkspace(page);
+    const ids = {overview: 'overviewNavBtn', hosts: 'manageProfilesBtn', commands: 'commandLibraryBtn', files: 'fileTransferBtn', automation: 'automationNavBtn'};
+    let button = page.locator(`#${ids[view]}`);
+    if (!await button.isVisible()) {
+        if (view === 'hosts') button = page.locator('#compactManageHosts');
+        if (view === 'files') button = page.locator('[data-mobile-view="files"]');
+        if (!await button.isVisible()) await openMore(page);
+    }
+    await button.click();
+}
+
+// Phones and tablets open the session tools from the bar above the terminal.
+// On wide screens the tabs of the tools are always there.
+async function openSessionTools(page, tool = 'notes') {
+    if (!await page.locator('#compactSessionMenuBtn').isVisible()) return;
+    if (tool === 'files') return page.locator('#compactFiles').click();
+    if (tool === 'commands') return page.locator('#compactCommands').click();
+    await page.locator('#compactSessionMenuBtn').click();
+    await page.locator(tool === 'notes' ? '#mobileToolsAction' : '#compactMonitorAction').click();
+}
+
+// After a page load a phone shows its hosts where other windows show the Overview.
+async function showOverview(page) {
+    if (await page.locator('#compactHosts').isVisible() && !await page.locator('#connectionOverview').isVisible()) await openView(page, 'overview');
+}
+
+// The connection dialog: the plus of the tab row, or that of the open sessions on small screens.
+async function openQuickConnect(page) {
+    const plus = page.locator('#newTabBtn');
+    if (await plus.isVisible()) return plus.click();
+    const sessions = page.locator('[data-mobile-view="sessions"]');
+    if (!await sessions.isVisible()) await page.locator('#compactBack').click();
+    await sessions.click();
+    await page.locator('#compactAdd').click();
+}
+
+// Account entries: a menu on wide screens, part of the More page on small ones.
+async function openAccountMenu(page) {
+    const button = page.locator('#accountBtnHeader');
+    if (await button.isVisible()) await button.click();
+    else await openMore(page);
 }
 
 // A page slides in when it opens. Its position counts once it has arrived.
@@ -191,17 +246,9 @@ async function restoreSshConnect(page) {
     });
 }
 
-async function openResponsiveHeader(page, target) {
-    if (await target.isVisible()) return;
-    await page.locator('#mobileMoreBtn').click();
-    await expect(target).toBeVisible();
-}
-
 async function openProfileManagement(page) {
     await waitForInventory(page);
-    const trigger = page.locator('#manageProfilesBtn');
-    await openResponsiveHeader(page, trigger);
-    await trigger.click();
+    await openView(page, 'hosts');
     await expect(page.locator('#profileManagementModal')).toHaveClass(/show/);
     await expect(page.locator('#profileManagementView')).not.toHaveClass(/hidden/);
 }
@@ -355,6 +402,12 @@ module.exports = {
     csrfToken,
     assertRouteGeometry,
     openWorkspace,
+    openMore,
+    openQuickConnect,
+    showOverview,
+    openView,
+    openSessionTools,
+    openAccountMenu,
     pageEntered,
     panelsAtRest,
     assertNoExternalRequests,

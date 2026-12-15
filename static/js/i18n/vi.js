@@ -2206,11 +2206,9 @@ window.i18n.registerLocales({
         'sshErrors.postQuantumHint': "Với máy chủ OpenSSH, cần phiên bản 9.9 trở lên và cho phép mlkem768x25519-sha256 trong KexAlgorithms. OpenSSH 8.5 đến 9.8 chỉ cung cấp sntrup761x25519-sha512@openssh.com, mà WebSSH không hỗ trợ. Để vẫn kết nối, hãy tắt “Yêu cầu trao đổi khóa hậu lượng tử” cho máy chủ này, hoặc hỏi quản trị viên nếu thiết lập này áp dụng cho mọi máy chủ.",
         'sshErrors.reviewTrust': 'Kiểm tra tin cậy máy chủ SSH',
         'navigation.primary': 'Điều hướng chính',
-        'navigation.toggleMenu': 'Bật hoặc tắt menu',
         'navigation.websshWorkspaces': 'Không gian làm việc WebSSH',
         'navigation.sshWorkspaces': 'Không gian làm việc SSH',
         'navigation.workspaces': 'Không gian làm việc',
-        'navigation.terminal': 'Thiết bị đầu cuối',
         'navigation.more': 'Thêm',
         'navigation.mobile': 'Điều hướng di động',
         'terminal.showInput': 'Hiện ô nhập lệnh',
@@ -2225,8 +2223,6 @@ window.i18n.registerLocales({
         'workspace.closeTools': 'Đóng công cụ phiên',
         'workspace.noActiveSession': 'Không có phiên đang hoạt động',
         'workspace.notActive': 'Không hoạt động',
-        'workspace.openTools': 'Mở công cụ phiên',
-        'workspace.tools': 'Công cụ',
         'workspace.resizeTools': 'Đổi kích thước công cụ phiên',
         'workspace.resizeToolsHint': 'Kéo để đổi kích thước công cụ phiên',
         'workspace.sessionTools': 'Công cụ phiên',
@@ -3768,6 +3764,15 @@ window.i18n.registerLocales({
         "supportReport.ready": "Bản xem trước đã sẵn sàng. Khi chia sẻ, bổ sung riêng các bước tái hiện lỗi.",
         "supportReport.failed": "Không thể tạo báo cáo. Vui lòng thử lại.",
         "supportReport.copied": "Đã sao chép báo cáo.",
-        "supportReport.copyFailed": "Không thể truy cập bộ nhớ tạm. Hãy tải báo cáo xuống."
+        "supportReport.copyFailed": "Không thể truy cập bộ nhớ tạm. Hãy tải báo cáo xuống.",
+        "compact.back": "Quay lại",
+        "compact.showList": "Hiện danh sách",
+        "compact.hideList": "Ẩn danh sách",
+        "compact.showSessions": "Hiện tất cả phiên",
+        "compact.connecting": "Đang kết nối…",
+        "compact.sheetSize": "Đổi kích thước công cụ phiên",
+        "compact.hostsKeys": "Máy chủ và khóa",
+        "compact.details": "Chi tiết của {name}",
+        "compact.signIn": "Đăng nhập"
     }
 });

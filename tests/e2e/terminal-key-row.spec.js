@@ -115,18 +115,17 @@ test.describe('touch phone', () => {
         await expect.poll(rows).toBeLessThan(before);
         const screen = await page.locator('.terminal-pane.active .xterm-screen').boundingBox();
         const bar = await page.locator('#sessionBar').boundingBox();
-        const status = await page.locator('#workspaceStatusBar').boundingBox();
         expect(screen.y + screen.height).toBeLessThanOrEqual(bar.y);
-        if (status) expect(bar.y + bar.height).toBeLessThanOrEqual(status.y);
+        expect(bar.y + bar.height).toBeLessThanOrEqual(780);
         await page.locator('#mobileInputCloseBtn').tap();
         await expect.poll(rows).toBe(before);
     });
 });
 
-test('a narrow desktop window gets no key row', async ({page}) => {
+test('a narrow desktop window gets no keys its keyboard has', async ({page}) => {
     await page.setViewportSize({width: 600, height: 800});
     await openSession(page);
     await page.locator('#mobileCommandToggle').click();
     await expect(page.locator('#mobileInputBar')).toBeVisible();
-    await expect(page.locator('#mobileKeyRow')).toBeHidden();
+    await expect(page.locator('#mobileKeyRow [data-terminal-key]:visible')).toHaveCount(0);
 });

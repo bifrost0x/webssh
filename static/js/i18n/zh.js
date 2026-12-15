@@ -2206,11 +2206,9 @@ window.i18n.registerLocales({
         'sshErrors.postQuantumHint': "对于 OpenSSH 服务器，需要 9.9 或更高版本，并在 KexAlgorithms 中允许 mlkem768x25519-sha256。OpenSSH 8.5 至 9.8 只提供 sntrup761x25519-sha512@openssh.com，WebSSH 不支持该算法。如仍要连接，请为此主机关闭“要求后量子密钥交换”；如果所有主机都要求此项，请联系管理员。",
         'sshErrors.reviewTrust': '检查 SSH 主机信任',
         'navigation.primary': '主导航',
-        'navigation.toggleMenu': '显示或隐藏菜单',
         'navigation.websshWorkspaces': 'WebSSH 工作区',
         'navigation.sshWorkspaces': 'SSH 工作区',
         'navigation.workspaces': '工作区',
-        'navigation.terminal': '终端',
         'navigation.more': '更多',
         'navigation.mobile': '移动导航',
         'terminal.showInput': '显示命令输入',
@@ -2225,8 +2223,6 @@ window.i18n.registerLocales({
         'workspace.closeTools': '关闭会话工具',
         'workspace.noActiveSession': '没有活动会话',
         'workspace.notActive': '未活动',
-        'workspace.openTools': '打开会话工具',
-        'workspace.tools': '工具',
         'workspace.resizeTools': '调整会话工具大小',
         'workspace.resizeToolsHint': '拖动以调整会话工具大小',
         'workspace.sessionTools': '会话工具',
@@ -3767,6 +3763,15 @@ window.i18n.registerLocales({
         "supportReport.ready": "预览已就绪。分享时请另行补充复现步骤。",
         "supportReport.failed": "无法生成报告，请重试。",
         "supportReport.copied": "报告已复制。",
-        "supportReport.copyFailed": "无法访问剪贴板，请下载报告。"
+        "supportReport.copyFailed": "无法访问剪贴板，请下载报告。",
+        "compact.back": "返回",
+        "compact.showList": "显示列表",
+        "compact.hideList": "隐藏列表",
+        "compact.showSessions": "显示所有会话",
+        "compact.connecting": "正在连接…",
+        "compact.sheetSize": "更改会话工具的大小",
+        "compact.hostsKeys": "主机和密钥",
+        "compact.details": "{name} 的详细信息",
+        "compact.signIn": "登录方式"
     }
 });

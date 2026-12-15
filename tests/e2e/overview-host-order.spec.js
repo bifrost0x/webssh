@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, csrfToken} = require('./helpers');
+const {login, showOverview, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, csrfToken} = require('./helpers');
 
 // The hosts pane keeps the order an account gives its cards: a flat list
 // across groups, stored on the server in the overview preferences.
@@ -24,12 +24,14 @@ async function open(page, width = 1440) {
     await resetOrder(page);
     await page.reload();
     await waitForInventory(page);
+    await showOverview(page);
     await installSshConnectTrap(page);
     await expect(page.locator('#overviewHostList .od-host[data-host-id]').first()).toBeVisible();
 }
 async function reload(page) {
     await page.reload();
     await waitForInventory(page);
+    await showOverview(page);
     await expect(page.locator('#overviewHostList .od-host[data-host-id]').first()).toBeVisible();
 }
 // The order the server keeps, read from a freshly rendered page.

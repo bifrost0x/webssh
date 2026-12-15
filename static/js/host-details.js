@@ -196,5 +196,5 @@
         if (section && profile && shown === profile.id) fillNotes(section, profile);
     });
 
-    root.HostDetails = {render, copyAddress, summary, services, forgetNotes: () => notes.clear()};
+    root.HostDetails = {render, copyAddress, summary, services, signIn: profile => signIn(profile)[1], forgetNotes: () => notes.clear()};
 }(window));

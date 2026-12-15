@@ -723,10 +723,6 @@ body[data-theme="paper"] .terminal-pane {
     gap: 12px;
 }
 
-.mobile-menu-btn {
-    display: none;
-    margin-left: 12px;
-}
 
 .header-buttons {
     display: flex;
@@ -3234,14 +3230,6 @@ button:focus-visible,
         align-items: center;
     }
 
-    .mobile-menu-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 44px;
-        min-height: 44px;
-        font-size: 20px;
-    }
 
     .header-buttons {
         width: 100%;

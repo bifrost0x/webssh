@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests, reviewScreenshot } = require('./helpers');
+const { openView, openSessionTools, login, assertNoExternalRequests, reviewScreenshot } = require('./helpers');
 const { captureAssetsEnabled, capturePath, pngSize, seedLinuxSession } = require('./session-workspace-fixture');
 
 test.use({
@@ -238,9 +238,8 @@ test('compact breakpoints close diagnostics until the user reopens session tools
     await page.setViewportSize({ width: 800, height: 900 });
     await expect(page.locator('#contextWorkspace')).toBeHidden();
     await expect(page.locator('#sessionDiagnosticsOverlay')).toBeHidden();
-    await expect(page.locator('#contextWorkspaceLauncher')).toBeVisible();
 
-    await page.locator('#contextWorkspaceLauncher').click();
+    await openSessionTools(page, 'diagnostics');
     await expect(page.locator('#sessionDiagnosticsOverlay')).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.__workspaceExpandedRequests), {
         timeout: 6000,
@@ -284,7 +283,7 @@ for (const width of [360, 1920]) {
         if (captureAssetsEnabled()) {
             await page.screenshot({ path: capturePath(`parameters-${width}.png`) });
         }
-        if (width < 1024) await page.locator('#contextWorkspaceLauncher').click();
+        if (width < 1024) await openSessionTools(page, 'commands');
         await row.getByRole('button', {name: 'Restore saved parameters'}).click();
         await expect(row.locator('input')).toHaveValue('webssh');
         await expect(row.locator('code')).toHaveText('sudo systemctl status webssh');
@@ -340,20 +339,15 @@ test('Files retains stale rows through a failed refresh and retry', async ({ pag
 test.describe('mobile session header touch interaction', () => {
     test.use({hasTouch: true, viewport: {width: 390, height: 844}});
 
-    test('header opens the session chooser from Commands and preserves the terminal', async ({page}) => {
+    test('the sessions page leads from Commands back to the same terminal', async ({page}) => {
         await login(page);
         await seedLinuxSession(page);
-        await page.locator('[data-mobile-view="commands"]').tap();
+        await openView(page, 'commands');
         await expect(page.locator('#commandWorkspaceModal')).toBeVisible();
-        const summary = page.locator('#mobileSessionSummary');
-        await expect(summary).toBeEnabled();
-        await summary.tap();
+        await page.locator('[data-mobile-view="sessions"]').tap();
         await expect(page.locator('#commandWorkspaceModal')).toBeHidden();
-        const launcher = page.locator('.terminal-pane.active .profile-launcher');
-        await expect(launcher).toBeVisible();
-        await expect(launcher.locator('.profile-launcher-return')).toBeVisible();
-        await expect(page.locator('#sessionTabs .session-tab')).toHaveCount(1);
-        await launcher.locator('.profile-launcher-return').tap();
+        await expect(page.locator('.compact-session')).toHaveCount(1);
+        await page.locator('.compact-session-open').tap();
         await expect(page.locator('.terminal-pane.active .xterm')).toBeVisible();
         await assertNoExternalRequests(page);
     });
@@ -390,7 +384,7 @@ test('diagnostics explains high load and keeps metric and inventory timestamps d
     await expect(page.locator('#sessionDiagnosticsDockerSection')).toBeVisible();
     await page.locator('[data-diagnostics-view="processes"]').click();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator('#contextWorkspaceLauncher').click();
+    await openSessionTools(page, 'diagnostics');
     await page.locator('#sessionDiagnosticsAssessment summary').click();
     await expect(page.locator('#sessionDiagnosticsFindings')).toBeVisible();
     await page.locator('#sessionDiagnosticsAssessment summary').click();
@@ -421,7 +415,7 @@ test('diagnostics retains the root disk trend when other measurements are unavai
     await page.locator('[data-diagnostics-view="systemd"]').click();
     await expect(page.locator('#sessionDiagnosticsSystemdServices')).toContainText('nginx.service');
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator('#contextWorkspaceLauncher').click();
+    await openSessionTools(page, 'diagnostics');
     await expect(page.locator('#sessionDiagnosticsPressureChart')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

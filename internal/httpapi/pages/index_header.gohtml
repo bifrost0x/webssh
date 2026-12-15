@@ -7,15 +7,35 @@
                     {{template "brand_logo" ($.Logo "app-brand-logo" true)}}
                     <strong class="brand-wordmark">WebSSH</strong>
                 </a>
+                <button id="compactBack" class="compact-bar-button" type="button" aria-label="Back" data-i18n-aria-label="compact.back"><span class="material-icons" aria-hidden="true">arrow_back_ios_new</span></button>
                 <button id="mobileSessionSummary" class="mobile-session-summary" type="button">
-                    <span class="mobile-session-status" aria-hidden="true"></span>
-                    <span id="mobileSessionSummaryLabel">Quick Connect</span>
-                    <span id="mobileSessionSummaryIcon" class="material-icons" aria-hidden="true">add</span>
+                    <strong id="mobileSessionSummaryLabel">Quick Connect</strong>
+                    <small hidden><span class="mobile-session-status" aria-hidden="true"></span><span id="mobileSessionSummaryState"></span></small>
                 </button>
-                <button id="mobileMenuBtn" class="btn btn-secondary mobile-menu-btn" aria-label="Toggle menu" data-i18n-aria-label="navigation.toggleMenu" aria-expanded="false" aria-controls="headerButtons"><span class="material-icons" aria-hidden="true">more_vert</span></button>
+                <button id="compactFiles" class="compact-bar-button" type="button" aria-label="Files" data-i18n-aria-label="workspaceContext.files"><span class="material-icons" aria-hidden="true">folder_open</span></button>
+                <button id="compactCommands" class="compact-bar-button" type="button" aria-label="Commands" data-i18n-aria-label="workspaceContext.commands"><span class="material-icons" aria-hidden="true">bolt</span></button>
+                <button id="compactSessionMenuBtn" class="compact-bar-button" type="button" popovertarget="compactSessionMenu" aria-label="Session actions" data-i18n-aria-label="workspace.sessionActions"><span class="material-icons" aria-hidden="true">more_horiz</span></button>
+                <div id="compactSessionMenu" class="compact-menu" popover role="group" aria-label="Session actions" data-i18n-aria-label="workspace.sessionActions">
+                    <div class="compact-layouts" role="group" aria-label="Layout" data-i18n-aria-label="panes.layout">
+                        <button type="button" data-compact-layout="1" aria-pressed="false" aria-label="Single pane" data-i18n-aria-label="panes.single"><span class="material-icons" aria-hidden="true">crop_square</span></button>
+                        <button type="button" data-compact-layout="2" aria-pressed="false" aria-label="Split pane" data-i18n-aria-label="panes.split"><span class="material-icons" aria-hidden="true">view_column</span></button>
+                        <button type="button" data-compact-layout="4" aria-pressed="false" aria-label="Quad pane" data-i18n-aria-label="panes.quad"><span class="material-icons" aria-hidden="true">grid_view</span></button>
+                        <button type="button" data-compact-layout="windows" aria-pressed="false" aria-label="Floating windows" data-i18n-aria-label="windows.mode"><span class="material-icons" aria-hidden="true">filter_none</span></button>
+                    </div>
+                    <button id="compactReconnectAction" type="button" hidden><span class="material-icons" aria-hidden="true">refresh</span><span data-i18n="session.reconnect">Reconnect</span></button>
+                    <button id="compactMonitorAction" type="button"><span class="material-icons" aria-hidden="true">monitor_heart</span><span data-i18n="workspaceContext.diagnostics">Diagnostics</span></button>
+                    <button id="mobileToolsAction" type="button"><span class="material-icons" aria-hidden="true">edit_note</span><span data-i18n="workspaceContext.notes">Notes</span></button>
+                    <button id="mobileSearchAction" type="button"><span class="material-icons" aria-hidden="true">search</span><span data-i18n="shortcuts.searchTerminal">Search in Terminal</span></button>
+                    <button id="mobileBroadcastAction" type="button"><span class="material-icons" aria-hidden="true">cell_tower</span><span data-i18n="broadcast.toggle">Broadcast to all open sessions</span></button>
+                    <button id="mobileTranscriptAction" type="button"><span class="material-icons" aria-hidden="true">save</span><span data-i18n="terminal.saveTranscript">Save Transcript</span></button>
+                    <button type="button" data-workspace-presets><span class="material-icons" aria-hidden="true">view_quilt</span><span data-i18n="customer.presetsTitle">Workspace presets</span></button>
+                    <button type="button" data-open-terminal-appearance><span class="material-icons" aria-hidden="true">palette</span><span data-i18n="terminalAppearance.title">Terminal appearance</span></button>
+                    <button id="compactCloseAction" type="button" class="is-danger"><span class="material-icons" aria-hidden="true">close</span><span data-i18n="session.close">Close session</span></button>
+                </div>
             </div>
             <div class="shell-location" id="shellLocation" data-i18n="overview.title">Overview</div>
             <div class="header-buttons" id="headerButtons">
+                <h1 id="compactMoreTitle" class="compact-more-title" tabindex="-1" data-i18n="navigation.more">More</h1>
                 <nav class="global-navigation" id="globalNavigation" aria-label="Primary navigation" data-i18n-aria-label="navigation.primary">
                     <button id="overviewNavBtn" class="global-nav-item active" type="button" aria-current="page" aria-label="Overview" data-i18n-aria-label="overview.title" title="Overview" data-i18n-title="overview.title"><span class="material-icons" aria-hidden="true">home</span><span data-i18n="overview.title">Overview</span></button>
                     <button id="workspaceNavBtn" class="global-nav-item" type="button" aria-label="Workspaces" data-i18n-aria-label="navigation.workspaces" title="Workspaces" data-i18n-title="navigation.workspaces"><span class="material-icons" aria-hidden="true">terminal</span><span data-i18n="navigation.workspaces">Workspaces</span></button>
@@ -23,17 +43,8 @@
                     <a data-native-automation id="automationNavBtn" class="global-nav-item" href="{{$.URL "/automation"}}" aria-label="Automation" title="Automation" data-i18n-aria-label="automation.title" data-i18n-title="automation.title"><span class="material-icons" aria-hidden="true">playlist_play</span><span data-i18n="automation.title">Automation</span></a>
                     <button id="commandLibraryBtn" class="global-nav-item" type="button" aria-label="Commands" data-i18n-aria-label="commands.workspace" title="Commands" data-i18n-title="commands.workspace"><span class="material-icons" aria-hidden="true">code</span><span data-i18n="commands.workspace">Commands</span></button>
                     <button id="manageProfilesBtn" class="global-nav-item" type="button" title="Hosts" data-i18n-title="connectionAssets.hosts" aria-label="Hosts" data-i18n-aria-label="connectionAssets.hosts"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
+                    <button id="compactManageHosts" class="global-nav-item compact-only" type="button"><span class="material-icons" aria-hidden="true">vpn_key</span><span data-i18n="compact.hostsKeys">Hosts and keys</span></button>
                 </nav>
-
-                <div class="mobile-more-actions" aria-label="Session actions" data-i18n-aria-label="workspace.sessionActions">
-                    <button class="mobile-more-action" type="button" data-open-terminal-appearance><span class="material-icons" aria-hidden="true">palette</span><span data-i18n="terminalAppearance.title">Terminal appearance</span></button>
-                    <button id="mobileQuickConnectAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">add_link</span><span data-i18n="connection.newConnection">Quick Connect</span></button>
-                    <button id="mobileToolsAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">edit_note</span><span data-i18n="workspaceContext.notes">Notes</span></button>
-                    <button id="mobileBroadcastAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">cell_tower</span><span data-i18n="broadcast.toggle">Broadcast to all open sessions</span></button>
-                    <button id="mobileSearchAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">search</span><span data-i18n="shortcuts.searchTerminal">Search in Terminal</span></button>
-                    <button id="mobileTranscriptAction" class="mobile-more-action" type="button"><span class="material-icons" aria-hidden="true">save</span><span data-i18n="terminal.saveTranscript">Save Transcript</span></button>
-                    <a id="mobileDocsAction" class="mobile-more-action" href="https://github.com/bifrost0x/webssh/wiki" target="_blank" rel="noopener noreferrer"><span class="material-icons" aria-hidden="true">menu_book</span><span data-i18n="account.documentation">Documentation</span></a>
-                </div>
 
                 <span class="header-divider" aria-hidden="true"></span>
 
@@ -93,7 +104,6 @@
         <div class="session-tabs-row" hidden>
             <div class="session-tabs" id="sessionTabs" role="tablist" aria-label="Sessions" data-i18n-aria-label="palette.sessions"></div>
             <button class="btn-new-tab material-icons" id="newTabBtn" title="Select a session or use Quick Connect" data-i18n-title="panes.selectSession" aria-label="Select a session or use Quick Connect" data-i18n-aria-label="panes.selectSession">add</button>
-            <button class="context-workspace-launcher" id="contextWorkspaceLauncher" type="button" aria-expanded="false" aria-controls="contextWorkspace" aria-label="Open session tools" title="Open session tools" data-i18n-aria-label="workspace.openTools" data-i18n-title="workspace.openTools"><span class="material-icons" aria-hidden="true">tune</span><span data-i18n="workspace.tools">Tools</span></button>
             <div class="tab-row-actions">
                 <button class="tab-row-icon-btn" id="terminalAppearanceBtn" type="button" data-open-terminal-appearance title="Terminal appearance" aria-label="Terminal appearance" data-i18n-title="terminalAppearance.title" data-i18n-aria-label="terminalAppearance.title"><span class="material-icons" aria-hidden="true">palette</span></button>
                 <details class="workspace-layout-picker" id="workspaceLayoutPicker">

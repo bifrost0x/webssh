@@ -7,9 +7,14 @@
         </div>
         <div class="session-bar hidden" id="sessionBar">
             <div class="mobile-key-row" id="mobileKeyRow" role="toolbar" aria-label="Terminal keys" data-i18n-aria-label="terminal.keyRow">
+                <button id="mobileCommandToggle" type="button" aria-expanded="false" aria-controls="mobileInputBar" aria-label="Show command input" data-i18n-aria-label="terminal.showInput" disabled><span class="material-icons" aria-hidden="true">keyboard</span></button>
                 <button type="button" data-terminal-key="esc">Esc</button>
                 <button type="button" data-terminal-key="tab">Tab</button>
                 <button type="button" data-terminal-key="ctrl" aria-pressed="false">Ctrl</button>
+                <button type="button" data-terminal-key="/">/</button>
+                <button type="button" data-terminal-key="|">|</button>
+                <button type="button" data-terminal-key="-">-</button>
+                <button type="button" data-terminal-key="~">~</button>
                 <button type="button" data-terminal-key="left" aria-label="Arrow left" data-i18n-aria-label="terminal.keyLeft"><span class="material-icons" aria-hidden="true">keyboard_arrow_left</span></button>
                 <button type="button" data-terminal-key="down" aria-label="Arrow down" data-i18n-aria-label="terminal.keyDown"><span class="material-icons" aria-hidden="true">keyboard_arrow_down</span></button>
                 <button type="button" data-terminal-key="up" aria-label="Arrow up" data-i18n-aria-label="terminal.keyUp"><span class="material-icons" aria-hidden="true">keyboard_arrow_up</span></button>
@@ -28,6 +33,7 @@
                 </button>
             </div>
         </div>
+        <div id="compactDots" class="compact-dots" aria-hidden="true" hidden></div>
         <div class="broadcast-bar hidden" id="broadcastBar">
             <span class="broadcast-bar-label" id="broadcastAudienceLabel">
                 <span class="broadcast-bar-icon material-icons" aria-hidden="true">cell_tower</span>
@@ -71,6 +77,7 @@
             <button class="context-workspace-backdrop" id="contextWorkspaceBackdrop" type="button" aria-label="Close session tools" data-i18n-aria-label="workspace.closeTools" aria-hidden="true"></button>
             <aside class="context-workspace" id="contextWorkspace" aria-label="Session tools" data-i18n-aria-label="workspace.sessionTools" aria-hidden="true" hidden>
                 <div class="context-workspace-resizer" id="contextWorkspaceResizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize session tools" title="Drag to resize session tools" data-i18n-aria-label="workspace.resizeTools" data-i18n-title="workspace.resizeToolsHint"></div>
+                <button id="contextSheetHandle" class="context-sheet-handle" type="button" aria-expanded="false" aria-controls="contextWorkspace" aria-label="Change the size of the session tools" data-i18n-aria-label="compact.sheetSize"></button>
                 <div class="context-workspace-header">
                     <div class="context-workspace-tabs" id="contextWorkspaceTabs" role="tablist" aria-label="Session tools" data-i18n-aria-label="workspace.sessionTools">
                         <button class="context-workspace-tab" id="contextFilesTab" title="Files" data-i18n-title="workspaceContext.files" type="button" role="tab" data-workspace-context="files" aria-selected="false" aria-controls="contextFilesPanel" disabled>

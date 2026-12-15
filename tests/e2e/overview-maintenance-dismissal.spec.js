@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,assertNoExternalRequests,csrfToken}=require('./helpers');
+const {login,showOverview,installSshConnectTrap,assertNoExternalRequests,csrfToken}=require('./helpers');
 async function preferences(page,dismissed) {
     const response=await page.request.put('/api/overview/preferences',{data:{dismissed},headers:{'X-CSRFToken':await csrfToken(page)}});
     expect(response.ok()).toBe(true);
@@ -23,7 +23,7 @@ for(const width of [1440,390])test(`maintenance dismissal persists via the real 
     await login(page,'e2e_admin',{workspace:false});
     const previous=['run-failed:existing','host-keys:existing'];
     await preferences(page,previous);
-    await page.reload();
+    await page.reload();await showOverview(page);
     const hostId=await maintenance(page);
     await installSshConnectTrap(page);
     const expected=[...previous];
@@ -39,7 +39,7 @@ for(const width of [1440,390])test(`maintenance dismissal persists via the real 
         await expect(page.locator('#odAttentionError')).toBeHidden();
     }
     expect(await page.evaluate(()=>window.__sshConnectAttempts.length)).toBe(0);
-    await page.reload();
+    await page.reload();await showOverview(page);
     await maintenance(page);
     for(const kind of ['reboot','security-updates'])await expect(page.locator(`#odAttention [data-key="dismiss:${kind}:${hostId}"]`)).toHaveCount(0);
     expect(await page.locator('#overviewPreferences').evaluate(node=>JSON.parse(node.textContent).dismissed)).toEqual(expected);

@@ -2207,11 +2207,9 @@ window.i18n.registerLocales({
         'sshErrors.postQuantumHint': "En servidores OpenSSH se necesita la versión 9.9 o posterior con mlkem768x25519-sha256 permitido en KexAlgorithms. OpenSSH 8.5 a 9.8 solo ofrece sntrup761x25519-sha512@openssh.com, que WebSSH no admite. Para conectarte de todos modos, desactiva «Exigir intercambio de claves poscuántico» para este host, o pregunta a tu administrador si se exige para todos los hosts.",
         'sshErrors.reviewTrust': 'Revisar la confianza del host SSH',
         'navigation.primary': 'Navegación principal',
-        'navigation.toggleMenu': 'Mostrar u ocultar menú',
         'navigation.websshWorkspaces': 'Espacios de trabajo de WebSSH',
         'navigation.sshWorkspaces': 'Espacios de trabajo SSH',
         'navigation.workspaces': 'Espacios de trabajo',
-        'navigation.terminal': 'Terminal',
         'navigation.more': 'Más',
         'navigation.mobile': 'Navegación móvil',
         'terminal.showInput': 'Mostrar entrada de comandos',
@@ -2226,8 +2224,6 @@ window.i18n.registerLocales({
         'workspace.closeTools': 'Cerrar herramientas de sesión',
         'workspace.noActiveSession': 'No hay ninguna sesión activa',
         'workspace.notActive': 'No activo',
-        'workspace.openTools': 'Abrir herramientas de sesión',
-        'workspace.tools': 'Herramientas',
         'workspace.resizeTools': 'Cambiar el tamaño de las herramientas de sesión',
         'workspace.resizeToolsHint': 'Arrastra para cambiar el tamaño de las herramientas de sesión',
         'workspace.sessionTools': 'Herramientas de sesión',
@@ -3768,6 +3764,15 @@ window.i18n.registerLocales({
         "supportReport.ready": "Vista previa lista. Añade por separado los pasos para reproducir el problema al compartirla.",
         "supportReport.failed": "No se pudo generar el informe. Inténtalo de nuevo.",
         "supportReport.copied": "Informe copiado.",
-        "supportReport.copyFailed": "El portapapeles no está disponible. Descarga el informe."
+        "supportReport.copyFailed": "El portapapeles no está disponible. Descarga el informe.",
+        "compact.back": "Atrás",
+        "compact.showList": "Mostrar la lista",
+        "compact.hideList": "Ocultar la lista",
+        "compact.showSessions": "Mostrar todas las sesiones",
+        "compact.connecting": "Conectando…",
+        "compact.sheetSize": "Cambiar el tamaño de las herramientas de sesión",
+        "compact.hostsKeys": "Hosts y claves",
+        "compact.details": "Detalles de {name}",
+        "compact.signIn": "Inicio de sesión"
     }
 });

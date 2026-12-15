@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, pageEntered, assertNoExternalRequests } = require('./helpers');
+const { openMore, openView, login, pageEntered, assertNoExternalRequests } = require('./helpers');
 
 test.describe('touch landscape navigation', () => {
     test.use({ hasTouch: true, viewport: { width: 844, height: 390 } });
@@ -17,13 +17,13 @@ test.describe('touch landscape navigation', () => {
             await expect(page.locator('body')).toHaveCSS('padding-left', '0px');
             await expect(page.locator('.header-buttons')).toBeHidden();
             expect(await page.locator('body').evaluate(body => getComputedStyle(body, '::after').content)).toBe('none');
-            await page.locator('#mobileMoreBtn').click();
+            await openMore(page);
             await expect(page.locator('#overviewNavBtn')).toBeVisible();
             await expect(page.locator('.global-navigation')).toHaveCSS('position', 'static');
             await page.locator('#overviewNavBtn').click();
             await expect(page.locator('#connectionOverview')).toBeVisible();
             await expect(page.locator('.header-buttons')).toBeHidden();
-            await page.locator('[data-mobile-view="workspaces"]').click();
+            await openView(page, 'workspaces');
             await expect(page.locator('#connectionOverview')).toBeHidden();
             await expect(page.locator('.main-content')).toBeVisible();
 
@@ -41,42 +41,35 @@ test.describe('touch landscape navigation', () => {
         });
     }
 
-    test('touch tablet above the phone height breakpoint keeps compact top navigation', async ({ page }) => {
+    test('touch tablet above the phone height breakpoint shows the column beside the terminal', async ({ page }) => {
         await page.setViewportSize({ width: 844, height: 521 });
         await login(page);
-        await expect(page.locator('body')).toHaveCSS('padding-left', '0px');
-        await expect(page.locator('.global-navigation')).toHaveCSS('position', 'static');
-        await expect(page.locator('#overviewNavBtn')).toBeVisible();
-        await assertTopNavigation(page);
+        await assertColumnLayout(page);
         await assertNoExternalRequests(page);
     });
 });
 
-test('short desktop windows keep compact top navigation with a fine pointer', async ({ page }) => {
+test('short narrow windows show the column beside the terminal with a fine pointer', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await login(page);
     expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
-    await expect(page.locator('body')).toHaveCSS('padding-left', '0px');
-    await expect(page.locator('.global-navigation')).toHaveCSS('position', 'static');
-    await assertTopNavigation(page);
+    await assertColumnLayout(page);
     await assertNoExternalRequests(page);
 });
 
-async function assertTopNavigation(page) {
-    for (const id of ['overviewNavBtn', 'manageProfilesBtn', 'commandLibraryBtn', 'fileTransferBtn', 'workspaceNavBtn']) {
-        const button = page.locator(`#${id}`);
-        await expect(button).toBeVisible();
-        const box = await button.boundingBox();
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
-        expect(box.y + box.height).toBeLessThanOrEqual(70);
-        await button.click();
-        await expect(button).toHaveClass(/active/);
+async function assertColumnLayout(page) {
+    const {width, height} = page.viewportSize();
+    for (const view of ['overview', 'hosts', 'commands', 'files', 'workspaces']) {
+        await openView(page, view);
+        await pageEntered(page);
+        const column = await page.locator('#compactColumn').boundingBox();
+        const dock = await page.locator('#mobileAppDock').boundingBox();
+        expect(column.x).toBe(0);
+        expect(dock.y).toBeGreaterThanOrEqual(column.y + column.height - 1);
+        expect(dock.y + dock.height).toBeLessThanOrEqual(height);
+        const content = await page.locator(view === 'workspaces' ? '.main-content' : '#primaryWorkspaceSurface').boundingBox();
+        expect(content.x).toBeCloseTo(column.x + column.width, 0);
+        expect(content.x + content.width).toBeCloseTo(width, 0);
     }
-    await pageEntered(page);
-    const workspace = await page.locator('.main-content').boundingBox();
-    const rail = await page.locator('.workspace-access-rail').boundingBox();
-    expect(rail.width).toBeLessThanOrEqual(76);
-    expect(workspace.x).toBeCloseTo(rail.x + rail.width, 0);
-    expect(workspace.x + workspace.width).toBeCloseTo(page.viewportSize().width, 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 }

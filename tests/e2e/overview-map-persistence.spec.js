@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,reviewScreenshot}=require('./helpers');
+const {login,showOverview,reviewScreenshot}=require('./helpers');
 test('map refits its preview after resizing while expanded and reload during arrangement',async({page},info)=>{
  await page.setViewportSize({width:3440,height:1440});await login(page,'e2e_admin',{workspace:false});
  const seed=()=>page.evaluate(()=>{const b=ProfileManager.profiles[0];JumpHostManager.setJumpHosts([{id:'persist-gate',name:'Gateway'}]);ProfileManager.setProfiles(Array.from({length:60},(_,i)=>({...b,id:'persist-'+i,name:'Host '+i,group:'Group '+i%5,jump_host_id:i%2?'persist-gate':null})));});
@@ -13,11 +13,11 @@ test('map refits its preview after resizing while expanded and reload during arr
  const handle=server.getByRole('button',{name:'Move WebSSH',exact:true});await handle.focus();
  for(let i=0;i<35;i++)await page.keyboard.press('ArrowLeft');
  const moved=await server.evaluate(e=>e.style.transform);
- await page.reload();await page.waitForFunction(()=>ProfileManager.profilesLoaded&&JumpHostManager.loaded);await seed();
+ await page.reload();await page.waitForFunction(()=>ProfileManager.profilesLoaded&&JumpHostManager.loaded);await showOverview(page);await seed();
  await expect(open).toBeVisible();
  await open.click();await expect(server).toHaveAttribute('style',`transform: ${moved};`);
  await pane.getByRole('button',{name:'Fit map',exact:true}).click();await expect(server).toBeInViewport();
  await reviewScreenshot(page, {path:info.outputPath('persisted-preview.png')});
  await pane.getByRole('button',{name:'Close map',exact:true}).click();await expect(dialog).not.toBeVisible();
- await page.setViewportSize({width:390,height:700});await page.reload();await page.waitForFunction(()=>ProfileManager.profilesLoaded&&JumpHostManager.loaded);await seed();await open.click();await expect(server).toBeInViewport();
+ await page.setViewportSize({width:390,height:700});await page.reload();await page.waitForFunction(()=>ProfileManager.profilesLoaded&&JumpHostManager.loaded);await showOverview(page);await seed();await open.click();await expect(server).toBeInViewport();
 });

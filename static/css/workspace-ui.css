@@ -271,7 +271,7 @@ body.webssh-ui .main-content, body.webssh-ui .main-content > .workspace { overfl
 body.webssh-ui #primaryWorkspaceSurface #sftpFileManager.fm-workspace-mode #fmModalTitle { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; margin-right: 24px; }
 .webssh-ui #sftpFileManager.fm-workspace-mode .fm-workspace-controls { flex: 1; min-width: 0; margin-left: 0; }
 .webssh-ui #sftpFileManager.fm-workspace-mode .fm-layout-switch { order: -1; margin-right: auto; border-radius: 4px; }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
     body.webssh-ui #primaryWorkspaceSurface #sftpFileManager.fm-workspace-mode #fmModalTitle { margin-right: 8px; }
     .webssh-ui #sftpFileManager.fm-workspace-mode .fm-layout-switch { flex-shrink: 0; }
     .webssh-ui #sftpFileManager.fm-workspace-mode .fm-layout-btn { min-width: 44px; min-height: 44px; }
@@ -412,12 +412,6 @@ body.webssh-ui .context-workspace .session-command-item-details:has(> .command-k
 body.webssh-ui .context-workspace .session-command-popover-footer { display: flex; flex-direction: row; align-items: center; gap: 10px; }
 body.webssh-ui .context-workspace .session-command-popover-footer > span { flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; }
 body.webssh-ui .context-workspace .session-command-popover-footer > .btn { flex: 0 0 auto; width: auto; min-height: 32px; padding: 4px 6px; font-size: 13px; font-weight: 500; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 3px; }
-/* The terminal input launcher belongs to the terminal, not a full-screen tool. */
-@media (max-width: 767px) {
-    body[data-primary-workspace="workspaces"]:has(#workspace.context-open) #mobileCommandToggle {
-        display: none;
-    }
-}
 /* Short screens keep a usable file list; surrounding controls can scroll. */
 @media (max-width: 767px) {
     body.webssh-ui #sftpFileManager.fm-workspace-mode .modal-body { overflow-y: auto; padding: 6px 10px; }

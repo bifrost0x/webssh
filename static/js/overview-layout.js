@@ -164,14 +164,8 @@
             });
         }
 
-        // A phone shows one column: unless the account arranged the panels
-        // itself, the hosts come before the map there.
-        const phone = win.matchMedia?.('(max-width: 640px)');
-        phone?.addEventListener?.('change', () => apply());
-
         function apply() {
-            const order = phone?.matches && !editing && isDefault(layout) ? moveBefore(layout, 'hosts', 'topology') : layout;
-            order.forEach((item, index) => {
+            layout.forEach((item, index) => {
                 const section = sections.get(item.id);
                 if (!section) return;
                 section.style.order = String(index);

@@ -176,7 +176,7 @@ test('the Hosts switch shows the rail whenever it reports it expanded', async ({
     await openRail(page);
     const toggle = page.locator('#toggleHostRail');
     const rail = page.locator('#shellGroups');
-    for (const [width, height] of [[1440, 900], [1100, 800], [1024, 768], [900, 700], [768, 1024], [1366, 600]]) {
+    for (const [width, height] of [[1440, 900], [1100, 800], [1024, 768], [1366, 600]]) {
         await page.setViewportSize({width, height});
         await expect(toggle, `${width}x${height}`).toBeVisible();
         if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
@@ -196,7 +196,9 @@ test('the Hosts switch shows the rail whenever it reports it expanded', async ({
         await expect(rail, `${width}x${height} collapsed`).toBeHidden();
         await expect.poll(() => page.evaluate(() => {
             const left = selector => document.querySelector(selector).getBoundingClientRect().left;
-            return Math.abs(left('.session-tabs-row') - left('.main-content')) < 1 && left('.main-content') <= 77;
+            // A laptop keeps the two host buttons in front of the tabs.
+            const buttons = window.innerWidth < 1440 ? document.querySelector('.workspace-access-rail').getBoundingClientRect().right : left('.main-content');
+            return Math.abs(left('.session-tabs-row') - buttons) < 1 && left('.main-content') <= 77;
         }), {message: `${width}x${height} collapsed`}).toBe(true);
     }
 });

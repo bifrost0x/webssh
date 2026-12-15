@@ -1,12 +1,11 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {openView, login, assertNoExternalRequests} = require('./helpers');
 
 for (const width of [390, 1440]) {
     test(`cancelling a host file connection returns keyboard focus to Files at ${width}px`, async ({page}) => {
         await page.setViewportSize({width, height: 800});
         await login(page, 'e2e_admin', {workspace: false});
-        if (!await page.locator('#fileTransferBtn').isVisible()) await page.locator('#mobileMoreBtn').click();
-        await page.locator('#fileTransferBtn').click();
+        await openView(page, 'files');
         await page.locator('#fmLeftList .fm-empty-source-cta').click();
         await expect(page.locator('#fmSourceLauncher')).toBeVisible();
         await page.locator('#fmSourceSearch').fill('Password review');
