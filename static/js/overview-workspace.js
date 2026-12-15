@@ -403,12 +403,18 @@
             // Opening the overview unfolds the drawing from its centre (interaction.css).
             const fromCore = ({x, y}) => `--core-x: ${(layout.center.x - x).toFixed(1)}px; --core-y: ${(layout.center.y - y).toFixed(1)}px`;
             const hubById = new Map(layout.hubs.map(hub => [hub.key, hub]));
+            // Whether a session runs through this place behind a host; "+N" stands for the containers it counts.
+            const guestLive = (item, place) => (place.guest ? [place.guest] : place.rest).some(guest => guestSession(item.host, guest));
+            // An open session lights its whole route, from WebSSH to the host or the container.
+            const routeLive = item => item.host.state === 'live' || item.guests.some(place => guestLive(item, place));
             layout.hubs.forEach(hub => {
-                edges.append(svg('path', {d: `M${layout.center.x} ${layout.center.y} L${hub.x} ${hub.y}`, class: 'od-edge od-edge-hub', 'data-hub': hub.key}));
+                const live = layout.nodes.some(item => item.hub === hub.key && routeLive(item));
+                edges.append(svg('path', {d: `M${layout.center.x} ${layout.center.y} L${hub.x} ${hub.y}`,
+                    class: `od-edge od-edge-hub${live ? ' od-edge-live' : ''}`, 'data-hub': hub.key}));
             });
             layout.nodes.forEach(item => {
                 const hub = hubById.get(item.hub);
-                const live = item.host.state === 'live';
+                const live = routeLive(item);
                 const middleX = (hub.x + item.x) / 2;
                 edges.append(svg('path', {
                     d: `M${hub.x} ${hub.y} Q${middleX} ${hub.y} ${item.x} ${item.y}`,
@@ -417,7 +423,9 @@
                 }));
                 const group = svg('g', {class: `od-node${item.guests.length ? ' od-node-extended' : ''}`, 'data-route-host': item.host.id, 'data-state': item.host.state, 'data-dim': String(!matching.has(item.host.id)),
                     transform: `translate(${item.x.toFixed(1)} ${item.y.toFixed(1)})`, style: fromCore(item)});
-                const route = `M${layout.center.x} ${layout.center.y} L${hub.x} ${hub.y} Q${middleX} ${hub.y} ${item.x} ${item.y}`;
+                const guestCurve = place => { const bend = (item.x + place.x) / 2; return `C${bend} ${item.y} ${bend} ${place.y} ${place.x} ${place.y}`; };
+                const end = item.guests.find(place => guestLive(item, place));
+                const route = `M${layout.center.x} ${layout.center.y} L${hub.x} ${hub.y} Q${middleX} ${hub.y} ${item.x} ${item.y}${end ? ` ${guestCurve(end)}` : ''}`;
                 packets.append(...['out', 'back'].map(way => svg('circle', {r: 3.5, class: 'od-packet', 'data-way': way, 'data-live': String(live),
                     'data-route-host': item.host.id, style: `offset-path: path("${route}")`})));
                 const title = svg('title');
@@ -437,18 +445,17 @@
                 nodes.append(group);
                 item.guests.forEach(place => {
                     const {guest} = place;
-                    const open = Boolean(guest && guestSession(item.host, guest));
+                    const open = guestLive(item, place);
                     const dim = String(!matching.has(item.host.id));
-                    const bend = (item.x + place.x) / 2;
-                    edges.append(svg('path', {d: `M${item.x} ${item.y} C${bend} ${item.y} ${bend} ${place.y} ${place.x} ${place.y}`,
+                    edges.append(svg('path', {d: `M${item.x} ${item.y} ${guestCurve(place)}`,
                         class: `od-edge od-edge-guest${open ? ' od-edge-live' : ''}`, 'data-dim': dim, 'data-route-host': item.host.id}));
-                    const text = guest ? clip(guestName(guest), 16) : `+${place.more}`;
+                    const text = guest ? clip(guestName(guest), 16) : `+${place.rest.length}`;
                     const size = guest ? text.length * 8 + 42 : 50;
                     const left = item.anchor === 'end' ? -size : 0;
                     const box = svg('g', {class: 'od-guest-node', 'data-route-host': item.host.id, 'data-dim': dim, 'data-live': String(open),
                         transform: `translate(${place.x.toFixed(1)} ${place.y.toFixed(1)})`, style: fromCore(place)});
                     const hint = svg('title');
-                    hint.textContent = !guest ? tw('guestsMore', '{count} more machines: show details', {count: place.more})
+                    hint.textContent = !guest ? tw('guestsMore', '{count} more machines: show details', {count: place.rest.length})
                         : open ? tw('guestShow', 'Show the open session in {name}', {name: guestName(guest)})
                             : tw('guestOpen', 'Open container {name}', {name: guestName(guest)});
                     box.append(hint, svg('rect', {x: left, y: -13, width: size, height: 26, rx: 8, class: 'od-guest-box'}));

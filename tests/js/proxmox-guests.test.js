@@ -100,7 +100,7 @@ test('the drawing places containers behind their host without overlap and inside
         node('d', 3, {jump_host_id: 'j'}), node('e', 1, {jump_host_id: 'j'})];
     const layout = Model.topology(Model.hosts({profiles, jumps: [{id: 'j', name: 'bastion'}], jumpsLoaded: true}));
     const places = Object.fromEntries(layout.nodes.map(item => [item.host.id, item.guests]));
-    assert.deepEqual(places.a.map(place => place.guest?.name || place.more), ['ct0', 'ct1', 'ct2', 4]);
+    assert.deepEqual(places.a.map(place => place.guest?.name || place.rest.map(guest => guest.name)), ['ct0', 'ct1', 'ct2', ['ct3', 'ct4', 'ct5', 'ct6']]);
     assert.deepEqual([places.b.length, places.c.length, places.d.length, places.e.length], [2, 0, 3, 1]);
     for (const side of ['end', 'start']) {
         const rows = layout.nodes.filter(item => item.anchor === side).flatMap(item => item.guests).map(place => place.y).sort((a, b) => a - b);

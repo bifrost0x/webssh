@@ -258,7 +258,7 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-hub-box { fill: var(--ws2-raised, var(--ws2-panel)); stroke: var(--ws2-border-strong); }
 .od-hub[data-kind="missing"] .od-hub-box { stroke: var(--od-danger); }
 .od-edge-guest { stroke: color-mix(in srgb, var(--ws2-accent) 45%, var(--ws2-border-strong)); }
-.od-edge-guest.od-edge-live { stroke: var(--od-live); stroke-width: 1.8; }
+.od-edge-guest.od-edge-live { stroke: var(--od-live); }
 .od-guest-node { cursor: pointer; }
 .od-guest-node[data-dim="true"] { opacity: .22; }
 .od-guest-box { fill: color-mix(in srgb, var(--ws2-accent) 12%, var(--ws2-canvas)); stroke: color-mix(in srgb, var(--ws2-accent) 50%, var(--ws2-border)); transition: fill .16s ease; }

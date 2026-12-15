@@ -207,6 +207,9 @@ test('the host list of the workspaces shows the running containers below their h
 
     await list.getByRole('button', {name: 'Show the open session in nextcloud', exact: true}).click();
     expect(await attempts(page)).toHaveLength(0);
+    // Choosing closes the list, as it does for a host.
+    await expect(page.locator('#toggleHostRail')).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('#toggleHostRail').click();
     await list.getByRole('button', {name: 'Open container jellyfin', exact: true}).click();
     await expect.poll(() => attempts(page)).toHaveLength(1);
     expect((await attempts(page))[0]).toMatchObject({profile_id: 'pve', guest: 103, guest_name: 'jellyfin'});
@@ -226,4 +229,37 @@ test('the infrastructure drawing continues to the containers and opens them', as
     await boxes.filter({hasText: 'jellyfin'}).click();
     await expect.poll(() => attempts(page)).toHaveLength(1);
     expect((await attempts(page))[0]).toMatchObject({profile_id: 'pve', guest: 103});
+});
+
+test('a container gets the whole width: both side panels close and the host tab brings its tools back', async ({page}) => {
+    await openOverview(page, {width: 1600});
+    await announce(page, {id: 'host-1', vmid: null, name: null, request: 'reconnect_host'});
+    await page.locator('#workspaceNavBtn').click();
+    const rail = page.locator('#toggleHostRail');
+    await page.locator('#contextNotesTab').click();
+    await expect(page.locator('#workspace')).toHaveClass(/context-open/);
+    if (await rail.getAttribute('aria-expanded') === 'false') await rail.click();
+
+    await announce(page);
+    await page.evaluate(() => SessionManager.switchSession('guest-1'));
+    await expect(page.locator('#workspace')).not.toHaveClass(/context-open/);
+    await expect(rail).toHaveAttribute('aria-expanded', 'false');
+    // The list opens again by hand.
+    await rail.click();
+    await expect(rail).toHaveAttribute('aria-expanded', 'true');
+
+    await page.evaluate(() => SessionManager.switchSession('host-1'));
+    await expect(page.locator('#workspace')).toHaveClass(/context-open/);
+    await expect(page.locator('#contextNotesTab')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('an open container lights its whole route from WebSSH', async ({page}) => {
+    await openOverview(page);
+    const live = page.locator('#odTopology .od-edge-live');
+    await expect(live).toHaveCount(0);
+    await announce(page);
+    await page.locator('#overviewNavBtn').click();
+    // WebSSH to the hub, the hub to the host, the host to the container.
+    await expect(live).toHaveCount(3);
+    await expect(page.locator('#odTopology .od-packet[data-live="true"]').first()).toBeVisible();
 });

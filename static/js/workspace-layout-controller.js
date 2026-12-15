@@ -122,6 +122,8 @@
         let resizePointerId = null;
         let userInteractionRevision = 0;
         let userCollapsed = false;
+        let terminalOnly = false;
+        let contextBeforeTerminalOnly = null;
         const sessionDefaults = new Map();
 
         function listen(target, name, listener) {
@@ -321,6 +323,7 @@
                 normalized
                 && mode === 'desktop'
                 && !userCollapsed
+                && !terminalOnly
                 && (panelBesideTerminal() || userInteractionRevision > 0)
                 && lastContext === name
                 && activeContext !== name
@@ -351,6 +354,19 @@
             }
             render();
             contextAvailabilityEvent(name);
+        }
+
+        // A container tab has no host tools to show: the panel closes for it, opens
+        // there only by hand, and comes back with the next tab of a host.
+        function setTerminalOnly(enabled) {
+            if (terminalOnly === enabled) return;
+            terminalOnly = enabled;
+            if (enabled) {
+                contextBeforeTerminalOnly = activeContext;
+                closeContext();
+            } else if (contextBeforeTerminalOnly && !activeContext) {
+                openContext(contextBeforeTerminalOnly);
+            }
         }
 
         function reconcile() {
@@ -576,6 +592,7 @@
             closeContext,
             setContextAvailability,
             selectSessionDefault,
+            setTerminalOnly,
             setNotesOpen,
             setCommandsOpen,
             getContextWidth: () => contextWidth,

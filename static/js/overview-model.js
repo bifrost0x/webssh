@@ -276,7 +276,7 @@
     function guestRows(host) {
         const items = openableGuests(host);
         if (items.length <= GUESTS_SHOWN) return items.map(guest => ({guest}));
-        return [...items.slice(0, GUESTS_SHOWN - 1).map(guest => ({guest})), {more: items.length - GUESTS_SHOWN + 1}];
+        return [...items.slice(0, GUESTS_SHOWN - 1).map(guest => ({guest})), {rest: items.slice(GUESTS_SHOWN - 1)}];
     }
     // Height of a host: one row, or its containers and the name above it.
     const hostHeight = host => {

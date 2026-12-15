@@ -247,6 +247,10 @@
             // Files, monitoring and inventory belong to the host, not to a container on it.
             const guest = Boolean(activeSession?.guest);
             const connected = Boolean(transportReady && activeId && activeSession?.connected && !guest);
+            // Beside a host, in a split view or in windows, the panel stays: it belongs to that host.
+            const besideHost = (sessionManager.layout > 1 || sessionManager.windowMode)
+                && sessionManager.paneAssignments.some(id => id && sessionManager.getSession(id) && !sessionManager.getSession(id).guest);
+            root.workspaceLayoutController?.setTerminalOnly?.(guest && !besideHost);
             coordinator.update({
                 layout: sessionManager.layout,
                 sessionId: activeId,

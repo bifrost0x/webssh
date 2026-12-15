@@ -171,7 +171,12 @@ are left out, because their containers can only be opened on their own node.
 
 The tab is named after the container and the host and belongs to the container
 only: **Files**, **Diagnostics** and the server tools stay off there, because they
-would work on the host. Startup commands, tmux and Herdr do not apply. Leaving
+would work on the host. The host list and the side panel close so that the
+terminal gets the whole width; both open again by hand, and the side panel comes
+back with the next tab of a host. In a split view or in windows it stays while a
+host is open beside the container.
+
+Startup commands, tmux and Herdr do not apply. Leaving
 the container with `exit` ends the session, and a reconnect opens the same
 container, never a shell on the host. A container that was stopped after the
 list was read answers with the message of `pct`, and the session ends.
