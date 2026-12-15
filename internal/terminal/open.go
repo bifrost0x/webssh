@@ -114,6 +114,10 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	if err != nil {
 		return protocol.TerminalOpened{}, err
 	}
+	guest, err := m.planGuest(actx, p.UserID, req.Target)
+	if err != nil {
+		return protocol.TerminalOpened{}, err
+	}
 	target, vctx, endVariant, challenger, err := m.prepareVariant(actx, peer, p, req, target)
 	if err != nil {
 		return protocol.TerminalOpened{}, err
@@ -132,6 +136,9 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	if err != nil {
 		return protocol.TerminalOpened{}, err
 	}
+	if guest.vmid != 0 {
+		hp = herdrPlan{}
+	}
 	// The reservation does not end with the attempt; a cancelled attempt
 	// gives it back below, as before the quota moved to the policy.
 	release, err := m.quota.reserve(context.WithoutCancel(actx), p.UserID)
@@ -142,13 +149,13 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	if challenger != nil {
 		ix = challengingInteraction{ix, challenger}
 	}
-	o, err := m.openShell(actx, target, ix, req.Rows, req.Cols, plan, hp)
+	o, err := m.openShell(actx, target, ix, req.Rows, req.Cols, plan, hp, guest)
 	if err != nil {
 		release()
 		if m.cancelled(att) {
 			return protocol.TerminalOpened{}, errCancelled
 		}
-		m.auditConnectFailed(p, target, err)
+		m.auditConnectFailed(p, target, guest, err)
 		return protocol.TerminalOpened{}, err
 	}
 	sh, tm := o.shell, o.tmux
@@ -161,6 +168,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	// The overview is granted to the session only if it still holds now.
 	info.Herdr = hp.overview && m.herdr.Overview(context.WithoutCancel(actx), p.UserID, target.Display.ProfileID)
 	info.UseHerdr = o.herdr
+	info.Guest, info.GuestName = guest.vmid, guest.name
 	info = withKeyExchange(info, target, o.host)
 	s := m.newSession(p.UserID, sh, info, release)
 	s.opener, s.request, s.tmux, s.host = peer.ID(), req.RequestID, tm, o.host

@@ -71,15 +71,15 @@ func number(v jsontext.Value) (float64, bool) {
 // is gone or its endpoint changed meanwhile.
 func (s *Service) updateProfile(ctx context.Context, owner int64, id string, ep Login,
 	change func(r *record) bool) (saved record, found, changed bool, err error) {
-	return s.changeProfile(ctx, owner, id, ep, change, false)
+	return s.changeProfile(ctx, owner, id, ep, change, "")
 }
 
-// changeProfile is updateProfile; with keyExchange the change stores a key
-// exchange record. When the stored data would no longer keep the byte
-// limits with it, the host's earlier record is removed instead, so that no
-// outdated record stays, and the call ends with a quota error.
+// changeProfile is updateProfile; kept names the keptFields member the
+// change stores, "" for none. When the stored data would no longer keep the
+// byte limits with it, the host's earlier value is removed instead, so that
+// no outdated one stays, and the call ends with a quota error.
 func (s *Service) changeProfile(ctx context.Context, owner int64, id string, ep Login,
-	change func(r *record) bool, keyExchange bool) (saved record, found, changed bool, err error) {
+	change func(r *record) bool, kept string) (saved record, found, changed bool, err error) {
 	key := ep.key()
 	if key == "" {
 		return record{}, false, false, nil
@@ -103,7 +103,7 @@ func (s *Service) changeProfile(ctx context.Context, owner int64, id string, ep 
 			return nil
 		}
 		next[index] = r
-		if keyExchange {
+		if kept != "" {
 			if checkGrowth(s.Limits, profileKind, all, next) == nil && withinStoredLimits(s.Limits, profileKind, all, next) {
 				saved = r
 				return replace(ctx, tx, profileTable, owner, next)
@@ -111,17 +111,17 @@ func (s *Service) changeProfile(ctx context.Context, owner int64, id string, ep 
 			// Removing the earlier record only makes the store smaller.
 			refused, changed = true, false
 			saved = profiles[index]
-			if !saved.has(keyExchangeField) {
+			if !saved.has(kept) {
 				return nil
 			}
 			saved = saved.clone()
-			saved.del(keyExchangeField)
+			saved.del(kept)
 			next[index] = saved
 			return replace(ctx, tx, profileTable, owner, next)
 		}
 		_, trimmed, err := s.writeStore(ctx, tx, owner, profileKind, all, next)
 		if trimmed {
-			r.del(keyExchangeField)
+			r.delKept()
 		}
 		saved = r
 		return err
@@ -130,7 +130,7 @@ func (s *Service) changeProfile(ctx context.Context, owner int64, id string, ep 
 		return record{}, false, false, err
 	}
 	if refused {
-		return saved, found, false, quotaError("no room for the key exchange record")
+		return saved, found, false, quotaError("no room for the " + kept + " record")
 	}
 	return saved, found, changed, nil
 }
@@ -260,6 +260,9 @@ func (s *Service) CacheIdentity(ctx context.Context, owner int64, id string, ep 
 				}
 			}
 			r.set("services_checked_at", at)
+			if identity.Platform != "proxmox" {
+				r.del(guestsField)
+			}
 		}
 		return true
 	})

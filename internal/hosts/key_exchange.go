@@ -222,7 +222,7 @@ func (s *Service) RecordKeyExchange(ctx context.Context, owner int64, id string,
 		}
 		r.set(keyExchangeField, value)
 		return true
-	}, true)
+	}, keyExchangeField)
 	return changed, err
 }
 

@@ -154,10 +154,10 @@ func loadStores(ctx context.Context, tx *store.Tx, owner int64) (stores, error) 
 // checkGrowth is enforce_store_transition for an ordinary write that
 // replaces the records of k with next.
 //
-// Key exchange records are not counted (see writeStore).
+// The keptFields are not counted (see writeStore).
 func checkGrowth(l Limits, k kind, all stores, next []record) error {
 	if k.key == profileKind.key {
-		next, _ = withoutKeyExchange(next)
+		next, _ = withoutKept(next)
 	}
 	all = withUserData(all)
 	previous := all[k.key]

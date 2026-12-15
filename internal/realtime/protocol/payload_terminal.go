@@ -62,6 +62,10 @@ type SessionInfo struct {
 	// its program (herdr.session_flags of the Python release).
 	Herdr    bool `json:"herdr"`
 	UseHerdr bool `json:"use_herdr"`
+	// Guest is the VMID of the Proxmox container the session runs in, 0 for
+	// a session on the host itself, and GuestName its name, if known.
+	Guest     int    `json:"guest,omitempty"`
+	GuestName string `json:"guest_name,omitempty"`
 	// LastSeq is the sequence of the last output chunk; terminal.attach
 	// with after_seq = LastSeq replays nothing.
 	LastSeq uint64 `json:"last_seq"`
@@ -127,6 +131,9 @@ type OpenTarget struct {
 	// UseHerdr asks for Herdr as the session's program; only a saved host
 	// that grants it gets it (use_herdr of ssh_connect).
 	UseHerdr bool `json:"use_herdr,omitzero"`
+	// Guest asks for the root shell of a container (VMID) on the saved
+	// Proxmox host instead of the host's login shell.
+	Guest int `json:"guest,omitzero"`
 	// Startup is what runs after the connection is made (the
 	// post-connect fields of ssh_connect); nil runs nothing.
 	Startup *Startup `json:"startup,omitzero"`

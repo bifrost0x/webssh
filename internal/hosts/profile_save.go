@@ -153,7 +153,7 @@ func (s *Service) saveProfile(ctx context.Context, owner int64, req protocol.Hos
 			return err
 		}
 		if trimmed {
-			saved.del(keyExchangeField)
+			saved.delKept()
 		}
 		return runStored(ctx, tx, then, saved)
 	})

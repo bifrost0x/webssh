@@ -7,37 +7,45 @@ import (
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
-// The key exchange record of a saved host is kept by WebSSH, not entered
-// by its user, so it never takes room the user could use: the limits of a
-// user's write are checked without it. The stored data still keeps the
-// limits with it, because an earlier release checks them on its own count:
-// a user's write that would exceed them drops the records, and a new
-// record is stored only where it fits.
+// keptFields are the members of a saved host that WebSSH keeps and its
+// user never entered: the key exchange of the last connection and the
+// machines of a Proxmox node. They never take room the user could use: the
+// limits of a user's write are checked without them. The stored data still
+// keeps the limits with them, because an earlier release checks them on its
+// own count: a user's write that would exceed them drops these members, and
+// a new value is stored only where it fits.
+var keptFields = []string{keyExchangeField, guestsField}
 
-// withoutKeyExchange returns records without their key exchange records,
-// and whether it removed any. records itself is not changed.
-func withoutKeyExchange(records []record) ([]record, bool) {
+func (r *record) delKept() {
+	for _, field := range keptFields {
+		r.del(field)
+	}
+}
+
+// withoutKept returns records without their keptFields, and whether it
+// removed any. records itself is not changed.
+func withoutKept(records []record) ([]record, bool) {
 	out, removed := records, false
 	for i := range records {
-		if !records[i].has(keyExchangeField) {
+		if !slices.ContainsFunc(keptFields, records[i].has) {
 			continue
 		}
 		if !removed {
 			out, removed = slices.Clone(records), true
 		}
 		r := records[i].clone()
-		r.del(keyExchangeField)
+		r.delKept()
 		out[i] = r
 	}
 	return out, removed
 }
 
-// withUserData is all without the key exchange records.
+// withUserData is all without the keptFields.
 func withUserData(all stores) stores {
 	out := make(stores, len(all))
 	for key, records := range all {
 		if key == profileKind.key {
-			records, _ = withoutKeyExchange(records)
+			records, _ = withoutKept(records)
 		}
 		out[key] = records
 	}
@@ -45,7 +53,7 @@ func withUserData(all stores) stores {
 }
 
 // withinStoredLimits reports whether the stores, with next as the records
-// of k and key exchange records included, keep the byte limits as an
+// of k and the keptFields included, keep the byte limits as an
 // earlier release counts them: every store passes the size check of
 // checkGrowth for a write of itself, its own size compact or indented and
 // the other stores indented, without the allowance for writes that do not
@@ -80,17 +88,16 @@ func withinStoredLimits(l Limits, k kind, all stores, next []record) bool {
 }
 
 // writeStore checks a user's write of next as the records of k and stores
-// it. Where the stored data would exceed a byte limit only because of key
-// exchange records, the records are dropped; trimmed reports that next
-// lost them.
+// it. Where the stored data would exceed a byte limit only because of the
+// keptFields, they are dropped; trimmed reports that next lost them.
 func (s *Service) writeStore(ctx context.Context, tx *store.Tx, owner int64, k kind, all stores, next []record) (stored []record, trimmed bool, err error) {
 	if err := checkGrowth(s.Limits, k, all, next); err != nil {
 		return nil, false, err
 	}
 	if !withinStoredLimits(s.Limits, k, all, next) {
 		if k.key == profileKind.key {
-			next, trimmed = withoutKeyExchange(next)
-		} else if profiles, removed := withoutKeyExchange(all[profileKind.key]); removed {
+			next, trimmed = withoutKept(next)
+		} else if profiles, removed := withoutKept(all[profileKind.key]); removed {
 			if err := replace(ctx, tx, profileTable, owner, profiles); err != nil {
 				return nil, false, err
 			}

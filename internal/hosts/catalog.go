@@ -88,6 +88,9 @@ func validStoredFact(field string, v jsontext.Value) bool {
 	case "authenticated_greeting":
 		s, ok := asString(v)
 		return ok && (s == "" || platforms[s])
+	case guestsField:
+		_, ok := storedGuests(v)
+		return ok
 	}
 	return identityFacts[field](v)
 }
@@ -96,7 +99,7 @@ func validStoredFact(field string, v jsontext.Value) bool {
 var droppedFacts = []string{
 	"detected_family", "detected_os_id", "detected_os_version", "detected_virt",
 	"detected_container_access", "detected_guests", "detected_graphical",
-	"detection_state", "platform_checked_at", "role_override", "authenticated_greeting",
+	"detection_state", "platform_checked_at", "role_override", "authenticated_greeting", guestsField,
 }
 
 // endpointFacts is _ENDPOINT_FACTS: what a detection learned about one
@@ -105,7 +108,7 @@ var endpointFacts = []string{
 	"detected_family", "detected_os_id", "detected_os_version", "detected_virt",
 	"detected_container_access", "detected_guests", "detected_graphical",
 	"detected_services", "services_checked_at", "detected_maintenance",
-	"detection_state", "platform_checked_at", "authenticated_greeting",
+	"detection_state", "platform_checked_at", "authenticated_greeting", guestsField,
 }
 
 // groupKey is _group_key: the stripped group, case-folded. The fold is an
