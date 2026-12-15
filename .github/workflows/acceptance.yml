@@ -137,7 +137,7 @@ jobs:
   windows:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 75
     permissions:
       contents: read
 
@@ -160,7 +160,7 @@ jobs:
 
       # The SSH server is the last thing the installation sets up.
       - name: Wait for the Windows installation
-        timeout-minutes: 90
+        timeout-minutes: 50
         run: |
           until ssh-keyscan -T 5 -p 12204 127.0.0.1 2>/dev/null | grep -q ssh-ed25519; do
             test "$(docker inspect -f '{{.State.Running}}' lab-windows)" = true
@@ -221,6 +221,7 @@ jobs:
       - name: Measure the memory use of the first migration
         run: |
           docker build --target debug -t webssh:local-debug .
+          scripts/stage-webassets.sh
           go test -tags container -c -o "$RUNNER_TEMP/container.test" ./cmd/webssh
           cd cmd/webssh
           sudo env TMPDIR="$RUNNER_TEMP" WEBSSH_CONTAINER_IMAGE=webssh:local-debug \
