@@ -167,3 +167,22 @@ test('Dependabot skips the x509roots fallback pseudo module', () => {
         .find(entry => entry['package-ecosystem'] === 'gomod' && entry.directory === '/');
     assert.ok(root.ignore.some(entry => entry['dependency-name'] === 'golang.org/x/crypto/x509roots/fallback'));
 });
+
+test('the pinned tool check only reads and covers every checksum-pinned tool', () => {
+    const check = workflow('tool-versions.yml');
+    assert.deepEqual(Object.keys(check.on), ['schedule', 'workflow_dispatch']);
+    assert.deepEqual(check.permissions, {});
+    assert.deepEqual(Object.keys(check.jobs), ['check']);
+    const compare = job(check, 'check');
+    assert.equal(compare.if, "github.ref == 'refs/heads/main'");
+    assert.deepEqual(compare.permissions, {contents: 'read'});
+    assert.deepEqual(steps(compare).map(entry => entry.uses ? entry.uses.split('@')[0] : entry.run), [
+        'actions/checkout', 'python3 scripts/check_tool_versions.py',
+    ]);
+    // Every release binary the Tests workflow downloads is tracked by the check.
+    const downloaded = [...workflowText('tests.yml').matchAll(/https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/releases\/download\//g)]
+        .map(match => match[1]);
+    const tracked = /^TOOLS = \(([^)]*)\)/m.exec(read('scripts/check_tool_versions.py'))[1];
+    assert.ok(downloaded.length > 0);
+    assert.deepEqual([...new Set(downloaded)].sort(), [...tracked.matchAll(/'([^']+)'/g)].map(match => match[1]).sort());
+});
