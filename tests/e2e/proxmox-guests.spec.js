@@ -37,7 +37,8 @@ async function announce(page, {id = 'guest-1', vmid = 101, name = 'nextcloud', r
             ? window.socket : emit(event, payload, ...rest));
         window.socket.listeners('ssh_connected').forEach(listener => listener(session));
     }, {session_id: id, host: '192.0.2.10', port: 22, username: 'root', profile_id: 'pve', auth_type: 'key', key_id: 'guest-key',
-        guest: vmid, guest_name: name, client_request_id: request});
+        guest: vmid, guest_name: name, client_request_id: request, file_source: {source_id: `sftp-session:${id}`, kind: 'sftp',
+            label: 'root@192.0.2.10', endpoint: '192.0.2.10:22', protocol: 'SFTP', capabilities: ['list', 'read'], security: {}}});
     await expect(page.locator(`#tab-${id}`)).toHaveCount(1);
 }
 
@@ -177,4 +178,12 @@ test('container names are readable in every theme', async ({page}) => {
         }, theme);
         expect(low, theme).toEqual([]);
     }
+});
+
+test('the file manager does not offer a container, whose files it cannot reach', async ({page}) => {
+    await openOverview(page);
+    await announce(page);
+    await page.locator('#fileTransferBtn').click();
+    await expect(page.getByRole('button', {name: 'Choose connection', exact: true}).first()).toBeVisible();
+    await expect(page.getByRole('button', {name: /^Open nextcloud/})).toHaveCount(0);
 });
