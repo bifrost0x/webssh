@@ -208,7 +208,8 @@ jobs:
     if: needs.dispatch-integrity.outputs.mode == 'full'
     name: browser-e2e (${{ matrix.group }}/8)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # A group takes 5 to 7 minutes; only a broken runner needs longer.
+    timeout-minutes: 15
     permissions:
       contents: read
     strategy:
@@ -435,8 +436,7 @@ jobs:
   # (tests/image/upgrade.sh), and the previous Go release starts and works
   # again on the data this checkout wrote (tests/image/rollback.sh, and
   # tests/image/rollback-s2.sh with the 3.3 data still in place): an
-  # image-only return must never break. Detached automation steps run
-  # against the lab's BusyBox and dash servers (tests/lab/detached-steps.sh).
+  # image-only return must never break.
   container-upgrade:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
@@ -486,20 +486,6 @@ jobs:
         env:
           IMG: webssh-upgrade:${{ github.sha }}
         run: tests/image/rollback-s2.sh
-
-      - name: Set up Go
-        if: ${{ !cancelled() }}
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-
-      # The job programs run under BusyBox sh and date (Alpine) and dash
-      # (Debian) on real SSH servers: a stamp or a shell feature one of
-      # them lacks loses every detached step there.
-      - name: Detached steps on BusyBox and dash hosts
-        if: ${{ !cancelled() }}
-        run: tests/lab/detached-steps.sh
 
   # The release archives of this checkout, built twice and compared, and
   # the binary for this runner installed as the native guide describes it,

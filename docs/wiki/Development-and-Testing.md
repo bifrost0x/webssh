@@ -51,8 +51,10 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
 - Lab tests (`-tags lab`) run against the containers of the test lab
   (`tests/lab/up.sh`); `go test -tags lab -run Lab ./cmd/... ./internal/...`.
   `acceptance.yml` runs them with the acceptance and lab browser specs, the
-  Warpgate tests, the Herdr suites and the Windows VM: weekly on `main` and
-  for pull requests that change the lab, these suites or the release notes.
+  Warpgate tests and the Herdr suites: weekly on `main` and for pull requests
+  that change the lab, these suites or the release notes.
+  `acceptance-windows.yml` runs the tests against the Windows VM weekly and for
+  pull requests that change that VM or the release notes.
 - The end-to-end build (`-tags e2e`) adds the seeded test backend of the
   browser suite; see [JavaScript and E2E tests](#javascript-and-e2e-tests).
 - Browser suite against Go (details and the build in

@@ -2,9 +2,10 @@ name: Acceptance
 
 # The suites that need real counterparts or special rights on the host: the
 # browser specs and Go tests against the test lab (tests/lab), Warpgate,
-# Herdr, a Windows Server VM and the memory use of the migration. They take
-# too long for every pull request, so they run weekly and for pull requests
-# that prepare a release or change the lab or these suites.
+# Herdr and the memory use of the migration. They take too long for every
+# pull request, so they run weekly and for pull requests that prepare a
+# release or change the lab or these suites. acceptance-windows.yml does the
+# same for Windows Server.
 
 on:
   schedule:
@@ -137,59 +138,6 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
-
-      - name: Stop the test lab
-        if: always()
-        run: tests/lab/down.sh
-
-  # The VM is installed from scratch in KVM, so nothing of it is kept.
-  windows:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-
-      - name: Start the test lab with the Windows VM
-        run: |
-          sudo chmod 0666 /dev/kvm
-          tests/lab/up.sh --windows samba ssh-modern ssh-legacy
-
-      # The SSH server is the last thing the installation sets up.
-      - name: Wait for the Windows installation
-        timeout-minutes: 50
-        run: |
-          until ssh-keyscan -T 5 -p 12204 127.0.0.1 2>/dev/null | grep -q ssh-ed25519; do
-            test "$(docker inspect -f '{{.State.Running}}' lab-windows)" = true
-            sleep 15
-          done
-
-      - name: Run the SFTP and SMB tests against Windows
-        env:
-          WEBSSH_LAB_JSON: ${{ github.workspace }}/tests/lab/runtime/lab.json
-          WEBSSH_SMB_LAB: ${{ github.workspace }}/tests/lab/runtime/lab.json
-          WEBSSH_LAB_WINDOWS_REQUIRED: '1'
-        run: |
-          go test -tags lab -count=1 -v -run TestLabWriteOperations ./internal/files/sftp
-          go test -count=1 -run Lab ./internal/files/smb
-          cd third_party/go-smb2
-          go test -count=1 -run TestLab .
-
-      - name: Show the installation log
-        if: failure()
-        run: docker logs --tail 100 lab-windows
 
       - name: Stop the test lab
         if: always()
