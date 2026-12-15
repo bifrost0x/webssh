@@ -253,6 +253,7 @@
                     'probing',
                     'resource_shortage',
                     'inconclusive',
+                    'container',
                 ].includes(next?.sftpCapability)
                     ? next.sftpCapability
                     : 'unknown';

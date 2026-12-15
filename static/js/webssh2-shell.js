@@ -27,14 +27,16 @@
         const connected = Boolean(session.connected);
         return {
             connected,
-            title: session.displayName
+            title: session.displayName || root.SavedHostRoute?.guestLabel(session)
                 || [session.username, session.host].filter(Boolean).join('@')
                 || t('workspace.sshSession', 'SSH session'),
             host: session.host
                 ? `${session.host}:${session.port || 22}`
                 : '—',
             user: session.username || '—',
-            persistence: session.useTmux
+            persistence: session.guest
+                ? ['LXC', session.guest, session.guestName].filter(Boolean).join(' ')
+                : session.useTmux
                 ? `tmux${session.tmuxSessionName ? ` · ${session.tmuxSessionName}` : ''}`
                 : session.useHerdr
                 ? t('herdr.sessionMode', 'Herdr')

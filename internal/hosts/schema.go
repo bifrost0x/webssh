@@ -78,10 +78,10 @@ ALTER TABLE hosts_jump_hosts ADD COLUMN "legacy_algorithms" TEXT`,
 // _PROFILE_FIELDS of app/profile_manager.py, the SOCKS fields
 // _SOCKS_PROXY_FIELDS of app/socks_proxy_manager.py, the jump-host fields
 // those add_jump_host writes. legacy_algorithms, runs_webssh,
-// require_post_quantum and key_exchange (key_exchange.go) are the fields
-// of the Go release that Python does not know.
+// require_post_quantum, key_exchange (key_exchange.go) and guests
+// (guests.go) are the fields of the Go release that Python does not know.
 //
-// runs_webssh (3.4.3), require_post_quantum and key_exchange have no
+// runs_webssh (3.4.3), require_post_quantum, key_exchange and guests have no
 // column: they are kept in legacy_extra, which 3.4.2 reads and writes back
 // unchanged, so the hosts schema stays at the version 3.4.2 knows and an image-only
 // return to 3.4.2 keeps the fields (ADR 0012). A release that does not
@@ -100,11 +100,11 @@ var (
 		"detected_virt", "detected_container_access", "detected_guests",
 		"detected_graphical", "detection_state", "platform_checked_at",
 		"role_override", "authenticated_greeting", "legacy_algorithms", "runs_webssh",
-		"require_post_quantum", keyExchangeField,
+		"require_post_quantum", keyExchangeField, guestsField,
 	}
 	// extraProfileFields are the known profile fields stored in
 	// legacy_extra instead of a column of their own.
-	extraProfileFields = []string{"runs_webssh", "require_post_quantum", keyExchangeField}
+	extraProfileFields = []string{"runs_webssh", "require_post_quantum", keyExchangeField, guestsField}
 	jumpFields         = []string{"id", "name", "host", "port", "username", "auth_type", "key_id", "created_at", "legacy_algorithms"}
 	socksFields        = []string{"id", "name", "host", "port", "username", "auth_type", "remote_dns", "created_at"}
 )

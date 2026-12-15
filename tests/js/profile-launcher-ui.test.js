@@ -121,7 +121,7 @@ test('host management orders precisely and confirms leaving a custom group', () 
 test('launching a host uses the shared executor and the review callback', () => {
     const source = read('static/js/app.js');
     includesAll(source, ['function startConnection(connectionData, paneIndex, replacedSessionId = null)', 'ConnectionLauncher.createConnectionLauncher',
-        'window.launchProfileForPane = (profileId, paneIndex = null)', 'function selectConnectionProfile(profileId)']);
+        'window.launchProfileForPane = (profileId, paneIndex = null, guest = null)', 'function selectConnectionProfile(profileId)']);
     const body = reviewBody();
     ordered(body, 'openConnectionModalForPane(paneIndex)', 'selectConnectionProfile(profileId)');
     // The review opens the form; the user submits it.

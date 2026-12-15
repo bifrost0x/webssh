@@ -20,6 +20,8 @@
     overflow: hidden;
 }
 
+#sessionDirectorySyncIndicator[hidden] { display: none; }
+
 .session-panel-header {
     display: flex;
     align-items: flex-start;

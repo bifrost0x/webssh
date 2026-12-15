@@ -536,6 +536,8 @@ body.webssh-ui .context-workspace .session-command-popover-footer > .btn { flex:
        below it. Split panes and windows keep both, there the line tells them apart. */
     .webssh-ui .session-files-heading { display: none; }
     .terminal-grid.split-1:not(.window-mode) :is(.session-identity-name, .session-identity-key-exchange) { display: none; }
+    /* For a container the tab says all of it: name, host and kind. */
+    .terminal-grid.split-1:not(.window-mode) .session-identity-bar[data-guest] { display: none; }
     .webssh-ui .session-files-mount:not(:has(> *)) { flex: 0 0 auto; }
     .webssh-ui .session-files-open-manager { order: 1; }
     .terminal-pane > .session-identity-bar {

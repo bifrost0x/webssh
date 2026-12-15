@@ -509,3 +509,43 @@ test('losing an active tool returns focus from its hidden panel to the replaceme
     assert.notEqual(replacement,'files');
     assert.equal(state.documentRef.activeElement, state.elements[`context${replacement[0].toUpperCase()}${replacement.slice(1)}Tab`]);
 });
+
+test('a container tab closes the panel, opens it only by hand, and the next host tab brings it back', () => {
+    const {controller} = createHarness(1600);
+    const active = () => controller.getState().activeContext;
+    controller.init();
+    controller.setContextAvailability('files', true);
+    assert.equal(active(), 'files');
+    controller.setTerminalOnly(true);
+    assert.equal(active(), null);
+    // The connection drops and returns.
+    controller.setContextAvailability('files', false);
+    controller.setContextAvailability('files', true);
+    assert.equal(active(), null);
+    controller.openContext('notes', 'user');
+    controller.setTerminalOnly(true);
+    assert.equal(active(), 'notes');
+    controller.closeContext('user');
+    controller.setTerminalOnly(false);
+    assert.equal(active(), 'files');
+});
+
+test('a panel that was closed before the container tab stays closed after it', () => {
+    const {controller} = createHarness(1600);
+    controller.init();
+    controller.setContextAvailability('files', true);
+    controller.closeContext('user');
+    controller.setTerminalOnly(true);
+    controller.setTerminalOnly(false);
+    assert.equal(controller.getState().activeContext, null);
+});
+
+test('on a tablet the panel does not come back over the terminal after a container tab', () => {
+    const {controller} = createHarness(900);
+    controller.init();
+    controller.setContextAvailability('files', true);
+    controller.openContext('files', 'user');
+    controller.setTerminalOnly(true);
+    controller.setTerminalOnly(false);
+    assert.equal(controller.getState().activeContext, null);
+});

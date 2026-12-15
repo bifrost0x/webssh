@@ -3096,7 +3096,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
     updateSessionLists() {
         const sessions = typeof SessionManager !== 'undefined' ? SessionManager.getAllSessions() : [];
-        this.availableSessions = sessions.filter(s => s.connected);
+        // The files of a container session would be those of its host.
+        this.availableSessions = sessions.filter(s => s.connected && !s.guest);
         this.refreshSessionSourceNames();
 
         ['Left', 'Right'].forEach(side => {

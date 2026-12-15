@@ -30,7 +30,8 @@
         });
 
         return {
-            launch(profileId, paneIndex = null) {
+            /** guest ({vmid, name}): a container of that host to open instead of the host. */
+            launch(profileId, paneIndex = null, guest = null) {
                 if (deps.isBusy()) {
                     deps.notify(
                         'connection.connectBusy',
@@ -65,15 +66,16 @@
                         )
                     );
                     if (!connectionData) {
-                        deps.openReview(profileId, targetPane, 'review');
+                        deps.openReview(profileId, targetPane, 'review', guest);
                         return 'review';
                     }
-                    return deps.startConnection({...connectionData, profile_id: profile.id}, targetPane)
+                    return deps.startConnection({...connectionData, profile_id: profile.id,
+                        ...(guest ? {guest: guest.vmid, guest_name: guest.name} : {})}, targetPane)
                         ? 'connect'
                         : 'rejected';
                 }
 
-                deps.openReview(profileId, targetPane, mode);
+                deps.openReview(profileId, targetPane, mode, guest);
                 return 'review';
             },
         };

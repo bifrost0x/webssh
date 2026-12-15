@@ -33,6 +33,8 @@
      */
     function endpointKey(target) {
         if (!target || typeof target !== 'object') return null;
+        // A container opened through its host is another machine than the host.
+        if (target.guest) return null;
         const jumpHostId = target.jumpHostId || target.jump_host_id || target.proxy_jump?.jump_host_id || null;
         const socksProxyId = target.socksProxyId || target.socks_proxy_id || target.socks_proxy?.socks_proxy_id || null;
         // A route that was used but is not a saved one (sessions migrated from the
@@ -55,12 +57,17 @@
      * one, the saved host with the same endpoint; with several, the latest edited.
      */
     function ownerId(session, savedHosts = []) {
-        if (!session) return null;
+        if (!session || session.guest) return null;
         if (session.profileId) return session.profileId;
         const matches = savedHosts.filter(profile => profile?.id && sameEndpoint(session, profile));
         matches.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
         return matches[0]?.id || null;
     }
 
-    return {canonicalHost, endpointKey, sameEndpoint, ownerId};
+    /** The name of the container a session runs in ("nextcloud", "CT 101" without a name); empty for a host. */
+    function guestLabel(session) {
+        return session?.guest ? String(session.guestName || '').trim() || `CT ${session.guest}` : '';
+    }
+
+    return {canonicalHost, endpointKey, sameEndpoint, ownerId, guestLabel};
 }));

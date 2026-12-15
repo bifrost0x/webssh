@@ -10,7 +10,7 @@
     const byId = id => document.getElementById(id);
     const t = (key, fallback) => root.i18n?.t(`terminalSafety.${key}`, fallback) ?? fallback;
     const manager = () => typeof SessionManager !== 'undefined' ? SessionManager : null;
-    const label = session => `${session.username || '?'}@${session.host || '?'}:${session.port || 22}`;
+    const label = session => `${session.username || '?'}@${session.host || '?'}:${session.port || 22}${session.guest ? ` · ${root.SavedHostRoute?.guestLabel(session)} (CT ${session.guest})` : ''}`;
     const needsReview = text => /[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(text);
     const trimTrailingNewlines = text => text.replace(/[\r\n]+$/, '');
     function visibleText(text) {

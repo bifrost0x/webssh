@@ -61,7 +61,7 @@ test('uses the default pane and opens review for interactive profiles', () => {
     }));
 
     assert.equal(launcher.launch('profile-1'), 'review');
-    assert.deepEqual(calls, [['review', 'profile-1', 4, 'password']]);
+    assert.deepEqual(calls, [['review', 'profile-1', 4, 'password', null]]);
 });
 
 test('rejects busy and missing profiles without starting a connection', () => {
@@ -99,7 +99,7 @@ test('falls back to review when strict request construction rejects data', () =>
     }));
 
     assert.equal(launcher.launch('profile-1', 1), 'review');
-    assert.deepEqual(calls, [['review', 'profile-1', 1, 'review']]);
+    assert.deepEqual(calls, [['review', 'profile-1', 1, 'review', null]]);
 });
 
 test('validates every required dependency', () => {

@@ -16,10 +16,11 @@ type opened struct {
 
 // openShell opens the session's program on a connection of its own: tmux
 // when planned and installed on the host, Herdr when granted and
-// installed, else the login shell. Without Connections the login shell
-// comes from Shells and the session has no connection for other channels.
+// installed, the container of guest, else the login shell. Without
+// Connections the login shell comes from Shells and the session has no
+// connection for other channels.
 func (m *Manager) openShell(ctx context.Context, t client.Target, ix client.Interaction, rows, cols int,
-	plan tmuxPlan, hp herdrPlan) (opened, error) {
+	plan tmuxPlan, hp herdrPlan, guest guestPlan) (opened, error) {
 	if m.dialHost == nil {
 		sh, err := m.shells.OpenShell(ctx, t, ix, rows, cols)
 		return opened{shell: sh}, err
@@ -35,7 +36,7 @@ func (m *Manager) openShell(ctx context.Context, t client.Target, ix client.Inte
 	if err != nil {
 		return opened{}, err
 	}
-	o, err := m.startProgram(ctx, h, t, rows, cols, plan, hp, attach)
+	o, err := m.startProgram(ctx, h, t, rows, cols, plan, hp, guest, attach)
 	if err != nil {
 		_ = h.Close()
 		return opened{}, err
@@ -45,8 +46,11 @@ func (m *Manager) openShell(ctx context.Context, t client.Target, ix client.Inte
 }
 
 func (m *Manager) startProgram(ctx context.Context, h remoteHost, t client.Target, rows, cols int,
-	plan tmuxPlan, hp herdrPlan, attach string) (opened, error) {
+	plan tmuxPlan, hp herdrPlan, guest guestPlan, attach string) (opened, error) {
 	switch {
+	case guest.vmid != 0:
+		sh, err := openGuest(ctx, h, guest, rows, cols)
+		return opened{shell: sh}, err
 	case plan.use:
 		// Probe on a separate channel: no error text to match, and tmux's
 		// first screen is not swallowed.

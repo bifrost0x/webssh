@@ -21,6 +21,7 @@ type fakeDetectConn struct {
 	version  string
 	identity func(stdout io.Writer) int // exit status; blocks for a stall
 	reboot   string
+	guests   func(stdout io.Writer) int
 	done     chan struct{}
 
 	mu    sync.Mutex
@@ -42,6 +43,8 @@ func (f *fakeDetectConn) Exec(ctx context.Context, line string, stdin io.Reader,
 		kind = "identity"
 	case RebootHintScript:
 		kind = "reboot"
+	case GuestsScript:
+		kind = "guests"
 	}
 	f.execs = append(f.execs, kind)
 	f.mu.Unlock()
@@ -59,6 +62,10 @@ func (f *fakeDetectConn) Exec(ctx context.Context, line string, stdin io.Reader,
 	case "reboot":
 		_, _ = io.WriteString(stdout, f.reboot)
 		return 0, nil
+	case "guests":
+		if f.guests != nil {
+			return f.guests(stdout), nil
+		}
 	}
 	return 1, nil
 }

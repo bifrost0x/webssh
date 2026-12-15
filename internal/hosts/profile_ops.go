@@ -113,7 +113,7 @@ func (s *Service) OrganizeProfile(ctx context.Context, owner int64, req protocol
 		profiles[index] = r
 		_, trimmed, err := s.writeStore(ctx, tx, owner, profileKind, all, profiles)
 		if trimmed {
-			r.del(keyExchangeField)
+			r.delKept()
 		}
 		saved = r
 		return err

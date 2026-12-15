@@ -17,6 +17,7 @@
 .profile-launcher-name > .host-platform-icon,
 .profile-management-info > strong > .host-platform-icon { margin-inline-end: 8px; }
 .session-platform-icon { display: inline-flex; align-items: center; }
+.session-tab[data-role="container"] .host-platform-icon.material-icons { color: var(--role); }
 .session-platform-icon .host-platform-icon { width: 16px; height: 16px; flex-basis: 16px; font-size: 16px; line-height: 16px; }
 
 /* Shared platform identity in overview, saved hosts, management and tabs.

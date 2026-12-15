@@ -24,7 +24,7 @@
             connectedSessions: sessions.filter(session => session?.connected).length,
             occupiedPanes: (sessionManager?.paneAssignments || []).filter(Boolean).length,
             currentLabel: activeSession
-                ? (activeSession.displayName || `${activeSession.username}@${activeSession.host}`)
+                ? (activeSession.displayName || sessionManager?.guestTitle?.(activeSession) || `${activeSession.username}@${activeSession.host}`)
                 : null,
             currentConnected: Boolean(activeSession?.connected),
         };

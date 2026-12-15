@@ -109,6 +109,7 @@ func (d *Detector) Connected(ctx context.Context, t client.Target, conn DetectCo
 		owner, id, login := t.Owner, t.Display.ProfileID, LoginOf(t)
 		d.detect(rctx, owner, id, login, conn)
 		d.recheckRebootHint(rctx, owner, id, login, conn)
+		d.refreshGuests(rctx, owner, id, login, conn)
 	}()
 }
 

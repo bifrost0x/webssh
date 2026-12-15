@@ -61,6 +61,8 @@ automation at a glance:
 - Host cards with platform, route and a readiness badge. Readiness comes from
   stored configuration only: unknown host keys, missing keys, changed saved
   passwords and missing jump hosts. Loading it never opens an SSH connection.
+- On a Proxmox VE host, its running LXC containers as buttons that open them
+  with one click, see [Machines of a Proxmox host](Profiles-Jump-Hosts-and-Commands#machines-of-a-proxmox-host).
 - A list of items that need attention, an automation chart with the next
   scheduled run, a platform breakdown with detected services, and recent
   activity. Selecting a service shows the hosts that run it.

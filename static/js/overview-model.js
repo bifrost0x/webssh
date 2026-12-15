@@ -82,10 +82,30 @@
         return terms.filter(term => typeof term === 'string');
     }
 
+    /**
+     * The machines last read from a Proxmox host, by VMID, and when; null for
+     * a host WebSSH opens no containers of. The server decides again on connect.
+     */
+    function guests(profile) {
+        const stored = profile?.guests;
+        if (!Array.isArray(stored?.items) || profile.detected_platform !== 'proxmox' || profile.username !== 'root'
+            || ![undefined, null, '', 'auto'].includes(profile.platform_icon)) return null;
+        const items = stored.items.filter(item => Number.isInteger(item?.vmid) && typeof item.name === 'string')
+            .map(({vmid, type, name, status}) => ({vmid, name, type, status, openable: type === 'lxc' && status === 'running'}))
+            .sort((a, b) => a.vmid - b.vmid);
+        return {items, checkedAt: Number(stored.checked_at) * 1000 || null};
+    }
+
+    function guestMatches(item, query) {
+        const search = String(query || '').trim().toLocaleLowerCase();
+        return Boolean(search) && item.name.toLocaleLowerCase().includes(search);
+    }
+
     function filter(list, query) {
         const search = String(query || '').trim().toLocaleLowerCase();
         if (!search) return list;
-        return list.filter(host => [host.name, host.destination, host.group, host.route.name || '', ...identityTerms(host.profile)]
+        return list.filter(host => [host.name, host.destination, host.group, host.route.name || '', ...identityTerms(host.profile),
+            ...(guests(host.profile)?.items || []).map(item => item.name)]
             .some(value => value.toLocaleLowerCase().includes(search)));
     }
 
@@ -217,7 +237,7 @@
         const events = [];
         sessions.filter(item => item.connected === true).forEach(session => {
             const host = hostList.find(item => item.sessionId === session.id);
-            events.push({kind: 'session', name: host?.name || session.displayName || session.host || '', at: now, sessionId: session.id});
+            events.push({kind: 'session', name: host?.name || session.displayName || savedHostRoute().guestLabel(session) || session.host || '', at: now, sessionId: session.id});
         });
         history.forEach(entry => {
             const host = hostList.find(item => savedHostRoute().sameEndpoint(entry, item.profile));
@@ -249,6 +269,21 @@
      * inventory does not leave an empty canvas.
      */
     const ROW = 40;
+    const GUEST_ROW = 32;
+    const GUESTS_SHOWN = 4;
+    const openableGuests = host => (guests(host.profile)?.items || []).filter(item => item.openable);
+    /** The places behind a host in the drawing: its running containers, the last one for the rest. */
+    function guestRows(host) {
+        const items = openableGuests(host);
+        if (items.length <= GUESTS_SHOWN) return items.map(guest => ({guest}));
+        return [...items.slice(0, GUESTS_SHOWN - 1).map(guest => ({guest})), {rest: items.slice(GUESTS_SHOWN - 1)}];
+    }
+    // Height of a host: one row, or its containers and the name above it.
+    const hostHeight = host => {
+        const rows = guestRows(host).length;
+        return rows ? Math.max(ROW * 2, rows * GUEST_ROW + 16) : ROW;
+    };
+
     function topology(hostList = [], {width = 1200, height = null, perHub = 12} = {}) {
         const groups = new Map();
         hostList.forEach(host => {
@@ -261,28 +296,42 @@
         const direct = groups.get('direct');
         const right = [...groups.values()].filter(hub => hub.kind !== 'direct')
             .sort((a, b) => b.hosts.length - a.hosts.length || String(a.name).localeCompare(String(b.name)));
+        const shownOf = hub => hub.hosts.slice(0, perHub);
+        const rowsOf = hub => shownOf(hub).reduce((sum, host) => sum + hostHeight(host), 0) / ROW;
+        const extended = hub => shownOf(hub).some(host => openableGuests(host).length);
         if (!height) {
-            const left = direct ? Math.min(perHub, direct.hosts.length) : 0;
-            const rightRows = right.reduce((sum, hub) => sum + Math.max(1.5, Math.min(perHub, hub.hosts.length)), 0);
+            const left = direct ? rowsOf(direct) : 0;
+            const rightRows = right.reduce((sum, hub) => sum + Math.max(1.5, rowsOf(hub)), 0);
             height = Math.round(Math.min(520, Math.max(220, Math.max(left, rightRows) * ROW + 90)));
         }
         // Keep the drawing centred when one side is empty.
         const center = {x: width * (!right.length ? 0.64 : !direct ? 0.3 : 0.42), y: height / 2};
+        // Containers stand one step behind their host and need that room on its side.
+        if (direct && extended(direct)) center.x = Math.max(center.x, 660);
+        if (right.length) width = Math.max(width, center.x + (right.some(extended) ? 670 : direct && extended(direct) ? 540 : 0));
         const nodes = [];
         const hubs = [];
         const place = (hub, point, side, slice) => {
-            const shown = hub.hosts.slice(0, perHub);
-            const span = Math.min(slice * 0.86, ROW * Math.max(0, shown.length - 1));
+            const shown = shownOf(hub);
+            const heights = shown.map(hostHeight);
+            // Distance of each host from the first one, then squeezed into the slice.
+            const steps = heights.map((size, index) => (index ? (heights[index - 1] + size) / 2 : 0));
+            const full = steps.reduce((sum, step) => sum + step, 0);
+            const squeeze = full ? Math.min(1, (slice * 0.86) / full) : 1;
+            let along = 0;
             shown.forEach((host, index) => {
-                const offset = shown.length === 1 ? 0 : -span / 2 + (span * index) / (shown.length - 1);
+                along += steps[index];
+                const offset = (along - full / 2) * squeeze;
                 const curve = Math.abs(offset) * 0.35;
-                nodes.push({host, hub: hub.key, x: point.x + side * (150 - curve), y: point.y + offset, anchor: side < 0 ? 'end' : 'start'});
+                const rows = guestRows(host);
+                nodes.push({host, hub: hub.key, x: point.x + side * (150 - curve), y: point.y + offset, anchor: side < 0 ? 'end' : 'start',
+                    guests: rows.map((row, place) => ({...row, dy: (place - (rows.length - 1) / 2) * GUEST_ROW * squeeze}))});
             });
             hubs.push({...hub, x: point.x, y: point.y, hidden: Math.max(0, hub.hosts.length - shown.length)});
         };
         if (direct) place(direct, {x: center.x - 190, y: center.y}, -1, height);
         // Jump hosts share the right side in proportion to the hosts they carry.
-        const weights = right.map(hub => Math.max(1.5, Math.min(perHub, hub.hosts.length)));
+        const weights = right.map(hub => Math.max(1.5, rowsOf(hub)));
         const totalWeight = weights.reduce((sum, value) => sum + value, 0);
         let top = 0;
         right.forEach((hub, index) => {
@@ -294,6 +343,8 @@
             // Room for a name and destination label beside every node.
             node.x = Math.max(190, Math.min(width - 190, node.x));
             node.y = Math.max(20, Math.min(height - 20, node.y));
+            const side = node.anchor === 'end' ? -1 : 1;
+            node.guests = node.guests.map(({dy, ...row}) => ({...row, x: node.x + side * 120, y: node.y + dy}));
         });
         return {center, hubs, nodes, width, height};
     }
@@ -305,7 +356,7 @@
         const liveHosts = hostList.filter(host => host.sessionId);
         const adHoc = sessions.filter(session => session.connected === true && !liveHosts.some(host => host.sessionId === session.id))
             .map(session => ({id: `session:${session.id}`, sessionId: session.id,
-                name: String(session.displayName || session.host || ''), destination: destination(session)}));
+                name: String(session.displayName || savedHostRoute().guestLabel(session) || session.host || ''), destination: destination(session)}));
         // tmux sessions detached in this page wait here for a reattach. They
         // come first: the close dialog promises them here, and the limit
         // must not drop them behind open sessions that have their own tabs.
@@ -333,5 +384,5 @@
         return hour < 11 ? 'greetingMorning' : hour < 18 ? 'greetingDay' : 'greetingEvening';
     }
 
-    return {workFirst, setupProgress, destination, hosts, filter, automationBins, metrics, headline, attention, attentionKey, maintenance, fingerprint, activity, platforms, topology, greetingKey};
+    return {workFirst, setupProgress, destination, hosts, guests, guestMatches, filter, automationBins, metrics, headline, attention, attentionKey, maintenance, fingerprint, activity, platforms, topology, greetingKey};
 }));

@@ -472,7 +472,7 @@ const ProfileManager = {
     // and the host still is the destination the session connected to.
     savedPasswordFits(session) {
         const profile = session.profileId ? this.getProfile(session.profileId) : null;
-        return profile?.auth_type === 'password' && window.SavedHostRoute.sameEndpoint(session, profile)
+        return profile?.auth_type === 'password' && window.SavedHostRoute.sameEndpoint({...session, guest: 0}, profile)
             && this.savedPasswordReady(session.profileId);
     },
 

@@ -187,6 +187,10 @@ class DragDropManager {
     this.hideOverlay();
     const session = this.getActiveSession();
     if (!session) return this.showQuickConnectDialog();
+    if (session.guest) {
+      window.showNotification?.(this.t('workspace.containerNoUpload', 'Files cannot be dropped into a container. Open the host to upload to it.'), 'info');
+      return;
+    }
 
     // Read DataTransfer while the drop event is active; browsers protect it later.
     const items = Array.from(e.dataTransfer?.items || []).filter(item => item.kind === 'file');
@@ -348,6 +352,11 @@ class DragDropManager {
 
     if (title) {
       title.textContent = this.t('dropUpload.overlayTitle', 'Drop files to upload');
+    }
+    if (session?.guest) {
+      if (title) title.textContent = this.t('workspace.containerNoUpload', 'Files cannot be dropped into a container. Open the host to upload to it.');
+      if (hint) hint.textContent = '';
+      return;
     }
     if (hint) {
       if (session) {

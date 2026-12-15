@@ -179,6 +179,15 @@
         return route.sameEndpoint(session, profile);
     }
     function renderSession(session = {}, profile, doc = document) {
+        if (session.guest) {
+            const element = doc.createElement('span');
+            element.className = 'host-platform-icon material-icons';
+            element.textContent = globalThis.HostIdentity?.ROLE_GLYPHS.container || 'view_in_ar';
+            element.title = `LXC ${session.guest}`;
+            element.setAttribute('role', 'img');
+            element.setAttribute('aria-label', element.title);
+            return element;
+        }
         const stored = sameEndpoint(session, profile) ? profile : {};
         return render({name: profile?.name || '', platform_icon: profile?.platform_icon,
             detected_platform: session.detectedPlatform || stored.detected_platform,
@@ -218,6 +227,10 @@
      */
     function sessionIdentity(session, profile) {
         const Identity = globalThis.HostIdentity;
+        if (session?.guest) {
+            return {role: 'container', glyph: Identity?.ROLE_GLYPHS.container || 'view_in_ar', label: `CT ${session.guest}`,
+                name: session.guestName || '', system: String(profile?.name || session.host || ''), virt: '', services: '', informative: true};
+        }
         if (!Identity?.describe || !sameEndpoint(session, profile)) return null;
         const stored = sessionProfile(session, profile);
         const {role, facts, system, virt} = Identity.describe(stored);
@@ -257,6 +270,7 @@
         const bar = doc.createElement('div');
         bar.className = 'session-identity-bar';
         bar.dataset.role = identity.role;
+        if (session.guest) bar.dataset.guest = session.guest;
         bar.dataset.identity = key;
         bar.setAttribute('role', 'note');
         bar.setAttribute('aria-label', summary);
@@ -298,6 +312,11 @@
         const Identity = globalThis.HostIdentity;
         const label = tab?.querySelector('.tab-label');
         if (!label) return;
+        if (session?.guest) {
+            // The colour of the container role; the tab's name already says what it is.
+            tab.dataset.role = 'container';
+            return;
+        }
         if (!Identity || !sameEndpoint(session, profile)) {
             tab.querySelector('.tab-role')?.remove();
             delete tab.dataset.role;

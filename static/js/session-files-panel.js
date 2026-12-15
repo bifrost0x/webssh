@@ -63,12 +63,14 @@
             const target = targetLabel(session);
             const checking = ['unknown', 'probing'].includes(nextStatus);
             const resourceShortage = nextStatus === 'resource_shortage';
-            const key = nextStatus === 'reconnecting' ? 'workspace.toolsReconnecting' : resourceShortage
+            const inContainer = nextStatus === 'container';
+            const key = inContainer ? 'workspace.containerTools' : nextStatus === 'reconnecting' ? 'workspace.toolsReconnecting' : resourceShortage
                 ? 'workspace.sftpResourceShortage'
                 : checking
                     ? 'workspace.sftpChecking'
                     : 'workspace.sftpUnavailable';
-            const fallback = nextStatus === 'reconnecting' ? 'Reconnecting — displayed data may be out of date.' : resourceShortage
+            const fallback = inContainer ? 'This terminal runs inside a container. Files, monitoring and server tools work on the host {target}; open the host itself to use them.'
+                : nextStatus === 'reconnecting' ? 'Reconnecting — displayed data may be out of date.' : resourceShortage
                 ? 'The SSH server has no free channel capacity for SFTP on {target}. WebSSH will retry automatically in about one minute.'
                 : checking
                     ? 'Checking SFTP for {target}...'

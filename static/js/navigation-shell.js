@@ -38,7 +38,7 @@
         save();
     };
     const access = document.getElementById('shellHostAccess');
-    access?.addEventListener('click', event => { if (event.target.closest('.shell-host')) close(); });
+    access?.addEventListener('click', event => { if (event.target.closest('.shell-host, .shell-guest')) close(); });
     [access, button.parentElement].forEach(area => area?.addEventListener('keydown', event => {
         if (event.key !== 'Escape' || collapsed) return;
         close();
@@ -47,6 +47,14 @@
     document.addEventListener('pointerdown', event => {
         if (event.target instanceof Element && event.target.closest('#terminalsContainer')) close();
     }, true);
+    // A container that comes to the front gets the whole width, wherever it was opened.
+    let shownGuest = null;
+    window.addEventListener('session-workspace-change', () => {
+        const session = SessionManager.getSession(SessionManager.getActiveSession());
+        const guest = session?.guest ? session.id : null;
+        if (guest && guest !== shownGuest) close();
+        shownGuest = guest;
+    });
     document.getElementById('shellSearchBtn')?.addEventListener('click', () => window.openCommandPalette?.());
     document.getElementById('shellConnectBtn')?.addEventListener('click', () => window.openDefaultConnectionModal?.());
     document.getElementById('workspaceRecentBtn')?.addEventListener('click', () => {

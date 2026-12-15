@@ -55,6 +55,9 @@ type Deps struct {
 	// Herdr grants the Herdr overview and session mode; without it no
 	// session gets either and use_herdr opens the login shell.
 	Herdr HerdrGrants
+	// Guests allows the containers of a Proxmox host; without it they
+	// answer not_available.
+	Guests GuestHosts
 	// RouteRestricted reports whether the network policy refuses an open
 	// route now (netpolicy.Policy.OpenRouteRestricted while the tailnet
 	// rule applies). It decides a terminal.open that was under way while
@@ -85,6 +88,7 @@ type Manager struct {
 	variants Variants
 	commands Commands
 	herdr    HerdrGrants
+	guests   GuestHosts
 	log      *slog.Logger
 	now      func() time.Time
 
@@ -133,7 +137,7 @@ func New(cfg Config, deps Deps) (*Manager, error) {
 		sessions: map[string]*Session{}, peers: map[uint64]*peerState{}, attempts: map[attemptKey]*attempt{}, revoked: map[int64]uint64{},
 		stop:  make(chan struct{}),
 		store: persistent{db: deps.DB}, tmuxEnabled: deps.TmuxEnabled, audit: deps.Audit,
-		commands: deps.Commands, herdr: deps.Herdr, gatewayTmuxName: deps.GatewayTmuxName,
+		commands: deps.Commands, herdr: deps.Herdr, guests: deps.Guests, gatewayTmuxName: deps.GatewayTmuxName,
 		routeRestricted: deps.RouteRestricted, tsAllowed: deps.TailscaleAllowed,
 	}
 	if cfg.clock != nil {

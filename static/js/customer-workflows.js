@@ -259,7 +259,7 @@
             for(const count of [1,2,4]){const option=el('option',String(count));option.value=String(count);layout.append(option);}layout.value=String([1,2,4].includes(sessions?.layout) ? sessions.layout : [1,2,4].find(count=>count>=(sessions?.paneAssignments?.filter(Boolean).length || 1)) || 4);
             const fields=el('div','','customer-form-fields');const nameField=el('div');nameField.append(label,name);const layoutField=el('div');layoutField.append(layoutLabel,layout);fields.append(nameField,layoutField);form.append(fields);
             const hosts=el('fieldset');hosts.append(el('legend',t('chooseHosts')));
-            const current=new Set(sessions?.getAllSessions?.().map(item=>item.profileId));
+            const current=new Set(sessions?.getAllSessions?.().filter(item=>!item.guest).map(item=>item.profileId));
             for(const profile of root.ProfileManager?.profiles || []) { const label=el('label','', 'customer-choice');const check=el('input');check.type='checkbox';check.value=profile.id;check.checked=current.has(profile.id);label.append(check,document.createTextNode(profile.name));hosts.append(label); }
             if(!hosts.querySelector('input'))hosts.append(el('p',t('noHosts'),'customer-muted'));form.append(hosts);const submit=el('button',t('savePreset'),'btn btn-primary');submit.type='submit';submit.setAttribute('form',form.id);modal.footer.append(submit);modal.body.append(form);
             form.addEventListener('submit',async event=>{

@@ -548,7 +548,7 @@
                 byId('overviewSessionCount').textContent = String(sessions.length);
                 if (!sessions.length) message(container, 'overview.noSessions');
                 sessions.forEach(session => {
-                    const label = session.displayName || session.host || t('workspace.sshSession');
+                    const label = session.displayName || win.SavedHostRoute?.guestLabel(session) || session.host || t('workspace.sshSession');
                     const item = button(label, () => {
                         workspaces();
                         if (sessionManager.getSession(session.id)) sessionManager.switchSession(session.id);
