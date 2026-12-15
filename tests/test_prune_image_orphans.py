@@ -16,6 +16,7 @@ YOUNG = (NOW - timedelta(days=1)).isoformat().replace('+00:00', 'Z')
 MIN_AGE = timedelta(days=DEFAULT_MIN_AGE_DAYS)
 INDEX = 'application/vnd.oci.image.index.v1+json'
 MANIFEST = 'application/vnd.oci.image.manifest.v1+json'
+UNKNOWN = {'os': 'unknown', 'architecture': 'unknown'}
 
 
 def digest(char):
@@ -30,9 +31,10 @@ def version(version_id, char, tags, created=OLD):
 
 
 class Registry:
-    def __init__(self, versions, indexes):
+    def __init__(self, versions, indexes, platforms=None):
         self.versions = versions
         self.indexes = indexes
+        self.platforms = platforms or {}
         self.calls = []
 
     def __call__(self, args, **kwargs):
@@ -54,7 +56,9 @@ class Registry:
             return SimpleNamespace(stdout=json.dumps({'schemaVersion': 2, 'mediaType': MANIFEST}))
         return SimpleNamespace(stdout=json.dumps({
             'schemaVersion': 2, 'mediaType': INDEX,
-            'manifests': [{'digest': child} for child in children],
+            'manifests': [
+                {'digest': child, 'platform': self.platforms.get(child, UNKNOWN)} for child in children
+            ],
         }))
 
 
@@ -97,6 +101,34 @@ class PruneImageOrphansTest(ToolTestCase):
         result = _plan(registry)
         assert _deleted_ids(result) == [6, 5]
         assert result['kept_tagged'] == 2
+
+    def test_a_former_image_whose_tag_moved_on_stays_pullable_by_digest(self):
+        platforms = {
+            digest('b'): {'os': 'linux', 'architecture': 'amd64'},
+            digest('c'): {'os': 'linux', 'architecture': 'arm64'},
+            digest('3'): {'os': 'linux', 'architecture': 'amd64'},
+        }
+        registry = Registry(
+            [
+                version(1, 'a', []),   # an earlier main: both platforms and their attestations
+                version(2, 'b', []),
+                version(3, 'c', []),
+                version(4, 'd', []),
+                version(5, 'e', []),
+                version(6, '2', []),   # native build of a failed run: one platform, never assembled
+                version(7, '3', []),
+                version(8, '4', []),
+                version(9, '5', []),   # single manifest nothing references
+            ],
+            {
+                digest('a'): [digest('b'), digest('c'), digest('d'), digest('e')],
+                digest('2'): [digest('3'), digest('4')],
+            },
+            platforms,
+        )
+        result = _plan(registry)
+        assert sorted(_deleted_ids(result)) == [6, 7, 8, 9]
+        assert result['kept_former_images'] == 1
 
     def test_young_candidates_and_in_flight_native_builds_are_kept(self):
         registry = Registry(
@@ -162,7 +194,7 @@ class PruneImageOrphansTest(ToolTestCase):
         versions.append(version(101, 'f', []))
         registry = Registry(versions, {})
         assert len(list_versions('bifrost0x', 'webssh', runner=registry)) == 101
-        assert [call[4].rsplit('page=', 1)[1] for call in registry.calls] == ['1', '2']
+        assert [call[4].rsplit('page=', 1)[1] for call in registry.calls if call[0] == 'gh'] == ['1', '2']
 
     def test_unexpected_manifest_type_fails_closed(self):
         def runner(args, **kwargs):

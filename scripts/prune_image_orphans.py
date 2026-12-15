@@ -5,7 +5,9 @@ only become reachable once a run assembles them into a tagged index. Runs
 that fail before assembly leave orphans behind that nothing can pull by tag.
 
 This script removes, after a minimum age, untagged versions that no tagged
-index references. Tagged versions, including candidate-<run_id>-<attempt>[-debug]
+index references. An untagged index of more than one platform is a published
+image whose tag moved on, for example an earlier ``main``. It stays pullable by
+digest, so it and everything it references are kept as well. Tagged versions, including candidate-<run_id>-<attempt>[-debug]
 tags, are never deleted: GHCR attributes download counts to versions, and
 removing a version may remove its downloads from the package total.
 
@@ -18,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
@@ -41,6 +44,7 @@ MANIFEST_TYPES = INDEX_TYPES | frozenset({
 PAGE_SIZE = 100
 DEFAULT_MIN_AGE_DAYS = 90
 MAX_PAGES = 100
+INSPECTIONS = 8
 
 Runner = Callable[..., Any]
 
@@ -101,8 +105,8 @@ def list_versions(owner: str, package: str, *, runner: Runner = subprocess.run) 
     return versions
 
 
-def child_digests(image: str, digest: str, *, runner: Runner = subprocess.run) -> set[str]:
-    """Return every manifest an index references, including attestations."""
+def _descriptors(image: str, digest: str, runner: Runner) -> list[dict[str, Any]]:
+    """The validated entries of an index; empty for a single manifest."""
     if not DIGEST.fullmatch(digest):
         raise ValueError('Invalid manifest digest')
     document = json.loads(_run(
@@ -113,14 +117,28 @@ def child_digests(image: str, digest: str, *, runner: Runner = subprocess.run) -
     if document.get('schemaVersion') != 2 or media_type not in MANIFEST_TYPES:
         raise ValueError(f'Unexpected manifest type for {digest}')
     if media_type not in INDEX_TYPES:
-        return set()
-    children = set()
-    for descriptor in document.get('manifests', []):
-        child = descriptor.get('digest', '')
+        return []
+    descriptors = document.get('manifests', [])
+    for descriptor in descriptors:
+        child = descriptor.get('digest', '') if isinstance(descriptor, dict) else ''
         if not isinstance(child, str) or not DIGEST.fullmatch(child):
             raise ValueError(f'Invalid child manifest digest in {digest}')
-        children.add(child)
-    return children
+    return descriptors
+
+
+def child_digests(image: str, digest: str, *, runner: Runner = subprocess.run) -> set[str]:
+    """Return every manifest an index references, including attestations."""
+    return {descriptor['digest'] for descriptor in _descriptors(image, digest, runner)}
+
+
+def _platforms(descriptors: list[dict[str, Any]]) -> int:
+    """Platform images in an index; attestations carry an unknown platform."""
+    platforms = set()
+    for descriptor in descriptors:
+        platform = descriptor.get('platform')
+        if isinstance(platform, dict) and platform.get('architecture') not in (None, 'unknown'):
+            platforms.add((platform.get('os'), platform['architecture'], platform.get('variant')))
+    return len(platforms)
 
 
 def plan(versions: list[dict[str, Any]], image: str, now: datetime, min_age: timedelta,
@@ -131,10 +149,23 @@ def plan(versions: list[dict[str, Any]], image: str, now: datetime, min_age: tim
     referenced: set[str] = set()
     for version in tagged:
         referenced |= child_digests(image, version['digest'], runner=runner)
+    candidates = [
+        version for version in versions
+        if not version['tags'] and version['created_at'] <= cutoff
+        and version['digest'] not in referenced
+    ]
+    with ThreadPoolExecutor(INSPECTIONS) as pool:
+        inspected = list(pool.map(
+            lambda version: _descriptors(image, version['digest'], runner), candidates,
+        ))
+    former_images = 0
+    for version, descriptors in zip(candidates, inspected):
+        if _platforms(descriptors) > 1:
+            former_images += 1
+            referenced.add(version['digest'])
+            referenced |= {descriptor['digest'] for descriptor in descriptors}
     orphans = sorted(
-        (version for version in versions
-         if not version['tags'] and version['created_at'] <= cutoff
-         and version['digest'] not in referenced),
+        (version for version in candidates if version['digest'] not in referenced),
         key=lambda v: v['created_at'],
     )
     for version in orphans:
@@ -146,6 +177,7 @@ def plan(versions: list[dict[str, Any]], image: str, now: datetime, min_age: tim
         'versions': len(versions),
         'kept_tagged': len(tagged),
         'referenced_children': len(referenced),
+        'kept_former_images': former_images,
         'deletions': [
             {'id': v['id'], 'digest': v['digest'], 'tags': v['tags'],
              'created_at': v['created_at'].isoformat()}

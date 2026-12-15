@@ -4,6 +4,8 @@ name: Prune Orphaned Image Manifests
 # runs that failed before assembly). Tagged versions of the release and debug
 # targets, candidates included, and everything they reference are never
 # deleted, so download counts of tagged versions are preserved.
+# An untagged index of more than one platform is an earlier published image,
+# for example a former main; it stays pullable by digest and is kept as well.
 
 on:
   schedule:
