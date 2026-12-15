@@ -90,18 +90,18 @@ jobs:
           # The SBOM action installs Syft from GitHub releases, which can fail
           # with HTTP 504 for hours. It uses a matching tool-cache entry first,
           # so seed exactly its syft-version from the digest-pinned image.
-          tool="$RUNNER_TOOL_CACHE/syft/1.55.0/x64"
+          tool="$RUNNER_TOOL_CACHE/syft/1.57.2/x64"
           mkdir -p "$tool"
-          container="$(docker create ghcr.io/anchore/syft@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a)"
+          container="$(docker create ghcr.io/anchore/syft@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a)"
           docker cp "$container:/syft" "$tool/syft"
           docker rm "$container" >/dev/null
-          test "$("$tool/syft" version | awk '/^Version:/ {print $2}')" = "1.55.0"
+          test "$("$tool/syft" version | awk '/^Version:/ {print $2}')" = "1.57.2"
           touch "$tool.complete"
 
       - name: Generate SPDX JSON SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          syft-version: v1.55.0
+          syft-version: v1.57.2
           image: webssh-security:${{ github.sha }}
           format: spdx-json
           output-file: webssh.spdx.json
@@ -113,7 +113,7 @@ jobs:
         if: ${{ always() }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          version: v0.76.1
+          version: v0.77.0
           image-ref: webssh-security:${{ github.sha }}
           format: json
           output: trivy-results-amd64.json
@@ -129,7 +129,7 @@ jobs:
         if: ${{ always() }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          version: v0.76.1
+          version: v0.77.0
           image-ref: webssh-security-debug:${{ github.sha }}
           format: json
           output: trivy-results-amd64-debug.json
@@ -217,7 +217,7 @@ jobs:
         if: ${{ always() }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          version: v0.76.1
+          version: v0.77.0
           input: /tmp/webssh-arm64.tar
           format: json
           output: trivy-results-arm64.json
@@ -233,7 +233,7 @@ jobs:
         if: ${{ always() }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          version: v0.76.1
+          version: v0.77.0
           input: /tmp/webssh-arm64-debug.tar
           format: json
           output: trivy-results-arm64-debug.json

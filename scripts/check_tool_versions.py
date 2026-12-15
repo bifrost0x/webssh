@@ -1,9 +1,8 @@
 """Report pinned CI tools that have a newer upstream release.
 
-The secret scanner, the workflow auditor and the Python linter are installed
-as checksum-pinned release binaries, which no update service tracks. This
-check reads the pinned versions from the Tests workflow and compares them
-with the latest release of each project. It only reads.
+The scanners and linters of the workflows are pinned by version, checksum or
+digest in places that no update service tracks. This check reads every such
+pin and compares it with the latest release of its project. It only reads.
 """
 
 from __future__ import annotations
@@ -16,8 +15,32 @@ import subprocess
 from typing import Any
 
 
-WORKFLOW = Path('.github/workflows/tests.yml')
-TOOLS = ('gitleaks/gitleaks', 'zizmorcore/zizmor', 'astral-sh/ruff')
+TESTS = '.github/workflows/tests.yml'
+GO = '.github/workflows/go.yml'
+SECURITY = '.github/workflows/security.yml'
+PUBLISH = '.github/workflows/docker-publish.yml'
+TRIVY_ENGINE = r'aquasecurity/trivy-action@[^\n]*\n\s+with:\n\s+version: (\S+)'
+# Project -> the places that pin it; all of them must name the same release.
+PINS = {
+    'gitleaks/gitleaks': [(TESTS, r'gitleaks/gitleaks/releases/download/([^/\s]+)/')],
+    'zizmorcore/zizmor': [(TESTS, r'zizmorcore/zizmor/releases/download/([^/\s]+)/')],
+    'astral-sh/ruff': [(TESTS, r'astral-sh/ruff/releases/download/([^/\s]+)/')],
+    'rhysd/actionlint': [(TESTS, r'ACTIONLINT_VERSION: (\S+)')],
+    'dominikh/go-tools': [(GO, r'STATICCHECK_VERSION: (\S+)')],
+    'securego/gosec': [(GO, r'GOSEC_VERSION: (\S+)')],
+    'golang/vuln': [
+        (GO, r'GOVULNCHECK_VERSION: (\S+)'),
+        ('.github/workflows/release-vulncheck.yml', r'GOVULNCHECK_VERSION: (\S+)'),
+    ],
+    'anchore/syft': [(SECURITY, r'syft-version: (\S+)')],
+    'aquasecurity/trivy': [
+        (SECURITY, TRIVY_ENGINE),
+        (PUBLISH, TRIVY_ENGINE),
+        ('tests/image/check.sh', r'TRIVY_IMG=aquasec/trivy:([^@\s]+)@'),
+    ],
+}
+# Projects that tag their versions without publishing a release.
+TAGGED_ONLY = frozenset({'golang/vuln'})
 VERSION = re.compile(r'v?(\d+)\.(\d+)\.(\d+)')
 
 Runner = Callable[..., Any]
@@ -30,25 +53,38 @@ def _parse(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in match.groups())
 
 
-def pinned_versions(workflow: str) -> dict[str, tuple[int, ...]]:
-    """The one release of each tool that the workflow downloads."""
+def pinned_versions(root: Path) -> dict[str, tuple[int, ...]]:
+    """The one release of each tool that the repository pins."""
     pinned = {}
-    for tool in TOOLS:
-        found = set(re.findall(
-            rf'https://github\.com/{re.escape(tool)}/releases/download/([^/\s]+)/', workflow,
-        ))
+    for tool, places in PINS.items():
+        found = set()
+        for path, pattern in places:
+            matches = re.findall(pattern, (root / path).read_text(encoding='utf-8'))
+            if not matches:
+                raise ValueError(f'{path} does not pin {tool}')
+            found.update(_parse(match) for match in matches)
         if len(found) != 1:
-            raise ValueError(f'Expected exactly one pinned release of {tool}, found {sorted(found)}')
-        pinned[tool] = _parse(found.pop())
+            raise ValueError(f'{tool} is pinned to different versions: {sorted(found)}')
+        pinned[tool] = found.pop()
     return pinned
 
 
-def latest_version(tool: str, *, runner: Runner = subprocess.run) -> tuple[int, ...]:
+def _api(path: str, runner: Runner) -> Any:
     result = runner(
-        ['gh', 'api', '--method', 'GET', f'/repos/{tool}/releases/latest'],
+        ['gh', 'api', '--method', 'GET', path],
         check=True, capture_output=True, text=True, timeout=60,
     )
-    tag = json.loads(result.stdout).get('tag_name')
+    return json.loads(result.stdout)
+
+
+def latest_version(tool: str, *, runner: Runner = subprocess.run) -> tuple[int, ...]:
+    if tool in TAGGED_ONLY:
+        names = [tag.get('name', '') for tag in _api(f'/repos/{tool}/tags?per_page=100', runner)]
+        versions = [_parse(name) for name in names if VERSION.fullmatch(name)]
+        if not versions:
+            raise ValueError(f'{tool} has no version tag')
+        return max(versions)
+    tag = _api(f'/repos/{tool}/releases/latest', runner).get('tag_name')
     if not isinstance(tag, str):
         raise ValueError(f'Latest release of {tool} has no tag')
     return _parse(tag)
@@ -67,14 +103,11 @@ def outdated(pinned: dict[str, tuple[int, ...]], *, runner: Runner = subprocess.
 
 
 def main() -> None:
-    findings = outdated(pinned_versions(WORKFLOW.read_text(encoding='utf-8')))
+    findings = outdated(pinned_versions(Path('.')))
     for finding in findings:
         print(finding)
     if findings:
-        raise SystemExit(
-            'Update the release, its checksum and the fallback image digest in '
-            f'{WORKFLOW.as_posix()}.'
-        )
+        raise SystemExit('Update every pin of the tool together with its checksum or image digest.')
     print('Every pinned tool is at its latest release.')
 
 
