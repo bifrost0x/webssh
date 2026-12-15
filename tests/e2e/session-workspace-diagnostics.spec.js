@@ -326,6 +326,8 @@ test('Files retains stale rows through a failed refresh and retry', async ({ pag
     if (captureAssetsEnabled()) {
         await page.screenshot({ path: capturePath('files-stale-retry.png') });
     }
+    // The messages cover the button and stay while the pointer is on them, so a click has to wait until they are gone.
+    await expect(page.locator('#notificationContainer .notification')).toHaveCount(0, {timeout: 15000});
     await page.locator('#sessionFilesStatus').getByRole('button', {name: 'Reload', exact: true}).click();
     await expect(page.locator('#sessionFilesStatus')).toBeHidden();
     await expect(page.locator('#sessionFilesMount .fm-embedded-mode')).not.toHaveAttribute('inert', '');
