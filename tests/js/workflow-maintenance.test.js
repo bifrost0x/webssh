@@ -179,10 +179,15 @@ test('the pinned tool check only reads and covers every checksum-pinned tool', (
     assert.deepEqual(steps(compare).map(entry => entry.uses ? entry.uses.split('@')[0] : entry.run), [
         'actions/checkout', 'python3 scripts/check_tool_versions.py',
     ]);
-    // Every release binary the Tests workflow downloads is tracked by the check.
+    // Every release binary the Tests workflow downloads and every tool
+    // version a workflow names is tracked by the check.
+    const tracked = read('scripts/check_tool_versions.py');
     const downloaded = [...workflowText('tests.yml').matchAll(/https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/releases\/download\//g)]
         .map(match => match[1]);
-    const tracked = /^TOOLS = \(([^)]*)\)/m.exec(read('scripts/check_tool_versions.py'))[1];
     assert.ok(downloaded.length > 0);
-    assert.deepEqual([...new Set(downloaded)].sort(), [...tracked.matchAll(/'([^']+)'/g)].map(match => match[1]).sort());
+    for (const project of downloaded) assert.ok(tracked.includes(`'${project}': [`), project);
+    const named = workflowNames().flatMap(file => [...workflowText(file).matchAll(/^\s+([A-Z]+_VERSION|syft-version): v?\d/gm)]
+        .map(match => match[1]));
+    assert.ok(named.length > 0);
+    for (const name of named) assert.ok(tracked.includes(`${name}: `), name);
 });

@@ -26,7 +26,7 @@ BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9ae
 # Trivy does not recognise BusyBox in the debug image, so its version is
 # checked here. Raise it together with the busybox stage of the Dockerfile.
 BUSYBOX_MIN=1.38.0
-TRIVY_IMG=aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
+TRIVY_IMG=aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
 P=webssh-go-check
 HARD=(--read-only --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 512 --memory 2g
       --tmpfs /tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777)
