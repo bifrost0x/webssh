@@ -96,7 +96,8 @@ jobs:
             transport: {type: "tcp", host: "127.0.0.1", port: 14445},
             session: {type: "ntlm", user: "smbuser", passwd: ($password | rtrimstr("\n")), domain: "LAB"},
             tree_conn: {share1: "Secure", share2: "Plain"}}]' > "$SMB2_CLIENT_CONFIG"
-          go test -count=1 . | tee "$RUNNER_TEMP/smb-fork.log"
+          # -v shows the line about a server that did not answer.
+          go test -count=1 -v . | tee "$RUNNER_TEMP/smb-fork.log"
           if grep -q '^skipping ' "$RUNNER_TEMP/smb-fork.log"; then exit 1; fi
 
       - name: Run the Warpgate tests
