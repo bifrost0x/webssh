@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, assertNoExternalRequests, installSshConnectTrap, csrfToken, reviewScreenshot} = require('./helpers');
+const {login, waitForInventory, assertNoExternalRequests, installSshConnectTrap, csrfToken, reviewScreenshot, THEMES} = require('./helpers');
 
 // A document fulfilled through page.route has no address space, so
 // Chromium's local network access checks block its WebSocket to the
@@ -177,7 +177,7 @@ test('arrangement controls support every language/theme, large stores and empty 
         expect(await page.locator('#overviewArrangePanel').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     }
     await page.evaluate(()=>i18n.setLanguage('en'));
-    for(const theme of ['glass','solar','paper','noir','arctic-ice','rose-gold','obsidian','retro','cyberpunk-neon','emerald-matrix','volt','letterpress']) {
+    for(const theme of THEMES) {
         await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
         const colors=await card(page,'Alpha').locator('input').evaluate(el=>({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));
         expect(colors.color).not.toBe(colors.background);

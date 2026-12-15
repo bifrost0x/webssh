@@ -78,7 +78,7 @@ test('the Go cache workflow only builds, with the environment of the Go workflow
         assert.equal(cache.env[name], go.env[name], name);
         assert.ok(go.env[name], name);
     }
-    const key = "${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}";
+    const key = "${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}";
     const cacheSteps = definition => Object.values(definition.jobs).flatMap(steps)
         .filter(entry => (entry.uses || '').startsWith('actions/cache/'));
     assert.ok(cacheSteps(go).length > 0);

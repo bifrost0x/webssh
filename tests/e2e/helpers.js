@@ -23,11 +23,17 @@ function installExternalRequestGuard(page) {
 async function login(page, username = 'e2e_admin', {workspace = true, tour = 'acknowledged'} = {}) {
     installExternalRequestGuard(page);
 
-    await page.goto('/login');
-    await page.locator('#username').fill(username);
-    await page.locator('#password').fill('browser-password');
+    // Most specs start behind the sign-in, so the form is posted without
+    // rendering its page; the auth specs sign in through it. Every test still
+    // gets a session of its own.
+    const form = await (await page.request.get('/login')).text();
+    const signedIn = await page.request.post('/login', {
+        form: {csrf_token: form.match(/name="csrf_token" value="([^"]+)"/)[1], username, password: 'browser-password'},
+        maxRedirects: 0,
+    });
+    expect(signedIn.status()).toBe(302);
     const tourState = page.waitForResponse(response => response.url().endsWith('/api/account/tour') && response.request().method() === 'GET');
-    await page.locator('form button[type="submit"]').click();
+    await page.goto('/');
     await expect(page).toHaveURL(/\/$/);
     if ((await (await tourState).json()).state === 'new') {
         await page.locator('.intro-tour').getByRole('button', {name: 'Skip tour', exact: true}).click();
@@ -296,6 +302,12 @@ const THEMES = Object.freeze((() => {
     return [...list[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
 })());
 
+// For checks that switch themes on one page: a theme counts with its settled
+// colours and layout, not with the transition from the previous one.
+async function withoutTransitions(page) {
+    await page.addStyleTag({content: '*, *::before, *::after { transition: none !important; }'});
+}
+
 // The CSRF token of the page as the server rendered it.
 async function csrfToken(page) {
     return page.locator('meta[name="csrf-token"]').getAttribute('content');
@@ -339,6 +351,7 @@ module.exports = {
     stepCommand,
     runOnSchedule,
     THEMES,
+    withoutTransitions,
     csrfToken,
     assertRouteGeometry,
     openWorkspace,

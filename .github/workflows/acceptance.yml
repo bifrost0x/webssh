@@ -73,7 +73,7 @@ jobs:
         if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
         run: npx playwright test -c tests/e2e/lab/playwright.config.js
 
-      # The banner test runs in go.yml (ssh-banner) with its own server.
+      # The banner test runs in go.yml (system) with its own server.
       - name: Run the Go lab tests
         if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
         env:

@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.GO_CACHE_PATHS }}
-          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}
           lookup-only: true
 
       - name: Restore an older Go cache
@@ -58,7 +58,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.GO_CACHE_PATHS }}
-          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}
           restore-keys: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-
 
       - name: Stage static assets for embedding
@@ -66,14 +66,16 @@ jobs:
         run: scripts/stage-webassets.sh
 
       # The same builds the checks job of go.yml compiles: vet of the plain
-      # and the e2e build, and the plain and race test binaries that the
-      # shard check lists.
+      # build for both architectures and of the e2e build, and the plain and
+      # race test binaries that the shard check lists.
       - name: Build the module
         if: steps.lookup.outputs.cache-hit != 'true'
         run: |
           go mod download
           # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
           go vet $GO_PACKAGES
+          # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
+          CGO_ENABLED=0 GOARCH=arm64 go vet $GO_PACKAGES
           go vet -tags e2e ./cmd/... ./internal/e2eseed ./internal/terminal ./internal/files/sftp
           python3 scripts/go_test_shards.py check
 
@@ -82,4 +84,4 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.GO_CACHE_PATHS }}
-          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}

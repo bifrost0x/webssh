@@ -18,6 +18,9 @@ The realtime load test is built only without the race detector (see its
 file) and runs alone in its own shard, so that no other package competes
 with its 500 sessions for the runner's cores.
 
+cmd/webssh runs its remaining tests one after another, so they are split
+into parts that run side by side in one shard.
+
 The exhaustive IDNA comparisons skip themselves under the race detector,
 where they would take twenty times as long; their group runs without it.
 
@@ -108,35 +111,56 @@ GROUPS = {
 }
 NO_RACE = frozenset({'crash', 'memory', 'load', 'exhaustive'})
 
+# The key derivations of the race-tested builds are compiled without race
+# instrumentation, which slows their loops down ten to thirty times and took
+# most of the time of the tests that check real password hashes. Only
+# packages that start no goroutine and share no state belong here: without
+# the instrumentation of argon2, which does start some, the detector reports
+# races that do not exist. Callers stay instrumented.
+UNINSTRUMENTED = (
+    'golang.org/x/crypto/blowfish',
+    'golang.org/x/crypto/pbkdf2',
+    'golang.org/x/crypto/scrypt',
+    'golang.org/x/crypto/ssh/internal/bcrypt_pbkdf',
+    'crypto/internal/fips140/hmac',
+    'crypto/internal/fips140/pbkdf2',
+    'crypto/internal/fips140/sha256',
+    'crypto/internal/fips140/sha512',
+)
+RACE = ('-race', *(f'-gcflags={package}=-race=false' for package in UNINSTRUMENTED))
+
 
 @dataclass(frozen=True)
 class Run:
     """One go test invocation: a build, a package (None: every package that
-    is not split) and a group of that package."""
+    is not split) and a group of that package. The remaining tests of a
+    package that runs them one after another can be split into parts."""
 
     build: str
     package: str | None = None
     group: str | None = None
+    part: int = 1
+    parts: int = 1
 
 
-# The runs of one shard start at the same time: the split packages run their
-# tests mostly one after another, so the plain and the e2e build share a
-# runner without slowing each other down.
+# The runs of one shard start at the same time and share the cores of one
+# runner. Each shard takes about two minutes; more shards would only wait
+# for a free runner.
 SHARDS = {
     'packages': (
         Run('plain'), Run('e2e'), Run('plain', REALTIME), Run('plain', IDNA), Run('plain', IDNA, 'exhaustive'),
     ),
-    'crash': (
-        Run('plain', LEGACY, 'crash'), Run('plain', WEBSSH, 'crash'), Run('e2e', WEBSSH, 'crash'),
-        Run('plain', WEBSSH, 'memory'), Run('e2e', WEBSSH, 'memory'),
+    'webssh': (
+        Run('plain', WEBSSH, None, 1, 3), Run('plain', WEBSSH, None, 2, 3), Run('plain', WEBSSH, None, 3, 3),
+        Run('plain', WEBSSH, 'golden'), Run('plain', WEBSSH, 'restore'),
     ),
-    'legacy-step-failure': (Run('plain', LEGACY, 'step-failure'),),
-    'legacy-restore': (Run('plain', LEGACY, 'restore'),),
-    'legacy-verification': (Run('plain', LEGACY, 'verification'),),
-    'legacy-rest': (Run('plain', LEGACY),),
-    'webssh-restore': (Run('plain', WEBSSH, 'restore'), Run('e2e', WEBSSH, 'restore')),
-    'webssh-golden': (Run('plain', WEBSSH, 'golden'), Run('e2e', WEBSSH, 'golden')),
-    'webssh-rest': (Run('plain', WEBSSH), Run('e2e', WEBSSH)),
+    'legacy': (
+        Run('plain', LEGACY), Run('plain', LEGACY, 'restore'), Run('plain', LEGACY, 'verification'),
+    ),
+    'crash': (
+        Run('plain', LEGACY, 'crash'), Run('plain', LEGACY, 'step-failure'),
+        Run('plain', WEBSSH, 'crash'), Run('plain', WEBSSH, 'memory'),
+    ),
     'realtime-load': (Run('plain', REALTIME, 'load'),),
 }
 
@@ -172,24 +196,38 @@ def command(run, all_packages):
     race = run.group not in NO_RACE
     args = ['test', '-count=1', '-timeout', '30m', '-p', str(os.cpu_count() or 1)]
     if race:
-        args.append('-race')
+        args += RACE
     if TAGS[run.build]:
         args += ['-tags', TAGS[run.build]]
+    if run.build == 'e2e':
+        own = all_packages['e2e']
+        return args + ['-run', anchored(sorted(set().union(*own.values())))] + sorted(own)
     if run.package is None:
         targets = [p for p in all_packages[run.build] if p not in GROUPS]
         if not targets:
             return None
         return args + targets
+    if run.parts > 1:
+        return args + ['-run', anchored(part_of(run, all_packages['tests', run.package]))] + [run.package]
     return args + selection(run.package, run.group) + [run.package]
 
 
+def part_of(run, tests):
+    """Every parts-th of the tests no group lists, by name."""
+    listed = {name for names in GROUPS.get(run.package, {}).values() for name in names or ()}
+    return sorted(tests - listed)[run.part - 1::run.parts]
+
+
 def describe(run):
-    return f'{run.build} {run.package or "unsplit packages"} {run.group or "rest"}'
+    part = f' part {run.part} of {run.parts}' if run.parts > 1 else ''
+    return f'{run.build} {run.package or "unsplit packages"} {run.group or "rest"}{part}'
 
 
 def run_shard(name):
     runs = SHARDS[name]
-    all_packages = {build: packages(build) for build in {r.build for r in runs}}
+    all_packages = {build: e2e_tests() if build == 'e2e' else packages(build) for build in {r.build for r in runs}}
+    for package in {run.package for run in runs if run.parts > 1}:
+        all_packages['tests', package] = listed_tests(package, 'plain', race=True)
     commands = [(run, command(run, all_packages)) for run in runs]
     results = {}
 
@@ -230,7 +268,7 @@ def listed_tests(package, build, race):
     """The top-level tests, fuzz targets and examples of a package in a build."""
     args = ['test', '-list', '.', '-vet=off']
     if race:
-        args.append('-race')
+        args += RACE
     if TAGS[build]:
         args += ['-tags', TAGS[build]]
     out = go(*args, package, capture=True).stdout
@@ -240,31 +278,40 @@ def listed_tests(package, build, race):
 _TEST_FUNC = re.compile(r'^func ((?:Test|Fuzz|Example)\w*)\(', re.MULTILINE)
 
 
-def no_race_tests(build):
-    """The top-level tests per package that only a build without the race
-    detector contains, from the test files go list selects with and
-    without -race (nothing is compiled)."""
-    def files(race):
-        args = ['list', '-tags', TAGS[build], '-f',
-                '{{.ImportPath}}\t{{.Dir}}\t{{join .TestGoFiles ","}},{{join .XTestGoFiles ","}}']
-        if race:
-            args.insert(1, '-race')
-        out = go(*args, *PATTERNS[build], capture=True).stdout
+def added_tests(base, extra):
+    """The top-level tests per package in the test files that go list selects
+    with the arguments extra but not with base (nothing is compiled)."""
+    def files(args):
+        out = go('list', *args, '-f',
+                 '{{.ImportPath}}\t{{.Dir}}\t{{join .TestGoFiles ","}},{{join .XTestGoFiles ","}}',
+                 *PATTERNS['plain'], capture=True).stdout
         found = {}
         for line in out.splitlines():
             package, directory, names = line.split('\t')
             found[package] = (directory, {n for n in names.split(',') if n})
         return found
-    with_race, without = files(True), files(False)
+    before, after = files(base), files(extra)
     result = {}
-    for package, (directory, names) in without.items():
-        only = names - with_race.get(package, ('', set()))[1]
+    for package, (directory, names) in after.items():
         tests = set()
-        for name in only:
+        for name in names - before.get(package, ('', set()))[1]:
             tests |= set(_TEST_FUNC.findall((Path(directory) / name).read_text(encoding='utf-8')))
         if tests:
             result[package] = tests
     return result
+
+
+def no_race_tests():
+    """The tests that only a build without the race detector contains."""
+    return added_tests(['-race'], [])
+
+
+def e2e_tests(race=True):
+    """The tests that only the e2e build contains. That build is the backend
+    of the browser suite and is never released, so the other tests run in the
+    plain build only."""
+    flags = ['-race'] if race else []
+    return added_tests(flags, [*flags, '-tags', TAGS['e2e']])
 
 
 def coverage_problems(shards, groups, package_sets, tests, unsplit_no_race=None):
@@ -304,8 +351,15 @@ def coverage_problems(shards, groups, package_sets, tests, unsplit_no_race=None)
             if package not in build_packages:
                 continue
             for group in groups[package]:
-                if Run(build, package, group) not in runs:
+                of_group = [run for run in runs if (run.build, run.package, run.group) == (build, package, group)]
+                if not of_group:
                     problems.append(f'no shard runs {describe(Run(build, package, group))}')
+                    continue
+                parts = of_group[0].parts
+                if sorted((run.part, run.parts) for run in of_group) != [(n + 1, parts) for n in range(parts)]:
+                    problems.append(f'the parts of {describe(Run(build, package, group))} are incomplete')
+                if parts > 1 and group is not None:
+                    problems.append(f'{describe(Run(build, package, group))} is split; only the remaining tests can be')
     for package, package_groups in groups.items():
         if not any(package in p for p in package_sets.values()):
             problems.append(f'{package} is split but not in any build')
@@ -343,9 +397,10 @@ def assignment(groups, package_sets, tests, shards):
                 continue
             listed = {t: g for g, names in package_groups.items() for t in names or ()}
             race_tests = tests[package, build, True]
+            parts = {test: run for run in where if run.parts > 1 and (run.build, run.package) == (build, package)
+                     for test in part_of(run, race_tests)}
             for test in sorted(race_tests | set(listed)):
-                group = listed.get(test)
-                shard = where.get(Run(build, package, group), 'NONE')
+                shard = where.get(parts.get(test, Run(build, package, listed.get(test))), 'NONE')
                 lines.append(f'{build} {package} {test} {shard}')
             for test in sorted(tests[package, build, False] - race_tests - set(listed)):
                 lines.append(f'{build} {package} {test} NONE')
@@ -353,23 +408,21 @@ def assignment(groups, package_sets, tests, shards):
 
 
 def check():
-    package_sets = {build: set(packages(build)) for build in PATTERNS}
-    tests = {}
-    for package in GROUPS:
-        for build, build_packages in package_sets.items():
-            if package in build_packages:
-                for race in (True, False):
-                    tests[package, build, race] = listed_tests(package, build, race)
+    package_sets = {'plain': set(packages('plain')), 'e2e': set()}
+    tests = {(package, 'plain', race): listed_tests(package, 'plain', race)
+             for package in GROUPS for race in (True, False)}
     for line in assignment(GROUPS, package_sets, tests, SHARDS):
         print(line)
-    unsplit_no_race = {build: no_race_tests(build) for build in PATTERNS}
-    problems = coverage_problems(SHARDS, GROUPS, package_sets, tests, unsplit_no_race)
+    problems = coverage_problems(SHARDS, GROUPS, package_sets, tests, {'plain': no_race_tests()})
+    own = e2e_tests()
+    if own != e2e_tests(race=False):
+        problems.append('the e2e build has tests that are built only without the race detector; it runs with it')
     for problem in problems:
         print(f'::error::{problem}')
     if problems:
         return 1
-    unsplit = {b: len(p - set(GROUPS)) for b, p in package_sets.items()}
-    print(f'Every test runs in exactly one shard; unsplit packages: {unsplit}')
+    print(f'Every test runs in exactly one shard; unsplit packages: {len(package_sets["plain"] - set(GROUPS))}, '
+          f'tests of the e2e build: {sum(map(len, own.values()))}')
     return 0
 
 

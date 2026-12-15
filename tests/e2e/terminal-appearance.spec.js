@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, openWorkspace, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, openWorkspace, assertNoExternalRequests, reviewScreenshot, THEMES} = require('./helpers');
 
 test('overview defers terminal fonts until the appearance preview opens', async ({page}) => {
     const fonts = [];
@@ -107,7 +107,7 @@ test('an expired page asks for a reload instead of a generic save failure', asyn
 
 test('selection and reverse video stay readable in every theme', async ({page}) => {
     await login(page);
-    const results = await page.evaluate(async () => {
+    const results = await page.evaluate(async themes => {
         socket.emit = () => socket;
         SessionManager.createSession({session_id: 'colours', host: 'colours.example', username: 'ops', port: 22});
         SessionManager.assignSessionToPane('colours', 0);
@@ -123,7 +123,7 @@ test('selection and reverse video stay readable in every theme', async ({page}) 
         const cssChannels = value => value.match(/\d+/g).slice(0, 3).map(Number);
         await new Promise(resolve => setTimeout(resolve, 300));
         const measured = {};
-        for (const theme of ['glass', 'solar', 'paper', 'noir', 'arctic-ice', 'rose-gold', 'cyberpunk-neon', 'emerald-matrix', 'obsidian', 'retro', 'werkbank', 'volt', 'letterpress']) {
+        for (const theme of themes) {
             document.body.dataset.theme = theme;
             TerminalManager.applyThemeToTerminal('colours');
             await new Promise(resolve => terminal.write('\x1bc\x1b[7mreverse\x1b[0m', resolve));
@@ -138,7 +138,7 @@ test('selection and reverse video stay readable in every theme', async ({page}) 
             };
         }
         return measured;
-    });
+    }, THEMES);
     for (const [theme, value] of Object.entries(results)) {
         expect(value.selection, `${theme} selection`).toBeGreaterThan(3);
         expect(value.selectedText, `${theme} selected text`).toBeGreaterThan(4.5);

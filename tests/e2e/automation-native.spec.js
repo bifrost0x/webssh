@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {editWorkflow,login,newWorkflow,reviewScreenshot,runOnSchedule,showWorkflow,stepCommand}=require('./helpers');
+const {editWorkflow,login,newWorkflow,reviewScreenshot,runOnSchedule,showWorkflow,stepCommand,THEMES}=require('./helpers');
 test('the editor keeps collapsed steps and hosts hidden by the search',async({page},testInfo)=>{
  await login(page,'e2e_admin',{workspace:false});
  await page.route('**/api/automation/state',route=>route.fulfill({json:{enabled:true,runbooks:[{id:'native',name:'Inventory',steps:[{name:'Identity',command:'uname -a',timeout:30},{name:'Disk',command:'df -hP',timeout:30}]}],profiles:[{id:'a',name:'Alpha',host:'alpha.invalid',username:'op',supported:true,auth_type:'password',credential_status:'ready'},{id:'b',name:'Beta',host:'beta.invalid',username:'op',supported:true,auth_type:'key'}]}}));
@@ -24,7 +24,7 @@ test('the editor keeps collapsed steps and hosts hidden by the search',async({pa
  expect(saved.steps[0].command).toBe('uname -a');
  for(const [width,height] of [[360,560],[1280,720],[1920,1080],[3440,1440]]){
   await page.setViewportSize({width,height});
-  for(const theme of ['glass','werkbank','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','volt','letterpress']){
+  for(const theme of THEMES){
    await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }

@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login, setPageTransport, reviewScreenshot}=require('./helpers');
+const {login, setPageTransport, reviewScreenshot,THEMES}=require('./helpers');
 // The checks are about the settled layout; the last one covers the way in.
 test.use({contextOptions: {reducedMotion: 'reduce'}});
 // The specs answer the password endpoints themselves, as over HTTPS.
@@ -12,7 +12,7 @@ for(const width of [390,1440,3440]) test(`connection resources share list-first 
   await page.evaluate(kind=>window.openConnectionAssetManager(kind),kind);
   const view=page.locator('#'+id);await expect(view).toBeVisible();
   if(field)await expect(page.locator('#'+field)).toBeHidden();
-  for(const theme of ['glass','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','werkbank','volt','letterpress']){
+  for(const theme of THEMES){
    await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
    expect(await view.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   }
@@ -20,7 +20,7 @@ for(const width of [390,1440,3440]) test(`connection resources share list-first 
   if(newId){await page.locator('#'+newId).click();await expect(page.locator('#'+field)).toBeVisible();}
   else {await view.locator('[data-credential-new]').click();await expect(view.locator('[data-credential-detail] input').first()).toBeVisible();}
   expect(await view.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  for(const theme of ['glass','retro','solar','paper','noir','arctic-ice','rose-gold','cyberpunk-neon','emerald-matrix','obsidian','werkbank','volt','letterpress']){
+  for(const theme of THEMES){
    await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
    expect(await view.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   }
