@@ -125,7 +125,9 @@ jobs:
         with:
           name: acceptance-failure
           overwrite: true
-          path: .test-run.tmp/playwright/
+          path: |
+            .test-run.tmp/playwright/
+            test-results/herdr-browser/
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
