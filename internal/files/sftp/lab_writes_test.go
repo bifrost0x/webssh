@@ -124,7 +124,7 @@ func wantMode(t *testing.T, b *sftp.Backend, p string, perm uint32) {
 // The write paths of the file manager against every SFTP server of the
 // lab. Win32-OpenSSH answers FSTAT with 0666 (0444 read-only) whatever the
 // permission bits are, and LSTAT reports them; OpenSSH 9.2 is the
-// legacy server. Run before every release with the Windows VM up:
+// legacy server. With the Windows VM up:
 //
 //	WEBSSH_LAB_WINDOWS_REQUIRED=1 go test -tags lab -run TestLabWriteOperations -v ./internal/files/sftp
 func TestLabWriteOperations(t *testing.T) {

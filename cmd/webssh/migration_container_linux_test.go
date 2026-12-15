@@ -7,9 +7,9 @@
 //	docker build --target debug -t webssh:local-debug .
 //	WEBSSH_CONTAINER_IMAGE=webssh:local-debug go test -tags container -run TestContainerMigrationMemory -timeout 30m ./cmd/webssh
 //
-// DOCKER_CONTEXT selects the daemon (rootless in the lab). The data
-// directory is bind-mounted, so the container runs as root, which a
-// rootless daemon maps to the calling user.
+// DOCKER_CONTEXT selects the daemon. The data directory is bind-mounted,
+// so the container runs as root, which a rootless daemon maps to the
+// calling user; with a rootful daemon the test itself runs as root.
 
 package main
 

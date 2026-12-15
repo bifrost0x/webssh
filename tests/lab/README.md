@@ -25,9 +25,7 @@ lab started by `up.sh` in the same checkout. Beside a lab in another
 checkout, give it free host ports:
 `LAB_PORT_SSH_MODERN=22201 LAB_PORT_SSH_LEGACY=22203 tests/lab/detached-steps.sh`.
 
-Requirements: Docker with Compose (rootless works), Docker Engine 28.1 or
-newer for the Tailscale stand-in, `/dev/kvm` for Windows. CI starts every
-other service by name, see `.github/workflows/acceptance.yml`.
+Requirements: Docker with Compose (rootless works), `/dev/kvm` for Windows.
 `smoke.sh` also needs `ssh`, `smbclient`, `curl`, `openssl` and `jq` on the
 host; LDAP and paramiko checks run in the lab tools image.
 
@@ -39,11 +37,17 @@ LAB_WINDOWS_STORAGE=~/.cache/webssh-lab/windows \
 docker compose -f tests/lab/compose.yml --env-file tests/lab/lab.env ps
 ```
 
-## Before every release: Windows lab
+## Automatic runs
 
-CI has no Windows server, so the SFTP write paths (create file, uploads new
-and replacing, editor save, rename, chmod) against the Windows VM run by
-hand before every release, together with the two Linux OpenSSH servers:
+`.github/workflows/acceptance.yml` starts this lab, including the Windows
+VM, every week and for every pull request that changes the lab or the
+release notes. Nothing here has to be run by hand for a release.
+
+## Windows lab
+
+The SFTP write paths (create file, uploads new and replacing, editor save,
+rename, chmod) and the SMB tests run against the Windows VM. To reproduce a
+failure of the `windows` job:
 
 ```bash
 tests/lab/up.sh --windows
@@ -52,8 +56,7 @@ WEBSSH_LAB_WINDOWS_REQUIRED=1 go test -tags lab -count=1 -v \
 ```
 
 Without `WEBSSH_LAB_WINDOWS_REQUIRED=1` the Windows part is skipped when the
-VM is not listed or does not answer; for a release it must pass, not skip.
-Record the result in the release pull request.
+VM is not listed or does not answer; the workflow sets it.
 
 ## Secrets and inventory
 
