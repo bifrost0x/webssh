@@ -16,8 +16,9 @@ type opened struct {
 
 // openShell opens the session's program on a connection of its own: tmux
 // when planned and installed on the host, Herdr when granted and
-// installed, the container of guest, else the login shell. Without Connections the login shell
-// comes from Shells and the session has no connection for other channels.
+// installed, the container of guest, else the login shell. Without
+// Connections the login shell comes from Shells and the session has no
+// connection for other channels.
 func (m *Manager) openShell(ctx context.Context, t client.Target, ix client.Interaction, rows, cols int,
 	plan tmuxPlan, hp herdrPlan, guest guestPlan) (opened, error) {
 	if m.dialHost == nil {

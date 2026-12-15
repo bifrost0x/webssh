@@ -37,8 +37,8 @@ type SessionConn struct {
 
 // SessionConn returns the connection of owner's live session id. Every
 // other case, including another user's session and a session that runs
-// without a connection of its own or in a container, is not_found, so a caller cannot tell
-// foreign sessions from missing ones.
+// without a connection of its own or in a container, is not_found, so a
+// caller cannot tell foreign sessions from missing ones.
 func (m *Manager) SessionConn(owner int64, id string) (SessionConn, error) {
 	s, err := m.lookup(owner, id)
 	if err != nil {
