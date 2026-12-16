@@ -2,7 +2,7 @@ name: Acceptance (Windows)
 
 # The SFTP and SMB tests against a Windows Server VM. Installing it takes most
 # of the 16 minutes, so pull requests run it only when they prepare a release
-# or change the VM and how the lab starts it.
+# or change SFTP, SMB, the VM or how the lab starts it.
 
 on:
   schedule:
@@ -10,6 +10,9 @@ on:
   pull_request:
     paths:
       - 'docs/releases/**'
+      - 'internal/files/sftp/**'
+      - 'internal/files/smb/**'
+      - 'third_party/go-smb2/**'
       - 'tests/lab/windows/**'
       - 'tests/lab/compose.yml'
       - 'tests/lab/up.sh'

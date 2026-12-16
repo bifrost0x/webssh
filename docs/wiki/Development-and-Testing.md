@@ -50,7 +50,7 @@ the split packages with its shard and fails if one is in no shard, or if a
 package that is not split has a test that is built only without the race
 detector. `go.yml`
 runs only as `go-gates` of `tests.yml`, once per pull request, push to `main`
-or version tag, next to the two slowest shards (`go-slow-tests`); `go-cache.yml` saves the Go build caches of the gates and of the
+or version tag, next to the slowest shard (`go-slow-tests`); `go-cache.yml` saves the Go build caches of the gates and of the
 browser jobs for pushes to `main`. The account runs about 20 jobs at once, and
 the browser groups decide when a run ends: add a short check to a job that is
 shorter than a browser group instead of giving it its own job, and let jobs
@@ -59,10 +59,11 @@ that are shorter start after `lint`.
 - Lab tests (`-tags lab`) run against the containers of the test lab
   (`tests/lab/up.sh`); `go test -tags lab -run Lab ./cmd/... ./internal/...`.
   `acceptance.yml` runs them with the acceptance and lab browser specs, the
-  Warpgate tests and the Herdr suites: weekly on `main` and for pull requests
-  that change the lab, these suites or the release notes.
+  Warpgate tests and the Herdr suites as the job `acceptance` of `tests.yml`,
+  for every pull request with code and before every publication.
   `acceptance-windows.yml` runs the tests against the Windows VM weekly and for
-  pull requests that change that VM or the release notes.
+  pull requests that change SFTP, SMB, that VM or the release notes; it takes
+  about 16 minutes and is not a required check.
 - The end-to-end build (`-tags e2e`) adds the seeded test backend of the
   browser suite; see [JavaScript and E2E tests](#javascript-and-e2e-tests).
 - Browser suite against Go (details and the build in
@@ -373,14 +374,15 @@ contract does not replace the real candidate scans or application runtime checks
 
 The protected PR checks are `all-tests` and `security-scan / image-security`.
 They always report a result. The first requires the complete test job set,
-including the release contract, the slow Go tests and the Go gates (`go-gates`,
-which calls `.github/workflows/go.yml`; a failed Go job fails `go-gates` and with it
-`all-tests`); the second requires both native image scans. Missing, failed or cancelled jobs block their aggregate. Successful older
+including the slow Go tests, the Go gates (`go-gates`, which calls
+`.github/workflows/go.yml`) and the lab suites (`acceptance`, which calls
+`.github/workflows/acceptance.yml`); a failed job of a called workflow fails
+`all-tests`; the second requires both native image scans. Missing, failed or cancelled jobs block their aggregate. Successful older
 runs cannot satisfy a newer revision.
 
 | Change or trigger | Tests | Container scans and publication |
 |---|---|---|
-| Code, tests, dependencies, workflow or mixed PR | Go gates (build, vet, staticcheck, race tests, security scanners, network namespace and SSH protocol checks); repository tool tests; JavaScript, vendor and lint checks; all 32 browser partitions; Firefox/WebKit fonts; image and release contracts | Native AMD64 and ARM64 scans; no publication |
+| Code, tests, dependencies, workflow or mixed PR | Go gates (build, vet, staticcheck, race tests, security scanners, network namespace and SSH protocol checks); repository tool tests; JavaScript, vendor and lint checks; all 32 browser partitions; Firefox/WebKit fonts; the lab, Warpgate and Herdr suites; image and release contracts | Native AMD64 and ARM64 scans; no publication |
 | Documentation-only PR | Exact-revision classification, documentation contracts, the `lint` job and both required aggregates | Both image scans deliberately skipped; no publication |
 | Main push or version tag | Complete reusable Tests workflow once | Native candidates build alongside tests; publish only after all gates pass |
 | Manual exact-SHA test run | Full tests, regardless of changed paths | No publication from the Tests workflow |

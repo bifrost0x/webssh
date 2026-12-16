@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
-    workflow, workflowText, job, step, steps, scripts, stepsUsing, inOrder, needs, allJobs,
+    YAML, read, workflow, workflowText, job, step, steps, scripts, stepsUsing, inOrder, needs, allJobs,
 } = require('./support/workflows.js');
 
 const publish = workflow('docker-publish.yml');
@@ -224,6 +224,26 @@ test('the publication queues releases, attests every index and then promotes', (
     const upload = step(publisher, 'Upload immutable image identity');
     assert.equal(upload.with.name, 'image-release-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}');
     assert.deepEqual(upload.with.path.trim().split('\n'), ['image-release.json', 'image-release-debug.json']);
+});
+
+test('image metadata gets a second attempt that decides', () => {
+    const uses = allJobs().flatMap(({definition}) => steps(definition)).map(entry => entry.uses || '');
+    assert.equal(uses.filter(name => name === './.github/actions/image-metadata').length, 3);
+    assert.equal(uses.some(name => name.startsWith('docker/metadata-action@')), false);
+    const action = YAML.parse(read('.github/actions/image-metadata/action.yml'));
+    const [first, wait, second] = action.runs.steps;
+    assert.equal(action.runs.steps.length, 3);
+    assert.equal(first['continue-on-error'], true);
+    for (const entry of [wait, second]) {
+        assert.equal(entry.if, "steps.first.outcome == 'failure'");
+        assert.equal(Object.hasOwn(entry, 'continue-on-error'), false);
+    }
+    assert.equal(second.uses, first.uses);
+    assert.deepEqual(second.with, first.with);
+    for (const name of ['tags', 'labels']) {
+        assert.equal(action.outputs[name].value,
+            `\${{ steps.first.outcome == 'success' && steps.first.outputs.${name} || steps.second.outputs.${name} }}`);
+    }
 });
 
 test('the debug image follows the release tags without latest', () => {

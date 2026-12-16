@@ -2,38 +2,23 @@ name: Acceptance
 
 # The suites that need real counterparts or special rights on the host: the
 # browser specs and Go tests against the test lab (tests/lab), Warpgate,
-# Herdr and the memory use of the migration. They take too long for every
-# pull request, so they run weekly and for pull requests that prepare a
-# release or change the lab or these suites. acceptance-windows.yml does the
-# same for Windows Server.
+# Herdr and the memory use of the migration. tests.yml calls them for every
+# pull request with code and before every publication; the jobs take about as
+# long as a browser group. The Windows VM takes longer and has
+# its own acceptance-windows.yml.
 
 on:
-  schedule:
-    - cron: '23 4 * * 3'
-  pull_request:
-    paths:
-      - 'docs/releases/**'
-      - 'tests/lab/**'
-      - 'tests/e2e/acceptance/**'
-      - 'tests/e2e/lab/**'
-      - 'tests/integration/**'
-      - '**/*lab*_test.go'
-      - '**/*warpgate*_test.go'
-      - '**/*container*_test.go'
-      - '.github/workflows/acceptance.yml'
+  workflow_call:
   workflow_dispatch:
-
-concurrency:
-  group: acceptance-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
 
 permissions: {}
 
+# No concurrency group: the run belongs to the group of the caller.
+
 jobs:
-  acceptance:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+  browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     permissions:
       contents: read
 
@@ -53,10 +38,20 @@ jobs:
         run: npm ci
 
       - name: Set up Go
+        id: setup-go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
+
+      - name: Restore the Go cache of the e2e build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-e2e-linux-amd64-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          restore-keys: go-e2e-linux-amd64-${{ steps.setup-go.outputs.go-version }}-
 
       - name: Install the pinned Chromium
         run: node scripts/install-ci-chromium.js
@@ -65,15 +60,86 @@ jobs:
         id: lab
         run: tests/lab/up.sh
 
-      - name: Run the acceptance specs
-        run: npx playwright test -c tests/e2e/acceptance/playwright.config.js
+      # Every spec file starts its own server, so the two suites run at once.
+      - name: Run the acceptance and lab specs
+        shell: bash
+        run: |
+          npx playwright test -c tests/e2e/acceptance/playwright.config.js > "$RUNNER_TEMP/acceptance.log" 2>&1 &
+          acceptance_pid=$!
+          lab_status=0
+          npx playwright test -c tests/e2e/lab/playwright.config.js || lab_status=$?
+          acceptance_status=0
+          wait "$acceptance_pid" || acceptance_status=$?
+          cat "$RUNNER_TEMP/acceptance.log"
+          test "$lab_status" -eq 0
+          test "$acceptance_status" -eq 0
 
-      # Every suite reports, also when an earlier one failed.
-      - name: Run the lab specs
-        if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
-        run: npx playwright test -c tests/e2e/lab/playwright.config.js
+      # Traces hold only the accounts and secrets the lab made for this run.
+      - name: Upload failure evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-browser-failure
+          overwrite: true
+          path: .test-run.tmp/playwright/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
 
-      # The banner test runs in go.yml (system) with its own server.
+      - name: Stop the test lab
+        if: always()
+        run: tests/lab/down.sh
+
+  # The Go tests against the lab and Warpgate, and both Herdr suites.
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: npm
+
+      - name: Install locked Node dependencies
+        run: npm ci
+
+      - name: Set up Go
+        id: setup-go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Restore the Go cache of the gates
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-linux-amd64-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}
+          restore-keys: go-linux-amd64-${{ steps.setup-go.outputs.go-version }}-
+
+      - name: Install the pinned Chromium
+        run: node scripts/install-ci-chromium.js
+
+      - name: Stage static assets for embedding
+        run: scripts/stage-webassets.sh
+
+      - name: Start the test lab
+        id: lab
+        run: tests/lab/up.sh
+
+      # Every suite reports, also when an earlier one failed. The banner test
+      # runs in go.yml with its own server.
       - name: Run the Go lab tests
         if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
         env:
@@ -122,20 +188,16 @@ jobs:
         run: tests/integration/herdr/run-go-lab.sh
 
       - name: Run the Herdr browser spec
-        if: ${{ !cancelled() && steps.lab.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: tests/integration/herdr/run-go-browser.sh
 
-      # Traces hold only the accounts and secrets the lab made for this run.
       - name: Upload failure evidence
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: acceptance-failure
+          name: acceptance-herdr-failure
           overwrite: true
-          path: |
-            .test-run.tmp/playwright/
-            test-results/herdr-browser/
-          include-hidden-files: true
+          path: test-results/herdr-browser/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -146,9 +208,8 @@ jobs:
   # Tests that skip on a plain runner: they need tools, user namespaces or
   # the real image.
   host:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     permissions:
       contents: read
 
@@ -159,10 +220,20 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
+        id: setup-go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
+
+      - name: Restore the Go cache of the gates
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-linux-amd64-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}
+          restore-keys: go-linux-amd64-${{ steps.setup-go.outputs.go-version }}-
 
       - name: Run the tests that need extra tools
         shell: bash

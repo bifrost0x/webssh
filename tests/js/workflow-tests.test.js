@@ -62,7 +62,7 @@ test('documentation changes are selected per job, never by path filters', () => 
     assert.ok(scoped.length > 0);
     for (const name of scoped) {
         // Only the longest jobs start before lint, so that they get the runners first.
-        const first = ['browser-e2e-shards', 'go-slow-tests', 'container-upgrade'].includes(name);
+        const first = ['browser-e2e-shards', 'go-slow-tests', 'container-upgrade', 'acceptance'].includes(name);
         assert.deepEqual(needs(job(tests, name)), first ? ['dispatch-integrity'] : ['dispatch-integrity', 'lint'], name);
         assert.equal(job(tests, name).if, FULL_ONLY, name);
     }

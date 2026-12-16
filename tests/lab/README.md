@@ -39,11 +39,10 @@ docker compose -f tests/lab/compose.yml --env-file tests/lab/lab.env ps
 
 ## Automatic runs
 
-`.github/workflows/acceptance.yml` starts this lab every week and for every
-pull request that changes the lab or the release notes.
-`acceptance-windows.yml` does the same with the Windows VM when a pull request
-changes the VM or the release notes. Nothing here has to be run by hand for a
-release.
+`.github/workflows/acceptance.yml` starts this lab for every pull request with
+code and before every publication. `acceptance-windows.yml` starts the Windows
+VM every week and when a pull request changes SFTP, SMB, the VM or the release
+notes. Nothing here has to be run by hand for a release.
 
 ## Windows lab
 

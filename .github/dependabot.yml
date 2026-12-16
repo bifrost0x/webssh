@@ -59,7 +59,7 @@ updates:
       default-days: 7
 
   # Third-party services of the test lab (Dex, mock-oauth2-server, Toxiproxy,
-  # the Windows VM). The weekly acceptance run uses all but the VM.
+  # the Windows VM). The acceptance jobs use all but the VM.
   - package-ecosystem: "docker-compose"
     directory: "/tests/lab"
     schedule:
@@ -158,7 +158,9 @@ updates:
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/image-metadata"
     schedule:
       interval: "monthly"
 

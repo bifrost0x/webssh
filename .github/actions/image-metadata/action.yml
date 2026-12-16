@@ -1,0 +1,59 @@
+name: Image metadata
+description: Tags and labels of the image, with a second attempt after an outage of the GitHub API
+
+# docker/metadata-action asks the GitHub API for the repository and has no
+# retry of its own. A short outage must not stop a publication, so a failed
+# first attempt waits until the API answers again. The second one decides.
+
+inputs:
+  images:
+    description: Image name without a tag
+    required: true
+  tags:
+    description: Tag rules of docker/metadata-action
+    required: true
+  flavor:
+    description: Flavor of docker/metadata-action
+    default: ''
+
+outputs:
+  tags:
+    description: Full image references, one per line
+    value: ${{ steps.first.outcome == 'success' && steps.first.outputs.tags || steps.second.outputs.tags }}
+  labels:
+    description: OCI labels, one per line
+    value: ${{ steps.first.outcome == 'success' && steps.first.outputs.labels || steps.second.outputs.labels }}
+
+runs:
+  using: composite
+  steps:
+    - name: First attempt
+      id: first
+      continue-on-error: true
+      uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+      with:
+        images: ${{ inputs.images }}
+        tags: ${{ inputs.tags }}
+        flavor: ${{ inputs.flavor }}
+
+    - name: Wait until the GitHub API answers
+      if: steps.first.outcome == 'failure'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        for _ in $(seq 1 20); do
+          sleep 15
+          if gh api "repos/$GITHUB_REPOSITORY" --silent; then exit 0; fi
+        done
+        echo '::error::The GitHub API did not answer within 5 minutes'
+        exit 1
+
+    - name: Second attempt
+      id: second
+      if: steps.first.outcome == 'failure'
+      uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+      with:
+        images: ${{ inputs.images }}
+        tags: ${{ inputs.tags }}
+        flavor: ${{ inputs.flavor }}
