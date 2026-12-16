@@ -286,3 +286,10 @@ code { font-family: var(--font-mono); }
 .tour-slides img { display:block; width:100%; height:auto; border:1px solid var(--border,#30343a); border-radius:12px; }
 .tour-slides figcaption { padding:12px 0; }
 .demo-page details > img { max-width:100%; height:auto; }
+.table-scroll { overflow-x: auto; margin-top: 1.5rem; border: 1px solid var(--border-hover); border-radius: 6px; }
+.table-scroll table { width: 100%; min-width: 58rem; border-collapse: collapse; font-size: .9rem; }
+.table-scroll th, .table-scroll td { padding: .8rem 1rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-color); }
+.table-scroll td { color: var(--text-secondary); }
+.table-scroll tr > :nth-child(2) { color: var(--text-primary); background: var(--bg-secondary); }
+.table-scroll tbody tr:last-child > * { border-bottom: 0; }
+.command { margin-top: 1rem; padding: 1rem 1.25rem; overflow-x: auto; background: var(--bg-secondary); border: 1px solid var(--border-hover); border-radius: 6px; }

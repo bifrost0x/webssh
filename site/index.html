@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A free, open-source SSH and SFTP workspace. Manage terminals, files, saved hosts and diagnostics in your browser, on infrastructure you control.">
+  <meta name="description" content="WebSSH is a free web SSH and SFTP client you host yourself. Work on your servers from any browser and keep your keys and data on your own hardware.">
   <meta name="theme-color" content="#06090a">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="canonical" href="https://getwebssh.com/">
   <link rel="icon" href="assets/webssh-logo.svg?v=ea37287795a8" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=d50b60ed5cf0">
+  <link rel="stylesheet" href="styles.css?v=6ef04b8c2385">
   <script src="app.js" defer></script>
-  <title>WebSSH - Self-hosted SSH &amp; SFTP browser workspace</title>
+  <title>WebSSH - Self-hosted web SSH client with SFTP</title>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -24,7 +24,7 @@
   </header>
   <main id="main-content">
     <section class="hero shell" aria-labelledby="hero-title">
-      <p class="eyebrow">Self-hosted SSH + SFTP</p>
+      <p class="eyebrow">Self-hosted web SSH and SFTP client</p>
       <h1 id="hero-title">Your shell. <span>Your rules.</span></h1>
       <p class="hero-lead">Your servers, terminals and files.<br>One workspace you control.</p>
       <p class="hero-definition">WebSSH is a free, open-source SSH and SFTP client you host yourself. Open terminals, move files and manage remote servers from your browser.</p>
@@ -58,7 +58,7 @@ curl -O https://raw.githubusercontent.com/bifrost0x/webssh/main/docker-compose.y
 docker compose up -d</code></pre>
         </div>
         <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
-        <p class="start-instruction">Open <code>http://&lt;ip-address&gt;:5000</code> and create the administrator account; through a DNS name the first account needs that name in <code>ALLOWED_HOSTS</code>. This setup serves plain HTTP for a trusted network; saved passwords and automation need HTTPS. On Unraid, install WebSSH from Community Applications; without Docker, use the release binary in an LXC, Incus or Proxmox container.</p>
+        <p class="start-instruction">Open <code>http://&lt;ip-address&gt;:5000</code> and create the administrator account; through a DNS name the first account needs that name in <code>ALLOWED_HOSTS</code>. This setup serves plain HTTP for a trusted network; saved passwords and automation need HTTPS. On <a href="unraid.html">Unraid</a>, install WebSSH from Community Applications; without Docker, use the release binary in an LXC, Incus or <a href="proxmox.html">Proxmox container</a>.</p>
         <a class="deployment-link text-link" href="https://github.com/bifrost0x/webssh/wiki/Quick-Start">Read the complete quick start <span class="icon" aria-hidden="true">arrow_forward</span></a>
         <a class="deployment-link text-link" href="self-hosting.html">Choose the right setup for your network <span class="icon" aria-hidden="true">arrow_forward</span></a>
       </div>
@@ -102,7 +102,7 @@ docker compose up -d</code></pre>
     <section class="closing-section shell" aria-labelledby="closing-title"><div><p class="eyebrow">Ready when you are</p><h2 id="closing-title">Bring your own servers.</h2><p>Start locally, explore the workspace and choose the deployment that fits.</p></div><a class="button button-primary" href="#quick-start">Start with Docker <span class="icon" aria-hidden="true">arrow_forward</span></a></section>
   </main>
   <footer class="site-footer">
-    <div class="shell footer-main"><a class="brand" href="./" aria-label="WebSSH home"><img src="assets/webssh-logo.svg?v=ea37287795a8" width="40" height="40" alt="WebSSH"><span class="brand-tagline">Your shell. Your rules.</span></a><nav class="footer-links" aria-label="Project links"><a href="https://github.com/bifrost0x/webssh">GitHub</a><a href="https://github.com/bifrost0x/webssh/wiki">Documentation</a><a href="https://github.com/bifrost0x/webssh/releases">Releases</a></nav><a class="contact-link" href="mailto:hi@getwebssh.com"><span class="icon" aria-hidden="true">mail_outline</span>hi@getwebssh.com</a></div>
+    <div class="shell footer-main"><a class="brand" href="./" aria-label="WebSSH home"><img src="assets/webssh-logo.svg?v=ea37287795a8" width="40" height="40" alt="WebSSH"><span class="brand-tagline">Your shell. Your rules.</span></a><nav class="footer-links" aria-label="Project links"><a href="https://github.com/bifrost0x/webssh">GitHub</a><a href="https://github.com/bifrost0x/webssh/wiki">Documentation</a><a href="https://github.com/bifrost0x/webssh/releases">Releases</a><a href="compare.html">Compare</a></nav><a class="contact-link" href="mailto:hi@getwebssh.com"><span class="icon" aria-hidden="true">mail_outline</span>hi@getwebssh.com</a></div>
     <div class="shell footer-legal"><span>A private, open-source project by Marcel Graewer.</span><nav aria-label="Legal information"><a href="impressum.html">Legal notice</a><a href="privacy.html">Privacy notice</a></nav></div>
   </footer>
 </body>
