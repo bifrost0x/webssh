@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
+const {login,installSshConnectTrap,sshAttempts,reviewScreenshot,useClassicMap}=require('./helpers');
 async function seedHosts(page) {
  await page.waitForFunction(()=>ProfileManager.profilesLoaded && JumpHostManager.loaded);
  await page.evaluate(() => {
@@ -13,7 +13,7 @@ async function seedHosts(page) {
 }
 
 test('dashboard summarizes routes at readable size and opens complete editable topology',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:1440,height:1000});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:1440,height:1000});await useClassicMap(page);
  await login(page,'e2e_admin',{workspace:false});await installSshConnectTrap(page);
  const seed = () => seedHosts(page);
  await seed();const map=page.locator('#overviewRouteMap'),topology=page.locator('#odTopology'),dialog=page.locator('dialog.ssh-map-dialog');
@@ -41,6 +41,7 @@ for (const theme of ['glass','retro','paper','werkbank']) {
  test(`route summary remains readable through size changes in ${theme}`, async ({page}, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  await useClassicMap(page);
   await login(page, 'e2e_admin', {workspace: false});
   await installSshConnectTrap(page);
   await seedHosts(page);

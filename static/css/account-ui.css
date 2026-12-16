@@ -49,6 +49,8 @@ body.webssh-ui.webssh-auth[data-theme]::before { position: fixed; inset: 0; top:
     .settings-center-content > .admin-panel { grid-row: 2; }
     .settings-context-rail { grid-row: 1 / span 2; }
 }
+/* Very wide screens: as wide as the other views, so a setting stays near its control. */
+@media (min-width: 2561px) { .settings-center-content { box-sizing: border-box; width: 100%; max-width: 1960px; margin-inline: auto; } }
 
 /* Settings that are on or off: text on the left, the switch at the end of the row. */
 .webssh-account .admin-settings-row:has(> .admin-switch, > .btn, > .admin-inline-control) { grid-template-columns: minmax(0, 1fr) auto; }

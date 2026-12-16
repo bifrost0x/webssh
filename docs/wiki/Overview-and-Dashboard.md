@@ -70,12 +70,12 @@ automation at a glance:
 
 - Status tiles for host readiness, open sessions, automation success over the
   last 14 days and reachability.
-- A route summary from WebSSH through direct routes and jump hosts to each host.
+- A [city map](Profiles-Jump-Hosts-and-Commands#city-map) of where every server
+  runs and how it is reached. **Classic** switches to a summary of the routes
+  from WebSSH through direct routes and jump hosts to each host.
   **Open map** shows the complete topology; drag nodes there to arrange it.
   Arrangements are stored per account in this browser, separately for wide and
-  narrow layouts, and are lost when browser storage is cleared. **City map**
-  switches the summary to a map of where every server runs, see
-  [City map](Profiles-Jump-Hosts-and-Commands#city-map).
+  narrow layouts, and are lost when browser storage is cleared.
 - Host cards with platform, route and a readiness badge. Readiness comes from
   stored configuration only: unknown host keys, missing keys, changed saved
   passwords and missing jump hosts. Loading it never opens an SSH connection.

@@ -291,6 +291,28 @@ test('the infrastructure panel leaves no empty column at medium widths', async (
     }
 });
 
+test('the settings center stays centred and readable on ultrawide screens', async ({ page }) => {
+    await login(page, 'e2e_admin', { workspace: false });
+    await page.goto('/security');
+    const content = page.locator('.settings-center-content');
+    const measure = () => content.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        const space = element.parentElement.getBoundingClientRect();
+        const navigation = document.querySelector('.settings-center-navigation').getBoundingClientRect();
+        return { width: box.width, left: box.left - navigation.right, right: space.right - box.right };
+    });
+    await page.setViewportSize({ width: 3440, height: 1440 });
+    const wide = await measure();
+    expect(wide.width).toBeLessThanOrEqual(1960);
+    // The scrollbar takes its width on one side.
+    expect(Math.abs(wide.left - wide.right)).toBeLessThanOrEqual(16);
+    // A 27 inch screen keeps the whole width.
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    const usual = await measure();
+    expect(usual.width).toBeGreaterThan(1960);
+    expect(usual.left + usual.right).toBeLessThanOrEqual(16);
+});
+
 test('button icons are centred on their label', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await login(page);

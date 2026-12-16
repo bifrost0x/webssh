@@ -77,6 +77,9 @@ test('fixed-height hosts chain to the overview when already at their scroll edge
 });
 
 test('inline routes allow page scrolling while the expanded map retains wheel zoom', async ({page}) => {
+    // The city map is higher than this panel, which then scrolls first like the hosts.
+    await page.locator('[data-map-view="classic"]').click();
+    await expect(page.locator('#odTopology')).toHaveAttribute('data-mode', 'graph');
     await positionPanel(page, '#odTopology');
     const before = await scrollTop(page);
     await page.mouse.wheel(0, 220);

@@ -347,9 +347,9 @@
                 item.pill = tag(layers.tags, 'od-city-pill', labelOf(district), {district: district.key});
                 const states = [district.target, ...district.targets].filter(Boolean).map(target => target.state);
                 item.pill.element.dataset.state = states.includes('bad') || district.platform.missing ? 'bad' : states.includes('live') ? 'live' : '';
-                // While a platform is small, only what needs a look carries its name.
-                item.flags = item.houses.filter(house => ['bad', 'live'].includes(house.target.state))
-                    .sort((a, b) => Number(b.target.state === 'bad') - Number(a.target.state === 'bad')).slice(0, 2)
+                // While a platform is small, there is room for one name: a server that needs a look.
+                item.flags = (flagged(district) ? item.houses : []).filter(house => ['bad', 'live'].includes(house.target.state))
+                    .sort((a, b) => Number(b.target.state === 'bad') - Number(a.target.state === 'bad')).slice(0, 1)
                     .map(house => ({house, ...tag(layers.tags, 'od-city-flag', clip(house.target.name, 16), {district: district.key})}));
                 item.flags.forEach(flag => { flag.element.dataset.state = flag.house.target.state; });
             });
@@ -402,12 +402,14 @@
             }
             if (sorted.some((item, index) => view.layers.things.children[index] !== item.element)) view.layers.things.append(...sorted.map(item => item.element));
         }
+        /** Servers without a route need no names above them: the label of their platform says it for all. */
+        const flagged = district => !district.platform.missing && district.targets.some(target => ['bad', 'live'].includes(target.state));
         function place({jump = false} = {}) {
             const {map} = view;
             if (!map.districts.some(district => district.key === view.focus)) view.focus = null;
             const before = view.drawn;
             view.drawn = Layout.layout(map, {width: view.width, focus: view.focus, names: labelOf,
-                flags: district => district.targets.some(target => ['bad', 'live'].includes(target.state))});
+                flags: flagged});
             if (!view.drawn) return false;
             view.drawn.focus = view.drawn.mode === 'open' ? view.focus : null;
             const keys = drawn => [...drawn.places.keys()].sort().join();

@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, showOverview, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot, csrfToken} = require('./helpers');
+const {login, showOverview, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot, csrfToken, useClassicMap} = require('./helpers');
 
 // The e2e server is shared within a lane; restore the account's overview state even after a failure.
 test.afterEach(async ({page}) => {
@@ -151,6 +151,7 @@ test('settings expose the reachability mode and keep it after reload', async ({p
 });
 
 test('dashboard stays contained on phones and opens the full route map', async ({page}, info) => {
+    await useClassicMap(page);
     await login(page, 'e2e_admin', {workspace: false});
     for (const width of [375, 768, 1440, 2560]) {
         await page.setViewportSize({width, height: 900});
@@ -314,7 +315,17 @@ test(`the layout can be arranged by keyboard and mouse, survives reload and rese
     await expect(page.locator('[data-panel="platforms"]')).toBeHidden();
     await expect(page.locator('#odHiddenPanels [data-show-panel="platforms"]')).toBeVisible();
     // Mouse: drag Activity onto Topology, resize Hosts from its corner.
-    await page.locator('[data-panel="activity"] [data-panel-handle]').hover();
+    const handle = page.locator('[data-panel="activity"] [data-panel-handle]');
+    await handle.hover();
+    // Host cards take their final height once they are on screen, which moves the panels below them.
+    let last = null;
+    await expect.poll(async () => {
+        const {y} = await handle.boundingBox();
+        const still = y === last;
+        last = y;
+        return still;
+    }, {intervals: [250]}).toBe(true);
+    await handle.hover();
     if (slowFrames) await page.evaluate(() => {
         // Model a busy renderer at about 12 fps without slowing network or timers.
         const nativeCancel = window.cancelAnimationFrame.bind(window);

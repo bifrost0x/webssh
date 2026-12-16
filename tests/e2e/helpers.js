@@ -397,11 +397,16 @@ async function runOnSchedule(page) {
 }
 
 // Opens a page of the Settings Center by its address, like a link to it.
+/** The infrastructure panel with the routes drawn as lines, as a user who chose Classic sees it. Call before login. */
+async function useClassicMap(page) {
+    await page.addInitScript(() => localStorage.setItem('webssh:overview-map-view', 'classic'));
+}
 async function openSettings(page, section) {
     await page.evaluate(name => { window.location.hash = name; }, section);
 }
 
 module.exports = {
+    useClassicMap,
     openSettings,
     editHost,
     newWorkflow,

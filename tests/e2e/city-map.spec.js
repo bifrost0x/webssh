@@ -1,7 +1,7 @@
 const {test, expect} = require('playwright/test');
 const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, THEMES} = require('./helpers');
 
-// The city map is the second view of the infrastructure panel: every server
+// The city map is the default view of the infrastructure panel: every server
 // stands where it runs, the streets show how it is reached. Connections are
 // recorded, not made.
 const mac = number => `52:54:00:aa:00:${number}`;
@@ -38,10 +38,7 @@ async function openCity(page, profiles, {width = 1440, height = 1000, city = tru
     }, profiles);
     const topology = page.locator('#odTopology');
     await topology.scrollIntoViewIfNeeded();
-    if (city) {
-        await page.locator('[data-map-view="city"]').click();
-        await expect(topology).toHaveAttribute('data-mode', 'city');
-    }
+    if (city) await expect(topology).toHaveAttribute('data-mode', 'city');
     return topology;
 }
 const house = (page, name) => page.locator('.od-city-house').filter({has: page.locator('title', {hasText: new RegExp(`^${name}$`)})});
@@ -50,21 +47,27 @@ const info = page => page.locator('#odCityInfo');
 /** A click on the ground in a corner of the drawing, where nothing stands. */
 const clickGround = async page => {
     const box = await page.locator('.od-city').boundingBox();
-    await page.mouse.click(box.x + box.width - 4, box.y + 4);
+    await page.locator('.od-city').click({position: {x: box.width - 4, y: 4}});
 };
 
-test('the city map is a second view next to the classic drawing and stays chosen', async ({page}) => {
-    const topology = await openCity(page, SMALL, {city: false});
-    await expect(topology).toHaveAttribute('data-mode', 'graph');
-    await expect(info(page)).toBeHidden();
-    await expect(page.locator('.od-node')).toHaveCount(SMALL.length);
-    await page.locator('[data-map-view="city"]').click();
+test('the city map is the default and the classic drawing stays chosen', async ({page}) => {
+    const view = name => page.locator(`[data-map-view="${name}"]`);
+    const topology = await openCity(page, SMALL);
     await expect(page.locator('.od-city')).toBeVisible();
     await expect(page.locator('.od-node')).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('webssh:overview-map-view'))).toBe('city');
-    await page.locator('[data-map-view="classic"]').click();
+    await expect(view('city')).toHaveAttribute('aria-pressed', 'true');
+    await expect(view('classic')).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('webssh:overview-map-view'))).toBeNull();
+    await view('classic').click();
+    await expect(topology).toHaveAttribute('data-mode', 'graph');
     await expect(page.locator('.od-node')).toHaveCount(SMALL.length);
     await expect(info(page)).toBeHidden();
+    await page.reload();
+    await expect(view('classic')).toHaveAttribute('aria-pressed', 'true');
+    await expect(topology).toHaveAttribute('data-mode', 'graph');
+    await view('city').click();
+    await expect(page.locator('.od-city')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('webssh:overview-map-view'))).toBe('city');
     await assertNoExternalRequests(page);
 });
 
@@ -120,11 +123,16 @@ test('many servers become areas; one opens by a click and the ground leads back'
     await expect(info(page)).toHaveAttribute('data-filled', 'false');
 });
 
+test('servers without a route are named by their area alone', async ({page}) => {
+    await openCity(page, [...LARGE, host('lost-a', {jump_host_id: 'gone'}), host('lost-b', {jump_host_id: 'gone'})], {width: 390, height: 844});
+    await expect(page.locator('.od-city-pill[data-state="bad"]')).toHaveCount(1);
+    await expect(page.locator('.od-city-flag')).toHaveCount(0);
+});
+
 test('an environment that is too large for a map shows the classic drawing and says so', async ({page}) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await openCity(page, Array.from({length: 14}, (_, index) => proxmox(`node-${index}`, [])), {city: false});
-    await page.getByRole('button', {name: 'City map'}).click();
     await expect(info(page)).toContainText('Too many areas or jump hosts for the city map');
     await expect(page.locator('.od-topology-svg')).toBeVisible();
     await page.getByRole('button', {name: 'Classic'}).click();

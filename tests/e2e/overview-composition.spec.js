@@ -12,6 +12,8 @@ test('welcome aligns key figures, routes, hosts and side panels in the responsiv
  await expect(page.locator('#connectionOverview')).toHaveAttribute('data-settled',/.*/);await pageEntered(page);
  for(const size of [{width:2126,height:836},{width:1280,height:720},{width:390,height:844},{width:3440,height:1440}]){
   await page.setViewportSize(size);await expect(hero).toBeVisible();
+  // The map is laid out again for its new width.
+  await expect(async()=>{
   const bounds=await hero.boundingBox();expect(bounds.height).toBeGreaterThanOrEqual(80);
   expect(bounds.x+bounds.width).toBeLessThanOrEqual(size.width);
   const kpis=await page.locator('.od-kpis').boundingBox();const map=await page.locator('.od-topology').boundingBox();
@@ -22,6 +24,7 @@ test('welcome aligns key figures, routes, hosts and side panels in the responsiv
   if(size.width>=1280){expect(Math.abs(side.y-map.y)).toBeLessThan(2);expect(side.x).toBeGreaterThanOrEqual(map.x+map.width);expect(side.x).toBeGreaterThanOrEqual(hosts.x+hosts.width);}
   // Stacked: open issues follow the routes, before the host list.
   else {expect(side.y).toBeGreaterThanOrEqual(map.y+map.height-1);expect(hosts.y).toBeGreaterThanOrEqual(side.y+side.height-1);}
+  }).toPass({timeout:5000});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(await page.locator('#connectionOverview').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  }
