@@ -75,7 +75,7 @@ html[data-compact] .compact-host-head h2 { max-width: 100%; margin: 0; overflow-
 .compact-cta-main { flex: 1; background: var(--ui-action-bg); color: var(--ui-action-fg); }
 
 /* Open sessions. */
-.compact-session { position: relative; margin-bottom: 14px; overflow: hidden; border: 1px solid var(--ws2-border); border-radius: var(--compact-radius); background: var(--term-background, var(--ws2-canvas)); touch-action: pan-y; }
+.compact-session { position: relative; margin-bottom: 14px; overflow: hidden; border: 1px solid var(--ws2-border); border-radius: var(--compact-radius); background: var(--term-background, var(--ws2-canvas)); }
 .compact-session[data-active] { border-color: var(--ws2-accent); }
 .compact-session-open { display: block; width: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; color: inherit; cursor: pointer; font: inherit; text-align: start; }
 .compact-session-head { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 52px 2px 12px; background: var(--ws2-surface); color: var(--ws2-text); }

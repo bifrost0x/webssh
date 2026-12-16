@@ -99,6 +99,19 @@ test('a jump host stands once, also when it is saved as a host or runs on a Prox
     assert.deepEqual(show(drawing), {'jump:j': ['app via bastion', 'app2 via bastion']});
 });
 
+test('a server that is a jump host and a proxy stands once', () => {
+    const socks = [{id: 's', name: 'bastion proxy', host: '198.51.100.7', port: 1080}];
+    const hosts = [host('app', '10.0.0.8', {jump_host_id: 'j'}), host('shop', '10.0.0.9', {socks_proxy_id: 's'})];
+    const node = pve('pve', [machine(101, 'bastion', {ips: ['198.51.100.7']}), machine(102, 'web')]);
+    const behind = {'jump:j': ['app via bastion', 'shop via bastion']};
+    check([node, host('Bastion', '198.51.100.7'), ...hosts], {'node:pve': ['gate Bastion', 'web'], ...behind}, {socks});
+    check([node, ...hosts], {'node:pve': ['gate bastion', 'web'], ...behind}, {socks});
+    check([host('Bastion', '198.51.100.7'), ...hosts], behind, {socks});
+    // A proxy on another address stays a gate of its own.
+    check([host('Bastion', '198.51.100.7'), ...hosts], {'jump:j': ['app via bastion'], 'socks:s': ['shop via tor']},
+        {socks: [{id: 's', name: 'tor', host: '127.0.0.1', port: 9050}]});
+});
+
 test('proxies, missing routes and nested Proxmox hosts have their own place', () => {
     check([host('a', '10.0.0.5', {socks_proxy_id: 's'}), host('b', '10.0.0.6', {jump_host_id: 'gone'})],
         {'socks:s': ['a via tor'], missing: ['b']}, {socks: [{id: 's', name: 'tor', host: '127.0.0.1', port: 9050}]});

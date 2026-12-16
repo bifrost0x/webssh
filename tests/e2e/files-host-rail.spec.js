@@ -31,7 +31,7 @@ const rail = page => page.locator('#shellGroups');
 const hosts = page => page.locator('#toggleHostRail');
 
 for (const width of [1180, 1600]) {
-    test(`the host list stays beside one side and gives way to two at ${width}`, async ({page}) => {
+    test(`the host list stays beside one side and closes when both are in use at ${width}`, async ({page}) => {
         await page.setViewportSize({width, height: 900});
         await openFiles(page);
         await expect(rail(page)).toBeVisible();
@@ -82,7 +82,7 @@ test('a list closed by hand stays closed and leaves the one of Workspaces alone'
     expect(await page.evaluate(() => [localStorage.getItem('webssh.filesRailCollapsed'), localStorage.getItem('webssh.hostRailCollapsed')])).toEqual(['true', before]);
 });
 
-test('an empty side chosen for two sides gives way to the files of the other', async ({page}) => {
+test('going back to one side shows the files instead of the empty side', async ({page}) => {
     await page.setViewportSize({width: 1600, height: 900});
     await openFiles(page);
     await filePlace(page, 'sftp-session:rail-a').click();
@@ -125,7 +125,7 @@ test('a closed connection keeps its tab and folder and connects again, also afte
     await expect(page.locator('#fmLeftPath')).toHaveValue('/home/ops');
 });
 
-test('the host column of a tablet gives way to two sides and comes back to choose', async ({page}) => {
+test('the host column of a tablet closes for two sides and comes back to choose', async ({page}) => {
     await page.setViewportSize({width: 900, height: 1180});
     await openFiles(page);
     const column = page.locator('#compactColumn');

@@ -2205,7 +2205,8 @@ class SFTPFileManager extends window.FileConnections {
             if (window.FileMutationDialog?.handle(this, data, data?.operation, true)) return;
             if (!this.handlesSocketError(data)) return;
             const gone = data.code === 'SOURCE_UNAVAILABLE';
-            const errorMsg = gone
+            // A local directory has no connection: the server says what is wrong with it.
+            const errorMsg = gone && !data.source_id?.startsWith('local:')
                 ? this.t('fm.sourceGone', 'This connection was closed. Connect again to continue in the same folder.')
                 : this.fileRefusalText(data) || data.error || data.message || 'Unknown error';
             if (gone && this.displayMode !== 'embedded' && this.markSourceLost(data.source_id, errorMsg)) {

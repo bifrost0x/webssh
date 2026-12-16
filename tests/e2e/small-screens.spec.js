@@ -113,6 +113,23 @@ test.describe('phone', () => {
         await expect(page.locator('#mobileSessionSummary')).toContainText('Session two');
     });
 
+    test('a swipe over a session card closes nothing', async ({page}) => {
+        await login(page);
+        await seedSessions(page);
+        await page.locator('#mobileSessionSummary').tap();
+        const cards = page.locator('.compact-session');
+        const box = await cards.nth(1).boundingBox();
+        const touch = await page.context().newCDPSession(page);
+        const move = (type, x) => touch.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y: box.y + 80}]});
+        await move('touchStart', 300);
+        for (let x = 280; x >= 160; x -= 20) await move('touchMove', x);
+        await move('touchEnd');
+        // The next tap is handled after the swipe.
+        await cards.nth(0).locator('.compact-session-open').tap();
+        await expect(page.locator('#mobileSessionSummary')).toContainText('Session one');
+        expect(await page.evaluate(() => Object.keys(SessionManager.sessions))).toEqual(['one', 'two']);
+    });
+
     test('a running connection attempt can be cancelled', async ({page}) => {
         await login(page);
         await seedSessions(page);
@@ -179,6 +196,19 @@ test.describe('tablet', () => {
         await expect(page.locator('#compactSessionMenu')).toBeHidden();
         await expect(page.locator('#paneAssignmentModal, .terminal-grid.split-2').first()).toBeVisible();
     });
+});
+
+test('the session menu closes when the window becomes wide', async ({page}) => {
+    await page.setViewportSize({width: 900, height: 900});
+    await login(page);
+    await seedSessions(page);
+    for (const width of [1280, 1600]) {
+        await page.setViewportSize({width: 900, height: 900});
+        await page.locator('#compactSessionMenuBtn').click();
+        await expect(page.locator('#compactSessionMenu')).toBeVisible();
+        await page.setViewportSize({width, height: 900});
+        await expect(page.locator('#compactSessionMenu')).toBeHidden();
+    }
 });
 
 for (const [width, height] of [[1400, 900], [1280, 720], [1024, 700]]) {

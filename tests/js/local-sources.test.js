@@ -118,6 +118,21 @@ test('the access label follows the capabilities the server sent', () => {
     assert.equal(m.sourceSecurityLabel(ro), 'On the WebSSH server');
 });
 
+test('a local directory that fails keeps the reason of the server', () => {
+    const listeners = {};
+    const m = manager({ isOpen: true, displayMode: 'modal', handlesSocketError: () => true, socket: { emit() {}, on(event, callback) { listeners[event] = callback; } } });
+    m.setupSocketListeners();
+    const failed = (sourceId, extra) => {
+        const tab = m.workspace.openTab('left', { sourceId, kind: sourceId.split(':')[0], label: 'x', capabilities: ['list'] }, m.createEmptyPaneState());
+        listeners.error({ code: 'SOURCE_UNAVAILABLE', operation: 'list_directory', source_id: sourceId, path: '/', ...extra });
+        assert.equal(tab.paneState.lost, true);
+        return tab.paneState.error;
+    };
+    assert.equal(failed('local:media', { error: 'The local directory does not respond.' }), 'The local directory does not respond.');
+    assert.equal(failed('local:drop', { error: 'raw', reason: 'local_checking' }), 'The local directory is still being checked. Try again in a moment.');
+    assert.equal(failed('sftp-quick:a', { error: 'raw' }), 'This connection was closed. Connect again to continue in the same folder.');
+});
+
 test('the shim maps the local source events to files.local.*', async () => {
     const window = loadShim();
     const { socket, ws } = await connected(window);

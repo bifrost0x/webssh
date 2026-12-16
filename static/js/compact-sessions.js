@@ -42,7 +42,7 @@
             const direction = swipeDirection({...start, endX: event.clientX, endY: event.clientY,
                 duration: event.timeStamp - start.time, width: win.innerWidth});
             start = null;
-            if (direction) onSwipe(direction, event);
+            if (direction) onSwipe(direction);
         });
     }
 
@@ -100,11 +100,6 @@
             open.append(head, screen);
             item.append(open, closeButton(`close:${id}`, `${t('session.close', 'Close session')}: ${label}`,
                 () => sessionManager.requestCloseSession(id)));
-            bindSwipe(win, item, (direction, event) => {
-                if (direction !== 'left') return;
-                event.preventDefault();
-                sessionManager.requestCloseSession(id);
-            });
             return item;
         }
 

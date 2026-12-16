@@ -420,6 +420,8 @@
             listen(windowRef, 'form-factor-change', () => {
                 // A window that became narrow keeps what it showed.
                 if (isPhone()) pageShown = false;
+                // Wide windows have neither the button of this menu nor its styles.
+                elements.menu?.hidePopover?.();
                 setMoreOpen(false, {restoreFocus: false});
                 setCommandOpen(false);
                 renderColumn();

@@ -112,6 +112,20 @@
             [...sure, ...named].forEach(item => home.set(item.owner, item.machine));
         }
 
+        // A server that is a jump host and a proxy as well is one gate.
+        const sameServer = (a, b) => (home.has(a) && home.get(a) === home.get(b)) || a.hosts.some(host => b.hosts.includes(host));
+        for (const gate of [...gates.values()]) {
+            const [first, ...others] = [...gates.values()].filter(item => item === gate || sameServer(item, gate));
+            others.forEach(other => {
+                first.hosts = [...new Set([...first.hosts, ...other.hosts])];
+                first.node = first.node || other.node;
+                if (home.has(other) && !home.has(first)) home.set(first, home.get(other));
+                home.delete(other);
+                gates.delete(other.key);
+                gateOf.forEach((value, key) => { if (value === other) gateOf.set(key, first); });
+            });
+        }
+
         const platforms = [];
         const platform = (key, values) => {
             let found = platforms.find(item => item.key === key);
