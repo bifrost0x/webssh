@@ -69,8 +69,13 @@ administrative shares, reparse-point traversal, and automatic reconnect are
 not supported.
 
 The SMB dialog sends the password only for the requested temporary connection;
-manually entered passwords are transient. Optional saved passwords are encrypted
-separately and can be assigned to saved shares; see [Saved Passwords](Saved-Passwords). Users may save
+manually entered passwords are transient.
+Optional saved passwords are encrypted separately; see
+[Saved Passwords](Saved-Passwords). **Use saved password**, below the password
+field, offers them. Saving the share keeps the chosen entry assigned to it, and
+so does connecting a saved share with it; the share then opens with one click.
+For a share that is not saved, the entry is approved for that connection only.
+To remove the assignment, choose **Enter manually** and save. Users may save
 non-secret, per-user share definitions containing a display name, host, share,
 domain, and username. Closing a source's final tab closes the connection after
 any dependent transfer finishes. An application restart also removes all active

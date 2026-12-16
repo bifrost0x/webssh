@@ -1900,7 +1900,7 @@ window.i18n.registerLocales({
         'smb.usernameHint': 'Dùng alice@example.com hoặc miền DNS với tên người dùng alice.',
         'smb.signInHelp': 'Trợ giúp đăng nhập SMB',
         'smb.password': 'Mật khẩu',
-        'smb.passwordHint': 'Chỉ dùng cho kết nối này và không bao giờ được lưu.',
+        'smb.passwordHint': 'Mật khẩu nhập tại đây chỉ dùng một lần và không bao giờ được lưu. Mật khẩu đã lưu được chọn bên dưới sẽ gắn với thư mục chia sẻ đã lưu, sau đó kết nối mà không hỏi lại.',
         'smb.togglePassword': 'Hiện hoặc ẩn mật khẩu',
         'smb.name': 'Tên kết nối (để lưu)',
         'smb.securityCompact': 'Bắt buộc SMB 3.1.1, ký và mã hóa.',

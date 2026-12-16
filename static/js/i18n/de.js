@@ -1905,7 +1905,7 @@ window.i18n.registerLocales({
         'smb.usernameHint': 'alice@example.com oder eine DNS-Domäne mit Benutzername alice verwenden.',
         'smb.signInHelp': 'Hilfe zur SMB-Anmeldung',
         'smb.password': 'Passwort',
-        'smb.passwordHint': 'Wird nur für diese Verbindung verwendet und nie gespeichert.',
+        'smb.passwordHint': 'Ein hier eingegebenes Passwort gilt nur für diese Verbindung und wird nie gespeichert. Ein unten gewähltes gespeichertes Passwort bleibt der gespeicherten Freigabe zugeordnet; sie verbindet sich dann ohne Nachfrage.',
         'smb.togglePassword': 'Passwort ein- oder ausblenden',
         'smb.name': 'Verbindungsname (zum Speichern)',
         'smb.securityCompact': 'SMB 3.1.1, Signierung und Verschlüsselung sind erforderlich.',

@@ -47,3 +47,48 @@ test('SSH credential availability distinguishes an omitted direct route from a S
     assert.equal(picker.available(state, 'profile', target), true);
     assert.equal(picker.available(state, 'profile', {...target, socks_proxy_id: 'proxy-a'}), false);
 });
+
+// The SMB dialog has one select for saved passwords; use() prepares the chosen one.
+function smbForm(profile, fields) {
+    const calls = [];
+    const node = (extra = {}) => ({classList: {contains: () => true}, dataset: {}, addEventListener() {}, append() {}, after() {}, setAttribute() {}, value: '', ...extra});
+    const form = node(), elements = {smbSourceModal: node(), smbSourcePassword: null};
+    elements.smbSourcePassword = node({closest: name => name === 'form' ? form : node(), required: true, disabled: false});
+    for (const [id, value] of Object.entries(fields)) elements[id] = node({value});
+    const context = {
+        DOMException, MutationObserver: class { observe() {} },
+        document: {addEventListener() {}, createElement: () => node(), getElementById: id => elements[id] || null},
+        window: {NativeCredentials: {
+            load: async () => ({enabled: true, credentials: [{id: 'c1', uses: [{resource_id: 'smb:1', valid: profile?.ready === true}]}], profiles: profile ? [profile] : []}),
+            mutate: async (method, payload) => { calls.push([method, payload.resource_id, payload.credential_id]); },
+            reviewAssignment: async (...args) => { calls.push(['review', ...args.slice(0, 2)]); },
+            authorizeTarget: async (id, target) => { calls.push(['once', id, target.share]); return {credential_target_token: 'token'}; },
+        }},
+    };
+    vm.runInNewContext(fs.readFileSync('static/js/credential-picker.js', 'utf8'), context);
+    context.window.CredentialPicker.install();
+    return {calls, picker: context.window.CredentialPicker, elements};
+}
+const smbFields = {smbSourceHost: 'nas', smbSourceUsername: 'alice', smbSourceShare: 'docs', smbSourceDomain: ''};
+const smbShare = {id: 'smb:1', host: 'nas', username: 'alice', share: 'docs', domain: ''};
+for (const [name, profile, fields, calls, id, token] of [
+    ['a saved share keeps the chosen password', smbShare, {}, [['assign', 'smb:1', 'c1']], 'smb:1', null],
+    ['a saved share with this password needs nothing more', {...smbShare, credential_id: 'c1', ready: true}, {}, [], 'smb:1', null],
+    ['an assignment to review is never renewed without the question', {...smbShare, credential_id: 'c1'}, {}, [['review', 'smb:1', 'c1']], 'smb:1', null],
+    ['an edited destination is approved once and not assigned', smbShare, {smbSourceShare: 'private'}, [['once', 'c1', 'private']], 'c1', 'token'],
+    ['an unsaved share is approved once', null, {smbSourceSaved: ''}, [['once', 'c1', 'docs']], 'c1', 'token'],
+]) test(`SMB saved password: ${name}`, async () => {
+    const form = smbForm(profile, {smbSourceSaved: '1', ...smbFields, ...fields});
+    await form.picker.use('smbSourcePassword', 'c1', () => true);
+    assert.deepEqual(form.calls, calls);
+    assert.equal(form.picker.get('smbSourcePassword'), id);
+    assert.equal(form.picker.token('smbSourcePassword'), token);
+});
+test('SMB saved password: a destination changed meanwhile is not used', async () => {
+    const form = smbForm(null, {smbSourceSaved: '', ...smbFields});
+    const pending = form.picker.use('smbSourcePassword', 'c1', () => true);
+    form.elements.smbSourceHost.value = 'other';
+    await assert.rejects(pending, {name: 'AbortError'});
+    assert.deepEqual(form.calls, []);
+    assert.equal(form.picker.get('smbSourcePassword'), null);
+});

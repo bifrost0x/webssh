@@ -1901,7 +1901,7 @@ window.i18n.registerLocales({
         'smb.usernameHint': 'Usa alice@example.com o un dominio DNS con el usuario alice.',
         'smb.signInHelp': 'Ayuda de inicio de sesión SMB',
         'smb.password': 'Contraseña',
-        'smb.passwordHint': 'Solo se usa para esta conexión y nunca se guarda.',
+        'smb.passwordHint': 'Una contraseña escrita aquí se usa una sola vez y nunca se guarda. Una contraseña guardada elegida abajo queda asignada al recurso compartido guardado, que después se conecta sin pedirla.',
         'smb.togglePassword': 'Mostrar u ocultar la contraseña',
         'smb.name': 'Nombre de la conexión (para guardar)',
         'smb.securityCompact': 'Se requieren SMB 3.1.1, firma y cifrado.',

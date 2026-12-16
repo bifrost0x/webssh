@@ -1345,7 +1345,9 @@
             if (enable.checked) existing.value = '';
         });
         section.append(existingLabel, label, fields);
-        form.querySelector('.form-actions')?.before(section);
+        const anchor = form.querySelector('[data-saved-passwords]');
+        if (anchor) anchor.after(section);
+        else form.querySelector('.form-actions')?.before(section);
         if (!section.isConnected) form.append(section);
         load()
             .then(data => {

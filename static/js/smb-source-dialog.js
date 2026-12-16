@@ -203,6 +203,7 @@
                 this.pending = null;
             }
             this.pendingShareOperation = null;
+            this.choosing = null;
             if (this.elements.password) this.elements.password.value = '';
             this.setBusy(false);
             this.setStatus('');
@@ -258,6 +259,12 @@
             if (this.elements.saved) this.elements.saved.value = '';
             this.selectedSavedId = null;
             if (this.elements.deleteSaved) this.elements.deleteSaved.disabled = true;
+            this.showAssignedPassword();
+        }
+
+        // Reads the form to notice later changes, so it runs once the fields are filled.
+        showAssignedPassword() {
+            globalScope.NativeCredentials?.refreshInline?.('smbCredential', this.selectedSavedId ? 'smb:' + this.selectedSavedId : '');
         }
 
         setSavedShares(shares) {
@@ -313,13 +320,13 @@
                     if (this.elements[name]) this.elements[name].value = '';
                 });
                 if (this.elements.deleteSaved) this.elements.deleteSaved.disabled = true;
+                this.showAssignedPassword();
                 if (focusPassword) this.elements.host?.focus?.();
                 return true;
             }
             const selected = this.savedShares.find(item => item.id === shareId);
             if (!selected) return false;
             this.selectedSavedId = selected.id;
-            globalScope.NativeCredentials?.refreshInline?.('smbCredential','smb:'+selected.id);
             if (this.elements.saved) this.elements.saved.value = selected.id;
             this.setValues({
                 host: selected.host,
@@ -330,6 +337,7 @@
             });
             globalScope.CredentialPicker?.restore?.('smbSourcePassword');
             if (this.elements.name) this.elements.name.value = selected.name;
+            this.showAssignedPassword();
             if (this.elements.deleteSaved) this.elements.deleteSaved.disabled = false;
             if (focusPassword) this.elements.password?.focus?.();
             return true;
@@ -554,10 +562,35 @@
             return saved && ['host', 'share', 'domain', 'username'].every(key => saved[key] === values[key]) ? saved.id : null;
         }
 
+        chosenPassword() {
+            return globalScope.document?.getElementById?.('smbCredentialExisting')?.value || '';
+        }
+
+        async submitChosen(credentialId) {
+            const attempt = {};
+            const current = () => this.choosing === attempt && this.chosenPassword() === credentialId;
+            this.choosing = attempt;
+            this.setBusy(true);
+            this.setStatus('');
+            let ready = false;
+            try {
+                await globalScope.CredentialPicker.use('smbSourcePassword', credentialId, current);
+                ready = current();
+            } catch (error) {
+                if (this.choosing === attempt && error.name !== 'AbortError') this.setStatus(error.message, 'error');
+            }
+            if (this.choosing !== attempt) return;
+            this.choosing = null;
+            this.setBusy(false);
+            if (ready) this.submit();
+        }
+
         submit() {
-            if (!this.enabled || !this.socket || this.pending) return false;
+            if (!this.enabled || !this.socket || this.pending || this.choosing) return false;
             const values = this.values();
             const credentialId = globalScope.CredentialPicker?.get('smbSourcePassword');
+            const chosen = credentialId || values.password ? '' : this.chosenPassword();
+            if (chosen) values.credential_id = chosen;
             if (credentialId) {
                 values.credential_id = credentialId;
                 const token = globalScope.CredentialPicker?.token?.('smbSourcePassword');
@@ -572,6 +605,10 @@
                 );
                 invalid.focus?.();
                 return false;
+            }
+            if (chosen) {
+                void this.submitChosen(chosen);
+                return true;
             }
 
             if (
@@ -650,6 +687,8 @@
             }
             this.clearPendingTimeout();
             this.pending = null;
+            // The next attempt takes a typed password or approves the chosen one again.
+            globalScope.CredentialPicker?.clear?.('smbSourcePassword');
             this.setBusy(false);
             this.setStatus(message, 'error');
             if (code === 'AUTHENTICATION_REQUIRED') this.elements.password?.focus?.();

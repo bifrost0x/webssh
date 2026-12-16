@@ -1905,7 +1905,7 @@ window.i18n.registerLocales({
         'smb.usernameHint': 'Use alice@example.com or a DNS domain with username alice.',
         'smb.signInHelp': 'SMB sign-in help',
         'smb.password': 'Password',
-        'smb.passwordHint': 'Used only for this connection and never saved.',
+        'smb.passwordHint': 'A password typed here is used once and never saved. A saved password chosen below stays with the saved share, which then connects without asking.',
         'smb.togglePassword': 'Toggle password visibility',
         'smb.name': 'Connection name (for saving)',
         'smb.securityCompact': 'SMB 3.1.1, signing and encryption are required.',

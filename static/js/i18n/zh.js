@@ -1900,7 +1900,7 @@ window.i18n.registerLocales({
         'smb.usernameHint': '使用 alice@example.com，或使用 DNS 域和用户名 alice。',
         'smb.signInHelp': 'SMB 登录帮助',
         'smb.password': '密码',
-        'smb.passwordHint': '仅用于此次连接，绝不会保存。',
+        'smb.passwordHint': '在此输入的密码仅使用一次，绝不会保存。在下方选择的已保存密码会与已保存的共享绑定，之后连接时不再询问。',
         'smb.togglePassword': '显示或隐藏密码',
         'smb.name': '连接名称（用于保存）',
         'smb.securityCompact': '必须使用 SMB 3.1.1、签名和加密。',
