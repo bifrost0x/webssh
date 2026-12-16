@@ -64,8 +64,6 @@ func TestContainerMigrationMemory(t *testing.T) {
 		{"2GiB", 2 << 30, 10, 63 << 20, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			// Each container has its own memory limit and data.
-			t.Parallel()
 			dir := extractGolden(t, "datadir-extended.tar")
 			for i := range c.users {
 				d := filepath.Join(dir, "users", fmt.Sprintf("user_%d", 3+i))
