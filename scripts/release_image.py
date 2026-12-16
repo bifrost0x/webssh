@@ -1,6 +1,7 @@
 """Inspect and promote one immutable multi-platform release candidate."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -21,6 +22,10 @@ MISSING_TAG = re.compile(r'manifest unknown|name unknown|manifest_unknown|name_u
 PLATFORMS = frozenset({'linux/amd64', 'linux/arm64'})
 # Dockerfile targets published from one run; each keeps its own candidate tag.
 VARIANTS = {'release': '', 'debug': '-debug'}
+# The package page of GHCR names `latest` in its pull command only when the
+# version carries no other tag. The annotation gives `latest` an index of its
+# own over the same images.
+LATEST_INDEX = ('--annotation', 'index:org.opencontainers.image.title=WebSSH')
 INDEX_TYPES = frozenset({
     'application/vnd.oci.image.index.v1+json',
     'application/vnd.docker.distribution.manifest.list.v2+json',
@@ -99,6 +104,22 @@ def inspect_candidate(image, digest, revision, *, runner=subprocess.run,
     }
 
 
+def _canonical(manifests):
+    """Descriptor order is immaterial; every other JSON value counts."""
+    return sorted(json.dumps(value, sort_keys=True) for value in manifests)
+
+
+def latest_digest(evidence, *, runner=subprocess.run):
+    """Digest of the `latest` index over a checked index, without writing it."""
+    raw = _docker(['create', '--dry-run', *LATEST_INDEX, evidence['immutable_ref']], runner)
+    if _canonical(json.loads(raw)['manifests']) != _canonical(evidence['manifests']):
+        raise ValueError('The latest index changed the checked manifest descriptors')
+    digest = 'sha256:' + hashlib.sha256(raw.encode()).hexdigest()
+    if digest == evidence['digest']:
+        raise ValueError('The latest index is not separate from the release index')
+    return digest
+
+
 def _run_identity(run_id, run_attempt):
     for value in (run_id, run_attempt):
         if not isinstance(value, str) or not re.fullmatch(r'[1-9][0-9]*', value):
@@ -160,19 +181,21 @@ def assemble(image, revision, candidates, run_id, run_attempt, *, variant='relea
     digest = _docker(['inspect', '--format', '{{.Manifest.Digest}}', candidate_tag], runner)
     combined = inspect_candidate(image, digest, revision, runner=runner)
     expected = [descriptor for item in ordered for descriptor in item['manifests']]
-    # Descriptor order is immaterial; all metadata, including attestations,
-    # must be retained exactly at the JSON value level.
-    def canonical(values):
-        return sorted(json.dumps(value, sort_keys=True) for value in values)
-
-    if canonical(combined['manifests']) != canonical(expected):
+    # All metadata, including attestations, must be retained.
+    if _canonical(combined['manifests']) != _canonical(expected):
         raise ValueError('Assembly changed the checked native manifest descriptors')
+    if variant == 'release':
+        combined['latest_digest'] = latest_digest(combined, runner=runner)
     return combined
 
 
-def promote(image, digest, revision, tags, *, require_current_main=False,
-            runner=subprocess.run):
-    """Copy the complete checked index, then verify every destination tag."""
+def promote(image, digest, revision, tags, *, attested_latest=None,
+            require_current_main=False, runner=subprocess.run):
+    """Copy the complete checked index, then verify every destination tag.
+
+    `latest` comes last and gets its own index over the same images; its
+    digest must be the one that was attested.
+    """
     _identity(image, digest, revision)
     if not tags or len(tags) > 16 or len(set(tags)) != len(tags):
         raise ValueError('A bounded, nonempty list of unique tags is required')
@@ -181,12 +204,18 @@ def promote(image, digest, revision, tags, *, require_current_main=False,
         if not tag.startswith(prefix) or not TAG.fullmatch(tag[len(prefix):]):
             raise ValueError('Release tags must stay in the candidate repository')
     evidence = inspect_candidate(image, digest, revision, runner=runner)
-    arguments = ['create']
-    for tag in tags:
-        arguments.extend(['--tag', tag])
-    # A single existing index is copied verbatim, including attestations.
-    # Adding annotations, platform filters or child sources would change it.
-    arguments.append(evidence['immutable_ref'])
+    latest = prefix + 'latest'
+    writes = []
+    copies = [tag for tag in tags if tag != latest]
+    if copies:
+        # A single existing index is copied verbatim, including attestations.
+        # Adding annotations, platform filters or child sources would change it.
+        writes.append((copies, digest, ()))
+    if latest in tags:
+        if latest_digest(evidence, runner=runner) != attested_latest:
+            raise ValueError('The latest index is not the attested one')
+        evidence['latest_digest'] = attested_latest
+        writes.append(([latest], attested_latest, LATEST_INDEX))
     if require_current_main:
         # Test jobs run in parallel, so queue arrival need not match push order.
         # Recheck inside the publisher lock immediately before changing tags.
@@ -199,11 +228,13 @@ def promote(image, digest, revision, tags, *, require_current_main=False,
     for tag in tags:
         if RELEASE_TAG.fullmatch(tag[len(prefix):]):
             _require_unpublished_or_same(tag, digest, runner)
-    _docker(arguments, runner)
-    for tag in tags:
-        actual = _docker(['inspect', '--format', '{{.Manifest.Digest}}', tag], runner)
-        if actual != digest:
-            raise ValueError(f'Published tag has an unexpected digest: {tag}')
+    for names, expected, options in writes:
+        targets = [argument for tag in names for argument in ('--tag', tag)]
+        _docker(['create', *targets, *options, evidence['immutable_ref']], runner)
+        for tag in names:
+            actual = _docker(['inspect', '--format', '{{.Manifest.Digest}}', tag], runner)
+            if actual != expected:
+                raise ValueError(f'Published tag has an unexpected digest: {tag}')
     return {**evidence, 'tags': tags}
 
 
@@ -230,6 +261,7 @@ def main():
     parser.add_argument('mode', choices=('inspect', 'inspect-platform', 'assemble', 'promote'))
     parser.add_argument('--image', required=True)
     parser.add_argument('--digest')
+    parser.add_argument('--latest-digest', help='Attested digest of the latest index')
     parser.add_argument('--platform', choices=sorted(PLATFORMS))
     parser.add_argument('--run-id')
     parser.add_argument('--run-attempt')
@@ -257,6 +289,7 @@ def main():
             parser.error('promote requires --tags-file')
         tags = args.tags_file.read_text(encoding='utf-8').splitlines()
         evidence = promote(args.image, args.digest, args.revision, tags,
+                           attested_latest=args.latest_digest,
                            require_current_main=args.require_current_main)
     else:
         evidence = inspect_candidate(args.image, args.digest, args.revision)

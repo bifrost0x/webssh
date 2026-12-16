@@ -282,6 +282,8 @@ jobs:
       # Copying manifests needs no builder, only the Buildx of the runner.
       # The release index comes last, here and at the promotion below: the
       # package page offers the newest version to pull, not the debug image.
+      # It names latest only for a version without another tag, so latest is an
+      # index of its own over the same images.
       - name: Assemble and validate complete candidate indexes
         shell: bash
         run: |
@@ -297,10 +299,11 @@ jobs:
             --output image-candidate.json
           python - <<'PY' >> "$GITHUB_ENV"
           import json
-          for path, name in (('image-candidate.json', 'IMAGE_DIGEST'),
-                             ('image-candidate-debug.json', 'DEBUG_DIGEST')):
+          for path, key, name in (('image-candidate.json', 'digest', 'IMAGE_DIGEST'),
+                                  ('image-candidate.json', 'latest_digest', 'LATEST_DIGEST'),
+                                  ('image-candidate-debug.json', 'digest', 'DEBUG_DIGEST')):
               candidate = json.load(open(path))
-              print(f"{name}={candidate['digest']}")
+              print(f"{name}={candidate[key]}")
           PY
 
       # The provenance is attested for the verified index digests before
@@ -313,6 +316,14 @@ jobs:
         with:
           subject-name: ${{ env.IMAGE_REF }}
           subject-digest: ${{ env.IMAGE_DIGEST }}
+          push-to-registry: false
+          create-storage-record: false
+
+      - name: Attest build provenance of the latest index
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE_REF }}
+          subject-digest: ${{ env.LATEST_DIGEST }}
           push-to-registry: false
           create-storage-record: false
 
@@ -366,7 +377,7 @@ jobs:
             --revision "$GITHUB_SHA" --tags-file debug-tags.txt \
             --output image-release-debug.json "${promotion_args[@]}"
           python scripts/release_image.py promote \
-            --image "$IMAGE_REF" --digest "$IMAGE_DIGEST" \
+            --image "$IMAGE_REF" --digest "$IMAGE_DIGEST" --latest-digest "$LATEST_DIGEST" \
             --revision "$GITHUB_SHA" --tags-file release-tags.txt \
             --output image-release.json "${promotion_args[@]}"
 

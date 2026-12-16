@@ -157,13 +157,19 @@ def main():
         inspect_candidate(image, candidate, REVISION)
         for suffixes in (('main', 'latest'), ('2.4.0', '2.4', 'latest')):
             tags = [image + ':' + tag for tag in suffixes]
-            evidence = promote(image, candidate, REVISION, tags)
+            evidence = promote(image, candidate, REVISION, tags,
+                               attested_latest=assembled['latest_digest'])
             for tag in suffixes:
                 req = Request(api + '/manifests/' + tag,
                               headers={'Accept': OCI + 'index.v1+json'})
                 with HTTP.open(req, timeout=10) as response:
-                    if response.read() != original:
-                        raise AssertionError('Promotion changed the full index or attestations')
+                    raw = response.read()
+                if tag == 'latest':
+                    if (digest(raw) != assembled['latest_digest']
+                            or json.loads(raw)['manifests'] != json.loads(original)['manifests']):
+                        raise AssertionError('The latest index differs from the attested images')
+                elif raw != original:
+                    raise AssertionError('Promotion changed the full index or attestations')
             print(json.dumps(evidence, indent=2))
         try:
             promote(image, candidate, '2' * 40, [image + ':rejected'])

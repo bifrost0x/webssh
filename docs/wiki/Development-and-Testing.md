@@ -331,10 +331,13 @@ The publication job waits for both platform jobs and the full test gate. It
 rechecks the immutable candidates and assembles their complete manifest
 descriptors, including attestations, under a run-specific `candidate-*` tag.
 Only the validated combined index is copied to the existing branch/version tags
-(`main`, `latest`, or the version and major.minor series). Every destination tag
-must resolve to that original index digest. Promotion never rebuilds the image.
+(`main`, or the version and major.minor series). Each of them must resolve to
+that original index digest. `latest` is written last, as an index of its own with
+the same image and attestation descriptors: the package page names `latest` in
+its pull command only when the version carries no other tag. Promotion never
+rebuilds the image.
 Before the first tag is written, the job attests the build provenance of the
-release and the debug index digest with `actions/attest-build-provenance`; only
+release, the `latest` and the debug index digest with `actions/attest-build-provenance`; only
 this job holds `id-token: write` and `attestations: write`. The attestations are
 stored with GitHub, not pushed to the registry, and
 `gh attestation verify oci://ghcr.io/bifrost0x/webssh:<tag> -R bifrost0x/webssh`
@@ -342,12 +345,12 @@ checks them.
 
 Successful platform handoffs are retained for 14 days. Per-platform scan evidence
 and the successful `image-release.json` are retained for 90 days; the release
-record contains the tested revision, index digest, platform digests and verified
+record contains the tested revision, index digests, platform digests and verified
 tags. A retry after handoff expiration needs fresh platform builds.
 
 Registry tag writes are not transactional: a registry/network failure can leave
 some tags updated, so a failed promotion requires checking all tags against the
-candidate digest before retrying. Publisher jobs are serialized, with up to 100
+candidate digest, and `latest` against `latest_digest`, before retrying. Publisher jobs are serialized, with up to 100
 pending jobs queued. Queue arrival follows validation completion, so a main push
 also rechecks the current remote main SHA immediately before promotion.
 Superseded main candidates fail without updating release tags; version-tag
