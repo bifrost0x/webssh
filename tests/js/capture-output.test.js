@@ -21,11 +21,13 @@ test('public product captures are the only captures written to assets', () => {
         [...PUBLISHED_CAPTURE_ASSETS].sort(),
         [
             'automation.png',
+            'city-map.png',
             'command-set-builder.png',
             'commandlibrary.png',
             'dashboard-customize.png',
             'dashboard.png',
             'file-edit-review.png',
+            'files-hosts.png',
             'host-discovery.png',
             'hosts.png',
             'mobile-workspace.png',

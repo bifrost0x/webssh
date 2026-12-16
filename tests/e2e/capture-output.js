@@ -8,6 +8,7 @@ const TRANSIENT_CAPTURE_DIRECTORY = path.join(ROOT, '.test-run.tmp', 'captures')
 // Only captures consumed by a public repository surface belong in assets/.
 const PUBLISHED_CAPTURE_ASSETS = new Set([
     'automation.png',
+    'city-map.png',
     'dashboard.png',
     'dashboard-customize.png',
     'host-discovery.png',
@@ -15,6 +16,7 @@ const PUBLISHED_CAPTURE_ASSETS = new Set([
     'commandlibrary.png',
     'command-set-builder.png',
     'file-edit-review.png',
+    'files-hosts.png',
     'mobile-workspace.png',
     'multi-session.png',
     'security-center.png',

@@ -192,6 +192,8 @@ machine with an SSH server is added as its own saved host.
 
 ### City map
 
+![City map with the machines of a Proxmox host on one platform, servers behind a jump host on another, and the route of the chosen container](https://github.com/bifrost0x/webssh/blob/main/assets/city-map.png?raw=true)
+
 **Infrastructure** on the dashboard opens with the city map: it shows where each
 server runs and how it is reached. **Classic** draws only the routes to the
 saved hosts; the choice is kept in the browser.

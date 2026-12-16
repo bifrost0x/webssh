@@ -1,7 +1,14 @@
 // Example data for the product captures: a small homelab with workflows,
 // schedules and finished runs. Nothing here reaches a server or a host.
+// The machines of the Proxmox host; four of them are saved hosts as well.
+const MACHINES = [
+    [100, 'qemu', 'docker-01', 'running'], [101, 'lxc', 'photos', 'running'], [102, 'lxc', 'cloud', 'running'],
+    [103, 'lxc', 'media', 'running'], [104, 'lxc', 'pi-hole', 'running'], [105, 'lxc', 'paperless', 'running'],
+    [106, 'lxc', 'git', 'running'], [110, 'qemu', 'hass', 'running'], [120, 'lxc', 'test', 'stopped'],
+].map(([vmid, type, name, status]) => ({vmid, type, name, status}));
 const HOSTS = [
-    ['pve', 'pve.home.example', 'root', 'Infrastructure', {favorite: true, detected_platform: 'proxmox', detected_os_version: '8.2', detected_virt: 'bare-metal', detected_guests: 11}],
+    ['pve', 'pve.home.example', 'root', 'Infrastructure', {favorite: true, detected_platform: 'proxmox', detected_os_version: '9.1', detected_virt: 'bare-metal', detected_guests: MACHINES.length,
+        guests: {checked_at: Math.floor(Date.now() / 1000) - 120, items: MACHINES}}],
     ['docker-01', 'docker-01.home.example', 'ops', 'Infrastructure', {favorite: true, detected_platform: 'debian', detected_os_version: '12', detected_virt: 'vm', detected_services: ['docker', 'portainer', 'traefik'], detected_container_access: 'ok'}],
     ['nas', 'nas.home.example', 'ops', 'Infrastructure', {detected_platform: 'truenas', detected_os_version: '24.10', detected_virt: 'bare-metal', detected_services: ['samba']}],
     ['photos', 'photos.home.example', 'ops', 'Services', {favorite: true, detected_platform: 'ubuntu', detected_os_version: '24.04', detected_virt: 'lxc', detected_services: ['immich', 'postgresql', 'docker']}],
@@ -84,9 +91,10 @@ async function showExampleHosts(page) {
         const template = manager.profiles.find(profile => profile.auth_type === 'key') || manager.profiles[0];
         const jump = window.JumpHostManager.jumpHosts[0]?.id || null;
         const now = Math.floor(Date.now() / 1000) - 7200;
-        // Opening the Hosts page asks for the saved hosts and keys again.
+        // Opening the Hosts page asks for the saved hosts, keys and jump hosts again.
         manager.loadProfiles = () => {};
         manager.loadKeys = () => {};
+        window.JumpHostManager.load = () => {};
         manager.setKeys(manager.keys.map(key => ({...key, name: 'Operations Ed25519'})));
         manager.setProfiles(hosts.map(([id, name, host, username, group, {jump: viaJump, ...facts}]) => ({
             ...template, id, name, host, username, group, port: 22, favorite: false, jump_host_id: viaJump ? jump : null, socks_proxy_id: null,

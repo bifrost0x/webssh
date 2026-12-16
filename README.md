@@ -27,7 +27,7 @@
 
 <p align="center">
   <a href="https://getwebssh.com/demo.html">
-    <img src="assets/dashboard.png" alt="WebSSH overview with host readiness, routes to saved hosts and items that need attention" width="1100">
+    <img src="assets/dashboard.png" alt="WebSSH overview with host readiness, a city map of the servers and items that need attention" width="1100">
   </a>
 </p>
 
@@ -86,6 +86,8 @@ depth.
 
 - Status overview with host readiness, open sessions, automation results,
   reachability and recent activity, in a layout you arrange per account.
+- [City map](https://github.com/bifrost0x/webssh/wiki/Profiles-Jump-Hosts-and-Commands#city-map)
+  of your servers, and one-click access to the containers of a Proxmox VE host.
 - **Find hosts** scans a network range you name for SSH and SFTP servers, only
   on request, and opens the host form prefilled. On a new installation only
   administrators can scan until they open it to all users.

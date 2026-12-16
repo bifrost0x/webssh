@@ -72,13 +72,13 @@ func TestReconcileCollectsHostsInParallel(t *testing.T) {
 		}
 		return n == 3
 	})
-	// Each collection takes a moment on its host; one after the other
-	// they would take three times as long.
+	// Each collection takes two seconds on its host; one after the other
+	// they would take at least six. The limit leaves a busy machine room.
 	hw.mu.Lock()
 	hw.open, hw.maxOpen = 0, 0
 	hw.onExec = func(program []byte) {
 		if bytes.Contains(program, []byte("collect: the state of a job")) {
-			time.Sleep(time.Second)
+			time.Sleep(2 * time.Second)
 		}
 	}
 	hw.mu.Unlock()
@@ -91,7 +91,7 @@ func TestReconcileCollectsHostsInParallel(t *testing.T) {
 	hw.mu.Lock()
 	most := hw.maxOpen
 	hw.mu.Unlock()
-	if most < 2 || took > 2500*time.Millisecond {
+	if most < 2 || took > 5*time.Second {
 		t.Fatalf("one pass took %v with at most %d connections: the hosts were collected one after the other", took, most)
 	}
 	got, err := s2.Run(t.Context(), owner, r.ID)
