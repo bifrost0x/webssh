@@ -30,8 +30,10 @@ one, a suggested fix.
 
 - Allow reasonable time for a fix before public disclosure.
 - Reporters are credited in the release notes unless they prefer to stay anonymous.
-- Every fixed vulnerability rated medium or higher gets a published GitHub
-  security advisory that names the affected and the fixed versions.
+- For releases after 3.5.12, every fixed vulnerability rated medium or higher
+  gets a published GitHub security advisory that names the affected and the
+  fixed versions. Earlier fixes are described in the
+  [release notes](docs/releases/).
 
 ## Security Model
 

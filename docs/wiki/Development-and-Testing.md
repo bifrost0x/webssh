@@ -249,9 +249,8 @@ python -m pip install Pillow
 python scripts/build-product-gifs.py
 ```
 
-The encoder builds the three looping product GIFs (`webssh-demo.gif`,
-`file-editing.gif`, `command-sets.gif`) and the moving theme tour
-`webssh-themes.webp` from those captures. It needs ffmpeg with libwebp.
+The encoder builds the two looping product GIFs (`file-editing.gif`,
+`command-sets.gif`) and the moving theme tour `webssh-themes.webp` from those captures. It needs ffmpeg with libwebp.
 The 48-second demo video `assets/webssh-commercial.mp4`, its poster
 `site/assets/webssh-commercial-poster.jpg` and its captions
 `site/assets/webssh-commercial.en.vtt` are produced separately. Review every
