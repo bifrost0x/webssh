@@ -257,19 +257,6 @@ body.webssh-ui[data-theme="glass"]:not([data-custom-background]) .od-scene { bac
 .od-node-more { fill: var(--od-muted); font: 600 12px var(--font-sans, sans-serif); }
 .od-hub-box { fill: var(--ws2-raised, var(--ws2-panel)); stroke: var(--ws2-border-strong); }
 .od-hub[data-kind="missing"] .od-hub-box { stroke: var(--od-danger); }
-.od-edge-guest { stroke: color-mix(in srgb, var(--ws2-accent) 45%, var(--ws2-border-strong)); }
-.od-edge-guest.od-edge-live { stroke: var(--od-live); }
-.od-guest-node { cursor: pointer; }
-.od-guest-node[data-dim="true"] { opacity: .22; }
-.od-guest-box { fill: color-mix(in srgb, var(--ws2-accent) 12%, var(--ws2-canvas)); stroke: color-mix(in srgb, var(--ws2-accent) 50%, var(--ws2-border)); transition: fill .16s ease; }
-.od-guest-node[data-live="true"] .od-guest-box { stroke: var(--od-live); }
-.od-guest-text, .od-guest-glyph { fill: color-mix(in srgb, var(--ws2-accent) 70%, var(--ws2-text)); }
-.od-guest-text { font: 600 14px var(--font-sans, sans-serif); }
-.od-guest-glyph { font-size: 16px; }
-/* The route to its host passes below this name; the outline keeps the two apart. */
-.od-node-extended > text { paint-order: stroke; stroke: var(--ws2-canvas); stroke-width: 5px; stroke-linejoin: round; }
-.od-guest-node:hover .od-guest-box { fill: var(--ui-action-bg); }
-.od-guest-node:hover :is(.od-guest-text, .od-guest-glyph) { fill: var(--ui-action-fg, #101211); }
 .od-core-disc { fill: var(--ws2-accent); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ws2-accent) 55%, transparent)); }
 .od-core-ring { fill: none; stroke: color-mix(in srgb, var(--ws2-accent) 45%, transparent); stroke-width: 1.5; stroke-dasharray: 3 7; }
 .od-core-label { fill: var(--ui-action-fg, #101211); font: 600 13px var(--font-sans, sans-serif); }
@@ -709,7 +696,7 @@ body[data-primary-workspace="overview"] .primary-workspace-surface { container: 
 
 @media (prefers-reduced-motion: reduce) {
     .od-host { transition: none; }
-    .od-guest, .od-guest-box { transition: none; }
+    .od-guest { transition: none; }
     .od-host:hover, .od-host:focus-within { transform: none; }
 }
 

@@ -65,6 +65,7 @@
     {{if ne $.OverviewLayout "classic"}}
     <link rel="stylesheet" href="{{$.Asset "css/overview-route-map.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/overview-workspace.css"}}">
+    <link rel="stylesheet" href="{{$.Asset "css/city-map.css"}}">
     {{end}}
     <link rel="stylesheet" href="{{$.Asset "css/onboarding.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/customer-workflows.css"}}">
@@ -283,6 +284,9 @@
     <script src="{{$.Asset "js/overview-host-drag.js"}}"></script>
     <script src="{{$.Asset "js/overview-host-arrange.js"}}"></script>
     <script src="{{$.Asset "js/overview-host-details.js"}}"></script>
+    <script src="{{$.Asset "js/city-map-model.js"}}"></script>
+    <script src="{{$.Asset "js/city-map-layout.js"}}"></script>
+    <script src="{{$.Asset "js/city-map.js"}}"></script>
     <script src="{{$.Asset "js/overview-workspace.js"}}"></script>
     {{end}}
     <script src="{{$.Asset "js/herdr-control-bar.js"}}"></script>

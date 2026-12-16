@@ -93,20 +93,8 @@ test('the tools panel explains why a container has no files and asks the server 
     assert.match(status.textContent, /inside a container.*root@10\.0\.0\.5/);
 });
 
-test('the drawing places containers behind their host without overlap and inside its edges', () => {
-    const node = (id, count, extra = {}) => ({...pve, id, name: id, ...extra, guests: {checked_at: 1, items:
-        Array.from({length: count}, (_, index) => ({vmid: 101 + index, type: 'lxc', name: `ct${index}`, status: 'running'}))}});
-    const profiles = [node('a', 7), node('b', 2), {...pve, id: 'c', name: 'c', detected_platform: 'debian', guests: undefined},
-        node('d', 3, {jump_host_id: 'j'}), node('e', 1, {jump_host_id: 'j'})];
-    const layout = Model.topology(Model.hosts({profiles, jumps: [{id: 'j', name: 'bastion'}], jumpsLoaded: true}));
-    const places = Object.fromEntries(layout.nodes.map(item => [item.host.id, item.guests]));
-    assert.deepEqual(places.a.map(place => place.guest?.name || place.rest.map(guest => guest.name)), ['ct0', 'ct1', 'ct2', ['ct3', 'ct4', 'ct5', 'ct6']]);
-    assert.deepEqual([places.b.length, places.c.length, places.d.length, places.e.length], [2, 0, 3, 1]);
-    for (const side of ['end', 'start']) {
-        const rows = layout.nodes.filter(item => item.anchor === side).flatMap(item => item.guests).map(place => place.y).sort((a, b) => a - b);
-        rows.slice(1).forEach((y, index) => assert.ok(y - rows[index] >= 26, `${side}: rows ${rows[index]} and ${y} overlap`));
-        assert.ok(rows[0] >= 13 && rows.at(-1) <= layout.height - 13, `${side}: rows leave the drawing`);
-    }
-    // 170 is the widest entry.
-    for (const item of layout.nodes) for (const place of item.guests) assert.ok(place.x >= 170 && place.x <= layout.width - 170);
+test('the classic drawing shows saved hosts only, the machines belong to the city map', () => {
+    const layout = Model.topology(Model.hosts({profiles: [pve, {...pve, id: 'b', name: 'b', guests: undefined}], jumps: [], jumpsLoaded: true}));
+    assert.deepEqual(layout.nodes.map(item => item.host.id).sort(), ['b', pve.id].sort());
+    assert.ok(layout.nodes.every(item => item.guests === undefined));
 });

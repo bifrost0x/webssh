@@ -26,7 +26,8 @@ const clusterAnswer = "pve01.example.lan\n" + `[
 
 func TestParseGuests(t *testing.T) {
 	got, err := parseGuests([]byte(clusterAnswer))
-	want := []Guest{{101, "lxc", "nextcloud", "running"}, {102, "lxc", "", "unknown"}, {103, "lxc", "", "stopped"}, {120, "qemu", "win11", "stopped"}}
+	want := []Guest{{VMID: 101, Type: "lxc", Name: "nextcloud", Status: "running"}, {VMID: 102, Type: "lxc", Status: "unknown"},
+		{VMID: 103, Type: "lxc", Status: "stopped"}, {VMID: 120, Type: "qemu", Name: "win11", Status: "stopped"}}
 	if err != nil || fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("got %v, %v", got, err)
 	}
@@ -49,6 +50,7 @@ func TestParseGuests(t *testing.T) {
 
 func FuzzParseGuests(f *testing.F) {
 	f.Add([]byte(clusterAnswer))
+	f.Add([]byte(clusterAnswer + "\n" + nicsMark + "\n" + nicAnswer))
 	f.Fuzz(func(t *testing.T, b []byte) {
 		got, err := parseGuests(b)
 		if err != nil {

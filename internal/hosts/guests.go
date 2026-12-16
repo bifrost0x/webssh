@@ -6,6 +6,7 @@ import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strings"
@@ -21,14 +22,24 @@ import (
 // Proxmox node, read on every terminal connection to it:
 //
 //	{"checked_at": 1765400000.5, "items": [
-//		{"vmid": 101, "type": "lxc", "name": "nextcloud", "status": "running"}]}
+//		{"vmid": 101, "type": "lxc", "name": "nextcloud", "status": "running",
+//		 "macs": ["bc:24:11:00:00:01"], "ips": ["192.0.2.11"]}]}
 //
 // Like key_exchange it has no column and lives in legacy_extra.
 const guestsField = "guests"
 
-// GuestsScript prints the node name and the machines of the cluster.
-// pvesh answers only root.
-const GuestsScript = `uname -n && exec /usr/bin/pvesh get /cluster/resources --type vm --output-format json`
+// GuestsScript prints the node name and the machines of the cluster, then
+// the network lines of the configurations on this node; those below a "["
+// belong to snapshots. pvesh answers only root.
+const GuestsScript = `uname -n && /usr/bin/pvesh get /cluster/resources --type vm --output-format json || exit 1
+printf '\n` + nicsMark + `\n'
+set --
+for f in /etc/pve/lxc/*.conf /etc/pve/qemu-server/*.conf; do [ -f "$f" ] && set -- "$@" "$f"; done
+[ $# -gt 0 ] && awk 'FNR == 1 { old = 0 } /^\[/ { old = 1 } !old && /^(net|ipconfig)[0-9]+:/ { print FILENAME " " $0 }' "$@" 2>/dev/null
+exit 0`
+
+// nicsMark separates the machine list from the network lines.
+const nicsMark = "webssh-nics"
 
 const (
 	guestsTimeout   = 10 * time.Second
@@ -48,6 +59,10 @@ type Guest struct {
 	Type   string `json:"type"`
 	Name   string `json:"name"`
 	Status string `json:"status"` // running, stopped or unknown
+	// The network cards and fixed addresses in the configuration. They
+	// tell which saved host is this machine.
+	MACs []string `json:"macs,omitempty"`
+	IPs  []string `json:"ips,omitempty"`
 }
 
 type guestList struct {
@@ -61,6 +76,7 @@ var errGuests = errors.New("unexpected answer to the machine list")
 // itself, without templates, ordered by number.
 func parseGuests(out []byte) ([]Guest, error) {
 	node, list, ok := strings.Cut(string(out), "\n")
+	list, nics, _ := strings.Cut(list, "\n"+nicsMark+"\n")
 	node, _, _ = strings.Cut(strings.TrimSpace(node), ".")
 	if !ok || node == "" {
 		return nil, errGuests
@@ -77,8 +93,9 @@ func parseGuests(out []byte) ([]Guest, error) {
 		return nil, errGuests
 	}
 	guests := []Guest{}
+	macs, ips := parseNICs(nics)
 	for _, r := range rows {
-		g := Guest{VMID: r.VMID, Type: r.Type, Name: r.Name, Status: r.Status}
+		g := Guest{VMID: r.VMID, Type: r.Type, Name: r.Name, Status: r.Status, MACs: macs[r.VMID], IPs: ips[r.VMID]}
 		if r.Node != node || r.Template != 0 {
 			continue
 		}
@@ -99,7 +116,11 @@ func parseGuests(out []byte) ([]Guest, error) {
 func (g Guest) valid() bool {
 	return g.VMID >= minVMID && g.VMID <= maxVMID && (g.Type == "lxc" || g.Type == "qemu") &&
 		(g.Name == "" || guestName.MatchString(g.Name)) &&
-		(g.Status == "running" || g.Status == "stopped" || g.Status == "unknown")
+		(g.Status == "running" || g.Status == "stopped" || g.Status == "unknown") &&
+		validMACs(g.MACs) && len(g.IPs) <= maxMACs && !slices.ContainsFunc(g.IPs, func(ip string) bool {
+		_, err := netip.ParseAddr(ip)
+		return err != nil
+	})
 }
 
 // storedGuests reads a stored list; ok is false for anything else.
