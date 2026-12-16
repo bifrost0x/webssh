@@ -10,6 +10,7 @@ function setup() {
     const manager = {
         sessions: {old: {connected: true}}, pendingReconnectSessionId: 'old',
         createPendingConnection() {}, clearPendingConnection() {},
+        takenOffers: new Map(), takeOffer() {}, returnOffer() {},
         createSession(data) { this.sessions[data.session_id] = {}; return data.session_id; },
         removeSessionUI(id) { removed.push(id); delete this.sessions[id]; },
         getFirstEmptyPaneIndex: () => 0, resolvePaneForNewSession: pane => pane ?? 0, assignSessionToPane() {},
@@ -159,6 +160,13 @@ test('a failed direct reconnect does not name the next session', () => {
     assert.equal(manager.pendingDisplayName, null);
 });
 
+test('a cancelled direct reconnect does not name the next session', () => {
+    const {context, manager} = setup();
+    manager.pendingDisplayName = 'Reconnected host';
+    context.cancel('reconnect_1');
+    assert.equal(manager.pendingDisplayName, null);
+});
+
 test('a failed direct reconnect keeps the name of a form connection in progress', () => {
     const {manager, handlers, sent, submit} = setup();
     manager.pendingDisplayName = 'Form host';
@@ -220,4 +228,13 @@ test('a failed files connection ends the waiting state and frees the next attemp
     assert.deepEqual(events[1], ['pending', null]);
     assert.equal(notices.length, 1);
     assert.notEqual(context.start({host: 'other', port: 22, username: 'user'}, null), false);
+});
+
+test('submitting the form during another attempt says so', () => {
+    const {context, submit, sent, notices} = setup();
+    context.i18n = {t: key => key};
+    context.start({host: 'other', port: 22, username: 'user'}, null);
+    submit();
+    assert.equal(sent.length, 1);
+    assert.deepEqual(notices, [['connection.connectBusy', 'info']]);
 });

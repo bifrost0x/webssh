@@ -254,7 +254,7 @@
 
         _terminalHost() {
             return {
-                request: (type, payload) => this._request(type, payload),
+                request: (type, payload, timeout) => this._request(type, payload, timeout),
                 send: (type, payload) => this._send(type, payload),
                 sendBinary: bytes => this._sendBinary(bytes),
                 inputSent: () => this._heartbeat.input(),

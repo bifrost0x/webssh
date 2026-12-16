@@ -258,6 +258,21 @@ test('a delete waits longer than other requests, as long as the server allows', 
     socket.disconnect();
 });
 
+test('a terminal waits for the prompts of its host longer than other requests', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window, {requestTimeout: 20});
+    const seen = [];
+    socket.on('ssh_error', data => seen.push(['error', data.code]));
+    socket.on('ssh_connected', data => seen.push(['connected', data.session_id]));
+    socket.emit('ssh_connect', {host: 'h.test', username: 'u', auth_type: 'password', password: 'pw', client_request_id: 'req_1'});
+    await tick(40);
+    assert.deepEqual(seen, []);
+    ws.reply(ws.lastRequest('terminal.open').id, {session_id: 's1', info: {session_id: 's1'}});
+    await tick();
+    assert.deepEqual(seen, [['connected', 's1']]);
+    socket.disconnect();
+});
+
 test('a server error still reaches a timed ack as its response', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);

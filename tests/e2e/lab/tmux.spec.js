@@ -88,6 +88,11 @@ test('a persistent tmux session is listed and reattached after a restart', async
         const modal = page.locator('#connectionModal');
         await expect(modal).toHaveClass(/show/);
         await expect(page.locator('#useTmuxCheck')).toBeChecked();
+        // A refused sign-in leaves the session on offer.
+        await page.locator('#passwordInput').fill('not-the-password');
+        await page.locator('#connectBtn').click();
+        await expect(page.locator('#connectionError')).toBeVisible({timeout: 30_000});
+        expect(await ui.sessionIds(page)).toEqual(before);
         await page.locator('#passwordInput').fill(password);
         await page.locator('#connectBtn').click();
         await expect.poll(async () => {

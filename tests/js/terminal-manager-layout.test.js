@@ -979,7 +979,7 @@ test('session pane activation delegates forced PTY synchronization to TerminalMa
         'utf8',
     );
     const setActivePane = source.slice(
-        source.indexOf('    setActivePane(paneIndex) {'),
+        source.indexOf('    setActivePane(paneIndex, '),
         source.indexOf('    focusActivePane() {'),
     );
 

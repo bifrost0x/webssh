@@ -290,9 +290,11 @@
                 return;
             }
             const channel = allocate({mode: 'opening', requestId});
+            // Host key, banner and one-time code are answered meanwhile; the
+            // server waits ten minutes.
             const result = await host.request('terminal.open', {
                 ch: channel.id, request_id: requestId, cols: 80, rows: 24, target,
-            });
+            }, 610000);
             if (channels.get(channel.id) !== channel) return;
             if (!result.ok) {
                 release(channel, 'open failed');
