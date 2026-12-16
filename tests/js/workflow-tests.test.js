@@ -58,10 +58,12 @@ test('documentation changes are selected per job, never by path filters', () => 
         .includes('python -m unittest discover -s tests -p test_documentation_surface.py -v'));
 
     const always = new Set(gateSet('ALWAYS_RUN'));
-    const scoped = gateSet('REQUIRED').filter(name => !always.has(name) && !['dispatch-integrity', 'browser-e2e'].includes(name));
+    const scoped = gateSet('REQUIRED').filter(name => !always.has(name) && name !== 'dispatch-integrity');
     assert.ok(scoped.length > 0);
     for (const name of scoped) {
-        assert.deepEqual(needs(job(tests, name)), ['dispatch-integrity'], name);
+        // Only the longest jobs start before lint, so that they get the runners first.
+        const first = ['browser-e2e-shards', 'go-slow-tests', 'container-upgrade'].includes(name);
+        assert.deepEqual(needs(job(tests, name)), first ? ['dispatch-integrity'] : ['dispatch-integrity', 'lint'], name);
         assert.equal(job(tests, name).if, FULL_ONLY, name);
     }
     for (const arch of ['amd64', 'arm64']) {
@@ -105,23 +107,18 @@ test('the lint job rejects stale vendored frontend assets before the unit tests'
     ].includes(name)), ['Install locked Node dependencies', 'Check vendored frontend assets', 'Run JavaScript unit tests']);
 });
 
-test('the browser gate is sharded and aggregated', () => {
+test('the browser gate is sharded', () => {
     const shards = job(tests, 'browser-e2e-shards');
-    assert.equal(shards.name, 'browser-e2e (${{ matrix.group }}/6)');
-    assert.deepEqual(shards.strategy.matrix.group, [1, 2, 3, 4, 5, 6]);
-    assert.ok(scripts(shards).includes('node scripts/run-e2e-ci-parallel.js --group=${{ matrix.group }}/6 --lanes=4'));
+    assert.equal(shards.name, 'browser-e2e (${{ matrix.group }}/8)');
+    assert.deepEqual(shards.strategy.matrix.group, [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.ok(scripts(shards).includes('node scripts/run-e2e-ci-parallel.js --group=${{ matrix.group }}/8 --lanes=4'));
     assert.ok(scripts(shards).includes('node scripts/install-ci-chromium.js'));
     const browser = read('scripts/install-ci-chromium.js');
     assert.ok(browser.includes("runCli(['install-deps', browserName])"));
     assert.ok(browser.includes('await launchProbe()'));
-
-    const gate = job(tests, 'browser-e2e');
-    assert.deepEqual(needs(gate), ['dispatch-integrity', 'browser-e2e-shards', 'browser-fonts']);
-    const require_ = step(gate, 'Require all browser shards');
-    assert.equal(require_.env.SHARD_RESULT, '${{ needs.browser-e2e-shards.result }}');
-    assert.equal(require_.env.FONT_RESULT, '${{ needs.browser-fonts.result }}');
-    assert.ok(require_.run.includes('test "$SHARD_RESULT" = success'));
-    assert.ok(require_.run.includes('test "$FONT_RESULT" = success'));
+    // all-tests requires both browser jobs itself.
+    const required = gateSet('REQUIRED');
+    assert.ok(required.includes('browser-e2e-shards') && required.includes('browser-fonts'));
     assert.ok(read('playwright.config.js').includes('fullyParallel: true'));
 });
 
@@ -151,12 +148,19 @@ test('Firefox and WebKit run from the pinned Playwright image on the hosted runn
         'webssh.ci-run=$GITHUB_RUN_ID',
     ]) assert.ok(server.includes(fragment), fragment);
     assert.equal(scripts(fonts).includes('install-deps'), false);
-    assert.equal(scripts(fonts).includes('apt-get'), false);
+    assert.equal(server.includes('apt-get'), false);
 
     const stop = step(fonts, 'Stop pinned browser server');
     assert.equal(stop.if, 'always()');
     assert.ok(stop.run.includes('docker rm --force --volumes "$WEBSSH_FONT_BROWSER_CONTAINER"'));
     assert.ok(stop.run.includes('Refusing to remove container without matching CI ownership label'));
+});
+
+test('the directory sync runs once, against a real tmux', () => {
+    const sync = step(job(tests, 'browser-fonts'), 'Verify directory sync with real tmux');
+    assert.equal(sync.if, '${{ !cancelled() }}');
+    assert.ok(sync.run.includes('node tests/integration/tmux_sync.cjs'));
+    assert.equal(scripts(job(tests, 'browser-e2e-shards')).includes('tmux'), false);
 });
 
 test('both font browsers run in parallel and each result is required', () => {
@@ -195,6 +199,12 @@ test('the native service gate runs the release build under the systemd unit', ()
         'sandbox_applies',
         'MAX_EXPOSURE=${MAX_EXPOSURE:-',
     ]) assert.ok(script.includes(fragment), fragment);
+});
+
+test('the release promotion is exercised even when the native build failed', () => {
+    const promotion = step(job(tests, 'native-service'), 'Verify immutable release promotion in an owned registry');
+    assert.equal(promotion.if, '${{ !cancelled() }}');
+    assert.equal(promotion.run.trim(), 'python3 scripts/check_release_promotion.py');
 });
 
 test('reusable Go gates are called from the full scope only', () => {

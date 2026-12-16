@@ -49,7 +49,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
+          # The commit checks need the whole history, but not the old
+          # contents of its files.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - name: Reject private development artifacts
         run: python scripts/check_repository_hygiene.py
@@ -206,7 +209,7 @@ jobs:
   browser-e2e-shards:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
-    name: browser-e2e (${{ matrix.group }}/6)
+    name: browser-e2e (${{ matrix.group }}/8)
     runs-on: ubuntu-24.04
     # A group takes about 5 minutes; only a broken runner needs longer.
     timeout-minutes: 15
@@ -215,7 +218,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [1, 2, 3, 4, 5, 6]
+        group: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       WEBSSH_E2E_PORT: '4173'
       # Review screenshots are only looked at by people; CI never compares them.
@@ -237,10 +240,21 @@ jobs:
         run: npm ci
 
       - name: Set up Go
+        id: setup-go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
+
+      # Saved by go-cache.yml on main; only changed packages compile here.
+      - name: Restore the Go cache of the e2e build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-e2e-linux-amd64-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          restore-keys: go-e2e-linux-amd64-${{ steps.setup-go.outputs.go-version }}-
 
       # One build for every lane; tests/e2e/go-backend.js starts it.
       - name: Build the e2e server
@@ -251,17 +265,8 @@ jobs:
       - name: Install locked Playwright Chromium
         run: node scripts/install-ci-chromium.js
 
-      - name: Verify directory sync with real tmux
-        if: matrix.group == 1
-        run: |
-          if ! command -v tmux >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y tmux
-          fi
-          node tests/integration/tmux_sync.cjs
-
       - name: Run required local browser gate
-        run: node scripts/run-e2e-ci-parallel.js --group=${{ matrix.group }}/6 --lanes=4
+        run: node scripts/run-e2e-ci-parallel.js --group=${{ matrix.group }}/8 --lanes=4
 
       - name: Upload browser timing evidence
         if: always()
@@ -283,8 +288,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The fonts in the other engines, and the directory sync in Chromium with a
+  # real tmux. Every job that is shorter than a browser group starts after
+  # lint: the account runs about 20 jobs at once, and the browser groups
+  # decide when the workflow ends.
   browser-fonts:
-    needs: dispatch-integrity
+    needs: [dispatch-integrity, lint]
     if: needs.dispatch-integrity.outputs.mode == 'full'
     name: browser-fonts (Firefox and WebKit)
     runs-on: ubuntu-24.04
@@ -308,10 +317,19 @@ jobs:
       - name: Install locked Node dependencies
         run: npm ci
       - name: Set up Go
+        id: setup-go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
+      - name: Restore the Go cache of the e2e build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-e2e-linux-amd64-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          restore-keys: go-e2e-linux-amd64-${{ steps.setup-go.outputs.go-version }}-
       - name: Build the e2e server
         run: |
           node -e "console.log(require('./tests/e2e/go-binary').webssh('e2e'))"
@@ -368,6 +386,17 @@ jobs:
           wait "$webkit_pid" || webkit_status=$?
           test "$firefox_status" -eq 0
           test "$webkit_status" -eq 0
+      - name: Install locked Playwright Chromium
+        if: ${{ !cancelled() }}
+        run: node scripts/install-ci-chromium.js
+      - name: Verify directory sync with real tmux
+        if: ${{ !cancelled() }}
+        run: |
+          if ! command -v tmux >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y tmux
+          fi
+          node tests/integration/tmux_sync.cjs
       - name: Upload font-test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -389,23 +418,6 @@ jobs:
             fi
             docker rm --force --volumes "$WEBSSH_FONT_BROWSER_CONTAINER"
           fi
-
-  browser-e2e:
-    needs: [dispatch-integrity, browser-e2e-shards, browser-fonts]
-    if: ${{ always() && needs.dispatch-integrity.outputs.mode == 'full' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-
-    steps:
-      - name: Require all browser shards
-        env:
-          SHARD_RESULT: ${{ needs.browser-e2e-shards.result }}
-          FONT_RESULT: ${{ needs.browser-fonts.result }}
-        run: |
-          test "$SHARD_RESULT" = success
-          test "$FONT_RESULT" = success
 
   # A data volume of the last Python release is upgraded in place
   # (tests/image/upgrade.sh), and the previous Go release starts and works
@@ -467,9 +479,10 @@ jobs:
   # under deploy/systemd/webssh.service in a container with systemd: start,
   # readiness, create-admin, sign-in, SSH terminal, SFTP file mode, restart,
   # crash, SIGTERM stop and the exposure level of the sandbox
-  # (tests/native/check.sh).
+  # (tests/native/check.sh). Then the promotion of a release image in a
+  # local registry.
   native-service:
-    needs: dispatch-integrity
+    needs: [dispatch-integrity, lint]
     if: needs.dispatch-integrity.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -504,35 +517,76 @@ jobs:
       - name: Run the binary under the systemd unit
         run: tests/native/check.sh
 
-  release-contract:
+      - name: Verify immutable release promotion in an owned registry
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_release_promotion.py
+
+  # The slowest Go test shards (scripts/go_test_shards.py) take as long as a
+  # browser group, so they start with them; the other Go gates are in go.yml.
+  go-slow-tests:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
+    name: go-slow-tests (${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 35
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - legacy
+          - crash
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
+      # Build and module cache of the Go jobs that restore it.
+      GO_CACHE_PATHS: |
+        ~/.cache/go-build
+        ~/go/pkg/mod
+      GO_CACHE_PREFIX: go-linux-amd64-
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - name: Verify immutable release promotion in an owned registry
-        run: python3 scripts/check_release_promotion.py
+      - name: Set up Go
+        id: setup-go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Restore Go caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.GO_CACHE_PATHS }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}
+          restore-keys: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-
+
+      - name: Stage static assets for embedding
+        run: scripts/stage-webassets.sh
+
+      - name: Test shard ${{ matrix.shard }}
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python3 scripts/go_test_shards.py run "$SHARD"
 
   # The Go gates of go.yml (builds, vet, staticcheck, race tests, the
   # security scanners, the go-smb2 fork, network namespace and SSH
   # banner). Their result is the result of this
   # job, so a red Go job fails all-tests.
   go-gates:
-    needs: dispatch-integrity
+    needs: [dispatch-integrity, lint]
     if: needs.dispatch-integrity.outputs.mode == 'full'
     permissions:
       contents: read
     uses: ./.github/workflows/go.yml # zizmor: ignore[self-repository] a job-level call never reads the workspace
 
   all-tests:
-    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, browser-e2e, container-upgrade, native-service, release-contract, go-gates]
+    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, container-upgrade, native-service, go-slow-tests, go-gates]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

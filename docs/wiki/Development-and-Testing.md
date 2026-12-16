@@ -39,7 +39,8 @@ they take most of the test time. Argon2 stays instrumented because it starts
 goroutines. `internal/migrate/legacy` and `cmd/webssh` are split by test, and
 their SIGKILL crash tests and the memory test run without the race detector.
 The realtime load test (`TestLoad`, 500 sessions) is built only without the
-race detector and runs alone in the shard `realtime-load`; locally,
+race detector and runs alone as the shard `realtime-load`, a step of the job
+`checks`; locally,
 `go test -count=1 -run '^TestLoad$' ./internal/realtime`. The exhaustive IDNA
 comparisons with the Python digests skip themselves under the race detector
 and run without it in the shard `packages`. The e2e build runs the tests that
@@ -49,7 +50,11 @@ the split packages with its shard and fails if one is in no shard, or if a
 package that is not split has a test that is built only without the race
 detector. `go.yml`
 runs only as `go-gates` of `tests.yml`, once per pull request, push to `main`
-or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
+or version tag, next to the two slowest shards (`go-slow-tests`); `go-cache.yml` saves the Go build caches of the gates and of the
+browser jobs for pushes to `main`. The account runs about 20 jobs at once, and
+the browser groups decide when a run ends: add a short check to a job that is
+shorter than a browser group instead of giving it its own job, and let jobs
+that are shorter start after `lint`.
 
 - Lab tests (`-tags lab`) run against the containers of the test lab
   (`tests/lab/up.sh`); `go test -tags lab -run Lab ./cmd/... ./internal/...`.
@@ -69,7 +74,7 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
     `node scripts/run-e2e-ci-parallel.js --group=1/1 --lanes=4`
     (more lanes on machines with more cores; every lane runs its own
     backend and browser);
-  - CI runs the same runner in six groups, `--group=1/6` to `--group=6/6`.
+  - CI runs the same runner in eight groups, `--group=1/8` to `--group=8/8`.
 - `go run -tags devfs ./cmd/webssh serve` serves `static/` directly while
   working on the frontend.
 
@@ -165,21 +170,21 @@ npm run test:e2e:smoke
 Playwright starts the seeded Go test backend (build tag `e2e`) for every run;
 [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)
 describes the backend contract, the seed and the variables.
-CI uses six runner groups with four
+CI uses eight runner groups with four
 isolated WebSSH servers per group. Each server keeps one worker and receives one of
-24 disjoint partitions, assigned by recorded duration:
+32 disjoint partitions, assigned by recorded duration:
 
 ```bash
-node scripts/run-e2e-ci-parallel.js --group=1/6 --lanes=4
-# Repeat groups 2/6 through 6/6 for the complete CI browser gate.
+node scripts/run-e2e-ci-parallel.js --group=1/8 --lanes=4
+# Repeat groups 2/8 through 8/8 for the complete CI browser gate.
 # Individual partitions can still be reproduced directly:
-npm run test:e2e:ci -- --shard=1/24
+npm run test:e2e:ci -- --shard=1/32
 ```
 
 The runner discovers the current suite before partitioning it. Every discovered
 test belongs to exactly one shard; new tests receive a fallback weight. Test
 identity is based on file and full title, so moving source lines does not change
-assignment. Groups interleave the 24 partitions so the heaviest terminal-load
+assignment. Groups interleave the 32 partitions so the heaviest terminal-load
 cases run on different runners. Shared account and session fixtures require one
 worker per server; increasing workers without isolating that state can invalidate
 results. The group
@@ -190,7 +195,8 @@ reduced only in the explicit isolated test process; application hashing is uncha
 The parallel launcher supports Linux and Windows. On other platforms, use the
 individual sequential partition command above.
 Firefox and WebKit font regressions run in parallel on separate ports in one
-mandatory job; both process results must succeed.
+mandatory job; both process results must succeed. The same job checks the
+directory sync in Chromium against a real tmux.
 The two 20-terminal transport-load cases reserve their runner before its other
 cases start. Their partitions are calculated from the current discovery and
 weights. Only those cases run exclusively; all four lanes then run their remaining
@@ -199,8 +205,7 @@ remaining cases still run even when one fails.
 Font tests use Ubuntu hosted runners with the locked Playwright browsers. Both
 browser runtimes must pass their installation and launch checks.
 
-The `browser-e2e` and `all-tests` aggregate checks require every partition and
-both font browsers.
+The aggregate check `all-tests` requires every partition and both font browsers.
 Chromium installs the headless shell used by these tests and must pass a real launch probe; missing
 system libraries trigger dependency installation and a second mandatory probe.
 Firefox and WebKit also probe their installed runtime before requesting system
@@ -326,10 +331,13 @@ The publication job waits for both platform jobs and the full test gate. It
 rechecks the immutable candidates and assembles their complete manifest
 descriptors, including attestations, under a run-specific `candidate-*` tag.
 Only the validated combined index is copied to the existing branch/version tags
-(`main`, `latest`, or the version and major.minor series). Every destination tag
-must resolve to that original index digest. Promotion never rebuilds the image.
+(`main`, or the version and major.minor series). Each of them must resolve to
+that original index digest. `latest` is written last, as an index of its own with
+the same image and attestation descriptors: the package page names `latest` in
+its pull command only when the version carries no other tag. Promotion never
+rebuilds the image.
 Before the first tag is written, the job attests the build provenance of the
-release and the debug index digest with `actions/attest-build-provenance`; only
+release, the `latest` and the debug index digest with `actions/attest-build-provenance`; only
 this job holds `id-token: write` and `attestations: write`. The attestations are
 stored with GitHub, not pushed to the registry, and
 `gh attestation verify oci://ghcr.io/bifrost0x/webssh:<tag> -R bifrost0x/webssh`
@@ -337,12 +345,12 @@ checks them.
 
 Successful platform handoffs are retained for 14 days. Per-platform scan evidence
 and the successful `image-release.json` are retained for 90 days; the release
-record contains the tested revision, index digest, platform digests and verified
+record contains the tested revision, index digests, platform digests and verified
 tags. A retry after handoff expiration needs fresh platform builds.
 
 Registry tag writes are not transactional: a registry/network failure can leave
 some tags updated, so a failed promotion requires checking all tags against the
-candidate digest before retrying. Publisher jobs are serialized, with up to 100
+candidate digest, and `latest` against `latest_digest`, before retrying. Publisher jobs are serialized, with up to 100
 pending jobs queued. Queue arrival follows validation completion, so a main push
 also rechecks the current remote main SHA immediately before promotion.
 Superseded main candidates fail without updating release tags; version-tag
@@ -365,8 +373,8 @@ contract does not replace the real candidate scans or application runtime checks
 
 The protected PR checks are `all-tests` and `security-scan / image-security`.
 They always report a result. The first requires the complete test job set,
-including the release contract and the Go gates (`go-gates`, which calls
-`.github/workflows/go.yml`; a failed Go job fails `go-gates` and with it
+including the release contract, the slow Go tests and the Go gates (`go-gates`,
+which calls `.github/workflows/go.yml`; a failed Go job fails `go-gates` and with it
 `all-tests`); the second requires both native image scans. Missing, failed or cancelled jobs block their aggregate. Successful older
 runs cannot satisfy a newer revision.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run one shard of the Go test suite, and prove that the shards cover it.
 
-The suite is split so that the shards run in parallel CI jobs. Most packages
+The suite is split so that the shards run in parallel CI jobs (go.yml). Most packages
 run together in one shard. The two slow packages and internal/realtime are
 split by top-level test: each listed group runs in its own shard, and the
 group without a list takes every other test of the package, so a new test
@@ -15,8 +15,9 @@ race-tested groups cover as well. The crash groups therefore run without the
 race detector, which dominated their run time.
 
 The realtime load test is built only without the race detector (see its
-file) and runs alone in its own shard, so that no other package competes
-with its 500 sessions for the runner's cores.
+file) and is a shard of its own, so that no other package competes with its
+500 sessions for the runner's cores. It takes seconds, so CI runs it as a step
+of the job checks.
 
 cmd/webssh runs its remaining tests one after another, so they are split
 into parts that run side by side in one shard.
@@ -29,7 +30,7 @@ that runs without it. The check also covers the packages that are not
 split: such a test there would never run, since they run with the race
 detector only.
 
-    go_test_shards.py run <shard>   run the shard (CI matrix entry)
+    go_test_shards.py run <shard>   run the shard
     go_test_shards.py check         fail unless every test runs in a shard
 """
 

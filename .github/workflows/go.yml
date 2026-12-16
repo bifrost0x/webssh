@@ -2,7 +2,8 @@ name: Go
 
 # Gates for the Go backend. Pull requests and release runs
 # reach them through the required job all-tests of tests.yml, which calls
-# this workflow as its job go-gates: a red Go job turns all-tests red.
+# this workflow as its job go-gates: a red Go job turns all-tests red. The
+# two slowest test shards run there as the job go-slow-tests.
 # Pushes to `main` and version tags reach them through docker-publish.yml,
 # which calls tests.yml. go-cache.yml saves the build cache for pushes to
 # `main`.
@@ -35,8 +36,9 @@ env:
   GO_CACHE_PREFIX: go-linux-amd64-
 
 jobs:
-  # Static checks of the module. The tests run in the shards of the job
-  # test; this job also proves that the shards cover every test.
+  # Static checks of the module and the short tests that do not fit into a
+  # shard. The other tests run in the shards of the job test; this job also
+  # proves that the shards cover every test.
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -130,184 +132,24 @@ jobs:
           go build -trimpath -o "$RUNNER_TEMP/webssh" -ldflags "-X github.com/bifrost0x/webssh/internal/buildinfo.version=3.4.0 -X github.com/bifrost0x/webssh/internal/buildinfo.revision=$GITHUB_SHA" ./cmd/webssh
           test "$("$RUNNER_TEMP/webssh" version)" = "3.4.0 (${GITHUB_SHA:0:7})"
 
-  # The Go tests, split into shards by scripts/go_test_shards.py: the race
-  # detector over every package, the slow ones split by test, and the
-  # SIGKILL crash tests of the migration, the memory test and the realtime
-  # load test without it (the script explains why). Includes the
-  # architecture tests: package map, import rules, file sizes, package
-  # names and the module allowlist.
-  test:
-    name: test (${{ matrix.shard }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        shard:
-          - packages
-          - webssh
-          - legacy
-          - crash
-          - realtime-load
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
+      # The tests below need an idle runner, its kernel or a real SSH server.
+      # Each runs also when an earlier step failed, so every result shows.
 
-      - name: Set up Go
-        id: setup-go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-
-      - name: Restore Go caches
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.GO_CACHE_PATHS }}
-          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}
-          restore-keys: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-
-
-      - name: Stage static assets for embedding
-        run: scripts/stage-webassets.sh
-
-      - name: Test shard ${{ matrix.shard }}
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: python3 scripts/go_test_shards.py run "$SHARD"
-
-  security:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-
-      - name: Stage static assets for embedding
-        run: scripts/stage-webassets.sh
-
-      # Tools are installed by exact version through the Go checksum
-      # database and never enter go.mod (ADR 0004).
-      - name: Install pinned security scanners
-        run: |
-          go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"
-          go install "github.com/securego/gosec/v2/cmd/gosec@$GOSEC_VERSION"
-
-      # Architecture-specific code is only reachable for its own target.
-      - name: Govulncheck
-        run: |
-          for target in linux/amd64 linux/arm64; do
-            echo "govulncheck for $target"
-            # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
-            GOOS="${target%/*}" GOARCH="${target#*/}" govulncheck $GO_PACKAGES
-          done
-
-      - name: Gosec
-        run: |
-          # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
-          gosec -quiet $GO_PACKAGES
-
-  # third_party/go-smb2 is a patched fork of go-smb2 v2 in its own module
-  # (third_party/README.md). Its packages are outside GO_PACKAGES, so its
-  # own suite runs here, including the tests of the local patch. The
-  # integration tests skip without client_conf.json. Vulnerabilities in the
-  # v2 module path are also tracked by hand: the vulnerability database
-  # lists GO-2026-5051 for the v1 path only.
-  smb-fork:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: third_party/go-smb2
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-
-      - name: Verify go.mod and go.sum are tidy
-        run: |
-          go mod tidy -diff
-          go mod verify
-
-      - name: Check formatting
-        run: |
-          unformatted="$(gofmt -l .)"
-          if [ -n "$unformatted" ]; then
-            echo "Files need gofmt:"
-            echo "$unformatted"
-            exit 1
-          fi
-
-      - name: Vet
-        run: go vet ./...
-
-      - name: Install pinned analyzers
-        run: |
-          go install "honnef.co/go/tools/cmd/staticcheck@$STATICCHECK_VERSION"
-          go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"
-          go install "github.com/securego/gosec/v2/cmd/gosec@$GOSEC_VERSION"
-
-      - name: Staticcheck
-        run: staticcheck ./...
-
-      - name: Govulncheck
-        run: |
-          for target in linux/amd64 linux/arm64; do
-            echo "govulncheck for $target"
-            GOOS="${target%/*}" GOARCH="${target#*/}" govulncheck ./...
-          done
-
-      # G115 (integer conversion) is left out: its findings are the fixed
-      # field widths of the SMB2, NTLM and DCE/RPC wire formats, and the
-      # decoders check offsets and lengths against the buffer before they
-      # convert them. The other findings are annotated where they occur.
-      - name: Gosec
-        run: gosec -quiet -exclude=G115 ./...
-
-      - name: Test with race detector
-        run: go test -race -count=1 ./...
-
-  # Tests that need the kernel or a real SSH server of the runner. Each runs
-  # also when an earlier one failed, so every result shows.
-  system:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
+      # 500 sessions on one runner, so nothing else may run beside it.
+      - name: Realtime load test
+        if: ${{ !cancelled() }}
+        run: python3 scripts/go_test_shards.py run realtime-load
 
       # The kernel-facing route tests of internal/netpolicy in an own network
       # namespace (tailnet routes, blackhole and prohibit routes, rule 5270),
       # as an unprivileged user; the lab variant needs the test lab and runs
       # there.
       - name: Build an image with iproute2
+        if: ${{ !cancelled() }}
         run: printf 'FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc\nRUN apk add --no-cache iproute2\n' | docker build -t webssh-netns-tools -
 
       - name: Route tests in a crafted namespace
+        if: ${{ !cancelled() }}
         env:
           NETNS_TOOLS_IMAGE: webssh-netns-tools
         run: internal/netpolicy/testdata/netns-test.sh crafted
@@ -345,3 +187,147 @@ jobs:
       - name: Detached steps on BusyBox and dash hosts
         if: ${{ !cancelled() }}
         run: tests/lab/detached-steps.sh
+
+  # The Go tests, split into shards by scripts/go_test_shards.py: the race
+  # detector over every package, the slow ones split by test, and the
+  # SIGKILL crash tests of the migration and the memory test without it (the
+  # script explains why). Includes the architecture tests: package map,
+  # import rules, file sizes, package names and the module allowlist. The
+  # shard realtime-load is a step of the job checks; the slow shards legacy
+  # and crash run in the job go-slow-tests of tests.yml.
+  test:
+    name: test (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - packages
+          - webssh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        id: setup-go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Restore Go caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.GO_CACHE_PATHS }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}
+          restore-keys: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-
+
+      - name: Stage static assets for embedding
+        run: scripts/stage-webassets.sh
+
+      - name: Test shard ${{ matrix.shard }}
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python3 scripts/go_test_shards.py run "$SHARD"
+
+  # The security scanners of the module, and every gate of the SMB fork.
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Stage static assets for embedding
+        run: scripts/stage-webassets.sh
+
+      # Tools are installed by exact version through the Go checksum
+      # database and never enter go.mod (ADR 0004).
+      - name: Install pinned security scanners
+        run: |
+          go install "honnef.co/go/tools/cmd/staticcheck@$STATICCHECK_VERSION"
+          go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"
+          go install "github.com/securego/gosec/v2/cmd/gosec@$GOSEC_VERSION"
+
+      # Architecture-specific code is only reachable for its own target.
+      - name: Govulncheck
+        run: |
+          for target in linux/amd64 linux/arm64; do
+            echo "govulncheck for $target"
+            # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
+            GOOS="${target%/*}" GOARCH="${target#*/}" govulncheck $GO_PACKAGES
+          done
+
+      - name: Gosec
+        run: |
+          # shellcheck disable=SC2086 # GO_PACKAGES is a list of package patterns, split on purpose
+          gosec -quiet $GO_PACKAGES
+
+      # third_party/go-smb2 is a patched fork of go-smb2 v2 in its own module
+      # (third_party/README.md). Its packages are outside GO_PACKAGES, so its
+      # own suite runs here, including the tests of the local patch; it needs
+      # the same scanners. The integration tests skip without
+      # client_conf.json. Vulnerabilities in the v2 module path are also
+      # tracked by hand: the vulnerability database lists GO-2026-5051 for the
+      # v1 path only.
+      - name: "SMB fork: verify go.mod and go.sum are tidy"
+        if: ${{ !cancelled() }}
+        working-directory: third_party/go-smb2
+        run: |
+          go mod tidy -diff
+          go mod verify
+
+      - name: "SMB fork: check formatting"
+        if: ${{ !cancelled() }}
+        working-directory: third_party/go-smb2
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: "SMB fork: vet"
+        if: ${{ !cancelled() }}
+        working-directory: third_party/go-smb2
+        run: go vet ./...
+
+      - name: "SMB fork: staticcheck"
+        if: ${{ !cancelled() }}
+        working-directory: third_party/go-smb2
+        run: staticcheck ./...
+
+      - name: "SMB fork: govulncheck"
+        if: ${{ !cancelled() }}
+        working-directory: third_party/go-smb2
+        run: |
+          for target in linux/amd64 linux/arm64; do
+            echo "govulncheck for $target"
+            GOOS="${target%/*}" GOARCH="${target#*/}" govulncheck ./...
+          done
+
+      # G115 (integer conversion) is left out: its findings are the fixed
+      # field widths of the SMB2, NTLM and DCE/RPC wire formats, and the
+      # decoders check offsets and lengths against the buffer before they
+      # convert them. The other findings are annotated where they occur.
+      - name: "SMB fork: gosec"
+        if: ${{ !cancelled() }}
+        working-directory: third_party/go-smb2
+        run: gosec -quiet -exclude=G115 ./...
+
+      - name: "SMB fork: test with race detector"
+        if: ${{ !cancelled() }}
+        working-directory: third_party/go-smb2
+        run: go test -race -count=1 ./...

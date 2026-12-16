@@ -82,10 +82,10 @@ their lane, which run one after another on one worker.
 node scripts/run-e2e-ci-parallel.js --group=1/1 --lanes=4
 # while developing: one journey per core area
 npm run test:e2e:smoke
-# CI: six groups of four lanes; together they are the full suite
-node scripts/run-e2e-ci-parallel.js --group=3/6 --lanes=4
+# CI: eight groups of four lanes; together they are the full suite
+node scripts/run-e2e-ci-parallel.js --group=3/8 --lanes=4
 # one partition of the CI split on its own
-npm run test:e2e:ci -- --shard=9/24
+npm run test:e2e:ci -- --shard=9/32
 ```
 
 The split assigns single tests, weighted by `timing-baseline.json`;

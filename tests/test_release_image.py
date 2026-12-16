@@ -1,6 +1,7 @@
 """Release promotion must preserve the tested, scanned image identity."""
 
 from copy import deepcopy
+import hashlib
 import json
 import subprocess
 from types import SimpleNamespace
@@ -31,6 +32,8 @@ INDEX = {
                          'vnd.docker.reference.digest': ARM64}},
     ],
 }
+LATEST_RAW = json.dumps({**INDEX, 'annotations': {'org.opencontainers.image.title': 'WebSSH'}})
+LATEST = 'sha256:' + hashlib.sha256(LATEST_RAW.encode()).hexdigest()
 
 
 class Registry:
@@ -40,6 +43,10 @@ class Registry:
         self.revisions = {'amd64': REVISION, 'arm64': REVISION}
         self.published_digest = DIGEST
         self.main_revision = REVISION
+        self.latest_manifests = None
+
+    def writes(self):
+        return [call for call in self.calls if call[3] == 'create' and '--dry-run' not in call]
 
     def __call__(self, args, **kwargs):
         self.calls.append(args)
@@ -49,6 +56,10 @@ class Registry:
             assert args[3:] == ['origin', 'refs/heads/main']
             return SimpleNamespace(stdout=self.main_revision + '\trefs/heads/main\n')
         assert args[:3] == ['docker', 'buildx', 'imagetools']
+        if '--dry-run' in args:
+            return SimpleNamespace(stdout=json.dumps({
+                **self.index, 'manifests': self.latest_manifests or self.index['manifests'],
+                'annotations': {'org.opencontainers.image.title': 'WebSSH'}}) + '\n')
         if args[3] == 'create':
             return SimpleNamespace(stdout='')
         reference = args[-1]
@@ -57,6 +68,8 @@ class Registry:
         template = args[args.index('--format') + 1]
         if template == '{{.Manifest.Digest}}':
             digest = DIGEST if '@' in reference else self.published_digest
+            if reference == IMAGE + ':latest' and digest == DIGEST:
+                digest = LATEST
             return SimpleNamespace(stdout=digest + '\n')
         assert template == '{{json .Image}}'
         arch = 'amd64' if reference.endswith(AMD64) else 'arm64'
@@ -75,7 +88,7 @@ class PublishedRegistry(Registry):
         self.created = False
 
     def __call__(self, args, **kwargs):
-        if args[:4] == ['docker', 'buildx', 'imagetools', 'create']:
+        if args[:4] == ['docker', 'buildx', 'imagetools', 'create'] and '--dry-run' not in args:
             self.created = True
         if (args[:4] == ['docker', 'buildx', 'imagetools', 'inspect'] and '@' not in args[-1]
                 and not self.created and args[-1].endswith(':2.4.0')):
@@ -128,16 +141,34 @@ class ReleaseImageTest(ToolTestCase):
     def test_promotion_copies_one_complete_index_without_rebuilding(self):
         registry = Registry()
         tags = [IMAGE + ':2.4.0', IMAGE + ':2.4', IMAGE + ':latest']
-        evidence = promote(IMAGE, DIGEST, REVISION, tags, runner=registry)
-        create = [call for call in registry.calls if call[3] == 'create']
-        assert len(create) == 1
-        assert create[0][-1] == IMAGE + '@' + DIGEST
-        assert all(tag in create[0] for tag in tags)
+        evidence = promote(IMAGE, DIGEST, REVISION, tags, attested_latest=LATEST, runner=registry)
+        copy, latest = registry.writes()
+        assert copy[4:] == ['--tag', tags[0], '--tag', tags[1], IMAGE + '@' + DIGEST]
+        assert latest[4:] == ['--tag', tags[2], '--annotation',
+                              'index:org.opencontainers.image.title=WebSSH', IMAGE + '@' + DIGEST]
+        assert evidence['latest_digest'] == LATEST
         assert evidence['digest'] == DIGEST
         assert evidence['revision'] == REVISION
         assert evidence['platforms'] == {'linux/amd64': AMD64, 'linux/arm64': ARM64}
         assert evidence['tags'] == tags
         assert all(call[:3] == ['docker', 'buildx', 'imagetools'] for call in registry.calls)
+
+    def test_latest_is_only_written_as_the_attested_index(self):
+        for attested in [None, DIGEST, 'sha256:' + 'f' * 64]:
+            with self.subTest(attested=attested):
+                registry = Registry()
+                with self.assertRaisesRegex(ValueError, 'attested'):
+                    promote(IMAGE, DIGEST, REVISION, [IMAGE + ':main', IMAGE + ':latest'],
+                            attested_latest=attested, runner=registry)
+                assert registry.writes() == []
+
+    def test_the_latest_index_keeps_every_checked_descriptor(self):
+        registry = Registry()
+        registry.latest_manifests = INDEX['manifests'][:-1]
+        with self.assertRaisesRegex(ValueError, 'descriptors'):
+            promote(IMAGE, DIGEST, REVISION, [IMAGE + ':main', IMAGE + ':latest'],
+                    attested_latest=LATEST, runner=registry)
+        assert registry.writes() == []
 
     def test_invalid_candidate_never_reaches_tag_publication(self):
         for change in ['missing-arm', 'duplicate-amd', 'unexpected-os', 'missing-attestation', 'bad-digest']:
@@ -154,14 +185,14 @@ class ReleaseImageTest(ToolTestCase):
                 else:
                     registry.index['manifests'][0]['digest'] = 'latest'
                 with self.assertRaises(ValueError):
-                    promote(IMAGE, DIGEST, REVISION, [IMAGE + ':latest'], runner=registry)
+                    promote(IMAGE, DIGEST, REVISION, [IMAGE + ':latest'], attested_latest=LATEST, runner=registry)
                 assert not any(call[3] == 'create' for call in registry.calls)
 
     def test_both_architectures_must_belong_to_the_verified_commit(self):
         registry = Registry()
         registry.revisions['arm64'] = '2' * 40
         with self.assertRaisesRegex(ValueError, 'revision'):
-            promote(IMAGE, DIGEST, REVISION, [IMAGE + ':latest'], runner=registry)
+            promote(IMAGE, DIGEST, REVISION, [IMAGE + ':latest'], attested_latest=LATEST, runner=registry)
         assert not any(call[3] == 'create' for call in registry.calls)
 
     def test_tags_are_bounded_and_stay_in_the_candidate_repository(self):
@@ -176,7 +207,7 @@ class ReleaseImageTest(ToolTestCase):
         registry = Registry()
         registry.published_digest = 'sha256:' + 'f' * 64
         with self.assertRaisesRegex(ValueError, 'digest'):
-            promote(IMAGE, DIGEST, REVISION, [IMAGE + ':latest'], runner=registry)
+            promote(IMAGE, DIGEST, REVISION, [IMAGE + ':latest'], attested_latest=LATEST, runner=registry)
 
     def test_inspection_is_read_only_and_records_both_child_digests(self):
         registry = Registry()
@@ -213,12 +244,14 @@ class ReleaseImageTest(ToolTestCase):
     def test_a_release_tag_naming_another_image_is_never_moved(self):
         registry = PublishedRegistry('sha256:' + 'f' * 64)
         with self.assertRaisesRegex(ValueError, 'already names another image'):
-            promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0', IMAGE + ':2.4', IMAGE + ':latest'], runner=registry)
+            promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0', IMAGE + ':2.4', IMAGE + ':latest'],
+                    attested_latest=LATEST, runner=registry)
         assert not registry.created
 
     def test_a_rerun_of_the_same_release_may_write_its_tags_again(self):
         registry = PublishedRegistry(DIGEST)
-        promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0', IMAGE + ':latest'], runner=registry)
+        promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4.0', IMAGE + ':latest'],
+                    attested_latest=LATEST, runner=registry)
         assert registry.created
 
     def test_a_new_release_tag_is_written(self):
@@ -250,7 +283,8 @@ class ReleaseImageTest(ToolTestCase):
 
     def test_rolling_tags_move_without_the_release_check(self):
         registry = PublishedRegistry('sha256:' + 'f' * 64)
-        promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4', IMAGE + ':latest'], runner=registry)
+        promote(IMAGE, DIGEST, REVISION, [IMAGE + ':2.4', IMAGE + ':latest'],
+                    attested_latest=LATEST, runner=registry)
         assert registry.created
 
     def test_native_platform_evidence_binds_full_index_child_commit_and_attempt(self):
@@ -270,7 +304,8 @@ class ReleaseImageTest(ToolTestCase):
         combined = release_image.assemble(IMAGE, REVISION, evidence, '123', '2', runner=registry)
         assert combined['digest'] == DIGEST
         assert combined['platforms'] == {'linux/amd64': AMD64, 'linux/arm64': ARM64}
-        creates = [call for call in registry.calls if call[3] == 'create']
+        assert combined['latest_digest'] == release_image.latest_digest(combined, runner=registry)
+        creates = registry.writes()
         assert creates == [[
             'docker', 'buildx', 'imagetools', 'create', '--tag', IMAGE + ':candidate-123-2',
             *[item['immutable_ref'] for item in evidence],

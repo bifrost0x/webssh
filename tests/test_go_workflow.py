@@ -48,11 +48,11 @@ def _covered(directory, patterns):
     return False
 
 
-# The test shards of go.yml (scripts/go_test_shards.py).
+# The test shards of go.yml and tests.yml (scripts/go_test_shards.py).
 
 
-def _job(name):
-    text = GO_WORKFLOW.read_text(encoding='utf-8')
+def _job(name, workflow=GO_WORKFLOW):
+    text = workflow.read_text(encoding='utf-8')
     jobs = re.split(r'\n  (?=[a-z][a-z0-9-]*:\n)', '\n' + text.split('\njobs:\n', 1)[1])
     return next(job for job in jobs if job.startswith(f'{name}:\n'))
 
@@ -95,20 +95,31 @@ class GoWorkflowTest(ToolTestCase):
             assert [tuple(line.split()) for line in vet] == [shards.PATTERNS['e2e']], workflow.name
 
     def test_every_shard_runs_in_the_matrix_and_none_is_skipped(self):
-        job = _job('test')
-        matrix = re.search(r'\n        shard:\n((?:          - [\w-]+\n)+)', job)
-        assert matrix, 'the test job needs a matrix of shards'
-        assert re.findall(r'- ([\w-]+)', matrix.group(1)) == list(shards.SHARDS)
-        assert 'fail-fast: false' in job
-        assert 'python3 scripts/go_test_shards.py run "$SHARD"' in job
-        # A skipped or tolerated job would leave go-gates, and with it
-        # all-tests, green without its tests.
-        assert '\n    if:' not in job and 'continue-on-error' not in job
+        names = []
+        for job in (_job('test'), _job('go-slow-tests', GO_WORKFLOW.with_name('tests.yml'))):
+            matrix = re.search(r'\n        shard:\n((?:          - [\w-]+\n)+)', job)
+            assert matrix, 'the test job needs a matrix of shards'
+            names += re.findall(r'- ([\w-]+)', matrix.group(1))
+            assert 'fail-fast: false' in job
+            assert 'python3 scripts/go_test_shards.py run "$SHARD"' in job
+            assert 'continue-on-error' not in job
+        # The load test is a step of the checks job.
+        assert sorted([*names, 'realtime-load']) == sorted(shards.SHARDS)
+        # A skipped job would leave go-gates, and with it all-tests, green
+        # without its tests. all-tests itself requires go-slow-tests.
+        assert '\n    if:' not in _job('test')
 
     def test_the_checks_job_proves_the_coverage_and_no_job_tests_outside_the_shards(self):
-        assert 'python3 scripts/go_test_shards.py check' in _job('checks')
+        checks = _job('checks')
+        assert 'python3 scripts/go_test_shards.py check' in checks
+        # The load test is the one shard outside the matrix.
+        assert 'python3 scripts/go_test_shards.py run realtime-load' in checks
+        # -c only builds the bind mount tests, which then run as root; the SMB
+        # fork is a module of its own.
         for name in ('checks', 'security', 'test'):
-            assert 'go test' not in _job(name), name
+            for line in _job(name).splitlines():
+                if 'go test' in line:
+                    assert 'go test -c ' in line or line.strip() == 'run: go test -race -count=1 ./...', line
 
     def test_a_complete_plan_has_no_problems(self):
         assert shards.coverage_problems(*_complete()) == []

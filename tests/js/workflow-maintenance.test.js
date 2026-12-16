@@ -79,18 +79,37 @@ test('the Go cache workflow only builds, with the environment of the Go workflow
         assert.ok(go.env[name], name);
     }
     const key = "${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}";
+    const e2eKey = "go-e2e-linux-amd64-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}";
     const cacheSteps = definition => Object.values(definition.jobs).flatMap(steps)
         .filter(entry => (entry.uses || '').startsWith('actions/cache/'));
     assert.ok(cacheSteps(go).length > 0);
-    for (const entry of [...cacheSteps(go), ...cacheSteps(cache)]) assert.equal(entry.with.key, key);
+    const own = definition => ({jobs: {only: definition}});
+    const tests = workflow('tests.yml');
+    const {'go-slow-tests': slow, ...others} = tests.jobs;
+    for (const entry of [...cacheSteps(go), ...cacheSteps(own(slow)), ...cacheSteps(own(cache.jobs.save))]) assert.equal(entry.with.key, key);
+    for (const [name, value] of Object.entries(slow.env)) assert.equal(value, go.env[name], name);
+    assert.deepEqual(steps(slow), steps(go.jobs.test));
+    // The browser jobs restore what save-e2e builds.
+    const e2e = [...cacheSteps({jobs: others}), ...cacheSteps(own(cache.jobs['save-e2e']))];
+    assert.equal(e2e.length, 4);
+    for (const entry of e2e) {
+        assert.equal(entry.with.key, e2eKey);
+        assert.equal(entry.with.path.replace('${{ env.GO_CACHE_PATHS }}', cache.env.GO_CACHE_PATHS).trim(), cache.env.GO_CACHE_PATHS.trim());
+    }
     const saves = definition => cacheSteps(definition).filter(entry => entry.uses.startsWith('actions/cache/save@')).length;
-    assert.equal(saves(cache), 1);
+    assert.equal(saves(cache), 2);
+    assert.equal(saves(tests), 0);
     assert.equal(saves(go), 0);
 });
 
 test('the SMB fork runs the security scanners of its module', () => {
-    const fork = job(workflow('go.yml'), 'smb-fork');
-    assert.equal(fork.defaults.run['working-directory'], 'third_party/go-smb2');
+    const fork = job(workflow('go.yml'), 'security');
+    const own = steps(fork).filter(entry => (entry.name || '').startsWith('SMB fork: '));
+    assert.equal(own.length, 7);
+    for (const entry of own) {
+        assert.equal(entry['working-directory'], 'third_party/go-smb2', entry.name);
+        assert.equal(entry.if, '${{ !cancelled() }}', entry.name);
+    }
     const shell = scripts(fork);
     for (const fragment of [
         'go install "github.com/securego/gosec/v2/cmd/gosec@$GOSEC_VERSION"',
@@ -100,7 +119,7 @@ test('the SMB fork runs the security scanners of its module', () => {
     ]) assert.ok(shell.includes(fragment), fragment);
     // Only the integer-conversion rule is left out; every other finding
     // needs a reasoned annotation in the fork.
-    assert.equal(step(fork, 'Gosec').run.trim(), 'gosec -quiet -exclude=G115 ./...');
+    assert.equal(step(fork, 'SMB fork: gosec').run.trim(), 'gosec -quiet -exclude=G115 ./...');
 });
 
 test('scanner fallbacks use the pinned image of the same release', () => {

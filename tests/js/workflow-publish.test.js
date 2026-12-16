@@ -185,7 +185,7 @@ test('each native candidate is built once, verified and handed over by digest', 
     assert.equal(step(candidate, 'Scan exact native debug candidate').with['image-ref'], '${{ env.DEBUG_REF }}');
 });
 
-test('the publication queues releases, attests both indexes and then promotes', () => {
+test('the publication queues releases, attests every index and then promotes', () => {
     const publisher = job(publish, 'build-and-push');
     assert.deepEqual(publisher.permissions, {
         contents: 'read', packages: 'write', 'id-token': 'write', attestations: 'write',
@@ -196,7 +196,7 @@ test('the publication queues releases, attests both indexes and then promotes', 
     const names = steps(publisher).map(entry => entry.name);
     const promoteAt = names.indexOf('Promote the verified index without rebuilding');
     const attestations = stepsUsing(publisher, 'actions/attest-build-provenance');
-    assert.deepEqual(attestations.map(entry => entry.with), ['IMAGE_DIGEST', 'DEBUG_DIGEST'].map(digest => ({
+    assert.deepEqual(attestations.map(entry => entry.with), ['IMAGE_DIGEST', 'LATEST_DIGEST', 'DEBUG_DIGEST'].map(digest => ({
         'subject-name': '${{ env.IMAGE_REF }}',
         'subject-digest': `\${{ env.${digest} }}`,
         'push-to-registry': false,
@@ -216,7 +216,7 @@ test('the publication queues releases, attests both indexes and then promotes', 
         'python scripts/release_image.py promote',
         'if [ "$GITHUB_REF" = "refs/heads/main" ]; then',
         'promotion_args+=(--require-current-main)',
-        '--digest "$IMAGE_DIGEST"', '--tags-file release-tags.txt',
+        '--digest "$IMAGE_DIGEST"', '--latest-digest "$LATEST_DIGEST"', '--tags-file release-tags.txt',
         '--digest "$DEBUG_DIGEST"', '--tags-file debug-tags.txt',
     ]) assert.ok(promote.run.includes(fragment), fragment);
     assert.equal(promote.run.split('"${promotion_args[@]}"').length - 1, 2);
