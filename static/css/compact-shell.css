@@ -279,6 +279,17 @@ html[data-form="laptop"] body.webssh-shell #workspaceStatusTransfers > span:nth-
 html[data-form="laptop"] body.webssh-shell #workspaceStatusTransferCount { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--ws2-panel); color: var(--ws2-text); font-size: 11px; line-height: 16px; text-align: center; }
 html[data-form="laptop"] body.webssh-shell .workspace-layout-picker > summary > span:nth-child(n + 2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* A low window (a small laptop with enlarged text) has no height for the full rail. */
+@media (max-height: 560px) {
+    html[data-form="laptop"] body.webssh-shell .header-content { gap: 2px; padding: 4px 0; }
+    html[data-form="laptop"] body.webssh-shell .header-title-row { height: 34px; }
+    html[data-form="laptop"] body.webssh-shell .header-buttons { gap: 2px; }
+    html[data-form="laptop"] body.webssh-shell .global-navigation { gap: 0; }
+    html[data-form="laptop"] body.webssh-shell .global-nav-item { flex-basis: 34px; height: 34px; min-height: 34px; }
+    html[data-form="laptop"] body.webssh-shell :is(.shell-search-button, .shell-connect-button, .account-btn-header, #workspaceStatusTransfers) { height: 34px; min-height: 34px; }
+    html[data-form="laptop"] body.webssh-shell .workspace-status-bar { bottom: 112px; height: 34px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html[data-form="phone"] body.webssh-ui .workspace.layout-mobile .context-workspace { transition: none; animation: none; }
     .mobile-session-summary[data-state="connecting"] .mobile-session-status { animation: none; }
