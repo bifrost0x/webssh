@@ -127,18 +127,21 @@ test('container chips and rows fit a phone and can be pressed with a finger', as
     await openOverview(page, {width: 390});
     const card = page.locator('.od-host[data-host-id="pve"]');
     await expect(card.locator('.od-app-more')).toHaveText(/^\+\d+$/);
-    const sizes = await card.evaluate(element => {
-        const bounds = element.getBoundingClientRect();
-        return [...element.querySelectorAll('.od-guest:not([hidden]) button, .od-app-more:not([hidden])')].map(item => {
-            const box = item.getBoundingClientRect();
-            return {height: box.height, inside: box.left >= bounds.left && box.right <= bounds.right};
+    // New data draws the card again; a card that was just replaced has no size.
+    await expect(async () => {
+        const sizes = await card.evaluate(element => {
+            const bounds = element.getBoundingClientRect();
+            return [...element.querySelectorAll('.od-guest:not([hidden]) button, .od-app-more:not([hidden])')].map(item => {
+                const box = item.getBoundingClientRect();
+                return {height: box.height, inside: box.left >= bounds.left && box.right <= bounds.right};
+            });
         });
-    });
-    expect(sizes.length).toBeGreaterThan(2);
-    for (const size of sizes) {
-        expect(size.inside).toBe(true);
-        expect(size.height).toBeGreaterThanOrEqual(40);
-    }
+        expect(sizes.length).toBeGreaterThan(2);
+        for (const size of sizes) {
+            expect(size.inside).toBe(true);
+            expect(size.height).toBeGreaterThanOrEqual(40);
+        }
+    }).toPass({timeout: 5000});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
