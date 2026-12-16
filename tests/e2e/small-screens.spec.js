@@ -62,6 +62,20 @@ test.describe('phone', () => {
         expect(await overflow(page)).toBe(0);
     });
 
+    test('Files of a host without a session asks for the sign-in of that host', async ({page}) => {
+        await login(page, 'e2e_admin', {workspace: false, startPage: true});
+        await seedHosts(page);
+        // The host list of Files is still loading and must not be needed.
+        await page.evaluate(() => {
+            const emit = socket.emit;
+            socket.emit = function (event, ...rest) { return event === 'list_profiles' ? socket : emit.call(this, event, ...rest); };
+        });
+        await page.getByRole('button', {name: 'Details of Docker'}).tap();
+        await page.locator('#compactHost').getByRole('button', {name: 'Files Docker'}).tap();
+        await expect(page.locator('#connectionModal')).toBeVisible();
+        await expect(page.locator('#connectionModal')).toContainText('ops@docker.example');
+    });
+
     test('the hosts are listed with the classic Overview as well', async ({page}) => {
         const layout = async value => {
             const response = await page.request.post('/api/account/preferences', {data: {overview_layout: value}, headers: {'X-CSRFToken': await csrfToken(page)}});

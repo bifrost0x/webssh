@@ -76,6 +76,35 @@ test.describe('touch phone', () => {
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('copied-word');
     });
 
+    test('the characters of the key row go into the command being written', async ({page}) => {
+        await openSession(page);
+        await page.locator('#mobileCommandToggle').tap();
+        const input = page.locator('#mobileInput');
+        await expect(input).toBeFocused();
+        await page.keyboard.type('cat ');
+        await key(page, '/').tap();
+        await page.keyboard.type('etc/hosts');
+        await expect(input).toHaveValue('cat /etc/hosts');
+        // They replace the selection and leave the cursor behind them.
+        await input.evaluate(element => element.setSelectionRange(0, 3));
+        await key(page, '~').tap();
+        await key(page, '-').tap();
+        await expect(input).toHaveValue('~- /etc/hosts');
+        expect(await takeInput(page)).toBe('');
+        await page.locator('#mobileSendBtn').tap();
+        await expect.poll(() => takeInput(page)).toBe('~- /etc/hosts\r');
+        // Ctrl still makes a control character of it, and a focused terminal gets the key itself.
+        await input.fill('draft');
+        await key(page, 'ctrl').tap();
+        await key(page, '/').tap();
+        expect(await takeInput(page)).toBe('\x1f');
+        await expect(input).toHaveValue('draft');
+        await page.locator('.terminal-pane.active .xterm-helper-textarea').focus();
+        await key(page, '|').tap();
+        expect(await takeInput(page)).toBe('|');
+        await expect(input).toHaveValue('draft');
+    });
+
     test('Send with an empty input presses Enter', async ({page}) => {
         await openSession(page);
         await page.locator('#mobileCommandToggle').tap();

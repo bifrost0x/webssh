@@ -87,6 +87,11 @@
             if (armed) disarm();
             // Completion works on the text typed so far.
             if (key === 'tab' && input.value) return sendDraft('\t');
+            // A character belongs to the command being written, unless the terminal itself has the keyboard.
+            if (CHARACTERS.includes(key) && !(ctrl && controlCharacter(key)) && input.getClientRects().length
+                && documentRef.activeElement !== getTerminal()?.textarea) {
+                return input.setRangeText(key, input.selectionStart, input.selectionEnd, 'end');
+            }
             return send(sequence(key, {ctrl, application: getTerminal()?.modes?.applicationCursorKeysMode === true}));
         }
 
