@@ -211,44 +211,49 @@ test('the pinned tool check only reads and covers every checksum-pinned tool', (
     for (const name of named) assert.ok(tracked.includes(`${name}: `), name);
 });
 
-test('the suites with real counterparts run weekly and before releases, nobody starts them', () => {
+test('the suites with real counterparts run for every change, the Windows VM where it matters', () => {
+    // tests.yml calls the lab suites as a required gate (workflow-tests.test.js).
     const acceptance = workflow('acceptance.yml');
-    assert.deepEqual(Object.keys(acceptance.on), ['schedule', 'pull_request', 'workflow_dispatch']);
-    assert.deepEqual(acceptance.on.pull_request.paths, [
-        'docs/releases/**', 'tests/lab/**', 'tests/e2e/acceptance/**', 'tests/e2e/lab/**', 'tests/integration/**',
-        '**/*lab*_test.go', '**/*warpgate*_test.go', '**/*container*_test.go', '.github/workflows/acceptance.yml',
-    ]);
+    assert.deepEqual(Object.keys(acceptance.on), ['workflow_call', 'workflow_dispatch']);
     assert.deepEqual(acceptance.permissions, {});
-    assert.deepEqual(Object.keys(acceptance.jobs), ['acceptance', 'host']);
+    assert.equal(Object.hasOwn(acceptance, 'concurrency'), false);
+    assert.deepEqual(Object.keys(acceptance.jobs), ['browser', 'go', 'host']);
     const windowsRun = workflow('acceptance-windows.yml');
     assert.deepEqual(Object.keys(windowsRun.on), ['schedule', 'pull_request', 'workflow_dispatch']);
     assert.deepEqual(windowsRun.on.pull_request.paths, [
-        'docs/releases/**', 'tests/lab/windows/**', 'tests/lab/compose.yml', 'tests/lab/up.sh',
+        'docs/releases/**', 'internal/files/sftp/**', 'internal/files/smb/**', 'third_party/go-smb2/**',
+        'tests/lab/windows/**', 'tests/lab/compose.yml', 'tests/lab/up.sh',
         '.github/workflows/acceptance-windows.yml',
     ]);
     assert.deepEqual(windowsRun.permissions, {});
     assert.deepEqual(Object.keys(windowsRun.jobs), ['windows']);
-    for (const run of [...Object.values(acceptance.jobs), ...Object.values(windowsRun.jobs)]) {
-        assert.equal(run.if, "github.event_name == 'pull_request' || github.ref == 'refs/heads/main'");
-        assert.deepEqual(run.permissions, {contents: 'read'});
-    }
-    const run = job(acceptance, 'acceptance');
-    inOrder(scripts(run), [
+    const windows = job(windowsRun, 'windows');
+    assert.equal(windows.if, "github.event_name == 'pull_request' || github.ref == 'refs/heads/main'");
+    for (const run of [...Object.values(acceptance.jobs), windows]) assert.deepEqual(run.permissions, {contents: 'read'});
+    for (const run of Object.values(acceptance.jobs)) assert.equal(Object.hasOwn(run, 'if'), false);
+    const browser = job(acceptance, 'browser');
+    inOrder(scripts(browser), [
         'tests/lab/up.sh',
         'tests/e2e/acceptance/playwright.config.js',
         'tests/e2e/lab/playwright.config.js',
+        'test "$lab_status" -eq 0',
+        'test "$acceptance_status" -eq 0',
+        'tests/integration/herdr/run-go-browser.sh',
+        'tests/lab/down.sh',
+    ]);
+    const go = job(acceptance, 'go');
+    inOrder(scripts(go), [
+        'tests/lab/up.sh',
         'go test -tags lab ',
         'netns-test.sh lab',
         'SMB2_CLIENT_CONFIG',
         'go test -tags warpgate ',
         'tests/integration/herdr/run-go-lab.sh',
-        'tests/integration/herdr/run-go-browser.sh',
         'tests/lab/down.sh',
     ]);
-    const windows = job(windowsRun, 'windows');
     inOrder(scripts(windows), ['tests/lab/up.sh --windows', 'TestLabWriteOperations', './internal/files/smb', 'tests/lab/down.sh']);
     assert.equal(step(windows, 'Run the SFTP and SMB tests against Windows').env.WEBSSH_LAB_WINDOWS_REQUIRED, '1');
     inOrder(scripts(job(acceptance, 'host')), ['TestDiskFull', 'TestContainerMigrationMemory']);
-    for (const entry of [run, windows]) assert.equal(step(entry, 'Stop the test lab').if, 'always()');
+    for (const entry of [browser, go, windows]) assert.equal(step(entry, 'Stop the test lab').if, 'always()');
     assert.equal(JSON.stringify([acceptance, windowsRun]).includes('continue-on-error'), false);
 });

@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const {
-    ROOT, YAML, read, workflowNames, workflowText, workflow, allJobs, allSteps, steps,
+    ROOT, YAML, read, workflowNames, workflow, allJobs, allSteps, steps,
 } = require('./support/workflows.js');
 
 // Reviewed revisions; a new action or version is added here deliberately.
@@ -35,8 +35,9 @@ const PINNED_ACTIONS = {
 test('remote actions use a reviewed revision and keep its version comment', () => {
     // The version lives in a comment, so this one check reads the lines.
     let remote = 0;
-    for (const file of workflowNames()) {
-        workflowText(file).split('\n').forEach((line, index) => {
+    const actions = fs.readdirSync(path.join(ROOT, '.github/actions')).map(name => `.github/actions/${name}/action.yml`);
+    for (const file of [...workflowNames().map(name => `.github/workflows/${name}`), ...actions]) {
+        read(file).split('\n').forEach((line, index) => {
             const match = /\buses:\s*([^\s#]+)(?:\s+#\s*(\S+))?/.exec(line);
             if (!match || match[1].startsWith('./')) return;
             const where = `${file}:${index + 1}`;
@@ -51,7 +52,8 @@ test('remote actions use a reviewed revision and keep its version comment', () =
     }
     assert.ok(remote > 0);
     // Every parsed reference was seen by the line check.
-    const parsed = allSteps().filter(({step}) => step.uses && !step.uses.startsWith('./')).length;
+    const parsed = [...allSteps().map(({step}) => step), ...actions.flatMap(file => YAML.parse(read(file)).runs.steps)]
+        .filter(step => step.uses && !step.uses.startsWith('./')).length;
     assert.equal(remote, parsed);
 });
 

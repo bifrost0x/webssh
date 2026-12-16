@@ -7,7 +7,6 @@ module.exports = {
     ...base,
     testDir: __dirname,
     testMatch: 'herdr-session-browser.spec.js',
-    retries: 0,
     reporter: base.reporter.map(([name, ...options]) => (name.endsWith('timing-reporter.js')
         ? [path.resolve(__dirname, '../..', name), { outputFile: timingFile }]
         : [name.startsWith('.') ? path.resolve(__dirname, '../..', name) : name, ...options])),

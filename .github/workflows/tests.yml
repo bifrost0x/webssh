@@ -160,8 +160,8 @@ jobs:
       - name: Run JavaScript unit tests
         run: npm run test:js
 
-      # The acceptance and lab specs run only against a release build and
-      # the test lab; listing them catches import and syntax errors.
+      # Import and syntax errors show here, minutes before acceptance.yml
+      # runs the specs.
       - name: List the acceptance and lab browser specs
         run: |
           npx playwright test --list -c tests/e2e/acceptance/playwright.config.js
@@ -585,8 +585,17 @@ jobs:
       contents: read
     uses: ./.github/workflows/go.yml # zizmor: ignore[self-repository] a job-level call never reads the workspace
 
+  # The suites against real counterparts (acceptance.yml): the test lab,
+  # Warpgate, Herdr and the memory use of the migration.
+  acceptance:
+    needs: [dispatch-integrity, lint]
+    if: needs.dispatch-integrity.outputs.mode == 'full'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/acceptance.yml # zizmor: ignore[self-repository] a job-level call never reads the workspace
+
   all-tests:
-    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, container-upgrade, native-service, go-slow-tests, go-gates]
+    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, container-upgrade, native-service, go-slow-tests, go-gates, acceptance]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

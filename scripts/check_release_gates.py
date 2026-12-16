@@ -7,6 +7,7 @@ import os
 REQUIRED = frozenset({
     'dispatch-integrity', 'lint', 'browser-e2e-shards', 'browser-fonts',
     'container-upgrade', 'native-service', 'go-slow-tests', 'go-gates',
+    'acceptance',
 })
 
 # Jobs that run for every change scope, including documentation-only changes.

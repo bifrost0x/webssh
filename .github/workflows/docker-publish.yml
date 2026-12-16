@@ -85,7 +85,7 @@ jobs:
 
       - name: Extract candidate metadata
         id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        uses: ./.github/actions/image-metadata # zizmor: ignore[self-repository] the checkout above is this commit
         with:
           images: ${{ env.IMAGE_REF }}
           tags: |
@@ -337,7 +337,7 @@ jobs:
 
       - name: Extract metadata (tags, labels)
         id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        uses: ./.github/actions/image-metadata # zizmor: ignore[self-repository] the checkout above is this commit
         with:
           images: ${{ env.IMAGE_REF }}
           tags: |
@@ -350,7 +350,7 @@ jobs:
       # X.Y-debug; the debug image never becomes latest.
       - name: Extract debug metadata (tags)
         id: meta-debug
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        uses: ./.github/actions/image-metadata # zizmor: ignore[self-repository] the checkout above is this commit
         with:
           images: ${{ env.IMAGE_REF }}
           flavor: |

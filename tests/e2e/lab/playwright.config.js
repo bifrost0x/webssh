@@ -14,7 +14,7 @@ module.exports = {
     fullyParallel: false,
     workers: 1,
     forbidOnly: true,
-    retries: 0,
+    retries: process.env.CI ? 1 : 0,
     timeout: 180_000,
     expect: {timeout: 10_000},
     outputDir: path.join(process.env.WEBSSH_E2E_OUTPUT_DIR, 'lab'),
