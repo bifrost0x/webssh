@@ -86,12 +86,15 @@ test('the Go cache workflow only builds, with the environment of the Go workflow
     const own = definition => ({jobs: {only: definition}});
     const tests = workflow('tests.yml');
     const {'go-slow-tests': slow, ...others} = tests.jobs;
+    const {browser, ...lab} = workflow('acceptance.yml').jobs;
+    assert.equal(cacheSteps({jobs: lab}).length, 2);
     for (const entry of [...cacheSteps(go), ...cacheSteps(own(slow)), ...cacheSteps(own(cache.jobs.save))]) assert.equal(entry.with.key, key);
+    for (const entry of cacheSteps({jobs: lab})) assert.equal(entry.with.key, key.replace('${{ env.GO_CACHE_PREFIX }}', go.env.GO_CACHE_PREFIX));
     for (const [name, value] of Object.entries(slow.env)) assert.equal(value, go.env[name], name);
     assert.deepEqual(steps(slow), steps(go.jobs.test));
     // The browser jobs restore what save-e2e builds.
-    const e2e = [...cacheSteps({jobs: others}), ...cacheSteps(own(cache.jobs['save-e2e']))];
-    assert.equal(e2e.length, 4);
+    const e2e = [...cacheSteps({jobs: others}), ...cacheSteps(own(browser)), ...cacheSteps(own(cache.jobs['save-e2e']))];
+    assert.equal(e2e.length, 5);
     for (const entry of e2e) {
         assert.equal(entry.with.key, e2eKey);
         assert.equal(entry.with.path.replace('${{ env.GO_CACHE_PATHS }}', cache.env.GO_CACHE_PATHS).trim(), cache.env.GO_CACHE_PATHS.trim());
@@ -217,7 +220,7 @@ test('the suites with real counterparts run for every change, the Windows VM whe
     assert.deepEqual(Object.keys(acceptance.on), ['workflow_call', 'workflow_dispatch']);
     assert.deepEqual(acceptance.permissions, {});
     assert.equal(Object.hasOwn(acceptance, 'concurrency'), false);
-    assert.deepEqual(Object.keys(acceptance.jobs), ['browser', 'go', 'host']);
+    assert.deepEqual(Object.keys(acceptance.jobs), ['browser', 'lab', 'host']);
     const windowsRun = workflow('acceptance-windows.yml');
     assert.deepEqual(Object.keys(windowsRun.on), ['schedule', 'pull_request', 'workflow_dispatch']);
     assert.deepEqual(windowsRun.on.pull_request.paths, [
@@ -238,22 +241,23 @@ test('the suites with real counterparts run for every change, the Windows VM whe
         'tests/e2e/lab/playwright.config.js',
         'test "$lab_status" -eq 0',
         'test "$acceptance_status" -eq 0',
-        'tests/integration/herdr/run-go-browser.sh',
         'tests/lab/down.sh',
     ]);
-    const go = job(acceptance, 'go');
-    inOrder(scripts(go), [
+    const lab = job(acceptance, 'lab');
+    inOrder(scripts(lab), [
+        'scripts/stage-webassets.sh',
         'tests/lab/up.sh',
         'go test -tags lab ',
         'netns-test.sh lab',
         'SMB2_CLIENT_CONFIG',
         'go test -tags warpgate ',
         'tests/integration/herdr/run-go-lab.sh',
+        'tests/integration/herdr/run-go-browser.sh',
         'tests/lab/down.sh',
     ]);
     inOrder(scripts(windows), ['tests/lab/up.sh --windows', 'TestLabWriteOperations', './internal/files/smb', 'tests/lab/down.sh']);
     assert.equal(step(windows, 'Run the SFTP and SMB tests against Windows').env.WEBSSH_LAB_WINDOWS_REQUIRED, '1');
     inOrder(scripts(job(acceptance, 'host')), ['TestDiskFull', 'TestContainerMigrationMemory']);
-    for (const entry of [browser, go, windows]) assert.equal(step(entry, 'Stop the test lab').if, 'always()');
+    for (const entry of [browser, lab, windows]) assert.equal(step(entry, 'Stop the test lab').if, 'always()');
     assert.equal(JSON.stringify([acceptance, windowsRun]).includes('continue-on-error'), false);
 });

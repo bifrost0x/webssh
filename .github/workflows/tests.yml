@@ -521,8 +521,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 scripts/check_release_promotion.py
 
-  # The slowest Go test shards (scripts/go_test_shards.py) take as long as a
-  # browser group, so they start with them; the other Go gates are in go.yml.
+  # The slowest Go test shard (scripts/go_test_shards.py) takes as long as a
+  # browser group, so it starts with them; the other Go gates are in go.yml.
   go-slow-tests:
     needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
@@ -535,7 +535,6 @@ jobs:
       fail-fast: false
       matrix:
         shard:
-          - legacy
           - crash
     env:
       GOTOOLCHAIN: local
@@ -588,7 +587,7 @@ jobs:
   # The suites against real counterparts (acceptance.yml): the test lab,
   # Warpgate, Herdr and the memory use of the migration.
   acceptance:
-    needs: [dispatch-integrity, lint]
+    needs: dispatch-integrity
     if: needs.dispatch-integrity.outputs.mode == 'full'
     permissions:
       contents: read

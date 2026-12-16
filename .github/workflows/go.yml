@@ -3,7 +3,7 @@ name: Go
 # Gates for the Go backend. Pull requests and release runs
 # reach them through the required job all-tests of tests.yml, which calls
 # this workflow as its job go-gates: a red Go job turns all-tests red. The
-# two slowest test shards run there as the job go-slow-tests.
+# slowest test shard runs there as the job go-slow-tests.
 # Pushes to `main` and version tags reach them through docker-publish.yml,
 # which calls tests.yml. go-cache.yml saves the build cache for pushes to
 # `main`.
@@ -193,8 +193,8 @@ jobs:
   # SIGKILL crash tests of the migration and the memory test without it (the
   # script explains why). Includes the architecture tests: package map,
   # import rules, file sizes, package names and the module allowlist. The
-  # shard realtime-load is a step of the job checks; the slow shards legacy
-  # and crash run in the job go-slow-tests of tests.yml.
+  # shard realtime-load is a step of the job checks; the slowest shard crash
+  # runs in the job go-slow-tests of tests.yml.
   test:
     name: test (${{ matrix.shard }})
     runs-on: ubuntu-24.04
@@ -205,6 +205,7 @@ jobs:
         shard:
           - packages
           - webssh
+          - legacy
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

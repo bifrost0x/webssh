@@ -50,7 +50,7 @@ the split packages with its shard and fails if one is in no shard, or if a
 package that is not split has a test that is built only without the race
 detector. `go.yml`
 runs only as `go-gates` of `tests.yml`, once per pull request, push to `main`
-or version tag, next to the two slowest shards (`go-slow-tests`); `go-cache.yml` saves the Go build caches of the gates and of the
+or version tag, next to the slowest shard (`go-slow-tests`); `go-cache.yml` saves the Go build caches of the gates and of the
 browser jobs for pushes to `main`. The account runs about 20 jobs at once, and
 the browser groups decide when a run ends: add a short check to a job that is
 shorter than a browser group instead of giving it its own job, and let jobs
