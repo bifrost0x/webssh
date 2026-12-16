@@ -107,7 +107,7 @@ html[data-form="laptop"] .webssh-shell[data-theme="werkbank"]:where(:not([data-c
     .shell-search-button .material-icons { font-size:22px; }
     .shell-search-button kbd { margin-left:auto; border:1px solid var(--ws2-border); padding:1px 5px; border-radius:3px; font:inherit; font-size:13px; }
     .webssh-shell .shell-connect-button { display:inline-flex; align-items:center; gap:8px; min-height:36px; white-space:nowrap; }
-    .webssh-shell[data-primary-workspace="workspaces"] .workspace-access-rail { display:flex; position:fixed; top:var(--shell-header-height); bottom:var(--shell-status-height); left:0; width:var(--access-rail); z-index:102; flex-direction:column; align-items:stretch; gap:2px; border-top:1px solid var(--ws2-border); border-right:1px solid var(--ws2-border); background:var(--ws2-surface); }
+    .webssh-shell:is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]) .workspace-access-rail { display:flex; position:fixed; top:var(--shell-header-height); bottom:var(--shell-status-height); left:0; width:var(--access-rail); z-index:102; flex-direction:column; align-items:stretch; gap:2px; border-top:1px solid var(--ws2-border); border-right:1px solid var(--ws2-border); background:var(--ws2-surface); }
     .workspace-access-button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:62px; padding:8px 2px; color:var(--ws2-text-secondary); background:transparent; border:0; text-decoration:none; cursor:pointer; font-size:11px; line-height:1.2; }
     .workspace-access-button .material-icons { font-size:24px; }
     .workspace-access-button > span:not(.material-icons) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -120,11 +120,14 @@ html[data-form="laptop"] .webssh-shell[data-theme="werkbank"]:where(:not([data-c
     .workspace-access-settings { margin-top:auto; }
     /* The host panel reaches up to the header, so tabs and terminals share one left
        edge. All three move on one curve; terminals refit once the width settles. */
-    .webssh-shell[data-primary-workspace="workspaces"] { --access-rail:76px; --shell-status-height:35px; --hosts-edge:var(--access-rail); }
-    .webssh-shell:not(.hosts-collapsed)[data-primary-workspace="workspaces"]:has(.shell-groups:not([hidden])) { --hosts-edge:284px; }
+    .webssh-shell:is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]) { --access-rail:76px; --shell-status-height:35px; --hosts-edge:var(--access-rail); }
+    .webssh-shell:not(.hosts-collapsed):is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]):has(.shell-groups:not([hidden])) { --hosts-edge:284px; }
+    /* Files use the same list; the status bar belongs to the terminals. */
+    .webssh-shell[data-primary-workspace="files"] { --shell-status-height:0px; }
+    .webssh-shell[data-primary-workspace="files"] #primaryWorkspaceSurface { margin-left:var(--hosts-edge); width:auto; transition:margin-left var(--ui-slide); }
     .webssh-shell[data-primary-workspace="workspaces"] :is(.main-content,.session-tabs-row) { margin-left:var(--hosts-edge); width:auto; transition:margin-left var(--ui-slide); }
-    .webssh-shell[data-primary-workspace="workspaces"] .shell-groups { position:fixed; top:var(--shell-header-height); bottom:var(--shell-status-height); left:var(--access-rail); width:208px; gap:8px; padding:0 8px 12px; background:var(--ws2-surface); border-top:1px solid var(--ws2-border); border-right:1px solid var(--ws2-border); z-index:101; transition:translate var(--ui-slide),visibility var(--ui-slide); }
-    .webssh-shell[data-primary-workspace="workspaces"].hosts-collapsed .shell-groups { visibility:hidden; translate:-100% 0; }
+    .webssh-shell:is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]) .shell-groups { position:fixed; top:var(--shell-header-height); bottom:var(--shell-status-height); left:var(--access-rail); width:208px; gap:8px; padding:0 8px 12px; background:var(--ws2-surface); border-top:1px solid var(--ws2-border); border-right:1px solid var(--ws2-border); z-index:101; transition:translate var(--ui-slide),visibility var(--ui-slide); }
+    .webssh-shell:is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]).hosts-collapsed .shell-groups { visibility:hidden; translate:-100% 0; }
     .webssh-shell .shell-groups-heading { flex:0 0 43px; flex-wrap:nowrap; margin-inline:-8px; border-bottom:1px solid var(--ws2-border); }
     /* The button beside the panel already says Hosts; the strip belongs to the grouping. */
     .webssh-shell .shell-groups-heading > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
@@ -181,7 +184,7 @@ html[data-form="laptop"] .webssh-shell[data-theme="werkbank"]:where(:not([data-c
 @media (pointer:coarse) { .webssh-ui :is(.btn,.form-control) { min-height:44px; } }
 @media (prefers-reduced-motion:reduce) {
     .webssh-ui :is(.btn, .global-nav-item, .context-workspace-tab) { transition: none; }
-    .webssh-shell[data-primary-workspace="workspaces"] :is(.main-content, .session-tabs-row, .shell-groups, #shellGroups),
+    .webssh-shell:is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]) :is(.main-content, .session-tabs-row, .shell-groups, #shellGroups, #primaryWorkspaceSurface),
     .webssh-ui .workspace-access-button::before { transition: none; }
 }
 

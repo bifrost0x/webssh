@@ -4757,8 +4757,8 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-line-numbers 
     display: none !important;
 }
 
-/* A container starts its own shell: startup commands and tmux do not apply. */
-#connectionForm.connection-for-guest :is(.post-connect-config, .form-group:has(> .checkbox-label > #useTmuxCheck)) {
+/* A container starts its own shell and files need none: startup commands and tmux do not apply. */
+#connectionForm:is(.connection-for-guest, .connection-for-files) :is(.post-connect-config, .form-group:has(> .checkbox-label > #useTmuxCheck)) {
     display: none !important;
 }
 

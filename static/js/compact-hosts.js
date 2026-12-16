@@ -92,8 +92,11 @@
             const row = node('li', 'compact-row');
             row.dataset.hostId = host.id;
             row.toggleAttribute('data-active', Boolean(host.sessionId) && host.sessionId === sessionManager.getWorkspaceSession());
-            const action = host.sessionId ? tw('open', 'Open') : t('connection.actionConnect', 'Connect');
-            const open = button('compact-row-main', `host:${host.id}`, () => connect(host), `${action} ${host.name}, ${host.destination}`);
+            // Beside the files of a tablet a host opens its files.
+            const inFiles = win.FormFactor?.current() === 'tablet' && win.primaryWorkspaceController?.getActiveView() === 'files';
+            const action = inFiles ? t('workspaceContext.files', 'Files')
+                : host.sessionId ? tw('open', 'Open') : t('connection.actionConnect', 'Connect');
+            const open = button('compact-row-main', `host:${host.id}`, () => (inFiles ? openFiles(host) : connect(host)), `${action} ${host.name}, ${host.destination}`);
             const route = host.route.kind === 'direct' ? '' : routeText(host.route);
             open.append(logo(host), copy(host.name, [host.destination, route].filter(Boolean).join(', ')));
             const guests = win.OverviewModel.guests(host.profile)?.items.length;
@@ -201,11 +204,7 @@
         }
 
         function openFiles(host) {
-            win.openFileManager?.();
-            const manager = win.sftpFileManager;
-            const source = manager?.buildSourceCatalog().flatMap(group => group.items)
-                .find(item => item.key === `profile:${host.id}` || (host.sessionId && item.sessionId === host.sessionId));
-            if (source) manager.openWorkspaceSource('left', source);
+            win.openHostFiles?.(host.id);
         }
 
         function renderHost(id) {

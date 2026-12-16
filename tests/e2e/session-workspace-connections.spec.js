@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { openSessionTools, openWorkspace, login, assertNoExternalRequests } = require('./helpers');
+const { openSessionTools, openWorkspace, login, assertNoExternalRequests, filePlace } = require('./helpers');
 const { seedLinuxSession } = require('./session-workspace-fixture');
 
 test.use({
@@ -1119,8 +1119,8 @@ test('closing the full File Manager restores the active embedded Files context',
     await expect(page.locator('#fmSourceLauncher')).not.toHaveClass(/show/);
     const sourceAction = page.locator('#fmLeftList .fm-empty-source-cta');
     await (await sourceAction.isVisible() ? sourceAction : page.locator('.fm-source-tab-add[data-source-target="left"]')).click();
-    await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
-    await page.locator('[data-source-key="sftp-session:workspace-linux"]').click();
+    await expect(page.locator('#shellHostFilter')).toBeFocused();
+    await filePlace(page, 'sftp-session:workspace-linux').click();
     await expect(page.locator('#sftpFileManager #fmLeftList .fm-file-item')).toHaveCount(5);
     await page.locator('#workspaceNavBtn').click();
 
@@ -1132,7 +1132,7 @@ test('closing the full File Manager restores the active embedded Files context',
     await assertNoExternalRequests(page);
 });
 
-test('Escape closes the source launcher but top-level navigation restores embedded Files', async ({ page }) => {
+test('Escape keeps Files with its host list and top-level navigation restores embedded Files', async ({ page }) => {
     await login(page);
     await seedLinuxSession(page);
 
@@ -1143,10 +1143,10 @@ test('Escape closes the source launcher but top-level navigation restores embedd
     await expect(page.locator('#sftpFileManager')).toHaveClass(/show/);
     const sourceAction = page.locator('#fmLeftList .fm-empty-source-cta');
     await (await sourceAction.isVisible() ? sourceAction : page.locator('.fm-source-tab-add[data-source-target="left"]')).click();
-    await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
+    await expect(page.locator('#shellHostFilter')).toBeFocused();
 
     await page.keyboard.press('Escape');
-    await expect(page.locator('#fmSourceLauncher')).not.toHaveClass(/show/);
+    await expect(page.locator('#shellGroups')).toBeVisible();
     await expect(page.locator('#sftpFileManager')).toHaveClass(/show/);
 
     await page.keyboard.press('Escape');

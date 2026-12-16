@@ -885,13 +885,12 @@
     }, 60000);
 
     // Host-key prompts are shown only for attempts this page is waiting
-    // for: the terminal's, a reconnect, a gateway attempt or the pending
-    // Quick SFTP attempt. Every other prompt is declined.
+    // for: the current one (a terminal or files), a reconnect or a gateway
+    // attempt. Every other prompt is declined.
     window.SSHHostTrust?.init(socket, requestId => Boolean(requestId)
         && !cancelledConnectRequestIds.has(requestId)
         && (requestId === currentConnectRequestId || requestId.startsWith('reconnect_')
-            || window.SSHGatewayDialog?.has(requestId)
-            || window.sftpFileManager?.awaitsQuickConnect?.(requestId) === true));
+            || window.SSHGatewayDialog?.has(requestId)));
 
     let pendingAuthBannerPrompt = null;
 
@@ -1025,6 +1024,7 @@
         currentConnectRequestId = null;
         connectionModalRequestId = null;
         window.connectionFailure?.forget();
+        endFileConnection();
         setConnectLoading(false);
         stopConnectTimer();
         outputFlowReconnect.handleDisconnect(reason);
@@ -1178,7 +1178,31 @@
         TerminalManager.handleSocketOutput(data, acknowledge);
     });
 
-    socket.on('ssh_error', (data) => {
+    // The files connection this page asked for; any other is closed again.
+    socket.on('quick_connect_success', data => {
+        const requestId = typeof data?.client_request_id === 'string' ? data.client_request_id : null;
+        if (requestId && cancellingConnectRequestIds.has(requestId)) rememberTransientId(completedWhileCancellingRequestIds, requestId);
+        if ((requestId && cancelledConnectRequestIds.delete(requestId)) || !fileConnection || fileConnection.requestId !== requestId) {
+            if (data?.connection_id) socket.emit('quick_disconnect', {connection_id: data.connection_id});
+            return;
+        }
+        const {target, origin} = fileConnection;
+        closeAuthBannerPrompt(requestId);
+        stopConnectTimer();
+        setConnectLoading(false);
+        currentConnectRequestId = null;
+        if (connectionModalRequestId === requestId) connectionModalRequestId = null;
+        clearPendingPane();
+        endFileConnection();
+        window.connectionFailure?.reset();
+        window.ModalManager.close(document.getElementById('connectionModal'));
+        window.sftpFileManager?.handleQuickConnected(data, target, origin);
+    });
+
+    socket.on('ssh_error', handleConnectionError);
+    socket.on('quick_connect_error', handleConnectionError);
+
+    function handleConnectionError(data) {
         const requestId = typeof data?.client_request_id === 'string'
             ? data.client_request_id
             : null;
@@ -1237,7 +1261,8 @@
             connectionModalRequestId = null;
         }
         pendingRequestPaneMap.delete(requestId);
-    });
+        endFileConnection();
+    }
 
     socket.on('ssh_disconnected', (data) => {
         if (cancelledSessionIds.delete(data.session_id)) {
@@ -1365,6 +1390,7 @@
 
     let currentConnectRequestId = null;
     let connectionModalRequestId = null;
+    let fileConnection = null; // {requestId, target, origin} while the current attempt opens files
     let pendingPaneIndex = null;
     const pendingRequestPaneMap = new Map();
     const cancelledConnectRequestIds = new Set();
@@ -1402,16 +1428,10 @@
 
     function startConnection(connectionData, paneIndex, replacedSessionId = null) {
         if (currentConnectRequestId) return false;
+        if (paneIndex?.files) return startFileConnection(connectionData, paneIndex);
 
         closeProfileManagementModal();
-        const randomSuffix = window.crypto.getRandomValues(new Uint32Array(1))[0]
-            .toString(36)
-            .slice(0, 4)
-            .padStart(4, '0');
-        const requestId = (
-            `req_${Date.now().toString(36)}_`
-            + randomSuffix
-        );
+        const requestId = newConnectRequestId('req');
         const payload = {
             ...connectionData,
             client_request_id: requestId,
@@ -1453,6 +1473,44 @@
 
     window.startConnection = startConnection;
 
+    // Without crypto.randomUUID, which a plain HTTP page does not have.
+    function newConnectRequestId(prefix) {
+        const randomSuffix = window.crypto.getRandomValues(new Uint32Array(1))[0]
+            .toString(36)
+            .slice(0, 4)
+            .padStart(4, '0');
+        return `${prefix}_${Date.now().toString(36)}_${randomSuffix}`;
+    }
+
+    // The launcher and the connection dialog also open files. Their target is
+    // then {files: true, pane, …} of the file workspace, not a terminal pane.
+    function startFileConnection(connectionData, target) {
+        const requestId = newConnectRequestId('quick');
+        const payload = {...connectionData, client_request_id: requestId};
+        currentConnectRequestId = requestId;
+        pendingPaneIndex = target;
+        // Where the files come from, without any secret: a lost tab connects again with it.
+        const origin = {
+            profileId: connectionData.profile_id || null,
+            address: {host: payload.host, port: payload.port, username: payload.username,
+                jumpHostId: payload.proxy_jump?.jump_host_id || '', socksProxyId: payload.socks_proxy?.socks_proxy_id || ''},
+        };
+        fileConnection = {requestId, target, origin};
+        window.SSHGatewayDialog?.prepare(payload);
+        window.sftpFileManager?.setPendingConnection({
+            requestId, pane: target.pane, lostSourceId: target.lostSourceId,
+            label: ProfileManager.getProfile(origin.profileId)?.name || `${payload.username}@${payload.host}`,
+        });
+        socket.emit('quick_connect', payload);
+        return true;
+    }
+
+    function endFileConnection() {
+        if (!fileConnection) return;
+        fileConnection = null;
+        window.sftpFileManager?.setPendingConnection(null);
+    }
+
     function openConnectionModalForPane(paneIndex) {
         if (currentConnectRequestId) {
             showNotification(
@@ -1466,6 +1524,7 @@
         window.clearConnectionProfileState();
         connectionModalRequestId = null;
         pendingPaneIndex = paneIndex;
+        setConnectionDialogTarget(Boolean(paneIndex?.files));
 
         // Reset the jump host selection so a previous jump never carries into a
         // new connection by accident.
@@ -1488,6 +1547,24 @@
         const hostInput = document.getElementById('hostInput');
         if (hostInput && !hostInput.value && !window.matchMedia?.('(pointer: coarse)').matches) hostInput.focus();
         return true;
+    }
+
+    // Files need no startup command, no tmux and no Tailscale SSH, which the
+    // server refuses for file connections.
+    function setConnectionDialogTarget(files) {
+        document.getElementById('connectionForm')?.classList.toggle('connection-for-files', files);
+        const tailscale = document.querySelector('#authTypeSelect option[value="tailscale"]');
+        if (tailscale) {
+            if (files && tailscale.selected) {
+                tailscale.parentElement.value = 'password';
+                ProfileManager.handleAuthTypeChange('password');
+            }
+            tailscale.hidden = tailscale.disabled = files;
+        }
+        const title = document.getElementById('connectionModalTitle');
+        if (!title) return;
+        title.dataset.i18n = files ? 'fm.workspace.newSftp' : 'connection.newSSHConnection';
+        title.textContent = window.i18n?.t(title.dataset.i18n) || title.textContent;
     }
 
     function selectConnectionProfile(profileId) {
@@ -1613,6 +1690,7 @@
         SessionManager.clearPendingConnection(requestId);
         if (requestId === currentConnectRequestId) {
             currentConnectRequestId = null;
+            endFileConnection();
             setConnectLoading(false);
             stopConnectTimer();
         }
@@ -1720,7 +1798,7 @@
             });
         }, CONNECT_CANCEL_ACK_TIMEOUT_MS);
         socket.emit(
-            'ssh_connect_cancel',
+            fileConnection?.requestId === requestId ? 'ssh_gateway_quick_cancel' : 'ssh_connect_cancel',
             { client_request_id: requestId },
             settleCancellation,
         );
@@ -1807,8 +1885,13 @@
     );
 
     window.openConnectionModalForPane = openConnectionModalForPane;
-    window.openConnectionFormFor = ({host, port, username}, paneIndex) => {
+    window.openConnectionFormFor = ({host, port, username, jumpHostId, socksProxyId}, paneIndex) => {
         if (!openConnectionModalForPane(paneIndex)) return;
+        // A route that is gone must be chosen again, never skipped.
+        if (jumpHostId || socksProxyId) {
+            window.prepareSessionReconnectJump({jumpHostId, socksProxyId, viaSocks: Boolean(socksProxyId), reconnectRouteKnown: true},
+                {applyToForm: true});
+        }
         document.getElementById('hostInput').value = host;
         document.getElementById('portInput').value = port;
         document.getElementById('usernameInput').value = username;
@@ -2169,7 +2252,8 @@
             { keys: 'R', labelKey: 'shortcuts.retryEnded' },
             { keys: 'Enter', labelKey: 'shortcuts.closeEnded' },
             { keys: 'F2', labelKey: 'shortcuts.renameFile' },
-            { keys: 'F5', labelKey: 'shortcuts.transferFile' },
+            { keys: 'F5', labelKey: 'shortcuts.refreshFiles' },
+            { keys: 'F6', labelKey: 'shortcuts.transferFile' },
             { keys: 'F7', labelKey: 'shortcuts.newFolder' },
             { keys: 'Delete', labelKey: 'shortcuts.deleteSelected' },
             { keys: 'Tab', labelKey: 'shortcuts.switchPane' },
@@ -3003,6 +3087,7 @@
             const message = window.i18n ? i18n.t('auth.logoutConfirm') : 'Are you sure you want to logout? Remote tmux sessions keep running; other SSH sessions end.';
             if (await window.WebSSHConfirm.ask({title: message, confirmLabel: window.i18n ? i18n.t('auth.logout') : 'Logout'})) {
                 SessionManager.clearScopedBrowserStorage();
+                window.sftpFileManager?.forgetWorkspace();
                 const form = document.createElement('form');
                 form.method = 'POST';
                 form.action = APP_ROOT + '/logout';

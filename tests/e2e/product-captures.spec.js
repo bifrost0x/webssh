@@ -751,7 +751,7 @@ test('captures a populated dual-pane File Manager without remote file actions', 
 
     expect(page.viewportSize()).toEqual(DESKTOP_VIEWPORT);
     await expect(page.locator('#sftpFileManager')).toHaveClass(/show/);
-    await expect(page.locator('#fmModalTitle')).toContainText('File Manager');
+    await expect(page.locator('#fmModalTitle')).toContainText('Files');
     await expect(page.locator('#fmLeftList .fm-file-item')).toHaveCount(7);
     await expect(page.locator('#fmRightList .fm-file-item')).toHaveCount(7);
     await expect(page.locator('#fmLeftList')).toContainText('compose.yaml');

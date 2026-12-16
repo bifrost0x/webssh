@@ -1,13 +1,14 @@
 // Acceptance: Quick SFTP to a saved host behind a jump host that signs in
 // with a password, on a plain HTTP installation (the homelab profile)
 // against the test lab's ssh-bastion and ssh-inner. No saved password can
-// be used there, so the form asks for the jump host password and says why;
+// be used there, so the connection dialog asks for the jump host password;
 // the first connection asks to trust the host keys of both hops like the
 // terminal and ends with a browsable source.
 const {test, expect} = require('playwright/test');
 const {freshBackend, attachLogOnFailure} = require('../acceptance/backend');
 const {loadLab} = require('../acceptance/lab');
 const ui = require('../acceptance/ui');
+const {filePlace} = require('../helpers');
 
 const admin = {username: 'quickadmin', password: 'Quick-admin-password-5'};
 
@@ -46,22 +47,19 @@ test('Quick SFTP through a password jump host asks for its password and both hos
     await page.keyboard.press('Escape');
 
     await page.evaluate(() => openFileManager());
-    await page.evaluate(() => window.sftpFileManager.openSourceLauncher('left'));
-    await page.locator('.fm-source-row').filter({hasText: 'Lab inner'}).click();
-    const form = page.locator('#fmQuickConnectModal');
+    await filePlace(page, await page.evaluate(() => `profile:${ProfileManager.profiles.find(item => item.name === 'Lab inner').id}`)).click();
+    const form = page.locator('#connectionModal');
     await expect(form).toBeVisible();
-    await expect(page.locator('#fmQcHost')).toHaveValue(inner.internal_host);
-    await expect(page.locator('#fmQcJumpLabel')).toHaveText('Password for jump host Lab bastion');
-    await expect(page.locator('#fmQcJumpHint')).toContainText('Saved passwords need HTTPS');
-    await expect(page.locator('#fmQcJumpSave')).toBeHidden();
+    await expect(page.locator('#hostInput')).toHaveValue(inner.internal_host);
+    await expect(page.locator('#jumpHostPasswordInput')).toBeVisible();
 
-    await page.locator('#fmQcPassword').fill(password);
-    await page.locator('#fmQcConnectBtn').click();
-    await expect(page.locator('.notification').filter({hasText: 'Enter the password of jump host Lab bastion.'})).toBeVisible();
+    await page.locator('#passwordInput').fill(password);
+    await page.locator('#connectBtn').click();
+    await expect(page.locator('#jumpHostPasswordInput')).toBeFocused();
 
     await ui.watchHostKeyPrompts(page);
-    await page.locator('#fmQcJumpPassword').fill(password);
-    await page.locator('#fmQcConnectBtn').click();
+    await page.locator('#jumpHostPasswordInput').fill(password);
+    await page.locator('#connectBtn').click();
     for (const service of ['ssh-bastion', 'ssh-inner']) {
         await ui.acceptHostKey(page, lab.fingerprints(service));
     }

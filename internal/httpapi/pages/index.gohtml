@@ -102,7 +102,12 @@
             </div>
             {{end}}
         </div>
+        <label class="shell-host-filter" hidden><span class="material-icons" aria-hidden="true">search</span><input type="search" id="shellHostFilter" class="form-control" autocomplete="off" placeholder="Search" aria-label="Search" data-i18n-placeholder="fm.workspace.searchSources" data-i18n-aria-label="fm.workspace.searchSources"></label>
         <div id="shellGroups"></div>
+        <div id="shellNewPlace" class="shell-new-place" hidden>
+            <button type="button" class="btn btn-secondary" id="shellNewSftp"><span class="material-icons" aria-hidden="true">add_link</span><span data-i18n="fm.workspace.newSftp">New SFTP connection</span></button>
+            {{if $.SMBEnabled}}<button type="button" class="btn btn-secondary" id="shellNewSmb"><span class="material-icons" aria-hidden="true">folder_shared</span><span data-i18n="fm.workspace.newSmb">New SMB share</span></button>{{end}}
+        </div>
     </aside>
 
     {{template "index_compact" $}}
@@ -252,6 +257,7 @@
     <script src="{{$.Asset "js/file-workspace-state.js"}}"></script>
     <script src="{{$.Asset "js/smb-source-dialog.js"}}"></script>
     <script src="{{$.Asset "js/file-directory-requests.js"}}"></script>
+    <script src="{{$.Asset "js/file-connections.js"}}"></script>
     <script src="{{$.Asset "js/visible-text.js"}}"></script>
     <script src="{{$.Asset "js/file-entry-text.js"}}"></script>
     <script src="{{$.Asset "js/file-batch-operations.js"}}"></script>

@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {login, assertNoExternalRequests, filePlace} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -36,7 +36,7 @@ async function openFiles(page) {
         sftpFileManager.renderPane('left');
     });
     await page.locator('#fmLeftList .fm-empty-source-cta').press('Enter');
-    await page.locator('[data-source-key="sftp-session:focus"]').press('Enter');
+    await filePlace(page, 'sftp-session:focus').press('Enter');
     await expect(page.locator('#fmLeftPath')).toHaveValue('/home/ops');
 }
 

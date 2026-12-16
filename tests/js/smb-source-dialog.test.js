@@ -202,7 +202,7 @@ test('stale responses are ignored and success trusts only server descriptor', ()
     assert.equal(dialog.handleSuccess({
         request_id: volatileEmitted[0][1].request_id, file_source: descriptor,
     }), true);
-    assert.deepEqual(connected, [{ pane: 'right', descriptor }]);
+    assert.deepEqual(connected, [{ pane: 'right', lostSourceId: null, shareId: null, descriptor }]);
 });
 
 test('authentication failure focuses the empty password field', () => {

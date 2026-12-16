@@ -168,9 +168,11 @@
             if (this.elements.status.dataset) this.elements.status.dataset.state = state;
         }
 
-        open({ pane, returnFocus = null, savedShare = null } = {}) {
+        // connect: sign in at once when a password is assigned to the saved share.
+        open({ pane, returnFocus = null, savedShare = null, lostSourceId = null, connect = false } = {}) {
             if (!this.enabled || !['left', 'right'].includes(pane)) return false;
             this.pane = pane;
+            this.lostSourceId = lostSourceId;
             this.returnFocus = returnFocus || globalScope.document?.activeElement || null;
             this.resetForm();
             if (savedShare) {
@@ -183,7 +185,14 @@
             this.setStatus('');
             this.openModal(this.root);
             (savedShare ? this.elements.password : this.elements.host)?.focus?.();
+            if (savedShare && connect) void this.submitAssigned(savedShare.id);
             return true;
+        }
+
+        async submitAssigned(shareId) {
+            await globalScope.CredentialPicker?.restore?.('smbSourcePassword');
+            if (this.selectedSavedId !== shareId || !this.root?.classList?.contains('show')) return;
+            if (globalScope.CredentialPicker?.get?.('smbSourcePassword')) this.submit();
         }
 
         close({ cancelAttempt = true } = {}) {
@@ -538,6 +547,13 @@
             return null;
         }
 
+        // The saved share the form still describes; an edited form is another target.
+        submittedShareId() {
+            const saved = this.savedShares.find(item => item.id === this.selectedSavedId);
+            const values = this.values();
+            return saved && ['host', 'share', 'domain', 'username'].every(key => saved[key] === values[key]) ? saved.id : null;
+        }
+
         submit() {
             if (!this.enabled || !this.socket || this.pending) return false;
             const values = this.values();
@@ -575,7 +591,7 @@
             }
 
             const requestId = this.requestIdFactory();
-            this.pending = { requestId, pane: this.pane, timeoutId: null };
+            this.pending = { requestId, pane: this.pane, lostSourceId: this.lostSourceId || null, shareId: this.submittedShareId(), timeoutId: null };
             this.setBusy(true);
             this.setStatus(this.t('smb.connecting', 'Connecting securely…'), 'pending');
             this.elements.password.value = '';
@@ -606,6 +622,8 @@
             const result = {
                 pane: this.pending.pane,
                 descriptor: payload.file_source,
+                shareId: this.pending.shareId,
+                lostSourceId: this.pending.lostSourceId,
             };
             this.clearPendingTimeout();
             this.close({ cancelAttempt: false });

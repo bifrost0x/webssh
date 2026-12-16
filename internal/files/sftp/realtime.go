@@ -34,6 +34,10 @@ type Connector interface {
 	// PrepareFiles prepares the gateway form of one (quick_gateway.go).
 	NeedsVariant(t client.Target) bool
 	PrepareFiles(ctx context.Context, peer protocol.Peer, requestID string, t client.Target) (client.Target, context.Context, func(), error)
+	// InteractFiles is Interaction for an ordinary target whose page also
+	// answers further keyboard-interactive rounds; the attempt runs in the
+	// returned context and calls the returned function once it is over.
+	InteractFiles(ctx context.Context, peer protocol.Peer, requestID string, t client.Target) (client.Interaction, context.Context, func(), error)
 }
 
 // Registry is the file source registry (internal/files).
@@ -82,18 +86,20 @@ func (a *Area) quickOpen(ctx context.Context, peer protocol.Peer, req protocol.F
 	}
 	// Persistent sessions and the gateway's temporary terminal belong to
 	// the terminal; Quick SFTP is one file source. interactive says the
-	// page answers the prompts of a gateway selector (gateway_interaction).
+	// page answers prompts: those of a gateway selector and further rounds
+	// of keyboard-interactive.
 	interactive := req.Interactive
 	req.UseTmux, req.TmuxSessionName, req.Interactive = false, "", false
 	t, err := a.Connector.Target(ctx, p.UserID, req.OpenTarget)
 	if err != nil {
 		return protocol.FilesQuickOpened{}, err
 	}
-	t, ctx, end, err := a.gatewayTarget(ctx, peer, req, interactive, t)
+	plan, err := a.planQuick(ctx, peer, req, interactive, t)
 	if err != nil {
 		return protocol.FilesQuickOpened{}, err
 	}
-	defer end()
+	defer plan.end()
+	t, ctx = plan.target, plan.ctx
 	slot, err := a.Registry.Reserve(ctx, p, files.SourceSFTPQuick)
 	if err != nil {
 		if fault.Is(err, fault.Busy) {
@@ -101,7 +107,7 @@ func (a *Area) quickOpen(ctx context.Context, peer protocol.Peer, req protocol.F
 		}
 		return protocol.FilesQuickOpened{}, err
 	}
-	d, b, err := a.Quick.Open(ctx, p, t, a.Connector.Interaction(peer, req.ClientRequestID))
+	d, b, err := a.Quick.Open(ctx, p, t, plan.ix)
 	if err != nil {
 		slot.Release()
 		return protocol.FilesQuickOpened{}, err

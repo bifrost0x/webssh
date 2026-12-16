@@ -119,6 +119,18 @@ async function openQuickConnect(page) {
     await page.locator('#compactAdd').click();
 }
 
+// The SMB entry of the host list, on small screens that of the chooser.
+function newSmbShare(page) {
+    return page.locator('#shellNewSmb:visible, #fmSourceLauncher.show #fmNewSmbSource');
+}
+
+// A place Files can open: a row of the host list beside the files, on small
+// screens a row of the chooser. The key is that of the source catalogue.
+function filePlace(page, key) {
+    const listed = key.startsWith('profile:') ? key.replace('profile:', 'host:') : `place:${key}`;
+    return page.locator(`#shellGroups:visible [data-overview-key="${listed}"], #fmSourceLauncher.show [data-source-key="${key}"]`);
+}
+
 // Account entries: a menu on wide screens, part of the More page on small ones.
 async function openAccountMenu(page) {
     const button = page.locator('#accountBtnHeader');
@@ -404,6 +416,8 @@ module.exports = {
     openWorkspace,
     openMore,
     openQuickConnect,
+    filePlace,
+    newSmbShare,
     showOverview,
     openView,
     openSessionTools,

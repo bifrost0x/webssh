@@ -355,6 +355,7 @@ const ProfileManager = {
         if (action === 'show') this.showProfile(profileId);
         if (action === 'back') this.hideProfile(profileId);
         if (action === 'connect') this.connect(profileId);
+        if (action === 'files') window.openHostFiles?.(profileId);
         if (action === 'favorite') this.toggleFavorite(profileId);
         if (action === 'edit') this.openEditor(profileId);
         if (action === 'context' && profile) window.HostContext?.open(profile.id, `${profile.name} · ${profile.username}@${profile.host}:${profile.port}`);

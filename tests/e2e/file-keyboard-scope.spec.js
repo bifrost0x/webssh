@@ -7,19 +7,19 @@ for (const width of [390, 1536]) test(`file shortcuts stay inside the focused fi
     await page.evaluate(() => {
         window.fileShortcutCalls = [];
         const manager = sftpFileManager;
-        for (const action of ['renameSelected','deleteSelected','createNewFolder','executeTransfer','selectAll']) {
+        for (const action of ['renameSelected','deleteSelected','createNewFolder','executeTransfer','selectAll','refreshPane']) {
             manager[action] = () => window.fileShortcutCalls.push(action);
         }
         const outside = document.createElement('div');
         outside.id = 'outsideFileFocus'; outside.tabIndex = 0;
         document.body.append(outside); outside.focus();
     });
-    for (const key of ['F2','Delete','F7','F5','Control+a']) await page.keyboard.press(key);
+    for (const key of ['F2','Delete','F7','F6','F5','Control+a']) await page.keyboard.press(key);
     expect(await page.evaluate(() => window.fileShortcutCalls)).toEqual([]);
     // The same shortcuts must still work inside the file list.
     await page.locator('#fmLeftList').evaluate(el => {el.tabIndex = 0; el.focus();});
-    for (const key of ['F2','Delete','F7','F5','Control+a']) await page.keyboard.press(key);
-    expect(await page.evaluate(() => window.fileShortcutCalls)).toEqual(['renameSelected','deleteSelected','createNewFolder','executeTransfer','selectAll']);
+    for (const key of ['F2','Delete','F7','F6','F5','Control+a']) await page.keyboard.press(key);
+    expect(await page.evaluate(() => window.fileShortcutCalls)).toEqual(['renameSelected','deleteSelected','createNewFolder','executeTransfer','refreshPane','selectAll']);
     await page.evaluate(() => {
         window.fileShortcutCalls = [];
         window.openDefaultConnectionModal();

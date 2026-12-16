@@ -42,8 +42,8 @@ test('opening tabs keeps independent pane state and strips credential fields', (
     assert.deepEqual(leftTab.source.access, leftAccess);
     assert.notEqual(leftTab.source.access, leftAccess);
     assert.deepEqual(Object.keys(leftTab.source).sort(), [
-        'access', 'capabilities', 'endpoint', 'ephemeral', 'kind', 'label', 'notice', 'protocol',
-        'security', 'sourceId', 'status',
+        'access', 'address', 'capabilities', 'endpoint', 'ephemeral', 'kind', 'label', 'notice', 'profileId', 'protocol',
+        'security', 'shareId', 'sourceId', 'status',
     ]);
 });
 

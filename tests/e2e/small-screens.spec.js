@@ -214,7 +214,17 @@ test.describe('little room', () => {
         await login(page);
         await page.evaluate(() => document.getElementById('fileTransferBtn').click());
         await pageEntered(page);
-        for (const selector of ['#fmLayoutSplit', '.fm-permissions-help > summary']) {
+        // The actions of a side, the permissions help among them, show once it has files.
+        await page.evaluate(() => {
+            const manager = window.sftpFileManager;
+            Object.assign(manager.panes.left, manager.createEmptyPaneState(), {
+                source: {sourceId: 'sftp-session:tablet', kind: 'sftp', label: 'Tablet', capabilities: ['list', 'mkdir', 'rename'], access: {}},
+                path: '/', files: [{name: 'notes.txt', is_dir: false, mode: 33152, size: 3}],
+            });
+            manager.renderPane('left');
+            manager.updateWorkspaceActions();
+        });
+        for (const selector of ['#fmLayoutSplit', '#fmLeftPane .fm-action-menu-more > summary']) {
             const box = await page.locator(selector).boundingBox();
             expect(box.x + box.width, selector).toBeLessThanOrEqual(768);
         }

@@ -49,6 +49,9 @@
         let commandOpen = false;
         let moreOpen = false;
         let columnHidden = false;
+        // Two sides of files fill a tablet: the column opens only to choose a host.
+        let filesFilled = false;
+        let choosingFiles = false;
         let overviewRequested = false;
         let primaryView = body?.dataset?.primaryWorkspace || 'workspaces';
         // The page of the column; a phone shows it in place of the content.
@@ -133,7 +136,9 @@
             if (view) body.dataset.compactView = view;
             else delete body.dataset.compactView;
             const tabletTerminal = view === 'terminal' && !isPhone();
-            body.classList.toggle('compact-column-hidden', tabletTerminal && columnHidden);
+            const tabletFiles = filesFilled && primaryView === 'files' && view === 'view' && !isPhone();
+            body.classList.toggle('compact-column-hidden', (tabletTerminal && columnHidden) || (tabletFiles && !choosingFiles));
+            if (byId('fmShowHosts')) byId('fmShowHosts').hidden = !tabletFiles || choosingFiles;
             if (elements.column) {
                 elements.column.hidden = !view;
                 elements.column.dataset.page = page;
@@ -375,6 +380,25 @@
                 hostList?.setAttention(event.detail.items);
                 if (page === 'hosts') renderColumn();
             });
+            listen(windowRef, 'file-workspace-change', () => {
+                const filled = windowRef.sftpFileManager?.bothSidesOccupied?.() === true;
+                if (filled === filesFilled) return;
+                filesFilled = filled;
+                choosingFiles = false;
+                render();
+            });
+            // A chosen host and work in the files give the width back.
+            listen(documentRef, 'click', event => {
+                // Captured, because a file row keeps its click to itself.
+                const show = Boolean(event.target.closest?.('#fmShowHosts'));
+                if (!show && !(choosingFiles && event.target.closest?.('#sftpFileManager, .compact-row-main'))) return;
+                choosingFiles = show;
+                if (show) {
+                    page = 'hosts';
+                    renderColumn();
+                }
+                render();
+            }, true);
             listen(documentRef, 'workspace-context-change', event => {
                 if (event.detail?.activeContext === 'files') setCommandOpen(false);
                 syncToolAvailability();
@@ -403,7 +427,12 @@
             });
             listen(documentRef, 'keydown', event => {
                 if (event.key !== 'Escape' || event.defaultPrevented) return;
-                if (moreOpen) {
+                if (choosingFiles && primaryView === 'files') {
+                    event.preventDefault();
+                    choosingFiles = false;
+                    render();
+                    byId('fmShowHosts')?.focus();
+                } else if (moreOpen) {
                     event.preventDefault();
                     setMoreOpen(false);
                 } else if (commandOpen) {

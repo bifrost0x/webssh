@@ -157,6 +157,10 @@ func (t terminalFiles) PrepareFiles(ctx context.Context, peer protocol.Peer, req
 	return t.m.PrepareFiles(ctx, peer, requestID, target)
 }
 
+func (t terminalFiles) InteractFiles(ctx context.Context, peer protocol.Peer, requestID string, target client.Target) (client.Interaction, context.Context, func(), error) {
+	return t.m.InteractFiles(ctx, peer, requestID, target)
+}
+
 var (
 	_ sftp.Sessions  = terminalFiles{}
 	_ sftp.Connector = terminalFiles{}

@@ -736,6 +736,8 @@ body[data-primary-workspace="overview"] .primary-workspace-surface { container: 
 .od-host-details:not(:popover-open) { display: none; }
 .od-host-details { display: grid; gap: 16px; width: min(380px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 16px 18px 18px; box-sizing: border-box; }
 .od-host-details:focus { outline: none; }
+.od-host-files { display: inline-flex; align-items: center; justify-self: start; gap: 8px; }
+.od-host-files .material-icons { font-size: 18px; }
 /* Details read as a sheet at the bottom of a phone screen. */
 @media (max-width: 640px) {
     .od-host-details { inset: auto 8px 8px; width: auto; max-height: 75dvh; }

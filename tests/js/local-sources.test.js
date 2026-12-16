@@ -4,11 +4,12 @@ const test = require('node:test');
 const { loadEscapeHtml } = require('./support/escape-html');
 const { loadShim, connected } = require('./support/realtime-harness.js');
 
-global.window = { escapeHtml: loadEscapeHtml() };
+global.window = { escapeHtml: loadEscapeHtml(), dispatchEvent() {} };
 global.document = { getElementById: () => null };
 require('../../static/js/file-workspace-state.js');
 require('../../static/js/profile-launcher-utils.js');
 require('../../static/js/file-directory-requests.js');
+require('../../static/js/file-connections.js');
 require('../../static/js/sftp-file-manager.js');
 const SFTPFileManager = global.window.SFTPFileManager;
 
@@ -61,6 +62,7 @@ test('no local group without shared directories', () => {
 test('choosing a local directory asks the server and opens only its descriptor', async () => {
     const opened = [];
     const m = manager();
+    m.displayMode = 'modal';
     m.openWorkspaceSource = async function (pane, source) {
         if (source.localSourceId) return SFTPFileManager.prototype.openWorkspaceSource.call(this, pane, source);
         opened.push([pane, source]);
@@ -75,13 +77,13 @@ test('choosing a local directory asks the server and opens only its descriptor',
     assert.equal(await m.handleLocalSourceOpened({ request_id: payload.request_id, file_source: descriptor('local:media', ['list', 'read']) }), true);
     assert.equal(opened[0][0], 'right');
     assert.equal(opened[0][1].sourceId, 'local:media');
-    assert.equal(opened[0][1].accessLabel, 'Read-only');
+    assert.equal(m.sourceAccessLabel(opened[0][1]), 'Read-only');
     assert.equal(m.localSources.length, 1);
 });
 
 test('a descriptor of another kind is refused', async () => {
     const m = manager();
-    m.pendingLocalOpens = new Map([['r1', 'left']]);
+    m.pendingLocalOpens = new Map([['r1', { pane: 'left' }]]);
     const bad = { ...descriptor('local:media', ['list']), kind: 'sftp' };
     assert.equal(await m.handleLocalSourceOpened({ request_id: 'r1', file_source: bad }), false);
     assert.deepEqual(m.localSources, []);
@@ -89,7 +91,7 @@ test('a descriptor of another kind is refused', async () => {
 
 test('an open failure is reported once for its own request', () => {
     const m = manager();
-    m.pendingLocalOpens = new Map([['r1', 'left']]);
+    m.pendingLocalOpens = new Map([['r1', { pane: 'left' }]]);
     assert.equal(m.handleLocalSourceError({ request_id: 'r2' }), false);
     assert.equal(m.handleLocalSourceError({ request_id: 'r1', code: 'SOURCE_UNAVAILABLE' }), true);
     assert.equal(m.emitted.filter(e => e[0] === 'notification').length, 1);

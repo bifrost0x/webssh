@@ -98,6 +98,7 @@ html[data-compact] .mobile-dock-item > span:nth-child(2) { max-width: 100%; over
 html[data-compact] body.webssh-ui .header { position: relative; z-index: 90; flex: 0 0 auto; height: auto; padding: 0; border: 0; background: var(--ws2-surface); backdrop-filter: none; }
 html[data-compact] body.webssh-ui .header-content { display: block; width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; }
 html[data-compact] body.webssh-ui :is(.app-brand, .shell-location, .session-tabs-row, .workspace-status-bar, .workspace-access-rail, .shell-groups) { display: none !important; }
+html[data-compact] body.webssh-shell #primaryWorkspaceSurface { margin-left: 0; }
 html[data-compact] body.webssh-ui .header-title-row { display: none; }
 html[data-compact] body.webssh-ui[data-compact-view="terminal"] .header-title-row { display: flex; align-items: center; gap: 2px; width: 100%; height: calc(56px + env(safe-area-inset-top)); min-height: 0; padding: env(safe-area-inset-top) max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left)); border-bottom: 1px solid var(--ws2-border); }
 html[data-compact] .compact-bar-button { display: inline-grid; flex: 0 0 44px; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ws2-text); cursor: pointer; }
@@ -255,8 +256,8 @@ html[data-form="tablet"] .compact-live { font-size: 0; }
 
 /* Laptop: navigation as a rail, sessions and tools in one row, no status bar. */
 html[data-form="laptop"] body.webssh-shell { --laptop-rail: 56px; --shell-header-height: 0px; padding-left: var(--laptop-rail); }
-html[data-form="laptop"] body.webssh-shell[data-primary-workspace="workspaces"] { --access-rail: var(--laptop-rail); --shell-header-height: 44px; --shell-status-height: 0px; --hosts-edge: 0px; }
-html[data-form="laptop"] body.webssh-shell:not(.hosts-collapsed)[data-primary-workspace="workspaces"]:has(.shell-groups:not([hidden])) { --hosts-edge: 208px; }
+html[data-form="laptop"] body.webssh-shell:is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]) { --access-rail: var(--laptop-rail); --shell-header-height: 44px; --shell-status-height: 0px; --hosts-edge: 0px; }
+html[data-form="laptop"] body.webssh-shell:not(.hosts-collapsed):is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]):has(.shell-groups:not([hidden])) { --hosts-edge: 208px; }
 html[data-form="laptop"] body.webssh-shell .header { position: static; z-index: auto; border-bottom: 0; backdrop-filter: none; }
 html[data-form="laptop"] body.webssh-shell .header-content { position: fixed; inset: 0 auto 0 0; z-index: 110; display: flex; flex-direction: column; align-items: center; gap: 8px; width: var(--laptop-rail); height: auto; margin: 0; padding: 8px 0; border-right: 1px solid var(--ws2-border); background: inherit; }
 html[data-form="laptop"] body.webssh-shell .header-title-row { height: 40px; }
@@ -273,7 +274,8 @@ html[data-form="laptop"] body.webssh-shell .account-selector { position: relativ
 html[data-form="laptop"] body.webssh-shell .account-dropdown-header { top: auto; right: auto; bottom: 0; left: calc(100% + 12px); max-height: calc(100dvh - 16px); }
 html[data-form="laptop"] body.webssh-shell[data-primary-workspace="workspaces"] .main-content { margin-left: var(--hosts-edge); }
 html[data-form="laptop"] body.webssh-shell[data-primary-workspace="workspaces"] .session-tabs-row { margin-left: max(var(--hosts-edge), 88px); padding-right: 172px; }
-html[data-form="laptop"] body.webssh-shell[data-primary-workspace="workspaces"] .workspace-access-rail { inset: 0 auto auto var(--laptop-rail); z-index: 103; flex-direction: row; gap: 0; width: 88px; height: 44px; padding: 2px 4px; border: 0; border-bottom: 1px solid var(--ws2-border); background: var(--ws2-surface); }
+html[data-form="laptop"] body.webssh-shell:is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]) .workspace-access-rail { inset: 0 auto auto var(--laptop-rail); z-index: 103; flex-direction: row; gap: 0; width: 88px; height: 44px; padding: 2px 4px; border: 0; border-bottom: 1px solid var(--ws2-border); background: var(--ws2-surface); }
+html[data-form="laptop"] body.webssh-shell.hosts-collapsed[data-primary-workspace="files"] #sftpFileManager .fm-workspace-header { padding-left: 104px; }
 html[data-form="laptop"] body.webssh-shell .workspace-access-button { width: 40px; min-height: 40px; padding: 0; border-radius: 8px; }
 html[data-form="laptop"] body.webssh-shell .workspace-access-button::before { content: none; }
 html[data-form="laptop"] body.webssh-shell .workspace-access-button > span:not(.material-icons) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -310,3 +312,5 @@ html[data-form="laptop"] body.webssh-shell .workspace-layout-picker > summary > 
     html[data-form="phone"] body.webssh-ui .workspace.layout-mobile .context-workspace { transition: none; animation: none; }
     .mobile-session-summary[data-state="connecting"] .mobile-session-status { animation: none; }
 }
+#sftpFileManager .fm-show-hosts { display: inline-flex; align-items: center; gap: 8px; }
+#sftpFileManager .fm-show-hosts[hidden] { display: none; }

@@ -33,6 +33,10 @@ func (labConnector) PrepareFiles(context.Context, protocol.Peer, string, client.
 	panic("no gateway in the lab rig")
 }
 
+func (c labConnector) InteractFiles(ctx context.Context, _ protocol.Peer, _ string, _ client.Target) (client.Interaction, context.Context, func(), error) {
+	return c.ix, ctx, func() {}, nil
+}
+
 // Quick SFTP through the realtime type: the source takes one quota slot,
 // lists the home directory and frees the slot when it is closed.
 func TestLabQuickOpenThroughTheArea(t *testing.T) {

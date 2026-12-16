@@ -73,7 +73,8 @@ for (const width of [360, 733, 1440, 3043]) {
         await expect(page.locator('.fm-source-empty-state p').first()).toBeVisible();
         await reviewScreenshot(page, {path: testInfo.outputPath(`empty-files-${width}.png`)});
         await page.locator('.fm-empty-source-cta').first().click();
-        await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
+        if (width >= 1024) await expect(page.locator('#shellHostFilter')).toBeFocused();
+        else await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
     });
 }
 

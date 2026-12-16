@@ -6,7 +6,8 @@ test.afterEach(async ({page}) => { await assertNoExternalRequests(page); });
 
 test('file chooser shares favorites, group order, search and readiness with the host launcher', async ({page}) => {
     const launcherGroups = await page.locator('.profile-launcher-section-title').allTextContents();
-    await page.locator('#fileTransferBtn').click();
+    await page.setViewportSize({width: 900, height: 900});
+    await openView(page, 'files');
     await page.locator('#fmLeftList .fm-empty-source-cta').click();
     await expect(page.locator('#fmSourceGroups .fm-source-group')).toHaveCount(launcherGroups.length);
     const sourceGroups = await page.locator('#fmSourceGroups h4 > span:first-child').allTextContents();

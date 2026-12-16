@@ -1,5 +1,5 @@
 
-class SFTPFileManager extends window.FileDirectoryRequests {
+class SFTPFileManager extends window.FileConnections {
     // Why a transfer failed where its code does not say (the reason of
     // the server or of the transfer client): translation key and English.
     static TRANSFER_REASON_TEXT = Object.freeze({
@@ -54,6 +54,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         // (files.local.list) and the ones opened in this browser.
         this.localSourceList = [];
         this.localSources = [];
+        this.pendingConnection = null;
         this.smbEnabled = document.getElementById('smbSourceModal')?.dataset.enabled === 'true';
         this.smbSourceDialog = null;
 
@@ -113,7 +114,11 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             loadingMore: false,
             directoryContinuationView: null,
             directoryNeedsRefresh: false,
-            autoHomeEligible: false
+            autoHomeEligible: false,
+            // The connection is gone; host and folder stay for a new one.
+            lost: false,
+            reconnectTried: false,
+            reconnectQueued: false,
         };
     }
 
@@ -211,7 +216,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }
         wrapper.classList.toggle('is-unavailable', unavailable);
         wrapper.tabIndex = unavailable ? 0 : -1;
-        const reason = !state?.source
+        const reason = !state?.source || state.lost
             ? this.t('fm.chmodNoSource', 'Connect a file source first.')
             : state.source.kind === 'local' && !state.source.capabilities?.includes('write')
                 ? this.t('fm.localReadOnlyChmod', 'This local directory is shared read-only.')
@@ -224,6 +229,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     sourceCan(state, capability) {
+        if (state?.lost) return false;
         const supported = Boolean(
             state?.source
             && Array.isArray(state.source.capabilities)
@@ -385,7 +391,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     // second line, so two sessions on one host stay distinguishable.
     sourceDescriptorForSession(session) {
         const source = this.normalizeSourceDescriptor(session?.file_source || session?.fileSource);
-        if (!source || typeof SessionManager === 'undefined') return source;
+        if (!source) return source;
+        source.profileId = session.profileId || null;
+        if (typeof SessionManager === 'undefined') return source;
         const address = `${session.username}@${session.host}`;
         const name = SessionManager.getDisplayLabel?.(session.id, session.username, session.host);
         if (!name || name === address) return source;
@@ -407,9 +415,15 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     sourceDescriptorForQuickConnection(connection) {
-        return this.normalizeSourceDescriptor(
+        if (connection?.source) return connection.source;
+        const source = this.normalizeSourceDescriptor(
             connection?.file_source || connection?.fileSource,
         );
+        if (!source) return null;
+        // The host has one name everywhere, as an open terminal of it has.
+        const profile = this.findProfile(connection.profileId);
+        const name = profile?.name ? { label: profile.name, endpoint: `${profile.username}@${source.endpoint}` } : {};
+        return { ...source, ...name, profileId: connection.profileId || null, address: connection.address || null };
     }
 
     initializeWorkspaceState() {
@@ -461,19 +475,25 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             const sourcePane = this.workspace.activePane;
             const targetPane = sourcePane === 'left' ? 'right' : 'left';
             const sourceTabs = this.workspace.getTabs(sourcePane);
-            if (!this.workspace.getActiveTab(targetPane) && sourceTabs.length > 1) {
-                const activeTab = this.workspace.getActiveTab(sourcePane);
-                this.workspace.moveTab(sourcePane, targetPane, activeTab.id);
-                this.syncPaneFromWorkspace(sourcePane);
-                this.syncPaneFromWorkspace(targetPane);
-                this.updatePathInput(sourcePane, this.panes[sourcePane].path || '/');
-                this.updatePathInput(targetPane, this.panes[targetPane].path || '/');
-                this.updatePaneBadge(sourcePane);
-                this.updatePaneBadge(targetPane);
-                this.renderPane(sourcePane);
-                this.renderPane(targetPane);
+            if (!this.workspace.getActiveTab(targetPane) && sourceTabs.length > 0) {
+                if (sourceTabs.length > 1) {
+                    const activeTab = this.workspace.getActiveTab(sourcePane);
+                    this.workspace.moveTab(sourcePane, targetPane, activeTab.id);
+                    [sourcePane, targetPane].forEach(pane => {
+                        this.syncPaneFromWorkspace(pane);
+                        this.updatePathInput(pane, this.panes[pane].path || '/');
+                        this.updatePaneBadge(pane);
+                        this.renderPane(pane);
+                    });
+                }
+                // Its place is chosen next.
                 this.setActivePane(targetPane);
             }
+        } else if (layout === 'single' && previousLayout === 'split') {
+            // One side alone shows files, not the empty side chosen before.
+            const active = this.workspace.activePane;
+            const other = active === 'left' ? 'right' : 'left';
+            if (!this.sideOccupied(active) && this.sideOccupied(other)) this.setActivePane(other);
         }
         this.renderWorkspaceChrome();
         return layout;
@@ -495,35 +515,47 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             .filter(Boolean);
     }
 
-    buildSourceCatalog() {
-        const active = this.activeSessionSources();
-        const saved = (this.qcProfiles || []).map(profile => {
-            const readiness = this.quickSftpReadiness(profile);
-            return {
-                key: `profile:${profile.id}`,
-                disabled: readiness.pending === true,
-                label: profile.name || `${profile.username}@${profile.host}`,
-                endpoint: `${profile.username}@${profile.host}:${profile.port || 22}`,
-                protocol: 'SFTP',
-                status: this.t(readiness.labelKey, readiness.label),
-                readiness: readiness.state || 'review',
-                favorite: profile.favorite === true,
-                group: profile.group || '',
-                actionLabel: this.t(readiness.actionKey, readiness.action),
-                security: '',
-                profileId: profile.id,
-            };
-        });
-        const quick = (this.quickConnections || []).map(connection => {
+    quickSources() {
+        return (this.quickConnections || []).map(connection => {
             const source = this.sourceDescriptorForQuickConnection(connection);
-            if (!source) return null;
-            return {
+            return source && {
                 ...source,
                 key: source.sourceId,
                 status: this.t('fm.workspace.connected', 'Connected'),
                 securityLabel: this.sourceSecurityLabel(source),
             };
         }).filter(Boolean);
+    }
+
+    // Every place Files can open. A saved host stands once, also while a
+    // session or a files connection to it is open.
+    buildSourceCatalog() {
+        const unsaved = source => !this.findProfile(source.profileId);
+        const active = this.activeSessionSources().filter(unsaved);
+        const quick = this.quickSources().filter(unsaved);
+        const saved = (this.qcProfiles || []).map(profile => {
+            const live = this.liveSourceOf(profile.id);
+            const blocked = !live && profile.auth_type === 'tailscale';
+            const readiness = this.quickSftpReadiness(profile);
+            return {
+                key: `profile:${profile.id}`,
+                disabled: !live && readiness.pending === true,
+                label: profile.name || `${profile.username}@${profile.host}`,
+                endpoint: `${profile.username}@${profile.host}:${profile.port || 22}`,
+                protocol: 'SFTP',
+                status: live ? live.status
+                    : blocked ? this.t('fm.workspace.throughSession', 'Through its terminal session only')
+                        : this.t(readiness.labelKey, readiness.label),
+                readiness: live ? 'connected' : blocked ? 'blocked' : readiness.state || 'review',
+                favorite: profile.favorite === true,
+                group: profile.group || '',
+                actionLabel: live ? this.t('fm.workspace.localOpen', 'Open') : blocked ? '' : this.t(readiness.actionKey, readiness.action),
+                security: live?.securityLabel || '',
+                liveSourceId: live?.sourceId || null,
+                profile,
+                profileId: profile.id,
+            };
+        });
         const sections = window.ProfileLauncherUtils?.buildProfileSections(this.qcProfiles || [], '', {
             favorites: this.t('profiles.favorites', 'Favorites'),
             ungrouped: this.t('profiles.ungrouped', 'Ungrouped'),
@@ -531,29 +563,34 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const savedById = new Map(saved.map(source => [source.profileId, source]));
         const savedGroups = sections
             ? sections.map((section, index) => ({
-                id: `saved-${index}`, label: section.label,
+                id: `saved-${index}`, hosts: true, label: section.label,
                 items: section.profiles.map(profile => savedById.get(profile.id)),
             }))
-            : [{ id: 'saved', label: this.t('fm.workspace.savedHosts', 'Saved SSH hosts'), items: saved }];
+            : [{ id: 'saved', hosts: true, label: this.t('fm.workspace.savedHosts', 'Saved SSH hosts'), items: saved }];
         const groups = [
             { id: 'active', label: this.t('fm.workspace.activeSessions', 'Active SSH sessions'), items: active },
             ...savedGroups,
             { id: 'quick', label: this.t('fm.workspace.quickConnections', 'SFTP quick connections'), items: quick },
         ];
-        const savedSmb = (this.savedSmbShares || []).map(share => ({
-            key: `smb-saved:${share.id}`,
-            label: share.name,
-            endpoint: `${share.username}@${share.host}/${share.share}`,
-            protocol: 'SMB',
-            status: this.t('connection.readinessPassword', 'Password needed'),
-            readiness: 'password-needed',
-            actionLabel: this.t('connection.actionConnect', 'Connect'),
-            security: this.t(
-                'fm.workspace.authenticationRequired',
-                'Authentication required'
-            ),
-            savedSmbShare: share,
-        }));
+        const savedSmb = (this.savedSmbShares || []).map(share => {
+            const live = (this.smbSources || []).find(source => source.shareId === share.id);
+            const ready = this.savedPasswordReady(`smb:${share.id}`);
+            return {
+                key: `smb-saved:${share.id}`,
+                label: share.name,
+                endpoint: `${share.username}@${share.host}/${share.share}`,
+                protocol: 'SMB',
+                status: live ? this.t('fm.workspace.connected', 'Connected')
+                    : ready ? this.t('connection.readinessSaved', 'Saved')
+                        : this.t('connection.readinessPassword', 'Password needed'),
+                readiness: live ? 'connected' : ready ? 'saved' : 'password-needed',
+                actionLabel: live ? this.t('fm.workspace.localOpen', 'Open') : this.t('connection.actionConnect', 'Connect'),
+                security: live ? this.sourceSecurityLabel(live)
+                    : this.t('fm.workspace.authenticationRequired', 'Authentication required'),
+                liveSourceId: live?.sourceId || null,
+                savedSmbShare: share,
+            };
+        });
         if (savedSmb.length > 0) {
             groups.push({
                 id: 'saved-smb',
@@ -561,7 +598,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 items: savedSmb,
             });
         }
-        const smb = (this.smbSources || []).map(source => ({
+        const smb = (this.smbSources || []).filter(source => (
+            !(this.savedSmbShares || []).some(share => share.id === source.shareId)
+        )).map(source => ({
             ...source,
             key: source.sourceId,
             status: this.t('fm.workspace.connected', 'Connected'),
@@ -582,13 +621,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 : this.t('fm.workspace.localReadWrite', 'Read and write');
             return {
                 key: `local-def:${entry.sourceId}`,
-                label: `Local: ${entry.name}`,
+                label: this.localSourceLabel(entry.name),
                 endpoint: '',
                 protocol: 'Local',
                 status: open
                     ? this.t('fm.workspace.connected', 'Connected')
                     : this.t('fm.workspace.localOpen', 'Open'),
                 readiness: open ? 'connected' : 'ready',
+                liveSourceId: open?.sourceId || null,
                 security: this.t('fm.workspace.localServer', 'On the WebSSH server'),
                 accessLabel: access,
                 localSourceId: entry.sourceId,
@@ -604,27 +644,21 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         return groups;
     }
 
+    // The name of a local directory already says that it is local.
+    protocolBadge(source) {
+        return source.localSourceId || source.kind === 'local' ? '' : source.protocol || '';
+    }
+
+    localSourceLabel(name) {
+        return this.t('fm.workspace.localLabel', 'Local: {name}').replace('{name}', () => name);
+    }
+
     async openWorkspaceSource(pane, source, options = {}) {
         if (!source || source.disabled) return null;
-        if (source.localSourceId) {
-            const open = (this.localSources || []).find(candidate => candidate.sourceId === source.localSourceId);
-            if (!open) return this.openLocalSource(source.localSourceId, pane);
-            source = {
-                ...open,
-                key: open.sourceId,
-                status: this.t('fm.workspace.connected', 'Connected'),
-                securityLabel: this.sourceSecurityLabel(open),
-                accessLabel: this.sourceAccessLabel(open),
-            };
-        }
-        if (source.savedSmbShare) {
-            return this.openSMBSourceDialog(source.savedSmbShare, pane);
-        }
-        if (source.profileId) {
-            this.pendingQuickConnectPane = pane;
-            this.openQuickConnect(source.profileId);
-            return null;
-        }
+        // A place of the catalogue: a saved host, a saved share or a local directory.
+        if (source.profileId && !source.sourceId) return this.openHost(source.profileId, pane);
+        if (source.savedSmbShare) return this.openShare(source.savedSmbShare, pane);
+        if (source.localSourceId) return this.openLocalDirectory(source.localSourceId, pane);
 
         const paneState = this.createEmptyPaneState();
         const tab = this.workspace.openTab(pane, source, paneState);
@@ -632,6 +666,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.workspace.setActivePane(pane);
         this.setActivePane(pane);
         this.closeSourceLauncher();
+        this.leaveHostList();
         this.renderWorkspaceChrome();
         await this.onSourceChange(pane, source.sourceId, options);
         if (this.panes[pane]?.loading) this.panes[pane].focusIfLost = true;
@@ -647,7 +682,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             this.socket.once('keys_list', data => {
                 this.workspaceCredentialsPending = false;
                 this.qcKeys = data?.keys || [];
-                if (this.sourceLauncherPane) this.renderSourceLauncher();
+                this.refreshSources();
             });
             this.socket.emit('list_keys');
         }
@@ -655,7 +690,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             this.workspaceJumpHostsPending = true;
             this.socket.once('jump_hosts_list', () => {
                 this.workspaceJumpHostsPending = false;
-                if (this.sourceLauncherPane) this.renderSourceLauncher();
+                this.refreshSources();
             });
             this.socket.emit('list_jump_hosts');
         }
@@ -663,7 +698,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.socket.once('profiles_list', data => {
             this.workspaceProfilesPending = false;
             this.qcProfiles = data?.profiles || [];
-            if (this.sourceLauncherPane) this.renderSourceLauncher();
+            this.refreshSources();
         });
         this.loadCredentialState();
     }
@@ -675,8 +710,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (!window.NativeCredentials?.load || window.isSecureContext !== true) return;
         window.NativeCredentials.load().then(state => {
             this.credentialState = state;
-            if (this.sourceLauncherPane) this.renderSourceLauncher();
-            this.updateQuickJumpField();
+            this.refreshSources();
         }).catch(() => { this.credentialState = null; });
     }
 
@@ -705,126 +739,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             && item.credential_status === 'ready');
     }
 
-    // The route of the saved host picked for Quick SFTP, which connects
-    // through its jump host or SOCKS5 proxy like the terminal. A jump host
-    // that signs in with a password uses the password saved for it when
-    // that one is usable, otherwise the one typed for this connection; the
-    // server checks the route either way, also a host that names both.
-    quickSftpRoute(profile, jumpPassword = '') {
-        const route = {};
-        if (profile?.jump_host_id) {
-            route.jump_host_id = profile.jump_host_id;
-            const jumpHost = window.JumpHostManager?.getById?.(profile.jump_host_id);
-            if (jumpHost?.auth_type === 'password') {
-                if (this.quickSftpJumpSaved(jumpHost)) route.jump_saved_password = true;
-                else if (jumpPassword) route.jump_password = jumpPassword;
-                else return {error: this.t('fm.qc.jumpPasswordRequired', 'Enter the password of jump host {name}.')
-                    .replace('{name}', () => jumpHost.name || jumpHost.host || '')};
-            }
-        }
-        if (profile?.socks_proxy_id) {
-            route.socks_proxy_id = profile.socks_proxy_id;
-            const proxy = window.SocksProxyManager?.getById?.(profile.socks_proxy_id);
-            if (proxy?.auth_type === 'password') {
-                const error = this.quickSftpSavedPassword(`socks:${profile.socks_proxy_id}`,
-                    ['connection.socksProxyQuickSftpHttps', 'This SOCKS5 proxy signs in with a saved password, and saved passwords require HTTPS.'],
-                    ['connection.socksProxyQuickSftp', 'Save a password for this SOCKS5 proxy to use it for an SFTP quick connection.']);
-                if (error) return {error};
-                route.socks_saved_password = true;
-            }
-        }
-        return {route};
-    }
-
-    // Whether saved passwords can be used on this page: the browser has a
-    // secure context and the server saw the page over HTTPS (a plain HTTP
-    // page on localhost is a secure context, yet the server refuses saved
-    // passwords there, U98).
-    quickSftpSavedPasswordsUsable() {
-        return window.isSecureContext === true
-            && !(document.body?.dataset?.reachedOverHttps === 'false' && window.location?.protocol !== 'https:');
-    }
-
-    // Whether Quick SFTP signs in to jumpHost with its saved password.
-    quickSftpJumpSaved(jumpHost) {
-        return this.quickSftpSavedPasswordsUsable() && this.savedPasswordReady(`jump:${jumpHost.id}`);
-    }
-
-    // The jump host of the saved host picked for Quick SFTP that needs a
-    // password typed for this connection, or null.
-    quickSftpJumpNeedingPassword(profile) {
-        if (!profile?.jump_host_id) return null;
-        const jumpHost = window.JumpHostManager?.getById?.(profile.jump_host_id);
-        if (jumpHost?.auth_type !== 'password' || this.quickSftpJumpSaved(jumpHost)) return null;
-        return jumpHost;
-    }
-
-    // The saved host picked in the Quick SFTP form, or null.
-    quickConnectProfile() {
-        const selectedId = document.getElementById('fmQcProfile')?.value || this.pendingQuickConnectProfileId;
-        if (selectedId === null || selectedId === undefined || selectedId === '') return null;
-        return (this.qcProfiles || []).find(item => String(item.id) === String(selectedId))
-            || (window.ProfileManager?.profiles || []).find(item => String(item.id) === String(selectedId))
-            || null;
-    }
-
-    // Shows the jump host password field when the picked host connects
-    // through a jump host whose saved password cannot be used. Over plain
-    // HTTP it explains why no password can be saved; over HTTPS it offers
-    // to save one. A typed password belongs to the jump host it was typed
-    // for: it is cleared when another one is picked, so it never goes to a
-    // different server.
-    updateQuickJumpField() {
-        const group = document.getElementById('fmQcJumpGroup');
-        if (!group) return;
-        const jumpHost = this.quickSftpJumpNeedingPassword(this.quickConnectProfile());
-        group.classList.toggle('hidden', !jumpHost);
-        const owner = jumpHost ? String(jumpHost.id) : null;
-        if (owner === null || owner !== this.quickJumpPasswordOwner) {
-            document.getElementById('fmQcJumpPassword').value = '';
-        }
-        this.quickJumpPasswordOwner = owner;
-        if (!jumpHost) return;
-        const secure = this.quickSftpSavedPasswordsUsable();
-        document.getElementById('fmQcJumpLabel').textContent = this.t('fm.qc.jumpPassword', 'Password for jump host {name}')
-            .replace('{name}', () => jumpHost.name || jumpHost.host || '');
-        document.getElementById('fmQcJumpHint').textContent = secure
-            ? this.t('fm.qc.jumpPasswordHint', 'Used for this connection only and not stored.')
-            : this.t('fm.qc.jumpPasswordHttp', 'Saved passwords need HTTPS: over plain HTTP anyone on the network can read your WebSSH session and connect with every saved password. That is why this page neither saves nor uses them. The password typed here is used for this connection only and not stored.');
-        document.getElementById('fmQcJumpSave').classList.toggle('hidden', !secure);
-    }
-
-    // Opens the jump host of the picked host to save a password for it.
-    saveQuickJumpPassword() {
-        const jumpHost = this.quickSftpJumpNeedingPassword(this.quickConnectProfile());
-        if (!jumpHost) return;
-        this.closeQuickConnect();
-        window.dispatchEvent(new CustomEvent('webssh:credential-resource', {detail: {resource_id: `jump:${jumpHost.id}`}}));
-    }
-
-    // The empty first choice of a Quick SFTP list, in the page language.
-    quickConnectPlaceholder(key, fallback) {
-        const option = document.createElement('option');
-        option.value = '';
-        option.textContent = this.t(key, fallback);
-        return option;
-    }
-
-    // Whether requestId is the Quick SFTP attempt this page is waiting for.
-    // Only that attempt may ask the user to trust a host key.
-    awaitsQuickConnect(requestId) {
-        return typeof requestId === 'string' && requestId !== '' && requestId === this.quickConnectRequestId;
-    }
-
-    // Why the saved password of a route hop cannot be used now, or null.
-    // Over plain HTTP no saved password is loaded or used (U98); saving one
-    // would not help.
-    quickSftpSavedPassword(resourceId, httpsText, missingText) {
-        if (!this.quickSftpSavedPasswordsUsable()) return this.t(...httpsText);
-        if (!this.savedPasswordReady(resourceId)) return this.t(...missingText);
-        return null;
-    }
-
     loadWorkspaceSmbShares() {
         if (!this.smbEnabled || !this.socket) return;
         this.socket.emit('list_smb_shares');
@@ -843,36 +757,32 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             .filter(entry => entry && typeof entry.source_id === 'string' && pattern.test(entry.source_id)
                 && typeof entry.name === 'string')
             .map(entry => ({sourceId: entry.source_id, name: entry.name, readOnly: entry.read_only !== false}));
-        if (this.sourceLauncherPane) this.renderSourceLauncher();
+        this.refreshSources();
     }
 
-    openLocalSource(sourceId, pane) {
+    openLocalSource(sourceId, target) {
         if (!this.socket) return null;
         const requestId = `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
         this.pendingLocalOpens = this.pendingLocalOpens || new Map();
-        this.pendingLocalOpens.set(requestId, pane);
+        this.pendingLocalOpens.set(requestId, target);
         this.socket.emit('open_local_source', {source_id: sourceId, request_id: requestId});
         return null;
     }
 
     async handleLocalSourceOpened(data = {}) {
-        const pane = this.pendingLocalOpens?.get(data.request_id);
-        if (!pane) return false;
+        const target = this.pendingLocalOpens?.get(data.request_id);
+        if (!target) return false;
         this.pendingLocalOpens.delete(data.request_id);
         const source = this.normalizeSourceDescriptor(data.file_source);
         if (!source || source.kind !== 'local' || !source.sourceId.startsWith('local:')) {
             this.showNotification(this.t('fm.sourceUnavailable', 'File source unavailable'), 'error');
             return false;
         }
+        const entry = (this.localSourceList || []).find(item => item.sourceId === source.sourceId);
+        if (entry) source.label = this.localSourceLabel(entry.name);
         this.localSources = (this.localSources || []).filter(candidate => candidate.sourceId !== source.sourceId);
         this.localSources.push(source);
-        await this.openWorkspaceSource(pane, {
-            ...source,
-            key: source.sourceId,
-            status: this.t('fm.workspace.connected', 'Connected'),
-            securityLabel: this.sourceSecurityLabel(source),
-            accessLabel: this.sourceAccessLabel(source),
-        });
+        await this.placeSource(source, target);
         return true;
     }
 
@@ -888,8 +798,22 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         return true;
     }
 
+    // Files opened or closed a place, or learned more about one.
+    refreshSources() {
+        if (this.sourceLauncherPane) this.renderSourceLauncher();
+        window.dispatchEvent(new CustomEvent('file-workspace-change'));
+        // After a reload the saved hosts and passwords arrive later than the files.
+        this.reconnectLostPanes();
+    }
+
     openSourceLauncher(pane = this.workspace.activePane) {
         if (this.displayMode === 'embedded') return false;
+        // A large screen has the host list beside the files.
+        if (window.FilesHostRail && window.FormFactor?.isCompact() === false && this.displayMode === 'modal') {
+            this.setActivePane(pane);
+            window.FilesHostRail.open();
+            return true;
+        }
         this.sourceLauncherPane = pane;
         this.sourceLauncherReturnFocus = document.activeElement;
         this.loadWorkspaceProfiles();
@@ -928,7 +852,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.sourceLauncherReturnFocus = null;
     }
 
-    openSMBSourceDialog(savedShare = null, requestedPane = null) {
+    openSMBSourceDialog(savedShare = null, { pane: requestedPane = null, lostSourceId = null, connect = false } = {}) {
         if (!this.smbEnabled || !this.smbSourceDialog) return false;
         const pane = requestedPane
             || this.sourceLauncherPane
@@ -939,10 +863,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             || this.modal;
         if (this.sourceLauncherPane) this.closeSourceLauncher();
         this.loadWorkspaceSmbShares();
-        return this.smbSourceDialog.open({ pane, returnFocus, savedShare });
+        return this.smbSourceDialog.open({ pane, returnFocus, savedShare, lostSourceId, connect });
     }
 
-    async handleSMBSourceConnected({ pane, descriptor } = {}) {
+    async handleSMBSourceConnected({ pane, descriptor, shareId = null, lostSourceId = null } = {}) {
         const source = this.normalizeSourceDescriptor(descriptor);
         if (!source || source.kind !== 'smb' || !source.sourceId.startsWith('smb-quick:')) {
             this.showNotification(
@@ -954,13 +878,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.smbSources = (this.smbSources || []).filter(
             candidate => candidate.sourceId !== source.sourceId
         );
+        source.shareId = shareId;
         this.smbSources.push(source);
-        await this.openWorkspaceSource(pane, {
-            ...source,
-            key: source.sourceId,
-            status: this.t('fm.workspace.connected', 'Connected'),
-            securityLabel: this.sourceSecurityLabel(source),
-        });
+        await this.placeSource(source, { pane, lostSourceId });
         this.showNotification(
             `${this.t('fm.connected', 'Connected')}: ${source.label}`,
             'success',
@@ -1014,9 +934,9 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             });
             if (items.length === 0) return null;
             const rows = items.map(source => {
-                const icon = source.localSourceId ? 'folder' : source.favorite ? 'star' : source.profileId || source.savedSmbShare
-                    ? 'bookmark'
-                    : 'terminal';
+                const icon = source.localSourceId ? 'folder' : source.savedSmbShare || source.kind === 'smb' ? 'folder_shared' : 'terminal';
+                const mark = (source.profile && window.HostPlatform?.render(source.profile, document)?.outerHTML)
+                    || `<span class="material-icons" data-icon="${icon}" aria-hidden="true">${icon}</span>`;
                 const disabled = source.disabled ? ' disabled aria-disabled="true"' : '';
                 const assurance = [
                     source.securityLabel || source.security,
@@ -1024,12 +944,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 ].filter(Boolean).join(' · ');
                 return `
                     <button type="button" class="fm-source-row${source.disabled ? ' is-disabled' : ''}" data-readiness="${this.escapeHtml(source.readiness || 'connected')}" data-source-key="${this.escapeHtml(source.key)}"${disabled}>
-                        <span class="material-icons fm-source-row-icon" data-icon="${icon}" aria-hidden="true">${icon}</span>
+                        <span class="fm-source-row-icon">${mark}</span>
                         <span class="fm-source-row-main">
                             <strong>${this.escapeHtml(source.label)}</strong>
                             <small>${this.escapeHtml(source.endpoint || '')}</small>
                         </span>
-                        <span class="fm-protocol-badge">${this.escapeHtml(source.protocol || '')}</span>
+                        <span class="fm-protocol-badge">${this.escapeHtml(this.protocolBadge(source))}</span>
                         <span class="fm-source-row-status">
                             <strong>${this.escapeHtml(this.sourceLauncherStatus(source))}</strong>
                             ${source.actionLabel ? `<span class="fm-source-action">${this.escapeHtml(source.actionLabel)}</span>` : ''}
@@ -1056,7 +976,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     sourceLauncherStatus(source) {
         const otherPane = this.sourceLauncherPane === 'left' ? 'right' : 'left';
         const otherSourceId = this.getPaneSourceId(this.panes?.[otherPane]);
-        if (source?.sourceId && source.sourceId === otherSourceId) {
+        const sourceId = source?.sourceId || source?.liveSourceId;
+        if (sourceId && sourceId === otherSourceId) {
             return this.t(
                 'fm.workspace.sameConnectionMove',
                 'Same connection · enables Move',
@@ -1095,6 +1016,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             if (legacySelect) legacySelect.value = activeTab?.source.sourceId || '';
         });
         this.updateWorkspaceActions();
+        this.rememberWorkspace();
+        window.dispatchEvent(new CustomEvent('file-workspace-change'));
     }
 
     renderSourceTabs(pane) {
@@ -1102,16 +1025,16 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         if (!container) return;
         const activeTab = this.workspace.getActiveTab(pane);
         container.innerHTML = this.workspace.getTabs(pane).map(tab => `
-            <div class="fm-source-tab${activeTab?.id === tab.id ? ' active' : ''}" role="tab" aria-selected="${activeTab?.id === tab.id}">
+            <div class="fm-source-tab${activeTab?.id === tab.id ? ' active' : ''}${tab.paneState.lost ? ' lost' : ''}" role="tab" aria-selected="${activeTab?.id === tab.id}">
                 <button type="button" class="fm-source-tab-activate" data-tab-id="${this.escapeHtml(tab.id)}">
                     <span class="fm-connection-dot" aria-hidden="true"></span>
                     <span class="fm-source-tab-copy"><span class="fm-source-tab-label">${this.escapeHtml(tab.source.label || this.t('fm.workspace.untitledSource', 'Source'))}</span><span class="fm-source-tab-endpoint">${this.escapeHtml(tab.source.endpoint || '')}</span></span>
-                    <span class="fm-source-tab-protocol">${this.escapeHtml(tab.source.protocol || '')}</span>
+                    <span class="fm-source-tab-protocol">${this.escapeHtml(this.protocolBadge(tab.source))}</span>
                 </button>
                 <button type="button" class="fm-source-tab-close" data-close-tab="${this.escapeHtml(tab.id)}" aria-label="${this.escapeHtml(this.t('fm.workspace.closeSource', 'Close source'))}">
                     <span class="material-icons" aria-hidden="true">close</span>
                 </button>
-            </div>`).join('');
+            </div>`).join('') + this.pendingTabMarkup(pane);
         this.revealActiveSourceTab(pane);
     }
 
@@ -1141,10 +1064,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 <span class="fm-source-identity-empty">${this.escapeHtml(this.t('fm.selectSourceAbove', 'Select a source above'))}</span>`;
             return;
         }
+        if (tab.paneState.lost) {
+            container.innerHTML = paneBadge;
+            return;
+        }
         container.innerHTML = `
             ${paneBadge}
             <span class="fm-source-identity-name">${this.escapeHtml(tab.source.label || '')}</span>
-            <span class="fm-protocol-badge">${this.escapeHtml(tab.source.protocol || '')}</span>
+            <span class="fm-protocol-badge">${this.escapeHtml(this.protocolBadge(tab.source))}</span>
             <span class="fm-source-identity-endpoint">${this.escapeHtml(tab.source.endpoint || '')}</span>
             <span class="fm-source-identity-security"><span class="material-icons" aria-hidden="true">verified_user</span>${this.escapeHtml(this.sourceSecurityLabel(tab.source))}</span>
             ${this.sourceAccessLabel(tab.source) ? `<span class="fm-source-identity-access" data-state="${this.escapeHtml(this.sourceAccessState(tab.source))}"><span class="material-icons" aria-hidden="true">${this.sourceAccessState(tab.source) === 'readonly' ? 'lock' : this.sourceAccessState(tab.source) === 'write' ? 'edit' : 'help_outline'}</span>${this.escapeHtml(this.sourceAccessLabel(tab.source))}</span>` : ''}
@@ -1162,6 +1089,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.updatePaneBadge(pane);
         this.renderPane(pane);
         this.renderWorkspaceChrome();
+        this.reconnectLostPanes();
         return tab;
     }
 
@@ -1497,7 +1425,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 onConnected: result => this.handleSMBSourceConnected(result),
                 onSharesChanged: shares => {
                     this.savedSmbShares = shares;
-                    if (this.sourceLauncherPane) this.renderSourceLauncher();
+                    this.refreshSources();
                 },
                 closeModal: modal => {
                     if (window.ModalManager) {
@@ -1511,13 +1439,14 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }
         this.setupSocketListeners();
         this.setupKeyboardShortcuts();
+        this.restoreWorkspace();
         this.loadWorkspaceSmbShares();
         this.loadLocalSources();
         window.addEventListener('languageChanged', () => {
             this.applyTranslations();
             ['left', 'right'].forEach(pane => this.updatePaneStatus(pane));
             if (this.workspace) { this.renderWorkspaceChrome(); }
-            if (this.sourceLauncherPane) { this.renderSourceLauncher(); }
+            this.refreshSources();
         });
     }
 
@@ -1536,21 +1465,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         <span class="fm-workspace-title-icon"><span class="material-icons" aria-hidden="true">folder_open</span></span>
                         <span class="fm-workspace-title-copy">
                             <span class="fm-workspace-brand">WebSSH</span>
-                            <span data-i18n="fm.title">File Manager</span>
+                            <span data-i18n="workspaceContext.files">Files</span>
                         </span>
                     </h2>
+                    <button type="button" class="btn btn-secondary fm-show-hosts" id="fmShowHosts" hidden><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
                     <div class="fm-workspace-controls">
-                    <details class="fm-permissions-help">
-                        <summary data-i18n-title="fm.chmodHelpTitle" title="Permissions help"><span class="material-icons" aria-hidden="true">help_outline</span><span data-i18n="fm.chmodHelpTitle">Permissions help</span></summary>
-                        <div>
-                            <p data-i18n="fm.chmodHelpOperator">Disabled by default. A WebSSH operator can enable it for the whole instance: uncomment this line under environment in docker-compose.yml, then recreate the webssh container.</p>
-                            <code>- SFTP_CHMOD_ENABLED=true</code>
-                            <code>docker compose up -d --force-recreate webssh</code>
-                            <p data-i18n="fm.chmodHelpRequirement">Reconnect and open an SFTP directory. The server must advertise lsetstat@openssh.com version 1; SMB is not supported. This is not a per-user switch.</p>
-                            <p data-i18n="fm.chmodHelpUsage">Select files or folders and open Permissions. Choose separate rwx or three-digit modes for files and folders (for example 644 and 755). Including folder contents recursively is optional and off by default. Review the preview, then apply the changes. Your remote account must be allowed to change these permissions.</p>
-                        </div>
-                    </details>
-                        <div class="fm-layout-switch" role="group" aria-label="File Manager layout" data-i18n-aria-label="fm.workspace.layout">
+                        <div class="fm-layout-switch" role="group" aria-label="Files layout" data-i18n-aria-label="fm.workspace.layout">
                             <button type="button" class="fm-layout-btn active" id="fmLayoutSingle" data-layout="single" aria-pressed="true" aria-label="1 pane" data-i18n-aria-label="fm.workspace.onePane">
                                 <span class="material-icons" aria-hidden="true">crop_7_5</span>
                                 <span data-i18n="fm.workspace.onePane">1 pane</span>
@@ -1604,11 +1524,21 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 <button class="btn btn-danger btn-sm" id="fmDelete" data-i18n-title="fm.delete" aria-label="Delete" data-i18n-aria-label="fm.delete">
                                 <span class="material-icons" aria-hidden="true">delete</span>
                                 <span class="btn-text" data-i18n="fm.delete">Delete</span>
-                            </button></div></details></div>
+                            </button>
+                    <details class="fm-permissions-help">
+                        <summary data-i18n-title="fm.chmodHelpTitle" title="Permissions help"><span class="material-icons" aria-hidden="true">help_outline</span><span data-i18n="fm.chmodHelpTitle">Permissions help</span></summary>
+                        <div>
+                            <p data-i18n="fm.chmodHelpOperator">Disabled by default. A WebSSH operator can enable it for the whole instance: uncomment this line under environment in docker-compose.yml, then recreate the webssh container.</p>
+                            <code>- SFTP_CHMOD_ENABLED=true</code>
+                            <code>docker compose up -d --force-recreate webssh</code>
+                            <p data-i18n="fm.chmodHelpRequirement">Reconnect and open an SFTP directory. The server must advertise lsetstat@openssh.com version 1; SMB is not supported. This is not a per-user switch.</p>
+                            <p data-i18n="fm.chmodHelpUsage">Select files or folders and open Permissions. Choose separate rwx or three-digit modes for files and folders (for example 644 and 755). Including folder contents recursively is optional and off by default. Review the preview, then apply the changes. Your remote account must be allowed to change these permissions.</p>
+                        </div>
+                    </details></div></details></div>
                     </div>
 
                     <!-- Mobile Pane Tabs -->
-                    <div class="fm-pane-tabs" id="fmPaneTabs" role="tablist" aria-label="File Manager panes" data-i18n-aria-label="fm.workspace.layout">
+                    <div class="fm-pane-tabs" id="fmPaneTabs" role="tablist" aria-label="Files layout" data-i18n-aria-label="fm.workspace.layout">
                         <button class="fm-pane-tab active" data-pane="left" role="tab" aria-selected="true">
                             <span class="material-icons" aria-hidden="true">vertical_split</span>
                             <span data-i18n="fm.workspace.leftPane">Left side</span>
@@ -1663,7 +1593,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     <!-- Mobile Upload Button -->
                     <div class="fm-mobile-upload" id="fmMobileUpload">
                         <span class="material-icons">cloud_upload</span>
-                        <span>Tap to upload files</span>
+                        <span data-i18n="fm.tapToUpload">Tap to upload files</span>
                         <input type="file" id="fmMobileUploadInput" multiple hidden>
                     </div>
                 </div>
@@ -1749,8 +1679,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.permissionsHelp.hidden = document.body.dataset.sftpChmodEnabled === 'true';
         this.actionSheet = modal.querySelector('.fm-action-sheet');
 
-        this.createQuickConnectModal();
-
         this.setupEventListeners();
     }
 
@@ -1808,146 +1736,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                             <div class="fm-pane-footer">
                                 <span class="fm-host-badge" id="fm${paneIdPrefix}Badge"></span>
                                 <div class="fm-pane-status">
-                                    <span id="fm${paneIdPrefix}Count">0 items</span>
+                                    <span id="fm${paneIdPrefix}Count"></span>
                                     <button type="button" class="fm-footer-load-more" data-footer-load-more="${paneSide}" data-i18n="fm.loadMore" hidden>Load more</button>
                                     <span id="fm${paneIdPrefix}Selected"></span>
                                 </div>
                             </div>
                         </div>`;
-    }
-
-    createQuickConnectModal() {
-        const qcModal = document.createElement('div');
-        qcModal.id = 'fmQuickConnectModal';
-        qcModal.className = 'modal modal-small';
-        qcModal.setAttribute('role', 'dialog');
-        qcModal.setAttribute('aria-modal', 'true');
-        qcModal.setAttribute('aria-labelledby', 'fmQcModalTitle');
-        qcModal.setAttribute('aria-hidden', 'true');
-        qcModal.innerHTML = `
-            <div class="modal-content fm-qc-modal">
-                <div class="modal-header">
-                    <h2 id="fmQcModalTitle" data-i18n="fm.qc.title">Connect to Server</h2>
-                    <button type="button" class="close material-icons" id="fmQcClose" aria-label="Close" data-i18n-aria-label="common.close">close</button>
-                </div>
-                <div class="modal-body">
-                    <form id="fmQcForm">
-                        <!-- Profile Selector -->
-                        <div class="form-group">
-                            <label for="fmQcProfile" data-i18n="fm.qc.savedProfiles">Saved Connections</label>
-                            <select id="fmQcProfile" class="form-control">
-                                <option value="" data-i18n="fm.qc.enterManually">-- Enter manually --</option>
-                            </select>
-                        </div>
-
-                        <div class="fm-qc-divider">
-                            <span data-i18n="fm.qc.orEnterDetails">or enter connection details</span>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group flex-2">
-                                <label for="fmQcHost" data-i18n="fm.qc.host">Host</label>
-                                <input type="text" id="fmQcHost" class="form-control" placeholder="Hostname or IP" data-i18n-placeholder="fm.qc.hostPlaceholder" required>
-                            </div>
-                            <div class="form-group flex-1">
-                                <label for="fmQcPort" data-i18n="fm.qc.port">Port</label>
-                                <input type="number" id="fmQcPort" class="form-control" value="22" min="1" max="65535">
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="fmQcUsername" data-i18n="fm.qc.username">Username</label>
-                            <input type="text" id="fmQcUsername" class="form-control" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label data-i18n="fm.qc.authentication">Authentication</label>
-                            <div class="auth-type-selector">
-                                <label class="radio-label">
-                                    <input type="radio" name="fmQcAuth" value="password" checked>
-                                    <span data-i18n="fm.qc.password">Password</span>
-                                </label>
-                                <label class="radio-label">
-                                    <input type="radio" name="fmQcAuth" value="key">
-                                    <span data-i18n="fm.qc.sshKey">SSH Key</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="form-group" id="fmQcPasswordGroup">
-                            <label for="fmQcPassword" data-i18n="fm.qc.password">Password</label>
-                            <div class="input-wrapper with-toggle">
-                                <input type="password" id="fmQcPassword" class="form-control" placeholder="Enter password" data-i18n-placeholder="fm.qc.passwordPlaceholder">
-                                <button type="button" class="password-toggle" id="fmQcPwToggle" aria-label="Toggle password visibility" data-i18n-aria-label="auth.togglePasswordVisibility">
-                                    <span class="material-icons" aria-hidden="true">visibility</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="form-group hidden" id="fmQcKeyGroup">
-                            <label for="fmQcKeySelect" data-i18n="fm.qc.sshKey">SSH Key</label>
-                            <select id="fmQcKeySelect" class="form-control">
-                                <option value="" data-i18n="fm.qc.selectKey">-- Select Key --</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group hidden" id="fmQcJumpGroup">
-                            <label for="fmQcJumpPassword" id="fmQcJumpLabel">Password for jump host</label>
-                            <input type="password" id="fmQcJumpPassword" class="form-control" autocomplete="off">
-                            <div class="field-hint" id="fmQcJumpHint"></div>
-                            <button type="button" class="btn btn-secondary btn-sm hidden" id="fmQcJumpSave" data-i18n="fm.qc.jumpSavePassword">Save a password for this jump host</button>
-                        </div>
-
-                        <div class="form-actions">
-                            <button type="button" class="btn btn-secondary" id="fmQcCancel" data-i18n="common.cancel">Cancel</button>
-                            <button type="submit" class="btn btn-primary" id="fmQcConnectBtn">
-                                <span class="btn-label" data-i18n="fm.qc.connect">Connect</span>
-                                <span class="btn-spinner hidden"></span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        `;
-        document.body.appendChild(qcModal);
-        this.qcModal = qcModal;
-        window.CredentialPicker?.install();
-        this.pendingQuickConnectPane = null;
-
-        document.getElementById('fmQcClose').addEventListener('click', () => this.closeQuickConnect());
-        document.getElementById('fmQcCancel').addEventListener('click', () => this.closeQuickConnect());
-        qcModal.addEventListener('click', (e) => {
-            if (e.target === qcModal) this.closeQuickConnect();
-        });
-
-        document.getElementById('fmQcProfile').addEventListener('change', (e) => {
-            this.onProfileSelect(e.target.value);
-        });
-        document.getElementById('fmQcJumpSave').addEventListener('click', () => this.saveQuickJumpPassword());
-
-        document.getElementById('fmQcPwToggle').addEventListener('click', () => {
-            const pwInput = document.getElementById('fmQcPassword');
-            const icon = document.querySelector('#fmQcPwToggle .material-icons');
-            if (pwInput.type === 'password') {
-                pwInput.type = 'text';
-                icon.textContent = 'visibility_off';
-            } else {
-                pwInput.type = 'password';
-                icon.textContent = 'visibility';
-            }
-        });
-
-        qcModal.querySelectorAll('input[name="fmQcAuth"]').forEach(radio => {
-            radio.addEventListener('change', (e) => {
-                document.getElementById('fmQcPasswordGroup').classList.toggle('hidden', e.target.value !== 'password');
-                document.getElementById('fmQcKeyGroup').classList.toggle('hidden', e.target.value !== 'key');
-            });
-        });
-
-        document.getElementById('fmQcForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            this.submitQuickConnect();
-        });
     }
 
     setupEventListeners() {
@@ -2079,9 +1873,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             if (source) this.openWorkspaceSource(this.sourceLauncherPane, source);
         });
         document.getElementById('fmNewSftpSource').addEventListener('click', () => {
-            this.pendingQuickConnectPane = this.sourceLauncherPane;
-            this.closeSourceLauncher();
-            this.openQuickConnect();
+            this.openQuickConnect(this.sourceLauncherPane);
         });
         document.getElementById('fmNewSmbSource').addEventListener(
             'click',
@@ -2094,6 +1886,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 pathInput.scrollLeft = pathInput.scrollWidth;
             });
             document.getElementById(`fm${this.capitalize(pane)}Tabs`).addEventListener('click', event => {
+                if (event.target.closest('[data-cancel-connection]')) {
+                    this.cancelPendingConnection();
+                    return;
+                }
                 const closeButton = event.target.closest('[data-close-tab]');
                 if (closeButton) {
                     event.stopPropagation();
@@ -2273,6 +2069,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     state.loadingMore = false;
                     state.error = null;
                     state.directoryNeedsRefresh = false;
+                    state.reconnectTried = false;
                     state.nextDirectoryCursor = this.isDirectoryContinuationCursor(
                         data.next_cursor,
                     )
@@ -2294,6 +2091,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         this.updatePathInput(pane, data.path, {preserveDraft: true});
                         this.renderPane(pane);
                         this.restorePaneContinuationView(pane, state, data);
+                        if (this.displayMode === 'modal') this.rememberWorkspace();
                     } else {
                         state.directoryContinuationView = null;
                     }
@@ -2393,48 +2191,29 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             this.failS2STransfer(data);
         });
 
-        this.socket.on('quick_connect_success', (data) => {
-            this.handleQuickConnectSuccess(data);
-        });
-
         this.socket.on('local_sources_list', data => this.handleLocalSourcesList(data));
         this.socket.on('local_source_opened', data => { this.handleLocalSourceOpened(data); });
         this.socket.on('local_source_error', data => this.handleLocalSourceError(data));
 
         this.socket.on('disconnect', () => {
-            this.quickConnectRequestId = null;
-            this.gatewayQuickRequestId = null;
             this.interruptS2STransfers();
-        });
-
-        this.socket.on('quick_connect_error', (data) => {
-            if (!data.client_request_id || data.client_request_id !== (this.quickConnectRequestId || this.gatewayQuickRequestId)) return;
-            this.quickConnectRequestId = null;
-            this.gatewayQuickRequestId = null;
-            const presentation = window.SSHErrorUI?.describeSSHError?.(
-                data,
-                key => this.t(key, key),
-                window.APP_ROOT || '',
-                {jumpHostName: this.quickConnectJumpName || ''},
-            );
-            this.showNotification(
-                presentation || `${this.t('fm.qc.connectionFailed', 'Connection failed')}: ${data.error}`,
-                'error'
-            );
-            const btn = document.getElementById('fmQcConnectBtn');
-            if (btn) {
-                btn.disabled = false;
-                btn.querySelector('.btn-label').textContent = this.t('fm.qc.connect', 'Connect');
-                btn.querySelector('.btn-spinner')?.classList.add('hidden');
-            }
         });
 
         this.socket.on('error', (data) => {
             if (window.PermissionJobDialog?.handle(this, data, true)) return;
             if (window.FileMutationDialog?.handle(this, data, data?.operation, true)) return;
             if (!this.handlesSocketError(data)) return;
-            if (data.code === 'SOURCE_UNAVAILABLE') this.forgetLostQuickSource(data.source_id);
-            const errorMsg = this.fileRefusalText(data) || data.error || data.message || 'Unknown error';
+            const gone = data.code === 'SOURCE_UNAVAILABLE';
+            const errorMsg = gone
+                ? this.t('fm.sourceGone', 'This connection was closed. Connect again to continue in the same folder.')
+                : this.fileRefusalText(data) || data.error || data.message || 'Unknown error';
+            if (gone && this.displayMode !== 'embedded' && this.markSourceLost(data.source_id, errorMsg)) {
+                const pending = this.consumeOperationResponse(data, data.operation);
+                if (pending && !pending.quiet && this.isOpen !== false) this.showNotification(errorMsg, 'error');
+                this.reconnectLostPanes();
+                return;
+            }
+            if (gone) this.forgetLostQuickSource(data.source_id);
             if (data.operation !== 'list_directory') {
                 const pending = this.consumeOperationResponse(data, data.operation);
                 if (!pending || pending.quiet) return;
@@ -2627,10 +2406,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 consumeEscape(() => this.closeMovePicker());
                 return;
             }
-            if (this.qcModal?.classList.contains('show')) {
-                consumeEscape(() => this.closeQuickConnect());
-                return;
-            }
             if (this.sourceLauncherPane) {
                 consumeEscape(() => this.closeSourceLauncher());
                 return;
@@ -2718,7 +2493,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
         const activeState = this.panes?.[this.activePane];
         if (activeState?.loading || activeState?.error) {
-            if (e.key === 'F5' && this.displayMode === 'embedded') {
+            if (e.key === 'F5') {
                 e.preventDefault();
                 this.refreshPane(this.activePane);
             }
@@ -2737,8 +2512,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
 
         if (e.key === 'F5') {
             e.preventDefault();
-            if (this.displayMode === 'embedded') this.refreshPane(this.activePane);
-            else this.executeTransfer();
+            this.refreshPane(this.activePane);
+        }
+
+        if (e.key === 'F6' && this.displayMode !== 'embedded') {
+            e.preventDefault();
+            this.executeTransfer();
         }
 
         if (e.key === 'F7') {
@@ -2795,6 +2574,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.applyTranslations();
         this.updateSessionLists();
         this.loadWorkspaceProfiles();
+        this.loadWorkspaceSmbShares();
+        this.loadLocalSources();
         ['left', 'right'].forEach(pane => {
             this.syncPaneFromWorkspace(pane);
             this.resumeDirectoryListingIfNeeded(pane, this.panes[pane]);
@@ -2804,6 +2585,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         });
         this.setActivePane(this.workspace.activePane || 'left');
         this.renderWorkspaceChrome();
+        this.reconnectLostPanes();
     }
 
     close(options = {}) {
@@ -2895,14 +2677,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         panel.style.maxHeight = `${Math.max(100, window.innerHeight - top - 12)}px`;
     }
 
-    movePermissionsHelp(embedded) {
-        if (!this.permissionsHelp) return;
-        this.permissionsHelp.open = false;
-        const target = embedded ? this.modalBody.querySelector('.fm-toolbar .fm-action-menu-more .fm-action-menu-items') : this.modal.querySelector('.fm-workspace-controls');
-        if (embedded) target?.appendChild(this.permissionsHelp);
-        else target?.prepend(this.permissionsHelp);
-    }
-
     async openEmbedded(container, sessionId, session = {}) {
         if (!container || !sessionId) return false;
         this.embeddedRecovery = null;
@@ -2918,7 +2692,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.modal?.classList.remove('fm-workspace-mode', 'fm-workspace-single', 'fm-workspace-split', 'fm-single-right');
         this.embeddedContainer = container;
         this.modalBody.classList.add('fm-embedded-mode');
-        this.movePermissionsHelp(true);
         this.applyTranslations();
         container.replaceChildren(this.modalBody);
         this.updateSessionLists();
@@ -3009,7 +2782,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         this.closeContextMenu();
         this.resetPane('left');
         this.modalBody.classList.remove('fm-embedded-mode');
-        this.movePermissionsHelp(false);
+        if (this.permissionsHelp) this.permissionsHelp.open = false;
         this.modalContent.insertBefore(this.modalBody, this.actionSheet);
         this.embeddedContainer = null;
         this.displayMode = 'closed';
@@ -3042,49 +2815,25 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     handleSessionDisconnected(sessionId) {
-        this.embeddedPaths?.delete(`sftp-session:${sessionId}`);
-        const disconnectedSourceIds = new Set([
-            `sftp-session:${sessionId}`,
-            `sftp-quick:${sessionId}`,
-        ]);
-        if (disconnectedSourceIds.has(this.movePicker?.sourceId)) {
-            this.closeMovePicker({ restoreFocus: false });
-        }
-        if (this.displayMode !== 'embedded' && this.workspace) {
-            ['left', 'right'].forEach(pane => {
-                const matchingTabs = this.workspace.getTabs(pane).filter(tab => {
-                    const sourceId = this.getPaneSourceId(tab.paneState);
-                    return sourceId === `sftp-session:${sessionId}`
-                        || sourceId === `sftp-quick:${sessionId}`;
-                });
-                matchingTabs.forEach(tab => {
-                    this.cancelDirectoryListingForState(tab.paneState);
-                    this.workspace.closeTab(pane, tab.id);
-                });
-                this.syncPaneFromWorkspace(pane);
-                if (this.isOpen && this.displayMode === 'modal') {
-                    this.updatePathInput(pane, this.panes[pane].path || '/');
-                    this.updatePaneBadge(pane);
-                    this.renderPane(pane);
-                }
-            });
-            if (this.isOpen && this.displayMode === 'modal') {
-                this.updateSessionLists();
-                this.renderWorkspaceChrome();
-            }
-            return;
-        }
-        this.getPaneStateEntries().forEach(({ pane, state, visible }) => {
-            const sourceId = this.getPaneSourceId(state);
-            if (sourceId === `sftp-session:${sessionId}`
-                || sourceId === `sftp-quick:${sessionId}`) {
+        const sourceId = `sftp-session:${sessionId}`;
+        this.embeddedPaths?.delete(sourceId);
+        if (this.movePicker?.sourceId === sourceId) this.closeMovePicker({ restoreFocus: false });
+        if (this.displayMode === 'embedded' || !this.workspace) {
+            this.getPaneStateEntries().forEach(({ pane, state, visible }) => {
+                if (this.getPaneSourceId(state) !== sourceId) return;
                 if (visible) this.resetPane(pane);
                 else {
                     this.cancelDirectoryListingForState(state);
                     Object.assign(state, this.createEmptyPaneState());
                 }
-            }
-        });
+            });
+        }
+        this.markSourceLost(sourceId, this.t('fm.sessionEnded', 'The session of this host ended. Connect again to continue in the same folder.'), { automatic: false });
+        if (!this.isOpen) {
+            // Opening Files renders; the record of the tabs is kept either way.
+            this.rememberWorkspace();
+            return;
+        }
         this.updateSessionLists();
         this.renderWorkspaceChrome();
     }
@@ -3092,7 +2841,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     hasOpenDialogs() {
         return document.querySelector('.fm-conflict-dialog') !== null ||
                document.querySelector('.fm-move-picker') !== null ||
-               this.qcModal.classList.contains('show') ||
                document.getElementById('smbSourceModal')?.classList.contains('show') ||
                document.getElementById('fmSourceLauncher')?.classList.contains('show');
     }
@@ -3102,6 +2850,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         // The files of a container session would be those of its host.
         this.availableSessions = sessions.filter(s => s.connected && !s.guest);
         this.refreshSessionSourceNames();
+        this.followNewSessions();
 
         ['Left', 'Right'].forEach(side => {
             const group = document.getElementById(`fm${side}Sessions`);
@@ -3121,7 +2870,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                 if (!source) return;
                 const option = document.createElement('option');
                 option.value = source.sourceId;
-                option.textContent = `${qc.username}@${qc.host} (quick)`;
+                option.textContent = source.label;
                 group.appendChild(option);
             });
         });
@@ -3139,8 +2888,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const state = this.panes[pane];
 
         if (sourceId === 'quick-connect') {
-            this.pendingQuickConnectPane = pane;
-            this.openQuickConnect();
+            this.openQuickConnect(pane);
             const select = document.getElementById(`fm${this.capitalize(pane)}Source`);
             if (select) {
                 select.value = this.getPaneSourceId(state) || '';
@@ -3162,9 +2910,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         }
 
         const activeTabSource = this.workspace?.getActiveTab(pane)?.source;
-        const catalogSource = this.buildSourceCatalog()
-            .flatMap(group => group.items)
-            .find(source => source.sourceId === sourceId);
+        const catalogSource = this.openSource(sourceId);
         const source = activeTabSource?.sourceId === sourceId
             ? activeTabSource
             : catalogSource;
@@ -3176,17 +2922,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             return;
         }
 
-        state.source = {
-            sourceId: source.sourceId,
-            kind: source.kind,
-            label: source.label,
-            endpoint: source.endpoint,
-            protocol: source.protocol,
-            capabilities: [...(source.capabilities || [])],
-            ephemeral: source.ephemeral === true,
-            security: { ...(source.security || {}) },
-            access: { ...(source.access || {}) },
-        };
+        Object.assign(state, this.paneSource(source));
         state.autoHomeEligible = !options.path;
         const matchingSession = this.availableSessions.find(
             session => this.sourceDescriptorForSession(session)?.sourceId === sourceId,
@@ -3272,231 +3008,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         badge.className = `fm-host-badge ${state.source?.kind || ''}`.trim();
     }
 
-    openQuickConnect(profileId = null) {
-        this.pendingQuickConnectProfileId = profileId;
-        this.loadCredentialState();
-        if (this.socket) {
-            this.socket.emit('list_profiles');
-            this.socket.once('profiles_list', (data) => {
-                const select = document.getElementById('fmQcProfile');
-                select.innerHTML = '';
-                select.appendChild(this.quickConnectPlaceholder('fm.qc.enterManually', '-- Enter manually --'));
-                this.qcProfiles = data.profiles || [];
-                this.qcProfiles.forEach(profile => {
-                    const option = document.createElement('option');
-                    option.value = profile.id;
-                    option.textContent = `${profile.name} (${profile.username}@${profile.host})`;
-                    select.appendChild(option);
-                });
-                if (this.pendingQuickConnectProfileId != null) {
-                    select.value = String(this.pendingQuickConnectProfileId);
-                    this.onProfileSelect(this.pendingQuickConnectProfileId);
-                }
-            });
-
-            this.socket.emit('list_keys');
-            this.socket.once('keys_list', (data) => {
-                const select = document.getElementById('fmQcKeySelect');
-                const selectedProfileId = document.getElementById('fmQcProfile').value;
-                const profile = (this.qcProfiles || []).find(item => String(item.id) === selectedProfileId);
-                const selectedKeyId = select.value || profile?.key_id || '';
-                select.innerHTML = '';
-                select.appendChild(this.quickConnectPlaceholder('fm.qc.selectKey', '-- Select Key --'));
-                this.qcKeys = data.keys || [];
-                this.qcKeys.forEach(key => {
-                    const option = document.createElement('option');
-                    option.value = key.id;
-                    option.textContent = `${key.name} (${key.key_type || this.t('fm.qc.unknownKeyType', 'unknown')})`;
-                    select.appendChild(option);
-                });
-                // Populate keys without replaying the profile over an edited form.
-                select.value = String(selectedKeyId);
-            });
-        }
-
-        if (window.ModalManager) {
-            window.ModalManager.open(this.qcModal);
-        } else {
-            this.qcModal.classList.add('show');
-            this.qcModal.setAttribute('aria-hidden', 'false');
-        }
-        document.getElementById('fmQcHost').focus();
-    }
-
-    onProfileSelect(profileId) {
-        this.pendingQuickConnectProfileId = profileId || null;
-        window.CredentialPicker?.clear('fmQcPassword');
-        if (!profileId) {
-            document.getElementById('fmQcHost').value = '';
-            document.getElementById('fmQcPort').value = '22';
-            document.getElementById('fmQcUsername').value = '';
-            document.getElementById('fmQcPassword').value = '';
-            this.updateQuickJumpField();
-            return;
-        }
-
-        const profile = (this.qcProfiles || []).find(p => String(p.id) === String(profileId));
-        this.updateQuickJumpField();
-        if (!profile) return;
-        document.getElementById('fmQcHost').value = profile.host || '';
-        document.getElementById('fmQcPort').value = profile.port || 22;
-        document.getElementById('fmQcUsername').value = profile.username || '';
-        window.CredentialPicker?.restore?.('fmQcPassword');
-
-        const authType = profile.key_id ? 'key' : 'password';
-        document.querySelector(`input[name="fmQcAuth"][value="${authType}"]`).checked = true;
-        document.getElementById('fmQcPasswordGroup').classList.toggle('hidden', authType !== 'password');
-        document.getElementById('fmQcKeyGroup').classList.toggle('hidden', authType !== 'key');
-
-        if (profile.key_id) {
-            document.getElementById('fmQcKeySelect').value = profile.key_id;
-        }
-
-        if (authType === 'password') {
-            document.getElementById('fmQcPassword').focus();
-        }
-    }
-
-    closeQuickConnect() {
-        this.quickConnectRequestId = null;
-        const returnPane = this.pendingQuickConnectPane || this.workspace.activePane;
-        if (this.gatewayQuickRequestId) {
-            const id = this.gatewayQuickRequestId;
-            this.socket.emit('ssh_gateway_quick_cancel', {client_request_id: id}, result => {
-                if (result?.success) window.SSHGatewayDialog?.close(id);
-            });
-            this.gatewayQuickRequestId = null;
-        }
-        if (window.ModalManager) {
-            window.ModalManager.close(this.qcModal);
-            if (this.modal.classList.contains('show')) {
-                window.ModalManager.activeModal = this.modal;
-            }
-        } else {
-            this.qcModal.classList.remove('show');
-            this.qcModal.setAttribute('aria-hidden', 'true');
-        }
-        this.pendingQuickConnectPane = null;
-        this.pendingQuickConnectProfileId = null;
-        document.getElementById('fmQcForm').reset();
-        document.getElementById('fmQcProfile').value = '';
-        document.getElementById('fmQcPasswordGroup').classList.remove('hidden');
-        document.getElementById('fmQcKeyGroup').classList.add('hidden');
-        this.updateQuickJumpField();
-        const focused = document.activeElement;
-        if (this.modal.getClientRects().length > 0
-                && (!focused || focused === document.body
-                    || focused.getClientRects().length === 0
-                    || this.qcModal.contains(focused))) {
-            const list = document.getElementById(`fm${this.capitalize(returnPane)}List`);
-            const target = list?.querySelector('.fm-empty-source-cta, .fm-file-item[tabindex="0"], .fm-error-retry')
-                || this.modal.querySelector(`[data-source-target="${returnPane}"]`);
-            target?.focus({preventScroll: true});
-        }
-    }
-
-    submitQuickConnect() {
-        const profile = this.quickConnectProfile();
-        const jumpPasswordInput = document.getElementById('fmQcJumpPassword');
-        // Only a password typed for this host's jump host is sent with it.
-        const jumpOwner = profile?.jump_host_id == null ? null : String(profile.jump_host_id);
-        const typedJump = jumpOwner !== null && jumpOwner === this.quickJumpPasswordOwner ? jumpPasswordInput?.value || '' : '';
-        const {route, error: routeError} = this.quickSftpRoute(profile, typedJump);
-        if (routeError) {
-            this.showNotification(routeError, 'warning');
-            if (jumpPasswordInput && !document.getElementById('fmQcJumpGroup')?.classList.contains('hidden')) jumpPasswordInput.focus();
-            return;
-        }
-        const host = document.getElementById('fmQcHost').value.trim();
-        const port = parseInt(document.getElementById('fmQcPort').value) || 22;
-        const rawUsername = document.getElementById('fmQcUsername').value;
-        const username = rawUsername.includes(':') ? rawUsername : rawUsername.trim();
-        const authType = document.querySelector('input[name="fmQcAuth"]:checked').value;
-        const password = document.getElementById('fmQcPassword').value;
-        const credentialId = window.CredentialPicker?.get('fmQcPassword');
-        const keyId = document.getElementById('fmQcKeySelect').value;
-
-        if (!host || !username) {
-            this.showNotification(this.t('fm.qc.hostRequired', 'Host and username are required'), 'warning');
-            return;
-        }
-
-        if (authType === 'password' && !password && !credentialId && !window.ConnectionValidation.isGateway(username)) {
-            this.showNotification(this.t('fm.qc.passwordRequired', 'Password is required'), 'warning');
-            return;
-        }
-
-        if (authType === 'key' && !keyId) {
-            this.showNotification(this.t('fm.qc.selectSshKey', 'Please select an SSH key'), 'warning');
-            return;
-        }
-
-        const data = { host, port, username, ...route };
-        if (authType === 'password') {
-            if (credentialId) { data.credential_id = credentialId; const token = window.CredentialPicker?.token?.('fmQcPassword'); if (token) data.credential_target_token = token; }
-            else data.password = password;
-        } else {
-            data.key_id = keyId;
-        }
-
-        if (this.quickConnectRequestId || this.gatewayQuickRequestId) return;
-        data.client_request_id = 'quick_' + window.crypto.randomUUID();
-        this.quickConnectRequestId = data.client_request_id;
-        const jumpHost = route.jump_host_id ? window.JumpHostManager?.getById?.(route.jump_host_id) : null;
-        this.quickConnectJumpName = jumpHost ? (jumpHost.name || jumpHost.host || '') : '';
-        window.SSHGatewayDialog?.prepare(data, true, () => {
-            if (this.gatewayQuickRequestId === data.client_request_id) {
-                this.gatewayQuickRequestId = null;
-                this.closeQuickConnect();
-            }
-        });
-        this.gatewayQuickRequestId = data.gateway_interaction ? data.client_request_id : null;
-        this.socket.emit('quick_connect', data);
-        this.showNotification(this.t('fm.connecting', 'Connecting...'), 'info');
-    }
-
-    handleQuickConnectSuccess(data) {
-        if (!data.client_request_id || data.client_request_id !== (this.quickConnectRequestId || this.gatewayQuickRequestId)) {
-            this.socket.emit('quick_disconnect', {connection_id: data.connection_id});
-            return;
-        }
-        this.quickConnectRequestId = null;
-        this.gatewayQuickRequestId = null;
-        this.showNotification(`${this.t('fm.connected', 'Connected')}: ${data.host}`, 'success');
-
-        const qc = {
-            connectionId: data.connection_id,
-            host: data.host,
-            port: data.port,
-            username: data.username,
-            file_source: data.file_source,
-        };
-        this.quickConnections.push(qc);
-
-        this.updateSessionLists();
-
-        const pane = this.pendingQuickConnectPane;
-        this.closeQuickConnect();
-        if (pane && this.displayMode === 'modal') {
-            const source = this.sourceDescriptorForQuickConnection(qc);
-            if (!source) {
-                this.showNotification(
-                    this.t('fm.sourceUnavailable', 'File source unavailable'),
-                    'error',
-                );
-                return;
-            }
-            this.openWorkspaceSource(pane, {
-                ...source,
-                key: source.sourceId,
-                status: this.t('fm.workspace.connected', 'Connected'),
-                securityLabel: this.sourceSecurityLabel(source),
-            });
-        } else if (pane) {
-            this.onSourceChange(pane, `sftp-quick:${data.connection_id}`);
-        }
-    }
-
     async navigatePaneTo(pane, path, options = {}) {
         const state = this.panes[pane];
         state.mutationViewVersion = (state.mutationViewVersion || 0) + 1;
@@ -3551,6 +3062,10 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     async refreshPane(pane) {
         if (this.displayMode === 'embedded' && this.embeddedRecovery === 'reconnecting') return;
         const state = this.panes[pane];
+        if (state.lost) {
+            this.reconnectSource(pane);
+            return;
+        }
 
         const sourceId = this.getPaneSourceId(state);
         if (!sourceId || !this.sourceCan(state, 'list')) return;
@@ -3562,7 +3077,8 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                         && session.connected,
                 );
                 if (!sessionExists) {
-                    this.resetPane(pane);
+                    if (this.displayMode === 'embedded') this.resetPane(pane);
+                    else this.markSourceLost(sourceId, this.t('fm.sessionEnded', 'The session of this host ended. Connect again to continue in the same folder.'));
                     return;
                 }
             }
@@ -3675,6 +3191,12 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             container.removeAttribute?.('aria-multiselectable');
             container.removeAttribute?.('aria-label');
         }
+        if ((state.lost || !this.getPaneSourceId(state)) && this.pendingConnection?.pane === pane && this.displayMode !== 'embedded') {
+            this.renderPendingPane(container);
+            this.updatePaneStatus(pane);
+            return;
+        }
+
         if (state.loading) {
             container.innerHTML = `
                 <div class="fm-loading" role="status">
@@ -3692,12 +3214,16 @@ class SFTPFileManager extends window.FileDirectoryRequests {
                     <span class="material-icons fm-error-icon">error_outline</span>
                     <div class="fm-error-text">${this.escapeHtml(state.error)}</div>
                     <button class="btn btn-secondary btn-sm fm-error-retry" data-pane="${this.escapeHtml(pane)}">
-                        <span class="material-icons">refresh</span>
-                        ${this.escapeHtml(this.t('fm.retry', 'Retry'))}
+                        <span class="material-icons" aria-hidden="true">${state.lost ? 'link' : 'refresh'}</span>
+                        ${this.escapeHtml(state.lost ? this.t('session.reconnect', 'Reconnect') : this.t('fm.retry', 'Retry'))}
                     </button>
                 </div>
             `;
             container.querySelector('.fm-error-retry')?.addEventListener('click', () => {
+                if (state.lost) {
+                    this.reconnectSource(pane);
+                    return;
+                }
                 state.error = null;
                 this.refreshPane(pane);
             });
@@ -6896,6 +6422,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
     }
 
     applyTranslations() {
+        document.querySelectorAll('.fm-pane').forEach(pane => { pane.dataset.dropLabel = this.t('fm.dropToTransfer', 'Drop to transfer'); });
         if (!window.i18n || typeof window.i18n.t !== 'function') return;
 
         this.modal.querySelectorAll('[data-i18n]').forEach(el => {
@@ -6925,30 +6452,6 @@ class SFTPFileManager extends window.FileDirectoryRequests {
             const translation = window.i18n.t(key);
             if (translation) el.setAttribute('placeholder', translation);
         });
-
-        if (this.qcModal) {
-            this.qcModal.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                const translation = window.i18n.t(key);
-                if (translation) el.textContent = translation;
-            });
-
-            this.qcModal.querySelectorAll('[data-i18n-title]').forEach(el => {
-                const key = el.getAttribute('data-i18n-title');
-                const translation = window.i18n.t(key);
-                if (translation) el.title = translation;
-            });
-            this.qcModal.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
-                const key = el.getAttribute('data-i18n-aria-label');
-                const translation = window.i18n.t(key);
-                if (translation) el.setAttribute('aria-label', translation);
-            });
-            this.qcModal.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-                const key = el.getAttribute('data-i18n-placeholder');
-                const translation = window.i18n.t(key);
-                if (translation) el.setAttribute('placeholder', translation);
-            });
-        }
     }
 
     capitalize(str) {
@@ -6964,7 +6467,7 @@ class SFTPFileManager extends window.FileDirectoryRequests {
         const timestamp = Number(value);
         const date = new Date(timestamp < 1e12 ? timestamp * 1000 : timestamp);
         if (Number.isNaN(date.getTime())) return '-';
-        const locale = typeof navigator !== 'undefined' ? navigator.language : undefined;
+        const locale = window.i18n?.getLanguage?.();
         // Creating a formatter is far more expensive than using one, and a
         // listing formats every row.
         if (!this.modifiedFormatter || this.modifiedFormatterLocale !== locale) {
@@ -7291,3 +6794,8 @@ function openFileManager() {
 window.SFTPFileManager = SFTPFileManager;
 window.getSFTPFileManager = getSFTPFileManager;
 window.openFileManager = openFileManager;
+/** Shows the files of a saved host, from any view. */
+window.openHostFiles = profileId => {
+    openFileManager();
+    return sftpFileManager.openHost(profileId);
+};

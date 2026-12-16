@@ -92,6 +92,23 @@ func (m *Manager) PrepareFiles(ctx context.Context, peer protocol.Peer, requestI
 		Interactive: true, Files: true, Target: t})
 }
 
+// InteractFiles is Interaction for a file connection of p on peer whose
+// page answers further keyboard-interactive rounds, with the same provider
+// as terminal.open. The returned context and end are those of
+// Variants.Interact; without a provider those rounds stay not available.
+func (m *Manager) InteractFiles(ctx context.Context, peer protocol.Peer, requestID string, t client.Target) (client.Interaction, context.Context, func(), error) {
+	ix := m.Interaction(peer, requestID)
+	if m.variants == nil {
+		return ix, ctx, func() {}, nil
+	}
+	ch, ictx, end, err := m.variants.Interact(ctx, VariantAttempt{Peer: peer, User: peer.Principal(), RequestID: requestID,
+		Interactive: true, Files: true, Target: t})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return challengingInteraction{ix, ch}, ictx, end, nil
+}
+
 // challengingInteraction is the attempt's interaction with the rounds of
 // keyboard-interactive put to the page as well.
 type challengingInteraction struct {

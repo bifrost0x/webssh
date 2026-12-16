@@ -84,6 +84,16 @@
         return {error: 'Saved credentials no longer match this connection. Review it and try again.', code: 'credential_unavailable'};
     }
 
+    // What the page shows about a refused connection to target, for a
+    // terminal and for a file connection.
+    function connectFailure(target, err) {
+        return {
+            ...(credentialError(target, err) || {error: err.message, code: err.code}),
+            ...(err.details ? {details: err.details} : {}),
+            route: {host: target.host || '', jump_host_id: target.jump_host_id || ''},
+        };
+    }
+
     function openTarget(data) {
         if (targetError(data) !== null) return null;
         const authType = data.auth_type || (data.key_id ? 'key' : 'password');
@@ -286,11 +296,8 @@
             if (channels.get(channel.id) !== channel) return;
             if (!result.ok) {
                 release(channel, 'open failed');
-                const credential = credentialError(target, result.err);
                 host.dispatch('ssh_error', {
-                    ...(credential || {error: result.err.message || result.err.code, code: result.err.code}),
-                    ...(result.err.details ? {details: result.err.details} : {}),
-                    route: {host: target.host || '', jump_host_id: target.jump_host_id || ''},
+                    ...connectFailure(target, {...result.err, message: result.err.message || result.err.code}),
                     client_request_id: requestId,
                     ...(result.err.retry_after_ms ? {retry_after_ms: result.err.retry_after_ms} : {}),
                 });
@@ -481,5 +488,5 @@
         };
     }
 
-    return Object.freeze({create, openTarget, sessionEvent, MAX_INPUT_BYTES});
+    return Object.freeze({create, openTarget, connectFailure, sessionEvent, MAX_INPUT_BYTES});
 });

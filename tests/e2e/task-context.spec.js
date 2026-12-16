@@ -30,12 +30,12 @@ test('ultrawide header keeps navigation and connection within a readable working
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('empty files offer one source entry per pane and help is clearly informational', async ({page}) => {
+test('empty files offer one source entry per pane and no setup help', async ({page}) => {
     await login(page);
     await page.locator('#fileTransferBtn').click();
     await expect(page.locator('#fmLeftList .fm-empty-source-cta')).toBeVisible();
     await expect(page.locator('#fmLeftPane [data-source-target]')).toBeHidden();
-    await expect(page.locator('.fm-permissions-help summary')).toContainText('Permissions help');
+    await expect(page.locator('.fm-permissions-help')).toBeHidden();
     await page.locator('#fmLayoutSplit').click();
     await expect(page.locator('#fmRightList .fm-empty-source-cta')).toBeVisible();
     await expect(page.locator('#fmRightPane [data-source-target]')).toBeHidden();

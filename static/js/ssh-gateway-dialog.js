@@ -3,7 +3,7 @@
     'use strict';
     const attempts = new Map();
     let socket;
-    let cancelTerminal;
+    let cancelAttempt;
     let modal;
     let content;
     let active = null;
@@ -33,17 +33,7 @@
         const attempt = attempts.get(active);
         if (!attempt) return;
         const id = active;
-        if (!attempt.quick) {
-            cancelTerminal(id, cancelled => { if (cancelled) close(id); });
-            return;
-        }
-        socket.emit(attempt.quick ? 'ssh_gateway_quick_cancel' : 'ssh_connect_cancel',
-            {client_request_id: id}, result => {
-                if (result?.success || result?.reason === 'not_found') {
-                    close(id);
-                    attempt.onCancel?.();
-                }
-            });
+        cancelAttempt(id, cancelled => { if (cancelled) close(id); });
     }
     function open(id) {
         const attempt = attempts.get(id);
@@ -172,7 +162,7 @@
     window.SSHGatewayDialog = {
         init(connection, cancelConnection) {
             socket = connection;
-            cancelTerminal = cancelConnection;
+            cancelAttempt = cancelConnection;
             modal = element('div');
             modal.id = 'sshGatewayModal';
             modal.className = 'modal gateway-modal';
@@ -233,14 +223,14 @@
             }
             socket.on('disconnect', () => [...attempts.keys()].forEach(close));
         },
-        prepare(payload, quick = false, onCancel = null) {
+        prepare(payload) {
             const gateway = window.ConnectionValidation.isGateway(payload.username);
-            if (!gateway && (quick || payload.username?.includes(':') || payload.auth_type === 'tailscale')) return;
+            if (!gateway && (payload.username?.includes(':') || payload.auth_type === 'tailscale')) return;
             if (gateway) payload.gateway_interaction = 1;
             else payload.ssh_interaction = 1;
             payload.client_request_id ||= 'gateway_' + window.crypto.randomUUID();
             if (!attempts.has(payload.client_request_id) && attempts.size < 8) {
-                attempts.set(payload.client_request_id, {quick, gateway, terminal: null, onCancel});
+                attempts.set(payload.client_request_id, {gateway, terminal: null});
             }
         },
         has: id => attempts.has(id),

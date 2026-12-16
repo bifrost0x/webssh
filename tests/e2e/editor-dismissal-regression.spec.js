@@ -29,33 +29,36 @@ test('late ordinary quick connection preserves a newer dialog', async ({page}) =
                 window.__quickRequests.push({host: data.host, client_request_id: data.client_request_id});
                 return manager.socket;
             }
+            if (event === 'ssh_gateway_quick_cancel') {
+                window.__cancelled = args[0];
+                return manager.socket;
+            }
             if (event === 'quick_disconnect') {
                 window.__quickDisconnects.push(data.connection_id);
                 return manager.socket;
             }
             return data === undefined ? emit(event, ...args) : emit(event, data, ...args);
         };
-        manager.pendingQuickConnectPane = 'left';
-        manager.openQuickConnect();
+        manager.openQuickConnect('left');
     });
-    await page.locator('#fmQcHost').fill('first.example.test');
-    await page.locator('#fmQcUsername').fill('deploy');
-    await page.locator('#fmQcPassword').fill('fixture-password');
-    await page.locator('#fmQcConnectBtn').click();
+    await page.locator('#hostInput').fill('first.example.test');
+    await page.locator('#usernameInput').fill('deploy');
+    await page.locator('#passwordInput').fill('fixture-password');
+    await page.locator('#connectBtn').click();
     await expect.poll(() => page.evaluate(() => window.__quickRequests.length)).toBe(1);
     await page.evaluate(() => {
         const manager = window.getSFTPFileManager();
-        manager.closeQuickConnect();
-        manager.pendingQuickConnectPane = 'right';
-        manager.openQuickConnect();
+        manager.cancelPendingConnection();
+        window.__cancelled({success: true});
+        manager.openQuickConnect('right');
     });
-    await page.locator('#fmQcHost').fill('second.example.test');
-    await page.evaluate(() => window.getSFTPFileManager().handleQuickConnectSuccess({
+    await page.locator('#hostInput').fill('second.example.test');
+    await page.evaluate(() => window.socket.listeners('quick_connect_success').forEach(handler => handler({
         connection_id: 'late-fixture', host: 'first.example.test', port: 22, username: 'deploy',
         client_request_id: window.__quickRequests[0].client_request_id,
-    }));
-    await expect(page.locator('#fmQcHost')).toBeVisible();
-    await expect(page.locator('#fmQcHost')).toHaveValue('second.example.test');
+    })));
+    await expect(page.locator('#hostInput')).toBeVisible();
+    await expect(page.locator('#hostInput')).toHaveValue('second.example.test');
     expect(await page.evaluate(() => window.__quickDisconnects)).toContain('late-fixture');
 });
 

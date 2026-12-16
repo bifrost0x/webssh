@@ -150,6 +150,7 @@
         copy.append(title, line);
         const actions = node('div', 'detail-actions');
         actions.append(action(profile, 'connect', 'terminal', t('connection.connect', 'Connect'), 'btn btn-primary'),
+            action(profile, 'files', 'folder_open', t('workFirst.openFiles', 'Open Files')),
             action(profile, 'edit', 'edit', t('common.edit', 'Edit')),
             iconAction(profile, 'duplicate', 'library_add', t('profiles.duplicate', 'Duplicate')),
             iconAction(profile, 'delete', 'delete_outline', t('common.delete', 'Delete')));

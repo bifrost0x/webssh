@@ -39,8 +39,8 @@ limits. File background jobs keep their separate capacity.
 Responses are masked, used once, and never saved in connection profiles. Cancel
 closes the pending connection; unanswered prompts time out. This authentication
 is separate from MFA for the WebSSH account and does not require enabling the
-optional [Warpgate integration](#ssh-gateways-warpgate). Standalone Quick SFTP keeps its existing
-password/key authentication path.
+optional [Warpgate integration](#ssh-gateways-warpgate). Files connections without a terminal
+(Quick SFTP) ask in the same way.
 
 ## SSH gateways (Warpgate)
 
@@ -434,7 +434,8 @@ not target reachability, SSH authentication or host trust.
 
 Automation does not support SOCKS routes. Standalone Quick SFTP opens a saved
 host through its SOCKS5 proxy or its jump host, like the terminal; a proxy or
-jump host that signs in with a password uses the password saved for it. SOCKS cannot
+jump host that signs in with a password uses the password saved for it or one
+typed in the connection dialog. SOCKS cannot
 be combined with a jump host or Tailscale SSH. Only SOCKS5 TCP CONNECT with no
 authentication or username/password is supported; `ProxyCommand`, environment
 proxy variables, SOCKS4 and HTTP CONNECT are not connection mechanisms here.

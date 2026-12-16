@@ -186,7 +186,9 @@ for (const width of [1440, 390]) {
         await expect(page.locator('#sftpFileManager')).toBeVisible();
         await capture(page, 'files-empty', width);
         await page.locator('#fmLeftList .fm-empty-source-cta').click();
-        await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
+        // Large screens choose in the host list beside the files.
+        if (width >= 1024) await expect(page.locator('#shellHostFilter')).toBeFocused();
+        else await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
         await capture(page, 'file-sources', width);
         // Browser-only enabled-feature fixture, matching the existing SMB suite.
         // Opening the form does not connect to a remote service.

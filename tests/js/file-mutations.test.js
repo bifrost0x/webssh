@@ -471,6 +471,7 @@ test('file creation keeps its separate request and opt-in editor behavior', () =
 
 test('directory_created routes correlated dialog results before legacy upload refresh handling', () => {
     require('../../static/js/file-directory-requests.js');
+    require('../../static/js/file-connections.js');
     require('../../static/js/sftp-file-manager.js');
     const manager = Object.create(window.SFTPFileManager.prototype);
     const listeners = {};

@@ -55,7 +55,7 @@
     function createController({window: win, document: doc, sessionManager}) {
         const view = doc.getElementById('connectionOverview');
         const byId = id => doc.getElementById(id);
-        const collapsed = {group: new Set(), role: new Set()};
+        const collapsed = {group: new Set(), role: new Set(), place: new Set()};
         // Long container lists start closed; what the user chose stays for this page.
         const GUESTS_OPEN = 8;
         const guestsOpen = new Map();
@@ -151,17 +151,35 @@
             branch.append(line, list);
             return branch;
         }
+        // A place of Files that is no saved host: an open connection, a share or a local directory.
+        function placeRow(place, files) {
+            const item = button(place.label, () => win.sftpFileManager.openWorkspaceSource(win.sftpFileManager.workspace.activePane, place), 'shell-host');
+            item.dataset.overviewKey = `place:${place.key}`;
+            item.title = [place.endpoint, place.status, place.accessLabel].filter(Boolean).join(' · ');
+            item.toggleAttribute('data-live', place.readiness === 'connected' || Boolean(place.sourceId));
+            if (place.key === files.current) item.setAttribute('aria-current', 'true');
+            item.append(icon(place.localSourceId ? 'folder' : place.protocol === 'SMB' ? 'folder_shared' : 'dns'), node('span', 'shell-host-name', place.label));
+            return item;
+        }
         function renderSidebar() {
-            const hosts = orderedModel(win.ProfileManager?.profiles || []);
+            const view = win.primaryWorkspaceController?.getActiveView();
+            const files = view === 'files' ? win.sftpFileManager?.railModel() : null;
+            const filter = byId('shellHostFilter');
+            if (filter) filter.parentElement.hidden = !files;
+            const query = files ? (filter?.value || '').trim().toLocaleLowerCase() : '';
+            const matches = (...texts) => !query || texts.some(text => String(text || '').toLocaleLowerCase().includes(query));
+            const hosts = orderedModel(win.ProfileManager?.profiles || [])
+                .filter(host => matches(host.name, host.group, files?.hosts.get(host.id)?.endpoint));
             const groups = new Map();
             hosts.forEach(host => {
                 if (!groups.has(host.group)) groups.set(host.group, []);
                 groups.get(host.group).push(host);
             });
             const container = byId('shellGroups');
-            const showTree = win.primaryWorkspaceController?.getActiveView() === 'workspaces'
+            const showTree = Boolean(files) || view === 'workspaces'
                 && (sessionManager.getAllSessions().length > 0 || doc.body.dataset.hostRailRequested === 'true');
             container.parentElement.hidden = !showTree;
+            if (byId('shellNewPlace')) byId('shellNewPlace').hidden = !files;
             retainFocus(container, () => {
                 container.replaceChildren();
                 if (!showTree) return;
@@ -169,7 +187,7 @@
                 let shown = 0;
                 let rows = 0;
                 const row = host => {
-                    const item = button(host.name, () => launch(host.id), 'shell-host');
+                    const item = button(host.name, () => (files ? win.sftpFileManager.openHost(host.id) : launch(host.id)), 'shell-host');
                     item.dataset.overviewKey = `host:${host.id}`;
                     item.dataset.role = host.role.id;
                     const name = node('span', 'shell-host-name', host.name);
@@ -180,10 +198,19 @@
                     role.dataset.i18n = `role.${host.role.id}`;
                     item.setAttribute('aria-describedby', role.id);
                     item.append(role);
+                    if (files) {
+                        const place = files.hosts.get(host.id);
+                        item.title = [place?.endpoint, place?.status].filter(Boolean).join(' · ');
+                        item.toggleAttribute('data-live', place?.readiness === 'connected');
+                        item.toggleAttribute('data-blocked', place?.readiness === 'blocked');
+                        if (files.current === `profile:${host.id}`) item.setAttribute('aria-current', 'true');
+                        // A container has no files of its own.
+                        return item;
+                    }
                     // Rail rows name no services: the host name keeps the whole width.
                     return host.guests ? guestBranch(host, item) : item;
                 };
-                const section = (key, set, items, heading, attributes) => {
+                const section = (key, set, items, heading, attributes, rowOf = row) => {
                     shown += items.length;
                     const details = node('details', 'shell-host-group');
                     Object.assign(details.dataset, attributes);
@@ -191,13 +218,22 @@
                     const summary = node('summary', 'shell-group');
                     summary.dataset.overviewKey = `${grouping}:${key}`;
                     summary.append(icon('expand_more'), ...heading);
-                    details.append(summary, ...items.map(row));
+                    details.append(summary, ...items.map(item => rowOf(item)));
                     details.addEventListener('toggle', () => {
                         if (details.open) set.delete(key);
                         else set.add(key);
                     });
                     container.append(details);
                 };
+                const places = (files && !favoritesOnly ? files.sections : [])
+                    .map(place => ({...place, items: place.items.filter(item => matches(item.label, item.endpoint, place.label))}))
+                    .filter(place => place.items.length);
+                const placeSection = place => section(place.id, collapsed.place, place.items,
+                    [icon(place.id === 'local' ? 'folder_open' : place.id.includes('smb') ? 'folder_shared' : 'link'), node('span', '', place.label)],
+                    {place: place.id}, item => placeRow(item, files));
+                // What is open without a saved host stands first, the other places below the hosts.
+                const opened = place => ['active', 'quick'].includes(place.id);
+                places.filter(opened).forEach(placeSection);
                 if (grouping === 'role' && win.HostIdentity) {
                     const Identity = win.HostIdentity;
                     groupByRole(hosts.filter(host => !favoritesOnly || host.favorite), Identity.ROLES).forEach(([id, items]) => {
@@ -212,8 +248,10 @@
                             [icon('folder_open'), node('span', '', group || t('profiles.ungrouped'))], {tone: groupTone(group)});
                     });
                 }
+                places.filter(place => !opened(place)).forEach(placeSection);
                 if (!shown) container.append(node('p', 'shell-host-empty', favoritesOnly
-                    ? t('profiles.noFavorites', 'No favorite hosts yet.') : t('profiles.none')));
+                    ? t('profiles.noFavorites', 'No favorite hosts yet.')
+                    : query ? t('fm.workspace.noSources', 'No matching sources') : t('profiles.none')));
             });
         }
         function setGrouping(next, focus) {
@@ -247,7 +285,7 @@
         }
         function updateNavigation() {
             const key = {overview: 'overview.title', workspaces: 'navigation.workspaces',
-                hosts: 'connectionAssets.hosts', files: 'files.fileManager', commands: 'commands.workspace', automation: 'automation.title'}[
+                hosts: 'connectionAssets.hosts', files: 'workspaceContext.files', commands: 'commands.workspace', automation: 'automation.title'}[
                 win.primaryWorkspaceController?.getActiveView()] || 'navigation.workspaces';
             byId('shellLocation').dataset.i18n = key;
             byId('shellLocation').textContent = t(key);
@@ -256,6 +294,12 @@
             if (!view) return;
             ['profile-list-change', 'languageChanged', 'primary-workspace-change', 'session-workspace-change', 'host-access-change']
                 .forEach(event => win.addEventListener(event, renderSidebar));
+            win.addEventListener('file-workspace-change', () => {
+                if (win.primaryWorkspaceController?.getActiveView() === 'files') renderSidebar();
+            });
+            byId('shellHostFilter')?.addEventListener('input', renderSidebar);
+            byId('shellNewSftp')?.addEventListener('click', () => win.sftpFileManager?.openQuickConnect());
+            byId('shellNewSmb')?.addEventListener('click', () => win.sftpFileManager?.openSMBSourceDialog());
             win.addEventListener('primary-workspace-change', updateNavigation);
             win.addEventListener('languageChanged', updateNavigation);
             initGrouping();

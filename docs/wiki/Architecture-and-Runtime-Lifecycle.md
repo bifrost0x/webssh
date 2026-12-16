@@ -137,4 +137,6 @@ cancellation and timeout lifecycle. `SFTPFileManager` supplies pane state,
 source capabilities, the connection and presentation callbacks. Syntax
 highlighting is loaded from the vendored assets only when a text preview
 needs it. Plain text remains available if loading fails, and delayed
-highlighting cannot replace a newer preview.
+highlighting cannot replace a newer preview. `file-connections.js` opens the
+places of the file workspace through the connection dialog of the terminals,
+keeps tabs whose connection was closed and restores tabs after a reload.

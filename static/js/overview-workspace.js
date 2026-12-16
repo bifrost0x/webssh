@@ -599,7 +599,10 @@
             if (state.readinessAt) context.append(node('small', '', wf('configChecked', 'Configuration checked {time}', {time: new Date(state.readinessAt).toLocaleString(win.i18n?.getLanguage?.() || undefined)})));
             if (host.reach && state.checkedAt) context.append(node('small', '', wf('tcpChecked', 'TCP {state} · {time}', {state: wf(host.reach.state, host.reach.state), time: new Date(state.checkedAt).toLocaleString(win.i18n?.getLanguage?.() || undefined)})));
             if (host.reach) context.append(node('small', '', host.reach.via_socks ? t('connection.socksProxyProbeHint', 'Only the SOCKS5 proxy endpoint was checked, not the target.') : wf('tcpHint', 'TCP checks do not authenticate. For jump routes only the jump host is checked.')));
-            return [hostGuests(host), hostProfile(host, identityOf(host)), context].filter(Boolean);
+            const files = button('btn btn-secondary od-host-files', null, () => win.openHostFiles?.(host.id));
+            files.dataset.key = `files:${host.id}`;
+            files.append(icon('folder_open'), node('span', '', wf('openFiles', 'Open Files')));
+            return [files, hostGuests(host), hostProfile(host, identityOf(host)), context].filter(Boolean);
         }
         /** Every machine of a Proxmox host as last read; running containers open from here. */
         function hostGuests(host) {

@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const source = fs.readFileSync(path.join(__dirname, '../../static/js/sftp-file-manager.js'), 'utf8');
+const source = ['sftp-file-manager.js', 'file-connections.js']
+    .map(name => fs.readFileSync(path.join(__dirname, '../../static/js', name), 'utf8')).join('\n');
 
 // Collects the interpolations of every template literal whose own text
 // contains markup. Strings, comments and regular expressions in this file
@@ -89,6 +90,10 @@ const REVIEWED = new Set([
     "this.paneMarkup('left', true)",
     "this.paneMarkup('right', false)",
     "active ? ' active' : ''",
+    // Fixed words, and the icon markup that is built and escaped just above.
+    'mark',
+    "tab.paneState.lost ? ' lost' : ''",
+    "state.lost ? 'link' : 'refresh'",
     'paneIdPrefix',
     'paneSide',
     'sourcesLabel',

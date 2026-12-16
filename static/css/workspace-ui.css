@@ -280,6 +280,9 @@ body.webssh-ui #primaryWorkspaceSurface #sftpFileManager.fm-workspace-mode #fmMo
 }
 .webssh-ui #sftpFileManager.fm-workspace-mode .fm-layout-btn.active { color: var(--ws2-accent); background: color-mix(in srgb, var(--ws2-accent) 10%, var(--ws2-surface)); box-shadow: inset 0 0 0 1px var(--ws2-accent); }
 .webssh-ui #sftpFileManager.fm-workspace-split .fm-panes { position: relative; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+/* The side the next place opens on. */
+.webssh-ui #sftpFileManager.fm-workspace-split .fm-pane.active { border-color: var(--ws2-accent); }
+.webssh-ui #sftpFileManager.fm-workspace-split .fm-pane.active .fm-pane-label { border-color: currentColor; color: var(--ws2-accent); }
 .webssh-ui #sftpFileManager.fm-workspace-split .fm-transfer-rail { position: absolute; left: 50%; top: 50%; width: 32px; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; }
 .webssh-ui #sftpFileManager.fm-workspace-split .fm-transfer-rail::before { display: none; }
 .webssh-ui #sftpFileManager.fm-workspace-split .fm-transfer-direction { width: 32px; height: 36px; pointer-events: auto; background: var(--ws2-surface); border: 1px solid var(--ws2-border); border-radius: 4px; }

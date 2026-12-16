@@ -16,7 +16,7 @@ async function openLauncher(page, username = 'e2e_local') {
 
 async function openLocal(page, name) {
     await openLauncher(page);
-    const row = page.locator('.fm-source-row', { hasText: `Local: ${name}` });
+    const row = page.locator('#shellGroups [data-place="local"] .shell-host', { hasText: `Local: ${name}` });
     await expect(row).toBeVisible();
     await row.click();
     await expect(page.locator('#fmLeftIdentity')).toContainText(`Local: ${name}`);
@@ -26,8 +26,8 @@ const listed = page => page.locator('#fmLeftList .fm-file-item');
 
 test('only granted accounts see the local directories', async ({ page }) => {
     await openLauncher(page, 'e2e_user');
-    await expect(page.locator('#fmSourceGroups')).toBeVisible();
-    await expect(page.locator('.fm-source-row', { hasText: 'Local:' })).toHaveCount(0);
+    await expect(page.locator('#shellGroups .shell-host').first()).toBeVisible();
+    await expect(page.locator('#shellGroups .shell-host, .fm-source-row', { hasText: 'Local:' })).toHaveCount(0);
     // Asking for a source that is not shared answers like an unknown one.
     const answer = await page.evaluate(() => new Promise(resolve => {
         window.socket.once('local_source_error', resolve);

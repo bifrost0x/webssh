@@ -112,7 +112,7 @@ test('Quick SFTP maps onto files.quick.open and answers with the events of today
     await tick();
     assert.deepEqual(plain(seen), [
         ['ok', {client_request_id: 'quick_1', connection_id: 'hX', host: 'h', port: 2222, username: 'u', file_source: {source_id: 'sftp-quick:hX'}}],
-        ['err', {error: 'Maximum number of quick connections reached', code: 'busy', client_request_id: 'quick_2'}],
+        ['err', {error: 'Maximum number of quick connections reached', code: 'busy', client_request_id: 'quick_2', route: {host: 'h', jump_host_id: ''}}],
         ['closed', {connection_id: 'hX'}],
     ]);
     socket.disconnect();
@@ -193,11 +193,11 @@ test('a large editor answer is fetched once over HTTP and then pushed as edit_da
 test('Quick SFTP through a saved jump host names the jump host and its saved password', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);
-    socket.emit('quick_connect', {host: 'inner.example', port: 22, username: 'u', key_id: 'k', jump_host_id: 'jh',
-        jump_saved_password: true, client_request_id: 'quick_j'});
+    socket.emit('quick_connect', {host: 'inner.example', port: 22, username: 'u', key_id: 'k',
+        proxy_jump: {jump_host_id: 'jh', credential_id: 'jump:jh'}, client_request_id: 'quick_j'});
     assert.deepEqual(plain(ws.lastRequest('files.quick.open').p), {host: 'inner.example', username: 'u', key_id: 'k',
         jump_host_id: 'jh', client_request_id: 'quick_j', auth_type: 'key', jump_saved_password: true, port: 22});
-    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', jump_saved_password: true, client_request_id: 'quick_k'});
+    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', proxy_jump: {credential_id: 'jump:jh'}, client_request_id: 'quick_k'});
     assert.equal(ws.lastRequest('files.quick.open').p.jump_saved_password, undefined);
     socket.disconnect();
 });
@@ -205,15 +205,15 @@ test('Quick SFTP through a saved jump host names the jump host and its saved pas
 test('Quick SFTP through a saved jump host sends a password typed for it', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);
-    socket.emit('quick_connect', {host: 'inner.example', port: 22, username: 'u', key_id: 'k', jump_host_id: 'jh',
-        jump_password: 'typed-jump-secret', client_request_id: 'quick_p'});
+    socket.emit('quick_connect', {host: 'inner.example', port: 22, username: 'u', key_id: 'k',
+        proxy_jump: {jump_host_id: 'jh', password: 'typed-jump-secret'}, client_request_id: 'quick_p'});
     assert.deepEqual(plain(ws.lastRequest('files.quick.open').p), {host: 'inner.example', username: 'u', key_id: 'k',
         jump_host_id: 'jh', jump_password: 'typed-jump-secret', client_request_id: 'quick_p', auth_type: 'key', port: 22});
     // Without a jump host, or with its saved password, nothing typed is sent.
-    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', jump_password: 'typed-jump-secret', client_request_id: 'quick_q'});
+    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', proxy_jump: {password: 'typed-jump-secret'}, client_request_id: 'quick_q'});
     assert.equal(ws.lastRequest('files.quick.open').p.jump_password, undefined);
-    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', jump_host_id: 'jh', jump_saved_password: true,
-        jump_password: 'typed-jump-secret', client_request_id: 'quick_r'});
+    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k',
+        proxy_jump: {jump_host_id: 'jh', credential_id: 'jump:jh', password: 'typed-jump-secret'}, client_request_id: 'quick_r'});
     assert.equal(ws.lastRequest('files.quick.open').p.jump_password, undefined);
     socket.disconnect();
 });
@@ -221,12 +221,22 @@ test('Quick SFTP through a saved jump host sends a password typed for it', async
 test('Quick SFTP through a saved SOCKS5 proxy names the proxy and its saved password', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);
-    socket.emit('quick_connect', {host: 'inner.example', port: 22, username: 'u', key_id: 'k', socks_proxy_id: 'sp',
-        socks_saved_password: true, client_request_id: 'quick_s'});
+    socket.emit('quick_connect', {host: 'inner.example', port: 22, username: 'u', key_id: 'k',
+        socks_proxy: {socks_proxy_id: 'sp', credential_id: 'socks:sp'}, client_request_id: 'quick_s'});
     assert.deepEqual(plain(ws.lastRequest('files.quick.open').p), {host: 'inner.example', username: 'u', key_id: 'k',
         socks_proxy_id: 'sp', client_request_id: 'quick_s', auth_type: 'key', socks_saved_password: true, port: 22});
-    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', socks_saved_password: true, client_request_id: 'quick_t'});
+    socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', socks_proxy: {credential_id: 'socks:sp'}, client_request_id: 'quick_t'});
     assert.equal(ws.lastRequest('files.quick.open').p.socks_saved_password, undefined);
+    socket.disconnect();
+});
+
+test('a files connection asks like a terminal and leaves out what only a terminal starts', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    socket.emit('quick_connect', {host: 'h', port: 22, username: 'u', password: 'p', ssh_interaction: 1, use_tmux: true, use_herdr: true,
+        command: 'id', client_request_id: 'quick_1'});
+    assert.deepEqual(plain(ws.lastRequest('files.quick.open').p),
+        {host: 'h', port: 22, username: 'u', password: 'p', auth_type: 'password', interactive: true, client_request_id: 'quick_1'});
     socket.disconnect();
 });
 
@@ -252,6 +262,7 @@ test('a changed host key on Quick SFTP keeps the presented key for the message',
     const {socket, ws} = await connected(window);
     const seen = [];
     socket.on('quick_connect_error', data => seen.push(data));
+    const route = {host: 'h', jump_host_id: ''};
     const details = {hop: 'target', key_type: 'ssh-ed25519', fingerprint: 'SHA256:abc',
         pinned: [{key_type: 'ssh-ed25519', fingerprint: 'SHA256:def', scope: 'user'}]};
     socket.emit('quick_connect', {host: 'h', username: 'u', password: 'p', client_request_id: 'quick_1'});
@@ -260,8 +271,8 @@ test('a changed host key on Quick SFTP keeps the presented key for the message',
     ws.fail(ws.lastRequest('files.quick.open').id, {code: 'auth_failed', message: 'Authentication failed', details: {hop: 'target'}});
     await tick();
     assert.deepEqual(plain(seen), [
-        {error: 'SSH host key changed', code: 'host_key_changed', details, client_request_id: 'quick_1'},
-        {error: 'Authentication failed', code: 'auth_failed', client_request_id: 'quick_2'},
+        {error: 'SSH host key changed', code: 'host_key_changed', details, client_request_id: 'quick_1', route},
+        {error: 'Authentication failed', code: 'auth_failed', details: {hop: 'target'}, client_request_id: 'quick_2', route},
     ]);
     socket.disconnect();
 });
@@ -271,12 +282,13 @@ test('a revoked host key on Quick SFTP keeps the presented key for the message',
     const {socket, ws} = await connected(window);
     const seen = [];
     socket.on('quick_connect_error', data => seen.push(data));
+    const route = {host: 'h', jump_host_id: ''};
     const details = {hop: 'target', key_type: 'ssh-ed25519', fingerprint: 'SHA256:abc'};
     socket.emit('quick_connect', {host: 'h', username: 'u', password: 'p', client_request_id: 'quick_1'});
     ws.fail(ws.lastRequest('files.quick.open').id, {code: 'host_key_revoked', message: 'The host key is revoked.', details});
     await tick();
     assert.deepEqual(plain(seen), [
-        {error: 'The host key is revoked.', code: 'host_key_revoked', details, client_request_id: 'quick_1'},
+        {error: 'The host key is revoked.', code: 'host_key_revoked', details, client_request_id: 'quick_1', route},
     ]);
     socket.disconnect();
 });

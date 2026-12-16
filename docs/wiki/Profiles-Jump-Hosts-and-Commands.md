@@ -425,7 +425,7 @@ terminal does, with the host-key check and network policy for both hops: on
 first contact it asks to trust the host key of the jump host and of the
 target. A jump host with password sign-in uses the password saved for it;
 without one, and always over plain HTTP where saved passwords are not used,
-the form asks for the jump host password for this connection only. A jump host
+the connection dialog asks for the jump host password for this connection only. A jump host
 that refuses to forward (for example `AllowTcpForwarding no` in its
 `sshd_config`) is named in the error.
 
@@ -478,8 +478,8 @@ check the saved list before retrying because the write may already have succeede
 SOCKS5 routes are unsupported in Automation runs or schedules. They cannot be
 combined with Tailscale SSH or a jump-host chain. Standalone **Quick SFTP** opens
 a saved host through its proxy or its jump host; a proxy or jump host with
-password sign-in needs a password saved for it, otherwise open a terminal
-session and use that session's Files source. Only SOCKS5 TCP CONNECT
+password sign-in uses the password saved for it or one typed in the connection
+dialog. Only SOCKS5 TCP CONNECT
 with no authentication or username/password is supported; SOCKS4, HTTP CONNECT,
 UDP, BIND and GSSAPI are not supported. WebSSH does not use `ALL_PROXY` or execute
 `ProxyCommand`.

@@ -26,7 +26,7 @@ body.webssh-shell {
     .webssh-shell .global-nav-item .material-icons { font-size: 19px; }
     #overviewNavBtn { order: -1; }
     #manageProfilesBtn { order: 1; }
-    .webssh-shell[data-primary-workspace="workspaces"] .shell-groups { display: flex; flex-direction: column; position: fixed; top: 328px; bottom: 18px; left: 10px; width: calc(var(--shell-rail) - 20px); z-index: 101; gap: 12px; border-top: 1px solid var(--ws2-border); padding-top: 20px; }
+    .webssh-shell:is([data-primary-workspace="workspaces"],[data-primary-workspace="files"]) .shell-groups { display: flex; flex-direction: column; position: fixed; top: 328px; bottom: 18px; left: 10px; width: calc(var(--shell-rail) - 20px); z-index: 101; gap: 12px; border-top: 1px solid var(--ws2-border); padding-top: 20px; }
     #shellGroups { min-height: 0; overflow: auto; scrollbar-width: thin; }
     .shell-group { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 8px; border: 0; background: transparent; color: var(--ws2-text-secondary); cursor: pointer; text-align: left; font-size: 12px; }
     .shell-group > span:not(.material-icons) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -67,6 +67,16 @@ body.webssh-shell {
 @media (prefers-reduced-motion: reduce) { .shell-guests-toggle .material-icons { transition: none; } }
 .shell-host .material-icons { flex-shrink: 0; font-size: 14px; color: var(--ws2-text-muted); }
 .shell-host:hover { background: var(--overview-tint); color: var(--ws2-text); }
+.shell-host[aria-current] { background: var(--ui-selected); color: var(--ws2-text); }
+.shell-host[data-live]::after { content: ''; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--ws2-success, var(--ws2-accent)); }
+.shell-host[data-blocked]:not(:hover) .host-platform-icon { opacity: .5; }
+.shell-host-filter { position: relative; display: block; flex: 0 0 auto; }
+.shell-host-filter[hidden], .shell-new-place[hidden] { display: none; }
+.shell-host-filter .material-icons { position: absolute; left: 9px; top: 50%; translate: 0 -50%; color: var(--ws2-text-muted); font-size: 18px; pointer-events: none; }
+.shell-host-filter input { width: 100%; min-height: 36px; padding: 6px 8px 6px 34px; font-size: 14px; }
+.shell-new-place { display: grid; flex: 0 0 auto; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--ws2-border); }
+.shell-new-place .btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 36px; padding: 6px 8px; font-size: 13px; text-align: start; }
+.shell-new-place .material-icons { font-size: 18px; }
 .overview-inner { max-width: 1520px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
 .overview-heading { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0 0; }
 .overview-heading h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; min-width: 0; font-size: 26px; font-weight: 600; letter-spacing: -.025em; line-height: 1.3; overflow-wrap: anywhere; }

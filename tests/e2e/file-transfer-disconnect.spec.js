@@ -1,14 +1,14 @@
 const { test, expect } = require('playwright/test');
-const { login, reviewScreenshot } = require('./helpers');
+const { login, reviewScreenshot, filePlace } = require('./helpers');
 
 test.use({ viewport: { width: 1536, height: 960 } });
 
 for (const acknowledged of [true, false]) test(`interrupted copy releases file actions and stops queued writes: ack=${acknowledged}`, async ({page}) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.locator('#fmLayoutSplit').click();
     await chooseSource(page, 'right');
-    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await filePlace(page, 'sftp-session:workspace-target').click();
     await page.evaluate(acknowledged => {
         const manager = window.sftpFileManager;
         const emit = manager.socket.emit.bind(manager.socket);

@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests, answerConfirm } = require('./helpers');
+const { login, assertNoExternalRequests, answerConfirm, filePlace } = require('./helpers');
 
 test.use({ viewport: { width: 1440, height: 1024 }, trace: 'off' });
 
@@ -159,6 +159,14 @@ async function enableSmbTestDouble(page, {
     });
 }
 
+// The server of these tests has SMB switched off, so its host list has no
+// button for a share; the chooser of small screens has one.
+async function openShareDialog(page) {
+    const button = page.locator('#fmSourceLauncher.show #fmNewSmbSource');
+    if (await button.isVisible()) await button.click();
+    else await page.evaluate(() => window.sftpFileManager.openSMBSourceDialog());
+}
+
 test('disabled SMB control cannot open a dialog or emit a connect event', async ({ page }) => {
     await login(page);
     await page.evaluate(() => {
@@ -180,7 +188,7 @@ test('disabled SMB control cannot open a dialog or emit a connect event', async 
 
 test('SMB dialog clears credentials, recovers from auth failure and opens an encrypted source', async ({ page }) => {
     await enableSmbTestDouble(page);
-    await page.locator('#fmNewSmbSource').click();
+    await openShareDialog(page);
 
     await expect(page.locator('#smbSourceModal')).toHaveClass(/show/);
     await expect(page.locator('#fmSourceLauncher')).not.toHaveClass(/show/);
@@ -245,7 +253,7 @@ test('read-only SMB access is visible and disables root mutations', async ({ pag
             delete_children: 'denied',
         },
     });
-    await page.locator('#fmNewSmbSource').click();
+    await openShareDialog(page);
     await page.locator('#smbSourceHost').fill('nas.example');
     await page.locator('#smbSourceShare').fill('ReadOnly');
     await page.locator('#smbSourceUsername').fill('alice');
@@ -279,7 +287,7 @@ test('read-only SMB access is visible and disables root mutations', async ({ pag
 
 test('saved SMB shares persist without passwords and reopen from the source launcher', async ({ page }) => {
     await enableSmbTestDouble(page, { connect: false });
-    await page.locator('#fmNewSmbSource').click();
+    await openShareDialog(page);
     await page.locator('#smbSourceHost').fill('nas.example');
     await page.locator('#smbSourceShare').fill('Docs');
     await page.locator('#smbSourceDomain').fill('LAB');
@@ -313,7 +321,7 @@ test('saved SMB shares persist without passwords and reopen from the source laun
     await page.keyboard.press('Escape');
 
     await page.evaluate(() => window.sftpFileManager.openSourceLauncher('left'));
-    const savedRow = page.locator(`[data-source-key="smb-saved:${savedId}"]`);
+    const savedRow = filePlace(page, `smb-saved:${savedId}`);
     await expect(savedRow).toContainText('Team files');
     await savedRow.click();
     await expect(page.locator('#smbSourceModal')).toHaveClass(/show/);
@@ -461,7 +469,7 @@ test('SMB editor keeps dirty content and names safe recovery artifacts', async (
 test('mobile Escape cancels the exact pending attempt, clears password and returns focus', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await enableSmbTestDouble(page, { connect: false });
-    await page.locator('#fmNewSmbSource').click();
+    await openShareDialog(page);
     await page.locator('#smbSourceHost').fill('nas.example');
     await page.locator('#smbSourceShare').fill('Docs');
     await page.locator('#smbSourceUsername').fill('alice');
@@ -492,7 +500,7 @@ test('SMB dialog remains contained across desktop, tablet and mobile viewports',
     for (const viewport of viewports) {
         await page.setViewportSize(viewport);
         await page.evaluate(() => window.sftpFileManager.openSourceLauncher('left'));
-        await page.locator('#fmNewSmbSource').click();
+        await openShareDialog(page);
         await expect(page.locator('#smbSourceModal')).toHaveClass(/show/);
         const geometry = await page.evaluate(() => {
             const shell = document.querySelector('.smb-source-shell');

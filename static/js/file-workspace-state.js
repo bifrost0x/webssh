@@ -13,6 +13,10 @@
         'security',
         'access',
         'notice',
+        // What a new connection to the same place starts from, without secrets.
+        'profileId',
+        'shareId',
+        'address',
     ];
 
     class FileWorkspaceState {
