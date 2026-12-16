@@ -282,19 +282,21 @@ jobs:
 
       # Each index keeps its own candidate tag (candidate-<run>-<attempt> and
       # candidate-<run>-<attempt>-debug), which image-retention.yml never prunes.
+      # The release index comes last, here and at the promotion below: the
+      # package page offers the newest version to pull, not the debug image.
       - name: Assemble and validate complete candidate indexes
         shell: bash
         run: |
-          python scripts/release_image.py assemble \
-            --image "$IMAGE_REF" --revision "$GITHUB_SHA" \
-            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
-            --evidence candidates/amd64/image-candidate.json candidates/arm64/image-candidate.json \
-            --output image-candidate.json
           python scripts/release_image.py assemble --variant debug \
             --image "$IMAGE_REF" --revision "$GITHUB_SHA" \
             --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
             --evidence candidates/amd64/image-candidate-debug.json candidates/arm64/image-candidate-debug.json \
             --output image-candidate-debug.json
+          python scripts/release_image.py assemble \
+            --image "$IMAGE_REF" --revision "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --evidence candidates/amd64/image-candidate.json candidates/arm64/image-candidate.json \
+            --output image-candidate.json
           python - <<'PY' >> "$GITHUB_ENV"
           import json
           for path, name in (('image-candidate.json', 'IMAGE_DIGEST'),
@@ -362,13 +364,13 @@ jobs:
           printf '%s\n' "$RELEASE_TAGS" > release-tags.txt
           printf '%s\n' "$DEBUG_TAGS" > debug-tags.txt
           python scripts/release_image.py promote \
-            --image "$IMAGE_REF" --digest "$IMAGE_DIGEST" \
-            --revision "$GITHUB_SHA" --tags-file release-tags.txt \
-            --output image-release.json "${promotion_args[@]}"
-          python scripts/release_image.py promote \
             --image "$IMAGE_REF" --digest "$DEBUG_DIGEST" \
             --revision "$GITHUB_SHA" --tags-file debug-tags.txt \
             --output image-release-debug.json "${promotion_args[@]}"
+          python scripts/release_image.py promote \
+            --image "$IMAGE_REF" --digest "$IMAGE_DIGEST" \
+            --revision "$GITHUB_SHA" --tags-file release-tags.txt \
+            --output image-release.json "${promotion_args[@]}"
 
       - name: Upload immutable image identity
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

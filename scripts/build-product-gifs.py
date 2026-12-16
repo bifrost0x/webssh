@@ -84,10 +84,6 @@ def main():
     assets = root / 'assets'
     frames = root / '.test-run.tmp'
     tours = {
-        'webssh-demo.gif': [assets / name for name in (
-            'workspace-overview.png', 'multi-session.png', 'sftp-workspace.png',
-            'hosts.png', 'commandlibrary.png', 'automation.png',
-        )],
         'file-editing.gif': [
             frames / 'file-editing-frames' / '01-dual-pane-overview.png',
             frames / 'file-editing-frames' / '03-readme-preview.png',
