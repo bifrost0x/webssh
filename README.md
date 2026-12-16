@@ -53,25 +53,18 @@ docker compose up -d
 supplied systemd unit
 ([guide](https://github.com/bifrost0x/webssh/wiki/Install-in-LXC-Incus-Proxmox)).
 
-Then open `http://<ip-address>:5000` and create the administrator account; the
-first account becomes the administrator. Use the IP address or `localhost`
-for this step: through a DNS name the first account needs that name in
-`ALLOWED_HOSTS`. This setup serves plain HTTP for a trusted network. Saved
-passwords and automation need HTTPS, and nothing of it belongs on the Internet unchanged. The
-[Quick Start guide](https://github.com/bifrost0x/webssh/wiki/Quick-Start) has
-the first steps and the defaults; the
-[Production Deployment](https://github.com/bifrost0x/webssh/wiki/Production-Deployment)
-guide covers HTTPS and access from other networks. Coming from 3.3, read
-[Upgrading from 3.3](https://github.com/bifrost0x/webssh/wiki/Upgrading-from-3.3)
-first.
+Then open `http://<ip-address>:5000` and create the first account; it becomes
+the administrator.
 
-<details>
-  <summary>Preview the animated product tour</summary>
-
-  <p align="center">
-    <img src="assets/webssh-demo.gif" alt="WebSSH tour showing a focused terminal, split sessions, the SFTP workspace, saved hosts, commands and a scheduled workflow" width="1100">
-  </p>
-</details>
+- **First start:** use the IP address or `localhost`. A DNS name works for this
+  step only when it is listed in `ALLOWED_HOSTS`.
+- **HTTPS:** this setup serves plain HTTP for a trusted network. Saved passwords
+  and automation need HTTPS; set it up with
+  [Production Deployment](https://github.com/bifrost0x/webssh/wiki/Production-Deployment)
+  before WebSSH is reachable from other networks.
+- **Next steps:** the [Quick Start guide](https://github.com/bifrost0x/webssh/wiki/Quick-Start)
+  covers the defaults. Coming from 3.3, read
+  [Upgrading from 3.3](https://github.com/bifrost0x/webssh/wiki/Upgrading-from-3.3) first.
 
 ## Why WebSSH
 
@@ -242,7 +235,7 @@ its [versioned source](docs/wiki/Home.md) is reviewed with the code.
 | Understand the runtime | [Architecture and Runtime Lifecycle](https://github.com/bifrost0x/webssh/wiki/Architecture-and-Runtime-Lifecycle) |
 | Develop and test locally | [Development and Testing](https://github.com/bifrost0x/webssh/wiki/Development-and-Testing) |
 
-More: [releases](https://github.com/bifrost0x/webssh/releases) · [roadmap](ROADMAP.md) ·
+More: [releases](https://github.com/bifrost0x/webssh/releases) ·
 [product site](https://getwebssh.com/) ·
 [container image](https://github.com/bifrost0x/webssh/pkgs/container/webssh)
 

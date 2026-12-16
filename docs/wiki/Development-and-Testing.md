@@ -253,9 +253,8 @@ python -m pip install Pillow
 python scripts/build-product-gifs.py
 ```
 
-The encoder builds the three looping product GIFs (`webssh-demo.gif`,
-`file-editing.gif`, `command-sets.gif`) and the moving theme tour
-`webssh-themes.webp` from those captures. It needs ffmpeg with libwebp.
+The encoder builds the two looping product GIFs (`file-editing.gif`,
+`command-sets.gif`) and the moving theme tour `webssh-themes.webp` from those captures. It needs ffmpeg with libwebp.
 The 48-second demo video `assets/webssh-commercial.mp4`, its poster
 `site/assets/webssh-commercial-poster.jpg` and its captions
 `site/assets/webssh-commercial.en.vtt` are produced separately. Review every
@@ -327,12 +326,10 @@ Retrying failed jobs can reuse a successful platform from an earlier attempt of
 the same run; a successfully rebuilt platform replaces its own handoff. Different
 runs, revisions, future attempts and mismatched registry evidence are rejected.
 
-Once both platform jobs succeed, the job `assemble-candidate` rechecks the
-immutable candidates and assembles their complete manifest descriptors,
-including attestations, under a run-specific `candidate-*` tag. It runs beside
-the tests, so such a tag alone says nothing about them. The publication job
-waits for it and for the full test gate, and checks the index again. Only the
-validated combined index is copied to the existing branch/version tags
+The publication job waits for both platform jobs and the full test gate. It
+rechecks the immutable candidates and assembles their complete manifest
+descriptors, including attestations, under a run-specific `candidate-*` tag.
+Only the validated combined index is copied to the existing branch/version tags
 (`main`, `latest`, or the version and major.minor series). Every destination tag
 must resolve to that original index digest. Promotion never rebuilds the image.
 Before the first tag is written, the job attests the build provenance of the

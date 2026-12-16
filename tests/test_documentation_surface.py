@@ -307,7 +307,6 @@ class DocumentationSurfaceTest(ToolTestCase):
     def test_product_tours_are_readable_looping_animations(self):
         """README tours are high-resolution, multi-frame, and long enough to read."""
         expectations = {
-            "webssh-demo.gif": 15_000,
             "file-editing.gif": 12_000,
             "command-sets.gif": 12_000,
         }
@@ -347,7 +346,6 @@ class DocumentationSurfaceTest(ToolTestCase):
         stills = [name for name in images if name.endswith(".png")]
         assert 3 <= len(stills) <= 5
         for name in (
-            "webssh-demo.gif",
             "workspace-overview.png",
             "sftp-workspace.png",
             "mobile-workspace.png",

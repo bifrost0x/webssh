@@ -228,23 +228,25 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-  # Runs beside the tests: it writes only candidate tags. The digests are job
-  # outputs, so a rerun of failed tests publishes the index assembled here.
-  # Copying manifests needs no builder, only the Buildx of the runner.
-  assemble-candidate:
-    needs: build-candidate
+  build-and-push:
+    needs: [release-tests, build-candidate]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    outputs:
-      image: ${{ steps.assemble.outputs.image }}
-      debug: ${{ steps.assemble.outputs.debug }}
+    timeout-minutes: 20
+    concurrency:
+      group: image-publish-${{ github.repository }}
+      cancel-in-progress: false
+      queue: max
+    # id-token and attestations sign and store the build provenance of the
+    # promoted indexes; no other job gets them.
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
 
     steps:
-      - name: Checkout candidate revision
+      - name: Checkout tested revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
@@ -277,68 +279,29 @@ jobs:
 
       # Each index keeps its own candidate tag (candidate-<run>-<attempt> and
       # candidate-<run>-<attempt>-debug), which image-retention.yml never prunes.
+      # Copying manifests needs no builder, only the Buildx of the runner.
+      # The release index comes last, here and at the promotion below: the
+      # package page offers the newest version to pull, not the debug image.
       - name: Assemble and validate complete candidate indexes
-        id: assemble
         shell: bash
         run: |
-          python scripts/release_image.py assemble \
-            --image "$IMAGE_REF" --revision "$GITHUB_SHA" \
-            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
-            --evidence candidates/amd64/image-candidate.json candidates/arm64/image-candidate.json \
-            --output image-candidate.json
           python scripts/release_image.py assemble --variant debug \
             --image "$IMAGE_REF" --revision "$GITHUB_SHA" \
             --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
             --evidence candidates/amd64/image-candidate-debug.json candidates/arm64/image-candidate-debug.json \
             --output image-candidate-debug.json
-          python - <<'PY' >> "$GITHUB_OUTPUT"
+          python scripts/release_image.py assemble \
+            --image "$IMAGE_REF" --revision "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --evidence candidates/amd64/image-candidate.json candidates/arm64/image-candidate.json \
+            --output image-candidate.json
+          python - <<'PY' >> "$GITHUB_ENV"
           import json
-          for path, name in (('image-candidate.json', 'image'),
-                             ('image-candidate-debug.json', 'debug')):
+          for path, name in (('image-candidate.json', 'IMAGE_DIGEST'),
+                             ('image-candidate-debug.json', 'DEBUG_DIGEST')):
               candidate = json.load(open(path))
               print(f"{name}={candidate['digest']}")
           PY
-
-  build-and-push:
-    needs: [release-tests, assemble-candidate]
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    concurrency:
-      group: image-publish-${{ github.repository }}
-      cancel-in-progress: false
-      queue: max
-    # id-token and attestations sign and store the build provenance of the
-    # promoted indexes; no other job gets them.
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-      attestations: write
-
-    env:
-      IMAGE_DIGEST: ${{ needs.assemble-candidate.outputs.image }}
-      DEBUG_DIGEST: ${{ needs.assemble-candidate.outputs.debug }}
-
-    steps:
-      - name: Checkout tested revision
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-
-      - name: Verify source identity
-        shell: bash
-        run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          echo "IMAGE_REF=${REGISTRY}/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
-
-      - name: Log in to Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       # The provenance is attested for the verified index digests before
       # any public tag points at them, so every published tag can be checked
@@ -399,13 +362,13 @@ jobs:
           printf '%s\n' "$RELEASE_TAGS" > release-tags.txt
           printf '%s\n' "$DEBUG_TAGS" > debug-tags.txt
           python scripts/release_image.py promote \
-            --image "$IMAGE_REF" --digest "$IMAGE_DIGEST" \
-            --revision "$GITHUB_SHA" --tags-file release-tags.txt \
-            --output image-release.json "${promotion_args[@]}"
-          python scripts/release_image.py promote \
             --image "$IMAGE_REF" --digest "$DEBUG_DIGEST" \
             --revision "$GITHUB_SHA" --tags-file debug-tags.txt \
             --output image-release-debug.json "${promotion_args[@]}"
+          python scripts/release_image.py promote \
+            --image "$IMAGE_REF" --digest "$IMAGE_DIGEST" \
+            --revision "$GITHUB_SHA" --tags-file release-tags.txt \
+            --output image-release.json "${promotion_args[@]}"
 
       - name: Upload immutable image identity
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
