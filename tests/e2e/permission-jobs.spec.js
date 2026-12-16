@@ -20,7 +20,7 @@ async function setup(page, { hold = false, count = 24 } = {}) {
             if (['prepare_file_permissions', 'get_file_permissions_job', 'apply_file_permissions_job', 'cancel_file_permissions_job'].includes(event)) {
                 const request = { event, payload };
                 window.__permissionJobEvents.push(request);
-                if (!window.__holdPermissionJobs) queueMicrotask(() => window.__replyPermissionJob(request));
+                if (![true, event].includes(window.__holdPermissionJobs)) queueMicrotask(() => window.__replyPermissionJob(request));
                 return window.socket;
             }
             return emit(event, payload, ...rest);
@@ -154,7 +154,8 @@ test('stopping a running job retains confirmed partial results and never retries
     await dialog.getByRole('button', { name: 'Preview changes', exact: true }).click();
     await dialog.getByRole('button', { name: 'Apply permissions', exact: true }).click();
     await expect(dialog.getByRole('button', { name: 'Stop remaining work', exact: true })).toBeEnabled();
-    await page.evaluate(() => { window.__holdPermissionJobs = true; });
+    // Status polls must still be answered: an open one keeps the stop button disabled.
+    await page.evaluate(() => { window.__holdPermissionJobs = 'cancel_file_permissions_job'; });
     await dialog.getByRole('button', { name: 'Stop remaining work', exact: true }).click();
     await page.evaluate(() => {
         const request = window.__permissionJobEvents.find(value => value.event === 'cancel_file_permissions_job');
