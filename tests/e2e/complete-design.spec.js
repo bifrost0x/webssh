@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login: baseLogin, openWorkspace, openProfileManagement, assertNoExternalRequests, installExternalRequestGuard, openSettings, reviewScreenshot} = require('./helpers');
+const {openMore, openView, openQuickConnect, login: baseLogin, openWorkspace, openProfileManagement, assertNoExternalRequests, installExternalRequestGuard, openSettings, reviewScreenshot} = require('./helpers');
 
 async function login(page) {
     await baseLogin(page);
@@ -16,7 +16,9 @@ async function login(page) {
 }
 
 async function navigate(page, selector) {
-    if (!await page.locator(selector).isVisible()) await page.locator('#mobileMoreBtn').click();
+    if (selector === '#fileTransferBtn') return openView(page, 'files');
+    if (selector === '#workspaceNavBtn') return openWorkspace(page);
+    if (!await page.locator(selector).isVisible()) await openMore(page);
     await page.locator(selector).click();
 }
 
@@ -57,7 +59,7 @@ for (const width of [1440, 1024, 390]) {
     test(`complete management presentation at ${width}px`, async ({page}) => {
         await page.setViewportSize({width, height: 960});
         await login(page);
-        await page.locator('#newTabBtn').click();
+        await openQuickConnect(page);
         await expect(page.locator('#connectionModal')).toBeVisible();
         await capture(page, 'quick-connect', width);
         await page.locator('#cancelConnectionBtn').click();
@@ -98,7 +100,7 @@ for (const width of [1440, 1024, 390]) {
         await page.locator('#keyResourceNew').click();
         await expect(page.locator('#keyUploadForm')).toBeVisible();
         await capture(page, 'ssh-keys', width);
-        if (!await page.locator('#commandLibraryBtn').isVisible()) await page.locator('#mobileMoreBtn').click();
+        if (!await page.locator('#commandLibraryBtn').isVisible()) await openMore(page);
         await page.locator('#commandLibraryBtn').click();
         await page.locator('#commandSetsTab').click();
         await expect(page.locator('#commandSetsPanel')).toBeVisible();
@@ -184,7 +186,9 @@ for (const width of [1440, 390]) {
         await expect(page.locator('#sftpFileManager')).toBeVisible();
         await capture(page, 'files-empty', width);
         await page.locator('#fmLeftList .fm-empty-source-cta').click();
-        await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
+        // Large screens choose in the host list beside the files.
+        if (width >= 1024) await expect(page.locator('#shellHostFilter')).toBeFocused();
+        else await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
         await capture(page, 'file-sources', width);
         // Browser-only enabled-feature fixture, matching the existing SMB suite.
         // Opening the form does not connect to a remote service.
@@ -199,7 +203,7 @@ for (const width of [1440, 390]) {
         await capture(page, 'smb-connect', width);
         await page.keyboard.press('Escape');
         await navigate(page, '#workspaceNavBtn');
-        if (width < 768) await page.locator('#mobileMoreBtn').click();
+        if (width < 1024) await page.locator('#compactSessionMenuBtn').click();
         await page.locator('[data-open-terminal-appearance]:visible').click();
         await expect(page.locator('#terminalAppearanceModal')).toHaveClass(/show/);
         await capture(page, 'terminal-appearance', width);

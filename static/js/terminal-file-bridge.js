@@ -130,7 +130,7 @@
                     root.ModalManager.close(modal);
                     root.primaryWorkspaceController?.showWorkspaces();
                     manager.switchSession(request.sessionId);
-                    if (root.matchMedia('(max-width: 767px)').matches) root.workspaceLayoutController?.closeContext('user');
+                    if (root.FormFactor?.current() === 'phone') root.workspaceLayoutController?.closeContext('user');
                     terminalManager()?.terminals?.[request.sessionId]?.focus();
                     const session = manager.getSession(request.sessionId);
                     root.showNotification?.(t('terminalFiles.inserted', 'Path inserted into {session}. Review the command before pressing Enter.')

@@ -57,10 +57,12 @@ test('admin enables and disables the gateway using the protected settings contro
 test('gateway challenges are correlated, masked, text-only and transient', async ({page}) => {
     await login(page);
     await page.evaluate(() => {
-        window.openDefaultConnectionModal();
+        openFileManager();
+        window.openConnectionModalForPane({files: true, pane: 'left'});
         window.__gatewaySent = [];
         const original = window.socket.emit.bind(window.socket);
         window.socket.emit = (event, data, ack) => {
+            if (event === 'quick_connect') return;
             if (event.startsWith('ssh_gateway_')) {
                 window.__gatewaySent.push({event, data: structuredClone(data)});
                 ack?.({success: true});
@@ -70,14 +72,16 @@ test('gateway challenges are correlated, masked, text-only and transient', async
         };
         const dispatch = data => window.socket.listeners('ssh_gateway_challenge').forEach(fn => fn(data));
         dispatch({client_request_id: 'unsolicited', prompts: []});
-        window.SSHGatewayDialog.prepare({username: 'user:target', client_request_id: 'gateway-test'}, true);
+        window.startConnection({host: 'gateway.example', port: 22, username: 'user:target', auth_type: 'password'}, {files: true, pane: 'left'});
+        window.__requestId = window.sftpFileManager.pendingConnection.requestId;
         dispatch({
-            client_request_id: 'gateway-test', challenge_id: 'one-shot',
+            client_request_id: window.__requestId, challenge_id: 'one-shot',
             title: '<img src=x onerror=alert(1)>',
             instructions: 'Approve https://example.test/approval then return. javascript:alert(1)',
             prompts: [{label: '<script>bad()</script>'}],
         });
     });
+    const requestId = await page.evaluate(() => window.__requestId);
     const modal = page.locator('#sshGatewayModal');
     await expect(modal).toHaveClass(/show/);
     await expect(modal.locator('img,script')).toHaveCount(0);
@@ -89,12 +93,12 @@ test('gateway challenges are correlated, masked, text-only and transient', async
     await expect(modal.locator('input')).toHaveValue('');
     expect(await page.evaluate(() => window.__gatewaySent[0])).toEqual({
         event: 'ssh_gateway_answer',
-        data: {client_request_id: 'gateway-test', challenge_id: 'one-shot', answers: ['123456']},
+        data: {client_request_id: requestId, challenge_id: 'one-shot', answers: ['123456']},
     });
     await modal.locator('button[type=button]').click();
     expect(await page.evaluate(() => window.__gatewaySent[1])).toEqual({
         event: 'ssh_gateway_quick_cancel',
-        data: {client_request_id: 'gateway-test'},
+        data: {client_request_id: requestId},
     });
     await expect(page.locator('#connectionModal')).toHaveClass(/show/);
     await expect(modal).not.toHaveClass(/show/);
@@ -353,21 +357,29 @@ for (const action of ['button', 'escape']) {
 }
 
 
-test('quick gateway errors and disconnect release only the matching request', async ({page}) => {
+test('file connection errors and disconnect release only the matching request', async ({page}) => {
     await login(page);
     const result = await page.evaluate(() => {
-        const manager = window.getSFTPFileManager();
+        openFileManager();
+        const manager = window.sftpFileManager;
+        const emit = window.socket.emit.bind(window.socket);
+        window.socket.emit = (event, ...args) => (event === 'quick_connect' ? window.socket : emit(event, ...args));
         const dispatch = (event, data) => window.socket.listeners(event).forEach(fn => fn(data));
-        manager.gatewayQuickRequestId = 'new-request';
-        dispatch('quick_connect_error', {client_request_id: 'old-request', error: 'Invalid host'});
-        const afterOld = manager.gatewayQuickRequestId;
-        dispatch('quick_connect_error', {client_request_id: 'new-request', error: 'Invalid host'});
-        const afterCurrent = manager.gatewayQuickRequestId;
-        manager.gatewayQuickRequestId = 'retry';
+        const start = () => {
+            window.startConnection({host: 'gateway.example', port: 22, username: 'user:target', auth_type: 'password'}, {files: true, pane: 'left'});
+            return manager.pendingConnection.requestId;
+        };
+        const waits = id => [manager.pendingConnection?.requestId === id, window.SSHGatewayDialog.has(id)];
+        const first = start();
+        dispatch('quick_connect_error', {client_request_id: 'quick_other', error: 'Invalid host'});
+        const afterOther = waits(first);
+        dispatch('quick_connect_error', {client_request_id: first, error: 'Invalid host'});
+        const afterOwn = waits(first);
+        const second = start();
         dispatch('disconnect', 'transport close');
-        return {afterOld, afterCurrent, afterDisconnect: manager.gatewayQuickRequestId};
+        return {afterOther, afterOwn, afterDisconnect: waits(second)};
     });
-    expect(result).toEqual({afterOld: 'new-request', afterCurrent: null, afterDisconnect: null});
+    expect(result).toEqual({afterOther: [true, true], afterOwn: [false, false], afterDisconnect: [false, false]});
 });
 
 test('a prompt names the host that asks above the text of the server', async ({page}) => {

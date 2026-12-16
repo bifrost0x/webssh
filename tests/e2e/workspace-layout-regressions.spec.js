@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
+const {login, openQuickConnect, assertNoExternalRequests, reviewScreenshot} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -159,7 +159,7 @@ for (const width of [360, 733, 1440, 3043]) {
             await page.setViewportSize({width, height});
             await page.emulateMedia({reducedMotion: 'reduce'});
             await login(page);
-            if (nested) await page.locator('#newTabBtn').click();
+            if (nested) await openQuickConnect(page);
             await page.evaluate(nested => window.CommandSetManager.openBuilder(null, nested), nested);
             await expect(page.locator('#commandWorkspaceModal')).toHaveAttribute('role', nested ? 'dialog' : 'region');
             await page.locator('#commandSetNameInput').fill('Long layout draft');

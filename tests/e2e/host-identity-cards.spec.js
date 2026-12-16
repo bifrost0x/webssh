@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, THEMES} = require('./helpers');
+const {login, showOverview, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, THEMES} = require('./helpers');
 
 const IDENTITY = ['detected_platform', 'detected_family', 'detected_os_id', 'detected_os_version', 'detected_virt',
     'detected_container_access', 'detected_guests', 'detected_graphical', 'detected_services', 'detection_state',
@@ -12,6 +12,7 @@ async function openOverview(page, width = 1440) {
     await page.route('**/api/overview/status', route => route.fulfill({json: {hosts: ids.map(id => ({id, state: 'ready'}))}}));
     await page.goto('/');
     await waitForInventory(page);
+    await showOverview(page);
     await expect(page.locator('#overviewHostList .od-host:not(.od-skeleton)').first()).toBeVisible();
     await installSshConnectTrap(page);
     return ids;

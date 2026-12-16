@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
+const {login,openSessionTools,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 
 test('host diagnostics selects exact target history and opens its full run log',async({page},testInfo)=>{
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -38,7 +38,7 @@ test('host diagnostics selects exact target history and opens its full run log',
     await expect(section).toContainText('Exit code: 1');
     for(const width of [1440,390]){
         await page.setViewportSize({width,height:1000});
-        if(width < 800) await page.getByRole('button',{name:'Open session tools'}).click();
+        if(width < 800) await openSessionTools(page,'diagnostics');
         if(!await section.isVisible())await page.locator('#contextDiagnosticsTab').click();
         await section.scrollIntoViewIfNeeded();
         await reviewScreenshot(page, {path:testInfo.outputPath(`host-runs-${width}.png`),animations:'disabled'});

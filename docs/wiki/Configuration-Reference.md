@@ -117,8 +117,8 @@ names the limit.
 |---|---:|
 | `QUOTA_SSH_SESSION_GLOBAL` | `10` |
 | `QUOTA_SSH_SESSION_PER_USER` | `5` |
-| `QUOTA_QUICK_CONNECTION_GLOBAL` | `12` |
-| `QUOTA_QUICK_CONNECTION_PER_USER` | `3` |
+| `QUOTA_QUICK_CONNECTION_GLOBAL` | `30` |
+| `QUOTA_QUICK_CONNECTION_PER_USER` | `10` |
 | `QUOTA_TRANSFER_GLOBAL` | `8` |
 | `QUOTA_TRANSFER_PER_USER` | `2` |
 | `QUOTA_TEMP_BYTES_GLOBAL` | `10737418240` (10 GiB) |
@@ -129,6 +129,10 @@ names the limit.
 `QUOTA_SSH_SESSION_GLOBAL` plus `QUOTA_BACKGROUND_JOB_GLOBAL` plus 8 (one more
 each when LDAP or SMB is enabled) must not exceed 128; a larger sum stops the
 start.
+
+Quick connections are the hosts, SMB shares and local directories open in Files
+without a terminal session. Their defaults were 12 and 3 up to 3.5.12; an `.env`
+file copied from an older `.env.example` keeps those values until you raise them.
 
 Connection, transfer and background-work limits form one capacity model. Before raising one, check memory, the capacity of the remote servers and the shutdown window.
 

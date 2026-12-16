@@ -9,6 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="csrf-token" content="{{$.CSRFToken}}">
+    <script src="{{$.Asset "js/form-factor.js"}}"></script>
     <meta name="background-scope" content="{{$.BackgroundScope}}">
     <script defer src="{{$.Asset "js/theme-background.js"}}"></script>
     <meta name="start-page" content="{{or $.StartPage "overview"}}">
@@ -64,11 +65,13 @@
     {{if ne $.OverviewLayout "classic"}}
     <link rel="stylesheet" href="{{$.Asset "css/overview-route-map.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/overview-workspace.css"}}">
+    <link rel="stylesheet" href="{{$.Asset "css/city-map.css"}}">
     {{end}}
     <link rel="stylesheet" href="{{$.Asset "css/onboarding.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/customer-workflows.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/terminal-safety.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/interaction.css"}}">
+    <link rel="stylesheet" href="{{$.Asset "css/compact-shell.css"}}">
 </head>
 <body class="webssh-shell webssh-ui" data-primary-workspace="overview" data-sftp-chmod-enabled="{{if $.SFTPChmodEnabled}}true{{else}}false{{end}}" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "volt"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-reached-over-https="{{if $.ReachedOverHTTPS}}true{{else}}false{{end}}" data-automation-secure="{{if $.AutomationSecure}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-tmux-close-action="{{$.TmuxCloseAction}}" data-connection-history-scope="{{$.ConnectionHistoryScope}}" data-auth-session-expires-at="{{$.AuthSessionExpiresAt}}" data-auth-server-now="{{$.AuthServerNow}}" data-terminal-appearance="{{$.TerminalAppearanceJSON}}">
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
@@ -99,8 +102,15 @@
             </div>
             {{end}}
         </div>
+        <label class="shell-host-filter" hidden><span class="material-icons" aria-hidden="true">search</span><input type="search" id="shellHostFilter" class="form-control" autocomplete="off" placeholder="Search" aria-label="Search" data-i18n-placeholder="fm.workspace.searchSources" data-i18n-aria-label="fm.workspace.searchSources"></label>
         <div id="shellGroups"></div>
+        <div id="shellNewPlace" class="shell-new-place" hidden>
+            <button type="button" class="btn btn-secondary" id="shellNewSftp"><span class="material-icons" aria-hidden="true">add_link</span><span data-i18n="fm.workspace.newSftp">New SFTP connection</span></button>
+            {{if $.SMBEnabled}}<button type="button" class="btn btn-secondary" id="shellNewSmb"><span class="material-icons" aria-hidden="true">folder_shared</span><span data-i18n="fm.workspace.newSmb">New SMB share</span></button>{{end}}
+        </div>
     </aside>
+
+    {{template "index_compact" $}}
 
     <p id="appLoading" class="app-loading" data-i18n="overviewWorkspace.loading">Loading…</p>
     <section id="primaryWorkspaceSurface" class="primary-workspace-surface" aria-label="Application workspace" data-i18n-aria-label="workspace.application" hidden></section>
@@ -122,16 +132,11 @@
         <button type="button" id="workspaceStatusTransfers" class="workspace-status-transfers"><span class="material-icons" aria-hidden="true">sync_alt</span> <span data-i18n="workspace.transfers">Transfers</span> <span id="workspaceStatusTransferCount">0</span><span id="workspaceStatusTransferState"></span></button>
     </footer>
 
-    <button id="mobileMenuBackdrop" class="mobile-menu-backdrop" type="button" tabindex="-1" aria-hidden="true" hidden></button>
-    <button id="mobileCommandToggle" class="mobile-command-toggle" type="button" aria-expanded="false" aria-controls="mobileInputBar" aria-label="Show command input" data-i18n-aria-label="terminal.showInput" disabled>
-        <span class="material-icons" aria-hidden="true">keyboard</span>
-    </button>
     <nav class="mobile-app-dock" id="mobileAppDock" aria-label="Mobile navigation" data-i18n-aria-label="navigation.mobile">
-        <button class="mobile-dock-item" type="button" data-mobile-view="workspaces"><span class="material-icons" aria-hidden="true">terminal</span><span data-i18n="navigation.terminal">Terminal</span></button>
-        <button class="mobile-dock-item" type="button" data-mobile-view="files"><span class="material-icons" aria-hidden="true">folder_open</span><span data-i18n="workspaceContext.files">Files</span></button>
-        <button class="mobile-dock-item" type="button" data-mobile-view="commands"><span class="material-icons" aria-hidden="true">code</span><span data-i18n="commands.workspace">Commands</span></button>
         <button class="mobile-dock-item" type="button" data-mobile-view="hosts"><span class="material-icons" aria-hidden="true">dns</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
-        <button class="mobile-dock-item" id="mobileMoreBtn" type="button" data-mobile-view="more" aria-expanded="false" aria-controls="headerButtons"><span class="material-icons" aria-hidden="true">more_horiz</span><span data-i18n="navigation.more">More</span></button>
+        <button class="mobile-dock-item" type="button" data-mobile-view="sessions"><span class="material-icons" aria-hidden="true">terminal</span><span data-i18n="account.sessions">Sessions</span> <span id="compactSessionCount" class="mobile-dock-count" hidden>0</span></button>
+        <button class="mobile-dock-item" type="button" data-mobile-view="files"><span class="material-icons" aria-hidden="true">folder_open</span><span data-i18n="workspaceContext.files">Files</span></button>
+        <button class="mobile-dock-item" id="mobileMoreBtn" type="button" data-mobile-view="more" aria-expanded="false" aria-controls="headerButtons"><span class="material-icons" aria-hidden="true">menu</span><span data-i18n="navigation.more">More</span></button>
     </nav>
 
     {{template "index_session_diagnostics" $}}
@@ -226,6 +231,9 @@
     <script src="{{$.Asset "js/session-reconnect-plan.js"}}"></script>
     <script src="{{$.Asset "js/session-manager.js"}}"></script>
     <script src="{{$.Asset "js/workspace-layout-controller.js"}}"></script>
+    <script src="{{$.Asset "js/compact-hosts.js"}}"></script>
+    <script src="{{$.Asset "js/compact-sessions.js"}}"></script>
+    <script src="{{$.Asset "js/compact-sheet.js"}}"></script>
     <script src="{{$.Asset "js/mobile-app-shell.js"}}"></script>
     <script src="{{$.Asset "js/webssh2-shell.js"}}"></script>
     <script src="{{$.Asset "js/account-workspace-pulse.js"}}"></script>
@@ -249,6 +257,7 @@
     <script src="{{$.Asset "js/file-workspace-state.js"}}"></script>
     <script src="{{$.Asset "js/smb-source-dialog.js"}}"></script>
     <script src="{{$.Asset "js/file-directory-requests.js"}}"></script>
+    <script src="{{$.Asset "js/file-connections.js"}}"></script>
     <script src="{{$.Asset "js/visible-text.js"}}"></script>
     <script src="{{$.Asset "js/file-entry-text.js"}}"></script>
     <script src="{{$.Asset "js/file-batch-operations.js"}}"></script>
@@ -259,6 +268,7 @@
     <script src="{{$.Asset "js/connection-history.js"}}"></script>
     <script src="{{$.Asset "js/primary-workspace-controller.js"}}"></script>
     <script src="{{$.Asset "js/connection-overview-model.js"}}"></script>
+    <script src="{{$.Asset "js/overview-model.js"}}"></script>
     <script src="{{if eq $.OverviewLayout "classic"}}{{$.Asset "js/connection-overview-classic.js"}}{{else}}{{$.Asset "js/connection-overview.js"}}{{end}}"></script>
     <script src="{{$.Asset "js/socket-reconnect-policy.js"}}"></script>
     <script src="{{$.Asset "js/notepad-controller.js"}}"></script>
@@ -274,13 +284,15 @@
     <script src="{{$.Asset "js/automation.js"}}"></script>
     {{if ne $.OverviewLayout "classic"}}
     <script src="{{$.Asset "js/overview-route-map.js"}}"></script>
-    <script src="{{$.Asset "js/overview-model.js"}}"></script>
     <script src="{{$.Asset "js/overview-layout.js"}}"></script>
     <script src="{{$.Asset "js/herdr-overview.js"}}"></script>
     <script src="{{$.Asset "js/overview-host-order.js"}}"></script>
     <script src="{{$.Asset "js/overview-host-drag.js"}}"></script>
     <script src="{{$.Asset "js/overview-host-arrange.js"}}"></script>
     <script src="{{$.Asset "js/overview-host-details.js"}}"></script>
+    <script src="{{$.Asset "js/city-map-model.js"}}"></script>
+    <script src="{{$.Asset "js/city-map-layout.js"}}"></script>
+    <script src="{{$.Asset "js/city-map.js"}}"></script>
     <script src="{{$.Asset "js/overview-workspace.js"}}"></script>
     {{end}}
     <script src="{{$.Asset "js/herdr-control-bar.js"}}"></script>

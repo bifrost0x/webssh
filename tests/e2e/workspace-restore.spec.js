@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { openWorkspace, login } = require('./helpers');
+const { openSessionTools, openWorkspace, login } = require('./helpers');
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
@@ -21,7 +21,7 @@ for (const { count, width } of [
             await page.reload();
             await openWorkspace(page);
             await expect(page.locator('.session-tab')).toHaveCount(count);
-            if (width < 768) await page.locator('#contextWorkspaceLauncher').click();
+            await openSessionTools(page);
             await page.locator('#contextCommandsTab').click();
             await expect(page.locator('.session-command-results')).toContainText('E2E command', { timeout: 4000 });
             await page.locator('#contextFilesTab').click();

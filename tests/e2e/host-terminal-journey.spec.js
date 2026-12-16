@@ -1,21 +1,21 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
+const {openView, openSessionTools, login,assertNoExternalRequests,reviewScreenshot}=require('./helpers');
 test.afterEach(async({page})=>assertNoExternalRequests(page));
 
-for (const view of ['overviewNavBtn', 'manageProfilesBtn', 'commandLibraryBtn']) {
+for (const view of ['overview', 'hosts', 'commands']) {
  test(`Escape in ${view} preserves the hidden terminal tool`, async ({page}) => {
   await page.setViewportSize({width:820,height:800});
   await login(page);
   await page.evaluate(()=>{socket.emit=()=>socket;SessionManager.createSession({session_id:'journey-terminal',host:'lab.example',username:'admin',port:22});SessionManager.assignSessionToPane('journey-terminal',0);SessionManager.switchSession('journey-terminal');});
-  await page.locator('#contextWorkspaceLauncher').click();
-  await page.locator('#contextNotesTab').click();
+  await openSessionTools(page);
   await page.locator('#sessionNotepad').fill('Keep my place across views');
-  await page.locator(`#${view}`).click();
+  await openView(page,view);
   await expect(page.locator('#contextNotesPanel')).toBeHidden();
-  await page.locator(`#${view}`).focus();
+  const more=page.locator('#mobileMoreBtn');
+  await more.focus();
   await page.keyboard.press('Escape');
-  await expect(page.locator(`#${view}`)).toBeFocused();
-  await page.locator('#workspaceNavBtn').click();
+  await expect(more).toBeFocused();
+  await openView(page,'workspaces');
   await expect(page.locator('#contextNotesPanel')).toBeVisible();
   await expect(page.locator('#sessionNotepad')).toHaveValue('Keep my place across views');
   await page.locator('#sessionNotepad').focus();
@@ -42,10 +42,9 @@ test('returning from a connection attempt keeps the host search',async({page})=>
 for(const width of [390,820,1280,1920])test(`closing tools returns input to the terminal at ${width}px`,async({page},testInfo)=>{
  await page.setViewportSize({width,height:800});await login(page);
  await page.evaluate(()=>{socket.emit=()=>socket;SessionManager.createSession({session_id:'journey-terminal',host:'lab.example',username:'admin',port:22});SessionManager.assignSessionToPane('journey-terminal',0);SessionManager.switchSession('journey-terminal');});
- if(await page.locator('#contextWorkspaceLauncher').isVisible()) await page.locator('#contextWorkspaceLauncher').click();
+ await openSessionTools(page);
  if(!await page.locator('#contextNotesPanel').isVisible()) await page.locator('#contextNotesTab').click();
  await expect(page.locator('#contextNotesPanel')).toBeVisible();
- if(width<768) await expect(page.locator('#mobileCommandToggle')).toBeHidden();
  await page.locator('#sessionNotepad').fill('Remember this note');
  await reviewScreenshot(page, {path:testInfo.outputPath('notes-open.png'),animations:'disabled'});
  if(width>=1024){
@@ -59,9 +58,16 @@ for(const width of [390,820,1280,1920])test(`closing tools returns input to the 
  await expect(page.locator('#contextNotesPanel')).toBeHidden();
  if(width<768) await expect(page.locator('#mobileCommandToggle')).toBeVisible();
  await expect(page.locator('#terminal-journey-terminal .xterm-helper-textarea').first()).toBeFocused();
- if(await page.locator('#contextWorkspaceLauncher').isVisible()) await page.locator('#contextWorkspaceLauncher').click();
+ await openSessionTools(page);
  if(!await page.locator('#contextNotesPanel').isVisible()) await page.locator('#contextNotesTab').click();
  await expect(page.locator('#sessionNotepad')).toHaveValue('Remember this note');
+ if(width===1280){
+  // On a laptop the button of the open tool closes it and keeps the focus.
+  await page.locator('#contextNotesTab').click();
+  await expect(page.locator('#contextNotesPanel')).toBeHidden();
+  await expect(page.locator('#contextNotesTab')).toBeFocused();
+  return;
+ }
  await page.locator('#contextWorkspaceClose').click();
  await expect(page.locator('#terminal-journey-terminal .xterm-helper-textarea').first()).toBeFocused();
 });

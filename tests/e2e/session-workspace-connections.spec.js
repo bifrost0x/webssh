@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { openWorkspace, login, assertNoExternalRequests } = require('./helpers');
+const { openSessionTools, openWorkspace, login, assertNoExternalRequests, filePlace } = require('./helpers');
 const { seedLinuxSession } = require('./session-workspace-fixture');
 
 test.use({
@@ -14,14 +14,14 @@ test('narrow desktop tools contain German diagnostics and commands inside every 
     await page.reload();
     await openWorkspace(page);
     await seedLinuxSession(page);
-    // Below 1440 px the tools open only on request.
+    // Below 1440 px the tools open only on request, with their tabs in the row above.
     await page.locator('#contextNotesTab').click();
 
     await page.locator('#contextWorkspaceResizer').focus();
     await page.locator('#contextWorkspaceResizer').press('Home');
     await expect.poll(() => page.locator('#contextWorkspace').evaluate(
         element => Math.round(element.getBoundingClientRect().width),
-    )).toBe(396);
+    )).toBe(320);
 
     await page.locator('#contextDiagnosticsTab').click();
     await expect(page.locator('#sessionDiagnosticsOverlay')).toBeVisible();
@@ -1119,8 +1119,8 @@ test('closing the full File Manager restores the active embedded Files context',
     await expect(page.locator('#fmSourceLauncher')).not.toHaveClass(/show/);
     const sourceAction = page.locator('#fmLeftList .fm-empty-source-cta');
     await (await sourceAction.isVisible() ? sourceAction : page.locator('.fm-source-tab-add[data-source-target="left"]')).click();
-    await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
-    await page.locator('[data-source-key="sftp-session:workspace-linux"]').click();
+    await expect(page.locator('#shellHostFilter')).toBeFocused();
+    await filePlace(page, 'sftp-session:workspace-linux').click();
     await expect(page.locator('#sftpFileManager #fmLeftList .fm-file-item')).toHaveCount(5);
     await page.locator('#workspaceNavBtn').click();
 
@@ -1132,7 +1132,7 @@ test('closing the full File Manager restores the active embedded Files context',
     await assertNoExternalRequests(page);
 });
 
-test('Escape closes the source launcher but top-level navigation restores embedded Files', async ({ page }) => {
+test('Escape keeps Files with its host list and top-level navigation restores embedded Files', async ({ page }) => {
     await login(page);
     await seedLinuxSession(page);
 
@@ -1143,10 +1143,10 @@ test('Escape closes the source launcher but top-level navigation restores embedd
     await expect(page.locator('#sftpFileManager')).toHaveClass(/show/);
     const sourceAction = page.locator('#fmLeftList .fm-empty-source-cta');
     await (await sourceAction.isVisible() ? sourceAction : page.locator('.fm-source-tab-add[data-source-target="left"]')).click();
-    await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
+    await expect(page.locator('#shellHostFilter')).toBeFocused();
 
     await page.keyboard.press('Escape');
-    await expect(page.locator('#fmSourceLauncher')).not.toHaveClass(/show/);
+    await expect(page.locator('#shellGroups')).toBeVisible();
     await expect(page.locator('#sftpFileManager')).toHaveClass(/show/);
 
     await page.keyboard.press('Escape');
@@ -1167,8 +1167,7 @@ test('compact Escape closes the Files menu before the Files context', async ({ p
     await login(page);
     await seedLinuxSession(page);
 
-    await expect(page.locator('#contextWorkspaceLauncher')).toBeVisible();
-    await page.locator('#contextWorkspaceLauncher').click();
+    await openSessionTools(page, 'files');
     const filesPanel = page.locator('#sessionFilesPanel');
     const selectedFile = filesPanel.locator(
         '#fmLeftList .fm-file-item[data-index="1"]'

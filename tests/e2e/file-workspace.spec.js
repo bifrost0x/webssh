@@ -1,16 +1,16 @@
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests, reviewScreenshot, setPageTransport, THEMES } = require('./helpers');
+const { login, assertNoExternalRequests, reviewScreenshot, setPageTransport, THEMES, filePlace } = require('./helpers');
 
 test.use({ viewport: { width: 1536, height: 960 } });
 
-test('compact file header keeps both layouts and permissions help directly clickable', async ({page}) => {
+test('compact file header keeps both layouts directly clickable', async ({page}) => {
     await login(page);
     await page.locator('#fileTransferBtn').click();
     for (const language of ['en', 'de']) {
         await page.evaluate(language => window.i18n.setLanguage(language), language);
         for (const width of [320, 390, 767]) {
             await page.setViewportSize({width, height:740});
-            for (const selector of ['#fmLayoutSingle', '#fmLayoutSplit', '.fm-permissions-help summary']) {
+            for (const selector of ['#fmLayoutSingle', '#fmLayoutSplit']) {
                 const target = page.locator(selector);
                 await expect(target).toBeInViewport();
                 expect(await target.evaluate(el => {
@@ -20,9 +20,6 @@ test('compact file header keeps both layouts and permissions help directly click
             }
             await page.locator('#fmLayoutSplit').click();
             await expect(page.locator('#fmPaneTabs')).toBeVisible();
-            await page.locator('.fm-permissions-help summary').click();
-            await expect(page.locator('.fm-permissions-help')).toHaveAttribute('open','');
-            await page.locator('.fm-permissions-help summary').click();
             await page.locator('#fmLayoutSingle').click();
             await expect(page.locator('#fmPaneTabs')).toBeHidden();
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -109,7 +106,7 @@ async function openWorkspaceWithSources(page) {
 
 test('file actions wait for a confirmed listing and recover after retry', async ({page}) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.evaluate(() => {
         const sessions = SessionManager.getAllSessions.bind(SessionManager);
         SessionManager.getAllSessions = () => [...sessions(), ...sftpFileManager.availableSessions];
@@ -141,7 +138,7 @@ test('file actions wait for a confirmed listing and recover after retry', async 
 test('compact file toolbar actions retain accessible names', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
 
     const toolbar = page.locator('#fmLeftPane .fm-pane-toolbar');
     await expect(toolbar.locator('.fm-action-menu-more > summary')).toHaveAccessibleName('More…');
@@ -169,10 +166,10 @@ test('compact file toolbar actions retain accessible names', async ({ page }) =>
 
 test('mobile split sources use the full width when changing sides', async ({page}) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.locator('#fmLayoutSplit').click();
     await chooseSource(page, 'right');
-    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await filePlace(page, 'sftp-session:workspace-target').click();
     for (const width of [320, 390, 767, 800, 1280, 390]) {
         await page.setViewportSize({width,height:740});
         if (width >= 768) {
@@ -204,10 +201,10 @@ test('mobile split sources use the full width when changing sides', async ({page
 test('split file toolbars expose every action without horizontal scrolling', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.locator('#fmLayoutSplit').click();
     await chooseSource(page, 'right');
-    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await filePlace(page, 'sftp-session:workspace-target').click();
 
     for (const side of ['Left', 'Right']) {
         const toolbar = page.locator(`#fm${side}Pane .fm-pane-toolbar`);
@@ -227,10 +224,10 @@ test.describe('touch file workspace', () => {
     test('split file toolbar actions retain mobile touch targets', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 720 });
         await openWorkspaceWithSources(page);
-        await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+        await filePlace(page, 'sftp-session:workspace-source').click();
         await page.locator('#fmLayoutSplit').click();
         await chooseSource(page, 'right');
-        await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+        await filePlace(page, 'sftp-session:workspace-target').click();
         for (const [viewportWidth, sides] of [
             [390, ['Left']],
             [900, ['Left', 'Right']],
@@ -297,7 +294,7 @@ for (const kind of ['sftp', 'smb']) {
 test('single-pane files fill a medium viewport and support keyboard navigation', async ({ page }) => {
     await page.setViewportSize({ width: 876, height: 778 });
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     const geometry = await page.evaluate(() => {
         const panes = document.querySelector('.fm-panes').getBoundingClientRect();
         const pane = document.getElementById('fmLeftPane').getBoundingClientRect();
@@ -336,7 +333,8 @@ test('single-pane files fill a medium viewport and support keyboard navigation',
     await expect(page.locator('#fmLeftList .fm-file-item').last()).toBeFocused();
 });
 
-test('source-first workspace preserves panes and exposes only functional SFTP actions', async ({ page }) => {
+test('the chooser of small screens is centered, searchable and keeps focus inside', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 960 });
     await openWorkspaceWithSources(page);
 
     await expect(page.locator('#sftpFileManager')).toHaveClass(/fm-workspace-mode/);
@@ -412,8 +410,20 @@ test('source-first workspace preserves panes and exposes only functional SFTP ac
         });
         return sourceRowsFit && sourceContentFits;
     })).toBe(true);
+    await filePlace(page, 'sftp-session:workspace-source').click();
+    await page.locator('#fmLayoutSplit').click();
+    await chooseSource(page, 'right');
+    await expect(page.locator('#fmSourceLauncherPane')).toHaveText('Right side');
+    await assertNoExternalRequests(page);
+});
 
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+test('source-first workspace preserves panes and exposes only functional SFTP actions', async ({ page }) => {
+    await openWorkspaceWithSources(page);
+
+    await expect(page.locator('#shellHostFilter')).toBeFocused();
+    await expect(page.locator('#shellGroups [data-place="active"] .shell-host')).toHaveCount(2);
+    await expect(page.locator('#shellNewSftp')).toBeVisible();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await expect(page.locator('#fmLeftTabs .fm-source-tab')).toHaveCount(1);
     await expect(page.locator('#fmLeftTabs')).toContainText('prod-web-01');
     await expect(page.locator('#fmSourceLauncher')).not.toHaveClass(/show/);
@@ -421,9 +431,9 @@ test('source-first workspace preserves panes and exposes only functional SFTP ac
     await page.locator('#fmLayoutSplit').click();
     await expect(page.locator('#sftpFileManager')).toHaveClass(/fm-workspace-split/);
     await chooseSource(page, 'right');
-    await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
-    await expect(page.locator('#fmSourceLauncherPane')).toHaveText('Right side');
-    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await expect(page.locator('#shellHostFilter')).toBeFocused();
+    await expect(page.locator('#fmRightPane')).toHaveClass(/active/);
+    await filePlace(page, 'sftp-session:workspace-target').click();
     await expect(page.locator('#fmRightTabs .fm-source-tab')).toHaveCount(1);
     await expect(page.locator('#fmRightTabs')).toContainText('release archive');
     await expect(page.locator('[data-source-target="left"]')).toHaveAttribute('aria-label', 'Choose connection: Left side');
@@ -493,93 +503,9 @@ test('source-first workspace preserves panes and exposes only functional SFTP ac
     await assertNoExternalRequests(page);
 });
 
-test('saved key profile stays selected when keys arrive after profiles', async ({ page }) => {
-    await openWorkspaceWithSources(page);
-
-    await page.evaluate(() => {
-        const manager = window.sftpFileManager;
-        manager.closeSourceLauncher();
-        const socket = window.socket;
-        const originalEmit = socket.emit;
-        const originalOnce = socket.once;
-        const callbacks = {};
-        socket.emit = function captureLists(event, ...args) {
-            if (event === 'list_profiles' || event === 'list_keys') return socket;
-            return originalEmit.call(socket, event, ...args);
-        };
-        socket.once = function captureListCallbacks(event, callback) {
-            if (event === 'profiles_list' || event === 'keys_list') {
-                callbacks[event] = callback;
-                return socket;
-            }
-            return originalOnce.call(socket, event, callback);
-        };
-
-        manager.openQuickConnect('race-profile');
-        callbacks.profiles_list({
-            profiles: [{
-                id: 'race-profile',
-                name: 'Key profile',
-                host: 'key.example',
-                port: 22,
-                username: 'deploy',
-                key_id: 'race-key',
-            }],
-        });
-        callbacks.keys_list({
-            keys: [{ id: 'race-key', name: 'Deployment key', type: 'ed25519' }],
-        });
-
-        socket.emit = originalEmit;
-        socket.once = originalOnce;
-    });
-
-    await expect(page.locator('input[name="fmQcAuth"][value="key"]')).toBeChecked();
-    await expect(page.locator('#fmQcKeySelect')).toHaveValue('race-key');
-    await assertNoExternalRequests(page);
-});
-
-test('late key listing preserves edited file connection details', async ({ page }) => {
-    await openWorkspaceWithSources(page);
-    await expect.poll(() => page.evaluate(() => Array.isArray(sftpFileManager.qcProfiles))).toBe(true);
-    await page.evaluate(() => {
-        const manager = window.sftpFileManager;
-        manager.closeSourceLauncher();
-        const socket = window.socket;
-        const emit = socket.emit;
-        const once = socket.once;
-        const callbacks = {};
-        socket.emit = function(event, ...args) {
-            return ['list_profiles', 'list_keys'].includes(event) ? socket : emit.call(socket, event, ...args);
-        };
-        socket.once = function(event, callback) {
-            if (['profiles_list', 'keys_list'].includes(event)) {
-                callbacks[event] = callback;
-                return socket;
-            }
-            return once.call(socket, event, callback);
-        };
-        manager.openQuickConnect('late-profile');
-        callbacks.profiles_list({profiles: [{id: 'late-profile', name: 'Saved host', host: 'original.example', username: 'original', key_id: 'late-key'}]});
-        window.deliverFileKeys = () => callbacks.keys_list({keys: [{id: 'late-key', name: 'Saved key', type: 'ed25519'}]});
-        socket.emit = emit;
-        socket.once = once;
-    });
-    await page.locator('#fmQcHost').fill('edited.example');
-    await page.locator('#fmQcUsername').fill('edited-user');
-    await page.locator('input[name="fmQcAuth"][value="password"]').check();
-    await page.locator('#fmQcPassword').fill('temporary-test-password');
-    await page.evaluate(() => window.deliverFileKeys());
-    await expect(page.locator('#fmQcHost')).toHaveValue('edited.example');
-    await expect(page.locator('#fmQcUsername')).toHaveValue('edited-user');
-    await expect(page.locator('input[name="fmQcAuth"][value="password"]')).toBeChecked();
-    await expect(page.locator('#fmQcPassword')).toHaveValue('temporary-test-password');
-});
-
 test('empty panes guide source selection and mobile split keeps both panes reachable', async ({ page }) => {
     await openWorkspaceWithSources(page);
 
-    await page.locator('#fmSourceLauncherClose').click();
     const leftEmptyAction = page.locator('#fmLeftList').getByRole('button', { name: 'Choose connection' });
     await expect(leftEmptyAction).toBeVisible();
     await expect(page.locator('#fmLeftPane .fm-pane-nav')).toBeHidden();
@@ -595,12 +521,12 @@ test('empty panes guide source selection and mobile split keeps both panes reach
     })).toBe(true);
     await page.setViewportSize({ width: 1536, height: 960 });
     await leftEmptyAction.click();
-    await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
+    await expect(page.locator('#shellHostFilter')).toBeFocused();
 
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.locator('#fmLayoutSplit').click();
     await chooseSource(page, 'right');
-    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await filePlace(page, 'sftp-session:workspace-target').click();
     await page.setViewportSize({ width: 390, height: 844 });
 
     const mobilePaneTabs = page.locator('#fmPaneTabs');
@@ -618,7 +544,7 @@ test('empty panes guide source selection and mobile split keeps both panes reach
 
 test('file checkboxes support additive selection and select all', async ({ page }) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.evaluate(() => {
         const manager = window.sftpFileManager;
         Object.assign(manager.panes.left, {
@@ -669,7 +595,7 @@ test('file checkboxes support additive selection and select all', async ({ page 
 
 test('same-pane drag remains available beside the Move picker action', async ({ page }) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.evaluate(() => {
         const manager = window.sftpFileManager;
         Object.assign(manager.panes.left, {
@@ -713,7 +639,7 @@ test('same-pane drag remains available beside the Move picker action', async ({ 
 
 test('Move picker browses folders on the same source and uses correlated rename', async ({ page }) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.evaluate(() => {
         const manager = window.sftpFileManager;
         Object.assign(manager.panes.left, {
@@ -771,9 +697,9 @@ test('Move picker browses folders on the same source and uses correlated rename'
 test('splitting two single-view tabs distributes them across both file areas', async ({ page }) => {
     await openWorkspaceWithSources(page);
 
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await chooseSource(page, 'left');
-    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await filePlace(page, 'sftp-session:workspace-target').click();
     await expect(page.locator('#fmLeftTabs .fm-source-tab')).toHaveCount(2);
 
     await page.locator('#fmLayoutSplit').click();
@@ -797,7 +723,7 @@ test.describe('mobile touch File Manager', () => {
 
     test('opens folders, selects files, scrolls, and exposes long-press actions', async ({ page, browserName }) => {
         await openWorkspaceWithSources(page);
-        await page.locator('[data-source-key="sftp-session:workspace-source"]').tap();
+        await filePlace(page, 'sftp-session:workspace-source').tap();
         await page.evaluate(() => {
             const manager = window.sftpFileManager;
             Object.assign(manager.panes.left, {
@@ -962,10 +888,10 @@ test.describe('mobile touch File Manager', () => {
 
 test('keyboard focus and actions follow the same pane in split files', async ({page}) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.locator('#fmLayoutSplit').click();
     await chooseSource(page, 'right');
-    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await filePlace(page, 'sftp-session:workspace-target').click();
     await page.evaluate(() => {
         sftpFileManager.navigatePaneTo('left', '/srv/source');
         sftpFileManager.navigatePaneTo('right', '/srv/source');
@@ -991,10 +917,10 @@ test('keyboard focus and actions follow the same pane in split files', async ({p
 });
 test('mouse and arrow selection keep one focusable row and follow the shown order', async ({page}) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.locator('#fmLayoutSplit').click();
     await chooseSource(page, 'right');
-    await page.locator('[data-source-key="sftp-session:workspace-target"]').click();
+    await filePlace(page, 'sftp-session:workspace-target').click();
     await page.evaluate(() => {
         // Server order differs from the name order shown: c a e b d.
         const files = ['c', 'a', 'e', 'b', 'd'].map(name => ({name: `${name}.txt`, size: 1, modified: 1700000000}));
@@ -1046,7 +972,7 @@ test('mouse and arrow selection keep one focusable row and follow the shown orde
 });
 test('a partly loaded folder is sorted, counted and continued from the footer', async ({page}) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.evaluate(() => {
         const state = sftpFileManager.panes.left;
         Object.assign(state, {path: '/srv/many', loading: false, error: null, nextDirectoryCursor: 'next-page', files: [
@@ -1069,7 +995,7 @@ test('a partly loaded folder is sorted, counted and continued from the footer', 
 });
 test('a folder past the member limit keeps its loaded rows and stops offering more', async ({page}) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.evaluate(() => {
         const emit = window.socket.emit;
         window.__pageRequests = [];
@@ -1115,7 +1041,7 @@ test('the connection chooser scrolls as a whole in a low window', async ({page})
 });
 test('file lists keep working space and reachable actions across viewport sizes', async ({page}, testInfo) => {
     await openWorkspaceWithSources(page);
-    await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+    await filePlace(page, 'sftp-session:workspace-source').click();
     await page.evaluate(() => {
         const state=sftpFileManager.panes.left;
         state.files=Array.from({length:45},(_,i)=>({name:`Report-${String(i).padStart(2,'0')}-with-a-long-descriptive-name.txt`,is_dir:false,size:4096}));
@@ -1139,7 +1065,7 @@ test('file lists keep working space and reachable actions across viewport sizes'
 
 test('unavailable file permissions explain the prerequisite with a wiki link',async({page},testInfo)=>{
  await openWorkspaceWithSources(page);
- await page.locator('[data-source-key="sftp-session:workspace-source"]').click();
+ await filePlace(page, 'sftp-session:workspace-source').click();
  await page.locator('#fmLayoutSplit').click();
  const action=page.locator('[data-pane-toolbar="left"] [data-pane-action="permissions"]');
  await page.locator('[data-pane-toolbar="left"] details').filter({has:page.locator('[data-pane-action=permissions]')}).locator('summary').click();

@@ -1,0 +1,14 @@
+{{/* Phones and tablets: the column with the saved hosts, one host and the open sessions. */}}
+{{define "index_compact"}}
+    <section id="compactColumn" class="compact-column" aria-labelledby="compactTitle" hidden>
+        <div class="compact-head">
+            <h1 id="compactTitle" tabindex="-1" data-i18n="connectionAssets.hosts">Hosts</h1>
+            <button id="compactSearch" class="compact-round" type="button" aria-label="Search hosts, sessions, commands, and actions..." data-i18n-aria-label="palette.searchPlaceholder"><span class="material-icons" aria-hidden="true">search</span></button>
+            <button id="compactAdd" class="compact-round compact-round-primary" type="button" aria-label="New host" data-i18n-aria-label="profiles.newHost"><span class="material-icons" aria-hidden="true">add</span></button>
+        </div>
+        <button id="compactHostBack" class="compact-text-button compact-host-back" type="button"><span class="material-icons" aria-hidden="true">arrow_back_ios_new</span><span data-i18n="connectionAssets.hosts">Hosts</span></button>
+        <div id="compactHosts" class="compact-body"></div>
+        <div id="compactHost" class="compact-host" hidden></div>
+        <ul id="compactSessions" class="compact-body compact-sessions" hidden></ul>
+    </section>
+{{end}}

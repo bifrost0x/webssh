@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, assertRouteGeometry, csrfToken, reviewScreenshot} = require('./helpers');
+const {openMore, openView, login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, assertRouteGeometry, csrfToken, reviewScreenshot} = require('./helpers');
 
 async function overviewLayout(page, layout) {
     const token = await csrfToken(page);
@@ -8,7 +8,7 @@ async function overviewLayout(page, layout) {
 }
 
 async function overview(page) {
-    if (!await page.locator('#overviewNavBtn').isVisible()) await page.locator('#mobileMoreBtn').click();
+    if (!await page.locator('#overviewNavBtn').isVisible()) await openMore(page);
     await page.locator('#overviewNavBtn').click();
     await expect(page.locator('#connectionOverview')).toBeVisible();
 }
@@ -178,8 +178,7 @@ for (const width of [1440, 1024, 390]) {
         await expect(page.locator('#odTopology')).toContainText('db-jump');
         await page.locator('.od-topology').scrollIntoViewIfNeeded();
         await reviewScreenshot(page, {path: test.info().outputPath( `graph-${width}.png`)});
-        if (await page.locator('#workspaceNavBtn').isVisible()) await page.locator('#workspaceNavBtn').click();
-        else await page.locator('[data-mobile-view=workspaces]').click();
+        await openView(page, 'workspaces');
         await page.evaluate(() => window.workspaceLayoutController.openContext('files', 'user'));
         await expect(page.locator('#contextFilesPanel')).toBeVisible();
         await expect(page.locator('#sessionFilesMount')).toContainText('README.md');
@@ -223,9 +222,10 @@ test('empty overview exposes one search and no invented sessions, routes or tran
     await expect(page.locator('#odTopology .od-edge')).toHaveCount(0);
     await expect(page.locator('#overviewOpenMap')).toBeHidden();
     await page.setViewportSize({width: 390, height: 844});
-    await expect(page.locator('#mobileSessionSummary')).toBeVisible();
+    await page.locator('[data-mobile-view="sessions"]').click();
+    await expect(page.locator('#compactSessions')).toContainText('No sessions');
     await reviewScreenshot(page, {path: test.info().outputPath('empty-mobile.png')});
-    await page.locator('#mobileSessionSummary').click();
+    await page.locator('#compactSessions').getByRole('button', {name: 'Quick Connect', exact: true}).click();
     await expect(page.locator('#connectionModal')).toHaveClass(/show/);
     expect(await sshAttempts(page)).toEqual([]);
 });

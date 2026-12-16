@@ -1,5 +1,5 @@
 const { test, expect } = require('playwright/test');
-const { login, openProfileManagement, answerConfirm, openSettings } = require('./helpers');
+const { openAccountMenu, login, openProfileManagement, answerConfirm, openSettings } = require('./helpers');
 
 // A logout ends the realtime connections of every login of the account,
 // so it uses an account no other test signs in with.
@@ -117,11 +117,9 @@ test('account menu and settings stay inside a mobile viewport', async ({ page })
     await page.setViewportSize({ width: 390, height: 844 });
     await login(page);
 
-    await page.locator('#mobileMoreBtn').click();
-    await page.locator('#accountBtnHeader').click();
+    await openAccountMenu(page);
 
-    const dropdown = page.locator('#accountDropdownHeader');
-    const bounds = await dropdown.boundingBox();
+    const bounds = await page.locator('#accountProfileCard').boundingBox();
     expect(bounds).not.toBeNull();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);

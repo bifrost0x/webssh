@@ -8,6 +8,7 @@ global.document = { getElementById: () => null };
 require('../../static/js/file-workspace-state.js');
 require('../../static/js/profile-launcher-utils.js');
 require('../../static/js/file-directory-requests.js');
+require('../../static/js/file-connections.js');
 require('../../static/js/file-entry-text.js');
 require('../../static/js/file-batch-operations.js');
 require('../../static/js/sftp-file-manager.js');
@@ -684,17 +685,19 @@ test('split layout preserves tabs and leaves an empty pane inline', () => {
     Object.assign(manager, {
         displayMode: 'modal',
         renderWorkspaceChrome() {},
+        setActivePane(pane) { this.workspace.setActivePane(pane); },
         openSourceLauncher(pane) { launcherTargets.push(pane); },
     });
 
     manager.setWorkspaceLayout('split');
 
     assert.equal(manager.workspace.layout, 'split');
+    assert.equal(manager.workspace.activePane, 'right');
     assert.equal(manager.workspace.getActiveTab('left').id, tab.id);
     assert.deepEqual(launcherTargets, []);
 });
 
-test('split and single layout changes keep the populated side active', () => {
+test('split activates the empty side and single returns to the populated one', () => {
     const manager = Object.create(SFTPFileManager.prototype);
     manager.initializeWorkspaceState();
     manager.workspace.openTab(
@@ -712,6 +715,7 @@ test('split and single layout changes keep the populated side active', () => {
     const search = { value: '', focus() {} };
     global.document = {
         activeElement: null,
+        querySelectorAll: () => [],
         getElementById(id) {
             return {
                 fmSourceLauncher: launcher,
@@ -732,7 +736,7 @@ test('split and single layout changes keep the populated side active', () => {
     try {
         manager.setWorkspaceLayout('split');
         assert.equal(manager.sourceLauncherPane, undefined);
-        assert.equal(manager.workspace.activePane, 'left');
+        assert.equal(manager.workspace.activePane, 'right', 'the empty side is chosen next');
         manager.closeSourceLauncher();
         manager.setWorkspaceLayout('single');
         assert.equal(manager.workspace.activePane, 'left');
@@ -806,7 +810,7 @@ test('source catalog preserves SFTP sources without an SMB preview', () => {
             label: 'ops@edge.example', endpoint: 'edge.example:22',
         }),
         key: 'sftp-session:session-a', status: 'Connected',
-        securityLabel: 'SSH host key trusted',
+        securityLabel: 'SSH host key trusted', profileId: null,
     });
     assert.equal(groups[1].items[0].profileId, 7);
     assert.equal(groups[1].items[0].password, undefined);
@@ -1021,6 +1025,7 @@ test('SMB success opens only the server supplied descriptor in the target pane',
     const manager = Object.create(SFTPFileManager.prototype);
     const opened = [];
     Object.assign(manager, {
+        displayMode: 'modal',
         smbSources: [],
         normalizeSourceDescriptor: SFTPFileManager.prototype.normalizeSourceDescriptor,
         async openWorkspaceSource(pane, source) { opened.push([pane, source]); },
@@ -1381,9 +1386,9 @@ test('closing the manager retires snapshots and refreshes them on next use', () 
 
     assert.equal(manager.resumeDirectoryListingIfNeeded('left', state), true);
     assert.equal(state.directoryNeedsRefresh, false);
-    assert.equal(emitted.at(-1).event, 'list_directory');
-    assert.equal(emitted.at(-1).payload.remote_path, '/srv');
-    assert.equal(emitted.at(-1).payload.cursor, 0);
+    assert.deepEqual(emitted.slice(1).map(item => item.event), ['list_directory', 'get_home_directory']);
+    assert.equal(emitted[1].payload.remote_path, '/srv');
+    assert.equal(emitted[1].payload.cursor, 0);
 });
 
 test('closing the manager cancels a pending page-zero request before reopen', () => {
@@ -2199,12 +2204,12 @@ test('single-pane workspace can activate either side even on a narrow viewport',
     global.document.getElementById = originalGetElementById;
 });
 
-test('disconnect removes every matching workspace tab instead of leaving a green stale source', () => {
+test('disconnect marks every matching workspace tab as lost and keeps its folder', () => {
     const manager = Object.create(SFTPFileManager.prototype);
     manager.initializeWorkspaceState();
     manager.workspace.openTab(
         'left', fileSource('sftp-session:gone', { label: 'Gone' }),
-        filePane(manager, 'sftp-session:gone'),
+        filePane(manager, 'sftp-session:gone', { path: '/srv' }),
     );
     const survivor = manager.workspace.openTab(
         'left', fileSource('sftp-session:alive', { label: 'Alive' }),
@@ -2212,7 +2217,7 @@ test('disconnect removes every matching workspace tab instead of leaving a green
     );
     manager.workspace.openTab(
         'right', fileSource('sftp-session:gone', { label: 'Gone' }),
-        filePane(manager, 'sftp-session:gone'),
+        filePane(manager, 'sftp-session:gone', { path: '/srv' }),
     );
     manager.syncPaneFromWorkspace('left');
     manager.syncPaneFromWorkspace('right');
@@ -2224,17 +2229,21 @@ test('disconnect removes every matching workspace tab instead of leaving a green
 
     manager.handleSessionDisconnected('gone');
 
-    assert.deepEqual(manager.workspace.getTabs('left').map(tab => tab.source.sourceId), ['sftp-session:alive']);
+    const [gone, alive] = manager.workspace.getTabs('left');
+    assert.deepEqual([gone.paneState.lost, gone.paneState.path], [true, '/srv']);
+    assert.equal(alive, survivor);
+    assert.equal(alive.paneState.lost, false);
     assert.equal(manager.workspace.getActiveTab('left'), survivor);
-    assert.equal(manager.workspace.getTabs('right').length, 0);
+    assert.equal(manager.panes.right.lost, true);
+    assert.equal(manager.sourceCan('right', 'read'), false);
 });
 
-test('disconnect removes matching workspace tabs while the file manager is closed', () => {
+test('disconnect marks matching workspace tabs while the file manager is closed', () => {
     const manager = Object.create(SFTPFileManager.prototype);
     manager.initializeWorkspaceState();
     manager.workspace.openTab(
         'left', fileSource('sftp-session:gone', { label: 'Gone' }),
-        filePane(manager, 'sftp-session:gone'),
+        filePane(manager, 'sftp-session:gone', { path: '/srv' }),
     );
     const survivor = manager.workspace.openTab(
         'left', fileSource('sftp-session:alive', { label: 'Alive' }),
@@ -2242,7 +2251,7 @@ test('disconnect removes matching workspace tabs while the file manager is close
     );
     manager.workspace.openTab(
         'right', fileSource('sftp-session:gone', { label: 'Gone' }),
-        filePane(manager, 'sftp-session:gone'),
+        filePane(manager, 'sftp-session:gone', { path: '/srv' }),
     );
     manager.syncPaneFromWorkspace('left');
     manager.syncPaneFromWorkspace('right');
@@ -2255,9 +2264,13 @@ test('disconnect removes matching workspace tabs while the file manager is close
 
     manager.handleSessionDisconnected('gone');
 
-    assert.deepEqual(manager.workspace.getTabs('left').map(tab => tab.source.sourceId), ['sftp-session:alive']);
+    const [gone, alive] = manager.workspace.getTabs('left');
+    assert.deepEqual([gone.paneState.lost, gone.paneState.path], [true, '/srv']);
+    assert.equal(alive, survivor);
+    assert.equal(alive.paneState.lost, false);
     assert.equal(manager.workspace.getActiveTab('left'), survivor);
-    assert.equal(manager.workspace.getTabs('right').length, 0);
+    assert.equal(manager.panes.right.lost, true);
+    assert.equal(manager.sourceCan('right', 'read'), false);
 });
 
 test('embedded mode mounts the existing manager body as one remote pane', async () => {
@@ -5708,7 +5721,8 @@ test('a quick source the server closed is dropped from the chooser', () => {
     });
     assert.deepEqual(manager.quickConnections.map(c => c.connectionId), ['quick-b']);
     assert.equal(listsUpdated, 1);
-    assert.equal(state.error, 'File source unavailable');
+    assert.equal(state.lost, true);
+    assert.match(state.error, /^This connection was closed\. Connect again/);
     assert.deepEqual(emitted.filter(([event]) => event === 'quick_disconnect'), []);
 
     assert.equal(manager.forgetLostQuickSource('smb-quick:share-a'), true);

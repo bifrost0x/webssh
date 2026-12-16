@@ -12,7 +12,7 @@ Open **Hosts → Passwords**, beside SSH Keys. Give the entry a recognizable nam
 
 The host's username remains authoritative. The same assigned SSH credential serves terminal, SFTP and supported Automation connections. In Quick Connect choose **Saved password** as the authentication method, then select an entry. Connecting authorizes that exact destination without creating a permanent host. Manual one-time input remains available.
 
-The detail view shows assigned destinations. **Assign to hosts** opens a searchable checklist of password-authenticated SSH hosts with their addresses, usernames and current assignments. Select the hosts and apply the changes; filtering preserves your selection. If a batch partly fails, completed assignments remain visible and the remaining selections are preserved for retry. You can also select the saved password in a host, jump-host, SOCKS5-proxy or SMB editor. Save pending password edits before changing assignments.
+The detail view shows assigned destinations. **Assign to hosts** opens a searchable checklist of password-authenticated SSH hosts with their addresses, usernames and current assignments. Select the hosts and apply the changes; filtering preserves your selection. If a batch partly fails, completed assignments remain visible and the remaining selections are preserved for retry. You can also select the saved password in a host, jump-host, SOCKS5-proxy or SMB editor. A saved SMB share with an assigned password opens from the host list of Files without asking; as with SSH hosts, anyone with access to your signed-in session can open it. Save pending password edits before changing assignments.
 
 Each saved resource has exactly one password assignment. Selecting a different entry shows the previous and new password names and asks for confirmation. A checklist batch presents all replacements together. Cancel leaves the assignments unchanged; concurrent assignment changes are rejected and require a fresh review. Applying the same password to the same destination preserves existing schedule authorization.
 
@@ -49,8 +49,8 @@ authentication only on trusted networks or over a separately secured transport.
 The tunneled SSH connection, including its target password and SFTP traffic,
 retains normal SSH encryption and host-key verification. SOCKS routes are not
 supported by Automation. Standalone Quick SFTP uses the proxy and the jump host
-of a saved host; a proxy that signs in with a password needs a password saved
-for it, a jump host takes its saved password or one typed in the form.
+of a saved host; each takes its saved password or one typed in the connection
+dialog.
 
 ## Availability and encryption
 

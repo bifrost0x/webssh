@@ -129,8 +129,8 @@ body.webssh-ui:is([data-theme="glass"], [data-theme="paper"], [data-theme="lette
 @keyframes od-open { from { --od-open: 0; } }
 @keyframes od-panel-in { from { opacity: 0; translate: 0 22px; } }
 .od-edges { scale: var(--od-open); }
-:is(.od-node, .od-guest-node, .od-hub) { translate: calc((1 - var(--od-open)) * var(--core-x, 0px)) calc((1 - var(--od-open)) * var(--core-y, 0px)); }
-:is(.od-node-label, .od-node-sub, .od-hub-label, .od-guest-text) { opacity: calc(var(--od-open) * 4 - 3); }
+:is(.od-node, .od-hub) { translate: calc((1 - var(--od-open)) * var(--core-x, 0px)) calc((1 - var(--od-open)) * var(--core-y, 0px)); }
+:is(.od-node-label, .od-node-sub, .od-hub-label) { opacity: calc(var(--od-open) * 4 - 3); }
 .od-packets { opacity: calc(var(--od-open) * 20 - 19); }
 .od-ring-value { stroke-dashoffset: calc((1 - var(--od-open)) * 126); }
 @media (prefers-reduced-motion: no-preference) {

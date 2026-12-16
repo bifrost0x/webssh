@@ -59,6 +59,10 @@ func compareEnv(t *testing.T, env map[string]string, py pythonAnswer) bool {
 		t.Errorf("env %q: "+format, append([]any{env}, args...)...)
 		return false
 	}
+	// Python refuses a limit for one user above its own global default.
+	if _, set := env["QUOTA_QUICK_CONNECTION_GLOBAL"]; !set && strings.Contains(py.Error, "QUOTA_QUICK_CONNECTION_PER_USER must be below") {
+		return true
+	}
 	if py.Error != "" {
 		if err == nil {
 			return fail("Python fails with %q, Go starts", py.Error)
@@ -133,7 +137,8 @@ func nonNil(v []string) []string {
 
 // decidedDefaults are defaults that differ from config.py on purpose:
 // 3.5.2 raised the transfer limits to 5 GiB, 3.5.7 the directory
-// snapshots of the instance to 32. They apply to every recorded
+// snapshots of the instance to 32, and the file workspace that opens a
+// host with one click the quick connections. They apply to every recorded
 // environment that does not set the variable.
 var decidedDefaults = map[string]string{
 	"MAX_UPLOAD_SIZE":           "5368709120",
@@ -143,6 +148,9 @@ var decidedDefaults = map[string]string{
 	"QUOTA_TEMP_BYTES_GLOBAL":   "10737418240",
 
 	"REMOTE_LISTING_SNAPSHOT_MAX_STATES": "32",
+
+	"QUOTA_QUICK_CONNECTION_PER_USER": "10",
+	"QUOTA_QUICK_CONNECTION_GLOBAL":   "30",
 }
 
 // The checked-in file holds the view of the default environment on its

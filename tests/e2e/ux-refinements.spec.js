@@ -1,12 +1,13 @@
 const { test, expect } = require('playwright/test');
-const { login, installSshConnectTrap, sshAttempts, assertNoExternalRequests } = require('./helpers');
+const { openView, openSessionTools, login, installSshConnectTrap, sshAttempts, assertNoExternalRequests } = require('./helpers');
 
 test.beforeEach(async ({page}) => { await login(page); });
 test.afterEach(async ({page}) => { await assertNoExternalRequests(page); });
 
 test('file chooser shares favorites, group order, search and readiness with the host launcher', async ({page}) => {
     const launcherGroups = await page.locator('.profile-launcher-section-title').allTextContents();
-    await page.locator('#fileTransferBtn').click();
+    await page.setViewportSize({width: 900, height: 900});
+    await openView(page, 'files');
     await page.locator('#fmLeftList .fm-empty-source-cta').click();
     await expect(page.locator('#fmSourceGroups .fm-source-group')).toHaveCount(launcherGroups.length);
     const sourceGroups = await page.locator('#fmSourceGroups h4 > span:first-child').allTextContents();
@@ -79,20 +80,17 @@ test('command section choice survives navigation and reload for the same account
 
 test('all mobile primary destinations work without an SSH session and tools remain reachable', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
-    for (const [view, surface] of [['files', '#sftpFileManager'], ['commands', '#commandWorkspaceModal'], ['hosts', '#profileManagementModal']]) {
-        const button = page.locator(`#mobileAppDock [data-mobile-view="${view}"]`);
-        await expect(button).toBeEnabled();
-        await button.click();
+    for (const [view, surface, dock] of [['files', '#sftpFileManager', 'files'], ['commands', '#commandWorkspaceModal', 'more'], ['hosts', '#profileManagementModal', 'more']]) {
+        await openView(page, view);
         await expect(page.locator(surface)).toBeVisible();
-        await expect(button).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('#mobileAppDock [aria-current="page"]')).toHaveAttribute('data-mobile-view', dock);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
         expect(overflow).toBe(false);
     }
-    await page.locator('[data-mobile-view="workspaces"]').click();
-    await page.locator('#contextWorkspaceLauncher').click();
+    await openView(page, 'workspaces');
+    await openSessionTools(page);
     await expect(page.locator('#contextWorkspace')).toBeVisible();
     await expect(page.locator('#contextNotesPanel')).toBeVisible();
-    await expect(page.locator('[data-mobile-view="workspaces"]')).toHaveAttribute('aria-current', 'page');
     await page.locator('#contextWorkspaceClose').click();
 });
 
@@ -194,13 +192,11 @@ test('refreshing away an active host action returns focus without retaining stal
 test.describe('mobile header touch interaction', () => {
     test.use({hasTouch: true});
 
-    test('mobile header opens Quick Connect from Commands without a session', async ({page}) => {
+    test('the sessions page opens Quick Connect from Commands without a session', async ({page}) => {
         await page.setViewportSize({width: 390, height: 844});
-        await page.locator('[data-mobile-view="commands"]').click();
-        const summary = page.locator('#mobileSessionSummary');
-        await expect(summary).toBeEnabled();
-        await expect(summary).toHaveText(/Quick Connect/);
-        await summary.tap();
+        await openView(page, 'commands');
+        await page.locator('[data-mobile-view="sessions"]').tap();
+        await page.locator('#compactAdd').tap();
         await expect(page.locator('#connectionModal')).toBeVisible();
         await expect(page.locator('#commandWorkspaceModal')).toBeHidden();
     });

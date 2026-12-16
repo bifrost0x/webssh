@@ -58,11 +58,12 @@ the right click keeps opening the browser menu.
 ### Keyboard shortcuts
 
 While you type in a terminal, all keys go to the remote program, including
-`Ctrl+K`, `Ctrl+F`, `F1`, `Tab` and `Esc`. WebSSH keeps only copy, paste and two
+`Ctrl+K`, `Ctrl+F`, `F1`, `Tab` and `Esc`. WebSSH keeps only copy, paste and three
 shortcuts for itself:
 
 | Keys | Action |
 |---|---|
+| `Ctrl+Shift+K` | Open the command palette: hosts, sessions, commands and actions |
 | `Ctrl+Shift+F` | Search in the terminal (also the search button in the tab row) |
 | `Ctrl+Shift+F6` | Move the keyboard focus to the active session tab |
 
@@ -76,10 +77,10 @@ after the end, so that a line you were still typing does not close the tab.
 After `Enter` the focus is on the next tab, not in its terminal, so nothing you
 still type reaches another host; `Enter` again opens it.
 
-Outside terminals and text fields these work as well:
-`Ctrl+K` opens the command palette, `Ctrl+F` the terminal search, `F1` the
-command library, `Ctrl+/` the list of all shortcuts, and `Ctrl+1` to `Ctrl+9`
-switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.
+Outside terminals `Ctrl+K` opens the command palette, also from a search field;
+text areas and dialogs keep the key. Outside terminals and text fields `Ctrl+F`
+opens the terminal search, `F1` the command library and `Ctrl+/` the list of all
+shortcuts, and `Ctrl+1` to `Ctrl+9` switch tabs. Some browsers keep `Ctrl+Tab` and `Ctrl+Shift+N` for themselves.
 
 ### Screen readers
 
@@ -88,15 +89,26 @@ slows down large output. Turn on **Terminal appearance > Screen reader support**
 to have it read out. The setting is stored in this browser and applies to open
 terminals at once. It is not available on Android.
 
-### Phones
+### Phones and tablets
 
-The keyboard button opens the command bar below the terminal. On touch screens
-the bar has a row of keys that phone keyboards lack:
+The bar above the terminal names the host and the state of the connection. Tap
+the name for all open sessions. The buttons beside it open the files and the
+commands of the session; the menu holds the diagnostics, the notes, the search,
+the broadcast, the transcript, the presets and the terminal appearance, on
+tablets also the split layouts. A sideways swipe over the terminal switches to
+the next session.
+
+On a phone the session tools open as a sheet. Pull its handle up for the full
+height or down to close it.
+
+The keyboard button below the terminal opens the command field. On touch screens
+a row of keys that phone keyboards lack stands beside it:
 
 - Esc, Tab and the arrow keys go straight to the terminal. Tab first sends the
   text in the command field, without Enter, so the shell can complete it.
 - Ctrl applies to the next character you type: tap Ctrl, then `c`, to interrupt
   a program.
+- `/`, `|`, `-` and `~` are typed into the terminal, or combined with Ctrl.
 - Copy copies the terminal selection; double-tap a word to select it. Paste
   inserts the clipboard.
 
@@ -473,7 +485,7 @@ Open quotes, continuations, here-documents, running commands, copy mode and unfi
 
 ## Named workspace presets
 
-Open **Layout → Workspace presets** in the workspace toolbar, on desktop or mobile. Save a name, one/two/four panes and up to that many of your saved hosts. Saved presets also appear by name directly in **Layout**; select one to apply its pane layout. The menu refreshes when opened and reflects saved or removed presets immediately. Presets belong to your account and retain only layout and host references, never passwords, commands or terminal output. Use the preset manager to apply a layout and reveal an explicit Connect button for each host. Neither action logs in or executes commands by itself. Existing assigned sessions remain connected; smaller layouts compact occupied panes and retain enough panes for every assigned session. More than four open floating windows must be docked or reduced before applying a preset. Deleted hosts are shown as unavailable in the manager; remove the affected preset and save updated choices.
+Open **Layout → Workspace presets** in the workspace toolbar, or **Workspace presets** in the session menu on phones and tablets. Save a name, one/two/four panes and up to that many of your saved hosts. Saved presets also appear by name directly in **Layout**; select one to apply its pane layout. The menu refreshes when opened and reflects saved or removed presets immediately. Presets belong to your account and retain only layout and host references, never passwords, commands or terminal output. Use the preset manager to apply a layout and reveal an explicit Connect button for each host. Neither action logs in or executes commands by itself. Existing assigned sessions remain connected; smaller layouts compact occupied panes and retain enough panes for every assigned session. More than four open floating windows must be docked or reduced before applying a preset. Deleted hosts are shown as unavailable in the manager; remove the affected preset and save updated choices.
 
 Reconnection never proves that a previous command succeeded; inspect the remote state before repeating work.
 

@@ -8,13 +8,13 @@ import (
 )
 
 // keptFields are the members of a saved host that WebSSH keeps and its
-// user never entered: the key exchange of the last connection and the
-// machines of a Proxmox node. They never take room the user could use: the
+// user never entered: the key exchange of the last connection, the machines
+// of a Proxmox node and the network cards of a host. They never take room the user could use: the
 // limits of a user's write are checked without them. The stored data still
 // keeps the limits with them, because an earlier release checks them on its
 // own count: a user's write that would exceed them drops these members, and
 // a new value is stored only where it fits.
-var keptFields = []string{keyExchangeField, guestsField}
+var keptFields = []string{keyExchangeField, guestsField, macsField}
 
 func (r *record) delKept() {
 	for _, field := range keptFields {

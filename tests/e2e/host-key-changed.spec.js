@@ -1,11 +1,11 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests} = require('./helpers');
+const {openMore, login, assertNoExternalRequests} = require('./helpers');
 
 test.afterEach(async ({page}) => { await assertNoExternalRequests(page); });
 
 test('a changed host key names the presented key in the connection dialog', async ({page}) => {
     await login(page);
-    if (!await page.locator('#overviewNavBtn').isVisible()) await page.locator('#mobileMoreBtn').click();
+    if (!await page.locator('#overviewNavBtn').isVisible()) await openMore(page);
     await page.locator('#overviewNavBtn').click();
     await page.locator('#shellConnectBtn').click();
     await expect(page.locator('#connectionModal')).toHaveClass(/show/);

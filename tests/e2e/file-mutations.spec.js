@@ -23,7 +23,7 @@ async function workspace(page, kind = 'sftp', chmod = true, enabled = false) {
             return original(event, payload, ...rest);
         };
         Object.assign(manager.panes.left, manager.createEmptyPaneState(), {
-            source: { sourceId: `${kind === 'sftp' ? 'sftp-session' : 'smb-quick'}:mutation-test`, kind, label: 'Test source', capabilities: ['list', 'mkdir', 'create-file', 'rename', ...(kind === 'sftp' && chmod ? ['chmod'] : [])], access: {} },
+            source: { sourceId: `${kind === 'sftp' ? 'sftp-session' : 'smb-quick'}:mutation-test`, kind, label: 'Test source', capabilities: ['list', 'mkdir', 'create-file', 'rename', ...(kind === 'sftp' && chmod ? ['chmod'] : [])], access: {}, chmodOff: !chmod },
             path: '/', files: [{ name: 'existing.txt', is_dir: false, mode: 33152, size: 3 }],
         });
         manager.setActivePane('left');
@@ -32,37 +32,19 @@ async function workspace(page, kind = 'sftp', chmod = true, enabled = false) {
     }, {kind, chmod});
 }
 
-test('disabled chmod explains Admin activation and authoritative environment overrides', async ({ page }) => {
+test('disabled chmod says why in the menu of its side and leads to the setup help', async ({ page }) => {
     await workspace(page, 'sftp', false);
-    await expect(page.locator('#fmLeftPane [data-pane-action="permissions"]')).toBeHidden();
-    const help = page.locator('.fm-permissions-help');
-    await expect(help).toBeVisible();
-    expect(await help.evaluate(element => Boolean(element.closest('.fm-workspace-controls')))).toBe(true);
+    await expect(page.locator('.fm-permissions-help')).toBeHidden();
     await expect(page.locator('#fmModalTitle')).toBeVisible();
-    await test.info().attach('chmod-help-desktop-collapsed', { body: await page.screenshot({ path: test.info().outputPath('desktop-collapsed.png') }), contentType: 'image/png' });
-    const panesTop = await page.locator('.fm-panes').evaluate(element => element.getBoundingClientRect().top);
-    await help.locator('summary').click();
-    expect(await page.locator('.fm-panes').evaluate(element => element.getBoundingClientRect().top)).toBe(panesTop);
-    await test.info().attach('chmod-help-desktop-expanded', { body: await page.screenshot({ path: test.info().outputPath('desktop-expanded.png') }), contentType: 'image/png' });
-    await expect(help).toContainText('SFTP_CHMOD_ENABLED=true');
+    await page.locator('#fmLeftPane .fm-action-menu-more > summary').click();
+    const help = page.locator('#fmLeftPane .fm-permission-access-help');
+    await page.locator('#fmLeftPane .fm-permission-access').focus();
+    await expect(help).toBeVisible();
     await expect(help).toContainText('Administration → Features');
-    await expect(help).toContainText('overrides the Admin setting');
-    await expect(help).toContainText('lsetstat@openssh.com');
-    await expect(help).toContainText('SMB');
+    await expect(help.locator('a')).toHaveAttribute('href', /wiki/);
     expect(await page.evaluate(() => window.__mutationEvents.length)).toBe(0);
-    await page.setViewportSize({ width: 390, height: 844 });
-    expect(await help.locator('div').evaluate(element => {
-        const bounds = element.getBoundingClientRect();
-        return bounds.left >= 0 && bounds.right <= innerWidth && element.scrollWidth <= element.clientWidth + 1;
-    })).toBe(true);
-    await test.info().attach('chmod-help-mobile-expanded', { body: await page.screenshot({ path: test.info().outputPath('mobile-expanded.png') }), contentType: 'image/png' });
     await page.evaluate(() => i18n.setLanguage('de'));
-    await expect(help.locator('summary [data-i18n]')).toHaveText('Hilfe zu Berechtigungen');
     await expect(help).toContainText('Administration → Funktionen');
-    await expect(help).toContainText('hat Vorrang');
-    await expect(page.locator('#fmLeftPane [data-pane-action="permissions"]')).toBeHidden();
-    await page.keyboard.press('Escape');
-    await expect(help).not.toHaveAttribute('open');
     await assertNoExternalRequests(page);
 });
 

@@ -12,9 +12,11 @@ for(const width of [1440,390]) {
     await page.route('**/api/account/workspace-presets',route=>{if(route.request().method()==='PUT')presets=route.request().postDataJSON().presets;return route.fulfill({json:{presets}});});
     const folder=test.info().outputPath();fs.mkdirSync(folder,{recursive:true});
     await expect(page.locator('#accountDropdownHeader [data-workspace-presets]')).toHaveCount(0);
-    const layout=page.locator('#workspaceLayoutPicker > summary');
+    // A phone keeps the presets in the menu of the session.
+    const menu=width<768?'#compactSessionMenu':'#workspaceLayoutPicker';
+    const layout=page.locator(width<768?'#compactSessionMenuBtn':'#workspaceLayoutPicker > summary');
     await layout.click();
-    const entry=page.locator('#workspaceLayoutPicker #workspacePresetsBtn');
+    const entry=page.locator(`${menu} [data-workspace-presets]`);
     await expect(entry).toBeVisible();
     await expect(entry).toHaveAccessibleName('Workspace presets');
     const entryBounds=await entry.boundingBox();

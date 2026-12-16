@@ -10,6 +10,7 @@ global.window.VisibleText = require('../../static/js/visible-text.js');
 require('../../static/js/file-workspace-state.js');
 require('../../static/js/profile-launcher-utils.js');
 require('../../static/js/file-directory-requests.js');
+require('../../static/js/file-connections.js');
 require('../../static/js/file-entry-text.js');
 require('../../static/js/sftp-file-manager.js');
 const SFTPFileManager = global.window.SFTPFileManager;

@@ -37,6 +37,10 @@ func (connector) PrepareFiles(context.Context, protocol.Peer, string, client.Tar
 	return client.Target{}, nil, nil, fault.New(fault.NotAvailable, "")
 }
 
+func (connector) InteractFiles(ctx context.Context, _ protocol.Peer, _ string, _ client.Target) (client.Interaction, context.Context, func(), error) {
+	return nil, ctx, func() {}, nil
+}
+
 type noSessions struct{}
 
 func (noSessions) Session(context.Context, principal.Principal, string) (sftp.Session, error) {
@@ -47,7 +51,9 @@ func (noSessions) Session(context.Context, principal.Principal, string) (sftp.Se
 type refusingQuota struct{}
 
 func (refusingQuota) Reserve(context.Context, string, int64, int64) (func(), error) {
-	return nil, fault.New(fault.Busy, "quick_connection quota exceeded (per_user limit 3)")
+	refused := fault.New(fault.Busy, "quick_connection quota exceeded (per_user limit 3)")
+	refused.Details = map[string]any{"quota_limit": int64(3)}
+	return nil, refused
 }
 
 func routes(a *sftp.Area) map[string]protocol.Route {
@@ -96,7 +102,7 @@ func TestAreaRefusalsAndReasons(t *testing.T) {
 	a.Connector = connector{target: plain}
 	a.Registry = files.NewRegistry(files.RegistryOptions{Quotas: refusingQuota{}})
 	if _, perr := call(a, protocol.TypeFilesQuickOpen, map[string]any{"host": "h"}); perr == nil || perr.Code != fault.Busy ||
-		perr.Message != "Maximum number of quick connections reached" {
+		perr.Message != "Maximum number of quick connections reached" || perr.Details["quota_limit"] == nil {
 		t.Fatalf("quota: %+v", perr)
 	}
 	// Closing someone else's or an unknown connection reveals nothing.
@@ -238,5 +244,70 @@ func TestQuickGatewayKeepsTheJumpHost(t *testing.T) {
 		}
 	default:
 		t.Fatal("the gateway attempt was not prepared")
+	}
+}
+
+// askingConnector gives an ordinary target the prompts asking and counts
+// the ends of its attempts.
+type askingConnector struct {
+	connector
+	asking client.Interaction
+	ids    chan string
+	ended  chan struct{}
+}
+
+func (c askingConnector) InteractFiles(ctx context.Context, _ protocol.Peer, requestID string, _ client.Target) (client.Interaction, context.Context, func(), error) {
+	c.ids <- requestID
+	return c.asking, ctx, func() { close(c.ended) }, nil
+}
+
+type namedInteraction struct{ client.Interaction }
+
+// waitingDialer reports the prompts of an attempt and waits for its end.
+type waitingDialer struct{ got chan client.Interaction }
+
+func (d waitingDialer) Dial(ctx context.Context, _ client.Target, ix client.Interaction) (*client.Conn, error) {
+	d.got <- ix
+	<-ctx.Done()
+	return nil, fault.New(fault.Cancelled, "")
+}
+
+// An ordinary host may ask for a one-time code: the attempt of a page that
+// answers prompts uses them, can be cancelled while it waits and releases
+// its state. A page that does not answer keeps the prompts for host keys
+// and banners only.
+func TestQuickOrdinaryAttemptAsksAndIsCancellable(t *testing.T) {
+	alice := principal.Principal{UserID: 1, SessionID: "s1", Username: "alice"}
+	peer := protocoltest.NewPeer(t, alice)
+	ctx := principal.With(t.Context(), alice)
+	asking := namedInteraction{}
+	for _, interactive := range []bool{true, false} {
+		c := askingConnector{connector{target: client.Target{Hop: client.Hop{Host: "host", Port: 22, User: "alice"}}},
+			asking, make(chan string, 1), make(chan struct{})}
+		d := waitingDialer{make(chan client.Interaction, 1)}
+		a := &sftp.Area{Quick: &sftp.Quick{Dialer: d}, Registry: files.NewRegistry(files.RegistryOptions{}), Connector: c, Sessions: noSessions{}}
+		done := make(chan *protocol.Error, 1)
+		go func() {
+			_, perr := protocoltest.Call(ctx, routes(a)[protocol.TypeFilesQuickOpen], peer,
+				map[string]any{"host": "host", "interactive": interactive, "client_request_id": "q1"})
+			done <- perr
+		}()
+		ix := <-d.got
+		if (ix == client.Interaction(asking)) != interactive {
+			t.Fatalf("interactive %v: prompts %v", interactive, ix)
+		}
+		if _, perr := protocoltest.Call(ctx, routes(a)[protocol.TypeFilesQuickCancel], peer, map[string]any{"client_request_id": "q1"}); perr != nil {
+			t.Fatalf("interactive %v: cancel %+v", interactive, perr)
+		}
+		if perr := <-done; perr == nil || perr.Code != fault.Cancelled {
+			t.Fatalf("interactive %v: open after cancel %+v", interactive, perr)
+		}
+		if !interactive {
+			continue
+		}
+		if id := <-c.ids; id != "q1" {
+			t.Fatalf("asked under %q", id)
+		}
+		<-c.ended
 	}
 }

@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, openWorkspace, csrfToken} = require('./helpers');
+const {openMore, showOverview, login, assertNoExternalRequests, openWorkspace, csrfToken} = require('./helpers');
 
 async function overviewLayout(page, layout) {
     const token = await csrfToken(page);
@@ -52,6 +52,7 @@ for (const width of [1440, 390]) {
         try {
             await page.goto('/');
             await expect.poll(() => page.evaluate(() => ProfileManager.profilesLoaded && JumpHostManager.loaded)).toBe(true);
+            await showOverview(page);
             await page.evaluate(() => {
                 JumpHostManager.setJumpHosts([]);
                 ProfileManager.setProfiles([{id:'route-guide', name:'Route target', group:'Test'}]);
@@ -76,7 +77,7 @@ for (const width of [1440, 390]) {
             await expect(page.locator('#jumpResourceNew')).toBeVisible();
             await page.locator('#jumpResourceNew').click();
             await expect(page.locator('#jumpHostForm')).toBeVisible();
-            if (!await page.locator('#overviewNavBtn').isVisible()) await page.locator('#mobileMoreBtn').click();
+            if (!await page.locator('#overviewNavBtn').isVisible()) await openMore(page);
             await page.locator('#overviewNavBtn').click();
             await expect(card).toBeVisible();
             expect(await page.locator('#connectionOverview').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);

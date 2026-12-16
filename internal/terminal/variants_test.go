@@ -213,3 +213,38 @@ func TestInteractiveTargetGetsTheChallenger(t *testing.T) {
 		t.Fatalf("provider refusal: %+v", werr)
 	}
 }
+
+// A file connection asks like a terminal: the same provider answers further
+// rounds for the page, marked as a file connection.
+func TestFileConnectionGetsTheChallenger(t *testing.T) {
+	v := &fakeVariants{}
+	m := variantManager(t, &fakeShells{}, v, nil)
+	peer := user(t, 1)
+	ix, ctx, end, err := m.InteractFiles(t.Context(), peer, "q1", client.Target{Hop: client.Hop{Host: "host", User: "alice"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := ix.(client.Challenger); !ok || ctx.Value(variantCtxKey{}) != "interact" {
+		t.Fatalf("prompts %T ctx %v", ix, ctx.Value(variantCtxKey{}))
+	}
+	if len(v.attempts) != 1 || v.attempts[0].RequestID != "q1" || !v.attempts[0].Files || !v.attempts[0].Interactive {
+		t.Fatalf("attempts %+v", v.attempts)
+	}
+	end()
+	if v.ended != 1 {
+		t.Fatalf("ended %d", v.ended)
+	}
+	v.refuse = fault.New(fault.Busy, "")
+	if _, _, _, err := m.InteractFiles(t.Context(), peer, "q2", client.Target{}); !fault.Is(err, fault.Busy) {
+		t.Fatalf("provider refusal: %v", err)
+	}
+	m = variantManager(t, &fakeShells{}, nil, nil)
+	ix, _, end, err = m.InteractFiles(t.Context(), peer, "q3", client.Target{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := ix.(client.Challenger); ok {
+		t.Fatal("a challenger without a provider")
+	}
+	end()
+}

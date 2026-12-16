@@ -1,6 +1,6 @@
 const { test, expect } = require('playwright/test');
 const {
-    assertNoExternalRequests,
+    openView, assertNoExternalRequests,
     installKeyUploadTrap,
     installSshConnectTrap,
     keyUploadAttempts,
@@ -806,8 +806,7 @@ test('inline key upload and rename actions stay touchable at 375px', async ({ pa
     await expect(page.locator('#profileEditorUploadKeyBtn')).toBeInViewport();
     await reviewScreenshot(page, {path:testInfo.outputPath('inline-key-mobile.png'),animations:'disabled'});
 
-    await page.locator('#mobileMoreBtn').click();
-    await page.locator('#workspaceNavBtn').click();
+    await openView(page, 'workspaces');
     await openKeyManagement(page);
     let keyItem = page.locator('#keysList .key-item').filter({ hasText: 'E2E usable key' });
     const keyId = await keyItem.locator('[data-key-id]').first().getAttribute('data-key-id');

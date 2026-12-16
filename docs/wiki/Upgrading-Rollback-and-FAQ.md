@@ -189,8 +189,7 @@ band, remove the old trust record deliberately, and reconnect.
 
 ### Which WebSSH version is running?
 
-Signed-in users see it at the bottom of the account menu (on phones: **More**,
-then the user name) and, on wide screens, in the **Settings** side panel, for
+Signed-in users see it at the bottom of the account menu (on phones and tablets: **More**) and, on wide screens, in the **Settings** side panel, for
 example `3.0.0 (1a2b3c4)`. The part in parentheses is the source commit of an
 official image; builds between releases keep the last release number but a
 different commit. Sign-in pages do not show the version.

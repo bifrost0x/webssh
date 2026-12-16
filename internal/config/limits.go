@@ -91,11 +91,21 @@ func loadLimits(p *parser, c *Config) {
 func DefaultQuotas() map[string]QuotaLimit {
 	return map[string]QuotaLimit{
 		"ssh_session":      {Global: 10, PerUser: 5},
-		"quick_connection": {Global: 12, PerUser: 3},
+		"quick_connection": {Global: 30, PerUser: 10},
 		"transfer":         {Global: 8, PerUser: 2},
 		"temp_bytes":       {Global: 10 * gib, PerUser: 5 * gib},
 		"background_job":   {Global: 4, PerUser: 1},
 	}
+}
+
+// quickPerUser is the default for one user under a configured global limit.
+// An installation that lowered only the global limit when the default for a
+// user was 3 still starts.
+func quickPerUser(global *big.Int, def int64) int64 {
+	if global.Cmp(big.NewInt(def)) > 0 {
+		return def
+	}
+	return max(3, global.Int64()-1)
 }
 
 // loadQuotas follows config.py through the quotas and the background
@@ -106,7 +116,7 @@ func loadQuotas(p *parser, c *Config) {
 	sshGlobal := q("QUOTA_SSH_SESSION_GLOBAL", d["ssh_session"].Global)
 	sshUser := q("QUOTA_SSH_SESSION_PER_USER", d["ssh_session"].PerUser)
 	quickGlobal := q("QUOTA_QUICK_CONNECTION_GLOBAL", d["quick_connection"].Global)
-	quickUser := q("QUOTA_QUICK_CONNECTION_PER_USER", d["quick_connection"].PerUser)
+	quickUser := q("QUOTA_QUICK_CONNECTION_PER_USER", quickPerUser(quickGlobal, d["quick_connection"].PerUser))
 	transferGlobal := q("QUOTA_TRANSFER_GLOBAL", d["transfer"].Global)
 	transferUser := q("QUOTA_TRANSFER_PER_USER", d["transfer"].PerUser)
 	tempGlobal := q("QUOTA_TEMP_BYTES_GLOBAL", d["temp_bytes"].Global)

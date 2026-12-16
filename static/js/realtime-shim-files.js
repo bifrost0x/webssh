@@ -153,41 +153,23 @@
         },
     };
 
-    // Quick SFTP: the target fields of terminal.open. A saved password
-    // is the credential the page picked, with the target token it
-    // confirmed for a typed target.
-    const QUICK_FIELDS = ['host', 'username', 'password', 'key_id', 'profile_id', 'jump_host_id', 'socks_proxy_id',
-        'jump_password', 'credential_target_token', 'client_request_id'];
+    // Quick SFTP takes the target of terminal.open: the connection dialog
+    // sends both. What only a terminal starts is left out.
+    const terminal = () => globalThis.WebSSHRealtimeTerminal || require('./realtime-terminal.js');
     const quickTarget = data => {
-        const out = pick(data, QUICK_FIELDS);
-        for (const [name, value] of Object.entries(out)) if (typeof value !== 'string' || value === '') delete out[name];
-        out.auth_type = data.key_id ? 'key' : 'password';
-        // The page answers the prompts of a gateway selector.
-        if (data.gateway_interaction === 1) out.interactive = true;
-        // A jump host or SOCKS5 proxy that signs in uses the password saved
-        // for it; a jump host may instead use one typed for this attempt.
-        if (out.jump_host_id && data.jump_saved_password === true) out.jump_saved_password = true;
-        if (!out.jump_host_id || out.jump_saved_password) delete out.jump_password;
-        if (out.socks_proxy_id && data.socks_saved_password === true) out.socks_saved_password = true;
-        const port = typeof data.port === 'string' && /^\d{1,5}$/.test(data.port) ? Number(data.port) : data.port;
-        if (Number.isInteger(port) && port > 0) out.port = port;
-        if (data.credential_id !== undefined && data.credential_id !== null) {
-            out.saved_password = true;
-            if (typeof data.credential_id === 'string' && data.credential_id !== '') out.credential_id = data.credential_id;
-            delete out.password;
-        }
-        return out;
+        const target = terminal().openTarget(data) || {};
+        for (const name of ['startup', 'use_herdr', 'use_tmux', 'tmux_session_name', 'display_name', 'guest']) delete target[name];
+        // A saved password is used alone; nothing typed goes with it.
+        for (const prefix of ['', 'jump_', 'socks_']) if (target[`${prefix}saved_password`]) delete target[`${prefix}password`];
+        if (data.client_request_id) target.client_request_id = data.client_request_id;
+        return target;
     };
     const quickError = (failed, data) => {
-        const out = {error: failed.error};
-        if (failed.code) out.code = failed.code;
-        // The changed- or revoked-key message names the key the server
-        // presented and the keys trusted for the host.
-        if (failed.code === 'host_key_changed' || failed.code === 'host_key_revoked') {
-            out.details = pick(failed, ['hop', 'key_type', 'fingerprint', 'pinned']);
-        }
+        const {details, route, ...out} = terminal().connectFailure(quickTarget(data),
+            {code: failed.code, message: failed.error, details: pick(failed, ['hop', 'key_type', 'fingerprint', 'pinned', 'server_version', 'quota_kind', 'quota_scope', 'quota_limit'])});
+        if (Object.keys(details).length) out.details = details;
         if (data.client_request_id) out.client_request_id = data.client_request_id;
-        return out;
+        return {...out, route};
     };
     const capability = (data, extra) => ({
         session_id: typeof data.session_id === 'string' ? data.session_id : '',
@@ -211,6 +193,7 @@
             failurePush: [['local_source_error', (failed, data) => ({
                 request_id: data.request_id ?? '', source_id: data.source_id ?? '', code: failed.code, error: failed.error,
                 ...(typeof failed.reason === 'string' ? {reason: failed.reason} : {}),
+                ...(failed.quota_kind ? {details: pick(failed, ['quota_kind', 'quota_scope', 'quota_limit'])} : {}),
             })]],
         },
     });
@@ -219,11 +202,13 @@
         quick_connect: {
             type: 'files.quick.open',
             payload: quickTarget,
+            // The host may ask for a one-time code; the server waits five minutes.
+            timeout: 310000,
             push: [['quick_connect_success', reply => withoutSuccess(reply)]],
             failurePush: [['quick_connect_error', quickError]],
         },
-        // Cancels a Quick SFTP attempt through an SSH gateway that is still
-        // asking; the acknowledgement is that of the Python handler.
+        // Cancels a Quick SFTP attempt that has not produced its source yet;
+        // the acknowledgement is that of the Python handler.
         ssh_gateway_quick_cancel: {
             type: 'files.quick.cancel',
             payload: data => ({client_request_id: typeof data.client_request_id === 'string' ? data.client_request_id : ''}),

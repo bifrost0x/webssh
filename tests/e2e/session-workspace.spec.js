@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { test, expect } = require('playwright/test');
-const { login, assertNoExternalRequests, panelsAtRest, reviewScreenshot, THEMES, withoutTransitions } = require('./helpers');
+const { openView, openSessionTools, login, assertNoExternalRequests, panelsAtRest, reviewScreenshot, THEMES, withoutTransitions } = require('./helpers');
 const { seedLinuxSession } = require('./session-workspace-fixture');
 
 test.use({
@@ -14,7 +14,7 @@ for (const [width, height] of [[844, 390], [640, 400], [320, 568]]) {
         await page.setViewportSize({width, height});
         await login(page);
         await seedLinuxSession(page);
-        await page.locator('#contextWorkspaceLauncher').click();
+        await openSessionTools(page, 'files');
         const rows = page.locator('#fmLeftList .fm-file-item');
         await expect(rows).toHaveCount(5);
         expect(await page.locator('#fmLeftList').evaluate(list => list.scrollHeight - list.clientHeight)).toBeLessThanOrEqual(1);
@@ -28,7 +28,7 @@ for (const width of [390, 1920]) {
         await page.setViewportSize({width, height: 900});
         await login(page);
         await seedLinuxSession(page);
-        if (width < 1024) await page.locator('#contextWorkspaceLauncher').click();
+        if (width < 1024) await openSessionTools(page, 'files');
         await expect(page.locator('#sessionFilesPanel')).toBeVisible();
         await expect(page.locator('#fmLeftList .fm-file-item')).toHaveCount(5);
         await page.locator('#sessionDirectorySyncInput').uncheck();
@@ -65,9 +65,8 @@ for (const width of [390, 1920]) {
         await page.locator('#fmLeftPath').press('Enter');
         await expect.poll(() => page.evaluate(() => sftpFileManager.panes.left.path)).toBe('/keep');
         const returnToTerminal = async () => {
-            if (width < 1024) await page.locator('#mobileAppDock').getByRole('button', {name: 'Terminal', exact: true}).click();
-            else await page.locator('#workspaceNavBtn').click();
-            if (!await page.locator('#sessionFilesPanel').isVisible()) await page.locator('#contextWorkspaceLauncher').click();
+            await openView(page, 'workspaces');
+            if (!await page.locator('#sessionFilesPanel').isVisible()) await openSessionTools(page, 'files');
             await expect(page.locator('#fmLeftList .fm-file-item')).toHaveCount(5);
             await page.locator('#fmLeftPath').fill('/srv/project');
             await page.locator('#fmLeftPath').press('Enter');
@@ -93,8 +92,8 @@ for (const width of [390, 800, 1440]) {
         await page.setViewportSize({width, height: 740});
         await login(page);
         await seedLinuxSession(page);
-        if (width < 1024) await page.locator('#contextWorkspaceLauncher').click();
-        await page.locator('#contextCommandsTab').click();
+        if (width < 1024) await openSessionTools(page, 'commands');
+        else await page.locator('#contextCommandsTab').click();
         const search = page.locator('.session-command-search');
         await search.fill('pwd');
         await page.locator('#sessionCommandsPanel').getByRole('button', {name:'Insert', exact:true}).click();
@@ -103,7 +102,7 @@ for (const width of [390, 800, 1440]) {
         if (width < 1024) {
             await expect(page.locator('#contextCommandsPanel')).toBeHidden();
             await expect(page.locator('#contextWorkspaceBackdrop')).toBeHidden();
-            await page.locator('#contextWorkspaceLauncher').click();
+            await openSessionTools(page, 'commands');
         } else await expect(page.locator('#contextCommandsPanel')).toBeVisible();
         await expect(search).toHaveValue('pwd');
         await expect(page.locator('#sessionCommandsPanel').getByRole('button', {name:'Insert', exact:true})).toBeVisible();
@@ -161,9 +160,8 @@ test('tools and tabs stay contained in every theme through the tool journey', as
         await page.setViewportSize({width, height: width === 360 ? 740 : width === 3440 ? 1440 : 768});
         await expect.poll(() => page.evaluate(() => workspaceLayoutController.getState().mode))
             .toBe(width >= 1024 ? 'desktop' : width >= 768 ? 'tablet' : 'mobile');
-        if (await page.locator('#contextWorkspaceLauncher').isVisible()) {
-            await page.locator('#contextWorkspaceLauncher').click();
-        }
+        const laptop = width >= 1024 && width < 1440;
+        await openSessionTools(page, 'files');
         for (const name of ['Files','Commands','Diagnostics','Notes']) {
             const panel = page.locator(`#context${name}Panel`);
             const tab = page.locator(`#context${name}Tab`);
@@ -172,7 +170,8 @@ test('tools and tabs stay contained in every theme through the tool journey', as
             await expect(tab).toHaveAttribute('aria-selected','true');
             for (const shown of [360, 1280, 3440].includes(width) ? THEMES : [theme]) {
                 await page.evaluate(value => { document.body.dataset.theme = value; }, shown);
-                await expect.poll(() => outsideViewport(page, ['#contextWorkspaceClose',
+                // On a laptop the button of the open tool closes it.
+                await expect.poll(() => outsideViewport(page, [...(laptop ? [] : ['#contextWorkspaceClose']),
                     ...['Files','Commands','Diagnostics','Notes'].map(other => `#context${other}Tab`)]), `${shown} ${width} ${name}`).toEqual([]);
                 expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${shown} ${width} ${name}`).toBe(true);
                 if (width === 360 || width === 3440) await reviewScreenshot(page, {path:testInfo.outputPath(`${shown}-${width}-${name}.png`),animations:'disabled'});
@@ -180,22 +179,18 @@ test('tools and tabs stay contained in every theme through the tool journey', as
             await page.evaluate(value => { document.body.dataset.theme = value; }, theme);
         }
         await page.locator('#sessionNotepad').fill(`Retained ${theme} ${width}`);
-        const views = [['hosts','manageProfilesBtn'],['commands','commandLibraryBtn'],['files','fileTransferBtn']];
-        for (const [view,id] of views) {
-            if (width < 768) await page.locator(`.mobile-dock-item[data-mobile-view="${view}"]`).click();
-            else await page.locator(`#${id}`).click();
+        for (const view of ['hosts', 'commands', 'files']) {
+            await openView(page, view);
             await expect(page.locator('body')).toHaveAttribute('data-primary-workspace',view);
             await expect(page.locator('#contextWorkspace')).toBeHidden();
-            if (width < 768) {
-                // The mobile Terminal action intentionally clears the overlay.
-                await page.locator('.mobile-dock-item[data-mobile-view="workspaces"]').click();
-                await expect(page.locator('#contextWorkspace')).toBeHidden();
-                await page.locator('#contextWorkspaceLauncher').click();
-            } else await page.locator('#workspaceNavBtn').click();
+            await openView(page, 'workspaces');
+            // On a phone the way back to the lists closes the tool; the note stays.
+            if (width === 360) await openSessionTools(page, 'notes');
             await expect(page.locator('#contextNotesPanel')).toBeVisible();
             await expect(page.locator('#sessionNotepad')).toHaveValue(`Retained ${theme} ${width}`);
         }
-        await page.locator('#contextWorkspaceClose').click();
+        if (laptop) await page.locator('#sessionNotepad').press('Escape');
+        else await page.locator('#contextWorkspaceClose').click();
         await expect(page.locator('#contextNotesPanel')).toBeHidden();
         await expect.poll(() => page.evaluate(() => workspaceLayoutController.getState().activeContext)).toBe(null);
         await expect(page.locator('#terminal-workspace-linux .xterm-helper-textarea').first()).toBeFocused();

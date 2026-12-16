@@ -179,7 +179,7 @@ test('Hosts, File Manager, and Commands share the main surface while Workspaces 
     const languageErrors = [];
     page.on('pageerror', error => languageErrors.push(error.message));
     await page.locator('#fmLeftList .fm-empty-source-cta').click();
-    await expect(page.locator('#fmSourceLauncher')).toHaveClass(/show/);
+    await expect(page.locator('#shellHostFilter')).toBeFocused();
     await page.evaluate(() => window.i18n.setLanguage('de'));
     await expect(page.locator('#fmLeftTabs')).toHaveAttribute(
         'aria-label',
@@ -189,7 +189,7 @@ test('Hosts, File Manager, and Commands share the main surface while Workspaces 
         'title',
         'Verbindung auswählen',
     );
-    await expect(page.locator('#fmSourceLauncher')).toContainText('Favoriten');
+    await expect(page.locator('#shellGroups')).toContainText('Nicht gruppiert');
     expect(languageErrors).toEqual([]);
     await page.evaluate(() => window.i18n.setLanguage('en'));
     await page.keyboard.press('Escape');

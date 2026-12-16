@@ -270,6 +270,23 @@ const CommandLibrary = {
         }, 100);
     },
 
+    /** Open the library with one command and its details. */
+    openCommand(commandId) {
+        const command = this.commands.find(item => item.id === commandId);
+        if (!command) return;
+        this.returnToModalId = null;
+        this.currentSource = 'all';
+        const source = document.getElementById('commandSourceFilter');
+        if (source) source.value = 'all';
+        if (!window.CommandGuide.fits(command, this.activeSystem())) this.currentSystem = 'all';
+        this.currentTopic = 'all';
+        document.getElementById('commandSearchInput').value = command.name;
+        this.searchQuery = command.name;
+        window.CommandWorkspace.open('library', {primary: true});
+        this.refreshSystem();
+        this.selectCommand(commandId);
+    },
+
     openEditor(commandId, returnToModalId = null) {
         const command = this.commands.find(item => item.id === commandId);
         if (!command) return;
@@ -424,6 +441,9 @@ const CommandLibrary = {
             return;
         }
         this.renderCursor = end;
+        // Commands that share a name say which system they are for.
+        const names = new Map();
+        this.filteredCommands.forEach(({name}) => names.set(name, (names.get(name) || 0) + 1));
 
         this.filteredCommands.slice(start, end).forEach((cmd, index) => {
             const topic = this.topicOf(cmd);
@@ -447,10 +467,11 @@ const CommandLibrary = {
                 ? ['cmd-copy', 'library_add', window.SessionCommandLauncher.t('commands.copyToMine', 'Add to my commands')]
                 : ['cmd-edit', 'edit', window.SessionCommandLauncher.t('commands.edit', 'Edit')];
 
+            const system = cmd.isSystem && names.get(cmd.name) > 1 ? window.CommandGuide.labelOf(cmd) : '';
             const clipboard = window.SessionCommandLauncher.t('preview.copy', 'Copy to clipboard');
             row.innerHTML = `
                 <div class="library-entry-copy">
-                    <button type="button" class="command-inspect-button library-entry-name" data-cmd-id="${this.escapeHtml(cmd.id)}" aria-controls="commandLibraryDetails"${selected ? ' aria-current="true"' : ''}>${this.escapeHtml(cmd.name)}</button>
+                    <button type="button" class="command-inspect-button library-entry-name" data-cmd-id="${this.escapeHtml(cmd.id)}" aria-controls="commandLibraryDetails"${selected ? ' aria-current="true"' : ''}>${this.escapeHtml(cmd.name)}${system ? ` <small class="library-entry-system">${this.escapeHtml(system)}</small>` : ''}</button>
                     <code>${this.escapeHtml(cmd.command + (cmd.parameters ? ` ${cmd.parameters}` : ''))}</code>
                 </div>
                 <div class="library-entry-actions">

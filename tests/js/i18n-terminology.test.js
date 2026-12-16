@@ -44,7 +44,7 @@ test('Quick Connect and saved host terms are consistent in every language', () =
         const values = table[locale];
         const [quickConnect, savedConnections] = TERMINOLOGY[locale];
         for (const key of ['connection.newConnection', 'connection.newSSHConnection', 'shortcuts.newConnection']) assert.equal(values[key], quickConnect, `${locale}: ${key}`);
-        for (const key of ['connection.savedProfiles', 'fm.qc.savedProfiles']) assert.equal(values[key], savedConnections, `${locale}: ${key}`);
+        assert.equal(values['connection.savedProfiles'], savedConnections, locale);
         assert.equal(values['panes.newConnection'], `+ ${quickConnect}`, locale);
         assert.ok([`+ ${quickConnect}...`, `+ ${quickConnect}…`].includes(values['fm.newConnection']), locale);
         for (const key of ['panes.selectSession', 'panes.assignInfo']) assert.ok(values[key].includes(quickConnect), `${locale}: ${key}`);

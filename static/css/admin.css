@@ -140,12 +140,29 @@
 }
 
 .admin-table td.admin-message {
-    white-space: pre-wrap;
     word-break: break-word;
-    font-family: var(--font-mono);
     font-size: 13px;
     min-width: 320px;
 }
+
+.audit-raw { white-space: pre-wrap; font-family: var(--font-mono); }
+.audit-entry { min-width: 0; }
+.audit-entry > summary { cursor: pointer; }
+.audit-entry strong { color: var(--text-primary); font-size: 14px; font-weight: 600; }
+.audit-who { display: block; color: var(--text-secondary); overflow-wrap: anywhere; }
+.audit-entry dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 16px;
+    margin: 10px 0 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+.audit-entry dt { color: var(--text-secondary); }
+.audit-entry dd { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; }
 
 .admin-badge {
     display: inline-block;

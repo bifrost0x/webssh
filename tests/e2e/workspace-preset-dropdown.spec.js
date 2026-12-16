@@ -37,7 +37,8 @@ async function addExistingSessions(page, count = 1) {
     }, count);
 }
 
-for (const width of [1440, 390]) {
+// Phones open the presets from the menu of the session instead.
+for (const width of [1440, 1024]) {
     test(`named presets apply directly by keyboard and preserve terminals at ${width}px`, async ({page}) => {
         await page.setViewportSize({width, height: 900});
         await login(page);

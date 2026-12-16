@@ -18,24 +18,41 @@ This history belongs to the current page and is not a persistent transfer log.
 
 ## Sources and tabs
 
-The source launcher offers:
+Files opens:
 
+- a saved SSH host, through its open terminal session when there is one;
 - an active SSH session;
-- a saved SSH profile;
-- a new SFTP quick connection;
-- an ephemeral SMB share when the administrator enables SMB;
+- a new SFTP connection;
+- an SMB share when the administrator enables SMB;
 - a directory of the WebSSH server the administrator shared with you
   (**Local: <name>**, see [Local Directories](Local-Directories)).
 
-A saved SSH profile opened as a quick connection (Quick SFTP) uses its saved
-route, as the terminal does: its jump host or its SOCKS5 proxy, and asks to
-trust unknown host keys of both hops. A proxy that signs in with a password
-needs a password saved for it; for a jump host the form asks for its password
-when no saved one can be used; see [Jump hosts](Profiles-Jump-Hosts-and-Commands).
+On laptops and larger screens these places stand in the host list on the left,
+with the groups of the Workspace. A click opens the files on the active side.
+The list stays open beside one side of files. Once both sides are in use it
+closes to give them its width; **Hosts** brings it back, and it closes again
+after a choice, with `Escape` or with a click into the files. A list closed by
+hand stays closed; Files and Workspaces remember that separately. On tablets
+the host column does the same. On phones the chooser is a dialog, and the page
+of a host has a **Files** button.
+
+**Open Files** on a host in the Overview and in Hosts leads to the same place.
+
+A saved host without an open session (Quick SFTP) connects like a terminal:
+a saved key or password is used at once, a missing password is asked for in the
+connection dialog, and further prompts such as a one-time code appear as for a
+terminal. It uses the saved route, its jump host or its SOCKS5 proxy, and asks
+to trust unknown host keys of both hops; see
+[Jump hosts](Profiles-Jump-Hosts-and-Commands). The files of a Tailscale SSH
+host open only through its terminal session.
 
 Each side has independent source tabs and directory state. The workspace starts
 with one file area and can switch to a side-by-side layout for remote-to-remote
 work. A source already open on the opposite side is not silently duplicated.
+
+Tabs, folders and the layout come back after the page is reloaded. The browser
+tab keeps host, user name and folder for this, never a password, and signing
+out removes them. A host with a saved key or password connects again by itself.
 
 SMB is opt-in and remains disabled with `SMB_ENABLED=false`. Enabling it
 requires a non-empty `SMB_ALLOWED_TARGETS` list containing exact server
@@ -52,8 +69,13 @@ administrative shares, reparse-point traversal, and automatic reconnect are
 not supported.
 
 The SMB dialog sends the password only for the requested temporary connection;
-manually entered passwords are transient. Optional saved passwords are encrypted
-separately and can be assigned to saved shares; see [Saved Passwords](Saved-Passwords). Users may save
+manually entered passwords are transient.
+Optional saved passwords are encrypted separately; see
+[Saved Passwords](Saved-Passwords). **Use saved password**, below the password
+field, offers them. Saving the share keeps the chosen entry assigned to it, and
+so does connecting a saved share with it; the share then opens with one click.
+For a share that is not saved, the entry is approved for that connection only.
+To remove the assignment, choose **Enter manually** and save. Users may save
 non-secret, per-user share definitions containing a display name, host, share,
 domain, and username. Closing a source's final tab closes the connection after
 any dependent transfer finishes. An application restart also removes all active
@@ -99,6 +121,12 @@ connection. Disconnecting the selected SSH session removes only its embedded
 source; independent File Workspace tabs remain intact.
 
 ## File operations
+
+### Keyboard
+
+In the file list `F2` renames, `F5` refreshes, `F6` transfers the selection to
+the other side, `F7` creates a folder, `Delete` deletes, `Ctrl+A` selects all and
+`Tab` changes the side. `F5` refreshes the file list in the Workspace as well.
 
 ### New files
 
@@ -492,24 +520,24 @@ the correlated rename requests.
   queued/active transfer references it.
 - A quick SFTP or SMB source that has not been used for five minutes is closed
   and its quota is freed; a running transfer keeps it open until it ends. The
-  source chooser then offers the host or share again for a new connection.
+  tab stays with its folder. The next folder opened there connects again with a
+  saved key or password; otherwise **Reconnect** asks for the password.
 - A browser reconnect (network change, VPN reconnect, a mobile tab in the
   background) keeps started uploads and downloads running. Transfers that have
   not started yet and server-to-server copies of the lost connection are
   cancelled.
 - When the last tab of a user disconnects, quick SFTP and SMB sources are
-  closed and their quota is freed, as a reloaded page cannot reach them again.
+  closed and their quota is freed. A reloaded page connects again.
   A source that a running upload or download still uses closes when that
   transfer ends. Signing out closes all sources immediately.
-- Disconnect events remove all matching stale workspace tabs while preserving
-  unrelated tabs.
+- A terminal session that ends leaves its file tabs with their folders.
+  **Reconnect** opens them again, and so does a new session to the host.
 
 ## Troubleshooting
 
 ### Source list is empty
 
-Open an SSH session, create a saved profile, or choose a new SFTP quick
-connection.
+Open an SSH session, save a host, or choose **New SFTP connection**.
 
 ### Upload or download is rejected immediately
 

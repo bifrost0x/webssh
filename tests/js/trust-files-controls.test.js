@@ -7,6 +7,7 @@ const {withHttpClient} = require('./support/http-client');
 global.window = {};
 global.document = {getElementById: () => null};
 require('../../static/js/file-directory-requests.js');
+require('../../static/js/file-connections.js');
 require('../../static/js/sftp-file-manager.js');
 const Manager = window.SFTPFileManager;
 

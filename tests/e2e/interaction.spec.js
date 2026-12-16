@@ -17,6 +17,7 @@ test('pointing to a host shows its route on the infrastructure map', async ({pag
 });
 
 test('the navigation marker stands under the chosen page', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
     await login(page, 'e2e_admin', {workspace: false});
     for (const id of ['manageProfilesBtn', 'overviewNavBtn']) {
         const item = page.locator(`#${id}`);

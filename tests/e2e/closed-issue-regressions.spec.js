@@ -86,7 +86,7 @@ for (const width of [390, 1440]) {
         await expect.poll(() => page.evaluate(() => TerminalManager.getCleanTranscript('transcript-fixture'))).toContain('second line');
         const downloaded = page.waitForEvent('download');
         if (width < 768) {
-            await page.locator('#mobileMoreBtn').click();
+            await page.locator('#compactSessionMenuBtn').click();
             await page.locator('#mobileTranscriptAction').click();
         } else {
             await page.locator('#saveTranscriptBtn').click();

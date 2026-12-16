@@ -1,6 +1,6 @@
 const { test, expect } = require('playwright/test');
 const {
-    assertNoExternalRequests,
+    openAccountMenu, assertNoExternalRequests,
     editHost,
     login,
     openProfileManagement,
@@ -141,8 +141,7 @@ for (const width of [390, 1180]) {
             await expect(page.locator('#' + button)).toBeFocused();
         }
         await page.evaluate(() => window.openConnectionAssetManager('hosts'));
-        if (!await page.locator('#accountBtnHeader').isVisible()) await page.locator('#mobileMoreBtn').click();
-        await page.locator('#accountBtnHeader').click();
+        await openAccountMenu(page);
         await page.locator('#accountSettingsBtn').click();
         await expect(page).toHaveURL(/\/settings#preferences$/);
         await expect(page.locator('.settings-preferences-surface')).toHaveCount(3);

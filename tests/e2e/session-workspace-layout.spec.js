@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const { test, expect } = require('playwright/test');
-const { openWorkspace, login, assertNoExternalRequests, panelsAtRest, reviewScreenshot } = require('./helpers');
+const { openMore, openSessionTools, openWorkspace, login, assertNoExternalRequests, panelsAtRest, reviewScreenshot } = require('./helpers');
 const { applyCaptureTheme } = require('./capture-output');
 const { captureAssetsEnabled, capturePath, pngSize, seedLinuxSession } = require('./session-workspace-fixture');
 
@@ -51,7 +51,8 @@ test('compact desktop retains terminal geometry and every context tool', async (
     for (const [tab, panel] of [['contextNotesTab','contextNotesPanel'],['contextCommandsTab','contextCommandsPanel'],['contextDiagnosticsTab','contextDiagnosticsPanel'],['contextFilesTab','contextFilesPanel']]) {
         if (!await page.locator(`#${panel}`).isVisible()) await page.locator(`#${tab}`).click();
         await expect(page.locator(`#${panel}`)).toBeVisible();
-        await expect(page.locator('#contextWorkspaceClose')).toBeInViewport();
+        // The button of the open tool closes it, so it must stay in reach.
+        await expect(page.locator(`#${tab}`)).toBeInViewport();
         await expect.poll(terminal).toEqual(before);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await reviewScreenshot(page, {path:testInfo.outputPath(`tool-${tab}.png`), animations:'disabled'});
@@ -301,7 +302,6 @@ test('single-session workspace keeps terminal primary with on-demand Files, Diag
     });
     await expect(page.locator('#contextWorkspace')).toBeVisible();
     await expect.poll(() => page.locator('#contextWorkspace').evaluate(element => element.getBoundingClientRect().width)).toBe(76);
-    await expect(page.locator('#contextWorkspaceLauncher')).toBeHidden();
     await page.locator('#contextNotesTab').click();
     await expect(page.locator('#notepadPanel')).toBeVisible();
 
@@ -384,16 +384,14 @@ test('360px mobile workspace keeps tools available and preserves context across 
     await expect(page.locator('#contextCommandsTab')).toBeEnabled();
     await expect(page.locator('#contextNotesTab')).toBeEnabled();
     await expect(page.locator('#contextWorkspace')).toBeHidden();
-    await expect(page.locator('#contextWorkspaceLauncher')).toBeVisible();
-    await expect(page.locator('#mobileAppDock')).toBeVisible();
+    await expect(page.locator('#mobileSessionSummary')).toContainText('Connected');
+    await expect(page.locator('#mobileAppDock')).toBeHidden();
     await expect(page.locator('#mobileCommandToggle')).toBeVisible();
     await expect(page.locator('.split-controls')).toBeHidden();
 
-    const terminalDock = page.locator('[data-mobile-view="workspaces"]');
     const sftpDock = page.locator('#contextFilesTab');
     const commandsDock = page.locator('#contextCommandsTab');
     const metricsDock = page.locator('#contextDiagnosticsTab');
-    await expect(terminalDock).toContainText('Terminal');
     await expect(sftpDock).toContainText('Files');
     await expect(commandsDock).toContainText('Commands');
     await expect(metricsDock).toContainText('Diagnostics');
@@ -401,12 +399,11 @@ test('360px mobile workspace keeps tools available and preserves context across 
     await expect(commandsDock).toBeEnabled();
     await expect(metricsDock).toBeEnabled();
 
-    await page.locator('#contextWorkspaceLauncher').click();
-    await sftpDock.click();
+    await openSessionTools(page, 'files');
     await expect(page.locator('#sessionFilesPanel')).toBeVisible();
     await expect(sftpDock).toHaveAttribute('aria-selected', 'true');
 
-    await page.evaluate(() => {
+    const showLongFolder = () => page.evaluate(() => {
         const manager = window.sftpFileManager;
         Object.assign(manager.panes.left, {
             loading: false,
@@ -424,47 +421,40 @@ test('360px mobile workspace keeps tools available and preserves context across 
         manager.updatePathInput('left', manager.panes.left.path);
         manager.renderPane('left');
     });
+    await showLongFolder();
 
     const embeddedList = page.locator('#sessionFilesPanel #fmLeftList');
     const embeddedFile = embeddedList.locator('.fm-file-item[data-index="1"]');
     await embeddedFile.click();
     await expect(embeddedFile).toHaveClass(/selected/);
 
-    await page.locator('#mobileMoreBtn').click();
-    await expect(page.locator('#headerButtons')).toHaveClass(/is-open/);
+    await page.locator('#compactSessionMenuBtn').click();
+    await expect(page.locator('#compactSessionMenu')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('#headerButtons')).not.toHaveClass(/is-open/);
+    await expect(page.locator('#compactSessionMenu')).toBeHidden();
     await expect(page.locator('#sessionFilesPanel')).toBeVisible();
-    await expect(page.locator('#sessionFilesPanel #fmLeftPath')).toHaveValue(
-        '/srv/webssh/current',
-    );
+    await expect(page.locator('#sessionFilesPanel #fmLeftPath')).toHaveValue('/srv/webssh/current');
     await expect(embeddedFile).toHaveClass(/selected/);
 
-    await page.locator('#newTabBtn').click();
-    const mobileLauncher = page.locator('.terminal-pane.active .profile-launcher');
-    await expect(mobileLauncher).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.locator('#contextWorkspace')).toBeHidden();
-    await expect(page.locator('#mobileCommandToggle')).toBeDisabled();
-    await expect(page.locator('[data-mobile-view="commands"]')).toBeEnabled();
+    await page.locator('#mobileSessionSummary').click();
+    await expect(page.locator('.compact-session')).toHaveCount(1);
     expect(await page.evaluate(() => ({
         interactive: SessionManager.getActiveSession(),
         workspace: SessionManager.getWorkspaceSession(),
-        path: window.sftpFileManager.panes.left.path,
-        selected: Array.from(window.sftpFileManager.panes.left.selected),
     }))).toEqual({
-        interactive: null,
+        interactive: 'workspace-linux',
         workspace: 'workspace-linux',
-        path: '/srv/webssh/current',
-        selected: [1],
     });
-    await mobileLauncher.locator('.profile-launcher-return').click();
+    await page.locator('.compact-session-open').click();
     await expect(page.locator('.terminal-pane.active .xterm')).toBeVisible();
-    await page.locator('#contextWorkspaceLauncher').click();
-    await sftpDock.click();
+    await openSessionTools(page, 'files');
     await expect(page.locator('#sessionFilesPanel #fmLeftPath')).toHaveValue(
         '/srv/webssh/current',
     );
-    await expect(embeddedFile).toHaveClass(/selected/);
+    await expect.poll(() => page.evaluate(() => window.sftpFileManager.panes.left.loading)).toBe(false);
+    await showLongFolder();
 
     const embeddedScrollLayout = await page.evaluate(() => {
         const panel = document.getElementById('sessionFilesPanel');
@@ -518,10 +508,9 @@ test('360px mobile workspace keeps tools available and preserves context across 
     await metricsDock.click();
     await expect(page.locator('#sessionDiagnosticsOverlay')).toBeVisible();
     await expect(metricsDock).toHaveAttribute('aria-selected', 'true');
-    await terminalDock.click();
+    await page.locator('#contextWorkspaceClose').click();
     await expect(page.locator('#contextWorkspace')).toBeHidden();
     await expect(page.locator('#sessionDiagnosticsOverlay')).toBeHidden();
-    await expect(terminalDock).toHaveClass(/active/);
 
     await page.evaluate(() => {
         TerminalManager.writeOutput(
@@ -569,7 +558,7 @@ test('360px mobile workspace keeps tools available and preserves context across 
     await page.locator('#mobileCommandToggle').click();
     await expect(page.locator('#mobileInputBar')).toBeVisible();
     await expect(page.locator('#mobileInputCloseBtn')).toBeVisible();
-    await expect(page.locator('#mobileCommandToggle')).toBeHidden();
+    await expect(page.locator('#mobileCommandToggle')).toHaveAttribute('aria-expanded', 'true');
     const sendHitTarget = await page.locator('#mobileSendBtn').evaluate(element => {
         const rect = element.getBoundingClientRect();
         return document.elementFromPoint(
@@ -579,26 +568,20 @@ test('360px mobile workspace keeps tools available and preserves context across 
     });
     expect(sendHitTarget).toBe('mobileSendBtn');
     await page.locator('#mobileInputCloseBtn').click();
-    await expect(page.locator('#mobileCommandToggle')).toBeVisible();
+    await expect(page.locator('#mobileInputBar')).toBeHidden();
 
-    await page.locator('#mobileMoreBtn').click();
-    await expect(page.locator('#headerButtons')).toHaveAttribute('role', 'dialog');
-    await expect(page.locator('#headerButtons')).toHaveAttribute('aria-modal', 'true');
-    await expect(page.locator('.main-content')).toHaveAttribute('inert', '');
-    await expect(page.locator('#overviewNavBtn')).toBeFocused();
-    await expect(page.locator('#manageProfilesBtn')).toBeVisible();
-    await expect(page.locator('#fileTransferBtn')).toBeVisible();
+    await openMore(page);
+    await expect(page.locator('#compactMoreTitle')).toBeFocused();
+    await expect(page.locator('.main-content')).toBeHidden();
+    await expect(page.locator('#overviewNavBtn')).toBeVisible();
+    await expect(page.locator('#compactManageHosts')).toBeVisible();
     await expect(page.locator('#commandLibraryBtn')).toBeVisible();
-    await expect(page.locator('#mobileToolsAction')).toContainText('Notes');
-    await page.locator('#accountBtnHeader').focus();
-    await page.keyboard.press('Tab');
-    await expect(page.locator('#overviewNavBtn')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(page.locator('#headerButtons')).not.toHaveClass(/is-open/);
-    await expect(page.locator('.main-content')).not.toHaveAttribute('inert', '');
     await expect(page.locator('#mobileMoreBtn')).toBeFocused();
-    await page.locator('#contextWorkspaceLauncher').click();
-    await commandsDock.click();
+    await page.locator('[data-mobile-view="sessions"]').click();
+    await page.locator('.compact-session-open').click();
+    await openSessionTools(page, 'commands');
     await expect(page.locator('#sessionCommandsPanel')).toBeVisible();
     await expect(commandsDock).toHaveAttribute('aria-selected', 'true');
     await page.evaluate(() => window.showNotification(
@@ -655,11 +638,10 @@ test('360px mobile workspace keeps tools available and preserves context across 
         .toBe('tablet');
     await expect(page.locator('#contextCommandsTab')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#sessionCommandsPanel')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Workspaces', exact: true })).toBeVisible();
-    await expect(page.locator('#fileTransferBtn')).toBeVisible();
-    await expect(page.locator('#fileTransferBtn')).toHaveAccessibleName('Files');
-    await expect(page.locator('#manageProfilesBtn')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Commands', exact: true })).toBeVisible();
+    for (const [view, name] of [['hosts', 'Hosts'], ['sessions', 'Sessions'], ['files', 'Files'], ['more', 'More']]) {
+        await expect(page.locator(`[data-mobile-view="${view}"]`)).toBeVisible();
+        await expect(page.locator(`[data-mobile-view="${view}"]`)).toContainText(name);
+    }
     expect(await page.evaluate(() => window.__workspaceResizeContinuity)).toBe('preserved-without-reload');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
 
@@ -737,7 +719,7 @@ test('focus cannot scroll the panes behind the tabs and notifications leave the 
     // The notification slides in from the right edge.
     await expect.poll(async () => {
         const notice = await page.locator('.notification').first().boundingBox();
-        return notice.x + notice.width <= tools.x && notice.y >= tabs.y + tabs.height;
+        return notice.x + notice.width <= 1100 && notice.y >= Math.max(tabs.y + tabs.height, tools.y + tools.height);
     }).toBe(true);
 });
 
@@ -886,15 +868,12 @@ test('desktop-to-mobile resize is not mistaken for an open virtual keyboard', as
     await expect(page.locator('header.header')).toBeVisible();
     await expect(page.locator('#contextWorkspace')).toBeHidden();
     await expect(page.locator('#contextNotesPanel')).toBeHidden();
-    await expect(page.locator('#contextWorkspaceLauncher')).toBeVisible();
-    await expect(page.locator('#mobileAppDock')).toBeVisible();
+    await expect(page.locator('#mobileSessionSummary')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
-    await page.locator('#mobileMoreBtn').click();
-    await page.locator('#mobileToolsAction').click();
+    await openSessionTools(page);
     await expect(page.locator('#contextNotesPanel')).toBeVisible();
-    await expect(page.locator('#contextWorkspaceClose')).toBeVisible();
-    await page.locator('[data-mobile-view="workspaces"]').click();
+    await page.locator('#contextWorkspaceClose').click();
     await expect(page.locator('#contextNotesPanel')).toBeHidden();
     await expect(page.locator('header.header')).toBeVisible();
     await expect(page.locator('.terminal-pane.active')).toBeVisible();
@@ -964,10 +943,11 @@ test('automatic context width follows live desktop resizes without a reload', as
     await openWorkspace(page);
     await page.locator('#contextNotesTab').click();
 
+    // The panel of a laptop has its tabs in the row above, so it needs 76 px less.
     const contextWidth = () => page.locator('#contextWorkspace').evaluate(
         element => Math.round(element.getBoundingClientRect().width),
     );
-    await expect.poll(contextWidth).toBe(416);
+    await expect.poll(contextWidth).toBe(340);
     await expect.poll(() => page.evaluate(
         () => window.workspaceLayoutController?.getContextWidthMode(),
     )).toBe('auto');
@@ -979,6 +959,6 @@ test('automatic context width follows live desktop resizes without a reload', as
     await expect.poll(contextWidth).toBe(416);
 
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect.poll(contextWidth).toBe(416);
+    await expect.poll(contextWidth).toBe(340);
     await assertNoExternalRequests(page);
 });

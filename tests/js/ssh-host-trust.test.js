@@ -55,60 +55,37 @@ test('backdrop dismissal rejects the prompt and allows the next connection decis
     assert.equal(sent[1][1].accepted, true);
 });
 
-// Quick SFTP: only the attempt the file manager is waiting for may ask, so
-// a prompt for any other request id is declined without a dialog.
-function fileManagerClass() {
-    if (!global.window) {
-        global.window = {};
-        global.document = {};
-        require('../../static/js/file-directory-requests.js');
-        require('../../static/js/sftp-file-manager.js');
-    }
-    return global.window.SFTPFileManager;
-}
-function quickSetup() {
-    const listeners = {}, sent = [], nodes = {}, opened = [];
-    for (const id of ['sshHostKeyModal', 'sshHostKeyTarget', 'sshHostKeyFingerprint', 'sshHostKeyCancel', 'sshHostKeyAccept']) {
-        nodes[id] = {id, textContent: '', addEventListener(name, fn) { this[name] = fn; }};
-    }
-    const window = {ModalManager: {open(modal) { opened.push(modal.id); }, close() {}}};
-    const manager = Object.create(fileManagerClass().prototype);
-    manager.quickConnectRequestId = 'quick_mine';
-    vm.runInNewContext(fs.readFileSync('static/js/ssh-host-trust.js', 'utf8'), {window, document: {getElementById: id => nodes[id]}});
-    window.SSHHostTrust.init({on: (name, fn) => listeners[name] = fn, emit: (...args) => sent.push(args)},
-        id => manager.awaitsQuickConnect(id));
-    return {listeners, sent, nodes, opened, manager};
-}
-
-test('Quick SFTP asks for the host keys of its own pending attempt, jump host and target', () => {
-    const {listeners, sent, nodes, opened} = quickSetup();
-    listeners.ssh_host_key({prompt_id: 'jump', client_request_id: 'quick_mine', context: 'jump_host', fingerprint: 'SHA256:jump', host: 'bastion', port: 22});
-    assert.deepEqual(opened, ['sshHostKeyModal']);
+// Files ask like a terminal: for the jump host and the target, and their
+// result closes a prompt that is still open.
+test('a files connection asks for the host keys of its jump host and its target', () => {
+    const {listeners, sent, nodes} = setup();
+    listeners.ssh_host_key({prompt_id: 'jump', client_request_id: 'current', context: 'jump_host', fingerprint: 'SHA256:jump', host: 'bastion', port: 22});
     assert.match(nodes.sshHostKeyTarget.textContent, /bastion:22/);
     nodes.sshHostKeyAccept.click();
-    listeners.ssh_host_key({prompt_id: 'target', client_request_id: 'quick_mine', context: 'target', fingerprint: 'SHA256:target', host: 'inner', port: 22});
+    listeners.ssh_host_key({prompt_id: 'target', client_request_id: 'current', context: 'target', fingerprint: 'SHA256:target', host: 'inner', port: 22});
     nodes.sshHostKeyAccept.click();
     assert.deepEqual(sent.map(item => [item[1].prompt_id, item[1].accepted]), [['jump', true], ['target', true]]);
 });
 
-test('Quick SFTP declines host-key prompts of foreign or finished request ids', () => {
-    const {listeners, sent, opened, manager} = quickSetup();
-    for (const id of ['quick_other', 'quick_', '', undefined, 'reconnect_x']) {
-        listeners.ssh_host_key({prompt_id: `p-${id}`, client_request_id: id, fingerprint: 'SHA256:key'});
+test('the result of a files connection closes its pending host-key prompt', () => {
+    for (const result of ['quick_connect_error', 'quick_connect_success']) {
+        const {listeners, sent, nodes} = setup();
+        listeners.ssh_host_key({prompt_id: 'p', client_request_id: 'current', fingerprint: 'SHA256:key'});
+        listeners[result]({client_request_id: 'current', code: 'timeout'});
+        nodes.sshHostKeyAccept.click();
+        assert.equal(sent.length, 0, result);
     }
-    manager.quickConnectRequestId = null;
-    listeners.ssh_host_key({prompt_id: 'late', client_request_id: 'quick_mine', fingerprint: 'SHA256:key'});
-    assert.deepEqual(opened, []);
-    assert.equal(sent.length, 6);
-    assert.ok(sent.every(item => item[1].accepted === false));
 });
 
-test('the Quick SFTP result closes its pending host-key prompt', () => {
-    const {listeners, sent, nodes} = quickSetup();
-    listeners.ssh_host_key({prompt_id: 'p', client_request_id: 'quick_mine', fingerprint: 'SHA256:key'});
-    listeners.quick_connect_error({client_request_id: 'quick_mine', code: 'timeout'});
-    nodes.sshHostKeyAccept.click();
-    assert.equal(sent.length, 0);
+test('the page awaits prompts only for its current attempt, a reconnect or a gateway', () => {
+    const app = fs.readFileSync('static/js/app.js', 'utf8');
+    const start = app.indexOf('window.SSHHostTrust?.init(socket, ') + 'window.SSHHostTrust?.init(socket, '.length;
+    const awaits = vm.runInNewContext(`let currentConnectRequestId = 'quick_mine';
+        const cancelledConnectRequestIds = new Set(['quick_stopped']), window = {SSHGatewayDialog: {has: id => id === 'gateway_1'}};
+        (${app.slice(start, app.indexOf(');\n', start))})`, {});
+    assert.equal(awaits('quick_mine'), true);
+    assert.equal(awaits('gateway_1'), true);
+    for (const id of ['quick_other', 'quick_', 'quick_stopped', '', null, undefined]) assert.equal(awaits(id), false, String(id));
 });
 
 test('the prompt names the host key file to check for the offered key type', () => {

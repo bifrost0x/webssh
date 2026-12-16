@@ -14,6 +14,7 @@
         session: 0,
         profile: 1,
         action: 2,
+        command: 3,
     };
 
     function clean(value) {
@@ -49,6 +50,7 @@
         const actions = Array.isArray(options.actions) ? options.actions : [];
         const profiles = Array.isArray(options.profiles) ? options.profiles : [];
         const sessions = Array.isArray(options.sessions) ? options.sessions : [];
+        const commands = Array.isArray(options.commands) ? options.commands : [];
         const labels = options.labels || {};
         const query = clean(options.query).toLocaleLowerCase();
         const requestedLimit = Number(options.limit);
@@ -129,6 +131,26 @@
                     hint: clean(action.hint),
                 },
                 score,
+                sequence: sequence++,
+            });
+        }
+
+        // The library is long: it answers a search only, below everything else.
+        for (const command of query ? commands : []) {
+            if (!command || !clean(command.id)) continue;
+            const label = clean(command.name);
+            const description = `${clean(command.command)} ${clean(command.parameters)}`.trim();
+            const score = matchScore([label, description, command.sourceName], query);
+            if (!Number.isFinite(score)) continue;
+            candidates.push({
+                item: {
+                    kind: 'command',
+                    id: clean(command.id),
+                    label,
+                    description,
+                    hint: clean(labels.command),
+                },
+                score: 10 + score,
                 sequence: sequence++,
             });
         }

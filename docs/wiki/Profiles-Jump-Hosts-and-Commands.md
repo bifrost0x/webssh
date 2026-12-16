@@ -109,7 +109,8 @@ Only values that map to a fixed catalog entry or a strict pattern are stored.
 The probe never stores raw command output, host names, IP addresses, user
 names, file contents, process lists or container names, installs nothing,
 changes nothing and runs nothing with elevated rights. Proxmox VE hosts have
-one addition, described in [Machines of a Proxmox host](#machines-of-a-proxmox-host).
+additions, described in [Machines of a Proxmox host](#machines-of-a-proxmox-host), and so have
+their virtual machines and containers, see [City map](#city-map).
 
 Windows, MikroTik RouterOS and Cisco IOS hosts are recognised only from their
 SSH greeting. **Find hosts** and the reachability check read it without logging
@@ -148,18 +149,19 @@ a host import) does not.
 
 A saved host that detection recognised as Proxmox VE and that signs in as
 `root` shows the machines of its node. Every connection to the host reads them
-once with `pvesh get /cluster/resources --type vm` over a separate SSH channel;
-nothing runs on a schedule. WebSSH stores the number (VMID), kind, name and
-status of at most 200 machines with the saved host, together with the time.
+once over a separate SSH channel; nothing runs on a schedule. The list comes from
+`pvesh get /cluster/resources --type vm`, the network lines (`net0`, `ipconfig0`
+and so on) from the machine configurations in `/etc/pve`. WebSSH stores the number
+(VMID), kind, name, status, MAC addresses and fixed IP addresses of at most 200
+machines with the saved host, together with the time.
 When reading fails, the last list stays. Machines on other nodes of a cluster
 are left out, because their containers can only be opened on their own node.
 
 - The host card in the dashboard shows running LXC containers as buttons.
   **+N** opens the host details with every machine, including stopped
   containers and virtual machines, and the time of the list.
-- **Infrastructure** on the dashboard continues from the host to its running
-  containers, at most four entries per host. A click opens the container. On
-  narrow panels, which list routes instead of drawing them, they are left out.
+- The **City map** under **Infrastructure** on the dashboard shows every machine
+  on the platform of its Proxmox host, see [City map](#city-map).
 - The **Hosts** list of the workspaces shows the running containers below their
   host. The number beside the host folds them in and out; more than eight
   start folded in.
@@ -187,6 +189,35 @@ list was read answers with the message of `pct`, and the session ends.
 Not offered: other users than `root`, hosts with a manually chosen icon,
 starting or stopping machines, and consoles of virtual machines. A virtual
 machine with an SSH server is added as its own saved host.
+
+### City map
+
+**Infrastructure** on the dashboard has two views. **Classic** draws the routes
+to the saved hosts. **City map** shows where each server runs and how it is
+reached; the choice is kept in the browser.
+
+- Each saved Proxmox host is a platform with its machines. Servers without a
+  saved Proxmox host stand together on a platform of their own, servers behind a
+  jump host or SOCKS5 proxy on one behind it.
+- A click on a server shows what it runs on and its route, with a button to
+  connect. A machine that is not saved yet offers **Save as host** instead, or
+  **Connect** when it is a running container.
+- When the names of all servers no longer fit, the map shows areas. A click on
+  an area opens it, a click on the empty ground or **Escape** leads back.
+- With more than four jump hosts or proxies that have servers of their own, or
+  with more areas than the panel has room for, the classic view stays and a line
+  below it says so.
+
+A saved host and a machine of a Proxmox host are one server on the map when
+they share a network card. When a card is not known on both sides, the fixed
+IP address counts, then the name. Only addresses that no other sign contradicts
+are used, because private addresses may repeat behind different jump hosts.
+
+To know the card, WebSSH reads the MAC addresses of a saved host from
+`/sys/class/net` when it connects, at most once a week. It does so only for hosts that
+detection recognised as a virtual machine or container, and only while your
+account has a saved Proxmox host with a machine list. A manually chosen icon
+turns this off for the host.
 
 ## Private host context
 
@@ -394,7 +425,7 @@ terminal does, with the host-key check and network policy for both hops: on
 first contact it asks to trust the host key of the jump host and of the
 target. A jump host with password sign-in uses the password saved for it;
 without one, and always over plain HTTP where saved passwords are not used,
-the form asks for the jump host password for this connection only. A jump host
+the connection dialog asks for the jump host password for this connection only. A jump host
 that refuses to forward (for example `AllowTcpForwarding no` in its
 `sshd_config`) is named in the error.
 
@@ -447,8 +478,8 @@ check the saved list before retrying because the write may already have succeede
 SOCKS5 routes are unsupported in Automation runs or schedules. They cannot be
 combined with Tailscale SSH or a jump-host chain. Standalone **Quick SFTP** opens
 a saved host through its proxy or its jump host; a proxy or jump host with
-password sign-in needs a password saved for it, otherwise open a terminal
-session and use that session's Files source. Only SOCKS5 TCP CONNECT
+password sign-in uses the password saved for it or one typed in the connection
+dialog. Only SOCKS5 TCP CONNECT
 with no authentication or username/password is supported; SOCKS4, HTTP CONNECT,
 UDP, BIND and GSSAPI are not supported. WebSSH does not use `ALL_PROXY` or execute
 `ProxyCommand`.

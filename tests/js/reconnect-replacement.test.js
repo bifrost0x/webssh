@@ -37,10 +37,11 @@ function setup() {
     vm.runInNewContext(`let selectedConnectionProfileState = null; let currentConnectRequestId = null, connectionModalRequestId = null, pendingPaneIndex = null, connectSeconds = 0, connectTimer = null;
         const pendingRequestPaneMap = new Map(), pendingReconnectSessionMap = new Map(), herdrFallbackNotified = new Set();
         const cancelledConnectRequestIds = new Set(), cancellingConnectRequestIds = new Set(), completedWhileCancellingRequestIds = new Set();
+        let fileConnection = null;
         function discardLateConnection() {}
     ` + source.slice(source.indexOf('    function startConnection('), source.indexOf('    function openConnectionModalForPane('))
         + source.slice(source.indexOf("    socket.on('ssh_connected'"), source.indexOf("    socket.on('ssh_output'"))
-        + source.slice(source.indexOf("    socket.on('ssh_error'"), source.indexOf("    socket.on('ssh_disconnected'"))
+        + source.slice(source.indexOf('    // The files connection this page asked for'), source.indexOf("    socket.on('ssh_disconnected'"))
         + source.slice(source.indexOf('    function finishConnectionCancellation('), source.indexOf('    function setPendingCancellationBusy('))
         + source.slice(source.indexOf("        document.getElementById('connectionForm').addEventListener('submit'"), source.indexOf("        document.getElementById('authTypeSelect').addEventListener('change'"))
         + '\nglobalThis.start = startConnection; globalThis.cancel = finishConnectionCancellation;', context);
@@ -165,4 +166,58 @@ test('a failed direct reconnect keeps the name of a form connection in progress'
     assert.ok(sent[0].data.client_request_id);
     handlers.ssh_error({client_request_id: 'reconnect_1', error: 'failed'});
     assert.equal(manager.pendingDisplayName, 'Form host');
+});
+
+// The launcher and the dialog also open files; the same single attempt runs.
+function setupFiles() {
+    const harness = setup();
+    const events = [];
+    harness.context.window.sftpFileManager = {
+        setPendingConnection: pending => events.push(['pending', pending && {...pending}]),
+        handleQuickConnected: (data, target, origin) => events.push(['connected', data.connection_id, target, origin]),
+    };
+    harness.context.ProfileManager = {getProfile: id => (id === 'web' ? {id, name: 'web-01'} : null)};
+    harness.context.connectionFailure = harness.context.window.connectionFailure = undefined;
+    const target = {files: true, pane: 'right'};
+    harness.context.start({host: 'web', port: 22, username: 'ops', password: 'secret', profile_id: 'web',
+        proxy_jump: {jump_host_id: 'jump', password: 'jump-secret'}}, target);
+    return {...harness, events, target, id: harness.sent[0].data.client_request_id};
+}
+
+test('a files target opens a files connection and no terminal', () => {
+    const {context, handlers, sent, events, target, id} = setupFiles();
+    assert.equal(sent[0].name, 'quick_connect');
+    assert.match(id, /^quick_[a-z0-9]+_[a-z0-9]{4}$/);
+    assert.deepEqual(events[0], ['pending', {requestId: id, pane: 'right', lostSourceId: undefined, label: 'web-01'}]);
+    // One attempt at a time, terminal or files.
+    assert.equal(context.start({host: 'other', port: 22, username: 'user'}, null), false);
+    handlers.quick_connect_success({client_request_id: id, connection_id: 'c1'});
+    assert.deepEqual(events[1], ['pending', null]);
+    const [, connection, usedTarget, origin] = events[2];
+    assert.equal(connection, 'c1');
+    assert.equal(usedTarget, target);
+    // The tab remembers the route, never a password.
+    assert.equal(JSON.stringify(origin), JSON.stringify({profileId: 'web',
+        address: {host: 'web', port: 22, username: 'ops', jumpHostId: 'jump', socksProxyId: ''}}));
+    assert.notEqual(context.start({host: 'other', port: 22, username: 'user'}, null), false);
+});
+
+test('a files connection nobody waits for is closed again', () => {
+    const {context, handlers, sent, events, id} = setupFiles();
+    handlers.quick_connect_success({client_request_id: 'quick_foreign', connection_id: 'foreign'});
+    context.cancel(id);
+    handlers.quick_connect_success({client_request_id: id, connection_id: 'late'});
+    assert.deepEqual(sent.slice(1).map(item => [item.name, item.data.connection_id]),
+        [['quick_disconnect', 'foreign'], ['quick_disconnect', 'late']]);
+    assert.equal(events.some(([name]) => name === 'connected'), false);
+});
+
+test('a failed files connection ends the waiting state and frees the next attempt', () => {
+    const {context, handlers, events, notices, id} = setupFiles();
+    handlers.quick_connect_error({client_request_id: 'quick_foreign', error: 'other'});
+    assert.equal(events.length, 1);
+    handlers.quick_connect_error({client_request_id: id, error: 'refused'});
+    assert.deepEqual(events[1], ['pending', null]);
+    assert.equal(notices.length, 1);
+    assert.notEqual(context.start({host: 'other', port: 22, username: 'user'}, null), false);
 });

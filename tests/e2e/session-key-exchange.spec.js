@@ -31,6 +31,8 @@ async function connect(page, id, keyExchange, postQuantum) {
 }
 
 test('the key exchange is named in the status bar and the identity line, not in the tab', async ({ page }) => {
+    // Laptops leave the room of the status bar to the terminal.
+    await page.setViewportSize({ width: 1440, height: 900 });
     await login(page, 'e2e_admin');
     await simulate(page);
     const status = page.locator('#workspaceStatusKeyExchange');

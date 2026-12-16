@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 global.window = {};
 global.document = {};
 require('../../static/js/file-directory-requests.js');
+require('../../static/js/file-connections.js');
 require('../../static/js/sftp-file-manager.js');
 const Manager = window.SFTPFileManager;
 

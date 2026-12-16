@@ -12,6 +12,7 @@ const {test, expect} = require('playwright/test');
 const {freshBackend, attachLogOnFailure} = require('../acceptance/backend');
 const {loadLab} = require('../acceptance/lab');
 const ui = require('../acceptance/ui');
+const {newSmbShare} = require('../helpers');
 
 const admin = {username: 'transferadmin', password: 'Transfer-admin-password-3'};
 
@@ -41,8 +42,7 @@ const smbUser = () => samba.users.find(user => user.username === 'smbuser');
 
 async function openShare(page) {
     await page.evaluate(() => openFileManager());
-    await page.evaluate(() => window.sftpFileManager.openSourceLauncher('left'));
-    await page.locator('#fmNewSmbSource').click();
+    await newSmbShare(page).click();
     await page.locator('#smbSourceHost').fill(samba.host);
     await page.locator('#smbSourceShare').fill('Secure');
     await page.locator('#smbSourceDomain').fill(smbUser().domain);

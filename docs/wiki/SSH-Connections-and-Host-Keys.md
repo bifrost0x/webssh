@@ -39,8 +39,8 @@ limits. File background jobs keep their separate capacity.
 Responses are masked, used once, and never saved in connection profiles. Cancel
 closes the pending connection; unanswered prompts time out. This authentication
 is separate from MFA for the WebSSH account and does not require enabling the
-optional [Warpgate integration](#ssh-gateways-warpgate). Standalone Quick SFTP keeps its existing
-password/key authentication path.
+optional [Warpgate integration](#ssh-gateways-warpgate). Files connections without a terminal
+(Quick SFTP) ask in the same way.
 
 ## SSH gateways (Warpgate)
 
@@ -260,8 +260,9 @@ post-quantum exchange.
 
 The status bar below the terminal shows **Post-quantum** next to `SSH` when
 the connection uses the hybrid exchange; the identity line above the terminal
-of a saved host shows the same word after the machine. Their tooltips name the
-method, and the screen-reader name of the session tab says so. Through jump
+of a saved host shows the same word after the machine. Windows narrower than
+1440 px have no status bar: there the tooltip of the session tab names it, and on
+phones and tablets the bar above the terminal. The tooltips name the method, and the screen-reader name of the session tab says so. Through jump
 hosts it reads post-quantum only when every hop uses the hybrid exchange: the
 target's transport runs end to end through each jump host, but the login to a
 jump host is protected only by that hop's own exchange. Sessions through an
@@ -433,7 +434,8 @@ not target reachability, SSH authentication or host trust.
 
 Automation does not support SOCKS routes. Standalone Quick SFTP opens a saved
 host through its SOCKS5 proxy or its jump host, like the terminal; a proxy or
-jump host that signs in with a password uses the password saved for it. SOCKS cannot
+jump host that signs in with a password uses the password saved for it or one
+typed in the connection dialog. SOCKS cannot
 be combined with a jump host or Tailscale SSH. Only SOCKS5 TCP CONNECT with no
 authentication or username/password is supported; `ProxyCommand`, environment
 proxy variables, SOCKS4 and HTTP CONNECT are not connection mechanisms here.

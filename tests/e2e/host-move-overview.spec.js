@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, csrfToken} = require('./helpers');
+const {login, showOverview, assertNoExternalRequests, csrfToken} = require('./helpers');
 // The overview move menu lives in the classic overview layout.
 const layout = async (page, value) => {
     const response = await page.request.post('/api/account/preferences', {data:{overview_layout:value}, headers:{'X-CSRFToken':await csrfToken(page)}});
@@ -10,6 +10,7 @@ async function classicLogin(page) {
     await layout(page, 'classic');
     await page.goto('/');
     await expect.poll(() => page.evaluate(() => window.ProfileManager?.profilesLoaded === true && window.JumpHostManager?.loaded === true)).toBe(true);
+    await showOverview(page);
     await expect(page.locator('#overviewHostSearch')).toBeVisible();
 }
 test.afterEach(async ({page}) => { await layout(page, 'dashboard'); });

@@ -1,8 +1,9 @@
 const {test,expect}=require('playwright/test');
-const {login,openWorkspace,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
+const {login,showOverview,openWorkspace,installSshConnectTrap,sshAttempts,reviewScreenshot}=require('./helpers');
 // Switching to classic is per account on a shared server; never leave it behind.
 test.afterEach(async({page})=>{const token=await page.locator('meta[name="csrf-token"]').getAttribute('content',{timeout:1000}).catch(()=>null);if(token)await page.request.post('/api/account/preferences',{data:{overview_layout:'dashboard'},headers:{'X-CSRFToken':token}}).catch(()=>{});});
 test('account can switch classic overview and dashboard without losing layout',async({page},info)=>{
+ await page.setViewportSize({width:1440,height:900});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await login(page,'e2e_admin',{workspace:false});
  await expect(page.locator('#connectionOverview[data-overview-workspace]')).toBeVisible();
@@ -17,7 +18,7 @@ test('account can switch classic overview and dashboard without losing layout',a
  await page.locator('#overviewGraphBtn').click();await expect(page.locator('#overviewGraphBtn')).toHaveAttribute('aria-pressed','true');
  await page.locator('#overviewListBtn').click();
  for(const width of [390,1440,3440]){
-  await page.setViewportSize({width,height:900});
+  await page.setViewportSize({width,height:900});await showOverview(page);
   for(const mode of ['Graph','List']){
    await page.locator('#overview'+mode+'Btn').click();
    await page.locator('#overviewHostSearch').fill('Ops first');

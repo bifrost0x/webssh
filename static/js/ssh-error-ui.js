@@ -226,6 +226,15 @@
                 duration: 12000,
             };
         }
+        if (data?.code === 'busy' && data.details?.quota_kind === 'quick_connection') {
+            const message = data.details.quota_scope === 'per_user'
+                ? translated(translate, 'sshErrors.fileLimitUser',
+                    'You have reached your limit of open file connections ({limit}). Close a file tab you no longer need; other tabs and browsers count too.',
+                    { limit: data.details.quota_limit })
+                : translated(translate, 'sshErrors.fileLimitServer',
+                    'The server has reached its limit of open file connections. Close a file tab you no longer need or try again later.');
+            return { message, type: 'error', duration: 12000 };
+        }
         if (data?.code === 'busy' && data.details?.quota_scope) {
             const message = data.details.quota_scope === 'per_user'
                 ? translated(translate, 'sshErrors.sessionLimitUser',

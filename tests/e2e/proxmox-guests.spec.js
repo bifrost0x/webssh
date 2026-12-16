@@ -215,22 +215,6 @@ test('the host list of the workspaces shows the running containers below their h
     expect((await attempts(page))[0]).toMatchObject({profile_id: 'pve', guest: 103, guest_name: 'jellyfin'});
 });
 
-test('the infrastructure drawing continues to the containers and opens them', async ({page}) => {
-    await openOverview(page);
-    const boxes = page.locator('#odTopology .od-guest-node');
-    // Three by name, the other five behind one entry that leads to the host details.
-    await expect(boxes).toHaveCount(4);
-    await expect(boxes.last()).toContainText('+5');
-    await boxes.last().click();
-    await expect(page.locator('.od-guests')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.od-guests')).toBeHidden();
-    await expect(page.locator('#overviewHostSearch, .od input[type="search"]').first()).toHaveValue('');
-    await boxes.filter({hasText: 'jellyfin'}).click();
-    await expect.poll(() => attempts(page)).toHaveLength(1);
-    expect((await attempts(page))[0]).toMatchObject({profile_id: 'pve', guest: 103});
-});
-
 test('a container gets the whole width: both side panels close and the host tab brings its tools back', async ({page}) => {
     await openOverview(page, {width: 1600});
     await announce(page, {id: 'host-1', vmid: null, name: null, request: 'reconnect_host'});
@@ -251,17 +235,6 @@ test('a container gets the whole width: both side panels close and the host tab 
     await page.evaluate(() => SessionManager.switchSession('host-1'));
     await expect(page.locator('#workspace')).toHaveClass(/context-open/);
     await expect(page.locator('#contextNotesTab')).toHaveAttribute('aria-selected', 'true');
-});
-
-test('an open container lights its whole route from WebSSH', async ({page}) => {
-    await openOverview(page);
-    const live = page.locator('#odTopology .od-edge-live');
-    await expect(live).toHaveCount(0);
-    await announce(page);
-    await page.locator('#overviewNavBtn').click();
-    // WebSSH to the hub, the hub to the host, the host to the container.
-    await expect(live).toHaveCount(3);
-    await expect(page.locator('#odTopology .od-packet[data-live="true"]').first()).toBeVisible();
 });
 
 test('a container tab is not repeated in a line below it; split panes keep their line', async ({page}) => {

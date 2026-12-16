@@ -20,6 +20,8 @@ async function openSessions(page) {
 }
 
 test('session tabs are one tab stop and switch with the arrow keys and Enter', async ({page}) => {
+    // With less room the new tab button moves behind the actions of the row.
+    await page.setViewportSize({width: 1440, height: 900});
     const tabs = await openSessions(page);
     await expect(page.locator('#sessionTabs').getByRole('tab', {selected: true})).toHaveAccessibleName('ops@one.example');
     await expect(page.locator('#sessionTabs [tabindex="0"]')).toHaveCount(1);

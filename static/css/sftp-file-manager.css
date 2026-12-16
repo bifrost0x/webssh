@@ -28,10 +28,6 @@
     gap: 12px;
 }
 
-#fmQuickConnectModal .fm-qc-modal {
-    max-width: 450px;
-}
-
 .fm-qc-divider {
     display: flex;
     align-items: center;
@@ -50,68 +46,6 @@
 
 .fm-qc-divider span {
     padding: 0 12px;
-}
-
-#fmQuickConnectModal .form-control {
-    width: 100%;
-}
-
-#fmQuickConnectModal .form-row {
-    display: flex;
-    gap: 12px;
-}
-
-#fmQuickConnectModal .flex-1 {
-    flex: 1;
-}
-
-#fmQuickConnectModal .flex-2 {
-    flex: 2;
-}
-
-#fmQuickConnectModal .input-wrapper.with-toggle {
-    position: relative;
-}
-
-#fmQuickConnectModal .input-wrapper.with-toggle input {
-    padding-right: 40px;
-}
-
-#fmQuickConnectModal .password-toggle {
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-#fmQuickConnectModal .password-toggle:hover {
-    color: var(--text-primary);
-}
-
-#fmQuickConnectModal .password-toggle .material-icons {
-    font-size: 18px;
-}
-
-#fmQuickConnectModal .btn-spinner {
-    display: inline-block;
-    width: 14px;
-    height: 14px;
-    border: 2px solid currentColor;
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-}
-
-#fmQuickConnectModal .btn-spinner.hidden {
-    display: none;
 }
 
 .fm-toolbar {
@@ -208,7 +142,7 @@
 
 .fm-pane.drop-target[data-pane="left"]::after,
 .fm-pane.drop-target[data-pane="right"]::after {
-    content: 'Drop to transfer';
+    content: attr(data-drop-label);
     position: absolute;
     top: 50%;
     left: 50%;
@@ -223,11 +157,6 @@
     z-index: 20;
     pointer-events: none;
     box-shadow: var(--shadow-lg);
-}
-
-.fm-pane.drop-target.ssh::after {
-    content: 'Drop here · SSH server';
-    background: var(--success-color, #48bb78);
 }
 
 .fm-pane-header {
@@ -1839,6 +1768,13 @@
     letter-spacing: 0.06em;
 }
 
+.fm-source-tab.lost .fm-connection-dot { background: var(--ws2-danger); }
+.fm-source-tab.connecting .fm-connection-dot { background: var(--warning-color); animation: fm-connecting 1s ease-in-out infinite alternate; }
+@keyframes fm-connecting { to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .fm-source-tab.connecting .fm-connection-dot { animation: none; } }
+/* The tab and the line below it already name the account and the address. */
+#sftpFileManager.fm-workspace-mode .fm-host-badge { display: none; }
+
 .fm-connection-dot {
     width: 8px;
     height: 8px;
@@ -2500,6 +2436,7 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) #sftpFileManager.fm-wo
     border-radius: 8px;
 }
 
+.fm-source-tab-protocol:empty, .fm-protocol-badge:empty { display: none; }
 .fm-source-row > .fm-protocol-badge {
     justify-self: start;
 }
@@ -2907,6 +2844,8 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) #sftpFileManager.fm-wo
     top: 50%;
     right: 8px;
     display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 4px;
     border: 0;
     background: none;
@@ -2994,7 +2933,7 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) #sftpFileManager.fm-wo
 
     .smb-source-actions .btn {
         min-height: 44px;
-        flex: 1 1 96px;
+        flex: 1 1 auto;
     }
 }
 
@@ -3054,10 +2993,6 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) #sftpFileManager.fm-wo
 .fm-permission-access.is-unavailable:hover,
 .fm-permission-access.is-unavailable:focus-within { outline: 1px solid var(--error-color, #d96069); border-radius: 4px; }
 .fm-permission-access-help a { color: var(--accent-primary); text-decoration: underline; }
-
-#fmQuickConnectModal #fmQcJumpSave {
-    margin-top: 8px;
-}
 
 /* Continuation of a long directory listing, below its rows. */
 .fm-load-more {

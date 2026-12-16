@@ -76,6 +76,35 @@ test.describe('touch phone', () => {
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('copied-word');
     });
 
+    test('the characters of the key row go into the command being written', async ({page}) => {
+        await openSession(page);
+        await page.locator('#mobileCommandToggle').tap();
+        const input = page.locator('#mobileInput');
+        await expect(input).toBeFocused();
+        await page.keyboard.type('cat ');
+        await key(page, '/').tap();
+        await page.keyboard.type('etc/hosts');
+        await expect(input).toHaveValue('cat /etc/hosts');
+        // They replace the selection and leave the cursor behind them.
+        await input.evaluate(element => element.setSelectionRange(0, 3));
+        await key(page, '~').tap();
+        await key(page, '-').tap();
+        await expect(input).toHaveValue('~- /etc/hosts');
+        expect(await takeInput(page)).toBe('');
+        await page.locator('#mobileSendBtn').tap();
+        await expect.poll(() => takeInput(page)).toBe('~- /etc/hosts\r');
+        // Ctrl still makes a control character of it, and a focused terminal gets the key itself.
+        await input.fill('draft');
+        await key(page, 'ctrl').tap();
+        await key(page, '/').tap();
+        expect(await takeInput(page)).toBe('\x1f');
+        await expect(input).toHaveValue('draft');
+        await page.locator('.terminal-pane.active .xterm-helper-textarea').focus();
+        await key(page, '|').tap();
+        expect(await takeInput(page)).toBe('|');
+        await expect(input).toHaveValue('draft');
+    });
+
     test('Send with an empty input presses Enter', async ({page}) => {
         await openSession(page);
         await page.locator('#mobileCommandToggle').tap();
@@ -115,18 +144,17 @@ test.describe('touch phone', () => {
         await expect.poll(rows).toBeLessThan(before);
         const screen = await page.locator('.terminal-pane.active .xterm-screen').boundingBox();
         const bar = await page.locator('#sessionBar').boundingBox();
-        const status = await page.locator('#workspaceStatusBar').boundingBox();
         expect(screen.y + screen.height).toBeLessThanOrEqual(bar.y);
-        if (status) expect(bar.y + bar.height).toBeLessThanOrEqual(status.y);
+        expect(bar.y + bar.height).toBeLessThanOrEqual(780);
         await page.locator('#mobileInputCloseBtn').tap();
         await expect.poll(rows).toBe(before);
     });
 });
 
-test('a narrow desktop window gets no key row', async ({page}) => {
+test('a narrow desktop window gets no keys its keyboard has', async ({page}) => {
     await page.setViewportSize({width: 600, height: 800});
     await openSession(page);
     await page.locator('#mobileCommandToggle').click();
     await expect(page.locator('#mobileInputBar')).toBeVisible();
-    await expect(page.locator('#mobileKeyRow')).toBeHidden();
+    await expect(page.locator('#mobileKeyRow [data-terminal-key]:visible')).toHaveCount(0);
 });

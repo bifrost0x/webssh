@@ -110,6 +110,7 @@ func (d *Detector) Connected(ctx context.Context, t client.Target, conn DetectCo
 		d.detect(rctx, owner, id, login, conn)
 		d.recheckRebootHint(rctx, owner, id, login, conn)
 		d.refreshGuests(rctx, owner, id, login, conn)
+		d.refreshMACs(rctx, owner, id, login, conn)
 	}()
 }
 
@@ -156,6 +157,14 @@ func (s *Service) profile(ctx context.Context, owner int64, id string, ep Login)
 			out = &r
 		}
 		return nil
+	})
+	return out, err
+}
+
+func (s *Service) profiles(ctx context.Context, owner int64) (out []record, err error) {
+	err = s.DB.Read(ctx, func(tx *store.Tx) error {
+		out, err = load(ctx, tx, profileTable, owner)
+		return err
 	})
 	return out, err
 }

@@ -3,15 +3,15 @@
     const bindings = new Map();
     const t = (key, fallback) => window.i18n?.t(key, fallback) ?? fallback;
     const assignedTo = (state, id) => state?.credentials?.find(item => item.uses?.some(use => String(use.resource_id || use.id) === String(id) && use.valid !== false));
-    function available(state, id, target) {
+    function sameTarget(state, id, target) {
         const resource = state?.profiles?.find(item => String(item.id) === String(id));
-        const assigned = state?.enabled && assignedTo(state, id);
-        return Boolean(id && resource && assigned
+        return Boolean(id && resource
             && String(resource.socks_proxy_id || '') === String(target.socks_proxy_id || '')
             && Object.entries(target).every(([key, value]) => key === 'port'
                 ? Number(resource[key] || 22) === Number(value || 22)
                 : String(resource[key] || '') === String(value || '')));
     }
+    const available = (state, id, target) => Boolean(state?.enabled && assignedTo(state, id) && sameTarget(state, id, target));
     function get(inputId) {
         const binding = bindings.get(inputId);
         if (!binding) return null;
@@ -102,7 +102,8 @@
         if (modal) new MutationObserver(() => { if (!modal.classList.contains('show')) binding.clear(); }).observe(modal, {attributes: true, attributeFilter: ['class']});
         sync();
     }
-    function attach(inputId, resource, target, modalId) {
+    // choiceId: the select of the form that offers the saved passwords instead of the picker dialog.
+    function attach(inputId, resource, target, modalId, choiceId = null) {
         const input = document.getElementById(inputId);
         if (!input || bindings.has(inputId)) return;
         if (inputId === 'passwordInput' && document.getElementById('authTypeSelect')) { attachInline(input, resource, target, modalId); return; }
@@ -118,7 +119,7 @@
         manual.textContent = t('credentials.manual', 'Enter manually');
         const status = document.createElement('span');
         status.setAttribute('role', 'status');
-        row.append(use, manual, status);
+        row.append(...(choiceId ? [] : [use]), manual, status);
         (input.closest('.input-with-icon') || input.parentElement).after(row);
         const required = input.required;
         const binding = { resource, target, id: null, resourceId: null, token: null, snapshot: null, clear() {
@@ -138,13 +139,39 @@
                 manual.hidden = false; status.textContent = t('credentials.selected','Saved password selected');
             } catch { /* Manual authentication remains available when metadata is unavailable. */ }
         };
+        const accept = (selected, id, snapshot) => {
+            input.value = ''; input.required = false; input.disabled = true;
+            binding.id = selected.id; binding.resourceId = id; binding.token = selected.token || null; binding.snapshot = snapshot;
+            manual.hidden = false; status.textContent = t('credentials.selected', 'Saved password selected');
+        };
+        // Takes the password chosen in the form. A saved resource keeps it as its
+        // assignment; any other destination is approved for this connection only.
+        binding.use = async (credentialId, isCurrent) => {
+            const id = resource(), snapshot = JSON.stringify(target()), credentials = window.NativeCredentials;
+            const current = () => isCurrent() && resource() === id && JSON.stringify(target()) === snapshot;
+            const state = await credentials.load();
+            if (!current()) throw new DOMException('Cancelled', 'AbortError');
+            if (!state.enabled) throw new Error(t('credentials.disabled', 'Password storage is disabled by your administrator.'));
+            let selected = {id};
+            if (!sameTarget(state, id, target())) {
+                const result = await credentials.authorizeTarget(credentialId, target(), current);
+                selected = {id: credentialId, token: result.credential_target_token};
+            } else if (state.profiles.find(item => item.id === id).credential_id !== credentialId) {
+                await credentials.mutate('assign', {resource_id: id, credential_id: credentialId, confirm_target: true, target: target()}, null, current);
+            } else if (!available(state, id, target())) {
+                await credentials.reviewAssignment(id, credentialId, current);
+            }
+            if (!current()) throw new DOMException('Cancelled', 'AbortError');
+            accept(selected, id, snapshot);
+        };
         bindings.set(inputId, binding);
         input.addEventListener('input', () => binding.clear());
         const form = input.closest('form');
         form?.addEventListener('input', event => { if (event.target !== input) get(inputId); });
         form?.addEventListener('change', event => {
-            if (event.target.id === 'authTypeSelect' || event.target.name === 'fmQcAuth') binding.clear();
+            if (event.target.id === 'authTypeSelect' || event.target.id === choiceId) binding.clear();
             else get(inputId);
+            if (event.target.id === choiceId && event.target.value) input.value = '';
         });
         form?.addEventListener('reset', () => binding.clear());
         manual.addEventListener('click', () => { binding.clear(); input.value = ''; input.focus(); });
@@ -159,9 +186,7 @@
             try {
                 const selected = await window.NativeCredentials.pick(id, target(), () => resource() === id && JSON.stringify(target()) === snapshot && (!modal || modal.classList.contains('show')));
                 if (!selected || resource() !== id || JSON.stringify(target()) !== snapshot) return;
-                input.value = ''; input.required = false; input.disabled = true;
-                binding.id = selected.id; binding.resourceId = id; binding.token = selected.token; binding.snapshot = snapshot;
-                manual.hidden = false; status.textContent = t('credentials.selected', 'Saved password selected');
+                accept(selected, id, snapshot);
             } catch (error) { if (error.name !== 'AbortError') status.textContent = error.message; }
             finally { use.disabled = false; use.focus(); }
         });
@@ -174,11 +199,9 @@
             () => { const proxy = window.SocksProxyManager?.getById(value('socksProxySelect')); return {host: proxy?.host, port: proxy?.port, username: proxy?.username, auth_type: proxy?.auth_type, remote_dns: proxy?.remote_dns}; }, 'connectionModal');
         attach('jumpHostPasswordInput', () => value('jumpHostSelect') ? `jump:${value('jumpHostSelect')}` : null,
             () => { const jump = window.JumpHostManager?.getById(value('jumpHostSelect')); return {host: jump?.host, port: jump?.port, username: jump?.username}; }, 'connectionModal');
-        attach('fmQcPassword', () => value('fmQcProfile') || null,
-            () => { const socks = window.sftpFileManager?.qcProfiles?.find(item => String(item.id) === value('fmQcProfile'))?.socks_proxy_id; return {host: value('fmQcHost').trim(), port: Number(value('fmQcPort')) || 22, username: value('fmQcUsername').trim(), auth_type: 'password', ...(socks ? {socks_proxy_id: socks} : {})}; }, 'fmQuickConnectModal');
         attach('smbSourcePassword', () => value('smbSourceSaved') ? `smb:${value('smbSourceSaved')}` : null,
-            () => ({host: value('smbSourceHost').trim(), username: value('smbSourceUsername').trim(), share: value('smbSourceShare').trim(), domain: value('smbSourceDomain').trim()}), 'smbSourceModal');
+            () => ({host: value('smbSourceHost').trim(), username: value('smbSourceUsername').trim(), share: value('smbSourceShare').trim(), domain: value('smbSourceDomain').trim()}), 'smbSourceModal', 'smbCredentialExisting');
     }
-    window.CredentialPicker = { sync: inputId => bindings.get(inputId)?.sync?.(), resolve: inputId => bindings.get(inputId)?.resolve?.(), available, get, clear, install, restore: inputId => bindings.get(inputId)?.restore(), token: inputId => { get(inputId); return bindings.get(inputId)?.token || null; } };
+    window.CredentialPicker = { sync: inputId => bindings.get(inputId)?.sync?.(), resolve: inputId => bindings.get(inputId)?.resolve?.(), use: (inputId, credentialId, isCurrent) => bindings.get(inputId)?.use?.(credentialId, isCurrent), available, get, clear, install, restore: inputId => bindings.get(inputId)?.restore(), token: inputId => { get(inputId); return bindings.get(inputId)?.token || null; } };
     document.addEventListener('DOMContentLoaded', install);
 }());

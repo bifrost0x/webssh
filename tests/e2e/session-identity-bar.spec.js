@@ -233,10 +233,11 @@ test('four split panes keep their bars inside the pane at 1366x768', async ({ pa
 });
 
 test('a narrow pane cuts the service names before the host name', async ({ page }) => {
-    await page.setViewportSize({width: 360, height: 740});
+    await page.setViewportSize({width: 1440, height: 740});
     await login(page);
     await simulateSessions(page);
     await connect(page, 'paper');
+    await page.locator('.terminal-pane').first().evaluate(pane => { pane.style.maxWidth = '360px'; });
     const identity = page.locator('.session-identity-bar');
     await expect(identity).toHaveCount(1);
     const state = await identity.evaluate(element => {
@@ -255,7 +256,7 @@ test('a narrow pane cuts the service names before the host name', async ({ page 
         };
     });
     expect(state.overflow).toBeLessThanOrEqual(0);
-    expect(state.page).toBeLessThanOrEqual(360);
+    expect(state.page).toBeLessThanOrEqual(1440);
     // The names give way first: the host name is whole while the names are cut.
     expect(state.nameCut).toBe(false);
     expect(state.appsCut).toBe(true);

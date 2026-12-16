@@ -12,6 +12,7 @@ const {test, expect} = require('playwright/test');
 const {freshBackend, attachLogOnFailure} = require('../acceptance/backend');
 const {loadLab} = require('../acceptance/lab');
 const ui = require('../acceptance/ui');
+const {filePlace, newSmbShare} = require('../helpers');
 
 const admin = {username: 'smbadmin', password: 'Smb-admin-password-7'};
 
@@ -43,8 +44,7 @@ const smbPassword = () => lab.secret(smbUser().password_file);
 // Opens the file workspace and the SMB dialog of the left pane.
 async function openSmbDialog(page) {
     await page.evaluate(() => openFileManager());
-    await page.evaluate(() => window.sftpFileManager.openSourceLauncher('left'));
-    const launcher = page.locator('#fmNewSmbSource');
+    const launcher = newSmbShare(page);
     await expect(launcher).toBeEnabled();
     await launcher.click();
     await expect(page.locator('#smbSourceModal')).toHaveClass(/show/);
@@ -127,14 +127,13 @@ test('a saved share keeps no password and reopens from the source launcher after
     await page.reload();
     await ui.dismissTour(page);
     await page.evaluate(() => openFileManager());
-    await page.evaluate(() => window.sftpFileManager.openSourceLauncher('left'));
-    // The launcher opens at once and adds the saved shares when they arrive.
-    await expect(page.locator('[data-source-key^="smb-saved:"]').filter({hasText: name})).toBeVisible();
+    // The host list adds the saved shares when they arrive.
+    await expect(page.locator('#shellGroups [data-overview-key^="place:smb-saved:"]').filter({hasText: name})).toBeVisible();
     const shares = await page.evaluate(() => window.sftpFileManager.savedSmbShares);
     const saved = shares.find(share => share.name === name);
     expect(saved).toMatchObject({host: samba.host, share: 'Plain', domain: smbUser().domain, username: smbUser().username});
     expect(JSON.stringify(shares)).not.toContain(smbPassword());
-    const row = page.locator(`[data-source-key="smb-saved:${saved.id}"]`);
+    const row = filePlace(page, `smb-saved:${saved.id}`);
     await expect(row).toContainText(name);
     await row.click();
     await expect(page.locator('#smbSourceModal')).toHaveClass(/show/);
@@ -148,9 +147,10 @@ test('a saved share keeps no password and reopens from the source launcher after
         await expect(page.locator('#fmLeftTabs')).toContainText('Plain');
     });
 
-    await test.step('deleting the definition removes it from the launcher', async () => {
-        await page.evaluate(() => window.sftpFileManager.openSourceLauncher('left'));
-        await page.locator(`[data-source-key="smb-saved:${saved.id}"]`).click();
+    await test.step('deleting the definition removes it from the host list', async () => {
+        // Its row shows the open files now; the dialog edits the definition.
+        await newSmbShare(page).click();
+        await page.locator('#smbSourceSaved').selectOption(saved.id);
         await page.locator('#smbSourceDeleteSaved').click();
         await page.locator('dialog.confirm-dialog[open]').getByRole('button', {name: 'Delete', exact: true}).click();
         await expect(page.locator('#smbSourceSaved')).not.toContainText(name);

@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login}=require('./helpers');
+const {openMore, login}=require('./helpers');
 test('disabled automation blocks the editor and can recover after enablement',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});
  let enabled=false;
@@ -8,7 +8,7 @@ test('disabled automation blocks the editor and can recover after enablement',as
  await page.route('**/api/automation/runs',route=>route.fulfill({json:{runs:[]}}));
  for(const width of [390,1440]){
   await page.setViewportSize({width,height:800});
-  if (width === 390) await page.locator('#mobileMoreBtn').click();
+  if (width === 390) await openMore(page);
   await page.locator('#automationNavBtn').click();
   await expect(page.locator('#automationDisabled')).toBeVisible();
   await expect(page.locator('#automationApp')).toBeHidden();

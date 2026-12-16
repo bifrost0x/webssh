@@ -48,7 +48,9 @@ test('empty workspace host choices stay reachable beside open notes', async ({pa
     });
     expect(geometry.chooserRight).toBeLessThanOrEqual(geometry.notesLeft + 1);
     await page.locator('#sessionNotepad').fill('Compact desktop review');
-    await page.locator('#contextWorkspaceClose').click();
+    // On a laptop the button of the open tool closes it.
+    await page.locator('#contextNotesTab').click();
+    await expect(page.locator('#contextNotesPanel')).toBeHidden();
     await expect(page.locator('.profile-launcher-card').first()).toBeVisible();
     await page.locator('#contextNotesTab').click();
     await expect(page.locator('#sessionNotepad')).toHaveValue('Compact desktop review');

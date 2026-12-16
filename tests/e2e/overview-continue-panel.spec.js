@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts, csrfToken, reviewScreenshot} = require('./helpers');
+const {login, showOverview, installSshConnectTrap, sshAttempts, csrfToken, reviewScreenshot} = require('./helpers');
 
 async function saveLayout(page, panels) {
     const token = await csrfToken(page);
@@ -86,6 +86,7 @@ test('continue working stacks on mobile and can be hidden and restored with tran
     await login(page, 'e2e_admin', {workspace:false});
     await saveLayout(page, [{id:'continue',w:3,h:12,hidden:false}]);
     await page.reload();
+    await showOverview(page);
     await page.evaluate(() => window.i18n.setLanguage('de'));
     const panel = page.locator('#overviewWorkFirst');
     const box = await panel.boundingBox();
@@ -105,6 +106,7 @@ test('continue working stacks on mobile and can be hidden and restored with tran
     await page.locator('#odLayoutDone').click();
     await expect.poll(async () => (await storedLayout(page))?.find(item => item.id === 'continue')?.hidden).toBe(true);
     await page.reload();
+    await showOverview(page);
     await expect(panel).toBeHidden();
     await page.locator('#overviewCustomize').click();
     await page.locator('[data-show-panel="continue"]').click();

@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, assertNoExternalRequests, newWorkflow, THEMES, reviewScreenshot} = require('./helpers');
+const {openView, login, assertNoExternalRequests, newWorkflow, THEMES, reviewScreenshot} = require('./helpers');
 
 test.afterEach(async ({page}) => assertNoExternalRequests(page));
 
@@ -8,8 +8,7 @@ for (const width of [360, 768, 1366, 3440]) {
         test.setTimeout(90000);
         await page.setViewportSize({width, height: 900});
         await login(page, 'e2e_admin', {workspace: false});
-        if (width < 768) await page.locator('#mobileMoreBtn').click();
-        await page.locator('#automationNavBtn').click();
+        await openView(page, 'automation');
         await expect(page.locator('#automationNativeView')).toBeVisible();
         await expect(page.locator('#auto-library')).toBeVisible();
         for (const theme of THEMES) {

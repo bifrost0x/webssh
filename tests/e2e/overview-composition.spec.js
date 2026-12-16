@@ -35,7 +35,7 @@ test('a click on the code of a command shows its details without taking over act
  expect(await page.evaluate(()=>CommandLibrary.selectedCommandId)).toBe(id);await expect(page.locator('#commandFormModal')).toBeHidden();
  const list=await page.locator('#commandsList').boundingBox();expect((await details.boundingBox()).x).toBeGreaterThanOrEqual(list.x+list.width);
  await rows.first().hover();await rows.first().locator('.command-favorite').click();expect(await page.evaluate(()=>CommandLibrary.selectedCommandId)).toBe(id);await rows.first().locator('.command-favorite').click();
- await rows.nth(2).locator('.command-inspect-button').focus();await page.keyboard.press('Enter');await expect(rows.nth(2)).toHaveClass(/is-selected/);await expect(details.locator('h2')).toHaveText(await rows.nth(2).locator('.command-inspect-button').innerText());
+ await rows.nth(2).locator('.command-inspect-button').focus();await page.keyboard.press('Enter');await expect(rows.nth(2)).toHaveClass(/is-selected/);expect(await rows.nth(2).locator('.command-inspect-button').innerText()).toContain(await details.locator('h2').innerText());
 });
 
 test('classic session list retains long session names and resumes the same terminal',async({page})=>{

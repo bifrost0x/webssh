@@ -7,13 +7,13 @@ test('main navigation follows its visual order by keyboard and search describes 
     await page.setViewportSize({width: 1600, height: 900});
     await login(page, 'e2e_admin', {workspace: false});
     const ids = await page.locator('#globalNavigation > :is(button, a)').evaluateAll(buttons =>
-        buttons.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(button => button.id));
+        buttons.filter(button => button.offsetWidth).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(button => button.id));
     await page.locator(`#${ids[0]}`).focus();
     for (const id of ids.slice(1)) {
         await page.keyboard.press('Tab');
         await expect(page.locator(`#${id}`)).toBeFocused();
     }
-    await expect(page.locator('#shellSearchBtn')).toHaveAccessibleName('Search actions, hosts, and sessions...');
+    await expect(page.locator('#shellSearchBtn')).toHaveAccessibleName('Search hosts, sessions, commands, and actions...');
     await page.locator('#shellSearchBtn').click();
     await expect(page.locator('#commandPaletteInput')).toBeVisible();
 });

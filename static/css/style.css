@@ -723,10 +723,6 @@ body[data-theme="paper"] .terminal-pane {
     gap: 12px;
 }
 
-.mobile-menu-btn {
-    display: none;
-    margin-left: 12px;
-}
 
 .header-buttons {
     display: flex;
@@ -3234,14 +3230,6 @@ button:focus-visible,
         align-items: center;
     }
 
-    .mobile-menu-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 44px;
-        min-height: 44px;
-        font-size: 20px;
-    }
 
     .header-buttons {
         width: 100%;
@@ -4769,8 +4757,8 @@ body:is([data-theme="paper"], [data-theme="letterpress"]) .preview-line-numbers 
     display: none !important;
 }
 
-/* A container starts its own shell: startup commands and tmux do not apply. */
-#connectionForm.connection-for-guest :is(.post-connect-config, .form-group:has(> .checkbox-label > #useTmuxCheck)) {
+/* A container starts its own shell and files need none: startup commands and tmux do not apply. */
+#connectionForm:is(.connection-for-guest, .connection-for-files) :is(.post-connect-config, .form-group:has(> .checkbox-label > #useTmuxCheck)) {
     display: none !important;
 }
 

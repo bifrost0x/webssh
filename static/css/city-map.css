@@ -1,0 +1,261 @@
+/* City map of the infrastructure panel: platforms, blocks and streets. */
+.od-map-view {
+    display: inline-flex;
+    margin-left: auto;
+    padding: 3px;
+    border: 1px solid var(--ws2-border);
+    border-radius: 9px;
+    background: var(--ws2-canvas);
+}
+.od-map-view[hidden] { display: none; }
+.od-map-view button {
+    min-height: 26px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--ws2-text-secondary);
+    font: 500 12px var(--font-sans, sans-serif);
+    cursor: pointer;
+}
+.od-map-view button:hover { color: var(--ws2-text); }
+.od-map-view button:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 1px; }
+.od-map-view button[aria-pressed="true"] { background: var(--ws2-raised, var(--ws2-panel)); color: var(--ws2-text); box-shadow: 0 0 0 1px var(--ws2-border-strong); }
+@media (pointer: coarse) { .od-map-view button { min-height: 44px; padding-inline: 14px; } }
+
+
+/* The colours of the drawing, mixed from the theme: walls lit from the left, tops from behind. */
+#connectionOverview .od-topology {
+    --city-ink: color-mix(in srgb, var(--ws2-accent) 8%, var(--ws2-text));
+    --city-floor: var(--ws2-surface);
+    --city-plate-left: color-mix(in srgb, var(--city-ink) 13%, var(--city-floor));
+    --city-plate-right: color-mix(in srgb, var(--city-ink) 6%, var(--city-floor));
+    --city-ground-back: color-mix(in srgb, var(--city-ink) 10%, var(--city-floor));
+    --city-ground-front: color-mix(in srgb, var(--city-ink) 5%, var(--city-floor));
+    --city-edge: color-mix(in srgb, var(--city-ink) 22%, var(--city-floor));
+    --city-edge-proxmox: color-mix(in srgb, var(--city-ink) 46%, var(--city-floor));
+    --city-house-left: color-mix(in srgb, var(--city-ink) 25%, var(--city-floor));
+    --city-house-right: color-mix(in srgb, var(--city-ink) 12%, var(--city-floor));
+    --city-top-back: color-mix(in srgb, var(--city-ink) 34%, var(--city-floor));
+    --city-top-front: color-mix(in srgb, var(--city-ink) 25%, var(--city-floor));
+    --city-top-edge: color-mix(in srgb, var(--city-ink) 66%, var(--city-floor));
+    --city-window: color-mix(in srgb, var(--ws2-accent) 35%, var(--city-ink));
+    --city-bed: color-mix(in srgb, var(--city-ink) 15%, var(--city-floor));
+    --city-street: color-mix(in srgb, var(--city-ink) 4%, var(--city-floor));
+    --city-line: color-mix(in srgb, var(--city-ink) 54%, var(--city-floor));
+    --city-lot: color-mix(in srgb, #000 22%, var(--city-floor));
+    --city-lot-edge: color-mix(in srgb, var(--city-ink) 46%, var(--city-floor));
+    --city-quiet-top: color-mix(in srgb, var(--city-ink) 15%, var(--city-floor));
+    --city-quiet-side: color-mix(in srgb, var(--city-ink) 8%, var(--city-floor));
+    --city-quiet-name: color-mix(in srgb, var(--city-ink) 76%, var(--city-floor));
+    --city-shadow: .5;
+    --city-tower-left: color-mix(in srgb, var(--ws2-accent) 68%, #000);
+    --city-tower-right: color-mix(in srgb, var(--ws2-accent) 40%, #000);
+    --city-roof: color-mix(in srgb, var(--ws2-accent) 52%, #fff);
+    --city-live-left: color-mix(in srgb, var(--od-live) 64%, #000);
+    --city-live-right: color-mix(in srgb, var(--od-live) 42%, #000);
+    --city-live-top: color-mix(in srgb, var(--od-live) 72%, #fff);
+    --city-bad-left: color-mix(in srgb, var(--od-danger) 64%, #000);
+    --city-bad-right: color-mix(in srgb, var(--od-danger) 42%, #000);
+    --city-bad-top: color-mix(in srgb, var(--od-danger) 82%, #fff);
+    --city-on-top: #0b0f0d;
+    --city-gate: #ffb04a;
+    --city-gate-text: #ffc06e;
+    --city-gate-top: #ffc676;
+    --city-gate-left: #b9772a;
+    --city-gate-right: #74481a;
+}
+body[data-theme="volt"] #connectionOverview .od-topology { --city-ink: #cfe8de; }
+body:is([data-theme="paper"], [data-theme="letterpress"]) #connectionOverview .od-topology {
+    --city-plate-left: color-mix(in srgb, var(--city-ink) 12%, var(--city-floor));
+    --city-plate-right: color-mix(in srgb, var(--city-ink) 18%, var(--city-floor));
+    --city-ground-back: color-mix(in srgb, #fff 55%, var(--city-floor));
+    --city-ground-front: color-mix(in srgb, var(--city-ink) 5%, var(--city-floor));
+    --city-edge: color-mix(in srgb, var(--city-ink) 25%, var(--city-floor));
+    --city-edge-proxmox: color-mix(in srgb, var(--city-ink) 50%, var(--city-floor));
+    --city-house-left: color-mix(in srgb, var(--city-ink) 15%, var(--city-floor));
+    --city-house-right: color-mix(in srgb, var(--city-ink) 31%, var(--city-floor));
+    --city-top-back: #fff;
+    --city-top-front: color-mix(in srgb, var(--city-ink) 3%, var(--city-floor));
+    --city-top-edge: color-mix(in srgb, var(--city-ink) 52%, var(--city-floor));
+    --city-window: color-mix(in srgb, var(--city-ink) 80%, var(--city-floor));
+    --city-bed: color-mix(in srgb, var(--city-ink) 20%, var(--city-floor));
+    --city-street: color-mix(in srgb, var(--city-ink) 8%, var(--city-floor));
+    --city-line: color-mix(in srgb, var(--city-ink) 60%, var(--city-floor));
+    --city-lot: color-mix(in srgb, var(--city-ink) 7%, var(--city-floor));
+    --city-lot-edge: color-mix(in srgb, var(--city-ink) 58%, var(--city-floor));
+    --city-quiet-top: color-mix(in srgb, var(--city-ink) 5%, var(--city-floor));
+    --city-quiet-side: color-mix(in srgb, var(--city-ink) 22%, var(--city-floor));
+    --city-shadow: .18;
+    --city-live-top: color-mix(in srgb, var(--od-live) 55%, #fff);
+    --city-bad-top: color-mix(in srgb, var(--od-danger) 52%, #fff);
+    --city-gate: #b2640a;
+    --city-gate-text: #854a02;
+}
+
+.od-topology > .od-panel-body { container: city / inline-size; }
+.od-topology-canvas[data-mode="city"] { padding: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--ws2-accent) 9%, transparent), transparent); }
+.od-board > [data-panel][data-fixed-height="true"] .od-topology-canvas[data-mode="city"] { height: auto; }
+.od-city { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
+.od-city text { font-family: var(--font-sans, sans-serif); }
+.od-city [hidden] { display: none; }
+
+/* Platforms */
+.od-city-plate-shadow { fill: #000; opacity: var(--city-shadow); filter: blur(14px); }
+.od-city-plate-side { fill: url(#od-city-plate); }
+.od-city-plate-edge { fill: var(--city-edge); }
+.od-city-plate-top { fill: url(#od-city-ground); stroke: var(--city-edge); stroke-width: 1.3; }
+.od-city-plate[data-proxmox="true"] > .od-city-plate-top { stroke: var(--city-edge-proxmox); }
+.od-city-plate[data-proxmox="true"] > .od-city-plate-edge { fill: var(--city-edge-proxmox); }
+.od-city-plate[data-missing="true"] > .od-city-plate-top { stroke: var(--od-danger); }
+.od-city-plate[data-missing="true"] > .od-city-plate-edge { fill: var(--od-danger); }
+.od-city-sign[data-target] { cursor: pointer; }
+.od-city-sign-name { fill: var(--ws2-text); font-weight: 700; }
+.od-city-sign[data-target]:hover .od-city-sign-name { text-decoration: underline; text-underline-offset: 3px; }
+.od-city-sign-count { fill: var(--od-muted); font-size: 13.5px; font-weight: 500; }
+.od-city-logo { fill: var(--ws2-accent); }
+.od-city-plate[data-small] { cursor: pointer; }
+.od-city-plate[data-small]:hover > .od-city-plate-top { stroke: var(--ws2-accent); stroke-width: 4; }
+.od-city-plate[data-small] :is(.od-city-house, .od-city-sign) { pointer-events: none; }
+.od-city-plate[data-small] :is(.od-city-sign, .od-city-name, .od-city-led, .od-city-detours) { opacity: 0; }
+.od-city-plate[data-small] .od-city-windows { opacity: .12; }
+
+/* Houses */
+.od-city-house { cursor: pointer; }
+.od-city-house-shadow { fill: #000; opacity: calc(var(--city-shadow) * .8); filter: blur(3px); }
+.od-city-halo { fill: none; }
+.od-city-house-side { fill: url(#od-city-house); }
+.od-city-house-top { fill: url(#od-city-top); stroke: var(--city-top-edge); stroke-opacity: .6; }
+.od-city-windows { fill: var(--city-window); opacity: .45; }
+.od-city-lot { fill: var(--city-lot); stroke: var(--city-lot-edge); stroke-dasharray: 3 3.5; }
+.od-city-led { fill: none; }
+.od-city-house[data-state="ready"] .od-city-led { fill: var(--od-ready); }
+.od-city-house[data-state="action"] .od-city-led { fill: var(--od-action); }
+.od-city-name { fill: var(--ws2-text); stroke: var(--city-top-front); stroke-width: 3; stroke-linejoin: round; paint-order: stroke; font-size: var(--city-name, 12.5px); font-weight: 700; text-anchor: middle; pointer-events: none; }
+.od-city-house[data-state="off"] .od-city-name { fill: var(--od-muted); stroke: var(--city-lot); }
+.od-city-house[data-detour="true"] .od-city-house-top { stroke: var(--city-gate); stroke-opacity: 1; stroke-width: 2.2; }
+.od-city-detour { fill: none; stroke: var(--city-gate); stroke-width: 2.4; stroke-linejoin: round; }
+.od-city-way, .od-city-detour[data-on] { fill: none; stroke: var(--ws2-accent); stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; }
+
+/* What is not part of the shown route or of the filter steps back, its name stays readable. */
+.od-city[data-tracing] .od-city-house:not([data-on], [data-state="live"], [data-state="bad"]), .od-city-house[data-dim="true"]:not([data-state="live"], [data-state="bad"]) {
+    .od-city-house-top { fill: var(--city-quiet-top); }
+    .od-city-house-side { fill: var(--city-quiet-side); }
+    .od-city-windows { opacity: .14; }
+    .od-city-name { fill: var(--city-quiet-name); stroke: var(--city-quiet-top); }
+}
+.od-city-house[data-state="live"] .od-city-house-side { fill: url(#od-city-live); }
+.od-city-house[data-state="live"] .od-city-house-top { fill: var(--city-live-top); stroke: var(--od-live); stroke-opacity: 1; }
+.od-city-house[data-state="live"] .od-city-halo { fill: var(--od-live); opacity: .4; filter: blur(7px); }
+.od-city-house[data-state="bad"] .od-city-house-side { fill: url(#od-city-bad); }
+.od-city-house[data-state="bad"] .od-city-house-top { fill: var(--city-bad-top); stroke: var(--od-danger); stroke-opacity: 1; }
+.od-city-house:is([data-state="live"], [data-state="bad"]) .od-city-name { fill: var(--city-on-top); stroke: none; }
+.od-city-plate[data-small][data-dim="true"], .od-city-house:is([data-state="live"], [data-state="bad"])[data-dim="true"] { opacity: .45; }
+.od-city-house:is(:hover, [data-on], [data-selected]) :is(.od-city-house-top, .od-city-lot) { stroke: var(--ws2-accent); stroke-opacity: 1; stroke-width: 3; }
+.od-city-house[data-on] .od-city-halo { fill: var(--ws2-accent); opacity: .5; filter: blur(7px); }
+
+/* WebSSH and the jump hosts */
+.od-city-core { cursor: pointer; }
+.od-city-ring { fill: none; stroke: var(--ws2-accent); stroke-opacity: .2; }
+.od-city-glow { fill: var(--ws2-accent); opacity: .3; filter: blur(16px); }
+.od-city-base-side { fill: url(#od-city-house); }
+.od-city-base-top { fill: color-mix(in srgb, var(--ws2-accent) 8%, var(--city-floor)); stroke: var(--ws2-accent); stroke-width: 1.2; }
+:is(.od-city-tower-side, .od-city-roof-side) { fill: url(#od-city-tower); }
+.od-city-tower-top { fill: var(--ws2-accent); }
+.od-city-roof-top { fill: var(--city-roof); stroke: var(--ws2-accent); }
+.od-city-tower-windows { fill: #fdffe9; opacity: .75; }
+.od-city-prompt { fill: none; stroke: #10150c; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.od-city-gate { cursor: pointer; }
+.od-city-gate-side { fill: url(#od-city-gate); }
+.od-city-gate-top { fill: var(--city-gate-top); }
+.od-city-gate-ground { fill: var(--city-lot); stroke: var(--city-gate); }
+.od-city-gate:is(:hover, [data-on]) .od-city-gate-ground { stroke: var(--ws2-accent); stroke-width: 2.4; }
+.od-city-gate-lane { fill: none; stroke: var(--city-gate); stroke-width: 2.6; }
+
+/* Streets */
+:is(.od-city-bed, .od-city-street, .od-city-line) { fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.od-city-bed { stroke: var(--city-bed); stroke-width: 15; }
+.od-city-street { stroke: var(--city-street); stroke-width: 12; }
+.od-city-line { stroke: var(--city-line); stroke-width: 2; stroke-dasharray: 8 8; }
+.od-city-line[data-gate="true"] { stroke: var(--city-gate); }
+.od-city-line[data-missing="true"] { stroke: var(--od-danger); }
+.od-city-line[data-live="true"] { stroke: var(--od-live); stroke-width: 3.2; stroke-dasharray: none; }
+.od-city[data-tracing] :is(.od-city-line, .od-city-detour):not([data-on="true"], [data-on=""]) { opacity: .4; }
+.od-city-line[data-on="true"] { stroke: var(--ws2-accent); stroke-width: 4; stroke-dasharray: 10 7; }
+.od-city-bed[data-on="true"] { stroke: color-mix(in srgb, var(--ws2-accent) 45%, var(--city-floor)); }
+
+/* Labels */
+.od-city-tag rect { fill: var(--ws2-raised, var(--ws2-panel)); stroke: var(--ws2-border-strong); }
+.od-city-tag text { fill: var(--ws2-text); font-size: 12.5px; font-weight: 650; }
+.od-city-tag-core { pointer-events: none; }
+.od-city-tag:is([data-target], [data-district]) { cursor: pointer; }
+.od-city-tag:is([data-target], [data-district]):hover rect { stroke: var(--ws2-accent); }
+.od-city-tag-gate rect { stroke: var(--city-gate); }
+.od-city-tag-gate text { fill: var(--city-gate-text); }
+.od-city-tag[data-state="bad"] rect { stroke: var(--od-danger); }
+.od-city-tag[data-state="live"] rect { stroke: var(--od-live); }
+
+/* The areas above the drawing */
+.od-city-areas { display: flex; gap: 6px; margin-bottom: 6px; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.od-city-areas[hidden], .od-city-info[hidden] { display: none; }
+.od-city-areas button {
+    display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 34px; padding: 0 13px;
+    border: 1px solid var(--ws2-border-strong); border-radius: 17px; background: none;
+    color: var(--od-muted); font: 500 13px var(--font-sans, sans-serif); white-space: nowrap; cursor: pointer;
+}
+.od-city-areas button:hover { border-color: var(--ws2-accent); color: var(--ws2-text); }
+.od-city-areas button[aria-pressed="true"] { border-color: var(--ws2-accent); background: var(--ws2-accent); color: var(--ui-action-fg, #101211); font-weight: 650; }
+.od-city-areas small { font-size: 12px; font-variant-numeric: tabular-nums; }
+.od-city-tab-logo { width: 13px; height: 13px; background: currentColor; mask: url('../icons/platforms/proxmox.svg?v=95b5f2bce5447030') center / contain no-repeat; }
+.od-city-alarm { width: 8px; height: 8px; border-radius: 50%; background: var(--od-danger); box-shadow: 0 0 0 2px var(--ws2-surface); }
+
+/* What is selected: where it runs, how it is reached, and the way in */
+.od-city-info {
+    display: flex; align-items: center; gap: 10px 28px; min-height: 76px; margin-top: 10px; padding: 12px 18px;
+    border: 1px solid var(--ws2-border); border-radius: 13px; background: var(--ws2-raised, var(--ws2-panel)); color: var(--ws2-text); font-size: 13px;
+}
+.od-city-info[data-filled="false"] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+.od-city-hint { margin: 0; font-size: 14px; font-weight: 600; }
+.od-city-legend { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; padding: 0; color: var(--od-muted); font-size: 12.5px; list-style: none; }
+.od-city-legend li { display: flex; align-items: center; gap: 8px; }
+.od-city-legend li::before { content: ''; width: 13px; height: 8px; border: 1px solid var(--city-top-edge); border-radius: 2px; background: var(--city-top-back); }
+.od-city-legend [data-kind="high"]::before { width: 11px; height: 17px; }
+.od-city-legend [data-kind="lot"]::before { border: 1px dashed var(--city-lot-edge); background: none; }
+.od-city-legend [data-kind="gate"]::before { border: 2px solid var(--city-gate); background: none; }
+.od-city-who { display: grid; gap: 2px; min-width: 150px; max-width: 34%; }
+.od-city-who strong { font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+.od-city-state { display: flex; align-items: center; gap: 7px; color: var(--od-muted); font-size: 12.5px; }
+.od-city-state::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--od-muted); }
+.od-city-state[data-state="ready"]::before { background: var(--od-ready); }
+.od-city-state[data-state="live"]::before { background: var(--od-live); }
+.od-city-state[data-state="bad"]::before { background: var(--od-danger); }
+.od-city-state[data-state="action"]::before { background: var(--od-action); }
+.od-city-facts { display: grid; flex: 1; grid-template-columns: auto 1fr; gap: 3px 14px; min-width: 0; margin: 0; }
+.od-city-facts dt { color: var(--od-muted); font-weight: 400; }
+.od-city-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.od-city-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.od-city-steps > span + span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 10px 1px 0; border: solid var(--od-muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.od-city-steps [data-kind="gate"] { color: var(--city-gate-text); }
+.od-city-none { color: var(--od-muted); font-weight: 400; }
+.od-city-info button { flex: none; min-height: 38px; padding: 0 18px; border: 1px solid var(--ws2-border-strong); border-radius: 10px; background: none; color: var(--ws2-text); font: 650 14px var(--font-sans, sans-serif); cursor: pointer; }
+.od-city-info button:hover { border-color: var(--ws2-accent); }
+.od-city-info .od-city-connect { border-color: var(--ws2-accent); background: var(--ws2-accent); color: var(--ui-action-fg, #101211); }
+.od-city-info .od-city-connect:hover { filter: brightness(1.08); }
+:is(.od-city-areas, .od-city-info) button:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 2px; }
+
+@media (pointer: coarse) { :is(.od-city-areas, .od-city-info) button { min-height: 44px; } .od-city-areas button { border-radius: 22px; } }
+@container city (max-width: 620px) {
+    .od-city-info[data-filled="true"] { position: sticky; z-index: 2; bottom: 10px; flex-wrap: wrap; padding: 12px 14px; box-shadow: 0 8px 24px color-mix(in srgb, #000 35%, transparent); }
+    .od-city-who { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; max-width: none; }
+    .od-city-facts { flex: 1 0 100%; }
+    .od-city-info button { flex: 1; }
+    .od-city-info { padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .od-city :is(.od-city-sign, .od-city-name, .od-city-led, .od-city-windows, .od-city-detours) { transition: opacity 250ms; }
+    .od-city :is(.od-city-house-top, .od-city-house-side) { transition: fill 150ms; }
+    .od-city[data-changed] { animation: od-city-change 220ms ease-out; }
+    .od-city-line[data-on="true"] { animation: od-city-flow 700ms linear infinite; }
+    @keyframes od-city-flow { to { stroke-dashoffset: -17; } }
+    @keyframes od-city-change { from { opacity: 0; } }
+}

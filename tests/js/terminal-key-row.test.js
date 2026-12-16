@@ -9,6 +9,9 @@ test('the key row sends what a keyboard sends', () => {
     assert.equal(sequence('left', {application: true}), '\x1bOD');
     assert.equal(sequence('right', {application: true, ctrl: true}), '\x1b[1;5C');
     assert.equal(sequence('toString'), null);
+    for (const character of ['/', '|', '-', '~']) assert.equal(sequence(character), character);
+    assert.equal(sequence('/', {ctrl: true}), '\x1f');
+    assert.equal(sequence('|', {ctrl: true}), '|');
 });
 
 test('Ctrl turns a typed character into its control character', () => {

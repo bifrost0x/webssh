@@ -24,7 +24,7 @@
             throw new Error('Embedded SFTP container is required');
         }
 
-        function recoveryStatus(state) {
+        function recoveryStatus(state, reason = '') {
             if (!status) return;
             status.hidden = state === 'ready';
             status.classList?.toggle('session-files-recovery', state !== 'ready');
@@ -33,7 +33,7 @@
                 : state === 'refreshing' ? 'workspace.toolsRefreshing' : 'workspace.toolsRefreshFailed';
             const fallback = state === 'reconnecting' ? 'Reconnecting — displayed data may be out of date.'
                 : state === 'refreshing' ? 'Refreshing — displayed data may be out of date.' : 'Could not refresh. Displayed data is out of date.';
-            status.textContent = translate(key, fallback);
+            status.textContent = [translate(key, fallback), state === 'error' ? reason : ''].filter(Boolean).join(' ');
             if (state === 'error' && status.ownerDocument) {
                 const retry = status.ownerDocument.createElement('button');
                 retry.type = 'button';

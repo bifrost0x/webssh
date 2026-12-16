@@ -84,7 +84,7 @@
             win.primaryWorkspaceController.showWorkspaces();
             const navigation = byId('workspaceNavBtn');
             const target = navigation.getClientRects().length
-                ? navigation : doc.querySelector('[data-mobile-view="workspaces"]');
+                ? navigation : byId('mobileSessionSummary');
             target?.focus({preventScroll: true});
         }
         function quickConnect() {

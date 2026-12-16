@@ -307,6 +307,7 @@ test('pending close requests cancellation and waits for acknowledgement', () => 
             host: 'a.example',
             username: 'alice',
             port: 22,
+            label: 'alice@a.example',
         },
     );
     assert.deepEqual(
@@ -315,6 +316,7 @@ test('pending close requests cancellation and waits for acknowledgement', () => 
             host: 'b.example',
             username: 'bob',
             port: 2222,
+            label: 'bob@b.example',
         },
     );
     assert.equal(
@@ -363,6 +365,7 @@ test('pending connection close supports native keyboard activation', () => {
             host: 'other.example',
             username: 'carol',
             port: 22,
+            label: 'carol@other.example',
         },
     );
     assert.equal(

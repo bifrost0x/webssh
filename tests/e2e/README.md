@@ -214,8 +214,9 @@ and variables of `tests/e2e/acceptance/` and their own configuration,
 | `saved-password-order` | reusing an existing saved password for a new destination asks for the account confirmation before anything is saved; cancelling keeps the form and stores nothing, confirming stores the record with its assignment |
 | `quick-sftp-jump` | over plain HTTP, Quick SFTP to a saved host behind `ssh-bastion` with password sign-in: the form asks for the jump host password and says why no saved password is used, then the host keys of `ssh-bastion` and `ssh-inner` are confirmed and the source opens |
 | `smb` | SMB shares of the lab's Samba in the file workspace: wrong password, an encrypted share with write access, a folder created and removed, the read-only share and a saved definition without its password |
+| `smb-saved-password` | over HTTPS: a saved password chosen in the SMB dialog connects an unsaved share once and stays with a saved one, which opens with one click after a reload; a changed destination asks again; manual entry removes the assignment |
 | `transfer` | against the lab's Samba: an upload streamed over HTTP, its conflict and replacement, download of a file and of a folder as ZIP, a host-to-host copy and a cancelled copy |
 
-`smb` and `transfer` need the e2e build (`go build -tags e2e`), which
+`smb`, `smb-saved-password` and `transfer` need the e2e build (`go build -tags e2e`), which
 points SMB connections at the lab's published port (`WEBSSH_E2E_SMB_PORT`,
 `cmd/webssh/e2e.go`); the spec headers show the command.

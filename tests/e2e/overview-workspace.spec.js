@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot, csrfToken} = require('./helpers');
+const {login, showOverview, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, reviewScreenshot, csrfToken} = require('./helpers');
 
 // The e2e server is shared within a lane; restore the account's overview state even after a failure.
 test.afterEach(async ({page}) => {
@@ -33,6 +33,7 @@ async function setReachability(page, mode) {
 async function openOverview(page) {
     await page.goto('/');
     await waitForInventory(page);
+    await showOverview(page);
     await expect(page.locator('#overviewHostList .od-host:not(.od-skeleton)').first()).toBeVisible();
 }
 
@@ -156,7 +157,8 @@ test('dashboard stays contained on phones and opens the full route map', async (
         await openOverview(page);
         const overflow = await page.locator('#connectionOverview').evaluate(element => element.scrollWidth - element.clientWidth);
         expect(overflow, `no horizontal scroll at ${width}px`).toBeLessThanOrEqual(1);
-        if (width < 640) await expect(page.locator('#odTopology .od-route-list')).toBeVisible();
+        // The column of a tablet leaves the Overview 448 px.
+        if (width < 1024) await expect(page.locator('#odTopology .od-route-list')).toBeVisible();
         else await expect(page.locator('#odTopology svg')).toBeVisible();
         await reviewScreenshot(page, {path: info.outputPath(`dashboard-${width}.png`), animations: 'disabled'});
     }

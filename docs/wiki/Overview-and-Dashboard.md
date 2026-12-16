@@ -4,6 +4,22 @@ The overview is the start page of WebSSH: what is connected, what needs
 attention and where to go next. Finding hosts in a network is described in
 [Profiles, Jump Hosts and Commands](Profiles-Jump-Hosts-and-Commands#find-hosts-in-a-network).
 
+## Phones, tablets and laptops
+
+WebSSH has four layouts and picks one by the width of the window:
+
+| Window | Layout |
+|---|---|
+| from 1440 px | The full workspace: navigation above, tabs, tools and status bar around the terminal |
+| 1024 to 1439 px | The navigation is a narrow bar on the left; session tabs and tools share one row, so the terminal gets the space |
+| Tablets, and windows from 768 px | The list of hosts or sessions stands beside the content and can be hidden |
+| Phones | One page at a time: **Hosts**, **Sessions**, **Files** and **More** in the bar at the bottom |
+
+On phones and tablets a tap on a host connects. The information button opens its
+page with the machines of a Proxmox host, the route, the system and the
+services. The overview, automation, commands, hosts and keys and the account are
+under **More**.
+
 ## Language
 
 The interface is available in English, German (Deutsch), French (Français),
@@ -57,7 +73,9 @@ automation at a glance:
 - A route summary from WebSSH through direct routes and jump hosts to each host.
   **Open map** shows the complete topology; drag nodes there to arrange it.
   Arrangements are stored per account in this browser, separately for wide and
-  narrow layouts, and are lost when browser storage is cleared.
+  narrow layouts, and are lost when browser storage is cleared. **City map**
+  switches the summary to a map of where every server runs, see
+  [City map](Profiles-Jump-Hosts-and-Commands#city-map).
 - Host cards with platform, route and a readiness badge. Readiness comes from
   stored configuration only: unknown host keys, missing keys, changed saved
   passwords and missing jump hosts. Loading it never opens an SSH connection.
