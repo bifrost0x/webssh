@@ -181,6 +181,21 @@ html[data-form="phone"] .notification-container { top: calc(64px + env(safe-area
 html[data-compact] body.webssh-ui .terminal-grid.split-1 .session-identity-bar { display: none; }
 html[data-compact] .session-command-tabs { padding: 10px var(--compact-gap); }
 html[data-compact] .session-command-controls { padding-top: 10px; }
+/* The commands need the height, so the topics stay in one row. */
+html[data-compact] .session-command-topics { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+html[data-compact] .session-command-topic { flex: 0 0 auto; white-space: nowrap; }
+@media (max-height: 520px) {
+    html[data-compact] .session-command-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-block: 6px; }
+    html[data-compact] .session-command-topics { grid-column: 1 / -1; }
+    html[data-compact] .session-command-tabs { padding-block: 4px; }
+    html[data-compact] .session-command-results { min-height: 80px; }
+}
+
+/* Controls outside the shell that a finger has to hit. */
+html[data-compact] body.webssh-ui :is(.od-legend-filter, .od-kpi-action, #overviewOpenMap, #overviewStatusButton, #sessionFilesOpenManager, .session-diagnostics-details > summary, #sessionDiagnosticsAssessmentTitle, .fm-layout-btn, #fmQueueHeader, .pane-session) { min-height: 44px; }
+html[data-compact] body.webssh-ui #primaryWorkspaceSurface #profileManagementModal :is(summary, .btn, .profile-management-section-toggle) { min-height: 44px; }
+html[data-compact] .od-topology .od-legend { row-gap: 0; }
+html[data-compact] body.webssh-ui :is(.profile-favorite-button, #profileManagementModal summary.btn, #sessionDiagnosticsExpand, #sessionServerManagement, #contextWorkspaceClose, .pane-tile-clear, #closeConnectionModal, #closePaneAssignmentModal) { min-width: 44px; min-height: 44px; }
 
 /* Phone. */
 html[data-form="phone"] body[data-compact-view="page"] :is(.header, .primary-workspace-surface, .main-content) { display: none; }
@@ -235,6 +250,7 @@ html[data-form="tablet"] .compact-row[data-active] { background: color-mix(in sr
 html[data-form="tablet"] .compact-live { font-size: 0; }
 @media (max-width: 1023px) {
     html[data-form="tablet"] .webssh-ui #sftpFileManager.fm-workspace-mode .fm-workspace-header h2 { font-size: 20px; }
+    html[data-form="tablet"] .fm-layout-btn > .material-icons { display: none; }
 }
 
 /* Laptop: navigation as a rail, sessions and tools in one row, no status bar. */

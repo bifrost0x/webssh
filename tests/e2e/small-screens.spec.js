@@ -195,3 +195,28 @@ for (const [width, height] of [[1400, 900], [1280, 720], [1024, 700]]) {
         expect(await overflow(page)).toBe(0);
     });
 }
+
+test.describe('little room', () => {
+    test.use({viewport: {width: 844, height: 390}, hasTouch: true, isMobile: true});
+
+    test('a phone on its side still shows commands below the topics', async ({page}) => {
+        await login(page);
+        await seedSessions(page);
+        await page.locator('#compactCommands').tap();
+        const insert = page.locator('.session-command-results .session-command-item').first();
+        await expect(insert).toBeInViewport({ratio: 0.3});
+        const topics = await page.locator('.session-command-topics').boundingBox();
+        expect(topics.height).toBeLessThanOrEqual(50);
+    });
+
+    test('the file manager header fits beside the column of an upright tablet', async ({page}) => {
+        await page.setViewportSize({width: 768, height: 1024});
+        await login(page);
+        await page.evaluate(() => document.getElementById('fileTransferBtn').click());
+        await pageEntered(page);
+        for (const selector of ['#fmLayoutSplit', '.fm-permissions-help > summary']) {
+            const box = await page.locator(selector).boundingBox();
+            expect(box.x + box.width, selector).toBeLessThanOrEqual(768);
+        }
+    });
+});
