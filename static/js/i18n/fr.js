@@ -2231,6 +2231,8 @@ window.i18n.registerLocales({
         'sshErrors.targetAuthFailed': 'L’hôte de rebond a accepté la connexion, mais l’hôte cible {name} l’a refusée. Vérifiez le mot de passe ou la clé de l’hôte cible.',
         'sshErrors.sessionLimitUser': 'Vous avez atteint votre limite de sessions SSH ({limit}). Fermez une session dont vous n’avez plus besoin ; les sessions des autres onglets et navigateurs comptent aussi.',
         'sshErrors.sessionLimitServer': 'Le serveur a atteint sa limite de sessions SSH. Fermez une session dont vous n’avez plus besoin ou réessayez plus tard.',
+        'sshErrors.fileLimitUser': 'Vous avez atteint votre limite de connexions de fichiers ouvertes ({limit}). Fermez un onglet de fichiers dont vous n’avez plus besoin ; les autres onglets et navigateurs comptent aussi.',
+        'sshErrors.fileLimitServer': 'Le serveur a atteint sa limite de connexions de fichiers ouvertes. Fermez un onglet de fichiers dont vous n’avez plus besoin ou réessayez plus tard.',
         'sshErrors.hostKeyChanged': "Le serveur a présenté une autre clé d'hôte SSH. WebSSH a bloqué la connexion. Vérifiez le changement avant de supprimer l'entrée de confiance enregistrée.",
         'sshErrors.hostKeyChangedPresented': 'Clé présentée par le serveur : {keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': 'Clé présentée par l’hôte de rebond : {keyType} {fingerprint}',

@@ -166,7 +166,7 @@
     };
     const quickError = (failed, data) => {
         const {details, route, ...out} = terminal().connectFailure(quickTarget(data),
-            {code: failed.code, message: failed.error, details: pick(failed, ['hop', 'key_type', 'fingerprint', 'pinned', 'server_version', 'quota_scope', 'quota_limit'])});
+            {code: failed.code, message: failed.error, details: pick(failed, ['hop', 'key_type', 'fingerprint', 'pinned', 'server_version', 'quota_kind', 'quota_scope', 'quota_limit'])});
         if (Object.keys(details).length) out.details = details;
         if (data.client_request_id) out.client_request_id = data.client_request_id;
         return {...out, route};
@@ -193,6 +193,7 @@
             failurePush: [['local_source_error', (failed, data) => ({
                 request_id: data.request_id ?? '', source_id: data.source_id ?? '', code: failed.code, error: failed.error,
                 ...(typeof failed.reason === 'string' ? {reason: failed.reason} : {}),
+                ...(failed.quota_kind ? {details: pick(failed, ['quota_kind', 'quota_scope', 'quota_limit'])} : {}),
             })]],
         },
     });

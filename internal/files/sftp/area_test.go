@@ -51,7 +51,9 @@ func (noSessions) Session(context.Context, principal.Principal, string) (sftp.Se
 type refusingQuota struct{}
 
 func (refusingQuota) Reserve(context.Context, string, int64, int64) (func(), error) {
-	return nil, fault.New(fault.Busy, "quick_connection quota exceeded (per_user limit 3)")
+	refused := fault.New(fault.Busy, "quick_connection quota exceeded (per_user limit 3)")
+	refused.Details = map[string]any{"quota_limit": int64(3)}
+	return nil, refused
 }
 
 func routes(a *sftp.Area) map[string]protocol.Route {
@@ -100,7 +102,7 @@ func TestAreaRefusalsAndReasons(t *testing.T) {
 	a.Connector = connector{target: plain}
 	a.Registry = files.NewRegistry(files.RegistryOptions{Quotas: refusingQuota{}})
 	if _, perr := call(a, protocol.TypeFilesQuickOpen, map[string]any{"host": "h"}); perr == nil || perr.Code != fault.Busy ||
-		perr.Message != "Maximum number of quick connections reached" {
+		perr.Message != "Maximum number of quick connections reached" || perr.Details["quota_limit"] == nil {
 		t.Fatalf("quota: %+v", perr)
 	}
 	// Closing someone else's or an unknown connection reveals nothing.

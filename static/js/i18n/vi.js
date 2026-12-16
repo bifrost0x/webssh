@@ -2230,6 +2230,8 @@ window.i18n.registerLocales({
         'sshErrors.targetAuthFailed': 'Máy chủ trung chuyển đã chấp nhận đăng nhập, nhưng máy chủ đích {name} đã từ chối. Hãy kiểm tra mật khẩu hoặc khóa của máy chủ đích.',
         'sshErrors.sessionLimitUser': 'Bạn đã đạt giới hạn phiên SSH ({limit}). Hãy đóng một phiên không còn cần; các phiên ở thẻ và trình duyệt khác cũng được tính.',
         'sshErrors.sessionLimitServer': 'Máy chủ đã đạt giới hạn phiên SSH. Hãy đóng một phiên không còn cần hoặc thử lại sau.',
+        'sshErrors.fileLimitUser': 'Bạn đã đạt giới hạn kết nối tệp đang mở ({limit}). Hãy đóng một thẻ tệp không còn cần; các thẻ và trình duyệt khác cũng được tính.',
+        'sshErrors.fileLimitServer': 'Máy chủ đã đạt giới hạn kết nối tệp đang mở. Hãy đóng một thẻ tệp không còn cần hoặc thử lại sau.',
         'sshErrors.hostKeyChanged': 'Máy chủ đã cung cấp một khóa máy chủ SSH khác. WebSSH đã chặn kết nối. Hãy xác minh thay đổi trước khi xóa mục tin cậy đã lưu.',
         'sshErrors.hostKeyChangedPresented': 'Khóa do máy chủ cung cấp: {keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': 'Khóa do máy chủ trung chuyển cung cấp: {keyType} {fingerprint}',

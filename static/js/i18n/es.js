@@ -2231,6 +2231,8 @@ window.i18n.registerLocales({
         'sshErrors.targetAuthFailed': 'El host de salto aceptó el inicio de sesión, pero el host de destino {name} lo rechazó. Comprueba la contraseña o clave del host de destino.',
         'sshErrors.sessionLimitUser': 'Has alcanzado tu límite de sesiones SSH ({limit}). Cierra una sesión que ya no necesites; las sesiones de otras pestañas y navegadores también cuentan.',
         'sshErrors.sessionLimitServer': 'El servidor ha alcanzado su límite de sesiones SSH. Cierra una sesión que ya no necesites o inténtalo más tarde.',
+        'sshErrors.fileLimitUser': 'Has alcanzado tu límite de conexiones de archivos abiertas ({limit}). Cierra una pestaña de archivos que ya no necesites; otras pestañas y navegadores también cuentan.',
+        'sshErrors.fileLimitServer': 'El servidor ha alcanzado su límite de conexiones de archivos abiertas. Cierra una pestaña de archivos que ya no necesites o inténtalo más tarde.',
         'sshErrors.hostKeyChanged': 'El servidor presentó una clave de host SSH distinta. WebSSH bloqueó la conexión. Verifica el cambio antes de eliminar la entrada de confianza guardada.',
         'sshErrors.hostKeyChangedPresented': 'Clave presentada por el servidor: {keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': 'Clave presentada por el host de salto: {keyType} {fingerprint}',

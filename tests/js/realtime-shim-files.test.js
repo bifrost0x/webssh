@@ -106,13 +106,13 @@ test('Quick SFTP maps onto files.quick.open and answers with the events of today
     socket.emit('quick_connect', {host: 'h', username: 'u', key_id: 'k', client_request_id: 'quick_2'});
     request = ws.lastRequest('files.quick.open');
     assert.equal(request.p.auth_type, 'key');
-    ws.fail(request.id, {code: 'busy', message: 'Maximum number of quick connections reached'});
+    ws.fail(request.id, {code: 'busy', message: 'Maximum number of quick connections reached', details: {quota_kind: 'quick_connection', quota_scope: 'per_user', quota_limit: 10}});
     socket.emit('quick_disconnect', {connection_id: 'hX'});
     ws.reply(ws.lastRequest('files.quick.close').id, {connection_id: 'hX'});
     await tick();
     assert.deepEqual(plain(seen), [
         ['ok', {client_request_id: 'quick_1', connection_id: 'hX', host: 'h', port: 2222, username: 'u', file_source: {source_id: 'sftp-quick:hX'}}],
-        ['err', {error: 'Maximum number of quick connections reached', code: 'busy', client_request_id: 'quick_2', route: {host: 'h', jump_host_id: ''}}],
+        ['err', {error: 'Maximum number of quick connections reached', code: 'busy', details: {quota_kind: 'quick_connection', quota_scope: 'per_user', quota_limit: 10}, client_request_id: 'quick_2', route: {host: 'h', jump_host_id: ''}}],
         ['closed', {connection_id: 'hX'}],
     ]);
     socket.disconnect();

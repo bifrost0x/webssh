@@ -788,8 +788,9 @@ class SFTPFileManager extends window.FileConnections {
 
     handleLocalSourceError(data = {}) {
         if (!this.pendingLocalOpens?.delete(data.request_id)) return false;
+        const full = data.details?.quota_kind && window.SSHErrorUI.describeSSHError(data, this.t).message;
         this.showNotification(
-            this.fileRefusalText(data) || this.t(
+            full || this.fileRefusalText(data) || this.t(
                 'fm.localSourceUnavailable',
                 'The local directory is not available. An administrator can check its status in Administration.',
             ),

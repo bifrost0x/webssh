@@ -118,6 +118,7 @@ func defaults() map[string][2]int64 {
 		out[k] = [2]int64{l.Global, l.PerUser}
 	}
 	out[TempBytes] = [2]int64{1 << 30, 512 << 20}
+	out[QuickConnection] = [2]int64{12, 3}
 	return out
 }
 

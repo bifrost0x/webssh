@@ -2272,6 +2272,8 @@ window.i18n.registerLocales({
         'sshErrors.targetAuthFailed': 'The jump host accepted the sign-in, but the target host {name} refused it. Check the password or key of the target host.',
         'sshErrors.sessionLimitUser': 'You have reached your limit of SSH sessions ({limit}). Close a session you no longer need; sessions from other tabs and browsers count too.',
         'sshErrors.sessionLimitServer': 'The server has reached its limit of SSH sessions. Close a session you no longer need or try again later.',
+        'sshErrors.fileLimitUser': 'You have reached your limit of open file connections ({limit}). Close a file tab you no longer need; other tabs and browsers count too.',
+        'sshErrors.fileLimitServer': 'The server has reached its limit of open file connections. Close a file tab you no longer need or try again later.',
         'sshErrors.hostKeyChanged': 'The server presented a different SSH host key. WebSSH blocked the connection. Verify the change before removing the stored trust entry.',
         'sshErrors.hostKeyChangedPresented': 'Key presented by the server: {keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': 'Key presented by the jump host: {keyType} {fingerprint}',

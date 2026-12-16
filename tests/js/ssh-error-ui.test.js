@@ -144,6 +144,13 @@ test('a full session limit names the limit and the next step', () => {
     assert.match(describeSSHError(data, () => null, '').message, /Maximum number of sessions reached\./);
 });
 
+test('a full limit of file connections speaks of file tabs, not of SSH sessions', () => {
+    const describe = scope => describeSSHError({ code: 'busy', error: 'Maximum number of quick connections reached',
+        details: { quota_kind: 'quick_connection', quota_scope: scope, quota_limit: 10 } }, () => null, '').message;
+    assert.match(describe('per_user'), /open file connections \(10\)\. Close a file tab/);
+    assert.match(describe('global'), /^The server has reached its limit of open file connections/);
+});
+
 
 test('a changed host key names the key the server presented', () => {
     const fingerprint = 'SHA256:' + 'A'.repeat(42) + 'k';

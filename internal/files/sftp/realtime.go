@@ -72,9 +72,13 @@ func (a *Area) Routes() []protocol.Route {
 	}
 }
 
-// errQuota is the answer of the Python pool when the user has too many
-// quick connections.
-var errQuota = fault.New(fault.Busy, "Maximum number of quick connections reached")
+// quotaRefusal is the answer of the Python pool when the user has too many
+// quick connections, with the limit that was reached.
+func quotaRefusal(err error) error {
+	refused := fault.New(fault.Busy, "Maximum number of quick connections reached")
+	refused.Details = fault.DetailsOf(err)
+	return refused
+}
 
 func (a *Area) quickOpen(ctx context.Context, peer protocol.Peer, req protocol.FilesQuickOpen) (protocol.FilesQuickOpened, error) {
 	p, err := principal.Require(ctx)
@@ -103,7 +107,7 @@ func (a *Area) quickOpen(ctx context.Context, peer protocol.Peer, req protocol.F
 	slot, err := a.Registry.Reserve(ctx, p, files.SourceSFTPQuick)
 	if err != nil {
 		if fault.Is(err, fault.Busy) {
-			err = errQuota
+			err = quotaRefusal(err)
 		}
 		return protocol.FilesQuickOpened{}, err
 	}

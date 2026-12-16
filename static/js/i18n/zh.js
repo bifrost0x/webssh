@@ -2230,6 +2230,8 @@ window.i18n.registerLocales({
         'sshErrors.targetAuthFailed': '跳板机已接受登录，但目标主机 {name} 拒绝了登录。请检查目标主机的密码或密钥。',
         'sshErrors.sessionLimitUser': '您的 SSH 会话数已达上限（{limit}）。请关闭不再需要的会话；其他标签页和浏览器中的会话也计算在内。',
         'sshErrors.sessionLimitServer': '服务器的 SSH 会话数已达上限。请关闭不再需要的会话，或稍后重试。',
+        'sshErrors.fileLimitUser': '您打开的文件连接数已达上限（{limit}）。请关闭不再需要的文件标签页；其他标签页和浏览器中的连接也计算在内。',
+        'sshErrors.fileLimitServer': '服务器打开的文件连接数已达上限。请关闭不再需要的文件标签页，或稍后重试。',
         'sshErrors.hostKeyChanged': '服务器提供了不同的 SSH 主机密钥。WebSSH 已阻止连接。请先验证更改，再删除已保存的信任条目。',
         'sshErrors.hostKeyChangedPresented': '服务器提供的密钥：{keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': '跳板机提供的密钥：{keyType} {fingerprint}',

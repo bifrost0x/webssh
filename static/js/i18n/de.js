@@ -2272,6 +2272,8 @@ window.i18n.registerLocales({
         'sshErrors.targetAuthFailed': 'Der Jump Host hat die Anmeldung angenommen, der Zielhost {name} hat sie abgelehnt. Prüfe Passwort oder Schlüssel des Zielhosts.',
         'sshErrors.sessionLimitUser': 'Du hast dein Limit an SSH-Sitzungen erreicht ({limit}). Schließe eine Sitzung, die du nicht mehr brauchst; Sitzungen aus anderen Tabs und Browsern zählen mit.',
         'sshErrors.sessionLimitServer': 'Der Server hat sein Limit an SSH-Sitzungen erreicht. Schließe eine Sitzung, die du nicht mehr brauchst, oder versuche es später erneut.',
+        'sshErrors.fileLimitUser': 'Du hast dein Limit an offenen Dateiverbindungen erreicht ({limit}). Schließe einen Datei-Tab, den du nicht mehr brauchst; andere Tabs und Browser zählen mit.',
+        'sshErrors.fileLimitServer': 'Der Server hat sein Limit an offenen Dateiverbindungen erreicht. Schließe einen Datei-Tab, den du nicht mehr brauchst, oder versuche es später erneut.',
         'sshErrors.hostKeyChanged': 'Der Server hat einen anderen SSH-Host-Schlüssel präsentiert. WebSSH hat die Verbindung blockiert. Prüfe die Änderung, bevor du den gespeicherten Vertrauenseintrag entfernst.',
         'sshErrors.hostKeyChangedPresented': 'Vom Server präsentierter Schlüssel: {keyType} {fingerprint}',
         'sshErrors.hostKeyChangedPresentedJump': 'Vom Jump Host präsentierter Schlüssel: {keyType} {fingerprint}',
