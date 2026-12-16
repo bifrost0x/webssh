@@ -1,7 +1,8 @@
 const {test, expect} = require('playwright/test');
-const {THEMES, login, installExternalRequestGuard, assertNoExternalRequests} = require('./helpers');
+const {THEMES, login, installExternalRequestGuard, assertNoExternalRequests, useClassicMap} = require('./helpers');
 
 test('pointing to a host shows its route on the infrastructure map', async ({page}) => {
+    await useClassicMap(page);
     installExternalRequestGuard(page);
     await login(page, 'e2e_admin', {workspace: false});
     await page.locator('#overviewNavBtn').click();
@@ -75,13 +76,14 @@ test('the moving scene runs only in view, with motion and over its own image', a
 });
 
 test('a page enters from the side of its place in the navigation', async ({page}) => {
+    await useClassicMap(page);
     await login(page, 'e2e_admin', {workspace: false});
     await page.locator('#manageProfilesBtn').click();
     await expect(page.locator('body')).toHaveAttribute('data-view-direction', 'forward');
     await page.locator('#commandLibraryBtn').click();
     await expect(page.locator('body')).toHaveAttribute('data-view-direction', 'back');
     await page.locator('#overviewNavBtn').click();
-    // The map is complete once it has unfolded.
+    // The classic drawing is complete once it has unfolded.
     const edges = page.locator('#odTopology .od-edges');
     await expect.poll(() => edges.evaluate(element => getComputedStyle(element).scale)).toBe('1');
 });

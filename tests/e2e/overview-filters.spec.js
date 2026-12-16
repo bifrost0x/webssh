@@ -1,10 +1,11 @@
 const {test, expect} = require('playwright/test');
-const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests} = require('./helpers');
+const {login, waitForInventory, installSshConnectTrap, sshAttempts, assertNoExternalRequests, useClassicMap} = require('./helpers');
 
 // Readiness is stubbed so the states are known: the first three hosts wait for a host key check.
 async function openWithReadiness(page) {
     // Wide enough for the drawing; narrow layouts list the routes instead.
     await page.setViewportSize({width: 1440, height: 900});
+    await useClassicMap(page);
     await login(page, 'e2e_admin', {workspace: false});
     const ids = await page.evaluate(() => ProfileManager.profiles.map(profile => profile.id));
     // Automation does not offer hosts behind a SOCKS proxy, which other specs may leave behind.

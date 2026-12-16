@@ -20,7 +20,11 @@ test('settings sections share their content track and user actions remain reacha
             expect(Math.abs(box.width - reference.width)).toBeLessThan(1);
             expect(box.x).toBeGreaterThanOrEqual(0);
             expect(box.x + box.width).toBeLessThanOrEqual(width);
-            if (width === 3440) expect(box.width).toBeGreaterThan(2200);
+            // Very wide screens limit the track, so a setting stays near its control.
+            if (width === 3440) {
+                expect(box.width).toBeGreaterThan(1500);
+                expect(box.width).toBeLessThanOrEqual(1960);
+            }
             if (section === 'users') {
                 const menu = page.locator('.admin-action-menu').first();
                 await menu.locator('summary').click();

@@ -26,7 +26,7 @@ async function seedPresentation(page) {
             host: `${id}.example.invalid`, port: 22, username: 'demo', auth_type: 'password',
             favorite: ['web', 'nas'].includes(id), startup_mode: 'none'}));
         ProfileManager.setProfiles(profiles);
-        JumpHostManager.setJumpHosts([{id: 'bastion', name: 'bastion-01'}, {id: 'db-jump', name: 'db-jump'}]);
+        JumpHostManager.setJumpHosts([{id: 'bastion', name: 'bastion-01', host: '192.0.2.1'}, {id: 'db-jump', name: 'db-jump', host: '192.0.2.2'}]);
         profiles.forEach(profile => ConnectionHistory.addConnection(profile.name, 22, 'demo'));
         const original = window.socket.emit.bind(window.socket);
         window.socket.emit = (event, ...args) => {

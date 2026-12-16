@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {login,assertNoExternalRequests,assertRouteGeometry}=require('./helpers');
+const {login,assertNoExternalRequests,assertRouteGeometry,useClassicMap}=require('./helpers');
 
 test.use({viewport:{width:1440,height:900}});
 test.afterEach(async({page})=>assertNoExternalRequests(page));
@@ -60,6 +60,7 @@ test('surface and tool motion have a visible authored duration with an immediate
 
 test('reduced motion keeps selected routes and usable tool panels immediately visible',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
+ await useClassicMap(page);
  await login(page,'e2e_admin',{workspace:false});
  await expect.poll(()=>page.locator('#odTopology .od-edge').count()).toBeGreaterThan(0);
  await expect(page.locator('#overviewHostList .od-host[data-state="unknown"]')).toHaveCount(0);for(const selector of ['#odTopology .od-edge','#odTopology .od-node','#overviewHostList .od-host']) await expect.poll(()=>page.locator(selector).first().evaluate(e=>e.isConnected?getComputedStyle(e).animationName:'detached')).toBe('none');

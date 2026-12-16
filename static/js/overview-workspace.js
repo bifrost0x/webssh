@@ -48,7 +48,7 @@
         const hostList = $('overviewHostList');
         const mode = () => view.dataset.reachability || 'manual';
         const state = {readiness: null, reachability: null, checkedAt: null, readinessAt: null, checking: false, reachError: null,
-            shown: new Map(), scheduled: false, readinessTimer: 0, automaticTimer: 0, routeMap: null, cityMap: null, mapView: 'classic', firstPaint: true, returnKey: null, topologyNarrow: false, stateFilter: null, focusId: null, idFilter: null,
+            shown: new Map(), scheduled: false, readinessTimer: 0, automaticTimer: 0, routeMap: null, cityMap: null, mapView: 'city', firstPaint: true, returnKey: null, topologyNarrow: false, stateFilter: null, focusId: null, idFilter: null,
             dismissed: [], dismissSequence: 0, attention: [], board: null, hostOrder: null};
 
         const profiles = () => win.ProfileManager?.profiles || [];
@@ -391,7 +391,7 @@
         }
         const MAP_VIEW_KEY = 'webssh:overview-map-view';
         function showMapView(value, {save = false} = {}) {
-            state.mapView = value === 'city' ? 'city' : 'classic';
+            state.mapView = value === 'classic' ? 'classic' : 'city';
             view.querySelectorAll('[data-map-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mapView === state.mapView)));
             if (!save) return;
             try { win.localStorage.setItem(MAP_VIEW_KEY, state.mapView); } catch { /* Optional browser preference. */ }
