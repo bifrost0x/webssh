@@ -61,8 +61,9 @@ test('documentation changes are selected per job, never by path filters', () => 
     const scoped = gateSet('REQUIRED').filter(name => !always.has(name) && name !== 'dispatch-integrity');
     assert.ok(scoped.length > 0);
     for (const name of scoped) {
-        // The fonts also wait for lint, so that the browser groups get the runners first.
-        assert.deepEqual(needs(job(tests, name)), name === 'browser-fonts' ? ['dispatch-integrity', 'lint'] : ['dispatch-integrity'], name);
+        // Only the longest jobs start before lint, so that they get the runners first.
+        const first = ['browser-e2e-shards', 'go-slow-tests', 'container-upgrade'].includes(name);
+        assert.deepEqual(needs(job(tests, name)), first ? ['dispatch-integrity'] : ['dispatch-integrity', 'lint'], name);
         assert.equal(job(tests, name).if, FULL_ONLY, name);
     }
     for (const arch of ['amd64', 'arm64']) {

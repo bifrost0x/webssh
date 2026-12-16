@@ -50,10 +50,11 @@ the split packages with its shard and fails if one is in no shard, or if a
 package that is not split has a test that is built only without the race
 detector. `go.yml`
 runs only as `go-gates` of `tests.yml`, once per pull request, push to `main`
-or version tag; `go-cache.yml` saves the Go build caches of the gates and of the
+or version tag, next to the two slowest shards (`go-slow-tests`); `go-cache.yml` saves the Go build caches of the gates and of the
 browser jobs for pushes to `main`. The account runs about 20 jobs at once, and
 the browser groups decide when a run ends: add a short check to a job that is
-shorter than a browser group instead of giving it its own job.
+shorter than a browser group instead of giving it its own job, and let jobs
+that are shorter start after `lint`.
 
 - Lab tests (`-tags lab`) run against the containers of the test lab
   (`tests/lab/up.sh`); `go test -tags lab -run Lab ./cmd/... ./internal/...`.
@@ -369,8 +370,8 @@ contract does not replace the real candidate scans or application runtime checks
 
 The protected PR checks are `all-tests` and `security-scan / image-security`.
 They always report a result. The first requires the complete test job set,
-including the release contract and the Go gates (`go-gates`, which calls
-`.github/workflows/go.yml`; a failed Go job fails `go-gates` and with it
+including the release contract, the slow Go tests and the Go gates (`go-gates`,
+which calls `.github/workflows/go.yml`; a failed Go job fails `go-gates` and with it
 `all-tests`); the second requires both native image scans. Missing, failed or cancelled jobs block their aggregate. Successful older
 runs cannot satisfy a newer revision.
 

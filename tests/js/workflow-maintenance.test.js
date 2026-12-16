@@ -84,9 +84,13 @@ test('the Go cache workflow only builds, with the environment of the Go workflow
         .filter(entry => (entry.uses || '').startsWith('actions/cache/'));
     assert.ok(cacheSteps(go).length > 0);
     const own = definition => ({jobs: {only: definition}});
-    for (const entry of [...cacheSteps(go), ...cacheSteps(own(cache.jobs.save))]) assert.equal(entry.with.key, key);
+    const tests = workflow('tests.yml');
+    const {'go-slow-tests': slow, ...others} = tests.jobs;
+    for (const entry of [...cacheSteps(go), ...cacheSteps(own(slow)), ...cacheSteps(own(cache.jobs.save))]) assert.equal(entry.with.key, key);
+    for (const [name, value] of Object.entries(slow.env)) assert.equal(value, go.env[name], name);
+    assert.deepEqual(steps(slow), steps(go.jobs.test));
     // The browser jobs restore what save-e2e builds.
-    const e2e = [...cacheSteps(workflow('tests.yml')), ...cacheSteps(own(cache.jobs['save-e2e']))];
+    const e2e = [...cacheSteps({jobs: others}), ...cacheSteps(own(cache.jobs['save-e2e']))];
     assert.equal(e2e.length, 4);
     for (const entry of e2e) {
         assert.equal(entry.with.key, e2eKey);
@@ -94,7 +98,7 @@ test('the Go cache workflow only builds, with the environment of the Go workflow
     }
     const saves = definition => cacheSteps(definition).filter(entry => entry.uses.startsWith('actions/cache/save@')).length;
     assert.equal(saves(cache), 2);
-    assert.equal(saves(workflow('tests.yml')), 0);
+    assert.equal(saves(tests), 0);
     assert.equal(saves(go), 0);
 });
 

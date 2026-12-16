@@ -289,8 +289,9 @@ jobs:
           retention-days: 7
 
   # The fonts in the other engines, and the directory sync in Chromium with a
-  # real tmux. Short enough to start after lint: the account runs about 20
-  # jobs at once, and the browser groups decide when the workflow ends.
+  # real tmux. Every job that is shorter than a browser group starts after
+  # lint: the account runs about 20 jobs at once, and the browser groups
+  # decide when the workflow ends.
   browser-fonts:
     needs: [dispatch-integrity, lint]
     if: needs.dispatch-integrity.outputs.mode == 'full'
@@ -481,7 +482,7 @@ jobs:
   # (tests/native/check.sh). Then the promotion of a release image in a
   # local registry.
   native-service:
-    needs: dispatch-integrity
+    needs: [dispatch-integrity, lint]
     if: needs.dispatch-integrity.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -520,19 +521,72 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 scripts/check_release_promotion.py
 
+  # The slowest Go test shards (scripts/go_test_shards.py) take as long as a
+  # browser group, so they start with them; the other Go gates are in go.yml.
+  go-slow-tests:
+    needs: dispatch-integrity
+    if: needs.dispatch-integrity.outputs.mode == 'full'
+    name: go-slow-tests (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - legacy
+          - crash
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
+      # Build and module cache of the Go jobs that restore it.
+      GO_CACHE_PATHS: |
+        ~/.cache/go-build
+        ~/go/pkg/mod
+      GO_CACHE_PREFIX: go-linux-amd64-
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        id: setup-go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Restore Go caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.GO_CACHE_PATHS }}
+          key: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum', 'scripts/go_test_shards.py') }}
+          restore-keys: ${{ env.GO_CACHE_PREFIX }}${{ steps.setup-go.outputs.go-version }}-
+
+      - name: Stage static assets for embedding
+        run: scripts/stage-webassets.sh
+
+      - name: Test shard ${{ matrix.shard }}
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python3 scripts/go_test_shards.py run "$SHARD"
+
   # The Go gates of go.yml (builds, vet, staticcheck, race tests, the
   # security scanners, the go-smb2 fork, network namespace and SSH
   # banner). Their result is the result of this
   # job, so a red Go job fails all-tests.
   go-gates:
-    needs: dispatch-integrity
+    needs: [dispatch-integrity, lint]
     if: needs.dispatch-integrity.outputs.mode == 'full'
     permissions:
       contents: read
     uses: ./.github/workflows/go.yml # zizmor: ignore[self-repository] a job-level call never reads the workspace
 
   all-tests:
-    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, container-upgrade, native-service, go-gates]
+    needs: [dispatch-integrity, lint, browser-e2e-shards, browser-fonts, container-upgrade, native-service, go-slow-tests, go-gates]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
