@@ -208,7 +208,7 @@
             }
         };
 
-        let states = [{spots: [[0, 0]], rects: [rectOf(items[0], [0, 0])], boxes: [labelOf(items[0], [0, 0])], towers: [towerOf(items[0], [0, 0])], signs: [], streets: [], roads: {},
+        let states = [{spots: [[0, 0]], rects: [rectOf(items[0], [0, 0])], boxes: [labelOf(items[0], [0, 0])], towers: [towerOf(items[0], [0, 0])], signs: [], streets: [], roads: {}, hidden: 0,
             box: boxOf(items[0], [0, 0]), base: 0, cost: 0}];
         items.slice(1).forEach((item, offset) => {
             const number = offset + 1;
@@ -244,19 +244,20 @@
                         for (const street of streets) if (street.from !== from && meet(parts[step], street.part, 10)) cost += 30;
                     }
                     const label = item.label ? labelOf(item, spot) : null;
+                    // Labels that stand on something else.
+                    let hidden = state.boxes.filter(other => covers(other, [rect])).length;
                     if (label) {
-                        if (covers(label, rects)) cost += 60;
-                        if (state.boxes.some(other => touch(other, label))) cost += 60;
-                        if (state.towers.some(other => touch(other, label))) cost += 60;
+                        hidden += Number(covers(label, rects)) + Number(state.boxes.some(other => touch(other, label)))
+                            + Number(state.towers.some(other => touch(other, label)));
                     }
-                    if (state.boxes.some(other => covers(other, [rect]))) cost += 60;
+                    cost += 60 * hidden;
                     const tower = towerOf(item, spot);
                     const sign = signOf(item, spot);
                     if (sign.length) state.towers.forEach(other => { cost += 25 * inside(sign, other); });
                     // The name of WebSSH belongs to its own street and may touch a jump host on it.
                     if (tower) cost += 25 * inside(state.signs, tower) + (state.boxes.some((other, at) => at && touch(other, tower)) ? 60 : 0);
                     least = Math.min(least, cost);
-                    next.push({state, spot, rect, box: all, label, tower, sign, points, parts, cost});
+                    next.push({state, spot, rect, hidden: state.hidden + hidden, box: all, label, tower, sign, points, parts, cost});
                 };
                 if (item.below) {
                     below(at, parent, item, offer);
@@ -289,7 +290,7 @@
             // Streets between placed items are measured for the most promising arrangements only.
             const kept = next.slice(0, crossAt[number].length ? beam * 12 : beam).map(entry => {
                 const {state} = entry;
-                const result = {spots: [...state.spots, entry.spot], rects: [...state.rects, entry.rect],
+                const result = {hidden: entry.hidden, spots: [...state.spots, entry.spot], rects: [...state.rects, entry.rect],
                     boxes: entry.label ? [...state.boxes, entry.label] : state.boxes, box: entry.box,
                     towers: entry.tower ? [...state.towers, entry.tower] : state.towers, signs: [...state.signs, ...entry.sign], base: entry.cost - size(entry.box) - away(entry.box, [...state.spots, entry.spot]), cost: entry.cost,
                     streets: [...state.streets, ...entry.parts.map(part => ({from, part}))],
@@ -313,7 +314,7 @@
         const move = shift(best.box, place && project(place[0], place[1]));
         const screen = point => { const [x, y] = project(point[0], point[1]); return {x: x + move[0], y: y + move[1]}; };
         return {
-            cost: best.cost,
+            cost: best.cost, hidden: best.hidden,
             fits: best.base < HARD && best.box[2] - best.box[0] <= width + 1 && best.box[3] - best.box[1] <= height + 1,
             box: [best.box[0] + move[0], best.box[1] + move[1], best.box[2] + move[0], best.box[3] + move[1]],
             spots: new Map(items.map((item, number) => [item.key, screen(best.spots[number])])),
@@ -385,6 +386,7 @@
     function overview(map, names, {width, height, flags}) {
         const shown = plates(map, names);
         let last = null;
+        let best = null;
         for (const scale of [0.5, 0.44, 0.39, 0.35, 0.31, 0.27, 0.23, 0.19]) {
             const hub = Math.max(0.46, Math.min(0.7, scale * 1.4));
             const items = [coreItem(hub), ...map.gates.map(gate => gateItem(gate, hub, names(gate))),
@@ -392,9 +394,14 @@
             const taken = items.reduce((sum, item) => sum + 4 * area(item) * C30, 0);
             if (taken > width * height * 0.5 && scale > 0.19) continue;
             const solved = solve(ordered(map, items), crossLinks(map), {width: width - 12, height: height - 10, gap: 20, beam: 10, lengths: lengthsFor(34, UNIT * scale, shown.length > 6)});
-            if (solved) last = finish('overview', solved, items, shown, {scale, zoomable: true, width, height});
-            if (solved?.fits) return last;
+            if (!solved) continue;
+            last = finish('overview', solved, items, shown, {scale, zoomable: true, width, height});
+            if (!solved.fits) continue;
+            // A little smaller is better than a label on top of something else.
+            if (!solved.hidden) return last;
+            if (!best || solved.hidden < best.hidden) best = {hidden: solved.hidden, result: last};
         }
+        if (best) return best.result;
         // Many areas in a narrow panel: draw for a wider one, so that everything gets a little smaller.
         return width < 560 ? overview(map, names, {width: Math.round(width * 1.15), height, flags}) : last;
     }
