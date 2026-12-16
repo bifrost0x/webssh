@@ -940,6 +940,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.cityLegendContainer": "Contenedor o servidor",
         "overviewWorkspace.cityLegendVm": "Máquina virtual",
         "overviewWorkspace.cityLegendOff": "Apagado",
+        "overviewWorkspace.cityTooMany": "Hay demasiadas áreas o hosts de salto para el plano urbano. Esta es la vista clásica.",
         "overviewWorkspace.cityLegendGate": "Accesible por un jump host",
         "overviewWorkspace.servicesPending": "Los servicios se leen en la próxima conexión.",
         "overviewWorkspace.appsNone": "No se detectaron aplicaciones",

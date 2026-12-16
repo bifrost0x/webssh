@@ -944,6 +944,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.cityLegendContainer": "Container or server",
         "overviewWorkspace.cityLegendVm": "Virtual machine",
         "overviewWorkspace.cityLegendOff": "Switched off",
+        "overviewWorkspace.cityTooMany": "Too many areas or jump hosts for the city map. This is the classic view.",
         "overviewWorkspace.cityLegendGate": "Reached through a jump host",
         "overviewWorkspace.servicesPending": "Services are read on the next connection.",
         "overviewWorkspace.appsNone": "No apps detected",

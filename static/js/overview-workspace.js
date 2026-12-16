@@ -416,13 +416,12 @@
             if (signature === state.topologySignature && holder.firstChild) return;
             state.topologySignature = signature;
             const layout = Model.topology(hosts);
-            if (city) {
-                holder.dataset.mode = 'city';
-                state.cityMap.render(holder, hosts, {jumps, socks, matching, width: cityWidth(width)});
+            if (city) holder.dataset.mode = 'city';
+            if (!city) state.cityMap?.hide();
+            else if (state.cityMap.render(holder, hosts, {jumps, socks, matching, width: cityWidth(width)})) {
                 finishTopology(holder, hosts, layout);
                 return;
             }
-            state.cityMap?.hide();
             if (narrow) {
                 renderRouteList(holder, layout);
                 finishTopology(holder, hosts, layout);

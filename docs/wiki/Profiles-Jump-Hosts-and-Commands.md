@@ -204,6 +204,9 @@ reached; the choice is kept in the browser.
   **Connect** when it is a running container.
 - When the names of all servers no longer fit, the map shows areas. A click on
   an area opens it, a click on the empty ground or **Escape** leads back.
+- With more than four jump hosts or proxies that have servers of their own, or
+  with more areas than the panel has room for, the classic view stays and a line
+  below it says so.
 
 A saved host and a machine of a Proxmox host are one server on the map when
 they share a network card. When a card is not known on both sides, the fixed

@@ -939,6 +939,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.cityLegendContainer": "容器或服务器",
         "overviewWorkspace.cityLegendVm": "虚拟机",
         "overviewWorkspace.cityLegendOff": "已关闭",
+        "overviewWorkspace.cityTooMany": "区域或跳板机过多，无法显示城市地图。当前为经典视图。",
         "overviewWorkspace.cityLegendGate": "通过跳板机访问",
         "overviewWorkspace.servicesPending": "下次连接时读取服务。",
         "overviewWorkspace.appsNone": "未检测到应用",

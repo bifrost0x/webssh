@@ -408,6 +408,7 @@
             const before = view.drawn;
             view.drawn = Layout.layout(map, {width: view.width, focus: view.focus, names: labelOf,
                 flags: district => district.targets.some(target => ['bad', 'live'].includes(target.state))});
+            if (!view.drawn) return false;
             view.drawn.focus = view.drawn.mode === 'open' ? view.focus : null;
             const keys = drawn => [...drawn.places.keys()].sort().join();
             const same = before && !jump && view.canvas?.isConnected && keys(before) === keys(view.drawn) && Object.keys(before.roads).sort().join() === Object.keys(view.drawn.roads).sort().join();
@@ -434,6 +435,7 @@
             }
             tabs();
             mark();
+            return true;
         }
         /** The jump host route of a server is always drawn up to its house. */
         function detourPaths(plate, target, at) {
@@ -610,7 +612,7 @@
         info.addEventListener('keydown', onKey);
 
         return {
-            /** Draws the hosts; an opened district and a selected server stay. */
+            /** Draws the hosts; an opened district and a selected server stay. False when there are too many areas for a map. */
             render(holder, hosts, {jumps, socks, matching, width}) {
                 if (view.holder !== holder) {
                     view.holder = holder;
@@ -624,7 +626,12 @@
                 view.traced = null;
                 if (!view.targets.has(view.selected)) view.selected = null;
                 delete info.dataset.shown;
-                place({jump: true});
+                if (place({jump: true})) return true;
+                this.hide();
+                info.dataset.filled = 'false';
+                info.replaceChildren(node('p', 'od-city-hint', tw('cityTooMany', 'Too many areas or jump hosts for the city map. This is the classic view.')));
+                info.hidden = false;
+                return false;
             },
             hide() {
                 win.cancelAnimationFrame(view.frame);

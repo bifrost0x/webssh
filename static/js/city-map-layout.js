@@ -19,6 +19,11 @@
     const UNIT = 60;
     // Below this scale two neighbouring names no longer fit side by side.
     const READABLE = 0.8;
+    // WebSSH has four sides for jump hosts. Arrangements that take more attempts than
+    // this keep the page waiting for a drawing that is too small to read.
+    const GATES = 4;
+    const DISTRICTS = 12;
+    const ATTEMPTS = 16;
     const HEIGHT = 490;
     const project = (x, y, z = 0) => [(x - y) * C30, (x + y) / 2 - z];
     const ground = (x, y) => [(x / C30 + 2 * y) / 2, (2 * y - x / C30) / 2];
@@ -314,7 +319,7 @@
         const move = shift(best.box, place && project(place[0], place[1]));
         const screen = point => { const [x, y] = project(point[0], point[1]); return {x: x + move[0], y: y + move[1]}; };
         return {
-            cost: best.cost, hidden: best.hidden,
+            hidden: best.hidden,
             fits: best.base < HARD && best.box[2] - best.box[0] <= width + 1 && best.box[3] - best.box[1] <= height + 1,
             box: [best.box[0] + move[0], best.box[1] + move[1], best.box[2] + move[0], best.box[3] + move[1]],
             spots: new Map(items.map((item, number) => [item.key, screen(best.spots[number])])),
@@ -337,7 +342,7 @@
     const area = item => item.hw * item.hd;
 
     /** Parents before children, large platforms first. `first` and what it needs lead. */
-    function ordered(map, items, first = null) {
+    function ordered(items, first = null) {
         const byKey = new Map(items.map(item => [item.key, item]));
         const result = [byKey.get('core')];
         const add = item => {
@@ -377,15 +382,15 @@
                 ...shown.map(plate => plateItem(plate.key, map.parents.get(plate.key), plate, scale))];
             const taken = items.reduce((sum, item) => sum + 4 * area(item) * C30, 0);
             if (taken > width * height * 0.62 || items.some(item => (item.hw + item.hd) * 2 * C30 > width)) continue;
-            const solved = solve(ordered(map, items), crossLinks(map), {width: width - 16, height: height - 12, gap: 34 * scale, lengths: lengthsFor(52 * scale, UNIT * scale)});
+            const solved = solve(ordered(items), crossLinks(map), {width: width - 16, height: height - 12, gap: 34 * scale, lengths: lengthsFor(52 * scale, UNIT * scale)});
             if (solved?.fits) return finish('whole', solved, items, shown, {scale, zoomable: false});
         }
         return null;
     }
 
-    function overview(map, names, {width, height, flags}) {
+    function overview(map, names, {width, height, flags, attempts = ATTEMPTS}) {
         const shown = plates(map, names);
-        let last = null;
+        let left = attempts;
         let best = null;
         for (const scale of [0.5, 0.44, 0.39, 0.35, 0.31, 0.27, 0.23, 0.19]) {
             const hub = Math.max(0.46, Math.min(0.7, scale * 1.4));
@@ -393,17 +398,18 @@
                 ...shown.map(plate => plateItem(plate.key, map.parents.get(plate.key), plate, scale, {label: textWidth(names(plate.district)), flag: flags(plate.district), ports: 3}))];
             const taken = items.reduce((sum, item) => sum + 4 * area(item) * C30, 0);
             if (taken > width * height * 0.5 && scale > 0.19) continue;
-            const solved = solve(ordered(map, items), crossLinks(map), {width: width - 12, height: height - 10, gap: 20, beam: 10, lengths: lengthsFor(34, UNIT * scale, shown.length > 6)});
-            if (!solved) continue;
-            last = finish('overview', solved, items, shown, {scale, zoomable: true, width, height});
-            if (!solved.fits) continue;
+            if (!left) break;
+            left -= 1;
+            const solved = solve(ordered(items), crossLinks(map), {width: width - 12, height: height - 10, gap: 20, beam: 10, lengths: lengthsFor(34, UNIT * scale, shown.length > 6)});
+            if (!solved?.fits) continue;
+            const result = finish('overview', solved, items, shown, {scale, zoomable: true, width, height});
             // A little smaller is better than a label on top of something else.
-            if (!solved.hidden) return last;
-            if (!best || solved.hidden < best.hidden) best = {hidden: solved.hidden, result: last};
+            if (!solved.hidden) return result;
+            if (!best || solved.hidden < best.hidden) best = {hidden: solved.hidden, result};
         }
         if (best) return best.result;
         // Many areas in a narrow panel: draw for a wider one, so that everything gets a little smaller.
-        return width < 560 ? overview(map, names, {width: Math.round(width * 1.15), height, flags}) : last;
+        return width < 560 && left ? overview(map, names, {width: Math.round(width * 1.15), height, flags, attempts: left}) : null;
     }
 
     /** The chosen platform grows where it stands, everything else makes room and keeps its direction. */
@@ -429,7 +435,7 @@
                         : plateItem(plate.key, map.parents.get(plate.key), plate, Math.min(small, home.scale), {label: textWidth(names(plate.district)), flag: flags(plate.district), ports: 3})))];
                 const taken = items.reduce((total, item) => total + 4 * area(item) * C30, 0);
                 if (taken > width * height * 0.62) continue;
-                const solved = solve(ordered(map, items, focus), crossLinks(map), {width: width - 12, height: height - 10, gap: 20, beam: 10, prefer,
+                const solved = solve(ordered(items, focus), crossLinks(map), {width: width - 12, height: height - 10, gap: 20, beam: 10, prefer,
                     home: {key: focus, x: at.x, y: at.y}, lengths: lengthsFor(34, UNIT * Math.min(small, home.scale), many), crowd: 0});
                 if (solved?.fits) return finish('open', solved, items, shown, {scale, zoomable: true});
                 if (home.scale <= small) break;
@@ -466,12 +472,13 @@
         const hub = width < 560 ? 0.66 : 0.8;
         const items = [coreItem(hub), ...[...gates.values()].map(gate => gateItem(gate, hub, names(gate))),
             ...shown.map((plate, part) => plateItem(plate.key, part ? shown[part - 1].key : primary.from, plate, scale, {ports: 4, below: part > 0}))];
-        const solved = solve(ordered(map, items), links.filter(link => !link.primary).map(link => ({...link, key: `${link.from}>${link.to}`})),
+        const solved = solve(ordered(items), links.filter(link => !link.primary).map(link => ({...link, key: `${link.from}>${link.to}`})),
             {width: width - 8, height: 100000, gap: 16, beam: 12, crowd: 0,
                 // WebSSH at the top, the platforms below it.
                 prefer: Object.fromEntries(shown.map(plate => [plate.key, [0, 1]])), lengths: lengthsFor(30, UNIT * scale)});
         // Two jump hosts side by side may need more than a narrow panel has.
         if (!solved?.fits && width < 560) return stacked(map, names, {width: Math.round(width * 1.12), focus, zoomable});
+        if (!solved?.fits) return null;
         // Streets keep the names the rest of the map knows them by.
         const roads = {};
         links.forEach(link => { roads[link.key] = solved.roads[`${link.from}>${link.to}`]; });
@@ -486,13 +493,15 @@
     /**
      * The drawing for a panel of this width. `focus` is the opened district,
      * `names(gateOrDistrict)` the text of its label, `flags(district)` whether
-     * labels of single servers stand above it while it is small.
+     * labels of single servers stand above it while it is small. Null when there
+     * are too many areas or jump hosts for a map.
      */
     function layout(map, {width, focus = null, names = item => item.name || item.key, flags = () => false} = {}) {
         const height = width < 560 ? Math.min(HEIGHT, Math.max(380, Math.round(width * 1.25))) : HEIGHT;
         const options = {width, height, names, flags};
         let home = null;
         const trim = result => {
+            if (!result) return null;
             // Only the height of the overview stays fixed, it must not jump when a district opens.
             if (result.mode === 'overview' || result.mode === 'open') return {...result, width: home.width, height: home.height};
             const top = result.box[1] - 8;
@@ -501,15 +510,16 @@
                 places: new Map([...result.places].map(([key, place]) => [key, move(place)])),
                 roads: Object.fromEntries(Object.entries(result.roads).map(([key, points]) => [key, points.map(move)]))};
         };
+        if (map.gates.length > GATES || map.districts.length > DISTRICTS) return null;
         const all = whole(map, names, options);
         if (all) return trim(all);
         if (map.districts.length === 1) return trim(stacked(map, names, {width, focus: map.districts[0].key, zoomable: false}));
         // Opening a district starts from the overview, which stays the same for one map.
         if (map.home?.width !== width) map.home = {width, result: overview(map, names, options)};
         home = map.home.result;
-        if (!map.districts.some(district => district.key === focus)) return trim(home);
+        if (!home || !map.districts.some(district => district.key === focus)) return trim(home);
         // Beside a platform with readable names there is no room for the others in a narrow panel.
-        return trim(width >= 560 && opened(map, names, {...options, focus, home}) || stacked(map, names, {width, focus, zoomable: true}));
+        return trim(width >= 560 && opened(map, names, {...options, focus, home}) || stacked(map, names, {width, focus, zoomable: true}) || home);
     }
 
     /**

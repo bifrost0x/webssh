@@ -944,6 +944,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.cityLegendContainer": "Container oder Server",
         "overviewWorkspace.cityLegendVm": "Virtuelle Maschine",
         "overviewWorkspace.cityLegendOff": "Ausgeschaltet",
+        "overviewWorkspace.cityTooMany": "Zu viele Bereiche oder Jump-Hosts für den Stadtplan. Das ist die klassische Ansicht.",
         "overviewWorkspace.cityLegendGate": "Über Jump-Host erreichbar",
         "overviewWorkspace.servicesPending": "Dienste werden bei der nächsten Verbindung gelesen.",
         "overviewWorkspace.appsNone": "Keine Apps erkannt",

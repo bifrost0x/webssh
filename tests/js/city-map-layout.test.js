@@ -91,6 +91,26 @@ for (const [label, environment] of Object.entries(CASES)) {
     });
 }
 
+test('an environment with too many jump hosts or areas has no map', () => {
+    const gates = count => ({profiles: Array.from({length: count}, (_, index) => own(2, `behind-${index}`, {jump_host_id: `j${index}`})).flat(),
+        jumps: Array.from({length: count}, (_, index) => gate(`j${index}`))});
+    const nodes = count => ({profiles: Array.from({length: count}, (_, index) => pve(`node-${index}`, 6))});
+    for (const width of [300, 320, 440, 720, 860, 1080]) {
+        const most = cityOf(gates(4));
+        assertSound(Layout.layout(most, {width, names}), most, `four jump hosts ${width}`);
+        assert.equal(Layout.layout(cityOf(gates(5)), {width, names}), null);
+        assert.equal(Layout.layout(cityOf(nodes(13)), {width, names}), null);
+        for (const count of [7, 8, 9, 10, 11, 12]) {
+            const map = cityOf(nodes(count));
+            [null, map.districts[0].key].forEach(focus => {
+                const drawing = Layout.layout(map, {width, names, focus});
+                assert.ok(drawing || count > 8, `${count} Proxmox hosts have no map at ${width}`);
+                if (drawing) assertSound(drawing, map, `${count} Proxmox hosts ${width}`);
+            });
+        }
+    }
+});
+
 test('an opened district stays where it was clicked and the others keep their direction', () => {
     const map = cityOf(CASES['fifty-five']);
     const all = Layout.layout(map, {width: 860, names});

@@ -120,6 +120,19 @@ test('many servers become areas; one opens by a click and the ground leads back'
     await expect(info(page)).toHaveAttribute('data-filled', 'false');
 });
 
+test('an environment that is too large for a map shows the classic drawing and says so', async ({page}) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await openCity(page, Array.from({length: 14}, (_, index) => proxmox(`node-${index}`, [])), {city: false});
+    await page.getByRole('button', {name: 'City map'}).click();
+    await expect(info(page)).toContainText('Too many areas or jump hosts for the city map');
+    await expect(page.locator('.od-topology-svg')).toBeVisible();
+    await page.getByRole('button', {name: 'Classic'}).click();
+    await expect(info(page)).toBeHidden();
+    await expect(page.locator('.od-topology-svg')).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
 test('areas work with the keyboard', async ({page}) => {
     await openCity(page, LARGE);
     await area(page, /^node-1/).focus();

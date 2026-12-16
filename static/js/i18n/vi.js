@@ -939,6 +939,7 @@ window.i18n.registerLocales({
         "overviewWorkspace.cityLegendContainer": "Container hoặc máy chủ",
         "overviewWorkspace.cityLegendVm": "Máy ảo",
         "overviewWorkspace.cityLegendOff": "Đã tắt",
+        "overviewWorkspace.cityTooMany": "Có quá nhiều khu vực hoặc máy chủ trung chuyển cho bản đồ thành phố. Đây là chế độ xem cổ điển.",
         "overviewWorkspace.cityLegendGate": "Truy cập qua jump host",
         "overviewWorkspace.servicesPending": "Dịch vụ sẽ được đọc ở lần kết nối tiếp theo.",
         "overviewWorkspace.appsNone": "Không phát hiện ứng dụng",
