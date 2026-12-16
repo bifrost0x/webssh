@@ -133,7 +133,12 @@ test('pull requests are scanned and only tested candidates are published', () =>
     const candidate = job(publish, 'build-candidate');
     assert.deepEqual(needs(candidate), []);
     const publisher = job(publish, 'build-and-push');
-    assert.deepEqual(needs(publisher), ['release-tests', 'build-candidate']);
+    assert.deepEqual(needs(publisher), ['release-tests', 'assemble-candidate']);
+    const assembler = job(publish, 'assemble-candidate');
+    assert.deepEqual(needs(assembler), ['build-candidate']);
+    assert.equal(assembler.if, NOT_A_PULL_REQUEST);
+    assert.deepEqual(assembler.permissions, {contents: 'read', packages: 'write'});
+    assert.equal(scripts(assembler).includes('release_image.py promote'), false);
     assert.equal(publisher.if, NOT_A_PULL_REQUEST);
     assert.equal(stepsUsing(publisher, 'docker/build-push-action').length, 0);
     assert.equal(workflowText('docker-publish.yml').includes('continue-on-error:'), false);
@@ -204,11 +209,19 @@ test('the publication queues releases, attests both indexes and then promotes', 
     })));
     for (const attestation of attestations) assert.ok(names.indexOf(attestation.name) < promoteAt);
 
-    const assemble = step(publisher, 'Assemble and validate complete candidate indexes');
+    const assembler = job(publish, 'assemble-candidate');
+    const assemble = step(assembler, 'Assemble and validate complete candidate indexes');
     assert.ok(assemble.run.includes('python scripts/release_image.py assemble'));
     assert.ok(assemble.run.includes('assemble --variant debug'));
     assert.ok(assemble.run.includes('candidates/arm64/image-candidate-debug.json'));
-    assert.ok(names.indexOf(assemble.name) < promoteAt);
+    // The publisher uses exactly the digests of the assembled indexes.
+    assert.deepEqual(assembler.outputs, {
+        image: `\${{ steps.${assemble.id}.outputs.image }}`, debug: `\${{ steps.${assemble.id}.outputs.debug }}`,
+    });
+    assert.deepEqual(publisher.env, {
+        IMAGE_DIGEST: '${{ needs.assemble-candidate.outputs.image }}',
+        DEBUG_DIGEST: '${{ needs.assemble-candidate.outputs.debug }}',
+    });
 
     const promote = step(publisher, 'Promote the verified index without rebuilding');
     assert.equal(promote.env.DEBUG_TAGS, '${{ steps.meta-debug.outputs.tags }}');

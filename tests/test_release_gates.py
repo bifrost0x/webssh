@@ -43,7 +43,7 @@ class ReleaseGatesTest(ToolTestCase):
 
     def test_omitted_gate_is_not_treated_as_success(self):
         results = successful()
-        results.pop('browser-e2e')
+        results.pop('browser-fonts')
         with self.assertRaisesRegex(ValueError, 'every required gate'):
             validate_gates(results)
 

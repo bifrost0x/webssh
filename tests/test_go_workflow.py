@@ -98,7 +98,7 @@ class GoWorkflowTest(ToolTestCase):
         job = _job('test')
         matrix = re.search(r'\n        shard:\n((?:          - [\w-]+\n)+)', job)
         assert matrix, 'the test job needs a matrix of shards'
-        assert re.findall(r'- ([\w-]+)', matrix.group(1)) == list(shards.SHARDS)
+        assert re.findall(r'- ([\w-]+)', matrix.group(1)) == [name for name in shards.SHARDS if name != 'realtime-load']
         assert 'fail-fast: false' in job
         assert 'python3 scripts/go_test_shards.py run "$SHARD"' in job
         # A skipped or tolerated job would leave go-gates, and with it
@@ -106,9 +106,16 @@ class GoWorkflowTest(ToolTestCase):
         assert '\n    if:' not in job and 'continue-on-error' not in job
 
     def test_the_checks_job_proves_the_coverage_and_no_job_tests_outside_the_shards(self):
-        assert 'python3 scripts/go_test_shards.py check' in _job('checks')
+        checks = _job('checks')
+        assert 'python3 scripts/go_test_shards.py check' in checks
+        # The load test is the one shard outside the matrix.
+        assert 'python3 scripts/go_test_shards.py run realtime-load' in checks
+        # -c only builds the bind mount tests, which then run as root; the SMB
+        # fork is a module of its own.
         for name in ('checks', 'security', 'test'):
-            assert 'go test' not in _job(name), name
+            for line in _job(name).splitlines():
+                if 'go test' in line:
+                    assert 'go test -c ' in line or line.strip() == 'run: go test -race -count=1 ./...', line
 
     def test_a_complete_plan_has_no_problems(self):
         assert shards.coverage_problems(*_complete()) == []

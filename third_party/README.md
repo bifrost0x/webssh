@@ -87,7 +87,7 @@ decode, but `Encode` refuses them (seed in `security/testdata`).
 
 ### Checks
 
-CI job `smb-fork` in `.github/workflows/go.yml` runs in `go-smb2`:
+CI job `security` in `.github/workflows/go.yml` runs in `go-smb2`:
 `go mod tidy -diff`, `go mod verify`, gofmt, `go vet`, staticcheck,
 govulncheck for linux/amd64 and linux/arm64, gosec and `go test -race ./...`. The fork's integration tests need a
 `client_conf.json` (path in `SMB2_CLIENT_CONFIG`) with real servers and
@@ -131,5 +131,5 @@ release and on every rebase:
    targets, one commit each, and regenerate
    `patches/go-smb2-require-encryption.patch` from the
    patch commit.
-4. Run the `smb-fork` checks, the architecture tests and the lab tests, and
+4. Run the SMB fork checks, the architecture tests and the lab tests, and
    update the table above, the base in this file and the vulnerability list.

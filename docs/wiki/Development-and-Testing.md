@@ -39,7 +39,8 @@ they take most of the test time. Argon2 stays instrumented because it starts
 goroutines. `internal/migrate/legacy` and `cmd/webssh` are split by test, and
 their SIGKILL crash tests and the memory test run without the race detector.
 The realtime load test (`TestLoad`, 500 sessions) is built only without the
-race detector and runs alone in the shard `realtime-load`; locally,
+race detector and runs alone as the shard `realtime-load`, a step of the job
+`checks`; locally,
 `go test -count=1 -run '^TestLoad$' ./internal/realtime`. The exhaustive IDNA
 comparisons with the Python digests skip themselves under the race detector
 and run without it in the shard `packages`. The e2e build runs the tests that
@@ -49,7 +50,10 @@ the split packages with its shard and fails if one is in no shard, or if a
 package that is not split has a test that is built only without the race
 detector. `go.yml`
 runs only as `go-gates` of `tests.yml`, once per pull request, push to `main`
-or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
+or version tag; `go-cache.yml` saves the Go build caches of the gates and of the
+browser jobs for pushes to `main`. The account runs about 20 jobs at once, and
+the browser groups decide when a run ends: add a short check to a job that is
+shorter than a browser group instead of giving it its own job.
 
 - Lab tests (`-tags lab`) run against the containers of the test lab
   (`tests/lab/up.sh`); `go test -tags lab -run Lab ./cmd/... ./internal/...`.
@@ -69,7 +73,7 @@ or version tag; `go-cache.yml` saves the Go build cache for pushes to `main`.
     `node scripts/run-e2e-ci-parallel.js --group=1/1 --lanes=4`
     (more lanes on machines with more cores; every lane runs its own
     backend and browser);
-  - CI runs the same runner in six groups, `--group=1/6` to `--group=6/6`.
+  - CI runs the same runner in eight groups, `--group=1/8` to `--group=8/8`.
 - `go run -tags devfs ./cmd/webssh serve` serves `static/` directly while
   working on the frontend.
 
@@ -165,21 +169,21 @@ npm run test:e2e:smoke
 Playwright starts the seeded Go test backend (build tag `e2e`) for every run;
 [tests/e2e/README.md](https://github.com/bifrost0x/webssh/blob/main/tests/e2e/README.md)
 describes the backend contract, the seed and the variables.
-CI uses six runner groups with four
+CI uses eight runner groups with four
 isolated WebSSH servers per group. Each server keeps one worker and receives one of
-24 disjoint partitions, assigned by recorded duration:
+32 disjoint partitions, assigned by recorded duration:
 
 ```bash
-node scripts/run-e2e-ci-parallel.js --group=1/6 --lanes=4
-# Repeat groups 2/6 through 6/6 for the complete CI browser gate.
+node scripts/run-e2e-ci-parallel.js --group=1/8 --lanes=4
+# Repeat groups 2/8 through 8/8 for the complete CI browser gate.
 # Individual partitions can still be reproduced directly:
-npm run test:e2e:ci -- --shard=1/24
+npm run test:e2e:ci -- --shard=1/32
 ```
 
 The runner discovers the current suite before partitioning it. Every discovered
 test belongs to exactly one shard; new tests receive a fallback weight. Test
 identity is based on file and full title, so moving source lines does not change
-assignment. Groups interleave the 24 partitions so the heaviest terminal-load
+assignment. Groups interleave the 32 partitions so the heaviest terminal-load
 cases run on different runners. Shared account and session fixtures require one
 worker per server; increasing workers without isolating that state can invalidate
 results. The group
@@ -190,7 +194,8 @@ reduced only in the explicit isolated test process; application hashing is uncha
 The parallel launcher supports Linux and Windows. On other platforms, use the
 individual sequential partition command above.
 Firefox and WebKit font regressions run in parallel on separate ports in one
-mandatory job; both process results must succeed.
+mandatory job; both process results must succeed. The same job checks the
+directory sync in Chromium against a real tmux.
 The two 20-terminal transport-load cases reserve their runner before its other
 cases start. Their partitions are calculated from the current discovery and
 weights. Only those cases run exclusively; all four lanes then run their remaining
@@ -199,8 +204,7 @@ remaining cases still run even when one fails.
 Font tests use Ubuntu hosted runners with the locked Playwright browsers. Both
 browser runtimes must pass their installation and launch checks.
 
-The `browser-e2e` and `all-tests` aggregate checks require every partition and
-both font browsers.
+The aggregate check `all-tests` requires every partition and both font browsers.
 Chromium installs the headless shell used by these tests and must pass a real launch probe; missing
 system libraries trigger dependency installation and a second mandatory probe.
 Firefox and WebKit also probe their installed runtime before requesting system
@@ -323,10 +327,12 @@ Retrying failed jobs can reuse a successful platform from an earlier attempt of
 the same run; a successfully rebuilt platform replaces its own handoff. Different
 runs, revisions, future attempts and mismatched registry evidence are rejected.
 
-The publication job waits for both platform jobs and the full test gate. It
-rechecks the immutable candidates and assembles their complete manifest
-descriptors, including attestations, under a run-specific `candidate-*` tag.
-Only the validated combined index is copied to the existing branch/version tags
+Once both platform jobs succeed, the job `assemble-candidate` rechecks the
+immutable candidates and assembles their complete manifest descriptors,
+including attestations, under a run-specific `candidate-*` tag. It runs beside
+the tests, so such a tag alone says nothing about them. The publication job
+waits for it and for the full test gate, and checks the index again. Only the
+validated combined index is copied to the existing branch/version tags
 (`main`, `latest`, or the version and major.minor series). Every destination tag
 must resolve to that original index digest. Promotion never rebuilds the image.
 Before the first tag is written, the job attests the build provenance of the
