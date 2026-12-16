@@ -105,7 +105,7 @@ class PublicProductSurfaceTest(ToolTestCase):
             assert obsolete_label not in text
 
     def test_packaged_pages_have_reachable_legal_links_and_local_assets(self):
-        for page_name in ['index.html', 'features.html', 'demo.html', 'self-hosting.html', 'security.html', 'impressum.html', 'privacy.html']:
+        for page_name in packager().PUBLIC_PAGES:
             with self.subTest(page_name=page_name):
                 built_site = build_site(self.tmp_path())
                 path = built_site / page_name

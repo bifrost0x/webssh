@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="WebSSH is available in Community Applications on Unraid. Install it from the Apps tab and manage your other servers over SSH and SFTP in the browser.">
+  <meta name="theme-color" content="#06090a">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="canonical" href="https://getwebssh.com/unraid.html">
+  <link rel="icon" href="assets/webssh-logo.svg?v=ea37287795a8" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=6ef04b8c2385">
+  <script src="app.js" defer></script>
+  <title>Web SSH client for Unraid - Install WebSSH from Apps</title>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="WebSSH home"><img src="assets/webssh-logo.svg?v=ea37287795a8" width="40" height="40" alt="WebSSH"><span class="brand-tagline">Your shell. Your rules.</span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-navigation" data-nav-toggle><span class="icon" aria-hidden="true">menu</span><span class="sr-only">Toggle navigation</span></button>
+      <nav class="site-nav" id="site-navigation" aria-label="Main navigation" data-navigation><a href="features.html">Features</a><a href="demo.html?v=65d3b1800f82">Demo</a><a href="self-hosting.html">Self-hosting</a><a href="security.html">Security</a><a href="./#quick-start">Quick start</a><a class="nav-source" href="https://github.com/bifrost0x/webssh"><span class="icon" aria-hidden="true">code</span> GitHub</a></nav>
+    </div>
+  </header>
+<main class="shell guide-page" id="main-content">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Unraid</span></nav>
+
+<div class="guide-heading"><p class="eyebrow">WebSSH on Unraid</p><h1>Install WebSSH on Unraid</h1><p class="guide-lead">WebSSH is in Community Applications, so you can have SSH terminals and a proper file manager for all your other machines running on your Unraid server within a few minutes. Accounts, keys and settings stay in your own appdata share.</p></div>
+<nav class="page-toc" aria-label="On this page"><a href="#install">Installation</a><a href="#settings">Good to know</a><a href="#private">Access from outside</a></nav>
+<section class="guide-section" id="install"><h2>From the Apps tab to your first terminal</h2><ol class="steps"><li>Search for WebSSH in the Apps tab and install it. The template is set up for a home network, so you can usually leave the settings as they are unless port 5000 is already taken.</li><li>Open the WebUI through the IP address of your server, for example <code>http://192.168.1.10:5000</code>. A name like <code>tower.local</code> won't work for the first account unless you add it to <code>ALLOWED_HOSTS</code>.</li><li>Create your account straight away, because the first one becomes the administrator and registration closes after that.</li><li>Add a server by its address, or enter your network range under Find hosts and let WebSSH look for machines with SSH.</li></ol><p class="source-link"><a href="https://github.com/bifrost0x/webssh/wiki/Install-on-Unraid">Unraid guide with all settings</a> · <a href="https://github.com/bifrost0x/webssh/wiki/SSH-Connections-and-Host-Keys">Adding SSH hosts</a></p></section>
+<section class="guide-section" id="settings"><h2>Good to know about the template</h2><p>The container runs as <code>nobody:users</code> like most Unraid apps, and never as root. That is what the entries under Extra Parameters are for, so please leave them in place. Your data ends up in <code>/mnt/user/appdata/webssh</code>.</p><p>That folder contains your encrypted SSH keys together with the secret that unlocks them. Avoid mapping the whole appdata share into other containers, and encrypt the backups you keep elsewhere.</p><p>Out of the box WebSSH uses plain HTTP and asks for an SSH password each time you connect with one. Once it sits behind a reverse proxy with HTTPS, you can save passwords and schedule commands across several servers, after enabling both as administrator.</p></section>
+<section class="guide-section" id="private"><h2>Access from outside your network</h2><p>A VPN such as WireGuard or Tailscale is the simplest way to use WebSSH on the road, and it works with the template as it is. Please don't forward the port on your router. If you do want a public address, the <a href="https://github.com/bifrost0x/webssh/wiki/Production-Deployment">production guide</a> walks you through HTTPS and the stricter settings that belong with it.</p></section>
+<div class="guide-next"><div><h2>Still deciding between a few tools?</h2><p>We compared WebSSH with Termix, Nexterm, Guacamole and Sshwifty, including the cases where one of them is the better pick.</p></div><a class="button button-primary" href="compare.html">Read the comparison <span aria-hidden="true">→</span></a></div>
+
+</main>
+  <footer class="site-footer">
+    <div class="shell footer-main"><a class="brand" href="./" aria-label="WebSSH home"><img src="assets/webssh-logo.svg?v=ea37287795a8" width="40" height="40" alt="WebSSH"><span class="brand-tagline">Your shell. Your rules.</span></a><nav class="footer-links" aria-label="Project links"><a href="https://github.com/bifrost0x/webssh">GitHub</a><a href="https://github.com/bifrost0x/webssh/wiki">Documentation</a><a href="https://github.com/bifrost0x/webssh/releases">Releases</a><a href="compare.html">Compare</a></nav><a class="contact-link" href="mailto:hi@getwebssh.com"><span class="icon" aria-hidden="true">mail_outline</span>hi@getwebssh.com</a></div>
+    <div class="shell footer-legal"><span>A private, open-source project by Marcel Graewer.</span><nav aria-label="Legal information"><a href="impressum.html">Legal notice</a><a href="privacy.html">Privacy notice</a></nav></div>
+  </footer>
+</body>
+</html>

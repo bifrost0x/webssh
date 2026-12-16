@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How WebSSH compares with Termix, Nexterm, Apache Guacamole and Sshwifty for SSH and SFTP in the browser, from memory use to sign-in and file handling.">
+  <meta name="theme-color" content="#06090a">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="canonical" href="https://getwebssh.com/compare.html">
+  <link rel="icon" href="assets/webssh-logo.svg?v=ea37287795a8" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=6ef04b8c2385">
+  <script src="app.js" defer></script>
+  <title>WebSSH vs Termix, Nexterm, Guacamole and Sshwifty</title>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="WebSSH home"><img src="assets/webssh-logo.svg?v=ea37287795a8" width="40" height="40" alt="WebSSH"><span class="brand-tagline">Your shell. Your rules.</span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-navigation" data-nav-toggle><span class="icon" aria-hidden="true">menu</span><span class="sr-only">Toggle navigation</span></button>
+      <nav class="site-nav" id="site-navigation" aria-label="Main navigation" data-navigation><a href="features.html">Features</a><a href="demo.html?v=65d3b1800f82">Demo</a><a href="self-hosting.html">Self-hosting</a><a href="security.html">Security</a><a href="./#quick-start">Quick start</a><a class="nav-source" href="https://github.com/bifrost0x/webssh"><span class="icon" aria-hidden="true">code</span> GitHub</a></nav>
+    </div>
+  </header>
+<main class="shell guide-page" id="main-content">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Compare</span></nav>
+
+<div class="guide-heading"><p class="eyebrow">Self-hosted web SSH clients</p><h1>WebSSH compared with Termix, Nexterm, Guacamole and Sshwifty</h1><p class="guide-lead">There are several good ways to reach your servers from a browser. WebSSH is the one to look at if you spend your time in a shell and moving files around, and would rather not run a complete server management suite to do that.</p></div>
+<nav class="page-toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#webssh">What WebSSH does well</a><a href="#others">When to use something else</a><a href="#sources">Sources</a></nav>
+<section class="guide-section" id="overview"><h2>The five projects at a glance</h2><p>We maintain WebSSH, so this is hardly a neutral page. The table sticks to what each project documented in mid-December 2026, and the sources are linked further down if you want to check it.</p>
+<div class="table-scroll" role="region" aria-label="Comparison table" tabindex="0"><table>
+<thead><tr><td></td><th scope="col">WebSSH</th><th scope="col">Termix</th><th scope="col">Nexterm</th><th scope="col">Guacamole</th><th scope="col">Sshwifty</th></tr></thead>
+<tbody>
+<tr><th scope="row">Focus</th><td>SSH and file work</td><td>Server management built on plugins</td><td>Server management</td><td>Remote desktop gateway</td><td>Plain terminal</td></tr>
+<tr><th scope="row">Connections</th><td>SSH</td><td>SSH, RDP, VNC, Telnet and more</td><td>SSH, RDP, VNC</td><td>RDP, VNC, SSH, Telnet, Kubernetes</td><td>SSH, Telnet</td></tr>
+<tr><th scope="row">Files</th><td>SFTP, SMB, directories of the WebSSH server</td><td>SFTP, FTP, WebDAV, SMB</td><td>SFTP</td><td>SFTP, virtual drive for RDP</td><td>Not documented</td></tr>
+<tr><th scope="row">Sign-in</th><td>Accounts with passkeys, TOTP, OIDC, GitHub App, LDAP</td><td>Accounts with passkeys, TOTP, OIDC, LDAP</td><td>Accounts with two-factor and OIDC</td><td>Accounts with TOTP, Duo, OIDC, SAML, LDAP</td><td>One shared password</td></tr>
+<tr><th scope="row">Runs as</th><td>One container, or one binary with systemd</td><td>One container</td><td>One container, or server and engine</td><td>guacd, web application and usually a database</td><td>One container or one binary</td></tr>
+<tr><th scope="row">License</th><td>Apache-2.0</td><td>Apache-2.0</td><td>MIT</td><td>Apache-2.0</td><td>AGPL-3.0</td></tr>
+</tbody></table></div></section>
+<section class="guide-section" id="webssh"><h2>What WebSSH does well</h2><p>WebSSH puts the terminal and the files of a server next to each other. You can open a config file, look over the diff before saving it and restart the service in the shell beside it. Files can go from one server to another without a detour through your own machine, whether they sit on SFTP, an SMB share or a directory of the WebSSH host. And if you work with tmux on the server, a long upgrade keeps running when you close the laptop and is still there when you pick it up on your phone.</p><p>It also stays out of the way. The server is a single Go program, and an idle 3.5.12 instance used about 43 MB of memory when we measured it, so it fits into a tiny <a href="proxmox.html">LXC container on Proxmox</a> or next to everything else <a href="unraid.html">on an Unraid box</a>. The Termix documentation gives about 450 MB with the default plugins, although those do a good deal more than SSH.</p><p>Passkeys, authenticator apps, OIDC and LDAP are all included in the free version, because there is no other version. Your SSH keys are stored encrypted, every user has their own list of trusted host keys, and WebSSH never reports back how you use it. Termix does send an anonymous usage report once a day until an administrator turns it off.</p><p class="source-link"><a href="features.html">Full feature list</a> · <a href="security.html">How WebSSH handles keys, hosts and accounts</a></p></section>
+<section class="guide-section" id="others"><h2>When to use something else</h2><p>WebSSH does not speak RDP or VNC. For Windows desktops in the browser, Guacamole has years of experience behind it and can record sessions as well, while Termix and Nexterm offer remote desktops alongside SSH.</p><p>Teams that want to share hosts and credentials between users are better served by Termix, since every WebSSH account keeps its own. Termix also has a far larger community, and WebSSH only saw its first release in July 2026. If you prefer an installed app over a browser tab, both Termix and Nexterm have desktop and mobile versions.</p><p>For a bare terminal behind one shared password, Sshwifty is hard to beat and needs very little setup.</p><p>Whichever you pick, the machine you install it on opens the SSH connections for you and handles everything that passes through them. It deserves the same care as the servers it can reach, which in practice means keeping it on your own network or behind a VPN and using HTTPS.</p></section>
+<section class="guide-section" id="sources"><h2>Sources</h2><p>For Termix we used the <a href="https://github.com/Termix-SSH/Termix">repository</a> and its documentation on <a href="https://docs.termix.site/">memory use</a> and <a href="https://docs.termix.site/privacy">usage statistics</a>, for Guacamole the <a href="https://guacamole.apache.org/doc/gug/">manual for version 1.6.0</a>, and for <a href="https://github.com/gnmyt/Nexterm">Nexterm</a> and <a href="https://github.com/nirui/sshwifty">Sshwifty</a> their repositories. The WebSSH figure comes from the container image on AMD64 with an empty data directory, about a minute after the start.</p><p>If we got something wrong or a project has moved on since, <a href="https://github.com/bifrost0x/webssh/issues">let us know in an issue</a> and we will correct it.</p></section>
+<div class="guide-next"><div><h2>Try WebSSH with Docker Compose</h2><p>The quick start is three commands long, and the first account you create becomes the administrator.</p></div><a class="button button-primary" href="./#quick-start">Go to the quick start <span aria-hidden="true">→</span></a></div>
+
+</main>
+  <footer class="site-footer">
+    <div class="shell footer-main"><a class="brand" href="./" aria-label="WebSSH home"><img src="assets/webssh-logo.svg?v=ea37287795a8" width="40" height="40" alt="WebSSH"><span class="brand-tagline">Your shell. Your rules.</span></a><nav class="footer-links" aria-label="Project links"><a href="https://github.com/bifrost0x/webssh">GitHub</a><a href="https://github.com/bifrost0x/webssh/wiki">Documentation</a><a href="https://github.com/bifrost0x/webssh/releases">Releases</a><a href="compare.html">Compare</a></nav><a class="contact-link" href="mailto:hi@getwebssh.com"><span class="icon" aria-hidden="true">mail_outline</span>hi@getwebssh.com</a></div>
+    <div class="shell footer-legal"><span>A private, open-source project by Marcel Graewer.</span><nav aria-label="Legal information"><a href="impressum.html">Legal notice</a><a href="privacy.html">Privacy notice</a></nav></div>
+  </footer>
+</body>
+</html>
