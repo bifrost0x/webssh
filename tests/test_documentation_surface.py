@@ -29,6 +29,8 @@ DESKTOP_PRODUCT_CAPTURES = {
     "commandlibrary.png",
     "command-set-builder.png",
     "file-edit-review.png",
+    "city-map.png",
+    "files-hosts.png",
     "workspace-overview.png",
     "multi-session.png",
     "sftp-workspace.png",

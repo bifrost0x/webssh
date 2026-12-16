@@ -7,6 +7,7 @@ const {
     login,
     pageEntered,
     openKeyManagement,
+    panelsAtRest,
     THEMES,
     openSettings,
 } = require('./helpers');
@@ -292,12 +293,12 @@ async function seedDemoFileManager(page) {
                 },
                 path: '/srv/archive/releases',
                 files: [
-                    { name: 'daily', is_dir: true, size: 0, permissions: 'drwxr-x---' },
-                    { name: 'monthly', is_dir: true, size: 0, permissions: 'drwxr-x---' },
-                    { name: 'release-1.0.8.tar.gz', is_dir: false, size: 18432000, permissions: '-rw-r-----' },
-                    { name: 'release-1.0.9.tar.gz', is_dir: false, size: 19660800, permissions: '-rw-r-----' },
-                    { name: 'manifest.sha256', is_dir: false, size: 2048, permissions: '-rw-r--r--' },
-                    { name: 'retention-policy.txt', is_dir: false, size: 1337, permissions: '-rw-r--r--' },
+                    { name: 'daily', is_dir: true, size: 0, permissions: 'drwxr-x---', modified: 1786598100 },
+                    { name: 'monthly', is_dir: true, size: 0, permissions: 'drwxr-x---', modified: 1786597500 },
+                    { name: 'release-1.0.8.tar.gz', is_dir: false, size: 18432000, permissions: '-rw-r-----', modified: 1786510500 },
+                    { name: 'release-1.0.9.tar.gz', is_dir: false, size: 19660800, permissions: '-rw-r-----', modified: 1786596900 },
+                    { name: 'manifest.sha256', is_dir: false, size: 2048, permissions: '-rw-r--r--', modified: 1786596900 },
+                    { name: 'retention-policy.txt', is_dir: false, size: 1337, permissions: '-rw-r--r--', modified: 1786510500 },
                 ],
                 selected: new Set(),
                 lastSelected: -1,
@@ -341,6 +342,7 @@ async function seedDemoFileManager(page) {
                 id: 'capture-transfer-complete',
                 type: 's2s',
                 filename: 'release-1.0.9.tar.gz',
+                endpoints: { source: 'edge-01.example:22', destination: 'archive.example:22 · /srv/archive/releases' },
                 status: 'complete',
                 progress: 100,
             },
@@ -348,6 +350,7 @@ async function seedDemoFileManager(page) {
                 id: 'capture-transfer-active',
                 type: 's2s',
                 filename: 'release-manifest.json',
+                endpoints: { source: 'edge-01.example:22', destination: 'archive.example:22 · /srv/archive/releases' },
                 status: 'active',
                 progress: 68,
             },
@@ -766,6 +769,44 @@ test('captures a populated dual-pane File Manager without remote file actions', 
     await captureDesktopStill(page, 'sftp-workspace.png', testInfo);
 
     expect(await page.evaluate(() => window.__captureFileManagerSocketEvents)).toEqual([]);
+    await assertCaptureNetworkClean(page);
+});
+
+test('captures Files with the host list beside one pane', async ({ page }, testInfo) => {
+    await installCaptureNetworkGuard(page);
+    await login(page);
+    await installSshConnectTrap(page);
+    await sanitizeSeededCatalog(page);
+    await page.evaluate(() => {
+        // Files asks for the saved hosts again when it opens.
+        const emit = window.socket.emit.bind(window.socket);
+        window.socket.emit = (event, ...args) => (event === 'list_profiles' ? window.socket : emit(event, ...args));
+    });
+    await seedDemoFileManager(page);
+    await showExampleHosts(page);
+    await page.evaluate(() => {
+        const manager = window.sftpFileManager;
+        // The host list needs the real catalog, not the one of the seed.
+        delete manager.buildSourceCatalog;
+        manager.qcProfiles = window.ProfileManager.profiles;
+        manager.savedSmbShares = [{ id: 'capture-share', name: 'Media share', host: 'nas.home.example', share: 'media', username: 'ops' }];
+        const pane = manager.workspace.getActiveTab('left');
+        Object.assign(pane.source, { label: 'docker-01', endpoint: 'ops@docker-01.home.example:22', profileId: 'capture-docker-01' });
+        manager.transferQueue = [];
+        manager.workspace.setLayout('single');
+        manager.renderWorkspaceChrome();
+        manager.renderTransferQueue();
+        document.getElementById('fmQueue').classList.add('collapsed');
+        manager.updatePathInput('left', '/opt/stacks/webssh');
+        window.dispatchEvent(new CustomEvent('profile-list-change'));
+    });
+    const hosts = page.locator('#shellGroups');
+    if (!await hosts.isVisible()) await page.locator('#toggleHostRail').click();
+    await expect(hosts).toContainText('docker-01');
+    await expect(page.locator('#fmRightPane')).toBeHidden();
+    await expect(page.locator('#fmLeftList')).toContainText('compose.yaml');
+    await panelsAtRest(page);
+    await captureDesktopStill(page, 'files-hosts.png', testInfo);
     await assertCaptureNetworkClean(page);
 });
 
@@ -1249,6 +1290,28 @@ test('captures the dashboard and every supported theme', async ({page}, info) =>
     await assertCaptureNetworkClean(page);
 });
 
+test('captures the city map with a chosen server', async ({page}, info) => {
+    await installCaptureNetworkGuard(page);
+    await routeExampleData(page);
+    await login(page);
+    await installSshConnectTrap(page);
+    await sanitizeSeededCatalog(page);
+    await showExampleHosts(page);
+    await page.locator('#overviewNavBtn').click();
+    const map = page.locator('#odTopology');
+    await expect(map).toHaveAttribute('data-mode', 'city');
+    await page.locator('.od-kpi-action').click();
+    await expect(page.locator('.od-kpis')).toContainText('8 / 8');
+    await page.locator('.od-city-house').filter({has: page.locator('title', {hasText: /^photos$/})}).click();
+    await expect(page.locator('#odCityInfo')).toContainText('pve · Container 101');
+    await page.locator('#odBoard .od-panel').filter({has: map}).evaluate(panel => panel.scrollIntoView({block: 'center'}));
+    // No control under the pointer is highlighted.
+    await page.mouse.move(2, 2);
+    await pageEntered(page);
+    await captureDesktopStill(page, 'city-map.png', info);
+    await assertCaptureNetworkClean(page);
+});
+
 test('captures the Hosts and Automation pages with a chosen entry', async ({page}, info) => {
     await installCaptureNetworkGuard(page);
     await routeExampleData(page);
@@ -1260,6 +1323,7 @@ test('captures the Hosts and Automation pages with a chosen entry', async ({page
     await page.locator('#profileManagementList .profile-inspect-button').filter({hasText: 'docker-01'}).first().click();
     const host = page.locator('#profileDetailView');
     await expect(host.locator('h2')).toHaveText('docker-01');
+    await expect(page.locator('#profileManagementList')).toContainText('Operations bastion');
     await expect(host).toContainText('Compose files are in /opt/stacks.');
     await pageEntered(page);
     await captureDesktopStill(page, 'hosts.png', info);

@@ -27,6 +27,8 @@ Files opens:
 - a directory of the WebSSH server the administrator shared with you
   (**Local: <name>**, see [Local Directories](Local-Directories)).
 
+![Files with the saved hosts and an SMB share in the list on the left and the files of the chosen host beside it](https://github.com/bifrost0x/webssh/blob/main/assets/files-hosts.png?raw=true)
+
 On laptops and larger screens these places stand in the host list on the left,
 with the groups of the Workspace. A click opens the files on the active side.
 The list stays open beside one side of files. Once both sides are in use it
