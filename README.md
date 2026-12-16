@@ -271,3 +271,7 @@ WebSSH is available under the [Apache License 2.0](LICENSE).
 
 Bundled third-party components retain their own licenses. See
 [Licensing](docs/licensing.md) and [retained notices](THIRD-PARTY-NOTICES).
+
+<p align="center">
+  <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives"></a>
+</p>
