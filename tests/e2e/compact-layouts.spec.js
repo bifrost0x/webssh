@@ -125,6 +125,9 @@ test('host cards outside the window are not rendered, except while arranging', a
     await page.locator('#overviewNavBtn').click();
     const card = page.locator('.od-host').first();
     await expect(card).toHaveCSS('content-visibility', 'auto');
-    await page.locator('.od-host-grid').first().evaluate(grid => { grid.dataset.arranging = 'true'; });
-    await expect(card).toHaveCSS('content-visibility', 'visible');
+    // Read in the same step: the next render of the overview resets the mark.
+    expect(await page.locator('.od-host-grid').first().evaluate(grid => {
+        grid.dataset.arranging = 'true';
+        return getComputedStyle(grid.querySelector('.od-host')).contentVisibility;
+    })).toBe('visible');
 });

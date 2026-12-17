@@ -20,6 +20,8 @@ module.exports = {
     workers: 1,
     forbidOnly: true,
     retries: process.env.CI ? 1 : 0,
+    // The same test takes up to three times as long on a busy CI runner.
+    timeout: process.env.CI ? 60_000 : 30_000,
     outputDir,
     reporter: [
         ['line'],

@@ -77,6 +77,8 @@ test('the audit page shows the stored number of files and keeps an unsaved entry
     await expect(field).toHaveValue('17');
     await field.fill('23');
     await openSettings(page, 'users');
+    // The page opens after the address has changed; leaving before that would be undone.
+    await expect(page.locator('#tab-users')).toBeVisible();
     const loaded = page.waitForResponse('**/admin/api/audit?**');
     await openSettings(page, 'audit');
     await loaded;
