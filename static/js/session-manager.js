@@ -31,6 +31,7 @@ const SessionManager = {
         document.body?.dataset.tmuxCloseAction
     ) ? document.body.dataset.tmuxCloseAction : 'ask',
     detachedSessions: {},
+    takenOffers: new Map(), // by request id of the attempt that resumes them
     windowMode: false,
     windowModePreferred: false,
     windowDesktop: null,
@@ -47,7 +48,8 @@ const SessionManager = {
                 this.restoreSession(data);
             });
             window.socket.on('persistent_session_available', (data) => {
-                this.showPersistentSessionTab(data);
+                // Another browser may have given the same tmux session a new id.
+                if (!this.findOffer(data.tmux_session_name, data.host, data.port)) this.showPersistentSessionTab(data);
             });
         }
         this.ensureTerminalGrid();
@@ -171,7 +173,7 @@ const SessionManager = {
 
     },
 
-    showPersistentSessionTab(data) {
+    showPersistentSessionTab(data, {assign = true} = {}) {
         const {
             session_id, host, port, username, key_id, auth_type,
             tmux_session_name, display_name
@@ -226,12 +228,14 @@ const SessionManager = {
         this.createSessionTab(session_id);
         this.updateSessionStatus(session_id, 'disconnected');
 
-        this.assignSessionToPane(session_id, this.resolvePaneForNewSession(null));
+        if (assign) this.assignSessionToPane(session_id, this.resolvePaneForNewSession(null));
 
     },
 
     createSession(sessionData) {
         const { session_id, host, port, username, display_name, guest = null } = sessionData;
+        // Its tmux session may still be on offer, when the answer to a resume was lost.
+        this.removeOffer(sessionData.tmux_session_name, host, port);
 
         const terminalId = `terminal-${session_id}`;
         const terminalContainer = document.createElement('div');
@@ -488,7 +492,7 @@ const SessionManager = {
 
     // showNeighbour is for a tab the user closes. A session that ends or is
     // replaced leaves its pane empty, so typing never reaches another host.
-    removeSessionUI(sessionId, {keepWindow = false, showNeighbour = false, focusTab = false} = {}) {
+    removeSessionUI(sessionId, {keepWindow = false, showNeighbour = false, focusTab = false, focus = true} = {}) {
         window.SSHInput?.cancelSession?.(sessionId);
         if (!this.sessions[sessionId]) {
             return;
@@ -527,15 +531,15 @@ const SessionManager = {
 
         const remainingSessions = Object.keys(this.sessions);
         if (this.windowMode) {
-            this.activateTopWindow();
+            this.activateTopWindow({focus});
         } else if (neighbour) {
             this.assignSessionToPane(neighbour, 0);
         } else if (remainingSessions.length > 0) {
             const assignedIndex = this.paneAssignments.findIndex(id => id);
             if (assignedIndex !== -1) {
-                this.setActivePane(assignedIndex);
+                this.setActivePane(assignedIndex, {focus});
             } else {
-                this.setActivePane(this.activePaneIndex);
+                this.setActivePane(this.activePaneIndex, {focus});
             }
         } else {
             this.activeSessionId = null;
@@ -632,14 +636,10 @@ const SessionManager = {
         }
     },
 
-    // Closes the tab and leaves tmux running. Once the server confirmed,
-    // the session is offered under Resume until it is reattached.
-    detachSession(sessionId) {
+    /** The tmux session of a tab, as persistent_session_available describes it. */
+    resumeOffer(sessionId) {
         const session = this.sessions[sessionId];
-        if (!session) {
-            return;
-        }
-        const offer = {
+        return {
             session_id: sessionId, host: session.host, port: session.port, username: session.username,
             display_name: session.displayName || null, key_id: session.keyId || null,
             auth_type: session.authType || (session.keyId ? 'key' : 'password'),
@@ -648,6 +648,56 @@ const SessionManager = {
             via_socks: session.viaSocks === true, socks_proxy_id: session.socksProxyId || null,
             reconnect_route_known: session.reconnectRouteKnown === true,
         };
+    },
+
+    // Removes the tab of the tmux session an attempt resumes. A lost connection
+    // needs no returnOffer: the server offers the session again by itself.
+    takeOffer({client_request_id: requestId, reconnect_tmux_name: name, host, port}) {
+        const offer = this.removeOffer(name, host, port);
+        if (offer) this.takenOffers.set(requestId, offer);
+    },
+
+    /** The id of the tab that offers this tmux session. */
+    findOffer(name, host, port) {
+        return Object.keys(this.sessions).find(id => {
+            const session = this.sessions[id];
+            return name && session.isPersistentCandidate && session.tmuxSessionName === name
+                && session.host === host && session.port === Number(port);
+        });
+    },
+
+    /** Removes the tab that offers this tmux session and returns its offer, null without one. */
+    removeOffer(name, host, port) {
+        const sessionId = this.findOffer(name, host, port);
+        if (!sessionId) {
+            return null;
+        }
+        const offer = this.resumeOffer(sessionId);
+        // What is typed into an open dialog must not reach the next terminal.
+        const modals = window.ModalManager;
+        this.removeSessionUI(sessionId, {focus: !modals?.isTrappable(modals.activeModal)});
+        return offer;
+    },
+
+    // After a failed or cancelled attempt: without its tab the running tmux
+    // session could not be reached until the page is loaded again.
+    returnOffer(requestId) {
+        const offer = this.takenOffers.get(requestId);
+        if (!offer) {
+            return;
+        }
+        this.takenOffers.delete(requestId);
+        // Whoever works in another session meanwhile stays there.
+        this.showPersistentSessionTab(offer, {assign: !this.paneAssignments[this.activePaneIndex]});
+    },
+
+    // Closes the tab and leaves tmux running. Once the server confirmed,
+    // the session is offered under Resume until it is reattached.
+    detachSession(sessionId) {
+        if (!this.sessions[sessionId]) {
+            return;
+        }
+        const offer = this.resumeOffer(sessionId);
         const notConfirmed = () => window.showNotification?.(window.i18n
             ? i18n.t('session.detachFailed')
             : 'Detaching was not confirmed. The tmux session may still run on the host: connect to it again to pick it up.', 'warning');
@@ -1618,7 +1668,7 @@ const SessionManager = {
         this.setActivePane(paneIndex);
     },
 
-    setActivePane(paneIndex) {
+    setActivePane(paneIndex, {focus = true} = {}) {
         const grid = this.ensureTerminalGrid();
         if (!grid) {
             return;
@@ -1666,10 +1716,12 @@ const SessionManager = {
                 this.scrollTabIntoView(sessionId);
             }
         }
-        if (launcherOpen || (this.windowMode && !sessionId)) {
-            this.focusConnectionLauncher(paneIndex);
-        } else {
-            this.focusActivePane();
+        if (focus) {
+            if (launcherOpen || (this.windowMode && !sessionId)) {
+                this.focusConnectionLauncher(paneIndex);
+            } else {
+                this.focusActivePane();
+            }
         }
 
         if (sessionId && !launcherOpen) {
@@ -1975,19 +2027,18 @@ const SessionManager = {
             return;
         }
 
-        // For persistent candidate sessions (password auth), save display name
-        // and remove the old tab before opening the modal.
+        // The tab of a persistent candidate goes once the form is submitted.
         if (session.isPersistentCandidate) {
             this.pendingDisplayName = session.displayName;
             this.pendingDisplayNames = this.pendingDisplayNames || {};
             if (session.displayName) {
                 this.pendingDisplayNames[this.endpointKey(session.host, session.port, session.username)] = session.displayName;
             }
-            this.pendingReconnectTmux = session.useTmux ? session.tmuxSessionName : null;
-            this.removeSessionUI(sessionId);
         }
 
         window.clearConnectionProfileState();
+        // The form may still be set up for the files it opened last.
+        window.setConnectionTarget?.(null);
         if (session.guest) {
             window.setPendingGuest?.(session.profileId, {vmid: session.guest, name: session.guestName}, this.guestTitle(session));
         }
@@ -2142,7 +2193,6 @@ const SessionManager = {
         const connectionData = window.SessionReconnectPlan.reconnectPayload(session, plan);
         connectionData.client_request_id = `reconnect_${Date.now().toString(36)}`;
 
-        // Store display name BEFORE removing UI so it survives the reconnect
         this.pendingDisplayName = displayName;
         // Also store by host:port:user as a fallback key
         if (displayName) {
@@ -2150,11 +2200,9 @@ const SessionManager = {
             this.pendingDisplayNames[this.endpointKey(host, port, username)] = displayName;
         }
 
-        // Remove the persistent candidate UI without notifying server
-        this.removeSessionUI(sessionId);
-
         // Emit reconnect directly
         if (window.socket) {
+            this.takeOffer(connectionData);
             window.SSHGatewayDialog?.prepare(connectionData);
             window.socket.emit('ssh_connect', connectionData);
             const label = `${username}@${host}`;
@@ -2746,10 +2794,10 @@ const SessionManager = {
         this.updateWindowTabState();
     },
 
-    activateTopWindow() {
+    activateTopWindow({focus = true} = {}) {
         const top = this.windowDesktop?.topMost();
         if (top !== null && top !== undefined) {
-            this.setActivePane(top);
+            this.setActivePane(top, {focus});
             return;
         }
         this.activeSessionId = null;

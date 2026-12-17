@@ -892,30 +892,38 @@
         && (requestId === currentConnectRequestId || requestId.startsWith('reconnect_')
             || window.SSHGatewayDialog?.has(requestId)));
 
-    let pendingAuthBannerPrompt = null;
+    // Reconnects run side by side, so several hosts can ask at once. The first
+    // one is shown, the others wait for it.
+    let authBannerPrompts = [];
+    let authBannerAnsweredAt = -Infinity;
 
+    function showAuthBannerPrompt({label, banner}) {
+        document.getElementById('sshAuthBannerTarget').textContent = label;
+        document.getElementById('sshAuthBannerText').textContent = banner;
+        window.ModalManager.open(document.getElementById('sshAuthBannerModal'));
+    }
+
+    // Drops the prompts of one attempt, or all of them, and shows the next one.
     function closeAuthBannerPrompt(requestId = null) {
-        if (
-            requestId
-            && pendingAuthBannerPrompt
-            && pendingAuthBannerPrompt.requestId !== requestId
-        ) {
-            return false;
-        }
-        const hadPrompt = pendingAuthBannerPrompt !== null;
-        pendingAuthBannerPrompt = null;
+        const shown = authBannerPrompts[0];
+        authBannerPrompts = authBannerPrompts.filter(prompt => requestId && prompt.requestId !== requestId);
+        if (shown && authBannerPrompts[0] === shown) return;
         window.ModalManager.close(document.getElementById('sshAuthBannerModal'));
+        if (!shown) return;
         const connectionModal = document.getElementById('connectionModal');
-        if (hadPrompt && connectionModal?.classList.contains('show')) {
+        if (connectionModal?.classList.contains('show')) {
             window.ModalManager.activeModal = connectionModal;
         }
-        return hadPrompt;
+        if (authBannerPrompts.length) showAuthBannerPrompt(authBannerPrompts[0]);
     }
 
     function answerAuthBannerPrompt(accepted) {
-        if (!pendingAuthBannerPrompt) return;
-        const promptId = pendingAuthBannerPrompt.promptId;
-        closeAuthBannerPrompt();
+        // The next banner opens under the pointer. The second click of a double
+        // click must not answer it unread.
+        if (!authBannerPrompts.length || performance.now() - authBannerAnsweredAt < 500) return;
+        authBannerAnsweredAt = performance.now();
+        const {promptId, requestId} = authBannerPrompts[0];
+        closeAuthBannerPrompt(requestId);
         socket.emit('ssh_auth_banner_decision', {
             prompt_id: promptId,
             accepted: accepted === true,
@@ -947,7 +955,6 @@
             });
             return;
         }
-        pendingAuthBannerPrompt = { promptId: data.prompt_id, requestId };
         const contextKey = data.context === 'jump_host'
             ? 'connection.authBannerJumpHost'
             : 'connection.authBannerTarget';
@@ -955,9 +962,8 @@
             ? i18n.t(contextKey)
             : (data.context === 'jump_host' ? 'Jump host' : 'Target host');
         const target = [data.host, data.port].filter(value => value !== undefined).join(':');
-        document.getElementById('sshAuthBannerTarget').textContent = `${contextLabel}: ${target}`;
-        document.getElementById('sshAuthBannerText').textContent = data.banner;
-        window.ModalManager.open(document.getElementById('sshAuthBannerModal'));
+        authBannerPrompts.push({promptId: data.prompt_id, requestId, label: `${contextLabel}: ${target}`, banner: data.banner});
+        if (authBannerPrompts.length === 1) showAuthBannerPrompt(authBannerPrompts[0]);
     });
 
     socket.io.on('reconnect_attempt', (attempt) => {
@@ -984,6 +990,8 @@
                 return;
             }
             socketProtocolMismatch.markCompatible();
+            // Left by a reconnect that was lost with the connection.
+            SessionManager.pendingDisplayName = null;
             window.socket.emit('get_notepad');
             window.notepadController?.reconnect();
             window.CommandLibrary?.loadCommands();
@@ -1021,6 +1029,7 @@
         cancellingConnectRequestIds.clear();
         completedWhileCancellingRequestIds.clear();
         cancelledSessionIds.clear();
+        SessionManager.takenOffers.clear();
         currentConnectRequestId = null;
         connectionModalRequestId = null;
         window.connectionFailure?.forget();
@@ -1114,6 +1123,7 @@
             clearPendingPane();
         }
 
+        SessionManager.takenOffers.delete(requestId);
         const sessionId = SessionManager.createSession(data);
         window.TerminalManager?.markArrival?.(sessionId);
         // Tell once per host and page load; reconnects of the same host stay quiet.
@@ -1207,6 +1217,7 @@
             ? data.client_request_id
             : null;
         pendingReconnectSessionMap.delete(requestId);
+        SessionManager.returnOffer(requestId);
         if (requestId && cancelledConnectRequestIds.delete(requestId)) {
             closeAuthBannerPrompt(requestId);
             pendingRequestPaneMap.delete(requestId);
@@ -1456,16 +1467,7 @@
             );
         }
 
-        Object.keys(SessionManager.sessions).forEach(sessionId => {
-            const session = SessionManager.sessions[sessionId];
-            if (!payload.guest && session?.isPersistentCandidate
-                    && session.host === payload.host
-                    && session.port === Number(payload.port)
-                    && session.username === payload.username) {
-                SessionManager.removeSessionUI(sessionId);
-            }
-        });
-
+        SessionManager.takeOffer(payload);
         window.SSHGatewayDialog?.prepare(payload);
         socket.emit('ssh_connect', payload);
         return true;
@@ -1523,8 +1525,7 @@
         }
         window.clearConnectionProfileState();
         connectionModalRequestId = null;
-        pendingPaneIndex = paneIndex;
-        setConnectionDialogTarget(Boolean(paneIndex?.files));
+        window.setConnectionTarget(paneIndex);
 
         // Reset the jump host selection so a previous jump never carries into a
         // new connection by accident.
@@ -1548,6 +1549,12 @@
         if (hostInput && !hostInput.value && !window.matchMedia?.('(pointer: coarse)').matches) hostInput.focus();
         return true;
     }
+
+    /** What the connection form opens: a terminal pane, or files ({files: true, …}). */
+    window.setConnectionTarget = target => {
+        pendingPaneIndex = target;
+        setConnectionDialogTarget(Boolean(target?.files));
+    };
 
     // Files need no startup command, no tmux and no Tailscale SSH, which the
     // server refuses for file connections.
@@ -1684,6 +1691,9 @@
         window.connectionFailure?.forget();
         window.SSHGatewayDialog?.close(requestId);
         pendingReconnectSessionMap.delete(requestId);
+        SessionManager.returnOffer(requestId);
+        // As after a failed reconnect: the name must not go to the next session.
+        if (requestId.startsWith('reconnect_') && !currentConnectRequestId) SessionManager.pendingDisplayName = null;
         rememberTransientId(cancelledConnectRequestIds, requestId);
         closeAuthBannerPrompt(requestId);
         pendingRequestPaneMap.delete(requestId);
@@ -2860,7 +2870,10 @@
             })) connectionData.use_herdr = true;
 
             const started = startConnection(connectionData, targetPane, SessionManager.pendingReconnectSessionId);
-            if (!started) return;
+            if (!started) {
+                showNotification(i18n.t('connection.connectBusy'), 'info');
+                return;
+            }
             connectionModalRequestId = currentConnectRequestId;
 
             const connectLabel = document.querySelector('#connectBtn .btn-label');
