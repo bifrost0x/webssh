@@ -113,7 +113,9 @@ test('a saved share keeps the saved password chosen for it and opens with one cl
         await closeFiles(page);
     });
 
-    await test.step('the overview opens it with one click as well', async () => {
+    await test.step('the overview opens it with one click as well, before Files was opened', async () => {
+        await page.reload();
+        await ui.dismissTour(page);
         await page.locator('#overviewNavBtn').click();
         const row = page.locator('#odShares').getByRole('button', {name: 'Connect NAS plain'});
         await expect(row).toContainText('Saved');

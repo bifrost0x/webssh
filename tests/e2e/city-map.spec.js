@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, THEMES, csrfToken} = require('./helpers');
+const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, THEMES, csrfToken, waitForInventory} = require('./helpers');
 
 // The city map is the default view of the infrastructure panel: every server
 // stands where it runs, the streets show how it is reached. Connections are
@@ -32,6 +32,8 @@ async function openCity(page, profiles, {width = 1440, height = 1000, city = tru
     if (hostClick) {
         await setHostClick(page, hostClick);
         await page.reload();
+        // The saved hosts of the account must not arrive after the ones of the test.
+        await waitForInventory(page);
     }
     await installSshConnectTrap(page);
     await page.evaluate(items => {

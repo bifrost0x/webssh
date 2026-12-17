@@ -227,11 +227,13 @@ test('a network place opens in the full Files view through the saved share', () 
     assert.deepEqual(opened, ['files', ['a', 'left', true]]);
 });
 
-test('the saved shares and local directories are asked for again once the realtime connection is up', () => {
+test('the saved shares, local directories and saved passwords are asked for again once the realtime connection is up', () => {
     const handlers = new Map();
-    const m = manager({smbEnabled: true});
+    let credentialLoads = 0;
+    const m = manager({smbEnabled: true, loadCredentialState() { credentialLoads += 1; }});
     m.socket.on = (event, handler) => handlers.set(event, handler);
     m.setupSocketListeners();
     handlers.get('connect')();
     assert.deepEqual(m.emitted.map(([event]) => event), ['list_smb_shares', 'list_local_sources']);
+    assert.equal(credentialLoads, 1);
 });

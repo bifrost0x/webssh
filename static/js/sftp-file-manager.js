@@ -741,6 +741,13 @@ class SFTPFileManager extends window.FileConnections {
             && item.credential_status === 'ready');
     }
 
+    // The places Files offers beside the hosts and whether their saved passwords can be used; the Overview lists them too.
+    loadPlaces() {
+        this.loadWorkspaceSmbShares();
+        this.loadLocalSources();
+        this.loadCredentialState();
+    }
+
     loadWorkspaceSmbShares() {
         if (!this.smbEnabled || !this.socket) return;
         this.socket.emit('list_smb_shares');
@@ -1443,8 +1450,7 @@ class SFTPFileManager extends window.FileConnections {
         this.setupSocketListeners();
         this.setupKeyboardShortcuts();
         this.restoreWorkspace();
-        this.loadWorkspaceSmbShares();
-        this.loadLocalSources();
+        this.loadPlaces();
         window.addEventListener('languageChanged', () => {
             this.applyTranslations();
             ['left', 'right'].forEach(pane => this.updatePaneStatus(pane));
@@ -2047,11 +2053,8 @@ class SFTPFileManager extends window.FileConnections {
     setupSocketListeners() {
         if (!this.socket) return;
 
-        // A request sent before the realtime connection is up is refused, so the lists are asked for again once it is.
-        this.socket.on('connect', () => {
-            this.loadWorkspaceSmbShares();
-            this.loadLocalSources();
-        });
+        // A request sent before the realtime connection is up is refused, so the places are asked for again once it is.
+        this.socket.on('connect', () => this.loadPlaces());
 
         this.socket.on('directory_listing', (data) => {
             let consumed = this.consumeMovePickerListing(data);
