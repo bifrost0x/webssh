@@ -471,6 +471,16 @@ async function bodyTag() {
     return (await (await request('/')).text()).match(/<body [^>]*>/)?.[0] || '';
 }
 
+// The click on a host in the overview map and the network shares panel:
+// the previous release keeps the setting and drops the panel it does not
+// know when it reads the layout.
+async function overviewPage() {
+    const html = await (await request('/')).text();
+    const panels = JSON.parse(html.match(/<script[^>]+id="overviewPreferences"[^>]*>([^<]+)<\/script>/)?.[1] || '{}').panels;
+    return { hostClick: html.match(/data-host-click="([a-z]+)"/)?.[1] ?? null, panels: (panels || []).map(item => item.id) };
+}
+const sharesLayout = [{ id: 'shares', w: 6, h: null, hidden: false }, { id: 'hosts', w: 6, h: null, hidden: false }];
+
 async function themeSave() {
     check('a theme chosen in the previous release is kept', (await bodyTag()).includes('data-theme="retro"'));
     const colors = Object.fromEntries(themeColors.map(name => [name, '#123456']));
@@ -480,6 +490,11 @@ async function themeSave() {
     // The remembered answer for closing a tmux tab (3.5.6).
     await api('/api/account/preferences', { method: 'POST', body: { tmux_close_action: 'detach' } });
     check('the tmux close answer is remembered', (await bodyTag()).includes('data-tmux-close-action="detach"'));
+    await api('/api/account/preferences', { method: 'POST', body: { overview_host_click: 'connect' } });
+    await api('/api/overview/preferences', { method: 'PUT', body: { panels: sharesLayout } });
+    const overview = await overviewPage();
+    check('the host click and the shares panel are stored', overview.hostClick === 'connect' &&
+        overview.panels.join() === 'shares,hosts', JSON.stringify(overview));
 }
 
 async function themeBack() {
@@ -487,12 +502,18 @@ async function themeBack() {
     check('the custom theme stays in use', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
     await api('/api/account/preferences', { method: 'POST', body: { start_page: 'overview' } });
     check('settings can still be changed', true);
+    const overview = await overviewPage();
+    check('the previous release drops the shares panel it does not know', overview.panels.join() === 'hosts', JSON.stringify(overview));
+    await api('/api/overview/preferences', { method: 'PUT', body: { panels: [{ id: 'hosts', w: 8, h: null, hidden: false }] } });
+    check('the previous release can still arrange its panels', (await overviewPage()).panels.join() === 'hosts');
 }
 
 async function themeAgain() {
     const body = await bodyTag();
     check('the custom theme is in use again', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
     check('the tmux close answer is remembered again', body.includes('data-tmux-close-action="detach"'), body);
+    const overview = await overviewPage();
+    check('the host click is remembered again', overview.hostClick === 'connect', JSON.stringify(overview));
 }
 
 // The post-quantum requirement, on a copy of the data: the global switch

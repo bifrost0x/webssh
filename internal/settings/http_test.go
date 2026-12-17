@@ -84,6 +84,8 @@ func TestPreferences(t *testing.T) {
 		{`{"terminal_appearance":{"font_size":4}}`, "application/json", msgInvalidAppearance, "invalid_value"},
 		{`{"disconnect_session_action":"x"}`, "application/json", msgInvalidDisconnect, "invalid_value"},
 		{`{"tmux_close_action":"keep"}`, "application/json", msgInvalidTmuxClose, "invalid_value"},
+		{`{"overview_host_click":"open"}`, "application/json", msgInvalidHostClick, "invalid_value"},
+		{`{"overview_host_click":true}`, "application/json", msgInvalidHostClick, "invalid_value"},
 		// The first invalid member in the order of the Python route.
 		{`{"theme":"nope","start_page":"files"}`, "application/json", msgInvalidStartPage, "invalid_value"},
 	}

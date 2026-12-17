@@ -47,6 +47,8 @@
         const search = $('overviewSearch');
         const hostList = $('overviewHostList');
         const mode = () => view.dataset.reachability || 'manual';
+        // Account setting: a click on a host in the map connects instead of selecting it.
+        const clickConnects = () => view.dataset.hostClick === 'connect';
         const state = {readiness: null, reachability: null, checkedAt: null, readinessAt: null, checking: false, reachError: null,
             shown: new Map(), scheduled: false, readinessTimer: 0, automaticTimer: 0, routeMap: null, cityMap: null, mapView: 'city', firstPaint: true, returnKey: null, topologyNarrow: false, stateFilter: null, focusId: null, idFilter: null,
             dismissed: [], dismissSequence: 0, attention: [], board: null, hostOrder: null};
@@ -155,6 +157,30 @@
             tile.replaceChildren(head, body, node('p', 'od-kpi-sub', sub));
             if (action) tile.append(action);
             countUp(number, value, suffix);
+        }
+
+        /** The saved network places of Files; the panel only exists while the server offers one. */
+        function renderShares() {
+            const holder = $('odSharesList');
+            const files = win.sftpFileManager;
+            if (!holder || !files?.networkPlaces) return;
+            const places = files.networkPlaces();
+            const signature = JSON.stringify([places.map(place => [place.key, place.label, place.endpoint, place.protocol, place.status, place.readiness,
+                place.actionLabel]), win.i18n?.getLanguage?.()]);
+            if (state.sharesSignature === signature) return;
+            state.sharesSignature = signature;
+            $('odSharesTotal').textContent = places.length ? String(places.length) : '';
+            $('odSharesEmpty').hidden = places.length > 0;
+            holder.replaceChildren(...places.map(place => {
+                const action = button('od-shortcut od-share', `${place.actionLabel} ${place.label}`, () => files.openPlaceInFiles(place));
+                action.dataset.key = `share:${place.key}`;
+                action.dataset.readiness = place.readiness || '';
+                // The state comes first, so a narrow panel cuts the address instead.
+                const facts = [place.status, place.protocol, place.endpoint].filter(Boolean).join(' · ');
+                action.title = facts;
+                action.append(node('span', '', place.label), node('small', '', facts), icon(place.readiness === 'connected' ? 'east' : 'folder_shared'));
+                return action;
+            }));
         }
 
         function renderWorkFirst(hosts) {
@@ -381,7 +407,7 @@
         function createCityMap() {
             if (!win.CityMap) return null;
             return win.CityMap.create({doc, win, tw, bar: $('odCityAreas'), info: $('odCityInfo'), actions: {
-                connect, openGuest: connectGuest, guestLive: (host, guest) => Boolean(guestSession(host, guest)),
+                connect, openGuest: connectGuest, guestLive: (host, guest) => Boolean(guestSession(host, guest)), clickConnects,
                 saveGuest: (host, guest) => {
                     const stored = host.profile.guests?.items?.find(item => item.vmid === guest.vmid);
                     createHost({prefill: {name: guest.name || '', host: stored?.ips?.[0] || ''}});
@@ -464,7 +490,7 @@
                 const sub = svg('text', {x: offset, y: 13, 'text-anchor': item.anchor, class: 'od-node-sub'});
                 sub.textContent = clip(item.host.destination, 24);
                 group.append(label, sub);
-                group.addEventListener('click', () => focusHost(item.host.id));
+                group.addEventListener('click', () => (clickConnects() ? connect(item.host) : focusHost(item.host.id)));
                 nodes.append(group);
             });
             layout.hubs.forEach(hub => {
@@ -1207,6 +1233,7 @@
             renderAutomation(runInfo, metrics);
             renderPlatforms(hosts);
             renderActivity(hosts, runInfo);
+            renderShares();
             if (state.firstPaint) {
                 state.firstPaint = false;
                 view.dataset.settled = 'true';
@@ -1387,7 +1414,7 @@
                 kpis: tw('kpisLabel', 'Key figures'), topology: tw('topologyTitle', 'Infrastructure'), hosts: tw('hostsTitle', 'Hosts'),
                 attention: tw('attentionTitle', 'Needs attention'), automation: tw('automationTitle', 'Automation'),
                 platforms: tw('platformsTitle', 'Platforms'), activity: tw('activityTitle', 'Activity'),
-                continue: wf('title', 'Continue working'), agents: t('herdr.agentsTitle', 'Agents'),
+                continue: wf('title', 'Continue working'), agents: t('herdr.agentsTitle', 'Agents'), shares: tw('sharesTitle', 'Network shares'),
             }[id] || id;
         }
         function announce(message) {
@@ -1458,6 +1485,7 @@
             win.addEventListener('languageChanged', () => state.board?.relabel());
             bindKeyboard();
             $('overviewNewHost').addEventListener('click', createHost);
+            $('odSharesOpenFiles')?.addEventListener('click', () => win.sftpFileManager?.open());
             $('overviewEmptyCreate')?.addEventListener('click', createHost);
             $('overviewOpenAutomation')?.addEventListener('click', openAutomation);
             state.routeMap = createRouteMap();
@@ -1541,7 +1569,7 @@
                 const id = typeof data?.source_id === 'string' && data.source_id.startsWith('sftp-session:') ? data.source_id.slice(13) : null;
                 if (id && Array.isArray(data.files) && sessionManager?.getSession?.(id)?.connected) { fileSessions.add(id); schedule(); }
             });
-            ['session-workspace-change', 'languageChanged', 'automation-runs-updated'].forEach(name => win.addEventListener(name, schedule));
+            ['session-workspace-change', 'languageChanged', 'automation-runs-updated', 'file-workspace-change'].forEach(name => win.addEventListener(name, schedule));
             ['profile-list-change', 'jump-host-list-change', 'socks-proxy-list-change', 'host-access-change'].forEach(name => win.addEventListener(name, () => { schedule(); queueReadiness(); }));
             // The first automatic check needs the saved hosts, which may load after init.
             win.addEventListener('profile-list-change', () => {

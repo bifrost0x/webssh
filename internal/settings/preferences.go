@@ -11,7 +11,7 @@ import (
 var preferenceFields = []string{
 	keyStartPage, keyOverviewLayout, keyOverviewReachability, keyTerminalAppearance,
 	keySyncTerminalDir, keyTheme, keyCustomTheme, keyConfirmSessionClose, keyDisconnectAction, keySessionDuration,
-	keyTmuxCloseAction,
+	keyTmuxCloseAction, keyOverviewHostClick,
 }
 
 // parsePreferences turns the request body into changes and refuses it
@@ -74,6 +74,8 @@ func parsePreferences(body map[string]jsontext.Value) (Changes, error) {
 			c.DisconnectSessionAction, err = choice(v, DisconnectSessionActions, msgInvalidDisconnect)
 		case keyTmuxCloseAction:
 			c.TmuxCloseAction, err = choice(v, TmuxCloseActions, msgInvalidTmuxClose)
+		case keyOverviewHostClick:
+			c.OverviewHostClick, err = choice(v, OverviewHostClicks, msgInvalidHostClick)
 		case keySessionDuration:
 			n, ok := asInt(v)
 			if !ok || !in(SessionDurations, int(n)) {

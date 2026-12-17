@@ -1,5 +1,5 @@
 const {test, expect} = require('playwright/test');
-const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, THEMES} = require('./helpers');
+const {login, installSshConnectTrap, sshAttempts, assertNoExternalRequests, THEMES, csrfToken} = require('./helpers');
 
 // The city map is the default view of the infrastructure panel: every server
 // stands where it runs, the streets show how it is reached. Connections are
@@ -26,9 +26,13 @@ const LARGE = [
     ...Array.from({length: 24}, (_, index) => host(`server-${index}`)),
 ];
 
-async function openCity(page, profiles, {width = 1440, height = 1000, city = true} = {}) {
+async function openCity(page, profiles, {width = 1440, height = 1000, city = true, hostClick = null} = {}) {
     await page.setViewportSize({width, height});
     await login(page, 'e2e_admin', {workspace: false});
+    if (hostClick) {
+        await setHostClick(page, hostClick);
+        await page.reload();
+    }
     await installSshConnectTrap(page);
     await page.evaluate(items => {
         ProfileManager.keys = [{id: 'city-key', name: 'city key', usable: true}];
@@ -41,6 +45,15 @@ async function openCity(page, profiles, {width = 1440, height = 1000, city = tru
     if (city) await expect(topology).toHaveAttribute('data-mode', 'city');
     return topology;
 }
+async function setHostClick(page, value) {
+    const response = await page.request.post('/api/account/preferences', {data: {overview_host_click: value}, headers: {'X-CSRFToken': await csrfToken(page)}});
+    expect(response.ok()).toBe(true);
+}
+// The server is shared within a lane: restore the account's setting even after a failure.
+test.afterEach(async ({page}) => {
+    const token = await page.locator('meta[name="csrf-token"]').getAttribute('content', {timeout: 1000}).catch(() => null);
+    if (token) await page.request.post('/api/account/preferences', {data: {overview_host_click: 'select'}, headers: {'X-CSRFToken': token}}).catch(() => {});
+});
 const house = (page, name) => page.locator('.od-city-house').filter({has: page.locator('title', {hasText: new RegExp(`^${name}$`)})});
 const area = (page, name) => page.locator('#odCityAreas').getByRole('button', {name});
 const info = page => page.locator('#odCityInfo');
@@ -104,6 +117,25 @@ test('the bar offers what fits: open a container, save a machine, or say that it
     await info(page).getByRole('button', {name: 'Save as host'}).click();
     await expect(page.locator('#profileEditorName')).toHaveValue('win11');
     await expect(page.locator('#profileEditorHost')).toHaveValue('192.0.2.44');
+});
+
+test('with the setting a click connects to what can be reached and selects the rest', async ({page}) => {
+    await openCity(page, SMALL, {hostClick: 'connect'});
+    const attempts = async () => (await sshAttempts(page)).map(({payload}) => [payload.profile_id, payload.guest ?? null]);
+    await house(page, 'nas').click();
+    await expect.poll(attempts).toEqual([['nas', null]]);
+    await page.locator('#overviewNavBtn').click();
+    await house(page, 'nextcloud').click();
+    await expect.poll(attempts).toEqual([['nas', null], ['pve01', 101]]);
+    await page.locator('#overviewNavBtn').click();
+    // What cannot be reached from here is selected, so its card says why.
+    await house(page, 'old-mail').click();
+    await expect(info(page)).toContainText('Start it first, then connect');
+    await house(page, 'win11').click();
+    await expect(info(page).getByRole('button', {name: 'Save as host'})).toBeVisible();
+    await page.locator('[data-map-view="classic"]').click();
+    await page.locator('#odTopology .od-node[data-route-host="web"] .od-node-dot').click();
+    await expect.poll(attempts).toEqual([['nas', null], ['pve01', 101], ['web', null]]);
 });
 
 test('many servers become areas; one opens by a click and the ground leads back', async ({page}) => {

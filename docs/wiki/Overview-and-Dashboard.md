@@ -84,6 +84,20 @@ automation at a glance:
 - A list of items that need attention, an automation chart with the next
   scheduled run, a platform breakdown with detected services, and recent
   activity. Selecting a service shows the hosts that run it.
+- With SMB enabled (`SMB_ENABLED`), a **Network shares** panel with the shares
+  saved in Files: name, server and share, and whether a saved password is
+  assigned. Selecting one opens it in Files through the same sign-in as there;
+  with a saved password it opens with one click, otherwise Files asks for the
+  password. The panel only lists what Files already knows and never connects
+  on its own.
+
+By default a click on a host in the **Infrastructure** panel, in the city map
+or the classic view, selects it and shows its route. Under **Settings > Preferences > Clicking a
+host on the map**, choose **Connects right away** to connect with that click
+instead, or to switch to its open session. A machine that cannot be reached
+from WebSSH, such as a switched-off container or a virtual machine that is not
+saved as a host, is still selected so its card says why. The host cards keep
+their own **Connect** button either way. The setting belongs to your account.
 
 An open session or a recent connection counts for a saved host when address,
 port, user and route match, compared as the server compares them: case, a

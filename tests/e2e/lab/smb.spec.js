@@ -116,6 +116,9 @@ test('a saved share keeps no password and reopens from the source launcher after
     const page = await context.newPage();
     await ui.signIn(page, admin.username, admin.password);
     const name = `Lab files ${crypto.randomBytes(3).toString('hex')}`;
+    const panel = page.locator('#odShares');
+    await expect(panel.locator('#odSharesEmpty')).toBeVisible();
+    await expect(panel.locator('#odSharesList')).toBeEmpty();
 
     await openSmbDialog(page);
     await fillShare(page, 'Plain', smbPassword());
@@ -126,6 +129,21 @@ test('a saved share keeps no password and reopens from the source launcher after
 
     await page.reload();
     await ui.dismissTour(page);
+
+    await test.step('the overview lists the share and opens it in Files', async () => {
+        await page.locator('#overviewNavBtn').click();
+        const row = panel.getByRole('button', {name: `Connect ${name}`});
+        await expect(row).toContainText(`Password needed · SMB · ${smbUser().username}@${samba.host}/Plain`);
+        await expect(panel.locator('#odSharesTotal')).toHaveText('1');
+        await expect(panel.locator('#odSharesEmpty')).toBeHidden();
+        await row.click();
+        await expect(page.locator('#smbSourceModal')).toHaveClass(/show/);
+        await expect(page.locator('#smbSourceShare')).toHaveValue('Plain');
+        await expect(page.locator('#smbSourcePassword')).toHaveValue('');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#smbSourceModal')).not.toHaveClass(/show/);
+    });
+
     await page.evaluate(() => openFileManager());
     // The host list adds the saved shares when they arrive.
     await expect(page.locator('#shellGroups [data-overview-key^="place:smb-saved:"]').filter({hasText: name})).toBeVisible();

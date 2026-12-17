@@ -594,6 +594,8 @@ class SFTPFileManager extends window.FileConnections {
         if (savedSmb.length > 0) {
             groups.push({
                 id: 'saved-smb',
+                // Saved network places also appear on the Overview.
+                network: true,
                 label: this.t('fm.workspace.savedSmbShares', 'Saved SMB shares'),
                 items: savedSmb,
             });
@@ -2044,6 +2046,12 @@ class SFTPFileManager extends window.FileConnections {
 
     setupSocketListeners() {
         if (!this.socket) return;
+
+        // A request sent before the realtime connection is up is refused, so the lists are asked for again once it is.
+        this.socket.on('connect', () => {
+            this.loadWorkspaceSmbShares();
+            this.loadLocalSources();
+        });
 
         this.socket.on('directory_listing', (data) => {
             let consumed = this.consumeMovePickerListing(data);

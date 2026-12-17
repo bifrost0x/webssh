@@ -1,4 +1,4 @@
-{{define "overview_workspace"}}    <section id="connectionOverview" class="od" aria-labelledby="overviewTitle" hidden data-overview-workspace data-reachability="{{or $.OverviewReachability "manual"}}" data-username="{{$.User.Username}}">
+{{define "overview_workspace"}}    <section id="connectionOverview" class="od" aria-labelledby="overviewTitle" hidden data-overview-workspace data-reachability="{{or $.OverviewReachability "manual"}}" data-host-click="{{or $.OverviewHostClick "select"}}" data-username="{{$.User.Username}}">
         <header class="od-hero">
             <div class="od-scene" aria-hidden="true"></div>
             <div class="od-hero-copy">
@@ -145,7 +145,23 @@
                     <p id="odActivityEmpty" class="od-muted" data-i18n="overviewWorkspace.activityEmpty">Connections and automation runs will appear here.</p>
                 </div>
             </section>
-            <section id="overviewWorkFirst" class="od-panel od-work-first" data-panel="continue" aria-labelledby="workFirstTitle" style="--od-index:10">
+            {{if $.SMBEnabled}}
+            <section id="odShares" class="od-panel od-shares" data-panel="shares" aria-labelledby="odSharesTitle" style="--od-index:10">
+                <div class="od-panel-head">
+                    <h2 id="odSharesTitle"><span data-i18n="overviewWorkspace.sharesTitle">Network shares</span> <span id="odSharesTotal" class="od-count"></span></h2>
+                    <button id="odSharesOpenFiles" class="od-link" type="button" data-i18n="overviewWorkspace.sharesOpenFiles">Open Files</button>
+                </div>
+                <div class="od-panel-body">
+                    <div id="odSharesList" class="od-shares-list"></div>
+                    <div id="odSharesEmpty" class="od-empty" hidden>
+                        <span class="od-empty-node od-empty-node-host" aria-hidden="true"><span class="material-icons">folder_shared</span></span>
+                        <h3 data-i18n="overviewWorkspace.sharesEmptyTitle">No network share saved yet</h3>
+                        <p data-i18n="overviewWorkspace.sharesEmptyBody">Shares you save in Files appear here and open with one click.</p>
+                    </div>
+                </div>
+            </section>
+            {{end}}
+            <section id="overviewWorkFirst" class="od-panel od-work-first" data-panel="continue" aria-labelledby="workFirstTitle" style="--od-index:11">
                 <div class="od-panel-head"><h2 id="workFirstTitle" data-i18n="workFirst.title">Continue working</h2>
                     <a href="{{$.URL "/settings"}}#preferences" data-i18n="workFirst.startPage">Choose your start page</a></div>
                 <div class="od-panel-body">

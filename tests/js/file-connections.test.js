@@ -206,3 +206,32 @@ test('both sides are taken only in the split layout, a connecting side counts', 
     assert.equal(m.bothSidesOccupied(), true);
     assert.equal(m.railModel().current, 'profile:web');
 });
+
+test('network places are the saved shares of the catalogue, with what opening them needs', () => {
+    const share = id => ({id, name: `share-${id}`, host: 'nas', share: 'media', username: 'ops'});
+    const m = manager({savedSmbShares: [share('a'), share('b')], localSourceList: [{sourceId: 'local:home', name: 'home', readOnly: true}],
+        credentialState: {profiles: [{id: 'web', credential_status: 'ready'}, {id: 'smb:a', credential_status: 'ready'}]}});
+    assert.deepEqual(m.networkPlaces().map(place => [place.key, place.label, place.endpoint, place.protocol, place.readiness]), [
+        ['smb-saved:a', 'share-a', 'ops@nas/media', 'SMB', 'saved'],
+        ['smb-saved:b', 'share-b', 'ops@nas/media', 'SMB', 'password-needed'],
+    ]);
+    assert.deepEqual(manager().networkPlaces(), []);
+});
+
+test('a network place opens in the full Files view through the saved share', () => {
+    const opened = [];
+    const m = manager({savedSmbShares: [{id: 'a', name: 'media', host: 'nas', share: 'media', username: 'ops'}],
+        open() { opened.push('files'); },
+        openSMBSourceDialog: (share, options) => { opened.push([share.id, options.pane, options.connect]); return true; }});
+    m.openPlaceInFiles(m.networkPlaces()[0]);
+    assert.deepEqual(opened, ['files', ['a', 'left', true]]);
+});
+
+test('the saved shares and local directories are asked for again once the realtime connection is up', () => {
+    const handlers = new Map();
+    const m = manager({smbEnabled: true});
+    m.socket.on = (event, handler) => handlers.set(event, handler);
+    m.setupSocketListeners();
+    handlers.get('connect')();
+    assert.deepEqual(m.emitted.map(([event]) => event), ['list_smb_shares', 'list_local_sources']);
+});
