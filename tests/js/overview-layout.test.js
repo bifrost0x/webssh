@@ -22,6 +22,15 @@ test('agents sit directly below needs attention and join stored layouts at the e
     assert.deepEqual(Layout.normalize(stored), [...stored, {id: 'agents', w: 4, h: null, hidden: false}]);
 });
 
+test('network shares follow activity and join stored layouts at the end', () => {
+    const panel = {id: 'shares', w: 4, h: null, hidden: false};
+    const defaults = Layout.defaults();
+    assert.deepEqual(defaults[defaults.findIndex(item => item.id === 'activity') + 1], panel);
+    const stored = Layout.defaults().filter(item => item.id !== 'shares');
+    stored[1] = {...stored[1], hidden: true};
+    assert.deepEqual(Layout.normalize(stored), [...stored, panel]);
+});
+
 test('moving ignores panels the page does not render', () => {
     const present = id => id !== 'agents';
     const layout = Layout.move(Layout.defaults(), 'hosts', -2, present);

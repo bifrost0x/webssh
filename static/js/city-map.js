@@ -50,6 +50,7 @@
 
     /**
      * `actions`: connect(host), openGuest(node, guest), saveGuest(node, guest), guestLive(node, guest),
+     * clickConnects() when a click on a reachable server connects instead of selecting it,
      * reset() for a click on empty ground. `tw(key, fallback, values)` translates.
      */
     function create({doc, win, tw, actions, bar, info}) {
@@ -530,7 +531,7 @@
             const parts = [who, facts];
             if (reachable(target)) {
                 parts.push(action(target.state === 'live' ? tw('cityOpenSession', 'Open session') : tw('cityConnect', 'Connect'), 'od-city-connect',
-                    () => (target.host ? actions.connect(target.host) : actions.openGuest(target.node, target.guest))));
+                    () => enter(target)));
             } else if (target.guest && target.state !== 'off') {
                 parts.push(action(tw('citySave', 'Save as host'), 'od-city-save', () => actions.saveGuest(target.node, target.guest)));
             }
@@ -562,6 +563,7 @@
             const pressed = bar.querySelector('[aria-pressed="true"]');
             if (pressed && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = pressed.offsetLeft - (bar.clientWidth - pressed.offsetWidth) / 2;
         }
+        const enter = target => (target.host ? actions.connect(target.host) : actions.openGuest(target.node, target.guest));
         function open(key) {
             view.focus = key;
             view.selected = null;
@@ -589,7 +591,13 @@
             const district = event.target.closest('.od-city-pill, .od-city-flag, [data-small]')?.dataset.district;
             if (district) { open(district); return; }
             const target = event.target.closest('[data-target]')?.dataset.target;
-            if (target) { select(view.selected === target ? null : target); return; }
+            if (target) {
+                const found = actions.clickConnects?.() && view.targets.get(target);
+                // A server that cannot be reached from here is still selected, so its card says why.
+                if (found && reachable(found)) enter(found);
+                else select(view.selected === target ? null : target);
+                return;
+            }
             // The ground of an open platform only drops the selection; everything around it leads back to the whole map.
             if (event.target.closest('.od-city-plate')) { select(null); return; }
             home();

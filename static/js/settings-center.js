@@ -231,6 +231,7 @@
     function initOverviewLayout() {
         bindPreferenceSelect('settingsOverviewLayout', 'overview_layout');
         bindPreferenceSelect('settingsOverviewReachability', 'overview_reachability');
+        bindPreferenceSelect('settingsOverviewHostClick', 'overview_host_click');
     }
 
     function bindPreferenceSelect(id, key) {

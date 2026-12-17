@@ -126,6 +126,17 @@
                 () => this.openLocalSource(sourceId, {pane}));
         }
 
+        /** The saved network places of the catalogue, whatever their protocol. */
+        networkPlaces() {
+            return this.buildSourceCatalog().filter(group => group.network).flatMap(group => group.items);
+        }
+
+        /** Shows Files and opens a place of the catalogue in it. */
+        openPlaceInFiles(place) {
+            this.open();
+            return this.openWorkspaceSource(this.workspace.activePane, place);
+        }
+
         /** The host list of Files: the state of the saved hosts and every other place. */
         railModel() {
             const shown = this.workspace.getActiveTab(this.workspace.activePane)?.source;

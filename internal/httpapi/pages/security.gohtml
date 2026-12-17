@@ -189,6 +189,13 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
                         <option value="off" data-i18n="settings.reachabilityOff"{{if eq $.OverviewReachability "off"}} selected{{end}}>Never</option>
                     </select>
                 </div>
+                <div class="admin-settings-row">
+                    <div><label for="settingsOverviewHostClick"><strong data-i18n="settings.overviewHostClick">Clicking a host on the map</strong></label><p class="admin-muted" data-i18n="settings.overviewHostClickHint">Applies to the Infrastructure panel of the dashboard, in the city map and the classic view. The host cards keep their own Connect button.</p></div>
+                    <select id="settingsOverviewHostClick" class="form-control settings-preference-control" data-saved="{{or $.OverviewHostClick "select"}}">
+                        <option value="select" data-i18n="settings.hostClickSelect"{{if ne $.OverviewHostClick "connect"}} selected{{end}}>Shows its route and details</option>
+                        <option value="connect" data-i18n="settings.hostClickConnect"{{if eq $.OverviewHostClick "connect"}} selected{{end}}>Connects right away</option>
+                    </select>
+                </div>
             </div>
             <div class="admin-settings-surface settings-preferences-surface">
                 <div class="admin-settings-intro"><h3 data-i18n="settings.terminal">Terminal</h3><p class="admin-muted" data-i18n="settings.terminalHint">Control terminal history and what happens when sessions close.</p></div>

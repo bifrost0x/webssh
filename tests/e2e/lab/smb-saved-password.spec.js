@@ -113,6 +113,18 @@ test('a saved share keeps the saved password chosen for it and opens with one cl
         await closeFiles(page);
     });
 
+    await test.step('the overview opens it with one click as well, before Files was opened', async () => {
+        await page.reload();
+        await ui.dismissTour(page);
+        await page.locator('#overviewNavBtn').click();
+        const row = page.locator('#odShares').getByRole('button', {name: 'Connect NAS plain'});
+        await expect(row).toContainText('Saved');
+        await row.click();
+        await expect(page.locator('#fmLeftTabs')).toContainText('Plain');
+        await expect(modal(page)).not.toHaveClass(/show/);
+        await closeFiles(page);
+    });
+
     await test.step('its dialog shows the assigned password', async () => {
         await newSmbShare(page).click();
         await page.locator('#smbSourceSaved').selectOption({index: 1});

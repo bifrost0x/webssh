@@ -843,3 +843,7 @@ body[data-primary-workspace="overview"] .primary-workspace-surface { container: 
     .od-agent-cwd { flex-basis: 100%; direction: ltr; white-space: normal; overflow-wrap: anywhere;
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 }
+
+/* Network shares: the saved places of Files, one row each. */
+.od-shares-list { display: grid; gap: 2px; }
+.od-share[data-readiness="password-needed"] small { color: var(--ws2-warning); }

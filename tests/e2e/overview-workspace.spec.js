@@ -6,7 +6,7 @@ test.afterEach(async ({page}) => {
     const token = await page.locator('meta[name="csrf-token"]').getAttribute('content', {timeout: 1000}).catch(() => null);
     if (!token) return;
     const headers = {'X-CSRFToken': token};
-    await page.request.post('/api/account/preferences', {data: {overview_reachability: 'manual', overview_layout: 'dashboard'}, headers}).catch(() => {});
+    await page.request.post('/api/account/preferences', {data: {overview_reachability: 'manual', overview_layout: 'dashboard', overview_host_click: 'select'}, headers}).catch(() => {});
     await page.request.put('/api/overview/preferences', {data: {panels: null, dismissed: []}, headers}).catch(() => {});
 });
 
@@ -148,6 +148,29 @@ test('settings expose the reachability mode and keep it after reload', async ({p
     await expect(page.locator('#settingsOverviewReachability')).toHaveValue('off');
     await page.locator('#settingsOverviewReachability').selectOption('manual');
     await expect(page.locator('#settingsOverviewReachability')).toHaveAttribute('data-saved', 'manual');
+});
+
+test('settings choose what a click on a host in the map does and the overview follows', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await expect(page.locator('#connectionOverview')).toHaveAttribute('data-host-click', 'select');
+    await page.goto('/settings#preferences');
+    const select = page.locator('#settingsOverviewHostClick');
+    await expect(select).toHaveValue('select');
+    await select.selectOption('connect');
+    await expect(select).toHaveAttribute('data-saved', 'connect');
+    await page.reload();
+    await expect(page.locator('#settingsOverviewHostClick')).toHaveValue('connect');
+    await page.goto('/');
+    await expect(page.locator('#connectionOverview')).toHaveAttribute('data-host-click', 'connect');
+    const refused = await page.request.post('/api/account/preferences', {data: {overview_host_click: 'open'}, headers: {'X-CSRFToken': await csrf(page)}});
+    expect(refused.status()).toBe(400);
+});
+
+test('without SMB the overview has no network shares panel', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await showOverview(page);
+    await expect(page.locator('#odBoard [data-panel="hosts"]')).toBeAttached();
+    await expect(page.locator('#odShares')).toHaveCount(0);
 });
 
 test('dashboard stays contained on phones and opens the full route map', async ({page}, info) => {

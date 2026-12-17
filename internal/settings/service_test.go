@@ -93,6 +93,7 @@ func TestUpdateRefusesInvalidValues(t *testing.T) {
 		msgInvalidReach:      {OverviewReachability: new("always")},
 		msgInvalidDisconnect: {DisconnectSessionAction: new("reconnect")},
 		msgInvalidTmuxClose:  {TmuxCloseAction: new("keep")},
+		msgInvalidHostClick:  {OverviewHostClick: new("open")},
 		msgInvalidDuration:   {SessionDurationMinutes: new(45)},
 		msgInvalidAppearance: {TerminalAppearance: jsontext.Value(`{"font_size":99}`)},
 		msgInvalidPanels:     {OverviewPanels: jsontext.Value(`[{"id":"x","w":4}]`)},
@@ -169,6 +170,22 @@ func TestOnboarding(t *testing.T) {
 	}
 	if err := s.SetOnboarding(ctx, 2, "bogus", true); err == nil {
 		t.Error("unknown tour state accepted")
+	}
+}
+
+func TestOverviewHostClickDefaultsToSelectAndPersists(t *testing.T) {
+	s, _ := newService(t, Environment{})
+	u, err := s.User(t.Context(), 3)
+	if err != nil || u.OverviewHostClick != DefaultOverviewHostClick || DefaultOverviewHostClick != "select" {
+		t.Fatalf("default %q %v", u.OverviewHostClick, err)
+	}
+	for _, v := range OverviewHostClicks {
+		if _, err := s.Update(t.Context(), 3, Changes{OverviewHostClick: new(v)}); err != nil {
+			t.Fatalf("%s: %v", v, err)
+		}
+		if u, _ := s.User(t.Context(), 3); u.OverviewHostClick != v {
+			t.Fatalf("stored %q, want %q", u.OverviewHostClick, v)
+		}
 	}
 }
 

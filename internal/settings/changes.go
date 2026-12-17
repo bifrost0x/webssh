@@ -16,6 +16,7 @@ type Changes struct {
 	StartPage               *string
 	OverviewLayout          *string
 	OverviewReachability    *string
+	OverviewHostClick       *string
 	DisconnectSessionAction *string
 	TmuxCloseAction         *string
 	ConfirmSessionClose     *bool
@@ -43,6 +44,7 @@ const (
 	msgInvalidStartPage   = "Invalid start page"
 	msgInvalidLayout      = "Invalid overview layout"
 	msgInvalidReach       = "Invalid reachability setting"
+	msgInvalidHostClick   = "Invalid host click setting"
 	msgInvalidAppearance  = "Invalid terminal appearance"
 	msgInvalidSync        = "Invalid directory sync setting"
 	msgInvalidConfirm     = "Invalid close confirmation setting"
@@ -84,6 +86,7 @@ func (c Changes) rows() (map[string]jsontext.Value, error) {
 		{keyStartPage, c.StartPage, StartPages, msgInvalidStartPage},
 		{keyOverviewLayout, c.OverviewLayout, OverviewLayouts, msgInvalidLayout},
 		{keyOverviewReachability, c.OverviewReachability, OverviewReachabilityMode, msgInvalidReach},
+		{keyOverviewHostClick, c.OverviewHostClick, OverviewHostClicks, msgInvalidHostClick},
 		{keyTheme, c.Theme, Themes, msgInvalidTheme},
 		{keyDisconnectAction, c.DisconnectSessionAction, DisconnectSessionActions, msgInvalidDisconnect},
 		{keyTmuxCloseAction, c.TmuxCloseAction, TmuxCloseActions, msgInvalidTmuxClose},

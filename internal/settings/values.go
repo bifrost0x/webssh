@@ -15,6 +15,9 @@ var (
 	StartPages               = []string{"overview", "workspaces"}
 	OverviewLayouts          = []string{"dashboard", "classic"}
 	OverviewReachabilityMode = []string{"off", "manual", "automatic"}
+	// OverviewHostClicks are what a click on a host in the overview map
+	// does: select it and show its route, or connect to it.
+	OverviewHostClicks       = []string{"select", "connect"}
 	DisconnectSessionActions = []string{"retry", "close"}
 	// TmuxCloseActions are the answers to closing a tab with a persistent
 	// tmux session: ask each time, leave tmux running, or end it.
@@ -22,7 +25,7 @@ var (
 	// SessionDurations are the sign-in durations in minutes.
 	SessionDurations = []int{30, 60, 120, 240, 480}
 	// OverviewPanels are the panels of the overview an account can arrange.
-	OverviewPanels = []string{"kpis", "topology", "hosts", "attention", "automation", "platforms", "activity", "continue", "agents"}
+	OverviewPanels = []string{"kpis", "topology", "hosts", "attention", "automation", "platforms", "activity", "continue", "agents", "shares"}
 	// TourStates are the states of the introduction tour.
 	TourStates = []string{"completed", "dismissed", "new"}
 )
@@ -33,6 +36,7 @@ const (
 	DefaultStartPage               = "overview"
 	DefaultOverviewLayout          = "dashboard"
 	DefaultOverviewReachability    = "manual"
+	DefaultOverviewHostClick       = "select"
 	DefaultDisconnectSessionAction = "retry"
 	DefaultTmuxCloseAction         = "ask"
 	DefaultSessionDuration         = 30
@@ -64,6 +68,7 @@ const (
 	keyCustomThemes         = "custom_themes"
 	keyOverviewLayout       = "overview_layout"
 	keyOverviewReachability = "overview_reachability"
+	keyOverviewHostClick    = "overview_host_click"
 	keyOverviewPanels       = "overview_panels"
 	keyOverviewDismissed    = "overview_dismissed"
 	keyOverviewHostOrder    = "overview_host_order"
