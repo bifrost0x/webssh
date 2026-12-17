@@ -134,6 +134,7 @@ test('a saved share keeps no password and reopens from the source launcher after
         await page.locator('#overviewNavBtn').click();
         const row = panel.getByRole('button', {name: `Connect ${name}`});
         await expect(row).toContainText(`Password needed · SMB · ${smbUser().username}@${samba.host}/Plain`);
+        await expect(row).toHaveAccessibleName(`Connect ${name}, Password needed · SMB · ${smbUser().username}@${samba.host}/Plain`);
         await expect(panel.locator('#odSharesTotal')).toHaveText('1');
         await expect(panel.locator('#odSharesEmpty')).toBeHidden();
         await row.click();

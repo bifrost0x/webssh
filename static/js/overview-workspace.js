@@ -172,11 +172,11 @@
             $('odSharesTotal').textContent = places.length ? String(places.length) : '';
             $('odSharesEmpty').hidden = places.length > 0;
             holder.replaceChildren(...places.map(place => {
-                const action = button('od-shortcut od-share', `${place.actionLabel} ${place.label}`, () => files.openPlaceInFiles(place));
-                action.dataset.key = `share:${place.key}`;
-                action.dataset.readiness = place.readiness || '';
                 // The state comes first, so a narrow panel cuts the address instead.
                 const facts = [place.status, place.protocol, place.endpoint].filter(Boolean).join(' · ');
+                const action = button('od-shortcut od-share', `${place.actionLabel} ${place.label}, ${facts}`, () => files.openPlaceInFiles(place));
+                action.dataset.key = `share:${place.key}`;
+                action.dataset.readiness = place.readiness || '';
                 action.title = facts;
                 action.append(node('span', '', place.label), node('small', '', facts), icon(place.readiness === 'connected' ? 'east' : 'folder_shared'));
                 return action;
