@@ -2,7 +2,7 @@
 # public keys. One image serves ssh-modern, ssh-bastion, ssh-inner and the
 # Tailscale SSH stand-in (LAB_SSH_ROLE=tailscale). tmux serves the
 # persistent terminal sessions.
-FROM docker.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM docker.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 RUN apk add --no-cache openssh-server openssh-server-pam openssh-sftp-server \
         google-authenticator linux-pam shadow tmux

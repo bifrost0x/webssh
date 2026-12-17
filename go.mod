@@ -7,8 +7,8 @@ require (
 	github.com/hirochachacha/go-smb2/v2 v2.0.0-20261011164520-7f69f6587832
 	github.com/ncruces/go-sqlite3 v0.39.0
 	github.com/pkg/sftp v1.13.13
-	golang.org/x/crypto v0.61.0
-	golang.org/x/crypto/x509roots/fallback v0.0.0-20261211175646-6ecee1051c3c
+	golang.org/x/crypto v0.62.0
+	golang.org/x/crypto/x509roots/fallback v0.0.0-20261216131220-24b868333c62
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0

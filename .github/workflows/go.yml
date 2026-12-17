@@ -146,7 +146,7 @@ jobs:
       # there.
       - name: Build an image with iproute2
         if: ${{ !cancelled() }}
-        run: printf 'FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc\nRUN apk add --no-cache iproute2\n' | docker build -t webssh-netns-tools -
+        run: printf 'FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e\nRUN apk add --no-cache iproute2\n' | docker build -t webssh-netns-tools -
 
       - name: Route tests in a crafted namespace
         if: ${{ !cancelled() }}

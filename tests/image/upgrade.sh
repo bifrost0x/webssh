@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
 FIXTURE=tests/golden/fixture/lab/datadir-browser
-BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
+BUSYBOX=busybox:1.38-musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c
 P=webssh-upgrade-check
 ADMIN=$(sed -n 's/^ *"username": "\(.*\)",$/\1/p' "$FIXTURE.json")
 MOUNTS=(-v "$P-data:/app/data" -v "$P-recovery:/app/recovery")

@@ -20,7 +20,7 @@ root=$(cd "$here/../../.." && pwd)
 lab_json=${WEBSSH_LAB_JSON:-$root/tests/lab/runtime/lab.json}
 recording="$here/python_routes.json"
 python_image=python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
-alpine_image=alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+alpine_image=alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 out=$(mktemp -d)
 chmod 755 "$out"
 holder=""

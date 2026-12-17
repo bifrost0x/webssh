@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../.." || exit 1
 IMG=${IMG:-webssh:local}
 # The pin of rollback.sh: the newest published release before the candidate.
 OLD_IMG=${OLD_IMG:-$(sed -n 's/^OLD_IMG=${OLD_IMG:-\(.*\)}$/\1/p' tests/image/rollback.sh)}
-BUSYBOX=busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
+BUSYBOX=busybox:1.38-musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c
 GOLDEN=tests/golden/fixture/legacy/datadir-extended.tar
 P=${P:-rb-s2}
 WORK=
