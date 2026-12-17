@@ -289,15 +289,19 @@ test('role tints keep the card text, pill, tiles and app chips readable in every
                 return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
             };
             const ink = element => parse(getComputedStyle(element).color).channels;
-            return [...document.querySelectorAll('#overviewHostList .od-host[data-role]')].map(item => {
-                const base = behind(item);
-                // Both ends of the role gradient are surfaces the content may sit on.
-                const surfaces = [base, ...colours(getComputedStyle(item).backgroundImage).map(stop => over(parse(stop), base))];
+            const items = [...document.querySelectorAll('#overviewHostList .od-host[data-role]')];
+            // All at once: every change between two reads makes the browser restyle the page.
+            const probes = items.map(item => {
                 const probe = document.createElement('span');
                 probe.style.color = 'var(--role)';
                 item.append(probe);
-                const accent = ink(probe);
-                probe.remove();
+                return probe;
+            });
+            const results = items.map((item, index) => {
+                const base = behind(item);
+                // Both ends of the role gradient are surfaces the content may sit on.
+                const surfaces = [base, ...colours(getComputedStyle(item).backgroundImage).map(stop => over(parse(stop), base))];
+                const accent = ink(probes[index]);
                 const pill = item.querySelector('.od-role');
                 const pillLayer = parse(getComputedStyle(pill).backgroundColor);
                 const tile = item.querySelector('.od-host-logo');
@@ -319,6 +323,8 @@ test('role tints keep the card text, pill, tiles and app chips readable in every
                     runsNames: min(surfaces.map(surface => ratio(ink(runs.querySelector('.od-host-runs-names')), surface))),
                 };
             });
+            probes.forEach(probe => probe.remove());
+            return results;
         }, theme);
         expect(results).toHaveLength(roles.length);
         for (const result of results) {
