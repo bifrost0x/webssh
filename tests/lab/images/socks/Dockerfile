@@ -1,5 +1,5 @@
 # Dante SOCKS5 in front of the SSH targets. LAB_SOCKS_MODE=open|auth.
-FROM docker.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM docker.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 RUN apk add --no-cache dante-server shadow
 COPY sockd-open.conf sockd-auth.conf /etc/
