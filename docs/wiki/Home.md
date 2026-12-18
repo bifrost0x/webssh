@@ -16,6 +16,9 @@ has the project overview and the source code.
 | Understand volumes, images and Compose | [Docker and Docker Compose](Docker-and-Docker-Compose) |
 | Expose WebSSH through HTTPS | [Production Deployment](Production-Deployment) |
 | Update from 3.3 | [Upgrading from 3.3](Upgrading-from-3.3) |
+| Find your way around the dashboard | [Overview and Dashboard](Overview-and-Dashboard) |
+| Work in terminals and keep sessions with tmux | [Terminal and Persistent tmux Sessions](Terminal-and-Persistent-tmux-Sessions) |
+| Browse and transfer files over SFTP or SMB | [SFTP and SMB File Workspace and Transfers](SFTP-File-Workspace-and-Transfers) |
 | Connect to SSH hosts safely | [SSH Connections and Host Keys](SSH-Connections-and-Host-Keys) |
 | Share directories of the WebSSH server as file sources | [Local Directories](Local-Directories) |
 | Run commands on several hosts or on a schedule | [Automation](Automation) |

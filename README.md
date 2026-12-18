@@ -87,7 +87,8 @@ depth.
 - Status overview with host readiness, open sessions, automation results,
   reachability and recent activity, in a layout you arrange per account.
 - [City map](https://github.com/bifrost0x/webssh/wiki/Profiles-Jump-Hosts-and-Commands#city-map)
-  of your servers, and one-click access to the containers of a Proxmox VE host.
+  of your servers, and [one-click access](https://github.com/bifrost0x/webssh/wiki/Profiles-Jump-Hosts-and-Commands#machines-of-a-proxmox-host)
+  to the LXC containers of a Proxmox VE host, without SSH in the container.
 - **Find hosts** scans a network range you name for SSH and SFTP servers, only
   on request, and opens the host form prefilled. On a new installation only
   administrators can scan until they open it to all users.
@@ -129,8 +130,8 @@ depth.
   of the WebSSH server, shared by an administrator, as further file sources.
 - Server-to-server transfers across SFTP, SMB and local sources with progress,
   cancellation, explicit conflict handling and a shared transfer queue.
-- SMB is disabled by default (`SMB_ENABLED=false`) and needs an exact
-  `SMB_ALLOWED_TARGETS` allowlist, SMB 3.1.1, signing and encryption.
+- SMB is off by default (`SMB_ENABLED=false`) and needs an exact `SMB_ALLOWED_TARGETS`
+  allowlist, SMB 3.1.1, signing and encryption; the overview lists the saved shares.
 
 ### Identity and operations
 
