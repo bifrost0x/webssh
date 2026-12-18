@@ -60,7 +60,7 @@
             this.dialog.addEventListener('keydown', event => event.stopPropagation());
             this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.close(); });
             this.dialog.addEventListener('close', () => this.close());
-            this.onDisconnect = () => { this.disconnected = true; this.state = 'unknown'; this.pending = false; this.status.textContent = this.t('fm.jobDisconnected', 'Connection lost. The final result is unknown. Refresh before another change.'); this.update(); };
+            this.onDisconnect = () => { this.disconnected = true; this.state = 'unknown'; this.pending = false; this.stopQueued = false; this.status.textContent = this.t('fm.jobDisconnected', 'Connection lost. The final result is unknown. Refresh before another change.'); this.update(); };
             manager.socket.on?.('disconnect', this.onDisconnect);
             document.body.prepend(this.dialog);
             this.dialog.showModal();
@@ -179,6 +179,8 @@
                 this.manager.pendingOperationRequests.delete(id);
                 this.pendingId = null;
                 this.pending = false;
+                // A queued stop is not sent now; closing the dialog cancels the job it still owns.
+                this.stopQueued = false;
                 this.state = 'unknown';
                 this.status.textContent = this.t('fm.jobTimeout', 'No confirmed response. Close and refresh before another change.');
                 this.update();

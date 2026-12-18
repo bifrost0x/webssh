@@ -155,8 +155,12 @@ test('a stop click during an open status poll is kept and sent once the poll ans
     await dialog.getByRole('button', { name: 'Apply permissions', exact: true }).click();
     const stop = dialog.getByRole('button', { name: 'Stop remaining work', exact: true });
     await expect(stop).toBeEnabled();
-    await page.evaluate(() => { window.__holdPermissionJobs = 'get_file_permissions_job'; });
-    await expect.poll(async () => (await events(page, 'get_file_permissions_job')).length).toBeGreaterThan(0);
+    // Only a poll sent after the hold is still open; earlier ones were answered.
+    const answered = await page.evaluate(() => {
+        window.__holdPermissionJobs = 'get_file_permissions_job';
+        return window.__permissionJobEvents.filter(value => value.event === 'get_file_permissions_job').length;
+    });
+    await expect.poll(async () => (await events(page, 'get_file_permissions_job')).length).toBeGreaterThan(answered);
     await stop.click();
     expect(await events(page, 'cancel_file_permissions_job')).toHaveLength(0);
     await expect(stop).toBeDisabled();
@@ -173,6 +177,27 @@ test('a stop click during an open status poll is kept and sent once the poll ans
     await expect(dialog.getByRole('status')).toContainText('Cancelled');
     expect(await events(page, 'cancel_file_permissions_job')).toHaveLength(1);
     expect(await events(page, 'apply_file_permissions_job')).toHaveLength(1);
+});
+
+test('a queued stop is dropped when the open poll gets no answer, and closing cancels the job', async ({ page }) => {
+    await page.clock.install();
+    const dialog = await setup(page);
+    await dialog.getByRole('button', { name: 'Preview changes', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Apply permissions', exact: true }).click();
+    const answered = await page.evaluate(() => {
+        window.__holdPermissionJobs = true;
+        return window.__permissionJobEvents.filter(value => value.event === 'get_file_permissions_job').length;
+    });
+    await page.clock.runFor(1000);
+    await expect.poll(async () => (await events(page, 'get_file_permissions_job')).length).toBeGreaterThan(answered);
+    await dialog.getByRole('button', { name: 'Stop remaining work', exact: true }).click();
+    await page.clock.runFor(20000);
+    await expect(dialog.getByRole('status')).toContainText('No confirmed response');
+    expect(await page.evaluate(() => [...document.querySelectorAll('dialog.fm-permission-job-dialog')].length)).toBe(1);
+    expect(await events(page, 'cancel_file_permissions_job')).toHaveLength(0);
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await events(page, 'cancel_file_permissions_job')).toHaveLength(1);
 });
 
 test('stopping a running job retains confirmed partial results and never retries apply', async ({ page }) => {
