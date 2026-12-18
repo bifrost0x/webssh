@@ -49,7 +49,8 @@ for (const width of [1440, 390]) {
         if (await overview.isVisible()) await overview.click();
         const section = page.locator('#overviewWorkFirst');
         await expect(section).toBeVisible();
-        expect(await section.evaluate(element => {
+        // The panels above are still arranged and filled right after the section shows.
+        await expect.poll(() => section.evaluate(element => {
             const board = document.getElementById('odBoard');
             const others = [...board.children].filter(panel => panel !== element && panel.getClientRects().length);
             return element.parentElement === board && others.every(panel =>
