@@ -56,8 +56,9 @@
         });
         DEFAULTS.forEach((item, index) => {
             if (seen.has(item.id)) return;
-            const before = DEFAULTS.slice(0, index).reverse().find(entry => seen.has(entry.id));
-            const at = before ? result.findIndex(entry => entry.id === before.id) + 1 : 0;
+            // The last default panel (continue working) closes the board wherever the others are.
+            const before = index === DEFAULTS.length - 1 ? null : DEFAULTS.slice(0, index).reverse().find(entry => seen.has(entry.id));
+            const at = index === DEFAULTS.length - 1 ? result.length : before ? result.findIndex(entry => entry.id === before.id) + 1 : 0;
             result.splice(at, 0, {...item});
             seen.add(item.id);
         });
