@@ -22,6 +22,13 @@ test('a new panel joins a rearranged layout after its default predecessor, not a
     assert.deepEqual(layout.find(item => item.id === 'shares'), panel);
 });
 
+test('continue working joins a rearranged layout after its default predecessor too', () => {
+    const stored = Layout.defaults().filter(item => item.id !== 'continue').reverse();
+    const layout = Layout.normalize(stored);
+    assert.equal(layout.findIndex(item => item.id === 'continue'), stored.findIndex(item => item.id === 'shares') + 1);
+    assert.deepEqual(layout.filter(item => item.id !== 'continue'), stored);
+});
+
 test('new panels without a stored predecessor start the layout and keep their default order', () => {
     const layout = Layout.normalize([{id: 'continue', w: 12}]);
     assert.deepEqual(layout.map(item => item.id), Layout.PANELS);
