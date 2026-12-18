@@ -42,7 +42,7 @@
     };
     const defaults = () => DEFAULTS.map(item => ({...item}));
 
-    /** Accept a stored layout, drop what is unknown and append new panels. */
+    /** Accept a stored layout, drop what is unknown and place new panels after their default predecessor. */
     function normalize(stored) {
         if (!Array.isArray(stored)) return defaults();
         const seen = new Set();
@@ -54,7 +54,13 @@
             const height = Number.isInteger(item.h) ? clamp(item.h, MIN_HEIGHT, MAX_HEIGHT) : null;
             result.push({id: item.id, w: width, h: height, hidden: item.hidden === true});
         });
-        DEFAULTS.forEach(item => { if (!seen.has(item.id)) result.push({...item}); });
+        DEFAULTS.forEach((item, index) => {
+            if (seen.has(item.id)) return;
+            const before = DEFAULTS.slice(0, index).reverse().find(entry => seen.has(entry.id));
+            const at = before ? result.findIndex(entry => entry.id === before.id) + 1 : 0;
+            result.splice(at, 0, {...item});
+            seen.add(item.id);
+        });
         return result;
     }
 
