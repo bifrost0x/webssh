@@ -137,14 +137,14 @@ test('Firefox and WebKit run from the pinned Playwright image on the hosted runn
 
     // Image version is locked to package-lock.json; the digest prevents tag drift.
     const version = JSON.parse(read('package-lock.json')).packages['node_modules/playwright'].version;
-    assert.equal(version, '1.66.0');
+    assert.equal(version, '1.66.1');
     const server = step(fonts, 'Start pinned Firefox/WebKit browser server').run;
     for (const fragment of [
         '--network host --user pwuser',
         '--mount "type=bind,source=$PWD/node_modules,target=/work/node_modules,readonly"',
         'node /work/node_modules/playwright/cli.js run-server --host 127.0.0.1 --port 4355',
         `node -e 'if (require("playwright/package.json").version !== "${version}") process.exit(1)'`,
-        `mcr.microsoft.com/playwright:v${version}-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe`,
+        `mcr.microsoft.com/playwright:v${version}-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199`,
         'webssh.ci-run=$GITHUB_RUN_ID',
     ]) assert.ok(server.includes(fragment), fragment);
     assert.equal(scripts(fonts).includes('install-deps'), false);
