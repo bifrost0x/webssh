@@ -82,7 +82,10 @@ needed, and installing it changes nothing.
 Tested with unprivileged containers on Proxmox VE 9.3 (templates
 `debian-12-standard` and `ubuntu-24.04-standard`) and Incus 7.7
 (`images:debian/12` and `images:ubuntu/24.04`), on `amd64`; `arm64` was
-tested in an emulated Ubuntu 24.04 system.
+tested in an emulated Ubuntu 24.04 system. On Debian 13 the service passes
+the same checks (`tests/native/check.sh`: sandbox, restart, crash, SSH and
+SFTP) in a container with systemd 257; it has not yet been tried in a Proxmox
+or Incus container.
 
 ### Install
 
