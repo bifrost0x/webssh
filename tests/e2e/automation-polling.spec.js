@@ -7,31 +7,54 @@ test('automation polls only what is visible and speeds up while a run is active'
     // About two minutes of page time are simulated tick by tick.
     test.slow();
     await page.clock.install();
+    // The page counts each automation request until it has read the answer and
+    // run the code that follows, which also stamps the time of the refresh. A
+    // macrotask runs only after that code, so a chained request is counted
+    // before the one it follows is done.
+    await page.addInitScript(() => {
+        window.automationRequestsOpen = 0;
+        const done = () => {
+            const channel = new MessageChannel();
+            channel.port1.onmessage = () => { window.automationRequestsOpen -= 1; };
+            channel.port2.postMessage(null);
+        };
+        const send = window.fetch;
+        window.fetch = async (input, init) => {
+            if (!String(input?.url ?? input).includes('/api/automation/')) return send(input, init);
+            window.automationRequestsOpen += 1;
+            let response;
+            try { response = await send(input, init); } catch (error) { done(); throw error; }
+            const read = response.json.bind(response);
+            response.json = () => read().finally(done);
+            return response;
+        };
+    });
     const calls = {state: 0, runs: 0};
-    let inFlight = 0;
     let status = 'succeeded';
-    await page.route('**/api/automation/state', async route => { calls.state += 1; inFlight += 1; await route.fulfill({json: {enabled: true, runbooks: [], profiles: []}}); inFlight -= 1; });
+    await page.route('**/api/automation/state', route => { calls.state += 1; return route.fulfill({json: {enabled: true, runbooks: [], profiles: []}}); });
     await page.route('**/api/automation/schedules', route => route.fulfill({json: {schedules: []}}));
-    await page.route('**/api/automation/runs', async route => {
+    await page.route('**/api/automation/runs', route => {
         calls.runs += 1;
-        inFlight += 1;
-        await route.fulfill({json: {runs: [{id: 'r1', name: 'Nightly check', status, created_at: new Date().toISOString(), targets: []}]}});
-        inFlight -= 1;
+        return route.fulfill({json: {runs: [{id: 'r1', name: 'Nightly check', status, created_at: new Date().toISOString(), targets: []}]}});
     });
     const reset = () => { calls.state = 0; calls.runs = 0; };
-    // Advance the page clock one polling tick at a time and let the page issue,
-    // receive and render each request before the next tick, which would
-    // otherwise be skipped as still polling.
+    // Advance the page clock in steps well below the polling tick and let the
+    // page read every answer before the next step. The state is stamped when
+    // its answer is read, at the end of the step that sent it, so a step
+    // longer than the drift allowance of a quarter tick would push the next
+    // refresh by a whole tick.
     const advance = async milliseconds => {
-        for (let elapsed = 0; elapsed < milliseconds; elapsed += 3_000) {
-            await page.clock.runFor(Math.min(3_000, milliseconds - elapsed));
-            await page.waitForTimeout(150);
-            await expect.poll(() => inFlight).toBe(0);
+        for (let elapsed = 0; elapsed < milliseconds; elapsed += 500) {
+            await page.clock.runFor(Math.min(500, milliseconds - elapsed));
+            await expect.poll(() => page.evaluate(() => window.automationRequestsOpen)).toBe(0);
         }
     };
 
     await login(page, 'e2e_admin', {workspace: false});
     await expect(page.locator('#odActivity')).toContainText('Nightly check');
+    // From here only the test moves the clock, so time a slow runner takes to
+    // answer does not count towards the stamp either.
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
 
     // Overview without an active run: runs every 30 seconds, no workflow state.
     reset();

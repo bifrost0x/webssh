@@ -60,7 +60,7 @@
             this.dialog.addEventListener('keydown', event => event.stopPropagation());
             this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.close(); });
             this.dialog.addEventListener('close', () => this.close());
-            this.onDisconnect = () => { this.disconnected = true; this.state = 'unknown'; this.pending = false; this.status.textContent = this.t('fm.jobDisconnected', 'Connection lost. The final result is unknown. Refresh before another change.'); this.update(); };
+            this.onDisconnect = () => { this.disconnected = true; this.state = 'unknown'; this.pending = false; this.stopQueued = false; this.status.textContent = this.t('fm.jobDisconnected', 'Connection lost. The final result is unknown. Refresh before another change.'); this.update(); };
             manager.socket.on?.('disconnect', this.onDisconnect);
             document.body.prepend(this.dialog);
             this.dialog.showModal();
@@ -154,9 +154,13 @@
         }
 
         stop() {
-            if (!activeStates.has(this.state) || this.pending || !this.jobId || this.closed) return;
+            if (!activeStates.has(this.state) || !this.jobId || this.closed || this.stopQueued || this.cancelPending()) return;
+            // A status poll may be open; the stop goes out with its answer instead of being lost.
+            if (this.pending) { this.stopQueued = true; this.update(); return; }
             this.send('cancel_file_permissions_job', { job_id: this.jobId });
         }
+
+        cancelPending() { return this.pending && this.pendingOperation === 'cancel_file_permissions_job'; }
 
         edit() {
             if (this.state !== 'ready' || this.pending) return;
@@ -169,11 +173,14 @@
             const id = this.manager.registerOperationRequest(this.target.sourceId, operation);
             this.manager.pendingOperationRequests.get(id).permissionJobDialog = this;
             this.pendingId = id;
+            this.pendingOperation = operation;
             this.pending = true;
             this.timer = setTimeout(() => {
                 this.manager.pendingOperationRequests.delete(id);
                 this.pendingId = null;
                 this.pending = false;
+                // A queued stop is not sent now; closing the dialog cancels the job it still owns.
+                this.stopQueued = false;
                 this.state = 'unknown';
                 this.status.textContent = this.t('fm.jobTimeout', 'No confirmed response. Close and refresh before another change.');
                 this.update();
@@ -222,7 +229,10 @@
                 this.status.textContent = this.t('fm.jobFailed', 'Permission operation failed. Refresh before another change.');
             }
             if (terminalStates.has(this.state)) this.refreshBoundSource();
+            const stopNow = this.stopQueued && activeStates.has(this.state);
+            this.stopQueued = false;
             this.update();
+            if (stopNow) this.stop();
         }
 
         refreshBoundSource() {
@@ -254,7 +264,7 @@
             const danger = this.plan && this.needsAcknowledgment();
             this.dialog.querySelector('.fm-job-ack').hidden = this.state !== 'ready' || !danger;
             this.stopButton.hidden = !activeStates.has(this.state);
-            this.stopButton.disabled = this.pending || !this.jobId;
+            this.stopButton.disabled = this.stopQueued || !this.jobId || this.cancelPending() || (this.pending && !activeStates.has(this.state));
             this.editButton.hidden = this.state !== 'ready';
             this.editButton.disabled = this.pending;
             // A finished, expired or unknown job offers nothing but closing the dialog.

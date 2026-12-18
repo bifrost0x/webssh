@@ -24,7 +24,7 @@ test('welcome aligns key figures, routes, hosts and side panels in the responsiv
   if(size.width>=1280){expect(Math.abs(side.y-map.y)).toBeLessThan(2);expect(side.x).toBeGreaterThanOrEqual(map.x+map.width);expect(side.x).toBeGreaterThanOrEqual(hosts.x+hosts.width);}
   // Stacked: open issues follow the routes, before the host list.
   else {expect(side.y).toBeGreaterThanOrEqual(map.y+map.height-1);expect(hosts.y).toBeGreaterThanOrEqual(side.y+side.height-1);}
-  }).toPass({timeout:5000});
+  }).toPass();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(await page.locator('#connectionOverview').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  }

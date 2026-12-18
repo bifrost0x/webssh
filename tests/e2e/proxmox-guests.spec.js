@@ -141,7 +141,7 @@ test('container chips and rows fit a phone and can be pressed with a finger', as
             expect(size.inside).toBe(true);
             expect(size.height).toBeGreaterThanOrEqual(40);
         }
-    }).toPass({timeout: 5000});
+    }).toPass();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 

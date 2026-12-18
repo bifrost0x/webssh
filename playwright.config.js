@@ -22,6 +22,8 @@ module.exports = {
     retries: process.env.CI ? 1 : 0,
     // The same test takes up to three times as long on a busy CI runner.
     timeout: process.env.CI ? 60_000 : 30_000,
+    // Waits for the page scale the same way; a fixed five seconds failed on slow runners.
+    expect: { timeout: process.env.CI ? 15_000 : 5_000, toPass: { timeout: process.env.CI ? 15_000 : 5_000 } },
     outputDir,
     reporter: [
         ['line'],
