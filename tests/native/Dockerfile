@@ -3,7 +3,7 @@
 # deploy/systemd/webssh.service. The same image, started with
 # /usr/local/bin/native-sshd instead of systemd, is the SSH and SFTP target.
 # Test only; never deploy it.
-FROM docker.io/library/ubuntu:24.04@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+FROM docker.io/library/ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \

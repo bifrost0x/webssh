@@ -503,7 +503,7 @@ async function themeBack() {
     await api('/api/account/preferences', { method: 'POST', body: { start_page: 'overview' } });
     check('settings can still be changed', true);
     const overview = await overviewPage();
-    check('the previous release drops the shares panel it does not know', overview.panels.join() === 'hosts', JSON.stringify(overview));
+    check('the previous release keeps the shares panel', overview.panels.join() === 'shares,hosts', JSON.stringify(overview));
     await api('/api/overview/preferences', { method: 'PUT', body: { panels: [{ id: 'hosts', w: 8, h: null, hidden: false }] } });
     check('the previous release can still arrange its panels', (await overviewPage()).panels.join() === 'hosts');
 }

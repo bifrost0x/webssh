@@ -3,7 +3,7 @@ module github.com/bifrost0x/webssh
 go 1.27.5
 
 require (
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/hirochachacha/go-smb2/v2 v2.0.0-20261011164520-7f69f6587832
 	github.com/ncruces/go-sqlite3 v0.39.0
 	github.com/pkg/sftp v1.13.13
