@@ -8,27 +8,50 @@ const ids = layout => layout.filter(item => !item.hidden).map(item => item.id);
 test('continue working defaults to the bottom and extends old layouts without changing their panels', () => {
     const panel = {id: 'continue', w: 12, h: null, hidden: false};
     assert.deepEqual(Layout.defaults().at(-1), panel);
-    const legacy = Layout.defaults().filter(item => item.id !== 'continue').reverse();
+    const legacy = Layout.defaults().filter(item => item.id !== 'continue');
     legacy[0] = {...legacy[0], w: 5, h: 30, hidden: true};
     assert.deepEqual(Layout.normalize(legacy), [...legacy, panel]);
 });
 
-test('agents sit directly below needs attention and join stored layouts at the end', () => {
+test('a new panel joins a rearranged layout after its default predecessor, not at the end', () => {
+    const panel = {id: 'shares', w: 4, h: null, hidden: false};
+    const stored = Layout.defaults().filter(item => item.id !== 'shares').reverse();
+    const layout = Layout.normalize(stored);
+    assert.equal(layout.findIndex(item => item.id === 'shares'), stored.findIndex(item => item.id === 'activity') + 1);
+    assert.deepEqual(layout.filter(item => item.id !== 'shares'), stored, 'the stored panels keep their order and values');
+    assert.deepEqual(layout.find(item => item.id === 'shares'), panel);
+});
+
+test('continue working still closes a rearranged layout that lacks it', () => {
+    const stored = Layout.defaults().filter(item => item.id !== 'continue').reverse();
+    assert.deepEqual(Layout.normalize(stored), [...stored, {id: 'continue', w: 12, h: null, hidden: false}]);
+});
+
+test('new panels without a stored predecessor start the layout and keep their default order', () => {
+    const layout = Layout.normalize([{id: 'hosts', w: 8}]);
+    assert.deepEqual(layout.map(item => item.id), Layout.PANELS);
+    const missingTwo = Layout.normalize(Layout.defaults().filter(item => !['automation', 'hosts'].includes(item.id)).reverse());
+    const order = missingTwo.map(item => item.id);
+    assert.deepEqual(order.slice(order.indexOf('agents'), order.indexOf('agents') + 3), ['agents', 'automation', 'hosts']);
+});
+
+test('agents sit directly below needs attention and join stored layouts there', () => {
     const defaults = Layout.defaults();
     const attention = defaults.findIndex(item => item.id === 'attention');
     assert.deepEqual(defaults[attention + 1], {id: 'agents', w: 4, h: null, hidden: false});
     const stored = Layout.defaults().filter(item => item.id !== 'agents');
     stored[0] = {...stored[0], w: 6};
-    assert.deepEqual(Layout.normalize(stored), [...stored, {id: 'agents', w: 4, h: null, hidden: false}]);
+    assert.deepEqual(Layout.normalize(stored), [...stored.slice(0, attention + 1), {id: 'agents', w: 4, h: null, hidden: false}, ...stored.slice(attention + 1)]);
 });
 
-test('network shares follow activity and join stored layouts at the end', () => {
+test('network shares follow activity and join stored layouts there', () => {
     const panel = {id: 'shares', w: 4, h: null, hidden: false};
     const defaults = Layout.defaults();
     assert.deepEqual(defaults[defaults.findIndex(item => item.id === 'activity') + 1], panel);
     const stored = Layout.defaults().filter(item => item.id !== 'shares');
     stored[1] = {...stored[1], hidden: true};
-    assert.deepEqual(Layout.normalize(stored), [...stored, panel]);
+    const activity = stored.findIndex(item => item.id === 'activity');
+    assert.deepEqual(Layout.normalize(stored), [...stored.slice(0, activity + 1), panel, ...stored.slice(activity + 1)]);
 });
 
 test('moving ignores panels the page does not render', () => {
@@ -50,10 +73,10 @@ test('continue working uses the shared move, resize, hide and restore operations
 test('a missing or foreign layout falls back to the default and keeps known values', () => {
     assert.deepEqual(Layout.normalize(null), Layout.defaults());
     const layout = Layout.normalize([{id: 'hosts', w: 40, h: 2}, {id: 'news', w: 6}, {id: 'hosts', w: 4}, null]);
-    assert.equal(layout[0].id, 'hosts');
-    assert.equal(layout[0].w, 12, 'width is clamped to the grid');
-    assert.equal(layout[0].h, 8, 'height is clamped to the minimum');
-    assert.equal(layout.length, Layout.PANELS.length, 'unknown and duplicate panels are dropped, new panels appended');
+    const hosts = layout.find(item => item.id === 'hosts');
+    assert.equal(hosts.w, 12, 'width is clamped to the grid');
+    assert.equal(hosts.h, 8, 'height is clamped to the minimum');
+    assert.equal(layout.length, Layout.PANELS.length, 'unknown and duplicate panels are dropped, missing panels added');
     assert.ok(Layout.isDefault(Layout.defaults()));
 });
 
