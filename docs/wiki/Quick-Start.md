@@ -122,7 +122,7 @@ Then sign in and perform a small functional check:
    SSH server, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints it;
    the dialog names the file for the key type the server offered.
 4. Open a terminal and run a harmless command such as `uname -a`.
-5. Open the SFTP workspace and list the remote home directory.
+5. Open **Files** for the host and list the remote home directory.
 6. Disconnect the session.
 
 ## Understand the default homelab settings
@@ -148,7 +148,7 @@ both switches as needing HTTPS. See [Saved Passwords](Saved-Passwords),
 
 A sign-in lasts 30 minutes by default, also while a terminal is open. Five
 minutes before the end a notice offers **Stay signed in**; the duration is set
-per account under **Settings → Preferences**. See
+per account under **Settings → Sign-in & security → Sign-in session**. See
 [Account Access Controls](Account-Access-Controls#sign-in-duration).
 
 ## Common first-start problems
