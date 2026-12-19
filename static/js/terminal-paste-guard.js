@@ -126,7 +126,8 @@
     function pasteClipboard(sessionId, terminal) {
         const binding = capture(sessionId, terminal);
         const denied = () => {
-            root.showNotification?.(root.i18n ? root.i18n.t('toast.clipboardDenied') : 'Clipboard access denied', 'error');
+            root.showNotification?.(root.i18n ? root.i18n.t('toast.clipboardReadDenied')
+                : 'The browser did not allow reading the clipboard. Allow clipboard access for this site or paste with the keyboard.', 'error');
             return false;
         };
         let read;

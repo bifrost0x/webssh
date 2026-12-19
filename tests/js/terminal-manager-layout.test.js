@@ -481,6 +481,150 @@ test('copy rejects when both the Clipboard API and the fallback fail', async () 
     delete global.document.execCommand;
 });
 
+function selectionCopySetup({write, writeText = () => Promise.resolve()} = {}) {
+    const calls = {writes: 0, items: [], writeText: [], toasts: []};
+    let mouseup = null;
+    global.ClipboardItem = class { constructor(items) { calls.items.push(items); } };
+    global.navigator.clipboard = {
+        write: write || (() => {
+            calls.writes += 1;
+            return calls.items.at(-1)['text/plain'].then(blob => blob.text()).then(text => { calls.written = text; });
+        }),
+        writeText: text => { calls.writeText.push(text); return writeText(text); },
+    };
+    const saved = {addEventListener: window.addEventListener, BrowserPreferences: window.BrowserPreferences,
+        showNotification: window.showNotification};
+    window.addEventListener = (type, listener, options) => {
+        assert.equal(type, 'mouseup');
+        assert.deepEqual(options, {once: true});
+        mouseup = listener;
+    };
+    window.BrowserPreferences = {get: (key, fallback) => fallback};
+    window.showNotification = (...args) => calls.toasts.push(args);
+    let selection = '';
+    const terminal = {modes: {mouseTrackingMode: 'none'}, hasSelection: () => selection !== '', getSelection: () => selection};
+    return {
+        calls,
+        start() { TerminalManager.handleSelectionStart({button: 0}, terminal); },
+        release(text) { selection = text; mouseup(); },
+        restore() {
+            Object.assign(window, saved);
+            delete global.ClipboardItem;
+            delete global.navigator.clipboard;
+        },
+    };
+}
+const settleAll = () => new Promise(resolve => setTimeout(resolve, 0));
+
+test('copy on select starts the clipboard write on mousedown and hands over the text on release', async () => {
+    const setup = selectionCopySetup();
+    try {
+        setup.start();
+        // The write is requested while the click still counts as a user action.
+        assert.equal(setup.calls.items.length, 1);
+        setup.release('a long selection');
+        await settleAll();
+        assert.equal(setup.calls.written, 'a long selection');
+        assert.deepEqual(setup.calls.writeText, []);
+        assert.deepEqual(setup.calls.toasts, []);
+    } finally {
+        setup.restore();
+    }
+});
+
+test('copy on select leaves the clipboard alone after a click without a selection', async () => {
+    const setup = selectionCopySetup();
+    try {
+        setup.start();
+        setup.release('');
+        await settleAll();
+        assert.equal(setup.calls.written, undefined);
+        assert.deepEqual(setup.calls.writeText, []);
+        assert.deepEqual(setup.calls.toasts, []);
+    } finally {
+        setup.restore();
+    }
+});
+
+test('copy on select falls back to writeText when the early write is refused', async () => {
+    const setup = selectionCopySetup({write: () => Promise.reject(new Error('Document is not focused.'))});
+    try {
+        setup.start();
+        setup.release('selected text');
+        await settleAll();
+        assert.deepEqual(setup.calls.writeText, ['selected text']);
+        assert.deepEqual(setup.calls.toasts, []);
+    } finally {
+        setup.restore();
+    }
+});
+
+test('copy on select keeps the release-time copy without ClipboardItem', async () => {
+    const setup = selectionCopySetup();
+    delete global.ClipboardItem;
+    try {
+        setup.start();
+        setup.release('selected text');
+        await settleAll();
+        assert.equal(setup.calls.items.length, 0);
+        assert.deepEqual(setup.calls.writeText, ['selected text']);
+    } finally {
+        setup.restore();
+    }
+});
+
+test('a blocked clipboard permission keeps the browser menu on a right click', async () => {
+    const pasted = [];
+    const saved = {TerminalPasteGuard: window.TerminalPasteGuard, BrowserPreferences: window.BrowserPreferences};
+    window.TerminalPasteGuard = {pasteClipboard: (...args) => pasted.push(args)};
+    window.BrowserPreferences = {get: (key, fallback) => fallback};
+    global.SessionManager = {getActiveSession: () => 'one', switchSession() {}};
+    global.navigator.clipboard = {readText: () => Promise.resolve('pwd')};
+    const status = {state: 'prompt'};
+    global.navigator.permissions = {query: descriptor => {
+        assert.deepEqual(descriptor, {name: 'clipboard-read'});
+        return Promise.resolve(status);
+    }};
+    const terminal = {modes: {mouseTrackingMode: 'none'}};
+    const rightClick = () => {
+        let prevented = false;
+        TerminalManager.handleRightClickPaste({button: 2, shiftKey: false, preventDefault() { prevented = true; },
+            stopPropagation() {}}, 'one', terminal);
+        return prevented;
+    };
+    try {
+        TerminalManager.clipboardReadPermission = null;
+        TerminalManager.watchClipboardReadPermission();
+        await settleAll();
+        assert.equal(TerminalManager.clipboardReadPermission, status);
+        assert.equal(rightClick(), true);
+        assert.equal(pasted.length, 1);
+
+        // PermissionStatus.state follows the browser setting.
+        status.state = 'denied';
+        assert.equal(rightClick(), false);
+        assert.equal(pasted.length, 1);
+
+        // Browsers that cannot be asked keep pasting on a right click.
+        TerminalManager.clipboardReadPermission = null;
+        global.navigator.permissions = {query: () => Promise.reject(new TypeError('clipboard-read'))};
+        TerminalManager.watchClipboardReadPermission();
+        await settleAll();
+        assert.equal(rightClick(), true);
+        delete global.navigator.permissions;
+        TerminalManager.clipboardReadPermission = null;
+        TerminalManager.watchClipboardReadPermission();
+        await settleAll();
+        assert.equal(rightClick(), true);
+    } finally {
+        Object.assign(window, saved);
+        TerminalManager.clipboardReadPermission = null;
+        delete global.SessionManager;
+        delete global.navigator.clipboard;
+        delete global.navigator.permissions;
+    }
+});
+
 test('OSC 52 approval falls back to a hidden textarea without the Clipboard API', async () => {
     delete global.navigator.clipboard;
     const textarea = {

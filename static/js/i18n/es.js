@@ -189,6 +189,8 @@ window.i18n.registerLocales({
 
         "toast.clipboardDenied": "Acceso al portapapeles denegado",
 
+        "toast.clipboardReadDenied": "El navegador no permitió leer el portapapeles. Permite el acceso al portapapeles para este sitio o pega con el teclado.",
+
         "toast.copied": "Copiado al portapapeles",
 
         "toast.copyFailed": "No se pudo copiar",

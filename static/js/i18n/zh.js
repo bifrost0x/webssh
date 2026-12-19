@@ -189,6 +189,8 @@ window.i18n.registerLocales({
 
         "toast.clipboardDenied": "剪贴板访问被拒绝",
 
+        "toast.clipboardReadDenied": "浏览器不允许读取剪贴板。请允许此网站访问剪贴板，或使用键盘粘贴。",
+
         "toast.copied": "已复制到剪贴板",
 
         "toast.copyFailed": "复制失败",
