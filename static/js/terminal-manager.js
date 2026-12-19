@@ -520,10 +520,12 @@ const TerminalManager = {
             || window.BrowserPreferences?.get('terminalCopyOnSelect', 'on') !== 'on') return;
         const pending = this.startClipboardWrite();
         window.addEventListener('mouseup', () => {
-            if (!terminal.hasSelection()) {
+            // A drag over blank cells selects them, but their text is empty.
+            const text = terminal.hasSelection() ? terminal.getSelection() : '';
+            if (!text) {
                 pending?.cancel();
             } else if (pending) {
-                pending.finish(terminal.getSelection()).catch(() => this.copySelectionOrNotify(terminal));
+                pending.finish(text).catch(() => this.copySelectionOrNotify(terminal));
             } else {
                 this.copySelectionOrNotify(terminal);
             }

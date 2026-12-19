@@ -502,11 +502,16 @@ function selectionCopySetup({write, writeText = () => Promise.resolve()} = {}) {
     window.BrowserPreferences = {get: (key, fallback) => fallback};
     window.showNotification = (...args) => calls.toasts.push(args);
     let selection = '';
-    const terminal = {modes: {mouseTrackingMode: 'none'}, hasSelection: () => selection !== '', getSelection: () => selection};
+    let selected = false;
+    const terminal = {modes: {mouseTrackingMode: 'none'}, hasSelection: () => selected, getSelection: () => selection};
     return {
         calls,
         start() { TerminalManager.handleSelectionStart({button: 0}, terminal); },
-        release(text) { selection = text; mouseup(); },
+        release(text, hasSelection = text !== '') {
+            selection = text;
+            selected = hasSelection;
+            mouseup();
+        },
         restore() {
             Object.assign(window, saved);
             delete global.ClipboardItem;
@@ -537,6 +542,21 @@ test('copy on select leaves the clipboard alone after a click without a selectio
     try {
         setup.start();
         setup.release('');
+        await settleAll();
+        assert.equal(setup.calls.written, undefined);
+        assert.deepEqual(setup.calls.writeText, []);
+        assert.deepEqual(setup.calls.toasts, []);
+    } finally {
+        setup.restore();
+    }
+});
+
+test('copy on select leaves the clipboard alone after a drag over blank cells', async () => {
+    const setup = selectionCopySetup();
+    try {
+        setup.start();
+        // xterm reports a selection whose text is empty.
+        setup.release('', true);
         await settleAll();
         assert.equal(setup.calls.written, undefined);
         assert.deepEqual(setup.calls.writeText, []);

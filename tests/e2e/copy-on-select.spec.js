@@ -59,6 +59,14 @@ test('selecting terminal text copies it until the setting is turned off', async 
     await page.mouse.click(screen.x + 200, screen.y + 100);
     expect(await clipboard()).toBe('first-word second');
 
+    // So does a drag over the blank cells right of the text.
+    await page.mouse.move(screen.x + 300, screen.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(screen.x + 500, screen.y + 8, {steps: 5});
+    await page.mouse.up();
+    expect(await page.evaluate(() => window.TerminalManager.terminals.copy.hasSelection())).toBe(true);
+    expect(await clipboard()).toBe('first-word second');
+
     await page.goto('/settings#preferences');
     const input = page.locator('#copyOnSelectInput');
     await expect(input).toBeChecked();

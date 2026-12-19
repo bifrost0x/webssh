@@ -125,14 +125,15 @@
     // cannot reach another session.
     function pasteClipboard(sessionId, terminal) {
         const binding = capture(sessionId, terminal);
-        const denied = () => {
-            root.showNotification?.(root.i18n ? root.i18n.t('toast.clipboardReadDenied')
-                : 'The browser did not allow reading the clipboard. Allow clipboard access for this site or paste with the keyboard.', 'error');
+        const notify = (key, fallback) => {
+            root.showNotification?.(root.i18n ? root.i18n.t(key) : fallback, 'error');
             return false;
         };
         let read;
-        try { read = navigator.clipboard.readText(); } catch { return Promise.resolve(denied()); }
-        return Promise.resolve(read).then(text => text ? paste(binding, text) : false).catch(denied);
+        // Without the Clipboard API, as on plain HTTP, there is nothing to allow.
+        try { read = navigator.clipboard.readText(); } catch { return Promise.resolve(notify('toast.clipboardDenied', 'Clipboard access denied')); }
+        return Promise.resolve(read).then(text => text ? paste(binding, text) : false).catch(() => notify('toast.clipboardReadDenied',
+            'The browser did not allow reading the clipboard. Allow clipboard access for this site or paste with the keyboard.'));
     }
     function attach(sessionId, terminal) {
         if (originalPastes.has(terminal)) return;
