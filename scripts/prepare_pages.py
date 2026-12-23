@@ -131,7 +131,7 @@ def add_search_metadata(output: Path) -> None:
                 'url': url,
                 'uploadDate': '2026-12-23T00:00:00+01:00',
                 'duration': 'PT2M48S', 'inLanguage': 'en',
-                'width': 960, 'height': 540,
+                'width': 1920, 'height': 1080,
                 'about': {'@id': SITE_URL + '#software'},
             })
         structured = json.dumps({'@context': 'https://schema.org', '@graph': nodes},

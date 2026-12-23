@@ -321,7 +321,7 @@ class PublicProductSurfaceTest(ToolTestCase):
         assert video['duration'] == 'PT2M48S'
         assert video['inLanguage'] == 'en'
         assert video['uploadDate'] == '2026-12-23T00:00:00+01:00'
-        assert (video['width'], video['height']) == (960, 540)
+        assert (video['width'], video['height']) == (1920, 1080)
         assert video['contentUrl'] == packager().SITE_URL + 'assets/webssh-juno.mp4'
         assert (built_site / 'assets/webssh-juno.mp4').is_file()
         assert video['url'] == packager().SITE_URL + 'demo.html'
