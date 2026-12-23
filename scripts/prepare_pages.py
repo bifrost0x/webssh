@@ -131,7 +131,7 @@ def add_search_metadata(output: Path) -> None:
                 'url': url,
                 'uploadDate': '2026-12-23T00:00:00+01:00',
                 'duration': 'PT2M48S', 'inLanguage': 'en',
-                'width': 1280, 'height': 720,
+                'width': 960, 'height': 540,
                 'about': {'@id': SITE_URL + '#software'},
             })
         structured = json.dumps({'@context': 'https://schema.org', '@graph': nodes},
@@ -147,7 +147,7 @@ def add_search_metadata(output: Path) -> None:
         if filename == 'demo.html':
             image = SITE_URL + 'assets/webssh-juno-poster.jpg'
             image_alt = 'WebSSH video: all of it, one tab, with the city map of a home lab'
-            image_type, image_size = 'image/jpeg', ('1280', '720')
+            image_type, image_size = 'image/jpeg', ('960', '540')
         tags = {
             'og:type': 'website', 'og:site_name': 'WebSSH', 'og:locale': 'en_US',
             'og:title': title, 'og:description': description, 'og:url': url,

@@ -321,7 +321,7 @@ class PublicProductSurfaceTest(ToolTestCase):
         assert video['duration'] == 'PT2M48S'
         assert video['inLanguage'] == 'en'
         assert video['uploadDate'] == '2026-12-23T00:00:00+01:00'
-        assert (video['width'], video['height']) == (1280, 720)
+        assert (video['width'], video['height']) == (960, 540)
         assert video['contentUrl'] == packager().SITE_URL + 'assets/webssh-juno.mp4'
         assert (built_site / 'assets/webssh-juno.mp4').is_file()
         assert video['url'] == packager().SITE_URL + 'demo.html'
@@ -333,7 +333,7 @@ class PublicProductSurfaceTest(ToolTestCase):
                 for tag, attrs in Page(html).tags if tag == 'meta'}
         assert meta['og:image'] == video['thumbnailUrl'][0]
         assert meta['og:image:type'] == 'image/jpeg'
-        assert (meta['og:image:width'], meta['og:image:height']) == ('1280', '720')
+        assert (meta['og:image:width'], meta['og:image:height']) == ('960', '540')
 
     def test_demo_links_bypass_previously_cached_tour(self):
         built_site = build_site(self.tmp_path())
