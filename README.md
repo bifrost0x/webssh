@@ -29,7 +29,7 @@
   <a href="https://getwebssh.com/demo.html"><img src="assets/dashboard.png" alt="WebSSH overview with host readiness, a city map of the servers and items that need attention" width="1100"></a>
 </p>
 
-<p align="center"><a href="https://www.youtube.com/watch?v=MB4xTWgvuNY"><img src="site/assets/webssh-juno-poster.jpg" alt="Video: all your servers in one browser tab" width="560"><br>Watch the three-minute video on YouTube</a> (the host is computer-generated)</p>
+<p align="center"><a href="https://www.youtube.com/watch?v=MB4xTWgvuNY"><img src="site/assets/webssh-juno-poster.jpg" alt="Video: all your servers in one browser tab" width="1100"><br>Watch the three-minute video on YouTube</a> (the host is computer-generated)</p>
 
 WebSSH keeps SSH terminals, SFTP, SMB and local server files, commands,
 diagnostics and notes in one browser workspace, and runs commands on many hosts now or on a

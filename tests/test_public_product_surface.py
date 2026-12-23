@@ -333,7 +333,7 @@ class PublicProductSurfaceTest(ToolTestCase):
                 for tag, attrs in Page(html).tags if tag == 'meta'}
         assert meta['og:image'] == video['thumbnailUrl'][0]
         assert meta['og:image:type'] == 'image/jpeg'
-        assert (meta['og:image:width'], meta['og:image:height']) == ('960', '540')
+        assert (meta['og:image:width'], meta['og:image:height']) == ('1920', '1080')
 
     def test_demo_links_bypass_previously_cached_tour(self):
         built_site = build_site(self.tmp_path())

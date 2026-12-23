@@ -147,7 +147,7 @@ def add_search_metadata(output: Path) -> None:
         if filename == 'demo.html':
             image = SITE_URL + 'assets/webssh-juno-poster.jpg'
             image_alt = 'WebSSH video: all of it, one tab, with the city map of a home lab'
-            image_type, image_size = 'image/jpeg', ('960', '540')
+            image_type, image_size = 'image/jpeg', ('1920', '1080')
         tags = {
             'og:type': 'website', 'og:site_name': 'WebSSH', 'og:locale': 'en_US',
             'og:title': title, 'og:description': description, 'og:url': url,
