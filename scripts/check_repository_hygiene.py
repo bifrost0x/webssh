@@ -88,7 +88,8 @@ TEXT_AUDIT_SUFFIXES = frozenset({'.adoc', '.html', '.md', '.rst', '.txt'})
 # and other executables, and files above the size limit, stay out of the
 # history; reviewed exceptions are listed by path.
 MAX_TRACKED_BYTES = 5 * 1024 * 1024
-LARGE_FILE_EXCEPTIONS = frozenset()
+# The demo video is served from the site in 1080p; a smaller copy was unreadable.
+LARGE_FILE_EXCEPTIONS = frozenset({'assets/webssh-juno.mp4'})
 MACH_O_MAGICS = frozenset({
     b'\xfe\xed\xfa\xce', b'\xfe\xed\xfa\xcf', b'\xce\xfa\xed\xfe', b'\xcf\xfa\xed\xfe',
     b'\xca\xfe\xba\xbe', b'\xbe\xba\xfe\xca',
