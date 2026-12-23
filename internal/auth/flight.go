@@ -33,7 +33,7 @@ type Flight struct {
 	Provider ProviderName
 	Purpose  Purpose
 	State    string
-	Nonce    string // OIDC only; GitHub has none
+	Nonce    string // OIDC nonce or passkey challenge; GitHub has none
 	Verifier string // PKCE (RFC 7636, S256)
 	// UserID, Generation and SessionID bind link and step-up flights to
 	// the account, its auth generation and the browser session that

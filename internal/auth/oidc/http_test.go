@@ -429,6 +429,15 @@ func TestAdminStepUp(t *testing.T) {
 	if w := x.do(t, "GET", "/api/step-up/oidc/result", "b", admin, ""); w.Code != http.StatusNotFound {
 		t.Fatalf("refused result twice: %d", w.Code)
 	}
+	// Neither does an identity without an account; the poll ends as well.
+	x.f.set(map[string]any{"sub": "stranger"})
+	if w := x.do(t, "GET", start(), "b", admin, ""); w.Code != http.StatusForbidden {
+		t.Fatalf("unlinked identity: %d", w.Code)
+	}
+	if w := x.do(t, "GET", "/api/step-up/oidc/result", "b", admin, ""); w.Code != http.StatusForbidden {
+		t.Fatalf("result for an unlinked identity: %d %s", w.Code, w.Body)
+	}
+	x.f.set(map[string]any{"sub": "subject-1"})
 	// The wrong acr does not either.
 	x.f.set(map[string]any{"amr": []string{"otp"}, "acr": "urn:other"})
 	if w := x.do(t, "GET", start(), "b", admin, ""); w.Code != http.StatusForbidden {

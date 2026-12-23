@@ -279,12 +279,16 @@ test('closing and reopening cannot overlap recovery rotations', async ({ page })
 test('a refused provider sign-in or link shows its message on a page', async ({ page }) => {
     await page.goto('/oidc/callback?error=access_denied&state=unknown');
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.locator('#authMessages')).toContainText('Invalid or expired OIDC login');
+    await expect(page.locator('#authMessages')).toContainText('The sign-in was cancelled, has expired or was already used.');
 
     await login(page, 'e2e_admin');
     await page.goto('/oidc/callback?error=access_denied&state=unknown');
     await expect(page).toHaveURL(/\/settings$/);
-    await expect(page.locator('#authMessages')).toContainText('Invalid or expired OIDC login');
+    await expect(page.locator('#authMessages')).toContainText('The sign-in was cancelled, has expired or was already used.');
     await page.reload();
     await expect(page.locator('#authMessages')).toHaveCount(0);
+
+    await page.evaluate(() => window.i18n.setLanguage('de'));
+    await page.goto('/oidc/callback?error=access_denied&state=unknown');
+    await expect(page.locator('#authMessages')).toContainText('Die Anmeldung wurde abgebrochen');
 });

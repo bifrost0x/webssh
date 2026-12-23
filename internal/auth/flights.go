@@ -33,8 +33,8 @@ const (
 	flightSourcePrefix = 64
 )
 
-// Flights holds the redirect flights of the external providers in
-// memory, keyed by a digest of the state and bound to the browser
+// Flights holds the redirect flights of the external providers, and in
+// its own instance the passkey sign-ins without a user name, in memory, keyed by a digest of the state and bound to the browser
 // binding. A flight is taken exactly once. The store needs no table: a
 // flight lives five minutes and holds a nonce and a PKCE verifier that
 // should not outlive the process; a restart only makes running redirects

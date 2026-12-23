@@ -30,9 +30,9 @@ body.webssh-ui.webssh-auth[data-theme]::before { position: fixed; inset: 0; top:
 .webssh-account .admin-page-header p { font-size: 14px; line-height: 1.5; max-width: 72ch; margin-top: 8px; }
 .webssh-account .admin-navigation { padding: 16px 10px; }
 .webssh-account .admin-tab { min-height: 38px; padding: 8px 10px; border-radius: 4px; font-size: 14px; }
-/* Pages that belong together: tabs above the page, one marker glides to the open one. */
 .webssh-account #authMessages .alert { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--ws2-border); border-radius: 6px; background: var(--ws2-panel); color: var(--ws2-text); font-size: 14px; }
 .webssh-account #authMessages .alert-error { border-color: color-mix(in srgb, var(--ws2-danger) 68%, var(--ws2-border)); background: color-mix(in srgb, var(--ws2-danger) 14%, var(--ws2-panel)); }
+/* Pages that belong together: tabs above the page, one marker glides to the open one. */
 .settings-subtabs { position: relative; display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--ws2-border); overflow-x: auto; scrollbar-width: none; }
 .settings-subtabs[hidden] { display: none; }
 .webssh-account .settings-subtabs .admin-tab { position: relative; width: auto; flex: 0 0 auto; min-height: 42px; padding: 8px 14px 10px; border: 0; border-radius: 6px 6px 0 0; white-space: nowrap; }
