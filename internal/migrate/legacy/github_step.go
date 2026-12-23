@@ -161,7 +161,7 @@ func githubConfigMeta(ctx context.Context, src *Source) (configMeta, error) {
 	var m configMeta
 	var at, secretAt sql.NullString
 	err := src.db.QueryRowContext(ctx, `SELECT `+col("updated_by", "updated_by")+`, `+col("updated_at", "CAST(updated_at AS TEXT)")+`, `+
-		col("secret_updated_at", "CAST(secret_updated_at AS TEXT)")+` FROM github_auth_configuration ORDER BY id LIMIT 1`). // constant column choices
+		col("secret_updated_at", "CAST(secret_updated_at AS TEXT)")+` FROM github_auth_configuration ORDER BY id LIMIT 1`). // #nosec G202 -- constant column choices
 		Scan(&m.by, &at, &secretAt)
 	if err != nil {
 		return configMeta{}, fmt.Errorf("legacy: read GitHub configuration: %w", err)

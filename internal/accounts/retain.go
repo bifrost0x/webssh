@@ -101,7 +101,7 @@ func (d RetainDir) RetainTx(ctx context.Context, tx *store.Tx, acc Account, tabl
 		return Retained{}, fmt.Errorf("accounts: retain: %w", err)
 	}
 	defer root.Close()
-	if err := root.Chmod(".", 0o700); err != nil { // a directory needs the search bit
+	if err := root.Chmod(".", 0o700); err != nil { // #nosec G302 -- a directory needs the search bit
 		return Retained{}, fmt.Errorf("accounts: retain: %w", err)
 	}
 	at := d.now()

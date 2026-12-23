@@ -11,9 +11,11 @@ digest, so it and everything it references are kept as well. Tagged versions, in
 tags, are never deleted: GHCR attributes download counts to versions, and
 removing a version may remove its downloads from the package total.
 
-It fails closed: any registry or API error, any unexpected tag or manifest
-shape, or a plan larger than ``--max-deletions`` aborts before the first
-deletion.
+It fails closed: while planning, any registry or API error, any unexpected tag
+or manifest shape, or a plan larger than ``--max-deletions`` aborts before the
+first deletion. A deletion refused for one version is recorded and the others
+go on; any other error stops the run. Both fail it, and the output file says for
+each version whether it was deleted.
 """
 
 from __future__ import annotations
@@ -45,12 +47,22 @@ PAGE_SIZE = 100
 DEFAULT_MIN_AGE_DAYS = 90
 MAX_PAGES = 100
 INSPECTIONS = 8
+CALL_TIMEOUT = 60
+# Answers that concern one version, not the credentials or the service.
+SINGLE_REFUSAL = re.compile(r'\(HTTP (?:400|404|409|422)\)')
 
 Runner = Callable[..., Any]
 
 
 def _run(arguments: list[str], runner: Runner) -> str:
-    return runner(arguments, check=True, capture_output=True, text=True).stdout
+    try:
+        return runner(
+            arguments, check=True, capture_output=True, text=True, timeout=CALL_TIMEOUT,
+        ).stdout
+    except subprocess.CalledProcessError as error:
+        # The traceback names only the exit status; the reason is in the captured output.
+        error.add_note((error.stderr or error.stdout or 'no output').strip())
+        raise
 
 
 def _versions_path(owner: str, package: str) -> str:
@@ -147,25 +159,31 @@ def plan(versions: list[dict[str, Any]], image: str, now: datetime, min_age: tim
     cutoff = now - min_age
     tagged = [version for version in versions if version['tags']]
     referenced: set[str] = set()
-    for version in tagged:
-        referenced |= child_digests(image, version['digest'], runner=runner)
-    candidates = [
-        version for version in versions
-        if not version['tags'] and version['created_at'] <= cutoff
-        and version['digest'] not in referenced
-    ]
     with ThreadPoolExecutor(INSPECTIONS) as pool:
+        for children in pool.map(
+            lambda version: child_digests(image, version['digest'], runner=runner), tagged,
+        ):
+            referenced |= children
+        # Young versions are read as well: an index is assembled after its
+        # platform images, which can already be past the cutoff.
+        untagged = [
+            version for version in versions
+            if not version['tags'] and version['digest'] not in referenced
+        ]
         inspected = list(pool.map(
-            lambda version: _descriptors(image, version['digest'], runner), candidates,
+            lambda version: _descriptors(image, version['digest'], runner), untagged,
         ))
     former_images = 0
-    for version, descriptors in zip(candidates, inspected):
-        if _platforms(descriptors) > 1:
+    for version, descriptors in zip(untagged, inspected):
+        former = _platforms(descriptors) > 1
+        if former:
             former_images += 1
             referenced.add(version['digest'])
+        if former or version['created_at'] > cutoff:
             referenced |= {descriptor['digest'] for descriptor in descriptors}
     orphans = sorted(
-        (version for version in candidates if version['digest'] not in referenced),
+        (version for version in untagged
+         if version['created_at'] <= cutoff and version['digest'] not in referenced),
         key=lambda v: v['created_at'],
     )
     for version in orphans:
@@ -188,9 +206,22 @@ def plan(versions: list[dict[str, Any]], image: str, now: datetime, min_age: tim
 
 def apply(owner: str, package: str, deletions: list[dict[str, Any]],
           *, runner: Runner = subprocess.run) -> None:
+    """Delete the planned versions and note the outcome in each entry."""
     path = _versions_path(owner, package)
     for version in deletions:
-        _run(['gh', 'api', '--method', 'DELETE', f'{path}/{version["id"]}'], runner)
+        try:
+            _run(['gh', 'api', '--method', 'DELETE', f'{path}/{version["id"]}'], runner)
+        except subprocess.SubprocessError as error:
+            version['error'] = '\n'.join(getattr(error, '__notes__', [])) or str(error)
+            if not SINGLE_REFUSAL.search(version['error']):
+                raise
+        else:
+            version['deleted'] = True
+    refused = [version for version in deletions if 'error' in version]
+    for version in refused:
+        print(f'Version {version["id"]} was not deleted: {version["error"]}')
+    if refused:
+        raise SystemExit(f'{len(refused)} of {len(deletions)} versions were not deleted.')
 
 
 def main() -> None:
@@ -221,9 +252,11 @@ def main() -> None:
     if count > args.max_deletions:
         raise SystemExit(f'Plan exceeds --max-deletions={args.max_deletions}; nothing deleted.')
     if args.apply and count:
-        apply(args.owner, args.package, result['deletions'])
-        result['applied'] = True
-        args.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+        try:
+            apply(args.owner, args.package, result['deletions'])
+            result['applied'] = True
+        finally:
+            args.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
         print(f'Deleted {count} versions.')
 
 

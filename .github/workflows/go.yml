@@ -25,7 +25,7 @@ env:
   GO_PACKAGES: ./cmd/... ./internal/...
   STATICCHECK_VERSION: 2026.2.2
   GOVULNCHECK_VERSION: v1.11.0
-  GOSEC_VERSION: v2.30.0
+  GOSEC_VERSION: v2.31.0
   GOTOOLCHAIN: local
   GOFLAGS: -mod=readonly
   GOWORK: "off"
