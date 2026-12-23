@@ -20,7 +20,7 @@ function setup({terminal, clipboardText, sendText, readText} = {}) {
     const start = source.indexOf('    function pasteClipboardIntoActiveTerminal()');
     const end = source.indexOf('\n    function setupClipboardActions()', start);
     vm.runInNewContext(source.slice(start, end) + '\nglobalThis.paste = pasteClipboardIntoActiveTerminal;', context);
-    return {paste: context.paste, guard: context.window.TerminalPasteGuard, session, setActive(value) {active = value;}};
+    return {paste: context.paste, guard: context.window.TerminalPasteGuard, context, session, setActive(value) {active = value;}};
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
 test('clipboard button uses xterm paste for a safe active terminal', async () => {
@@ -77,4 +77,23 @@ test('a paste in bracketed mode cannot end the bracket early', async () => {
     const {guard} = setup({terminal});
     assert.equal(guard.bracketSafe(terminal, 'a\x1b[201~rm -rf x\r'), 'a[201~rm -rf x\r');
     assert.equal(guard.bracketSafe({modes: {bracketedPasteMode: false}}, '\x1b[A'), '\x1b[A');
+});
+
+test('a refused clipboard read says how to allow it, a missing Clipboard API keeps the short notice', async () => {
+    const notices = [];
+    const terminal = {paste: () => assert.fail('nothing may be pasted')};
+    const refused = setup({terminal, readText: () => Promise.reject(new Error('NotAllowedError'))});
+    refused.context.window.showNotification = (message, type) => notices.push([message, type]);
+    assert.equal(await refused.guard.pasteClipboard('session-1', terminal), false);
+
+    // As on plain HTTP, where browsers offer no Clipboard API.
+    const missing = setup({terminal});
+    delete missing.context.navigator.clipboard;
+    missing.context.window.showNotification = (message, type) => notices.push([message, type]);
+    assert.equal(await missing.guard.pasteClipboard('session-1', terminal), false);
+
+    assert.deepEqual(notices, [
+        ['The browser did not allow reading the clipboard. Allow clipboard access for this site or paste with the keyboard.', 'error'],
+        ['Clipboard access denied', 'error'],
+    ]);
 });

@@ -26,6 +26,7 @@ const TerminalManager = {
     clipboardDisposers: {},
     terminalWriteCallbacks: {},
     osc52ClipboardAllowed: {},
+    clipboardReadPermission: null,
     herdrMouseMenus: {},
     directorySyncReplayDepths: {},
     replayWriteDepths: {},
@@ -473,10 +474,11 @@ const TerminalManager = {
     /**
      * Herdr opens its own pane menu on a right click. While the application
      * tracks the mouse, the browser menu would cover it, so it is suppressed;
-     * Shift+right click keeps the browser menu, like Shift selection.
+     * Shift+right click keeps the browser menu, like Shift selection. So does
+     * Option on a Mac, when the page cannot paste itself.
      */
     handleHerdrContextMenu(event, terminal, herdrMouseMenu) {
-        if (herdrMouseMenu !== true || event.shiftKey) return false;
+        if (herdrMouseMenu !== true || event.shiftKey || this.overridesProgramMouse(event)) return false;
         if (!terminal?.modes || terminal.modes.mouseTrackingMode === 'none') return false;
         event.preventDefault();
         return true;
@@ -517,20 +519,69 @@ const TerminalManager = {
         if (event.button !== 0
             || (terminal.modes?.mouseTrackingMode !== 'none' && !this.overridesProgramMouse(event))
             || window.BrowserPreferences?.get('terminalCopyOnSelect', 'on') !== 'on') return;
+        const pending = this.startClipboardWrite();
         window.addEventListener('mouseup', () => {
-            if (terminal.hasSelection()) this.copySelectionOrNotify(terminal);
+            // A drag over blank cells selects them, but their text is empty.
+            const text = terminal.hasSelection() ? terminal.getSelection() : '';
+            if (!text) {
+                pending?.cancel();
+            } else if (pending) {
+                pending.finish(text).catch(() => this.copySelectionOrNotify(terminal));
+            } else {
+                this.copySelectionOrNotify(terminal);
+            }
         }, {once: true});
+    },
+
+    // Browsers allow a clipboard write only for a few seconds after a click,
+    // and releasing the button does not count. Selecting a long text takes
+    // longer, so the write starts on mousedown and gets its text on release.
+    // Returns null where the browser cannot write a ClipboardItem.
+    startClipboardWrite() {
+        if (typeof ClipboardItem !== 'function' || typeof navigator.clipboard?.write !== 'function') return null;
+        let settle;
+        const text = new Promise((resolve, reject) => { settle = {resolve, reject}; });
+        const blob = text.then(value => new Blob([value], {type: 'text/plain'}));
+        blob.catch(() => {});
+        let written;
+        try {
+            written = Promise.resolve(navigator.clipboard.write([new ClipboardItem({'text/plain': blob})]));
+        } catch {
+            return null;
+        }
+        // The browser may refuse while the button is still held; finish() reports it.
+        written.catch(() => {});
+        return {
+            finish(value) {
+                settle.resolve(value);
+                return written;
+            },
+            cancel() {
+                settle.reject(new Error('nothing selected'));
+            },
+        };
+    },
+
+    // Chromium reports a clipboard permission the user has blocked. Firefox
+    // and Safari cannot be asked and confirm each paste instead.
+    watchClipboardReadPermission() {
+        if (this.clipboardReadPermission) return;
+        this.clipboardReadPermission = {state: 'prompt'};
+        new Promise(resolve => resolve(navigator.permissions.query({name: 'clipboard-read'})))
+            .then(status => { this.clipboardReadPermission = status; }, () => {});
     },
 
     // Pastes on a right click. As for selection, a plain click belongs to a
     // remote program that tracks the mouse. Without such a program, Shift keeps
     // the browser menu. The browser menu also stays where the page cannot read
-    // the clipboard, such as on plain HTTP.
+    // the clipboard: on plain HTTP and once the user has blocked the permission.
+    // Its Paste entry needs no permission.
     handleRightClickPaste(event, sessionId, terminal) {
         const programUsesMouse = terminal.modes.mouseTrackingMode !== 'none';
         if (event.button !== 2 || event.pointerType === 'touch'
             || (programUsesMouse ? !this.overridesProgramMouse(event) : event.shiftKey)
             || typeof navigator.clipboard?.readText !== 'function'
+            || this.clipboardReadPermission?.state === 'denied'
             || window.BrowserPreferences?.get('terminalPasteOnRightClick', 'on') !== 'on') return;
         event.preventDefault();
         event.stopPropagation();
@@ -780,6 +831,7 @@ const TerminalManager = {
             terminal.element.addEventListener('contextmenu', event => {
                 this.handleHerdrContextMenu(event, terminal, this.herdrMouseMenus[key]);
             });
+            this.watchClipboardReadPermission();
             terminal.element.addEventListener('contextmenu', event => this.handleRightClickPaste(event, sessionId, terminal), true);
             terminal.element.addEventListener('mousedown', event => this.handleSelectionStart(event, terminal), true);
         }

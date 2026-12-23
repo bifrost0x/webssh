@@ -189,6 +189,8 @@ window.i18n.registerLocales({
 
         "toast.clipboardDenied": "Zugriff auf die Zwischenablage verweigert",
 
+        "toast.clipboardReadDenied": "Der Browser hat das Lesen der Zwischenablage nicht erlaubt. Erlaube den Zugriff für diese Seite oder füge per Tastatur ein.",
+
         "toast.copied": "In die Zwischenablage kopiert",
 
         "toast.copyFailed": "Kopieren fehlgeschlagen",

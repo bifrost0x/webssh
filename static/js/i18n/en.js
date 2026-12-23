@@ -189,6 +189,8 @@ window.i18n.registerLocales({
 
         "toast.clipboardDenied": "Clipboard access denied",
 
+        "toast.clipboardReadDenied": "The browser did not allow reading the clipboard. Allow clipboard access for this site or paste with the keyboard.",
+
         "toast.copied": "Copied to clipboard",
 
         "toast.copyFailed": "Failed to copy",

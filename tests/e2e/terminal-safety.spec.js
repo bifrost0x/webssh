@@ -327,6 +327,31 @@ test('the right mouse button pastes until the setting is turned off', async ({pa
     expect(await pasted()).toEqual([]);
 });
 
+test('a refused clipboard read explains itself and a blocked one keeps the browser menu', async ({page}) => {
+    const rightClick = async () => {
+        await page.evaluate(() => {
+            window.__browserMenu = new Promise(resolve => window.addEventListener('contextmenu',
+                event => setTimeout(() => resolve(!event.defaultPrevented)), {once: true, capture: true}));
+        });
+        await page.locator('#terminal-safe-one .xterm-screen').click({button: 'right', position: {x: 40, y: 40}});
+        return page.evaluate(() => window.__browserMenu);
+    };
+    const notices = page.locator('#notificationContainer .notification');
+
+    // Headless Chromium dismisses the permission prompt, as a user can.
+    await setup(page);
+    expect(await rightClick()).toBe(false);
+    await expect(notices.filter({hasText: 'did not allow reading the clipboard'})).toBeVisible();
+    await closeNotifications(page);
+
+    // Granting only the write permission blocks reading for this site.
+    await page.context().grantPermissions(['clipboard-write']);
+    await expect.poll(() => page.evaluate(() => TerminalManager.clipboardReadPermission.state)).toBe('denied');
+    expect(await rightClick()).toBe(true);
+    await expect(notices).toHaveCount(0);
+    expect(await inputs(page)).toEqual([]);
+});
+
 test('on a Mac, Option takes the mouse back from a remote program', async ({page}) => {
     await page.addInitScript(() => {
         Object.defineProperty(Navigator.prototype, 'platform', {get: () => 'MacIntel'});

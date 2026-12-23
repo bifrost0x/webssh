@@ -47,7 +47,9 @@ While a program such as tmux, Vim or Herdr uses the mouse itself, hold `Shift`
 (Option on a Mac) to select text.
 
 A right click pastes the clipboard. The browser may ask once whether WebSSH may
-read it. To turn this off, use **Paste with the right mouse button** in the same
+read it. If you block that in Chrome, Edge or another Chromium browser, the
+right click opens the browser menu again; its Paste entry still works.
+To turn this off, use **Paste with the right mouse button** in the same
 place. `Shift` and a right click open the browser menu. While a program uses
 the mouse itself, which includes persistent tmux sessions, a plain right click
 goes to that program, and `Shift` (Option on a Mac) and a right click paste.

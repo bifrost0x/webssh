@@ -17,7 +17,7 @@ require (
 require (
 	github.com/geoffgarside/ber v1.2.0 // indirect
 	github.com/kr/fs v0.1.0 // indirect
-	github.com/ncruces/go-sqlite3-wasm/v6 v6.8.35500 // indirect
+	github.com/ncruces/go-sqlite3-wasm/v6 v6.9.35500 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 )
 

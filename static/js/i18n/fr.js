@@ -189,6 +189,8 @@ window.i18n.registerLocales({
 
         "toast.clipboardDenied": "Accès au presse-papiers refusé",
 
+        "toast.clipboardReadDenied": "Le navigateur n’a pas autorisé la lecture du presse-papiers. Autorisez l’accès au presse-papiers pour ce site ou collez avec le clavier.",
+
         "toast.copied": "Copié dans le presse-papiers",
 
         "toast.copyFailed": "Échec de la copie",

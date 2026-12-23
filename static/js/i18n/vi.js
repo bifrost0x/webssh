@@ -189,6 +189,8 @@ window.i18n.registerLocales({
 
         "toast.clipboardDenied": "Không được phép truy cập bộ nhớ tạm",
 
+        "toast.clipboardReadDenied": "Trình duyệt không cho phép đọc bộ nhớ tạm. Hãy cho phép trang này truy cập bộ nhớ tạm hoặc dán bằng bàn phím.",
+
         "toast.copied": "Đã sao chép vào bộ nhớ tạm",
 
         "toast.copyFailed": "Không thể sao chép",
