@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 import json
+import subprocess
 from types import SimpleNamespace
 
 
@@ -218,6 +219,18 @@ class PruneImageOrphansTest(ToolTestCase):
             ['gh', 'api', '--method', 'DELETE', '/users/bifrost0x/packages/container/webssh/versions/7'],
             ['gh', 'api', '--method', 'DELETE', '/users/bifrost0x/packages/container/webssh/versions/9'],
         ]
+
+    def test_a_refused_deletion_reports_the_reason_and_stops(self):
+        calls = []
+
+        def refuse(arguments, **options):
+            calls.append(arguments)
+            raise subprocess.CalledProcessError(1, arguments, stderr='gh: denied (HTTP 403)\n')
+
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            apply('bifrost0x', 'webssh', [{'id': 7}, {'id': 9}], runner=refuse)
+        assert caught.exception.__notes__ == ['gh: denied (HTTP 403)']
+        assert len(calls) == 1
 
     def test_retention_workflow_shares_the_publisher_lock_and_defaults_to_dry_run(self):
         from pathlib import Path

@@ -50,7 +50,12 @@ Runner = Callable[..., Any]
 
 
 def _run(arguments: list[str], runner: Runner) -> str:
-    return runner(arguments, check=True, capture_output=True, text=True).stdout
+    try:
+        return runner(arguments, check=True, capture_output=True, text=True).stdout
+    except subprocess.CalledProcessError as error:
+        # The traceback names only the exit status; the reason is in the captured output.
+        error.add_note((error.stderr or '').strip())
+        raise
 
 
 def _versions_path(owner: str, package: str) -> str:
