@@ -124,13 +124,13 @@ def add_search_metadata(output: Path) -> None:
             nodes[0]['mainEntity'] = {'@id': video_id}
             nodes.append({
                 '@type': 'VideoObject', '@id': video_id,
-                'name': 'WebSSH in 48 seconds',
+                'name': 'All your servers in one browser tab',
                 'description': description,
-                'thumbnailUrl': [SITE_URL + 'assets/webssh-commercial-poster.jpg'],
-                'contentUrl': SITE_URL + 'assets/webssh-commercial.mp4',
+                'thumbnailUrl': [SITE_URL + 'assets/webssh-juno-poster.jpg'],
+                'contentUrl': SITE_URL + 'assets/webssh-juno.mp4',
                 'url': url,
-                'uploadDate': '2026-12-10T00:00:00+01:00',
-                'duration': 'PT48S', 'inLanguage': 'en',
+                'uploadDate': '2026-12-23T00:00:00+01:00',
+                'duration': 'PT2M48S', 'inLanguage': 'en',
                 'width': 1280, 'height': 720,
                 'about': {'@id': SITE_URL + '#software'},
             })
@@ -145,8 +145,8 @@ def add_search_metadata(output: Path) -> None:
         image_alt = 'WebSSH browser workspace with an SSH terminal and SFTP files side by side'
         image_type, image_size = 'image/png', ('2560', '1440')
         if filename == 'demo.html':
-            image = SITE_URL + 'assets/webssh-commercial-poster.jpg'
-            image_alt = 'WebSSH video: your shell, your rules, installed with one command'
+            image = SITE_URL + 'assets/webssh-juno-poster.jpg'
+            image_alt = 'WebSSH video: all of it, one tab, with the city map of a home lab'
             image_type, image_size = 'image/jpeg', ('1280', '720')
         tags = {
             'og:type': 'website', 'og:site_name': 'WebSSH', 'og:locale': 'en_US',

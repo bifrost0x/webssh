@@ -285,24 +285,27 @@ class PublicProductSurfaceTest(ToolTestCase):
         videos = [attrs for tag, attrs in page.tags if tag == 'video']
         assert len(videos) == 1 and videos[0].get('preload') == 'none'
         assert 'controls' in videos[0] and 'autoplay' not in videos[0]
-        assert videos[0].get('poster') == 'assets/webssh-commercial-poster.jpg'
+        assert videos[0].get('poster') == 'assets/webssh-juno-poster.jpg'
         assert [(attrs.get('src'), attrs.get('type')) for tag, attrs in page.tags
                 if tag == 'source' and 'src' in attrs] == [
-            ('assets/webssh-commercial.mp4', 'video/mp4')]
+            ('assets/webssh-juno.mp4', 'video/mp4')]
         tracks = [attrs for tag, attrs in page.tags if tag == 'track']
         assert len(tracks) == 1
         assert tracks[0].get('kind') == 'captions' and tracks[0].get('srclang') == 'en'
-        assert tracks[0].get('src') == 'assets/webssh-commercial.en.vtt'
-        for name in ('webssh-commercial.mp4', 'webssh-commercial-poster.jpg', 'webssh-commercial.en.vtt'):
+        assert tracks[0].get('src') == 'assets/webssh-juno.en.vtt'
+        for name in ('webssh-juno.mp4', 'webssh-juno-poster.jpg', 'webssh-juno.en.vtt'):
             assert (built_site / 'assets' / name).is_file()
-        captions = (built_site / 'assets/webssh-commercial.en.vtt').read_text(encoding='utf-8')
+        captions = (built_site / 'assets/webssh-juno.en.vtt').read_text(encoding='utf-8')
         assert captions.startswith('WEBVTT\n')
         assert '#video-transcript' in page.links()
-        assert 'Meet WebSSH.' in html and 'Your shell. Your rules.' in captions
+        assert 'WebSSH draws your servers as a little city.' in html and 'See you in the next one. Bye!' in captions
+        assert 'computer-generated' in html
         assert 'example data' in html and 'English narration' in html
-        assert 'youtube' not in html.casefold() and 'video.js' not in html
+        assert 'video.js' not in html
+        youtube = [link for link in page.links() if link and 'youtube' in link.casefold()]
+        assert youtube == ['https://www.youtube.com/watch?v=MB4xTWgvuNY']
         policy = packager().SearchMetadata(html).policies[0]
-        assert 'frame-src' not in policy and "media-src 'self';" in policy
+        assert 'frame-src' not in policy and "media-src 'self';" in policy and 'youtube' not in policy.casefold()
         privacy = (built_site / 'privacy.html').read_text(encoding='utf-8')
         assert 'youtube' not in privacy.casefold() and 'Article 6(1)(a)' not in privacy
         assert 'the demo video and its captions' in privacy
@@ -315,12 +318,12 @@ class PublicProductSurfaceTest(ToolTestCase):
         video = next(node for node in nodes if node['@type'] == 'VideoObject')
         webpage = next(node for node in nodes if node['@type'] == 'WebPage')
         assert webpage['mainEntity'] == {'@id': video['@id']}
-        assert video['duration'] == 'PT48S'
+        assert video['duration'] == 'PT2M48S'
         assert video['inLanguage'] == 'en'
-        assert video['uploadDate'] == '2026-12-10T00:00:00+01:00'
+        assert video['uploadDate'] == '2026-12-23T00:00:00+01:00'
         assert (video['width'], video['height']) == (1280, 720)
-        assert video['contentUrl'] == packager().SITE_URL + 'assets/webssh-commercial.mp4'
-        assert (built_site / 'assets/webssh-commercial.mp4').is_file()
+        assert video['contentUrl'] == packager().SITE_URL + 'assets/webssh-juno.mp4'
+        assert (built_site / 'assets/webssh-juno.mp4').is_file()
         assert video['url'] == packager().SITE_URL + 'demo.html'
         assert 'embedUrl' not in video and 'interactionStatistic' not in video
         for url in video['thumbnailUrl']:
@@ -334,8 +337,8 @@ class PublicProductSurfaceTest(ToolTestCase):
 
     def test_demo_links_bypass_previously_cached_tour(self):
         built_site = build_site(self.tmp_path())
-        video = (built_site / 'assets/webssh-commercial.mp4').read_bytes()
-        thumbnail = (built_site / 'assets/webssh-commercial-poster.jpg').read_bytes()
+        video = (built_site / 'assets/webssh-juno.mp4').read_bytes()
+        thumbnail = (built_site / 'assets/webssh-juno-poster.jpg').read_bytes()
         revision = hashlib.sha256(video + thumbnail).hexdigest()[:12]
         for name in packager().PUBLIC_PAGES:
             page = Page((built_site / name).read_text(encoding='utf-8'))
