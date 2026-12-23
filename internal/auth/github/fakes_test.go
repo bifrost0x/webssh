@@ -304,6 +304,7 @@ func newEnv(t *testing.T) *env {
 	e.svc = &Service{DB: db, Ring: ring, Accounts: e.accounts, SignIn: e.signIn, StepUp: fakeStepUp{},
 		Passkeys: e.passkeys, Admins: fakeAdmins{"cfgadmin"}, Client: e.gh.client(),
 		Binding: func(r *http.Request) string { return r.Header.Get("X-Test-Binding") },
+		Flights: &auth.Flights{Now: func() time.Time { return e.now }},
 		Now:     func() time.Time { return e.now }}
 	e.mux = http.NewServeMux()
 	e.svc.Register(e.mux)

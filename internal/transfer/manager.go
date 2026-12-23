@@ -200,6 +200,9 @@ func runAll(fs []func()) {
 func (m *Manager) expire(r *record) {
 	m.mu.Lock()
 	pending := r.state == Pending
+	if pending {
+		r.state = Cancelling // the token can no longer start it
+	}
 	m.mu.Unlock()
 	if pending {
 		f := newFailure(fault.FileTimeout, "")

@@ -50,6 +50,9 @@ func (m *Manager) end(r *record, state State, f *Failure) {
 func cancelLocked(r *record, cause error) (State, bool) {
 	switch r.state {
 	case Pending:
+		// consume takes pending transfers only, so it cannot start this
+		// one before finish removes it.
+		r.state = Cancelling
 		return Cancelled, true
 	case Running:
 		r.state = Cancelling

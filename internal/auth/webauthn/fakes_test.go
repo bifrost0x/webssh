@@ -213,7 +213,8 @@ func newEnv(t *testing.T) *env {
 	e := &env{accounts: &fakeAccounts{mfa: map[int64]bool{}}, gates: &fakeGates{off: map[string]bool{}}, sessions: &fakeSessions{},
 		stepUp: &grantStepUp{}, pending: &fakePending{users: map[string]int64{}}, direct: &fakeDirect{refuse: map[int64]bool{}},
 		audit: &recordedAudit{}, clock: &clock{t: time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)}}
-	e.svc = &Service{DB: db, Ring: ring, RP: testRP, Now: e.clock.Now, Recovery: &auth.Recovery{DB: db}}
+	e.svc = &Service{DB: db, Ring: ring, RP: testRP, Now: e.clock.Now, Recovery: &auth.Recovery{DB: db},
+		SignIns: &auth.Flights{Now: e.clock.Now}}
 	e.svc.MFA = &auth.MFA{DB: db, Accounts: e.accounts, Gates: e.gates, TOTP: fakeTOTP{}, Passkeys: e.svc, Sessions: e.sessions}
 	e.limiter = auth.NewLimiter()
 	e.limiter.Now = e.clock.Now

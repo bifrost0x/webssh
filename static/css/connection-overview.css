@@ -75,7 +75,7 @@ body.webssh-shell {
 .shell-host-filter .material-icons { position: absolute; left: 9px; top: 50%; translate: 0 -50%; color: var(--ws2-text-muted); font-size: 18px; pointer-events: none; }
 .shell-host-filter input { width: 100%; min-height: 36px; padding: 6px 8px 6px 34px; font-size: 14px; }
 .shell-new-place { display: grid; flex: 0 0 auto; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--ws2-border); }
-.shell-new-place .btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 36px; padding: 6px 8px; font-size: 13px; text-align: start; }
+.shell-new-place .btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 36px; padding: 6px 8px; font-size: 13px; text-align: start; white-space: normal; }
 .shell-new-place .material-icons { font-size: 18px; }
 .overview-inner { max-width: 1520px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
 .overview-heading { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0 0; }

@@ -6253,8 +6253,8 @@ class SFTPFileManager extends window.FileConnections {
         document.body.appendChild(menu);
         this.contextMenu = menu;
 
-        menu.style.left = `${Math.min(e.clientX, window.innerWidth - 200)}px`;
-        menu.style.top = `${Math.min(e.clientY, window.innerHeight - 200)}px`;
+        menu.style.left = `${Math.max(8, Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8))}px`;
+        menu.style.top = `${Math.max(8, Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 8))}px`;
 
         menu.querySelectorAll('.fm-context-item').forEach(item => {
             item.addEventListener('click', (ev) => {

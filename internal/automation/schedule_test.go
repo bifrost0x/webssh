@@ -522,6 +522,9 @@ func TestScheduleLimitAndDelete(t *testing.T) {
 	if err := e.s.Delete(t.Context(), 7, last); err != nil {
 		t.Fatal(err)
 	}
+	if got := e.audit.events[len(e.audit.events)-1]; !strings.Contains(got, "AUTOMATION_SCHEDULE_DELETED") {
+		t.Fatalf("audit %q", got)
+	}
 	wantCode(t, e.s.Delete(t.Context(), 7, last), fault.NotFound)
 	wantCode(t, e.s.Delete(t.Context(), 7, strings.Repeat("x", 37)), fault.NotFound)
 }

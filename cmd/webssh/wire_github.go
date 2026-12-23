@@ -33,7 +33,7 @@ func githubArea() extension {
 			}
 			svc = &github.Service{DB: sys.db, Ring: sys.ring, Accounts: githubAccounts{sys.accounts},
 				Admins: sys.accounts.Admins, LocalReserved: sys.accounts.ReservesLocal, Granted: grantedNames(sys),
-				Client: github.Client{HTTP: client}, Binding: httpapi.BrowserBinding,
+				Client: github.Client{HTTP: client}, Binding: httpapi.BrowserBinding, Flights: &auth.Flights{},
 				FirstAccountHost: httpapi.FirstAccountHost(sys.cfg.Origins.AllowedHosts),
 				Root:             sys.cfg.ApplicationRoot, Production: sys.cfg.Profile == config.ProfileProduction,
 				Audit: authAudit{sys.audit}, Logger: sys.log}

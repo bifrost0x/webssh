@@ -137,10 +137,15 @@ func (f *Flow) RenewAfter(w http.ResponseWriter, r *http.Request, reason princip
 	return nil
 }
 
-// SignInFailed ends a provider sign-in that was refused on the sign-in
-// page with msg. The provider's redirect back is a page navigation, so a
-// JSON answer would be shown to the user as it is.
+// SignInFailed ends a refused provider sign-in or link with msg, on the
+// sign-in page or, for a signed-in browser, on the settings page. The
+// provider's redirect back is a page navigation, so a JSON answer would be
+// shown to the user as it is.
 func (f *Flow) SignInFailed(w http.ResponseWriter, r *http.Request, msg string) {
 	f.AddFlash(r, Flash{Category: "error", Message: msg})
+	if _, ok := principal.From(r.Context()); ok {
+		f.redirect(w, r, f.url("/settings"))
+		return
+	}
 	f.redirect(w, r, f.url("/login"))
 }

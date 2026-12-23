@@ -187,6 +187,9 @@ and subject.
 
 ## Failure behavior
 
+A refused sign-in returns to the sign-in page and a refused link to the
+settings page, both with a message.
+
 | Symptom | Check |
 |---|---|
 | OIDC button absent | `OIDC_ENABLED` and startup logs |

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 
+	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/auth/webauthn"
 	"github.com/bifrost0x/webssh/internal/httpapi"
 	"github.com/bifrost0x/webssh/internal/operations"
@@ -19,7 +20,7 @@ func passkeysArea() extension {
 		schemas: []store.Schema{webauthn.Schema()},
 		prepare: func(sys *system) error {
 			cfg := sys.cfg
-			svc = &webauthn.Service{DB: sys.db, Ring: sys.ring, Logger: sys.log,
+			svc = &webauthn.Service{DB: sys.db, Ring: sys.ring, Logger: sys.log, SignIns: &auth.Flights{},
 				RP: webauthn.RelyingParty{ID: cfg.WebAuthn.RPID, Name: cfg.WebAuthn.RPName, Origin: cfg.WebAuthn.Origin}}
 			opt := &sys.optional
 			opt.passkeys = svc

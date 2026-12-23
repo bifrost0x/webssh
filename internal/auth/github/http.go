@@ -36,7 +36,8 @@ type SignIn interface {
 	// RenewAfter runs change, raises the account's generation, ends every
 	// session of the account and continues this browser in a new session.
 	RenewAfter(w http.ResponseWriter, r *http.Request, reason principal.Reason, change func(ctx context.Context, tx *store.Tx) error) error
-	// SignInFailed shows msg on the sign-in page.
+	// SignInFailed shows msg on the sign-in page, or on the settings page
+	// of a signed-in browser.
 	SignInFailed(w http.ResponseWriter, r *http.Request, msg string)
 }
 
@@ -120,8 +121,10 @@ func (s *Service) begin(r *http.Request, f auth.Flight) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := s.storeFlight(ctx, s.binding(r), f, cfg.Generation); err != nil {
-		return "", fault.Wrap(fault.InvalidRequest, err, "")
+	f.Continuation = auth.SafeContinuation(f.Continuation)
+	f.ConfigGeneration = cfg.Generation
+	if err := s.Flights.Put(s.binding(r), clientIP(s, r), f); err != nil {
+		return "", err
 	}
 	return u, nil
 }
@@ -134,13 +137,24 @@ func (s *Service) fail(w http.ResponseWriter, r *http.Request, err error) {
 	auth.WriteError(w, r, s.Logger, err)
 }
 
+// failPage is fail for the sign-in and callback routes, which are page
+// navigations.
+func (s *Service) failPage(w http.ResponseWriter, r *http.Request, err error) {
+	if fault.Is(err, fault.NotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	s.logger().ErrorContext(r.Context(), "GitHub sign-in not finished", "error", err)
+	s.refuse(w, r, http.StatusServiceUnavailable, msgUnavailable)
+}
+
 func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 	if !s.Active(r.Context()) {
 		http.NotFound(w, r)
 		return
 	}
 	if s.limited(r, "github_login") {
-		writeError(w, http.StatusTooManyRequests, msgTooMany)
+		s.refuse(w, r, http.StatusTooManyRequests, msgTooMany)
 		return
 	}
 	next := r.URL.Query().Get("next")
@@ -151,7 +165,7 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 	f.Nonce, f.Continuation = "", next
 	u, err := s.begin(r, f)
 	if err != nil {
-		s.fail(w, r, err)
+		s.failPage(w, r, err)
 		return
 	}
 	// #nosec G710 -- the authorization URL of the configured GitHub base; only state and challenge vary

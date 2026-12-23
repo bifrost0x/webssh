@@ -47,8 +47,10 @@ type Service struct {
 	RP       RelyingParty
 	MFA      *auth.MFA
 	Recovery *auth.Recovery
-	Now      func() time.Time
-	Logger   *slog.Logger
+	// SignIns holds the challenges of sign-ins without a user name.
+	SignIns *auth.Flights
+	Now     func() time.Time
+	Logger  *slog.Logger
 }
 
 func (s *Service) now() time.Time {
@@ -192,10 +194,15 @@ var errNoPasskey = fault.New(fault.Conflict, "No passkey is available")
 // SignInOptions starts a passkey sign-in bound to the browser binding.
 // With pendingUser 0 it is a sign-in without a user name; otherwise the
 // passkey completes the pending sign-in of that account and only its
-// credentials are allowed.
-func (s *Service) SignInOptions(ctx context.Context, binding string, pendingUser int64) (jsontext.Value, error) {
+// credentials are allowed. address is the client address, whose open
+// sign-ins without a user name are bounded.
+func (s *Service) SignInOptions(ctx context.Context, binding, address string, pendingUser int64) (jsontext.Value, error) {
 	if pendingUser == 0 {
-		return s.options(ctx, purposeLogin, 0, binding)
+		challenge, err := s.issueSignIn(binding, address)
+		if err != nil {
+			return nil, err
+		}
+		return s.RP.requestJSON(challenge, nil)
 	}
 	return s.options(ctx, purposeMFA, pendingUser, binding)
 }
@@ -218,16 +225,12 @@ func (s *Service) SignInPasskey(ctx context.Context, binding string, pendingUser
 }
 
 func (s *Service) options(ctx context.Context, purpose string, userID int64, binding string) (jsontext.Value, error) {
-	var allow [][]byte
-	if userID != 0 {
-		ids, err := s.credentialIDs(ctx, userID)
-		if err != nil {
-			return nil, err
-		}
-		if len(ids) == 0 {
-			return nil, errNoPasskey
-		}
-		allow = ids
+	allow, err := s.credentialIDs(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if len(allow) == 0 {
+		return nil, errNoPasskey
 	}
 	challenge, err := s.challenges().issue(ctx, purpose, userID, binding)
 	if err != nil {
@@ -241,7 +244,13 @@ func (s *Service) options(ctx context.Context, purpose string, userID int64, bin
 // account's passkey, identified by its user handle. Refusals are
 // ErrAssertion wrapping the reason; storage failures pass through.
 func (s *Service) assert(ctx context.Context, purpose string, userID int64, binding string, credential jsontext.Value) (int64, int64, error) {
-	challenge, err := s.challenges().consume(ctx, purpose, userID, binding)
+	var challenge []byte
+	var err error
+	if purpose == purposeLogin {
+		challenge, err = s.consumeSignIn(binding)
+	} else {
+		challenge, err = s.challenges().consume(ctx, purpose, userID, binding)
+	}
 	if err != nil {
 		return 0, 0, refused(err)
 	}

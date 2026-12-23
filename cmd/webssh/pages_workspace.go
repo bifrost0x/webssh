@@ -177,6 +177,7 @@ func (pg *pages) security(w http.ResponseWriter, r *http.Request) {
 		}
 		d.GitHubIdentityLinked = id != nil
 	}
+	d.Flashes = flashes(pg.flow.TakeFlashes(r))
 	pg.write(w, r, http.StatusOK, httpapi.PageSettings, d)
 }
 

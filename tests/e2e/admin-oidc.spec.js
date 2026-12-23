@@ -275,3 +275,16 @@ test('closing and reopening cannot overlap recovery rotations', async ({ page })
     await expect(page.locator('#securityActionResult')).toHaveValue('');
     await expect(page.locator('#securityActionResultGroup')).toHaveClass(/hidden/);
 });
+
+test('a refused provider sign-in or link shows its message on a page', async ({ page }) => {
+    await page.goto('/oidc/callback?error=access_denied&state=unknown');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator('#authMessages')).toContainText('Invalid or expired OIDC login');
+
+    await login(page, 'e2e_admin');
+    await page.goto('/oidc/callback?error=access_denied&state=unknown');
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.locator('#authMessages')).toContainText('Invalid or expired OIDC login');
+    await page.reload();
+    await expect(page.locator('#authMessages')).toHaveCount(0);
+});

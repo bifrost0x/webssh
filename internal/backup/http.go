@@ -39,7 +39,7 @@ const (
 // Limiter answers whether an administrator may start one more action of
 // the named kind ("backup_create", "backup_upload", "backup_download",
 // "backup_restore"; RATELIMIT_BACKUP_*).
-type Limiter func(userID int64, ip, kind string) bool
+type Limiter func(userID int64, kind string) bool
 
 // Auditor records the security events of the backup routes.
 type Auditor interface {
@@ -172,15 +172,13 @@ func (h *HTTP) consume(ctx context.Context, p principal.Principal, r *http.Reque
 	return h.StepUp.Consume(ctx, p, action, target, r.Header.Get(StepUpHeader))
 }
 
-func (h *HTTP) limited(p principal.Principal, r *http.Request, kind string) bool {
-	if h.Limit == nil || h.Limit(p.UserID, clientIP(r), kind) {
+func (h *HTTP) limited(p principal.Principal, kind string) bool {
+	if h.Limit == nil || h.Limit(p.UserID, kind) {
 		return false
 	}
 	h.audit("RATE_LIMIT_EXCEEDED", "endpoint", kind, "ip", p.AuditIP(), "user", p.Username)
 	return true
 }
-
-func clientIP(r *http.Request) string { return r.RemoteAddr }
 
 // payload is _operation_payload.
 func payload(o Operation) map[string]any {
@@ -216,7 +214,7 @@ func (h *HTTP) create(ctx context.Context, p principal.Principal, r *http.Reques
 	if err := h.consume(ctx, p, r, principal.ActionBackupCreate, "new"); err != nil {
 		return reply{}, err
 	}
-	if h.limited(p, r, "backup_create") {
+	if h.limited(p, "backup_create") {
 		return errorReply(http.StatusTooManyRequests, "Too many backup requests"), nil
 	}
 	op, err := h.Ops.Create(KindCreated, p.UserID, p.SessionID, StatusPending)

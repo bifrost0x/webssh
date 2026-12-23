@@ -41,7 +41,11 @@ func (h *HTTP) signInOptions(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, errTooMany)
 		return
 	}
-	options, err := h.Service.SignInOptions(ctx, h.binding(r), h.pendingUser(r))
+	address := ""
+	if h.Limits.ClientAddr != nil {
+		address = h.Limits.ClientAddr(r)
+	}
+	options, err := h.Service.SignInOptions(ctx, h.binding(r), address, h.pendingUser(r))
 	if err != nil {
 		h.fail(w, r, err)
 		return

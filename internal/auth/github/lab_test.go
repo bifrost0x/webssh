@@ -189,7 +189,7 @@ func TestLabGitHubProvisionAndLink(t *testing.T) {
 		rec := e.do("GET", stubAuthorize(t, stub, body["authorization_url"], "octo-carol"), "lab", p, nil, "")
 		return rec.Code, rec.Body.String()
 	}
-	if code, body := link(); code != http.StatusForbidden || !strings.Contains(body, msgOrgRequired) {
+	if code, body := link(); !strings.Contains(body, msgOrgRequired) {
 		t.Fatalf("link outside the organization: %d %s", code, body)
 	}
 	if _, err := e.svc.Update(t.Context(), []byte(`{"allowed_orgs": [], "auto_provision": false}`), 1); err != nil {

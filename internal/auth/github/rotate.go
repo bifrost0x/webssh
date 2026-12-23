@@ -11,9 +11,8 @@ import (
 )
 
 // ResealTx reseals the stored client secret for a new SECRET_KEY
-// (rotate-secret-key) and returns 1 when there is one. Pending sign-in
-// flights are kept only as MACs under the old key; they are removed, and a
-// sign-in in progress starts again.
+// (rotate-secret-key) and returns 1 when there is one. Sign-ins in
+// progress an older release left behind are removed.
 func ResealTx(ctx context.Context, tx *store.Tx, rt *keyring.Rotation) (int, error) {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM authgithub_flights`); err != nil {
 		return 0, fmt.Errorf("github: remove pending sign-ins: %w", err)

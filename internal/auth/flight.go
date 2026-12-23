@@ -41,6 +41,9 @@ type Flight struct {
 	UserID     int64
 	Generation int64
 	SessionID  string
+	// ConfigGeneration is the provider configuration the redirect started
+	// with (GitHub only); a changed configuration rejects the callback.
+	ConfigGeneration int64
 	// Intent is the step-up intent token of a step-up flight
 	// (internal/auth/stepup); Action and Target are the administrator
 	// action and its target, empty for an account step-up.

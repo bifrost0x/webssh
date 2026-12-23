@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/session"
 	"github.com/bifrost0x/webssh/internal/store"
 )
@@ -199,5 +200,16 @@ func TestSignInFailedShowsTheSignInPage(t *testing.T) {
 	}
 	if got := e.flow.TakeFlashes(r); len(got) != 1 || got[0] != (Flash{"error", "External identity is not linked to an active account"}) {
 		t.Fatalf("flashes: %+v", got)
+	}
+	// A signed-in browser that linked an identity stays signed in and reads
+	// the message on the settings page.
+	r = r.WithContext(principal.With(r.Context(), principal.Principal{UserID: 1, SessionID: "s"}))
+	w = httptest.NewRecorder()
+	e.flow.SignInFailed(w, r, "OIDC identity is already linked")
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "/settings" {
+		t.Fatalf("signed in: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	if got := e.flow.TakeFlashes(r); len(got) != 1 || got[0].Message != "OIDC identity is already linked" {
+		t.Fatalf("signed in: flashes %+v", got)
 	}
 }

@@ -234,10 +234,14 @@ authorization code, or OAuth response and never writes them to audit logs.
 
 ## Troubleshooting
 
+A refused sign-in returns to the sign-in page and a refused link to the
+settings page, both with a message.
+
 - **Login button missing:** the provider is disabled or required configuration
   is incomplete. Review the status beside the Admin save button.
 - **Invalid or expired login:** restart the flow. OAuth state is intentionally
-  one-use, browser-bound, configuration-generation-bound, and short-lived.
+  one-use, browser-bound, configuration-generation-bound, and short-lived. It
+  is kept in memory, so a restart of WebSSH ends sign-ins in progress.
 - **Organization rejected:** confirm the exact organization name, active
   membership, **Members: read** permission, approved installation on that
   organization, and approval of any changed permissions.

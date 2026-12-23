@@ -26,7 +26,7 @@ func (h *HTTP) download(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	if h.limited(p, r, "backup_download") {
+	if h.limited(p, "backup_download") {
 		rep := errorReply(http.StatusTooManyRequests, "Too many backup download requests")
 		writeJSON(w, rep.status, rep.body)
 		return
@@ -84,7 +84,7 @@ func (h *HTTP) upload(ctx context.Context, p principal.Principal, r *http.Reques
 	if err := h.consume(ctx, p, r, principal.ActionBackupUpload, "upload"); err != nil {
 		return reply{}, err
 	}
-	if h.limited(p, r, "backup_upload") {
+	if h.limited(p, "backup_upload") {
 		return errorReply(http.StatusTooManyRequests, "Too many backup upload requests"), nil
 	}
 	op, err := h.Ops.Create(KindUploaded, p.UserID, p.SessionID, StatusUploading)
@@ -239,7 +239,7 @@ func (h *HTTP) restore(ctx context.Context, p principal.Principal, r *http.Reque
 	if err := h.consume(ctx, p, r, principal.ActionBackupRestore, id); err != nil {
 		return reply{}, err
 	}
-	if h.limited(p, r, "backup_restore") {
+	if h.limited(p, "backup_restore") {
 		return errorReply(http.StatusTooManyRequests, "Too many restore attempts"), nil
 	}
 	body, ok := readObject(r)

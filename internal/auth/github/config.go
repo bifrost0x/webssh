@@ -198,13 +198,7 @@ func (s *Service) Update(ctx context.Context, body []byte, adminID int64) (Confi
 		if c.Enabled && !out.Active {
 			return errInvalidConfig
 		}
-		if err := writeConfigTx(ctx, tx, c); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM authgithub_flights`); err != nil {
-			return fmt.Errorf("github: drop flights: %w", err)
-		}
-		return nil
+		return writeConfigTx(ctx, tx, c)
 	})
 	if err != nil {
 		if fault.Is(err, fault.InvalidRequest) {
