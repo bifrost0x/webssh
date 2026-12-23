@@ -257,9 +257,9 @@ python scripts/build-product-gifs.py
 
 The encoder builds the two looping product GIFs (`file-editing.gif`,
 `command-sets.gif`) and the moving theme tour `webssh-themes.webp` from those captures. It needs ffmpeg with libwebp.
-The 48-second demo video `assets/webssh-commercial.mp4`, its poster
-`site/assets/webssh-commercial-poster.jpg` and its captions
-`site/assets/webssh-commercial.en.vtt` are produced separately. Review every
+The demo video `assets/webssh-juno.mp4`, its poster
+`site/assets/webssh-juno-poster.jpg` and its captions
+`site/assets/webssh-juno.en.vtt` are produced separately. Review every
 still and animation before publishing: use synthetic `.example` hosts, keep
 credentials and personal data out of frame, and retain the capture assertions.
 

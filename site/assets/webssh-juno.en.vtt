@@ -1,0 +1,190 @@
+WEBVTT
+
+00:00.000 --> 00:02.310
+This is how some people manage their servers.
+
+00:02.900 --> 00:05.880
+Terminal. Terminal. File thing.
+
+00:05.900 --> 00:06.810
+Another terminal.
+
+00:07.160 --> 00:09.040
+A sticky note with a… okay,
+
+00:09.060 --> 00:10.530
+don't zoom in on that!
+
+00:10.700 --> 00:13.530
+And this… is one browser tab.
+
+00:13.920 --> 00:16.380
+Hey! I'm Juno, this is my home lab,
+
+00:16.400 --> 00:18.950
+and today I'm showing you WebSSH.
+
+00:19.200 --> 00:21.120
+It's free, it's open source,
+
+00:21.140 --> 00:23.930
+and it runs on your own hardware. Let's go!
+
+00:24.380 --> 00:27.780
+So, setup. Make a folder. Grab the compose file.
+
+00:27.800 --> 00:29.470
+Docker compose up.
+
+00:29.860 --> 00:32.600
+And… that's it. That was the tutorial.
+
+00:32.620 --> 00:33.970
+Thanks for watching, bye!
+
+00:34.420 --> 00:37.710
+I'm kidding. Come back! I haven't shown you the good part.
+
+00:38.120 --> 00:42.570
+Okay, look at this. WebSSH draws your servers as a little city.
+
+00:43.000 --> 00:44.820
+This platform is my Proxmox box,
+
+00:44.840 --> 00:48.270
+and everything standing on it is actually running on it.
+
+00:48.500 --> 00:52.250
+Do I need that? No. Do I love it? Look at it!
+
+00:52.520 --> 00:54.080
+Click a server, hit connect,
+
+00:54.100 --> 00:56.260
+and you're in. Real terminal,
+
+00:56.280 --> 00:57.140
+right in the browser.
+
+00:57.160 --> 00:59.320
+Need another one next to it?
+
+00:59.340 --> 01:02.010
+Split it. Need four? You get four.
+
+01:02.520 --> 01:04.840
+And now, my favorite party trick.
+
+01:04.860 --> 01:06.730
+Broadcast. I type once…
+
+01:07.000 --> 01:08.470
+…and all four answer.
+
+01:09.060 --> 01:12.230
+And yeah… check who's selected before you type reboot.
+
+01:12.900 --> 01:15.260
+Next one. A config needs changing.
+
+01:15.280 --> 01:17.520
+I'm not opening another program for that.
+
+01:17.540 --> 01:19.010
+The files are right here.
+
+01:19.440 --> 01:22.700
+Open it, change one line, and before anything is saved,
+
+01:22.720 --> 01:24.500
+it shows me exactly what's different.
+
+01:24.520 --> 01:26.460
+That screen would have saved me…
+
+01:26.480 --> 01:27.990
+so many weekends.
+
+01:28.760 --> 01:30.720
+And copying between two servers?
+
+01:30.740 --> 01:34.490
+Left side, right side, go. It never touches my laptop.
+
+01:35.240 --> 01:37.740
+Now, updates. Pick your servers,
+
+01:37.760 --> 01:39.270
+press run, get coffee.
+
+01:39.720 --> 01:42.200
+One server goes first. If that one breaks,
+
+01:42.220 --> 01:43.610
+the others never start.
+
+01:43.880 --> 01:46.830
+Or put it on a schedule, and just… sleep.
+
+01:47.560 --> 01:49.550
+Speaking of which. Couch mode.
+
+01:49.940 --> 01:51.920
+Laptop closed, session still running,
+
+01:51.940 --> 01:53.180
+and I pick it up on my phone.
+
+01:53.200 --> 01:55.610
+Same shell. Same everything.
+
+01:56.380 --> 02:00.220
+Now, the important part. This thing holds your SSH keys.
+
+02:00.240 --> 02:01.350
+So where do they live?
+
+02:01.660 --> 02:03.880
+On your machine. Encrypted.
+
+02:03.900 --> 02:05.930
+No cloud account, no telemetry.
+
+02:06.400 --> 02:08.520
+Passkeys and two-factor are in there too.
+
+02:08.540 --> 02:11.790
+Just put it behind HTTPS before you let the internet near it.
+
+02:12.200 --> 02:13.760
+Alright, back to the fun stuff.
+
+02:13.780 --> 02:15.730
+It has thirteen themes.
+
+02:15.940 --> 02:18.020
+And yes. I matched my hoodie.
+
+02:18.040 --> 02:19.870
+Every. Single. One.
+
+02:20.200 --> 02:22.840
+So, one tab, all your servers,
+
+02:22.860 --> 02:25.540
+on your own hardware. Link's in the description,
+
+02:25.560 --> 02:27.430
+and if you like it, leave a star on GitHub.
+
+02:28.020 --> 02:31.780
+Oh, and full disclosure. This video comes from the WebSSH project
+
+02:31.800 --> 02:32.450
+itself.
+
+02:32.780 --> 02:35.230
+And I… don't actually exist.
+
+02:35.540 --> 02:37.070
+See you in the next one. Bye!
