@@ -579,6 +579,24 @@ test('copy on select falls back to writeText when the early write is refused', a
     }
 });
 
+test('an early write refused while the button is held is no unhandled rejection', async () => {
+    const setup = selectionCopySetup({write: () => Promise.reject(new Error('Write permission denied.'))});
+    const unhandled = [];
+    const listener = error => unhandled.push(error);
+    process.on('unhandledRejection', listener);
+    try {
+        setup.start();
+        await settleAll();
+        assert.deepEqual(unhandled, []);
+        setup.release('selected text');
+        await settleAll();
+        assert.deepEqual(setup.calls.writeText, ['selected text']);
+    } finally {
+        process.off('unhandledRejection', listener);
+        setup.restore();
+    }
+});
+
 test('copy on select keeps the release-time copy without ClipboardItem', async () => {
     const setup = selectionCopySetup();
     delete global.ClipboardItem;
@@ -590,6 +608,23 @@ test('copy on select keeps the release-time copy without ClipboardItem', async (
         assert.deepEqual(setup.calls.writeText, ['selected text']);
     } finally {
         setup.restore();
+    }
+});
+
+test('on a Mac, Option and a right click keep the browser menu in Herdr when pasting is not possible', () => {
+    const saved = TerminalManager.isMacPlatform;
+    const terminal = {modes: {mouseTrackingMode: 'any'}};
+    const suppressed = keys => TerminalManager.handleHerdrContextMenu(
+        {shiftKey: false, altKey: false, preventDefault() {}, ...keys}, terminal, true);
+    try {
+        TerminalManager.isMacPlatform = () => true;
+        assert.equal(suppressed({altKey: true}), false);
+        assert.equal(suppressed({shiftKey: true}), false);
+        assert.equal(suppressed({}), true);
+        TerminalManager.isMacPlatform = () => false;
+        assert.equal(suppressed({altKey: true}), true);
+    } finally {
+        TerminalManager.isMacPlatform = saved;
     }
 });
 

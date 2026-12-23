@@ -474,10 +474,11 @@ const TerminalManager = {
     /**
      * Herdr opens its own pane menu on a right click. While the application
      * tracks the mouse, the browser menu would cover it, so it is suppressed;
-     * Shift+right click keeps the browser menu, like Shift selection.
+     * Shift+right click keeps the browser menu, like Shift selection. So does
+     * Option on a Mac, when the page cannot paste itself.
      */
     handleHerdrContextMenu(event, terminal, herdrMouseMenu) {
-        if (herdrMouseMenu !== true || event.shiftKey) return false;
+        if (herdrMouseMenu !== true || event.shiftKey || this.overridesProgramMouse(event)) return false;
         if (!terminal?.modes || terminal.modes.mouseTrackingMode === 'none') return false;
         event.preventDefault();
         return true;
@@ -548,13 +549,14 @@ const TerminalManager = {
         } catch {
             return null;
         }
+        // The browser may refuse while the button is still held; finish() reports it.
+        written.catch(() => {});
         return {
             finish(value) {
                 settle.resolve(value);
                 return written;
             },
             cancel() {
-                written.catch(() => {});
                 settle.reject(new Error('nothing selected'));
             },
         };
