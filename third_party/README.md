@@ -69,7 +69,7 @@ mechListMIC of the server and the MAC of sealed messages,
 signatures already are. Pinned by
 `TestSessionVerifyRejectsModifiedSignature` and
 `TestSessionUnsealRejectsModifiedSignature`. The NTLM server, which only the
-tests use, compares the MIC of the client with `hmac.Equal`.
+tests use, compares the response and the MIC of the client with `hmac.Equal`.
 
 **Option for WebSSH:** `Dialer.DisableChannelBinding` keeps no reference
 to the credentials in the returned `Session`, so the SMB password is not
@@ -101,7 +101,8 @@ the fixed field widths of the SMB2, NTLM and DCE/RPC wire formats, and the
 decoders check offsets and lengths against the buffer before converting
 them. Every other finding carries a `#nosec` annotation with its reason, for
 example MD5, RC4 and MD4, which NTLM ([MS-NLMP]) requires. The annotations
-are comments only; the code is unchanged.
+are comments only. The one finding fixed in code is G409 in the NTLM server
+(see the hardening above).
 
 ### Vulnerability tracking
 

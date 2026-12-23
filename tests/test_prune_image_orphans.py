@@ -2,11 +2,14 @@
 
 from datetime import datetime, timedelta, timezone
 import json
+from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 
 
-from scripts.prune_image_orphans import DEFAULT_MIN_AGE_DAYS, apply, child_digests, list_versions, plan
+from scripts.prune_image_orphans import DEFAULT_MIN_AGE_DAYS, apply, child_digests, list_versions, main, plan
 from tests.support import ToolTestCase
 
 
@@ -61,6 +64,15 @@ class Registry:
                 {'digest': child, 'platform': self.platforms.get(child, UNKNOWN)} for child in children
             ],
         }))
+
+
+def refusing(version_id, **output):
+    """A runner that fails for one version only."""
+    def run(arguments, **options):
+        if arguments[-1].endswith(f'/{version_id}'):
+            raise subprocess.CalledProcessError(1, arguments, **output)
+        return SimpleNamespace(stdout='')
+    return run
 
 
 def _plan(registry):
@@ -220,21 +232,66 @@ class PruneImageOrphansTest(ToolTestCase):
             ['gh', 'api', '--method', 'DELETE', '/users/bifrost0x/packages/container/webssh/versions/9'],
         ]
 
-    def test_a_refused_deletion_reports_the_reason_and_stops(self):
-        calls = []
+    def test_an_image_assembled_just_after_the_cutoff_keeps_its_older_platforms(self):
+        cutoff = NOW - MIN_AGE
+        before, after = ((cutoff + timedelta(minutes=m)).isoformat() for m in (-5, 5))
+        registry = Registry(
+            [version(1, 'a', [], after), version(2, 'b', [], before), version(3, 'c', [], before),
+             version(4, 'd', [], before)],
+            {digest('a'): [digest('b'), digest('c')]},
+            {digest('b'): {'os': 'linux', 'architecture': 'amd64'},
+             digest('c'): {'os': 'linux', 'architecture': 'arm64'}},
+        )
+        assert _deleted_ids(_plan(registry)) == [4]
 
-        def refuse(arguments, **options):
-            calls.append(arguments)
-            raise subprocess.CalledProcessError(1, arguments, stderr='gh: denied (HTTP 403)\n')
+    def test_a_refusal_of_one_version_lets_the_others_go_on_and_fails_the_run(self):
+        deletions = [{'id': 7}, {'id': 8}, {'id': 9}]
+        with self.assertRaisesRegex(SystemExit, '1 of 3 versions were not deleted'):
+            apply('bifrost0x', 'webssh', deletions, runner=refusing(8, stderr='gh: refused (HTTP 400)\n'))
+        assert deletions == [
+            {'id': 7, 'deleted': True}, {'id': 8, 'error': 'gh: refused (HTTP 400)'}, {'id': 9, 'deleted': True},
+        ]
 
-        with self.assertRaises(subprocess.CalledProcessError) as caught:
-            apply('bifrost0x', 'webssh', [{'id': 7}, {'id': 9}], runner=refuse)
-        assert caught.exception.__notes__ == ['gh: denied (HTTP 403)']
-        assert len(calls) == 1
+    def test_any_other_error_stops_and_reports_the_reason(self):
+        for output, reason in (
+            ({'stderr': 'gh: denied (HTTP 403)\n'}, 'gh: denied (HTTP 403)'),
+            ({'output': 'only on stdout\n', 'stderr': ''}, 'only on stdout'),
+            ({}, 'no output'),
+        ):
+            with self.subTest(reason=reason):
+                deletions = [{'id': 7}, {'id': 8}, {'id': 9}]
+                with self.assertRaises(subprocess.CalledProcessError) as caught:
+                    apply('bifrost0x', 'webssh', deletions, runner=refusing(8, **output))
+                assert caught.exception.__notes__ == [reason]
+                assert deletions == [{'id': 7, 'deleted': True}, {'id': 8, 'error': reason}, {'id': 9}]
+
+    def test_a_stalled_call_times_out_and_stops(self):
+        def stall(arguments, **options):
+            raise subprocess.TimeoutExpired(arguments, options['timeout'])
+
+        deletions = [{'id': 7}, {'id': 8}]
+        with self.assertRaises(subprocess.TimeoutExpired):
+            apply('bifrost0x', 'webssh', deletions, runner=stall)
+        assert 'timed out after 60 seconds' in deletions[0]['error']
+        assert deletions[1] == {'id': 8}
+
+    def test_the_evidence_names_what_a_stopped_run_deleted(self):
+        planned = {'versions': 2, 'cutoff': 'x', 'deletions': [{'id': 7}, {'id': 8}]}
+        module = 'scripts.prune_image_orphans.'
+        with TemporaryDirectory() as folder:
+            output = Path(folder) / 'plan.json'
+            argv = ['prune', '--owner', 'bifrost0x', '--package', 'webssh', '--image', IMAGE,
+                    '--apply', '--output', str(output)]
+            with patch('sys.argv', argv), patch(module + 'list_versions', return_value=[]), \
+                    patch(module + 'plan', return_value=planned), \
+                    patch.object(apply, '__kwdefaults__', {'runner': refusing(8, stderr='gh: denied (HTTP 403)')}):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    main()
+            evidence = json.loads(output.read_text(encoding='utf-8'))
+        assert evidence['applied'] is False
+        assert evidence['deletions'] == [{'id': 7, 'deleted': True}, {'id': 8, 'error': 'gh: denied (HTTP 403)'}]
 
     def test_retention_workflow_shares_the_publisher_lock_and_defaults_to_dry_run(self):
-        from pathlib import Path
-
         workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
         retention = (workflows / 'image-retention.yml').read_text(encoding='utf-8')
         publish = (workflows / 'docker-publish.yml').read_text(encoding='utf-8')
