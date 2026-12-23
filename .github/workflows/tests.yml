@@ -118,16 +118,16 @@ jobs:
           # Same fallback as for gitleaks: the release from its digest-pinned
           # image, never another one.
           if curl --fail --silent --show-error --location --retry 3 \
-              https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-x86_64-unknown-linux-gnu.tar.gz \
+              https://github.com/astral-sh/ruff/releases/download/0.17.8/ruff-x86_64-unknown-linux-gnu.tar.gz \
               --output "$tool_dir/ruff.tar.gz"; then
-            echo "1dedddb9cf7cf14b1e15192a5b8fc916a0fcab9517ada3a1a861f9cbcdd3a3cf  $tool_dir/ruff.tar.gz" | sha256sum --check
+            echo "eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5  $tool_dir/ruff.tar.gz" | sha256sum --check
             tar -xzf "$tool_dir/ruff.tar.gz" -C "$tool_dir" --strip-components=1 ruff-x86_64-unknown-linux-gnu/ruff
           else
-            container="$(docker create ghcr.io/astral-sh/ruff@sha256:4f73d03f5f22c169f1f2231c6e57f2122e2cd3d7079d2dcd373dd56ee8601e99)"
+            container="$(docker create ghcr.io/astral-sh/ruff@sha256:49a800f3cfca89f992186078528dc5b8d331c25256b215b598dabcaa982f98fb)"
             docker cp "$container:/ruff" "$tool_dir/ruff"
             docker rm "$container" >/dev/null
           fi
-          test "$("$tool_dir/ruff" --version)" = "ruff 0.17.7"
+          test "$("$tool_dir/ruff" --version)" = "ruff 0.17.8"
 
       - name: Lint Python
         run: |

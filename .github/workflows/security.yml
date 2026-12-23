@@ -90,18 +90,18 @@ jobs:
           # The SBOM action installs Syft from GitHub releases, which can fail
           # with HTTP 504 for hours. It uses a matching tool-cache entry first,
           # so seed exactly its syft-version from the digest-pinned image.
-          tool="$RUNNER_TOOL_CACHE/syft/1.57.2/x64"
+          tool="$RUNNER_TOOL_CACHE/syft/1.58.0/x64"
           mkdir -p "$tool"
-          container="$(docker create ghcr.io/anchore/syft@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a)"
+          container="$(docker create ghcr.io/anchore/syft@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03)"
           docker cp "$container:/syft" "$tool/syft"
           docker rm "$container" >/dev/null
-          test "$("$tool/syft" version | awk '/^Version:/ {print $2}')" = "1.57.2"
+          test "$("$tool/syft" version | awk '/^Version:/ {print $2}')" = "1.58.0"
           touch "$tool.complete"
 
       - name: Generate SPDX JSON SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          syft-version: v1.57.2
+          syft-version: v1.58.0
           image: webssh-security:${{ github.sha }}
           format: spdx-json
           output-file: webssh.spdx.json

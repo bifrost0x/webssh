@@ -294,7 +294,7 @@ func (s *Server) Authenticate(amsg []byte) (err error) {
 	h.Write(s.nmsg)
 	h.Write(s.cmsg)
 	h.Write(amsg)
-	if !bytes.Equal(MIC, h.Sum(nil)) {
+	if !hmac.Equal(MIC, h.Sum(nil)) {
 		return errors.New("login failure")
 	}
 

@@ -68,7 +68,8 @@ mechListMIC of the server and the MAC of sealed messages,
 `subtle.ConstantTimeCompare` instead of `bytes.Equal`, as the SMB2 message
 signatures already are. Pinned by
 `TestSessionVerifyRejectsModifiedSignature` and
-`TestSessionUnsealRejectsModifiedSignature`.
+`TestSessionUnsealRejectsModifiedSignature`. The NTLM server, which only the
+tests use, compares the MIC of the client with `hmac.Equal`.
 
 **Option for WebSSH:** `Dialer.DisableChannelBinding` keeps no reference
 to the credentials in the returned `Session`, so the SMB password is not
