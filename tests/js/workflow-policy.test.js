@@ -23,7 +23,7 @@ const PINNED_ACTIONS = {
     'actions/setup-node': ['8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', 'v7.2.0'],
     'actions/setup-python': ['6d4fd22b20465ccc0f7354476588e8df7c9ca0e0', 'v7.1.0'],
     'actions/upload-artifact': ['cf430e030ddbb5b0abf93d22962f4752f3646cd9', 'v7.0.2'],
-    'actions/upload-pages-artifact': ['fc324d3547104276b827a68afc52ff2a11cc49c9', 'v5'],
+    'actions/upload-pages-artifact': ['184611a949513b20f61dfa428290541c8711cfdf', 'v5.0.1'],
     'anchore/sbom-action': ['dfcb83b97731532d72be422cbc51ee64adb6fd56', 'v0.24.4'],
     'aquasecurity/trivy-action': ['ed142fd0673e97e23eac54620cfb913e5ce36c25', 'v0.36.0'],
     'docker/build-push-action': ['c3c9e263c25d99ce0380d002d59b67737d91b0dc', 'v7'],

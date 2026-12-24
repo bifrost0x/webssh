@@ -11,7 +11,7 @@ ADD --checksum=sha256:17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec441
 
 FROM herdr-${TARGETARCH} AS herdr
 
-FROM debian:bookworm-slim@sha256:7ff6ba31527b9e336162fa061746c366c4b2032f4d2cff2078bea43f78efe3f8
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 # testuser has no Herdr at all. agentuser has it only where the official
 # installer puts it, outside the PATH of a non-login exec channel.
