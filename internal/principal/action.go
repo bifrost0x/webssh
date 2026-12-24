@@ -45,7 +45,7 @@ var coreActions = []Action{
 	ActionSecurityFeatureUpdate, ActionUserCreate,
 }
 
-var actions = slices.Concat(coreActions, dataActions, identityActions, operationActions, automationActions, scheduleActions)
+var actions = slices.Concat(coreActions, dataActions, identityActions, operationActions, automationActions, scheduleActions, sharingActions)
 
 // Actions returns the catalog.
 func Actions() []Action {

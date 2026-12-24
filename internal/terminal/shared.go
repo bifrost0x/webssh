@@ -1,0 +1,145 @@
+package terminal
+
+import (
+	"context"
+	"strings"
+
+	"github.com/bifrost0x/webssh/internal/fault"
+	"github.com/bifrost0x/webssh/internal/principal"
+	"github.com/bifrost0x/webssh/internal/realtime/protocol"
+	"github.com/bifrost0x/webssh/internal/ssh/client"
+)
+
+// sharePrefix marks the profile_id of a host another account shares:
+// "share:<share id>".
+const sharePrefix = "share:"
+
+// reasonShareEnded is the reason the user sees when a share ends while a
+// session runs on it.
+const reasonShareEnded = "This host is no longer shared with you"
+
+var errShareEnded = fault.Refused(fault.NotFound, "host_share_missing", reasonShareEnded+".")
+
+// errShareUntrusted replaces the refused host key of a shared host: its
+// recipient cannot trust a key for the owner.
+var errShareUntrusted = fault.Refused(fault.HostKeyNotAccepted, "host_share_untrusted",
+	"The owner has not accepted the key of this host yet. They have to connect to it once.")
+
+// SharedHosts opens the hosts other accounts share with the caller
+// (internal/sharing through cmd/webssh). Every method checks the share
+// anew; what does not hold is refused.
+type SharedHosts interface {
+	// Open resolves the host for its owner: Target.Owner is the owner,
+	// whose keys and host keys the dialer uses, and Display names the
+	// resources of the owner that Password takes. Passwords are not set.
+	Open(ctx context.Context, p principal.Principal, shareID string) (t client.Target, ownerName string, err error)
+	// Password is the owner's saved password for a resource of the target.
+	Password(ctx context.Context, p principal.Principal, shareID, resourceID string) (string, error)
+	// Holds reports whether a session of userID may go on; with an error
+	// that is not known.
+	Holds(ctx context.Context, userID int64, shareID string) (bool, error)
+}
+
+// sharedOpen is the share a session was opened with; nil for the user's
+// own connection.
+type sharedOpen struct{ id, ownerName string }
+
+// openTarget resolves the target of terminal.open. For a shared host it
+// strips everything the page asked for but the share itself: the owner's
+// saved sign-in is used, and nothing runs besides the login shell.
+func (m *Manager) openTarget(ctx context.Context, p principal.Principal, req *protocol.TerminalOpen) (client.Target, *sharedOpen, error) {
+	id, ok := strings.CutPrefix(req.Target.ProfileID, sharePrefix)
+	if !ok {
+		t, err := m.resolve(ctx, p.UserID, req.Target)
+		return t, nil, err
+	}
+	if m.shared == nil || req.Target.Guest != 0 {
+		return client.Target{}, nil, fault.New(fault.NotAvailable, "")
+	}
+	req.Target = protocol.OpenTarget{ProfileID: req.Target.ProfileID}
+	t, ownerName, err := m.shared.Open(ctx, p, id)
+	if err != nil {
+		return client.Target{}, nil, err
+	}
+	if needsVariant(t) {
+		return client.Target{}, nil, fault.New(fault.NotAvailable, "")
+	}
+	saved := func(ctx context.Context, resourceID string) (string, error) {
+		return m.shared.Password(ctx, p, id, resourceID)
+	}
+	if t.Hop.Auth.KeyID == "" {
+		host := t.Display.ProfileID
+		if t.Hop.Auth, err = m.savedAuth(ctx, func(ctx context.Context) (string, error) { return saved(ctx, host) }); err != nil {
+			return client.Target{}, nil, err
+		}
+	}
+	if err := m.addRouteSecrets(ctx, saved, &t, protocol.OpenTarget{JumpSavedPassword: true, SOCKSSavedPassword: true}); err != nil {
+		return client.Target{}, nil, err
+	}
+	// Without the ids of the owner's records nothing downstream takes the
+	// session for one of the owner's or the user's own hosts.
+	t.Display = client.Display{}
+	return t, &sharedOpen{id: id, ownerName: ownerName}, nil
+}
+
+// describe leaves out of info what belongs to the owner.
+func (o *sharedOpen) describe(info protocol.SessionInfo) protocol.SessionInfo {
+	if o != nil {
+		info.ProfileID, info.KeyID, info.ViaJump = sharePrefix+o.id, "", ""
+	}
+	return info
+}
+
+func (o *sharedOpen) explain(err error) error {
+	if o != nil && fault.Is(err, fault.HostKeyNotAccepted) {
+		return errShareUntrusted
+	}
+	return err
+}
+
+// sharedInteraction refuses every host key the owner does not trust yet:
+// accepting it would store it for the owner.
+type sharedInteraction struct{ client.Interaction }
+
+func (sharedInteraction) HostKey(context.Context, client.HostKeyPrompt) (bool, error) {
+	return false, nil
+}
+
+// checkShare refuses a new session whose share ended meanwhile. A share
+// that cannot be checked is refused too.
+func (m *Manager) checkShare(ctx context.Context, s *Session) error {
+	if s.share == nil {
+		return nil
+	}
+	ok, err := m.shared.Holds(context.WithoutCancel(ctx), s.owner, s.share.id)
+	if err == nil && !ok {
+		return errShareEnded
+	}
+	return err
+}
+
+// RecheckShares ends the sessions whose share no longer holds. One that
+// cannot be checked stays for the next call. It returns the number of
+// sessions it ended.
+func (m *Manager) RecheckShares(ctx context.Context) int {
+	m.mu.Lock()
+	var open []*Session
+	for _, s := range m.sessions {
+		if s.share != nil {
+			open = append(open, s)
+		}
+	}
+	m.mu.Unlock()
+	closed := 0
+	for _, s := range open {
+		ok, err := m.shared.Holds(ctx, s.owner, s.share.id)
+		if err != nil {
+			m.log.Warn("shared host not checked", "session", s.id, "err", err)
+			continue
+		}
+		if !ok && s.terminate(reasonShareEnded, nil) {
+			closed++
+		}
+	}
+	return closed
+}

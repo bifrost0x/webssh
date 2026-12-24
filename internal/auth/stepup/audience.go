@@ -54,6 +54,9 @@ var accountActions = []principal.Action{
 	// The target is the token of the schedule intent; the schedules bind
 	// the intent to the user and the session.
 	principal.ActionAutomationSchedule,
+	// The target is the host id and the recipient's name; the share is
+	// given for exactly these.
+	principal.ActionHostShare,
 }
 
 // channelAllows keeps the two URL families apart, as step_up_routes and

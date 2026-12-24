@@ -53,8 +53,12 @@ var rolePermissions = map[string]string{
 // PolicyRequirePostQuantum; it has no Python counterpart.
 const SettingRequirePostQuantum = "ssh_require_post_quantum"
 
+// SettingHostSharing is the administrator switch of PolicyHostSharing; it
+// has no Python counterpart.
+const SettingHostSharing = "host_sharing_enabled"
+
 // policySwitches are administrator switches stored under a policy key.
-var policySwitches = map[string]string{SettingRequirePostQuantum: PolicyRequirePostQuantum}
+var policySwitches = map[string]string{SettingRequirePostQuantum: PolicyRequirePostQuantum, SettingHostSharing: PolicyHostSharing}
 
 // featurePolicies are the switches with a revision that prepared
 // background work is bound to.
@@ -70,7 +74,7 @@ func AdminSettingNames() []string {
 	}
 	names = append(names, featurePolicies...)
 	names = append(names, runtimeFeatureOrder...)
-	return append(names, SettingDiscoveryUsers, SettingReachabilityUsers, SettingRequirePostQuantum)
+	return append(names, SettingDiscoveryUsers, SettingReachabilityUsers, SettingRequirePostQuantum, SettingHostSharing)
 }
 
 // runtimeFeatureOrder is the order of RUNTIME_FEATURES.

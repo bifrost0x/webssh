@@ -54,7 +54,7 @@ func (m *Manager) resolve(ctx context.Context, owner int64, req protocol.OpenTar
 				}
 			}
 		}
-		if err := m.addRouteSecrets(ctx, owner, &t, req); err != nil {
+		if err := m.addRouteSecrets(ctx, m.savedBy(owner), &t, req); err != nil {
 			return client.Target{}, err
 		}
 		// A password profile opened without a password: the message of the
@@ -134,7 +134,7 @@ func (m *Manager) resolve(ctx context.Context, owner int64, req protocol.OpenTar
 		t.Proxy = &p
 		t.Display.SOCKSProxyID = req.SOCKSProxyID
 	}
-	if err := m.addRouteSecrets(ctx, owner, &t, req); err != nil {
+	if err := m.addRouteSecrets(ctx, m.savedBy(owner), &t, req); err != nil {
 		return client.Target{}, err
 	}
 	return t, nil

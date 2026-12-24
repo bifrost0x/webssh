@@ -124,7 +124,7 @@ func (s *system) buildCapabilities(in bootInput) error {
 		Shells: shells, Profiles: s.hosts, Routes: routes, Log: s.log,
 		Connections: shells, DB: s.db, TmuxEnabled: s.tmuxEnabled, Audit: s.audit, Quotas: s.quotas,
 		Variants: opt.terminalVariants, GatewayTmuxName: gateway.TmuxName,
-		Commands: opt.terminalCommands, Herdr: opt.terminalHerdr, Guests: s.hosts,
+		Commands: opt.terminalCommands, Herdr: opt.terminalHerdr, Guests: s.hosts, Shared: opt.sharedHosts,
 		Passwords: savedPasswords{s.vault}, RouteRestricted: s.tailnetRouteRestricted, TailscaleAllowed: opt.tailscaleAllowed})
 	if err != nil {
 		return fmt.Errorf("terminal: %w", err)

@@ -58,6 +58,9 @@ func (m *Manager) auditOpened(p principal.Principal, t client.Target, s *Session
 	if info.KeyExchange != "" {
 		kv = append(kv, "kex", info.KeyExchange)
 	}
+	if s.share != nil {
+		kv = append(kv, "shared_by", s.share.ownerName, "share_id", s.share.id)
+	}
 	s.auditUser, s.auditIP = p.Username, p.AuditIP()
 	m.audit.Security("SSH_SESSION_OPENED", kv...)
 }

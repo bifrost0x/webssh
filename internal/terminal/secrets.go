@@ -25,8 +25,9 @@ var (
 // addRouteSecrets gives a jump host with password sign-in and a SOCKS5
 // proxy with a login their passwords: the one typed for this attempt or
 // the saved one, as handle_ssh_connect did. A typed password for a route
-// that does not sign in with one is ignored.
-func (m *Manager) addRouteSecrets(ctx context.Context, owner int64, t *client.Target, req protocol.OpenTarget) error {
+// that does not sign in with one is ignored. saved returns the saved
+// password of "jump:<id>" or "socks:<id>".
+func (m *Manager) addRouteSecrets(ctx context.Context, saved savedOf, t *client.Target, req protocol.OpenTarget) error {
 	if len(t.Jumps) > 0 && t.Jumps[0].Auth.KeyID == "" && t.Jumps[0].Auth.Password == "" {
 		t.Jumps = append([]client.Hop(nil), t.Jumps...)
 		auth := client.Auth{Password: req.JumpPassword}
@@ -34,7 +35,7 @@ func (m *Manager) addRouteSecrets(ctx context.Context, owner int64, t *client.Ta
 			var err error
 			resource := "jump:" + t.Display.JumpHostID
 			if auth, err = m.savedAuth(ctx, func(ctx context.Context) (string, error) {
-				return m.savedPassword(ctx, owner, resource)
+				return saved(ctx, resource)
 			}); err != nil {
 				return err
 			}
@@ -54,7 +55,7 @@ func (m *Manager) addRouteSecrets(ctx context.Context, owner int64, t *client.Ta
 			var err error
 			resource := "socks:" + t.Display.SOCKSProxyID
 			if auth, err = m.savedAuth(ctx, func(ctx context.Context) (string, error) {
-				return m.savedPassword(ctx, owner, resource)
+				return saved(ctx, resource)
 			}); err != nil {
 				return err
 			}
@@ -68,6 +69,16 @@ func (m *Manager) addRouteSecrets(ctx context.Context, owner int64, t *client.Ta
 		t.Proxy = &proxy
 	}
 	return nil
+}
+
+// savedOf returns the saved password assigned to a resource.
+type savedOf func(ctx context.Context, resourceID string) (string, error)
+
+// savedBy is savedOf for the resources of owner, who connects.
+func (m *Manager) savedBy(owner int64) savedOf {
+	return func(ctx context.Context, resourceID string) (string, error) {
+		return m.savedPassword(ctx, owner, resourceID)
+	}
 }
 
 func (m *Manager) savedPassword(ctx context.Context, owner int64, resourceID string) (string, error) {

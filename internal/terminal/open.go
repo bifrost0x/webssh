@@ -110,7 +110,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	}
 	defer m.removeAttempt(key, att)
 
-	target, err := m.resolve(actx, p.UserID, req.Target)
+	target, share, err := m.openTarget(actx, p, &req)
 	if err != nil {
 		return protocol.TerminalOpened{}, err
 	}
@@ -149,6 +149,9 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	if challenger != nil {
 		ix = challengingInteraction{ix, challenger}
 	}
+	if share != nil {
+		ix = sharedInteraction{ix}
+	}
 	o, err := m.openShell(actx, target, ix, req.Rows, req.Cols, plan, hp, guest)
 	if err != nil {
 		release()
@@ -156,7 +159,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 			return protocol.TerminalOpened{}, errCancelled
 		}
 		m.auditConnectFailed(p, target, guest, err)
-		return protocol.TerminalOpened{}, err
+		return protocol.TerminalOpened{}, share.explain(err)
 	}
 	sh, tm := o.shell, o.tmux
 	if !m.commit(att) || peer.Context().Err() != nil {
@@ -169,9 +172,9 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	info.Herdr = hp.overview && m.herdr.Overview(context.WithoutCancel(actx), p.UserID, target.Display.ProfileID)
 	info.UseHerdr = o.herdr
 	info.Guest, info.GuestName = guest.vmid, guest.name
-	info = withKeyExchange(info, target, o.host)
+	info = share.describe(withKeyExchange(info, target, o.host))
 	s := m.newSession(p.UserID, sh, info, release)
-	s.opener, s.request, s.tmux, s.host = peer.ID(), req.RequestID, tm, o.host
+	s.opener, s.request, s.tmux, s.host, s.share = peer.ID(), req.RequestID, tm, o.host, share
 	if tm != nil {
 		m.recordTmux(s)
 	}
@@ -197,8 +200,13 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 		delivered = s.queueStartup(terminalInput(startup))
 	}
 	// Bind before the loops start: nothing is read yet, so the first
-	// output goes live to the channel without a replay.
-	_, attachErr := m.attach(peer, s, req.Ch, 0, true)
+	// output goes live to the channel without a replay. A share that ended
+	// while the attempt was under way is noticed here: RecheckShares did
+	// not see the session yet.
+	attachErr := m.checkShare(actx, s)
+	if attachErr == nil {
+		_, attachErr = m.attach(peer, s, req.Ch, 0, true)
+	}
 	s.start(nil)
 	if attachErr != nil {
 		s.terminateAs(reasonClosed, nil, endDiscard)

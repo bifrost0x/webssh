@@ -610,6 +610,12 @@ none and refuse any other. The account routes are under
 |---|---|
 | `automation.schedule` | `internal/automation` |
 
+### Step-up actions (shared hosts)
+
+| Action | Used by |
+|---|---|
+| `host.share` | `internal/sharing` (target: host reference and recipient) |
+
 ## HTTP edge
 
 `internal/httpapi` is in front of every route.

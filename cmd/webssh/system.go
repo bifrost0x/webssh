@@ -94,6 +94,8 @@ type optional struct {
 	hostCommands   hosts.CommandRefs
 	commandLibrary *cmdlib.Library
 	terminalHerdr  terminal.HerdrGrants
+	// sharedHosts are the hosts accounts share (area "sharing").
+	sharedHosts *sharedHosts
 	// discoveryAvailable is host_discovery_available of the pages,
 	// reachability the overview's reachability check and
 	// connectionObserver sees every new terminal connection (area
