@@ -42,6 +42,12 @@ func (s savedPasswords) Password(ctx context.Context, owner int64, resourceID st
 	if _, err := connecting(ctx, owner); err != nil {
 		return "", err
 	}
+	return s.assigned(ctx, owner, resourceID)
+}
+
+// assigned is Password without the check of who asks; a shared host uses
+// it with its own (wire_sharing.go).
+func (s savedPasswords) assigned(ctx context.Context, owner int64, resourceID string) (string, error) {
 	t, found, err := s.vault.Resource(ctx, owner, resourceID)
 	if err != nil {
 		return "", err

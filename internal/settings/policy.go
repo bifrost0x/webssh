@@ -40,24 +40,29 @@ const (
 	// administrator sets it (ssh_require_post_quantum); the upgrade never
 	// writes it. Default false.
 	PolicyRequirePostQuantum = "ssh.require_post_quantum"
+	// PolicyHostSharing lets accounts share their saved hosts with other
+	// accounts. The administrator sets it (host_sharing_enabled); the
+	// upgrade never writes it. Default false.
+	PolicyHostSharing = "hosts.sharing"
 )
 
 // RoleUser is the role of every account that is not an administrator.
 const RoleUser = "user"
 
-var policyKeys = []string{PolicyDiscovery, PolicyReachability, PolicyOriginIgnoreScheme, PolicyLegacySSHAlgorithms, PolicyTailnetFollowsSwitch, PolicyRequirePostQuantum}
+var policyKeys = []string{PolicyDiscovery, PolicyReachability, PolicyOriginIgnoreScheme, PolicyLegacySSHAlgorithms, PolicyTailnetFollowsSwitch, PolicyRequirePostQuantum, PolicyHostSharing}
 
 // Policy is the effective state of the derived settings.
 type Policy struct {
 	// Discovery and Reachability are the roles granted the permission.
 	Discovery    []string
 	Reachability []string
-	// OriginIgnoreScheme, LegacySSHAlgorithms, TailnetFollowsSwitch and
-	// RequirePostQuantum are the switches above.
+	// OriginIgnoreScheme, LegacySSHAlgorithms, TailnetFollowsSwitch,
+	// RequirePostQuantum and HostSharing are the switches above.
 	OriginIgnoreScheme   bool
 	LegacySSHAlgorithms  bool
 	TailnetFollowsSwitch bool
 	RequirePostQuantum   bool
+	HostSharing          bool
 }
 
 // Granted reports whether role holds a permission of roles; an
@@ -97,6 +102,7 @@ func policyOf(rows map[string]appRow) Policy {
 		LegacySSHAlgorithms:  flag(PolicyLegacySSHAlgorithms),
 		TailnetFollowsSwitch: flag(PolicyTailnetFollowsSwitch),
 		RequirePostQuantum:   flag(PolicyRequirePostQuantum),
+		HostSharing:          flag(PolicyHostSharing),
 	}
 }
 

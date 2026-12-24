@@ -310,3 +310,41 @@ func TestAdminRequirePostQuantum(t *testing.T) {
 		}
 	}
 }
+
+// Sharing hosts is off by default, only an administrator with a step-up
+// grant turns it on, and turning it on is audited as a warning.
+func TestAdminHostSharing(t *testing.T) {
+	t.Parallel()
+	f := newAdmin(t, Environment{})
+	if _, body := f.do(t, f.admin, http.MethodGet, "", false); body[SettingHostSharing] != false {
+		t.Fatalf("default %v", body[SettingHostSharing])
+	}
+	if code, _ := f.do(t, principaltest.User(2), http.MethodPost, `{"host_sharing_enabled":true}`, true); code != 403 {
+		t.Errorf("non-admin POST %d", code)
+	}
+	if code, body := f.do(t, f.admin, http.MethodPost, `{"host_sharing_enabled":true}`, false); code != 403 || body["code"] != "step_up_required" {
+		t.Errorf("missing step-up %d %v", code, body)
+	}
+	if app, _ := f.h.Settings.App(t.Context()); app.Policy.HostSharing {
+		t.Fatal("refused requests turned sharing on")
+	}
+	if code, body := f.post(t, `{"host_sharing_enabled":true}`); code != 200 || body[SettingHostSharing] != true {
+		t.Fatalf("turn on %d %v", code, body)
+	}
+	if app, _ := f.h.Settings.App(t.Context()); !app.Policy.HostSharing {
+		t.Fatal("sharing not in effect")
+	}
+	f.post(t, `{"host_sharing_enabled":false}`)
+	if app, _ := f.h.Settings.App(t.Context()); app.Policy.HostSharing {
+		t.Fatal("sharing still in effect")
+	}
+	joined := strings.Join(f.audit.events, "\n")
+	for _, want := range []string{
+		"WARNING APPLICATION_FEATURE_CHANGED adminuser1featurehost_sharing_enabledenabledtrue",
+		"INFO APPLICATION_FEATURE_CHANGED adminuser1featurehost_sharing_enabledenabledfalse",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("audit misses %q in\n%s", want, joined)
+		}
+	}
+}

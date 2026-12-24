@@ -42,6 +42,7 @@ type sshHost struct {
 	conns    int               // open SSH connections
 	commands []string
 	forwards []string
+	password string // of the last login
 }
 
 func startSSHHost(t *testing.T) *sshHost {
@@ -54,13 +55,18 @@ func startSSHHost(t *testing.T) *sshHost {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := &ssh.ServerConfig{PasswordCallback: func(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) { return nil, nil }}
-	cfg.AddHostKey(signer)
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	h := &sshHost{addr: l.Addr().(*net.TCPAddr), key: signer.PublicKey(), root: t.TempDir(), open: map[net.Conn]bool{}}
+	cfg := &ssh.ServerConfig{PasswordCallback: func(_ ssh.ConnMetadata, password []byte) (*ssh.Permissions, error) {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		h.password = string(password)
+		return nil, nil
+	}}
+	cfg.AddHostKey(signer)
 	var wg sync.WaitGroup
 	// The terminal may still hold sessions when the test ends.
 	t.Cleanup(func() {

@@ -34,6 +34,7 @@ type Session struct {
 	shell   client.Shell
 	tmux    *tmuxBinding // nil without tmux; fixed before register
 	host    remoteHost   // the session's connection; nil for a shell from Shells
+	share   *sharedOpen  // set for a host another account shares; fixed before register
 	created time.Time
 	//lint:ignore U1000 set and read by the e2e hooks (fixtures.go)
 	fixture bool

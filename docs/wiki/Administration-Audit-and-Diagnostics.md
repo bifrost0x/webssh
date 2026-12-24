@@ -48,12 +48,14 @@ Sign-ins and SSH connections write these entries:
 | `LOGIN_SUCCESS`, `LOGIN_FAILED` | INFO | password sign-in | `user`, `ip`, `user_agent` |
 | `AUTHENTICATION_SUCCESS` | INFO | a sign-in is complete, including a second factor, with any method | `user`, `primary_method`, `assurance`, `methods`, `ip_address`, `user_agent` |
 | `RATE_LIMIT_EXCEEDED` | WARNING | a request refused by a rate limit; password and directory sign-in, registration and password change answer `429` | `endpoint`; `ip`, `user` or `dn` when known |
-| `SSH_SESSION_OPENED` | INFO | a terminal session is connected | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `route`, `jump_host` (via a jump host), `auth`, `key_id`, `tmux_session`, `tmux_reattach`, `guest` (the VMID of a container opened through its Proxmox host), `kex` |
+| `SSH_SESSION_OPENED` | INFO | a terminal session is connected | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `route`, `jump_host` (via a jump host), `auth`, `key_id`, `tmux_session`, `tmux_reattach`, `guest` (the VMID of a container opened through its Proxmox host), `kex`; for a [shared host](Shared-Hosts) `shared_by` and `share_id` |
 | `SSH_SESSION_CLOSED` | INFO | a terminal session ends | `user`, `user_id`, `ip_address`, `session_id`, `host`, `port`, `ssh_user`, `guest`, `reason`, `duration_seconds` |
 | `SSH_CONNECT_FAILED` | WARNING | a terminal connection attempt fails | `user`, `user_id`, `ip_address`, `host`, `port`, `ssh_user`, `route`, `jump_host` (via a jump host), `guest`, `error` (the error code) |
 | `SSH_HOST_KEY_TRUSTED` | INFO | a user confirmed an unknown host key and it was saved | `user_id`, `host`, `port`, `hop`, `key_type`, `fingerprint` |
 | `SSH_HOST_KEY_MISMATCH` | WARNING | a host presented a key other than the saved one; the connection was refused | as above, plus `pinned` (the saved keys as `type fingerprint`, comma-separated) |
 | `SSH_HOST_KEY_REVOKED_PRESENTED` | WARNING | a host presented a revoked key; the connection was refused | as `SSH_HOST_KEY_TRUSTED` |
+| `HOST_SHARED` | INFO | an account shared a saved host | `user`, `user_id`, `ip_address`, `share_id`, `recipient`, `recipient_id`, `host`, `port`, `ssh_user`, `days` (0 for no end) |
+| `HOST_SHARE_ENDED` | INFO | the owner, the recipient or an administrator ended a share | `user`, `user_id`, `ip_address`, `share_id`, `owner_id`, `recipient_id` |
 
 Host-key entries cover terminal, SFTP and automation connections; `hop` is
 `target` or `jump_host`.

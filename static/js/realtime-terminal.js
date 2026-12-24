@@ -90,6 +90,7 @@
         return {
             ...(credentialError(target, err) || {error: err.message, code: err.code}),
             ...(err.details ? {details: err.details} : {}),
+            ...(err.reason ? {reason: err.reason} : {}),
             route: {host: target.host || '', jump_host_id: target.jump_host_id || ''},
         };
     }

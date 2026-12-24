@@ -10,6 +10,8 @@
         return session.authType || (session.keyId ? 'key' : 'password');
     }
 
+    const isShared = session => String(session.profileId || '').startsWith('share:');
+
     /**
      * The saved route a reconnect may send. A route that is not loaded, deleted,
      * unknown, legacy (no saved id) or conflicting is unresolved; only the saved
@@ -53,6 +55,8 @@
      * state: {keys, keysLoaded, savedPassword(session), jumpHosts: {loaded, getById}, socksProxies: {loaded, getById}}
      */
     function reconnectPlan(session, state = {}) {
+        // The server knows the sign-in and the route of a host another account shares.
+        if (isShared(session)) return {mode: 'direct', reason: 'shared', route: {unresolved: false, requiresForm: false, proxyJump: null, socksProxy: null}};
         const route = routeOf(session, state);
         let reason = formReason(session, route, state);
         if (!reason && session.isPersistentCandidate && !session.useTmux) reason = 'not-tmux';
@@ -62,7 +66,7 @@
     /** The ssh_connect payload of a direct reconnect, without its client_request_id. */
     function reconnectPayload(session, plan) {
         if (plan?.mode !== 'direct') throw new Error('A reconnect payload needs a direct plan.');
-        const authType = authTypeOf(session);
+        const authType = isShared(session) ? 'password' : authTypeOf(session);
         const payload = {
             host: session.host,
             port: parseInt(session.port),
@@ -74,7 +78,7 @@
         };
         if (authType === 'key') payload.key_id = session.keyId;
         // The saved host stands for the password assigned to it.
-        if (authType === 'password') payload.credential_id = session.profileId;
+        if (authType === 'password' && !isShared(session)) payload.credential_id = session.profileId;
         if (session.guest) {
             payload.guest = session.guest;
             payload.guest_name = session.guestName;

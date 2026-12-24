@@ -21,6 +21,7 @@ var areas = []area{
 	{"backup", backupBuilt},
 	{"operations", operationsBuilt},
 	{"hostcontext", hostcontextBuilt},
+	{"sharing", sharingBuilt},
 	{"discovery", discoveryBuilt},
 	{"serverops", serveropsBuilt},
 	{"credentials", credentialsBuilt},

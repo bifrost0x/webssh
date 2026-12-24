@@ -68,6 +68,7 @@ WIKI_PAGE_NAMES = {
     "Overview-and-Dashboard.md",
     "Automation.md",
     "Saved-Passwords.md",
+    "Shared-Hosts.md",
     "Herdr-Integration.md",
     "Account-Access-Controls.md",
     "Configuration-Reference.md",

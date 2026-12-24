@@ -112,4 +112,7 @@ test('continue working stacks on mobile and can be hidden and restored with tran
     await page.locator('[data-show-panel="continue"]').click();
     await expect(panel).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    // Showing the panel saves a moment later, which would undo the reset after this test.
+    await page.locator('#odLayoutDone').click();
+    await expect.poll(async () => (await storedLayout(page))?.find(item => item.id === 'continue')?.hidden).toBe(false);
 });

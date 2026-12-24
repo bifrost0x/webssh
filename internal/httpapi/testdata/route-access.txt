@@ -1,4 +1,5 @@
 DELETE /admin/api/host-keys/{entry_id}	admin
+DELETE /admin/api/host-shares/{id}	admin
 DELETE /admin/api/users/{user_id}/ldap-identities/{identity_id}	admin
 DELETE /admin/api/users/{user_id}/mfa	admin
 DELETE /admin/api/users/{user_id}/oidc-identities/{identity_id}	admin
@@ -10,6 +11,7 @@ DELETE /api/automation/schedules/{schedule_id}	user
 DELETE /api/credentials/{rid}	user
 DELETE /api/discovery/scans/{scan_id}	user
 DELETE /api/host-keys/{id}	user
+DELETE /api/host-shares/{id}	user
 DELETE /api/totp/authenticators/{id}	user
 DELETE /api/webauthn/credentials/{id}	user
 GET /admin	admin
@@ -19,6 +21,7 @@ GET /admin/api/backups/restore/status	admin
 GET /admin/api/backups/{operation_id}	admin
 GET /admin/api/github-auth/config	admin
 GET /admin/api/host-keys	admin
+GET /admin/api/host-shares	admin
 GET /admin/api/key-exchanges	admin
 GET /admin/api/ldap/status	admin
 GET /admin/api/local-sources	admin
@@ -49,6 +52,7 @@ GET /api/files/handoff/{token}	user
 GET /api/host-keys	user
 GET /api/host-keys/effective	user
 GET /api/host-keys/{id}/deletion-impact	user
+GET /api/host-shares	user
 GET /api/overview/reachability	user
 GET /api/overview/status	user
 GET /api/profiles/exchange	user
@@ -134,6 +138,7 @@ POST /api/credentials/create-for-resource	user
 POST /api/credentials/import-legacy	user
 POST /api/credentials/intents	user
 POST /api/discovery/scans	user
+POST /api/host-shares	user
 POST /api/overview/reachability	user
 POST /api/profiles/exchange	user
 POST /api/profiles/exchange/preview	user

@@ -94,6 +94,10 @@
     // it; the jump host's own failures then name it. data.route says where
     // a terminal attempt went, details.hop which host refused the sign-in.
     function describeSSHError(data, translate, appRoot = '', { isAdmin = currentUserIsAdmin(), jumpHostName = '' } = {}) {
+        // A host of another account: its owner has to act, not this user.
+        if (String(data?.reason || '').startsWith('host_share_')) {
+            return { message: translated(translate, `serverText.${data.reason}`, String(data.error || '')), type: 'error', duration: 12000 };
+        }
         const refusedBy = data?.code === 'auth_failed' ? data.details?.hop ?? data.hop : null;
         if (refusedBy === 'jump_host') {
             const name = String(jumpHostName || '');

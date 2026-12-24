@@ -110,6 +110,25 @@
             return row;
         }
 
+        // A host another account shares: a tap opens a terminal on it.
+        function sharedRow(share) {
+            const sharing = win.HostSharing;
+            const row = node('li', 'compact-row');
+            const active = share.state === 'active';
+            const about = sharing.facts(share).map(([, text]) => text);
+            const line = active ? button('compact-row-main', `shared:${share.id}`, () => {
+                showWorkspaces();
+                sharing.connect(share);
+            }, `${t('connection.actionConnect', 'Connect')} ${share.name}, ${sharing.target(share)}`) : node('div', 'compact-row-main');
+            const mark = node('span', 'compact-logo');
+            mark.append(icon('folder_shared'));
+            line.append(mark, copy(share.name, active ? [about[0], sharing.target(share), ...about.slice(1)].join(', ') : about.at(-1)));
+            const remove = button('compact-row-action', `unshare:${share.id}`, () => sharing.remove(share), t('hostSharing.remove', 'Remove {name}', {name: share.name}));
+            remove.append(icon('close'));
+            row.append(line, remove);
+            return row;
+        }
+
         function notice() {
             if (!attention.length) return null;
             const single = attention.length === 1 ? attention[0] : null;
@@ -169,10 +188,11 @@
                 return;
             }
             const hosts = hostModel();
-            replace(list, hosts.length ? [notice(), ...sections(hosts, groupOrder).map(item => section(
+            const shared = win.HostSharing?.received() || [];
+            replace(list, [...(hosts.length ? [notice(), ...sections(hosts, groupOrder).map(item => section(
                 item.favorites ? t('profiles.favorites', 'Favorites') : item.group || t('profiles.ungrouped', 'Ungrouped'),
                 item.hosts.map(hostRow),
-            ))] : [emptyState()]);
+            ))] : [emptyState()]), shared.length ? section(t('hostSharing.received', 'Shared with you'), shared.map(sharedRow)) : null]);
         }
 
         function guestRows(host) {
@@ -218,7 +238,13 @@
             const change = button('compact-text-button', `edit:${id}`, () => edit(id), `${t('common.edit', 'Edit')} ${host.name}`);
             change.textContent = t('common.edit', 'Edit');
             const tools = node('div', 'compact-host-tools');
-            tools.append(favorite, change);
+            tools.append(favorite);
+            if (win.HostSharing) {
+                const share = button('compact-text-button', `share:${id}`, () => win.HostSharing.open(profile), `${t('hostSharing.share', 'Share')} ${host.name}`);
+                share.textContent = t('hostSharing.share', 'Share');
+                tools.append(share);
+            }
+            tools.append(change);
             const head = node('div', 'compact-host-head');
             head.append(logo(host), node('h2', '', host.name), node('p', '', host.destination));
 

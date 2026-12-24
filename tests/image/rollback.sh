@@ -39,16 +39,18 @@
 # candidate shows it again. The same holds for the remembered answer for
 # closing a tmux tab. A built-in theme chosen in one release stays in the
 # other; Glass Ops chosen in 3.5.8 is not moved to the default theme again.
+# A host shared with the second account stays shared through the previous
+# release and through a backup.
 # The target is the lab image tests/lab/images/ssh-sudo. Only containers,
 # volumes and the network named $P* are created, and removed again.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 IMG=${IMG:-webssh:local}
-# The newest published release before the candidate, by digest (3.6.1).
+# The newest published release before the candidate, by digest (3.6.2).
 # The checks assume a release with detached steps that keeps a run while
 # its job is open (3.4.4 and later).
-OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.6.1@sha256:7eaa53a7b598487e55e382dc0ab3de0021dc7710d9f96201b13f213cd3f066d5}
+OLD_IMG=${OLD_IMG:-ghcr.io/bifrost0x/webssh:3.6.2@sha256:156bfaf98ec997c055a091af1dd49634d4cadc3d58d99040929b821750c99335}
 TARGET_IMG=${TARGET_IMG:-webssh-rollback-target:local}
 BUSYBOX=busybox:1.38-musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c
 P=${P:-rb-rollback}
@@ -123,7 +125,7 @@ stop() {
 drive() {
   local user=$ADMIN pw=$password
   [ "${2:-}" = other ] && user=$OTHER pw=$password-other
-  BASE=$BASE ADMIN=$user PASSWORD=$pw TARGET_HOST=$P-target TARGET_USER=sudouser BACKUP_FILE=$WORK/web-backup.tar \
+  BASE=$BASE ADMIN=$user PASSWORD=$pw TARGET_HOST=$P-target TARGET_USER=sudouser SHARE_WITH=$OTHER BACKUP_FILE=$WORK/web-backup.tar \
     TARGET_PASSWORD=$target_password TARGET_KEY=$target_key node tests/image/rollback/drive.mjs "$1" "$STATE"
 }
 

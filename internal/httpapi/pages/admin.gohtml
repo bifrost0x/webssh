@@ -377,6 +377,25 @@
                     </table>
                 </div>
             </section>
+
+            <section class="admin-settings-subpanel hidden" data-settings-panel="host-sharing">
+                <div class="admin-page-header">
+                    <div><h2 data-i18n="admin.hostSharing">Host sharing</h2><p data-i18n="admin.hostSharingIntro">Lets users open the saved hosts of other users of this server. The saved key or password stays with its owner and is used on the server only.</p></div>
+                    <div class="admin-page-actions"><button class="btn btn-secondary" id="hostShareRefresh"><span class="material-icons" aria-hidden="true">refresh</span><span data-i18n="admin.refresh">Refresh</span></button></div>
+                </div>
+                <div class="admin-settings-surface">
+                    <div class="admin-settings-row">
+                        <div><label for="settingHostSharing"><strong data-i18n="admin.hostSharingSwitch">Allow users to share hosts</strong></label><p id="hostSharingSettingHint" class="admin-muted" data-i18n="admin.hostSharingHint">Every share needs a confirmation by its owner, can end on a date and is written to the audit log. Turning this off closes the sessions opened through shares at once and keeps the list below. Disabled by default.</p></div>
+                        <label class="admin-switch"><input type="checkbox" id="settingHostSharing" aria-describedby="hostSharingSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
+                    </div>
+                </div>
+                <div class="admin-table-wrap">
+                    <table class="admin-table admin-responsive-table">
+                        <thead><tr><th data-i18n="security.host">Host</th><th data-i18n="hostSharing.owner">Owner</th><th data-i18n="hostSharing.sharedWith">Shared with</th><th data-i18n="hostSharing.ends">Ends</th><th data-i18n="security.status">Status</th><th data-i18n="security.action">Action</th></tr></thead>
+                        <tbody id="hostShareList"></tbody>
+                    </table>
+                </div>
+            </section>
         </section>
 
         <section class="admin-panel hidden" id="tab-backup">

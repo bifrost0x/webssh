@@ -95,9 +95,9 @@ depth.
 - [Automation](https://github.com/bifrost0x/webssh/wiki/Automation) runs
   commands, command sets and templates now or on a cron schedule, for saved
   hosts or complete groups. Administrators enable it; it needs HTTPS.
-- Optional encrypted, per-account
-  [saved passwords](https://github.com/bifrost0x/webssh/wiki/Saved-Passwords),
-  enabled by an administrator; they need HTTPS.
+- Optional, enabled by an administrator: encrypted
+  [saved passwords](https://github.com/bifrost0x/webssh/wiki/Saved-Passwords), which need
+  HTTPS, and [hosts shared](https://github.com/bifrost0x/webssh/wiki/Shared-Hosts) between accounts.
 - Thirteen themes, and
   [copies of them with your own colours](https://github.com/bifrost0x/webssh/wiki/Overview-and-Dashboard#themes)
   for the interface and the terminal.

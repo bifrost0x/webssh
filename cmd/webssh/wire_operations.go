@@ -63,7 +63,8 @@ func wireOperations(sys *system) error {
 // the store: a change of the tailnet route restriction drops the stored
 // reachability answers, turning it on closes the open connections it now
 // refuses, switching the SSH gateway off cancels its pending
-// attempts.
+// attempts and switching host sharing off ends the sessions on shared
+// hosts.
 func settingsChanged(sys *system) func(context.Context, map[string]settings.AdminChange) {
 	return func(ctx context.Context, changes map[string]settings.AdminChange) {
 		if c, ok := changes["tailscale_ssh_restrict_tailnet_routes"]; ok && c.Current != c.Previous && sys.optional.reachability != nil {
@@ -76,6 +77,9 @@ func settingsChanged(sys *system) func(context.Context, map[string]settings.Admi
 			if v, ok := sys.optional.terminalVariants.(*variantProvider); ok {
 				v.registry.Disable()
 			}
+		}
+		if c, ok := changes[settings.SettingHostSharing]; ok && c.Current == false {
+			recheckShares(ctx, sys)
 		}
 	}
 }

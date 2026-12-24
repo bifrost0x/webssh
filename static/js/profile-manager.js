@@ -361,6 +361,7 @@ const ProfileManager = {
         if (action === 'context' && profile) window.HostContext?.open(profile.id, `${profile.name} · ${profile.username}@${profile.host}:${profile.port}`);
         if (action === 'copy-address' && profile) window.HostDetails?.copyAddress(profile);
         if (action === 'duplicate') this.duplicateProfile(profileId);
+        if (action === 'share' && profile) window.HostSharing?.open(profile);
         if (action === 'delete') this.deleteProfile(profileId);
     },
 
@@ -1287,6 +1288,15 @@ const ProfileManager = {
         const restoreFocus = () => {
             if (activeMenu) (focusTarget || document.getElementById('profileSearchInput'))?.focus({preventScroll: true});
         };
+        // Hosts of other accounts stand below the user's own, on their own line.
+        const appendShared = () => {
+            const section = window.HostSharing?.section(this.profileSearchQuery);
+            if (!section) return;
+            const shared = document.createElement('div');
+            shared.className = 'profile-management-list-groups';
+            shared.append(section);
+            container.append(shared);
+        };
         container.replaceChildren();
         document.getElementById('profileManagementModal')?.classList.toggle('has-no-hosts', !this.profiles.length);
         if (!this.profiles.length) {
@@ -1300,6 +1310,7 @@ const ProfileManager = {
             hint.textContent = this.t('empty.hostsHint', 'Create a saved connection or import hosts using the buttons above.');
             empty.appendChild(hint);
             container.appendChild(empty);
+            appendShared();
             restoreFocus();
             return;
         }
@@ -1321,6 +1332,7 @@ const ProfileManager = {
                 'No saved connections match this search.',
             );
             container.appendChild(empty);
+            appendShared();
             restoreFocus();
             return;
         }
@@ -1518,6 +1530,7 @@ const ProfileManager = {
                     ['context', this.t('hostContext.title', 'Host context'), 'btn-secondary'],
                     ['edit', this.t('common.edit', 'Edit'), 'btn-secondary'],
                     ['duplicate', this.t('profiles.duplicate', 'Duplicate'), 'btn-secondary'],
+                    ...(window.HostSharing ? [['share', this.t('hostSharing.share', 'Share'), 'btn-secondary']] : []),
                     ['delete', this.t('common.delete', 'Delete'), 'btn-danger'],
                 ].forEach(([action, label, style]) => {
                     const button = document.createElement('button');
@@ -1545,6 +1558,7 @@ const ProfileManager = {
             });
             groups.appendChild(sectionElement);
         });
+        appendShared();
         restoreFocus();
     },
 

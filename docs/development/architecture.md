@@ -24,6 +24,7 @@ are not rewritten in bulk.
 | Sign-in and identity: local passwords, LDAP/AD, OIDC, GitHub, second factors, recovery, step-up, known devices, roles and permissions | `internal/auth`, `internal/auth/*`, `internal/accounts`, `internal/otp`, `internal/qrcode`, `internal/ldapproto` |
 | Browser sessions: issue, expire, revoke | `internal/session` |
 | Hosts: saved hosts and profiles, jump hosts, host identity, platform facts, profile exchange, outbound network policy | `internal/hosts`, `internal/ssh/hostkey`, `internal/netpolicy` |
+| Host sharing: open a saved host of another account without its sign-in | `internal/sharing` |
 | Host operations: server operations, discovery, runtime inventory, host context and notes, session insights | `internal/hostops` |
 | Terminal: interactive SSH, startup and post-connect commands, persistent sessions | `internal/terminal`, `internal/ssh/client` |
 | Remote commands: one bounded way to run a command on a host | `internal/ssh/remotecmd` |
@@ -96,6 +97,7 @@ fails when it differs from the package map in
 | `internal/ssh/remotecmd` | capability | Run one command on a connected host with time, output and input limits; automation steps as jobs detached from the SSH session ([ADR 0012](../adr/0012-detached-automation-steps.md)) | `internal/ssh/client` |
 | `internal/terminal` | capability | Interactive shells: output flow, input budget, startup and post-connect commands, persistent tmux session names | `internal/ssh/client`, `internal/ssh/hostkey`, `internal/ssh/remotecmd`, `internal/hostops`, `internal/ssh/tailscale` |
 | `internal/hosts` | capability | Saved hosts and profiles, host catalog and identity, platform facts, profile exchange, workspace presets | `internal/ssh/client`, `internal/ssh/remotecmd`, `internal/quota`, `internal/ssh/tailscale` |
+| `internal/sharing` | capability | Shares of saved hosts between accounts: who may open which host until when, checked on every use ([ADR 0013](../adr/0013-shared-hosts.md)) | – |
 | `internal/hostops` | capability | Server operations, discovery and reachability check behind their permission, runtime inventory, host context, notes (one model: saved host or none), session insights, overview status | `internal/ssh/client`, `internal/ssh/remotecmd` |
 | `internal/ssh/gateway` | capability | Connections through an SSH gateway such as Warpgate (WebSSH is the client): selector, authentication strategy, browser prompts and readiness probe as a variant of the shared dialer | `internal/ssh/client`, `internal/ssh/hostkey` |
 | `internal/ssh/tailscale` | capability | Tailscale SSH targets and shared-identity policy | `internal/ssh/client`, `internal/netpolicy` |

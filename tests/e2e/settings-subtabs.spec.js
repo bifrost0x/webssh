@@ -6,7 +6,7 @@ const PAGES = {
         ['recovery', '[data-account-panel="recovery"]'], ['password', '[data-account-panel="password"]']],
     authentication: [[null, '#settingRegistration'], ['sign-in-protection', '#signInProtectionSave'], ['github', '#githubAuthClientId']],
     'ssh-rules': [[null, '#settingTailnetRestriction'], ['host-trust', '[data-settings-panel="host-trust"]'],
-        ['key-exchange', '[data-settings-panel="key-exchange"]']],
+        ['key-exchange', '[data-settings-panel="key-exchange"]'], ['host-sharing', '#settingHostSharing']],
 };
 const entry = name => `.settings-center-navigation [data-account-section="${name}"],.settings-center-navigation [data-settings-section="${name}"]`;
 
