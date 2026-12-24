@@ -79,9 +79,10 @@ func (d migratedDirectory) Lookup(_ context.Context, name string) (ldap.Entry, e
 func (migratedDirectory) VerifyPassword(_ context.Context, _, pw string) (bool, error) {
 	return pw == "directory-pw", nil
 }
-func (migratedDirectory) Probe(context.Context) error { return nil }
-func (migratedDirectory) Ready() error                { return nil }
-func (migratedDirectory) Transport() string           { return "ldaps" }
+func (migratedDirectory) RefusePassword(context.Context, string) {}
+func (migratedDirectory) Probe(context.Context) error            { return nil }
+func (migratedDirectory) Ready() error                           { return nil }
+func (migratedDirectory) Transport() string                      { return "ldaps" }
 
 // migratedAccounts adapts the migrated account store to ldap.Accounts.
 type migratedAccounts struct{ a *accounts.Service }

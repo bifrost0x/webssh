@@ -100,6 +100,11 @@ func TestAuthenticateRefusals(t *testing.T) {
 			if f.dir.binds != tc.binds {
 				t.Fatalf("%d binds, want %d", f.dir.binds, tc.binds)
 			}
+			// Every refusal costs one bind, so that its duration does not
+			// tell whether the name has an account.
+			if tc.code == fault.AuthFailed && f.dir.binds+f.dir.refusals != 1 {
+				t.Fatalf("%d binds and %d refusals, want one", f.dir.binds, f.dir.refusals)
+			}
 		})
 	}
 }
