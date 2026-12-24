@@ -34,6 +34,8 @@ WebSSH includes:
   log in and follow the SSH target policy;
 - `Cache-Control: no-store` on dynamic pages and API responses;
 - explicit SSH target policy and per-user host-key verification;
+- [shared hosts](Shared-Hosts), off by default: the recipient acts on the host as
+  the shared user, while the owner's key or password never leaves the server;
 - sealed storage of private keys, saved passwords and second factors;
 - security audit logging and administrator reauthentication;
 - an optional Herdr integration that is off by default, runs only fixed

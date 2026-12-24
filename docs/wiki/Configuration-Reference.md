@@ -506,6 +506,12 @@ variable and requires administrator reauthentication; turning it off again is
 audited as a warning. A saved host can require it on its own. See
 [Key exchange and post-quantum protection](SSH-Connections-and-Host-Keys#require-the-post-quantum-key-exchange).
 
+**Allow users to share hosts** in Administration → SSH security → Host sharing
+lets accounts open saved hosts of each other. It is off by default, has no
+environment variable and requires administrator reauthentication; turning it on
+is audited as a warning, and turning it off closes the sessions opened through
+shares. See [Shared Hosts](Shared-Hosts).
+
 Signed-in users see links to support WebSSH development in the account menu
 and the Settings side panel. **Project support links** in Administration →
 Features hides them for all users; the links load nothing from external

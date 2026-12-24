@@ -479,6 +479,18 @@ async function overviewPage() {
     const panels = JSON.parse(html.match(/<script[^>]+id="overviewPreferences"[^>]*>([^<]+)<\/script>/)?.[1] || '{}').panels;
     return { hostClick: html.match(/data-host-click="([a-z]+)"/)?.[1] ?? null, panels: (panels || []).map(item => item.id) };
 }
+
+// A shared host (3.6.3): the previous release does not know the switch and
+// the share, and keeps both.
+async function shareHost() {
+    await api('/admin/api/settings', { method: 'POST', body: { host_sharing_enabled: true },
+        headers: await adminStepUp('settings.update', 'global') });
+    const out = await api('/api/host-shares', { method: 'POST', body: { host_id: state.profile, username: env('SHARE_WITH'), days: 0 },
+        headers: await stepUp('host.share', `${state.profile}:${env('SHARE_WITH')}`) });
+    state.share = out.share.id;
+    check('the host is shared', out.share.state === 'active', JSON.stringify(out));
+}
+
 const sharesLayout = [{ id: 'shares', w: 6, h: null, hidden: false }, { id: 'hosts', w: 6, h: null, hidden: false }];
 
 async function themeSave() {
@@ -495,12 +507,15 @@ async function themeSave() {
     const overview = await overviewPage();
     check('the host click and the shares panel are stored', overview.hostClick === 'connect' &&
         overview.panels.join() === 'shares,hosts', JSON.stringify(overview));
+    await shareHost();
 }
 
 async function themeBack() {
     const body = await bodyTag();
     check('the custom theme stays in use', body.includes('data-theme="noir"') && body.includes('rollback01'), body);
     await api('/api/account/preferences', { method: 'POST', body: { start_page: 'overview' } });
+    await api('/admin/api/settings', { method: 'POST', body: { support_links_enabled: false },
+        headers: await adminStepUp('settings.update', 'global') });
     check('settings can still be changed', true);
     const overview = await overviewPage();
     check('the previous release keeps the shares panel', overview.panels.join() === 'shares,hosts', JSON.stringify(overview));
@@ -514,6 +529,9 @@ async function themeAgain() {
     check('the tmux close answer is remembered again', body.includes('data-tmux-close-action="detach"'), body);
     const overview = await overviewPage();
     check('the host click is remembered again', overview.hostClick === 'connect', JSON.stringify(overview));
+    const shares = await api('/api/host-shares');
+    check('the host is still shared', shares.enabled === true && shares.given.length === 1 && shares.given[0].id === state.share &&
+        shares.given[0].state === 'active', JSON.stringify(shares));
 }
 
 // The post-quantum requirement, on a copy of the data: the global switch

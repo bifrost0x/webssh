@@ -27,6 +27,7 @@
 - [Local Directories](Local-Directories)
 - [Automation](Automation)
 - [Saved Passwords](Saved-Passwords)
+- [Shared Hosts](Shared-Hosts)
 - [Herdr Integration](Herdr-Integration)
 - [Tailscale SSH](Tailscale-SSH)
 
