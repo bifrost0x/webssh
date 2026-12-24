@@ -120,3 +120,51 @@ test('the moving scene stands still without input and goes on with it', async ({
     await page.clock.runFor(500);
     expect(await picture()).not.toBe(still);
 });
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+    test(`transfers, a new connection and a session switch answer with motion ${reducedMotion}`, async ({page}) => {
+        await page.emulateMedia({reducedMotion});
+        await login(page);
+        const moves = reducedMotion === 'no-preference';
+
+        const switched = await page.evaluate(() => {
+            const open = name => {
+                SessionManager.createSession({session_id: name, host: `${name}.example`, port: 22, username: 'ops'});
+                return document.getElementById(SessionManager.sessions[name].terminalId);
+            };
+            SessionManager.setLayout?.(1);
+            const first = open('one');
+            open('two');
+            SessionManager.assignSessionToPane('two', 0);
+            SessionManager.assignSessionToPane('one', 0);
+            const running = () => first.getAnimations().filter(item => !item.animationName).length;
+            const replaced = running();
+            first.getAnimations().forEach(item => item.finish());
+            SessionManager.assignSessionToPane('one', 0);
+            return {replaced, repeated: running()};
+        });
+        expect(switched).toEqual({replaced: moves ? 1 : 0, repeated: 0});
+
+        await page.evaluate(() => SessionManager.createPendingConnection('waiting', 'new.example', 'ops', 22));
+        const dot = page.locator('#pending-waiting .status-dot');
+        await expect(dot).toHaveCSS('animation-iteration-count', moves ? 'infinite' : '1');
+
+        const bar = await page.evaluate(() => {
+            const manager = window.sftpFileManager;
+            const list = document.getElementById('fmQueueList') || document.body.appendChild(Object.assign(document.createElement('div'), {id: 'fmQueueList'}));
+            const transfer = {id: 'motion', type: 'download', status: 'active', progress: 20, filename: 'log.txt', endpoints: {source: 'a', destination: 'b'}};
+            manager.transferQueue = [transfer];
+            manager.renderTransferQueue();
+            transfer.progress = 80;
+            manager.renderTransferQueue();
+            const moving = list.querySelector('.fm-transfer-progress-fill').getAnimations().length;
+            transfer.status = 'complete';
+            manager.renderTransferQueue();
+            const done = list.querySelector('.fm-transfer-item').getAnimations().length;
+            manager.renderTransferQueue();
+            const again = list.querySelector('.fm-transfer-item').getAnimations().length;
+            return {moving, done, again};
+        });
+        expect(bar).toEqual({moving: moves ? 1 : 0, done: moves ? 1 : 0, again: 0});
+    });
+}

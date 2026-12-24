@@ -6128,6 +6128,7 @@ class SFTPFileManager extends window.FileConnections {
 
         const focused = document.activeElement?.dataset;
         const focusedId = focused?.transferCancel || focused?.transferRecover;
+        const drawn = this.drawnTransfers(container);
         const openDetails = new Set(Array.from(container.querySelectorAll?.('details[open]') || [], node => node.closest('[data-transfer-id]')?.dataset.transferId));
         container.innerHTML = page.entries.map(t => {
             const endpoints = this.describeTransferEndpoints(t);
@@ -6180,8 +6181,30 @@ class SFTPFileManager extends window.FileConnections {
             if (openDetails.has(row.dataset.transferId)) row.querySelector('details')?.setAttribute('open', '');
             if (focusedId === row.dataset.transferId) row.querySelector(focused?.transferCancel ? '[data-transfer-cancel]' : '[data-transfer-recover]')?.focus({preventScroll:true});
         }
+        this.animateTransfers(container, drawn);
         if (!focusedId && page.page === 0 && !queue?.classList?.contains('collapsed') && (appended || nearBottom)) {
             this.scrollTransferQueueToEnd(tailId);
+        }
+    }
+
+    // The queue is drawn anew on every event: how far each running transfer
+    // was drawn, so that its bar goes on from there.
+    drawnTransfers(container) {
+        return new Map(Array.from(container.querySelectorAll?.('.fm-transfer-item.active') || [], row => [
+            row.dataset.transferId, row.querySelector('.fm-transfer-progress-fill')?.getBoundingClientRect().width || 0,
+        ]));
+    }
+
+    animateTransfers(container, drawn) {
+        if (!drawn.size || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        for (const row of container.querySelectorAll('[data-transfer-id]')) {
+            if (!drawn.has(row.dataset.transferId)) continue;
+            row.querySelector('.fm-transfer-progress-fill')
+                ?.animate?.([{width: `${drawn.get(row.dataset.transferId)}px`}, {}], {duration: 300, easing: 'ease-out'});
+            if (row.classList.contains('complete')) {
+                row.animate?.([{backgroundColor: 'color-mix(in srgb, var(--success-color) 30%, var(--bg-primary))'}, {}],
+                    {duration: 900, easing: 'ease-out'});
+            }
         }
     }
 
