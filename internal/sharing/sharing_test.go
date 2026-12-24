@@ -217,6 +217,14 @@ func TestGiveRefusals(t *testing.T) {
 			t.Fatalf("share %d: %q", i+2, got)
 		}
 	}
+	// The owner sees no share of a host they deleted, so it must not count.
+	delete(f.hosts, "x0")
+	if got := try(p, fmt.Sprint("x", maxShares-1), "rene", 0); got != "" {
+		t.Errorf("after a shared host was deleted: %q", got)
+	}
+	if given, err := s.Given(t.Context(), owner); err != nil || len(given) != maxShares {
+		t.Errorf("%d shares, %v", len(given), err)
+	}
 }
 
 func TestEndIsForOwnerRecipientAndAdministrator(t *testing.T) {

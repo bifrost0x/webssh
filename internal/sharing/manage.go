@@ -107,9 +107,14 @@ func (s *Service) prepare(ctx context.Context, p principal.Principal, hostID, us
 
 // Give shares hostID of p with the account username for days; zero days
 // have no end. A share of the same host with the same account that no
-// longer holds is replaced.
+// longer holds is replaced, and shares of hosts p deleted are removed: p no
+// longer sees them, but they would count.
 func (s *Service) Give(ctx context.Context, p principal.Principal, hostID, username string, days int) (Share, error) {
 	h, to, err := s.prepare(ctx, p, hostID, username, days)
+	if err != nil {
+		return Share{}, err
+	}
+	gone, err := s.goneHosts(ctx, p.UserID)
 	if err != nil {
 		return Share{}, err
 	}
@@ -121,6 +126,9 @@ func (s *Service) Give(ctx context.Context, p principal.Principal, hostID, usern
 	err = s.change(ctx, p.UserID, func(all []share) ([]share, error) {
 		kept := all[:0]
 		for _, old := range all {
+			if gone[old.HostID] {
+				continue
+			}
 			if old.HostID == hostID && old.UserID == to.ID {
 				if old.Target == h.Target && (old.ExpiresAt == 0 || old.ExpiresAt > now.Unix()) {
 					return nil, errDuplicate
@@ -140,6 +148,25 @@ func (s *Service) Give(ctx context.Context, p principal.Principal, hostID, usern
 	s.Audit.Security("HOST_SHARED", "user", p.Username, "user_id", p.UserID, "ip_address", p.AuditIP(), "share_id", sh.ID,
 		"recipient", to.Username, "recipient_id", to.ID, "host", h.Address, "port", h.Port, "ssh_user", h.Username, "days", days)
 	return s.describe(ctx, p.UserID, sh)
+}
+
+// goneHosts returns the shared hosts owner no longer has.
+func (s *Service) goneHosts(ctx context.Context, owner int64) (map[string]bool, error) {
+	stored, err := s.Store.HostShares(ctx)
+	if err != nil {
+		return nil, err
+	}
+	shares, err := decode(stored[owner])
+	if err != nil {
+		return nil, err
+	}
+	gone := map[string]bool{}
+	for _, sh := range shares {
+		if _, err := s.Hosts.Host(ctx, owner, sh.HostID); fault.Is(err, fault.NotFound) {
+			gone[sh.HostID] = true
+		}
+	}
+	return gone, nil
 }
 
 func (s *Service) change(ctx context.Context, owner int64, edit func([]share) ([]share, error)) error {
